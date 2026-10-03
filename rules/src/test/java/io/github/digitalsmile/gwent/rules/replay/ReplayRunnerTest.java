@@ -33,7 +33,9 @@ class ReplayRunnerTest {
     /// 2026-10-03: the order-used flag of the turn (Initiative) joined the hash (M2 batch 6); unchanged match.
     /// 2026-10-03: row effects, off-board Doomed marks and the choice memo joined the hash (M2 batch 7);
     /// the replay still runs action for action, so the match is unchanged.
-    private static final String GOLDEN_HASH = "457cbd5ab0b896cd";
+    /// 2026-10-03: the per-card data is hashed array by array instead of card by card (bulk hashing
+    /// for speed, ADR 0014); same data, same match, new value.
+    private static final String GOLDEN_HASH = "8123a00d79213ef9";
 
     private final Engine engine = new Engine();
     private final ReplayRunner runner = new ReplayRunner(engine, RuleSet.STANDARD, TestCards.standardCatalog());

@@ -7,19 +7,24 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
-/// Card scripts by card id. `:cards` provides the registry; the engine only looks scripts up.
-@FunctionalInterface
+/// Card scripts by card id. `:cards` provides the registry; the engine only looks scripts up,
+/// through a [ScriptTable] it builds from [#byCardId()] once.
 public interface CardScripts {
 
     /// No card has a script: every card is a vanilla body (M1 behaviour).
-    CardScripts NONE = _ -> Optional.empty();
+    CardScripts NONE = of(Map.of());
 
-    Optional<CardScript> find(int cardId);
+    /// Every script, by card id. Must not change after the engine is built.
+    Map<Integer, CardScript> byCardId();
+
+    default Optional<CardScript> find(int cardId) {
+        return Optional.ofNullable(byCardId().get(cardId));
+    }
 
     /// Zones outside the board that some script reacts from ([CardScript#zoneReactions]); the engine
-    /// only looks for listeners there. Every reaction zone unless a registry knows better.
+    /// only looks for listeners there.
     default Set<Zone> reactionZones() {
-        return CardScript.REACTION_ZONES;
+        return reactionZones(byCardId().values());
     }
 
     static CardScripts of(Map<Integer, CardScript> scripts) {
@@ -27,8 +32,8 @@ public interface CardScripts {
         var zones = reactionZones(copy.values());
         return new CardScripts() {
             @Override
-            public Optional<CardScript> find(int cardId) {
-                return Optional.ofNullable(copy.get(cardId));
+            public Map<Integer, CardScript> byCardId() {
+                return copy;
             }
 
             @Override

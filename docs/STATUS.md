@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-10-03 (M0/M2: starter decks frozen; start triggers, row effects, deck manipulation, two-step choices; 325 scripts). Milestones as in [the plan](design/gwent-clone-plan.md), section 11.
+Last updated: 2026-10-03 (M2: engine and search performance, tier 1 mirror 116 → 59 ms per match, ADR 0014). Milestones as in [the plan](design/gwent-clone-plan.md), section 11.
 
 | Milestone | State |
 |---|---|
@@ -119,9 +119,17 @@ Last updated: 2026-10-03 (M0/M2: starter decks frozen; start triggers, row effec
 - [x] 41 scripts (15 Neutral, 11 Northern Realms, 15 Nilfgaard, incl. leaders Stockpile and Imperial Formation), each tested; 325 in total, 0 mismatches against the 14.4.0 pool
 - [x] Batches with 0 failures: starter decks random 10,000 × 2 (seeds 1, 2026), tier 1 vs. random 1,000 per seat (992 and 978 wins), tier 1 mirror 2,000 (seed 1, 232 s); regressions: scripted random 10,000 gives the earlier numbers exactly (5,549 / 4,205 / 246), keyword, standard and utility random 10,000 with 0 failures
 
+**M2: engine and search performance** ([ADR 0014](adr/0014-engine-and-search-performance.md))
+- [x] JFR profile of the starter tier 1 mirror: `graces` after every effect 41%, `HashMap` script lookups 22%, state hash 12%
+- [x] `rules.script.ScriptTable`: dense array by card id (open addressing for wide id spans), cached `Optional`s, trigger and reaction bit masks; `CardScripts.byCardId()`
+- [x] Allocation-free board loops (`graces`, `listen`, turn start/end, `Evaluator.engine`); one key per search node
+- [x] `GameState.searchKey()` (`WordHash64`, not stable, never stored) for transpositions; `Hash64` sealed interface with bulk puts; per-instance data hashed array by array (golden hash updated, same match)
+- [x] `-PbatchJvmArgs` on `:sim:batch` for JFR and other JVM flags
+- [x] Same matches, faster: starter tier 1 mirror 1,000 in 116.5 s → 59.0 s (543 / 435 / 22 at every step); scripted tier 1 mirror 10,000 162.4 s → 107.0 s (6,097 / 3,604 / 299 both); scripted random 10,000 still 5,549 / 4,205 / 246
+
 ## Tests
 
-744 tests, all green (`./gradlew build`): json 22 · rules 216 · cards 309 · ai 52 · sim 45 · tools 100. The cards test against the real pool runs only when `dump/card-data/cards.json` exists.
+756 tests, all green (`./gradlew build`): json 22 · rules 228 · cards 309 · ai 52 · sim 45 · tools 100. The cards test against the real pool runs only when `dump/card-data/cards.json` exists.
 
 ## Findings from the dump and site
 
@@ -139,14 +147,15 @@ Last updated: 2026-10-03 (M0/M2: starter decks frozen; start triggers, row effec
 - Reference check: all 141 scripted cards' stats, categories and keywords match the 14.4.0 pool (`ScriptRegistryTest`, runs when the dump is present).
 - An evaluation that values unused order charges at 2 points makes the AI hoard them; the order-heavy Northern Realms deck then lost 70% of mirror matches. 0.5 per charge fixed it (ADR 0009).
 - Starter decks: Northern Realms wins 51% with random agents (seeds 1 and 2026: 5,091 / 4,605 / 304 and 5,086 / 4,653 / 261) and 57% in the tier 1 mirror (1,140 / 807 / 53 draws). The first lists gave Northern Realms 75% in the mirror: its Reinforced Ballista pair and Foltest's Pride ping every turn, which Nilfgaard couldn't answer.
-- Tier 1 on the starter decks: the mirror takes 116 ms per match (2,000 in 232 s on 8 cores), about 1.7× the utility mirror (67 ms). A JFR profile of 200 such matches puts script lookups first (`HashMap.getNode` and `Integer` boxing behind `EffectResolver.script`, called per board card after every effect by `graces`, `listen` and `turnEnd`), then `GameState.hash` (transpositions) and state copies. Turning off the new hand-reaction scan changed nothing measurable.
+- Tier 1 on the starter decks: the mirror took 116 ms per match before ADR 0014, now 59 ms. What's left in the profile: the `graces` scan (~11%), state copies (~12%), the search key (~7%), reaction scans. Follow-up decisions within a turn are 65% of searches and 47% of search nodes (100 matches); each samples hidden information afresh, so their transpositions can't be reused.
+- The scripted tier 1 mirror at seed 1 has been 6,097 / 3,604 / 299 since slice 7. The 6,096 / 3,605 recorded at slice 4 predates slice 7's evaluation changes; the unchanged slice 7 commit gives 6,097 too.
 - Board textures and VFX textures are not available on gwent.one.
 - Picture sizes are exact ½ steps (art 150×215 → 992×1424); JPEG and PNG are visually identical. Only the largest is grabbed.
 - Of ~400 distinct frame assets, 8 exist only below the largest size and 12 answer 404 in every size (stale CSS references).
 
 ## Next
 
-1. AI performance (was item 4, now first): the tier 1 mirror on the starter decks takes 116 ms per match. Cheapest wins from the profile: an array-indexed script cache instead of `HashMap` + boxing per lookup, and skipping cards without Graces/reactions; then cap the turn search by time or reuse transpositions across decisions.
+1. AI performance, second step: one hidden-information sample per turn instead of per decision, so follow-up decisions can reuse the turn's transposition table (47% of search nodes). This changes how the AI plays, so it needs strength checks (tier 1 vs. random, mirror balance). A time cap stays rejected: batches must be reproducible (ADR 0014).
 2. M0 Spike C: pick the transcode target (WebM VP9 or AV1 + Opus, one normalised frame size, own loop length per file) and decode one into a card face with Goldberry; per-file frame rate waits for GB-001.
 3. M2: more cards: 316 in-scope cards with ability text are still unscripted (50 tokens). Next primitives by payoff: Infused (21 cards), Patience (12), Counter (8), evolve (6), Scenarios (6), optional "you may" choices, the remaining Echo cards, row-effect durations (Vaedermakar, Scepter of Storms), more leader abilities.
 4. M0: Spike A (SDL_GPU scene inside Goldberry). Spike B is covered by the effect engine tests (vanilla, targeted Deploy, Order with charges, Deathwish, play-from-deck).

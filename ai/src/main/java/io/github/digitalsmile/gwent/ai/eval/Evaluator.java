@@ -58,14 +58,18 @@ public final class Evaluator {
     /// Points a side is expected to gain later from what is on its board and in its command zone.
     public double engine(GameState state, int side) {
         double value = 0;
-        for (int id : Board.cards(state, side)) {
-            value += weights.armor() * state.armor(id);
-            if (state.hasStatus(id, Status.SHIELD)) {
-                value += weights.shield();
-            }
-            value += weights.vitality() * state.vitality(id);
-            if (!state.hasStatus(id, Status.LOCK)) {
-                value += weights.charge() * usableCharges(state, id);
+        for (var row : Row.values()) {
+            var zone = row.zone();
+            for (int index = 0, size = state.zoneSize(side, zone); index < size; index++) {
+                int id = state.cardAt(side, zone, index);
+                value += weights.armor() * state.armor(id);
+                if (state.hasStatus(id, Status.SHIELD)) {
+                    value += weights.shield();
+                }
+                value += weights.vitality() * state.vitality(id);
+                if (!state.hasStatus(id, Status.LOCK)) {
+                    value += weights.charge() * usableCharges(state, id);
+                }
             }
         }
         int leader = state.leaderInstance(side);
@@ -73,9 +77,10 @@ public final class Evaluator {
             value += weights.charge() * usableCharges(state, leader);
         }
         for (var row : Row.values()) {
-            int units = Board.row(state, side, row).size();
-            int turns = state.rowEffectTurns(side, row);
-            value -= state.rowEffect(side, row).map(effect -> effect.expectedDamage(units, turns)).orElse(0);
+            var effect = state.rowEffect(side, row);
+            if (effect.isPresent()) {
+                value -= effect.get().expectedDamage(Board.row(state, side, row).size(), state.rowEffectTurns(side, row));
+            }
         }
         return value;
     }

@@ -24,4 +24,6 @@ tasks.register<JavaExec>("batch") {
     description = "Plays random-vs-random matches and checks invariants and replays."
     classpath = sourceSets["main"].runtimeClasspath
     mainClass = "io.github.digitalsmile.gwent.sim.batch.BatchRunner"
+    // Extra JVM flags, e.g. a JFR profile: -PbatchJvmArgs='-XX:StartFlightRecording=filename=/tmp/batch.jfr'
+    jvmArgs(providers.gradleProperty("batchJvmArgs").map { it.split(' ').filter(String::isNotBlank) }.getOrElse(listOf()))
 }

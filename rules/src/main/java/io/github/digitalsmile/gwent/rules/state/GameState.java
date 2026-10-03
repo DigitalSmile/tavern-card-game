@@ -4,6 +4,8 @@ import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.card.CardType;
 import io.github.digitalsmile.gwent.rules.deck.Deck;
 import io.github.digitalsmile.gwent.rules.hash.Fnv1a64;
+import io.github.digitalsmile.gwent.rules.hash.Hash64;
+import io.github.digitalsmile.gwent.rules.hash.WordHash64;
 import io.github.digitalsmile.gwent.rules.random.Pcg32;
 import io.github.digitalsmile.gwent.rules.resolution.PendingChoice;
 import io.github.digitalsmile.gwent.rules.resolution.QueuedEffect;
@@ -772,7 +774,17 @@ public final class GameState {
 
     /// Stable 64-bit hash over the complete state; see the class documentation.
     public long hash() {
-        var h = new Fnv1a64();
+        return hashInto(new Fnv1a64()).value();
+    }
+
+    /// Key over the same data as [#hash()], computed with [WordHash64] (about 2.5 times faster).
+    /// Equal states have equal keys within one run; the value is not stable across versions, so
+    /// it serves in-memory lookups (the AI's transposition table) and is never stored.
+    public long searchKey() {
+        return hashInto(new WordHash64()).value();
+    }
+
+    private <H extends Hash64> H hashInto(H h) {
         h.putLong(rng.state()).putLong(rng.increment());
         h.putInt(phase.ordinal()).putInt(round).putInt(turn).putBoolean(cardPlayed).putBoolean(orderUsed).putBoolean(endingTurn)
                 .putInt(activePlayer).putInt(firstPlayer).putInt(roundStarter);
@@ -790,18 +802,20 @@ public final class GameState {
         h.putInt(result == null ? -1 : result.ordinal());
         h.putInt(instanceCount);
         for (int id = 0; id < instanceCount; id++) {
-            h.putInt(defs[id].id()).putInt(owner[id]).putInt(power[id]).putInt(armor[id])
-                    .putByte(side[id]).putByte(zone[id])
-                    .putInt(statuses[id]).putInt(charges[id]).putInt(cooldown[id]).putInt(enteredTurn[id])
-                    .putInt(timer[id]).putInt(vitality[id]).putInt(marks[id]).putBoolean(doomedOffBoard[id]);
+            h.putInt(defs[id].id());
         }
+        // instance data array by array: a sink loops over each with its state in locals
+        int n = instanceCount;
+        h.putInts(owner, n).putInts(power, n).putInts(armor, n).putBytes(side, n).putBytes(zone, n)
+                .putInts(statuses, n).putInts(charges, n).putInts(cooldown, n).putInts(enteredTurn, n)
+                .putInts(timer, n).putInts(vitality, n).putInts(marks, n).putBooleans(doomedOffBoard, n);
         for (var sideZones : zones) {
             for (var list : sideZones) {
                 putList(h, list);
             }
         }
         h.putInt(queue.size());
-        for (QueuedEffect effect : queue.snapshot()) {
+        for (QueuedEffect effect : queue) {
             h.putLong(effect.stableHash());
         }
         if (pendingChoice == null) {
@@ -819,14 +833,11 @@ public final class GameState {
                 h.putInt(option);
             }
         }
-        return h.value();
+        return h;
     }
 
-    private static void putList(Fnv1a64 h, IntList list) {
-        h.putInt(list.size());
-        for (int i = 0; i < list.size(); i++) {
-            h.putInt(list.get(i));
-        }
+    private static void putList(Hash64 h, IntList list) {
+        h.putInt(list.size()).putInts(list.raw(), list.size());
     }
 
     private static int rowIndex(int side, Row row) {

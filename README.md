@@ -61,6 +61,7 @@ See [docs/tools/probe-media.md](docs/tools/probe-media.md).
 ./gradlew -q :sim:batch --args='10000 1'                   # 10,000 random-vs-random matches, invariants and replays checked
 ./gradlew -q :sim:batch --args='10000 1 scripted lookahead lookahead'   # tier 1 vs. tier 1
 ./gradlew -q :sim:batch --args='1000 1 scripted lookahead random'       # tier 1 (player 0) vs. random
+./gradlew -q :sim:batch -PbatchJvmArgs='-XX:StartFlightRecording=filename=/tmp/batch.jfr,settings=profile' --args='300 1 starter lookahead lookahead'   # with a JFR profile
 ```
 
 Batches run matches in parallel; arguments are `[matches] [seed] [starter|scripted|vanilla|keywords|standard|utility] [tier of player 0] [tier of player 1]`, tiers `random`/`0` or `lookahead`/`1`. The console plays the frozen starter decks by default ("Siege Engineers" against "Imperial Formation"); batches default to the scripted demo decks. All decks use scripted cards (325 scripts so far, leaders and stratagems included; reference stats, no dump needed). `keywords`, `standard` and `utility` are further pairs built from the newer cards (keyword mechanics; row choices and Create; artifacts, cooldowns, zone plays and Transform). After adding scripts, regenerate their dump tags with `scripts/reference-tags.py`. Commands: `play <hand#> <melee|ranged> [pos]`, `play <hand#>` for specials, `order <melee|ranged> <pos>`, `leader`, `choose <n>`, `end`, `pass`, `help`.

@@ -1,6 +1,8 @@
 package io.github.digitalsmile.gwent.rules.resolution;
 
 import java.util.ArrayDeque;
+import java.util.Collections;
+import java.util.Iterator;
 import java.util.List;
 
 /// Explicit FIFO of pending effects held in the game state (plan section 4.1: resolution queue
@@ -14,7 +16,7 @@ import java.util.List;
 /// Resolution is depth-first: the effects one effect produces (a destroyed unit's Deathwish, a
 /// Deploy's damage) are pushed to the front with [#pushFront], so they resolve before the
 /// effects that were already waiting.
-public final class ResolutionQueue {
+public final class ResolutionQueue implements Iterable<QueuedEffect> {
 
     private final ArrayDeque<QueuedEffect> effects;
 
@@ -54,6 +56,12 @@ public final class ResolutionQueue {
     /// Queued effects in resolution order.
     public List<QueuedEffect> snapshot() {
         return List.copyOf(effects);
+    }
+
+    /// Queued effects in resolution order, without a copy; the queue must not change meanwhile.
+    @Override
+    public Iterator<QueuedEffect> iterator() {
+        return Collections.unmodifiableCollection(effects).iterator();
     }
 
     /// Copy sharing the (immutable) effects.

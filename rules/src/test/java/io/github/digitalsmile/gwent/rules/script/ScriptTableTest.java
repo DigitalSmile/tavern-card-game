@@ -1,0 +1,99 @@
+package io.github.digitalsmile.gwent.rules.script;
+
+import io.github.digitalsmile.gwent.rules.effect.Trigger;
+import io.github.digitalsmile.gwent.rules.state.Zone;
+import org.junit.jupiter.api.Test;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class ScriptTableTest {
+
+    private static final CardScript DEPLOY = CardScript.builder().deploy(_ -> {
+    }).build();
+    private static final CardScript REACTOR = CardScript.builder()
+            .whenever(Reaction.BOOSTED, (_, _, _, _) -> {
+            })
+            .grace(5, _ -> {
+            })
+            .wheneverIn(Zone.HAND, Reaction.UNIT_PLAYED, (_, _, _, _) -> {
+            })
+            .build();
+
+    @Test
+    void cardIdsOfOneSetAreStoredDensely() {
+        var table = ScriptTable.of(CardScripts.of(Map.of(112103, DEPLOY, 203262, REACTOR)));
+        assertTrue(table.dense());
+        assertLooksUp(table, 112103, 203262);
+    }
+
+    @Test
+    void widelySpreadIdsAreProbed() {
+        var table = ScriptTable.of(CardScripts.of(Map.of(-5, DEPLOY, 1 << 30, REACTOR)));
+        assertFalse(table.dense());
+        assertLooksUp(table, -5, 1 << 30);
+    }
+
+    @Test
+    void probedIdsThatCollideAreAllFound() {
+        // sparse ids in a small table: linear probing must keep each one apart
+        var scripts = new HashMap<Integer, CardScript>();
+        for (int i = 0; i < 64; i++) {
+            scripts.put(i * (ScriptTable.MAX_DENSE_SPAN + 1), i % 2 == 0 ? DEPLOY : REACTOR);
+        }
+        var table = ScriptTable.of(CardScripts.of(scripts));
+        assertFalse(table.dense());
+        assertEquals(64, table.size());
+        scripts.forEach((id, script) -> assertSame(script, table.get(id)));
+        assertNull(table.get(7));
+    }
+
+    @Test
+    void findHandsOutTheSameOptionalEveryTime() {
+        var table = ScriptTable.of(CardScripts.of(Map.of(10, DEPLOY)));
+        assertSame(table.find(10), table.find(10));
+        assertSame(DEPLOY, table.find(10).orElseThrow());
+        assertTrue(table.find(11).isEmpty());
+    }
+
+    @Test
+    void masksAnswerTriggersAndBoardReactions() {
+        var table = ScriptTable.of(CardScripts.of(Map.of(1, DEPLOY, 2, REACTOR)));
+        assertTrue(table.has(1, Trigger.DEPLOY));
+        assertFalse(table.has(1, Trigger.GRACE));
+        assertTrue(table.has(2, Trigger.GRACE));
+        assertTrue(table.reactsTo(2, Reaction.BOOSTED));
+        assertFalse(table.reactsTo(2, Reaction.UNIT_PLAYED), "a hand reaction is not a board reaction");
+        assertFalse(table.reactsTo(1, Reaction.BOOSTED));
+        assertFalse(table.has(3, Trigger.DEPLOY), "no script, no ability");
+        assertEquals(Set.of(Zone.HAND), table.reactionZones());
+    }
+
+    @Test
+    void anEmptyTableHasNoScripts() {
+        var table = ScriptTable.of(CardScripts.NONE);
+        assertEquals(0, table.size());
+        assertNull(table.get(0));
+        assertTrue(table.find(112103).isEmpty());
+        assertFalse(table.has(0, Trigger.DEPLOY));
+        assertTrue(table.reactionZones().isEmpty());
+    }
+
+    private static void assertLooksUp(ScriptTable table, int deployId, int reactorId) {
+        assertEquals(2, table.size());
+        assertSame(DEPLOY, table.get(deployId));
+        assertSame(REACTOR, table.get(reactorId));
+        assertNull(table.get(deployId - 1), "below the smallest id");
+        assertNull(table.get(reactorId + 1), "above the largest id");
+        assertNull(table.get(deployId + 1), "inside the span, not scripted");
+        assertNull(table.get(Integer.MIN_VALUE));
+        assertNull(table.get(Integer.MAX_VALUE));
+    }
+}

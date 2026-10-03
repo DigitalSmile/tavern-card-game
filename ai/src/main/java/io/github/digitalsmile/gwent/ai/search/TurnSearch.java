@@ -21,7 +21,7 @@ import static io.github.digitalsmile.gwent.rules.state.GameState.opponent;
 /// A line ends when the opponent gets a free decision (their turn), when the round or match
 /// ends, or after a [Pass]. Choices the opponent makes inside the turn (a Deathwish of theirs)
 /// are assumed to be their best answer, so the search minimises there. Positions reached twice
-/// (orders used in either order) are searched once, keyed by state hash.
+/// (orders used in either order) are searched once, keyed by [GameState#searchKey()].
 ///
 /// The search returns the best line that **plays on** and the best line that **passes**
 /// separately; deciding between the two is the pass policy's job. `budget` caps the number of
@@ -86,7 +86,8 @@ public final class TurnSearch {
         }
 
         Best explore(GameState state) {
-            var cached = seen.get(state.hash());
+            long hash = state.searchKey();
+            var cached = seen.get(hash);
             if (cached != null) {
                 return cached;
             }
@@ -113,7 +114,7 @@ public final class TurnSearch {
                 }
             }
             var best = new Best(play, pass);
-            seen.put(state.hash(), best);
+            seen.put(hash, best);
             return best;
         }
 

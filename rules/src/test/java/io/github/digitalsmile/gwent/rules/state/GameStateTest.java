@@ -144,14 +144,33 @@ class GameStateTest {
         var b = Given.state().hand(0, unit(1, 3)).melee(1, unit(2, 4)).build();
         assertEquals(a.hash(), b.hash());
         assertEquals(a.hash(), a.copy().hash());
+        assertEquals(a.searchKey(), b.searchKey());
+        assertEquals(a.searchKey(), a.copy().searchKey());
     }
 
     @Test
-    void hashSeesEveryKindOfChange() {
+    void searchKeyIsNotTheStableHash() {
+        var state = Given.state().hand(0, unit(1, 3)).melee(1, unit(2, 4)).build();
+        assertNotEquals(state.hash(), state.searchKey());
+    }
+
+    @Test
+    void hashAndSearchKeySeeEveryKindOfChange() {
         var base = Given.state().hand(0, unit(1, 3), unit(2, 3)).hand(1, unit(3, 4)).build();
         List<Consumer<GameState>> changes = List.of(
                 s -> s.setPower(0, 4),
                 s -> s.setArmor(0, 1),
+                s -> s.setStatuses(1, 1),
+                s -> s.setCharges(2, 1),
+                s -> s.setCooldown(0, 2),
+                s -> s.setEnteredTurn(1, 3),
+                s -> s.setTimer(2, 1),
+                s -> s.setVitality(0, -2),
+                s -> s.setMarks(1, 1),
+                s -> s.setDoomedOffBoard(2, true),
+                s -> s.setDef(0, unit(9, 3)),
+                s -> s.setTurn(4),
+                s -> s.setOrderUsed(true),
                 s -> s.moveCard(1, 0, Zone.HAND, 0),
                 s -> s.moveCard(0, 0, Zone.GRAVEYARD),
                 s -> s.setPassed(0, true),
@@ -169,6 +188,7 @@ class GameStateTest {
             var copy = base.copy();
             change.accept(copy);
             assertNotEquals(base.hash(), copy.hash());
+            assertNotEquals(base.searchKey(), copy.searchKey());
         }
     }
 

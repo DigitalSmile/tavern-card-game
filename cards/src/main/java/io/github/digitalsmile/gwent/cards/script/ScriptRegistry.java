@@ -23,8 +23,10 @@ import io.github.digitalsmile.gwent.rules.state.Zone;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.SequencedMap;
 import java.util.Set;
@@ -36,11 +38,15 @@ import java.util.stream.Stream;
 public final class ScriptRegistry implements CardScripts, AbilityScripts {
 
     private final SequencedMap<Integer, ScriptedCard> cards;
+    private final Map<Integer, CardScript> scripts;
     private final Set<Zone> reactionZones;
 
     private ScriptRegistry(SequencedMap<Integer, ScriptedCard> cards) {
         this.cards = cards;
-        this.reactionZones = CardScripts.reactionZones(cards.values().stream().map(ScriptedCard::script).toList());
+        var byId = new LinkedHashMap<Integer, CardScript>();
+        cards.forEach((id, card) -> byId.put(id, card.script()));
+        this.scripts = Collections.unmodifiableMap(byId);
+        this.reactionZones = CardScripts.reactionZones(scripts.values());
     }
 
     /// The scripts shipped with the game: Neutral, Northern Realms and Nilfgaard so far.
@@ -65,8 +71,8 @@ public final class ScriptRegistry implements CardScripts, AbilityScripts {
     }
 
     @Override
-    public Optional<CardScript> find(int cardId) {
-        return Optional.ofNullable(cards.get(cardId)).map(ScriptedCard::script);
+    public Map<Integer, CardScript> byCardId() {
+        return scripts;
     }
 
     @Override

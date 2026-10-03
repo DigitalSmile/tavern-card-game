@@ -86,6 +86,7 @@ import io.github.digitalsmile.gwent.rules.resolution.PendingChoice;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.CardScript.Grace;
 import io.github.digitalsmile.gwent.rules.script.CardScripts;
+import io.github.digitalsmile.gwent.rules.script.ScriptTable;
 import io.github.digitalsmile.gwent.rules.script.Choice;
 import io.github.digitalsmile.gwent.rules.script.Creation;
 import io.github.digitalsmile.gwent.rules.script.EffectContext;
@@ -113,19 +114,30 @@ public final class EffectResolver {
     /// Safety net for a Duel between units that can't hurt each other.
     static final int MAX_DUEL_HITS = 1_000;
 
-    private final CardScripts scripts;
+    private final ScriptTable scripts;
     private final CardCatalog catalog;
 
     /// @param scripts card scripts by card id
     /// @param catalog card definitions, for spawned cards
     public EffectResolver(CardScripts scripts, CardCatalog catalog) {
-        this.scripts = scripts;
+        this.scripts = ScriptTable.of(scripts);
         this.catalog = catalog;
     }
 
     /// The script of an instance's card, if it has one.
     public Optional<CardScript> script(GameState state, int id) {
         return scripts.find(state.def(id).id());
+    }
+
+    /// The script of an instance's card, or `null`; for loops over the board that run after every
+    /// effect and must not allocate.
+    private CardScript scriptOrNull(GameState state, int id) {
+        return scripts.get(state.def(id).id());
+    }
+
+    /// Whether the instance's card has an ability for `trigger` (false without a script).
+    public boolean has(GameState state, int id, Trigger trigger) {
+        return scripts.has(state.def(id).id(), trigger);
     }
 
     /// Applies one effect. Effects it causes (a Deathwish, a Deploy's damage) are appended to
@@ -239,16 +251,20 @@ public final class EffectResolver {
     /// time during its stay on the board, and marks them as triggered. A Locked unit's Graces wait.
     public void graces(GameState state, List<Effect> out) {
         for (int side = 0; side < GameState.PLAYERS; side++) {
-            for (int id : Board.cards(state, side)) {
-                if (state.hasStatus(id, Status.LOCK)) {
-                    continue;
-                }
-                var graces = script(state, id).map(CardScript::graces).orElse(List.of());
-                for (int i = 0; i < graces.size(); i++) {
-                    int bit = 1 << i;
-                    if ((state.marks(id) & bit) == 0 && state.power(id) >= graces.get(i).threshold()) {
-                        state.setMarks(id, state.marks(id) | bit);
-                        out.add(new GraceReached(id, i));
+            for (var row : Row.values()) {
+                var zone = row.zone();
+                for (int index = 0, size = state.zoneSize(side, zone); index < size; index++) {
+                    int id = state.cardAt(side, zone, index);
+                    if (!has(state, id, Trigger.GRACE) || state.hasStatus(id, Status.LOCK)) {
+                        continue;
+                    }
+                    var graces = scriptOrNull(state, id).graces();
+                    for (int i = 0; i < graces.size(); i++) {
+                        int bit = 1 << i;
+                        if ((state.marks(id) & bit) == 0 && state.power(id) >= graces.get(i).threshold()) {
+                            state.setMarks(id, state.marks(id) | bit);
+                            out.add(new GraceReached(id, i));
+                        }
                     }
                 }
             }
@@ -260,11 +276,13 @@ public final class EffectResolver {
                 || reaction == Reaction.ARTIFACT_PLAYED;
         for (int side = 0; side < GameState.PLAYERS; side++) {
             for (var row : Row.values()) {
-                for (int id : state.cards(side, row.zone())) {
+                var zone = row.zone();
+                for (int index = 0, size = state.zoneSize(side, zone); index < size; index++) {
+                    int id = state.cardAt(side, zone, index);
                     if ((ownPlay && id == subject) || state.hasStatus(id, Status.LOCK)) {
                         continue;
                     }
-                    if (script(state, id).map(s -> s.reactions().containsKey(reaction)).orElse(false)) {
+                    if (scripts.reactsTo(state.def(id).id(), reaction)) {
                         out.add(new React(id, reaction, player, subject, amount));
                     }
                 }
@@ -279,8 +297,10 @@ public final class EffectResolver {
                 if (!zones.contains(zone)) {
                     continue;
                 }
-                for (int id : state.cards(side, zone)) {
-                    if (id != subject && script(state, id).flatMap(s -> s.reaction(zone, reaction)).isPresent()) {
+                for (int index = 0, size = state.zoneSize(side, zone); index < size; index++) {
+                    int id = state.cardAt(side, zone, index);
+                    var script = scriptOrNull(state, id);
+                    if (id != subject && script != null && script.reaction(zone, reaction).isPresent()) {
                         out.add(new ReactInZone(id, zone, reaction, player, subject, amount));
                     }
                 }
@@ -299,7 +319,7 @@ public final class EffectResolver {
             state.addStatus(id, Status.SPYING);
             events.add(new StatusChanged(id, Status.SPYING, true));
         }
-        if (script(state, id).map(s -> s.has(Trigger.DEPLOY)).orElse(false)) {
+        if (has(state, id, Trigger.DEPLOY)) {
             out.add(new Fire(id, Trigger.DEPLOY, player, row.zone()));
         }
     }
@@ -375,9 +395,13 @@ public final class EffectResolver {
                 out.add(new RowEffectTick(-1, player, row));
             }
         }
-        for (int id : Board.cards(state, player)) {
-            if (!state.hasStatus(id, Status.LOCK) && script(state, id).map(s -> s.has(Trigger.TURN_START)).orElse(false)) {
-                out.add(new Fire(id, Trigger.TURN_START, player, state.zoneOf(id)));
+        for (var row : Row.values()) {
+            var zone = row.zone();
+            for (int index = 0, size = state.zoneSize(player, zone); index < size; index++) {
+                int id = state.cardAt(player, zone, index);
+                if (has(state, id, Trigger.TURN_START) && !state.hasStatus(id, Status.LOCK)) {
+                    out.add(new Fire(id, Trigger.TURN_START, player, zone));
+                }
             }
         }
     }
@@ -389,7 +413,7 @@ public final class EffectResolver {
             for (int id = 0; id < state.instanceCount(); id++) {
                 var zone = state.zoneOf(id);
                 if (state.sideOf(id) == side && zone != Zone.BANISHED && zone != Zone.COMMAND
-                        && script(state, id).map(s -> s.has(Trigger.ROUND_START)).orElse(false)) {
+                        && has(state, id, Trigger.ROUND_START)) {
                     out.add(new Fire(id, Trigger.ROUND_START, side, zone));
                 }
             }
@@ -399,7 +423,7 @@ public final class EffectResolver {
     /// Queues the "at the start of the game" abilities of the starting decks' cards, player 0 first.
     public void queueGameStart(GameState state, List<Effect> out) {
         for (int id = 0; id < state.instanceCount(); id++) {
-            if (state.fromStartingDeck(id) && script(state, id).map(s -> s.has(Trigger.GAME_START)).orElse(false)) {
+            if (state.fromStartingDeck(id) && has(state, id, Trigger.GAME_START)) {
                 out.add(new Fire(id, Trigger.GAME_START, state.owner(id), state.zoneOf(id)));
             }
         }
@@ -463,7 +487,7 @@ public final class EffectResolver {
         boolean doomed = doomed(state, id);
         events.add(new CardDestroyed(id, side, zone));
         leaveBoard(state, id, doomed ? Zone.BANISHED : Zone.GRAVEYARD, events);
-        if (!doomed && !locked && script(state, id).map(s -> s.has(Trigger.DEATHWISH)).orElse(false)) {
+        if (!doomed && !locked && has(state, id, Trigger.DEATHWISH)) {
             produced.add(new Fire(id, Trigger.DEATHWISH, side, zone));
         }
     }
@@ -692,7 +716,7 @@ public final class EffectResolver {
             }
         }
         if (exposed && !state.hasStatus(target, Status.LOCK)
-                && script(state, target).map(s -> s.has(Trigger.EXPOSED)).orElse(false)) {
+                && has(state, target, Trigger.EXPOSED)) {
             produced.add(new Fire(target, Trigger.EXPOSED, state.sideOf(target), state.zoneOf(target)));
         }
     }
@@ -840,7 +864,7 @@ public final class EffectResolver {
         state.moveCard(target, side, row.zone(), index);
         enterBoard(state, target);
         events.add(new CardSummoned(target, state.def(target).id(), side, row, index));
-        if (script(state, target).map(s -> s.has(Trigger.SUMMONED)).orElse(false)) {
+        if (has(state, target, Trigger.SUMMONED)) {
             produced.add(new Fire(target, Trigger.SUMMONED, side, row.zone()));
         }
     }
@@ -875,16 +899,16 @@ public final class EffectResolver {
                 produced.add(new Fire(id, Trigger.TIMER, side, zone));
             }
         }
-        var script = script(state, id);
+        var script = scriptOrNull(state, id);
         int runs = 1;
-        if (script.map(CardScript::flanking).orElse(false) && neighbours(state, id) == 1) {
+        if (script != null && script.flanking() && neighbours(state, id) == 1) {
             if (zone == Zone.MELEE) {
                 runs = 2;
             } else {
                 gainArmor(state, id, 1, events);
             }
         }
-        if (script.map(s -> s.has(Trigger.TURN_END)).orElse(false)) {
+        if (has(state, id, Trigger.TURN_END)) {
             for (int i = 0; i < runs; i++) {
                 produced.add(new Fire(id, Trigger.TURN_END, side, zone));
             }
@@ -928,7 +952,7 @@ public final class EffectResolver {
                 var to = doomed(state, target) ? Zone.BANISHED : Zone.GRAVEYARD;
                 state.moveCard(target, state.owner(target), to);
                 events.add(new SpecialPlayed(player, target, state.def(target).id()));
-                if (script(state, target).map(s -> s.has(Trigger.DEPLOY)).orElse(false)) {
+                if (has(state, target, Trigger.DEPLOY)) {
                     produced.add(new Fire(target, Trigger.DEPLOY, player, to));
                 }
             }
@@ -1049,7 +1073,7 @@ public final class EffectResolver {
 
     private void triggerTurnEnd(GameState state, int target, List<Effect> produced, List<Event> events) {
         if (onBoard(state, target) && !state.hasStatus(target, Status.LOCK)
-                && script(state, target).map(s -> s.has(Trigger.TURN_END)).orElse(false)) {
+                && has(state, target, Trigger.TURN_END)) {
             produced.add(new Fire(target, Trigger.TURN_END, state.sideOf(target), state.zoneOf(target)));
         }
     }
@@ -1069,7 +1093,7 @@ public final class EffectResolver {
             state.clearBoardData(target);
         }
         events.add(new CardPutInDeck(target, owner, from, top));
-        if (top && script(state, target).map(s -> s.has(Trigger.TOP_OF_DECK)).orElse(false)) {
+        if (top && has(state, target, Trigger.TOP_OF_DECK)) {
             produced.add(new Fire(target, Trigger.TOP_OF_DECK, owner, Zone.DECK));
         }
     }

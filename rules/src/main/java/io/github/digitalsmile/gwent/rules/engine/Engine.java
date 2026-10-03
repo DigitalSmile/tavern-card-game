@@ -387,7 +387,7 @@ public final class Engine {
     private boolean isPlayable(GameState state, int id) {
         return switch (state.def(id).type()) {
             case UNIT -> true;
-            case SPECIAL -> resolver.script(state, id).map(s -> s.has(Trigger.DEPLOY)).orElse(false);
+            case SPECIAL -> resolver.has(state, id, Trigger.DEPLOY);
             case ARTIFACT -> resolver.script(state, id).isPresent();
             case STRATAGEM, LEADER_ABILITY -> false;
         };
@@ -620,7 +620,7 @@ public final class Engine {
     }
 
     private void queueTrigger(GameState state, int id, Trigger trigger, int side, Zone zone) {
-        if (resolver.script(state, id).map(s -> s.has(trigger)).orElse(false)) {
+        if (resolver.has(state, id, trigger)) {
             state.queue().add(new Fire(id, trigger, side, zone));
         }
     }
