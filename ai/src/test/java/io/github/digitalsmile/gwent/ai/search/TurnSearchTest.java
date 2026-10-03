@@ -77,6 +77,46 @@ class TurnSearchTest {
     }
 
     @Test
+    void aMemoryAnswersTheNextDecisionOfAFullySearchedLine() {
+        // given: Thunder (id 0, damage a unit by 5) against an enemy 5 (id 2), searched completely
+        var state = Given.state().hand(0, TestScripts.THUNDER).melee(0, unit(1, 5))
+                .melee(1, unit(2, 5)).hand(1, unit(9, 1)).build();
+        var memory = new TurnSearch.Memory();
+        var first = search.search(state, 0, memory);
+        assertTrue(first.nodes() > 0);
+        // when: the special is played and its target is asked for
+        var next = state.copy();
+        engine.apply(next, first.best().first());
+        var second = search.search(next, 0, memory);
+        // then: the answer comes from the memory, without a node
+        assertEquals(0, second.nodes());
+        assertEquals(first.best().actions().subList(1, 2), second.best().actions());
+        assertTrue(memory.size() >= 2);
+    }
+
+    @Test
+    void aPositionTheBudgetCutShortIsSearchedAgain() {
+        // given: Thunder's target choice lies beyond a budget of one action
+        var state = Given.state().hand(0, TestScripts.THUNDER).melee(0, unit(1, 5))
+                .melee(1, unit(2, 5)).hand(1, unit(9, 1)).build();
+        var tiny = new TurnSearch(engine, new Evaluator(), 1);
+        var memory = new TurnSearch.Memory();
+        // then
+        assertEquals(2, tiny.search(state, 0, memory).nodes(), "the special and a pass");
+        assertEquals(2, tiny.search(state, 0, memory).nodes(), "an incomplete position is not reused");
+        assertTrue(search.search(state, 0, memory).nodes() > 2, "a larger budget searches the choice");
+        assertEquals(0, search.search(state, 0, memory).nodes(), "a complete position is reused");
+    }
+
+    @Test
+    void withoutAMemorySearchesStartAfresh() {
+        var state = Given.state().hand(0, unit(1, 2), unit(2, 7)).hand(1, unit(9, 1)).build();
+        int nodes = search.search(state, 0).nodes();
+        assertTrue(nodes > 0);
+        assertEquals(nodes, search.search(state, 0).nodes());
+    }
+
+    @Test
     void theSearchedStateIsNotChanged() {
         var state = Given.state().hand(0, TestScripts.THUNDER).melee(1, unit(2, 5)).hand(1, unit(9, 1)).build();
         long before = state.hash();

@@ -1,6 +1,6 @@
 # ADR 0009: AI tier 1: one-turn lookahead over a sampled state, rule-based pass and mulligan
 
-Status: Accepted (M2, 2026-10-03). Implements plan section 7, tier 1.
+Status: Accepted (M2, 2026-10-03). Implements plan section 7, tier 1. Decision 2 amended by [ADR 0015](0015-turn-plan-search-memory.md): one sample per turn, not per decision.
 
 ## Context
 

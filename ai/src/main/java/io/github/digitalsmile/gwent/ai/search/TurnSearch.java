@@ -23,6 +23,10 @@ import static io.github.digitalsmile.gwent.rules.state.GameState.opponent;
 /// are assumed to be their best answer, so the search minimises there. Positions reached twice
 /// (orders used in either order) are searched once, keyed by [GameState#searchKey()].
 ///
+/// A [Memory] keeps those positions across the searches of one turn (ADR 0015): a later search
+/// takes a position from an earlier one only if the earlier search saw its whole subtree, never
+/// one the budget cut short, so it never knows less than a fresh search would.
+///
 /// The search returns the best line that **plays on** and the best line that **passes**
 /// separately; deciding between the two is the pass policy's job. `budget` caps the number of
 /// actions applied per search: past it, positions are evaluated as they stand instead of being
@@ -62,36 +66,65 @@ public final class TurnSearch {
 
     /// Searches the turn of `me` from `root`, which must be `me`'s decision. `root` is not changed.
     public Result search(GameState root, int me) {
+        return search(root, me, new Memory());
+    }
+
+    /// Like [#search(GameState, int)], keeping positions in `memory` for later searches of the same
+    /// turn by the same player (every position reached in the turn compares to the same root:
+    /// same round, same round wins).
+    public Result search(GameState root, int me, Memory memory) {
         if (root.isOver() || root.activePlayer() != me) {
             throw new IllegalArgumentException("not a decision of player " + me);
         }
-        var run = new Run(root, me);
-        var best = run.explore(root);
+        var run = new Run(root, me, memory);
+        var best = run.explore(root).best();
         return new Result(Optional.ofNullable(best.play()), Optional.ofNullable(best.pass()), run.nodes);
     }
 
+    /// Positions searched during one turn, kept across that turn's searches. Not thread-safe; one
+    /// per agent and turn.
+    public static final class Memory {
+
+        private final Map<Long, Entry> positions = new HashMap<>();
+        private int searches;
+
+        /// Positions kept so far.
+        public int size() {
+            return positions.size();
+        }
+    }
+
     private record Best(Line play, Line pass) {
+    }
+
+    /// A searched position: its best lines, whether its whole subtree was searched (no budget
+    /// cut-off below it), and which search of the memory found it.
+    private record Entry(Best best, boolean complete, int search) {
     }
 
     private final class Run {
 
         private final GameState root;
         private final int me;
-        private final Map<Long, Best> seen = new HashMap<>();
+        private final Memory memory;
+        private final int search;
         private int nodes;
 
-        Run(GameState root, int me) {
+        Run(GameState root, int me, Memory memory) {
             this.root = root;
             this.me = me;
+            this.memory = memory;
+            this.search = ++memory.searches;
         }
 
-        Best explore(GameState state) {
-            long hash = state.searchKey();
-            var cached = seen.get(hash);
-            if (cached != null) {
+        Entry explore(GameState state) {
+            long key = state.searchKey();
+            var cached = memory.positions.get(key);
+            if (cached != null && (cached.search() == search || cached.complete())) {
                 return cached;
             }
             boolean maximise = state.activePlayer() == me;
+            boolean complete = true;
             Line play = null;
             Line pass = null;
             List<Action> actions = Branching.prune(state, engine.legalActions(state));
@@ -101,21 +134,25 @@ public final class TurnSearch {
                 nodes++;
                 if (action instanceof Pass) {
                     pass = better(pass, leaf(child, action), maximise);
-                } else if (isHorizon(child) || nodes >= budget) {
+                } else if (isHorizon(child)) {
                     play = better(play, leaf(child, action), maximise);
+                } else if (nodes >= budget) {
+                    play = better(play, leaf(child, action), maximise);
+                    complete = false;
                 } else {
                     var below = explore(child);
-                    if (below.play() != null) {
-                        play = better(play, below.play().after(action), maximise);
+                    complete &= below.complete();
+                    if (below.best().play() != null) {
+                        play = better(play, below.best().play().after(action), maximise);
                     }
-                    if (below.pass() != null) {
-                        pass = better(pass, below.pass().after(action), maximise);
+                    if (below.best().pass() != null) {
+                        pass = better(pass, below.best().pass().after(action), maximise);
                     }
                 }
             }
-            var best = new Best(play, pass);
-            seen.put(hash, best);
-            return best;
+            var entry = new Entry(new Best(play, pass), complete, search);
+            memory.positions.put(key, entry);
+            return entry;
         }
 
         private Line leaf(GameState state, Action action) {

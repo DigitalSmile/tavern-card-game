@@ -30,6 +30,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class LookaheadAgentTest {
 
+    private static final LookaheadAgent.Settings PER_DECISION = new LookaheadAgent.Settings(
+            LookaheadAgent.Settings.DEFAULT.weights(), LookaheadAgent.Settings.DEFAULT.pass(),
+            LookaheadAgent.Settings.DEFAULT.mulligan(), LookaheadAgent.Settings.DEFAULT.budget(), false);
+
     private final Engine engine = new Engine();
 
     /// Plays a vanilla match between two agents and returns the final state.
@@ -64,6 +68,26 @@ class LookaheadAgentTest {
         var a = play(4, new LookaheadAgent(engine, 1), new LookaheadAgent(engine, 2));
         var b = play(4, new LookaheadAgent(engine, 1), new LookaheadAgent(engine, 2));
         assertEquals(a.hash(), b.hash());
+    }
+
+    @Test
+    void samplingPerDecisionStillBeatsTheRandomAgentAndReproduces() {
+        int wins = 0;
+        for (int seed = 0; seed < 10; seed++) {
+            var first = play(seed, new LookaheadAgent(engine, seed, PER_DECISION), new RandomAgent(seed));
+            var second = play(seed, new RandomAgent(seed), new LookaheadAgent(engine, seed, PER_DECISION));
+            wins += first.result().orElseThrow() == Outcome.PLAYER_0_WINS ? 1 : 0;
+            wins += second.result().orElseThrow() == Outcome.PLAYER_1_WINS ? 1 : 0;
+        }
+        assertTrue(wins >= 17, "tier 1 won only " + wins + " of 20");
+        var a = play(4, new LookaheadAgent(engine, 1, PER_DECISION), new LookaheadAgent(engine, 2));
+        var b = play(4, new LookaheadAgent(engine, 1, PER_DECISION), new LookaheadAgent(engine, 2));
+        assertEquals(a.hash(), b.hash());
+    }
+
+    @Test
+    void theTurnPlanIsTheDefault() {
+        assertTrue(LookaheadAgent.Settings.DEFAULT.turnPlan());
     }
 
     @Test

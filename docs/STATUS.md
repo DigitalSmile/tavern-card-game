@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-10-03 (M2: engine and search performance, tier 1 mirror 116 → 59 ms per match, ADR 0014). Milestones as in [the plan](design/gwent-clone-plan.md), section 11.
+Last updated: 2026-10-04 (M2: engine and search performance, tier 1 starter mirror 116 → 52 ms per match, ADRs 0014 and 0015). Milestones as in [the plan](design/gwent-clone-plan.md), section 11.
 
 | Milestone | State |
 |---|---|
@@ -127,9 +127,14 @@ Last updated: 2026-10-03 (M2: engine and search performance, tier 1 mirror 116 �
 - [x] `-PbatchJvmArgs` on `:sim:batch` for JFR and other JVM flags
 - [x] Same matches, faster: starter tier 1 mirror 1,000 in 116.5 s → 59.0 s (543 / 435 / 22 at every step); scripted tier 1 mirror 10,000 162.4 s → 107.0 s (6,097 / 3,604 / 299 both); scripted random 10,000 still 5,549 / 4,205 / 246
 
+**M2: tier 1 turn plan** ([ADR 0015](adr/0015-turn-plan-search-memory.md))
+- [x] One hidden-information sample per turn (`LookaheadAgent.Settings.turnPlan`, default on); `TurnSearch.Memory` keeps the turn's positions and reuses only completely searched ones
+- [x] 76% of follow-up decisions answered without a node; search nodes −15%; starter mirror 59.0 s → 52.3 s, scripted mirror 10,000 107.0 s → 92.0 s
+- [x] Strength unchanged: head to head against per-decision sampling 7,767 / 7,801 / 432 over 16,000 matches (starter and scripted, both seats); tier 1 vs. random 994 and 978 of 1,000 (starter)
+
 ## Tests
 
-756 tests, all green (`./gradlew build`): json 22 · rules 228 · cards 309 · ai 52 · sim 45 · tools 100. The cards test against the real pool runs only when `dump/card-data/cards.json` exists.
+761 tests, all green (`./gradlew build`): json 22 · rules 228 · cards 309 · ai 57 · sim 45 · tools 100. The cards test against the real pool runs only when `dump/card-data/cards.json` exists.
 
 ## Findings from the dump and site
 
@@ -147,7 +152,8 @@ Last updated: 2026-10-03 (M2: engine and search performance, tier 1 mirror 116 �
 - Reference check: all 141 scripted cards' stats, categories and keywords match the 14.4.0 pool (`ScriptRegistryTest`, runs when the dump is present).
 - An evaluation that values unused order charges at 2 points makes the AI hoard them; the order-heavy Northern Realms deck then lost 70% of mirror matches. 0.5 per charge fixed it (ADR 0009).
 - Starter decks: Northern Realms wins 51% with random agents (seeds 1 and 2026: 5,091 / 4,605 / 304 and 5,086 / 4,653 / 261) and 57% in the tier 1 mirror (1,140 / 807 / 53 draws). The first lists gave Northern Realms 75% in the mirror: its Reinforced Ballista pair and Foltest's Pride ping every turn, which Nilfgaard couldn't answer.
-- Tier 1 on the starter decks: the mirror took 116 ms per match before ADR 0014, now 59 ms. What's left in the profile: the `graces` scan (~11%), state copies (~12%), the search key (~7%), reaction scans. Follow-up decisions within a turn are 65% of searches and 47% of search nodes (100 matches); each samples hidden information afresh, so their transpositions can't be reused.
+- Tier 1 on the starter decks: the mirror took 116 ms per match before ADR 0014, 59 ms after it and 52 ms with the turn plan (ADR 0015). What's left in the profile: the `graces` scan (~11%), state copies (~12%), the search key (~7%), reaction scans. 24% of first-of-turn searches hit the 1,500-action budget; those turns cause most of the remaining follow-up work.
+- Batch reference numbers since ADR 0015 (seed 1): starter tier 1 mirror 1,000: 548 / 433 / 19; scripted tier 1 mirror 10,000: 6,095 / 3,603 / 302. Random batches are unaffected.
 - The scripted tier 1 mirror at seed 1 has been 6,097 / 3,604 / 299 since slice 7. The 6,096 / 3,605 recorded at slice 4 predates slice 7's evaluation changes; the unchanged slice 7 commit gives 6,097 too.
 - Board textures and VFX textures are not available on gwent.one.
 - Picture sizes are exact ½ steps (art 150×215 → 992×1424); JPEG and PNG are visually identical. Only the largest is grabbed.
@@ -155,8 +161,7 @@ Last updated: 2026-10-03 (M2: engine and search performance, tier 1 mirror 116 �
 
 ## Next
 
-1. AI performance, second step: one hidden-information sample per turn instead of per decision, so follow-up decisions can reuse the turn's transposition table (47% of search nodes). This changes how the AI plays, so it needs strength checks (tier 1 vs. random, mirror balance). A time cap stays rejected: batches must be reproducible (ADR 0014).
-2. M0 Spike C: pick the transcode target (WebM VP9 or AV1 + Opus, one normalised frame size, own loop length per file) and decode one into a card face with Goldberry; per-file frame rate waits for GB-001.
-3. M2: more cards: 316 in-scope cards with ability text are still unscripted (50 tokens). Next primitives by payoff: Infused (21 cards), Patience (12), Counter (8), evolve (6), Scenarios (6), optional "you may" choices, the remaining Echo cards, row-effect durations (Vaedermakar, Scepter of Storms), more leader abilities.
-4. M0: Spike A (SDL_GPU scene inside Goldberry). Spike B is covered by the effect engine tests (vanilla, targeted Deploy, Order with charges, Deathwish, play-from-deck).
-5. Rules: resolve the 68 "to verify against the client" items in [rules.md](rules.md).
+1. M0 Spike C: pick the transcode target (WebM VP9 or AV1 + Opus, one normalised frame size, own loop length per file) and decode one into a card face with Goldberry; per-file frame rate waits for GB-001.
+2. M2: more cards: 316 in-scope cards with ability text are still unscripted (50 tokens). Next primitives by payoff: Infused (21 cards), Patience (12), Counter (8), evolve (6), Scenarios (6), optional "you may" choices, the remaining Echo cards, row-effect durations (Vaedermakar, Scepter of Storms), more leader abilities.
+3. M0: Spike A (SDL_GPU scene inside Goldberry). Spike B is covered by the effect engine tests (vanilla, targeted Deploy, Order with charges, Deathwish, play-from-deck).
+4. Rules: resolve the 68 "to verify against the client" items in [rules.md](rules.md).

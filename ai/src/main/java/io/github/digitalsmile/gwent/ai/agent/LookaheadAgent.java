@@ -29,6 +29,12 @@ import java.util.OptionalInt;
 ///   passes, and if passing is legal the [PassPolicy] picks between them. The first action of
 ///   the chosen line is returned.
 ///
+/// With [Settings#turnPlan] (the default, ADR 0015) the agent samples once per turn: every
+/// decision of the turn samples with the same seed, and the searches share a
+/// [TurnSearch.Memory]. As the sample depends only on public information and the seed, the
+/// decision after an action that drew nothing and used no randomness starts from a position the
+/// previous search has already seen. Without it, every decision draws a new sample.
+///
 /// The agent's own [Pcg32] drives the sampling, so a seed reproduces its play.
 public final class LookaheadAgent implements Agent {
 
@@ -38,10 +44,11 @@ public final class LookaheadAgent implements Agent {
     /// @param pass     pass rules
     /// @param mulligan mulligan rules
     /// @param budget   actions the search may apply per decision
-    public record Settings(Weights weights, PassPolicy pass, MulliganPolicy mulligan, int budget) {
+    /// @param turnPlan one sample and one search memory per turn instead of per decision
+    public record Settings(Weights weights, PassPolicy pass, MulliganPolicy mulligan, int budget, boolean turnPlan) {
 
-        public static final Settings DEFAULT =
-                new Settings(Weights.DEFAULT, PassPolicy.DEFAULT, MulliganPolicy.DEFAULT, TurnSearch.DEFAULT_BUDGET);
+        public static final Settings DEFAULT = new Settings(Weights.DEFAULT, PassPolicy.DEFAULT, MulliganPolicy.DEFAULT,
+                TurnSearch.DEFAULT_BUDGET, true);
 
         public Settings {
             Objects.requireNonNull(weights, "weights");
@@ -53,6 +60,9 @@ public final class LookaheadAgent implements Agent {
     private final Settings settings;
     private final TurnSearch search;
     private final Pcg32 rng;
+    private int plannedTurn = -1;
+    private long turnSeed;
+    private TurnSearch.Memory memory;
 
     /// @param engine the engine of the match (it knows the card scripts)
     /// @param seed   seed of the agent's own PRNG
@@ -78,7 +88,8 @@ public final class LookaheadAgent implements Agent {
         if (state.phase() == Phase.MULLIGAN) {
             return mulligan(state, me, legalActions);
         }
-        var result = search.search(Determinizer.sample(state, me, rng), me);
+        var result = settings.turnPlan() ? searchWithTurnPlan(state, me)
+                : search.search(Determinizer.sample(state, me, rng), me);
         if (!legalActions.contains(new Pass())) {
             return result.best().first();
         }
@@ -87,6 +98,15 @@ public final class LookaheadAgent implements Agent {
             return result.pass().get().first();
         }
         return result.play().orElseGet(() -> result.pass().orElseThrow()).first();
+    }
+
+    private TurnSearch.Result searchWithTurnPlan(GameState state, int me) {
+        if (state.turn() != plannedTurn || memory == null) {
+            plannedTurn = state.turn();
+            turnSeed = rng.nextLong();
+            memory = new TurnSearch.Memory();
+        }
+        return search.search(Determinizer.sample(state, me, Pcg32.seeded(turnSeed)), me, memory);
     }
 
     private Action mulligan(GameState state, int me, List<Action> legalActions) {
