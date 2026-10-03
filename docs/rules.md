@@ -1,0 +1,336 @@
+# Rules engine (M1 core, M2 effect engine)
+
+How the headless rules core in `:rules` works, what actions and events it has, and which rule details still need checking against the original client. Design rationale: [ADR 0004](adr/0004-rules-core.md) (core), [ADR 0006](adr/0006-effect-engine.md) (effects, scripts, orders, choices) [ADR 0007](adr/0007-turn-end-counters-and-placement.md) (turn end, Vitality/Bleeding, timers, Disloyal, Summon, multi-target choices) and [ADR 0008](adr/0008-command-zone-reactions-and-deck-plays.md) (leaders, stratagems, reactions, plays from the deck). Card values come from the dump (14.4.0), as decided on 2026-10-03. Rule constants: plan section 3 and `ruleset.RuleSet`.
+
+## Packages
+
+| Package (`io.github.digitalsmile.gwent.rules.…`) | Contents |
+|---|---|
+| `card` | `CardDef` and its enums (static card data) |
+| `ruleset` | `RuleSet` record with every constant, `RuleSet.STANDARD` |
+| `random` | `Pcg32`, the match PRNG |
+| `hash` | `Fnv1a64`, the stable state hash |
+| `state` | `GameState`, `CardInstance` (snapshot), `Zone`, `Row`, `Phase`, `Outcome` |
+| `resolution` | `ResolutionQueue` (depth-first via `pushFront`), `QueuedEffect`, `PendingChoice` |
+| `status` | `Status` (`SHIELD`, `LOCK`, `DOOMED`, `ZEAL`, `VEIL`, `RESILIENCE`, `SPYING`), stored as a bit mask per instance |
+| `effect` | sealed `Effect` primitives, `Trigger` (Deploy, Order, Deathwish, turn end, Timer, Summoned, Exposed, Deathblow, Grace, turn start, round start, game start, top of deck), `DeckPosition`, `EffectResolver` |
+| `roweffect` | `RowEffect` (Frost, Fog, Rain, Storm, Cataclysm, Dragon's Dream) and its expected damage |
+| `script` | `CardScript` (builder: statuses, disloyal, deploy, order, deathwish, turn end, timer, summoned, `whenever` reactions, choices), `CardScripts`, `EffectContext` (incl. `random`), `OrderSpec`, `Choice`, `Ability`, `Reaction`, `ReactionAbility` |
+| `query` | `Board`: units, rows, adjacency, highest/lowest power, boosted |
+| `action` | sealed `Action` hierarchy |
+| `event` | sealed `Event` hierarchy, `PowerChangeCause` |
+| `engine` | `Engine`, `MatchSetup`, `NewMatch`, `IllegalActionException` |
+| `deck` | `Deck`, `DeckValidator`, `DeckViolation`, `CardCatalog` |
+| `replay` | `Replay`, `DeckList`, `ReplayRecorder`, `ReplayFormat`, `ReplayRunner`, `ReplayResult` |
+| `invariant` | `InvariantChecker`, `InvariantViolation`, `InvariantViolationException` |
+
+`:cards` adds the scripts: `cards.script.ScriptRegistry` (implements `CardScripts` and the coverage gate's `AbilityScripts`), classes per faction and slice (`neutral.NeutralCards`, `…KeywordCards`, `…StandardCards`, `…UtilityCards`, `…StarterCards`, likewise for `northern` and `nilfgaard`) and shared pieces in `common` (`Targets`, `Sources`, `Conditions`, `Abilities`: Formation, row conditions, Inspired, row-effect specials, Echo). `cards.starter.StarterDecks` holds the frozen starter decks ([ADR 0013](adr/0013-starter-decks-start-triggers-row-effects.md)).
+
+`:ai` holds the player controllers ([ADR 0009](adr/0009-ai-tier-1.md)): `agent` (`Agent`, `Tier`, `RandomAgent` = tier 0, `LookaheadAgent` = tier 1), `search` (`TurnSearch`, `Line`, `Branching`), `eval` (`Evaluator`, `Weights`), `policy` (`PassPolicy`, `MulliganPolicy`) and `sampling` (`Determinizer`).
+
+`:sim` adds `batch` (`BatchRunner`: AI-vs-AI batches of any two tiers, in parallel), `console` (`ConsoleMatch` human vs. a tier 1 or tier 0 AI) and `demo` (`DemoDecks`, two synthetic vanilla decks; `ScriptedDecks`, two legal decks of scripted cards; further deck pairs; `DeckSet` to pick one, `STARTER` for the starter decks).
+
+Test fixtures (`Given`, `TestCards`, `TestScripts`, `RandomPlay`) live in the `:rules` `testFixtures` source set and are shared with the `:cards`, `:ai` and `:sim` tests.
+
+## Using the engine
+
+```java
+var registry = ScriptRegistry.standard();                       // :cards
+var engine = new Engine(registry, catalog);                     // new Engine() = no scripts (M1)
+var match = engine.newMatch(new MatchSetup(RuleSet.STANDARD, seed, deck0, deck1));
+GameState state = match.state();          // waiting for the first mulligan action
+while (!state.isOver()) {
+    List<Action> legal = engine.legalActions(state);   // for state.activePlayer()
+    Action action = chooseSomehow(state, legal);
+    List<Event> events = engine.apply(state, action);  // mutates state, returns what happened
+}
+```
+
+- Actions never name a player; they always belong to `state.activePlayer()`.
+- `apply` validates first. An illegal action throws `IllegalActionException` (with `reason()`) and leaves the state unchanged. `isLegal(state, action)` gives the same answer without throwing.
+- Rules resolve instantly. One `apply` runs every automatic consequence: effects and triggers, auto end of turn, auto-pass, round end, board clearing, next-round draws, mulligan auto-end, match end. It stops early only when an effect needs a choice; then `legalActions` lists one `Choose` per option.
+- To explore without committing (AI), apply to `state.copy()`.
+- `state.hash()` is stable across runs and JVMs; replays use it.
+
+## Match flow
+
+1. **Setup.** `GameState.create` puts each deck's main cards into its owner's deck zone in list order. Player 0's instance ids come first. Then each player's leader ability and stratagem become instances in their command zone (`Zone.COMMAND`).
+2. **Start** (`Engine.newMatch`). "At the start of the game" abilities of the starting decks' cards resolve first (player 0 first; no choices allowed), e.g. Daerlan Soldier spawning a copy into the deck. Then both decks are shuffled with the match PCG32. A coin flip (`nextInt(2)`) picks the first player (`CoinFlipped`). Both leaders get their charges. The coin flip winner's stratagem (Tactical Advantage by default) moves to the left end of their melee row (`CardMoved`); its Order is usable from the first turn, it takes a row slot and does not score. Round 1 starts.
+3. **Round start.** Pass flags, mulligan flags and the mulligan blacklists are reset (`RoundStarted`). "At the start of the round" abilities resolve next, wherever the cards are (the round starter's cards first, then instance order; no choices allowed): Echo returns a card from the graveyard to the top of its deck, Phoenix is reborn. Then each player draws, round starter first: `initialDraw` (10) in round 1, `roundDraw` (3) before rounds 2 and 3. A card that does not fit under the hand limit stays in the deck (`DrawSkipped(HAND_FULL)`), and so does a draw from an empty deck (`DrawSkipped(DECK_EMPTY)`). Mulligans:
+   - round 1: 3 for the starter, 2 for the other player;
+   - rounds 2 and 3: 2 each, plus 1 for every round-start card skipped because of the hand limit.
+4. **Mulligan phase.** The round starter mulligans first, then the other player (`MulliganStarted`).
+   - `Mulligan(id)` takes the topmost deck card whose card id is neither blacklisted nor the mulliganed card's own id. That card goes into the same hand position. The mulliganed card goes back into the deck at a random position (PCG32), and its card id is blacklisted for this phase (`MulliganSwapped`).
+   - A mulligan is legal only if such a replacement exists.
+   - `EndMulligan` gives up the remaining mulligans. A player with no usable mulligan left (count 0, empty hand, or no eligible replacement) finishes automatically (`MulliganEnded`).
+   - When both have finished, the round starter's first turn begins.
+5. **Turns.** `TurnStarted(player)` counts the turn (`state.turn()`), clears the card-played and order-used flags and ticks the player's order cooldowns (`CooldownTicked`, which "whenever a cooldown decreases" reactions see). Then the turn start resolves: the row effects on the player's melee and ranged rows act and count down, and the player's board cards' "at the start of your turn" abilities run (board order, not Locked). A player whose hand is then empty and who has not played a card is passed automatically (`Passed(automatic = true)`). Otherwise the player:
+   - may use any number of usable **orders** (`UseOrder`, `OrderUsed`) and **leader ability** charges (`UseLeader`, `OrderUsed`) before and after the card;
+   - plays **one card**: a unit to a row of their own side at any position 0..row size, if the row holds fewer than `rowLimit` (9) cards (`CardPlayed`), or a scripted special card (`SpecialPlayed`; it goes to the graveyard, or is banished when Doomed, before its effect resolves);
+   - or **passes** instead of playing (`Passed`, `TurnEnded`). A passed player gets no more turns this round.
+
+   After the card, its Deploy resolves. The turn ends by itself unless an order or the leader ability is still usable; then the player ends it with `EndTurn`. **Ending a turn** (also by passing or by the automatic pass) first resolves the turn-end effects of the player's board units, in board order: Vitality/Bleeding tick, Timer countdown, "at the end of your turn" abilities. These may ask for a choice, which holds the turn half-ended (`state.endingTurn()`). Then `TurnEnded` follows, and the turn goes to the opponent, or back to the same player if the opponent has passed.
+6. **Round end** (both passed). Each side's score is the total power of the units on its two rows. The higher score wins the round. A tie gives both players a round win (`tieGivesBothRoundWin`). Then `RoundEnded(round, scores, outcome, round wins)` is emitted. All board cards go to their owner's graveyard (Doomed ones are banished; Resilient ones stay, see Effects): side 0 first, melee before ranged, left to right (`CardMoved`). This is no destruction, so no Deathwish. Power and armor reset to base (`PowerChanged` / `ArmorChanged` with cause `RESET`, only if they differ), and statuses, charges and cooldowns are cleared. Every row effect ends (`RowEffectEnded`).
+7. **Next round or match end.** The match ends (`MatchEnded(result)`, phase `MATCH_OVER`) when a player has `roundsToWin` (2) round wins or `maxRounds` (3) rounds have been played. The result compares round wins, so both players at 2 is a draw. Otherwise the round winner starts the next round. After a tied round, the player who did **not** start the tied round starts.
+
+## Effects (M2)
+
+Abilities are `CardScript`s registered by card id. A script has statuses the card gets on entering the board, and optional Deploy, Order and Deathwish abilities that queue effects through an `EffectContext`:
+
+```java
+// Ballista: Deploy: Damage an enemy unit by 1. Order: Damage an enemy unit by 2.
+CardScript.builder()
+        .deploy(ctx -> ctx.choose(1))
+        .choice(1, Targets::enemyUnit, (ctx, target) -> ctx.damage(target, 1))
+        .order(OrderSpec.once(), ctx -> ctx.choose(2))
+        .choice(2, Targets::enemyUnit, (ctx, target) -> ctx.damage(target, 2))
+```
+
+- **Resolution queue, depth-first.** Playing a card queues `Fire(DEPLOY)`; an order queues `Fire(ORDER)`. The engine pops one effect at a time. The effects it produces go to the **front** of the queue, so a Deathwish resolves before the rest of the ability that caused it.
+- **Choices.** `ctx.choose(step)` queues `Choose`. On resolution the script lists the options for that step. With none the ability fizzles; otherwise the state gets a `PendingChoice` (`ChoiceRequested`) and the only legal actions are `Choose([option])`. The answer goes back to the script with the same step (`Chosen`). The pending choice records the chooser and the turn player: a Deathwish of the other player's unit asks that player, then the turn goes back.
+- **Primitives** (`Effect`): `Damage` (a Shield blocks the whole instance and is lost; armor absorbs first unless `ignoreArmor`; power 0 destroys), `Boost`, `GainArmor`, `SetPower` (Reset = set to base power; 0 destroys a board unit), `Destroy` (graveyard and Deathwish; Doomed → banished, no Deathwish; Locked → no Deathwish), `Banish` (no destruction), `Move` (to the other row's right end; fizzles on a full row), `GiveStatus`, `RemoveStatus`, `Spawn` (a new instance on a row, not played: no Deploy; fizzles on a full row), `Draw`, `Purify` (every status and Vitality/Bleeding), `Heal` (back to base power if below), `ChangeVitality`, `Summon` (deck → row, not played: no Deploy, fires `SUMMONED`), `TurnEnd` (one unit's end of turn).
+- **Reactions** ("Whenever …", `CardScript.whenever`): after each resolved effect, and after a play or an order, every card on the rows (board order) that reacts to the new events and is not Locked gets a `React` effect: `UNIT_PLAYED`, `SPECIAL_PLAYED`, `ORDER_USED`, `BOOSTED`, `STATUS_GAINED`, `SHIELD_LOST`, `CARD_DRAWN`. Reactions to a play resolve before its Deploy; a card does not react to its own play.
+- **Random picks** (`ctx.random(options)`) use the match PCG32, so replays stay exact.
+- **Plays from the deck** (`ctx.playFromDeck`): a special resolves from the graveyard; a unit asks its player for a row (`PlacementRequested`, a choice whose options are `Row` ordinals; `PendingChoice.placement()`), then is played to that row's right end with its Deploy. It is not the turn's card. `ctx.shuffleIntoDeck` puts a card at a random deck position, reset.
+- **Leader abilities and stratagems** are Orders of cards in the command zone and on the melee row. A leader needs no Zeal, cannot be Locked, may spend charges back to back and never ends the turn.
+- **Multi-target texts.** `ctx.chooseUpTo(step, n)` ("damage 3 enemy units") asks up to `n` times with distinct answers; each answer resolves before the next pick, and it stops when no option is left.
+- **Vitality and Bleeding** share one signed counter (`state.vitality(id)`: positive Vitality, negative Bleeding; they cancel). At the end of its controller's turn the unit is boosted by 1 or damaged by 1 ignoring armor, and the counter moves one step towards 0.
+- **Timers.** `Timer n` starts when the unit enters the board, counts its controller's turn ends and fires once at 0.
+- **Disloyal.** The unit is played onto the opponent's row and gains Spying; its power counts there. Its abilities belong to the player who played it.
+- **Fizzling.** Effects on a unit that left the board do nothing. Boost and set power also work on hand and deck cards.
+- **Orders.** `OrderSpec.once()` (plain `Order:`), `charges(n)`, `cooldown(n)`. An order is usable when the unit is on the active player's side, has a script order, is not Locked, has charges left (−1 = unlimited) and no cooldown, its extra condition holds (`Order (Melee)`), and it was not placed this turn, unless it has Zeal. Using one spends a charge, sets the cooldown (ticked at the start of the owner's turns) and never ends the turn.
+- **Statuses** (`status.Status`): Shield, Lock, Doomed, Zeal, Veil (blocks every other status, Bleeding and Vitality included), Resilience (stays on the board at round end, losing Resilience; power and armor go back to base), Spying, Poison (a second Poison destroys the unit), Immunity (never an option of a choice; random picks and "all units" still hit it). Statuses, charges, cooldown, the entered turn, the timer, Vitality/Bleeding and the marks of triggered Graces are board data and are cleared when a card leaves the board.
+- **Seize** (`ctx.seize`): the unit moves to the right end of the same row on the other side and gains Spying; a unit that already had Spying loses it instead (a seized spy, or a Disloyal unit taking itself back). Fizzles on a full row.
+- **Duel** (`ctx.duel`): the two units deal damage equal to their power to each other in turns, the card's side first, until one leaves the board. Shields and armor work as for any damage.
+- **Deathblow** (`CardScript.deathblow`): whenever a card's damage, Duel or `Destroy` destroys a unit, its Deathblow runs with a `Kill`: the victim, the side and row it stood on, the units that stood left and right of it, and the damage beyond its power. It runs after the victim's Deathwish. A Locked board card's Deathblow does not run. Destruction by a second Poison, by Bleeding or by setting power to 0 credits nobody.
+- **Grace n** (`CardScript.grace`): after every effect and every play, a board unit whose power is `n` or more for the first time during its stay on the board fires that Grace once (a card may have several; a Locked unit waits). A unit that enters with enough power fires it right away, before its Deploy.
+- **Exposed** (`CardScript.exposed`): fires when damage takes the unit's last armor and the unit survives the hit. Not for Locked units.
+- **Order charges** can be gained (`ctx.gainCharges`, event `ChargesChanged`), not for unlimited (cooldown) orders.
+- **Starting deck.** `GameState.fromStartingDeck(id)` is true for the main cards both decks had at match creation (not spawned cards, leaders or stratagems). Devotion ("your starting deck has no Neutral cards") and Assimilate ("a card not from your starting deck") use it.
+- **Keyword conditions** are script helpers (`cards.script.common.Conditions`): Crew (between two Soldiers, or next to Odrin), Adrenaline n (n or fewer cards in hand), Bonded (another copy on the controller's board), Barricade (the unit has armor), Conspiracy (the target has Spying), Devotion, Assimilate.
+- **Banish** also takes a card from a graveyard ("Deathblow: Banish it").
+- **Artifacts** with a script are played like units (`PlayCard` onto a row, a slot taken, the turn's card) but have no power and don't score; unit effects don't target them. They have Orders, turn-end abilities and reactions like units, leave the board at round end unless Resilient, and playing one fires `ARTIFACT_PLAYED` reactions (not `UNIT_PLAYED`).
+- **Plays from other zones**: `ctx.playFromHand`, `ctx.playFromDeck`, `ctx.playFromGraveyard` (either graveyard; the card is played for the ability's controller and keeps its owner). Not the turn's card; a unit or artifact asks for a row (placement), a special resolves.
+- **Cooldowns** can be reduced (`ctx.reduceCooldown`, event `CooldownChanged`); `Abilities.resupply` reduces a card's own cooldown by 1 whenever its controller plays a Warfare special or artifact.
+- **Create into the hand or deck** (`ctx.createInHand` — lost when the hand is full —, `ctx.createInDeck` — at a random deck position); `ctx.chooseCard(step)` offers every candidate in order ("a bronze Soldier from your starting deck").
+- **Transform** (`ctx.transform(target, cardId)`, event `CardTransformed`): the instance becomes a base copy of the card where it is (power, armor and, on the board, statuses, charges and timer of the new card; it counts as entering this turn). "Without changing power" scripts set the power back afterwards.
+- **Initiative**: `GameState.orderUsed()` is set when the active player uses an Order or the leader ability and cleared at the start of each turn.
+- **Choice kinds** (`PendingChoice.kind()`): `TARGET` (instance ids), `ROW` (the engine's placement question with `Row` ordinals, or a script's row question with `RowRef` codes `side * 2 + row`), `CARD` (card ids offered by Create). Immunity only filters targets.
+- **Row choices** (`ctx.chooseRow(step)`): the script's choice lists row codes (`ctx.rows(side)`, `ctx.allRows()`); `ctx.unitsOn(code)` reads the row. Event `RowChoiceRequested`.
+- **Create** (`CardScript.creation`, `ctx.create(step)`): the candidates (deduplicated, catalog order) come from the script, usually `catalog.creatable()` (implemented, collectible units and specials) or a starting deck; up to 3 distinct offers are drawn with the match PRNG and the player picks a card id (`CreateRequested`). `ctx.createAndPlay(cardId[, power])` adds a new instance (`CardCreated`) and plays it like a card from the deck (a unit asks for its row). It is not from the starting deck. If it cannot be played it stays banished.
+- **Start triggers** (`turnStart`, `roundStart`, `gameStart`): see the match flow. A round-start or game-start ability that asks for a choice throws.
+- **Row effects** (`roweffect.RowEffect`, `ctx.spawnRowEffect(rowCode, effect, turns)`): one per row of each side, replacing the previous one (`RowEffectSpawned`, `RowEffectEnded`). At the start of the row owner's turn it acts (`RowEffectTriggered`) and loses a turn; at 0 it ends. Frost: 2 damage to the highest-power unit; Fog: 2 to the lowest; Rain: 1 to each of 2 random units; Storm: 1 to every unit; Cataclysm: 3 damage split randomly; Dragon's Dream: 3 to every unit when it runs out. Ties go to the first unit in board order; the damage is credited to nobody.
+- **Deck manipulation:** `ctx.putOnTop` / `ctx.putOnBottom` (`PutInDeck`, `CardPutInDeck`; from a hand, the deck, a row or a graveyard; from a row the card is reset). Moving a card to the top fires its "when moved to the top of your deck" ability (`topOfDeck`). `ctx.createInDeck(cardId, player, DeckPosition)` creates at the top, bottom or a random position. `ctx.banish` also takes hand and deck cards. `ctx.reveal` shows a card (`CardRevealed`).
+- **Two-step choices:** `ctx.choose(step, memo)` attaches a value to the question (`PendingChoice.memo`, hashed); the option list and the answer read it as `ctx.memo()`.
+- **Continuations:** `CardScript.step(n, …)` with `ctx.then(n[, memo])` runs a "then …" part after everything queued before it (Slave Hunter checks the target's power after the damage).
+- **Flanking** (`CardScript.flanking`): next to exactly one card, the turn-end ability runs twice on the melee row; on the ranged row the unit gains 1 armor at the end of its turn.
+- **Other primitives:**
+  - `ctx.swap` (two board cards trade places, `CardsSwapped`);
+  - `ctx.triggerTurnEnd` (a unit's turn-end ability once, not when Locked);
+  - `ctx.setTimer` (`TimerChanged`; 0 fires a running timer now);
+  - `ctx.splitDamage(side, n)` (one random unit per point);
+  - `ctx.summonFrom(id, zone, row, index)` (from a hand, deck or graveyard, at a position);
+  - `ctx.spawnAt(cardId, side, row, index, power, statuses…)`;
+  - `ctx.createAndPlay(cardId, power, statuses…)` (the statuses come once the card is on the board).
+- **Hand, deck and graveyard reactions** (`CardScript.wheneverIn(zone, reaction, …)`, effect `ReactInZone`), e.g. Siege Master summoning itself from the hand. Reaction `COOLDOWN_REDUCED` covers effect reductions and turn-start ticks.
+- **"Charges: 0"** (`OrderSpec.charges(0)`): the order is usable once the card gains charges.
+- **Doomed off the board** (Echo): Doomed given to a card in a hand, deck or graveyard marks it for good (`GameState.doomedOffBoard`, `MarkedDoomed`). It is banished instead of going to the graveyard and gains the Doomed status whenever it enters the board.
+- **Safety net.** More than 100,000 effects in one action throws: a script loops.
+
+### Current limits
+
+- Artifacts without a script are not playable.
+- Counter, Infused, Patience, evolve, Scenarios, "Order (Grace n)", optional choices ("you may"), choices in round-start abilities and changing row-effect durations are not implemented. Cards that need them have no script and fail the coverage gate.
+
+## Actions
+
+| Action | Legal when | Effect |
+|---|---|---|
+| `Mulligan(instanceId)` | Mulligan phase, card in the active player's hand, mulligans left, eligible replacement exists | Swap with the topmost eligible deck card; blacklist the card id for this phase |
+| `EndMulligan()` | Mulligan phase | Finish the active player's mulligan |
+| `PlayCard(instanceId, row, index)` | Turn phase, no card played yet, unit in the active player's hand, row not full, `0 ≤ index ≤ row size` | Card to the row at `index`; Deploy resolves; the turn ends unless an order is usable |
+| `PlaySpecial(instanceId)` | Turn phase, no card played yet, scripted special card in the active player's hand | Card to the graveyard; its effect resolves; the turn ends unless an order is usable |
+| `UseOrder(instanceId)` | Turn phase, usable order (see Effects) | Order resolves; the turn goes on |
+| `EndTurn()` | Turn phase, a card was played this turn | Turn ends |
+| `Pass()` | Turn phase, no card played this turn | Pass for the round; turn ends |
+| `UseLeader()` | Turn phase, the leader script has an Order with charges left and no cooldown | Leader ability resolves; the turn goes on |
+| `Choose([option])` | A choice is pending (then it is the only legal action); exactly one listed option | The ability continues with that option |
+
+`legalActions` order is deterministic. In the mulligan phase it lists the hand cards in hand order, then `EndMulligan`. With a pending choice it lists one `Choose` per option, in the script's order. In a turn it lists, before the card is played, for each hand card: a unit's melee positions 0..n, then ranged positions 0..n, or a playable special's `PlaySpecial`; then `UseOrder` for each usable order of a board card in board order; `UseLeader` if usable; and `Pass` (before the card) or `EndTurn` (after it) last.
+
+## Events
+
+| Event | Meaning |
+|---|---|
+| `CoinFlipped(firstPlayer)` | Coin flip result |
+| `RoundStarted(round, firstPlayer)` | Round begins; `firstPlayer` mulligans and plays first |
+| `CardDrawn(player, instanceId, cardId)` | Top deck card to the end of the hand |
+| `DrawSkipped(player, reason)` | No draw: `HAND_FULL` (card stays in the deck) or `DECK_EMPTY` |
+| `MulliganStarted(player, mulligans)` | Player starts mulliganing |
+| `MulliganSwapped(player, returnedInstanceId, drawnInstanceId, handIndex, mulligansLeft)` | One mulligan |
+| `MulliganEnded(player)` | Player finished mulliganing |
+| `TurnStarted(player)` | Turn begins |
+| `CardPlayed(player, instanceId, cardId, row, index)` | Card from hand to a row |
+| `SpecialPlayed(player, instanceId, cardId)` | Special card from hand (already in the graveyard) |
+| `OrderUsed(player, instanceId, chargesLeft)` | Order or leader ability activated; −1 = unlimited |
+| `AbilityTriggered(instanceId, trigger)` | An ability starts resolving: Deploy, Order, Deathwish, turn end, Timer, Summoned, Exposed, Deathblow, Grace |
+| `ChoiceRequested(player, source, options)` | An ability waits for a choice |
+| `Chosen(player, source, selection)` | The choice was answered (not for placements; the `CardPlayed` tells the row) |
+| `StatusChanged(instanceId, status, gained)` | Status gained or lost (Shield lost to damage included) |
+| `CardDestroyed(instanceId, side, from)` | A board unit was destroyed; a `CardMoved` follows |
+| `CardSpawned(instanceId, cardId, side, row, index)` | A new instance appeared on a row |
+| `CardSummoned(instanceId, cardId, side, row, index)` | A deck card was summoned onto a row |
+| `CardKept(instanceId, side, zone)` | A Resilient unit stayed on the board at round end |
+| `PlacementRequested(player, instanceId, rows)` | A unit played from the deck waits for its row |
+| `ShuffledIntoDeck(instanceId, owner)` | A card was shuffled into its owner's deck |
+| `VitalityChanged(instanceId, oldTurns, newTurns)` | Vitality (positive) / Bleeding (negative) changed |
+| `ChargesChanged(instanceId, oldCharges, newCharges)` | An effect added Order charges |
+| `RowChoiceRequested(player, source, rows)` | An ability waits for a row; options are `RowRef` codes |
+| `CreateRequested(player, source, cardIds)` | A Create effect offers these card ids |
+| `CardCreated(instanceId, cardId, player)` | A new instance was created for `player` (played next, or put into the hand or deck) |
+| `CooldownChanged(instanceId, oldCooldown, newCooldown)` | An effect changed an Order's cooldown |
+| `CardTransformed(instanceId, oldCardId, newCardId)` | An instance became another card |
+| `RowEffectSpawned(side, row, effect, turns)` | A row effect was put on a row |
+| `RowEffectTriggered(side, row, effect, turnsLeft)` | A row effect acted at the start of its owner's turn |
+| `RowEffectEnded(side, row, effect)` | A row effect ran out, was replaced or was cleared at round end |
+| `CardsSwapped(first, second)` | Two board cards traded places |
+| `CardPutInDeck(instanceId, owner, from, top)` | A card went to the top or bottom of its owner's deck |
+| `TimerChanged(instanceId, oldTurns, newTurns)` | An effect set a unit's Timer |
+| `CardRevealed(instanceId, cardId, owner)` | A card was shown to both players |
+| `CooldownTicked(instanceId, oldCooldown, newCooldown)` | An Order cooldown went down at the start of its owner's turn |
+| `MarkedDoomed(instanceId)` | A card off the board was given Doomed |
+| `CardMoved(instanceId, fromSide, from, toSide, to, toIndex)` | Any other zone change: board to graveyard or banished, row to row |
+| `PowerChanged(instanceId, old, new, cause)` | Power change; cause `DAMAGE`, `BOOST`, `SET`, `HEAL` or `RESET` |
+| `ArmorChanged(instanceId, old, new, cause)` | Armor change; cause `DAMAGE`, `BOOST` (gain) or `RESET` |
+| `Passed(player, automatic)` | Player passed; `automatic` when the hand was empty |
+| `TurnEnded(player)` | Turn over |
+| `RoundEnded(round, score0, score1, outcome, roundWins0, roundWins1)` | Round scored |
+| `MatchEnded(result, roundWins0, roundWins1)` | Match over |
+
+Events include hidden information (drawn card ids). Hiding the opponent's cards is the view's job; the console's `EventNarrator` does it.
+
+## Deck validation
+
+`DeckValidator(rules).validate(deck)` returns a list of `DeckViolation`s, empty if the deck is legal:
+
+- `WrongCardType` — a slot holds the wrong card type;
+- `NeutralLeader` — the leader belongs to Neutral;
+- `ForeignFaction` — a card is neither the leader's faction nor Neutral;
+- `TooFewCards` — fewer than 25 main cards;
+- `TooFewUnits` — fewer than 13 units;
+- `ProvisionsExceeded` — main cards plus stratagem cost more than 150 + the leader's provision value;
+- `TooManyCopies` — more than 2 copies of a bronze or 1 of a gold;
+- `NotImplemented` — the card fails the coverage gate.
+
+"One stratagem" is structural: `Deck` has exactly one stratagem slot.
+
+## Replays and invariants
+
+A replay is a seed, both decks as card ids, and the action list. The text format (`ReplayFormat`):
+
+```
+gwent-replay 1
+seed 2026
+deck 0 leader 100 stratagem 101 cards 1000 1000 1001 …
+deck 1 leader 200 stratagem 101 cards 2000 2000 2001 …
+action mulligan 4
+action end-mulligan
+action play 12 melee 0
+action choose 31
+action order 12
+action special 7
+action end-turn
+action pass
+end
+```
+
+`ReplayRunner.run(replay)` re-applies the replay and returns the final hash; replays of scripted matches need an engine with the same scripts. The golden replay `rules/src/test/resources/golden/m1-vanilla.replay` must reach the hash in `ReplayRunnerTest.GOLDEN_HASH` (changed twice on 2026-10-03 when the hash gained the turn counter, board data, timers, Vitality/Bleeding and the turn-ending flag; and a third time when leaders and stratagems became instances and the coin flip winner's stratagem started taking a melee slot).
+
+`InvariantChecker.check(state)` verifies:
+
+- every row holds at most 9 cards and every hand at most 10;
+- every instance is in exactly one zone, and its recorded location matches;
+- cards off the board (outside the command zone) carry no board data (statuses, charges, cooldown, entered turn, timer, Vitality/Bleeding);
+- a turn is half-ended (`endingTurn`) only while a choice is pending;
+- the queue is empty unless a choice is pending;
+- the flow is consistent: a pending choice belongs to the active player; otherwise the active player has not passed and has cards (or already played a card this turn), and a result exists exactly when the match is over.
+
+## Running
+
+- Console match: `./gradlew :sim:run --console=plain -q --args="--seed 42 --save /tmp/match.replay"` (scripted decks; `--decks vanilla` for the M1 decks, `--decks keywords` / `--decks standard` for the batch 4 and 5 decks). Commands: `mull <hand#>`, `done`, `play <hand#> <melee|ranged> [pos]`, `play <hand#>` (special), `order <melee|ranged> <pos>`, `leader`, `choose <n>` (also picks the row of a unit played from the deck), `end`, `pass`, `board`, `help`, `quit`. Numbers are 1-based, as printed. The board shows armor and statuses (`Ballista 4 +2a [Shield]`).
+- Batch: `./gradlew :sim:batch --args='10000 1'` (third argument `vanilla`, `keywords` or `standard` for the other deck sets, then the AI tier of each player). It reports wins, actions, rounds and failures, and exits with status 1 on any failure. 10,000 scripted matches take about 5 s.
+
+## Discrepancies to verify against the client
+
+These are decisions M1 made where the original's behaviour is unknown or uncertain. Each needs checking against the live client and a fix (or a `RuleSet` switch) if it differs.
+
+| # | Topic | M1 behaviour | To verify |
+|---|---|---|---|
+| 1 | Starter after a tied round | The player who did not start the tied round starts the next | Who starts after a tie |
+| 2 | Coin flip and stratagem | The coin flip winner starts round 1, gets 3 mulligans (the other 2) and, from M2, Tactical Advantage | Which player gets the stratagem and the extra mulligan |
+| 3 | Mulligan counts | Round 1: 3/2. Rounds 2–3: 2 each + 1 per round-start card skipped because of the hand limit | Exact numbers per round. Does an empty deck also grant extras? Do unused mulligans carry over? (M1: no) |
+| 4 | Mulligan replacement | Topmost deck card whose id is not blacklisted; the returned card goes to a random deck position | Random position or bottom? Is the replacement the top card or random? |
+| 5 | Mulligan order | Sequential: round starter first, then the other player (the client is simultaneous) | Rules-neutral for vanilla; check once effects react to mulligans |
+| 6 | Overdraw | A card not drawn because of the hand limit stays in the deck (not burned) | Overdraw behaviour |
+| 7 | Auto-pass | Only for an empty hand at turn start. A hand of only unplayable cards needs an explicit pass | Client behaviour with unplayable hands |
+| 8 | Graveyard order at round end | Side 0 first, melee before ranged, left to right | Order matters for Deathwish resolution in M2 |
+| 9 | Stat reset | Power and armor reset to base when a card leaves the board for the graveyard | Armor reset; whether tokens are banished instead (M2) |
+| 10 | Deck count and provisions | The stratagem does not count towards the 25 cards but its provisions count towards the limit; the leader's provision value is the bonus | Stratagem provision cost and counting |
+| 11 | Match end without a winner | After round 3 the match ends even if nobody has 2 wins (only possible if ties give no round win) | Not reachable with standard rules |
+| 12 | Row placement | Units may be played to either row at any position | Rows are free in the current client; check cards with row restrictions in M2 |
+| 13 | Plain `Order:` | Without Charge or Cooldown an order can be used once while the unit stays on the board | Single use, or once per turn? |
+| 14 | Resolution order | Depth-first: effects caused by an effect (Deathwish) resolve before the rest of the ability | Order of a Deathwish against the remaining targets of a multi-damage ability |
+| 15 | "a unit" | Any unit on either side except the card itself | Whether a unit's own Deploy may target itself |
+| 16 | "a unit with a status" | Any status bit counts, Zeal included | Whether Zeal counts as a status |
+| 17 | Auto end of turn | After the card the turn ends by itself unless an order is usable | The client may always wait for "end turn" when any order exists |
+| 18 | Empty hand and orders | A player with an empty hand at turn start is auto-passed even with usable orders | Whether the client lets orders be used first |
+| 19 | Spawned copies | A base copy enters with the card's statuses (Immortal Cavalry's copy has a Shield) | Base-copy statuses |
+| 20 | Inspired targets | Landsknecht's and Royal Guards' Inspired is checked when the target is chosen | Checked at activation or at resolution |
+| 21 | Turn-end order | Per unit in board order: Vitality/Bleeding, then Timer, then the turn-end ability | Order within a unit and across units |
+| 22 | Timer repeat | `Timer n` fires once | Does it restart? |
+| 23 | Bleeding and Shield | A Shield blocks a Bleeding tick (armor does not) | Whether Bleeding ignores Shield too |
+| 24 | Resilience | Power and armor go back to base; other statuses, charges and counters stay | What else a kept unit loses |
+| 25 | Disloyal perspective | Abilities belong to the player who played the card ("allied" = theirs); "this row" is the row it sits on | Perspective of Disloyal abilities |
+| 26 | Multi-target order | Pick, apply, next pick (distinct targets) | Pick all first, then apply? |
+| 27 | Pass and turn end | Passing (and the automatic pass) runs the player's turn-end effects | Whether a pass is a turn end for these effects |
+| 28 | Reactions and Deploy | "Whenever you play …" reactions resolve before the played card's Deploy | Order in the client |
+| 29 | Leader charges | Charges can be spent back to back in one turn | Once per turn? |
+| 30 | Stratagem | The coin flip winner's stratagem sits at the left of their melee row, takes a slot and stays (spent) until round end | Slot, position and lifetime |
+| 31 | Deck plays | A unit played from the deck goes to the right end of a chosen row (no position choice) | Position choice |
+| 32 | Round-start draws | Do not trigger "whenever you draw" reactions | Client behaviour |
+| 33 | Knighthood | Boost = allied Knights on the board when the Knight is chosen + 1 | Counted after the play? |
+| 34 | Poison credit | A unit destroyed by a second Poison is credited to nobody (no Deathblow for the poisoner) | Does it count as the poisoner's kill? |
+| 35 | Deathblow order | The victim's Deathwish resolves before the killer's Deathblow | Order in the client |
+| 36 | Deathblow per kill | A card that destroys several units (Arachas Venom's adjacent damage, a Duel) runs its Deathblow once per kill | Once per kill or once per ability? |
+| 37 | Seize placement | The seized unit goes to the right end of the same row on the seizer's side; fizzles on a full row | Position; full-row behaviour |
+| 38 | Duel order | The card's side strikes first; damage equals current power, armor and Shield apply | Who strikes first; armor in a Duel |
+| 39 | Grace at entry | A unit that enters with enough power fires its Grace before its Deploy | Order against Deploy |
+| 40 | Exposed and death | Exposed does not fire when the same hit also destroys the unit | Client behaviour |
+| 41 | Crew and Odrin | "Between two Soldiers" means both direct neighbours are Soldiers; a unit next to Odrin is crewed | Odrin's exact rule; non-unit neighbours (stratagem) |
+| 42 | Bonded | "You control a copy" means another copy on the controller's board (not hand or deck) | Client behaviour |
+| 43 | Immunity | Only choices skip Immune units; random picks and "all units" effects still hit them | Whether random picks skip Immune units |
+| 44 | "Highest-power" ties | The first in board order | Random on a tie? |
+| 45 | Create offers | Up to 3 distinct cards; fewer when the source is smaller | Can offers repeat? Exactly 3 always? |
+| 46 | Created unit without room | Stays out of the game (banished) | Client behaviour |
+| 47 | "a row" | Any of the four rows; "an allied/enemy row" one side's two | Whether empty rows are offered |
+| 48 | Inspirational Ballad | One random pick per category; the same unit may be picked twice | Distinct units? |
+| 49 | Philippa: Blind Fury | The random 3/2/1 hits are drawn when the first target is chosen, among the enemy units then | Drawn one by one after each hit? |
+| 50 | "if the Order is not used" | A charge is left (Kerack City Guard, Egmund) | Per turn or for the whole stay? |
+| 51 | Coën | "all allied units with power equal to Coën" excludes Coën | Client behaviour |
+| 52 | Curse of Corruption | On a tie the first unit in board order is destroyed | Random, or all tied units? |
+| 53 | Artifacts | Played like units onto a row slot; no power; leave at round end unless Resilient | Slot rules, interaction with "adjacent" |
+| 54 | Plays from other zones | Not the turn's card; a graveyard card is played for the ability's controller and keeps its owner | Client behaviour |
+| 55 | Transform | A transformed board card counts as entering this turn (an Order without Zeal waits) | Whether Transform resets the entered turn |
+| 56 | Cow Carcass | Its "end of your turn" runs at the end of the turns of the side it sits on (the opponent's) | Whose turn |
+| 57 | Portal | Summons go to the right end of the row, not left/right of the Portal | Position |
+| 58 | Initiative | Only Orders and leader abilities count (no Fee or Spring yet) | — |
+| 59 | Row effect ties | Frost and Fog hit the first of the tied units in board order | Random among the tied units? |
+| 60 | Row effects and passing | A row effect acts only at the start of its owner's turns, so it stops while the owner has passed | Does it still tick after a pass? |
+| 61 | Row effects at round end | Every row effect ends with the round | Do they carry over? |
+| 62 | Round-start abilities | They run after the board is cleared and before the round's draws, so an Echo card is drawn at once | Before or after the draws and the mulligan? |
+| 63 | Flanking | "Adjacent to only one card" counts any card next to it (units, artifacts, the stratagem) | Only units? |
+| 64 | Timer set to 0 | Reducing a running Timer to 0 fires it at once (Queen Meve) | Or at the next turn end? |
+| 65 | Joachim de Wett | The played unit is boosted after its Deploy | Before? |
+| 66 | Smoke Them Out! | "Also boost the Volunteers by 1" spawns them at 3 power (no `BOOSTED` reactions) | A real boost after the spawn? |
+| 67 | Echo | The returned card is Doomed for good, even after Purify on the board | Client behaviour |
+| 68 | The Last Wish | With one card left in the deck it is played and nothing is banished | Client behaviour |

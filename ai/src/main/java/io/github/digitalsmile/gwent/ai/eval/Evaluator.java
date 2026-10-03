@@ -1,0 +1,88 @@
+package io.github.digitalsmile.gwent.ai.eval;
+
+import io.github.digitalsmile.gwent.rules.query.Board;
+import io.github.digitalsmile.gwent.rules.state.GameState;
+import io.github.digitalsmile.gwent.rules.state.Row;
+import io.github.digitalsmile.gwent.rules.state.Zone;
+import io.github.digitalsmile.gwent.rules.status.Status;
+
+import java.util.Objects;
+
+import static io.github.digitalsmile.gwent.rules.state.GameState.opponent;
+
+/// Static evaluation of a position reached by a line of play, from one player's point of view
+/// (plan section 7, tier 1). Higher is better for `me`; the scale is board points.
+///
+/// - A finished match is worth [#WIN] or `-WIN` (0 for a draw).
+/// - A line that ended the round counts round wins gained since `root` plus card advantage.
+/// - Otherwise: score difference, card advantage and engine value (armor, Shield,
+///   Vitality/Bleeding, unused Order and leader charges; a cooldown order counts as one charge,
+///   minus the damage the row effects on the side's rows are still expected to deal) of each side.
+///
+/// Only public information is read (board, hand and deck sizes, round wins), so the evaluation
+/// is the same on a sampled copy and on the real state.
+public final class Evaluator {
+
+    /// Value of winning the match; beyond any reachable board value.
+    public static final double WIN = 1_000_000;
+
+    private final Weights weights;
+
+    public Evaluator(Weights weights) {
+        this.weights = Objects.requireNonNull(weights, "weights");
+    }
+
+    public Evaluator() {
+        this(Weights.DEFAULT);
+    }
+
+    public Weights weights() {
+        return weights;
+    }
+
+    /// Value of `leaf` for `me`, reached from `root` within one turn.
+    public double evaluate(GameState root, GameState leaf, int me) {
+        int opp = opponent(me);
+        if (leaf.result().isPresent()) {
+            int winner = leaf.result().get().winner();
+            return winner < 0 ? 0 : winner == me ? WIN : -WIN;
+        }
+        double value = weights.card() * (leaf.zoneSize(me, Zone.HAND) - leaf.zoneSize(opp, Zone.HAND));
+        if (leaf.round() != root.round()) {
+            int gained = (leaf.roundWins(me) - root.roundWins(me)) - (leaf.roundWins(opp) - root.roundWins(opp));
+            return value + weights.roundWin() * gained;
+        }
+        return value + leaf.score(me) - leaf.score(opp) + engine(leaf, me) - engine(leaf, opp);
+    }
+
+    /// Points a side is expected to gain later from what is on its board and in its command zone.
+    public double engine(GameState state, int side) {
+        double value = 0;
+        for (int id : Board.cards(state, side)) {
+            value += weights.armor() * state.armor(id);
+            if (state.hasStatus(id, Status.SHIELD)) {
+                value += weights.shield();
+            }
+            value += weights.vitality() * state.vitality(id);
+            if (!state.hasStatus(id, Status.LOCK)) {
+                value += weights.charge() * usableCharges(state, id);
+            }
+        }
+        int leader = state.leaderInstance(side);
+        if (leader >= 0 && state.zoneOf(leader) == Zone.COMMAND) {
+            value += weights.charge() * usableCharges(state, leader);
+        }
+        for (var row : Row.values()) {
+            int units = Board.row(state, side, row).size();
+            int turns = state.rowEffectTurns(side, row);
+            value -= state.rowEffect(side, row).map(effect -> effect.expectedDamage(units, turns)).orElse(0);
+        }
+        return value;
+    }
+
+    /// Charges left; an unlimited (cooldown) order counts as one, since using it costs nothing.
+    private static int usableCharges(GameState state, int id) {
+        int charges = state.charges(id);
+        return charges < 0 ? 1 : charges;
+    }
+}

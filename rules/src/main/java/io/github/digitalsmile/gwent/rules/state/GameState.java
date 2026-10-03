@@ -1,0 +1,847 @@
+package io.github.digitalsmile.gwent.rules.state;
+
+import io.github.digitalsmile.gwent.rules.card.CardDef;
+import io.github.digitalsmile.gwent.rules.card.CardType;
+import io.github.digitalsmile.gwent.rules.deck.Deck;
+import io.github.digitalsmile.gwent.rules.hash.Fnv1a64;
+import io.github.digitalsmile.gwent.rules.random.Pcg32;
+import io.github.digitalsmile.gwent.rules.resolution.PendingChoice;
+import io.github.digitalsmile.gwent.rules.resolution.QueuedEffect;
+import io.github.digitalsmile.gwent.rules.resolution.ResolutionQueue;
+import io.github.digitalsmile.gwent.rules.roweffect.RowEffect;
+import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
+import io.github.digitalsmile.gwent.rules.status.Status;
+
+import java.util.Arrays;
+import java.util.Objects;
+import java.util.Optional;
+
+/// Complete, mutable state of one match (plan section 4.1).
+///
+/// ## Layout
+/// Card instances are stored column-wise: instance id `i` has its [CardDef], owner, power, armor,
+/// location (side + zone) and board data (status mask, order charges and cooldown, the turn it
+/// entered the board, timer, Vitality/Bleeding, marks of triggered one-shot abilities) at index `i`
+/// of parallel arrays. Board data is cleared whenever a card leaves the board. The first
+/// instances are the starting decks' main cards ([#fromStartingDeck]). Zones are int lists of
+/// instance ids per side; index 0 is the leftmost card of a row, the first card of the hand, and the
+/// bottom card of the deck (the top card is the last element). Players are the ints 0 and 1.
+/// A card can also be Doomed off the board ([#doomedOffBoard]); unlike board data that mark stays.
+/// Each row of each side may carry one [RowEffect] with its remaining turns.
+///
+/// ## Copy and hash
+/// [#copy()] is a deep copy of all mutable data (arrays and lists are cloned, [CardDef]s and
+/// queued effects are immutable and shared), cheap enough for AI search. [#hash()] is a
+/// 64-bit FNV-1a over every field in a fixed order and is stable across runs and JVMs; the
+/// [RuleSet] is part of the match setup and not hashed.
+///
+/// ## Mutators
+/// The `set…`/[#moveCard] methods are low-level: they keep the data structures consistent but
+/// apply no game rules. They are meant for the engine and for given/when/then tests;
+/// everything else changes a state through `Engine.apply`.
+public final class GameState {
+
+    /// Number of players.
+    public static final int PLAYERS = 2;
+
+    private static final int ZONES = Zone.values().length;
+
+    private final RuleSet rules;
+    private Pcg32 rng;
+
+    private int instanceCount;
+    private CardDef[] defs;
+    private int[] owner;
+    private int[] power;
+    private int[] armor;
+    private byte[] side;
+    private byte[] zone;
+    private int[] statuses;
+    private int[] charges;
+    private int[] cooldown;
+    private int[] enteredTurn;
+    private int[] timer;
+    private int[] vitality;
+    private int[] marks;
+    private boolean[] doomedOffBoard;
+    private int startingCards;
+    private final IntList[][] zones;
+    private final int[] rowEffects;
+    private final int[] rowEffectTurns;
+
+    private final CardDef[] leaders;
+    private final CardDef[] stratagems;
+    private final int[] leaderInstance;
+    private final int[] stratagemInstance;
+
+    private Phase phase;
+    private int round;
+    private int turn;
+    private boolean cardPlayed;
+    private boolean orderUsed;
+    private boolean endingTurn;
+    private int activePlayer;
+    private int firstPlayer;
+    private int roundStarter;
+    private final boolean[] passed;
+    private final int[] roundWins;
+    private final int[] mulligansLeft;
+    private final boolean[] mulliganDone;
+    private final IntList[] mulliganBlacklist;
+    private final int[] roundScores;
+    private Outcome result;
+
+    private final ResolutionQueue queue;
+    private PendingChoice pendingChoice;
+
+    private GameState(RuleSet rules, Pcg32 rng, int capacity) {
+        this.rules = Objects.requireNonNull(rules, "rules");
+        this.rng = rng;
+        defs = new CardDef[capacity];
+        owner = new int[capacity];
+        power = new int[capacity];
+        armor = new int[capacity];
+        side = new byte[capacity];
+        zone = new byte[capacity];
+        statuses = new int[capacity];
+        charges = new int[capacity];
+        cooldown = new int[capacity];
+        enteredTurn = new int[capacity];
+        timer = new int[capacity];
+        vitality = new int[capacity];
+        marks = new int[capacity];
+        doomedOffBoard = new boolean[capacity];
+        zones = new IntList[PLAYERS][ZONES];
+        rowEffects = new int[PLAYERS * Row.values().length];
+        rowEffectTurns = new int[PLAYERS * Row.values().length];
+        for (var sideZones : zones) {
+            for (int z = 0; z < ZONES; z++) {
+                sideZones[z] = new IntList(capacity / 2);
+            }
+        }
+        leaders = new CardDef[PLAYERS];
+        stratagems = new CardDef[PLAYERS];
+        leaderInstance = new int[]{-1, -1};
+        stratagemInstance = new int[]{-1, -1};
+        phase = Phase.SETUP;
+        activePlayer = -1;
+        firstPlayer = -1;
+        roundStarter = -1;
+        passed = new boolean[PLAYERS];
+        roundWins = new int[PLAYERS];
+        mulligansLeft = new int[PLAYERS];
+        mulliganDone = new boolean[PLAYERS];
+        mulliganBlacklist = new IntList[]{new IntList(4), new IntList(4)};
+        roundScores = new int[rules.maxRounds() * PLAYERS];
+        queue = new ResolutionQueue();
+    }
+
+    private GameState(GameState other) {
+        rules = other.rules;
+        rng = other.rng.copy();
+        instanceCount = other.instanceCount;
+        defs = other.defs.clone();
+        owner = other.owner.clone();
+        power = other.power.clone();
+        armor = other.armor.clone();
+        side = other.side.clone();
+        zone = other.zone.clone();
+        statuses = other.statuses.clone();
+        charges = other.charges.clone();
+        cooldown = other.cooldown.clone();
+        enteredTurn = other.enteredTurn.clone();
+        timer = other.timer.clone();
+        vitality = other.vitality.clone();
+        marks = other.marks.clone();
+        doomedOffBoard = other.doomedOffBoard.clone();
+        startingCards = other.startingCards;
+        zones = new IntList[PLAYERS][ZONES];
+        for (int s = 0; s < PLAYERS; s++) {
+            for (int z = 0; z < ZONES; z++) {
+                zones[s][z] = new IntList(other.zones[s][z]);
+            }
+        }
+        rowEffects = other.rowEffects.clone();
+        rowEffectTurns = other.rowEffectTurns.clone();
+        leaders = other.leaders.clone();
+        stratagems = other.stratagems.clone();
+        leaderInstance = other.leaderInstance.clone();
+        stratagemInstance = other.stratagemInstance.clone();
+        phase = other.phase;
+        round = other.round;
+        turn = other.turn;
+        cardPlayed = other.cardPlayed;
+        orderUsed = other.orderUsed;
+        endingTurn = other.endingTurn;
+        activePlayer = other.activePlayer;
+        firstPlayer = other.firstPlayer;
+        roundStarter = other.roundStarter;
+        passed = other.passed.clone();
+        roundWins = other.roundWins.clone();
+        mulligansLeft = other.mulligansLeft.clone();
+        mulliganDone = other.mulliganDone.clone();
+        mulliganBlacklist = new IntList[]{
+                new IntList(other.mulliganBlacklist[0]), new IntList(other.mulliganBlacklist[1])};
+        roundScores = other.roundScores.clone();
+        result = other.result;
+        queue = other.queue.copy();
+        pendingChoice = other.pendingChoice;
+    }
+
+    /// Creates a match in [Phase#SETUP]: every main card of both decks becomes an instance in its
+    /// owner's deck zone, in list order (unshuffled; the first card is the bottom of the deck).
+    /// Player 0's cards get ids `0 ..< n0`, player 1's cards follow. Then each player's leader
+    /// ability and stratagem become instances in their [Zone#COMMAND] zone (player 0's first), so
+    /// that abilities have a source.
+    ///
+    /// @param rules  ruleset of the match
+    /// @param seed   seed of the match PRNG
+    /// @param deck0  deck of player 0
+    /// @param deck1  deck of player 1
+    public static GameState create(RuleSet rules, long seed, Deck deck0, Deck deck1) {
+        int capacity = deck0.cards().size() + deck1.cards().size();
+        var state = new GameState(rules, Pcg32.seeded(seed), capacity);
+        var decks = new Deck[]{deck0, deck1};
+        for (int p = 0; p < PLAYERS; p++) {
+            state.leaders[p] = decks[p].leader();
+            state.stratagems[p] = decks[p].stratagem();
+            for (var def : decks[p].cards()) {
+                state.addInstance(def, p, Zone.DECK);
+            }
+        }
+        state.startingCards = state.instanceCount;
+        for (int p = 0; p < PLAYERS; p++) {
+            state.leaderInstance[p] = state.addInstance(decks[p].leader(), p, Zone.COMMAND);
+            state.stratagemInstance[p] = state.addInstance(decks[p].stratagem(), p, Zone.COMMAND);
+        }
+        return state;
+    }
+
+    /// The other player.
+    public static int opponent(int player) {
+        return 1 - player;
+    }
+
+    /// Deep copy; see the class documentation.
+    public GameState copy() {
+        return new GameState(this);
+    }
+
+    // ---------------------------------------------------------------- match-level data
+
+    public RuleSet rules() {
+        return rules;
+    }
+
+    /// The live match PRNG. Drawing from it changes the state (and its hash).
+    public Pcg32 rng() {
+        return rng;
+    }
+
+    public Phase phase() {
+        return phase;
+    }
+
+    /// Current round, starting at 1; 0 before the match starts.
+    public int round() {
+        return round;
+    }
+
+    /// Turns started so far in the match (both players counted); 0 before the first turn.
+    public int turn() {
+        return turn;
+    }
+
+    /// Whether the active player has played a card in the current turn (then only orders and
+    /// `EndTurn` remain, no second card and no pass).
+    /// Whether the active player used an Order or their leader ability this turn (Initiative).
+    public boolean orderUsed() {
+        return orderUsed;
+    }
+
+    public boolean cardPlayed() {
+        return cardPlayed;
+    }
+
+    /// Whether the active player's turn is ending: its turn-end effects are resolving (possibly
+    /// waiting for a choice), after which the next turn starts.
+    public boolean endingTurn() {
+        return endingTurn;
+    }
+
+    /// Player whose action is expected, -1 before the match starts.
+    public int activePlayer() {
+        return activePlayer;
+    }
+
+    /// Winner of the coin flip, -1 before the match starts.
+    public int firstPlayer() {
+        return firstPlayer;
+    }
+
+    /// Player who started the current round, -1 before the match starts.
+    public int roundStarter() {
+        return roundStarter;
+    }
+
+    public boolean hasPassed(int player) {
+        return passed[player];
+    }
+
+    public int roundWins(int player) {
+        return roundWins[player];
+    }
+
+    public int mulligansLeft(int player) {
+        return mulligansLeft[player];
+    }
+
+    public boolean mulliganDone(int player) {
+        return mulliganDone[player];
+    }
+
+    /// Whether a card id was mulliganed by `player` in the current mulligan phase.
+    public boolean isMulliganBlacklisted(int player, int cardId) {
+        return mulliganBlacklist[player].contains(cardId);
+    }
+
+    /// Final score of `player` in a finished round (`1 ..= rules().maxRounds()`), 0 if not played.
+    public int roundScore(int round, int player) {
+        return roundScores[(round - 1) * PLAYERS + player];
+    }
+
+    /// Match result, present once the phase is [Phase#MATCH_OVER].
+    public Optional<Outcome> result() {
+        return Optional.ofNullable(result);
+    }
+
+    public boolean isOver() {
+        return phase == Phase.MATCH_OVER;
+    }
+
+    public CardDef leader(int player) {
+        return leaders[player];
+    }
+
+    public CardDef stratagem(int player) {
+        return stratagems[player];
+    }
+
+    /// Instance of `player`'s leader ability (always in their command zone).
+    public int leaderInstance(int player) {
+        return leaderInstance[player];
+    }
+
+    /// Instance of `player`'s stratagem: in the command zone until it is placed on the board.
+    public int stratagemInstance(int player) {
+        return stratagemInstance[player];
+    }
+
+    public ResolutionQueue queue() {
+        return queue;
+    }
+
+    public Optional<PendingChoice> pendingChoice() {
+        return Optional.ofNullable(pendingChoice);
+    }
+
+    // ---------------------------------------------------------------- instances and zones
+
+    /// Number of card instances; ids are `0 ..< instanceCount()`.
+    public int instanceCount() {
+        return instanceCount;
+    }
+
+    public CardDef def(int id) {
+        checkId(id);
+        return defs[id];
+    }
+
+    public int owner(int id) {
+        checkId(id);
+        return owner[id];
+    }
+
+    public int power(int id) {
+        checkId(id);
+        return power[id];
+    }
+
+    public int armor(int id) {
+        checkId(id);
+        return armor[id];
+    }
+
+    /// Side (player 0 or 1) whose zones currently hold the instance.
+    public int sideOf(int id) {
+        checkId(id);
+        return side[id];
+    }
+
+    /// Zone currently holding the instance.
+    public Zone zoneOf(int id) {
+        checkId(id);
+        return Zone.values()[zone[id]];
+    }
+
+    /// Position of the instance within its zone.
+    public int indexOf(int id) {
+        return zones[sideOf(id)][zone[id]].indexOf(id);
+    }
+
+    /// Status bit mask of a board unit (see [Status]); 0 off the board.
+    public int statuses(int id) {
+        checkId(id);
+        return statuses[id];
+    }
+
+    public boolean hasStatus(int id, Status status) {
+        return status.in(statuses(id));
+    }
+
+    /// Order uses left: -1 = unlimited (cooldown orders), 0 = none (no order, or spent).
+    public int charges(int id) {
+        checkId(id);
+        return charges[id];
+    }
+
+    /// Own turns until the order can be used again; 0 = ready.
+    public int cooldown(int id) {
+        checkId(id);
+        return cooldown[id];
+    }
+
+    /// [#turn()] at which the card entered the board; 0 off the board.
+    public int enteredTurn(int id) {
+        checkId(id);
+        return enteredTurn[id];
+    }
+
+    /// Own turns until the unit's Timer ability triggers; 0 = no timer running.
+    public int timer(int id) {
+        checkId(id);
+        return timer[id];
+    }
+
+    /// Vitality (positive) or Bleeding (negative) turns of a board unit; they cancel each other.
+    public int vitality(int id) {
+        checkId(id);
+        return vitality[id];
+    }
+
+    /// Marks of one-shot abilities that already triggered during the card's stay on the board
+    /// (bit `i` = the script's `i`-th Grace).
+    public int marks(int id) {
+        checkId(id);
+        return marks[id];
+    }
+
+    /// Whether the card was given Doomed while off the board (Echo): it is banished instead of going
+    /// to the graveyard, and gains the Doomed status whenever it enters the board. Never cleared.
+    public boolean doomedOffBoard(int id) {
+        checkId(id);
+        return doomedOffBoard[id];
+    }
+
+    /// The row effect on `row` of `side`, if any.
+    public Optional<RowEffect> rowEffect(int side, Row row) {
+        int value = rowEffects[rowIndex(side, row)];
+        return value == 0 ? Optional.empty() : Optional.of(RowEffect.values()[value - 1]);
+    }
+
+    /// Turns left of the row effect on `row` of `side`; 0 without one.
+    public int rowEffectTurns(int side, Row row) {
+        return rowEffectTurns[rowIndex(side, row)];
+    }
+
+    /// Whether the instance was a main card of its owner's starting deck (not spawned, not a
+    /// leader ability or stratagem). Devotion and Assimilate read it.
+    public boolean fromStartingDeck(int id) {
+        checkId(id);
+        return id < startingCards;
+    }
+
+    /// Snapshot of one instance.
+    public CardInstance card(int id) {
+        checkId(id);
+        return new CardInstance(id, defs[id], owner[id], power[id], armor[id]);
+    }
+
+    public int zoneSize(int side, Zone zone) {
+        return zones[side][zone.ordinal()].size();
+    }
+
+    /// Instance id at `index` of a zone (for a deck, `zoneSize - 1` is the top card).
+    public int cardAt(int side, Zone zone, int index) {
+        return zones[side][zone.ordinal()].get(index);
+    }
+
+    /// Copy of the instance ids in a zone, in zone order.
+    public int[] cards(int side, Zone zone) {
+        return zones[side][zone.ordinal()].toArray();
+    }
+
+    /// Total power of the units in one row.
+    public int rowScore(int side, Row row) {
+        var list = zones[side][row.zone().ordinal()];
+        int sum = 0;
+        for (int i = 0; i < list.size(); i++) {
+            int id = list.get(i);
+            if (defs[id].type() == CardType.UNIT) {
+                sum += power[id];
+            }
+        }
+        return sum;
+    }
+
+    /// Total power of the units on one side of the board.
+    public int score(int side) {
+        int sum = 0;
+        for (var row : Row.values()) {
+            sum += rowScore(side, row);
+        }
+        return sum;
+    }
+
+    // ---------------------------------------------------------------- low-level mutators
+
+    /// Adds a new instance at the end of a zone and returns its id (base power and armor from
+    /// the definition). Used for deck creation and for spawned cards.
+    public int addInstance(CardDef def, int owner, Zone zone) {
+        Objects.requireNonNull(def, "def");
+        checkPlayer(owner);
+        if (instanceCount == defs.length) {
+            int capacity = Math.max(8, defs.length * 2);
+            defs = Arrays.copyOf(defs, capacity);
+            this.owner = Arrays.copyOf(this.owner, capacity);
+            power = Arrays.copyOf(power, capacity);
+            armor = Arrays.copyOf(armor, capacity);
+            side = Arrays.copyOf(side, capacity);
+            this.zone = Arrays.copyOf(this.zone, capacity);
+            statuses = Arrays.copyOf(statuses, capacity);
+            charges = Arrays.copyOf(charges, capacity);
+            cooldown = Arrays.copyOf(cooldown, capacity);
+            enteredTurn = Arrays.copyOf(enteredTurn, capacity);
+            timer = Arrays.copyOf(timer, capacity);
+            vitality = Arrays.copyOf(vitality, capacity);
+            marks = Arrays.copyOf(marks, capacity);
+            doomedOffBoard = Arrays.copyOf(doomedOffBoard, capacity);
+        }
+        int id = instanceCount++;
+        defs[id] = def;
+        this.owner[id] = owner;
+        power[id] = def.power();
+        armor[id] = def.armor();
+        side[id] = (byte) owner;
+        this.zone[id] = (byte) zone.ordinal();
+        zones[owner][zone.ordinal()].add(id);
+        return id;
+    }
+
+    /// Moves an instance to `index` of a zone on `toSide`. The instance is detached first, so for
+    /// a move within one zone `index` refers to the zone without it; `index` may equal that size
+    /// (append). No rule checks (row limits etc.) are applied.
+    public void moveCard(int id, int toSide, Zone to, int index) {
+        checkId(id);
+        checkPlayer(toSide);
+        var target = zones[toSide][to.ordinal()];
+        var from = zones[side[id]][zone[id]];
+        int fromIndex = from.indexOf(id);
+        int limit = target.size() - (target == from ? 1 : 0);
+        if (index < 0 || index > limit) {
+            throw new IndexOutOfBoundsException("index " + index + " out of [0, " + limit + "] of " + to);
+        }
+        from.removeAt(fromIndex);
+        target.insert(index, id);
+        side[id] = (byte) toSide;
+        zone[id] = (byte) to.ordinal();
+    }
+
+    /// Moves an instance to the end of a zone (for a deck: on top).
+    public void moveCard(int id, int toSide, Zone to) {
+        checkId(id);
+        checkPlayer(toSide);
+        boolean sameZone = side[id] == toSide && zone[id] == to.ordinal();
+        moveCard(id, toSide, to, zoneSize(toSide, to) - (sameZone ? 1 : 0));
+    }
+
+    /// Exchanges the places (side, zone and index) of two instances.
+    public void swapCards(int a, int b) {
+        checkId(a);
+        checkId(b);
+        var listA = zones[side[a]][zone[a]];
+        var listB = zones[side[b]][zone[b]];
+        int indexA = listA.indexOf(a);
+        int indexB = listB.indexOf(b);
+        listA.set(indexA, b);
+        listB.set(indexB, a);
+        byte sideA = side[a];
+        byte zoneA = zone[a];
+        side[a] = side[b];
+        zone[a] = zone[b];
+        side[b] = sideA;
+        zone[b] = zoneA;
+    }
+
+    /// Shuffles one zone with the match PRNG.
+    public void shuffle(int side, Zone zone) {
+        var list = zones[side][zone.ordinal()];
+        rng.shuffle(list.raw(), 0, list.size());
+    }
+
+    public void setPower(int id, int value) {
+        checkId(id);
+        power[id] = value;
+    }
+
+    public void setArmor(int id, int value) {
+        checkId(id);
+        armor[id] = value;
+    }
+
+    public void setStatuses(int id, int mask) {
+        checkId(id);
+        statuses[id] = mask;
+    }
+
+    public void addStatus(int id, Status status) {
+        setStatuses(id, statuses(id) | status.bit());
+    }
+
+    public void removeStatus(int id, Status status) {
+        setStatuses(id, statuses(id) & ~status.bit());
+    }
+
+    public void setCharges(int id, int value) {
+        checkId(id);
+        charges[id] = value;
+    }
+
+    public void setCooldown(int id, int value) {
+        checkId(id);
+        cooldown[id] = value;
+    }
+
+    public void setEnteredTurn(int id, int value) {
+        checkId(id);
+        enteredTurn[id] = value;
+    }
+
+    public void setTimer(int id, int value) {
+        checkId(id);
+        timer[id] = value;
+    }
+
+    public void setVitality(int id, int value) {
+        checkId(id);
+        vitality[id] = value;
+    }
+
+    public void setMarks(int id, int mask) {
+        checkId(id);
+        marks[id] = mask;
+    }
+
+    public void setDoomedOffBoard(int id, boolean value) {
+        checkId(id);
+        doomedOffBoard[id] = value;
+    }
+
+    /// Puts `effect` on `row` of `side` for `turns` turns, replacing any other; an empty `effect`
+    /// (or `turns` ≤ 0) clears the row.
+    public void setRowEffect(int side, Row row, Optional<RowEffect> effect, int turns) {
+        checkPlayer(side);
+        int index = rowIndex(side, row);
+        boolean present = effect.isPresent() && turns > 0;
+        rowEffects[index] = present ? effect.get().ordinal() + 1 : 0;
+        rowEffectTurns[index] = present ? turns : 0;
+    }
+
+    /// Clears statuses, order charges, cooldown, entered turn, timer, Vitality/Bleeding and marks:
+    /// what a card loses when it leaves the board.
+    public void clearBoardData(int id) {
+        checkId(id);
+        statuses[id] = 0;
+        charges[id] = 0;
+        cooldown[id] = 0;
+        enteredTurn[id] = 0;
+        timer[id] = 0;
+        vitality[id] = 0;
+        marks[id] = 0;
+    }
+
+    /// Whether the card carries any board data (it must not off the board).
+    public boolean hasBoardData(int id) {
+        checkId(id);
+        return statuses[id] != 0 || charges[id] != 0 || cooldown[id] != 0 || enteredTurn[id] != 0
+                || timer[id] != 0 || vitality[id] != 0 || marks[id] != 0;
+    }
+
+    /// Replaces the match PRNG with an independent copy of `rng`. For AI sampling only: a search
+    /// copy must not foresee the real match's random outcomes (plan section 7).
+    public void setRng(Pcg32 rng) {
+        this.rng = Objects.requireNonNull(rng, "rng").copy();
+    }
+
+    public void setTurn(int turn) {
+        this.turn = turn;
+    }
+
+    public void setOrderUsed(boolean value) {
+        orderUsed = value;
+    }
+
+    /// Replaces the definition of an instance (Transform); power, armor and board data are left to
+    /// the caller.
+    public void setDef(int id, CardDef def) {
+        checkId(id);
+        defs[id] = Objects.requireNonNull(def, "def");
+    }
+
+    public void setCardPlayed(boolean value) {
+        cardPlayed = value;
+    }
+
+    public void setEndingTurn(boolean value) {
+        endingTurn = value;
+    }
+
+    public void setPhase(Phase phase) {
+        this.phase = Objects.requireNonNull(phase, "phase");
+    }
+
+    public void setRound(int round) {
+        this.round = round;
+    }
+
+    public void setActivePlayer(int player) {
+        checkPlayer(player);
+        activePlayer = player;
+    }
+
+    public void setFirstPlayer(int player) {
+        checkPlayer(player);
+        firstPlayer = player;
+    }
+
+    public void setRoundStarter(int player) {
+        checkPlayer(player);
+        roundStarter = player;
+    }
+
+    public void setPassed(int player, boolean value) {
+        passed[player] = value;
+    }
+
+    public void setRoundWins(int player, int wins) {
+        roundWins[player] = wins;
+    }
+
+    public void setMulligansLeft(int player, int count) {
+        mulligansLeft[player] = count;
+    }
+
+    public void setMulliganDone(int player, boolean value) {
+        mulliganDone[player] = value;
+    }
+
+    /// Records that `cardId` was mulliganed by `player` in the current mulligan phase.
+    public void blacklistForMulligan(int player, int cardId) {
+        if (!mulliganBlacklist[player].contains(cardId)) {
+            mulliganBlacklist[player].add(cardId);
+        }
+    }
+
+    public void clearMulliganBlacklist(int player) {
+        mulliganBlacklist[player].clear();
+    }
+
+    public void setRoundScore(int round, int player, int score) {
+        roundScores[(round - 1) * PLAYERS + player] = score;
+    }
+
+    public void setResult(Outcome result) {
+        this.result = result;
+    }
+
+    public void setPendingChoice(PendingChoice choice) {
+        pendingChoice = choice;
+    }
+
+    // ---------------------------------------------------------------- hash
+
+    /// Stable 64-bit hash over the complete state; see the class documentation.
+    public long hash() {
+        var h = new Fnv1a64();
+        h.putLong(rng.state()).putLong(rng.increment());
+        h.putInt(phase.ordinal()).putInt(round).putInt(turn).putBoolean(cardPlayed).putBoolean(orderUsed).putBoolean(endingTurn)
+                .putInt(activePlayer).putInt(firstPlayer).putInt(roundStarter);
+        for (int p = 0; p < PLAYERS; p++) {
+            h.putBoolean(passed[p]).putInt(roundWins[p]).putInt(mulligansLeft[p]).putBoolean(mulliganDone[p]);
+            putList(h, mulliganBlacklist[p]);
+            h.putInt(leaders[p].id()).putInt(stratagems[p].id()).putInt(leaderInstance[p]).putInt(stratagemInstance[p]);
+        }
+        for (int score : roundScores) {
+            h.putInt(score);
+        }
+        for (int i = 0; i < rowEffects.length; i++) {
+            h.putInt(rowEffects[i]).putInt(rowEffectTurns[i]);
+        }
+        h.putInt(result == null ? -1 : result.ordinal());
+        h.putInt(instanceCount);
+        for (int id = 0; id < instanceCount; id++) {
+            h.putInt(defs[id].id()).putInt(owner[id]).putInt(power[id]).putInt(armor[id])
+                    .putByte(side[id]).putByte(zone[id])
+                    .putInt(statuses[id]).putInt(charges[id]).putInt(cooldown[id]).putInt(enteredTurn[id])
+                    .putInt(timer[id]).putInt(vitality[id]).putInt(marks[id]).putBoolean(doomedOffBoard[id]);
+        }
+        for (var sideZones : zones) {
+            for (var list : sideZones) {
+                putList(h, list);
+            }
+        }
+        h.putInt(queue.size());
+        for (QueuedEffect effect : queue.snapshot()) {
+            h.putLong(effect.stableHash());
+        }
+        if (pendingChoice == null) {
+            h.putInt(-1);
+        } else {
+            h.putInt(pendingChoice.player()).putInt(pendingChoice.source()).putInt(pendingChoice.step())
+                    .putInt(pendingChoice.zone().ordinal()).putInt(pendingChoice.turnPlayer())
+                    .putInt(pendingChoice.remaining()).putInt(pendingChoice.kind().ordinal())
+                    .putInt(pendingChoice.memo()).putInt(pendingChoice.picked().size());
+            for (int picked : pendingChoice.picked()) {
+                h.putInt(picked);
+            }
+            h.putInt(pendingChoice.options().size());
+            for (int option : pendingChoice.options()) {
+                h.putInt(option);
+            }
+        }
+        return h.value();
+    }
+
+    private static void putList(Fnv1a64 h, IntList list) {
+        h.putInt(list.size());
+        for (int i = 0; i < list.size(); i++) {
+            h.putInt(list.get(i));
+        }
+    }
+
+    private static int rowIndex(int side, Row row) {
+        return side * Row.values().length + row.ordinal();
+    }
+
+    private void checkId(int id) {
+        if (id < 0 || id >= instanceCount) {
+            throw new IllegalArgumentException("no card instance " + id);
+        }
+    }
+
+    private static void checkPlayer(int player) {
+        if (player != 0 && player != 1) {
+            throw new IllegalArgumentException("no player " + player);
+        }
+    }
+}

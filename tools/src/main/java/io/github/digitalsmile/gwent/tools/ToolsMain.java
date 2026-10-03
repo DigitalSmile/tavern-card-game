@@ -1,0 +1,83 @@
+package io.github.digitalsmile.gwent.tools;
+
+import io.github.digitalsmile.gwent.tools.cardimport.CardImport;
+import io.github.digitalsmile.gwent.tools.cardimport.CardImportConfig;
+import io.github.digitalsmile.gwent.tools.cli.UsageException;
+import io.github.digitalsmile.gwent.tools.grabber.Grabber;
+import io.github.digitalsmile.gwent.tools.grabber.GrabberConfig;
+import io.github.digitalsmile.gwent.tools.probe.MediaProbeConfig;
+import io.github.digitalsmile.gwent.tools.probe.MediaProbeRun;
+
+import java.io.IOException;
+import java.util.List;
+import java.util.Set;
+
+/// Entry point of `gwent-tools`: `grab` (asset grabber), `card-import` (dump → card data) and
+/// `probe-media` (codec and loop length survey of the grabbed videos).
+public final class ToolsMain {
+
+    private static final String USAGE = """
+            Usage: gwent-tools <command> [options]
+
+            Commands:
+              grab          collect card art, premium videos, voice lines, frame assets and
+                            current attributes from gwent.one for the cards in the dump
+              card-import   convert the dump into the game's card data and string tables
+              probe-media   survey codecs, sizes and durations of grabbed videos, list outliers
+
+            Run `gwent-tools <command> --help` for the options of a command.
+            """;
+
+    private static final Set<String> COMMANDS = Set.of("grab", "card-import", "probe-media");
+
+    private ToolsMain() {
+    }
+
+    static void main(String[] argv) {
+        System.exit(run(List.of(argv)));
+    }
+
+    static int run(List<String> argv) {
+        if (argv.isEmpty() || argv.getFirst().equals("--help") || argv.getFirst().equals("help")) {
+            IO.print(USAGE);
+            return argv.isEmpty() ? 1 : 0;
+        }
+        var command = argv.getFirst();
+        var rest = argv.subList(1, argv.size());
+        var help = rest.contains("--help");
+        if (help && COMMANDS.contains(command)) {
+            IO.print(usage(command));
+            return 0;
+        }
+        try {
+            return switch (command) {
+                case "grab" -> new Grabber(GrabberConfig.fromArgs(rest), System.out).run().exitCode();
+                case "card-import" -> new CardImport(CardImportConfig.fromArgs(rest), System.out).run();
+                case "probe-media" -> MediaProbeRun.withGoldberry(MediaProbeConfig.fromArgs(rest), System.out).run();
+                default -> throw new UsageException("unknown command '" + command + "'");
+            };
+        } catch (UsageException e) {
+            System.err.println("error: " + e.getMessage());
+            System.err.println();
+            System.err.print(usage(command));
+            return 64;
+        } catch (IOException e) {
+            System.err.println("error: " + e.getMessage());
+            return 74;
+        } catch (InterruptedException _) {
+            Thread.currentThread().interrupt();
+            System.err.println("interrupted");
+            return 130;
+        }
+    }
+
+    /// Options of `command`, or the command list for an unknown one.
+    private static String usage(String command) {
+        return switch (command) {
+            case "grab" -> GrabberConfig.usage();
+            case "card-import" -> CardImportConfig.usage();
+            case "probe-media" -> MediaProbeConfig.usage();
+            default -> USAGE;
+        };
+    }
+}

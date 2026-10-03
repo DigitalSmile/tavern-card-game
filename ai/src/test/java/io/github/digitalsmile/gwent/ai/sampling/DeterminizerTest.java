@@ -1,0 +1,96 @@
+package io.github.digitalsmile.gwent.ai.sampling;
+
+import io.github.digitalsmile.gwent.rules.fixture.Given;
+import io.github.digitalsmile.gwent.rules.random.Pcg32;
+import io.github.digitalsmile.gwent.rules.state.GameState;
+import io.github.digitalsmile.gwent.rules.state.Zone;
+import org.junit.jupiter.api.Test;
+
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.stream.IntStream;
+
+import static io.github.digitalsmile.gwent.rules.fixture.TestCards.unit;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class DeterminizerTest {
+
+    /// Player 0: hand 0-1, deck 2-6, melee 7. Player 1: hand 8-9, deck 10-15, melee 16.
+    private static GameState state() {
+        return Given.state()
+                .hand(0, unit(1, 1), unit(2, 2))
+                .deck(0, unit(3, 3), unit(4, 4), unit(5, 5), unit(6, 6), unit(7, 7))
+                .melee(0, unit(8, 8))
+                .hand(1, unit(11, 1), unit(12, 2))
+                .deck(1, unit(13, 3), unit(14, 4), unit(15, 5), unit(16, 6), unit(17, 7), unit(18, 8))
+                .melee(1, unit(19, 9))
+                .build();
+    }
+
+    private static Set<Integer> set(int[] ids) {
+        return new HashSet<>(Arrays.stream(ids).boxed().toList());
+    }
+
+    private static Set<Integer> union(GameState state, int side) {
+        var all = set(state.cards(side, Zone.HAND));
+        all.addAll(set(state.cards(side, Zone.DECK)));
+        return all;
+    }
+
+    @Test
+    void keepsWhatThePlayerKnowsAndReshufflesTheRest() {
+        // given
+        var real = state();
+        long before = real.hash();
+        // when
+        var sample = Determinizer.sample(real, 0, Pcg32.seeded(5));
+        // then: public zones and the own hand stay
+        assertArrayEquals(real.cards(0, Zone.MELEE), sample.cards(0, Zone.MELEE));
+        assertArrayEquals(real.cards(1, Zone.MELEE), sample.cards(1, Zone.MELEE));
+        assertArrayEquals(real.cards(0, Zone.HAND), sample.cards(0, Zone.HAND));
+        // and the own deck and the opponent's cards keep their contents and sizes
+        assertEquals(set(real.cards(0, Zone.DECK)), set(sample.cards(0, Zone.DECK)));
+        assertEquals(2, sample.zoneSize(1, Zone.HAND));
+        assertEquals(6, sample.zoneSize(1, Zone.DECK));
+        assertEquals(union(real, 1), union(sample, 1));
+        // and the match PRNG is a different one; the real state is untouched
+        assertNotEquals(real.rng().state(), sample.rng().state());
+        assertEquals(before, real.hash());
+    }
+
+    @Test
+    void theSampleDoesNotDependOnHiddenInformation() {
+        // given: the same position, but the opponent holds other cards and both decks are in another order
+        var a = state();
+        var b = state();
+        b.moveCard(8, 1, Zone.DECK, 0);
+        b.moveCard(15, 1, Zone.HAND);
+        b.moveCard(2, 0, Zone.DECK);
+        b.moveCard(11, 1, Zone.DECK, 2);
+        // when
+        var sampleA = Determinizer.sample(a, 0, Pcg32.seeded(9));
+        var sampleB = Determinizer.sample(b, 0, Pcg32.seeded(9));
+        // then
+        assertEquals(sampleA.hash(), sampleB.hash());
+    }
+
+    @Test
+    void differentSamplingSeedsDealDifferentHands() {
+        var real = state();
+        long distinct = IntStream.range(0, 20)
+                .mapToObj(seed -> set(Determinizer.sample(real, 0, Pcg32.seeded(seed)).cards(1, Zone.HAND)))
+                .distinct().count();
+        assertTrue(distinct > 5, "only " + distinct + " different opponent hands");
+    }
+
+    @Test
+    void permuteKeepsTheZone() {
+        var state = state();
+        Determinizer.permute(state, 1, Zone.DECK, Pcg32.seeded(1));
+        assertEquals(Set.of(10, 11, 12, 13, 14, 15), set(state.cards(1, Zone.DECK)));
+    }
+}

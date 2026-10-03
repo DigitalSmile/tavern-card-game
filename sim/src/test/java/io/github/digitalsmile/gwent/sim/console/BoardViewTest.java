@@ -1,0 +1,52 @@
+package io.github.digitalsmile.gwent.sim.console;
+
+import io.github.digitalsmile.gwent.rules.action.Action.EndMulligan;
+import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
+import io.github.digitalsmile.gwent.rules.engine.Engine;
+import io.github.digitalsmile.gwent.rules.engine.MatchSetup;
+import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
+import io.github.digitalsmile.gwent.rules.state.Row;
+import io.github.digitalsmile.gwent.rules.state.Zone;
+import io.github.digitalsmile.gwent.sim.demo.DemoDecks;
+import org.junit.jupiter.api.Test;
+
+import java.util.Arrays;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class BoardViewTest {
+
+    @Test
+    void showsOwnHandAndBothBoardsButNotTheOpponentsHand() {
+        // given: both players keep their hands and the first player plays a card
+        var engine = new Engine();
+        var state = engine.newMatch(new MatchSetup(RuleSet.STANDARD, 4, DemoDecks.northernRealms(),
+                DemoDecks.nilfgaard())).state();
+        engine.apply(state, new EndMulligan());
+        engine.apply(state, new EndMulligan());
+        int player = state.activePlayer();
+        int card = state.cardAt(player, Zone.HAND, 0);
+        engine.apply(state, new PlayCard(card, Row.RANGED, 0));
+        var view = new BoardView(DemoDecks::name, List.of("You", "Opponent"));
+        // when
+        var text = view.render(state, 0);
+        // then
+        String played = DemoDecks.name(state.def(card).id()) + " " + state.power(card);
+        assertTrue(text.contains("1:" + played), text);
+        assertTrue(text.contains("Hand:  1) "), text);
+        String ownHand = text.substring(text.indexOf("Hand:"));
+        assertTrue(ownHand.contains(DemoDecks.name(state.def(state.cardAt(0, Zone.HAND, 0)).id())));
+        for (int id : state.cards(1, Zone.HAND)) {
+            // Nilfgaard names never occur on the Northern Realms side, so any hit would be a leak
+            String name = DemoDecks.name(state.def(id).id());
+            boolean onBoard = Arrays.stream(state.cards(1, Zone.MELEE))
+                    .anyMatch(b -> DemoDecks.name(state.def(b).id()).equals(name))
+                    || Arrays.stream(state.cards(1, Zone.RANGED))
+                    .anyMatch(b -> DemoDecks.name(state.def(b).id()).equals(name));
+            assertTrue(onBoard || !text.contains(name), "opponent hand card revealed: " + name);
+        }
+        assertFalse(text.contains("[passed]"), text);
+    }
+}

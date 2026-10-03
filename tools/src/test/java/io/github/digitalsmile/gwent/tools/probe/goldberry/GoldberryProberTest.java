@@ -1,0 +1,68 @@
+package io.github.digitalsmile.gwent.tools.probe.goldberry;
+
+import io.github.digitalsmile.gwent.tools.probe.model.ProbeOutcome.Probed;
+import io.github.digitalsmile.gwent.tools.probe.model.ProbeOutcome.Unreadable;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+import java.net.URISyntaxException;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.util.Objects;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/// Probes tiny synthetic clips (ffmpeg `testsrc2` and a sine tone, checked in under
+/// `src/test/resources/probe`) with the real Goldberry/FFmpeg natives.
+class GoldberryProberTest {
+
+    private static GoldberryProber prober;
+
+    @BeforeAll
+    static void loadNatives() {
+        prober = new GoldberryProber();
+    }
+
+    @Test
+    void h264AndAacAreReadButNeedATranscode() throws URISyntaxException {
+        var outcome = assertInstanceOf(Probed.class, prober.probe(resource("tiny-h264-aac.mp4")));
+        var facts = outcome.facts();
+        var video = facts.video().orElseThrow();
+        assertEquals("h264", video.codec());
+        assertEquals(64, video.width());
+        assertEquals(96, video.height());
+        // No pixel format for H.264: nothing in the bundled FFmpeg parses it (docs/goldberry-issues.md, GB-002).
+        var audio = facts.audio().orElseThrow();
+        assertEquals("aac", audio.codec());
+        assertEquals(44_100, audio.sampleRate());
+        assertEquals(1, audio.channels());
+        assertEquals(Duration.ofSeconds(2).toMillis(), facts.duration().orElseThrow().toMillis(), 50);
+        assertFalse(facts.playableAsIs(), "the bundled FFmpeg decodes royalty-free codecs only");
+        assertTrue(facts.bytes() > 0);
+    }
+
+    @Test
+    void vp9AndOpusArePlayableAsIs() throws URISyntaxException {
+        var facts = assertInstanceOf(Probed.class, prober.probe(resource("tiny-vp9-opus.webm"))).facts();
+        assertEquals("vp9", facts.video().orElseThrow().codec());
+        assertEquals(Optional.of("yuv420p"), facts.video().orElseThrow().pixelFormat());
+        assertEquals("opus", facts.audio().orElseThrow().codec());
+        assertEquals(48_000, facts.audio().orElseThrow().sampleRate());
+        assertTrue(facts.playableAsIs());
+    }
+
+    @Test
+    void garbageAndMissingFilesAreUnreadable() throws URISyntaxException {
+        assertInstanceOf(Unreadable.class, prober.probe(resource("not-media.mp4")));
+        var missing = resource("not-media.mp4").resolveSibling("absent.mp4");
+        assertInstanceOf(Unreadable.class, prober.probe(missing));
+    }
+
+    private static Path resource(String name) throws URISyntaxException {
+        return Path.of(Objects.requireNonNull(GoldberryProberTest.class.getResource("/probe/" + name), name).toURI());
+    }
+}

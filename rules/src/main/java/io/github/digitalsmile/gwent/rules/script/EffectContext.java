@@ -1,0 +1,489 @@
+package io.github.digitalsmile.gwent.rules.script;
+
+import io.github.digitalsmile.gwent.rules.effect.Effect;
+import io.github.digitalsmile.gwent.rules.effect.Effect.Banish;
+import io.github.digitalsmile.gwent.rules.effect.Effect.Boost;
+import io.github.digitalsmile.gwent.rules.effect.Effect.ChangeCooldown;
+import io.github.digitalsmile.gwent.rules.effect.Effect.ChangeVitality;
+import io.github.digitalsmile.gwent.rules.effect.Effect.Choose;
+import io.github.digitalsmile.gwent.rules.effect.Effect.ChooseRow;
+import io.github.digitalsmile.gwent.rules.effect.Effect.Continue;
+import io.github.digitalsmile.gwent.rules.effect.Effect.Create;
+import io.github.digitalsmile.gwent.rules.effect.Effect.CreateInto;
+import io.github.digitalsmile.gwent.rules.effect.Effect.Damage;
+import io.github.digitalsmile.gwent.rules.effect.Effect.DamageRandom;
+import io.github.digitalsmile.gwent.rules.effect.Effect.Destroy;
+import io.github.digitalsmile.gwent.rules.effect.Effect.Draw;
+import io.github.digitalsmile.gwent.rules.effect.Effect.Duel;
+import io.github.digitalsmile.gwent.rules.effect.Effect.GainArmor;
+import io.github.digitalsmile.gwent.rules.effect.Effect.GainCharges;
+import io.github.digitalsmile.gwent.rules.effect.Effect.GiveStatus;
+import io.github.digitalsmile.gwent.rules.effect.Effect.Heal;
+import io.github.digitalsmile.gwent.rules.effect.Effect.Move;
+import io.github.digitalsmile.gwent.rules.effect.Effect.PlayCreated;
+import io.github.digitalsmile.gwent.rules.effect.Effect.PlayFromDeck;
+import io.github.digitalsmile.gwent.rules.effect.Effect.PlayFromZone;
+import io.github.digitalsmile.gwent.rules.effect.Effect.Purify;
+import io.github.digitalsmile.gwent.rules.effect.Effect.PutInDeck;
+import io.github.digitalsmile.gwent.rules.effect.Effect.RemoveStatus;
+import io.github.digitalsmile.gwent.rules.effect.Effect.Reveal;
+import io.github.digitalsmile.gwent.rules.effect.Effect.Seize;
+import io.github.digitalsmile.gwent.rules.effect.Effect.SetPower;
+import io.github.digitalsmile.gwent.rules.effect.Effect.SetTimer;
+import io.github.digitalsmile.gwent.rules.effect.Effect.ShuffleIntoDeck;
+import io.github.digitalsmile.gwent.rules.effect.Effect.Spawn;
+import io.github.digitalsmile.gwent.rules.effect.Effect.SpawnRowEffect;
+import io.github.digitalsmile.gwent.rules.effect.Effect.Summon;
+import io.github.digitalsmile.gwent.rules.effect.Effect.Swap;
+import io.github.digitalsmile.gwent.rules.effect.Effect.Transform;
+import io.github.digitalsmile.gwent.rules.effect.Effect.TriggerTurnEnd;
+import io.github.digitalsmile.gwent.rules.effect.DeckPosition;
+import io.github.digitalsmile.gwent.rules.query.Board;
+import io.github.digitalsmile.gwent.rules.resolution.PendingChoice;
+import io.github.digitalsmile.gwent.rules.roweffect.RowEffect;
+import io.github.digitalsmile.gwent.rules.state.GameState;
+import io.github.digitalsmile.gwent.rules.state.Row;
+import io.github.digitalsmile.gwent.rules.state.RowRef;
+import io.github.digitalsmile.gwent.rules.state.Zone;
+import io.github.digitalsmile.gwent.rules.status.Status;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+import static io.github.digitalsmile.gwent.rules.state.GameState.opponent;
+
+/// What a script sees and does while one of its abilities runs.
+///
+/// Reads go straight to the state; changes are only *queued* (in call order) and applied by the
+/// engine afterwards, depth-first, so a script never mutates the state itself.
+public final class EffectContext {
+
+    /// Cards a `Create` effect offers.
+    public static final int CREATE_OFFERS = 3;
+
+    private final GameState state;
+    private final int self;
+    private final int side;
+    private final Zone zone;
+    private final List<Effect> out;
+    private final int memo;
+
+    /// @param self  instance running the ability
+    /// @param side  its controller when the ability started
+    /// @param zone  where it was when the ability started
+    /// @param out   receives the queued effects
+    public EffectContext(GameState state, int self, int side, Zone zone, List<Effect> out) {
+        this(state, self, side, zone, out, PendingChoice.NO_MEMO);
+    }
+
+    /// @param memo the value attached to the question or continuation being answered
+    public EffectContext(GameState state, int self, int side, Zone zone, List<Effect> out, int memo) {
+        this.state = state;
+        this.self = self;
+        this.side = side;
+        this.zone = zone;
+        this.out = out;
+        this.memo = memo;
+    }
+
+    // ---------------------------------------------------------------- reads
+
+    public GameState state() {
+        return state;
+    }
+
+    public int self() {
+        return self;
+    }
+
+    /// The ability's controller.
+    public int side() {
+        return side;
+    }
+
+    public int enemy() {
+        return opponent(side);
+    }
+
+    /// Where the card was when the ability started.
+    public Zone zone() {
+        return zone;
+    }
+
+    /// The value attached to the question being answered ([#choose(int, int)]) or the step being
+    /// run ([#then(int, int)]); `PendingChoice.NO_MEMO` without one.
+    public int memo() {
+        return memo;
+    }
+
+    /// The row the card was on when the ability started; empty for specials.
+    public Optional<Row> row() {
+        return zone.row();
+    }
+
+    public List<Integer> allyUnits() {
+        return Board.units(state, side);
+    }
+
+    /// Allied units without the card itself.
+    public List<Integer> otherAllyUnits() {
+        return allyUnits().stream().filter(id -> id != self).toList();
+    }
+
+    public List<Integer> enemyUnits() {
+        return Board.units(state, enemy());
+    }
+
+    public List<Integer> allUnits() {
+        return Board.units(state);
+    }
+
+    /// Units on both sides without the card itself.
+    public List<Integer> otherUnits() {
+        return allUnits().stream().filter(id -> id != self).toList();
+    }
+
+    /// Units next to the card, if it is on the board.
+    public List<Integer> adjacent() {
+        return Board.adjacent(state, self);
+    }
+
+    /// Units on the row the card was on (including itself if still there). For a Disloyal unit
+    /// that is the opponent's row it was played on.
+    public List<Integer> thisRow() {
+        int rowSide = Board.isOnBoard(state, self) ? state.sideOf(self) : side;
+        return row().map(r -> Board.row(state, rowSide, r)).orElse(List.of());
+    }
+
+    /// The enemy row facing the card's row (melee faces melee).
+    public List<Integer> oppositeRow() {
+        int rowSide = Board.isOnBoard(state, self) ? state.sideOf(self) : side;
+        return row().map(r -> Board.row(state, GameState.opponent(rowSide), r)).orElse(List.of());
+    }
+
+    /// Cards in the controller's hand, in hand order.
+    public List<Integer> hand() {
+        return ids(state.cards(side, Zone.HAND));
+    }
+
+    /// Cards in the controller's deck, bottom to top.
+    public List<Integer> deck() {
+        return ids(state.cards(side, Zone.DECK));
+    }
+
+    /// Instances `player` had in their starting deck (main cards, wherever they are now), by id.
+    public List<Integer> startingDeck(int player) {
+        var ids = new ArrayList<Integer>();
+        for (int id = 0; id < state.instanceCount(); id++) {
+            if (state.fromStartingDeck(id) && state.owner(id) == player) {
+                ids.add(id);
+            }
+        }
+        return ids;
+    }
+
+    /// One of `options` picked with the match PRNG ("a random enemy unit"); empty when there are
+    /// none. Drawing advances the PRNG, which is part of the state, so replays stay exact.
+    public Optional<Integer> random(List<Integer> options) {
+        return options.isEmpty() ? Optional.empty() : Optional.of(options.get(state.rng().nextInt(options.size())));
+    }
+
+    // ---------------------------------------------------------------- queued effects
+
+    public void damage(int target, int amount) {
+        out.add(new Damage(self, target, amount, false));
+    }
+
+    public void damageIgnoringArmor(int target, int amount) {
+        out.add(new Damage(self, target, amount, true));
+    }
+
+    public void boost(int target, int amount) {
+        out.add(new Boost(self, target, amount));
+    }
+
+    public void gainArmor(int target, int amount) {
+        out.add(new GainArmor(self, target, amount));
+    }
+
+    public void setPower(int target, int value) {
+        out.add(new SetPower(self, target, value));
+    }
+
+    /// Sets the target's power back to its base power.
+    public void reset(int target) {
+        setPower(target, state.def(target).power());
+    }
+
+    public void destroy(int target) {
+        out.add(new Destroy(self, target));
+    }
+
+    public void banish(int target) {
+        out.add(new Banish(self, target));
+    }
+
+    public void move(int target, Row row) {
+        out.add(new Move(self, target, row));
+    }
+
+    public void give(int target, Status status) {
+        out.add(new GiveStatus(self, target, status));
+    }
+
+    public void remove(int target, Status status) {
+        out.add(new RemoveStatus(self, target, status));
+    }
+
+    /// Spawns card `cardId` at the right end of `row` of `side`.
+    public void spawn(int cardId, int side, Row row) {
+        spawnAt(cardId, side, row, -1);
+    }
+
+    public void spawnAt(int cardId, int side, Row row, int index) {
+        out.add(new Spawn(self, cardId, side, row, index));
+    }
+
+    /// Spawns card `cardId` at `index` of `row` of `side` (`-1` = right end) with `power` (`-1` =
+    /// base) and `statuses` on top of its own ("Spawn a 1-power Locked copy").
+    public void spawnAt(int cardId, int side, Row row, int index, int power, Status... statuses) {
+        out.add(new Spawn(self, cardId, side, row, index, power, Status.mask(statuses)));
+    }
+
+    /// Removes every status, Vitality and Bleeding included.
+    public void purify(int target) {
+        out.add(new Purify(self, target));
+    }
+
+    /// Restores a damaged unit to its base power.
+    public void heal(int target) {
+        out.add(new Heal(self, target));
+    }
+
+    /// `Vitality (turns)`: boost by 1 at the end of each of its controller's turns.
+    public void giveVitality(int target, int turns) {
+        out.add(new ChangeVitality(self, target, turns));
+    }
+
+    /// `Bleeding (turns)`: damage by 1, ignoring armor, at the end of each of its controller's turns.
+    public void giveBleeding(int target, int turns) {
+        out.add(new ChangeVitality(self, target, -turns));
+    }
+
+    /// Summons `target` from a deck to the right end of `row` on the controller's side.
+    public void summon(int target, Row row) {
+        out.add(new Summon(self, target, side, row));
+    }
+
+    /// Summons `target` from `from` (the controller's hand, deck or graveyard) to `index` of `row`
+    /// (`-1` = right end) on the controller's side.
+    public void summonFrom(int target, Zone from, Row row, int index) {
+        out.add(new Summon(self, target, side, row, index, from));
+    }
+
+    /// Plays `target` from the controller's deck (a unit asks for its row).
+    public void playFromDeck(int target) {
+        out.add(new PlayFromDeck(self, target, side));
+    }
+
+    /// Plays `target` from the controller's hand (not the turn's card; a unit asks for its row).
+    public void playFromHand(int target) {
+        out.add(new PlayFromZone(self, target, side, Zone.HAND));
+    }
+
+    /// Plays `target` from a graveyard (either player's) for the controller.
+    public void playFromGraveyard(int target) {
+        out.add(new PlayFromZone(self, target, side, Zone.GRAVEYARD));
+    }
+
+    /// Reduces the cooldown of a board card's Order by `turns` (not below 0).
+    public void reduceCooldown(int target, int turns) {
+        out.add(new ChangeCooldown(self, target, -turns));
+    }
+
+    /// Creates `cardId` into the controller's hand (lost if the hand is full).
+    public void createInHand(int cardId) {
+        out.add(new CreateInto(self, cardId, side, Zone.HAND));
+    }
+
+    /// Creates `cardId` and shuffles it into the controller's deck.
+    public void createInDeck(int cardId) {
+        out.add(new CreateInto(self, cardId, side, Zone.DECK));
+    }
+
+    /// Creates `cardId` at `at` of `player`'s deck ("Spawn a base copy … at the bottom of your deck").
+    public void createInDeck(int cardId, int player, DeckPosition at) {
+        out.add(new CreateInto(self, cardId, player, Zone.DECK, at));
+    }
+
+    /// Moves `target` to the top of its owner's deck (from a hand, the deck, a row or a graveyard).
+    public void putOnTop(int target) {
+        out.add(new PutInDeck(self, target, true));
+    }
+
+    /// Moves `target` to the bottom of its owner's deck.
+    public void putOnBottom(int target) {
+        out.add(new PutInDeck(self, target, false));
+    }
+
+    /// Shows `target` to both players.
+    public void reveal(int target) {
+        out.add(new Reveal(self, target));
+    }
+
+    /// Two board cards trade places.
+    public void swap(int first, int second) {
+        out.add(new Swap(self, first, second));
+    }
+
+    /// "Trigger its end of turn ability" of a board unit.
+    public void triggerTurnEnd(int target) {
+        out.add(new TriggerTurnEnd(self, target));
+    }
+
+    /// Sets a board unit's Timer; 0 fires a running timer now.
+    public void setTimer(int target, int value) {
+        out.add(new SetTimer(self, target, value));
+    }
+
+    /// Puts `effect` on the row a [RowRef] code stands for, for `turns` turns.
+    public void spawnRowEffect(int rowCode, RowEffect effect, int turns) {
+        var ref = RowRef.of(rowCode);
+        out.add(new SpawnRowEffect(self, ref.side(), ref.row(), effect, turns));
+    }
+
+    /// "Split `amount` damage randomly between all units of `side`": one random unit per point.
+    public void splitDamage(int side, int amount) {
+        for (int i = 0; i < amount; i++) {
+            out.add(new DamageRandom(self, side, DamageRandom.BOTH_ROWS, 1));
+        }
+    }
+
+    /// Queues the script's continuation `step`: it runs after everything queued before it.
+    public void then(int step) {
+        then(step, PendingChoice.NO_MEMO);
+    }
+
+    /// Queues continuation `step` with `memo` ([#memo()] in the step).
+    public void then(int step, int memo) {
+        out.add(new Continue(self, step, side, zone, memo));
+    }
+
+    /// `Transform`: `target` becomes a base copy of `cardId`.
+    public void transform(int target, int cardId) {
+        out.add(new Transform(self, target, cardId));
+    }
+
+    /// Shuffles `target` into its owner's deck.
+    public void shuffleIntoDeck(int target) {
+        out.add(new ShuffleIntoDeck(self, target));
+    }
+
+    public void draw(int player) {
+        out.add(new Draw(self, player));
+    }
+
+    /// `Poison`: a unit that already has Poison is destroyed.
+    public void poison(int target) {
+        give(target, Status.POISON);
+    }
+
+    /// `Seize`: moves the unit to the same row on the other side and gives it Spying (or removes
+    /// Spying it already had).
+    public void seize(int target) {
+        out.add(new Seize(self, target));
+    }
+
+    /// `Duel`: this card against `target`, this card striking first.
+    public void duel(int target) {
+        duel(self, target);
+    }
+
+    /// `Duel` between two units, `attacker` striking first; its kills count as this card's.
+    public void duel(int attacker, int defender) {
+        out.add(new Duel(self, attacker, defender));
+    }
+
+    /// Adds Order charges to a board card with a limited Order.
+    public void gainCharges(int target, int amount) {
+        out.add(new GainCharges(self, target, amount));
+    }
+
+    /// `Create`: offers this ability's controller [#CREATE_OFFERS] random cards from the script's
+    /// creation `step`; the picked card id goes to the creation's callback.
+    public void create(int step) {
+        out.add(new Create(self, step, side, zone, CREATE_OFFERS));
+    }
+
+    /// Like [#create(int)], but every candidate is offered, in the creation's order, without a
+    /// random draw ("Spawn and play a base copy of a bronze Soldier from your starting deck").
+    public void chooseCard(int step) {
+        out.add(new Create(self, step, side, zone, Integer.MAX_VALUE));
+    }
+
+    /// "Create and play": a new instance of `cardId` for the controller, played like a card from the
+    /// deck (a unit asks for its row).
+    public void createAndPlay(int cardId) {
+        createAndPlay(cardId, -1);
+    }
+
+    /// "Create and play a `power`-power copy".
+    public void createAndPlay(int cardId, int power) {
+        out.add(new PlayCreated(self, cardId, side, power));
+    }
+
+    /// "Create and play … and give it a Shield": `power` `-1` keeps the base power.
+    public void createAndPlay(int cardId, int power, Status... statuses) {
+        out.add(new PlayCreated(self, cardId, side, power, Status.mask(statuses)));
+    }
+
+    /// Asks this ability's controller the script's question `step`.
+    public void choose(int step) {
+        out.add(new Choose(self, step, side, zone));
+    }
+
+    /// Asks question `step` with `memo` attached: its option list and its answer read it as
+    /// [#memo()] ("Choose an enemy unit, then damage an adjacent one by its power").
+    public void choose(int step, int memo) {
+        out.add(new Choose(self, step, side, zone, 1, List.of(), memo));
+    }
+
+    /// Asks this ability's controller the script's row question `step`: its choice lists [RowRef]
+    /// codes ([#rows(int)]) and gets the picked code back.
+    public void chooseRow(int step) {
+        out.add(new ChooseRow(self, step, side, zone));
+    }
+
+    /// The codes of both rows of `side`, melee first ("an allied row", "an enemy row").
+    public List<Integer> rows(int side) {
+        return List.of(new RowRef(side, Row.MELEE).code(), new RowRef(side, Row.RANGED).code());
+    }
+
+    /// The codes of all four rows, the controller's first ("a row").
+    public List<Integer> allRows() {
+        var codes = new ArrayList<>(rows(side));
+        codes.addAll(rows(enemy()));
+        return codes;
+    }
+
+    /// Units on the row a [RowRef] code stands for, in board order.
+    public List<Integer> unitsOn(int rowCode) {
+        var ref = RowRef.of(rowCode);
+        return Board.row(state, ref.side(), ref.row());
+    }
+
+    /// Asks question `step` up to `picks` times with distinct answers ("damage 3 enemy units");
+    /// each answer is applied before the next pick, and it stops when no option is left.
+    public void chooseUpTo(int step, int picks) {
+        out.add(new Choose(self, step, side, zone, picks, List.of()));
+    }
+
+    private static List<Integer> ids(int[] cards) {
+        var ids = new ArrayList<Integer>(cards.length);
+        for (int id : cards) {
+            ids.add(id);
+        }
+        return ids;
+    }
+}

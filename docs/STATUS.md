@@ -1,0 +1,153 @@
+# Status
+
+Last updated: 2026-10-03 (M0/M2: starter decks frozen; start triggers, row effects, deck manipulation, two-step choices; 325 scripts). Milestones as in [the plan](design/gwent-clone-plan.md), section 11.
+
+| Milestone | State |
+|---|---|
+| M0 — Inventory and spikes | **In progress**: grabber, card-import, dump inventory, media probe done; full grab complete (11,919 files, 0 failed); premium survey done; starter deck lists frozen (house lists, ADR 0013); spikes A and C and the reference set open |
+| M1 — Rules core | **Done**: exit criterion met (vanilla match in the console, replays to the same hash) |
+| M2 — Effect engine and starter pool | **Exit criterion met**: 10,000 tier 1 vs. tier 1 matches without violations (seeds 1 and 2026). Done: effect engine, orders, specials, choices, turn end, Vitality/Bleeding, timers, Veil/Resilience/Spying, Disloyal, Summon, multi-target, reactions, deck plays, leader abilities, stratagems, Poison, Immunity, Seize, Duel, Deathblow, Grace, Exposed, keyword conditions, Create, row choices, artifacts, plays from hand/deck/graveyard, cooldowns and Resupply, Transform, Initiative, start-of-turn/round/game triggers, row effects, deck manipulation, two-step choices, Flanking, Echo; 325 scripts (314 deck cards and tokens, 5 leaders, 6 stratagems); both starter decks fully scripted; AI tiers 0 and 1. Open: 316 unscripted cards (Infused, Patience, Counter, evolve, Scenarios, optional choices, more leaders) |
+| M3–M10 | Not started |
+
+## Done
+
+**Build and conventions** ([ADR 0001](adr/0001-project-structure.md))
+- [x] Gradle multi-module build, Kotlin DSL, JDK 25 toolchain, `-Xlint:all -Werror`, JUnit 6
+- [x] Modules `:json`, `:rules`, `:cards`, `:sim`, `:tools`
+- [x] `checkImports` build check (no inline fully qualified names)
+- [x] Git repository (branch `main`, 2026-10-03); `.gitignore` keeps the dump, `/data.json` and grabbed assets out, the synthetic `tools` test fixture in
+
+**M0: asset grabber** ([ADR 0002](adr/0002-asset-grabber.md), [usage](tools/grabber.md))
+- [x] `gwent-tools grab`: attributes (card pages), art, premium, audio, UI frame set, faction card backs. All on by default
+- [x] Card → voice lines table with captions per locale (`index.json`)
+- [x] Resumable, rate-limited, retried, atomic writes, SHA-256 manifest
+- [x] Live runs: 6 cards with every kind (premium, voice lines, card backs included); resume and forced re-download verified
+- [x] Full run (2026-10-03): 1,381 cards, 11,919 files ok, 159 missing (404s), 0 failed, 26 GB: 1,333 art, 1,268 premium, 6,161 voice lines, 388 frame assets, 7 card backs; card-import ran on the result
+- [x] Pictures at the largest size only (art `max`, frame set `max`/`uber`), smaller sizes as 404 fallbacks; `--art-sizes` removed
+- [x] Index and manifest merge across runs (`--kinds`/`--force` runs no longer drop earlier data); finished files get normal permissions (were 0600)
+- [x] `scripts/grab-assets.sh` wrapper (grab + card-import)
+
+**M0: media probe** ([ADR 0005](adr/0005-goldberry-dependency-and-media-probe.md), [usage](tools/probe-media.md))
+- [x] Goldberry consumed as `dev.goldberry:*:2026.2-SNAPSHOT` from Central snapshots; gaps go to [goldberry-issues.md](goldberry-issues.md), never worked around
+- [x] `gwent-tools probe-media`: codecs, sizes, durations, transcode need and outliers (format, loop length) through Goldberry's `MediaProbe`; JSON report and summary
+- [x] Finding: Goldberry's bundled FFmpeg decodes royalty-free codecs only, so every premium MP4 (H.264 + AAC) needs a transcode
+- [ ] Frame rate and frame count: blocked on Goldberry GB-001
+
+**M0: card data** ([ADR 0003](adr/0003-card-data-import.md))
+- [x] `gwent-tools card-import`: faction/coin filter, enum mapping, keywords, string tables, keyword histogram
+- [x] `:cards` `CardPool` (implements `rules.deck.CardCatalog`), coverage gate, `StringTable`, `CoverageReport`
+
+**M1: rules core** ([ADR 0004](adr/0004-rules-core.md), [rules](rules.md))
+- [x] `RuleSet`, PCG32, compact mutable `GameState` with `copy()` and FNV-1a hash
+- [x] Actions/events, coin flip, mulligan with blacklist, turns, pass, rounds, scoring, match end
+- [x] Deck validator, invariant checker, replay format and runner, golden replay
+- [x] `:sim`: random agent (tier 0), batch runner (10,000 matches clean), console driver (`./gradlew :sim:run`)
+
+**M2: effect engine** ([ADR 0006](adr/0006-effect-engine.md), [rules](rules.md#effects-m2))
+- [x] Depth-first resolution queue, `Effect` primitives (damage, boost, armor, set power/reset, destroy, banish, move, statuses, spawn, draw), `EffectResolver`
+- [x] Triggers: Deploy, Order, Deathwish; statuses Shield, Lock, Doomed, Zeal (bit mask per instance)
+- [x] Choices as (source, step) data: pending choice copies, hashes and replays; other-player Deathwish choices hand the turn back
+- [x] Turn flow: orders (once / charges / cooldown, row conditions, Zeal), `PlaySpecial`, `EndTurn`, auto end of turn
+- [x] `CardScript` builder, `ScriptRegistry` (engine scripts and coverage gate), 38 scripted cards: 20 Neutral, 12 Northern Realms, 6 Nilfgaard, each with a behaviour test
+- [x] `:sim`: scripted demo decks (`DeckSet`), console commands `order`/`choose`/`end`/`play <special>`, statuses on the board, `./gradlew :sim:batch`
+- [x] Exit-criterion run: 10,000 random-vs-random scripted matches, 0 failures (seed 1, about 5 s)
+- [x] Rules test fixtures shared through `java-test-fixtures`
+
+**M2: second slice** ([ADR 0007](adr/0007-turn-end-counters-and-placement.md))
+- [x] Turn end through the queue (`endingTurn`), resumable after a choice; passing runs it too
+- [x] Vitality/Bleeding (one signed counter), `Timer n`, "at the end of your turn" abilities; Lock pauses timers and abilities
+- [x] Statuses Veil, Resilience, Spying; `Purify`, `Heal`; Disloyal placement; `Summon` with a `SUMMONED` trigger; `chooseUpTo` multi-target choices
+- [x] 26 more scripts (64 total: 38 Neutral, 16 Northern Realms, 10 Nilfgaard), each tested; demo decks rebuilt around the new mechanics
+- [x] 10,000-match batches with seeds 1 and 2026: 0 failures
+
+**M2: third slice** ([ADR 0008](adr/0008-command-zone-reactions-and-deck-plays.md))
+- [x] Decision recorded: card values from the dump (14.4.0)
+- [x] Leaders and stratagems as instances in `Zone.COMMAND`; `UseLeader`; the coin flip winner's stratagem starts on the melee row (Tactical Advantage)
+- [x] "Whenever …" reactions (unit/special played, order used, boosted, status gained, Shield lost, card drawn); `ctx.random` on the match PRNG
+- [x] Plays from the deck with a placement choice; shuffle into the deck
+- [x] `ReferenceTags` (dump categories and keywords) and `ScriptRegistry.referenceMismatches`: 0 mismatches against the 14.4.0 pool for all 91 scripts (caught Immortal Cavalry's power)
+- [x] 27 more scripts: Shieldwall, Inspired Zeal, Imprisonment; Tactical Advantage, Crystal Skull, Ceremonial Dagger, Engineering Solution, Collar; Johnny, Sarah, Peasant Militia, Tridam Infantry, Falibor, Lyrian Cavalry, Kaedweni Cavalry, Immortals, Onager, Ildiko, Dun Banner, Thirsty Dame, Seditious Aristocrats, Cahir; Royal Decree, Marching Orders, Alzur's Double-Cross, Knighthood, Recruit
+- [x] Console: `leader`, row choices for deck plays, leader and charges in the board header; demo decks with real leaders and Tactical Advantage
+- [x] 10,000-match batches with seeds 1 and 2026: 0 failures
+
+**M2: AI tier 1** ([ADR 0009](adr/0009-ai-tier-1.md))
+- [x] Module `:ai`; `Agent` and `RandomAgent` moved there from `:sim`; `Tier` (0 random, 1 lookahead)
+- [x] `Determinizer`: hidden cards are sampled, not read (own deck order, opponent hand ∪ deck dealt again, match PRNG replaced; `GameState.setRng`)
+- [x] `TurnSearch`: whole-turn lines (orders, card, choices, `EndTurn`), opponent choices as min nodes, transpositions by state hash, budget of 1,500 actions; best play-on and best pass line kept apart
+- [x] `Branching`: identical hand cards once, three row positions, card plays first
+- [x] `Evaluator`/`Weights`: score difference, card advantage, engine value (armor, Shield, Vitality/Bleeding, charges), round wins, match result
+- [x] `PassPolicy` and `MulliganPolicy`: rule-based, thresholds in records
+- [x] `BatchRunner`: any two tiers, matches in parallel and still reproducible; console opponent is tier 1 (`--ai random` for tier 0)
+- [x] Exit-criterion runs: 10,000 tier 1 vs. tier 1 matches with seeds 1 and 2026, 0 failures (2 minutes each on 8 cores)
+
+**M2: fourth slice, keyword mechanics** ([ADR 0010](adr/0010-keyword-mechanics.md))
+- [x] Statuses Poison (second Poison destroys) and Immunity (no choice option); `Seize`, `Duel`, `GainCharges` (`ChargesChanged`); `Banish` from the graveyard
+- [x] Deathblow credited by `Damage`/`Destroy`/`Duel` with a `Kill` (victim, row, neighbours, excess damage); Grace thresholds with per-card marks (board data, hashed); Exposed on losing the last armor
+- [x] `GameState.fromStartingDeck`; keyword conditions in `cards.script.common.Conditions`: Crew (Odrin included), Adrenaline, Bonded, Barricade, Conspiracy, Devotion, Assimilate
+- [x] 50 scripts (18 Neutral, 17 Northern Realms, 15 Nilfgaard), each tested; 141 in total
+- [x] `scripts/reference-tags.py` regenerates `ReferenceTags`; a test checks every reference definition against `dump/card-data/cards.json` when present: 0 mismatches for all 141
+- [x] `DeckSet.KEYWORDS` (`KeywordDecks`): two legal decks of the new cards for the console and the batches
+- [x] Batches on the keyword decks, all with 0 failures: random vs. random 10,000 × 2 (seeds 1, 2026); tier 1 mirror 10,000 (seed 1, 6 minutes); tier 1 vs. random 1,000 per seat
+- [x] Regression: the scripted decks give the same results as before the slice (tier 1 mirror 6,096 / 3,605 / 299 draws; random 5,549 / 4,205 / 246), so the engine changes left the 91 earlier scripts' behaviour alone
+
+**M2: fifth slice, Create, row choices, standard cards** ([ADR 0011](adr/0011-create-row-choices-and-standard-cards.md))
+- [x] `CardCatalog.creatable()` (pool: collectible units and specials; reference catalog: scripted non-tokens; `ReferenceTags.TOKENS` generated)
+- [x] `ChoiceKind` on `PendingChoice` (targets, rows, card ids); `Effect.Create` with 3 distinct offers from the match PRNG (`CreateRequested`); `PlayCreated` plays a new instance like a deck card (`CardCreated`)
+- [x] Script row choices: `ctx.chooseRow`, `RowRef` codes, `RowChoiceRequested`; console names rows and offers
+- [x] 10 Create cards (Uma's Curse, Aguara: True Form, Triss: Telekinesis, Gascon: Iron Falcon, Imperial Diplomacy, Bribery, Zoria and Dazhbog Runestones, Braathens, Artorius Vigo) and 63 standard cards with tokens (24 Neutral, 25 Northern Realms, 14 Nilfgaard), each tested; 214 scripts, all matching the 14.4.0 pool
+- [x] `DeckSet.STANDARD` (`StandardDecks`); batches with 0 failures: random 10,000 × 2, tier 1 mirror 10,000 (Northern Realms 60%), tier 1 vs. random 996 and 968 of 1,000; regression batches on the scripted and keyword decks unchanged
+
+**M2: sixth slice, artifacts, zone plays, cooldowns, Transform** ([ADR 0012](adr/0012-artifacts-zone-plays-cooldowns-transform.md))
+- [x] Scripted artifacts are playable onto rows (no power, no score); `ARTIFACT_PLAYED` reaction; `ScriptedCard.artifact`
+- [x] `PlayFromZone` (`ctx.playFromHand`, `ctx.playFromGraveyard`), `ChangeCooldown` (`ctx.reduceCooldown`, `CooldownChanged`) and `Abilities.resupply`, `CreateInto` (hand/deck), `ctx.chooseCard`, `Transform` (`CardTransformed`), the turn's order-used flag (Initiative)
+- [x] 70 scripts (33 Neutral, 21 Northern Realms, 16 Nilfgaard), each tested; 284 in total, all matching the 14.4.0 pool; `scripts/reference-tags.py` now reads only `public` card constants
+- [x] `DeckSet.UTILITY` (`UtilityDecks`); batches with 0 failures: random 10,000 × 2, tier 1 mirror 10,000 (11 minutes: about 67 ms per match, the slowest deck set), tier 1 vs. random 996 and 969 of 1,000; scripted and keyword regressions unchanged (the standard decks' Create offers draw from the larger pool now)
+
+**M0: starter decks** ([ADR 0013](adr/0013-starter-decks-start-triggers-row-effects.md))
+- [x] Decided (owner delegated, 2026-10-03): house lists of base set cards, since the client's lists weren't available
+- [x] `cards.starter.StarterDecks`: Northern Realms "Siege Engineers" (Stockpile, 142/166 provisions) and Nilfgaard "Imperial Formation" (Imperial Formation, 139/166); 25 cards, 22 units, 8 golds each, Tactical Advantage
+- [x] Legal with the reference stats and against the real 14.4.0 pool (every card implemented, collectible, from `BaseSet`/`Unmillable`)
+- [x] Balanced in the tier 1 mirror from 75% to 57% for Northern Realms (one Reinforced Ballista instead of two, Nilfgaardian Knight and Leo Bonhart for Nilfgaard; the experiments are in the ADR)
+- [x] `DeckSet.STARTER` (`--decks starter`); the console plays the starter decks by default
+
+**M2: seventh slice, start triggers, row effects, deck manipulation, two-step choices** ([ADR 0013](adr/0013-starter-decks-start-triggers-row-effects.md))
+- [x] Triggers `TURN_START`, `ROUND_START` (any zone, before the draws), `GAME_START` (before the shuffle), `TOP_OF_DECK`; turn start = cooldown ticks (`CooldownTicked`) → row effects → turn-start abilities; auto-pass moved into the engine's settle step
+- [x] Row effects (`rules.roweffect.RowEffect`): Frost, Fog, Rain, Storm, Cataclysm, Dragon's Dream; per row and side with a duration, hashed, cleared at round end; the AI evaluation counts their expected damage
+- [x] Deck manipulation: `PutInDeck` (top/bottom), `CreateInto` at top/bottom, Banish from hand and deck, `Reveal`
+- [x] Two-step choices (`ctx.choose(step, memo)`, `PendingChoice.memo`) and continuations (`CardScript.step`, `ctx.then`)
+- [x] Flanking, "Charges: 0", hand/deck/graveyard reactions (`wheneverIn`), Summon from any zone at a position, Spawn with power and statuses, Create and play with statuses, `Swap`, `TriggerTurnEnd`, `SetTimer`, split damage, `COOLDOWN_REDUCED`, Doomed off the board (Echo)
+- [x] 41 scripts (15 Neutral, 11 Northern Realms, 15 Nilfgaard, incl. leaders Stockpile and Imperial Formation), each tested; 325 in total, 0 mismatches against the 14.4.0 pool
+- [x] Batches with 0 failures: starter decks random 10,000 × 2 (seeds 1, 2026), tier 1 vs. random 1,000 per seat (992 and 978 wins), tier 1 mirror 2,000 (seed 1, 232 s); regressions: scripted random 10,000 gives the earlier numbers exactly (5,549 / 4,205 / 246), keyword, standard and utility random 10,000 with 0 failures
+
+## Tests
+
+744 tests, all green (`./gradlew build`): json 22 · rules 216 · cards 309 · ai 52 · sim 45 · tools 100. The cards test against the real pool runs only when `dump/card-data/cards.json` exists.
+
+## Findings from the dump and site
+
+- gwent.one's `robots.txt` disallows `/video/` and `/audio/`. Per the owner's decision both are grabbed by default; `--kinds` leaves them out.
+- Premium videos (`probe-media` on all 1,268 files, 2026-10-03; report `dump/probe/premium.json`): all H.264 + AAC 48 kHz stereo, 0.8–44 MiB (median 18.6 MiB, 23.5 GiB in total), 60 fps where checked. **Four frame sizes, by card generation**: 568×820 (616, nearly all base and early sets 112–201xxx), 544×800 (540, mostly 202–203xxx), 548×786 (99) and 548×800 (13, 202xxx). Loop length: 1,081 within ±250 ms of 20 s; the newest set (203xxx) mostly loops at **18.858 s** (89 files, 1,131 frames); 3 long loops (22.4, 25, 26 s). The smallest file (203159, 839 KiB) is complete, just a simple animation. The transcode must normalise the size and keep each file's own loop length. Frame rate for every file waits for Goldberry GB-001.
+- Card backs: `/image/assets/cardback/default-{faction}.png`, 1024×1533 PNG.
+- The dump is 14.4.0, the site serves 14.9.0. **Decided 2026-10-03 (owner): card stats and texts come from the dump (14.4.0).** The 14.9.0 attributes the grabber stores in `cards/*.json` are reference only.
+- No card in the dump is vanilla (every card has ability text), so real decks need M2 scripts.
+- Coin mechanics occur only on Syndicate cards, so the faction filter alone removes them.
+- Keyword histogram (cards per keyword, in-scope factions): deploy 540, order 334, spawn 225, melee 128, ranged 115, doomed 103, zeal 100, summon 70, cooldown 65, armor 62, charge 57, deathwish 43.
+- Goldberry's FFmpeg decodes VP8/VP9/AV1, Opus, Vorbis, FLAC, MP3, PCM only: premium H.264/AAC must be transcoded (Spike C target: WebM VP9 or AV1 + Opus).
+- Scripted demo batch: Northern Realms wins about 55–59% against Nilfgaard with random agents (depending on the deck build), and 61–62% in the tier 1 mirror (10,000 matches, seeds 1 and 2026; draws about 3%). Tier 1 doesn't remove the lean, so it is the decks. On the symmetric vanilla decks the tier 1 mirror is about even.
+- Tier 1 vs. random (1,000 matches per seat): 989 wins as player 0, 944 as player 1 (scripted decks); 995 and 970 (keyword decks).
+- Keyword decks: Northern Realms wins 57–58% with random agents but only 36% in the tier 1 mirror (Nilfgaard 62%, draws 3%). Seize, Poison and Assimilate reward deliberate play more than the Northern Realms deck's Crew and Barricade engines; deck strength, not a rules bug. A tier 1 search on these decks costs about twice as much as on the scripted ones (more Zeal orders and choices per turn).
+- Reference check: all 141 scripted cards' stats, categories and keywords match the 14.4.0 pool (`ScriptRegistryTest`, runs when the dump is present).
+- An evaluation that values unused order charges at 2 points makes the AI hoard them; the order-heavy Northern Realms deck then lost 70% of mirror matches. 0.5 per charge fixed it (ADR 0009).
+- Starter decks: Northern Realms wins 51% with random agents (seeds 1 and 2026: 5,091 / 4,605 / 304 and 5,086 / 4,653 / 261) and 57% in the tier 1 mirror (1,140 / 807 / 53 draws). The first lists gave Northern Realms 75% in the mirror: its Reinforced Ballista pair and Foltest's Pride ping every turn, which Nilfgaard couldn't answer.
+- Tier 1 on the starter decks: the mirror takes 116 ms per match (2,000 in 232 s on 8 cores), about 1.7× the utility mirror (67 ms). A JFR profile of 200 such matches puts script lookups first (`HashMap.getNode` and `Integer` boxing behind `EffectResolver.script`, called per board card after every effect by `graces`, `listen` and `turnEnd`), then `GameState.hash` (transpositions) and state copies. Turning off the new hand-reaction scan changed nothing measurable.
+- Board textures and VFX textures are not available on gwent.one.
+- Picture sizes are exact ½ steps (art 150×215 → 992×1424); JPEG and PNG are visually identical. Only the largest is grabbed.
+- Of ~400 distinct frame assets, 8 exist only below the largest size and 12 answer 404 in every size (stale CSS references).
+
+## Next
+
+1. AI performance (was item 4, now first): the tier 1 mirror on the starter decks takes 116 ms per match. Cheapest wins from the profile: an array-indexed script cache instead of `HashMap` + boxing per lookup, and skipping cards without Graces/reactions; then cap the turn search by time or reuse transpositions across decisions.
+2. M0 Spike C: pick the transcode target (WebM VP9 or AV1 + Opus, one normalised frame size, own loop length per file) and decode one into a card face with Goldberry; per-file frame rate waits for GB-001.
+3. M2: more cards: 316 in-scope cards with ability text are still unscripted (50 tokens). Next primitives by payoff: Infused (21 cards), Patience (12), Counter (8), evolve (6), Scenarios (6), optional "you may" choices, the remaining Echo cards, row-effect durations (Vaedermakar, Scepter of Storms), more leader abilities.
+4. M0: Spike A (SDL_GPU scene inside Goldberry). Spike B is covered by the effect engine tests (vanilla, targeted Deploy, Order with charges, Deathwish, play-from-deck).
+5. Rules: resolve the 68 "to verify against the client" items in [rules.md](rules.md).

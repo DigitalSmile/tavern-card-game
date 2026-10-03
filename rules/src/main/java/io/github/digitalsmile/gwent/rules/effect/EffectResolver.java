@@ -1,0 +1,1204 @@
+package io.github.digitalsmile.gwent.rules.effect;
+
+import io.github.digitalsmile.gwent.rules.card.CardDef;
+import io.github.digitalsmile.gwent.rules.card.CardType;
+import io.github.digitalsmile.gwent.rules.deck.CardCatalog;
+import io.github.digitalsmile.gwent.rules.effect.Effect.Banish;
+import io.github.digitalsmile.gwent.rules.effect.Effect.Boost;
+import io.github.digitalsmile.gwent.rules.effect.Effect.ChangeCooldown;
+import io.github.digitalsmile.gwent.rules.effect.Effect.ChangeVitality;
+import io.github.digitalsmile.gwent.rules.effect.Effect.Choose;
+import io.github.digitalsmile.gwent.rules.effect.Effect.ChooseRow;
+import io.github.digitalsmile.gwent.rules.effect.Effect.Continue;
+import io.github.digitalsmile.gwent.rules.effect.Effect.Create;
+import io.github.digitalsmile.gwent.rules.effect.Effect.CreateInto;
+import io.github.digitalsmile.gwent.rules.effect.Effect.Damage;
+import io.github.digitalsmile.gwent.rules.effect.Effect.DamageRandom;
+import io.github.digitalsmile.gwent.rules.effect.Effect.Deathblow;
+import io.github.digitalsmile.gwent.rules.effect.Effect.Destroy;
+import io.github.digitalsmile.gwent.rules.effect.Effect.Draw;
+import io.github.digitalsmile.gwent.rules.effect.Effect.Duel;
+import io.github.digitalsmile.gwent.rules.effect.Effect.Fire;
+import io.github.digitalsmile.gwent.rules.effect.Effect.GainArmor;
+import io.github.digitalsmile.gwent.rules.effect.Effect.GainCharges;
+import io.github.digitalsmile.gwent.rules.effect.Effect.GiveStatus;
+import io.github.digitalsmile.gwent.rules.effect.Effect.GraceReached;
+import io.github.digitalsmile.gwent.rules.effect.Effect.Heal;
+import io.github.digitalsmile.gwent.rules.effect.Effect.Move;
+import io.github.digitalsmile.gwent.rules.effect.Effect.PlayCreated;
+import io.github.digitalsmile.gwent.rules.effect.Effect.PlayFromDeck;
+import io.github.digitalsmile.gwent.rules.effect.Effect.PlayFromZone;
+import io.github.digitalsmile.gwent.rules.effect.Effect.Purify;
+import io.github.digitalsmile.gwent.rules.effect.Effect.PutInDeck;
+import io.github.digitalsmile.gwent.rules.effect.Effect.React;
+import io.github.digitalsmile.gwent.rules.effect.Effect.ReactInZone;
+import io.github.digitalsmile.gwent.rules.effect.Effect.RemoveStatus;
+import io.github.digitalsmile.gwent.rules.effect.Effect.Reveal;
+import io.github.digitalsmile.gwent.rules.effect.Effect.RowEffectTick;
+import io.github.digitalsmile.gwent.rules.effect.Effect.Seize;
+import io.github.digitalsmile.gwent.rules.effect.Effect.SetPower;
+import io.github.digitalsmile.gwent.rules.effect.Effect.SetTimer;
+import io.github.digitalsmile.gwent.rules.effect.Effect.ShuffleIntoDeck;
+import io.github.digitalsmile.gwent.rules.effect.Effect.Spawn;
+import io.github.digitalsmile.gwent.rules.effect.Effect.SpawnRowEffect;
+import io.github.digitalsmile.gwent.rules.effect.Effect.Summon;
+import io.github.digitalsmile.gwent.rules.effect.Effect.Swap;
+import io.github.digitalsmile.gwent.rules.effect.Effect.Transform;
+import io.github.digitalsmile.gwent.rules.effect.Effect.TriggerTurnEnd;
+import io.github.digitalsmile.gwent.rules.effect.Effect.TurnEnd;
+import io.github.digitalsmile.gwent.rules.event.Event;
+import io.github.digitalsmile.gwent.rules.event.Event.AbilityTriggered;
+import io.github.digitalsmile.gwent.rules.event.Event.ArmorChanged;
+import io.github.digitalsmile.gwent.rules.event.Event.CardCreated;
+import io.github.digitalsmile.gwent.rules.event.Event.CardDestroyed;
+import io.github.digitalsmile.gwent.rules.event.Event.CardDrawn;
+import io.github.digitalsmile.gwent.rules.event.Event.CardMoved;
+import io.github.digitalsmile.gwent.rules.event.Event.CardPlayed;
+import io.github.digitalsmile.gwent.rules.event.Event.CardPutInDeck;
+import io.github.digitalsmile.gwent.rules.event.Event.CardRevealed;
+import io.github.digitalsmile.gwent.rules.event.Event.CardsSwapped;
+import io.github.digitalsmile.gwent.rules.event.Event.CardSpawned;
+import io.github.digitalsmile.gwent.rules.event.Event.CardSummoned;
+import io.github.digitalsmile.gwent.rules.event.Event.CardTransformed;
+import io.github.digitalsmile.gwent.rules.event.Event.ChargesChanged;
+import io.github.digitalsmile.gwent.rules.event.Event.ChoiceRequested;
+import io.github.digitalsmile.gwent.rules.event.Event.CooldownChanged;
+import io.github.digitalsmile.gwent.rules.event.Event.CooldownTicked;
+import io.github.digitalsmile.gwent.rules.event.Event.CreateRequested;
+import io.github.digitalsmile.gwent.rules.event.Event.DrawSkipped;
+import io.github.digitalsmile.gwent.rules.event.Event.MarkedDoomed;
+import io.github.digitalsmile.gwent.rules.event.Event.OrderUsed;
+import io.github.digitalsmile.gwent.rules.event.Event.PlacementRequested;
+import io.github.digitalsmile.gwent.rules.event.Event.PowerChanged;
+import io.github.digitalsmile.gwent.rules.event.Event.RowChoiceRequested;
+import io.github.digitalsmile.gwent.rules.event.Event.RowEffectEnded;
+import io.github.digitalsmile.gwent.rules.event.Event.RowEffectSpawned;
+import io.github.digitalsmile.gwent.rules.event.Event.RowEffectTriggered;
+import io.github.digitalsmile.gwent.rules.event.Event.ShuffledIntoDeck;
+import io.github.digitalsmile.gwent.rules.event.Event.SpecialPlayed;
+import io.github.digitalsmile.gwent.rules.event.Event.StatusChanged;
+import io.github.digitalsmile.gwent.rules.event.Event.TimerChanged;
+import io.github.digitalsmile.gwent.rules.event.Event.VitalityChanged;
+import io.github.digitalsmile.gwent.rules.event.PowerChangeCause;
+import io.github.digitalsmile.gwent.rules.query.Board;
+import io.github.digitalsmile.gwent.rules.resolution.ChoiceKind;
+import io.github.digitalsmile.gwent.rules.resolution.PendingChoice;
+import io.github.digitalsmile.gwent.rules.script.CardScript;
+import io.github.digitalsmile.gwent.rules.script.CardScript.Grace;
+import io.github.digitalsmile.gwent.rules.script.CardScripts;
+import io.github.digitalsmile.gwent.rules.script.Choice;
+import io.github.digitalsmile.gwent.rules.script.Creation;
+import io.github.digitalsmile.gwent.rules.script.EffectContext;
+import io.github.digitalsmile.gwent.rules.script.Kill;
+import io.github.digitalsmile.gwent.rules.script.Reaction;
+import io.github.digitalsmile.gwent.rules.roweffect.RowEffect;
+import io.github.digitalsmile.gwent.rules.state.GameState;
+import io.github.digitalsmile.gwent.rules.state.Row;
+import io.github.digitalsmile.gwent.rules.state.Zone;
+import io.github.digitalsmile.gwent.rules.status.Status;
+
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+
+/// Applies [Effect]s to a state and reports what happened as events (plan section 4.1).
+///
+/// Also owns the primitives the engine shares with effects: entering and leaving the board,
+/// destroying a unit and drawing a card, so that a unit destroyed by damage and one cleared at
+/// round end follow the same rules.
+public final class EffectResolver {
+
+    /// Safety net for a Duel between units that can't hurt each other.
+    static final int MAX_DUEL_HITS = 1_000;
+
+    private final CardScripts scripts;
+    private final CardCatalog catalog;
+
+    /// @param scripts card scripts by card id
+    /// @param catalog card definitions, for spawned cards
+    public EffectResolver(CardScripts scripts, CardCatalog catalog) {
+        this.scripts = scripts;
+        this.catalog = catalog;
+    }
+
+    /// The script of an instance's card, if it has one.
+    public Optional<CardScript> script(GameState state, int id) {
+        return scripts.find(state.def(id).id());
+    }
+
+    /// Applies one effect. Effects it causes (a Deathwish, a Deploy's damage) are appended to
+    /// `produced`, which the engine queues in front of everything else (depth-first).
+    ///
+    /// @param turnPlayer whose turn it is, recorded in a choice this effect opens
+    public void resolve(GameState state, Effect effect, int turnPlayer, List<Effect> produced, List<Event> events) {
+        switch (effect) {
+            case Fire(int source, Trigger trigger, int side, Zone zone) ->
+                    fire(state, source, trigger, side, zone, produced, events);
+            case Choose(int source, int step, int side, Zone zone, int remaining, List<Integer> picked, int memo) ->
+                    choose(state, source, step, side, zone, remaining, picked, memo, turnPlayer, events);
+            case Damage(int source, int target, int amount, boolean ignoreArmor) ->
+                    damage(state, source, target, amount, ignoreArmor, produced, events);
+            case Boost(_, int target, int amount) -> boost(state, target, amount, events);
+            case GainArmor(_, int target, int amount) -> gainArmor(state, target, amount, events);
+            case SetPower(_, int target, int value) -> setPower(state, target, value, produced, events);
+            case Destroy(int source, int target) -> {
+                if (onBoard(state, target)) {
+                    destroy(state, target, source, 0, produced, events);
+                }
+            }
+            case Banish(_, int target) -> banish(state, target, events);
+            case SpawnRowEffect(_, int side, Row row, RowEffect rowEffect, int turns) ->
+                    spawnRowEffect(state, side, row, rowEffect, turns, events);
+            case RowEffectTick(_, int side, Row row) -> rowEffectTick(state, side, row, produced, events);
+            case DamageRandom(int source, int side, int rows, int amount) ->
+                    damageRandom(state, source, side, rows, amount, produced, events);
+            case Continue(int source, int step, int side, Zone zone, int memo) ->
+                    continueStep(state, source, step, side, zone, memo, produced, events);
+            case Swap(_, int first, int second) -> swap(state, first, second, events);
+            case TriggerTurnEnd(_, int target) -> triggerTurnEnd(state, target, produced, events);
+            case PutInDeck(_, int target, boolean top) -> putInDeck(state, target, top, produced, events);
+            case SetTimer(_, int target, int value) -> setTimer(state, target, value, produced, events);
+            case Reveal(_, int target) -> events.add(new CardRevealed(target, state.def(target).id(), state.owner(target)));
+            case ReactInZone(int source, Zone zone, Reaction reaction, int player, int subject, int amount) ->
+                    reactInZone(state, source, zone, reaction, player, subject, amount, produced);
+            case Move(_, int target, Row row) -> move(state, target, row, events);
+            case GiveStatus(_, int target, Status status) -> giveStatus(state, target, status, produced, events);
+            case RemoveStatus(_, int target, Status status) -> removeStatus(state, target, status, events);
+            case Spawn(_, int cardId, int side, Row row, int index, int power, int statuses) ->
+                    spawn(state, cardId, side, row, index, power, statuses, events);
+            case Draw(_, int player) -> draw(state, player, events);
+            case Purify(_, int target) -> purify(state, target, events);
+            case Heal(_, int target) -> heal(state, target, events);
+            case ChangeVitality(_, int target, int turns) -> changeVitality(state, target, turns, events);
+            case Summon(_, int target, int side, Row row, int index, Zone from) ->
+                    summon(state, target, side, row, index, from, produced, events);
+            case TurnEnd(int source) -> turnEnd(state, source, produced, events);
+            case React(int source, Reaction reaction, int player, int subject, int amount) ->
+                    react(state, source, reaction, player, subject, amount, produced, events);
+            case PlayFromDeck(_, int target, int player) -> playFromDeck(state, target, player, turnPlayer, produced, events);
+            case ShuffleIntoDeck(_, int target) -> shuffleIntoDeck(state, target, events);
+            case Seize(_, int target) -> seize(state, target, events);
+            case Duel(int source, int attacker, int defender) -> duel(state, source, attacker, defender, produced, events);
+            case GainCharges(_, int target, int amount) -> gainCharges(state, target, amount, events);
+            case Deathblow(int source, int victim, int side, Zone zone, int left, int right, int excess) ->
+                    deathblow(state, source, new Kill(victim, side, zone.row().orElseThrow(), left, right, excess),
+                            produced, events);
+            case GraceReached(int source, int index) -> grace(state, source, index, produced, events);
+            case PlayFromZone(_, int target, int player, Zone zone) -> {
+                if (state.zoneOf(target) == zone) {
+                    playOutsideHand(state, target, player, turnPlayer, produced, events);
+                }
+            }
+            case ChangeCooldown(_, int target, int delta) -> changeCooldown(state, target, delta, events);
+            case CreateInto(_, int cardId, int player, Zone zone, DeckPosition at) ->
+                    createInto(state, cardId, player, zone, at, events);
+            case Transform(_, int target, int cardId) -> transform(state, target, cardId, events);
+            case ChooseRow(int source, int step, int side, Zone zone) ->
+                    chooseRow(state, source, step, side, zone, turnPlayer, events);
+            case Create(int source, int step, int side, Zone zone, int offers) ->
+                    create(state, source, step, side, zone, offers, turnPlayer, events);
+            case PlayCreated(int source, int cardId, int player, int power, int statuses) ->
+                    playCreated(state, source, cardId, player, power, statuses, turnPlayer, produced, events);
+        }
+    }
+
+    /// Queues the "Whenever …" reactions `events` cause: for each event, every card on either side's
+    /// rows (board order) whose script reacts to it and that is not Locked. A card does not react to
+    /// its own play.
+    public void reactions(GameState state, List<Event> events, List<Effect> out) {
+        for (var event : events) {
+            switch (event) {
+                case CardPlayed(int player, int id, _, _, _) -> listen(state,
+                        state.def(id).type() == CardType.ARTIFACT ? Reaction.ARTIFACT_PLAYED : Reaction.UNIT_PLAYED,
+                        player, id, 0, out);
+                case SpecialPlayed(int player, int id, _) -> listen(state, Reaction.SPECIAL_PLAYED, player, id, 0, out);
+                case OrderUsed(int player, int id, _) -> listen(state, Reaction.ORDER_USED, player, id, 0, out);
+                case CardDrawn(int player, int id, _) -> listen(state, Reaction.CARD_DRAWN, player, id, 0, out);
+                case PowerChanged(int id, int before, int after, PowerChangeCause cause) when cause == PowerChangeCause.BOOST ->
+                        listen(state, Reaction.BOOSTED, state.sideOf(id), id, after - before, out);
+                case StatusChanged(int id, Status status, boolean gained) when gained ->
+                        listen(state, Reaction.STATUS_GAINED, state.sideOf(id), id, status.ordinal(), out);
+                case StatusChanged(int id, Status status, boolean gained) when !gained && status == Status.SHIELD ->
+                        listen(state, Reaction.SHIELD_LOST, state.sideOf(id), id, 0, out);
+                case VitalityChanged(int id, int before, int after) when Math.abs(after) > Math.abs(before) ->
+                        listen(state, Reaction.STATUS_GAINED, state.sideOf(id), id, after < 0 ? -1 : -2, out);
+                case CooldownChanged(int id, int before, int after) when after < before ->
+                        listen(state, Reaction.COOLDOWN_REDUCED, state.sideOf(id), id, before - after, out);
+                case CooldownTicked(int id, int before, int after) ->
+                        listen(state, Reaction.COOLDOWN_REDUCED, state.sideOf(id), id, before - after, out);
+                default -> {
+                }
+            }
+        }
+        graces(state, out);
+    }
+
+    /// Queues the Grace abilities whose threshold a board unit's power has reached for the first
+    /// time during its stay on the board, and marks them as triggered. A Locked unit's Graces wait.
+    public void graces(GameState state, List<Effect> out) {
+        for (int side = 0; side < GameState.PLAYERS; side++) {
+            for (int id : Board.cards(state, side)) {
+                if (state.hasStatus(id, Status.LOCK)) {
+                    continue;
+                }
+                var graces = script(state, id).map(CardScript::graces).orElse(List.of());
+                for (int i = 0; i < graces.size(); i++) {
+                    int bit = 1 << i;
+                    if ((state.marks(id) & bit) == 0 && state.power(id) >= graces.get(i).threshold()) {
+                        state.setMarks(id, state.marks(id) | bit);
+                        out.add(new GraceReached(id, i));
+                    }
+                }
+            }
+        }
+    }
+
+    private void listen(GameState state, Reaction reaction, int player, int subject, int amount, List<Effect> out) {
+        boolean ownPlay = reaction == Reaction.UNIT_PLAYED || reaction == Reaction.SPECIAL_PLAYED
+                || reaction == Reaction.ARTIFACT_PLAYED;
+        for (int side = 0; side < GameState.PLAYERS; side++) {
+            for (var row : Row.values()) {
+                for (int id : state.cards(side, row.zone())) {
+                    if ((ownPlay && id == subject) || state.hasStatus(id, Status.LOCK)) {
+                        continue;
+                    }
+                    if (script(state, id).map(s -> s.reactions().containsKey(reaction)).orElse(false)) {
+                        out.add(new React(id, reaction, player, subject, amount));
+                    }
+                }
+            }
+        }
+        Set<Zone> zones = scripts.reactionZones();
+        if (zones.isEmpty()) {
+            return;
+        }
+        for (int side = 0; side < GameState.PLAYERS; side++) {
+            for (var zone : List.of(Zone.HAND, Zone.DECK, Zone.GRAVEYARD)) {
+                if (!zones.contains(zone)) {
+                    continue;
+                }
+                for (int id : state.cards(side, zone)) {
+                    if (id != subject && script(state, id).flatMap(s -> s.reaction(zone, reaction)).isPresent()) {
+                        out.add(new ReactInZone(id, zone, reaction, player, subject, amount));
+                    }
+                }
+            }
+        }
+    }
+
+    /// Puts a unit onto a row as a play, from the hand or the deck: it enters the board (Spying when
+    /// it lands on the other side), `CardPlayed` is emitted, and its Deploy is queued in `out`.
+    public void placePlayed(GameState state, int player, int id, int side, Row row, int index,
+                            List<Effect> out, List<Event> events) {
+        state.moveCard(id, side, row.zone(), index);
+        enterBoard(state, id);
+        events.add(new CardPlayed(player, id, state.def(id).id(), row, index));
+        if (side != player) {
+            state.addStatus(id, Status.SPYING);
+            events.add(new StatusChanged(id, Status.SPYING, true));
+        }
+        if (script(state, id).map(s -> s.has(Trigger.DEPLOY)).orElse(false)) {
+            out.add(new Fire(id, Trigger.DEPLOY, player, row.zone()));
+        }
+    }
+
+    /// The side a unit is played onto: the opponent's for a Disloyal card, else the player's own.
+    public int targetSide(GameState state, int player, int id) {
+        return script(state, id).map(s -> s.disloyal()).orElse(false) ? GameState.opponent(player) : player;
+    }
+
+    /// Queues the turn-end effects of `player`'s board units, in board order.
+    public void queueTurnEnd(GameState state, int player, List<Effect> out) {
+        for (var row : Row.values()) {
+            for (int id : state.cards(player, row.zone())) {
+                out.add(new TurnEnd(id));
+            }
+        }
+    }
+
+    /// Hands the answer of a pending choice to the script that asked; for a multi-pick question
+    /// the next pick is queued after the answer's effects. The engine's placement question plays
+    /// the unit onto the chosen row instead.
+    public void answer(GameState state, PendingChoice choice, int selection, List<Effect> produced, List<Event> events) {
+        if (choice.placement()) {
+            int id = choice.source();
+            int side = targetSide(state, choice.player(), id);
+            var row = Row.values()[selection];
+            placePlayed(state, choice.player(), id, side, row, state.zoneSize(side, row.zone()), produced, events);
+            return;
+        }
+        var ctx = new EffectContext(state, choice.source(), choice.player(), choice.zone(), produced, choice.memo());
+        if (choice.kind() == ChoiceKind.CARD) {
+            requireCreation(state, choice.source(), choice.step()).chosen().accept(ctx, selection);
+            return;
+        }
+        requireChoice(state, choice.source(), choice.step()).chosen().accept(ctx, selection);
+        if (choice.remaining() > 1) {
+            var picked = new ArrayList<>(choice.picked());
+            picked.add(selection);
+            produced.add(new Choose(choice.source(), choice.step(), choice.player(), choice.zone(),
+                    choice.remaining() - 1, picked, choice.memo()));
+        }
+    }
+
+    // ---------------------------------------------------------------- shared primitives
+
+    /// Gives a card that just arrived on a row its board data: the script's statuses, its order
+    /// charges, and the turn it entered (for Zeal).
+    public void enterBoard(GameState state, int id) {
+        state.clearBoardData(id);
+        state.setEnteredTurn(id, state.turn());
+        script(state, id).ifPresent(script -> {
+            state.setStatuses(id, script.statuses());
+            script.order().ifPresent(order -> state.setCharges(id, order.spec().charges()));
+            script.timer().ifPresent(timer -> state.setTimer(id, timer.turns()));
+        });
+        if (state.doomedOffBoard(id)) {
+            state.addStatus(id, Status.DOOMED);
+        }
+    }
+
+    /// Whether the card is banished instead of going to the graveyard: Doomed on the board, Doomed
+    /// off the board (Echo), or a special whose script makes it Doomed.
+    public boolean doomed(GameState state, int id) {
+        return state.hasStatus(id, Status.DOOMED) || state.doomedOffBoard(id)
+                || (!state.zoneOf(id).isRow() && script(state, id).map(s -> Status.DOOMED.in(s.statuses())).orElse(false));
+    }
+
+    /// Queues the start of `player`'s turn: the row effects on their melee and ranged rows, then the
+    /// "at the start of your turn" abilities of their board cards (board order, not Locked).
+    public void queueTurnStart(GameState state, int player, List<Effect> out) {
+        for (var row : Row.values()) {
+            if (state.rowEffect(player, row).isPresent()) {
+                out.add(new RowEffectTick(-1, player, row));
+            }
+        }
+        for (int id : Board.cards(state, player)) {
+            if (!state.hasStatus(id, Status.LOCK) && script(state, id).map(s -> s.has(Trigger.TURN_START)).orElse(false)) {
+                out.add(new Fire(id, Trigger.TURN_START, player, state.zoneOf(id)));
+            }
+        }
+    }
+
+    /// Queues the "at the start of the round" abilities of every card that has one, wherever it is:
+    /// `starter`'s cards first, each side in instance order. Banished cards and leaders don't count.
+    public void queueRoundStart(GameState state, int starter, List<Effect> out) {
+        for (int side : new int[]{starter, GameState.opponent(starter)}) {
+            for (int id = 0; id < state.instanceCount(); id++) {
+                var zone = state.zoneOf(id);
+                if (state.sideOf(id) == side && zone != Zone.BANISHED && zone != Zone.COMMAND
+                        && script(state, id).map(s -> s.has(Trigger.ROUND_START)).orElse(false)) {
+                    out.add(new Fire(id, Trigger.ROUND_START, side, zone));
+                }
+            }
+        }
+    }
+
+    /// Queues the "at the start of the game" abilities of the starting decks' cards, player 0 first.
+    public void queueGameStart(GameState state, List<Effect> out) {
+        for (int id = 0; id < state.instanceCount(); id++) {
+            if (state.fromStartingDeck(id) && script(state, id).map(s -> s.has(Trigger.GAME_START)).orElse(false)) {
+                out.add(new Fire(id, Trigger.GAME_START, state.owner(id), state.zoneOf(id)));
+            }
+        }
+    }
+
+    /// Ends every row effect (round end).
+    public static void clearRowEffects(GameState state, List<Event> events) {
+        for (int side = 0; side < GameState.PLAYERS; side++) {
+            for (var row : Row.values()) {
+                var effect = state.rowEffect(side, row);
+                if (effect.isPresent()) {
+                    state.setRowEffect(side, row, Optional.empty(), 0);
+                    events.add(new RowEffectEnded(side, row, effect.get()));
+                }
+            }
+        }
+    }
+
+    /// Moves a board card to the end of its owner's `to` zone (graveyard or banished), resets
+    /// power and armor to the base values and clears its board data.
+    public void leaveBoard(GameState state, int id, Zone to, List<Event> events) {
+        int fromSide = state.sideOf(id);
+        var from = state.zoneOf(id);
+        int owner = state.owner(id);
+        int index = state.zoneSize(owner, to);
+        state.moveCard(id, owner, to, index);
+        events.add(new CardMoved(id, fromSide, from, owner, to, index));
+        resetStats(state, id, events);
+        state.clearBoardData(id);
+    }
+
+    /// Destroys a board unit with nobody to credit (no Deathblow); see
+    /// [#destroy(GameState, int, int, int, List, List)].
+    public void destroy(GameState state, int id, List<Effect> produced, List<Event> events) {
+        destroy(state, id, -1, 0, produced, events);
+    }
+
+    /// Destroys a board unit: it goes to the graveyard, or is banished when Doomed. Its Deathwish
+    /// is queued unless it was banished or Locked; then `killer`'s Deathblow, if it has one
+    /// (`killer` = `-1` for none).
+    ///
+    /// @param excess damage beyond what destroyed the unit, for the Deathblow
+    public void destroy(GameState state, int id, int killer, int excess, List<Effect> produced, List<Event> events) {
+        int fromSide = state.sideOf(id);
+        var fromZone = state.zoneOf(id);
+        var row = Board.row(state, fromSide, fromZone.row().orElseThrow());
+        int index = row.indexOf(id);
+        int left = index > 0 ? row.get(index - 1) : -1;
+        int right = index >= 0 && index + 1 < row.size() ? row.get(index + 1) : -1;
+        destroyed(state, id, produced, events);
+        boolean credited = killer >= 0 && killer < state.instanceCount();
+        if (credited && script(state, killer).map(s -> s.deathblow().isPresent()).orElse(false)) {
+            produced.add(new Deathblow(killer, id, fromSide, fromZone, left, right, excess));
+        }
+    }
+
+    private void destroyed(GameState state, int id, List<Effect> produced, List<Event> events) {
+        int side = state.sideOf(id);
+        var zone = state.zoneOf(id);
+        boolean locked = state.hasStatus(id, Status.LOCK);
+        boolean doomed = doomed(state, id);
+        events.add(new CardDestroyed(id, side, zone));
+        leaveBoard(state, id, doomed ? Zone.BANISHED : Zone.GRAVEYARD, events);
+        if (!doomed && !locked && script(state, id).map(s -> s.has(Trigger.DEATHWISH)).orElse(false)) {
+            produced.add(new Fire(id, Trigger.DEATHWISH, side, zone));
+        }
+    }
+
+    /// Draws the top card of the deck to the end of the hand. If the hand is full or the deck is
+    /// empty nothing moves; a [DrawSkipped] event is emitted and its reason returned.
+    public static Optional<DrawSkipped.Reason> draw(GameState state, int player, List<Event> events) {
+        DrawSkipped.Reason skipped = null;
+        int deckSize = state.zoneSize(player, Zone.DECK);
+        if (state.zoneSize(player, Zone.HAND) >= state.rules().handLimit()) {
+            skipped = DrawSkipped.Reason.HAND_FULL;
+        } else if (deckSize == 0) {
+            skipped = DrawSkipped.Reason.DECK_EMPTY;
+        }
+        if (skipped != null) {
+            events.add(new DrawSkipped(player, skipped));
+            return Optional.of(skipped);
+        }
+        int id = state.cardAt(player, Zone.DECK, deckSize - 1);
+        state.moveCard(id, player, Zone.HAND);
+        events.add(new CardDrawn(player, id, state.def(id).id()));
+        return Optional.empty();
+    }
+
+    /// Power and armor back to the definition's values.
+    public static void resetStats(GameState state, int id, List<Event> events) {
+        var def = state.def(id);
+        if (state.power(id) != def.power()) {
+            events.add(new PowerChanged(id, state.power(id), def.power(), PowerChangeCause.RESET));
+            state.setPower(id, def.power());
+        }
+        if (state.armor(id) != def.armor()) {
+            events.add(new ArmorChanged(id, state.armor(id), def.armor(), PowerChangeCause.RESET));
+            state.setArmor(id, def.armor());
+        }
+    }
+
+    // ---------------------------------------------------------------- effects
+
+    private void fire(GameState state, int source, Trigger trigger, int side, Zone zone,
+                      List<Effect> produced, List<Event> events) {
+        var ability = script(state, source).flatMap(s -> s.ability(trigger));
+        if (ability.isEmpty()) {
+            return;
+        }
+        events.add(new AbilityTriggered(source, trigger));
+        ability.get().run(new EffectContext(state, source, side, zone, produced));
+    }
+
+    private void choose(GameState state, int source, int step, int side, Zone zone, int remaining,
+                        List<Integer> picked, int memo, int turnPlayer, List<Event> events) {
+        var scratch = new ArrayList<Effect>();
+        var options = requireChoice(state, source, step).targets()
+                .list(new EffectContext(state, source, side, zone, scratch, memo))
+                .stream().filter(option -> !picked.contains(option) && !immune(state, option)).toList();
+        if (!scratch.isEmpty()) {
+            throw new IllegalStateException("card " + state.def(source).id() + " queued effects while listing targets");
+        }
+        if (options.isEmpty()) {
+            return;
+        }
+        state.setPendingChoice(new PendingChoice(side, options, source, step, zone, turnPlayer, remaining, picked,
+                ChoiceKind.TARGET, memo));
+        state.setActivePlayer(side);
+        events.add(new ChoiceRequested(side, source, options));
+    }
+
+    private void chooseRow(GameState state, int source, int step, int side, Zone zone, int turnPlayer,
+                           List<Event> events) {
+        var scratch = new ArrayList<Effect>();
+        var options = requireChoice(state, source, step).targets().list(new EffectContext(state, source, side, zone, scratch));
+        if (!scratch.isEmpty()) {
+            throw new IllegalStateException("card " + state.def(source).id() + " queued effects while listing rows");
+        }
+        if (options.isEmpty()) {
+            return;
+        }
+        state.setPendingChoice(new PendingChoice(side, options, source, step, zone, turnPlayer, 1, List.of(),
+                ChoiceKind.ROW));
+        state.setActivePlayer(side);
+        events.add(new RowChoiceRequested(side, source, options));
+    }
+
+    /// Draws up to `offers` distinct candidates with the match PRNG and asks `side` to pick one.
+    private void create(GameState state, int source, int step, int side, Zone zone, int offers, int turnPlayer,
+                        List<Event> events) {
+        var scratch = new ArrayList<Effect>();
+        var ctx = new EffectContext(state, source, side, zone, scratch);
+        var ids = new ArrayList<>(new LinkedHashSet<>(requireCreation(state, source, step).candidates()
+                .list(ctx, catalog).stream().map(def -> def.id()).toList()));
+        if (!scratch.isEmpty()) {
+            throw new IllegalStateException("card " + state.def(source).id() + " queued effects while listing candidates");
+        }
+        if (ids.isEmpty()) {
+            return;
+        }
+        int count = Math.min(offers, ids.size());
+        for (int i = 0; i < count && count < ids.size(); i++) {
+            int j = i + state.rng().nextInt(ids.size() - i);
+            ids.set(j, ids.set(i, ids.get(j)));
+        }
+        var options = List.copyOf(ids.subList(0, count));
+        state.setPendingChoice(new PendingChoice(side, options, source, step, zone, turnPlayer, 1, List.of(),
+                ChoiceKind.CARD));
+        state.setActivePlayer(side);
+        events.add(new CreateRequested(side, source, options));
+    }
+
+    private static void changeCooldown(GameState state, int target, int delta, List<Event> events) {
+        if (!onBoard(state, target)) {
+            return;
+        }
+        int before = state.cooldown(target);
+        int after = Math.max(0, before + delta);
+        if (after != before) {
+            state.setCooldown(target, after);
+            events.add(new CooldownChanged(target, before, after));
+        }
+    }
+
+    private void createInto(GameState state, int cardId, int player, Zone zone, DeckPosition at, List<Event> events) {
+        if (zone == Zone.HAND && state.zoneSize(player, Zone.HAND) >= state.rules().handLimit()) {
+            return;
+        }
+        int deckSize = state.zoneSize(player, Zone.DECK);
+        int position = zone != Zone.DECK ? -1 : switch (at) {
+            case RANDOM -> state.rng().nextInt(deckSize + 1);
+            case TOP -> deckSize;
+            case BOTTOM -> 0;
+        };
+        int id = state.addInstance(definition(state, cardId), player, zone);
+        if (position >= 0) {
+            state.moveCard(id, player, Zone.DECK, position);
+        }
+        events.add(new CardCreated(id, cardId, player));
+    }
+
+    /// The instance becomes a base copy of `cardId`; on the board it enters anew where it stands.
+    private void transform(GameState state, int target, int cardId, List<Event> events) {
+        var zone = state.zoneOf(target);
+        if (zone == Zone.GRAVEYARD || zone == Zone.BANISHED || zone == Zone.COMMAND) {
+            return;
+        }
+        int before = state.def(target).id();
+        state.setDef(target, definition(state, cardId));
+        events.add(new CardTransformed(target, before, cardId));
+        resetStats(state, target, events);
+        if (zone.isRow()) {
+            enterBoard(state, target);
+        }
+    }
+
+    private void playCreated(GameState state, int source, int cardId, int player, int power, int statuses,
+                             int turnPlayer, List<Effect> produced, List<Event> events) {
+        int id = state.addInstance(definition(state, cardId), player, Zone.BANISHED);
+        if (power >= 0) {
+            state.setPower(id, power);
+        }
+        events.add(new CardCreated(id, cardId, player));
+        playOutsideHand(state, id, player, turnPlayer, produced, events);
+        for (var status : Status.values()) {
+            if (status.in(statuses)) {
+                produced.add(new GiveStatus(source, id, status));
+            }
+        }
+    }
+
+    /// The catalog's definition of `cardId`, else the one of a card already in the match (a copy of
+    /// a deck card that the catalog doesn't know, e.g. in tests).
+    private CardDef definition(GameState state, int cardId) {
+        var known = catalog.find(cardId);
+        if (known.isPresent()) {
+            return known.get();
+        }
+        for (int id = 0; id < state.instanceCount(); id++) {
+            if (state.def(id).id() == cardId) {
+                return state.def(id);
+            }
+        }
+        return catalog.require(cardId);
+    }
+
+    private Creation requireCreation(GameState state, int source, int step) {
+        var creation = script(state, source).map(s -> s.creations().get(step));
+        return creation.orElseThrow(() -> new IllegalStateException(
+                "card " + state.def(source).id() + " has no creation step " + step));
+    }
+
+    private Choice requireChoice(GameState state, int source, int step) {
+        var choice = script(state, source).map(s -> s.choices().get(step));
+        return choice.orElseThrow(() -> new IllegalStateException(
+                "card " + state.def(source).id() + " has no choice step " + step));
+    }
+
+    /// Damage from `source`: a Shield blocks it whole, armor absorbs first (unless `ignoreArmor`),
+    /// then power. Taking the last armor of a unit that survives fires its Exposed; reaching 0
+    /// power destroys it, credited to `source` (`-1` = nobody) for Deathblow.
+    private void damage(GameState state, int source, int target, int amount, boolean ignoreArmor,
+                        List<Effect> produced, List<Event> events) {
+        if (amount <= 0 || !onBoard(state, target)) {
+            return;
+        }
+        if (state.hasStatus(target, Status.SHIELD)) {
+            state.removeStatus(target, Status.SHIELD);
+            events.add(new StatusChanged(target, Status.SHIELD, false));
+            return;
+        }
+        int remaining = amount;
+        int armor = state.armor(target);
+        boolean exposed = false;
+        if (!ignoreArmor && armor > 0) {
+            int absorbed = Math.min(armor, remaining);
+            state.setArmor(target, armor - absorbed);
+            events.add(new ArmorChanged(target, armor, armor - absorbed, PowerChangeCause.DAMAGE));
+            remaining -= absorbed;
+            exposed = armor == absorbed;
+        }
+        if (remaining > 0) {
+            int power = state.power(target);
+            int after = Math.max(0, power - remaining);
+            state.setPower(target, after);
+            events.add(new PowerChanged(target, power, after, PowerChangeCause.DAMAGE));
+            if (after == 0) {
+                destroy(state, target, source, remaining - power, produced, events);
+                return;
+            }
+        }
+        if (exposed && !state.hasStatus(target, Status.LOCK)
+                && script(state, target).map(s -> s.has(Trigger.EXPOSED)).orElse(false)) {
+            produced.add(new Fire(target, Trigger.EXPOSED, state.sideOf(target), state.zoneOf(target)));
+        }
+    }
+
+    private static void boost(GameState state, int target, int amount, List<Event> events) {
+        if (amount <= 0 || !inPlayOrHand(state, target)) {
+            return;
+        }
+        int power = state.power(target);
+        state.setPower(target, power + amount);
+        events.add(new PowerChanged(target, power, power + amount, PowerChangeCause.BOOST));
+    }
+
+    private static void gainArmor(GameState state, int target, int amount, List<Event> events) {
+        if (amount <= 0 || !onBoard(state, target)) {
+            return;
+        }
+        int armor = state.armor(target);
+        state.setArmor(target, armor + amount);
+        events.add(new ArmorChanged(target, armor, armor + amount, PowerChangeCause.BOOST));
+    }
+
+    private void setPower(GameState state, int target, int value, List<Effect> produced, List<Event> events) {
+        if (!inPlayOrHand(state, target)) {
+            return;
+        }
+        int power = state.power(target);
+        int after = Math.max(0, value);
+        if (after != power) {
+            state.setPower(target, after);
+            events.add(new PowerChanged(target, power, after, PowerChangeCause.SET));
+        }
+        if (after == 0 && onBoard(state, target)) {
+            destroy(state, target, produced, events);
+        }
+    }
+
+    private static void move(GameState state, int target, Row row, List<Event> events) {
+        if (!onBoard(state, target) || state.zoneOf(target) == row.zone()) {
+            return;
+        }
+        int side = state.sideOf(target);
+        int index = state.zoneSize(side, row.zone());
+        if (index >= state.rules().rowLimit()) {
+            return;
+        }
+        var from = state.zoneOf(target);
+        state.moveCard(target, side, row.zone(), index);
+        events.add(new CardMoved(target, side, from, side, row.zone(), index));
+    }
+
+    /// Gives a status unless the unit is Veiled. A second Poison destroys the unit (credited to
+    /// nobody, docs/rules.md).
+    private void giveStatus(GameState state, int target, Status status, List<Effect> produced, List<Event> events) {
+        if (status == Status.DOOMED && !onBoard(state, target)) {
+            var zone = state.zoneOf(target);
+            if (zone != Zone.BANISHED && zone != Zone.COMMAND && !state.doomedOffBoard(target)) {
+                state.setDoomedOffBoard(target, true);
+                events.add(new MarkedDoomed(target));
+            }
+            return;
+        }
+        if (!onBoard(state, target) || (veiled(state, target) && status != Status.VEIL)) {
+            return;
+        }
+        if (!state.hasStatus(target, status)) {
+            state.addStatus(target, status);
+            events.add(new StatusChanged(target, status, true));
+        } else if (status == Status.POISON) {
+            destroy(state, target, produced, events);
+        }
+    }
+
+    private static void removeStatus(GameState state, int target, Status status, List<Event> events) {
+        if (onBoard(state, target) && state.hasStatus(target, status)) {
+            state.removeStatus(target, status);
+            events.add(new StatusChanged(target, status, false));
+        }
+    }
+
+    private void spawn(GameState state, int cardId, int side, Row row, int index, int power, int statuses,
+                       List<Event> events) {
+        int size = state.zoneSize(side, row.zone());
+        if (size >= state.rules().rowLimit()) {
+            return;
+        }
+        int at = index < 0 || index > size ? size : index;
+        int id = state.addInstance(definition(state, cardId), side, row.zone());
+        if (at != size) {
+            state.moveCard(id, side, row.zone(), at);
+        }
+        enterBoard(state, id);
+        if (power >= 0) {
+            state.setPower(id, power);
+        }
+        events.add(new CardSpawned(id, cardId, side, row, at));
+        for (var status : Status.values()) {
+            if (status.in(statuses) && !state.hasStatus(id, status)) {
+                state.addStatus(id, status);
+                events.add(new StatusChanged(id, status, true));
+            }
+        }
+    }
+
+    private static void purify(GameState state, int target, List<Event> events) {
+        if (!onBoard(state, target)) {
+            return;
+        }
+        for (var status : Status.values()) {
+            if (state.hasStatus(target, status)) {
+                state.removeStatus(target, status);
+                events.add(new StatusChanged(target, status, false));
+            }
+        }
+        if (state.vitality(target) != 0) {
+            events.add(new VitalityChanged(target, state.vitality(target), 0));
+            state.setVitality(target, 0);
+        }
+    }
+
+    private static void heal(GameState state, int target, List<Event> events) {
+        int base = state.def(target).power();
+        if (onBoard(state, target) && state.power(target) < base) {
+            events.add(new PowerChanged(target, state.power(target), base, PowerChangeCause.HEAL));
+            state.setPower(target, base);
+        }
+    }
+
+    private static void changeVitality(GameState state, int target, int turns, List<Event> events) {
+        if (turns == 0 || !onBoard(state, target) || veiled(state, target)) {
+            return;
+        }
+        int before = state.vitality(target);
+        state.setVitality(target, before + turns);
+        events.add(new VitalityChanged(target, before, before + turns));
+    }
+
+    private void summon(GameState state, int target, int side, Row row, int at, Zone from, List<Effect> produced,
+                        List<Event> events) {
+        int size = state.zoneSize(side, row.zone());
+        if (state.zoneOf(target) != from || size >= state.rules().rowLimit()) {
+            return;
+        }
+        int index = at < 0 || at > size ? size : at;
+        state.moveCard(target, side, row.zone(), index);
+        enterBoard(state, target);
+        events.add(new CardSummoned(target, state.def(target).id(), side, row, index));
+        if (script(state, target).map(s -> s.has(Trigger.SUMMONED)).orElse(false)) {
+            produced.add(new Fire(target, Trigger.SUMMONED, side, row.zone()));
+        }
+    }
+
+    /// Vitality/Bleeding tick, timer, turn-end ability of one unit (see [TurnEnd]).
+    private void turnEnd(GameState state, int id, List<Effect> produced, List<Event> events) {
+        if (!onBoard(state, id)) {
+            return;
+        }
+        int vitality = state.vitality(id);
+        if (vitality != 0) {
+            int next = vitality > 0 ? vitality - 1 : vitality + 1;
+            state.setVitality(id, next);
+            events.add(new VitalityChanged(id, vitality, next));
+            if (vitality > 0) {
+                boost(state, id, 1, events);
+            } else {
+                damage(state, -1, id, 1, true, produced, events);
+                if (!onBoard(state, id)) {
+                    return;
+                }
+            }
+        }
+        if (state.hasStatus(id, Status.LOCK)) {
+            return;
+        }
+        int side = state.sideOf(id);
+        var zone = state.zoneOf(id);
+        if (state.timer(id) > 0) {
+            state.setTimer(id, state.timer(id) - 1);
+            if (state.timer(id) == 0) {
+                produced.add(new Fire(id, Trigger.TIMER, side, zone));
+            }
+        }
+        var script = script(state, id);
+        int runs = 1;
+        if (script.map(CardScript::flanking).orElse(false) && neighbours(state, id) == 1) {
+            if (zone == Zone.MELEE) {
+                runs = 2;
+            } else {
+                gainArmor(state, id, 1, events);
+            }
+        }
+        if (script.map(s -> s.has(Trigger.TURN_END)).orElse(false)) {
+            for (int i = 0; i < runs; i++) {
+                produced.add(new Fire(id, Trigger.TURN_END, side, zone));
+            }
+        }
+    }
+
+    /// Cards (units, artifacts, a stratagem) directly next to a board card: 0, 1 or 2.
+    private static int neighbours(GameState state, int id) {
+        int index = state.indexOf(id);
+        int size = state.zoneSize(state.sideOf(id), state.zoneOf(id));
+        return (index > 0 ? 1 : 0) + (index + 1 < size ? 1 : 0);
+    }
+
+    private void react(GameState state, int listener, Reaction reaction, int player, int subject, int amount,
+                       List<Effect> produced, List<Event> events) {
+        if (!onBoard(state, listener) || state.hasStatus(listener, Status.LOCK)) {
+            return;
+        }
+        var ability = script(state, listener).map(s -> s.reactions().get(reaction));
+        if (ability.isEmpty() || ability.get() == null) {
+            return;
+        }
+        ability.get().react(new EffectContext(state, listener, state.sideOf(listener), state.zoneOf(listener), produced),
+                player, subject, amount);
+    }
+
+    private void playFromDeck(GameState state, int target, int player, int turnPlayer, List<Effect> produced,
+                              List<Event> events) {
+        if (state.zoneOf(target) == Zone.DECK) {
+            playOutsideHand(state, target, player, turnPlayer, produced, events);
+        }
+    }
+
+    /// Plays a card that is not in the hand (from the deck, or just created): a special goes to the
+    /// graveyard and resolves; a unit asks `player` for a row. Not the turn's card.
+    private void playOutsideHand(GameState state, int target, int player, int turnPlayer, List<Effect> produced,
+                                 List<Event> events) {
+        var from = state.zoneOf(target);
+        switch (state.def(target).type()) {
+            case SPECIAL -> {
+                var to = doomed(state, target) ? Zone.BANISHED : Zone.GRAVEYARD;
+                state.moveCard(target, state.owner(target), to);
+                events.add(new SpecialPlayed(player, target, state.def(target).id()));
+                if (script(state, target).map(s -> s.has(Trigger.DEPLOY)).orElse(false)) {
+                    produced.add(new Fire(target, Trigger.DEPLOY, player, to));
+                }
+            }
+            case UNIT, ARTIFACT -> {
+                if (state.def(target).type() == CardType.ARTIFACT && script(state, target).isEmpty()) {
+                    return;
+                }
+                int side = targetSide(state, player, target);
+                var rows = new ArrayList<Row>();
+                for (var row : Row.values()) {
+                    if (state.zoneSize(side, row.zone()) < state.rules().rowLimit()) {
+                        rows.add(row);
+                    }
+                }
+                if (rows.isEmpty()) {
+                    return;
+                }
+                var options = rows.stream().map(Row::ordinal).toList();
+                state.setPendingChoice(new PendingChoice(player, options, target, PendingChoice.PLACE_ROW,
+                        from, turnPlayer, 1, List.of(), ChoiceKind.ROW));
+                state.setActivePlayer(player);
+                events.add(new PlacementRequested(player, target, rows));
+            }
+            case STRATAGEM, LEADER_ABILITY -> {
+            }
+        }
+    }
+
+    /// Banishes a board unit (no Deathwish) or a card in a graveyard, hand or deck.
+    private void banish(GameState state, int target, List<Event> events) {
+        var zone = state.zoneOf(target);
+        if (zone.isRow()) {
+            leaveBoard(state, target, Zone.BANISHED, events);
+        } else if (zone == Zone.GRAVEYARD || zone == Zone.HAND || zone == Zone.DECK) {
+            int side = state.sideOf(target);
+            int index = state.zoneSize(side, Zone.BANISHED);
+            state.moveCard(target, side, Zone.BANISHED, index);
+            events.add(new CardMoved(target, side, zone, side, Zone.BANISHED, index));
+        }
+    }
+
+    private static void spawnRowEffect(GameState state, int side, Row row, RowEffect effect, int turns,
+                                       List<Event> events) {
+        state.rowEffect(side, row).ifPresent(old -> events.add(new RowEffectEnded(side, row, old)));
+        state.setRowEffect(side, row, Optional.of(effect), turns);
+        events.add(new RowEffectSpawned(side, row, effect, turns));
+    }
+
+    /// The row effect acts (damage credited to nobody), then loses a turn; at 0 it ends. Dragon's
+    /// Dream only acts when it runs out.
+    private void rowEffectTick(GameState state, int side, Row row, List<Effect> produced, List<Event> events) {
+        var current = state.rowEffect(side, row);
+        if (current.isEmpty()) {
+            return;
+        }
+        var effect = current.get();
+        int left = state.rowEffectTurns(side, row) - 1;
+        events.add(new RowEffectTriggered(side, row, effect, left));
+        var units = Board.row(state, side, row);
+        switch (effect) {
+            case FROST -> Board.highestPower(state, units).stream().findFirst()
+                    .ifPresent(id -> produced.add(new Damage(-1, id, 2, false)));
+            case FOG -> Board.lowestPower(state, units).stream().findFirst()
+                    .ifPresent(id -> produced.add(new Damage(-1, id, 2, false)));
+            case RAIN -> {
+                var pool = new ArrayList<>(units);
+                for (int i = 0; i < 2 && !pool.isEmpty(); i++) {
+                    produced.add(new Damage(-1, pool.remove(state.rng().nextInt(pool.size())), 1, false));
+                }
+            }
+            case STORM -> units.forEach(id -> produced.add(new Damage(-1, id, 1, false)));
+            case CATACLYSM -> {
+                for (int i = 0; i < 3; i++) {
+                    produced.add(new DamageRandom(-1, side, DamageRandom.rowMask(row), 1));
+                }
+            }
+            case DRAGONS_DREAM -> {
+                if (left == 0) {
+                    units.forEach(id -> produced.add(new Damage(-1, id, 3, false)));
+                }
+            }
+        }
+        if (left <= 0) {
+            state.setRowEffect(side, row, Optional.empty(), 0);
+            events.add(new RowEffectEnded(side, row, effect));
+        } else {
+            state.setRowEffect(side, row, current, left);
+        }
+    }
+
+    private void damageRandom(GameState state, int source, int side, int rows, int amount, List<Effect> produced,
+                              List<Event> events) {
+        var units = new ArrayList<Integer>();
+        for (var row : Row.values()) {
+            if ((rows & DamageRandom.rowMask(row)) != 0) {
+                units.addAll(Board.row(state, side, row));
+            }
+        }
+        if (!units.isEmpty()) {
+            damage(state, source, units.get(state.rng().nextInt(units.size())), amount, false, produced, events);
+        }
+    }
+
+    private void continueStep(GameState state, int source, int step, int side, Zone zone, int memo,
+                              List<Effect> produced, List<Event> events) {
+        var ability = script(state, source).map(s -> s.steps().get(step)).orElseThrow(() -> new IllegalStateException(
+                "card " + state.def(source).id() + " has no step " + step));
+        ability.run(new EffectContext(state, source, side, zone, produced, memo));
+    }
+
+    private static void swap(GameState state, int first, int second, List<Event> events) {
+        if (first == second || !onBoard(state, first) || !onBoard(state, second)) {
+            return;
+        }
+        state.swapCards(first, second);
+        events.add(new CardsSwapped(first, second));
+    }
+
+    private void triggerTurnEnd(GameState state, int target, List<Effect> produced, List<Event> events) {
+        if (onBoard(state, target) && !state.hasStatus(target, Status.LOCK)
+                && script(state, target).map(s -> s.has(Trigger.TURN_END)).orElse(false)) {
+            produced.add(new Fire(target, Trigger.TURN_END, state.sideOf(target), state.zoneOf(target)));
+        }
+    }
+
+    /// To the top or bottom of the owner's deck; from the board it is reset like a shuffle.
+    private void putInDeck(GameState state, int target, boolean top, List<Effect> produced, List<Event> events) {
+        var from = state.zoneOf(target);
+        if (from == Zone.BANISHED || from == Zone.COMMAND) {
+            return;
+        }
+        int owner = state.owner(target);
+        boolean sameDeck = from == Zone.DECK && state.sideOf(target) == owner;
+        int size = state.zoneSize(owner, Zone.DECK) - (sameDeck ? 1 : 0);
+        state.moveCard(target, owner, Zone.DECK, top ? size : 0);
+        if (from.isRow()) {
+            resetStats(state, target, events);
+            state.clearBoardData(target);
+        }
+        events.add(new CardPutInDeck(target, owner, from, top));
+        if (top && script(state, target).map(s -> s.has(Trigger.TOP_OF_DECK)).orElse(false)) {
+            produced.add(new Fire(target, Trigger.TOP_OF_DECK, owner, Zone.DECK));
+        }
+    }
+
+    private static void setTimer(GameState state, int target, int value, List<Effect> produced, List<Event> events) {
+        if (!onBoard(state, target)) {
+            return;
+        }
+        int before = state.timer(target);
+        int after = Math.max(0, value);
+        if (after == before) {
+            return;
+        }
+        state.setTimer(target, after);
+        events.add(new TimerChanged(target, before, after));
+        if (after == 0 && !state.hasStatus(target, Status.LOCK)) {
+            produced.add(new Fire(target, Trigger.TIMER, state.sideOf(target), state.zoneOf(target)));
+        }
+    }
+
+    private void reactInZone(GameState state, int listener, Zone zone, Reaction reaction, int player, int subject,
+                             int amount, List<Effect> produced) {
+        if (state.zoneOf(listener) != zone) {
+            return;
+        }
+        script(state, listener).flatMap(s -> s.reaction(zone, reaction)).ifPresent(ability -> ability.react(
+                new EffectContext(state, listener, state.sideOf(listener), zone, produced), player, subject, amount));
+    }
+
+    private static void seize(GameState state, int target, List<Event> events) {
+        if (!onBoard(state, target)) {
+            return;
+        }
+        int from = state.sideOf(target);
+        int to = GameState.opponent(from);
+        var zone = state.zoneOf(target);
+        int index = state.zoneSize(to, zone);
+        if (index >= state.rules().rowLimit()) {
+            return;
+        }
+        state.moveCard(target, to, zone, index);
+        events.add(new CardMoved(target, from, zone, to, zone, index));
+        if (state.hasStatus(target, Status.SPYING)) {
+            state.removeStatus(target, Status.SPYING);
+            events.add(new StatusChanged(target, Status.SPYING, false));
+        } else if (!veiled(state, target)) {
+            state.addStatus(target, Status.SPYING);
+            events.add(new StatusChanged(target, Status.SPYING, true));
+        }
+    }
+
+    /// Hits alternate until a duellist leaves the board; the attacker's kills count as `source`'s.
+    private void duel(GameState state, int source, int attacker, int defender, List<Effect> produced,
+                      List<Event> events) {
+        if (attacker == defender) {
+            return;
+        }
+        int hitter = attacker;
+        int target = defender;
+        for (int hits = 0; hits < MAX_DUEL_HITS && onBoard(state, hitter) && onBoard(state, target); hits++) {
+            damage(state, hitter == attacker ? source : defender, target, state.power(hitter), false, produced, events);
+            int next = target;
+            target = hitter;
+            hitter = next;
+        }
+    }
+
+    private static void gainCharges(GameState state, int target, int amount, List<Event> events) {
+        int charges = state.charges(target);
+        if (amount <= 0 || !onBoard(state, target) || charges < 0) {
+            return;
+        }
+        state.setCharges(target, charges + amount);
+        events.add(new ChargesChanged(target, charges, charges + amount));
+    }
+
+    /// Runs the killer's Deathblow, unless it is a Locked board card.
+    private void deathblow(GameState state, int killer, Kill kill, List<Effect> produced, List<Event> events) {
+        var ability = script(state, killer).flatMap(CardScript::deathblow);
+        if (ability.isEmpty() || (onBoard(state, killer) && state.hasStatus(killer, Status.LOCK))) {
+            return;
+        }
+        int side = onBoard(state, killer) ? state.sideOf(killer) : state.owner(killer);
+        events.add(new AbilityTriggered(killer, Trigger.DEATHBLOW));
+        ability.get().run(new EffectContext(state, killer, side, state.zoneOf(killer), produced), kill);
+    }
+
+    private void grace(GameState state, int id, int index, List<Effect> produced, List<Event> events) {
+        if (!onBoard(state, id) || state.hasStatus(id, Status.LOCK)) {
+            return;
+        }
+        List<Grace> graces = script(state, id).map(CardScript::graces).orElse(List.of());
+        if (index >= graces.size()) {
+            return;
+        }
+        events.add(new AbilityTriggered(id, Trigger.GRACE));
+        graces.get(index).ability().run(new EffectContext(state, id, state.sideOf(id), state.zoneOf(id), produced));
+    }
+
+    private void shuffleIntoDeck(GameState state, int target, List<Event> events) {
+        var zone = state.zoneOf(target);
+        if (zone == Zone.DECK || zone == Zone.BANISHED || zone == Zone.COMMAND) {
+            return;
+        }
+        int owner = state.owner(target);
+        int position = state.rng().nextInt(state.zoneSize(owner, Zone.DECK) + 1);
+        state.moveCard(target, owner, Zone.DECK, position);
+        resetStats(state, target, events);
+        state.clearBoardData(target);
+        events.add(new ShuffledIntoDeck(target, owner));
+    }
+
+    /// A board unit with Immunity can't be an option of a choice.
+    private static boolean immune(GameState state, int option) {
+        return option >= 0 && option < state.instanceCount() && onBoard(state, option)
+                && state.hasStatus(option, Status.IMMUNITY);
+    }
+
+    private static boolean veiled(GameState state, int id) {
+        return state.hasStatus(id, Status.VEIL);
+    }
+
+    private static boolean onBoard(GameState state, int id) {
+        return state.zoneOf(id).isRow();
+    }
+
+    /// Board, hand or deck: where power is still meaningful.
+    private static boolean inPlayOrHand(GameState state, int id) {
+        var zone = state.zoneOf(id);
+        return zone != Zone.GRAVEYARD && zone != Zone.BANISHED;
+    }
+}

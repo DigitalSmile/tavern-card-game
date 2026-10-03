@@ -1,0 +1,90 @@
+package io.github.digitalsmile.gwent.cards.script.common;
+
+import io.github.digitalsmile.gwent.rules.script.Ability;
+import io.github.digitalsmile.gwent.rules.script.CardScript;
+import io.github.digitalsmile.gwent.rules.script.CardScript.Availability;
+import io.github.digitalsmile.gwent.rules.script.EffectContext;
+import io.github.digitalsmile.gwent.rules.script.Reaction;
+import io.github.digitalsmile.gwent.rules.script.ReactionAbility;
+import io.github.digitalsmile.gwent.rules.roweffect.RowEffect;
+import io.github.digitalsmile.gwent.rules.state.Row;
+import io.github.digitalsmile.gwent.rules.state.Zone;
+import io.github.digitalsmile.gwent.rules.status.Status;
+
+import java.util.Optional;
+
+/// Recurring ability text as reusable pieces.
+public final class Abilities {
+
+    /// `Order (Melee)`: usable only while on the melee row.
+    public static final Availability ON_MELEE = (state, self) -> state.zoneOf(self) == Row.MELEE.zone();
+    /// `Order (Ranged)`: usable only while on the ranged row.
+    public static final Availability ON_RANGED = (state, self) -> state.zoneOf(self) == Row.RANGED.zone();
+
+    /// Choice step [#rowEffect] uses for its row question.
+    public static final int ROW_EFFECT_STEP = 90;
+
+    private Abilities() {
+    }
+
+    /// "Spawn `effect` on an enemy row for `turns` turns": a row question, then the row effect.
+    public static CardScript.Builder rowEffect(RowEffect effect, int turns) {
+        return CardScript.builder()
+                .deploy(ctx -> ctx.chooseRow(ROW_EFFECT_STEP))
+                .choice(ROW_EFFECT_STEP, ctx -> ctx.rows(ctx.enemy()), (ctx, row) -> ctx.spawnRowEffect(row, effect, turns));
+    }
+
+    /// `Echo`: adds "at the beginning of the round, move this card from the graveyard to the top of
+    /// its owner's deck and give it Doomed" to `script`.
+    public static CardScript.Builder echo(CardScript.Builder script) {
+        return script.roundStart(ctx -> {
+            if (ctx.zone() == Zone.GRAVEYARD) {
+                ctx.putOnTop(ctx.self());
+                ctx.give(ctx.self(), Status.DOOMED);
+            }
+        });
+    }
+
+    /// `Formation`: played on the melee row, gain Zeal; on the ranged row, boost self by 1.
+    public static Ability formation() {
+        return ctx -> {
+            if (ctx.row().equals(Optional.of(Row.MELEE))) {
+                ctx.give(ctx.self(), Status.ZEAL);
+            } else {
+                ctx.boost(ctx.self(), 1);
+            }
+        };
+    }
+
+    /// `Deploy (Melee): …` / `Deploy (Ranged): …`: runs `ability` only when played on `row`.
+    public static Ability on(Row row, Ability ability) {
+        return ctx -> {
+            if (ctx.row().equals(Optional.of(row))) {
+                ability.run(ctx);
+            }
+        };
+    }
+
+    /// `Assimilate n`: adds "boost self by `n` whenever you play a card that is not from your
+    /// starting deck" (units and specials) to `script`.
+    public static CardScript.Builder assimilate(int n, CardScript.Builder script) {
+        return script.whenever(Reaction.UNIT_PLAYED, Conditions.assimilate(n))
+                .whenever(Reaction.SPECIAL_PLAYED, Conditions.assimilate(n));
+    }
+
+    /// `Resupply`: adds "whenever you play a Warfare card, reduce this card's Cooldown by 1" to
+    /// `script` (Warfare specials and artifacts).
+    public static CardScript.Builder resupply(CardScript.Builder script) {
+        ReactionAbility ability = (ctx, player, subject, _) -> {
+            if (player == ctx.side() && ctx.state().def(subject).categories().contains("Warfare")) {
+                ctx.reduceCooldown(ctx.self(), 1);
+            }
+        };
+        return script.whenever(Reaction.SPECIAL_PLAYED, ability).whenever(Reaction.ARTIFACT_PLAYED, ability);
+    }
+
+    /// `Inspired`: the unit's power is above its base power.
+    public static boolean inspired(EffectContext ctx) {
+        return ctx.state().power(ctx.self()) > ctx.state().def(ctx.self()).power();
+    }
+}

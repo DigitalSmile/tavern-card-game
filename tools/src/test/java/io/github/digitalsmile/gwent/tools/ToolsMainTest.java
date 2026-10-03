@@ -1,0 +1,25 @@
+package io.github.digitalsmile.gwent.tools;
+
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+class ToolsMainTest {
+
+    @Test
+    void exitCodes() {
+        assertEquals(1, ToolsMain.run(List.of()));
+        assertEquals(0, ToolsMain.run(List.of("--help")));
+        assertEquals(0, ToolsMain.run(List.of("grab", "--help")));
+        assertEquals(0, ToolsMain.run(List.of("card-import", "--help")));
+        assertEquals(0, ToolsMain.run(List.of("probe-media", "--help")));
+        assertEquals(64, ToolsMain.run(List.of("explode", "--help")));
+        assertEquals(64, ToolsMain.run(List.of("probe-media", "--concurrency", "0")));
+        assertEquals(74, ToolsMain.run(List.of("probe-media", "--dir", "/nonexistent/premium", "--out", "build/never.json")));
+        assertEquals(64, ToolsMain.run(List.of("explode")));
+        assertEquals(64, ToolsMain.run(List.of("grab", "--data", "x", "--kinds", "video")));
+        assertEquals(74, ToolsMain.run(List.of("card-import", "--data", "/nonexistent/data.json", "--out", "build/never")));
+    }
+}

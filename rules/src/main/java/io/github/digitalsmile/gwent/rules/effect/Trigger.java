@@ -1,0 +1,32 @@
+package io.github.digitalsmile.gwent.rules.effect;
+
+/// Card abilities that fire on a game event. The ordinal is hashed; append only.
+public enum Trigger {
+    /// The card was played (for a special card: its effect).
+    DEPLOY,
+    /// The player activated the unit's Order.
+    ORDER,
+    /// The unit was destroyed and went to the graveyard (not when banished or Locked).
+    DEATHWISH,
+    /// The end of the controller's turn ("At the end of your turn, …").
+    TURN_END,
+    /// The unit's Timer reached 0.
+    TIMER,
+    /// The card was summoned from the deck (not played, so no Deploy).
+    SUMMONED,
+    /// `Exposed`: damage took the unit's last armor and it is still on the board.
+    EXPOSED,
+    /// `Deathblow`: the card destroyed a unit (runs through `Effect.Deathblow`, with the victim).
+    DEATHBLOW,
+    /// `Grace n`: the unit's power reached a threshold (runs through `Effect.GraceReached`).
+    GRACE,
+    /// "At the start of your turn": a board card of the turn player, before they act.
+    TURN_START,
+    /// "At the start of the round": any card, wherever it is (the script checks `ctx.zone()`),
+    /// before the round's draws.
+    ROUND_START,
+    /// "At the start of the game": a starting deck card, before the decks are shuffled.
+    GAME_START,
+    /// "When moved to the top of your deck".
+    TOP_OF_DECK
+}

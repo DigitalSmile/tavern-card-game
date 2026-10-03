@@ -1,0 +1,283 @@
+{
+ "request": {
+  "message": "6 rows returned",
+  "status": 200,
+  "REQUEST": {
+   "language": "all",
+   "response": "json",
+   "version": "14.4.0"
+  }
+ },
+ "response": {
+  "0": {
+   "id": {
+    "art": 501,
+    "card": 1001,
+    "audio": 701
+   },
+   "attributes": {
+    "set": "BaseSet",
+    "type": "Unit",
+    "armor": 0,
+    "color": "Gold",
+    "power": 6,
+    "reach": 0,
+    "artist": "Test Artist",
+    "rarity": "Legendary",
+    "faction": "Nilfgaard",
+    "related": "1003",
+    "provision": 9,
+    "factionSecondary": ""
+   },
+   "en": {
+    "name": "EN Card 1001",
+    "category": "Soldier, Officer",
+    "ability": "Deploy: Damage a unit by 2.\n",
+    "ability_html": "<span class=\"keyword deploy\">Deploy</span>: Damage a unit by 2.\n",
+    "keyword_html": "",
+    "flavor": "EN flavor 1001"
+   },
+   "ru": {
+    "name": "RU Card 1001",
+    "category": "Soldier, Officer",
+    "ability": "Deploy: Damage a unit by 2.\n",
+    "ability_html": "<span class=\"keyword deploy\">Deploy</span>: Damage a unit by 2.\n",
+    "keyword_html": "",
+    "flavor": "RU flavor 1001"
+   },
+   "de": {
+    "name": "DE Card 1001",
+    "category": "Soldier, Officer",
+    "ability": "Deploy: Damage a unit by 2.\n",
+    "ability_html": "<span class=\"keyword deploy\">Deploy</span>: Damage a unit by 2.\n",
+    "keyword_html": "",
+    "flavor": "DE flavor 1001"
+   }
+  },
+  "1": {
+   "id": {
+    "art": 501,
+    "card": 1002,
+    "audio": 702
+   },
+   "attributes": {
+    "set": "BaseSet",
+    "type": "Unit",
+    "armor": 0,
+    "color": "Bronze",
+    "power": 4,
+    "reach": 0,
+    "artist": "Test Artist",
+    "rarity": "Common",
+    "faction": "Northern Realms",
+    "related": "",
+    "provision": 4,
+    "factionSecondary": ""
+   },
+   "en": {
+    "name": "EN Card 1002",
+    "category": "Soldier",
+    "ability": "Deploy: Boost self by 1. Order: Boost by 1.\n",
+    "ability_html": "<span class=\"keyword Deploy\">Deploy</span>: Boost self by 1. <span class=\"keyword order\">Order</span>: Boost by 1.\n",
+    "keyword_html": "",
+    "flavor": "EN flavor 1002"
+   },
+   "ru": {
+    "name": "RU Card 1002",
+    "category": "Soldier",
+    "ability": "Deploy: Boost self by 1. Order: Boost by 1.\n",
+    "ability_html": "<span class=\"keyword Deploy\">Deploy</span>: Boost self by 1. <span class=\"keyword order\">Order</span>: Boost by 1.\n",
+    "keyword_html": "",
+    "flavor": "RU flavor 1002"
+   },
+   "de": {
+    "name": "DE Card 1002",
+    "category": "Soldier",
+    "ability": "Deploy: Boost self by 1. Order: Boost by 1.\n",
+    "ability_html": "<span class=\"keyword Deploy\">Deploy</span>: Boost self by 1. <span class=\"keyword order\">Order</span>: Boost by 1.\n",
+    "keyword_html": "",
+    "flavor": "DE flavor 1002"
+   }
+  },
+  "2": {
+   "id": {
+    "art": 503,
+    "card": 1003,
+    "audio": 703
+   },
+   "attributes": {
+    "set": "NonOwnable",
+    "type": "Unit",
+    "armor": 0,
+    "color": "Bronze",
+    "power": 2,
+    "reach": 0,
+    "artist": "Test Artist",
+    "rarity": "Common",
+    "faction": "Neutral",
+    "related": "",
+    "provision": 0,
+    "factionSecondary": ""
+   },
+   "en": {
+    "name": "EN Card 1003",
+    "category": "Token",
+    "ability": "",
+    "ability_html": "",
+    "keyword_html": "",
+    "flavor": "EN flavor 1003"
+   },
+   "ru": {
+    "name": "RU Card 1003",
+    "category": "Token",
+    "ability": "",
+    "ability_html": "",
+    "keyword_html": "",
+    "flavor": "RU flavor 1003"
+   },
+   "de": {
+    "name": "DE Card 1003",
+    "category": "Token",
+    "ability": "",
+    "ability_html": "",
+    "keyword_html": "",
+    "flavor": "DE flavor 1003"
+   }
+  },
+  "3": {
+   "id": {
+    "art": 504,
+    "card": 1004,
+    "audio": 704
+   },
+   "attributes": {
+    "set": "BaseSet",
+    "type": "Unit",
+    "armor": 0,
+    "color": "Bronze",
+    "power": 3,
+    "reach": 0,
+    "artist": "Test Artist",
+    "rarity": "Rare",
+    "faction": "Syndicate",
+    "related": "",
+    "provision": 5,
+    "factionSecondary": ""
+   },
+   "en": {
+    "name": "EN Card 1004",
+    "category": "Crime",
+    "ability": "Fee: Gain 2 Coins.\n",
+    "ability_html": "<span class=\"keyword fee\">Fee</span>: Gain 2 <span class=\"keyword coin\">Coins</span>.\n",
+    "keyword_html": "",
+    "flavor": "EN flavor 1004"
+   },
+   "ru": {
+    "name": "RU Card 1004",
+    "category": "Crime",
+    "ability": "Fee: Gain 2 Coins.\n",
+    "ability_html": "<span class=\"keyword fee\">Fee</span>: Gain 2 <span class=\"keyword coin\">Coins</span>.\n",
+    "keyword_html": "",
+    "flavor": "RU flavor 1004"
+   },
+   "de": {
+    "name": "DE Card 1004",
+    "category": "Crime",
+    "ability": "Fee: Gain 2 Coins.\n",
+    "ability_html": "<span class=\"keyword fee\">Fee</span>: Gain 2 <span class=\"keyword coin\">Coins</span>.\n",
+    "keyword_html": "",
+    "flavor": "DE flavor 1004"
+   }
+  },
+  "4": {
+   "id": {
+    "art": 505,
+    "card": 1005,
+    "audio": 705
+   },
+   "attributes": {
+    "set": "BaseSet",
+    "type": "Ability",
+    "armor": 0,
+    "color": "Leader",
+    "power": 0,
+    "reach": 0,
+    "artist": "Test Artist",
+    "rarity": "Legendary",
+    "faction": "Monster",
+    "related": "",
+    "provision": 15,
+    "factionSecondary": ""
+   },
+   "en": {
+    "name": "EN Card 1005",
+    "category": "Leader",
+    "ability": "Order: Spawn a token.\n",
+    "ability_html": "<span class=\"keyword order\">Order</span>: Spawn a token.\n",
+    "keyword_html": "",
+    "flavor": "EN flavor 1005"
+   },
+   "ru": {
+    "name": "RU Card 1005",
+    "category": "Leader",
+    "ability": "Order: Spawn a token.\n",
+    "ability_html": "<span class=\"keyword order\">Order</span>: Spawn a token.\n",
+    "keyword_html": "",
+    "flavor": "RU flavor 1005"
+   },
+   "de": {
+    "name": "DE Card 1005",
+    "category": "Leader",
+    "ability": "Order: Spawn a token.\n",
+    "ability_html": "<span class=\"keyword order\">Order</span>: Spawn a token.\n",
+    "keyword_html": "",
+    "flavor": "DE flavor 1005"
+   }
+  },
+  "5": {
+   "id": {
+    "art": 506,
+    "card": 1006,
+    "audio": 706
+   },
+   "attributes": {
+    "set": "BaseSet",
+    "type": "Special",
+    "armor": 0,
+    "color": "Gold",
+    "power": 0,
+    "reach": 0,
+    "artist": "Test Artist",
+    "rarity": "Epic",
+    "faction": "Skellige",
+    "related": "",
+    "provision": 8,
+    "factionSecondary": ""
+   },
+   "en": {
+    "name": "EN Card 1006",
+    "category": "Tactics",
+    "ability": "Pay 3 coins to win.\n",
+    "ability_html": "Pay 3 coins to win.\n",
+    "keyword_html": "",
+    "flavor": "EN flavor 1006"
+   },
+   "ru": {
+    "name": "RU Card 1006",
+    "category": "Tactics",
+    "ability": "Pay 3 coins to win.\n",
+    "ability_html": "Pay 3 coins to win.\n",
+    "keyword_html": "",
+    "flavor": "RU flavor 1006"
+   },
+   "de": {
+    "name": "DE Card 1006",
+    "category": "Tactics",
+    "ability": "Pay 3 coins to win.\n",
+    "ability_html": "Pay 3 coins to win.\n",
+    "keyword_html": "",
+    "flavor": "DE flavor 1006"
+   }
+  }
+ }
+}

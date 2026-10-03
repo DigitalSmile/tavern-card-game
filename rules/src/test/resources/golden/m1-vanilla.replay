@@ -1,0 +1,53 @@
+# Golden replay for M1 (vanilla units). Generated with RandomPlay(seed 2026, policy 1003).
+# Final state hash is asserted in ReplayRunnerTest.GOLDEN_HASH.
+gwent-replay 1
+seed 2026
+deck 0 leader 100 stratagem 101 cards 1000 1000 1001 1001 1002 1002 1003 1003 1004 1004 1005 1005 1006 1006 1007 1007 1008 1008 1020 1021 1022 1023 1024 1025 1026
+deck 1 leader 200 stratagem 101 cards 2000 2000 2001 2001 2002 2002 2003 2003 2004 2004 2005 2005 2006 2006 2007 2007 2008 2008 2020 2021 2022 2023 2024 2025 2026
+action mulligan 4
+action mulligan 5
+action mulligan 21
+action mulligan 45
+action mulligan 47
+action play 19 ranged 0
+action play 35 melee 0
+action play 9 melee 0
+action pass
+action play 24 ranged 0
+action play 23 melee 1
+action play 2 melee 1
+action play 13 ranged 0
+action play 15 melee 0
+action play 12 melee 0
+action play 10 ranged 3
+action play 7 ranged 4
+action end-mulligan
+action mulligan 30
+action mulligan 27
+action mulligan 37
+action mulligan 36
+action play 21 ranged 0
+action play 32 melee 0
+action play 0 ranged 1
+action play 43 ranged 0
+action pass
+action play 38 ranged 0
+action play 39 ranged 2
+action play 29 ranged 0
+action play 34 ranged 0
+action play 31 ranged 5
+action play 33 ranged 2
+action play 26 ranged 1
+action play 42 ranged 7
+action mulligan 27
+action mulligan 30
+action mulligan 14
+action mulligan 3
+action play 28 ranged 0
+action play 5 ranged 0
+action play 41 ranged 1
+action play 17 ranged 1
+action pass
+action play 22 ranged 1
+action play 20 ranged 2
+end

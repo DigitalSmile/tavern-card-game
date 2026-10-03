@@ -1,0 +1,362 @@
+package io.github.digitalsmile.gwent.rules.script;
+
+import io.github.digitalsmile.gwent.rules.effect.Trigger;
+import io.github.digitalsmile.gwent.rules.state.GameState;
+import io.github.digitalsmile.gwent.rules.state.Zone;
+import io.github.digitalsmile.gwent.rules.status.Status;
+
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.TreeMap;
+
+/// The ability of one card, built from engine primitives (plan section 5, "Scripts").
+///
+/// A script is stateless data plus lambdas: everything that changes lives in the
+/// `GameState`, so one script instance serves every copy of the card in every match.
+///
+/// ```java
+/// CardScript.builder()
+///         .deploy(ctx -> ctx.choose(1))
+///         .choice(1, ctx -> ctx.enemyUnits(), (ctx, target) -> ctx.damage(target, 2))
+///         .build();
+/// ```
+///
+/// @param statuses      statuses the card has whenever it enters the board (e.g. Shield, Zeal)
+/// @param disloyal      played onto the opponent's side, where it gains Spying; its abilities still
+///                      belong to the player who played it
+/// @param deploy        runs when the card is played
+/// @param order         the unit's Order, if it has one
+/// @param deathwish     runs when the unit is destroyed and goes to the graveyard
+/// @param turnEnd       runs at the end of its controller's turn ("At the end of your turn, …")
+/// @param timer         `Timer n: …`, counted down at the end of its controller's turns
+/// @param summoned      runs when the card is summoned from the deck
+/// @param reactions     "Whenever …" abilities while the card is on the board and not Locked
+/// @param choices       questions by step label, asked through `EffectContext.choose(step)`
+/// @param exposed       `Exposed`: runs when damage takes the unit's last armor
+/// @param deathblow     `Deathblow`: runs for every unit this card destroys
+/// @param graces        `Grace n`: each runs the first time the unit's power reaches its threshold
+///                      during a stay on the board
+/// @param creations     `Create` questions by step label, asked through `EffectContext.create(step)`
+/// @param turnStart     "At the start of your turn, …" while on the board and not Locked
+/// @param roundStart    "At the start of the round, …" wherever the card is (it checks `ctx.zone()`)
+/// @param gameStart     "At the start of the game, …" for a starting deck card
+/// @param topOfDeck     "When moved to the top of your deck, …"
+/// @param flanking      `Flanking`: next to only one card, the turn-end ability runs twice on the
+///                      melee row, and the unit gains 1 armor at the end of its turn on the ranged row
+/// @param steps         "then …" continuations by step label, queued through `EffectContext.then(step)`
+/// @param zoneReactions "Whenever …" abilities while the card is in its hand, deck or graveyard
+public record CardScript(
+        int statuses,
+        boolean disloyal,
+        Optional<Ability> deploy,
+        Optional<Order> order,
+        Optional<Ability> deathwish,
+        Optional<Ability> turnEnd,
+        Optional<Timer> timer,
+        Optional<Ability> summoned,
+        Map<Reaction, ReactionAbility> reactions,
+        Map<Integer, Choice> choices,
+        Optional<Ability> exposed,
+        Optional<KillAbility> deathblow,
+        List<Grace> graces,
+        Map<Integer, Creation> creations,
+        Optional<Ability> turnStart,
+        Optional<Ability> roundStart,
+        Optional<Ability> gameStart,
+        Optional<Ability> topOfDeck,
+        boolean flanking,
+        Map<Integer, Ability> steps,
+        Map<Zone, Map<Reaction, ReactionAbility>> zoneReactions) {
+
+    /// Most Grace abilities one card may have (they are marked as bits in the state).
+    public static final int MAX_GRACES = 8;
+
+    /// Zones a card can react from besides the board.
+    public static final Set<Zone> REACTION_ZONES = Set.of(Zone.HAND, Zone.DECK, Zone.GRAVEYARD);
+
+    public CardScript {
+        reactions = Map.copyOf(reactions);
+        choices = Map.copyOf(choices);
+        graces = List.copyOf(graces);
+        creations = Map.copyOf(creations);
+        steps = Map.copyOf(steps);
+        var zoneCopy = new EnumMap<Zone, Map<Reaction, ReactionAbility>>(Zone.class);
+        zoneReactions.forEach((zone, byReaction) -> {
+            if (!REACTION_ZONES.contains(zone)) {
+                throw new IllegalArgumentException("a card does not react from " + zone);
+            }
+            zoneCopy.put(zone, Map.copyOf(byReaction));
+        });
+        zoneReactions = Map.copyOf(zoneCopy);
+        if (graces.size() > MAX_GRACES) {
+            throw new IllegalArgumentException("more than " + MAX_GRACES + " Grace abilities");
+        }
+    }
+
+    /// `Grace n: ability`: triggers once, the first time the unit's power is `threshold` or more
+    /// while it is on the board (right away if it enters with enough power).
+    public record Grace(int threshold, Ability ability) {
+
+        public Grace {
+            if (threshold < 1) {
+                throw new IllegalArgumentException("a Grace threshold must be positive, got " + threshold);
+            }
+        }
+    }
+
+    /// A unit's Order: how often it can be used, when, and what it does.
+    ///
+    /// @param spec       charges and cooldown
+    /// @param available  extra condition, e.g. `Order (Melee)`; checked with the unit on the board
+    /// @param ability    the effect
+    public record Order(OrderSpec spec, Availability available, Ability ability) {
+    }
+
+    /// `Timer n: ability`: triggers once, at the end of the controller's `turns`-th own turn on
+    /// the board.
+    public record Timer(int turns, Ability ability) {
+
+        public Timer {
+            if (turns < 1) {
+                throw new IllegalArgumentException("a timer needs at least one turn, got " + turns);
+            }
+        }
+    }
+
+    /// Condition for an Order beyond charges, cooldown, Lock and Zeal.
+    @FunctionalInterface
+    public interface Availability {
+
+        Availability ALWAYS = (_, _) -> true;
+
+        boolean test(GameState state, int self);
+    }
+
+    /// Whether the script has an ability for `trigger`.
+    public boolean has(Trigger trigger) {
+        return switch (trigger) {
+            case DEPLOY -> deploy.isPresent();
+            case ORDER -> order.isPresent();
+            case DEATHWISH -> deathwish.isPresent();
+            case TURN_END -> turnEnd.isPresent();
+            case TIMER -> timer.isPresent();
+            case SUMMONED -> summoned.isPresent();
+            case EXPOSED -> exposed.isPresent();
+            case DEATHBLOW -> deathblow.isPresent();
+            case GRACE -> !graces.isEmpty();
+            case TURN_START -> turnStart.isPresent();
+            case ROUND_START -> roundStart.isPresent();
+            case GAME_START -> gameStart.isPresent();
+            case TOP_OF_DECK -> topOfDeck.isPresent();
+        };
+    }
+
+    /// The ability for `trigger`; empty for Deathblow and Grace, which take more than a context
+    /// ([#deathblow], [#graces]).
+    public Optional<Ability> ability(Trigger trigger) {
+        return switch (trigger) {
+            case DEPLOY -> deploy;
+            case ORDER -> order.map(Order::ability);
+            case DEATHWISH -> deathwish;
+            case TURN_END -> turnEnd;
+            case TIMER -> timer.map(Timer::ability);
+            case SUMMONED -> summoned;
+            case EXPOSED -> exposed;
+            case DEATHBLOW, GRACE -> Optional.empty();
+            case TURN_START -> turnStart;
+            case ROUND_START -> roundStart;
+            case GAME_START -> gameStart;
+            case TOP_OF_DECK -> topOfDeck;
+        };
+    }
+
+    /// The "Whenever …" ability for `reaction` of a card in `zone` (a row, or one of
+    /// [#REACTION_ZONES]).
+    public Optional<ReactionAbility> reaction(Zone zone, Reaction reaction) {
+        var byReaction = zone.isRow() ? reactions : zoneReactions.getOrDefault(zone, Map.of());
+        return Optional.ofNullable(byReaction.get(reaction));
+    }
+
+    public static Builder builder() {
+        return new Builder();
+    }
+
+    public static final class Builder {
+
+        private int statuses;
+        private boolean disloyal;
+        private Ability deploy;
+        private Order order;
+        private Ability deathwish;
+        private Ability turnEnd;
+        private Timer timer;
+        private Ability summoned;
+        private final Map<Reaction, ReactionAbility> reactions = new EnumMap<>(Reaction.class);
+        private final Map<Integer, Choice> choices = new TreeMap<>();
+        private Ability exposed;
+        private KillAbility deathblow;
+        private final List<Grace> graces = new ArrayList<>();
+        private final Map<Integer, Creation> creations = new TreeMap<>();
+        private Ability turnStart;
+        private Ability roundStart;
+        private Ability gameStart;
+        private Ability topOfDeck;
+        private boolean flanking;
+        private final Map<Integer, Ability> steps = new TreeMap<>();
+        private final Map<Zone, Map<Reaction, ReactionAbility>> zoneReactions = new EnumMap<>(Zone.class);
+
+        private Builder() {
+        }
+
+        public Builder statuses(Status... statuses) {
+            this.statuses |= Status.mask(statuses);
+            return this;
+        }
+
+        /// `Disloyal`: played onto the opponent's side, where it gains Spying.
+        public Builder disloyal() {
+            disloyal = true;
+            return this;
+        }
+
+        public Builder turnEnd(Ability ability) {
+            turnEnd = ability;
+            return this;
+        }
+
+        public Builder timer(int turns, Ability ability) {
+            timer = new Timer(turns, ability);
+            return this;
+        }
+
+        /// `Whenever …`: reacts to `reaction` while on the board and not Locked.
+        public Builder whenever(Reaction reaction, ReactionAbility ability) {
+            if (reactions.putIfAbsent(reaction, ability) != null) {
+                throw new IllegalArgumentException("reaction " + reaction + " registered twice");
+            }
+            return this;
+        }
+
+        /// `Whenever …` while the card is in `zone` (its hand, deck or graveyard), e.g. "When you play
+        /// a Siege Engine, Summon self from your hand".
+        public Builder wheneverIn(Zone zone, Reaction reaction, ReactionAbility ability) {
+            if (!REACTION_ZONES.contains(zone)) {
+                throw new IllegalArgumentException("a card does not react from " + zone);
+            }
+            if (zoneReactions.computeIfAbsent(zone, _ -> new EnumMap<>(Reaction.class))
+                    .putIfAbsent(reaction, ability) != null) {
+                throw new IllegalArgumentException("reaction " + reaction + " in " + zone + " registered twice");
+            }
+            return this;
+        }
+
+        public Builder summoned(Ability ability) {
+            summoned = ability;
+            return this;
+        }
+
+        public Builder deploy(Ability ability) {
+            deploy = ability;
+            return this;
+        }
+
+        public Builder order(OrderSpec spec, Ability ability) {
+            return order(spec, Availability.ALWAYS, ability);
+        }
+
+        public Builder order(OrderSpec spec, Availability available, Ability ability) {
+            order = new Order(spec, available, ability);
+            return this;
+        }
+
+        public Builder deathwish(Ability ability) {
+            deathwish = ability;
+            return this;
+        }
+
+        /// `Exposed: …`: runs when damage takes the unit's last armor.
+        public Builder exposed(Ability ability) {
+            exposed = ability;
+            return this;
+        }
+
+        /// `Deathblow: …`: runs for every unit this card destroys (by damage, a Duel or Destroy).
+        public Builder deathblow(KillAbility ability) {
+            deathblow = ability;
+            return this;
+        }
+
+        /// `Grace threshold: …`; a card may have several.
+        public Builder grace(int threshold, Ability ability) {
+            graces.add(new Grace(threshold, ability));
+            return this;
+        }
+
+        /// "At the start of your turn, …" (board, not Locked).
+        public Builder turnStart(Ability ability) {
+            turnStart = ability;
+            return this;
+        }
+
+        /// "At the start of the round, …": runs wherever the card is; check `ctx.zone()`.
+        public Builder roundStart(Ability ability) {
+            roundStart = ability;
+            return this;
+        }
+
+        /// "At the start of the game, …": runs for a starting deck card before the decks are shuffled.
+        public Builder gameStart(Ability ability) {
+            gameStart = ability;
+            return this;
+        }
+
+        /// "When moved to the top of your deck, …".
+        public Builder topOfDeck(Ability ability) {
+            topOfDeck = ability;
+            return this;
+        }
+
+        /// `Flanking`.
+        public Builder flanking() {
+            flanking = true;
+            return this;
+        }
+
+        /// Registers continuation `step`; queue it from an ability with `ctx.then(step)`.
+        public Builder step(int step, Ability ability) {
+            if (steps.putIfAbsent(step, ability) != null) {
+                throw new IllegalArgumentException("step " + step + " registered twice");
+            }
+            return this;
+        }
+
+        /// Registers `Create` question `step`; ask it from an ability with `ctx.create(step)`.
+        public Builder creation(int step, Creation.Candidates candidates, Choice.Chosen chosen) {
+            if (creations.putIfAbsent(step, new Creation(candidates, chosen)) != null) {
+                throw new IllegalArgumentException("creation step " + step + " registered twice");
+            }
+            return this;
+        }
+
+        /// Registers question `step`; ask it from an ability with `ctx.choose(step)`.
+        public Builder choice(int step, Choice.Targets targets, Choice.Chosen chosen) {
+            if (choices.putIfAbsent(step, new Choice(targets, chosen)) != null) {
+                throw new IllegalArgumentException("choice step " + step + " registered twice");
+            }
+            return this;
+        }
+
+        public CardScript build() {
+            return new CardScript(statuses, disloyal, Optional.ofNullable(deploy), Optional.ofNullable(order),
+                    Optional.ofNullable(deathwish), Optional.ofNullable(turnEnd), Optional.ofNullable(timer),
+                    Optional.ofNullable(summoned), reactions, choices, Optional.ofNullable(exposed),
+                    Optional.ofNullable(deathblow), graces, creations, Optional.ofNullable(turnStart),
+                    Optional.ofNullable(roundStart), Optional.ofNullable(gameStart), Optional.ofNullable(topOfDeck),
+                    flanking, steps, zoneReactions);
+        }
+    }
+}

@@ -1,0 +1,32 @@
+package io.github.digitalsmile.gwent.rules.resolution;
+
+import io.github.digitalsmile.gwent.rules.effect.Effect.Boost;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class ResolutionQueueTest {
+
+    @Test
+    void pushFrontKeepsTheProducedOrderAheadOfWaitingEffects() {
+        var queue = new ResolutionQueue();
+        queue.add(new Boost(0, 0, 1));
+        queue.add(new Boost(0, 0, 2));
+        queue.pushFront(List.of(new Boost(0, 0, 8), new Boost(0, 0, 9)));
+        assertEquals(List.of(new Boost(0, 0, 8), new Boost(0, 0, 9), new Boost(0, 0, 1), new Boost(0, 0, 2)),
+                queue.snapshot());
+    }
+
+    @Test
+    void copiesAreIndependent() {
+        var queue = new ResolutionQueue();
+        queue.add(new Boost(0, 0, 1));
+        var copy = queue.copy();
+        copy.poll();
+        assertTrue(copy.isEmpty());
+        assertEquals(1, queue.size());
+    }
+}

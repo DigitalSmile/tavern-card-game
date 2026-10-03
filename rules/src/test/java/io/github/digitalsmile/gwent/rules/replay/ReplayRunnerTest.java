@@ -1,0 +1,99 @@
+package io.github.digitalsmile.gwent.rules.replay;
+
+import io.github.digitalsmile.gwent.rules.action.Action.Pass;
+import io.github.digitalsmile.gwent.rules.engine.Engine;
+import io.github.digitalsmile.gwent.rules.engine.IllegalActionException;
+import io.github.digitalsmile.gwent.rules.fixture.RandomPlay;
+import io.github.digitalsmile.gwent.rules.fixture.TestCards;
+import io.github.digitalsmile.gwent.rules.hash.Fnv1a64;
+import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
+import io.github.digitalsmile.gwent.rules.state.Outcome;
+import org.junit.jupiter.api.Test;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Objects;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class ReplayRunnerTest {
+
+    /// Final state hash of `golden/m1-vanilla.replay`. It changes only if the rules, the PRNG or
+    /// the state layout change; update it deliberately and say why in the commit.
+    /// 2026-10-03: the hash now covers the turn counter, the card-played flag and per-card board
+    /// data (M2 effect engine); the replayed match itself is unchanged.
+    /// 2026-10-03: timer, Vitality/Bleeding and the turn-ending flag joined the hash (M2 batch 2).
+    /// 2026-10-03: leaders and stratagems became instances, and the coin flip winner's stratagem
+    /// now starts on their melee row (a rules change: it takes a row slot) (M2 batch 3).
+    /// 2026-10-03: per-card ability marks (Grace) joined the hash (M2 batch 4); the match is unchanged.
+    /// 2026-10-03: the order-used flag of the turn (Initiative) joined the hash (M2 batch 6); unchanged match.
+    /// 2026-10-03: row effects, off-board Doomed marks and the choice memo joined the hash (M2 batch 7);
+    /// the replay still runs action for action, so the match is unchanged.
+    private static final String GOLDEN_HASH = "457cbd5ab0b896cd";
+
+    private final Engine engine = new Engine();
+    private final ReplayRunner runner = new ReplayRunner(engine, RuleSet.STANDARD, TestCards.standardCatalog());
+
+    @Test
+    void goldenReplayReachesTheRecordedHash() throws IOException {
+        // given
+        var replay = ReplayFormat.parse(resource("/golden/m1-vanilla.replay"));
+        // when
+        var result = runner.run(replay, true);
+        // then
+        assertTrue(result.finalState().isOver());
+        assertEquals(GOLDEN_HASH, Fnv1a64.hex(result.hash()));
+    }
+
+    @Test
+    void recordedMatchesReplayToTheSameHashThroughText() {
+        for (long seed = 0; seed < 25; seed++) {
+            // given
+            var played = RandomPlay.play(engine, seed, seed + 1000, _ -> {
+            });
+            // when
+            var parsed = ReplayFormat.parse(ReplayFormat.write(played.replay()));
+            var result = runner.run(parsed, true);
+            // then
+            assertEquals(played.replay(), parsed);
+            assertEquals(played.state().hash(), result.hash());
+            assertEquals(played.state().result(), result.finalState().result());
+        }
+    }
+
+    @Test
+    void replayIsDeterministic() {
+        var replay = RandomPlay.play(engine, 5, 6, _ -> {
+        }).replay();
+        assertEquals(runner.run(replay).hash(), runner.run(replay).hash());
+        assertTrue(runner.run(replay).eventCount() > replay.actions().size());
+    }
+
+    @Test
+    void tamperedReplayFailsLoudly() {
+        var replay = RandomPlay.play(engine, 5, 6, _ -> {
+        }).replay();
+        var actions = new ArrayList<>(replay.actions());
+        actions.add(new Pass());
+        var tampered = new Replay(replay.seed(), replay.deck0(), replay.deck1(), actions);
+        assertThrows(IllegalActionException.class, () -> runner.run(tampered));
+    }
+
+    @Test
+    void outcomeOfAReplayIsReproduced() {
+        var played = RandomPlay.play(engine, 77, 78, _ -> {
+        });
+        Outcome expected = played.state().result().orElseThrow();
+        assertEquals(expected, runner.run(played.replay()).finalState().result().orElseThrow());
+    }
+
+    private static String resource(String name) throws IOException {
+        try (InputStream in = Objects.requireNonNull(ReplayRunnerTest.class.getResourceAsStream(name), name)) {
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        }
+    }
+}

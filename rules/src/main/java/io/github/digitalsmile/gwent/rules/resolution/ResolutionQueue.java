@@ -1,0 +1,63 @@
+package io.github.digitalsmile.gwent.rules.resolution;
+
+import java.util.ArrayDeque;
+import java.util.List;
+
+/// Explicit FIFO of pending effects held in the game state (plan section 4.1: resolution queue
+/// instead of the Java call stack).
+///
+/// Triggers push effects here; the engine pops and resolves them until the queue is empty or an
+/// effect needs input (then the state carries a [PendingChoice]). Because the queue is data, a
+/// state can be copied, hashed and serialized at any point. The invariant checker asserts the
+/// queue is empty at every action boundary unless a choice is pending.
+///
+/// Resolution is depth-first: the effects one effect produces (a destroyed unit's Deathwish, a
+/// Deploy's damage) are pushed to the front with [#pushFront], so they resolve before the
+/// effects that were already waiting.
+public final class ResolutionQueue {
+
+    private final ArrayDeque<QueuedEffect> effects;
+
+    public ResolutionQueue() {
+        effects = new ArrayDeque<>();
+    }
+
+    private ResolutionQueue(ResolutionQueue other) {
+        effects = new ArrayDeque<>(other.effects);
+    }
+
+    /// Appends an effect to resolve after all queued ones.
+    public void add(QueuedEffect effect) {
+        effects.addLast(effect);
+    }
+
+    /// Puts `produced` in front of every queued effect, keeping their order.
+    public void pushFront(List<? extends QueuedEffect> produced) {
+        for (int i = produced.size() - 1; i >= 0; i--) {
+            effects.addFirst(produced.get(i));
+        }
+    }
+
+    /// Removes and returns the next effect.
+    public QueuedEffect poll() {
+        return effects.removeFirst();
+    }
+
+    public boolean isEmpty() {
+        return effects.isEmpty();
+    }
+
+    public int size() {
+        return effects.size();
+    }
+
+    /// Queued effects in resolution order.
+    public List<QueuedEffect> snapshot() {
+        return List.copyOf(effects);
+    }
+
+    /// Copy sharing the (immutable) effects.
+    public ResolutionQueue copy() {
+        return new ResolutionQueue(this);
+    }
+}

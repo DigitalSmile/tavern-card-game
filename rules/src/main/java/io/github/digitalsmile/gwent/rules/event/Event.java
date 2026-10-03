@@ -1,0 +1,308 @@
+package io.github.digitalsmile.gwent.rules.event;
+
+import io.github.digitalsmile.gwent.rules.effect.Trigger;
+import io.github.digitalsmile.gwent.rules.roweffect.RowEffect;
+import io.github.digitalsmile.gwent.rules.state.Outcome;
+import io.github.digitalsmile.gwent.rules.state.Row;
+import io.github.digitalsmile.gwent.rules.state.RowRef;
+import io.github.digitalsmile.gwent.rules.state.Zone;
+import io.github.digitalsmile.gwent.rules.status.Status;
+
+import java.util.List;
+import java.util.Objects;
+
+/// Fine-grained record of what happened while the engine applied an action (plan section 4.1).
+///
+/// The engine resolves rules instantly and returns the events in order; the presenter replays
+/// them as animation clips, the console prints them. Events carry everything a view needs
+/// without reading the state, including hidden information (drawn card ids): hiding the
+/// opponent's cards is the view's job.
+public sealed interface Event {
+
+    /// The coin flip decided who starts round 1 (and gets the stratagem in M2).
+    record CoinFlipped(int firstPlayer) implements Event {
+    }
+
+    /// A round began; `firstPlayer` mulligans first and takes the first turn.
+    record RoundStarted(int round, int firstPlayer) implements Event {
+    }
+
+    /// The top card of `player`'s deck went to the end of the hand.
+    record CardDrawn(int player, int instanceId, int cardId) implements Event {
+    }
+
+    /// A draw did not happen.
+    record DrawSkipped(int player, Reason reason) implements Event {
+
+        public DrawSkipped {
+            Objects.requireNonNull(reason, "reason");
+        }
+
+        /// Why the card was not drawn.
+        public enum Reason {
+            /// The hand was at the limit; the card stays in the deck (worth an extra mulligan at round start).
+            HAND_FULL,
+            /// No cards left in the deck.
+            DECK_EMPTY
+        }
+    }
+
+    /// `player` starts mulliganing with `mulligans` available.
+    record MulliganStarted(int player, int mulligans) implements Event {
+    }
+
+    /// A hand card was returned to the deck and replaced at the same hand position.
+    ///
+    /// @param player             mulliganing player
+    /// @param returnedInstanceId card put back into the deck (at a random position)
+    /// @param drawnInstanceId    replacement now at `handIndex`
+    /// @param handIndex          hand position of both cards
+    /// @param mulligansLeft      mulligans remaining afterwards
+    record MulliganSwapped(int player, int returnedInstanceId, int drawnInstanceId, int handIndex,
+                           int mulligansLeft) implements Event {
+    }
+
+    /// `player` finished mulliganing (by choice or because none were left).
+    record MulliganEnded(int player) implements Event {
+    }
+
+    /// `player`'s turn began.
+    record TurnStarted(int player) implements Event {
+    }
+
+    /// A card went from the hand to a row of the player's side.
+    record CardPlayed(int player, int instanceId, int cardId, Row row, int index) implements Event {
+
+        public CardPlayed {
+            Objects.requireNonNull(row, "row");
+        }
+    }
+
+    /// A card changed zones outside of a play, draw or mulligan (board to graveyard or banished,
+    /// a move between rows).
+    record CardMoved(int instanceId, int fromSide, Zone from, int toSide, Zone to, int toIndex) implements Event {
+
+        public CardMoved {
+            Objects.requireNonNull(from, "from");
+            Objects.requireNonNull(to, "to");
+        }
+    }
+
+    /// The power of a card changed.
+    record PowerChanged(int instanceId, int oldPower, int newPower, PowerChangeCause cause) implements Event {
+
+        public PowerChanged {
+            Objects.requireNonNull(cause, "cause");
+        }
+    }
+
+    /// The armor of a card changed.
+    record ArmorChanged(int instanceId, int oldArmor, int newArmor, PowerChangeCause cause) implements Event {
+
+        public ArmorChanged {
+            Objects.requireNonNull(cause, "cause");
+        }
+    }
+
+    /// A special card was played from the hand; it is already in the graveyard (or banished) while
+    /// its effect resolves.
+    record SpecialPlayed(int player, int instanceId, int cardId) implements Event {
+    }
+
+    /// `player` activated the Order of a board unit; `chargesLeft` is -1 for unlimited.
+    record OrderUsed(int player, int instanceId, int chargesLeft) implements Event {
+    }
+
+    /// A card's ability started resolving.
+    record AbilityTriggered(int instanceId, Trigger trigger) implements Event {
+
+        public AbilityTriggered {
+            Objects.requireNonNull(trigger, "trigger");
+        }
+    }
+
+    /// An ability waits for `player` to pick one of `options` (usually instance ids).
+    record ChoiceRequested(int player, int source, List<Integer> options) implements Event {
+
+        public ChoiceRequested {
+            options = List.copyOf(options);
+        }
+    }
+
+    /// A unit played from the deck waits for `player` to pick its row (options are the rows with room).
+    record PlacementRequested(int player, int instanceId, List<Row> rows) implements Event {
+
+        public PlacementRequested {
+            rows = List.copyOf(rows);
+        }
+    }
+
+    /// A card was shuffled into its owner's deck.
+    record ShuffledIntoDeck(int instanceId, int owner) implements Event {
+    }
+
+    /// `player` answered the pending choice of `source`'s ability (not emitted for a placement:
+    /// the `CardPlayed` that follows tells the row).
+    record Chosen(int player, int source, int selection) implements Event {
+    }
+
+    /// A unit gained (`gained`) or lost a status.
+    record StatusChanged(int instanceId, Status status, boolean gained) implements Event {
+
+        public StatusChanged {
+            Objects.requireNonNull(status, "status");
+        }
+    }
+
+    /// A board unit was destroyed; a [CardMoved] to the graveyard (or banished zone) follows.
+    record CardDestroyed(int instanceId, int side, Zone from) implements Event {
+
+        public CardDestroyed {
+            Objects.requireNonNull(from, "from");
+        }
+    }
+
+    /// A new card instance appeared on a row (spawned, not played).
+    record CardSpawned(int instanceId, int cardId, int side, Row row, int index) implements Event {
+
+        public CardSpawned {
+            Objects.requireNonNull(row, "row");
+        }
+    }
+
+    /// An ability asks `player` to pick a row; the options are [RowRef] codes.
+    record RowChoiceRequested(int player, int source, List<Integer> rows) implements Event {
+
+        public RowChoiceRequested {
+            rows = List.copyOf(rows);
+        }
+    }
+
+    /// A Create effect offers `player` these card ids; the answer is a `Choose` with one of them.
+    record CreateRequested(int player, int source, List<Integer> cardIds) implements Event {
+
+        public CreateRequested {
+            cardIds = List.copyOf(cardIds);
+        }
+    }
+
+    /// A new instance of `cardId` was created for `player` (it is played next, or stays out of the game).
+    record CardCreated(int instanceId, int cardId, int player) implements Event {
+    }
+
+    /// The cooldown of a board card's Order changed through an effect.
+    record CooldownChanged(int instanceId, int oldCooldown, int newCooldown) implements Event {
+    }
+
+    /// An instance became another card (`Transform`).
+    record CardTransformed(int instanceId, int oldCardId, int newCardId) implements Event {
+    }
+
+    /// The Order charges of a board card changed through an effect (not by using the Order).
+    record ChargesChanged(int instanceId, int oldCharges, int newCharges) implements Event {
+    }
+
+    /// Vitality (positive) or Bleeding (negative) turns of a unit changed.
+    record VitalityChanged(int instanceId, int oldTurns, int newTurns) implements Event {
+    }
+
+    /// A deck card was summoned onto a row (not played).
+    record CardSummoned(int instanceId, int cardId, int side, Row row, int index) implements Event {
+
+        public CardSummoned {
+            Objects.requireNonNull(row, "row");
+        }
+    }
+
+    /// A Resilient unit stayed on the board at the end of the round (it lost Resilience).
+    record CardKept(int instanceId, int side, Zone zone) implements Event {
+
+        public CardKept {
+            Objects.requireNonNull(zone, "zone");
+        }
+    }
+
+    /// A row effect was put on `row` of `side` for `turns` turns (replacing any other).
+    record RowEffectSpawned(int side, Row row, RowEffect effect, int turns) implements Event {
+
+        public RowEffectSpawned {
+            Objects.requireNonNull(row, "row");
+            Objects.requireNonNull(effect, "effect");
+        }
+    }
+
+    /// The row effect on `row` of `side` acted at the start of its owner's turn; `turnsLeft` after it.
+    record RowEffectTriggered(int side, Row row, RowEffect effect, int turnsLeft) implements Event {
+
+        public RowEffectTriggered {
+            Objects.requireNonNull(row, "row");
+            Objects.requireNonNull(effect, "effect");
+        }
+    }
+
+    /// The row effect on `row` of `side` ran out, was replaced or was cleared at round end.
+    record RowEffectEnded(int side, Row row, RowEffect effect) implements Event {
+
+        public RowEffectEnded {
+            Objects.requireNonNull(row, "row");
+            Objects.requireNonNull(effect, "effect");
+        }
+    }
+
+    /// Two board cards traded places.
+    record CardsSwapped(int first, int second) implements Event {
+    }
+
+    /// A card went from `from` to the top (`top`) or bottom of its owner's deck.
+    record CardPutInDeck(int instanceId, int owner, Zone from, boolean top) implements Event {
+
+        public CardPutInDeck {
+            Objects.requireNonNull(from, "from");
+        }
+    }
+
+    /// The Timer of a board unit was set by an effect (not its own countdown).
+    record TimerChanged(int instanceId, int oldTurns, int newTurns) implements Event {
+    }
+
+    /// A card was shown to both players; it stays where it is.
+    record CardRevealed(int instanceId, int cardId, int owner) implements Event {
+    }
+
+    /// An Order cooldown went down by itself at the start of its owner's turn.
+    record CooldownTicked(int instanceId, int oldCooldown, int newCooldown) implements Event {
+    }
+
+    /// A card off the board was given Doomed: it will be banished instead of going to the graveyard.
+    record MarkedDoomed(int instanceId) implements Event {
+    }
+
+    /// `player` passed for the rest of the round; `automatic` when forced by an empty hand.
+    record Passed(int player, boolean automatic) implements Event {
+    }
+
+    /// `player`'s turn ended.
+    record TurnEnded(int player) implements Event {
+    }
+
+    /// Both players passed; the round was scored.
+    ///
+    /// @param outcome      round result by score; a draw counts as a win for both under the standard rules
+    /// @param roundWins0   round wins of player 0 after this round
+    /// @param roundWins1   round wins of player 1 after this round
+    record RoundEnded(int round, int score0, int score1, Outcome outcome, int roundWins0, int roundWins1)
+            implements Event {
+
+        public RoundEnded {
+            Objects.requireNonNull(outcome, "outcome");
+        }
+    }
+
+    /// The match is over.
+    record MatchEnded(Outcome result, int roundWins0, int roundWins1) implements Event {
+
+        public MatchEnded {
+            Objects.requireNonNull(result, "result");
+        }
+    }
+}

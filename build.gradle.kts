@@ -1,0 +1,79 @@
+plugins {
+    java
+}
+
+allprojects {
+    group = "io.github.digitalsmile.gwent"
+    version = "0.1.0-SNAPSHOT"
+
+    repositories {
+        mavenCentral()
+        // Goldberry (UI and media) is consumed as -SNAPSHOT builds of master (docs/adr/0005).
+        maven("https://central.sonatype.com/repository/maven-snapshots/") {
+            name = "centralSnapshots"
+            mavenContent { snapshotsOnly() }
+            content { includeGroup("dev.goldberry") }
+        }
+    }
+}
+
+subprojects {
+    apply(plugin = "java")
+
+    extensions.configure<JavaPluginExtension> {
+        toolchain {
+            languageVersion = JavaLanguageVersion.of(25)
+        }
+    }
+
+    dependencies {
+        "testImplementation"(platform("org.junit:junit-bom:6.0.0"))
+        "testImplementation"("org.junit.jupiter:junit-jupiter")
+        "testImplementation"("org.junit.jupiter:junit-jupiter-params")
+        "testRuntimeOnly"("org.junit.platform:junit-platform-launcher")
+    }
+
+    tasks.withType<JavaCompile>().configureEach {
+        options.release = 25
+        options.encoding = "UTF-8"
+        options.compilerArgs.addAll(listOf("-Xlint:all", "-Xlint:-serial", "-Werror"))
+    }
+
+    tasks.withType<Test>().configureEach {
+        useJUnitPlatform()
+        testLogging {
+            events("failed")
+            exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+        }
+    }
+}
+
+// House rule: types are imported, never written fully qualified inline in code.
+val checkImports = tasks.register("checkImports") {
+    group = "verification"
+    description = "Fails on fully qualified class names used inline instead of imports."
+    val sources = fileTree(rootDir) {
+        include("*/src/**/*.java")
+        exclude("**/build/**")
+    }
+    val root = rootDir
+    inputs.files(sources)
+    doLast {
+        val inline = Regex("""(?<![\w.])(java|javax|jdk|io\.github\.digitalsmile)\.([a-z_][a-z0-9_]*\.)*[A-Z]\w*""")
+        val violations = sources.files.flatMap { file ->
+            file.readLines().withIndex().filter { (_, line) ->
+                val code = line.trim()
+                !code.startsWith("import ") && !code.startsWith("package ") &&
+                    !code.startsWith("//") && !code.startsWith("*") && !code.startsWith("/*") &&
+                    inline.containsMatchIn(code.replace(Regex("\"([^\"\\\\]|\\\\.)*\""), "\"\""))
+            }.map { (index, line) -> "${file.relativeTo(root)}:${index + 1}: ${line.trim()}" }
+        }
+        if (violations.isNotEmpty()) {
+            throw GradleException("Inline fully qualified names, use imports:\n" + violations.joinToString("\n"))
+        }
+    }
+}
+
+tasks.named("check") {
+    dependsOn(checkImports)
+}

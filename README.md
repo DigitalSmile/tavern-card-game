@@ -1,0 +1,66 @@
+# Gwent clone
+
+A single-player, desktop Gwent with Witcher 3 mini-game progression and the rules and cards of standalone *GWENT: The Witcher Card Game*. Java 25. The only non-JDK dependency is [Goldberry](https://github.com/DigitalSmile/goldberry), the owner's UI and media toolkit, used as `-SNAPSHOT` builds ([ADR 0005](docs/adr/0005-goldberry-dependency-and-media-probe.md)). Goldberry gaps are filed in [docs/goldberry-issues.md](docs/goldberry-issues.md), never worked around.
+
+- Plan: [docs/design/gwent-clone-plan.md](docs/design/gwent-clone-plan.md)
+- Design system: [docs/design/gwent-design-system.md](docs/design/gwent-design-system.md)
+- Progress: [docs/STATUS.md](docs/STATUS.md)
+- Decisions: [docs/adr/](docs/adr/)
+
+> Card art, premium videos, names, texts and audio are CD PROJEKT RED IP. They are never committed; the tools write them to a git-ignored local directory (`./dump` by default). This is a personal, non-distributed build.
+
+## Requirements
+
+- JDK 25 (e.g. Amazon Corretto 25). Point `JAVA_HOME` at it before running Gradle.
+- The gwent.one dump `data.json`.
+
+## Build and test
+
+```bash
+export JAVA_HOME=~/.jdks/corretto-25.0.4.1
+./gradlew build            # compiles with -Werror, runs all tests and the import check
+```
+
+## Modules
+
+| Module | Contents |
+|---|---|
+| `:json` | dependency-free JSON reader and writer |
+| `:rules` | headless, deterministic rules core: state, actions, events, effect engine, replay ([docs/rules.md](docs/rules.md)) |
+| `:cards` | card pool loaded from card-import output, coverage gate, string tables, card scripts (`ScriptRegistry`), the starter decks (`StarterDecks`, [ADR 0013](docs/adr/0013-starter-decks-start-triggers-row-effects.md)) |
+| `:ai` | the `Agent` API and AI tiers: 0 random, 1 one-turn lookahead with rule-based pass and mulligan ([ADR 0009](docs/adr/0009-ai-tier-1.md)) |
+| `:sim` | console match driver, AI-vs-AI batch runner, vanilla and scripted demo decks |
+| `:tools` | `gwent-tools grab` (asset grabber), `card-import`, and `probe-media` (video survey through Goldberry) |
+
+## Collect the assets
+
+```bash
+scripts/grab-assets.sh ~/Downloads/data.json dump    # art, premium videos, voice lines, frame set, card backs, attributes; resumable
+scripts/grab-assets.sh ~/Downloads/data.json dump --factions "Nilfgaard,Northern Realms,Neutral"
+```
+
+See [docs/tools/grabber.md](docs/tools/grabber.md) for options, output layout and what the files contain.
+
+Survey the grabbed premium videos (codecs, sizes, loop lengths, outliers, files that need a transcode):
+
+```bash
+./gradlew -q :tools:installDist && tools/build/install/gwent-tools/bin/gwent-tools probe-media
+```
+
+See [docs/tools/probe-media.md](docs/tools/probe-media.md).
+
+## Play the console match
+
+```bash
+./gradlew -q :sim:run --args='--seed 7'                    # starter decks; you: Northern Realms, opponent: tier 1 Nilfgaard
+./gradlew -q :sim:run --args='--seed 7 --ai random'        # a tier 0 (random) opponent
+./gradlew -q :sim:run --args='--seed 7 --save m.replay'    # also save the replay
+./gradlew -q :sim:run --args='--seed 7 --decks vanilla'    # the M1 vanilla decks
+./gradlew -q :sim:run --args='--seed 7 --decks keywords'   # the keyword decks (M2 batch 4)
+./gradlew -q :sim:batch --args='10000 1 starter'           # 10,000 random-vs-random matches with the starter decks
+./gradlew -q :sim:batch --args='10000 1'                   # 10,000 random-vs-random matches, invariants and replays checked
+./gradlew -q :sim:batch --args='10000 1 scripted lookahead lookahead'   # tier 1 vs. tier 1
+./gradlew -q :sim:batch --args='1000 1 scripted lookahead random'       # tier 1 (player 0) vs. random
+```
+
+Batches run matches in parallel; arguments are `[matches] [seed] [starter|scripted|vanilla|keywords|standard|utility] [tier of player 0] [tier of player 1]`, tiers `random`/`0` or `lookahead`/`1`. The console plays the frozen starter decks by default ("Siege Engineers" against "Imperial Formation"); batches default to the scripted demo decks. All decks use scripted cards (325 scripts so far, leaders and stratagems included; reference stats, no dump needed). `keywords`, `standard` and `utility` are further pairs built from the newer cards (keyword mechanics; row choices and Create; artifacts, cooldowns, zone plays and Transform). After adding scripts, regenerate their dump tags with `scripts/reference-tags.py`. Commands: `play <hand#> <melee|ranged> [pos]`, `play <hand#>` for specials, `order <melee|ranged> <pos>`, `leader`, `choose <n>`, `end`, `pass`, `help`.

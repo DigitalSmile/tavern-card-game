@@ -1,0 +1,25 @@
+package io.github.digitalsmile.gwent.rules.script;
+
+/// Game events a board card can react to ("Whenever …"). Not hashed by ordinal alone; append only.
+public enum Reaction {
+    /// A player played a unit (from the hand or the deck). Subject: the unit. Not for the unit itself.
+    UNIT_PLAYED,
+    /// A player played a special card. Subject: the card.
+    SPECIAL_PLAYED,
+    /// A player used an Order or their leader ability. Subject: the card whose order it was.
+    ORDER_USED,
+    /// A unit was boosted. Subject: the unit; amount: the boost.
+    BOOSTED,
+    /// A unit gained a status. Subject: the unit; amount: the `Status` ordinal, `-1` for Bleeding,
+    /// `-2` for Vitality.
+    STATUS_GAINED,
+    /// A unit lost its Shield (to damage or otherwise). Subject: the unit.
+    SHIELD_LOST,
+    /// A player drew a card through an effect. Subject: the card.
+    CARD_DRAWN,
+    /// A player played an artifact onto a row. Subject: the artifact. Not for the artifact itself.
+    ARTIFACT_PLAYED,
+    /// The cooldown of a board card's Order went down, by an effect or at the start of its owner's
+    /// turn. Subject: the card; amount: by how much.
+    COOLDOWN_REDUCED
+}

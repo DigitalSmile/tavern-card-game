@@ -1,0 +1,106 @@
+package io.github.digitalsmile.gwent.ai.search;
+
+import io.github.digitalsmile.gwent.ai.eval.Evaluator;
+import io.github.digitalsmile.gwent.rules.action.Action.Choose;
+import io.github.digitalsmile.gwent.rules.action.Action.Pass;
+import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
+import io.github.digitalsmile.gwent.rules.action.Action.PlaySpecial;
+import io.github.digitalsmile.gwent.rules.action.Action.UseOrder;
+import io.github.digitalsmile.gwent.rules.engine.Engine;
+import io.github.digitalsmile.gwent.rules.fixture.Given;
+import io.github.digitalsmile.gwent.rules.fixture.TestScripts;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static io.github.digitalsmile.gwent.rules.fixture.TestCards.unit;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class TurnSearchTest {
+
+    private final Engine engine = TestScripts.engine();
+    private final TurnSearch search = new TurnSearch(engine, new Evaluator(), TurnSearch.DEFAULT_BUDGET);
+
+    @Test
+    void playsTheStrongerUnitAndKeepsThePassLineApart() {
+        // given: a 2 (id 0) and a 7 (id 1) in hand
+        var state = Given.state().hand(0, unit(1, 2), unit(2, 7)).hand(1, unit(9, 1)).build();
+        // when
+        var result = search.search(state, 0);
+        // then
+        var play = result.play().orElseThrow();
+        assertInstanceOf(PlayCard.class, play.first());
+        assertEquals(1, ((PlayCard) play.first()).instanceId());
+        assertEquals(7, play.margin());
+        var pass = result.pass().orElseThrow();
+        assertEquals(List.of(new Pass()), pass.actions());
+        assertEquals(1.0, pass.value() - play.value(), 1e-9, "a kept card (8) is worth more than a 7 this turn");
+        assertEquals(play, result.best());
+    }
+
+    @Test
+    void answersItsOwnChoiceInsideTheLine() {
+        // given: Thunder (id 0, damage a unit by 5), an own 5 (id 1) and an enemy 5 (id 2)
+        var state = Given.state().hand(0, TestScripts.THUNDER).melee(0, unit(1, 5))
+                .melee(1, unit(2, 5)).hand(1, unit(9, 1)).build();
+        // when
+        var line = search.search(state, 0).play().orElseThrow();
+        // then
+        assertEquals(List.of(new PlaySpecial(0), new Choose(List.of(2))), line.actions());
+        assertEquals(5, line.margin());
+    }
+
+    @Test
+    void usesAnOrderWorthMoreThanItsCharge() {
+        // given: a Ballista (id 0, order: damage an enemy unit by 1) with its charge, a 1 in hand,
+        // and an enemy 1 (id 2)
+        var state = Given.state().melee(0, TestScripts.BALLISTA).hand(0, unit(1, 1))
+                .melee(1, unit(2, 1)).hand(1, unit(9, 1)).build();
+        state.setCharges(0, 1);
+        // when
+        var line = search.search(state, 0).play().orElseThrow();
+        // then
+        assertTrue(line.actions().contains(new UseOrder(0)), line.actions().toString());
+        assertEquals(3 + 1, line.margin());
+    }
+
+    @Test
+    void aTinyBudgetStillTriesEveryRootAction() {
+        var state = Given.state().hand(0, unit(1, 2), unit(2, 7)).hand(1, unit(9, 1)).build();
+        var tiny = new TurnSearch(engine, new Evaluator(), 1);
+        var result = tiny.search(state, 0);
+        assertEquals(5, result.nodes(), "4 plays and a pass");
+        assertEquals(1, ((PlayCard) result.play().orElseThrow().first()).instanceId());
+    }
+
+    @Test
+    void theSearchedStateIsNotChanged() {
+        var state = Given.state().hand(0, TestScripts.THUNDER).melee(1, unit(2, 5)).hand(1, unit(9, 1)).build();
+        long before = state.hash();
+        search.search(state, 0);
+        assertEquals(before, state.hash());
+    }
+
+    @Test
+    void onlyTheActivePlayerCanBeSearched() {
+        var state = Given.state().hand(0, unit(1, 2)).build();
+        assertThrows(IllegalArgumentException.class, () -> search.search(state, 1));
+        assertThrows(IllegalArgumentException.class, () -> new TurnSearch(engine, new Evaluator(), 0));
+    }
+
+    @Test
+    void anOpponentChoiceInsideTheTurnIsAssumedToBeTheirBest() {
+        // given: Thunder (id 0) can kill the enemy Avenger (id 3, Deathwish: its controller damages
+        // an enemy unit by 2); player 0 has a 1 (id 1) and a 9 (id 2) on the board
+        var state = Given.state().hand(0, TestScripts.THUNDER).melee(0, unit(1, 1), unit(3, 9))
+                .melee(1, TestScripts.AVENGER).hand(1, unit(9, 1)).build();
+        // when
+        var line = search.search(state, 0).play().orElseThrow();
+        // then: player 1 answers by damaging the 9 (costs 2 points), not by killing the 1
+        assertEquals(List.of(new PlaySpecial(0), new Choose(List.of(3)), new Choose(List.of(2))), line.actions());
+        assertEquals(1 + 7, line.margin());
+    }
+}
