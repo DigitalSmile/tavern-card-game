@@ -1,0 +1,119 @@
+package io.github.digitalsmile.gwent.cards.script.nilfgaard;
+
+import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
+import io.github.digitalsmile.gwent.rules.fixture.Given;
+import io.github.digitalsmile.gwent.rules.state.Row;
+import io.github.digitalsmile.gwent.rules.state.Zone;
+import io.github.digitalsmile.gwent.rules.status.Status;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static io.github.digitalsmile.gwent.cards.script.Harness.apply;
+import static io.github.digitalsmile.gwent.cards.script.Harness.card;
+import static io.github.digitalsmile.gwent.cards.script.Harness.choose;
+import static io.github.digitalsmile.gwent.cards.script.Harness.options;
+import static io.github.digitalsmile.gwent.cards.script.Harness.order;
+import static io.github.digitalsmile.gwent.cards.script.Harness.play;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardIronJudgmentCards.*;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardStarterCards.ALBA_PIKEMAN;
+import static io.github.digitalsmile.gwent.rules.fixture.TestCards.unit;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/// Nilfgaard cards of M2 slice 16 (the Iron Judgment set, ADR 0028). Ids: player 0's cards in the
+/// order added, then player 1's; created cards follow.
+class NilfgaardIronJudgmentCardsTest {
+
+    @Test
+    void ramonPlaysAnArmouredCopyOfABronzeSoldierFromTheHand() {
+        // p0: 0 ramon, 1 pikeman, 2 | p1: 3
+        var state = Given.state().hand(0, card(RAMON_TYRCONNEL), card(ALBA_PIKEMAN), unit(2, 1)).hand(1, unit(3, 1))
+                .build();
+        play(state, 0, Row.MELEE);
+        assertEquals(List.of(1), options(state));
+        choose(state, 1);
+        choose(state, Row.RANGED.ordinal());
+        int copy = state.cardAt(0, Zone.RANGED, 0);
+        assertEquals(ALBA_PIKEMAN, state.def(copy).id());
+        assertEquals(2, state.armor(copy));
+        assertEquals(Zone.HAND, state.zoneOf(1), "the original stays");
+    }
+
+    @Test
+    void warCouncilPlaysOneOfTheTopThree() {
+        // p0: 0 council, 1, deck 2, 3, 4, 5 (top) | p1: 6
+        var state = Given.state().hand(0, card(WAR_COUNCIL), unit(1, 1)).deck(0, unit(2, 1), unit(3, 1), unit(4, 1), unit(5, 1))
+                .hand(1, unit(6, 1)).build();
+        play(state, 0, Row.RANGED);
+        assertEquals(List.of(5, 4, 3), options(state));
+        choose(state, 4);
+        choose(state, Row.MELEE.ordinal());
+        assertEquals(Zone.MELEE, state.zoneOf(4));
+        assertTrue(state.hasStatus(0, Status.RESILIENCE));
+    }
+
+    @Test
+    void warCouncilsOrderPlaysBattlePreparation() {
+        // p0: 0 council ranged, 1 (3) melee, 2 | p1: 3
+        var state = Given.state().ranged(0, card(WAR_COUNCIL)).melee(0, unit(1, 3)).hand(0, unit(2, 1)).hand(1, unit(3, 1))
+                .build();
+        state.setCharges(0, 1);
+        order(state, 0);
+        choose(state, 1);
+        assertEquals(List.of(3 + 4, 2), List.of(state.power(1), state.armor(1)));
+    }
+
+    @Test
+    void ffionDefendsHerRowAndPlaysBattlePreparation() {
+        // p0: 0 ffion, 1 | p1: 2
+        var state = Given.state().hand(0, card(FFION_VAR_GAERNEL), unit(1, 1)).hand(1, unit(2, 1)).build();
+        play(state, 0, Row.MELEE);
+        assertTrue(state.hasStatus(0, Status.DEFENDER));
+        choose(state, 0);
+        assertEquals(List.of(1 + 6, 2 + 2), List.of(state.power(0), state.armor(0)), "a Soldier gets 6");
+    }
+
+    @Test
+    void crossbowmanPingsAgainAtTheEndOfASoldierTurn() {
+        // p0: 0 crossbowman, 1 | p1: 2 (5) melee, 3
+        var state = Given.state().hand(0, card(ARD_FEAINN_CROSSBOWMAN), unit(1, 1)).melee(1, unit(2, 5))
+                .hand(1, unit(3, 1)).build();
+        play(state, 0, Row.RANGED);
+        choose(state, 2);
+        assertEquals(5 - 1 - 1, state.power(2), "Deploy, then the Barricade at the end of the turn");
+    }
+
+    @Test
+    void lightCavalryHitsTheLastUnitTheOpponentPlayed() {
+        // p0: 0 cavalry ranged, 1 | p1: 2 (5), 3 (5), 4
+        var state = Given.state().ranged(0, card(ARD_FEAINN_LIGHT_CAVALRY)).hand(0, unit(1, 1))
+                .hand(1, unit(2, 5), unit(3, 5), unit(4, 1)).turnOf(1).build();
+        play(state, 2, Row.MELEE);
+        play(state, 1, Row.MELEE);
+        assertEquals(4, state.power(2));
+    }
+
+    @Test
+    void heavyCavalryRidesToTheMeleeRowAtFiveArmor() {
+        // p0: 0 cavalry ranged, 1 | p1: 2
+        var state = Given.state().ranged(0, card(ARD_FEAINN_HEAVY_CAVALRY)).hand(0, unit(1, 1)).hand(1, unit(2, 1))
+                .build();
+        state.setArmor(0, 4);
+        play(state, 1, Row.MELEE);
+        assertEquals(Zone.MELEE, state.zoneOf(0));
+        assertTrue(state.armor(0) >= 5);
+    }
+
+    @Test
+    void heavyCavalryOnTheMeleeRowSpendsItsArmorOnTheNextEnemyUnit() {
+        // p0: 0 cavalry melee, 1 | p1: 2 (5), 3
+        var state = Given.state().melee(0, card(ARD_FEAINN_HEAVY_CAVALRY)).hand(0, unit(1, 1))
+                .hand(1, unit(2, 5), unit(3, 1)).turnOf(1).build();
+        state.setArmor(0, 3);
+        apply(state, new PlayCard(2, Row.MELEE, 0));
+        assertEquals(2, state.power(2));
+        assertEquals(0, state.armor(0));
+        assertTrue(state.hasStatus(0, Status.LOCK));
+    }
+}

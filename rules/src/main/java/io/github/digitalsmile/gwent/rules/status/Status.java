@@ -22,7 +22,10 @@ public enum Status {
     /// Receiving a second Poison destroys the unit.
     POISON,
     /// The unit cannot be picked by a choice ("manually targeted"); random picks still hit it.
-    IMMUNITY;
+    IMMUNITY,
+    /// The opponent cannot pick the other cards on this unit's row with a choice (ADR 0028); the
+    /// Defender itself and random picks still can.
+    DEFENDER;
 
     /// The status's bit in a mask.
     public int bit() {

@@ -125,6 +125,13 @@ public final class Abilities {
                 .filter(id -> ctx.state().def(id).categories().contains(DRAGON)).count();
     }
 
+    /// "Replay `target`": it goes back to its owner's hand (reset) and is played from there, not as
+    /// the turn's card (ADR 0028). With a full hand it stays where it is.
+    public static void replay(EffectContext ctx, int target) {
+        ctx.returnToHand(target);
+        ctx.playFromHand(target);
+    }
+
     /// `Inspired`: the unit's power is above its base power.
     public static boolean inspired(EffectContext ctx) {
         return ctx.state().power(ctx.self()) > ctx.state().def(ctx.self()).power();

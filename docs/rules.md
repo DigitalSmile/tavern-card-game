@@ -105,7 +105,7 @@ CardScript.builder()
 - **Disloyal.** The unit is played onto the opponent's row and gains Spying; its power counts there. Its abilities belong to the player who played it.
 - **Fizzling.** Effects on a unit that left the board do nothing. Boost, set power and armor also work on hand and deck cards; armor given in the hand stays when the card is played.
 - **Orders.** `OrderSpec.once()` (plain `Order:`), `charges(n)`, `cooldown(n)`. An order is usable when the unit is on the active player's side, has a script order, is not Locked, has charges left (−1 = unlimited) and no cooldown, its extra condition holds (`Order (Melee)`), and it was not placed this turn, unless it has Zeal. Using one spends a charge, sets the cooldown (ticked at the start of the owner's turns) and never ends the turn.
-- **Statuses** (`status.Status`): Shield, Lock, Doomed, Zeal, Veil (blocks every other status, Bleeding and Vitality included), Resilience (stays on the board at round end, losing Resilience; power and armor go back to base), Spying, Poison (a second Poison destroys the unit), Immunity (never an option of a choice; random picks and "all units" still hit it). Statuses, charges, cooldown, the entered turn, the timer, Vitality/Bleeding and the marks of triggered Graces are board data and are cleared when a card leaves the board.
+- **Statuses** (`status.Status`): Shield, Lock, Doomed, Zeal, Veil (blocks every other status, Bleeding and Vitality included), Resilience (stays on the board at round end, losing Resilience; power and armor go back to base), Spying, Poison (a second Poison destroys the unit), Immunity (never an option of a choice; random picks and "all units" still hit it), Defender (the opponent can't pick the other cards on its row). Statuses, charges, cooldown, the entered turn, the timer, Vitality/Bleeding and the marks of triggered Graces are board data and are cleared when a card leaves the board.
 - **Seize** (`ctx.seize`): the unit moves to the right end of the same row on the other side and gains Spying; a unit that already had Spying loses it instead (a seized spy, or a Disloyal unit taking itself back). Fizzles on a full row.
 - **Duel** (`ctx.duel`): the two units deal damage equal to their power to each other in turns, the card's side first, until one leaves the board. Shields and armor work as for any damage.
 - **Deathblow** (`CardScript.deathblow`): whenever a card's damage, Duel or `Destroy` destroys a unit, its Deathblow runs with a `Kill`: the victim, the side and row it stood on, the units that stood left and right of it, and the damage beyond its power. It runs after the victim's Deathwish. A Locked board card's Deathblow does not run. Destruction by a second Poison, by Bleeding or by setting power to 0 credits nobody.
@@ -165,6 +165,7 @@ CardScript.builder()
 - **"At the end of the round"** (`CardScript.Builder.roundEnd`, trigger `ROUND_END`, ADR 0023): board cards that are not Locked, after the scores are recorded and before the board is cleared, the round starter's side first; like the start-of-game and start-of-round abilities they may not ask for a choice.
 - **Start placement** (`CardScript.Builder.startPlacement`, trigger `START_PLACEMENT`, ADR 0024): where a starting deck card starts, after the decks are shuffled and before the coin flip and the opening draws, player 0 first; no choices. "Starts in your hand" puts the card on top of the deck, so the opening draw takes it.
 - **Moves inside a deck or hand, sorting a deck** (ADR 0024): `ctx.moveInDeck(id, delta)` (`MoveInDeck`, towards the top), `ctx.moveInHand(id, delta)` (`MoveInHand`, to the right), both stopping at the ends; `ctx.sortDeck(player)` (`SortDeck`, event `DeckSorted`: highest provision cost on top, ties keep their order).
+- **Defender, Bonded units, Replay** (ADR 0028): `Status.DEFENDER` keeps the opponent's choices off the other cards on the Defender's row (the Defender itself, random picks and row-wide effects still reach them). `Targets.bondedUnit` is a unit with the `bonded` keyword. `Abilities.replay(ctx, id)` returns a unit to the hand and plays it from there (not the turn's card).
 - **Spawn reaction** (ADR 0027): `UNIT_SPAWNED` after a Spawn effect (`CardSpawned`), for the side the card landed on; the new card sees its own Spawn. "Spawn and play" is a play (`UNIT_PLAYED`), not a Spawn.
 - **Turn-start reaction and repeated Deploys** (ADR 0024): `TURN_STARTED` before the board's turn-start abilities (hand cards can react); `ctx.repeatDeploy(id)` runs another unit's Deploy again for the ability's controller. A deck card sees its own `DECK_CHANGED` ("when moved to the deck").
 - **Several random picks** (ADR 0022): `ctx.random(options, count)` draws up to `count` distinct options with the match PRNG ("damage 3 random enemy units"); `ctx.random(options)` draws one.
@@ -174,7 +175,7 @@ CardScript.builder()
 ### Current limits
 
 - Artifacts without a script are not playable.
-- Boost sources ("a boost from other abilities", "targeted by Mahakam Ale": Bronwen the Bold, Ale of the Ancestors), optional choices ("you may"), choices in round-start abilities, "evolve after you win a round", remembered target cards (Summoning Circle) and cards that act from the opponent's graveyard (Vypper) are not implemented. Cards that need them have no script and fail the coverage gate.
+- Boost sources ("a boost from other abilities", "targeted by Mahakam Ale": Bronwen the Bold, Ale of the Ancestors), optional choices ("you may"), choices in round-start abilities, "evolve after you win a round", remembered target cards (Summoning Circle), cards that act from the opponent's graveyard (Vypper), power that other abilities can't change or that follows the armor (Olgierd: Immortal, Living Armor) are not implemented. Cards that need them have no script and fail the coverage gate.
 
 ## Actions
 
@@ -450,3 +451,20 @@ These are decisions M1 made where the original's behaviour is unknown or uncerta
 | 148 | Archgriffin | "Keeping its boost": a power above base stays on the deck card; a damaged Archgriffin goes back at base power | Client behaviour |
 | 149 | Griffin Witcher Ranger | "An enemy row" is a row choice; "transfer all boost" moves the power above base and resets the Ranger | Client behaviour |
 | 150 | Keldar, Kolgrim | Their Adrenaline turn-end abilities check the hand at the end of the turn | Client behaviour |
+| 151 | Defender | It shields the other cards on its row from the opponent's choices only; random picks and row-wide effects still hit them; it doesn't act against its owner; Lock doesn't switch it off (a status) | Does Lock disable Defender? |
+| 152 | Bonded units | "A Bonded unit" is a unit with the Bonded keyword, also when its text only mentions it (One-Eyed Betsy, Free Company) | Client behaviour |
+| 153 | Replay | The unit goes back to the hand (reset) and is played from there, not as the turn's card; with a full hand nothing happens | Client behaviour |
+| 154 | One-Eyed Betsy | "Draw up to 2 Bonded units" draws the topmost ones; "the same number" is the cards that arrived | Bonded units of your choice? |
+| 155 | Geralt: Axii | "A unit" is an enemy unit (Seize); the Witchers on his row include himself | Client behaviour |
+| 156 | Vlodimir von Everec | A unit without Armor gets power 0 and is destroyed | Client behaviour |
+| 157 | Free Company | Only Bonded allies with a copy left in the deck can be chosen | Client behaviour |
+| 158 | Armorer's Workshop | "3 adjacent units" is a chosen allied unit and its neighbours; the other Workshop must be in the graveyard besides this one | Client behaviour |
+| 159 | Wagon | Without a bronze unit to its right it still gains Resilience and has no Order; Purify on Exposed also removes the Resilience | Client behaviour |
+| 160 | Sapper | The Bomb played by his own Deploy triggers his Barricade | Client behaviour |
+| 161 | Highwaymen | "A copy you already control" is another copy on your board besides the unit just played | Client behaviour |
+| 162 | Ard Feainn Crossbowman | The Crossbowman counts as the Soldier you played this turn | Client behaviour |
+| 163 | Ard Feainn Light Cavalry | "The last unit played by your opponent" is the last enemy play it saw while on the board; nothing if that unit left the board | Plays before it arrived? |
+| 164 | Ard Feainn Heavy Cavalry | The move to the Melee row is checked after its own armor gain; the Barricade (Melee) needs armor and Locks it | Client behaviour |
+| 165 | Ramon Tyrconnel | The copy's 2 Armor comes after the copy's Deploy | Client behaviour |
+| 166 | Trollololo | Only Orders of allied board units count, not the leader ability | Client behaviour |
+| 167 | Shani | The summoned unit gets Doomed once it is on the board | Client behaviour |

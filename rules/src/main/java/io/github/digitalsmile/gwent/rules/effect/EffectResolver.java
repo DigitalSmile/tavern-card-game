@@ -689,7 +689,8 @@ public final class EffectResolver {
         var scratch = new ArrayList<Effect>();
         var options = requireChoice(state, source, step).targets()
                 .list(new EffectContext(scripts, state, source, side, zone, scratch, memo))
-                .stream().filter(option -> !picked.contains(option) && !immune(state, option)).toList();
+                .stream().filter(option -> !picked.contains(option) && !immune(state, option) && !defended(state, option, side))
+                .toList();
         if (!scratch.isEmpty()) {
             throw new IllegalStateException("card " + state.def(source).id() + " queued effects while listing targets");
         }
@@ -1568,6 +1569,26 @@ public final class EffectResolver {
     private static boolean immune(GameState state, int option) {
         return option >= 0 && option < state.instanceCount() && onBoard(state, option)
                 && state.hasStatus(option, Status.IMMUNITY);
+    }
+
+    /// A board unit on the chooser's opponent's side is shielded by another card on its row with
+    /// Defender.
+    private static boolean defended(GameState state, int option, int chooser) {
+        if (option < 0 || option >= state.instanceCount() || !onBoard(state, option)) {
+            return false;
+        }
+        int side = state.sideOf(option);
+        if (side == chooser) {
+            return false;
+        }
+        var zone = state.zoneOf(option);
+        for (int index = 0, size = state.zoneSize(side, zone); index < size; index++) {
+            int card = state.cardAt(side, zone, index);
+            if (card != option && state.hasStatus(card, Status.DEFENDER)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean veiled(GameState state, int id) {

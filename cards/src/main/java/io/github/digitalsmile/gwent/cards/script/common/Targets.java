@@ -118,6 +118,12 @@ public final class Targets {
         return state.def(id).color() == CardColor.BRONZE;
     }
 
+    /// "A Bonded unit": a unit whose text has the Bonded keyword (cards that only mention it count
+    /// too, as the dump tags them alike; ADR 0028).
+    public static boolean bondedUnit(GameState state, int id) {
+        return unit(state, id) && state.def(id).keywords().contains("bonded");
+    }
+
     /// Whether the card is a unit.
     public static boolean unit(GameState state, int id) {
         return state.def(id).type() == CardType.UNIT;
