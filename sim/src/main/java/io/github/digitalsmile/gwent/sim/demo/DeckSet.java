@@ -22,7 +22,9 @@ public enum DeckSet {
     /// M2 batch 6: artifacts, cooldowns, plays from other zones, Transform.
     UTILITY,
     /// The frozen starter decks (`cards.starter.StarterDecks`, ADR 0013).
-    STARTER;
+    STARTER,
+    /// M2 slice 8: Patience, Counters, evolve and Scenarios (ADR 0018).
+    PROGRESS;
 
     public Deck deck0() {
         requireCardData();
@@ -33,6 +35,7 @@ public enum DeckSet {
             case STANDARD -> StandardDecks.northernRealms();
             case UTILITY -> UtilityDecks.northernRealms();
             case STARTER -> StarterDecks.NORTHERN_REALMS.deck(ScriptedDecks.catalog());
+            case PROGRESS -> ProgressDecks.northernRealms();
         };
     }
 
@@ -45,6 +48,7 @@ public enum DeckSet {
             case STANDARD -> StandardDecks.nilfgaard();
             case UTILITY -> UtilityDecks.nilfgaard();
             case STARTER -> StarterDecks.NILFGAARD.deck(ScriptedDecks.catalog());
+            case PROGRESS -> ProgressDecks.nilfgaard();
         };
     }
 
@@ -75,7 +79,7 @@ public enum DeckSet {
         }
     }
 
-    /// `vanilla`, `scripted`, `keywords`, `standard`, `utility` or `starter`, case-insensitive.
+    /// `vanilla`, `scripted`, `keywords`, `standard`, `utility`, `starter` or `progress`, case-insensitive.
     public static DeckSet parse(String text) {
         return valueOf(text.strip().toUpperCase(Locale.ROOT));
     }

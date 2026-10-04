@@ -598,6 +598,40 @@ public sealed interface Effect extends QueuedEffect {
         }
     }
 
+    /// Adds `delta` to `target`'s counter (Patience, Counter, Scenario chapter), not below 0. Works
+    /// wherever the card is.
+    record ChangeCounter(int source, int target, int delta) implements Effect {
+
+        @Override
+        public long stableHash() {
+            return hash(44, source, target, delta);
+        }
+    }
+
+    /// "Reset its Order ability": a board card's Order gets its charges back and its cooldown ends.
+    record ResetOrder(int source, int target) implements Effect {
+
+        @Override
+        public long stableHash() {
+            return hash(45, source, target);
+        }
+    }
+
+    /// "… a random card …" without an offer: picks one of the candidates of `source`'s creation
+    /// `step` with the match PRNG and hands it to the creation's callback, as if it had been
+    /// chosen. `memo` reaches both as `ctx.memo()`. Nothing happens without candidates.
+    record CreateRandom(int source, int step, int side, Zone zone, int memo) implements Effect {
+
+        public CreateRandom {
+            Objects.requireNonNull(zone, "zone");
+        }
+
+        @Override
+        public long stableHash() {
+            return hash(46, source, step, side, zone.ordinal(), memo);
+        }
+    }
+
     private static long hash(int tag, int... values) {
         var h = new Fnv1a64().putInt(tag);
         for (int value : values) {

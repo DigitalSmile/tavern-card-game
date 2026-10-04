@@ -21,5 +21,10 @@ public enum Reaction {
     ARTIFACT_PLAYED,
     /// The cooldown of a board card's Order went down, by an effect or at the start of its owner's
     /// turn. Subject: the card; amount: by how much.
-    COOLDOWN_REDUCED
+    COOLDOWN_REDUCED,
+    /// A unit's Patience triggered at the end of its controller's turn. Subject: the unit; amount:
+    /// its new value.
+    PATIENCE_TRIGGERED,
+    /// A unit triggered one of its Grace abilities. Subject: the unit.
+    GRACE_TRIGGERED
 }

@@ -2,16 +2,19 @@ package io.github.digitalsmile.gwent.cards.script;
 
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralKeywordCards;
+import io.github.digitalsmile.gwent.cards.script.neutral.NeutralProgressCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralStandardCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralStarterCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralUtilityCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardKeywordCards;
+import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardProgressCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardStandardCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardStarterCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardUtilityCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsKeywordCards;
+import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsProgressCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsStandardCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsStarterCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsUtilityCards;
@@ -51,7 +54,8 @@ public final class ScriptRegistry implements CardScripts, AbilityScripts {
                         NeutralKeywordCards.all(), NorthernRealmsKeywordCards.all(), NilfgaardKeywordCards.all(),
                         NeutralStandardCards.all(), NorthernRealmsStandardCards.all(), NilfgaardStandardCards.all(),
                         NeutralUtilityCards.all(), NorthernRealmsUtilityCards.all(), NilfgaardUtilityCards.all(),
-                        NeutralStarterCards.all(), NorthernRealmsStarterCards.all(), NilfgaardStarterCards.all())
+                        NeutralStarterCards.all(), NorthernRealmsStarterCards.all(), NilfgaardStarterCards.all(),
+                        NeutralProgressCards.all(), NorthernRealmsProgressCards.all(), NilfgaardProgressCards.all())
                 .flatMap(List::stream).toList());
     }
 

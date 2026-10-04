@@ -89,7 +89,7 @@ CardScript.builder()
 - **Resolution queue, depth-first.** Playing a card queues `Fire(DEPLOY)`; an order queues `Fire(ORDER)`. The engine pops one effect at a time. The effects it produces go to the **front** of the queue, so a Deathwish resolves before the rest of the ability that caused it.
 - **Choices.** `ctx.choose(step)` queues `Choose`. On resolution the script lists the options for that step. With none the ability fizzles; otherwise the state gets a `PendingChoice` (`ChoiceRequested`) and the only legal actions are `Choose([option])`. The answer goes back to the script with the same step (`Chosen`). The pending choice records the chooser and the turn player: a Deathwish of the other player's unit asks that player, then the turn goes back.
 - **Primitives** (`Effect`): `Damage` (a Shield blocks the whole instance and is lost; armor absorbs first unless `ignoreArmor`; power 0 destroys), `Boost`, `GainArmor`, `SetPower` (Reset = set to base power; 0 destroys a board unit), `Destroy` (graveyard and Deathwish; Doomed → banished, no Deathwish; Locked → no Deathwish), `Banish` (no destruction), `Move` (to the other row's right end; fizzles on a full row), `GiveStatus`, `RemoveStatus`, `Spawn` (a new instance on a row, not played: no Deploy; fizzles on a full row), `Draw`, `Purify` (every status and Vitality/Bleeding), `Heal` (back to base power if below), `ChangeVitality`, `Summon` (deck → row, not played: no Deploy, fires `SUMMONED`), `TurnEnd` (one unit's end of turn).
-- **Reactions** ("Whenever …", `CardScript.whenever`): after each resolved effect, and after a play or an order, every card on the rows (board order) that reacts to the new events and is not Locked gets a `React` effect: `UNIT_PLAYED`, `SPECIAL_PLAYED`, `ORDER_USED`, `BOOSTED`, `STATUS_GAINED`, `SHIELD_LOST`, `CARD_DRAWN`. Reactions to a play resolve before its Deploy; a card does not react to its own play.
+- **Reactions** ("Whenever …", `CardScript.whenever`): after each resolved effect, and after a play or an order, every card on the rows (board order) that reacts to the new events and is not Locked gets a `React` effect: `UNIT_PLAYED`, `SPECIAL_PLAYED`, `ORDER_USED`, `BOOSTED`, `STATUS_GAINED`, `SHIELD_LOST`, `CARD_DRAWN`, `ARTIFACT_PLAYED`, `COOLDOWN_REDUCED`, `PATIENCE_TRIGGERED`, `GRACE_TRIGGERED`. Reactions to a play resolve before its Deploy; a card does not react to its own play.
 - **Random picks** (`ctx.random(options)`) use the match PCG32, so replays stay exact.
 - **Plays from the deck** (`ctx.playFromDeck`): a special resolves from the graveyard; a unit asks its player for a row (`PlacementRequested`, a choice whose options are `Row` ordinals; `PendingChoice.placement()`), then is played to that row's right end with its Deploy. It is not the turn's card. `ctx.shuffleIntoDeck` puts a card at a random deck position, reset.
 - **Leader abilities and stratagems** are Orders of cards in the command zone and on the melee row. A leader needs no Zeal, cannot be Locked, may spend charges back to back and never ends the turn.
@@ -135,12 +135,20 @@ CardScript.builder()
 - **Hand, deck and graveyard reactions** (`CardScript.wheneverIn(zone, reaction, …)`, effect `ReactInZone`), e.g. Siege Master summoning itself from the hand. Reaction `COOLDOWN_REDUCED` covers effect reductions and turn-start ticks.
 - **"Charges: 0"** (`OrderSpec.charges(0)`): the order is usable once the card gains charges.
 - **Doomed off the board** (Echo): Doomed given to a card in a hand, deck or graveyard marks it for good (`GameState.doomedOffBoard`, `MarkedDoomed`). It is banished instead of going to the graveyard and gains the Doomed status whenever it enters the board.
+- **Card counter** (`GameState.counter(id)`, ADR 0018): one number per card for Patience, Counter and Scenario chapters, 0 for a fresh card. It is kept wherever the card goes (not board data) and reset only by Transform. `ctx.counter()` reads it, `ctx.addCounter(target, delta)` changes it (`ChangeCounter`, `CounterChanged`; never below 0).
+- **Patience** (`CardScript.patience([condition])`): at the end of its controller's turn, a unit that is not Locked, still has a charge left on its Order and meets the condition (`Patience (Melee)`) adds 1 to its counter (`PatienceTriggered`, reaction `PATIENCE_TRIGGERED`). The script reads the value as base + `ctx.counter()`.
+- **Counter n** is the counter counting removed Counters; the script stops (or acts) once it reaches `n`.
+- **Order reset** (`ctx.resetOrder`, `ResetOrder`): a board card's Order gets its full charges back and its cooldown ends (`ChargesChanged`, `CooldownChanged`).
+- **Random creation** (`ctx.createRandom(step, memo)`, `CreateRandom`): one candidate of the creation step, drawn with the match PRNG, goes straight to its callback ("Spawn a random unit with the same provision cost").
+- **Grace reactions:** reaction `GRACE_TRIGGERED` fires for every Grace a unit triggers.
+- **Evolve** (`Abilities.evolve`, `evolveWithDevotion`): at the start of rounds 2 and 3, a card in its owner's hand or deck transforms into its next form.
+- **Scenarios** (`Scenarios.scenario(progress, prologue, chapter1, chapter2)`): Doomed artifacts. The Prologue is the Deploy; each unit its controller plays that meets `progress` runs the next chapter (the counter is the chapter reached); after the last chapter the Scenario is destroyed and banished.
 - **Safety net.** More than 100,000 effects in one action throws: a script loops.
 
 ### Current limits
 
 - Artifacts without a script are not playable.
-- Counter, Infused, Patience, evolve, Scenarios, "Order (Grace n)", optional choices ("you may"), choices in round-start abilities and changing row-effect durations are not implemented. Cards that need them have no script and fail the coverage gate.
+- Infused, "Order (Grace n)", optional choices ("you may"), choices in round-start abilities, "evolve after you win a round", remembered target cards (Summoning Circle) and changing row-effect durations are not implemented. Cards that need them have no script and fail the coverage gate.
 
 ## Actions
 
@@ -334,3 +342,17 @@ These are decisions M1 made where the original's behaviour is unknown or uncerta
 | 66 | Smoke Them Out! | "Also boost the Volunteers by 1" spawns them at 3 power (no `BOOSTED` reactions) | A real boost after the spawn? |
 | 67 | Echo | The returned card is Doomed for good, even after Purify on the board | Client behaviour |
 | 68 | The Last Wish | With one card left in the deck it is played and nothing is banished | Client behaviour |
+| 69 | Patience | Grows while the Order still has a charge, also on the turn the unit was played; not while Locked | Per turn ("this turn's Order unused") or for the whole stay? |
+| 70 | Patience after the board | The value is kept when the unit leaves the board (Alumni reads "the highest Patience achieved") | Is it reset on leaving? |
+| 71 | Leticia Charbonneau | The extra Patience goes at once to allied units whose Order is unused then | At the end of the turn, units played later included |
+| 72 | Practice Makes Perfect | "Units with Patience you played" = own Patience units now on the board, in the graveyard or banished | A real count of plays |
+| 73 | Counter | The counter counts removed Counters; the ability stops at 0 Counters left | Client display and reset rules |
+| 74 | Hubert Rejk | Leader abilities count as "an Order ability" | Client behaviour |
+| 75 | Deithwen Arbalest | Vitality and Bleeding count as statuses | Client behaviour |
+| 76 | Evolve | At the start of rounds 2 and 3 only, not round 1 | Round 1? |
+| 77 | Scenario | One chapter per progressing play; only played units (not summoned or spawned) progress; after the last chapter it is destroyed | Client behaviour |
+| 78 | Dwimveandra | "Set to the final chapter": the next progress runs the final chapter | Does it run the final chapter at once? |
+| 79 | Keira Metz | The unique Spells are picked at random | Does the player choose? |
+| 80 | Istredd | Draws min(value, deck size); then the player picks that many hand cards to shuffle back | Exactly "the same number" when draws fail |
+| 81 | Alzur | The spawned unit comes from the collectible, implemented units | Tokens and unimplemented cards too? |
+| 82 | Viraxas | "An allied non-Neutral unit's Order" excludes Viraxas itself; a reset gives back all charges and ends the cooldown | Client behaviour |

@@ -198,6 +198,14 @@ public sealed interface Event {
     record CardTransformed(int instanceId, int oldCardId, int newCardId) implements Event {
     }
 
+    /// A card's counter changed through an effect (Counter removed, Scenario chapter reached, …).
+    record CounterChanged(int instanceId, int oldValue, int newValue) implements Event {
+    }
+
+    /// `Patience`: at the end of its controller's turn, with its Order unused, the unit's value grew.
+    record PatienceTriggered(int instanceId, int oldValue, int newValue) implements Event {
+    }
+
     /// The Order charges of a board card changed through an effect (not by using the Order).
     record ChargesChanged(int instanceId, int oldCharges, int newCharges) implements Event {
     }

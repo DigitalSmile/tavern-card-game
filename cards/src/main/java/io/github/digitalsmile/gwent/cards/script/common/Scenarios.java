@@ -1,0 +1,70 @@
+package io.github.digitalsmile.gwent.cards.script.common;
+
+import io.github.digitalsmile.gwent.rules.card.CardType;
+import io.github.digitalsmile.gwent.rules.script.Ability;
+import io.github.digitalsmile.gwent.rules.script.CardScript;
+import io.github.digitalsmile.gwent.rules.script.EffectContext;
+import io.github.digitalsmile.gwent.rules.script.Reaction;
+import io.github.digitalsmile.gwent.rules.state.GameState;
+
+import java.util.List;
+
+/// `Scenario` artifacts (ADR 0018): the Prologue runs when the artifact is played; each time its
+/// controller plays a unit that makes the story progress, the next chapter runs; after the last
+/// chapter the Scenario is destroyed (every Scenario is Doomed, so it is banished). The chapter
+/// reached is the artifact's counter: 0 after the Prologue, 1 after Chapter 1.
+public final class Scenarios {
+
+    /// Category of Scenario artifacts.
+    public static final String SCENARIO = "Scenario";
+
+    /// Every Scenario of the 14.4.0 pool has two chapters; `ScenariosTest` checks the dump.
+    public static final int CHAPTERS = 2;
+
+    private Scenarios() {
+    }
+
+    /// What makes a story progress, tested on a unit its controller just played.
+    @FunctionalInterface
+    public interface Progress {
+
+        boolean test(EffectContext ctx, int played);
+    }
+
+    /// A Scenario: `prologue` on Deploy, then `chapters` in order as `progress` holds for units the
+    /// controller plays.
+    public static CardScript.Builder scenario(Progress progress, Ability prologue, Ability... chapters) {
+        var story = List.of(chapters);
+        if (story.size() != CHAPTERS) {
+            throw new IllegalArgumentException("a Scenario has " + CHAPTERS + " chapters, got " + story.size());
+        }
+        return CardScript.builder()
+                .deploy(prologue)
+                .whenever(Reaction.UNIT_PLAYED, (ctx, player, played, _) -> {
+                    int chapter = ctx.counter();
+                    if (player != ctx.side() || chapter >= story.size() || !progress.test(ctx, played)) {
+                        return;
+                    }
+                    ctx.addCounter(ctx.self(), 1);
+                    story.get(chapter).run(ctx);
+                    if (chapter + 1 == story.size()) {
+                        ctx.destroy(ctx.self());
+                    }
+                });
+    }
+
+    /// Whether `id` is a Scenario artifact on `side`'s rows.
+    public static boolean alliedScenario(GameState state, int side, int id) {
+        return state.zoneOf(id).isRow() && state.sideOf(id) == side && state.def(id).type() == CardType.ARTIFACT
+                && state.def(id).categories().contains(SCENARIO);
+    }
+
+    /// "Set an allied Scenario to the final chapter": its next progress runs the last chapter.
+    public static void setToFinalChapter(EffectContext ctx, int scenario) {
+        int finalChapter = CHAPTERS - 1;
+        int chapter = ctx.state().counter(scenario);
+        if (chapter < finalChapter) {
+            ctx.addCounter(scenario, finalChapter - chapter);
+        }
+    }
+}

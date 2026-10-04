@@ -20,7 +20,7 @@ class ScriptedDecksTest {
     private static final List<Deck> DECKS = List.of(ScriptedDecks.northernRealms(), ScriptedDecks.nilfgaard(),
             KeywordDecks.northernRealms(), KeywordDecks.nilfgaard(), StandardDecks.northernRealms(),
             StandardDecks.nilfgaard(), UtilityDecks.northernRealms(), UtilityDecks.nilfgaard(), DeckSet.STARTER.deck0(),
-            DeckSet.STARTER.deck1());
+            DeckSet.STARTER.deck1(), ProgressDecks.northernRealms(), ProgressDecks.nilfgaard());
 
     @Test
     void bothDecksAreLegalUnderTheStandardRules() {
@@ -60,5 +60,6 @@ class ScriptedDecksTest {
         assertEquals(UtilityDecks.nilfgaard(), DeckSet.parse("utility").deck1());
         assertEquals(StarterDecks.NILFGAARD.list(), DeckList.of(DeckSet.parse("starter").deck1()));
         assertEquals("Stockpile", DeckSet.STARTER.name(DeckSet.STARTER.deck0().leader().id()));
+        assertEquals(ProgressDecks.nilfgaard(), DeckSet.parse("progress").deck1());
     }
 }

@@ -4,6 +4,8 @@ import io.github.digitalsmile.gwent.rules.action.Action.EndMulligan;
 import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
 import io.github.digitalsmile.gwent.rules.engine.MatchSetup;
+import io.github.digitalsmile.gwent.rules.fixture.Given;
+import io.github.digitalsmile.gwent.rules.fixture.TestCards;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
@@ -13,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import java.util.Arrays;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -48,5 +51,14 @@ class BoardViewTest {
             assertTrue(onBoard || !text.contains(name), "opponent hand card revealed: " + name);
         }
         assertFalse(text.contains("[passed]"), text);
+    }
+
+    @Test
+    void showsTheCounterOfABoardCard() {
+        var state = Given.state().melee(0, TestCards.unit(1, 3)).hand(1, TestCards.unit(2, 1)).build();
+        var view = new BoardView(id -> "Mage" + id, List.of("You", "Opponent"));
+        assertEquals("Mage1 3", view.card(state, 0));
+        state.setCounter(0, 2);
+        assertEquals("Mage1 3 [Counter 2]", view.card(state, 0));
     }
 }

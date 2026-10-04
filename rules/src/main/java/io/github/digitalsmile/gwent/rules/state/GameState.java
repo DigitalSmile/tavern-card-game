@@ -29,6 +29,8 @@ import java.util.Optional;
 /// instance ids per side; index 0 is the leftmost card of a row, the first card of the hand, and the
 /// bottom card of the deck (the top card is the last element). Players are the ints 0 and 1.
 /// A card can also be Doomed off the board ([#doomedOffBoard]); unlike board data that mark stays.
+/// So does its [#counter]: the value of Patience, a Counter or a Scenario's chapter, kept for the
+/// whole match wherever the card goes (reset only by a Transform).
 /// Each row of each side may carry one [RowEffect] with its remaining turns.
 ///
 /// ## Copy and hash
@@ -66,6 +68,7 @@ public final class GameState {
     private int[] vitality;
     private int[] marks;
     private boolean[] doomedOffBoard;
+    private int[] counter;
     private int startingCards;
     private final IntList[][] zones;
     private final int[] rowEffects;
@@ -113,6 +116,7 @@ public final class GameState {
         vitality = new int[capacity];
         marks = new int[capacity];
         doomedOffBoard = new boolean[capacity];
+        counter = new int[capacity];
         zones = new IntList[PLAYERS][ZONES];
         rowEffects = new int[PLAYERS * Row.values().length];
         rowEffectTurns = new int[PLAYERS * Row.values().length];
@@ -156,6 +160,7 @@ public final class GameState {
         vitality = other.vitality.clone();
         marks = other.marks.clone();
         doomedOffBoard = other.doomedOffBoard.clone();
+        counter = other.counter.clone();
         startingCards = other.startingCards;
         zones = new IntList[PLAYERS][ZONES];
         for (int s = 0; s < PLAYERS; s++) {
@@ -445,6 +450,13 @@ public final class GameState {
         return doomedOffBoard[id];
     }
 
+    /// The card's counter: how far its Patience has grown, how many of its Counters were removed or
+    /// which Scenario chapter it reached. 0 for a fresh card; never cleared by leaving the board.
+    public int counter(int id) {
+        checkId(id);
+        return counter[id];
+    }
+
     /// The row effect on `row` of `side`, if any.
     public Optional<RowEffect> rowEffect(int side, Row row) {
         int value = rowEffects[rowIndex(side, row)];
@@ -528,6 +540,7 @@ public final class GameState {
             vitality = Arrays.copyOf(vitality, capacity);
             marks = Arrays.copyOf(marks, capacity);
             doomedOffBoard = Arrays.copyOf(doomedOffBoard, capacity);
+            counter = Arrays.copyOf(counter, capacity);
         }
         int id = instanceCount++;
         defs[id] = def;
@@ -647,6 +660,14 @@ public final class GameState {
     public void setDoomedOffBoard(int id, boolean value) {
         checkId(id);
         doomedOffBoard[id] = value;
+    }
+
+    public void setCounter(int id, int value) {
+        checkId(id);
+        if (value < 0) {
+            throw new IllegalArgumentException("negative counter " + value);
+        }
+        counter[id] = value;
     }
 
     /// Puts `effect` on `row` of `side` for `turns` turns, replacing any other; an empty `effect`
@@ -808,7 +829,8 @@ public final class GameState {
         int n = instanceCount;
         h.putInts(owner, n).putInts(power, n).putInts(armor, n).putBytes(side, n).putBytes(zone, n)
                 .putInts(statuses, n).putInts(charges, n).putInts(cooldown, n).putInts(enteredTurn, n)
-                .putInts(timer, n).putInts(vitality, n).putInts(marks, n).putBooleans(doomedOffBoard, n);
+                .putInts(timer, n).putInts(vitality, n).putInts(marks, n).putBooleans(doomedOffBoard, n)
+                .putInts(counter, n);
         for (var sideZones : zones) {
             for (var list : sideZones) {
                 putList(h, list);

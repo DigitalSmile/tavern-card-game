@@ -6,12 +6,14 @@ import io.github.digitalsmile.gwent.rules.deck.CardCatalog;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Banish;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Boost;
 import io.github.digitalsmile.gwent.rules.effect.Effect.ChangeCooldown;
+import io.github.digitalsmile.gwent.rules.effect.Effect.ChangeCounter;
 import io.github.digitalsmile.gwent.rules.effect.Effect.ChangeVitality;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Choose;
 import io.github.digitalsmile.gwent.rules.effect.Effect.ChooseRow;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Continue;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Create;
 import io.github.digitalsmile.gwent.rules.effect.Effect.CreateInto;
+import io.github.digitalsmile.gwent.rules.effect.Effect.CreateRandom;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Damage;
 import io.github.digitalsmile.gwent.rules.effect.Effect.DamageRandom;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Deathblow;
@@ -33,6 +35,7 @@ import io.github.digitalsmile.gwent.rules.effect.Effect.PutInDeck;
 import io.github.digitalsmile.gwent.rules.effect.Effect.React;
 import io.github.digitalsmile.gwent.rules.effect.Effect.ReactInZone;
 import io.github.digitalsmile.gwent.rules.effect.Effect.RemoveStatus;
+import io.github.digitalsmile.gwent.rules.effect.Effect.ResetOrder;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Reveal;
 import io.github.digitalsmile.gwent.rules.effect.Effect.RowEffectTick;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Seize;
@@ -64,10 +67,12 @@ import io.github.digitalsmile.gwent.rules.event.Event.ChargesChanged;
 import io.github.digitalsmile.gwent.rules.event.Event.ChoiceRequested;
 import io.github.digitalsmile.gwent.rules.event.Event.CooldownChanged;
 import io.github.digitalsmile.gwent.rules.event.Event.CooldownTicked;
+import io.github.digitalsmile.gwent.rules.event.Event.CounterChanged;
 import io.github.digitalsmile.gwent.rules.event.Event.CreateRequested;
 import io.github.digitalsmile.gwent.rules.event.Event.DrawSkipped;
 import io.github.digitalsmile.gwent.rules.event.Event.MarkedDoomed;
 import io.github.digitalsmile.gwent.rules.event.Event.OrderUsed;
+import io.github.digitalsmile.gwent.rules.event.Event.PatienceTriggered;
 import io.github.digitalsmile.gwent.rules.event.Event.PlacementRequested;
 import io.github.digitalsmile.gwent.rules.event.Event.PowerChanged;
 import io.github.digitalsmile.gwent.rules.event.Event.RowChoiceRequested;
@@ -213,6 +218,10 @@ public final class EffectResolver {
                     create(state, source, step, side, zone, offers, turnPlayer, events);
             case PlayCreated(int source, int cardId, int player, int power, int statuses) ->
                     playCreated(state, source, cardId, player, power, statuses, turnPlayer, produced, events);
+            case ChangeCounter(_, int target, int delta) -> changeCounter(state, target, delta, events);
+            case ResetOrder(_, int target) -> resetOrder(state, target, events);
+            case CreateRandom(int source, int step, int side, Zone zone, int memo) ->
+                    createRandom(state, source, step, side, zone, memo, produced, events);
         }
     }
 
@@ -240,6 +249,10 @@ public final class EffectResolver {
                         listen(state, Reaction.COOLDOWN_REDUCED, state.sideOf(id), id, before - after, out);
                 case CooldownTicked(int id, int before, int after) ->
                         listen(state, Reaction.COOLDOWN_REDUCED, state.sideOf(id), id, before - after, out);
+                case PatienceTriggered(int id, _, int after) ->
+                        listen(state, Reaction.PATIENCE_TRIGGERED, state.sideOf(id), id, after, out);
+                case AbilityTriggered(int id, Trigger trigger) when trigger == Trigger.GRACE ->
+                        listen(state, Reaction.GRACE_TRIGGERED, state.sideOf(id), id, 0, out);
                 default -> {
                 }
             }
@@ -633,11 +646,54 @@ public final class EffectResolver {
         }
         int before = state.def(target).id();
         state.setDef(target, definition(state, cardId));
+        state.setCounter(target, 0);
         events.add(new CardTransformed(target, before, cardId));
         resetStats(state, target, events);
         if (zone.isRow()) {
             enterBoard(state, target);
         }
+    }
+
+    private static void changeCounter(GameState state, int target, int delta, List<Event> events) {
+        int before = state.counter(target);
+        int after = Math.max(0, before + delta);
+        if (after != before) {
+            state.setCounter(target, after);
+            events.add(new CounterChanged(target, before, after));
+        }
+    }
+
+    /// The Order of a board card gets its charges back and its cooldown ends.
+    private void resetOrder(GameState state, int target, List<Event> events) {
+        var order = script(state, target).flatMap(CardScript::order);
+        if (!onBoard(state, target) || order.isEmpty()) {
+            return;
+        }
+        int charges = state.charges(target);
+        int full = order.get().spec().charges();
+        if (charges != full) {
+            state.setCharges(target, full);
+            events.add(new ChargesChanged(target, charges, full));
+        }
+        changeCooldown(state, target, -state.cooldown(target), events);
+    }
+
+    /// One candidate of the creation, drawn with the match PRNG, goes straight to its callback.
+    private void createRandom(GameState state, int source, int step, int side, Zone zone, int memo,
+                              List<Effect> produced, List<Event> events) {
+        var scratch = new ArrayList<Effect>();
+        var creation = requireCreation(state, source, step);
+        var ids = new ArrayList<>(new LinkedHashSet<>(creation.candidates()
+                .list(new EffectContext(state, source, side, zone, scratch, memo), catalog).stream()
+                .map(CardDef::id).toList()));
+        if (!scratch.isEmpty()) {
+            throw new IllegalStateException("card " + state.def(source).id() + " queued effects while listing candidates");
+        }
+        if (ids.isEmpty()) {
+            return;
+        }
+        int cardId = ids.get(state.rng().nextInt(ids.size()));
+        creation.chosen().accept(new EffectContext(state, source, side, zone, produced, memo), cardId);
     }
 
     private void playCreated(GameState state, int source, int cardId, int player, int power, int statuses,
@@ -869,7 +925,8 @@ public final class EffectResolver {
         }
     }
 
-    /// Vitality/Bleeding tick, timer, turn-end ability of one unit (see [TurnEnd]).
+    /// Vitality/Bleeding tick, timer, Patience, turn-end ability of one unit (see [TurnEnd]). Patience
+    /// grows while the Order is unused: a spent single-use Order has no charges left.
     private void turnEnd(GameState state, int id, List<Effect> produced, List<Event> events) {
         if (!onBoard(state, id)) {
             return;
@@ -900,6 +957,12 @@ public final class EffectResolver {
             }
         }
         var script = scriptOrNull(state, id);
+        if (script != null && script.patience().isPresent() && state.charges(id) != 0
+                && script.patience().get().test(state, id)) {
+            int value = state.counter(id);
+            state.setCounter(id, value + 1);
+            events.add(new PatienceTriggered(id, value, value + 1));
+        }
         int runs = 1;
         if (script != null && script.flanking() && neighbours(state, id) == 1) {
             if (zone == Zone.MELEE) {

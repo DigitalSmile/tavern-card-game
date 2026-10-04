@@ -86,7 +86,8 @@ public final class BoardView {
         return out.toString();
     }
 
-    /// `Name power`, then armor and statuses of a board unit: `Ballista 4 +2a [Shield,Lock]`.
+    /// `Name power`, then armor and statuses of a board unit: `Ballista 4 +2a [Shield,Lock]`. The
+    /// counter (Patience value, Counters removed, Scenario chapter) shows as `Counter n`.
     public String card(GameState state, int id) {
         var text = new StringBuilder(names.apply(state.def(id).id())).append(' ').append(state.power(id));
         if (state.zoneOf(id).isRow()) {
@@ -106,6 +107,9 @@ public final class BoardView {
             }
             if (state.timer(id) > 0) {
                 tags.append(tags.isEmpty() ? "" : ",").append("Timer ").append(state.timer(id));
+            }
+            if (state.counter(id) > 0) {
+                tags.append(tags.isEmpty() ? "" : ",").append("Counter ").append(state.counter(id));
             }
             if (!tags.isEmpty()) {
                 text.append(" [").append(tags).append(']');

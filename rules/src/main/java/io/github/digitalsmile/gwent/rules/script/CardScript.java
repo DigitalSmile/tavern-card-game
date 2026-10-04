@@ -49,6 +49,8 @@ import java.util.TreeMap;
 ///                      melee row, and the unit gains 1 armor at the end of its turn on the ranged row
 /// @param steps         "then …" continuations by step label, queued through `EffectContext.then(step)`
 /// @param zoneReactions "Whenever …" abilities while the card is in its hand, deck or graveyard
+/// @param patience      `Patience`: at the end of its controller's turn, while the unit's Order is
+///                      unused and the condition holds (`Patience (Melee)`), its counter grows by 1
 public record CardScript(
         int statuses,
         boolean disloyal,
@@ -70,7 +72,8 @@ public record CardScript(
         Optional<Ability> topOfDeck,
         boolean flanking,
         Map<Integer, Ability> steps,
-        Map<Zone, Map<Reaction, ReactionAbility>> zoneReactions) {
+        Map<Zone, Map<Reaction, ReactionAbility>> zoneReactions,
+        Optional<Availability> patience) {
 
     /// Most Grace abilities one card may have (they are marked as bits in the state).
     public static final int MAX_GRACES = 8;
@@ -208,6 +211,7 @@ public record CardScript(
         private boolean flanking;
         private final Map<Integer, Ability> steps = new TreeMap<>();
         private final Map<Zone, Map<Reaction, ReactionAbility>> zoneReactions = new EnumMap<>(Zone.class);
+        private Availability patience;
 
         private Builder() {
         }
@@ -326,6 +330,18 @@ public record CardScript(
             return this;
         }
 
+        /// `Patience`: the unit's value (its counter) grows by 1 at the end of each of its controller's
+        /// turns in which its Order is unused.
+        public Builder patience() {
+            return patience(Availability.ALWAYS);
+        }
+
+        /// `Patience (Melee)` and the like: grows only while `condition` holds.
+        public Builder patience(Availability condition) {
+            patience = condition;
+            return this;
+        }
+
         /// Registers continuation `step`; queue it from an ability with `ctx.then(step)`.
         public Builder step(int step, Ability ability) {
             if (steps.putIfAbsent(step, ability) != null) {
@@ -356,7 +372,7 @@ public record CardScript(
                     Optional.ofNullable(summoned), reactions, choices, Optional.ofNullable(exposed),
                     Optional.ofNullable(deathblow), graces, creations, Optional.ofNullable(turnStart),
                     Optional.ofNullable(roundStart), Optional.ofNullable(gameStart), Optional.ofNullable(topOfDeck),
-                    flanking, steps, zoneReactions);
+                    flanking, steps, zoneReactions, Optional.ofNullable(patience));
         }
     }
 }

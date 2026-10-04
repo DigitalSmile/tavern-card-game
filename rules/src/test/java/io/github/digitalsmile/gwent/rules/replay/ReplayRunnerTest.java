@@ -35,7 +35,9 @@ class ReplayRunnerTest {
     /// the replay still runs action for action, so the match is unchanged.
     /// 2026-10-03: the per-card data is hashed array by array instead of card by card (bulk hashing
     /// for speed, ADR 0014); same data, same match, new value.
-    private static final String GOLDEN_HASH = "8123a00d79213ef9";
+    /// 2026-10-04: the per-card counter (Patience, Counter, Scenario chapter) joined the hash (M2
+    /// slice 8, ADR 0018); the match is unchanged.
+    private static final String GOLDEN_HASH = "f3eb86b5ac498af9";
 
     private final Engine engine = new Engine();
     private final ReplayRunner runner = new ReplayRunner(engine, RuleSet.STANDARD, TestCards.standardCatalog());

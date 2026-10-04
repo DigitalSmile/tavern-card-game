@@ -21,6 +21,7 @@ import io.github.digitalsmile.gwent.rules.event.Event.Chosen;
 import io.github.digitalsmile.gwent.rules.event.Event.CoinFlipped;
 import io.github.digitalsmile.gwent.rules.event.Event.CooldownChanged;
 import io.github.digitalsmile.gwent.rules.event.Event.CooldownTicked;
+import io.github.digitalsmile.gwent.rules.event.Event.CounterChanged;
 import io.github.digitalsmile.gwent.rules.event.Event.CreateRequested;
 import io.github.digitalsmile.gwent.rules.event.Event.DrawSkipped;
 import io.github.digitalsmile.gwent.rules.event.Event.MarkedDoomed;
@@ -30,6 +31,7 @@ import io.github.digitalsmile.gwent.rules.event.Event.MulliganStarted;
 import io.github.digitalsmile.gwent.rules.event.Event.MulliganSwapped;
 import io.github.digitalsmile.gwent.rules.event.Event.OrderUsed;
 import io.github.digitalsmile.gwent.rules.event.Event.Passed;
+import io.github.digitalsmile.gwent.rules.event.Event.PatienceTriggered;
 import io.github.digitalsmile.gwent.rules.event.Event.PlacementRequested;
 import io.github.digitalsmile.gwent.rules.event.Event.PowerChanged;
 import io.github.digitalsmile.gwent.rules.event.Event.RoundEnded;
@@ -193,6 +195,8 @@ public final class EventNarrator {
                     || from == Zone.GRAVEYARD ? name(state, id) : "A card") + " goes to the " + (top ? "top" : "bottom")
                     + " of " + (owner == viewer ? "your" : "the opponent's") + " deck.";
             case TimerChanged(int id, _, int after) -> name(state, id) + "'s timer is now " + after + ".";
+            case CounterChanged(int id, _, int after) -> name(state, id) + "'s counter is now " + after + ".";
+            case PatienceTriggered(int id, _, int after) -> name(state, id) + "'s Patience grows to " + after + ".";
             case CardRevealed(_, int cardId, int owner) -> "Revealed from " + (owner == viewer ? "your" : "the opponent's")
                     + " cards: " + names.apply(cardId) + ".";
             case MarkedDoomed(int id) -> name(state, id) + " becomes Doomed.";

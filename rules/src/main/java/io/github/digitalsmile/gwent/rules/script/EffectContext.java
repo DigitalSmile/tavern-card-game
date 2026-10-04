@@ -4,12 +4,14 @@ import io.github.digitalsmile.gwent.rules.effect.Effect;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Banish;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Boost;
 import io.github.digitalsmile.gwent.rules.effect.Effect.ChangeCooldown;
+import io.github.digitalsmile.gwent.rules.effect.Effect.ChangeCounter;
 import io.github.digitalsmile.gwent.rules.effect.Effect.ChangeVitality;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Choose;
 import io.github.digitalsmile.gwent.rules.effect.Effect.ChooseRow;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Continue;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Create;
 import io.github.digitalsmile.gwent.rules.effect.Effect.CreateInto;
+import io.github.digitalsmile.gwent.rules.effect.Effect.CreateRandom;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Damage;
 import io.github.digitalsmile.gwent.rules.effect.Effect.DamageRandom;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Destroy;
@@ -26,6 +28,7 @@ import io.github.digitalsmile.gwent.rules.effect.Effect.PlayFromZone;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Purify;
 import io.github.digitalsmile.gwent.rules.effect.Effect.PutInDeck;
 import io.github.digitalsmile.gwent.rules.effect.Effect.RemoveStatus;
+import io.github.digitalsmile.gwent.rules.effect.Effect.ResetOrder;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Reveal;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Seize;
 import io.github.digitalsmile.gwent.rules.effect.Effect.SetPower;
@@ -183,6 +186,11 @@ public final class EffectContext {
         return ids;
     }
 
+    /// The card's own counter: its Patience value, Counters removed or Scenario chapter reached.
+    public int counter() {
+        return state.counter(self);
+    }
+
     /// One of `options` picked with the match PRNG ("a random enemy unit"); empty when there are
     /// none. Drawing advances the PRNG, which is part of the state, so replays stay exact.
     public Optional<Integer> random(List<Integer> options) {
@@ -190,6 +198,23 @@ public final class EffectContext {
     }
 
     // ---------------------------------------------------------------- queued effects
+
+    /// Adds `delta` to `target`'s counter (not below 0), wherever the card is.
+    public void addCounter(int target, int delta) {
+        out.add(new ChangeCounter(self, target, delta));
+    }
+
+    /// "Reset its Order ability": the board card's Order gets its charges back and its cooldown ends.
+    public void resetOrder(int target) {
+        out.add(new ResetOrder(self, target));
+    }
+
+    /// "… a random …" from the script's creation `step` without an offer: one candidate, drawn
+    /// with the match PRNG, goes to the creation's callback ("Spawn a random unit with the same
+    /// provision cost"). `memo` reaches both as [#memo()].
+    public void createRandom(int step, int memo) {
+        out.add(new CreateRandom(self, step, side, zone, memo));
+    }
 
     public void damage(int target, int amount) {
         out.add(new Damage(self, target, amount, false));

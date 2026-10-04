@@ -83,6 +83,29 @@ public final class Abilities {
         return script.whenever(Reaction.SPECIAL_PLAYED, ability).whenever(Reaction.ARTIFACT_PLAYED, ability);
     }
 
+    /// "At the start of the round, while in hand or deck, evolve": the card becomes `into` at the
+    /// start of rounds 2 and 3 (ADR 0018).
+    public static CardScript.Builder evolve(int into, CardScript.Builder script) {
+        return script.roundStart(ctx -> {
+            if (evolves(ctx)) {
+                ctx.transform(ctx.self(), into);
+            }
+        });
+    }
+
+    /// "Devotion: At the start of the round, while in hand or deck, evolve".
+    public static CardScript.Builder evolveWithDevotion(int into, CardScript.Builder script) {
+        return script.roundStart(ctx -> {
+            if (evolves(ctx) && Conditions.devotion(ctx)) {
+                ctx.transform(ctx.self(), into);
+            }
+        });
+    }
+
+    private static boolean evolves(EffectContext ctx) {
+        return ctx.state().round() > 1 && (ctx.zone() == Zone.HAND || ctx.zone() == Zone.DECK);
+    }
+
     /// `Inspired`: the unit's power is above its base power.
     public static boolean inspired(EffectContext ctx) {
         return ctx.state().power(ctx.self()) > ctx.state().def(ctx.self()).power();
