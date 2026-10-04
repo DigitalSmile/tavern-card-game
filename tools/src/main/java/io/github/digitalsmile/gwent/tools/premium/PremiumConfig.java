@@ -16,14 +16,15 @@ import java.util.Set;
 /// @param limit  bake at most this many cards (0: no limit)
 /// @param jobs   cards baked at once (each FFmpeg uses several threads itself)
 /// @param ffmpeg the FFmpeg executable
-/// @param force  bake again even when the streams exist
-/// @param align  find each video's place on its static art
-/// @param faces  write a static-vs-video card face sheet per card
+/// @param force   bake again even when the streams exist
+/// @param align   find each video's place on its static art
+/// @param faces   write a static-vs-video card face sheet per card
+/// @param realign align baked cards again, keeping their streams (after an aligner change)
 public record PremiumConfig(Path dump, Path out, Set<Integer> cards, int limit, int jobs, String ffmpeg,
-                            boolean force, boolean align, boolean faces) {
+                            boolean force, boolean align, boolean faces, boolean realign) {
 
     private static final Set<String> OPTIONS = Set.of("dump", "out", "cards", "limit", "jobs", "ffmpeg");
-    private static final Set<String> FLAGS = Set.of("force", "no-align", "faces");
+    private static final Set<String> FLAGS = Set.of("force", "no-align", "faces", "realign");
 
     public PremiumConfig {
         cards = Set.copyOf(cards);
@@ -32,6 +33,9 @@ public record PremiumConfig(Path dump, Path out, Set<Integer> cards, int limit, 
         }
         if (limit < 0) {
             throw new UsageException("--limit must not be negative");
+        }
+        if (realign && !align) {
+            throw new UsageException("--realign and --no-align exclude each other");
         }
     }
 
@@ -55,7 +59,8 @@ public record PremiumConfig(Path dump, Path out, Set<Integer> cards, int limit, 
                 args.string("ffmpeg", "ffmpeg"),
                 args.flag("force"),
                 !args.flag("no-align"),
-                args.flag("faces"));
+                args.flag("faces"),
+                args.flag("realign"));
     }
 
     public static String usage() {
@@ -78,6 +83,8 @@ public record PremiumConfig(Path dump, Path out, Set<Integer> cards, int limit, 
                   --force          bake again even when the streams exist
                   --no-align       skip the alignment against the static art
                   --faces          write faces/<id>.png: static face next to a video-frame face
+                                   (baked cards without one get it, their streams kept)
+                  --realign        align baked cards again, keeping their streams
 
                 Exit status: 0 when every card was baked, 2 when some failed.
                 """;

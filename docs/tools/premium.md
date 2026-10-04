@@ -1,6 +1,6 @@
 # Premium baker
 
-Design: [ADR 0016](../adr/0016-premium-video-pipeline.md). Known Goldberry gaps: [goldberry-issues.md](../goldberry-issues.md) (GB-001, GB-003, GB-004).
+Design: [ADR 0016](../adr/0016-premium-video-pipeline.md), full-bake review [ADR 0025](../adr/0025-premium-full-bake-review.md). Known Goldberry gaps: [goldberry-issues.md](../goldberry-issues.md) (GB-001, GB-003, GB-004).
 
 `gwent-tools premium` turns every grabbed premium video (`dump/premium/<card>.mp4`, H.264 + AAC) into the two streams the game plays:
 
@@ -19,6 +19,8 @@ export JAVA_HOME=~/.jdks/corretto-25.0.4.1
 tools/build/install/gwent-tools/bin/gwent-tools premium                            # every card → dump/premium-baked
 tools/build/install/gwent-tools/bin/gwent-tools premium --cards 112101 --faces     # one card, with a face sheet
 nice -n 19 tools/build/install/gwent-tools/bin/gwent-tools premium --jobs 3        # the full bake in the background (about 4 h)
+tools/build/install/gwent-tools/bin/gwent-tools premium --cards 202122 --faces     # a face sheet for a baked card, no re-encode
+tools/build/install/gwent-tools/bin/gwent-tools premium --realign --jobs 6         # align every baked card again (about 30 min)
 ```
 
 | Option | Default | Meaning |
@@ -31,7 +33,8 @@ nice -n 19 tools/build/install/gwent-tools/bin/gwent-tools premium --jobs 3     
 | `--ffmpeg <path>` | `ffmpeg` | FFmpeg executable |
 | `--force` | off | bake again even when the streams exist |
 | `--no-align` | off | skip the alignment |
-| `--faces` | off | write `faces/<card>.png`: the static face next to a face made from the inspect stream at 5 s |
+| `--faces` | off | write `faces/<card>.png`: the static face next to a face made from the inspect stream at 5 s; baked cards without a sheet get one, their streams kept |
+| `--realign` | off | align baked cards again (and check for placeholder art), keeping their streams; not with `--no-align` |
 
 The run is resumable: a card with both streams on disk and an error-free manifest entry is skipped, and the manifest is rewritten after every card. Exit status: `0` when every card baked, `2` when some failed, `64` for bad options, `74` without a grabber index.
 
@@ -55,4 +58,12 @@ The run is resumable: a card with both streams on disk and an error-free manifes
 }
 ```
 
-`alignment` is the video's whole frame as a rectangle on the static art, in art pixels (992×1424). It may reach past the art's edges when the video shows more. `trusted` is `score ≥ 0.25`. Below that, look at the card with `--faces`: heavily animated loops score low and still match, while a missing or placeholder art scores near 0.1. A failed card has an `error` and is baked again by the next run.
+`alignment` is the video's whole frame as a rectangle on the static art, in art pixels (992×1424). It may reach past the art's edges when the video shows more. `trusted` is `score ≥ 0.25`, and it only means "below this the rectangle is most likely wrong". Many loops are re-staged scenes (figures moved and re-posed) that no rectangle fits, and they score up to about 0.36, so the renderer never relies on the rectangle for a seamless swap; a premium card's still comes from its video (ADR 0025). Check single cards with `--faces`.
+
+`"placeholderArt": true` marks a card whose grabbed static art is a faction card back (gwent.one has none for it; 36 cards in the 14.4.0 dump). It has no alignment. The check compares the art with `dump/cardbacks/*.png`; without that directory nothing counts as a placeholder.
+
+A failed card has an `error` and is baked again by the next run. In the full bake, 2 cards failed because the alignment frames timed out under load; a second run baked them in seconds.
+
+## Full bake (2026-10-04)
+
+1,268 cards, 0 failed after the re-run; board streams 1,262.9 MiB, inspect streams 2,757.7 MiB. Alignment: 1,232 cards with real art, median score 0.365, 1,045 at 0.25 or more; 36 placeholder arts.

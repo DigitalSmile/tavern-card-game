@@ -7,9 +7,11 @@ package io.github.digitalsmile.gwent.tools.premium.align;
 /// @param score normalised cross-correlation of the gradients at the best match, -1 to 1
 public record Alignment(int x, int y, int width, int height, double score) {
 
-    /// Below this score, check the match by eye (`--faces`). Measured on 12 cards: clear matches
-    /// score 0.28–0.45; heavily animated loops that still match score 0.11–0.18; a placeholder
-    /// card back instead of the art scored 0.09. So a low score flags a card, it doesn't reject it.
+    /// Below this score the rectangle is most likely wrong. Above it, it is often right but not
+    /// reliably: many premium loops are re-staged scenes (figures moved, re-posed, re-lit) that no
+    /// rectangle maps onto the art, and in the full bake such loops scored up to about 0.36 while
+    /// some real matches scored 0.13 (ADR 0025). So the renderer never relies on it for a
+    /// seamless swap; it is a hint for framing.
     public static final double TRUSTED_SCORE = 0.25;
 
     public boolean trusted() {

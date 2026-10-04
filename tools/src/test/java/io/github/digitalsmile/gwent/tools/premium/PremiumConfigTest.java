@@ -24,6 +24,7 @@ class PremiumConfigTest {
         assertTrue(config.align());
         assertFalse(config.faces());
         assertFalse(config.force());
+        assertFalse(config.realign());
         assertTrue(config.jobs() >= 1);
     }
 
@@ -39,6 +40,7 @@ class PremiumConfigTest {
         assertTrue(config.force());
         assertFalse(config.align());
         assertTrue(config.faces());
+        assertTrue(PremiumConfig.fromArgs(List.of("--realign")).realign());
     }
 
     @Test
@@ -47,5 +49,6 @@ class PremiumConfigTest {
         assertThrows(UsageException.class, () -> PremiumConfig.fromArgs(List.of("--limit", "-1")));
         assertThrows(UsageException.class, () -> PremiumConfig.fromArgs(List.of("--cards", "ciri")));
         assertThrows(UsageException.class, () -> PremiumConfig.fromArgs(List.of("--speed", "max")));
+        assertThrows(UsageException.class, () -> PremiumConfig.fromArgs(List.of("--realign", "--no-align")));
     }
 }

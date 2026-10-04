@@ -3,6 +3,7 @@ package io.github.digitalsmile.gwent.tools.premium;
 import io.github.digitalsmile.gwent.json.JsonNull;
 import io.github.digitalsmile.gwent.json.io.JsonReader;
 import io.github.digitalsmile.gwent.tools.premium.align.ArtAligner;
+import io.github.digitalsmile.gwent.tools.premium.art.PlaceholderArt;
 import io.github.digitalsmile.gwent.tools.premium.check.StreamCheck;
 import io.github.digitalsmile.gwent.tools.premium.encode.Encoder;
 import io.github.digitalsmile.gwent.tools.premium.encode.StreamProfile;
@@ -92,6 +93,41 @@ class PremiumBakeTest {
     }
 
     @Test
+    void facesForBakedCardsNeedNoNewEncode() throws Exception {
+        bake(config(Set.of(100, 200), false, false));
+        encoded.clear();
+        assertEquals(0, bake(config(Set.of(100, 200), false, true)));
+        assertEquals(List.of(), encoded, "the streams exist");
+        assertTrue(Files.isRegularFile(dump.resolve("baked/faces/100.png")));
+        assertTrue(log.toString(StandardCharsets.UTF_8).contains("1 to bake"), "card 200 has no art, so no face");
+        var aligned = JsonReader.read(dump.resolve("baked/manifest.json")).asObject().object("cards").object("100");
+        assertTrue(aligned.object("alignment").bool("trusted", false));
+    }
+
+    @Test
+    void realignAlignsBakedCardsAgainWithoutEncoding() throws Exception {
+        bake(new PremiumConfig(dump, dump.resolve("baked"), Set.of(100), 0, 1, "ffmpeg", false, false, false, false));
+        var manifest = dump.resolve("baked/manifest.json");
+        assertEquals(JsonNull.INSTANCE, JsonReader.read(manifest).asObject().object("cards").object("100").get("alignment"));
+        encoded.clear();
+        assertEquals(0, bake(new PremiumConfig(dump, dump.resolve("baked"), Set.of(100), 0, 1, "ffmpeg", false, true, false, true)));
+        assertEquals(List.of(), encoded);
+        assertTrue(JsonReader.read(manifest).asObject().object("cards").object("100").object("alignment").bool("trusted", false));
+    }
+
+    @Test
+    void aCardBackAsArtIsMarkedAndNotAligned() throws Exception {
+        Files.createDirectories(dump.resolve("cardbacks"));
+        ImageIO.write(art, "png", dump.resolve("cardbacks/nilfgaard.png").toFile());
+        assertEquals(0, bake(config(Set.of(100), false, true)));
+        var card = JsonReader.read(dump.resolve("baked/manifest.json")).asObject().object("cards").object("100");
+        assertTrue(card.bool("placeholderArt", false));
+        assertEquals(JsonNull.INSTANCE, card.get("alignment"));
+        assertTrue(Files.isRegularFile(dump.resolve("baked/faces/100.png")), "the face sheet shows it");
+        assertTrue(log.toString(StandardCharsets.UTF_8).contains("Art is a card back, still to come from the video: 100"));
+    }
+
+    @Test
     void aFailedCardIsRecordedAndSetsTheExitStatus() throws Exception {
         assertEquals(PremiumBake.FAILED_EXIT, bake(config(Set.of(), false, false)));
         var cards = JsonReader.read(dump.resolve("baked/manifest.json")).asObject().object("cards");
@@ -106,16 +142,16 @@ class PremiumBakeTest {
                 new PremiumSource(1, 1, Path.of("1.mp4"), Optional.empty()),
                 new PremiumSource(2, 2, Path.of("2.mp4"), Optional.empty()),
                 new PremiumSource(3, 3, Path.of("3.mp4"), Optional.empty()));
-        var limited = new PremiumBake(new PremiumConfig(dump, dump, Set.of(), 2, 1, "ffmpeg", false, true, false),
-                null, null, null, null, System.out);
+        var limited = new PremiumBake(new PremiumConfig(dump, dump, Set.of(), 2, 1, "ffmpeg", false, true, false, false),
+                null, null, null, null, null, System.out);
         assertEquals(List.of(1, 2), limited.select(sources).stream().map(PremiumSource::cardId).toList());
-        var chosen = new PremiumBake(new PremiumConfig(dump, dump, Set.of(3), 0, 1, "ffmpeg", false, true, false),
-                null, null, null, null, System.out);
+        var chosen = new PremiumBake(new PremiumConfig(dump, dump, Set.of(3), 0, 1, "ffmpeg", false, true, false, false),
+                null, null, null, null, null, System.out);
         assertEquals(List.of(3), chosen.select(sources).stream().map(PremiumSource::cardId).toList());
     }
 
     private PremiumConfig config(Set<Integer> cards, boolean force, boolean faces) {
-        return new PremiumConfig(dump, dump.resolve("baked"), cards, 0, 2, "ffmpeg", force, true, faces);
+        return new PremiumConfig(dump, dump.resolve("baked"), cards, 0, 2, "ffmpeg", force, true, faces, false);
     }
 
     private int bake(PremiumConfig config) throws Exception {
@@ -129,7 +165,7 @@ class PremiumBakeTest {
         var check = new StreamCheck(file -> new Probed(facts(file)));
         // the "video" shows the art's rectangle (20, 30, 450 wide)
         FrameSource frames = (_, times) -> times.stream().map(_ -> crop(art, 20, 30, 450, 646)).toList();
-        return new PremiumBake(config, encoder, check, frames, new ArtAligner(),
+        return new PremiumBake(config, encoder, check, frames, new ArtAligner(), PlaceholderArt.load(dump.resolve("cardbacks")),
                 new PrintStream(log, true, StandardCharsets.UTF_8)).run();
     }
 

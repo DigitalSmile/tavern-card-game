@@ -2,6 +2,7 @@ package io.github.digitalsmile.gwent.tools.premium;
 
 import io.github.digitalsmile.gwent.tools.premium.align.Alignment;
 import io.github.digitalsmile.gwent.tools.premium.align.ArtAligner;
+import io.github.digitalsmile.gwent.tools.premium.art.PlaceholderArt;
 import io.github.digitalsmile.gwent.tools.premium.check.StreamCheck;
 import io.github.digitalsmile.gwent.tools.premium.encode.Encoder;
 import io.github.digitalsmile.gwent.tools.premium.encode.FfmpegEncoder;
@@ -45,28 +46,33 @@ public final class PremiumBake {
     static final Duration FACE_TIME = Duration.ofSeconds(5);
     /// Gold border of gwent.one's card faces, under the dump root.
     static final Path BORDER = Path.of("ui", "image", "card", "high", "assets", "border-gold.png");
+    /// The grabber's faction card backs, under the dump root.
+    static final Path CARD_BACKS = Path.of("cardbacks");
 
     private final PremiumConfig config;
     private final Encoder encoder;
     private final StreamCheck check;
     private final FrameSource frames;
     private final ArtAligner aligner;
+    private final PlaceholderArt placeholders;
     private final PrintStream log;
 
     public PremiumBake(PremiumConfig config, Encoder encoder, StreamCheck check, FrameSource frames,
-                       ArtAligner aligner, PrintStream log) {
+                       ArtAligner aligner, PlaceholderArt placeholders, PrintStream log) {
         this.config = config;
         this.encoder = encoder;
         this.check = check;
         this.frames = frames;
         this.aligner = aligner;
+        this.placeholders = placeholders;
         this.log = log;
     }
 
-    /// A run with FFmpeg, Goldberry's probe and Goldberry's decoder.
-    public static PremiumBake withGoldberry(PremiumConfig config, PrintStream log) {
+    /// A run with FFmpeg, Goldberry's probe and Goldberry's decoder; placeholder art is recognised
+    /// by the card backs in the dump.
+    public static PremiumBake withGoldberry(PremiumConfig config, PrintStream log) throws IOException {
         return new PremiumBake(config, new FfmpegEncoder(config.ffmpeg()), new StreamCheck(new GoldberryProber()),
-                new GoldberryFrames(), new ArtAligner(), log);
+                new GoldberryFrames(), new ArtAligner(), PlaceholderArt.load(config.dump().resolve(CARD_BACKS)), log);
     }
 
     public int run() throws IOException, InterruptedException {
@@ -74,7 +80,7 @@ public final class PremiumBake {
         Files.createDirectories(config.out());
         var manifestFile = config.out().resolve("manifest.json");
         var manifest = PremiumManifest.load(manifestFile);
-        var todo = sources.stream().filter(s -> config.force() || !done(manifest, s)).toList();
+        var todo = sources.stream().filter(s -> config.force() || config.realign() || !done(manifest, s) || faceMissing(s)).toList();
         log.printf("%d premium cards, %d to bake into %s (%d at once)%n",
                 sources.size(), todo.size(), config.out(), config.jobs());
         var progress = new AtomicInteger();
@@ -118,6 +124,16 @@ public final class PremiumBake {
         return true;
     }
 
+    /// With `--faces`, a baked card without its face sheet is run again: its streams exist, so
+    /// only the alignment and the face are made.
+    private boolean faceMissing(PremiumSource source) {
+        return config.faces() && source.art().isPresent() && !Files.isRegularFile(faceFile(source));
+    }
+
+    private Path faceFile(PremiumSource source) {
+        return config.out().resolve("faces").resolve(source.cardId() + ".png");
+    }
+
     /// Bakes one card; failures become the card's error, never an exception.
     BakedCard bake(PremiumSource source) {
         var streams = new EnumMap<StreamProfile, BakedStream>(StreamProfile.class);
@@ -132,29 +148,30 @@ public final class PremiumBake {
                 }
                 streams.put(profile, check.verify(target, profile, facts));
             }
-            var alignment = alignAndFace(source);
+            var art = art(source);
+            boolean placeholder = art.isPresent() && placeholders.matches(art.get());
+            Optional<Alignment> alignment = Optional.empty();
+            if (config.align() && art.isPresent() && !placeholder) {
+                var board = config.out().resolve(StreamProfile.BOARD.fileName(source.cardId()));
+                alignment = Optional.of(aligner.align(art.get(), frames.frames(board, ALIGN_TIMES)));
+            }
+            if (config.faces() && art.isPresent()) {
+                writeFaces(source, art.get());
+            }
             return new BakedCard(source.cardId(), source.artId(), sourceDuration, List.copyOf(streams.values()),
-                    alignment, Optional.empty());
+                    alignment, placeholder, Optional.empty());
         } catch (IOException | RuntimeException e) {
             return new BakedCard(source.cardId(), source.artId(), sourceDuration, List.copyOf(streams.values()),
-                    Optional.empty(), Optional.of(String.valueOf(e.getMessage())));
+                    Optional.empty(), false, Optional.of(String.valueOf(e.getMessage())));
         }
     }
 
-    private Optional<Alignment> alignAndFace(PremiumSource source) throws IOException {
+    /// The card's static art, when it was grabbed and the run needs it.
+    private Optional<BufferedImage> art(PremiumSource source) throws IOException {
         if ((!config.align() && !config.faces()) || source.art().isEmpty() || !Files.isRegularFile(source.art().get())) {
             return Optional.empty();
         }
-        var art = read(source.art().get());
-        Optional<Alignment> alignment = Optional.empty();
-        if (config.align()) {
-            var board = config.out().resolve(StreamProfile.BOARD.fileName(source.cardId()));
-            alignment = Optional.of(aligner.align(art, frames.frames(board, ALIGN_TIMES)));
-        }
-        if (config.faces()) {
-            writeFaces(source, art);
-        }
-        return alignment;
+        return Optional.of(read(source.art().get()));
     }
 
     private void writeFaces(PremiumSource source, BufferedImage art) throws IOException {
@@ -162,7 +179,7 @@ public final class PremiumBake {
         var inspect = config.out().resolve(StreamProfile.INSPECT.fileName(source.cardId()));
         var frame = frames.frames(inspect, List.of(FACE_TIME)).getFirst();
         var sheet = CardFace.sideBySide(16, CardFace.compose(art, border), CardFace.compose(frame, border));
-        var file = config.out().resolve("faces").resolve(source.cardId() + ".png");
+        var file = faceFile(source);
         Files.createDirectories(file.getParent());
         ImageIO.write(sheet, "png", file.toFile());
     }
@@ -181,6 +198,9 @@ public final class PremiumBake {
         }
         var sizes = String.join(", ", card.streams().stream()
                 .map(s -> s.profile().cliName() + " " + s.bytes() / 1024 + " KiB").toList());
+        if (card.placeholderArt()) {
+            return sizes + ", art is a card back (no alignment)";
+        }
         return sizes + card.alignment().map(a -> String.format(Locale.ROOT, ", on the art at %d,%d %d×%d (score %.2f%s)",
                 a.x(), a.y(), a.width(), a.height(), a.score(), a.trusted() ? "" : ", low: check by eye")).orElse("");
     }
@@ -198,6 +218,10 @@ public final class PremiumBake {
                 .map(c -> Integer.toString(c.cardId())).toList();
         if (!untrusted.isEmpty()) {
             out.append("Low alignment score, check with --faces: %s%n".formatted(String.join(", ", untrusted)));
+        }
+        var placeholders = cards.stream().filter(BakedCard::placeholderArt).map(c -> Integer.toString(c.cardId())).toList();
+        if (!placeholders.isEmpty()) {
+            out.append("Art is a card back, still to come from the video: %s%n".formatted(String.join(", ", placeholders)));
         }
         cards.stream().filter(c -> !c.ok())
                 .forEach(c -> out.append("FAILED %d: %s%n".formatted(c.cardId(), c.error().orElseThrow())));

@@ -1,10 +1,10 @@
 # Status
 
-Last updated: 2026-10-04 (M2 slice 14: the Crimson Curse set and start placement, 19 scripts, ADR 0024; before that slice 13, the Northern Realms and Nilfgaard base sets, ADR 0023). Milestones as in [the plan](design/gwent-clone-plan.md), section 11.
+Last updated: 2026-10-05 (M0 Spike C: the full premium bake reviewed, ADR 0025; before that M2 slice 14, the Crimson Curse set and start placement, ADR 0024). Milestones as in [the plan](design/gwent-clone-plan.md), section 11.
 
 | Milestone | State |
 |---|---|
-| M0 — Inventory and spikes | **In progress**: grabber, card-import, dump inventory, media probe done; full grab complete (11,919 files, 0 failed); premium survey done; starter deck lists frozen (house lists, ADR 0013); Spike C done (premium pipeline, ADR 0016; full bake of 1,268 cards running); Spike A and the reference set open |
+| M0 — Inventory and spikes | **In progress**: grabber, card-import, dump inventory, media probe done; full grab complete (11,919 files, 0 failed); premium survey done; starter deck lists frozen (house lists, ADR 0013); Spike C done (premium pipeline, ADR 0016; full bake of all 1,268 cards done and reviewed, ADR 0025); Spike A and the reference set open |
 | M1 — Rules core | **Done**: exit criterion met (vanilla match in the console, replays to the same hash) |
 | M2 — Effect engine and starter pool | **Exit criterion met**: 10,000 tier 1 vs. tier 1 matches without violations (seeds 1 and 2026). Done: effect engine, orders, specials, choices, turn end, Vitality/Bleeding, timers, Veil/Resilience/Spying, Disloyal, Summon, multi-target, reactions, deck plays, leader abilities, stratagems, Poison, Immunity, Seize, Duel, Deathblow, Grace, Exposed, keyword conditions, Create, row choices, artifacts, plays from hand/deck/graveyard, cooldowns and Resupply, Transform, Initiative, start-of-turn/round/game triggers, row effects, deck manipulation, two-step choices, Flanking, Echo, Patience, Counters, evolve, Scenarios, Infused, leader abilities as full cards (command-zone reactions, replacement, blessings), back to the hand, Discard, row-effect durations, turn-ending/destroyed/banished reactions, Shupe's adventures, moves to the opposite row and into the other deck, round-end abilities, start placement, moves inside a deck or hand, repeated Deploys; 499 scripts (469 deck cards, blessings and tokens, 14 leaders, 7 curses, 9 stratagems); both starter decks fully scripted; AI tiers 0 and 1. Open: 142 unscripted cards (optional choices, boost sources, charges off the board, …) |
 | M3–M10 | Not started |
@@ -41,7 +41,10 @@ Last updated: 2026-10-04 (M2 slice 14: the Crimson Curse set and start placement
 - [x] `gwent-tools premium` (`tools.premium`: `encode`, `check`, `frames`, `align`, `face`, `manifest`): FFmpeg encodes (Goldberry is decode-only by design), Goldberry checks every stream and decodes the alignment frames; resumable, `--faces` writes static-vs-video card faces
 - [x] Decoded through Goldberry into card faces: 11 sample cards baked, checked and aligned (`faces/*.png`)
 - [x] Goldberry gaps filed: GB-003 (no seamless loop), GB-004 (paused seek near the end of a source with audio shows no picture)
-- [ ] Full bake of all 1,268 cards (running, `dump/premium-baked/bake.log`); then review the low-score alignments with `--faces`
+- [x] Full bake of all 1,268 cards (2026-10-04): 0 failed (2 alignment timeouts under load, re-run in seconds); board 1,262.9 MiB, inspect 2,757.7 MiB
+- [x] Review of the low scores ([ADR 0025](adr/0025-premium-full-bake-review.md)): 36 cards have a card back as art (detected, `placeholderArt` in the manifest, no alignment); many loops are re-staged scenes that no rectangle fits, at scores up to ~0.36, so the alignment is a framing hint and a premium card's still comes from its video; four aligner variants measured, none better
+- [x] `--faces` covers baked cards without re-encoding; `--realign` aligns baked cards again
+- [ ] Poster image per card (the video's first frame) for the still (ADR 0025, decision 3)
 
 **M0: card data** ([ADR 0003](adr/0003-card-data-import.md))
 - [x] `gwent-tools card-import`: faction/coin filter, enum mapping, keywords, string tables, keyword histogram
@@ -223,7 +226,7 @@ Last updated: 2026-10-04 (M2 slice 14: the Crimson Curse set and start placement
 
 ## Tests
 
-1,056 tests, all green (`./gradlew build`): json 22 · rules 276 · cards 509 · ai 57 · sim 61 · tools 131. The card, starter deck and sim tests need `data.json` (repository root, or `GWENT_DATA`); without it they fail with `MissingCardDataException` instead of skipping (ADR 0017).
+1,065 tests, all green (`./gradlew build`): json 22 · rules 276 · cards 509 · ai 57 · sim 61 · tools 140. The card, starter deck and sim tests need `data.json` (repository root, or `GWENT_DATA`); without it they fail with `MissingCardDataException` instead of skipping (ADR 0017).
 
 ## Findings from the dump and site
 
@@ -236,7 +239,7 @@ Last updated: 2026-10-04 (M2 slice 14: the Crimson Curse set and start placement
 - Keyword histogram (cards per keyword, in-scope factions): deploy 540, order 334, spawn 225, melee 128, ranged 115, doomed 103, zeal 100, summon 70, cooldown 65, armor 62, charge 57, deathwish 43.
 - Goldberry's FFmpeg decodes VP8/VP9/AV1, Opus, Vorbis, FLAC, MP3, PCM only: premium H.264/AAC must be transcoded (done: VP9 board + AV1/Opus inspect, ADR 0016).
 - Premium decode cost in Goldberry (software, i7-4790K): a board stream (VP9 270×388) takes about 3–4% of a core with 32–48 playing; an inspect stream (AV1 558×800) about 40%. A full board fits in about 1.5 cores.
-- Premium framing: the videos are not fixed crops of the static art. Each card has its own scale and offset, and some loops are re-rendered compositions. Card 122105's grabbed art is a Syndicate card back (missing art; out of scope anyway).
+- Premium framing: the videos are not fixed crops of the static art. Each card has its own scale and offset, and many loops are re-staged scenes (figures moved, re-posed, re-lit) that no rectangle fits; the alignment score doesn't tell them apart (ADR 0025). 36 premium cards have a faction card back as their grabbed art (gwent.one has none), 122105 among them.
 - Scripted demo batch: Northern Realms wins about 55–59% against Nilfgaard with random agents (depending on the deck build), and 61–62% in the tier 1 mirror (10,000 matches, seeds 1 and 2026; draws about 3%). Tier 1 doesn't remove the lean, so it is the decks. On the symmetric vanilla decks the tier 1 mirror is about even.
 - Tier 1 vs. random (1,000 matches per seat): 989 wins as player 0, 944 as player 1 (scripted decks); 995 and 970 (keyword decks).
 - Keyword decks: Northern Realms wins 57–58% with random agents but only 36% in the tier 1 mirror (Nilfgaard 62%, draws 3%). Seize, Poison and Assimilate reward deliberate play more than the Northern Realms deck's Crew and Barricade engines; deck strength, not a rules bug. A tier 1 search on these decks costs about twice as much as on the scripted ones (more Zeal orders and choices per turn).
@@ -259,7 +262,7 @@ Last updated: 2026-10-04 (M2 slice 14: the Crimson Curse set and start placement
 
 ## Next
 
-1. M0 Spike C follow-up: let the full bake finish, review the low-score alignments with `--faces`, record the totals (size, failures) here.
+1. M0 Spike C follow-up: a poster image per premium card (its video's first frame, ADR 0025) written by the baker, so the renderer's still never jumps into the loop.
 2. M2: more cards: 142 in-scope cards with ability text are still unscripted (8 tokens). Next: charges off the board (Combat Engineer, Traveling Priestess), optional "you may" choices (Cintrian Envoy, Maxii van Dekkar, …), boost sources (Bronwen the Bold, Ale of the Ancestors, Sigismund Dijkstra), "evolve after you win a round" (Torres, Temple of Melitele), round-end moves (Archgriffin keeping its boost, Vypper), remembered target cards (Summoning Circle, Megascope), the remaining Echo cards, and the many cards that need no new primitive.
 3. M0: Spike A (SDL_GPU scene inside Goldberry). Spike B is covered by the effect engine tests (vanilla, targeted Deploy, Order with charges, Deathwish, play-from-deck).
 4. Rules: resolve the 90 "to verify against the client" items in [rules.md](rules.md).

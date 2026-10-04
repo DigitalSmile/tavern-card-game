@@ -25,11 +25,11 @@ class PremiumManifestTest {
                         Duration.ofMillis(20_017), false),
                 new BakedStream(StreamProfile.INSPECT, id + "-inspect.webm", 3_000, "av1", 558, 800,
                         Duration.ofMillis(20_040), true)),
-                Optional.of(new Alignment(52, 88, 853, 1255, 0.4444)), Optional.empty());
+                Optional.of(new Alignment(52, 88, 853, 1255, 0.4444)), false, Optional.empty());
     }
 
     static BakedCard failed(int id) {
-        return new BakedCard(id, 1, Optional.empty(), List.of(), Optional.empty(), Optional.of("ffmpeg exited with 1"));
+        return new BakedCard(id, 1, Optional.empty(), List.of(), Optional.empty(), false, Optional.of("ffmpeg exited with 1"));
     }
 
     @Test
@@ -45,6 +45,17 @@ class PremiumManifestTest {
         assertEquals(new JsonNumber("0.444"), card.object("alignment").get("score"));
         assertTrue(card.object("alignment").bool("trusted", false));
         assertFalse(card.has("error"));
+        assertFalse(card.has("placeholderArt"), "only placeholders say so");
+    }
+
+    @Test
+    void aPlaceholderArtIsMarked() {
+        var card = baked(112101);
+        var placeholder = new BakedCard(card.cardId(), card.artId(), card.sourceDuration(), card.streams(),
+                Optional.empty(), true, Optional.empty());
+        var json = PremiumManifest.json(placeholder);
+        assertTrue(json.bool("placeholderArt", false));
+        assertEquals(JsonNull.INSTANCE, json.get("alignment"));
     }
 
     @Test

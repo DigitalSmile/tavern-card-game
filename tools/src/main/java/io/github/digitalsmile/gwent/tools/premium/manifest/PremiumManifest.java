@@ -88,6 +88,9 @@ public final class PremiumManifest {
                 .put("sourceDurationMs", millis(card.sourceDuration()))
                 .put("streams", streams.build())
                 .put("alignment", card.alignment().<JsonValue>map(PremiumManifest::alignment).orElse(JsonNull.INSTANCE));
+        if (card.placeholderArt()) {
+            json.put("placeholderArt", true);
+        }
         card.error().ifPresent(error -> json.put("error", error));
         return json.build();
     }

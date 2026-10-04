@@ -1,6 +1,6 @@
 # ADR 0016: Premium video pipeline: VP9 board stream, AV1 inspect stream, art-aspect crop, per-card alignment
 
-Status: Accepted (M0 Spike C, 2026-10-04). Implements plan section 11 M0 "Spike C" and the design system's "transcoded to two streams".
+Status: Accepted (M0 Spike C, 2026-10-04). Implements plan section 11 M0 "Spike C" and the design system's "transcoded to two streams". Decision 3 amended by [ADR 0025](0025-premium-full-bake-review.md): the full bake showed that many loops are re-staged scenes that no rectangle fits, so the alignment is a framing hint only, and a premium card's still comes from its video; card-back placeholder art is detected.
 
 ## Context
 
