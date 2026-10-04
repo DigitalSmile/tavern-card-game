@@ -44,5 +44,8 @@ public enum Reaction {
     UNIT_BANISHED,
     /// A player's turn started, before the board's turn-start abilities (ADR 0024). Player: whose
     /// turn it is; subject: -1.
-    TURN_STARTED
+    TURN_STARTED,
+    /// A Spawn effect put a new card on a row (not "Spawn and play", which is a play; ADR 0027).
+    /// Player: the side it was spawned on; subject: the new card, which sees its own spawn too.
+    UNIT_SPAWNED
 }

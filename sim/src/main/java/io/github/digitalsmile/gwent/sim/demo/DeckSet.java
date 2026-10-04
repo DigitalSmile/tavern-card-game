@@ -37,7 +37,9 @@ public enum DeckSet {
     /// M2 slice 13: the Northern Realms and Nilfgaard base sets (ADR 0023).
     FACTION_BASE,
     /// M2 slice 14: the Crimson Curse set and the start placements (ADR 0024).
-    CRIMSON_CURSE;
+    CRIMSON_CURSE,
+    /// M2 slice 15: the Way of the Witcher set (ADR 0027).
+    WAY_OF_THE_WITCHER;
 
     public Deck deck0() {
         requireCardData();
@@ -55,6 +57,7 @@ public enum DeckSet {
             case SHUPE -> ShupeDecks.northernRealms();
             case FACTION_BASE -> FactionBaseSetDecks.northernRealms();
             case CRIMSON_CURSE -> CrimsonCurseDecks.northernRealms();
+            case WAY_OF_THE_WITCHER -> WayOfTheWitcherDecks.northernRealms();
         };
     }
 
@@ -85,6 +88,7 @@ public enum DeckSet {
             case SHUPE -> ShupeDecks.nilfgaard();
             case FACTION_BASE -> FactionBaseSetDecks.nilfgaard();
             case CRIMSON_CURSE -> CrimsonCurseDecks.nilfgaard();
+            case WAY_OF_THE_WITCHER -> WayOfTheWitcherDecks.nilfgaard();
         };
     }
 
@@ -116,7 +120,8 @@ public enum DeckSet {
     }
 
     /// `vanilla`, `scripted`, `keywords`, `standard`, `utility`, `starter`, `progress`, `infused`,
-    /// `leaders`, `base-set`, `shupe`, `faction-base` or `crimson-curse`, case-insensitive.
+    /// `leaders`, `base-set`, `shupe`, `faction-base`, `crimson-curse` or `way-of-the-witcher`,
+    /// case-insensitive.
     public static DeckSet parse(String text) {
         return valueOf(text.strip().toUpperCase(Locale.ROOT).replace('-', '_'));
     }

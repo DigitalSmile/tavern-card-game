@@ -11,6 +11,7 @@ import io.github.digitalsmile.gwent.cards.script.neutral.NeutralProgressCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralStandardCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralStarterCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralUtilityCards;
+import io.github.digitalsmile.gwent.cards.script.neutral.NeutralWayOfTheWitcherCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.shupe.ShupeCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardBaseSetCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardCards;
@@ -22,6 +23,7 @@ import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardProgressCard
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardStandardCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardStarterCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardUtilityCards;
+import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardWayOfTheWitcherCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsBaseSetCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCrimsonCurseCards;
@@ -32,6 +34,7 @@ import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsProgress
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsStandardCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsStarterCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsUtilityCards;
+import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsWayOfTheWitcherCards;
 import io.github.digitalsmile.gwent.rules.card.CardType;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.effect.Trigger;
@@ -75,6 +78,7 @@ class ScriptRegistryTest {
             new Source(NeutralBaseSetCards.class, Faction.NEUTRAL, NeutralBaseSetCards::all),
             new Source(ShupeCards.class, Faction.NEUTRAL, ShupeCards::all),
             new Source(NeutralCrimsonCurseCards.class, Faction.NEUTRAL, NeutralCrimsonCurseCards::all),
+            new Source(NeutralWayOfTheWitcherCards.class, Faction.NEUTRAL, NeutralWayOfTheWitcherCards::all),
             new Source(NorthernRealmsCards.class, Faction.NORTHERN_REALMS, NorthernRealmsCards::all),
             new Source(NorthernRealmsKeywordCards.class, Faction.NORTHERN_REALMS, NorthernRealmsKeywordCards::all),
             new Source(NorthernRealmsStandardCards.class, Faction.NORTHERN_REALMS, NorthernRealmsStandardCards::all),
@@ -86,6 +90,8 @@ class ScriptRegistryTest {
             new Source(NorthernRealmsBaseSetCards.class, Faction.NORTHERN_REALMS, NorthernRealmsBaseSetCards::all),
             new Source(NorthernRealmsCrimsonCurseCards.class, Faction.NORTHERN_REALMS,
                     NorthernRealmsCrimsonCurseCards::all),
+            new Source(NorthernRealmsWayOfTheWitcherCards.class, Faction.NORTHERN_REALMS,
+                    NorthernRealmsWayOfTheWitcherCards::all),
             new Source(NilfgaardCards.class, Faction.NILFGAARD, NilfgaardCards::all),
             new Source(NilfgaardKeywordCards.class, Faction.NILFGAARD, NilfgaardKeywordCards::all),
             new Source(NilfgaardStandardCards.class, Faction.NILFGAARD, NilfgaardStandardCards::all),
@@ -95,7 +101,8 @@ class ScriptRegistryTest {
             new Source(NilfgaardInfusedCards.class, Faction.NILFGAARD, NilfgaardInfusedCards::all),
             new Source(NilfgaardLeaderCards.class, Faction.NILFGAARD, NilfgaardLeaderCards::all),
             new Source(NilfgaardBaseSetCards.class, Faction.NILFGAARD, NilfgaardBaseSetCards::all),
-            new Source(NilfgaardCrimsonCurseCards.class, Faction.NILFGAARD, NilfgaardCrimsonCurseCards::all));
+            new Source(NilfgaardCrimsonCurseCards.class, Faction.NILFGAARD, NilfgaardCrimsonCurseCards::all),
+            new Source(NilfgaardWayOfTheWitcherCards.class, Faction.NILFGAARD, NilfgaardWayOfTheWitcherCards::all));
 
     /// Cards whose text works through other cards' scripts (Odrin counts as a Crew in `Conditions`)
     /// or that have no ability (Chort, a token other cards transform into).

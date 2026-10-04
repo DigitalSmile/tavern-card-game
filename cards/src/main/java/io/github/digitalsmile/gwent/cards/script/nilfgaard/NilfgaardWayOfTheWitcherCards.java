@@ -1,0 +1,148 @@
+package io.github.digitalsmile.gwent.cards.script.nilfgaard;
+
+import io.github.digitalsmile.gwent.cards.script.ScriptedCard;
+import io.github.digitalsmile.gwent.cards.script.common.Conditions;
+import io.github.digitalsmile.gwent.cards.script.common.Sources;
+import io.github.digitalsmile.gwent.cards.script.common.Targets;
+import io.github.digitalsmile.gwent.rules.effect.DeckPosition;
+import io.github.digitalsmile.gwent.rules.script.CardScript;
+import io.github.digitalsmile.gwent.rules.script.EffectContext;
+import io.github.digitalsmile.gwent.rules.script.OrderSpec;
+import io.github.digitalsmile.gwent.rules.state.GameState;
+import io.github.digitalsmile.gwent.rules.state.Row;
+import io.github.digitalsmile.gwent.rules.state.Zone;
+import io.github.digitalsmile.gwent.rules.status.Status;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.Optional;
+
+import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardUtilityCards.VIPER_WITCHER_ADEPT;
+
+/// Nilfgaard cards of M2 slice 15 (ADR 0027): the Way of the Witcher set's unscripted Nilfgaard
+/// cards (Vypper, who acts from the opponent's graveyard, waits).
+public final class NilfgaardWayOfTheWitcherCards {
+
+    public static final int IVAR_EVIL_EYE = 202791;
+    public static final int GORTHUR_GVAED = 202793;
+    public static final int KOLGRIM = 202794;
+    public static final int WARRITT_THE_ALL_SEEING = 202795;
+    public static final int VIPER_WITCHER = 202796;
+    public static final int VIPER_WITCHER_MENTOR = 202797;
+    public static final int VIPER_WITCHER_ALCHEMIST = 202798;
+    public static final int COATED_WEAPONS = 202800;
+
+    private static final int IVAR_ADRENALINE = 2;
+    private static final int IVAR_DAMAGE = 4;
+    private static final int KOLGRIM_ADRENALINE = 1;
+    private static final int VIPER_BLEEDING = 2;
+    private static final int VIPER_ADRENALINE = 6;
+    private static final int MENTOR_ADRENALINE = 2;
+    private static final int COATED_DAMAGE = 5;
+    private static final String TOKEN = "Token";
+
+    private NilfgaardWayOfTheWitcherCards() {
+    }
+
+    public static List<ScriptedCard> all() {
+        return List.of(
+                // Deploy: Swap this unit's power with an enemy unit. Adrenaline 2: Damage an enemy unit by 4
+                // instead.
+                card(IVAR_EVIL_EYE, CardScript.builder()
+                        .deploy(ctx -> ctx.choose(Conditions.adrenaline(ctx, IVAR_ADRENALINE) ? 2 : 1))
+                        .choice(1, Targets::enemyUnit, (ctx, target) -> {
+                            int own = ctx.state().power(ctx.self());
+                            ctx.setPower(ctx.self(), ctx.state().power(target));
+                            ctx.setPower(target, own);
+                        })
+                        .choice(2, Targets::enemyUnit, (ctx, target) -> ctx.damage(target, IVAR_DAMAGE))),
+                // Resilience. Deploy: Spawn and play a Viper Witcher Adept, Viper Witcher, Viper Witcher Mentor,
+                // or Viper Witcher Alchemist. Order: Move a card from your opponent's graveyard to the top of
+                // their deck.
+                card(GORTHUR_GVAED, CardScript.builder()
+                        .statuses(Status.RESILIENCE)
+                        .deploy(ctx -> ctx.chooseCard(1))
+                        .creation(1, Sources.cards(VIPER_WITCHER_ADEPT, VIPER_WITCHER, VIPER_WITCHER_MENTOR,
+                                VIPER_WITCHER_ALCHEMIST), EffectContext::createAndPlay)
+                        .order(OrderSpec.once(), ctx -> ctx.choose(2))
+                        .choice(2, ctx -> Targets.graveyard(ctx, ctx.enemy(), (_, _) -> true),
+                                (ctx, card) -> ctx.putOnTop(card))),
+                // Adrenaline 1: At the end of your turn, boost self by the difference between the number of cards
+                // in the players' decks.
+                card(KOLGRIM, CardScript.builder()
+                        .turnEnd(ctx -> {
+                            if (Conditions.adrenaline(ctx, KOLGRIM_ADRENALINE)) {
+                                var state = ctx.state();
+                                ctx.boost(ctx.self(), Math.abs(state.zoneSize(ctx.side(), Zone.DECK)
+                                        - state.zoneSize(ctx.enemy(), Zone.DECK)));
+                            }
+                        })),
+                // Deploy (Melee): Move the highest-cost card in your opponent's deck to the top of it. Deploy
+                // (Ranged): Move the lowest-cost card in your opponent's deck on the top of it.
+                card(WARRITT_THE_ALL_SEEING, CardScript.builder()
+                        .deploy(ctx -> byCost(ctx, ctx.row().equals(Optional.of(Row.MELEE)))
+                                .ifPresent(ctx::putOnTop))),
+                // Deploy: Give an enemy unit Bleeding (2). Adrenaline 6: If it's not a Token, Spawn a base copy of
+                // that unit at the top of your opponent's deck.
+                card(VIPER_WITCHER, CardScript.builder()
+                        .deploy(ctx -> ctx.choose(1, Conditions.adrenaline(ctx, VIPER_ADRENALINE) ? 1 : 0))
+                        .choice(1, Targets::enemyUnit, (ctx, target) -> {
+                            ctx.giveBleeding(target, VIPER_BLEEDING);
+                            if (ctx.memo() == 1 && !ctx.state().hasCategory(target, TOKEN)) {
+                                ctx.createInDeck(ctx.state().def(target).id(), ctx.enemy(), DeckPosition.TOP);
+                            }
+                        })),
+                // Deploy: Set the power of this card to match the provision cost of the top card in your
+                // opponent's deck. Adrenaline 2: … the highest-cost card in your opponent's deck instead.
+                card(VIPER_WITCHER_MENTOR, CardScript.builder()
+                        .deploy(ctx -> (Conditions.adrenaline(ctx, MENTOR_ADRENALINE)
+                                ? byCost(ctx, true)
+                                : Targets.topOfDeck(ctx, ctx.enemy(), 1).stream().findFirst())
+                                .ifPresent(card -> ctx.setPower(ctx.self(), ctx.state().def(card).provision())))),
+                // Deploy (Melee): Reveal a random unit from your opponent's deck and boost self by its power.
+                card(VIPER_WITCHER_ALCHEMIST, CardScript.builder()
+                        .deploy(ctx -> {
+                            if (ctx.row().equals(Optional.of(Row.MELEE))) {
+                                ctx.random(enemyDeckUnits(ctx)).ifPresent(unit -> {
+                                    ctx.reveal(unit);
+                                    ctx.boost(ctx.self(), ctx.state().power(unit));
+                                });
+                            }
+                        })),
+                // Damage an enemy unit by 5. Deathblow: If it wasn't a Token, Banish it and Spawn a base copy of it
+                // on top of opponent's deck.
+                card(COATED_WEAPONS, CardScript.builder()
+                        .deploy(ctx -> ctx.choose(1))
+                        .choice(1, Targets::enemyUnit, (ctx, target) -> ctx.damage(target, COATED_DAMAGE))
+                        .deathblow((ctx, kill) -> {
+                            if (!ctx.state().hasCategory(kill.victim(), TOKEN)) {
+                                ctx.banish(kill.victim());
+                                ctx.createInDeck(ctx.state().def(kill.victim()).id(), ctx.enemy(), DeckPosition.TOP);
+                            }
+                        })));
+    }
+
+    /// The highest-cost (`highest`) or lowest-cost card of the opponent's deck; the one nearest the top
+    /// on a tie.
+    private static Optional<Integer> byCost(EffectContext ctx, boolean highest) {
+        var state = ctx.state();
+        Optional<Integer> best = Optional.empty();
+        for (int card : state.cards(ctx.enemy(), Zone.DECK)) {
+            int cost = cost(state, card);
+            if (best.isEmpty() || (highest ? cost >= cost(state, best.get()) : cost <= cost(state, best.get()))) {
+                best = Optional.of(card);
+            }
+        }
+        return best;
+    }
+
+    private static int cost(GameState state, int card) {
+        return state.def(card).provision();
+    }
+
+    private static List<Integer> enemyDeckUnits(EffectContext ctx) {
+        return Arrays.stream(ctx.state().cards(ctx.enemy(), Zone.DECK)).boxed()
+                .filter(card -> Targets.unit(ctx.state(), card)).toList();
+    }
+}

@@ -165,6 +165,7 @@ CardScript.builder()
 - **"At the end of the round"** (`CardScript.Builder.roundEnd`, trigger `ROUND_END`, ADR 0023): board cards that are not Locked, after the scores are recorded and before the board is cleared, the round starter's side first; like the start-of-game and start-of-round abilities they may not ask for a choice.
 - **Start placement** (`CardScript.Builder.startPlacement`, trigger `START_PLACEMENT`, ADR 0024): where a starting deck card starts, after the decks are shuffled and before the coin flip and the opening draws, player 0 first; no choices. "Starts in your hand" puts the card on top of the deck, so the opening draw takes it.
 - **Moves inside a deck or hand, sorting a deck** (ADR 0024): `ctx.moveInDeck(id, delta)` (`MoveInDeck`, towards the top), `ctx.moveInHand(id, delta)` (`MoveInHand`, to the right), both stopping at the ends; `ctx.sortDeck(player)` (`SortDeck`, event `DeckSorted`: highest provision cost on top, ties keep their order).
+- **Spawn reaction** (ADR 0027): `UNIT_SPAWNED` after a Spawn effect (`CardSpawned`), for the side the card landed on; the new card sees its own Spawn. "Spawn and play" is a play (`UNIT_PLAYED`), not a Spawn.
 - **Turn-start reaction and repeated Deploys** (ADR 0024): `TURN_STARTED` before the board's turn-start abilities (hand cards can react); `ctx.repeatDeploy(id)` runs another unit's Deploy again for the ability's controller. A deck card sees its own `DECK_CHANGED` ("when moved to the deck").
 - **Several random picks** (ADR 0022): `ctx.random(options, count)` draws up to `count` distinct options with the match PRNG ("damage 3 random enemy units"); `ctx.random(options)` draws one.
 - **Blessings** (ADR 0020) are infusions 11–17 on a leader ability (`Infusions.blessing(cardId)`); a blessing card Infuses its controller's leader ability when it resolves, and Renfri does the same without playing one.
@@ -173,7 +174,7 @@ CardScript.builder()
 ### Current limits
 
 - Artifacts without a script are not playable.
-- Boost sources ("a boost from other abilities", "targeted by Mahakam Ale": Bronwen the Bold, Ale of the Ancestors), "Order (Grace n)", optional choices ("you may"), choices in round-start abilities, "evolve after you win a round", remembered target cards (Summoning Circle) and changing row-effect durations are not implemented. Cards that need them have no script and fail the coverage gate.
+- Boost sources ("a boost from other abilities", "targeted by Mahakam Ale": Bronwen the Bold, Ale of the Ancestors), optional choices ("you may"), choices in round-start abilities, "evolve after you win a round", remembered target cards (Summoning Circle) and cards that act from the opponent's graveyard (Vypper) are not implemented. Cards that need them have no script and fail the coverage gate.
 
 ## Actions
 
@@ -435,3 +436,17 @@ These are decisions M1 made where the original's behaviour is unknown or uncerta
 | 134 | Windhalm of Attre | "Order (Grace 10)" is an Order used once, available while the unit has 10 or more power | Usable again later? |
 | 135 | Tesham Mutna Sword | The statuses are counted before the first hit; Vitality and Bleeding are not statuses here | Client behaviour |
 | 136 | Land of a Thousand Fables | "From the same faction" is the special card's faction | The player's faction? |
+| 137 | Snowdrop | "Whenever you draw a card" counts effect draws (`CARD_DRAWN`), her own included; "the same number" is the cards that arrived in the hand (none past a full hand) | Do round-start draws count? |
+| 138 | Cosimo Malaspina | The random units come from every faction's creatable cards with exactly 1 provision more; without one the unit stays | Same faction only? |
+| 139 | Idarran of Ulivo | Only Spawn effects count ("Spawn and play" is a play); "the first time each turn" is per turn of either player; the copy is a 1-power base copy | Spawns during the opponent's turn? |
+| 140 | Selective Mutation | "A card with Adrenaline" is a card whose text has the keyword; without one it still shuffles a card back and spawns the Students | Client behaviour |
+| 141 | Madoc | A Bomb is a card of the Bomb category; he comes from the deck or graveyard to a random row; the 1-turn Cataclysm acts once, at the start of the opponent's next turn | Client behaviour |
+| 142 | Ivar Evil-Eye, Viper Witcher, Griffin Witcher Mentor, Erland | Adrenaline is checked when the Deploy runs, with the played card already out of the hand | Client behaviour |
+| 143 | Warritt the All-Seeing | Ties for the highest or lowest cost go to the card nearest the top | Client behaviour |
+| 144 | Viper Witcher, Coated Weapons | "A Token" is a card of the Token category; the base copy is created on top of the opponent's deck | Client behaviour |
+| 145 | Viper Witcher Mentor | A 0-cost top card sets his power to 0, which destroys him | Client behaviour |
+| 146 | Viper Witcher Alchemist | The boost is the revealed unit's current power in the deck | Base power? |
+| 147 | Erland of Larvik | "Remove boosts" resets the deck units above their base power; he gains the sum | Client behaviour |
+| 148 | Archgriffin | "Keeping its boost": a power above base stays on the deck card; a damaged Archgriffin goes back at base power | Client behaviour |
+| 149 | Griffin Witcher Ranger | "An enemy row" is a row choice; "transfer all boost" moves the power above base and resets the Ranger | Client behaviour |
+| 150 | Keldar, Kolgrim | Their Adrenaline turn-end abilities check the hand at the end of the turn | Client behaviour |

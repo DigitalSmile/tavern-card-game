@@ -312,6 +312,7 @@ public final class EffectResolver {
                 case TurnStarted(int player) -> listen(state, Reaction.TURN_STARTED, player, -1, 0, out);
                 case CardDestroyed(int id, int side, _) -> listen(state, Reaction.UNIT_DESTROYED, side, id, 0, out);
                 case CardBanished(int id, int side, _) -> listen(state, Reaction.UNIT_BANISHED, side, id, 0, out);
+                case CardSpawned(int id, _, int side, _, _) -> listen(state, Reaction.UNIT_SPAWNED, side, id, 0, out);
                 case ShuffledIntoDeck(int id, int owner) -> listen(state, Reaction.DECK_CHANGED, owner, id, 0, out);
                 case CardPutInDeck(int id, int owner, Zone from, _) when from != Zone.DECK ->
                         listen(state, Reaction.DECK_CHANGED, owner, id, 0, out);
