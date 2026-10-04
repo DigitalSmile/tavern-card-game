@@ -30,7 +30,7 @@ export JAVA_HOME=~/.jdks/corretto-25.0.4.1
 | `:cards` | card pool loaded from card-import output, coverage gate, string tables, card scripts (`ScriptRegistry`), the starter decks (`StarterDecks`, [ADR 0013](docs/adr/0013-starter-decks-start-triggers-row-effects.md)) |
 | `:ai` | the `Agent` API and AI tiers: 0 random, 1 one-turn lookahead with rule-based pass and mulligan ([ADR 0009](docs/adr/0009-ai-tier-1.md), one sample and search memory per turn: [ADR 0015](docs/adr/0015-turn-plan-search-memory.md)) |
 | `:sim` | console match driver, AI-vs-AI batch runner, vanilla and scripted demo decks |
-| `:tools` | `gwent-tools grab` (asset grabber), `card-import`, and `probe-media` (video survey through Goldberry) |
+| `:tools` | `gwent-tools grab` (asset grabber), `card-import`, `probe-media` (video survey through Goldberry) and `premium` (bakes the premium videos into the game's streams, [ADR 0016](docs/adr/0016-premium-video-pipeline.md)) |
 
 ## Collect the assets
 
@@ -48,6 +48,12 @@ Survey the grabbed premium videos (codecs, sizes, loop lengths, outliers, files 
 ```
 
 See [docs/tools/probe-media.md](docs/tools/probe-media.md).
+
+```bash
+tools/build/install/gwent-tools/bin/gwent-tools premium --cards 112101 --faces   # bake one premium card; needs FFmpeg with libvpx, SVT-AV1, libopus
+```
+
+See [docs/tools/premium.md](docs/tools/premium.md).
 
 ## Play the console match
 

@@ -1,10 +1,10 @@
 # Status
 
-Last updated: 2026-10-04 (M2: engine and search performance, tier 1 starter mirror 116 → 52 ms per match, ADRs 0014 and 0015). Milestones as in [the plan](design/gwent-clone-plan.md), section 11.
+Last updated: 2026-10-04 (M0 Spike C: premium pipeline decided and built, `gwent-tools premium`, ADR 0016; GB-003, GB-004 filed). Milestones as in [the plan](design/gwent-clone-plan.md), section 11.
 
 | Milestone | State |
 |---|---|
-| M0 — Inventory and spikes | **In progress**: grabber, card-import, dump inventory, media probe done; full grab complete (11,919 files, 0 failed); premium survey done; starter deck lists frozen (house lists, ADR 0013); spikes A and C and the reference set open |
+| M0 — Inventory and spikes | **In progress**: grabber, card-import, dump inventory, media probe done; full grab complete (11,919 files, 0 failed); premium survey done; starter deck lists frozen (house lists, ADR 0013); Spike C done (premium pipeline, ADR 0016; full bake of 1,268 cards running); Spike A and the reference set open |
 | M1 — Rules core | **Done**: exit criterion met (vanilla match in the console, replays to the same hash) |
 | M2 — Effect engine and starter pool | **Exit criterion met**: 10,000 tier 1 vs. tier 1 matches without violations (seeds 1 and 2026). Done: effect engine, orders, specials, choices, turn end, Vitality/Bleeding, timers, Veil/Resilience/Spying, Disloyal, Summon, multi-target, reactions, deck plays, leader abilities, stratagems, Poison, Immunity, Seize, Duel, Deathblow, Grace, Exposed, keyword conditions, Create, row choices, artifacts, plays from hand/deck/graveyard, cooldowns and Resupply, Transform, Initiative, start-of-turn/round/game triggers, row effects, deck manipulation, two-step choices, Flanking, Echo; 325 scripts (314 deck cards and tokens, 5 leaders, 6 stratagems); both starter decks fully scripted; AI tiers 0 and 1. Open: 316 unscripted cards (Infused, Patience, Counter, evolve, Scenarios, optional choices, more leaders) |
 | M3–M10 | Not started |
@@ -32,6 +32,16 @@ Last updated: 2026-10-04 (M2: engine and search performance, tier 1 starter mirr
 - [x] `gwent-tools probe-media`: codecs, sizes, durations, transcode need and outliers (format, loop length) through Goldberry's `MediaProbe`; JSON report and summary
 - [x] Finding: Goldberry's bundled FFmpeg decodes royalty-free codecs only, so every premium MP4 (H.264 + AAC) needs a transcode
 - [ ] Frame rate and frame count: blocked on Goldberry GB-001
+
+**M0: Spike C, premium video pipeline** ([ADR 0016](adr/0016-premium-video-pipeline.md), [usage](tools/premium.md))
+- [x] Survey: all 1,268 sources 60 fps; 761 loops of 1,200 frames, 89 of 1,131 (newest set), the rest 1,150–1,204; four frame sizes, aspects 0.680–0.697; the static art and gwent.one's border have the art's aspect (0.697)
+- [x] Codecs measured: AV1 (SVT) 10–20% smaller than VP9 at higher SSIM (0.982–0.989 vs. 0.974–0.983) and 2.5× faster to encode; VP9 decodes ~30% cheaper in Goldberry (48 board streams: 152% vs. 225% of a core)
+- [x] Decided: board stream VP9 270×388 without audio, inspect stream AV1 558×800 with Opus; both cropped to the art's aspect, every frame at 60 fps kept
+- [x] Each video's framing differs per card (82–113% of the art's width, own offset): per-card alignment against the static art (gradient NCC, coarse to fine) goes into the manifest
+- [x] `gwent-tools premium` (`tools.premium`: `encode`, `check`, `frames`, `align`, `face`, `manifest`): FFmpeg encodes (Goldberry is decode-only by design), Goldberry checks every stream and decodes the alignment frames; resumable, `--faces` writes static-vs-video card faces
+- [x] Decoded through Goldberry into card faces: 11 sample cards baked, checked and aligned (`faces/*.png`)
+- [x] Goldberry gaps filed: GB-003 (no seamless loop), GB-004 (paused seek near the end of a source with audio shows no picture)
+- [ ] Full bake of all 1,268 cards (running, `dump/premium-baked/bake.log`); then review the low-score alignments with `--faces`
 
 **M0: card data** ([ADR 0003](adr/0003-card-data-import.md))
 - [x] `gwent-tools card-import`: faction/coin filter, enum mapping, keywords, string tables, keyword histogram
@@ -134,7 +144,7 @@ Last updated: 2026-10-04 (M2: engine and search performance, tier 1 starter mirr
 
 ## Tests
 
-761 tests, all green (`./gradlew build`): json 22 · rules 228 · cards 309 · ai 57 · sim 45 · tools 100. The cards test against the real pool runs only when `dump/card-data/cards.json` exists.
+798 tests, all green (`./gradlew build`): json 22 · rules 228 · cards 309 · ai 57 · sim 45 · tools 137. The cards test against the real pool runs only when `dump/card-data/cards.json` exists.
 
 ## Findings from the dump and site
 
@@ -145,7 +155,9 @@ Last updated: 2026-10-04 (M2: engine and search performance, tier 1 starter mirr
 - No card in the dump is vanilla (every card has ability text), so real decks need M2 scripts.
 - Coin mechanics occur only on Syndicate cards, so the faction filter alone removes them.
 - Keyword histogram (cards per keyword, in-scope factions): deploy 540, order 334, spawn 225, melee 128, ranged 115, doomed 103, zeal 100, summon 70, cooldown 65, armor 62, charge 57, deathwish 43.
-- Goldberry's FFmpeg decodes VP8/VP9/AV1, Opus, Vorbis, FLAC, MP3, PCM only: premium H.264/AAC must be transcoded (Spike C target: WebM VP9 or AV1 + Opus).
+- Goldberry's FFmpeg decodes VP8/VP9/AV1, Opus, Vorbis, FLAC, MP3, PCM only: premium H.264/AAC must be transcoded (done: VP9 board + AV1/Opus inspect, ADR 0016).
+- Premium decode cost in Goldberry (software, i7-4790K): a board stream (VP9 270×388) takes about 3–4% of a core with 32–48 playing; an inspect stream (AV1 558×800) about 40%. A full board fits in about 1.5 cores.
+- Premium framing: the videos are not fixed crops of the static art. Each card has its own scale and offset, and some loops are re-rendered compositions. Card 122105's grabbed art is a Syndicate card back (missing art; out of scope anyway).
 - Scripted demo batch: Northern Realms wins about 55–59% against Nilfgaard with random agents (depending on the deck build), and 61–62% in the tier 1 mirror (10,000 matches, seeds 1 and 2026; draws about 3%). Tier 1 doesn't remove the lean, so it is the decks. On the symmetric vanilla decks the tier 1 mirror is about even.
 - Tier 1 vs. random (1,000 matches per seat): 989 wins as player 0, 944 as player 1 (scripted decks); 995 and 970 (keyword decks).
 - Keyword decks: Northern Realms wins 57–58% with random agents but only 36% in the tier 1 mirror (Nilfgaard 62%, draws 3%). Seize, Poison and Assimilate reward deliberate play more than the Northern Realms deck's Crew and Barricade engines; deck strength, not a rules bug. A tier 1 search on these decks costs about twice as much as on the scripted ones (more Zeal orders and choices per turn).
@@ -161,7 +173,7 @@ Last updated: 2026-10-04 (M2: engine and search performance, tier 1 starter mirr
 
 ## Next
 
-1. M0 Spike C: pick the transcode target (WebM VP9 or AV1 + Opus, one normalised frame size, own loop length per file) and decode one into a card face with Goldberry; per-file frame rate waits for GB-001.
+1. M0 Spike C follow-up: let the full bake finish, review the low-score alignments with `--faces`, record the totals (size, failures) here.
 2. M2: more cards: 316 in-scope cards with ability text are still unscripted (50 tokens). Next primitives by payoff: Infused (21 cards), Patience (12), Counter (8), evolve (6), Scenarios (6), optional "you may" choices, the remaining Echo cards, row-effect durations (Vaedermakar, Scepter of Storms), more leader abilities.
 3. M0: Spike A (SDL_GPU scene inside Goldberry). Spike B is covered by the effect engine tests (vanilla, targeted Deploy, Order with charges, Deathwish, play-from-deck).
 4. Rules: resolve the 68 "to verify against the client" items in [rules.md](rules.md).

@@ -5,6 +5,8 @@ import io.github.digitalsmile.gwent.tools.cardimport.CardImportConfig;
 import io.github.digitalsmile.gwent.tools.cli.UsageException;
 import io.github.digitalsmile.gwent.tools.grabber.Grabber;
 import io.github.digitalsmile.gwent.tools.grabber.GrabberConfig;
+import io.github.digitalsmile.gwent.tools.premium.PremiumBake;
+import io.github.digitalsmile.gwent.tools.premium.PremiumConfig;
 import io.github.digitalsmile.gwent.tools.probe.MediaProbeConfig;
 import io.github.digitalsmile.gwent.tools.probe.MediaProbeRun;
 
@@ -12,8 +14,9 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Set;
 
-/// Entry point of `gwent-tools`: `grab` (asset grabber), `card-import` (dump → card data) and
-/// `probe-media` (codec and loop length survey of the grabbed videos).
+/// Entry point of `gwent-tools`: `grab` (asset grabber), `card-import` (dump → card data),
+/// `probe-media` (codec and loop length survey of the grabbed videos) and `premium` (bakes the
+/// premium videos into the game's streams).
 public final class ToolsMain {
 
     private static final String USAGE = """
@@ -24,11 +27,12 @@ public final class ToolsMain {
                             current attributes from gwent.one for the cards in the dump
               card-import   convert the dump into the game's card data and string tables
               probe-media   survey codecs, sizes and durations of grabbed videos, list outliers
+              premium       bake the premium videos into the game's board and inspect streams
 
             Run `gwent-tools <command> --help` for the options of a command.
             """;
 
-    private static final Set<String> COMMANDS = Set.of("grab", "card-import", "probe-media");
+    private static final Set<String> COMMANDS = Set.of("grab", "card-import", "probe-media", "premium");
 
     private ToolsMain() {
     }
@@ -54,6 +58,7 @@ public final class ToolsMain {
                 case "grab" -> new Grabber(GrabberConfig.fromArgs(rest), System.out).run().exitCode();
                 case "card-import" -> new CardImport(CardImportConfig.fromArgs(rest), System.out).run();
                 case "probe-media" -> MediaProbeRun.withGoldberry(MediaProbeConfig.fromArgs(rest), System.out).run();
+                case "premium" -> PremiumBake.withGoldberry(PremiumConfig.fromArgs(rest), System.out).run();
                 default -> throw new UsageException("unknown command '" + command + "'");
             };
         } catch (UsageException e) {
@@ -77,6 +82,7 @@ public final class ToolsMain {
             case "grab" -> GrabberConfig.usage();
             case "card-import" -> CardImportConfig.usage();
             case "probe-media" -> MediaProbeConfig.usage();
+            case "premium" -> PremiumConfig.usage();
             default -> USAGE;
         };
     }

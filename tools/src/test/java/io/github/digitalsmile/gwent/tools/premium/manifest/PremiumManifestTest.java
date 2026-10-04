@@ -1,0 +1,72 @@
+package io.github.digitalsmile.gwent.tools.premium.manifest;
+
+import io.github.digitalsmile.gwent.json.JsonNull;
+import io.github.digitalsmile.gwent.json.JsonNumber;
+import io.github.digitalsmile.gwent.tools.premium.align.Alignment;
+import io.github.digitalsmile.gwent.tools.premium.encode.StreamProfile;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.io.IOException;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.util.List;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class PremiumManifestTest {
+
+    static BakedCard baked(int id) {
+        return new BakedCard(id, id / 100, Optional.of(Duration.ofMillis(20_017)), List.of(
+                new BakedStream(StreamProfile.BOARD, id + "-board.webm", 1_000, "vp9", 270, 388,
+                        Duration.ofMillis(20_017), false),
+                new BakedStream(StreamProfile.INSPECT, id + "-inspect.webm", 3_000, "av1", 558, 800,
+                        Duration.ofMillis(20_040), true)),
+                Optional.of(new Alignment(52, 88, 853, 1255, 0.4444)), Optional.empty());
+    }
+
+    static BakedCard failed(int id) {
+        return new BakedCard(id, 1, Optional.empty(), List.of(), Optional.empty(), Optional.of("ffmpeg exited with 1"));
+    }
+
+    @Test
+    void writesStreamsAlignmentAndProfiles() {
+        var manifest = new PremiumManifest();
+        manifest.putAll(List.of(baked(112101)));
+        var json = manifest.json();
+        assertEquals(PremiumManifest.SCHEMA, json.integer("schema"));
+        assertEquals(2, json.array("profiles").size());
+        var card = json.object("cards").object("112101");
+        assertEquals("112101-board.webm", card.object("streams").object("board").string("file"));
+        assertEquals(20_040, card.object("streams").object("inspect").integer("durationMs"));
+        assertEquals(new JsonNumber("0.444"), card.object("alignment").get("score"));
+        assertTrue(card.object("alignment").bool("trusted", false));
+        assertFalse(card.has("error"));
+    }
+
+    @Test
+    void mergesAcrossRunsAndKnowsWhatFailed(@TempDir Path dir) throws IOException {
+        var file = dir.resolve("manifest.json");
+        var first = new PremiumManifest();
+        first.putAll(List.of(baked(1), failed(2)));
+        first.write(file);
+        var second = PremiumManifest.load(file);
+        assertTrue(second.baked(1));
+        assertFalse(second.baked(2), "an entry with an error is not baked");
+        assertFalse(second.baked(3));
+        second.putAll(List.of(baked(2)));
+        second.write(file);
+        var third = PremiumManifest.load(file);
+        assertEquals(2, third.size());
+        assertTrue(third.baked(2));
+        assertEquals(JsonNull.INSTANCE, PremiumManifest.json(failed(4)).get("alignment"));
+    }
+
+    @Test
+    void aMissingManifestIsEmpty(@TempDir Path dir) throws IOException {
+        assertEquals(0, PremiumManifest.load(dir.resolve("absent.json")).size());
+    }
+}

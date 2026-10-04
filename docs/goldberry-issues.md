@@ -8,6 +8,8 @@ Version in use: `dev.goldberry:*:2026.2-SNAPSHOT` from Central snapshots ([ADR 0
 |---|---|---|---|---|---|
 | GB-001 | goldberry-media | `MediaProbe` has no frame rate or frame count | `gwent-tools probe-media` (Spike C) | High | Open |
 | GB-002 | goldberry-media | No pixel format for H.264 tracks | `gwent-tools probe-media` | Low | Open |
+| GB-003 | goldberry-media | `MediaPlayer` cannot loop a source seamlessly | premium cards on the board (M6) | High | Open |
+| GB-004 | goldberry-media | A paused seek into the last ~2 s of a source with an audio track shows no picture | `gwent-tools premium` frame grabs, inspect view scrubbing | Medium | Open |
 
 ## GB-001: `MediaProbe` reports no frame rate or frame count
 
@@ -34,3 +36,21 @@ record Video(int width, int height, Optional<String> pixelFormat, OptionalInt pr
 **Where gwent needs it.** Informational in `probe-media`: the premium sources are transcoded anyway. Low priority. If building the `h264` *parser* (not the decoder) is acceptable for the LGPL/patent policy, it would also give `avformat_find_stream_info` better durations and frame counts for these files. Otherwise, document that `pixelFormat` is empty for codecs the build does not decode.
 
 **Repro.** `tools/src/test/resources/probe/tiny-h264-aac.mp4` (64×96, yuv420p): `pixelFormat()` is `Optional.empty()`.
+
+## GB-003: `MediaPlayer` cannot loop a source seamlessly
+
+**What's missing.** There is no loop mode. A source plays to `ENDED`. Restarting with `seek(Duration.ZERO)` on `ENDED` goes through `BUFFERING` and shows a hitch at the seam. Premium card art is a loop by design: 1,200 frames at 60 fps (20 s), or 1,131 for the newest set, made to join back onto frame 0.
+
+**Where gwent needs it.** Every premium card on the board and in the inspect view (M6) plays its baked loop forever: VP9 270×388 on the board, up to ~48 at once, and AV1 + Opus 558×800 in the inspect view ([ADR 0016](adr/0016-premium-video-pipeline.md)).
+
+**Expected API.** `MediaPlayer.setLooping(boolean)` (or a builder option). At the end of the stream the demuxer seeks back to the start ahead of time, and frames and audio continue with timestamps offset by the duration, so the master clock never stops. `VideoStatistics` counts on across the seam, and `status()` stays `PLAYING`. The audio of the inspect stream has to loop with the video.
+
+**Repro.** Any looping clip, e.g. `ffmpeg -f lavfi -i testsrc2=s=64x96:r=60:d=2 -c:v libvpx-vp9 loop.webm`: there is no way to play it twice without a visible stall.
+
+## GB-004: a paused seek near the end of a source with audio shows no picture
+
+**What's wrong.** Pause a player, then `seek(position)` (accurate) into the last ~2 s of a source that has an audio track. `currentPicture()` keeps the picture of the previous position, `bufferedAhead` stays `PT0S` and the state stays `PAUSED`, with no error. The same seeks on the same video without its audio track show the right picture. Seeks earlier in the file work, and a short (1 s) clip is not affected. `highWaterMark(100 ms)` changes nothing.
+
+**Where gwent needs it.** `gwent-tools premium` grabs stills from the baked streams through `MediaPlayer` (alignment against the static art, card-face samples), and the inspect view (M6) will let the player scrub. The tool reads the silent board stream for now, which is the cheaper stream anyway, so it is not blocked.
+
+**Repro.** `ffmpeg -f lavfi -i testsrc2=s=64x96:r=60:d=20 -f lavfi -i sine=f=440:d=20:r=48000 -c:v libvpx-vp9 -crf 50 -b:v 0 -g 600 -c:a libopus -b:a 24k -shortest repro.webm` (186 KB). Open it, `pause()`, then seek to 5,000, 17,000, 18,500, 19,500 and 10,000 ms, waiting 1.5 s each: the pictures are at 5,000, 17,000, **17,000, 17,000**, 10,000 ms. With `-an`, all five land.

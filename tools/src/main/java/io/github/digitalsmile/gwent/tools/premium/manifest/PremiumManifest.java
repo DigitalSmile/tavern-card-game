@@ -1,0 +1,123 @@
+package io.github.digitalsmile.gwent.tools.premium.manifest;
+
+import io.github.digitalsmile.gwent.json.JsonArray;
+import io.github.digitalsmile.gwent.json.JsonNull;
+import io.github.digitalsmile.gwent.json.JsonNumber;
+import io.github.digitalsmile.gwent.json.JsonObject;
+import io.github.digitalsmile.gwent.json.JsonValue;
+import io.github.digitalsmile.gwent.json.io.JsonReader;
+import io.github.digitalsmile.gwent.json.io.JsonWriter;
+import io.github.digitalsmile.gwent.tools.premium.align.Alignment;
+import io.github.digitalsmile.gwent.tools.premium.encode.StreamProfile;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.TreeMap;
+
+/// `manifest.json` of the baked premium streams: one entry per card, merged across runs (cards
+/// outside a run keep their entry), in card id order. The game reads stream names and the
+/// alignment from it.
+public final class PremiumManifest {
+
+    public static final int SCHEMA = 1;
+
+    private final TreeMap<Integer, JsonObject> cards = new TreeMap<>();
+
+    /// The manifest at `file`, or an empty one.
+    public static PremiumManifest load(Path file) throws IOException {
+        var manifest = new PremiumManifest();
+        if (Files.isRegularFile(file)) {
+            JsonReader.read(file).asObject().object("cards").members()
+                    .forEach((id, card) -> manifest.cards.put(Integer.valueOf(id), card.asObject()));
+        }
+        return manifest;
+    }
+
+    /// Adds or replaces the cards' entries.
+    public void putAll(Collection<BakedCard> baked) {
+        for (var card : baked) {
+            cards.put(card.cardId(), json(card));
+        }
+    }
+
+    /// Whether the card has an entry without an error.
+    public boolean baked(int cardId) {
+        var card = cards.get(cardId);
+        return card != null && !card.has("error");
+    }
+
+    public int size() {
+        return cards.size();
+    }
+
+    public JsonObject json() {
+        var byId = JsonObject.builder();
+        cards.forEach((id, card) -> byId.put(id.toString(), card));
+        return JsonObject.builder()
+                .put("schema", SCHEMA)
+                .put("profiles", profiles())
+                .put("cards", byId.build())
+                .build();
+    }
+
+    public void write(Path file) throws IOException {
+        JsonWriter.writeFile(file, json());
+    }
+
+    static JsonObject json(BakedCard card) {
+        var streams = JsonObject.builder();
+        for (var stream : card.streams()) {
+            streams.put(stream.profile().cliName(), JsonObject.builder()
+                    .put("file", stream.file())
+                    .put("bytes", stream.bytes())
+                    .put("codec", stream.codec())
+                    .put("width", stream.width())
+                    .put("height", stream.height())
+                    .put("durationMs", stream.duration().toMillis())
+                    .put("audio", stream.audio())
+                    .build());
+        }
+        var json = JsonObject.builder()
+                .put("artId", card.artId())
+                .put("sourceDurationMs", millis(card.sourceDuration()))
+                .put("streams", streams.build())
+                .put("alignment", card.alignment().<JsonValue>map(PremiumManifest::alignment).orElse(JsonNull.INSTANCE));
+        card.error().ifPresent(error -> json.put("error", error));
+        return json.build();
+    }
+
+    private static JsonObject alignment(Alignment a) {
+        return JsonObject.builder()
+                .put("x", a.x())
+                .put("y", a.y())
+                .put("width", a.width())
+                .put("height", a.height())
+                .put("score", new JsonNumber(String.format(Locale.ROOT, "%.3f", a.score())))
+                .put("trusted", a.trusted())
+                .build();
+    }
+
+    private static JsonValue millis(Optional<Duration> duration) {
+        return duration.<JsonValue>map(d -> JsonValue.of(d.toMillis())).orElse(JsonNull.INSTANCE);
+    }
+
+    private static JsonArray profiles() {
+        var list = new ArrayList<JsonValue>();
+        for (var profile : StreamProfile.values()) {
+            list.add(JsonObject.builder()
+                    .put("name", profile.cliName())
+                    .put("codec", profile.codec())
+                    .put("width", profile.width())
+                    .put("height", profile.height())
+                    .put("audio", profile.audio())
+                    .build());
+        }
+        return new JsonArray(list);
+    }
+}
