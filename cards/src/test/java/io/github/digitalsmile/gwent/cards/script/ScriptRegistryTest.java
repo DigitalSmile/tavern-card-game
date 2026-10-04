@@ -1,6 +1,7 @@
 package io.github.digitalsmile.gwent.cards.script;
 
 import io.github.digitalsmile.gwent.cards.data.CardData;
+import io.github.digitalsmile.gwent.cards.script.monsters.MonstersTokenCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralCrimsonCurseCards;
@@ -26,6 +27,7 @@ import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardPriceOfPower
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardProgressCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardStandardCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardStarterCards;
+import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardUroborosCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardUtilityCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardWayOfTheWitcherCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsBaseSetCards;
@@ -39,6 +41,7 @@ import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsPriceOfP
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsProgressCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsStandardCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsStarterCards;
+import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsUroborosCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsUtilityCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsWayOfTheWitcherCards;
 import io.github.digitalsmile.gwent.rules.card.CardType;
@@ -104,6 +107,7 @@ class ScriptRegistryTest {
                     NorthernRealmsIronJudgmentCards::all),
             new Source(NorthernRealmsPriceOfPowerCards.class, Faction.NORTHERN_REALMS,
                     NorthernRealmsPriceOfPowerCards::all),
+            new Source(NorthernRealmsUroborosCards.class, Faction.NORTHERN_REALMS, NorthernRealmsUroborosCards::all),
             new Source(NilfgaardCards.class, Faction.NILFGAARD, NilfgaardCards::all),
             new Source(NilfgaardKeywordCards.class, Faction.NILFGAARD, NilfgaardKeywordCards::all),
             new Source(NilfgaardStandardCards.class, Faction.NILFGAARD, NilfgaardStandardCards::all),
@@ -116,7 +120,9 @@ class ScriptRegistryTest {
             new Source(NilfgaardCrimsonCurseCards.class, Faction.NILFGAARD, NilfgaardCrimsonCurseCards::all),
             new Source(NilfgaardWayOfTheWitcherCards.class, Faction.NILFGAARD, NilfgaardWayOfTheWitcherCards::all),
             new Source(NilfgaardIronJudgmentCards.class, Faction.NILFGAARD, NilfgaardIronJudgmentCards::all),
-            new Source(NilfgaardPriceOfPowerCards.class, Faction.NILFGAARD, NilfgaardPriceOfPowerCards::all));
+            new Source(NilfgaardPriceOfPowerCards.class, Faction.NILFGAARD, NilfgaardPriceOfPowerCards::all),
+            new Source(NilfgaardUroborosCards.class, Faction.NILFGAARD, NilfgaardUroborosCards::all),
+            new Source(MonstersTokenCards.class, Faction.MONSTERS, MonstersTokenCards::all));
 
     /// Cards whose text works through other cards' scripts (Odrin counts as a Crew in `Conditions`)
     /// or that have no ability (Chort and Elder Bear, which other cards transform into).

@@ -1,0 +1,200 @@
+package io.github.digitalsmile.gwent.cards.script.nilfgaard;
+
+import io.github.digitalsmile.gwent.cards.script.ScriptedCard;
+import io.github.digitalsmile.gwent.cards.script.common.Abilities;
+import io.github.digitalsmile.gwent.cards.script.common.Sources;
+import io.github.digitalsmile.gwent.cards.script.common.Targets;
+import io.github.digitalsmile.gwent.cards.script.monsters.MonstersTokenCards;
+import io.github.digitalsmile.gwent.rules.effect.DeckPosition;
+import io.github.digitalsmile.gwent.rules.script.CardScript;
+import io.github.digitalsmile.gwent.rules.script.EffectContext;
+import io.github.digitalsmile.gwent.rules.script.OrderSpec;
+import io.github.digitalsmile.gwent.rules.script.Reaction;
+import io.github.digitalsmile.gwent.rules.state.GameState;
+import io.github.digitalsmile.gwent.rules.state.Zone;
+import io.github.digitalsmile.gwent.rules.status.Status;
+
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.List;
+
+import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardInfusedCards.IMPERIAL_FLEET;
+
+/// Nilfgaard cards of M2 slice 18 (ADR 0030): the Uroboros set's unscripted Nilfgaard cards.
+/// Waiting: Henry var Attre (a Create into the opponent's hand and deck).
+public final class NilfgaardUroborosCards {
+
+    public static final int ABDUCTION = 203210;
+    public static final int SANDOR_DE_BACCALA = 203211;
+    public static final int CONTAMINATOR = 203212;
+    public static final int BACCALA = 203239;
+    public static final int ADMIRAL_ROMPALLY = 203240;
+    public static final int THE_CATRIONA = 203241;
+    public static final int BATTLE_STATIONS = 203242;
+    public static final int IMPERIAL_MARINE = 203244;
+    public static final int ROSA_AND_EDNA_VAR_ATTRE = 203276;
+
+    private static final int ABDUCTION_LIMIT = 10;
+    private static final int CONTAMINATOR_LIMIT = 3;
+    private static final int BACCALA_BOOST = 2;
+    /// Rompally's statuses, in the order he gives them.
+    private static final List<Status> ROMPALLY_STATUSES = List.of(Status.LOCK, Status.POISON, Status.SPYING);
+    private static final int BATTLE_STATIONS_PLAYS = 2;
+    private static final String TOKEN = "Token";
+    private static final String ARISTOCRAT = "Aristocrat";
+
+    private NilfgaardUroborosCards() {
+    }
+
+    public static List<ScriptedCard> all() {
+        return List.of(
+                // Echo. Play a unit that isn't from your opponent's starting deck from their deck with a provision
+                // cost of 10 or less. Boost it by 1 for each provision below the limit.
+                card(ABDUCTION, Abilities.echo(CardScript.builder())
+                        .deploy(ctx -> ctx.choose(1))
+                        .choice(1, ctx -> Arrays.stream(ctx.state().cards(ctx.enemy(), Zone.DECK)).boxed()
+                                        .filter(id -> Targets.unit(ctx.state(), id) && !ctx.state().fromStartingDeck(id)
+                                                && cost(ctx.state(), id) <= ABDUCTION_LIMIT).toList(),
+                                (ctx, unit) -> {
+                                    ctx.boost(unit, ABDUCTION_LIMIT - cost(ctx.state(), unit));
+                                    ctx.playFromDeck(unit);
+                                })),
+                // Deploy: Shuffle a card from your deck into your opponent's deck. Order: Spawn a Drone at the bottom
+                // of your opponent's deck and set its power to the difference between the number of cards in the
+                // players' decks. Whenever a card enters or leaves your opponent's deck, boost self by 1.
+                card(SANDOR_DE_BACCALA, CardScript.builder()
+                        .deploy(ctx -> ctx.choose(1))
+                        .choice(1, EffectContext::deck, (ctx, card) -> ctx.moveToDeck(card, ctx.enemy(), DeckPosition.RANDOM))
+                        .order(OrderSpec.once(), ctx -> {
+                            int drone = ctx.state().instanceCount();
+                            ctx.createInDeck(MonstersTokenCards.DRONE, ctx.enemy(), DeckPosition.BOTTOM);
+                            ctx.then(2, drone);
+                        })
+                        .step(2, ctx -> ctx.setPower(ctx.memo(), Math.abs(ctx.state().zoneSize(ctx.side(), Zone.DECK)
+                                - ctx.state().zoneSize(ctx.enemy(), Zone.DECK))))
+                        .whenever(Reaction.DECK_CHANGED, (ctx, owner, _, _) -> {
+                            if (owner == ctx.enemy()) {
+                                ctx.boost(ctx.self(), 1);
+                            }
+                        })),
+                // Deploy: Banish an enemy unit with 3 or less power, then, if it wasn't a Token, Spawn its base copy
+                // at the bottom of your opponent's deck.
+                card(CONTAMINATOR, CardScript.builder()
+                        .deploy(ctx -> ctx.choose(1))
+                        .choice(1, Targets.where(Targets::enemyUnit, (s, id) -> s.power(id) <= CONTAMINATOR_LIMIT), (ctx, unit) -> {
+                            ctx.banish(unit);
+                            if (!ctx.state().hasCategory(unit, TOKEN)) {
+                                ctx.createInDeck(ctx.state().def(unit).id(), ctx.enemy(), DeckPosition.BOTTOM);
+                            }
+                        })),
+                // Resilience. Deploy: Spawn Imperial Fleet to the left of self and Imperial Marine to the right of
+                // self. Order: Boost 2 allied units by 2 and swap their positions.
+                card(BACCALA, CardScript.builder()
+                        .statuses(Status.RESILIENCE)
+                        .deploy(ctx -> {
+                            int index = ctx.state().indexOf(ctx.self());
+                            var row = ctx.row().orElseThrow();
+                            ctx.spawnAt(IMPERIAL_FLEET, ctx.side(), row, index);
+                            ctx.spawnAt(IMPERIAL_MARINE, ctx.side(), row, index + 2);
+                        })
+                        .order(OrderSpec.once(), ctx -> ctx.choose(1))
+                        .choice(1, Targets::alliedUnit, (ctx, first) -> ctx.choose(2, first))
+                        .choice(2, ctx -> ctx.otherAllyUnits().stream().filter(id -> id != ctx.memo()).toList(),
+                                (ctx, second) -> {
+                                    ctx.boost(ctx.memo(), BACCALA_BOOST);
+                                    ctx.boost(second, BACCALA_BOOST);
+                                    ctx.swap(ctx.memo(), second);
+                                })),
+                // Zeal. Order: Choose 3 enemy units, then give them Lock, Poison and Spying, in that order. At the end
+                // of your turn, boost self by the highest number of statuses on an enemy unit. (The counter numbers
+                // the picks.)
+                card(ADMIRAL_ROMPALLY, CardScript.builder()
+                        .statuses(Status.ZEAL)
+                        .order(OrderSpec.once(), ctx -> {
+                            ctx.addCounter(ctx.self(), -ctx.counter());
+                            ctx.chooseUpTo(1, ROMPALLY_STATUSES.size());
+                        })
+                        .choice(1, Targets::enemyUnit, (ctx, unit) -> {
+                            ctx.give(unit, ROMPALLY_STATUSES.get(ctx.counter() % ROMPALLY_STATUSES.size()));
+                            ctx.addCounter(ctx.self(), 1);
+                        })
+                        .turnEnd(ctx -> ctx.boost(ctx.self(), ctx.enemyUnits().stream()
+                                .mapToInt(id -> statuses(ctx.state(), id)).max().orElse(0)))),
+                // Flanking. Order: Poison a non-Poisoned unit with at least 1 status. At the end of your turn, gain a
+                // Charge. Charge: 1
+                card(THE_CATRIONA, CardScript.builder()
+                        .flanking()
+                        .order(OrderSpec.charges(1), ctx -> ctx.choose(1))
+                        .choice(1, Targets.where(Targets::anyUnit, (s, id) -> !s.hasStatus(id, Status.POISON) && statuses(s, id) > 0),
+                                (ctx, unit) -> ctx.poison(unit))
+                        .turnEnd(ctx -> ctx.gainCharges(ctx.self(), 1))),
+                // Play up to 2 bronze cards from your hand, then draw as many cards. (The memo counts the plays.)
+                card(BATTLE_STATIONS, CardScript.builder()
+                        .deploy(ctx -> ctx.then(1, 0))
+                        .step(1, ctx -> {
+                            if (ctx.memo() < BATTLE_STATIONS_PLAYS && !bronzeInHand(ctx).isEmpty()) {
+                                ctx.choose(2, ctx.memo());
+                            } else {
+                                for (int i = 0; i < ctx.memo(); i++) {
+                                    ctx.draw(ctx.side());
+                                }
+                            }
+                        })
+                        .choice(2, NilfgaardUroborosCards::bronzeInHand, (ctx, card) -> {
+                            ctx.playFromHand(card);
+                            ctx.then(1, ctx.memo() + 1);
+                        })),
+                // Flanking. Zeal. Order: Choose a card from your deck. At the end of your turn, move it up by one
+                // position in your deck. If it's on the top, boost self by 1 instead. (The counter keeps the card's
+                // instance id + 1.)
+                card(IMPERIAL_MARINE, CardScript.builder()
+                        .flanking()
+                        .statuses(Status.ZEAL)
+                        .order(OrderSpec.once(), ctx -> ctx.choose(1))
+                        .choice(1, EffectContext::deck, (ctx, card) -> ctx.addCounter(ctx.self(), card + 1 - ctx.counter()))
+                        .turnEnd(ctx -> {
+                            int card = ctx.counter() - 1;
+                            var state = ctx.state();
+                            if (card < 0 || state.zoneOf(card) != Zone.DECK || state.owner(card) != ctx.side()) {
+                                return;
+                            }
+                            if (state.indexOf(card) == state.zoneSize(ctx.side(), Zone.DECK) - 1) {
+                                ctx.boost(ctx.self(), 1);
+                            } else {
+                                ctx.moveInDeck(card, 1);
+                            }
+                        })),
+                // Deploy: Create a bronze unit from your opponent's faction, then Spawn it on the opposite row and give
+                // it Spying. Order: Damage an enemy unit by 0. Increase this value by 1 for each unique Aristocrat in
+                // your starting deck. Deathblow: Spawn and play a Doomed base copy of the destroyed unit.
+                card(ROSA_AND_EDNA_VAR_ATTRE, CardScript.builder()
+                        .deploy(ctx -> ctx.create(1))
+                        .creation(1, Sources.opponentFaction(Sources.bronze().and(Sources.unit())),
+                                (ctx, cardId) -> ctx.spawnAt(cardId, ctx.enemy(), ctx.row().orElseThrow(), -1, -1, Status.SPYING))
+                        .order(OrderSpec.once(), ctx -> ctx.choose(2))
+                        .choice(2, Targets::enemyUnit, (ctx, unit) -> ctx.damage(unit, aristocrats(ctx)))
+                        .deathblow((ctx, kill) -> ctx.createAndPlay(ctx.state().def(kill.victim()).id(), -1, Status.DOOMED))));
+    }
+
+    private static int cost(GameState state, int card) {
+        return state.def(card).provision();
+    }
+
+    /// The statuses a unit carries (Bleeding and Vitality are not statuses).
+    private static int statuses(GameState state, int unit) {
+        return (int) Arrays.stream(Status.values()).filter(status -> state.hasStatus(unit, status)).count();
+    }
+
+    private static List<Integer> bronzeInHand(EffectContext ctx) {
+        return Targets.hand(ctx, Targets::bronze);
+    }
+
+    /// Unique Aristocrats (by card id) in the controller's starting deck.
+    private static int aristocrats(EffectContext ctx) {
+        var ids = new HashSet<Integer>();
+        ctx.startingDeck(ctx.side()).stream().filter(id -> ctx.state().def(id).categories().contains(ARISTOCRAT))
+                .forEach(id -> ids.add(ctx.state().def(id).id()));
+        return ids.size();
+    }
+}

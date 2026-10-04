@@ -1,6 +1,7 @@
 package io.github.digitalsmile.gwent.cards.script;
 
 import io.github.digitalsmile.gwent.cards.script.infusion.Infusions;
+import io.github.digitalsmile.gwent.cards.script.monsters.MonstersTokenCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralCrimsonCurseCards;
@@ -26,6 +27,7 @@ import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardPriceOfPower
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardProgressCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardStandardCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardStarterCards;
+import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardUroborosCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardUtilityCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardWayOfTheWitcherCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsBaseSetCards;
@@ -39,6 +41,7 @@ import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsPriceOfP
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsProgressCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsStandardCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsStarterCards;
+import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsUroborosCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsUtilityCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsWayOfTheWitcherCards;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
@@ -73,7 +76,8 @@ public final class ScriptRegistry implements CardScripts, AbilityScripts {
         this.reactionZones = CardScripts.reactionZones(scripts.values());
     }
 
-    /// The scripts shipped with the game: Neutral, Northern Realms and Nilfgaard so far.
+    /// The scripts shipped with the game: Neutral, Northern Realms and Nilfgaard so far, and the
+    /// Monsters tokens their cards create.
     public static ScriptRegistry standard() {
         return of(Stream.of(NeutralCards.all(), NorthernRealmsCards.all(), NilfgaardCards.all(),
                         NeutralKeywordCards.all(), NorthernRealmsKeywordCards.all(), NilfgaardKeywordCards.all(),
@@ -92,7 +96,8 @@ public final class ScriptRegistry implements CardScripts, AbilityScripts {
                         NeutralIronJudgmentCards.all(), NorthernRealmsIronJudgmentCards.all(),
                         NilfgaardIronJudgmentCards.all(),
                         NeutralPriceOfPowerCards.all(), NorthernRealmsPriceOfPowerCards.all(),
-                        NilfgaardPriceOfPowerCards.all())
+                        NilfgaardPriceOfPowerCards.all(),
+                        NorthernRealmsUroborosCards.all(), NilfgaardUroborosCards.all(), MonstersTokenCards.all())
                 .flatMap(List::stream).toList());
     }
 

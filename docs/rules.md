@@ -176,7 +176,7 @@ CardScript.builder()
 ### Current limits
 
 - Artifacts without a script are not playable.
-- Boost sources ("a boost from other abilities", "targeted by Mahakam Ale": Bronwen the Bold, Ale of the Ancestors), optional choices ("you may"), choices in round-start abilities, "evolve after you win a round", remembered target cards (Summoning Circle), cards that act from the opponent's graveyard (Vypper), power that other abilities can't change or that follows the armor (Olgierd: Immortal, Living Armor), and game history beyond a card's counter (Artaud Terranova's Spying targets, Tissaia's Orders of this turn) are not implemented. Cards that need them have no script and fail the coverage gate.
+- Boost sources ("a boost from other abilities", "targeted by Mahakam Ale": Bronwen the Bold, Ale of the Ancestors), optional choices ("you may"), choices in round-start abilities, "evolve after you win a round", remembered target cards (Summoning Circle), cards that act from the opponent's graveyard (Vypper), power that other abilities can't change or that follows the armor (Olgierd: Immortal, Living Armor), and game history beyond a card's counter (Artaud Terranova's Spying targets, Tissaia's Orders of this turn, King Demavend's three Banished cards) and Creates into the opponent's hand (Henry var Attre) are not implemented. Cards that need them have no script and fail the coverage gate.
 
 ## Actions
 
@@ -486,3 +486,19 @@ These are decisions M1 made where the original's behaviour is unknown or uncerta
 | 182 | Casting Contest | "Reset its Order" gives all charges back and ends the cooldown | Client behaviour |
 | 183 | Chapter of Wizards | "The last bronze allied Mage you played" is the last one it saw played (Runeword's Mage included) | Plays before it arrived? |
 | 184 | Raffard's Vengeance | Crew counts Soldiers or Mages on both sides (or Odrin); "a unit next to this card" is checked after the play | Client behaviour |
+| 185 | Abduction | "Not from your opponent's starting deck": cards created or spawned into their deck; the unit is boosted in the deck, then played for you (its owner stays) | Client behaviour |
+| 186 | Sandor de Baccalà | Every card entering or leaving the opponent's deck boosts him, his own shuffle and Drone included; the Drone's power is the absolute difference once it is in the deck | Client behaviour |
+| 187 | Contaminator | The base copy goes to the bottom; "a Token" is the Token category | Client behaviour |
+| 188 | Baccalà | Fleet to its left, Marine to its right; on a full row the later Spawn fizzles | Client behaviour |
+| 189 | Admiral Rompally | The first pick gets Lock, the second Poison, the third Spying; the statuses counted at turn end exclude Bleeding and Vitality | Each unit all three? |
+| 190 | The Catriona | "A unit" is any unit on either side; Flanking doubles the turn-end Charge next to exactly one card | Client behaviour |
+| 191 | Battle Stations! | The bronze cards are played one at a time; it stops early when none is left; it draws as many as were played | Client behaviour |
+| 192 | Imperial Marine | It remembers the chosen deck card itself; once it has left the deck nothing happens | Client behaviour |
+| 193 | Rosa and Edna var Attre | The created unit is spawned on the enemy side's row facing hers, with Spying; unique Aristocrats by card id, herself included | Client behaviour |
+| 194 | Drakenborg | The boost is measured when the unit is Summoned; without one the Order can't be used | Client behaviour |
+| 195 | Redanian Secret Service | Any status counts, Bleeding and Vitality included; it comes from the deck to that ally's row | Client behaviour |
+| 196 | Ravanen Kimbolt | The 3 bronze units are random; the Summon matches the unit's current power; only allied board units' Orders count, not the leader ability | Client behaviour |
+| 197 | Flotsam | "With an Order ability" is the Order keyword; Create offers 3 and plays the pick | Client behaviour |
+| 198 | Ship Ballista | Orders are counted from when it is on the board, its own included (reactions to an Order resolve before it); there is excess only when the target dies | Its own Order included? |
+| 199 | Princess Adda | "Enters the battlefield" is a play or a Spawn (not a Summon), on either side, during your turn | Summons too? |
+| 200 | Drone | Doomed; a Monsters token scripted only because Sandor creates it | Client behaviour |
