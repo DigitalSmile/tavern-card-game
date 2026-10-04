@@ -165,6 +165,7 @@ CardScript.builder()
 - **"At the end of the round"** (`CardScript.Builder.roundEnd`, trigger `ROUND_END`, ADR 0023): board cards that are not Locked, after the scores are recorded and before the board is cleared, the round starter's side first; like the start-of-game and start-of-round abilities they may not ask for a choice.
 - **Start placement** (`CardScript.Builder.startPlacement`, trigger `START_PLACEMENT`, ADR 0024): where a starting deck card starts, after the decks are shuffled and before the coin flip and the opening draws, player 0 first; no choices. "Starts in your hand" puts the card on top of the deck, so the opening draw takes it.
 - **Moves inside a deck or hand, sorting a deck** (ADR 0024): `ctx.moveInDeck(id, delta)` (`MoveInDeck`, towards the top), `ctx.moveInHand(id, delta)` (`MoveInHand`, to the right), both stopping at the ends; `ctx.sortDeck(player)` (`SortDeck`, event `DeckSorted`: highest provision cost on top, ties keep their order).
+- **Deck to graveyard** (ADR 0029): `ctx.moveToGraveyard(id)` ("move 1 to your graveyard") takes a hand or deck card to its owner's graveyard, the same `Discard` effect (`CardMoved`, a `DECK_CHANGED` from the deck).
 - **Defender, Bonded units, Replay** (ADR 0028): `Status.DEFENDER` keeps the opponent's choices off the other cards on the Defender's row (the Defender itself, random picks and row-wide effects still reach them). `Targets.bondedUnit` is a unit with the `bonded` keyword. `Abilities.replay(ctx, id)` returns a unit to the hand and plays it from there (not the turn's card).
 - **Spawn reaction** (ADR 0027): `UNIT_SPAWNED` after a Spawn effect (`CardSpawned`), for the side the card landed on; the new card sees its own Spawn. "Spawn and play" is a play (`UNIT_PLAYED`), not a Spawn.
 - **Turn-start reaction and repeated Deploys** (ADR 0024): `TURN_STARTED` before the board's turn-start abilities (hand cards can react); `ctx.repeatDeploy(id)` runs another unit's Deploy again for the ability's controller. A deck card sees its own `DECK_CHANGED` ("when moved to the deck").
@@ -175,7 +176,7 @@ CardScript.builder()
 ### Current limits
 
 - Artifacts without a script are not playable.
-- Boost sources ("a boost from other abilities", "targeted by Mahakam Ale": Bronwen the Bold, Ale of the Ancestors), optional choices ("you may"), choices in round-start abilities, "evolve after you win a round", remembered target cards (Summoning Circle), cards that act from the opponent's graveyard (Vypper), power that other abilities can't change or that follows the armor (Olgierd: Immortal, Living Armor) are not implemented. Cards that need them have no script and fail the coverage gate.
+- Boost sources ("a boost from other abilities", "targeted by Mahakam Ale": Bronwen the Bold, Ale of the Ancestors), optional choices ("you may"), choices in round-start abilities, "evolve after you win a round", remembered target cards (Summoning Circle), cards that act from the opponent's graveyard (Vypper), power that other abilities can't change or that follows the armor (Olgierd: Immortal, Living Armor), and game history beyond a card's counter (Artaud Terranova's Spying targets, Tissaia's Orders of this turn) are not implemented. Cards that need them have no script and fail the coverage gate.
 
 ## Actions
 
@@ -468,3 +469,20 @@ These are decisions M1 made where the original's behaviour is unknown or uncerta
 | 165 | Ramon Tyrconnel | The copy's 2 Armor comes after the copy's Deploy | Client behaviour |
 | 166 | Trollololo | Only Orders of allied board units count, not the leader ability | Client behaviour |
 | 167 | Shani | The summoned unit gets Doomed once it is on the board | Client behaviour |
+| 168 | Teleportation | A bronze unit is replayed (item 153), any other one reset | Client behaviour |
+| 169 | Megascope | It keeps the chosen card's id, so it copies the card even if that unit has left the board | Client behaviour |
+| 170 | Bearification | The artifact may be on either side; only one on your side is boosted | Client behaviour |
+| 171 | The Mushy Truffle | The options are the Bonded units of your starting deck, by definition | Client behaviour |
+| 172 | Alissa Henson | The additional copy is created at a random position of your deck | Client behaviour |
+| 173 | Rience | "The top 3 units" skip other cards; the kill needs exactly that power; his Order's "a unit" is any unit but himself | Client behaviour |
+| 174 | Dead Man's Tongue | If no other bronze card is left, the boost uses the first card's cost alone | Client behaviour |
+| 175 | Blightmaker | The card is moved to the top even if it is already there, so a Mage Assassin there jumps out | Client behaviour |
+| 176 | Mage Assassin | "During your turn" means its owner is the active player | Client behaviour |
+| 177 | Master of Puppets | "The opposite row" is the row across the board (as in ADR 0023), so he ends up on the enemy side | Client behaviour |
+| 178 | Thanedd Turncoat | Order (Conspiracy) targets enemy units with Spying and needs one; any enemy unit gaining Spying cools him down, his own Deploy's included | Client behaviour |
+| 179 | Lydia van Bredevoort | The opponent's faction is their leader's | Client behaviour |
+| 180 | Imperial Practitioner | "The last card that went to your opponent's graveyard" is the newest card in it | Client behaviour |
+| 181 | Illusionist | The copy goes to her right; Bonded is another Illusionist on your board | Client behaviour |
+| 182 | Casting Contest | "Reset its Order" gives all charges back and ends the cooldown | Client behaviour |
+| 183 | Chapter of Wizards | "The last bronze allied Mage you played" is the last one it saw played (Runeword's Mage included) | Plays before it arrived? |
+| 184 | Raffard's Vengeance | Crew counts Soldiers or Mages on both sides (or Odrin); "a unit next to this card" is checked after the play | Client behaviour |

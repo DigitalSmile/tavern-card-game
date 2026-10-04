@@ -41,7 +41,9 @@ public enum DeckSet {
     /// M2 slice 15: the Way of the Witcher set (ADR 0027).
     WAY_OF_THE_WITCHER,
     /// M2 slice 16: the Iron Judgment set (ADR 0028).
-    IRON_JUDGMENT;
+    IRON_JUDGMENT,
+    /// M2 slice 17: the Price of Power set (ADR 0029).
+    PRICE_OF_POWER;
 
     public Deck deck0() {
         requireCardData();
@@ -61,6 +63,7 @@ public enum DeckSet {
             case CRIMSON_CURSE -> CrimsonCurseDecks.northernRealms();
             case WAY_OF_THE_WITCHER -> WayOfTheWitcherDecks.northernRealms();
             case IRON_JUDGMENT -> IronJudgmentDecks.northernRealms();
+            case PRICE_OF_POWER -> PriceOfPowerDecks.northernRealms();
         };
     }
 
@@ -93,6 +96,7 @@ public enum DeckSet {
             case CRIMSON_CURSE -> CrimsonCurseDecks.nilfgaard();
             case WAY_OF_THE_WITCHER -> WayOfTheWitcherDecks.nilfgaard();
             case IRON_JUDGMENT -> IronJudgmentDecks.nilfgaard();
+            case PRICE_OF_POWER -> PriceOfPowerDecks.nilfgaard();
         };
     }
 
@@ -124,7 +128,8 @@ public enum DeckSet {
     }
 
     /// `vanilla`, `scripted`, `keywords`, `standard`, `utility`, `starter`, `progress`, `infused`,
-    /// `leaders`, `base-set`, `shupe`, `faction-base`, `crimson-curse`, `way-of-the-witcher` or `iron-judgment`,
+    /// `leaders`, `base-set`, `shupe`, `faction-base`, `crimson-curse`, `way-of-the-witcher`, `iron-judgment` or
+    /// `price-of-power`,
     /// case-insensitive.
     public static DeckSet parse(String text) {
         return valueOf(text.strip().toUpperCase(Locale.ROOT).replace('-', '_'));

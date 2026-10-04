@@ -8,6 +8,7 @@ import io.github.digitalsmile.gwent.cards.script.neutral.NeutralInfusedCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralIronJudgmentCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralKeywordCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralLeaderCards;
+import io.github.digitalsmile.gwent.cards.script.neutral.NeutralPriceOfPowerCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralProgressCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralStandardCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralStarterCards;
@@ -21,6 +22,7 @@ import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardInfusedCards
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardIronJudgmentCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardKeywordCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardLeaderCards;
+import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardPriceOfPowerCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardProgressCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardStandardCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardStarterCards;
@@ -33,6 +35,7 @@ import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsInfusedC
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsIronJudgmentCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsKeywordCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsLeaderCards;
+import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsPriceOfPowerCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsProgressCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsStandardCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsStarterCards;
@@ -83,6 +86,7 @@ class ScriptRegistryTest {
             new Source(NeutralCrimsonCurseCards.class, Faction.NEUTRAL, NeutralCrimsonCurseCards::all),
             new Source(NeutralWayOfTheWitcherCards.class, Faction.NEUTRAL, NeutralWayOfTheWitcherCards::all),
             new Source(NeutralIronJudgmentCards.class, Faction.NEUTRAL, NeutralIronJudgmentCards::all),
+            new Source(NeutralPriceOfPowerCards.class, Faction.NEUTRAL, NeutralPriceOfPowerCards::all),
             new Source(NorthernRealmsCards.class, Faction.NORTHERN_REALMS, NorthernRealmsCards::all),
             new Source(NorthernRealmsKeywordCards.class, Faction.NORTHERN_REALMS, NorthernRealmsKeywordCards::all),
             new Source(NorthernRealmsStandardCards.class, Faction.NORTHERN_REALMS, NorthernRealmsStandardCards::all),
@@ -98,6 +102,8 @@ class ScriptRegistryTest {
                     NorthernRealmsWayOfTheWitcherCards::all),
             new Source(NorthernRealmsIronJudgmentCards.class, Faction.NORTHERN_REALMS,
                     NorthernRealmsIronJudgmentCards::all),
+            new Source(NorthernRealmsPriceOfPowerCards.class, Faction.NORTHERN_REALMS,
+                    NorthernRealmsPriceOfPowerCards::all),
             new Source(NilfgaardCards.class, Faction.NILFGAARD, NilfgaardCards::all),
             new Source(NilfgaardKeywordCards.class, Faction.NILFGAARD, NilfgaardKeywordCards::all),
             new Source(NilfgaardStandardCards.class, Faction.NILFGAARD, NilfgaardStandardCards::all),
@@ -109,11 +115,13 @@ class ScriptRegistryTest {
             new Source(NilfgaardBaseSetCards.class, Faction.NILFGAARD, NilfgaardBaseSetCards::all),
             new Source(NilfgaardCrimsonCurseCards.class, Faction.NILFGAARD, NilfgaardCrimsonCurseCards::all),
             new Source(NilfgaardWayOfTheWitcherCards.class, Faction.NILFGAARD, NilfgaardWayOfTheWitcherCards::all),
-            new Source(NilfgaardIronJudgmentCards.class, Faction.NILFGAARD, NilfgaardIronJudgmentCards::all));
+            new Source(NilfgaardIronJudgmentCards.class, Faction.NILFGAARD, NilfgaardIronJudgmentCards::all),
+            new Source(NilfgaardPriceOfPowerCards.class, Faction.NILFGAARD, NilfgaardPriceOfPowerCards::all));
 
     /// Cards whose text works through other cards' scripts (Odrin counts as a Crew in `Conditions`)
-    /// or that have no ability (Chort, a token other cards transform into).
-    private static final Set<Integer> PASSIVE = Set.of(NorthernRealmsKeywordCards.ODRIN, NeutralUtilityCards.CHORT);
+    /// or that have no ability (Chort and Elder Bear, which other cards transform into).
+    private static final Set<Integer> PASSIVE = Set.of(NorthernRealmsKeywordCards.ODRIN, NeutralUtilityCards.CHORT,
+            NeutralPriceOfPowerCards.ELDER_BEAR);
 
     private final ScriptRegistry registry = ScriptRegistry.standard();
     private final CardData data = CardData.standard();

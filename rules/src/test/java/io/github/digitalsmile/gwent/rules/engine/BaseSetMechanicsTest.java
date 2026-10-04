@@ -16,6 +16,7 @@ import io.github.digitalsmile.gwent.rules.effect.Effect.Transform;
 import io.github.digitalsmile.gwent.rules.effect.EffectResolver;
 import io.github.digitalsmile.gwent.rules.event.Event;
 import io.github.digitalsmile.gwent.rules.event.Event.CardBanished;
+import io.github.digitalsmile.gwent.rules.event.Event.CardMoved;
 import io.github.digitalsmile.gwent.rules.event.Event.RowEffectChanged;
 import io.github.digitalsmile.gwent.rules.event.Event.RowEffectEnded;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
@@ -124,6 +125,16 @@ class BaseSetMechanicsTest {
         resolve(state, new Discard(0, 0));
         resolve(state, new Discard(0, 1));
         assertEquals(List.of(Zone.GRAVEYARD, Zone.BANISHED), List.of(state.zoneOf(0), state.zoneOf(1)));
+    }
+
+    @Test
+    void aDeckCardCanBeMovedToTheGraveyardButABoardCardCannot() {
+        // p0: 0 deck, 1 melee, 2 hand | p1: 3 (ADR 0029)
+        var state = Given.state().deck(0, OTHER).melee(0, OTHER).hand(0, OTHER).hand(1, OTHER).build();
+        var events = resolve(state, new Discard(0, 0));
+        resolve(state, new Discard(0, 1));
+        assertEquals(List.of(Zone.GRAVEYARD, Zone.MELEE), List.of(state.zoneOf(0), state.zoneOf(1)));
+        assertTrue(events.contains(new CardMoved(0, 0, Zone.DECK, 0, Zone.GRAVEYARD, 0)), events.toString());
     }
 
     @Test

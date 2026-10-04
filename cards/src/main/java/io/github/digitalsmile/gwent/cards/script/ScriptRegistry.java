@@ -8,6 +8,7 @@ import io.github.digitalsmile.gwent.cards.script.neutral.NeutralInfusedCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralIronJudgmentCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralKeywordCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralLeaderCards;
+import io.github.digitalsmile.gwent.cards.script.neutral.NeutralPriceOfPowerCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralProgressCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralStandardCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralStarterCards;
@@ -21,6 +22,7 @@ import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardInfusedCards
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardIronJudgmentCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardKeywordCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardLeaderCards;
+import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardPriceOfPowerCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardProgressCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardStandardCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardStarterCards;
@@ -33,6 +35,7 @@ import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsInfusedC
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsIronJudgmentCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsKeywordCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsLeaderCards;
+import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsPriceOfPowerCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsProgressCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsStandardCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsStarterCards;
@@ -87,7 +90,9 @@ public final class ScriptRegistry implements CardScripts, AbilityScripts {
                         NeutralWayOfTheWitcherCards.all(), NorthernRealmsWayOfTheWitcherCards.all(),
                         NilfgaardWayOfTheWitcherCards.all(),
                         NeutralIronJudgmentCards.all(), NorthernRealmsIronJudgmentCards.all(),
-                        NilfgaardIronJudgmentCards.all())
+                        NilfgaardIronJudgmentCards.all(),
+                        NeutralPriceOfPowerCards.all(), NorthernRealmsPriceOfPowerCards.all(),
+                        NilfgaardPriceOfPowerCards.all())
                 .flatMap(List::stream).toList());
     }
 

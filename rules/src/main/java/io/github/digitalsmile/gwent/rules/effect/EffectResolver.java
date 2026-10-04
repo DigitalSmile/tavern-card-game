@@ -1630,8 +1630,11 @@ public final class EffectResolver {
     }
 
     /// A hand card goes to its owner's graveyard, or is banished when Doomed.
+    /// A hand card (`Discard`) or a deck card ("move it to your graveyard", ADR 0029) to its owner's
+    /// graveyard, banished when Doomed.
     private void discard(GameState state, int target, List<Event> events) {
-        if (state.zoneOf(target) != Zone.HAND) {
+        var from = state.zoneOf(target);
+        if (from != Zone.HAND && from != Zone.DECK) {
             return;
         }
         int owner = state.owner(target);
@@ -1639,7 +1642,7 @@ public final class EffectResolver {
         var to = doomed(state, target) ? Zone.BANISHED : Zone.GRAVEYARD;
         int index = state.zoneSize(owner, to);
         state.moveCard(target, owner, to, index);
-        events.add(new CardMoved(target, fromSide, Zone.HAND, owner, to, index));
+        events.add(new CardMoved(target, fromSide, from, owner, to, index));
     }
 
     private static void changeRowEffectTurns(GameState state, int side, Row row, int delta, List<Event> events) {

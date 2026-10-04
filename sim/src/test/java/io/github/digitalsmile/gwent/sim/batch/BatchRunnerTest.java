@@ -109,6 +109,13 @@ class BatchRunnerTest {
     }
 
     @Test
+    void thePriceOfPowerDecksRunWithBothTiers() {
+        assertTrue(new BatchRunner(DeckSet.PRICE_OF_POWER).run(200, 24).ok());
+        var summary = new BatchRunner(DeckSet.PRICE_OF_POWER, Tier.LOOKAHEAD, Tier.LOOKAHEAD).run(10, 24);
+        assertTrue(summary.ok(), summary::format);
+    }
+
+    @Test
     void theStarterDecksRunWithBothTiers() {
         assertTrue(new BatchRunner(DeckSet.STARTER).run(200, 14).ok());
         var summary = new BatchRunner(DeckSet.STARTER, Tier.LOOKAHEAD, Tier.LOOKAHEAD).run(10, 14);

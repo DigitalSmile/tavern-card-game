@@ -727,7 +727,8 @@ public sealed interface Effect extends QueuedEffect {
         }
     }
 
-    /// `Discard`: a card in its owner's hand goes to their graveyard (banished when Doomed).
+    /// `Discard`: a card in its owner's hand, or deck ("move it to your graveyard", ADR 0029), goes to
+    /// their graveyard (banished when Doomed).
     record Discard(int source, int target) implements Effect {
 
         @Override

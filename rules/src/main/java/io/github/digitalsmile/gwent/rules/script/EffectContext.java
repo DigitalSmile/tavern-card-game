@@ -523,6 +523,12 @@ public final class EffectContext {
         out.add(new Discard(self, target));
     }
 
+    /// "Move it to your graveyard": a hand or deck card goes to its owner's graveyard (the same
+    /// effect as [#discard(int)], which only ever names hand cards).
+    public void moveToGraveyard(int target) {
+        out.add(new Discard(self, target));
+    }
+
     /// Lengthens (`delta` > 0) or shortens the row effect on the row a [RowRef] code stands for.
     public void changeRowEffect(int rowCode, int delta) {
         var ref = RowRef.of(rowCode);

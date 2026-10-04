@@ -1,12 +1,12 @@
 # Status
 
-Last updated: 2026-10-05 (M2 slice 16: the Iron Judgment set, 21 scripts, ADR 0028; before that slice 15, the Way of the Witcher set, ADR 0027). Milestones as in [the plan](design/gwent-clone-plan.md), section 11.
+Last updated: 2026-10-05 (M2 slice 17: the Price of Power set, 18 scripts, ADR 0029; before that slice 16, the Iron Judgment set, ADR 0028). Milestones as in [the plan](design/gwent-clone-plan.md), section 11.
 
 | Milestone | State |
 |---|---|
 | M0 — Inventory and spikes | **In progress**: grabber, card-import, dump inventory, media probe done; full grab complete (11,919 files, 0 failed); premium survey done; starter deck lists frozen (house lists, ADR 0013); Spike C done (premium pipeline, ADR 0016; full bake of all 1,268 cards done and reviewed, ADR 0025); Spike A and the reference set open |
 | M1 — Rules core | **Done**: exit criterion met (vanilla match in the console, replays to the same hash) |
-| M2 — Effect engine and starter pool | **Exit criterion met**: 10,000 tier 1 vs. tier 1 matches without violations (seeds 1 and 2026). Done: effect engine, orders, specials, choices, turn end, Vitality/Bleeding, timers, Veil/Resilience/Spying, Disloyal, Summon, multi-target, reactions, deck plays, leader abilities, stratagems, Poison, Immunity, Seize, Duel, Deathblow, Grace, Exposed, keyword conditions, Create, row choices, artifacts, plays from hand/deck/graveyard, cooldowns and Resupply, Transform, Initiative, start-of-turn/round/game triggers, row effects, deck manipulation, two-step choices, Flanking, Echo, Patience, Counters, evolve, Scenarios, Infused, leader abilities as full cards (command-zone reactions, replacement, blessings), back to the hand, Discard, row-effect durations, turn-ending/destroyed/banished reactions, Shupe's adventures, moves to the opposite row and into the other deck, round-end abilities, start placement, moves inside a deck or hand, repeated Deploys, Spawn reactions, Defender, Replay; 539 scripts (509 deck cards, blessings and tokens, 14 leaders, 7 curses, 9 stratagems); both starter decks fully scripted; AI tiers 0 and 1. Open: 102 unscripted cards (optional choices, boost sources, charges off the board, …) |
+| M2 — Effect engine and starter pool | **Exit criterion met**: 10,000 tier 1 vs. tier 1 matches without violations (seeds 1 and 2026). Done: effect engine, orders, specials, choices, turn end, Vitality/Bleeding, timers, Veil/Resilience/Spying, Disloyal, Summon, multi-target, reactions, deck plays, leader abilities, stratagems, Poison, Immunity, Seize, Duel, Deathblow, Grace, Exposed, keyword conditions, Create, row choices, artifacts, plays from hand/deck/graveyard, cooldowns and Resupply, Transform, Initiative, start-of-turn/round/game triggers, row effects, deck manipulation, two-step choices, Flanking, Echo, Patience, Counters, evolve, Scenarios, Infused, leader abilities as full cards (command-zone reactions, replacement, blessings), back to the hand, Discard, row-effect durations, turn-ending/destroyed/banished reactions, Shupe's adventures, moves to the opposite row and into the other deck, round-end abilities, start placement, moves inside a deck or hand, repeated Deploys, Spawn reactions, Defender, Replay, deck to graveyard; 557 scripts (527 deck cards, blessings and tokens, 14 leaders, 7 curses, 9 stratagems); both starter decks fully scripted; AI tiers 0 and 1. Open: 84 unscripted cards (optional choices, boost sources, charges off the board, …) |
 | M3–M10 | Not started |
 
 ## Done
@@ -226,6 +226,16 @@ Last updated: 2026-10-05 (M2 slice 16: the Iron Judgment set, 21 scripts, ADR 00
 - [x] Batches with 0 failures: crimson-curse random 10,000 × 2 (seeds 1, 2026: 5,130 / 4,557 / 313 and 5,110 / 4,606 / 284), tier 1 vs. random 1,000 per seat (993 and 972 wins), tier 1 mirror 1,000 (540 / 437 / 23)
 - [x] Regressions: scripted, starter, keywords, utility, infused, leaders, base set and faction-base random unchanged, starter tier 1 mirror 548 / 433 / 19; standard 5,731 / 3,913 / 356 → 5,726 / 3,919 / 355, progress 6,022 / 3,688 / 290 → 6,018 / 3,688 / 294 and shupe 5,092 / 4,645 / 263 → 5,083 / 4,658 / 259 (their random picks come from the collectible pool, which grew)
 
+**M2: slice 17, the Price of Power set** ([ADR 0029](adr/0029-price-of-power.md))
+- [x] Scope decided (owner delegated): the set's unscripted cards and Elder Bear; Artaud Terranova and Tissaia de Vries (game history) and Vilgefortz: Renegade (a card into the opponent's graveyard) wait
+- [x] `Discard` takes deck cards too, `ctx.moveToGraveyard`; engine test in `BaseSetMechanicsTest`
+- [x] 18 scripts (`NeutralPriceOfPowerCards` 6 with Elder Bear, `NilfgaardPriceOfPowerCards` 9, `NorthernRealmsPriceOfPowerCards` 3), each tested; 557 in total
+- [x] `DeckSet.PRICE_OF_POWER` (`PriceOfPowerDecks`, `--decks price-of-power`); the first Northern Realms list (14 units) was rebuilt around 17
+- [x] Batches with 0 failures: price-of-power random 10,000 × 2 (seeds 1, 2026: 4,961 / 4,772 / 267 and 4,919 / 4,819 / 262), tier 1 vs. random 1,000 per seat (978 and 989 wins), tier 1 mirror 1,000 (182 / 799 / 19)
+- [x] The Nilfgaard lean in the tier 1 mirror checked by ablation: no single new card explains it (ADR 0029)
+- [x] Regressions: scripted, starter, keywords, utility, infused, leaders, base set and iron-judgment random unchanged, starter tier 1 mirror 548 / 433 / 19; standard, progress, shupe, faction-base, crimson-curse and way-of-the-witcher moved (more creatable cards), see ADR 0029
+- [x] rules.md items 168–184
+
 **M2: slice 16, the Iron Judgment set** ([ADR 0028](adr/0028-iron-judgment.md))
 - [x] Scope decided (owner delegated): the set's unscripted cards; Knickers (no mechanic in the text), Olgierd: Immortal and Living Armor (continuous power rules) wait
 - [x] `Status.DEFENDER` (the opponent can't pick the other cards on its row), `DefenderTest`; `Targets.bondedUnit`, `Abilities.replay`
@@ -246,7 +256,7 @@ Last updated: 2026-10-05 (M2 slice 16: the Iron Judgment set, 21 scripts, ADR 00
 
 ## Tests
 
-1,128 tests, all green (`./gradlew build`): json 22 · rules 281 · cards 561 · ai 57 · sim 63 · tools 144. The card, starter deck and sim tests need `data.json` (repository root, or `GWENT_DATA`); without it they fail with `MissingCardDataException` instead of skipping (ADR 0017).
+1,149 tests, all green (`./gradlew build`): json 22 · rules 282 · cards 580 · ai 57 · sim 64 · tools 144. The card, starter deck and sim tests need `data.json` (repository root, or `GWENT_DATA`); without it they fail with `MissingCardDataException` instead of skipping (ADR 0017).
 
 ## Findings from the dump and site
 
@@ -268,10 +278,11 @@ Last updated: 2026-10-05 (M2 slice 16: the Iron Judgment set, 21 scripts, ADR 00
 - Starter decks: Northern Realms wins 51% with random agents (seeds 1 and 2026: 5,091 / 4,605 / 304 and 5,086 / 4,653 / 261) and 57% in the tier 1 mirror (1,140 / 807 / 53 draws). The first lists gave Northern Realms 75% in the mirror: its Reinforced Ballista pair and Foltest's Pride ping every turn, which Nilfgaard couldn't answer.
 - Tier 1 on the starter decks: the mirror took 116 ms per match before ADR 0014, 59 ms after it and 52 ms with the turn plan (ADR 0015). What's left in the profile: the `graces` scan (~11%), state copies (~12%), the search key (~7%), reaction scans. 24% of first-of-turn searches hit the 1,500-action budget; those turns cause most of the remaining follow-up work.
 - Batch reference numbers since ADR 0015 (seed 1): starter tier 1 mirror 1,000: 548 / 433 / 19; scripted tier 1 mirror 10,000: 6,095 / 3,603 / 302. Random batches are unaffected.
-- Random batch reference numbers since ADR 0020 (10,000, seed 1): scripted 5,549 / 4,205 / 246, starter 5,091 / 4,605 / 304, keywords 5,816 / 3,957 / 227, standard 5,697 / 3,942 / 361 (since ADR 0028), utility 5,389 / 4,313 / 298, progress 6,036 / 3,679 / 285 (since ADR 0028), infused 6,212 / 3,563 / 225, leaders 5,132 / 4,620 / 248, base set 4,464 / 5,263 / 273 (since ADR 0021), shupe 5,093 / 4,647 / 260 (since ADR 0028), faction-base 5,350 / 4,349 / 301 (since ADR 0027), crimson-curse 5,140 / 4,546 / 314 (since ADR 0028), way-of-the-witcher 5,290 / 4,438 / 272 (since ADR 0028), iron-judgment 4,767 / 4,999 / 234 (since ADR 0028).
+- Random batch reference numbers since ADR 0020 (10,000, seed 1): scripted 5,549 / 4,205 / 246, starter 5,091 / 4,605 / 304, keywords 5,816 / 3,957 / 227, standard 5,718 / 3,942 / 340 (since ADR 0029), utility 5,389 / 4,313 / 298, progress 6,021 / 3,687 / 292 (since ADR 0029), infused 6,212 / 3,563 / 225, leaders 5,132 / 4,620 / 248, base set 4,464 / 5,263 / 273 (since ADR 0021), shupe 5,084 / 4,654 / 262 (since ADR 0029), faction-base 5,342 / 4,363 / 295 (since ADR 0029), crimson-curse 5,117 / 4,570 / 313 (since ADR 0029), way-of-the-witcher 5,256 / 4,466 / 278 (since ADR 0029), iron-judgment 4,767 / 4,999 / 234 (since ADR 0028), price-of-power 4,961 / 4,772 / 267 (since ADR 0029).
 - Crimson Curse decks: Northern Realms "Blood and Wine" wins 51% with random agents and 54% in the tier 1 mirror (540 / 437 / 23).
 - Way of the Witcher decks: Northern Realms "Griffin School" wins 52% with random agents and 58% in the tier 1 mirror (570 / 405 / 25).
 - Iron Judgment decks: Northern Realms "Iron Falcons" wins 48% with random agents but 63% in the tier 1 mirror (633 / 335 / 32).
+- Price of Power decks: Northern Realms "Chapter of Wizards" wins 50% with random agents but only 18% in the tier 1 mirror (182 / 799 / 19); no single new Nilfgaard card explains it (ADR 0029).
 - Faction base set decks: Northern Realms "Kaedwen Court" wins 53% with random agents but 42% in the tier 1 mirror (422 / 543 / 35); draws are 3.5% of the mirror.
 - Shupe decks: Northern Realms "Shupe's Travels" wins 51% with random agents and 54% in the tier 1 mirror (539 / 443 / 18, since the Shupe: Mage fix; 593 / 382 / 25 before).
 - Base set decks: Nilfgaard's "Dragons and Constructs" wins 53% with random agents and 60% in the tier 1 mirror (385 / 598 / 17): Lineage 4 makes its Dragons big, and the Constructs grow with each other.
@@ -285,6 +296,6 @@ Last updated: 2026-10-05 (M2 slice 16: the Iron Judgment set, 21 scripts, ADR 00
 ## Next
 
 1. M0 Spike C follow-up: a poster image per premium card (its video's first frame, ADR 0025) written by the baker, so the renderer's still never jumps into the loop.
-2. M2: more cards: 102 in-scope cards with ability text are still unscripted (8 tokens). Next: charges off the board (Combat Engineer, Traveling Priestess), optional "you may" choices (Cintrian Envoy, Maxii van Dekkar, …), boost sources (Bronwen the Bold, Ale of the Ancestors, Sigismund Dijkstra), "evolve after you win a round" (Torres, Temple of Melitele), the opponent's graveyard (Vypper), continuous power rules (Olgierd: Immortal, Living Armor), more Spawn reactions (Yennefer: Illusionist, Boholt, Kennet and Gar), remembered target cards (Summoning Circle, Megascope), the remaining Echo cards, and the many cards that need no new primitive.
+2. M2: more cards: 84 in-scope cards with ability text are still unscripted (8 tokens). Next: charges off the board (Combat Engineer, Traveling Priestess), optional "you may" choices (Cintrian Envoy, Maxii van Dekkar, …), boost sources (Bronwen the Bold, Ale of the Ancestors, Sigismund Dijkstra), "evolve after you win a round" (Torres, Temple of Melitele), the opponent's graveyard (Vypper, Vilgefortz: Renegade), game history (Artaud Terranova, Tissaia de Vries), continuous power rules (Olgierd: Immortal, Living Armor), more Spawn reactions (Yennefer: Illusionist, Boholt, Kennet and Gar), remembered target cards (Summoning Circle, Megascope), the remaining Echo cards, and the many cards that need no new primitive.
 3. M0: Spike A (SDL_GPU scene inside Goldberry). Spike B is covered by the effect engine tests (vanilla, targeted Deploy, Order with charges, Deathwish, play-from-deck).
-4. Rules: resolve the 167 "to verify against the client" items in [rules.md](rules.md).
+4. Rules: resolve the 184 "to verify against the client" items in [rules.md](rules.md).
