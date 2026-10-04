@@ -153,6 +153,13 @@ CardScript.builder()
 - **Pass and deck reactions:** `PLAYER_PASSED` after a pass (also an automatic one), before the turn-end effects; `DECK_CHANGED` when a card enters or leaves a deck through an effect draw, a shuffle or put-in, a creation into the deck or a move out of it.
 - **Script lookups:** `ctx.script(id)` returns the script of a card, for "a unit with an Order" or "an active Flanking unit", where the dump keyword also marks cards that only mention the ability.
 - **Drawing a chosen card** (`ctx.drawCard(id)`, `DrawCard`): "Draw a card of your choice" moves that deck card to the hand like a draw (`CardDrawn`); with a full hand it stays (`DrawSkipped`).
+- **Back to the hand and Discard** (ADR 0021): `ctx.returnToHand(id)` (`ReturnToHand`: from the board — reset —, a graveyard or a deck; not into a full hand), `ctx.discard(id)` (`Discard`: hand → graveyard, banished when Doomed). Both report `CardMoved`.
+- **Row-effect durations** (`ctx.changeRowEffect(rowCode, delta)`, `ChangeRowEffectTurns`, event `RowEffectChanged`): longer or shorter; at 0 the effect ends.
+- **More reactions** (ADR 0021):
+  - `TURN_ENDED`: a player's turn is ending, before their board's turn-end effects; it comes from an internal `TurnEnding` event that is not in an action's events;
+  - `UNIT_DESTROYED`: any destruction;
+  - `UNIT_BANISHED`: an effect's Banish of a board card, event `CardBanished`.
+- **Summoning for a player** (`ctx.summonFor(id, player, row)`), and Transform of graveyard cards.
 - **Blessings** (ADR 0020) are infusions 11–17 on a leader ability (`Infusions.blessing(cardId)`); a blessing card Infuses its controller's leader ability when it resolves, and Renfri does the same without playing one.
 - **Safety net.** More than 100,000 effects in one action throws: a script loops.
 
@@ -385,3 +392,13 @@ These are decisions M1 made where the original's behaviour is unknown or uncerta
 | 98 | Royal Inspiration | "If it triggered an allied unit's Grace" means the boosted unit's own Grace; the reduction (-1 per refresh) lasts the game | Does the reduction reset per round? |
 | 99 | Affan Hillergrand | "Play self instead" plays him from the deck (a placement) and gives Zeal after he lands | Client behaviour |
 | 100 | Anna Henrietta | The copy is of the opponent's current leader ability (a replaced one included), with full charges | Their deck's leader instead? |
+| 101 | Ciri | "When you lose a round" returns her from the graveyard at the start of the next round (before the draws); not from the hand or deck | Client timing |
+| 102 | Regis | With Initiative the ability repeats until a pass destroys nothing | Once only? |
+| 103 | Constructs played | "Each Construct you played this game" counts the controller's other Construct units on the board, in the graveyard or banished | A real count of plays |
+| 104 | Sihil, Masterful Sihil | They go back to the hand only after a bronze card was played ("then" stops when the part before it did nothing) | Does the return happen without a bronze card? |
+| 105 | Sihil's transformation | At 3 damage with Initiative it transforms after the damage and its Deathblow, wherever it is then (graveyard or hand) | Client behaviour |
+| 106 | Commander's Horn | The 5 units are an allied unit and up to two on each side of it on its row; the extra boost counts gold units adjacent before the boosts | Any unit as the centre? |
+| 107 | Eskel: Pathfinder | "A primary category that is not in your starting deck": no card of the starting deck has that category | Only primary categories of the deck? |
+| 108 | Doppler | A unit's primary category is the first of its definition's categories; units without one don't count | Client behaviour |
+| 109 | Stregobor | "Each player draws a unit" draws the topmost unit of each deck, own first; a full hand draws nothing | Random unit? |
+| 110 | Lineage | The card counts itself among the Dragons of the starting deck | Client behaviour |

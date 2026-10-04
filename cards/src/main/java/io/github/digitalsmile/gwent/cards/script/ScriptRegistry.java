@@ -1,6 +1,7 @@
 package io.github.digitalsmile.gwent.cards.script;
 
 import io.github.digitalsmile.gwent.cards.script.infusion.Infusions;
+import io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralInfusedCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralKeywordCards;
@@ -66,7 +67,8 @@ public final class ScriptRegistry implements CardScripts, AbilityScripts {
                         NeutralStarterCards.all(), NorthernRealmsStarterCards.all(), NilfgaardStarterCards.all(),
                         NeutralProgressCards.all(), NorthernRealmsProgressCards.all(), NilfgaardProgressCards.all(),
                         NeutralInfusedCards.all(), NorthernRealmsInfusedCards.all(), NilfgaardInfusedCards.all(),
-                        NeutralLeaderCards.all(), NorthernRealmsLeaderCards.all(), NilfgaardLeaderCards.all())
+                        NeutralLeaderCards.all(), NorthernRealmsLeaderCards.all(), NilfgaardLeaderCards.all(),
+                        NeutralBaseSetCards.all())
                 .flatMap(List::stream).toList());
     }
 

@@ -708,6 +708,39 @@ public sealed interface Effect extends QueuedEffect {
         }
     }
 
+    /// "Move it back to your hand": `target` (on the board, in a graveyard or a deck) goes to the end
+    /// of its owner's hand, reset like a card leaving the board. Fizzles when the hand is full.
+    record ReturnToHand(int source, int target) implements Effect {
+
+        @Override
+        public long stableHash() {
+            return hash(52, source, target);
+        }
+    }
+
+    /// `Discard`: a card in its owner's hand goes to their graveyard (banished when Doomed).
+    record Discard(int source, int target) implements Effect {
+
+        @Override
+        public long stableHash() {
+            return hash(53, source, target);
+        }
+    }
+
+    /// Changes the remaining turns of the row effect on `row` of `side` by `delta`; at 0 it ends.
+    /// Nothing happens on a row without an effect.
+    record ChangeRowEffectTurns(int source, int side, Row row, int delta) implements Effect {
+
+        public ChangeRowEffectTurns {
+            Objects.requireNonNull(row, "row");
+        }
+
+        @Override
+        public long stableHash() {
+            return hash(54, source, side, row.ordinal(), delta);
+        }
+    }
+
     private static int[] concat(int[] values, String text) {
         var all = Arrays.copyOf(values, values.length + 1 + text.length());
         all[values.length] = text.length();

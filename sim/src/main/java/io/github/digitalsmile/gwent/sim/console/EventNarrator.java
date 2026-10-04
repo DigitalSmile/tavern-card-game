@@ -3,6 +3,7 @@ package io.github.digitalsmile.gwent.sim.console;
 import io.github.digitalsmile.gwent.rules.event.Event;
 import io.github.digitalsmile.gwent.rules.event.Event.AbilityTriggered;
 import io.github.digitalsmile.gwent.rules.event.Event.ArmorChanged;
+import io.github.digitalsmile.gwent.rules.event.Event.CardBanished;
 import io.github.digitalsmile.gwent.rules.event.Event.CardCreated;
 import io.github.digitalsmile.gwent.rules.event.Event.CardDestroyed;
 import io.github.digitalsmile.gwent.rules.event.Event.CardDrawn;
@@ -40,6 +41,7 @@ import io.github.digitalsmile.gwent.rules.event.Event.PowerChanged;
 import io.github.digitalsmile.gwent.rules.event.Event.RoundEnded;
 import io.github.digitalsmile.gwent.rules.event.Event.RoundStarted;
 import io.github.digitalsmile.gwent.rules.event.Event.RowChoiceRequested;
+import io.github.digitalsmile.gwent.rules.event.Event.RowEffectChanged;
 import io.github.digitalsmile.gwent.rules.event.Event.RowEffectEnded;
 import io.github.digitalsmile.gwent.rules.event.Event.RowEffectSpawned;
 import io.github.digitalsmile.gwent.rules.event.Event.RowEffectTriggered;
@@ -48,6 +50,7 @@ import io.github.digitalsmile.gwent.rules.event.Event.SpecialPlayed;
 import io.github.digitalsmile.gwent.rules.event.Event.StatusChanged;
 import io.github.digitalsmile.gwent.rules.event.Event.TimerChanged;
 import io.github.digitalsmile.gwent.rules.event.Event.TurnEnded;
+import io.github.digitalsmile.gwent.rules.event.Event.TurnEnding;
 import io.github.digitalsmile.gwent.rules.event.Event.TurnStarted;
 import io.github.digitalsmile.gwent.rules.event.Event.VitalityChanged;
 import io.github.digitalsmile.gwent.rules.event.PowerChangeCause;
@@ -206,7 +209,10 @@ public final class EventNarrator {
             case CardRevealed(_, int cardId, int owner) -> "Revealed from " + (owner == viewer ? "your" : "the opponent's")
                     + " cards: " + names.apply(cardId) + ".";
             case MarkedDoomed(int id) -> name(state, id) + " becomes Doomed.";
-            case PowerChanged _, ArmorChanged _, TurnEnded _, AbilityTriggered _, CooldownTicked _ -> "";
+            case PowerChanged _, ArmorChanged _, TurnEnded _, AbilityTriggered _, CooldownTicked _, TurnEnding _,
+                 CardBanished _ -> "";
+            case RowEffectChanged(int side, Row row, RowEffect effect, _, int after) -> effectName(effect) + " on "
+                    + rowName(side, row) + " now lasts " + after + " more turn(s).";
             case Passed(int player, boolean automatic) -> automatic
                     ? who(player) + (player == viewer ? " have" : " has") + " no cards left and pass"
                     + (player == viewer ? "." : "es.")

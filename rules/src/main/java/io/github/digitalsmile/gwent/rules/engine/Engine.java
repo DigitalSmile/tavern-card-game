@@ -35,6 +35,7 @@ import io.github.digitalsmile.gwent.rules.event.Event.RoundStarted;
 import io.github.digitalsmile.gwent.rules.event.Event.SpecialPlayed;
 import io.github.digitalsmile.gwent.rules.event.Event.StatusChanged;
 import io.github.digitalsmile.gwent.rules.event.Event.TurnEnded;
+import io.github.digitalsmile.gwent.rules.event.Event.TurnEnding;
 import io.github.digitalsmile.gwent.rules.event.Event.TurnStarted;
 import io.github.digitalsmile.gwent.rules.query.Board;
 import io.github.digitalsmile.gwent.rules.resolution.ChoiceKind;
@@ -700,10 +701,12 @@ public final class Engine {
         return checkLeader(state, player).isEmpty();
     }
 
-    /// Ends `player`'s turn: their units' turn-end effects (Vitality/Bleeding, timers, turn-end
-    /// abilities) resolve first, and may ask for choices; `settle` then starts the next turn.
+    /// Ends `player`'s turn: `TURN_ENDED` reactions, then their units' turn-end effects
+    /// (Vitality/Bleeding, timers, turn-end abilities) resolve, and may ask for choices; `settle` then
+    /// starts the next turn.
     private void endTurn(GameState state, int player, List<Event> events) {
         state.setEndingTurn(true);
+        queueReactions(state, List.of(new TurnEnding(player)));
         var turnEnd = new ArrayList<Effect>();
         resolver.queueTurnEnd(state, player, turnEnd);
         turnEnd.forEach(state.queue()::add);

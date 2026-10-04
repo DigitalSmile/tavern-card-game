@@ -21,6 +21,8 @@ public final class Abilities {
     /// `Order (Ranged)`: usable only while on the ranged row.
     public static final Availability ON_RANGED = (state, self) -> state.zoneOf(self) == Row.RANGED.zone();
 
+    private static final String DRAGON = "Dragon";
+
     /// Choice step [#rowEffect] uses for its row question.
     public static final int ROW_EFFECT_STEP = 90;
 
@@ -104,6 +106,18 @@ public final class Abilities {
 
     private static boolean evolves(EffectContext ctx) {
         return ctx.state().round() > 1 && (ctx.zone() == Zone.HAND || ctx.zone() == Zone.DECK);
+    }
+
+    /// `Lineage`: adds "at the start of the game, boost self by the number of Dragons in your starting
+    /// deck" (the card itself included) to `script`.
+    public static CardScript.Builder lineage(CardScript.Builder script) {
+        return script.gameStart(ctx -> ctx.boost(ctx.self(), lineage(ctx)));
+    }
+
+    /// The `Lineage` value: Dragons in the controller's starting deck, by their definitions.
+    public static int lineage(EffectContext ctx) {
+        return (int) ctx.startingDeck(ctx.side()).stream()
+                .filter(id -> ctx.state().def(id).categories().contains(DRAGON)).count();
     }
 
     /// `Inspired`: the unit's power is above its base power.

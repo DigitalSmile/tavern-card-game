@@ -29,7 +29,9 @@ public enum DeckSet {
     INFUSED,
     /// M2 slice 10: leader abilities, Renfri, the Merchants of Ofir stratagems (ADR 0020); the leader
     /// abilities and stratagems rotate with the match seed ([#deck0(long)]).
-    LEADERS;
+    LEADERS,
+    /// M2 slice 11: the Neutral base set (ADR 0021).
+    BASE_SET;
 
     public Deck deck0() {
         requireCardData();
@@ -43,6 +45,7 @@ public enum DeckSet {
             case PROGRESS -> ProgressDecks.northernRealms();
             case INFUSED -> InfusedDecks.northernRealms();
             case LEADERS -> LeaderDecks.northernRealms();
+            case BASE_SET -> BaseSetDecks.northernRealms();
         };
     }
 
@@ -69,6 +72,7 @@ public enum DeckSet {
             case PROGRESS -> ProgressDecks.nilfgaard();
             case INFUSED -> InfusedDecks.nilfgaard();
             case LEADERS -> LeaderDecks.nilfgaard();
+            case BASE_SET -> BaseSetDecks.nilfgaard();
         };
     }
 
@@ -99,9 +103,9 @@ public enum DeckSet {
         }
     }
 
-    /// `vanilla`, `scripted`, `keywords`, `standard`, `utility`, `starter`, `progress`, `infused` or
-    /// `leaders`, case-insensitive.
+    /// `vanilla`, `scripted`, `keywords`, `standard`, `utility`, `starter`, `progress`, `infused`,
+    /// `leaders` or `base-set`, case-insensitive.
     public static DeckSet parse(String text) {
-        return valueOf(text.strip().toUpperCase(Locale.ROOT));
+        return valueOf(text.strip().toUpperCase(Locale.ROOT).replace('-', '_'));
     }
 }

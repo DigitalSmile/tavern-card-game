@@ -1,6 +1,7 @@
 package io.github.digitalsmile.gwent.cards.script;
 
 import io.github.digitalsmile.gwent.cards.data.CardData;
+import io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralInfusedCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralKeywordCards;
@@ -65,6 +66,7 @@ class ScriptRegistryTest {
             new Source(NeutralProgressCards.class, Faction.NEUTRAL, NeutralProgressCards::all),
             new Source(NeutralInfusedCards.class, Faction.NEUTRAL, NeutralInfusedCards::all),
             new Source(NeutralLeaderCards.class, Faction.NEUTRAL, NeutralLeaderCards::all),
+            new Source(NeutralBaseSetCards.class, Faction.NEUTRAL, NeutralBaseSetCards::all),
             new Source(NorthernRealmsCards.class, Faction.NORTHERN_REALMS, NorthernRealmsCards::all),
             new Source(NorthernRealmsKeywordCards.class, Faction.NORTHERN_REALMS, NorthernRealmsKeywordCards::all),
             new Source(NorthernRealmsStandardCards.class, Faction.NORTHERN_REALMS, NorthernRealmsStandardCards::all),

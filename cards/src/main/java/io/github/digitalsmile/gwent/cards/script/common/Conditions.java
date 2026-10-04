@@ -62,6 +62,14 @@ public final class Conditions {
         return ctx.allyUnits().stream().anyMatch(id -> ctx.state().def(id).id() == cardId);
     }
 
+    /// "When you lose a round": the controller scored less than the opponent in the round before the
+    /// current one (a tie is no loss).
+    public static boolean lostLastRound(EffectContext ctx) {
+        var state = ctx.state();
+        int last = state.round() - 1;
+        return last >= 1 && state.roundScore(last, ctx.side()) < state.roundScore(last, ctx.enemy());
+    }
+
     /// `Barricade`: this unit has armor.
     public static boolean barricade(EffectContext ctx) {
         return ctx.state().armor(ctx.self()) > 0;

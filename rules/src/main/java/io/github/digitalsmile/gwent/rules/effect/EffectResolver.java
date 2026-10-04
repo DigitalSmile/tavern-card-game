@@ -8,6 +8,7 @@ import io.github.digitalsmile.gwent.rules.effect.Effect.Banish;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Boost;
 import io.github.digitalsmile.gwent.rules.effect.Effect.ChangeCooldown;
 import io.github.digitalsmile.gwent.rules.effect.Effect.ChangeCounter;
+import io.github.digitalsmile.gwent.rules.effect.Effect.ChangeRowEffectTurns;
 import io.github.digitalsmile.gwent.rules.effect.Effect.ChangeVitality;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Choose;
 import io.github.digitalsmile.gwent.rules.effect.Effect.ChooseRow;
@@ -19,6 +20,7 @@ import io.github.digitalsmile.gwent.rules.effect.Effect.Damage;
 import io.github.digitalsmile.gwent.rules.effect.Effect.DamageRandom;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Deathblow;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Destroy;
+import io.github.digitalsmile.gwent.rules.effect.Effect.Discard;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Draw;
 import io.github.digitalsmile.gwent.rules.effect.Effect.DrawCard;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Duel;
@@ -41,6 +43,7 @@ import io.github.digitalsmile.gwent.rules.effect.Effect.ReactInZone;
 import io.github.digitalsmile.gwent.rules.effect.Effect.ReactInfusion;
 import io.github.digitalsmile.gwent.rules.effect.Effect.RemoveStatus;
 import io.github.digitalsmile.gwent.rules.effect.Effect.ResetOrder;
+import io.github.digitalsmile.gwent.rules.effect.Effect.ReturnToHand;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Reveal;
 import io.github.digitalsmile.gwent.rules.effect.Effect.RowEffectTick;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Seize;
@@ -56,6 +59,7 @@ import io.github.digitalsmile.gwent.rules.effect.Effect.TriggerTurnEnd;
 import io.github.digitalsmile.gwent.rules.effect.Effect.TurnEnd;
 import io.github.digitalsmile.gwent.rules.event.Event;
 import io.github.digitalsmile.gwent.rules.event.Event.AbilityTriggered;
+import io.github.digitalsmile.gwent.rules.event.Event.CardBanished;
 import io.github.digitalsmile.gwent.rules.event.Event.ArmorChanged;
 import io.github.digitalsmile.gwent.rules.event.Event.CardCreated;
 import io.github.digitalsmile.gwent.rules.event.Event.CardDestroyed;
@@ -84,6 +88,7 @@ import io.github.digitalsmile.gwent.rules.event.Event.Passed;
 import io.github.digitalsmile.gwent.rules.event.Event.PatienceTriggered;
 import io.github.digitalsmile.gwent.rules.event.Event.PlacementRequested;
 import io.github.digitalsmile.gwent.rules.event.Event.PowerChanged;
+import io.github.digitalsmile.gwent.rules.event.Event.RowEffectChanged;
 import io.github.digitalsmile.gwent.rules.event.Event.RowChoiceRequested;
 import io.github.digitalsmile.gwent.rules.event.Event.RowEffectEnded;
 import io.github.digitalsmile.gwent.rules.event.Event.RowEffectSpawned;
@@ -92,6 +97,7 @@ import io.github.digitalsmile.gwent.rules.event.Event.ShuffledIntoDeck;
 import io.github.digitalsmile.gwent.rules.event.Event.SpecialPlayed;
 import io.github.digitalsmile.gwent.rules.event.Event.StatusChanged;
 import io.github.digitalsmile.gwent.rules.event.Event.TimerChanged;
+import io.github.digitalsmile.gwent.rules.event.Event.TurnEnding;
 import io.github.digitalsmile.gwent.rules.event.Event.VitalityChanged;
 import io.github.digitalsmile.gwent.rules.event.PowerChangeCause;
 import io.github.digitalsmile.gwent.rules.query.Board;
@@ -204,6 +210,9 @@ public final class EffectResolver {
                     spawn(state, cardId, side, row, index, power, statuses, category, events);
             case Draw(_, int player) -> draw(state, player, events);
             case DrawCard(_, int target) -> drawCard(state, target, events);
+            case ReturnToHand(_, int target) -> returnToHand(state, target, events);
+            case Discard(_, int target) -> discard(state, target, events);
+            case ChangeRowEffectTurns(_, int side, Row row, int delta) -> changeRowEffectTurns(state, side, row, delta, events);
             case Purify(_, int target) -> purify(state, target, events);
             case Heal(_, int target) -> heal(state, target, events);
             case ChangeVitality(_, int target, int turns) -> changeVitality(state, target, turns, events);
@@ -282,6 +291,9 @@ public final class EffectResolver {
                 case AbilityTriggered(int id, Trigger trigger) when trigger == Trigger.GRACE ->
                         listen(state, Reaction.GRACE_TRIGGERED, state.sideOf(id), id, 0, out);
                 case Passed(int player, _) -> listen(state, Reaction.PLAYER_PASSED, player, -1, 0, out);
+                case TurnEnding(int player) -> listen(state, Reaction.TURN_ENDED, player, -1, 0, out);
+                case CardDestroyed(int id, int side, _) -> listen(state, Reaction.UNIT_DESTROYED, side, id, 0, out);
+                case CardBanished(int id, int side, _) -> listen(state, Reaction.UNIT_BANISHED, side, id, 0, out);
                 case ShuffledIntoDeck(int id, int owner) -> listen(state, Reaction.DECK_CHANGED, owner, id, 0, out);
                 case CardPutInDeck(int id, int owner, Zone from, _) when from != Zone.DECK ->
                         listen(state, Reaction.DECK_CHANGED, owner, id, 0, out);
@@ -720,12 +732,12 @@ public final class EffectResolver {
     }
 
     /// The instance becomes a base copy of `cardId`; on the board it enters anew where it stands. A
-    /// leader ability is replaced and comes with the new ability's charges (ADR 0020); an unused
-    /// stratagem in the command zone stays as it is.
+    /// leader ability is replaced and comes with the new ability's charges (ADR 0020); a graveyard
+    /// card transforms too (ADR 0021); a banished card and an unused stratagem stay as they are.
     private void transform(GameState state, int target, int cardId, List<Event> events) {
         var zone = state.zoneOf(target);
         boolean leader = isLeader(state, target);
-        if (zone == Zone.GRAVEYARD || zone == Zone.BANISHED || (zone == Zone.COMMAND && !leader)) {
+        if (zone == Zone.BANISHED || (zone == Zone.COMMAND && !leader)) {
             return;
         }
         int before = state.def(target).id();
@@ -1197,6 +1209,7 @@ public final class EffectResolver {
     private void banish(GameState state, int target, List<Event> events) {
         var zone = state.zoneOf(target);
         if (zone.isRow()) {
+            events.add(new CardBanished(target, state.sideOf(target), zone));
             leaveBoard(state, target, Zone.BANISHED, events);
         } else if (zone == Zone.GRAVEYARD || zone == Zone.HAND || zone == Zone.DECK) {
             int side = state.sideOf(target);
@@ -1443,6 +1456,54 @@ public final class EffectResolver {
     /// Board cards and leader abilities keep Order charges and cooldowns.
     private static boolean hasOrderData(GameState state, int id) {
         return onBoard(state, id) || isLeader(state, id);
+    }
+
+    /// To the owner's hand from the board (reset like leaving the board), a graveyard or a deck.
+    private static void returnToHand(GameState state, int target, List<Event> events) {
+        var from = state.zoneOf(target);
+        int owner = state.owner(target);
+        if ((!from.isRow() && from != Zone.GRAVEYARD && from != Zone.DECK)
+                || state.zoneSize(owner, Zone.HAND) >= state.rules().handLimit()) {
+            return;
+        }
+        int fromSide = state.sideOf(target);
+        int index = state.zoneSize(owner, Zone.HAND);
+        state.moveCard(target, owner, Zone.HAND, index);
+        events.add(new CardMoved(target, fromSide, from, owner, Zone.HAND, index));
+        if (from.isRow()) {
+            resetStats(state, target, events);
+            state.clearBoardData(target);
+            state.clearInfusion(target);
+        }
+    }
+
+    /// A hand card goes to its owner's graveyard, or is banished when Doomed.
+    private void discard(GameState state, int target, List<Event> events) {
+        if (state.zoneOf(target) != Zone.HAND) {
+            return;
+        }
+        int owner = state.owner(target);
+        int fromSide = state.sideOf(target);
+        var to = doomed(state, target) ? Zone.BANISHED : Zone.GRAVEYARD;
+        int index = state.zoneSize(owner, to);
+        state.moveCard(target, owner, to, index);
+        events.add(new CardMoved(target, fromSide, Zone.HAND, owner, to, index));
+    }
+
+    private static void changeRowEffectTurns(GameState state, int side, Row row, int delta, List<Event> events) {
+        var effect = state.rowEffect(side, row);
+        if (effect.isEmpty() || delta == 0) {
+            return;
+        }
+        int before = state.rowEffectTurns(side, row);
+        int after = Math.max(0, before + delta);
+        events.add(new RowEffectChanged(side, row, effect.get(), before, after));
+        if (after == 0) {
+            state.setRowEffect(side, row, Optional.empty(), 0);
+            events.add(new RowEffectEnded(side, row, effect.get()));
+        } else {
+            state.setRowEffect(side, row, effect, after);
+        }
     }
 
     /// A chosen deck card goes to the end of the hand of the deck's player, unless it is full.

@@ -6,6 +6,7 @@ import io.github.digitalsmile.gwent.rules.effect.Effect.Banish;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Boost;
 import io.github.digitalsmile.gwent.rules.effect.Effect.ChangeCooldown;
 import io.github.digitalsmile.gwent.rules.effect.Effect.ChangeCounter;
+import io.github.digitalsmile.gwent.rules.effect.Effect.ChangeRowEffectTurns;
 import io.github.digitalsmile.gwent.rules.effect.Effect.ChangeVitality;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Choose;
 import io.github.digitalsmile.gwent.rules.effect.Effect.ChooseRow;
@@ -16,6 +17,7 @@ import io.github.digitalsmile.gwent.rules.effect.Effect.CreateRandom;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Damage;
 import io.github.digitalsmile.gwent.rules.effect.Effect.DamageRandom;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Destroy;
+import io.github.digitalsmile.gwent.rules.effect.Effect.Discard;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Draw;
 import io.github.digitalsmile.gwent.rules.effect.Effect.DrawCard;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Duel;
@@ -32,6 +34,7 @@ import io.github.digitalsmile.gwent.rules.effect.Effect.Purify;
 import io.github.digitalsmile.gwent.rules.effect.Effect.PutInDeck;
 import io.github.digitalsmile.gwent.rules.effect.Effect.RemoveStatus;
 import io.github.digitalsmile.gwent.rules.effect.Effect.ResetOrder;
+import io.github.digitalsmile.gwent.rules.effect.Effect.ReturnToHand;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Reveal;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Seize;
 import io.github.digitalsmile.gwent.rules.effect.Effect.SetPower;
@@ -447,6 +450,29 @@ public final class EffectContext {
 
     public void draw(int player) {
         out.add(new Draw(self, player));
+    }
+
+    /// "Move it back to your hand": `target` goes from the board, a graveyard or a deck to its
+    /// owner's hand.
+    public void returnToHand(int target) {
+        out.add(new ReturnToHand(self, target));
+    }
+
+    /// `Discard`: a hand card goes to its owner's graveyard.
+    public void discard(int target) {
+        out.add(new Discard(self, target));
+    }
+
+    /// Lengthens (`delta` > 0) or shortens the row effect on the row a [RowRef] code stands for.
+    public void changeRowEffect(int rowCode, int delta) {
+        var ref = RowRef.of(rowCode);
+        out.add(new ChangeRowEffectTurns(self, ref.side(), ref.row(), delta));
+    }
+
+    /// Summons `target` from its deck to the right end of `row` on `player`'s side ("each player
+    /// Summons …").
+    public void summonFor(int target, int player, Row row) {
+        out.add(new Summon(self, target, player, row));
     }
 
     /// "Draw a card of your choice": `target` goes from its owner's deck to their hand.

@@ -1,5 +1,6 @@
 package io.github.digitalsmile.gwent.cards.script.neutral;
 
+import io.github.digitalsmile.gwent.rules.action.Action.EndTurn;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
 import io.github.digitalsmile.gwent.rules.roweffect.RowEffect;
 import io.github.digitalsmile.gwent.rules.state.Row;
@@ -8,6 +9,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.Optional;
 
+import static io.github.digitalsmile.gwent.cards.script.Harness.apply;
 import static io.github.digitalsmile.gwent.cards.script.Harness.card;
 import static io.github.digitalsmile.gwent.cards.script.Harness.choose;
 import static io.github.digitalsmile.gwent.cards.script.Harness.play;
@@ -35,6 +37,9 @@ class NeutralProgressCardsTest {
         assertEquals(1, state.counter(0));
 
         state.setCounter(0, 3);
+        if (state.activePlayer() == 0) {
+            apply(state, new EndTurn()); // the spawned unit may have a usable Order
+        }
         play(state, 3, Row.MELEE);
         special(state, 2);
         assertEquals(2, state.zoneSize(0, Zone.MELEE), "no Counter left");

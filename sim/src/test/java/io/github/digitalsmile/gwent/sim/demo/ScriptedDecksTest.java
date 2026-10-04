@@ -22,7 +22,7 @@ class ScriptedDecksTest {
             StandardDecks.nilfgaard(), UtilityDecks.northernRealms(), UtilityDecks.nilfgaard(), DeckSet.STARTER.deck0(),
             DeckSet.STARTER.deck1(), ProgressDecks.northernRealms(), ProgressDecks.nilfgaard(),
             InfusedDecks.northernRealms(), InfusedDecks.nilfgaard(), LeaderDecks.northernRealms(),
-            LeaderDecks.nilfgaard());
+            LeaderDecks.nilfgaard(), BaseSetDecks.northernRealms(), BaseSetDecks.nilfgaard());
 
     @Test
     void bothDecksAreLegalUnderTheStandardRules() {
@@ -56,6 +56,7 @@ class ScriptedDecksTest {
         assertEquals(DemoDecks.nilfgaard(), DeckSet.VANILLA.deck1());
         assertEquals("Ballista", DeckSet.SCRIPTED.name(122301));
         assertEquals(DeckSet.KEYWORDS, DeckSet.parse("keywords"));
+        assertEquals(DeckSet.BASE_SET, DeckSet.parse("base-set"));
         assertEquals(KeywordDecks.nilfgaard(), DeckSet.KEYWORDS.deck1());
         assertEquals("Odrin", DeckSet.KEYWORDS.name(122213));
         assertEquals(StandardDecks.northernRealms(), DeckSet.parse("standard").deck0());

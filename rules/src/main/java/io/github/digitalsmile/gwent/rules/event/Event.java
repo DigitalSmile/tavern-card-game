@@ -305,8 +305,31 @@ public sealed interface Event {
     record Passed(int player, boolean automatic) implements Event {
     }
 
+    /// `player`'s turn is ending: its turn-end effects resolve next. The engine only hands it to the
+    /// reactions (`TURN_ENDED`); it is not in the events an action returns.
+    record TurnEnding(int player) implements Event {
+    }
+
     /// `player`'s turn ended.
     record TurnEnded(int player) implements Event {
+    }
+
+    /// A board card was Banished by an effect (reaction `UNIT_BANISHED`); a `CardMoved` follows.
+    record CardBanished(int instanceId, int side, Zone from) implements Event {
+
+        public CardBanished {
+            Objects.requireNonNull(from, "from");
+        }
+    }
+
+    /// The duration of the row effect on `row` of `side` changed from `oldTurns` to `newTurns` (at 0
+    /// it ends, `RowEffectEnded` follows).
+    record RowEffectChanged(int side, Row row, RowEffect effect, int oldTurns, int newTurns) implements Event {
+
+        public RowEffectChanged {
+            Objects.requireNonNull(row, "row");
+            Objects.requireNonNull(effect, "effect");
+        }
     }
 
     /// Both players passed; the round was scored.
