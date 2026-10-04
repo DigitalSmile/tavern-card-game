@@ -160,6 +160,9 @@ CardScript.builder()
   - `UNIT_DESTROYED`: any destruction;
   - `UNIT_BANISHED`: an effect's Banish of a board card, event `CardBanished`.
 - **Summoning for a player** (`ctx.summonFor(id, player, row)`), and Transform of graveyard cards.
+- **Opposite row and other decks** (ADR 0023): `ctx.moveAcross(id)` (`MoveAcross`: the same row on the other side, statuses kept, fizzles on a full row); `ctx.moveToDeck(id, player, at)` (`MoveToDeck`: into `player`'s deck at the top, bottom or a random position; the card becomes `player`'s, `GameState.setOwner`).
+- **Heal by an amount and losing armor** (ADR 0023): `ctx.heal(id, amount)` (`Heal` with an amount, `Heal.FULL` for the old full heal), `ctx.loseArmor(id, amount)` (`LoseArmor`: not damage, no Exposed).
+- **"At the end of the round"** (`CardScript.Builder.roundEnd`, trigger `ROUND_END`, ADR 0023): board cards that are not Locked, after the scores are recorded and before the board is cleared, the round starter's side first; like the start-of-game and start-of-round abilities they may not ask for a choice.
 - **Several random picks** (ADR 0022): `ctx.random(options, count)` draws up to `count` distinct options with the match PRNG ("damage 3 random enemy units"); `ctx.random(options)` draws one.
 - **Blessings** (ADR 0020) are infusions 11–17 on a leader ability (`Infusions.blessing(cardId)`); a blessing card Infuses its controller's leader ability when it resolves, and Renfri does the same without playing one.
 - **Safety net.** More than 100,000 effects in one action throws: a script loops.
@@ -405,4 +408,14 @@ These are decisions M1 made where the original's behaviour is unknown or uncerta
 | 110 | Lineage | The card counts itself among the Dragons of the starting deck | Client behaviour |
 | 111 | Shupe's Day Off | All three adventures are offered; the chosen adventure offers all five of its Shupe units, which is created and played. "No duplicates" compares the starting deck cards' current definitions | Three random abilities of five? |
 | 112 | "A random row effect" (Shupe: Mage, Shupe: Hunter) | Any of the engine's row effects (Frost, Fog, Rain, Storm, Cataclysm, Dragon's Dream), also on the player's own rows; boons are not modelled yet. Shupe: Hunter's enemy row is chosen | Hazards only? A random enemy row? |
-| 113 | Shupe: Mage's random picks | "A random unit" (move) and "all other units" (split) exclude Shupe; the split deals 1 point at a time to a unit still on the board. "The opposite row" is the other row of the unit's own side. Spawned units come from the collectible units, specials of the transform from the collectible specials | Client behaviour |
+| 113 | Shupe: Mage's random picks | "A random unit" (move) and "all other units" (split) exclude Shupe; the split deals 1 point at a time to a unit still on the board. The moved unit goes to the opposite row (item 114; ADR 0022 first moved it to the other row of its own side, fixed in ADR 0023). Spawned units come from the collectible units, specials of the transform from the collectible specials | Client behaviour |
+| 114 | "The opposite row" | The same row on the other side of the board (as for Ocvist's Cataclysm). Moving there keeps every status, Spying included; only Seize toggles Spying | Client behaviour |
+| 115 | A card moved into the other player's deck | It becomes that player's card: they draw and play it, and it goes to their graveyard (Infiltrator, Yennefer's Invocation) | Does the original owner get it back? |
+| 116 | "At the end of the round" | Board cards that are not Locked, after the round's scores are recorded and before the board is cleared; the round starter's side first | Order between the sides; Locked units |
+| 117 | Ban Ard Tutor | A "unique special card" has no other copy in the controller's starting deck (created specials count as unique) | Not played before this game? |
+| 118 | Sabrina's Inferno | "If any were destroyed" means fewer non-Specter units on the board after the pass than it hit | A real count of destroyed units |
+| 119 | King Foltest | "The first time … each turn" counts both players' turns; the copy goes to the bottom of the deck, and with Devotion the bottom card is boosted by 1 | Client behaviour |
+| 120 | Spotter | Its Order is used once; it looks at as many top units of the deck as the armor it lost, and a bronze Soldier boosts it instead of giving Vitality | Client behaviour |
+| 121 | Priscilla | "Reset its Cooldown" ends the cooldown and leaves the charges; heal by 4 stops at the base power | Client behaviour |
+| 122 | Slave Driver | The Soldier's copy is spawned and played, so its row is chosen (not necessarily "this row") | Client behaviour |
+| 123 | Emhyr var Emreis | "Order:" without charges is used once; with Devotion it is refreshed at the end of each of the controller's turns | Client behaviour |

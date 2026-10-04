@@ -11,6 +11,7 @@ import io.github.digitalsmile.gwent.cards.script.neutral.NeutralStandardCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralStarterCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralUtilityCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.shupe.ShupeCards;
+import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardBaseSetCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardInfusedCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardKeywordCards;
@@ -19,6 +20,7 @@ import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardProgressCard
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardStandardCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardStarterCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardUtilityCards;
+import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsBaseSetCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsInfusedCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsKeywordCards;
@@ -69,7 +71,8 @@ public final class ScriptRegistry implements CardScripts, AbilityScripts {
                         NeutralProgressCards.all(), NorthernRealmsProgressCards.all(), NilfgaardProgressCards.all(),
                         NeutralInfusedCards.all(), NorthernRealmsInfusedCards.all(), NilfgaardInfusedCards.all(),
                         NeutralLeaderCards.all(), NorthernRealmsLeaderCards.all(), NilfgaardLeaderCards.all(),
-                        NeutralBaseSetCards.all(), ShupeCards.all())
+                        NeutralBaseSetCards.all(), ShupeCards.all(),
+                        NorthernRealmsBaseSetCards.all(), NilfgaardBaseSetCards.all())
                 .flatMap(List::stream).toList());
     }
 

@@ -56,7 +56,8 @@ slice of its own.
    - all three adventures and all five abilities are offered (no random three);
    - "a random row effect" is any engine row effect, boons not being modelled;
    - Shupe excludes himself from his random picks;
-   - "the opposite row" is the other row of the unit's own side.
+   - "the opposite row" is the other row of the unit's own side. *Corrected by ADR 0023:* it is the
+     same row on the other side.
 
 ## Consequences
 

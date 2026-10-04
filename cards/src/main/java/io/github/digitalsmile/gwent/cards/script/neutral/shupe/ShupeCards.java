@@ -9,12 +9,10 @@ import io.github.digitalsmile.gwent.rules.query.Board;
 import io.github.digitalsmile.gwent.rules.roweffect.RowEffect;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.EffectContext;
-import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -112,10 +110,9 @@ public final class ShupeCards {
                         })
                         .creation(1, Sources.catalog(def -> def.type() == CardType.SPECIAL),
                                 (ctx, cardId) -> ctx.transform(ctx.memo(), cardId))),
-                // Deploy: Move a random unit to the opposite row. (The other row of its side.)
+                // Deploy: Move a random unit to the opposite row. (The same row on the other side, ADR 0023.)
                 card(MAGE_MOVE, CardScript.builder()
-                        .deploy(ctx -> ctx.random(ctx.otherUnits()).ifPresent(unit ->
-                                ctx.move(unit, ctx.state().zoneOf(unit).row().orElseThrow().other())))),
+                        .deploy(ctx -> ctx.random(ctx.otherUnits()).ifPresent(ctx::moveAcross))),
                 // Deploy: Spawn a random row effect on each row for 3 turns.
                 card(MAGE_ROW_EFFECTS, CardScript.builder()
                         .deploy(ctx -> ctx.allRows().forEach(code ->
@@ -138,7 +135,7 @@ public final class ShupeCards {
                             }
                         })
                         .creation(1, Sources.catalog(def -> def.type() == CardType.UNIT),
-                                (ctx, cardId) -> ctx.spawn(cardId, ctx.memo(), randomRow(ctx)))));
+                                (ctx, cardId) -> ctx.spawn(cardId, ctx.memo(), Targets.randomRow(ctx)))));
     }
 
     private static List<ScriptedCard> hunter() {
@@ -198,10 +195,5 @@ public final class ShupeCards {
     private static RowEffect randomRowEffect(EffectContext ctx) {
         var effects = RowEffect.values();
         return effects[ctx.random(IntStream.range(0, effects.length).boxed().toList()).orElseThrow()];
-    }
-
-    /// "a random row": melee or ranged, drawn with the match PRNG.
-    private static Row randomRow(EffectContext ctx) {
-        return Row.values()[ctx.random(Arrays.stream(Row.values()).map(Row::ordinal).toList()).orElseThrow()];
     }
 }

@@ -681,13 +681,13 @@ public final class Engine {
         }
     }
 
-    /// Resolves game-start and round-start abilities, which run outside any turn.
+    /// Resolves game-start, round-start and round-end abilities, which run outside any turn.
     ///
     /// @throws IllegalStateException if one of them asks for a choice (not supported)
     private void resolveOutsideTurns(GameState state, int player, List<Event> events) {
         resolveQueue(state, player, events);
         if (state.pendingChoice().isPresent()) {
-            throw new IllegalStateException("an ability at the start of the game or round asked for a choice");
+            throw new IllegalStateException("an ability at the start of the game or the start or end of a round asked for a choice");
         }
     }
 
@@ -739,6 +739,10 @@ public final class Engine {
             state.setRoundWins(outcome.winner(), state.roundWins(outcome.winner()) + 1);
         }
         events.add(new RoundEnded(round, score0, score1, outcome, state.roundWins(0), state.roundWins(1)));
+        var roundEnd = new ArrayList<Effect>();
+        resolver.queueRoundEnd(state, state.roundStarter(), roundEnd);
+        roundEnd.forEach(state.queue()::add);
+        resolveOutsideTurns(state, state.roundStarter(), events);
         clearBoard(state, events);
         EffectResolver.clearRowEffects(state, events);
 

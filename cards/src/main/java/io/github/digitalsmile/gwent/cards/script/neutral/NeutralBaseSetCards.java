@@ -310,7 +310,7 @@ public final class NeutralBaseSetCards {
     private static List<ScriptedCard> others() {
         ReactionAbility goldPlayed = (ctx, player, card, _) -> {
             if (player == ctx.side() && card != ctx.self() && ctx.state().def(card).color() == CardColor.GOLD) {
-                ctx.summon(ctx.self(), Row.values()[ctx.random(List.of(0, 1)).orElseThrow()]);
+                ctx.summon(ctx.self(), Targets.randomRow(ctx));
             }
         };
         return List.of(

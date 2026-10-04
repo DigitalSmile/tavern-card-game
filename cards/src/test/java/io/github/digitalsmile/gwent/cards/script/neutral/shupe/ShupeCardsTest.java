@@ -103,13 +103,14 @@ class ShupeCardsTest {
     }
 
     @Test
-    void mageMovesARandomOtherUnitToItsOtherRow() {
+    void mageMovesARandomOtherUnitToTheOppositeRow() {
         // p0: 0 shupe, 1 | p1: 2 melee, 3
         var state = Given.state().hand(0, card(MAGE_MOVE), unit(1, 1)).melee(1, unit(2, 5)).hand(1, unit(3, 1)).build();
         play(state, 0, Row.MELEE);
-        assertEquals(Zone.RANGED, state.zoneOf(2));
-        assertEquals(1, state.sideOf(2));
-        assertEquals(Zone.MELEE, state.zoneOf(0), "not Shupe himself");
+        assertEquals(Zone.MELEE, state.zoneOf(2));
+        assertEquals(0, state.sideOf(2), "across the board, the same row");
+        assertFalse(state.hasStatus(2, Status.SPYING), "a move, not a Seize");
+        assertEquals(0, state.sideOf(0), "not Shupe himself");
     }
 
     @Test

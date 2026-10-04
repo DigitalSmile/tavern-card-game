@@ -28,5 +28,8 @@ public enum Trigger {
     /// "At the start of the game": a starting deck card, before the decks are shuffled.
     GAME_START,
     /// "When moved to the top of your deck".
-    TOP_OF_DECK
+    TOP_OF_DECK,
+    /// "At the end of the round": a board card that is not Locked, after the scores are recorded and
+    /// before the board is cleared.
+    ROUND_END
 }

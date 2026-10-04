@@ -32,7 +32,10 @@ import io.github.digitalsmile.gwent.rules.effect.Effect.GiveStatus;
 import io.github.digitalsmile.gwent.rules.effect.Effect.GraceReached;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Heal;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Infuse;
+import io.github.digitalsmile.gwent.rules.effect.Effect.LoseArmor;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Move;
+import io.github.digitalsmile.gwent.rules.effect.Effect.MoveAcross;
+import io.github.digitalsmile.gwent.rules.effect.Effect.MoveToDeck;
 import io.github.digitalsmile.gwent.rules.effect.Effect.PlayCreated;
 import io.github.digitalsmile.gwent.rules.effect.Effect.PlayFromDeck;
 import io.github.digitalsmile.gwent.rules.effect.Effect.PlayFromZone;
@@ -214,7 +217,7 @@ public final class EffectResolver {
             case Discard(_, int target) -> discard(state, target, events);
             case ChangeRowEffectTurns(_, int side, Row row, int delta) -> changeRowEffectTurns(state, side, row, delta, events);
             case Purify(_, int target) -> purify(state, target, events);
-            case Heal(_, int target) -> heal(state, target, events);
+            case Heal(_, int target, int amount) -> heal(state, target, amount, events);
             case ChangeVitality(_, int target, int turns) -> changeVitality(state, target, turns, events);
             case Summon(_, int target, int side, Row row, int index, Zone from) ->
                     summon(state, target, side, row, index, from, produced, events);
@@ -256,6 +259,10 @@ public final class EffectResolver {
             case ReactInfusion(int source, int infusion, Zone zone, Reaction reaction, int player, int subject,
                                int amount) ->
                     reactInfusion(state, source, infusion, zone, reaction, player, subject, amount, produced);
+            case MoveAcross(_, int target) -> moveAcross(state, target, events);
+            case MoveToDeck(_, int target, int player, DeckPosition at) ->
+                    moveToDeck(state, target, player, at, produced, events);
+            case LoseArmor(_, int target, int amount) -> loseArmor(state, target, amount, events);
         }
     }
 
@@ -516,6 +523,18 @@ public final class EffectResolver {
                 if (state.sideOf(id) == side && zone != Zone.BANISHED && zone != Zone.COMMAND
                         && has(state, id, Trigger.ROUND_START)) {
                     out.add(new Fire(id, Trigger.ROUND_START, side, zone));
+                }
+            }
+        }
+    }
+
+    /// Queues the "at the end of the round" abilities of the board cards that are not Locked, before
+    /// the board is cleared: `starter`'s side first, each in board order.
+    public void queueRoundEnd(GameState state, int starter, List<Effect> out) {
+        for (int side : new int[]{starter, GameState.opponent(starter)}) {
+            for (int id : Board.cards(state, side)) {
+                if (!state.hasStatus(id, Status.LOCK) && has(state, id, Trigger.ROUND_END)) {
+                    out.add(new Fire(id, Trigger.ROUND_END, side, state.zoneOf(id)));
                 }
             }
         }
@@ -1052,12 +1071,72 @@ public final class EffectResolver {
         }
     }
 
-    private static void heal(GameState state, int target, List<Event> events) {
+    private static void heal(GameState state, int target, int amount, List<Event> events) {
         int base = state.def(target).power();
-        if (onBoard(state, target) && state.power(target) < base) {
-            events.add(new PowerChanged(target, state.power(target), base, PowerChangeCause.HEAL));
-            state.setPower(target, base);
+        int power = state.power(target);
+        if (onBoard(state, target) && power < base && amount != 0) {
+            int after = amount == Heal.FULL ? base : Math.min(base, power + amount);
+            events.add(new PowerChanged(target, power, after, PowerChangeCause.HEAL));
+            state.setPower(target, after);
         }
+    }
+
+    /// "Move to the opposite row": the same row on the other side; statuses stay.
+    private static void moveAcross(GameState state, int target, List<Event> events) {
+        if (!onBoard(state, target)) {
+            return;
+        }
+        int from = state.sideOf(target);
+        int to = GameState.opponent(from);
+        var zone = state.zoneOf(target);
+        int index = state.zoneSize(to, zone);
+        if (index >= state.rules().rowLimit()) {
+            return;
+        }
+        state.moveCard(target, to, zone, index);
+        events.add(new CardMoved(target, from, zone, to, zone, index));
+    }
+
+    /// Into `player`'s deck at `at`; the card now belongs to `player`. From the board it is reset like
+    /// a shuffle; on top it fires its "when moved to the top of your deck" ability.
+    private void moveToDeck(GameState state, int target, int player, DeckPosition at, List<Effect> produced,
+                            List<Event> events) {
+        var from = state.zoneOf(target);
+        if (from == Zone.BANISHED || from == Zone.COMMAND) {
+            return;
+        }
+        boolean sameDeck = from == Zone.DECK && state.sideOf(target) == player;
+        int size = state.zoneSize(player, Zone.DECK) - (sameDeck ? 1 : 0);
+        int index = switch (at) {
+            case RANDOM -> state.rng().nextInt(size + 1);
+            case TOP -> size;
+            case BOTTOM -> 0;
+        };
+        state.setOwner(target, player);
+        state.moveCard(target, player, Zone.DECK, index);
+        if (from.isRow()) {
+            resetStats(state, target, events);
+            state.clearBoardData(target);
+            state.clearInfusion(target);
+        }
+        if (at == DeckPosition.RANDOM) {
+            events.add(new ShuffledIntoDeck(target, player));
+        } else {
+            events.add(new CardPutInDeck(target, player, from, at == DeckPosition.TOP));
+        }
+        if (at == DeckPosition.TOP && has(state, target, Trigger.TOP_OF_DECK)) {
+            produced.add(new Fire(target, Trigger.TOP_OF_DECK, player, Zone.DECK));
+        }
+    }
+
+    private static void loseArmor(GameState state, int target, int amount, List<Event> events) {
+        int armor = state.armor(target);
+        if (amount <= 0 || armor == 0 || !inPlayOrHand(state, target)) {
+            return;
+        }
+        int after = Math.max(0, armor - amount);
+        state.setArmor(target, after);
+        events.add(new ArmorChanged(target, armor, after, PowerChangeCause.SET));
     }
 
     private static void changeVitality(GameState state, int target, int turns, List<Event> events) {

@@ -676,6 +676,14 @@ public final class GameState {
         power[id] = value;
     }
 
+    /// Hands the card to `player`: it now goes to their hand, deck and graveyard (a card moved into
+    /// the other player's deck).
+    public void setOwner(int id, int player) {
+        checkId(id);
+        checkPlayer(player);
+        owner[id] = player;
+    }
+
     public void setArmor(int id, int value) {
         checkId(id);
         armor[id] = value;

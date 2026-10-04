@@ -6,6 +6,7 @@ import io.github.digitalsmile.gwent.rules.query.Board;
 import io.github.digitalsmile.gwent.rules.script.Choice;
 import io.github.digitalsmile.gwent.rules.script.EffectContext;
 import io.github.digitalsmile.gwent.rules.state.GameState;
+import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 
 import java.util.ArrayList;
@@ -92,6 +93,24 @@ public final class Targets {
             }
         }
         return Optional.empty();
+    }
+
+    /// The top `n` units of `player`'s deck, top first ("look at the top 3 units in your opponent's
+    /// deck").
+    public static List<Integer> topUnits(EffectContext ctx, int player, int n) {
+        var units = new ArrayList<Integer>();
+        for (int i = ctx.state().zoneSize(player, Zone.DECK) - 1; i >= 0 && units.size() < n; i--) {
+            int id = ctx.state().cardAt(player, Zone.DECK, i);
+            if (unit(ctx.state(), id)) {
+                units.add(id);
+            }
+        }
+        return units;
+    }
+
+    /// "a random row": melee or ranged, drawn with the match PRNG.
+    public static Row randomRow(EffectContext ctx) {
+        return Row.values()[ctx.random(Arrays.stream(Row.values()).map(Row::ordinal).toList()).orElseThrow()];
     }
 
     /// Whether the card is bronze.

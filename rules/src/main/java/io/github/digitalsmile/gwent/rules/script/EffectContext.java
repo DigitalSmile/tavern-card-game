@@ -26,7 +26,10 @@ import io.github.digitalsmile.gwent.rules.effect.Effect.GainCharges;
 import io.github.digitalsmile.gwent.rules.effect.Effect.GiveStatus;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Heal;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Infuse;
+import io.github.digitalsmile.gwent.rules.effect.Effect.LoseArmor;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Move;
+import io.github.digitalsmile.gwent.rules.effect.Effect.MoveAcross;
+import io.github.digitalsmile.gwent.rules.effect.Effect.MoveToDeck;
 import io.github.digitalsmile.gwent.rules.effect.Effect.PlayCreated;
 import io.github.digitalsmile.gwent.rules.effect.Effect.PlayFromDeck;
 import io.github.digitalsmile.gwent.rules.effect.Effect.PlayFromZone;
@@ -333,6 +336,27 @@ public final class EffectContext {
     /// Restores a damaged unit to its base power.
     public void heal(int target) {
         out.add(new Heal(self, target));
+    }
+
+    /// "Heal a unit by `amount`": restores up to `amount` lost power.
+    public void heal(int target, int amount) {
+        out.add(new Heal(self, target, amount));
+    }
+
+    /// "Lose `amount` Armor" (not damage).
+    public void loseArmor(int target, int amount) {
+        out.add(new LoseArmor(self, target, amount));
+    }
+
+    /// "Move to the opposite row": the same row on the other side, statuses kept (unlike Seize).
+    public void moveAcross(int target) {
+        out.add(new MoveAcross(self, target));
+    }
+
+    /// Moves `target` into `player`'s deck at `at`; it becomes `player`'s card ("Move an enemy unit to
+    /// the top of your deck").
+    public void moveToDeck(int target, int player, DeckPosition at) {
+        out.add(new MoveToDeck(self, target, player, at));
     }
 
     /// `Vitality (turns)`: boost by 1 at the end of each of its controller's turns.

@@ -221,12 +221,21 @@ public sealed interface Effect extends QueuedEffect {
         }
     }
 
-    /// Restores a damaged board unit to its base power (boosts above it stay).
-    record Heal(int source, int target) implements Effect {
+    /// Restores up to `amount` lost power of a damaged board unit, never above its base power
+    /// (boosts above it stay); [#FULL] heals it completely.
+    record Heal(int source, int target, int amount) implements Effect {
+
+        /// Heals all the damage.
+        public static final int FULL = -1;
+
+        /// A full heal.
+        public Heal(int source, int target) {
+            this(source, target, FULL);
+        }
 
         @Override
         public long stableHash() {
-            return hash(15, source, target);
+            return amount == FULL ? hash(15, source, target) : hash(15, source, target, amount);
         }
     }
 
@@ -738,6 +747,41 @@ public sealed interface Effect extends QueuedEffect {
         @Override
         public long stableHash() {
             return hash(54, source, side, row.ordinal(), delta);
+        }
+    }
+
+    /// Moves a board unit to the right end of the same row on the other side ("move to the opposite
+    /// row"); its statuses, Spying included, stay. Fizzles when that row is full.
+    record MoveAcross(int source, int target) implements Effect {
+
+        @Override
+        public long stableHash() {
+            return hash(55, source, target);
+        }
+    }
+
+    /// Moves `target` (from a hand, row or graveyard, or another deck) into `player`'s deck at `at`;
+    /// the card now belongs to `player` ("Move an enemy unit to the top of your deck", "shuffle self
+    /// into your opponent's deck"). Leaving the board resets it like a shuffle.
+    record MoveToDeck(int source, int target, int player, DeckPosition at) implements Effect {
+
+        public MoveToDeck {
+            Objects.requireNonNull(at, "at");
+        }
+
+        @Override
+        public long stableHash() {
+            return hash(56, source, target, player, at.ordinal());
+        }
+    }
+
+    /// Removes up to `amount` armor from a card on the board or in a hand ("lose all Armor"). Not
+    /// damage: no Exposed.
+    record LoseArmor(int source, int target, int amount) implements Effect {
+
+        @Override
+        public long stableHash() {
+            return hash(57, source, target, amount);
         }
     }
 

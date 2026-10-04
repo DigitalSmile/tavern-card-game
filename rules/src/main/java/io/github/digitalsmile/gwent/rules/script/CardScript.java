@@ -44,6 +44,8 @@ import java.util.TreeMap;
 /// @param roundStart    "At the start of the round, …" wherever the card is (it checks `ctx.zone()`)
 /// @param gameStart     "At the start of the game, …" for a starting deck card
 /// @param topOfDeck     "When moved to the top of your deck, …"
+/// @param roundEnd      "At the end of the round, …" while on the board and not Locked, before the
+///                      board is cleared
 /// @param flanking      `Flanking`: next to only one card, the turn-end ability runs twice on the
 ///                      melee row, and the unit gains 1 armor at the end of its turn on the ranged row
 /// @param steps         "then …" continuations by step label, queued through `EffectContext.then(step)`
@@ -70,6 +72,7 @@ public record CardScript(
         Optional<Ability> roundStart,
         Optional<Ability> gameStart,
         Optional<Ability> topOfDeck,
+        Optional<Ability> roundEnd,
         boolean flanking,
         Map<Integer, Ability> steps,
         Map<Zone, Map<Reaction, ReactionAbility>> zoneReactions,
@@ -155,6 +158,7 @@ public record CardScript(
             case ROUND_START -> roundStart.isPresent();
             case GAME_START -> gameStart.isPresent();
             case TOP_OF_DECK -> topOfDeck.isPresent();
+            case ROUND_END -> roundEnd.isPresent();
         };
     }
 
@@ -174,6 +178,7 @@ public record CardScript(
             case ROUND_START -> roundStart;
             case GAME_START -> gameStart;
             case TOP_OF_DECK -> topOfDeck;
+            case ROUND_END -> roundEnd;
         };
     }
 
@@ -208,6 +213,7 @@ public record CardScript(
         private Ability roundStart;
         private Ability gameStart;
         private Ability topOfDeck;
+        private Ability roundEnd;
         private boolean flanking;
         private final Map<Integer, Ability> steps = new TreeMap<>();
         private final Map<Zone, Map<Reaction, ReactionAbility>> zoneReactions = new EnumMap<>(Zone.class);
@@ -318,6 +324,12 @@ public record CardScript(
             return this;
         }
 
+        /// "At the end of the round, …" (board, not Locked), before the board is cleared.
+        public Builder roundEnd(Ability ability) {
+            roundEnd = ability;
+            return this;
+        }
+
         /// "When moved to the top of your deck, …".
         public Builder topOfDeck(Ability ability) {
             topOfDeck = ability;
@@ -371,7 +383,7 @@ public record CardScript(
                     Optional.ofNullable(deathwish), Optional.ofNullable(turnEnd), Optional.ofNullable(timer),
                     Optional.ofNullable(summoned), reactions, choices, Optional.ofNullable(exposed),
                     Optional.ofNullable(deathblow), graces, creations, Optional.ofNullable(turnStart),
-                    Optional.ofNullable(roundStart), Optional.ofNullable(gameStart), Optional.ofNullable(topOfDeck),
+                    Optional.ofNullable(roundStart), Optional.ofNullable(gameStart), Optional.ofNullable(topOfDeck), Optional.ofNullable(roundEnd),
                     flanking, steps, zoneReactions, Optional.ofNullable(patience));
         }
     }
