@@ -1,12 +1,12 @@
 # Status
 
-Last updated: 2026-10-04 (M2 slice 11: the Neutral base set, 33 scripts, ADR 0021; before that slice 10, leader abilities, ADR 0020). Milestones as in [the plan](design/gwent-clone-plan.md), section 11.
+Last updated: 2026-10-04 (M2 slice 12: Shupe's Day Off and his adventures, 19 scripts, ADR 0022; before that slice 11, the Neutral base set, ADR 0021). Milestones as in [the plan](design/gwent-clone-plan.md), section 11.
 
 | Milestone | State |
 |---|---|
 | M0 — Inventory and spikes | **In progress**: grabber, card-import, dump inventory, media probe done; full grab complete (11,919 files, 0 failed); premium survey done; starter deck lists frozen (house lists, ADR 0013); Spike C done (premium pipeline, ADR 0016; full bake of 1,268 cards running); Spike A and the reference set open |
 | M1 — Rules core | **Done**: exit criterion met (vanilla match in the console, replays to the same hash) |
-| M2 — Effect engine and starter pool | **Exit criterion met**: 10,000 tier 1 vs. tier 1 matches without violations (seeds 1 and 2026). Done: effect engine, orders, specials, choices, turn end, Vitality/Bleeding, timers, Veil/Resilience/Spying, Disloyal, Summon, multi-target, reactions, deck plays, leader abilities, stratagems, Poison, Immunity, Seize, Duel, Deathblow, Grace, Exposed, keyword conditions, Create, row choices, artifacts, plays from hand/deck/graveyard, cooldowns and Resupply, Transform, Initiative, start-of-turn/round/game triggers, row effects, deck manipulation, two-step choices, Flanking, Echo, Patience, Counters, evolve, Scenarios, Infused, leader abilities as full cards (command-zone reactions, replacement, blessings), back to the hand, Discard, row-effect durations, turn-ending/destroyed/banished reactions; 433 scripts (403 deck cards, blessings and tokens, 14 leaders, 7 curses, 9 stratagems); both starter decks fully scripted; AI tiers 0 and 1. Open: 208 unscripted cards (optional choices, boost sources, Shupe, …) |
+| M2 — Effect engine and starter pool | **Exit criterion met**: 10,000 tier 1 vs. tier 1 matches without violations (seeds 1 and 2026). Done: effect engine, orders, specials, choices, turn end, Vitality/Bleeding, timers, Veil/Resilience/Spying, Disloyal, Summon, multi-target, reactions, deck plays, leader abilities, stratagems, Poison, Immunity, Seize, Duel, Deathblow, Grace, Exposed, keyword conditions, Create, row choices, artifacts, plays from hand/deck/graveyard, cooldowns and Resupply, Transform, Initiative, start-of-turn/round/game triggers, row effects, deck manipulation, two-step choices, Flanking, Echo, Patience, Counters, evolve, Scenarios, Infused, leader abilities as full cards (command-zone reactions, replacement, blessings), back to the hand, Discard, row-effect durations, turn-ending/destroyed/banished reactions, Shupe's adventures; 452 scripts (422 deck cards, blessings and tokens, 14 leaders, 7 curses, 9 stratagems); both starter decks fully scripted; AI tiers 0 and 1. Open: 189 unscripted cards (optional choices, boost sources, round-end moves, …) |
 | M3–M10 | Not started |
 
 ## Done
@@ -194,10 +194,18 @@ Last updated: 2026-10-04 (M2 slice 11: the Neutral base set, 33 scripts, ADR 002
 - [x] Batches with 0 failures: base set random 10,000 × 2 (seeds 1, 2026: 4,464 / 5,263 / 273 and 4,419 / 5,309 / 272), tier 1 vs. random 1,000 per seat (954 and 973 wins), tier 1 mirror 1,000 (385 / 598 / 17)
 - [x] Regressions: scripted, starter, keywords, standard, utility, infused and leaders random unchanged, starter tier 1 mirror 548 / 433 / 19; progress 6,022 / 3,698 / 280 → 6,034 / 3,685 / 281 (Create offers from a larger pool)
 
+**M2: slice 12, Shupe's Day Off** ([ADR 0022](adr/0022-shupe.md))
+- [x] Scope decided (owner delegated): Shupe's Day Off, the three adventure specials and their 15 Shupe units; nothing else, as ADR 0021 planned
+- [x] Package `cards.script.neutral.shupe`: `ShupeCards` (public constants for the four named cards, package-private ones for the units that share their adventure's name) and the enum `Adventure`, checked against the dump's `related` lists
+- [x] `EffectContext.random(options, count)` (distinct random picks), `Conditions.noDuplicates`; the rest from existing primitives (`chooseCard` + `createAndPlay`, `createRandom` with a memo, a self-repeating continuation for "split 13 damage")
+- [x] 19 scripts, each tested; 452 in total
+- [x] `DeckSet.SHUPE` (`ShupeDecks`, `--decks shupe`): two singleton decks with Shupe's Day Off
+- [x] Batches with 0 failures: shupe random 10,000 × 2 (seeds 1, 2026: 5,084 / 4,653 / 263 and 5,109 / 4,655 / 236), tier 1 vs. random 1,000 per seat (974 and 944 wins), tier 1 mirror 1,000 (593 / 382 / 25)
+- [x] Regressions: scripted, starter, keywords, standard, utility, progress, infused, leaders and base set random unchanged, starter tier 1 mirror 548 / 433 / 19 (Shupe's Day Off joined the Create pool without changing any of these numbers)
 
 ## Tests
 
-968 tests, all green (`./gradlew build`): json 22 · rules 261 · cards 440 · ai 57 · sim 57 · tools 131. The card, starter deck and sim tests need `data.json` (repository root, or `GWENT_DATA`); without it they fail with `MissingCardDataException` instead of skipping (ADR 0017).
+989 tests, all green (`./gradlew build`): json 22 · rules 264 · cards 456 · ai 57 · sim 59 · tools 131. The card, starter deck and sim tests need `data.json` (repository root, or `GWENT_DATA`); without it they fail with `MissingCardDataException` instead of skipping (ADR 0017).
 
 ## Findings from the dump and site
 
@@ -219,7 +227,8 @@ Last updated: 2026-10-04 (M2 slice 11: the Neutral base set, 33 scripts, ADR 002
 - Starter decks: Northern Realms wins 51% with random agents (seeds 1 and 2026: 5,091 / 4,605 / 304 and 5,086 / 4,653 / 261) and 57% in the tier 1 mirror (1,140 / 807 / 53 draws). The first lists gave Northern Realms 75% in the mirror: its Reinforced Ballista pair and Foltest's Pride ping every turn, which Nilfgaard couldn't answer.
 - Tier 1 on the starter decks: the mirror took 116 ms per match before ADR 0014, 59 ms after it and 52 ms with the turn plan (ADR 0015). What's left in the profile: the `graces` scan (~11%), state copies (~12%), the search key (~7%), reaction scans. 24% of first-of-turn searches hit the 1,500-action budget; those turns cause most of the remaining follow-up work.
 - Batch reference numbers since ADR 0015 (seed 1): starter tier 1 mirror 1,000: 548 / 433 / 19; scripted tier 1 mirror 10,000: 6,095 / 3,603 / 302. Random batches are unaffected.
-- Random batch reference numbers since ADR 0020 (10,000, seed 1): scripted 5,549 / 4,205 / 246, starter 5,091 / 4,605 / 304, keywords 5,816 / 3,957 / 227, standard 5,756 / 3,903 / 341, utility 5,389 / 4,313 / 298, progress 6,034 / 3,685 / 281, infused 6,212 / 3,563 / 225, leaders 5,132 / 4,620 / 248, base set 4,464 / 5,263 / 273 (since ADR 0021).
+- Random batch reference numbers since ADR 0020 (10,000, seed 1): scripted 5,549 / 4,205 / 246, starter 5,091 / 4,605 / 304, keywords 5,816 / 3,957 / 227, standard 5,756 / 3,903 / 341, utility 5,389 / 4,313 / 298, progress 6,034 / 3,685 / 281, infused 6,212 / 3,563 / 225, leaders 5,132 / 4,620 / 248, base set 4,464 / 5,263 / 273 (since ADR 0021), shupe 5,084 / 4,653 / 263 (since ADR 0022).
+- Shupe decks: Northern Realms "Shupe's Travels" wins 51% with random agents and 59% in the tier 1 mirror (593 / 382 / 25). Singleton decks with Shupe's Day Off on both sides; the mirror draws 2.5% of matches, more than the other sets' tier 1 mirrors (about 2%).
 - Base set decks: Nilfgaard's "Dragons and Constructs" wins 53% with random agents and 60% in the tier 1 mirror (385 / 598 / 17): Lineage 4 makes its Dragons big, and the Constructs grow with each other.
 - Leader decks: with the leader abilities rotating, Northern Realms "Royal Court" wins 51–52% with random agents and 45% in the tier 1 mirror (445 / 537 / 18): close to even, unlike the progress decks.
 - Progress decks: Northern Realms wins 60% with random agents but 88% in the tier 1 mirror (880 / 102 / 18). The Patience mages, Hubert and Siege reward patient play, which tier 1 does; Nilfgaard's Operatives feed the opponent until seized. Deck strength, not a rules bug; the demo decks are for fuzzing, not balance.
@@ -231,6 +240,6 @@ Last updated: 2026-10-04 (M2 slice 11: the Neutral base set, 33 scripts, ADR 002
 ## Next
 
 1. M0 Spike C follow-up: let the full bake finish, review the low-score alignments with `--faces`, record the totals (size, failures) here.
-2. M2: more cards: 208 in-scope cards with ability text are still unscripted (28 tokens). Next: the Shupe cards (Shupe's Day Off and his 18 adventures), optional "you may" choices, boost sources (Bronwen the Bold, Ale of the Ancestors, Sigismund Dijkstra), "evolve after you win a round" (Torres, Temple of Melitele), round-end moves (Infiltrator, Archgriffin, Vypper), remembered target cards (Summoning Circle, Megascope), the remaining Echo cards, and the many cards that need no new primitive.
+2. M2: more cards: 189 in-scope cards with ability text are still unscripted (10 tokens). Next: optional "you may" choices, boost sources (Bronwen the Bold, Ale of the Ancestors, Sigismund Dijkstra), "evolve after you win a round" (Torres, Temple of Melitele), round-end moves (Infiltrator, Archgriffin, Vypper), remembered target cards (Summoning Circle, Megascope), the remaining Echo cards, and the many cards that need no new primitive.
 3. M0: Spike A (SDL_GPU scene inside Goldberry). Spike B is covered by the effect engine tests (vanilla, targeted Deploy, Order with charges, Deathwish, play-from-deck).
 4. Rules: resolve the 90 "to verify against the client" items in [rules.md](rules.md).

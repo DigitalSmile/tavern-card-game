@@ -8,6 +8,8 @@ import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
 
+import java.util.HashSet;
+
 /// Keyword conditions from the card text ("Crew: …", "Adrenaline 3: …"), checked when the
 /// ability runs. Definitions follow the client's keyword glossary (dump 14.4.0).
 public final class Conditions {
@@ -90,6 +92,13 @@ public final class Conditions {
             }
         }
         return true;
+    }
+
+    /// "If your starting deck has no duplicates": no two of the controller's starting deck cards share
+    /// a card id (by their definitions, like [Abilities#lineage(EffectContext)]).
+    public static boolean noDuplicates(EffectContext ctx) {
+        var seen = new HashSet<Integer>();
+        return ctx.startingDeck(ctx.side()).stream().allMatch(id -> seen.add(ctx.state().def(id).id()));
     }
 
     /// `Assimilate n` as a reaction: boost self by `n` whenever the controller plays a card that is

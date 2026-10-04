@@ -31,7 +31,9 @@ public enum DeckSet {
     /// abilities and stratagems rotate with the match seed ([#deck0(long)]).
     LEADERS,
     /// M2 slice 11: the Neutral base set (ADR 0021).
-    BASE_SET;
+    BASE_SET,
+    /// M2 slice 12: singleton decks with Shupe's Day Off (ADR 0022).
+    SHUPE;
 
     public Deck deck0() {
         requireCardData();
@@ -46,6 +48,7 @@ public enum DeckSet {
             case INFUSED -> InfusedDecks.northernRealms();
             case LEADERS -> LeaderDecks.northernRealms();
             case BASE_SET -> BaseSetDecks.northernRealms();
+            case SHUPE -> ShupeDecks.northernRealms();
         };
     }
 
@@ -73,6 +76,7 @@ public enum DeckSet {
             case INFUSED -> InfusedDecks.nilfgaard();
             case LEADERS -> LeaderDecks.nilfgaard();
             case BASE_SET -> BaseSetDecks.nilfgaard();
+            case SHUPE -> ShupeDecks.nilfgaard();
         };
     }
 
@@ -104,7 +108,7 @@ public enum DeckSet {
     }
 
     /// `vanilla`, `scripted`, `keywords`, `standard`, `utility`, `starter`, `progress`, `infused`,
-    /// `leaders` or `base-set`, case-insensitive.
+    /// `leaders`, `base-set` or `shupe`, case-insensitive.
     public static DeckSet parse(String text) {
         return valueOf(text.strip().toUpperCase(Locale.ROOT).replace('-', '_'));
     }

@@ -219,6 +219,17 @@ public final class EffectContext {
         return options.isEmpty() ? Optional.empty() : Optional.of(options.get(state.rng().nextInt(options.size())));
     }
 
+    /// Up to `count` distinct `options` picked with the match PRNG, in draw order ("3 random enemy
+    /// units"); all of them when there are no more than `count`, still in a random order.
+    public List<Integer> random(List<Integer> options, int count) {
+        var pool = new ArrayList<>(options);
+        var picks = new ArrayList<Integer>(Math.min(count, pool.size()));
+        while (picks.size() < count && !pool.isEmpty()) {
+            picks.add(pool.remove(state.rng().nextInt(pool.size())));
+        }
+        return List.copyOf(picks);
+    }
+
     // ---------------------------------------------------------------- queued effects
 
     /// Adds `delta` to `target`'s counter (not below 0), wherever the card is.

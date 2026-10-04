@@ -1,6 +1,8 @@
 package io.github.digitalsmile.gwent.sim.demo;
 
+import io.github.digitalsmile.gwent.cards.script.neutral.shupe.ShupeCards;
 import io.github.digitalsmile.gwent.cards.starter.StarterDecks;
+import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.card.CardType;
 import io.github.digitalsmile.gwent.rules.deck.Deck;
 import io.github.digitalsmile.gwent.rules.deck.DeckValidator;
@@ -9,6 +11,7 @@ import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -22,7 +25,8 @@ class ScriptedDecksTest {
             StandardDecks.nilfgaard(), UtilityDecks.northernRealms(), UtilityDecks.nilfgaard(), DeckSet.STARTER.deck0(),
             DeckSet.STARTER.deck1(), ProgressDecks.northernRealms(), ProgressDecks.nilfgaard(),
             InfusedDecks.northernRealms(), InfusedDecks.nilfgaard(), LeaderDecks.northernRealms(),
-            LeaderDecks.nilfgaard(), BaseSetDecks.northernRealms(), BaseSetDecks.nilfgaard());
+            LeaderDecks.nilfgaard(), BaseSetDecks.northernRealms(), BaseSetDecks.nilfgaard(), ShupeDecks.northernRealms(),
+            ShupeDecks.nilfgaard());
 
     @Test
     void bothDecksAreLegalUnderTheStandardRules() {
@@ -43,6 +47,15 @@ class ScriptedDecksTest {
     }
 
     @Test
+    void theShupeDecksHaveNoDuplicatesAndShupesDayOff() {
+        for (var deck : List.of(ShupeDecks.northernRealms(), ShupeDecks.nilfgaard())) {
+            var ids = deck.cards().stream().map(CardDef::id).toList();
+            assertEquals(ids.size(), Set.copyOf(ids).size());
+            assertTrue(ids.contains(ShupeCards.SHUPES_DAY_OFF));
+        }
+    }
+
+    @Test
     void catalogResolvesTheDeckLists() {
         DECKS.forEach(deck -> assertEquals(deck, DeckList.of(deck).resolve(ScriptedDecks.catalog())));
     }
@@ -57,6 +70,7 @@ class ScriptedDecksTest {
         assertEquals("Ballista", DeckSet.SCRIPTED.name(122301));
         assertEquals(DeckSet.KEYWORDS, DeckSet.parse("keywords"));
         assertEquals(DeckSet.BASE_SET, DeckSet.parse("base-set"));
+        assertEquals(ShupeDecks.nilfgaard(), DeckSet.parse("shupe").deck1());
         assertEquals(KeywordDecks.nilfgaard(), DeckSet.KEYWORDS.deck1());
         assertEquals("Odrin", DeckSet.KEYWORDS.name(122213));
         assertEquals(StandardDecks.northernRealms(), DeckSet.parse("standard").deck0());

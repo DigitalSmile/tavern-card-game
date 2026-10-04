@@ -1,0 +1,92 @@
+package io.github.digitalsmile.gwent.sim.demo;
+
+import io.github.digitalsmile.gwent.rules.deck.Deck;
+
+import java.util.List;
+
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards.ANGOULEME;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards.CIRI;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards.COMMANDERS_HORN;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards.DOPPLER;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards.ENRAGED_IFRIT;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards.GERALT_IGNI;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards.IHUARRAQUAX;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards.IRIS_COMPANIONS;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards.OCVIST;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards.PRIMORDIAL_DAO;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards.REGIS;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards.ROACH;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards.TRISS_MERIGOLD;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards.VILLENTRETENMERTH;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards.WYVERN_SCALE_SHIELD;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards.TACTICAL_ADVANTAGE;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralStarterCards.BITING_FROST;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralStarterCards.IMPENETRABLE_FOG;
+import static io.github.digitalsmile.gwent.cards.script.neutral.shupe.ShupeCards.SHUPES_DAY_OFF;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardCards.IMPERA_BRIGADE;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardCards.RECRUIT;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardKeywordCards.ANGRY_MOB;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardKeywordCards.ARD_FEAINN_TORTOISE;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardKeywordCards.FANGS_OF_THE_EMPIRE;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardKeywordCards.KNIGHT_CHALLENGER;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardKeywordCards.MAGE_INFILTRATOR;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardStandardCards.MANGONEL;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardStarterCards.ALCHEMIST;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardStarterCards.DAERLAN_SOLDIER;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardStarterCards.IMPERIAL_FORMATION;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardStarterCards.SLAVE_HUNTER;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardStarterCards.VICOVARO_NOVICE;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardUtilityCards.FIRE_SCORPION;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardUtilityCards.HUNTING_PACK;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCards.AEDIRNIAN_MAULER;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCards.BALLISTA;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCards.DUN_BANNER;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCards.FIELD_MEDIC;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCards.KAEDWENI_CAVALRY;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCards.KAEDWENI_KNIGHT;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCards.LYRIAN_CAVALRY;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCards.SHIELDWALL;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCards.TRIDAM_INFANTRY;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsKeywordCards.CINTRIAN_KNIGHT;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsKeywordCards.REDANIAN_KNIGHT;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsStandardCards.LYRIAN_SCYTHEMAN;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsStandardCards.VES;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsStarterCards.BLUE_STRIPES_SCOUT;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsStarterCards.DANDELION;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsStarterCards.QUEEN_MEVE;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsUtilityCards.CURSED_KNIGHT;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsUtilityCards.SIEGE_SUPPORT;
+
+/// Two singleton ("highlander") decks around Shupe's Day Off (M2 slice 12, ADR 0022): no card twice,
+/// so the Day Off always sends Shupe on an adventure and the fuzzing batch plays every Shupe unit.
+///
+/// Northern Realms "Shupe's Travels": Shupe's Day Off, Ciri, Geralt: Igni, Regis, Triss Merigold,
+/// Roach, Dandelion, Queen Meve, Ves, Commander's Horn and fifteen bronzes once each; 25 cards.
+/// Nilfgaard "Shupe at Court": Shupe's Day Off, Villentretenmerth, Ocvist, Iris' Companions, Enraged
+/// Ifrit, Primordial D'ao, Ihuarraquax, Angoulême, Doppler and sixteen bronzes once each; 25 cards.
+/// Both with Tactical Advantage.
+public final class ShupeDecks {
+
+    private static final Deck NORTHERN_REALMS = ScriptedDecks.deck(SHIELDWALL, TACTICAL_ADVANTAGE, List.of(),
+            List.of(SHUPES_DAY_OFF, CIRI, GERALT_IGNI, REGIS, TRISS_MERIGOLD, ROACH, DANDELION, QUEEN_MEVE, VES,
+                    COMMANDERS_HORN, KAEDWENI_KNIGHT, LYRIAN_SCYTHEMAN, REDANIAN_KNIGHT, CINTRIAN_KNIGHT, BALLISTA,
+                    FIELD_MEDIC, AEDIRNIAN_MAULER, TRIDAM_INFANTRY, BLUE_STRIPES_SCOUT, LYRIAN_CAVALRY,
+                    KAEDWENI_CAVALRY, DUN_BANNER, BITING_FROST, SIEGE_SUPPORT, CURSED_KNIGHT));
+    private static final Deck NILFGAARD = ScriptedDecks.deck(IMPERIAL_FORMATION, TACTICAL_ADVANTAGE, List.of(),
+            List.of(SHUPES_DAY_OFF, VILLENTRETENMERTH, OCVIST, IRIS_COMPANIONS, ENRAGED_IFRIT, PRIMORDIAL_DAO,
+                    IHUARRAQUAX, ANGOULEME, DOPPLER, IMPERA_BRIGADE, RECRUIT, FANGS_OF_THE_EMPIRE, DAERLAN_SOLDIER,
+                    SLAVE_HUNTER, VICOVARO_NOVICE, ALCHEMIST, KNIGHT_CHALLENGER, ARD_FEAINN_TORTOISE,
+                    MAGE_INFILTRATOR, ANGRY_MOB, MANGONEL, FIRE_SCORPION, HUNTING_PACK, IMPENETRABLE_FOG,
+                    WYVERN_SCALE_SHIELD));
+
+    private ShupeDecks() {
+    }
+
+    public static Deck northernRealms() {
+        return NORTHERN_REALMS;
+    }
+
+    public static Deck nilfgaard() {
+        return NILFGAARD;
+    }
+}

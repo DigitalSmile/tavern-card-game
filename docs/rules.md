@@ -160,6 +160,7 @@ CardScript.builder()
   - `UNIT_DESTROYED`: any destruction;
   - `UNIT_BANISHED`: an effect's Banish of a board card, event `CardBanished`.
 - **Summoning for a player** (`ctx.summonFor(id, player, row)`), and Transform of graveyard cards.
+- **Several random picks** (ADR 0022): `ctx.random(options, count)` draws up to `count` distinct options with the match PRNG ("damage 3 random enemy units"); `ctx.random(options)` draws one.
 - **Blessings** (ADR 0020) are infusions 11–17 on a leader ability (`Infusions.blessing(cardId)`); a blessing card Infuses its controller's leader ability when it resolves, and Renfri does the same without playing one.
 - **Safety net.** More than 100,000 effects in one action throws: a script loops.
 
@@ -402,3 +403,6 @@ These are decisions M1 made where the original's behaviour is unknown or uncerta
 | 108 | Doppler | A unit's primary category is the first of its definition's categories; units without one don't count | Client behaviour |
 | 109 | Stregobor | "Each player draws a unit" draws the topmost unit of each deck, own first; a full hand draws nothing | Random unit? |
 | 110 | Lineage | The card counts itself among the Dragons of the starting deck | Client behaviour |
+| 111 | Shupe's Day Off | All three adventures are offered; the chosen adventure offers all five of its Shupe units, which is created and played. "No duplicates" compares the starting deck cards' current definitions | Three random abilities of five? |
+| 112 | "A random row effect" (Shupe: Mage, Shupe: Hunter) | Any of the engine's row effects (Frost, Fog, Rain, Storm, Cataclysm, Dragon's Dream), also on the player's own rows; boons are not modelled yet. Shupe: Hunter's enemy row is chosen | Hazards only? A random enemy row? |
+| 113 | Shupe: Mage's random picks | "A random unit" (move) and "all other units" (split) exclude Shupe; the split deals 1 point at a time to a unit still on the board. "The opposite row" is the other row of the unit's own side. Spawned units come from the collectible units, specials of the transform from the collectible specials | Client behaviour |
