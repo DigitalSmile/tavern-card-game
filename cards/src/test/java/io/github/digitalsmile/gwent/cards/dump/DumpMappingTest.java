@@ -1,4 +1,4 @@
-package io.github.digitalsmile.gwent.tools.cardimport;
+package io.github.digitalsmile.gwent.cards.dump;
 
 import io.github.digitalsmile.gwent.rules.card.CardColor;
 import io.github.digitalsmile.gwent.rules.card.CardType;

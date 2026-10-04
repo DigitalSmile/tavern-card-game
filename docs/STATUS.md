@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-10-04 (M0 Spike C: premium pipeline decided and built, `gwent-tools premium`, ADR 0016; GB-003, GB-004 filed). Milestones as in [the plan](design/gwent-clone-plan.md), section 11.
+Last updated: 2026-10-04 (card data from `data.json` at runtime, no card values in code, ADR 0017; before that M0 Spike C, ADR 0016). Milestones as in [the plan](design/gwent-clone-plan.md), section 11.
 
 | Milestone | State |
 |---|---|
@@ -46,6 +46,16 @@ Last updated: 2026-10-04 (M0 Spike C: premium pipeline decided and built, `gwent
 **M0: card data** ([ADR 0003](adr/0003-card-data-import.md))
 - [x] `gwent-tools card-import`: faction/coin filter, enum mapping, keywords, string tables, keyword histogram
 - [x] `:cards` `CardPool` (implements `rules.deck.CardCatalog`), coverage gate, `StringTable`, `CoverageReport`
+
+**Card data from `data.json` at runtime** ([ADR 0017](adr/0017-card-data-from-the-dump-at-runtime.md))
+- [x] Owner's request (2026-10-04): no hardcoded card values. Scripts are `card(ID, builder)`; faction, type, color, stats, categories, keywords, tokens and names come from the dump
+- [x] `cards.data.CardData` (pool + en/ru strings, loaded once, about 1.5 s), `DataFile` (`-Dgwent.data`, `GWENT_DATA`, `./data.json`; Gradle passes the repository's copy to tests and runs), `MissingCardDataException`; `DeckSet` loads it before any real-card deck, so a missing dump fails with that message
+- [x] Dump reader and mapping moved from `:tools` to `cards.dump`; `CardPool.from(Dump, …)`; `StringTable.from(Dump, …)`; nothing reads `cards.json` any more
+- [x] Removed: `ReferenceTags`, `scripts/reference-tags.py`, `ScriptRegistry.reference*`/`label`, the stats in all 325 scripts
+- [x] New id guard: every card constant's name equals the dump's English name (letters only, accents removed), every class holds its own faction, every constant has a script; all 325 matched
+- [x] card-import is a report on the same pool (`cards.json` schema 2 with `implemented`, plus the coverage report)
+- [x] Synthetic six-card dump as a `:cards` test fixture (`FixtureDump`), shared with `:tools`
+- [x] Same matches: scripted random 10,000 (seed 1) 5,549 / 4,205 / 246, starter random 5,091 / 4,605 / 304, starter tier 1 mirror 1,000 548 / 433 / 19, keywords and utility unchanged; standard decks changed (Create offers now in card-id order): 5,766 / 3,893 / 341 → 5,716 / 3,924 / 360, 0 failures
 
 **M1: rules core** ([ADR 0004](adr/0004-rules-core.md), [rules](rules.md))
 - [x] `RuleSet`, PCG32, compact mutable `GameState` with `copy()` and FNV-1a hash
@@ -144,7 +154,7 @@ Last updated: 2026-10-04 (M0 Spike C: premium pipeline decided and built, `gwent
 
 ## Tests
 
-798 tests, all green (`./gradlew build`): json 22 · rules 228 · cards 309 · ai 57 · sim 45 · tools 137. The cards test against the real pool runs only when `dump/card-data/cards.json` exists.
+812 tests, all green (`./gradlew build`): json 22 · rules 228 · cards 326 · ai 57 · sim 48 · tools 131. The card, starter deck and sim tests need `data.json` (repository root, or `GWENT_DATA`); without it they fail with `MissingCardDataException` instead of skipping (ADR 0017).
 
 ## Findings from the dump and site
 
@@ -166,6 +176,7 @@ Last updated: 2026-10-04 (M0 Spike C: premium pipeline decided and built, `gwent
 - Starter decks: Northern Realms wins 51% with random agents (seeds 1 and 2026: 5,091 / 4,605 / 304 and 5,086 / 4,653 / 261) and 57% in the tier 1 mirror (1,140 / 807 / 53 draws). The first lists gave Northern Realms 75% in the mirror: its Reinforced Ballista pair and Foltest's Pride ping every turn, which Nilfgaard couldn't answer.
 - Tier 1 on the starter decks: the mirror took 116 ms per match before ADR 0014, 59 ms after it and 52 ms with the turn plan (ADR 0015). What's left in the profile: the `graces` scan (~11%), state copies (~12%), the search key (~7%), reaction scans. 24% of first-of-turn searches hit the 1,500-action budget; those turns cause most of the remaining follow-up work.
 - Batch reference numbers since ADR 0015 (seed 1): starter tier 1 mirror 1,000: 548 / 433 / 19; scripted tier 1 mirror 10,000: 6,095 / 3,603 / 302. Random batches are unaffected.
+- Random batch reference numbers since ADR 0017 (10,000, seed 1): scripted 5,549 / 4,205 / 246, starter 5,091 / 4,605 / 304, keywords 5,816 / 3,957 / 227, standard 5,716 / 3,924 / 360, utility 5,389 / 4,313 / 298.
 - The scripted tier 1 mirror at seed 1 has been 6,097 / 3,604 / 299 since slice 7. The 6,096 / 3,605 recorded at slice 4 predates slice 7's evaluation changes; the unchanged slice 7 commit gives 6,097 too.
 - Board textures and VFX textures are not available on gwent.one.
 - Picture sizes are exact ½ steps (art 150×215 → 992×1424); JPEG and PNG are visually identical. Only the largest is grabbed.

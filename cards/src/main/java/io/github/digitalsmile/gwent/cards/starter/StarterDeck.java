@@ -20,7 +20,7 @@ public record StarterDeck(String name, Faction faction, DeckList list) {
         Objects.requireNonNull(list, "list");
     }
 
-    /// The deck with `catalog`'s definitions (the real pool, or the scripts' reference catalog).
+    /// The deck with `catalog`'s definitions (normally the card pool of the dump).
     ///
     /// @throws IllegalArgumentException if the catalog lacks one of the cards
     public Deck deck(CardCatalog catalog) {

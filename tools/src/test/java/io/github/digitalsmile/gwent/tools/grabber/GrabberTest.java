@@ -1,5 +1,6 @@
 package io.github.digitalsmile.gwent.tools.grabber;
 
+import io.github.digitalsmile.gwent.cards.fixture.FixtureDump;
 import io.github.digitalsmile.gwent.json.JsonObject;
 import io.github.digitalsmile.gwent.json.io.JsonReader;
 import io.github.digitalsmile.gwent.tools.grabber.manifest.ManifestEntry;
@@ -11,7 +12,6 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.PrintStream;
-import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -272,7 +272,7 @@ class GrabberTest {
 
     private GrabReport grab(String... options) throws Exception {
         var args = new ArrayList<>(List.of(
-                "--data", fixture("data.json").toString(),
+                "--data", FixtureDump.path().toString(),
                 "--out", out.toString(),
                 "--base-url", site.base().toString(),
                 "--delay-ms", "0",
@@ -286,9 +286,6 @@ class GrabberTest {
         return logBuffer.toString(StandardCharsets.UTF_8);
     }
 
-    static Path fixture(String name) throws URISyntaxException {
-        return Path.of(GrabberTest.class.getResource("/fixtures/" + name).toURI());
-    }
 
     private static JsonObject json(Path file) throws IOException {
         return JsonReader.read(file).asObject();

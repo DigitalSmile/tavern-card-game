@@ -1,4 +1,4 @@
-package io.github.digitalsmile.gwent.tools.cardimport;
+package io.github.digitalsmile.gwent.cards.dump;
 
 import io.github.digitalsmile.gwent.rules.card.CardColor;
 import io.github.digitalsmile.gwent.rules.card.CardType;
@@ -15,6 +15,9 @@ import java.util.regex.Pattern;
 
 /// Maps the dump's spelling of attributes onto the rules vocabulary.
 public final class DumpMapping {
+
+    /// The dump's set of tokens: cards created by other cards, never collected.
+    public static final String TOKEN_SET = "NonOwnable";
 
     private static final Pattern KEYWORD_SPAN = Pattern.compile("class=\"keyword ([\\w-]+)\"");
 

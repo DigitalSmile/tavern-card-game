@@ -1,15 +1,13 @@
 package io.github.digitalsmile.gwent.cards.strings;
 
-import io.github.digitalsmile.gwent.json.JsonObject;
-import io.github.digitalsmile.gwent.json.io.JsonReader;
+import io.github.digitalsmile.gwent.cards.dump.Dump;
+import io.github.digitalsmile.gwent.rules.deck.CardCatalog;
 
-import java.io.IOException;
-import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 
-/// Card strings of one locale, loaded from `strings/{locale}.json` written by card-import.
+/// Card strings of one locale, read from the dump's per-locale texts (ADR 0017).
 public final class StringTable {
 
     private final String locale;
@@ -20,23 +18,21 @@ public final class StringTable {
         this.strings = Map.copyOf(strings);
     }
 
-    /// @param cardData card-import output directory
-    public static StringTable load(Path cardData, String locale) throws IOException {
-        return parse(locale, JsonReader.read(cardData.resolve("strings").resolve(locale + ".json")).asObject());
+    /// Strings of the cards in `pool` that the dump has in `locale` (`en`, `ru`, …).
+    public static StringTable from(Dump dump, String locale, CardCatalog pool) {
+        var strings = new HashMap<Integer, CardStrings>();
+        for (var card : dump.cards()) {
+            if (pool.find(card.cardId()).isEmpty()) {
+                continue;
+            }
+            card.text(locale).ifPresent(t -> strings.put(card.cardId(), new CardStrings(
+                    t.name(), t.category(), t.ability(), t.abilityHtml(), t.keywordHtml(), t.flavor())));
+        }
+        return new StringTable(locale, strings);
     }
 
-    public static StringTable parse(String locale, JsonObject document) {
-        var strings = new HashMap<Integer, CardStrings>();
-        document.members().forEach((id, value) -> {
-            var s = value.asObject();
-            strings.put(Integer.valueOf(id), new CardStrings(
-                    s.string("name", ""),
-                    s.string("category", ""),
-                    s.string("ability", ""),
-                    s.string("abilityHtml", ""),
-                    s.string("keywordHtml", ""),
-                    s.string("flavor", "")));
-        });
+    /// A table over given strings, e.g. in tests.
+    public static StringTable of(String locale, Map<Integer, CardStrings> strings) {
         return new StringTable(locale, strings);
     }
 

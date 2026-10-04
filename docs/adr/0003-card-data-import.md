@@ -1,6 +1,6 @@
 # ADR 0003 — Card data import and the runtime card pool
 
-Status: Accepted (M0, 2026-10-03)
+Status: Accepted (M0, 2026-10-03). Decisions 1 and 4 amended by [ADR 0017](0017-card-data-from-the-dump-at-runtime.md): the game builds the pool from `data.json` at runtime; card-import is a report and nothing reads `cards.json`.
 
 ## Context
 

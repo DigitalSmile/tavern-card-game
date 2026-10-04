@@ -1,9 +1,9 @@
 package io.github.digitalsmile.gwent.tools.grabber;
 
 import io.github.digitalsmile.gwent.json.JsonObject;
-import io.github.digitalsmile.gwent.tools.dump.Dump;
-import io.github.digitalsmile.gwent.tools.dump.DumpCard;
-import io.github.digitalsmile.gwent.tools.dump.DumpReader;
+import io.github.digitalsmile.gwent.cards.dump.Dump;
+import io.github.digitalsmile.gwent.cards.dump.DumpCard;
+import io.github.digitalsmile.gwent.cards.dump.DumpReader;
 import io.github.digitalsmile.gwent.tools.grabber.css.StylesheetHarvester;
 import io.github.digitalsmile.gwent.tools.grabber.http.Downloader;
 import io.github.digitalsmile.gwent.tools.grabber.http.FetchResult;

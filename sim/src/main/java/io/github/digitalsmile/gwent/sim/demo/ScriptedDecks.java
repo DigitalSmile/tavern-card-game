@@ -1,9 +1,11 @@
 package io.github.digitalsmile.gwent.sim.demo;
 
+import io.github.digitalsmile.gwent.cards.data.CardData;
 import io.github.digitalsmile.gwent.cards.script.ScriptRegistry;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.deck.CardCatalog;
 import io.github.digitalsmile.gwent.rules.deck.Deck;
+import io.github.digitalsmile.gwent.rules.replay.DeckList;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -13,7 +15,7 @@ import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards.*;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardCards.*;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCards.*;
 
-/// Two legal decks made of scripted cards (reference stats, no dump needed) for the console and
+/// Two legal decks made of scripted cards (card values from the dump, ADR 0017) for the console and
 /// the fuzzing batch (M2 exit criterion: 10,000 AI-vs-AI matches without invariant violations),
 /// with scripted leaders (Shieldwall, Imprisonment) and Tactical Advantage as the stratagem.
 ///
@@ -24,12 +26,12 @@ public final class ScriptedDecks {
 
     private static final ScriptRegistry REGISTRY = ScriptRegistry.standard();
 
-    private static final Deck NORTHERN_REALMS = deck(SHIELDWALL,
+    private static final Deck NORTHERN_REALMS = deck(SHIELDWALL, TACTICAL_ADVANTAGE,
             List.of(BALLISTA, KAEDWENI_SERGEANT, TRIDAM_INFANTRY, LYRIAN_CAVALRY, KAEDWENI_KNIGHT, DUN_BANNER, ONAGER,
                     BLUE_STRIPES_COMMANDO),
             List.of(UNDYING_THIRST, GOLDEN_FROTH, FALIBOR, IMMORTALS, ILDIKO, KNIGHTHOOD, SARAH, ROYAL_DECREE,
                     SILE_DE_TANSARVILLE));
-    private static final Deck NILFGAARD = deck(IMPRISONMENT,
+    private static final Deck NILFGAARD = deck(IMPRISONMENT, TACTICAL_ADVANTAGE,
             List.of(NILFGAARDIAN_KNIGHT, STANDARD_BEARER, ALBA_ARMORED_CAVALRY, IMPERA_BRIGADE, EMISSARY, THIRSTY_DAME,
                     SEDITIOUS_ARISTOCRATS, RECRUIT),
             List.of(DIMERITIUM_SHACKLES, PEASANT_MILITIA, CAHIR_DYFFRYN, VINCENT_VAN_MOORLEHEM, VANHEMAR, MARCHING_ORDERS,
@@ -50,39 +52,45 @@ public final class ScriptedDecks {
         return REGISTRY;
     }
 
-    /// Every scripted card, leaders and stratagems included (plus the demo cards for old replays).
-    /// Create effects offer the scripted cards only.
+    /// The card pool of the dump (every card the game knows), plus the demo cards for old replays.
+    /// Create effects offer the pool's collectible, implemented units and specials.
+    ///
+    /// @throws io.github.digitalsmile.gwent.cards.data.MissingCardDataException if there is no dump
     public static CardCatalog catalog() {
-        var scripted = REGISTRY.referenceCatalog();
+        var pool = CardData.standard().pool();
         var demo = DemoDecks.catalog();
         return new CardCatalog() {
             @Override
             public Optional<CardDef> find(int id) {
-                return scripted.find(id).or(() -> demo.find(id));
+                return pool.find(id).or(() -> demo.find(id));
             }
 
             @Override
             public List<CardDef> creatable() {
-                return scripted.creatable();
+                return pool.creatable();
             }
         };
     }
 
-    /// English label of a scripted card, else the demo name.
+    /// English name of a card from the dump, else the demo name.
     public static String name(int cardId) {
-        return REGISTRY.label(cardId).orElseGet(() -> DemoDecks.name(cardId));
+        var data = CardData.standard();
+        return data.pool().find(cardId).isPresent() ? data.name(cardId) : DemoDecks.name(cardId);
     }
 
-    /// @param leader  scripted leader ability
-    /// @param pairs   cards taken twice
-    /// @param singles cards taken once
-    private static Deck deck(int leader, List<Integer> pairs, List<Integer> singles) {
-        var cards = new ArrayList<CardDef>();
+    /// A deck of the pool's cards.
+    ///
+    /// @param leader    leader ability
+    /// @param stratagem stratagem
+    /// @param pairs     cards taken twice
+    /// @param singles   cards taken once
+    static Deck deck(int leader, int stratagem, List<Integer> pairs, List<Integer> singles) {
+        var ids = new ArrayList<Integer>();
         for (int id : pairs) {
-            cards.add(REGISTRY.reference(id));
-            cards.add(REGISTRY.reference(id));
+            ids.add(id);
+            ids.add(id);
         }
-        singles.forEach(id -> cards.add(REGISTRY.reference(id)));
-        return new Deck(REGISTRY.reference(leader), REGISTRY.reference(TACTICAL_ADVANTAGE), cards);
+        ids.addAll(singles);
+        return new DeckList(leader, stratagem, ids).resolve(catalog());
     }
 }

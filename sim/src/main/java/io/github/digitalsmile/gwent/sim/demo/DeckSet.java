@@ -1,5 +1,6 @@
 package io.github.digitalsmile.gwent.sim.demo;
 
+import io.github.digitalsmile.gwent.cards.data.CardData;
 import io.github.digitalsmile.gwent.cards.starter.StarterDecks;
 import io.github.digitalsmile.gwent.rules.deck.CardCatalog;
 import io.github.digitalsmile.gwent.rules.deck.Deck;
@@ -12,7 +13,7 @@ import java.util.Locale;
 public enum DeckSet {
     /// M1: synthetic vanilla units only.
     VANILLA,
-    /// M2: scripted cards with their reference stats.
+    /// M2: scripted cards, values from the dump.
     SCRIPTED,
     /// M2 batch 4: the keyword cards (Poison, Seize, Deathblow, Grace, Crew, …).
     KEYWORDS,
@@ -24,6 +25,7 @@ public enum DeckSet {
     STARTER;
 
     public Deck deck0() {
+        requireCardData();
         return switch (this) {
             case VANILLA -> DemoDecks.northernRealms();
             case SCRIPTED -> ScriptedDecks.northernRealms();
@@ -35,6 +37,7 @@ public enum DeckSet {
     }
 
     public Deck deck1() {
+        requireCardData();
         return switch (this) {
             case VANILLA -> DemoDecks.nilfgaard();
             case SCRIPTED -> ScriptedDecks.nilfgaard();
@@ -46,16 +49,30 @@ public enum DeckSet {
     }
 
     public CardCatalog catalog() {
+        requireCardData();
         return this == VANILLA ? DemoDecks.catalog() : ScriptedDecks.catalog();
     }
 
     /// An engine that knows this set's scripts.
     public Engine engine() {
+        requireCardData();
         return this == VANILLA ? new Engine() : new Engine(ScriptedDecks.registry(), catalog());
     }
 
     public String name(int cardId) {
+        requireCardData();
         return this == VANILLA ? DemoDecks.name(cardId) : ScriptedDecks.name(cardId);
+    }
+
+    /// Every set but the synthetic vanilla one is made of real cards, whose values come from the
+    /// dump (ADR 0017). Loading it here first makes a missing dump fail with its own message,
+    /// not inside the deck classes' initialisers.
+    ///
+    /// @throws io.github.digitalsmile.gwent.cards.data.MissingCardDataException if there is no dump
+    private void requireCardData() {
+        if (this != VANILLA) {
+            CardData.standard();
+        }
     }
 
     /// `vanilla`, `scripted`, `keywords`, `standard`, `utility` or `starter`, case-insensitive.

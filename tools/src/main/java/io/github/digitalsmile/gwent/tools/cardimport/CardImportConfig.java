@@ -38,9 +38,10 @@ public record CardImportConfig(Path data, Path out, Optional<Path> grabbed, List
         return """
                 Usage: gwent-tools card-import --data <data.json> [options]
 
-                Converts the dump into the game's card data (plan section 5): drops Syndicate and
-                coin cards, maps attributes to the rules vocabulary, extracts keywords, and writes
-                string tables per locale plus a keyword histogram that sizes the scripting work.
+                Reports on a dump (plan section 5): builds the card pool the game builds at runtime
+                (Syndicate and coin cards dropped, attributes mapped, keywords extracted) and writes
+                it with the string tables per locale and a keyword histogram that sizes the scripting
+                work; prints the coverage of the scripts. The game reads data.json itself (ADR 0017).
 
                   --data <file>      gwent.one dump (default: $GWENT_DATA)
                   --out <dir>        output directory (default: ./dump/card-data, git-ignored)

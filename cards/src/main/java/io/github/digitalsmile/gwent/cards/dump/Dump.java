@@ -1,4 +1,4 @@
-package io.github.digitalsmile.gwent.tools.dump;
+package io.github.digitalsmile.gwent.cards.dump;
 
 import java.util.List;
 import java.util.Optional;

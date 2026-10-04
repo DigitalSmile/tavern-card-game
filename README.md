@@ -12,7 +12,7 @@ A single-player, desktop Gwent with Witcher 3 mini-game progression and the rule
 ## Requirements
 
 - JDK 25 (e.g. Amazon Corretto 25). Point `JAVA_HOME` at it before running Gradle.
-- The gwent.one dump `data.json`.
+- The gwent.one dump `data.json`. The game reads it at runtime ([ADR 0017](docs/adr/0017-card-data-from-the-dump-at-runtime.md)): put it at the repository root (git-ignored), or point `GWENT_DATA` / `-Dgwent.data` at it. Gradle hands it to tests, the console and batches; the card tests fail without it.
 
 ## Build and test
 
@@ -27,10 +27,10 @@ export JAVA_HOME=~/.jdks/corretto-25.0.4.1
 |---|---|
 | `:json` | dependency-free JSON reader and writer |
 | `:rules` | headless, deterministic rules core: state, actions, events, effect engine, replay ([docs/rules.md](docs/rules.md)) |
-| `:cards` | card pool loaded from card-import output, coverage gate, string tables, card scripts (`ScriptRegistry`), the starter decks (`StarterDecks`, [ADR 0013](docs/adr/0013-starter-decks-start-triggers-row-effects.md)) |
+| `:cards` | dump reader (`cards.dump`), card pool and string tables built from `data.json` at runtime (`cards.data.CardData`), coverage gate, card scripts by card id (`ScriptRegistry`), the starter decks (`StarterDecks`, [ADR 0013](docs/adr/0013-starter-decks-start-triggers-row-effects.md)) |
 | `:ai` | the `Agent` API and AI tiers: 0 random, 1 one-turn lookahead with rule-based pass and mulligan ([ADR 0009](docs/adr/0009-ai-tier-1.md), one sample and search memory per turn: [ADR 0015](docs/adr/0015-turn-plan-search-memory.md)) |
 | `:sim` | console match driver, AI-vs-AI batch runner, vanilla and scripted demo decks |
-| `:tools` | `gwent-tools grab` (asset grabber), `card-import`, `probe-media` (video survey through Goldberry) and `premium` (bakes the premium videos into the game's streams, [ADR 0016](docs/adr/0016-premium-video-pipeline.md)) |
+| `:tools` | `gwent-tools grab` (asset grabber), `card-import` (report: what the dump holds, keyword histogram, coverage), `probe-media` (video survey through Goldberry) and `premium` (bakes the premium videos into the game's streams, [ADR 0016](docs/adr/0016-premium-video-pipeline.md)) |
 
 ## Collect the assets
 
@@ -70,4 +70,4 @@ See [docs/tools/premium.md](docs/tools/premium.md).
 ./gradlew -q :sim:batch -PbatchJvmArgs='-XX:StartFlightRecording=filename=/tmp/batch.jfr,settings=profile' --args='300 1 starter lookahead lookahead'   # with a JFR profile
 ```
 
-Batches run matches in parallel; arguments are `[matches] [seed] [starter|scripted|vanilla|keywords|standard|utility] [tier of player 0] [tier of player 1]`, tiers `random`/`0` or `lookahead`/`1`. The console plays the frozen starter decks by default ("Siege Engineers" against "Imperial Formation"); batches default to the scripted demo decks. All decks use scripted cards (325 scripts so far, leaders and stratagems included; reference stats, no dump needed). `keywords`, `standard` and `utility` are further pairs built from the newer cards (keyword mechanics; row choices and Create; artifacts, cooldowns, zone plays and Transform). After adding scripts, regenerate their dump tags with `scripts/reference-tags.py`. Commands: `play <hand#> <melee|ranged> [pos]`, `play <hand#>` for specials, `order <melee|ranged> <pos>`, `leader`, `choose <n>`, `end`, `pass`, `help`.
+Batches run matches in parallel; arguments are `[matches] [seed] [starter|scripted|vanilla|keywords|standard|utility] [tier of player 0] [tier of player 1]`, tiers `random`/`0` or `lookahead`/`1`. The console plays the frozen starter decks by default ("Siege Engineers" against "Imperial Formation"); batches default to the scripted demo decks. All decks use scripted cards (325 scripts so far, leaders and stratagems included) with their values from `data.json`. `keywords`, `standard` and `utility` are further pairs built from the newer cards (keyword mechanics; row choices and Create; artifacts, cooldowns, zone plays and Transform). A new script is `card(ID, CardScript.builder()…)` with an `ID` constant named after the card's English name; `ScriptRegistryTest` checks the name against the dump. Commands: `play <hand#> <melee|ranged> [pos]`, `play <hand#>` for specials, `order <melee|ranged> <pos>`, `leader`, `choose <n>`, `end`, `pass`, `help`.

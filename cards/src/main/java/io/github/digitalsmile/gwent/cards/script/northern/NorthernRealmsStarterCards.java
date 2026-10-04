@@ -17,13 +17,9 @@ import io.github.digitalsmile.gwent.rules.status.Status;
 
 import java.util.List;
 
-import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.leader;
-import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.special;
-import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.unit;
-import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsUtilityCards.VOLUNTEER;
-import static io.github.digitalsmile.gwent.rules.card.CardColor.BRONZE;
-import static io.github.digitalsmile.gwent.rules.card.CardColor.GOLD;
+import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 import static io.github.digitalsmile.gwent.rules.card.Faction.NORTHERN_REALMS;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsUtilityCards.VOLUNTEER;
 
 /// Northern Realms cards of M2 batch 7: what the Northern Realms starter deck still needed (leader
 /// charges, cooldown reactions, deck boosts, timers, a hand reaction), plus Runeword and Smoke Them
@@ -54,7 +50,7 @@ public final class NorthernRealmsStarterCards {
         return List.of(
                 // Order: Spawn a Volunteer on an allied row, then reduce the Cooldown of each non-Neutral unit on
                 // that row by 1. Charges: 3
-                leader(STOCKPILE, "Stockpile", NORTHERN_REALMS, 16, CardScript.builder()
+                card(STOCKPILE, CardScript.builder()
                         .order(OrderSpec.charges(3), ctx -> ctx.chooseRow(1))
                         .choice(1, ctx -> ctx.rows(ctx.side()), (ctx, code) -> {
                             var units = ctx.unitsOn(code).stream()
@@ -64,7 +60,7 @@ public final class NorthernRealmsStarterCards {
                             units.forEach(id -> ctx.reduceCooldown(id, 1));
                         })),
                 // Deploy (Melee): Spawn a base copy of a bronze non-Neutral allied unit at the bottom of your deck.
-                unit(BLUE_STRIPES_SCOUT, "Blue Stripes Scout", NORTHERN_REALMS, BRONZE, 4, 0, 4, CardScript.builder()
+                card(BLUE_STRIPES_SCOUT, CardScript.builder()
                         .deploy(Abilities.on(Row.MELEE, ctx -> ctx.choose(1)))
                         .choice(1, Targets.where(Targets::alliedUnit,
                                         (s, id) -> Targets.bronze(s, id) && s.def(id).faction() != Faction.NEUTRAL),
@@ -72,7 +68,7 @@ public final class NorthernRealmsStarterCards {
                                         DeckPosition.BOTTOM))),
                 // Order: Reduce an allied unit's Cooldown by 1. When you play a Siege Engine, Summon self from your
                 // hand to the left of it, then draw a card.
-                unit(SIEGE_MASTER, "Siege Master", NORTHERN_REALMS, BRONZE, 1, 1, 5, CardScript.builder()
+                card(SIEGE_MASTER, CardScript.builder()
                         .order(OrderSpec.once(), ctx -> ctx.choose(1))
                         .choice(1, Targets::alliedUnit, (ctx, target) -> ctx.reduceCooldown(target, 1))
                         .wheneverIn(Zone.HAND, Reaction.UNIT_PLAYED, (ctx, player, subject, _) -> {
@@ -90,18 +86,18 @@ public final class NorthernRealmsStarterCards {
                             }
                         })),
                 // Formation. Order: Boost an allied unit by 2 for each remaining Charge of your leader ability.
-                unit(TEMERIAN_INFANTRY, "Temerian Infantry", NORTHERN_REALMS, BRONZE, 3, 0, 6, CardScript.builder()
+                card(TEMERIAN_INFANTRY, CardScript.builder()
                         .deploy(Abilities.formation())
                         .order(OrderSpec.once(), ctx -> ctx.choose(1))
                         .choice(1, Targets::alliedUnit, (ctx, target) -> ctx.boost(target,
                                 2 * Math.max(0, ctx.state().charges(ctx.state().leaderInstance(ctx.side())))))),
                 // Split 4 damage randomly between all enemy units. Increase the damage by 1 for each Siege Engine
                 // you control.
-                special(BOMBARDMENT, "Bombardment", NORTHERN_REALMS, BRONZE, 4, CardScript.builder()
+                card(BOMBARDMENT, CardScript.builder()
                         .deploy(ctx -> ctx.splitDamage(ctx.enemy(), 4 + Targets.alliedWithCategory(ctx, SIEGE_ENGINE).size()))),
                 // Order: Boost a unit in your deck by 2. Cooldown: 2. Inspired: At the end of your turn, boost the top
                 // unit in your deck by 1.
-                unit(DANDELION, "Dandelion", NORTHERN_REALMS, GOLD, 5, 0, 9, CardScript.builder()
+                card(DANDELION, CardScript.builder()
                         .order(OrderSpec.cooldown(2), ctx -> ctx.choose(1))
                         .choice(1, Targets::deckUnits, (ctx, target) -> ctx.boost(target, 2))
                         .turnEnd(ctx -> {
@@ -111,7 +107,7 @@ public final class NorthernRealmsStarterCards {
                         })),
                 // Formation. Order: Reset the power of a unit. Inspired: If it was boosted, give it Bleeding equal to
                 // the amount of boost it lost.
-                unit(BLOODY_BARON, "Bloody Baron", NORTHERN_REALMS, GOLD, 6, 0, 9, CardScript.builder()
+                card(BLOODY_BARON, CardScript.builder()
                         .deploy(Abilities.formation())
                         .order(OrderSpec.once(), ctx -> ctx.choose(1))
                         .choice(1, Targets::anyUnit, (ctx, target) -> {
@@ -123,7 +119,7 @@ public final class NorthernRealmsStarterCards {
                         })),
                 // Deploy: Reduce the Timer by 1 for each adjacent unit with an Inspired ability. Timer 3: Boost all
                 // allied units by 1 and reset the Timer. Whenever this unit receives a boost, gain 1 Armor.
-                unit(QUEEN_MEVE, "Queen Meve", NORTHERN_REALMS, GOLD, 6, 2, 9, CardScript.builder()
+                card(QUEEN_MEVE, CardScript.builder()
                         .deploy(ctx -> {
                             long inspired = ctx.adjacent().stream()
                                     .filter(id -> Targets.keyword("inspired").test(ctx.state(), id)).count();
@@ -142,7 +138,7 @@ public final class NorthernRealmsStarterCards {
                         })),
                 // Deploy: Play a Crew unit from your deck. Whenever an adjacent unit's Cooldown decreases, boost self
                 // by the same amount.
-                unit(KING_HENSELT, "King Henselt", NORTHERN_REALMS, GOLD, 3, 1, 13, CardScript.builder()
+                card(KING_HENSELT, CardScript.builder()
                         .deploy(ctx -> ctx.choose(1))
                         .choice(1, ctx -> Targets.deck(ctx, (s, id) -> Targets.unit(s, id) && Targets.keyword("crew").test(s, id)),
                                 (ctx, target) -> ctx.playFromDeck(target))
@@ -152,14 +148,14 @@ public final class NorthernRealmsStarterCards {
                             }
                         })),
                 // Create and play a bronze Northern Realms Mage and give it a Shield.
-                special(RUNEWORD, "Runeword", NORTHERN_REALMS, BRONZE, 5, CardScript.builder()
+                card(RUNEWORD, CardScript.builder()
                         .deploy(ctx -> ctx.create(1))
                         .creation(1, Sources.catalog(Sources.bronze().and(Sources.unit())
                                         .and(Sources.faction(NORTHERN_REALMS)).and(Sources.category("Mage"))),
                                 (ctx, cardId) -> ctx.createAndPlay(cardId, -1, Status.SHIELD))),
                 // Spawn 2 Volunteers on an allied row. If you control a boosted unit, also boost Spawned Volunteers
                 // by 1.
-                special(SMOKE_THEM_OUT, "Smoke Them Out!", NORTHERN_REALMS, BRONZE, 4, CardScript.builder()
+                card(SMOKE_THEM_OUT, CardScript.builder()
                         .deploy(ctx -> ctx.chooseRow(1))
                         .choice(1, ctx -> ctx.rows(ctx.side()), (ctx, code) -> {
                             var ref = RowRef.of(code);

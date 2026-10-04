@@ -14,12 +14,8 @@ import io.github.digitalsmile.gwent.rules.status.Status;
 
 import java.util.List;
 
-import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.leader;
-import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.special;
-import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.unit;
-import static io.github.digitalsmile.gwent.rules.card.CardColor.BRONZE;
-import static io.github.digitalsmile.gwent.rules.card.CardColor.GOLD;
-import static io.github.digitalsmile.gwent.rules.card.Faction.NILFGAARD;
+import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
+
 
 /// Nilfgaard cards of M2 batch 7: what the Nilfgaard starter deck still needed (a two-step leader,
 /// game-start spawns, Flanking, triggered turn ends, the top of the deck), plus the reveal cards,
@@ -51,7 +47,7 @@ public final class NilfgaardStarterCards {
         return List.of(
                 // Order: Boost 2 allied units by 1 and swap their positions, then give 1 Armor to each targeted
                 // Soldier. Charges: 4
-                leader(IMPERIAL_FORMATION, "Imperial Formation", NILFGAARD, 16, CardScript.builder()
+                card(IMPERIAL_FORMATION, CardScript.builder()
                         .order(OrderSpec.charges(4), ctx -> ctx.choose(1))
                         .choice(1, Targets::alliedUnit, (ctx, first) -> {
                             if (ctx.allyUnits().stream().anyMatch(id -> id != first)) {
@@ -64,7 +60,7 @@ public final class NilfgaardStarterCards {
                                 (ctx, second) -> formation(ctx, List.of(ctx.memo(), second)))),
                 // Deploy: If you control a Soldier, Summon all copies of self from your deck to this row. At the start
                 // of the game, Spawn a copy of self in your deck.
-                unit(DAERLAN_SOLDIER, "Daerlan Soldier", NILFGAARD, BRONZE, 2, 0, 4, CardScript.builder()
+                card(DAERLAN_SOLDIER, CardScript.builder()
                         .gameStart(ctx -> ctx.createInDeck(DAERLAN_SOLDIER))
                         .deploy(ctx -> {
                             if (ctx.otherAllyUnits().stream().anyMatch(id -> Targets.category(SOLDIER).test(ctx.state(), id))) {
@@ -73,7 +69,7 @@ public final class NilfgaardStarterCards {
                             }
                         })),
                 // Deploy (Ranged): Draw a card, then move a card from your hand to the top of your deck.
-                unit(VICOVARO_NOVICE, "Vicovaro Novice", NILFGAARD, BRONZE, 5, 0, 4, CardScript.builder()
+                card(VICOVARO_NOVICE, CardScript.builder()
                         .deploy(Abilities.on(Row.RANGED, ctx -> {
                             ctx.draw(ctx.side());
                             ctx.choose(1);
@@ -81,7 +77,7 @@ public final class NilfgaardStarterCards {
                         .choice(1, EffectContext::hand, (ctx, target) -> ctx.putOnTop(target))),
                 // Deploy: Damage an enemy unit by 1. Increase the damage by 1 for each adjacent Soldier. If the target
                 // is left at 1 power, Spawn a 1-power Locked copy of it to the right of self.
-                unit(SLAVE_HUNTER, "Slave Hunter", NILFGAARD, BRONZE, 4, 0, 4, CardScript.builder()
+                card(SLAVE_HUNTER, CardScript.builder()
                         .deploy(ctx -> ctx.choose(1))
                         .choice(1, Targets::enemyUnit, (ctx, target) -> {
                             long soldiers = ctx.adjacent().stream()
@@ -100,7 +96,7 @@ public final class NilfgaardStarterCards {
                         })),
                 // Flanking. Order: Give an enemy unit Bleeding (1). Charges: 0. At the end of your turn, gain 1 Charge.
                 // If this unit has at least 3 Charges, gain 1 Armor instead.
-                unit(ALBA_PIKEMAN, "Alba Pikeman", NILFGAARD, BRONZE, 4, 0, 5, CardScript.builder()
+                card(ALBA_PIKEMAN, CardScript.builder()
                         .flanking()
                         .order(OrderSpec.charges(0), ctx -> ctx.choose(1))
                         .choice(1, Targets::enemyUnit, (ctx, target) -> ctx.giveBleeding(target, 1))
@@ -112,7 +108,7 @@ public final class NilfgaardStarterCards {
                             }
                         })),
                 // Boost an allied unit by 5. If it was a bronze Soldier, trigger its end of turn ability.
-                special(OINTMENT, "Ointment", NILFGAARD, BRONZE, 4, CardScript.builder()
+                card(OINTMENT, CardScript.builder()
                         .deploy(ctx -> ctx.choose(1))
                         .choice(1, Targets::alliedUnit, (ctx, target) -> {
                             ctx.boost(target, 5);
@@ -121,23 +117,23 @@ public final class NilfgaardStarterCards {
                             }
                         })),
                 // Zeal. Order: Trigger the end of turn abilities of 2 allied bronze Soldiers.
-                unit(VRYGHEFF, "Vrygheff", NILFGAARD, GOLD, 7, 0, 6, CardScript.builder()
+                card(VRYGHEFF, CardScript.builder()
                         .statuses(Status.ZEAL)
                         .order(OrderSpec.once(), ctx -> ctx.chooseUpTo(1, 2))
                         .choice(1, ctx -> Targets.alliedUnit(ctx).stream().filter(id -> bronzeSoldier(ctx, id)).toList(),
                                 (ctx, target) -> ctx.triggerTurnEnd(target))),
                 // When moved to the top of your deck, boost a random allied unit by 2 and boost self by 2.
-                unit(ALBRICH, "Albrich", NILFGAARD, GOLD, 3, 0, 7, CardScript.builder()
+                card(ALBRICH, CardScript.builder()
                         .topOfDeck(ctx -> {
                             ctx.random(ctx.allyUnits()).ifPresent(id -> ctx.boost(id, 2));
                             ctx.boost(ctx.self(), 2);
                         })),
                 // Deploy: Set the power of the highest-power unit in your opponent's hand to 1.
-                unit(SHILARD_FITZ_OESTERLEN, "Shilard Fitz-Oesterlen", NILFGAARD, GOLD, 5, 0, 9, CardScript.builder()
+                card(SHILARD_FITZ_OESTERLEN, CardScript.builder()
                         .deploy(ctx -> Board.highestPower(ctx.state(), Board.handUnits(ctx.state(), ctx.enemy())).stream()
                                 .findFirst().ifPresent(id -> ctx.setPower(id, 1)))),
                 // Disloyal. Deploy: Play the top non-Disloyal unit from your deck and boost it by 8.
-                unit(JOACHIM_DE_WETT, "Joachim de Wett", NILFGAARD, GOLD, 3, 0, 11, CardScript.builder()
+                card(JOACHIM_DE_WETT, CardScript.builder()
                         .disloyal()
                         .deploy(ctx -> Targets.topOfDeck(ctx, ctx.side(),
                                         (s, id) -> Targets.unit(s, id) && !Targets.keyword("disloyal").test(s, id))
@@ -146,7 +142,7 @@ public final class NilfgaardStarterCards {
                                     ctx.boost(id, 8);
                                 }))),
                 // Deploy (Ranged): Swap the power of 2 allied units.
-                unit(ALCHEMIST, "Alchemist", NILFGAARD, BRONZE, 5, 0, 4, CardScript.builder()
+                card(ALCHEMIST, CardScript.builder()
                         .deploy(Abilities.on(Row.RANGED, ctx -> ctx.choose(1)))
                         .choice(1, Targets::alliedUnit, (ctx, first) -> ctx.choose(2, first))
                         .choice(2, ctx -> Targets.alliedUnit(ctx).stream().filter(id -> id != ctx.memo()).toList(),
@@ -157,21 +153,21 @@ public final class NilfgaardStarterCards {
                                     ctx.setPower(second, firstPower);
                                 })),
                 // Deploy: Reveal the top card from your opponent's deck and Banish it.
-                unit(KINGSLAYER, "Kingslayer", NILFGAARD, BRONZE, 3, 0, 6, CardScript.builder()
+                card(KINGSLAYER, CardScript.builder()
                         .deploy(ctx -> Targets.topOfDeck(ctx, ctx.enemy(), 1).forEach(id -> {
                             ctx.reveal(id);
                             ctx.banish(id);
                         }))),
                 // Deploy: Reveal the top unit from your opponent's deck and damage self by its power, then shuffle it
                 // back.
-                unit(IMPERIAL_GOLEM, "Imperial Golem", NILFGAARD, GOLD, 13, 0, 6, CardScript.builder()
+                card(IMPERIAL_GOLEM, CardScript.builder()
                         .deploy(ctx -> Targets.topOfDeck(ctx, ctx.enemy(), Targets::unit).ifPresent(id -> {
                             ctx.reveal(id);
                             ctx.damage(ctx.self(), ctx.state().power(id));
                         }))),
                 // Deploy: Reveal a random card in your deck. If it's a unit, boost self by its power and shuffle it
                 // back. If it's an artifact or a special card, play it.
-                unit(XARTHISIUS, "Xarthisius", NILFGAARD, GOLD, 5, 0, 9, CardScript.builder()
+                card(XARTHISIUS, CardScript.builder()
                         .deploy(ctx -> ctx.random(ctx.deck()).ifPresent(id -> {
                             ctx.reveal(id);
                             if (ctx.state().def(id).type() == CardType.UNIT) {
@@ -182,7 +178,7 @@ public final class NilfgaardStarterCards {
                         }))),
                 // Echo. Damage an enemy unit by 3. Deathblow: Spawn and play a base copy of it. Conspiracy: Always
                 // trigger the Deathblow ability.
-                special(COUP_DE_GRACE, "Coup de Grâce", NILFGAARD, GOLD, 9, Abilities.echo(CardScript.builder())
+                card(COUP_DE_GRACE, Abilities.echo(CardScript.builder())
                         .deploy(ctx -> ctx.choose(1))
                         .choice(1, Targets::enemyUnit, (ctx, target) -> {
                             boolean conspiracy = Conditions.conspiracy(ctx.state(), target);

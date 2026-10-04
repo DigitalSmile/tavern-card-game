@@ -1,4 +1,4 @@
-package io.github.digitalsmile.gwent.tools.dump;
+package io.github.digitalsmile.gwent.cards.dump;
 
 import io.github.digitalsmile.gwent.json.JsonException;
 import io.github.digitalsmile.gwent.json.JsonObject;

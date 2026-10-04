@@ -60,9 +60,9 @@ class EffectConsoleTest {
 
     // p0: 0 thunder (hand), 1 ballista (melee), 2 sergeant (melee) | p1: 3 ballista (melee)
     private final GameState state = Given.state()
-            .hand(0, ScriptedDecks.registry().reference(ALZURS_THUNDER))
-            .melee(0, ScriptedDecks.registry().reference(BALLISTA), ScriptedDecks.registry().reference(KAEDWENI_SERGEANT))
-            .melee(1, ScriptedDecks.registry().reference(BALLISTA)).build();
+            .hand(0, ScriptedDecks.catalog().require(ALZURS_THUNDER))
+            .melee(0, ScriptedDecks.catalog().require(BALLISTA), ScriptedDecks.catalog().require(KAEDWENI_SERGEANT))
+            .melee(1, ScriptedDecks.catalog().require(BALLISTA)).build();
     private final EventNarrator narrator = new EventNarrator(DeckSet.SCRIPTED::name, 0);
     private final BoardView view = new BoardView(DeckSet.SCRIPTED::name, List.of("You", "Opponent"));
 

@@ -16,7 +16,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.function.Predicate;
 
-import static io.github.digitalsmile.gwent.cards.script.Harness.REGISTRY;
 import static io.github.digitalsmile.gwent.cards.script.Harness.card;
 import static io.github.digitalsmile.gwent.cards.script.Harness.choose;
 import static io.github.digitalsmile.gwent.cards.script.Harness.options;
@@ -42,8 +41,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/// Create cards of every faction (M2 batch 5). Offers come from the scripted reference catalog
-/// (the Harness engine's catalog) or from starting decks.
+/// Create cards of every faction (M2 batch 5). Offers come from the card pool (the
+/// Harness engine's catalog) or from starting decks.
 class CreateCardsTest {
 
     private static void assertOffers(GameState state, Predicate<CardDef> filter) {
@@ -51,7 +50,7 @@ class CreateCardsTest {
         assertEquals(ChoiceKind.CARD, choice.kind());
         assertEquals(choice.options().size(), new HashSet<>(choice.options()).size(), "distinct offers");
         for (int cardId : choice.options()) {
-            assertTrue(filter.test(REGISTRY.reference(cardId)), "offer " + cardId);
+            assertTrue(filter.test(card(cardId)), "offer " + cardId);
         }
     }
 

@@ -5,7 +5,7 @@ import io.github.digitalsmile.gwent.json.JsonObject;
 import io.github.digitalsmile.gwent.json.JsonValue;
 import io.github.digitalsmile.gwent.json.io.JsonReader;
 import io.github.digitalsmile.gwent.json.io.JsonWriter;
-import io.github.digitalsmile.gwent.tools.dump.DumpCard;
+import io.github.digitalsmile.gwent.cards.dump.DumpCard;
 import io.github.digitalsmile.gwent.tools.grabber.AssetKind;
 import io.github.digitalsmile.gwent.tools.grabber.GrabberConfig;
 import io.github.digitalsmile.gwent.tools.grabber.http.FetchResult;

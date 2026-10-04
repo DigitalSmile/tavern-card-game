@@ -1,10 +1,7 @@
 package io.github.digitalsmile.gwent.sim.demo;
 
-import io.github.digitalsmile.gwent.cards.script.ScriptRegistry;
-import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.deck.Deck;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards.TACTICAL_ADVANTAGE;
@@ -22,14 +19,12 @@ import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsU
 /// Neutrals and Tactical Advantage.
 public final class UtilityDecks {
 
-    private static final ScriptRegistry REGISTRY = ScriptedDecks.registry();
-
-    private static final Deck NORTHERN_REALMS = deck(SHIELDWALL,
+    private static final Deck NORTHERN_REALMS = ScriptedDecks.deck(SHIELDWALL, TACTICAL_ADVANTAGE,
             List.of(WINCH, SIEGE_SUPPORT, REINFORCED_BALLISTA, CARROBALLISTA, KERACK_FRIGATE, BATTERING_RAM,
                     RIVIAN_PIKEMAN, LYRIAN_ARBALEST, CURSED_KNIGHT),
             List.of(FOLTESTS_PRIDE, WAR_CHARIOT, VYSOGOTA_OF_CORVO, BOTCHLING, VERNON_ROCHE, JOHN_NATALIS,
                     REINFORCEMENTS, ARMORY, SCORCH));
-    private static final Deck NILFGAARD = deck(IMPRISONMENT,
+    private static final Deck NILFGAARD = ScriptedDecks.deck(IMPRISONMENT, TACTICAL_ADVANTAGE,
             List.of(EXPERIMENTAL_REMEDY, ROT_TOSSER, FIRE_SCORPION, MAGNE_DIVISION, VENENDAL_ELITE, MENAGERIE_KEEPER,
                     HUNTING_PACK, BUHURT, SLAVE_INFANTRY, PETRIS_PHILTER),
             List.of(HEFTY_HELGE, MENNO_COEHOORN, SERRIT, AUCKES, LETHO_KINGSLAYER, FERCART, NECROMANCY, DUDU));
@@ -43,15 +38,5 @@ public final class UtilityDecks {
 
     public static Deck nilfgaard() {
         return NILFGAARD;
-    }
-
-    private static Deck deck(int leader, List<Integer> pairs, List<Integer> singles) {
-        var cards = new ArrayList<CardDef>();
-        for (int id : pairs) {
-            cards.add(REGISTRY.reference(id));
-            cards.add(REGISTRY.reference(id));
-        }
-        singles.forEach(id -> cards.add(REGISTRY.reference(id)));
-        return new Deck(REGISTRY.reference(leader), REGISTRY.reference(TACTICAL_ADVANTAGE), cards);
     }
 }

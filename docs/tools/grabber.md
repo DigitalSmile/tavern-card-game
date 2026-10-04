@@ -64,7 +64,7 @@ dump/
   ui/img/assets/{size}/…       frame set: borders, banners, provision plates, digits, rarity, trinkets, ability icons
   ui/image/card/{size}/assets/… older frame set variant
   ui/ss/font/gnum.ttf …        site fonts (gnum = digit font)
-  card-data/                   card-import output: cards.json, strings/{locale}.json, keywords.json
+  card-data/                   card-import report: cards.json, strings/{locale}.json, keywords.json (the game reads data.json itself, ADR 0017)
 ```
 
 `index.json`, as written for Ciri (abridged):

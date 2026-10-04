@@ -18,7 +18,7 @@ import java.util.List;
 import java.util.stream.IntStream;
 
 import static io.github.digitalsmile.gwent.cards.script.Harness.ENGINE;
-import static io.github.digitalsmile.gwent.cards.script.Harness.REGISTRY;
+import static io.github.digitalsmile.gwent.cards.script.Harness.DATA;
 import static io.github.digitalsmile.gwent.cards.script.Harness.apply;
 import static io.github.digitalsmile.gwent.cards.script.Harness.canUseOrder;
 import static io.github.digitalsmile.gwent.cards.script.Harness.card;
@@ -69,7 +69,7 @@ class NilfgaardStarterCardsTest {
 
     @Test
     void daerlanSoldiersDoubleAtTheStartOfTheGame() {
-        var deck = StarterDecks.NILFGAARD.deck(REGISTRY.referenceCatalog());
+        var deck = StarterDecks.NILFGAARD.deck(DATA.pool());
         var state = ENGINE.newMatch(new MatchSetup(RuleSet.STANDARD, 11, deck, deck)).state();
         long daerlans = IntStream.range(0, state.instanceCount())
                 .filter(id -> state.owner(id) == 1 && state.def(id).id() == DAERLAN_SOLDIER).count();

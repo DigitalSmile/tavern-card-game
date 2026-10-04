@@ -63,7 +63,7 @@ class NorthernRealmsStatusCardsTest {
     @Test
     void kaedweniKnightBoostsWhenSummoned() {
         var state = Given.state().deck(0, card(KAEDWENI_KNIGHT)).build();
-        var resolver = new EffectResolver(Harness.REGISTRY, Harness.REGISTRY.referenceCatalog());
+        var resolver = new EffectResolver(Harness.REGISTRY, Harness.DATA.pool());
         var produced = new ArrayList<Effect>();
         var events = new ArrayList<Event>();
         resolver.resolve(state, new Summon(9, 0, 0, Row.MELEE), 0, produced, events);

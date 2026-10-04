@@ -13,12 +13,8 @@ import io.github.digitalsmile.gwent.rules.status.Status;
 
 import java.util.List;
 
-import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.special;
-import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.unit;
+import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralStandardCards.WITCHER_STUDENT;
-import static io.github.digitalsmile.gwent.rules.card.CardColor.BRONZE;
-import static io.github.digitalsmile.gwent.rules.card.CardColor.GOLD;
-import static io.github.digitalsmile.gwent.rules.card.Faction.NORTHERN_REALMS;
 
 /// Northern Realms cards that need only the engine's existing primitives (M2 batch 5), their
 /// tokens included. Each entry quotes the card text it implements.
@@ -57,7 +53,7 @@ public final class NorthernRealmsStandardCards {
         return List.of(
                 // Deploy: Spawn a Left Fucking Flank and a Right Fucking Flank on each side of this unit.
                 // Bonded: Also boost self by 3.
-                unit(POOR_FUCKING_INFANTRY, "Poor Fucking Infantry", NORTHERN_REALMS, BRONZE, 4, 0, 4, CardScript.builder()
+                card(POOR_FUCKING_INFANTRY, CardScript.builder()
                         .deploy(ctx -> {
                             var row = ctx.row().orElseThrow();
                             int side = ctx.state().sideOf(ctx.self());
@@ -69,13 +65,11 @@ public final class NorthernRealmsStandardCards {
                             }
                         })),
                 // Doomed.
-                unit(LEFT_FUCKING_FLANK, "Left Fucking Flank", NORTHERN_REALMS, BRONZE, 1, 0, 0,
-                        CardScript.builder().statuses(Status.DOOMED)),
+                card(LEFT_FUCKING_FLANK, CardScript.builder().statuses(Status.DOOMED)),
                 // Doomed.
-                unit(RIGHT_FUCKING_FLANK, "Right Fucking Flank", NORTHERN_REALMS, BRONZE, 1, 0, 0,
-                        CardScript.builder().statuses(Status.DOOMED)),
+                card(RIGHT_FUCKING_FLANK, CardScript.builder().statuses(Status.DOOMED)),
                 // Zeal. Order: Remove a unit's Shield, then boost self by 2. Cooldown: 1.
-                unit(DAMNED_SORCERESS, "Damned Sorceress", NORTHERN_REALMS, BRONZE, 4, 0, 5, CardScript.builder()
+                card(DAMNED_SORCERESS, CardScript.builder()
                         .statuses(Status.ZEAL)
                         .order(OrderSpec.cooldown(1), ctx -> ctx.choose(1))
                         .choice(1, Targets.where(Targets::anyUnit, (s, id) -> s.hasStatus(id, Status.SHIELD)),
@@ -84,15 +78,15 @@ public final class NorthernRealmsStandardCards {
                                     ctx.boost(ctx.self(), 2);
                                 })),
                 // Deploy: Boost self by 1 for each boosted unit on this row.
-                unit(LYRIAN_SCYTHEMAN, "Lyrian Scytheman", NORTHERN_REALMS, BRONZE, 5, 0, 4, CardScript.builder()
+                card(LYRIAN_SCYTHEMAN, CardScript.builder()
                         .deploy(ctx -> ctx.boost(ctx.self(), (int) ctx.thisRow().stream()
                                 .filter(id -> Board.isBoosted(ctx.state(), id)).count()))),
                 // Deploy: Boost self by 3 for each allied Cintrian Royal Guard.
-                unit(CINTRIAN_ROYAL_GUARD, "Cintrian Royal Guard", NORTHERN_REALMS, BRONZE, 5, 0, 5, CardScript.builder()
+                card(CINTRIAN_ROYAL_GUARD, CardScript.builder()
                         .deploy(ctx -> ctx.boost(ctx.self(), 3 * (int) ctx.otherAllyUnits().stream()
                                 .filter(id -> ctx.state().def(id).id() == CINTRIAN_ROYAL_GUARD).count()))),
                 // Boost an allied unit by 5 and give it 2 Armor. If it's a Knight, also give it Vitality (2).
-                special(MAD_CHARGE, "Mad Charge", NORTHERN_REALMS, BRONZE, 4, CardScript.builder()
+                card(MAD_CHARGE, CardScript.builder()
                         .deploy(ctx -> ctx.choose(1))
                         .choice(1, Targets::alliedUnit, (ctx, target) -> {
                             ctx.boost(target, 5);
@@ -103,7 +97,7 @@ public final class NorthernRealmsStandardCards {
                         })),
                 // Veil. Order: Move an enemy unit to the other row. At the end of your turn, if the Order is
                 // not used, boost self by 1.
-                unit(KERACK_CITY_GUARD, "Kerack City Guard", NORTHERN_REALMS, BRONZE, 3, 0, 5, CardScript.builder()
+                card(KERACK_CITY_GUARD, CardScript.builder()
                         .statuses(Status.VEIL)
                         .order(OrderSpec.once(), ctx -> ctx.choose(1))
                         .choice(1, Targets::enemyUnit,
@@ -115,7 +109,7 @@ public final class NorthernRealmsStandardCards {
                         })),
                 // Boost an allied unit by 4. If there is a Witcher on the boosted unit's row, also Spawn a
                 // Witcher Student on that row.
-                special(TARGET_PRACTICE, "Target Practice", NORTHERN_REALMS, BRONZE, 4, CardScript.builder()
+                card(TARGET_PRACTICE, CardScript.builder()
                         .deploy(ctx -> ctx.choose(1))
                         .choice(1, Targets::alliedUnit, (ctx, target) -> {
                             ctx.boost(target, 4);
@@ -127,18 +121,18 @@ public final class NorthernRealmsStandardCards {
                             }
                         })),
                 // Deploy: Damage an enemy unit by 2. Order: Give an allied unit Zeal. Cooldown: 3.
-                unit(VES, "Ves", NORTHERN_REALMS, GOLD, 7, 0, 7, CardScript.builder()
+                card(VES, CardScript.builder()
                         .deploy(ctx -> ctx.choose(1))
                         .choice(1, Targets::enemyUnit, (ctx, target) -> ctx.damage(target, 2))
                         .order(OrderSpec.cooldown(3), ctx -> ctx.choose(2))
                         .choice(2, Targets::alliedUnit, (ctx, target) -> ctx.give(target, Status.ZEAL))),
                 // Zeal. Order: Boost all allied Mages by 1.
-                unit(DETHMOLD, "Dethmold", NORTHERN_REALMS, GOLD, 6, 0, 8, CardScript.builder()
+                card(DETHMOLD, CardScript.builder()
                         .statuses(Status.ZEAL)
                         .order(OrderSpec.once(), ctx -> Targets.alliedWithCategory(ctx, "Mage")
                                 .forEach(id -> ctx.boost(id, 1)))),
                 // Deploy (Melee): Boost an allied unit by 4. Deploy (Ranged): Boost 4 allied units by 1.
-                unit(PRINCE_STENNIS, "Prince Stennis", NORTHERN_REALMS, GOLD, 4, 0, 8, CardScript.builder()
+                card(PRINCE_STENNIS, CardScript.builder()
                         .deploy(ctx -> {
                             if (ctx.row().orElseThrow() == Row.MELEE) {
                                 ctx.choose(1);
@@ -149,19 +143,19 @@ public final class NorthernRealmsStandardCards {
                         .choice(1, Targets::alliedUnit, (ctx, target) -> ctx.boost(target, 4))
                         .choice(2, Targets::alliedUnit, (ctx, target) -> ctx.boost(target, 1))),
                 // Zeal. Order (Melee): Set the power of an unboosted enemy unit to 1.
-                unit(VINCENT_MEIS, "Vincent Meis", NORTHERN_REALMS, GOLD, 4, 0, 6, CardScript.builder()
+                card(VINCENT_MEIS, CardScript.builder()
                         .statuses(Status.ZEAL)
                         .order(OrderSpec.once(), Abilities.ON_MELEE, ctx -> ctx.choose(1))
                         .choice(1, Targets.where(Targets::enemyUnit, (s, id) -> !Board.isBoosted(s, id)),
                                 (ctx, target) -> ctx.setPower(target, 1))),
                 // Order (Melee): Damage a unit by 1. Inspired: Damage by 2 instead. Cooldown: 1.
-                unit(BLACK_RAYLA, "Black Rayla", NORTHERN_REALMS, GOLD, 6, 0, 8, CardScript.builder()
+                card(BLACK_RAYLA, CardScript.builder()
                         .order(OrderSpec.cooldown(1), Abilities.ON_MELEE, ctx -> ctx.choose(1))
                         .choice(1, Targets::anyUnit,
                                 (ctx, target) -> ctx.damage(target, Abilities.inspired(ctx) ? 2 : 1))),
                 // At the end of your turn, boost the unit to the right by 1. Inspired: Boost adjacent units
                 // by 1 instead.
-                unit(ANNA_STRENGER, "Anna Strenger", NORTHERN_REALMS, GOLD, 5, 0, 7, CardScript.builder()
+                card(ANNA_STRENGER, CardScript.builder()
                         .turnEnd(ctx -> {
                             if (Abilities.inspired(ctx)) {
                                 ctx.adjacent().forEach(id -> ctx.boost(id, 1));
@@ -170,7 +164,7 @@ public final class NorthernRealmsStandardCards {
                             }
                         })),
                 // Deploy (Melee): Remove Shield from all units, then boost self by 3 for each Shield removed.
-                unit(KING_ROEGNER, "King Roegner", NORTHERN_REALMS, GOLD, 4, 0, 8, CardScript.builder()
+                card(KING_ROEGNER, CardScript.builder()
                         .deploy(Abilities.on(Row.MELEE, ctx -> {
                             var shielded = ctx.otherUnits().stream()
                                     .filter(id -> ctx.state().hasStatus(id, Status.SHIELD)).toList();
@@ -178,7 +172,7 @@ public final class NorthernRealmsStandardCards {
                             ctx.boost(ctx.self(), 3 * shielded.size());
                         }))),
                 // Formation. Order: Damage an enemy unit by 4. Inspired: Duel an enemy unit instead.
-                unit(PRINCE_ANSEIS, "Prince Anséis", NORTHERN_REALMS, GOLD, 4, 0, 10, CardScript.builder()
+                card(PRINCE_ANSEIS, CardScript.builder()
                         .deploy(Abilities.formation())
                         .order(OrderSpec.once(), ctx -> ctx.choose(1))
                         .choice(1, Targets::enemyUnit, (ctx, target) -> {
@@ -190,17 +184,17 @@ public final class NorthernRealmsStandardCards {
                         })),
                 // Deploy: Gain Charges equal to the number of boosted allied units. Order: Damage an enemy
                 // unit by 1. Charge: 1.
-                unit(VISSEGERD, "Vissegerd", NORTHERN_REALMS, GOLD, 6, 2, 8, CardScript.builder()
+                card(VISSEGERD, CardScript.builder()
                         .deploy(ctx -> ctx.gainCharges(ctx.self(), (int) ctx.otherAllyUnits().stream()
                                 .filter(id -> Board.isBoosted(ctx.state(), id)).count()))
                         .order(OrderSpec.charges(1), ctx -> ctx.choose(1))
                         .choice(1, Targets::enemyUnit, (ctx, target) -> ctx.damage(target, 1))),
                 // Zeal. Order: Purify adjacent units.
-                unit(COODCOODAK, "Coodcoodak", NORTHERN_REALMS, GOLD, 6, 0, 6, CardScript.builder()
+                card(COODCOODAK, CardScript.builder()
                         .statuses(Status.ZEAL)
                         .order(OrderSpec.once(), ctx -> ctx.adjacent().forEach(ctx::purify))),
                 // Deploy: Damage an enemy unit by 4, then damage a random enemy unit by 3, then 2, then 1.
-                unit(PHILIPPA_BLIND_FURY, "Philippa: Blind Fury", NORTHERN_REALMS, GOLD, 1, 0, 9, CardScript.builder()
+                card(PHILIPPA_BLIND_FURY, CardScript.builder()
                         .deploy(ctx -> ctx.choose(1))
                         .choice(1, Targets::enemyUnit, (ctx, target) -> {
                             ctx.damage(target, 4);
@@ -210,7 +204,7 @@ public final class NorthernRealmsStandardCards {
                             }
                         })),
                 // Deploy: Boost an allied unit and all its copies by 1 and give them 1 Armor.
-                unit(VOYMIR, "Voymir", NORTHERN_REALMS, GOLD, 5, 1, 7, CardScript.builder()
+                card(VOYMIR, CardScript.builder()
                         .deploy(ctx -> ctx.choose(1))
                         .choice(1, Targets::alliedUnit, (ctx, target) -> ctx.allyUnits().stream()
                                 .filter(id -> ctx.state().def(id).id() == ctx.state().def(target).id())
@@ -220,7 +214,7 @@ public final class NorthernRealmsStandardCards {
                                 }))),
                 // Order: Damage adjacent units by 4, then boost self by 4 for each unit damaged.
                 // Crew: Boost self by 8 instead. Cooldown: 6.
-                unit(WAR_ELEPHANT, "War Elephant", NORTHERN_REALMS, GOLD, 8, 0, 11, CardScript.builder()
+                card(WAR_ELEPHANT, CardScript.builder()
                         .order(OrderSpec.cooldown(6), ctx -> {
                             if (Conditions.crew(ctx)) {
                                 ctx.boost(ctx.self(), 8);
@@ -232,7 +226,7 @@ public final class NorthernRealmsStandardCards {
                         })),
                 // Veil. Zeal. Order (Melee): Damage an enemy unit by 3. At the end of your turn, if the Order
                 // is not used, boost the unit to the right by 1.
-                unit(EGMUND, "Egmund", NORTHERN_REALMS, GOLD, 5, 1, 7, CardScript.builder()
+                card(EGMUND, CardScript.builder()
                         .statuses(Status.VEIL, Status.ZEAL)
                         .order(OrderSpec.once(), Abilities.ON_MELEE, ctx -> ctx.choose(1))
                         .choice(1, Targets::enemyUnit, (ctx, target) -> ctx.damage(target, 3))
@@ -242,7 +236,7 @@ public final class NorthernRealmsStandardCards {
                             }
                         })),
                 // Zeal. Order: Boost all allied units with power equal to Coën by the amount of boost on Coën.
-                unit(COEN, "Coën", NORTHERN_REALMS, GOLD, 2, 0, 7, CardScript.builder()
+                card(COEN, CardScript.builder()
                         .statuses(Status.ZEAL)
                         .order(OrderSpec.once(), ctx -> {
                             int power = ctx.state().power(ctx.self());
@@ -252,7 +246,7 @@ public final class NorthernRealmsStandardCards {
                         })),
                 // Formation. Order: If neither player has passed and your opponent's hand is not full, both
                 // players draw a card.
-                unit(THALER, "Thaler", NORTHERN_REALMS, GOLD, 7, 0, 7, CardScript.builder()
+                card(THALER, CardScript.builder()
                         .deploy(Abilities.formation())
                         .order(OrderSpec.once(), ctx -> {
                             var state = ctx.state();

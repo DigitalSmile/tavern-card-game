@@ -1,10 +1,10 @@
-package io.github.digitalsmile.gwent.tools.dump;
+package io.github.digitalsmile.gwent.cards.dump;
 
+import io.github.digitalsmile.gwent.cards.fixture.FixtureDump;
 import io.github.digitalsmile.gwent.json.JsonException;
 import io.github.digitalsmile.gwent.json.io.JsonReader;
 import org.junit.jupiter.api.Test;
 
-import java.net.URISyntaxException;
 import java.nio.file.Path;
 import java.util.List;
 
@@ -48,7 +48,7 @@ class DumpReaderTest {
         assertTrue(error.getMessage().startsWith("dump record '0'"), error.getMessage());
     }
 
-    private static Path fixture() throws URISyntaxException {
-        return Path.of(DumpReaderTest.class.getResource("/fixtures/data.json").toURI());
+    private static Path fixture() {
+        return FixtureDump.path();
     }
 }

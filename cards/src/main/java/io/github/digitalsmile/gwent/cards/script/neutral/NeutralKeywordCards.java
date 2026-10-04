@@ -16,12 +16,9 @@ import io.github.digitalsmile.gwent.rules.status.Status;
 import java.util.List;
 import java.util.Optional;
 
-import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.special;
-import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.stratagem;
-import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.unit;
-import static io.github.digitalsmile.gwent.rules.card.CardColor.BRONZE;
-import static io.github.digitalsmile.gwent.rules.card.CardColor.GOLD;
+import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 import static io.github.digitalsmile.gwent.rules.card.Faction.NEUTRAL;
+
 
 /// Neutral cards with the keywords of M2 batches 4 and 5: Poison, Deathblow, Seize, Adrenaline,
 /// Bonded, Barricade, Create. Each entry quotes the card text it implements.
@@ -56,45 +53,45 @@ public final class NeutralKeywordCards {
     public static List<ScriptedCard> all() {
         return List.of(
                 // Deploy: Poison an enemy unit.
-                unit(KING_COBRA, "King Cobra", NEUTRAL, BRONZE, 3, 0, 4, CardScript.builder()
+                card(KING_COBRA, CardScript.builder()
                         .deploy(ctx -> ctx.choose(1))
                         .choice(1, Targets::enemyUnit, (ctx, target) -> ctx.poison(target))),
                 // Deploy: Poison an enemy unit. Order (Melee): Poison an enemy unit.
-                unit(MARAAL, "Maraal", NEUTRAL, GOLD, 5, 0, 9, CardScript.builder()
+                card(MARAAL, CardScript.builder()
                         .deploy(ctx -> ctx.choose(1))
                         .order(OrderSpec.once(), Abilities.ON_MELEE, ctx -> ctx.choose(1))
                         .choice(1, Targets::enemyUnit, (ctx, target) -> ctx.poison(target))),
                 // Order: Poison a unit.
-                stratagem(BASILISK_VENOM, "Basilisk Venom", NEUTRAL, CardScript.builder()
+                card(BASILISK_VENOM, CardScript.builder()
                         .order(OrderSpec.once(), ctx -> ctx.choose(1))
                         .choice(1, Targets::anyUnit, (ctx, target) -> ctx.poison(target))),
                 // Damage an enemy unit by 3. Deathblow: Poison adjacent enemy units.
-                special(DEVILS_PUFFBALL, "Devil's Puffball", NEUTRAL, BRONZE, 5, CardScript.builder()
+                card(DEVILS_PUFFBALL, CardScript.builder()
                         .deploy(ctx -> ctx.choose(1))
                         .choice(1, Targets::enemyUnit, (ctx, target) -> ctx.damage(target, 3))
                         .deathblow((ctx, kill) -> kill.adjacent().forEach(ctx::poison))),
                 // Damage a unit by 3. Deathblow: Also damage adjacent units by 3.
-                special(ARACHAS_VENOM, "Arachas Venom", NEUTRAL, BRONZE, 5, CardScript.builder()
+                card(ARACHAS_VENOM, CardScript.builder()
                         .deploy(ctx -> ctx.choose(1))
                         .choice(1, Targets::anyUnit, (ctx, target) -> ctx.damage(target, 3))
                         .deathblow((ctx, kill) -> kill.adjacent().forEach(id -> ctx.damage(id, 3)))),
                 // Damage an enemy unit by 3. Deathblow: Damage the unit to the right by 1 less.
-                special(DANCING_STAR, "Dancing Star", NEUTRAL, BRONZE, 4, CardScript.builder()
+                card(DANCING_STAR, CardScript.builder()
                         .deploy(ctx -> ctx.choose(1))
                         .choice(1, Targets::enemyUnit, (ctx, target) -> ctx.damage(target, 3))
                         .deathblow((ctx, kill) -> kill.rightUnit().ifPresent(id -> ctx.damage(id, 2)))),
                 // Damage a unit by 4. Deathblow: Banish it.
-                special(NORTHERN_WIND, "Northern Wind", NEUTRAL, BRONZE, 5, CardScript.builder()
+                card(NORTHERN_WIND, CardScript.builder()
                         .deploy(ctx -> ctx.choose(1))
                         .choice(1, Targets::anyUnit, (ctx, target) -> ctx.damage(target, 4))
                         .deathblow((ctx, kill) -> ctx.banish(kill.victim()))),
                 // Damage a unit by 3. Deathblow: Move the adjacent units to the other row.
-                special(SAMUM, "Samum", NEUTRAL, BRONZE, 4, CardScript.builder()
+                card(SAMUM, CardScript.builder()
                         .deploy(ctx -> ctx.choose(1))
                         .choice(1, Targets::anyUnit, (ctx, target) -> ctx.damage(target, 3))
                         .deathblow((ctx, kill) -> kill.adjacent().forEach(id -> ctx.move(id, kill.row().other())))),
                 // Deploy (Melee): Damage an enemy unit by 1. Deathblow: Boost self by 8 and gain a Shield.
-                unit(GREGOIRE_DE_GORGON, "Gregoire de Gorgon", NEUTRAL, GOLD, 4, 0, 9, CardScript.builder()
+                card(GREGOIRE_DE_GORGON, CardScript.builder()
                         .deploy(Abilities.on(Row.MELEE, ctx -> ctx.choose(1)))
                         .choice(1, Targets::enemyUnit, (ctx, target) -> ctx.damage(target, 1))
                         .deathblow((ctx, _) -> {
@@ -102,23 +99,23 @@ public final class NeutralKeywordCards {
                             ctx.give(ctx.self(), Status.SHIELD);
                         })),
                 // Lock an enemy unit with 6 or less power and Seize it.
-                special(VIGOS_MUZZLE, "Vigo's Muzzle", NEUTRAL, GOLD, 10, CardScript.builder()
+                card(VIGOS_MUZZLE, CardScript.builder()
                         .deploy(ctx -> ctx.choose(1))
                         .choice(1, Targets.where(Targets::enemyUnit, (s, id) -> s.power(id) <= 6), (ctx, target) -> {
                             ctx.give(target, Status.LOCK);
                             ctx.seize(target);
                         })),
                 // Deploy (Adrenaline 4): Summon Vesemir and Lambert from your deck.
-                unit(ESKEL, "Eskel", NEUTRAL, GOLD, 4, 0, 7, CardScript.builder()
+                card(ESKEL, CardScript.builder()
                         .deploy(summonWitchers(VESEMIR, LAMBERT))),
                 // Deploy (Adrenaline 4): Summon Eskel and Lambert from your deck.
-                unit(VESEMIR, "Vesemir", NEUTRAL, GOLD, 4, 0, 7, CardScript.builder()
+                card(VESEMIR, CardScript.builder()
                         .deploy(summonWitchers(ESKEL, LAMBERT))),
                 // Deploy (Adrenaline 4): Summon Eskel and Vesemir from your deck.
-                unit(LAMBERT, "Lambert", NEUTRAL, GOLD, 4, 0, 7, CardScript.builder()
+                card(LAMBERT, CardScript.builder()
                         .deploy(summonWitchers(ESKEL, VESEMIR))),
                 // Deploy: Destroy an enemy unit with 2 or less power. Bonded: … with 4 or less power instead.
-                unit(CUTTHROAT, "Cutthroat", NEUTRAL, BRONZE, 5, 0, 4, CardScript.builder()
+                card(CUTTHROAT, CardScript.builder()
                         .deploy(ctx -> ctx.choose(1))
                         .choice(1, ctx -> {
                             int limit = Conditions.bonded(ctx) ? 4 : 2;
@@ -126,7 +123,7 @@ public final class NeutralKeywordCards {
                         }, (ctx, target) -> ctx.destroy(target))),
                 // At the end of your turn, boost self by 1 if this is the only card on its row.
                 // Bonded: At the end of your turn, boost self by 1 instead.
-                unit(IRON_FALCON_INFANTRY, "Iron Falcon Infantry", NEUTRAL, BRONZE, 4, 0, 4, CardScript.builder()
+                card(IRON_FALCON_INFANTRY, CardScript.builder()
                         .turnEnd(ctx -> {
                             if (Conditions.bonded(ctx) || ctx.thisRow().size() == 1) {
                                 ctx.boost(ctx.self(), 1);
@@ -134,7 +131,7 @@ public final class NeutralKeywordCards {
                         })),
                 // Deploy (Melee): Boost self by 3. Deploy (Ranged): Spawn a base copy of self on this
                 // row. Bonded: Combine both abilities instead.
-                unit(CARAVAN_VANGUARD, "Caravan Vanguard", NEUTRAL, BRONZE, 3, 0, 5, CardScript.builder()
+                card(CARAVAN_VANGUARD, CardScript.builder()
                         .deploy(ctx -> {
                             boolean bonded = Conditions.bonded(ctx);
                             var row = ctx.row().orElseThrow();
@@ -146,34 +143,34 @@ public final class NeutralKeywordCards {
                             }
                         })),
                 // Barricade: At the end of your turn, give 1 Armor to adjacent units.
-                unit(WAGENBURG, "Wagenburg", NEUTRAL, BRONZE, 4, 3, 4, CardScript.builder()
+                card(WAGENBURG, CardScript.builder()
                         .turnEnd(ctx -> {
                             if (Conditions.barricade(ctx)) {
                                 ctx.adjacent().forEach(id -> ctx.gainArmor(id, 1));
                             }
                         })),
                 // Melee: Whenever you play a unit, give it 1 Armor. Barricade: Give it 2 Armor instead.
-                unit(MANTLET, "Mantlet", NEUTRAL, BRONZE, 4, 1, 5, CardScript.builder()
+                card(MANTLET, CardScript.builder()
                         .whenever(Reaction.UNIT_PLAYED, (ctx, player, subject, _) -> {
                             if (player == ctx.side() && ctx.state().zoneOf(ctx.self()) == Row.MELEE.zone()) {
                                 ctx.gainArmor(subject, Conditions.barricade(ctx) ? 2 : 1);
                             }
                         })),
                 // Create and play a gold unit from any faction.
-                special(UMAS_CURSE, "Uma's Curse", NEUTRAL, GOLD, 9, CardScript.builder()
+                card(UMAS_CURSE, CardScript.builder()
                         .deploy(ctx -> ctx.create(1))
                         .creation(1, Sources.catalog(Sources.gold().and(Sources.unit())), EffectContext::createAndPlay)),
                 // Deploy (Ranged): Create and play a special card from any faction.
-                unit(AGUARA_TRUE_FORM, "Aguara: True Form", NEUTRAL, GOLD, 2, 0, 9, CardScript.builder()
+                card(AGUARA_TRUE_FORM, CardScript.builder()
                         .deploy(Abilities.on(Row.RANGED, ctx -> ctx.create(1)))
                         .creation(1, Sources.catalog(Sources.special()), EffectContext::createAndPlay)),
                 // Deploy (Ranged): Create and play a bronze special card from either player's starting deck.
-                unit(TRISS_TELEKINESIS, "Triss: Telekinesis", NEUTRAL, GOLD, 3, 0, 10, CardScript.builder()
+                card(TRISS_TELEKINESIS, CardScript.builder()
                         .deploy(Abilities.on(Row.RANGED, ctx -> ctx.create(1)))
                         .creation(1, Sources.bothStartingDecks(Sources.bronze().and(Sources.special())),
                                 EffectContext::createAndPlay)),
                 // Deploy: Create and play a bronze Neutral Bandit unit.
-                unit(GASCON_IRON_FALCON, "Gascon: Iron Falcon", NEUTRAL, GOLD, 4, 3, 9, CardScript.builder()
+                card(GASCON_IRON_FALCON, CardScript.builder()
                         .deploy(ctx -> ctx.create(1))
                         .creation(1, Sources.catalog(Sources.bronze().and(Sources.unit())
                                 .and(Sources.faction(NEUTRAL)).and(Sources.category("Bandit"))),

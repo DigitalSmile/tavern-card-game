@@ -13,12 +13,8 @@ import io.github.digitalsmile.gwent.rules.status.Status;
 
 import java.util.List;
 
-import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.leader;
-import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.stratagem;
-import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.unit;
-import static io.github.digitalsmile.gwent.rules.card.CardColor.BRONZE;
-import static io.github.digitalsmile.gwent.rules.card.CardColor.GOLD;
-import static io.github.digitalsmile.gwent.rules.card.Faction.NILFGAARD;
+import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
+
 
 /// Nilfgaard cards. Each entry quotes the card text it implements.
 public final class NilfgaardCards {
@@ -46,62 +42,62 @@ public final class NilfgaardCards {
     public static List<ScriptedCard> all() {
         return List.of(
                 // Deploy: Reset the power of a unit.
-                unit(PETER_SAAR_GWYNLEVE, "Peter Saar Gwynleve", NILFGAARD, GOLD, 3, 0, 6, CardScript.builder()
+                card(PETER_SAAR_GWYNLEVE, CardScript.builder()
                         .deploy(ctx -> ctx.choose(1))
                         .choice(1, Targets::anyUnit, (ctx, target) -> ctx.reset(target))),
                 // Deploy (Ranged): Destroy a Locked enemy unit.
-                unit(VANHEMAR, "Vanhemar", NILFGAARD, GOLD, 3, 0, 6, CardScript.builder()
+                card(VANHEMAR, CardScript.builder()
                         .deploy(Abilities.on(Row.RANGED, ctx -> ctx.choose(1)))
                         .choice(1, Targets.where(Targets::enemyUnit, (s, id) -> s.hasStatus(id, Status.LOCK)),
                                 (ctx, target) -> ctx.destroy(target))),
                 // Deploy: Boost an enemy unit by 2.
-                unit(NILFGAARDIAN_KNIGHT, "Nilfgaardian Knight", NILFGAARD, BRONZE, 9, 0, 5, CardScript.builder()
+                card(NILFGAARDIAN_KNIGHT, CardScript.builder()
                         .deploy(ctx -> ctx.choose(1))
                         .choice(1, Targets::enemyUnit, (ctx, target) -> ctx.boost(target, 2))),
                 // Deploy: Boost self by 1 for each boosted enemy unit.
-                unit(STANDARD_BEARER, "Standard Bearer", NILFGAARD, BRONZE, 5, 0, 5, CardScript.builder()
+                card(STANDARD_BEARER, CardScript.builder()
                         .deploy(ctx -> ctx.boost(ctx.self(),
                                 (int) ctx.enemyUnits().stream().filter(id -> Board.isBoosted(ctx.state(), id)).count()))),
                 // Deploy (Melee): Lock an enemy unit.
-                unit(ALBA_ARMORED_CAVALRY, "Alba Armored Cavalry", NILFGAARD, BRONZE, 5, 1, 5, CardScript.builder()
+                card(ALBA_ARMORED_CAVALRY, CardScript.builder()
                         .deploy(Abilities.on(Row.MELEE, ctx -> ctx.choose(1)))
                         .choice(1, Targets::enemyUnit, (ctx, target) -> ctx.give(target, Status.LOCK))),
                 // Deploy: Destroy an enemy unit with a status.
-                unit(VINCENT_VAN_MOORLEHEM, "Vincent van Moorlehem", NILFGAARD, GOLD, 4, 0, 10, CardScript.builder()
+                card(VINCENT_VAN_MOORLEHEM, CardScript.builder()
                         .deploy(ctx -> ctx.choose(1))
                         .choice(1, Targets.where(Targets::enemyUnit, (s, id) -> s.statuses(id) != 0),
                                 (ctx, target) -> ctx.destroy(target))),
                 // Deploy: Damage all Spying units on the opposite row by 1.
-                unit(IMPERA_BRIGADE, "Impera Brigade", NILFGAARD, BRONZE, 4, 0, 4, CardScript.builder()
+                card(IMPERA_BRIGADE, CardScript.builder()
                         .deploy(ctx -> ctx.oppositeRow().stream()
                                 .filter(id -> ctx.state().hasStatus(id, Status.SPYING))
                                 .forEach(id -> ctx.damage(id, 1)))),
                 // Disloyal. Deploy: Boost an allied unit by 7.
-                unit(EMISSARY, "Emissary", NILFGAARD, BRONZE, 1, 0, 4, CardScript.builder()
+                card(EMISSARY, CardScript.builder()
                         .disloyal()
                         .deploy(ctx -> ctx.choose(1))
                         .choice(1, Targets::alliedUnit, (ctx, target) -> ctx.boost(target, 7))),
                 // At the end of your turn, if there is a Locked enemy unit, boost self by 1.
-                unit(MASTER_OF_DISGUISE, "Master of Disguise", NILFGAARD, BRONZE, 4, 0, 4, CardScript.builder()
+                card(MASTER_OF_DISGUISE, CardScript.builder()
                         .turnEnd(ctx -> {
                             if (ctx.enemyUnits().stream().anyMatch(id -> ctx.state().hasStatus(id, Status.LOCK))) {
                                 ctx.boost(ctx.self(), 1);
                             }
                         })),
                 // Deploy (Melee): Give an enemy unit Bleeding (2). Deploy (Ranged): Lock a unit.
-                unit(VAN_MOORLEHEM_HUNTER, "Van Moorlehem Hunter", NILFGAARD, BRONZE, 3, 1, 4, CardScript.builder()
+                card(VAN_MOORLEHEM_HUNTER, CardScript.builder()
                         .deploy(ctx -> ctx.choose(ctx.row().orElse(Row.MELEE) == Row.MELEE ? 1 : 2))
                         .choice(1, Targets::enemyUnit, (ctx, target) -> ctx.giveBleeding(target, 2))
                         .choice(2, Targets::anyUnit, (ctx, target) -> ctx.give(target, Status.LOCK))),
                 // Whenever an enemy unit receives a status, boost self by 1.
-                unit(THIRSTY_DAME, "Thirsty Dame", NILFGAARD, BRONZE, 4, 0, 6, CardScript.builder()
+                card(THIRSTY_DAME, CardScript.builder()
                         .whenever(Reaction.STATUS_GAINED, (ctx, player, _, _) -> {
                             if (player == ctx.enemy()) {
                                 ctx.boost(ctx.self(), 1);
                             }
                         })),
                 // Deploy: Boost self by 1 for each Spying enemy unit. Whenever an enemy unit gains Spying, boost self by 1.
-                unit(SEDITIOUS_ARISTOCRATS, "Seditious Aristocrats", NILFGAARD, BRONZE, 4, 0, 5, CardScript.builder()
+                card(SEDITIOUS_ARISTOCRATS, CardScript.builder()
                         .deploy(ctx -> ctx.boost(ctx.self(),
                                 (int) ctx.enemyUnits().stream().filter(id -> ctx.state().hasStatus(id, Status.SPYING)).count()))
                         .whenever(Reaction.STATUS_GAINED, (ctx, player, _, status) -> {
@@ -110,7 +106,7 @@ public final class NilfgaardCards {
                             }
                         })),
                 // Melee: Whenever an enemy unit receives a boost during your turn, boost self by the same amount.
-                unit(CAHIR_DYFFRYN, "Cahir Dyffryn", NILFGAARD, GOLD, 7, 0, 9, CardScript.builder()
+                card(CAHIR_DYFFRYN, CardScript.builder()
                         .whenever(Reaction.BOOSTED, (ctx, player, _, amount) -> {
                             if (player == ctx.enemy() && ctx.state().activePlayer() == ctx.side()
                                     && ctx.state().zoneOf(ctx.self()) == Row.MELEE.zone()) {
@@ -118,7 +114,7 @@ public final class NilfgaardCards {
                             }
                         })),
                 // Order: Play a bronze Soldier from your deck, then shuffle self into your deck.
-                unit(RECRUIT, "Recruit", NILFGAARD, BRONZE, 4, 0, 4, CardScript.builder()
+                card(RECRUIT, CardScript.builder()
                         .order(OrderSpec.once(), ctx -> ctx.choose(1))
                         .choice(1, Targets.where(Targets::deckUnits, (s, id) -> s.def(id).color() == CardColor.BRONZE
                                         && s.def(id).categories().contains("Soldier")),
@@ -127,14 +123,14 @@ public final class NilfgaardCards {
                                     ctx.shuffleIntoDeck(ctx.self());
                                 })),
                 // Order: Lock an enemy unit and damage it by 3. Charges: 2
-                leader(IMPRISONMENT, "Imprisonment", NILFGAARD, 15, CardScript.builder()
+                card(IMPRISONMENT, CardScript.builder()
                         .order(OrderSpec.charges(2), ctx -> ctx.choose(1))
                         .choice(1, Targets::enemyUnit, (ctx, target) -> {
                             ctx.give(target, Status.LOCK);
                             ctx.damage(target, 3);
                         })),
                 // Order: Lock an enemy unit and damage it by 3.
-                stratagem(COLLAR, "Collar", NILFGAARD, CardScript.builder()
+                card(COLLAR, CardScript.builder()
                         .order(OrderSpec.once(), ctx -> ctx.choose(1))
                         .choice(1, Targets::enemyUnit, (ctx, target) -> {
                             ctx.give(target, Status.LOCK);

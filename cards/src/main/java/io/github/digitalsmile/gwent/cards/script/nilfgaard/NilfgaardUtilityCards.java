@@ -15,11 +15,8 @@ import io.github.digitalsmile.gwent.rules.status.Status;
 
 import java.util.List;
 
-import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.special;
-import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.unit;
-import static io.github.digitalsmile.gwent.rules.card.CardColor.BRONZE;
-import static io.github.digitalsmile.gwent.rules.card.CardColor.GOLD;
-import static io.github.digitalsmile.gwent.rules.card.Faction.NILFGAARD;
+import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
+
 
 /// Nilfgaard cards of M2 batch 6: plays from the hand, deck and graveyards, Tactic synergies,
 /// Transform. Each entry quotes the card text it implements.
@@ -50,15 +47,15 @@ public final class NilfgaardUtilityCards {
     public static List<ScriptedCard> all() {
         return List.of(
                 // Play a Bronze unit from your opponent's graveyard.
-                special(EXPERIMENTAL_REMEDY, "Experimental Remedy", NILFGAARD, BRONZE, 5, CardScript.builder()
+                card(EXPERIMENTAL_REMEDY, CardScript.builder()
                         .deploy(ctx -> ctx.choose(1))
                         .choice(1, ctx -> Targets.graveyard(ctx, ctx.enemy(), (s, id) -> Targets.unit(s, id) && Targets.bronze(s, id)),
                                 (ctx, target) -> ctx.playFromGraveyard(target))),
                 // Order: Spawn and play a Cow Carcass. Charge: 1.
-                unit(ROT_TOSSER, "Rot Tosser", NILFGAARD, BRONZE, 4, 0, 5, CardScript.builder()
+                card(ROT_TOSSER, CardScript.builder()
                         .order(OrderSpec.charges(1), ctx -> ctx.createAndPlay(COW_CARCASS))),
                 // Doomed. Disloyal. At the end of your turn, Poison adjacent units and destroy self.
-                unit(COW_CARCASS, "Cow Carcass", NILFGAARD, BRONZE, 1, 0, 0, CardScript.builder()
+                card(COW_CARCASS, CardScript.builder()
                         .statuses(Status.DOOMED)
                         .disloyal()
                         .turnEnd(ctx -> {
@@ -66,28 +63,28 @@ public final class NilfgaardUtilityCards {
                             ctx.destroy(ctx.self());
                         })),
                 // Order: Damage a unit by 1. Charge: 1. Whenever you play a Tactic, gain 1 Charge.
-                unit(FIRE_SCORPION, "Fire Scorpion", NILFGAARD, BRONZE, 4, 0, 4, CardScript.builder()
+                card(FIRE_SCORPION, CardScript.builder()
                         .order(OrderSpec.charges(1), ctx -> ctx.choose(1))
                         .choice(1, Targets::anyUnit, (ctx, target) -> ctx.damage(target, 1))
                         .whenever(Reaction.SPECIAL_PLAYED, chargeOnTactic())),
                 // Shield. Order: Damage a unit by 2. Charge: 1. Whenever you play a Tactic, gain 1 Charge.
-                unit(HEFTY_HELGE, "Hefty Helge", NILFGAARD, GOLD, 4, 0, 9, CardScript.builder()
+                card(HEFTY_HELGE, CardScript.builder()
                         .statuses(Status.SHIELD)
                         .order(OrderSpec.charges(1), ctx -> ctx.choose(1))
                         .choice(1, Targets::anyUnit, (ctx, target) -> ctx.damage(target, 2))
                         .whenever(Reaction.SPECIAL_PLAYED, chargeOnTactic())),
                 // Deploy: Play a Tactic from your hand, then draw a card.
-                unit(MAGNE_DIVISION, "Magne Division", NILFGAARD, BRONZE, 2, 0, 5, CardScript.builder()
+                card(MAGNE_DIVISION, CardScript.builder()
                         .deploy(ctx -> {
                             ctx.choose(1);
                             ctx.draw(ctx.side());
                         })
                         .choice(1, ctx -> Targets.hand(ctx, Targets.category(TACTIC)), (ctx, target) -> ctx.playFromHand(target))),
                 // Deploy: Boost self by 1 for each Tactic in your hand.
-                unit(VENENDAL_ELITE, "Venendal Elite", NILFGAARD, BRONZE, 4, 0, 5, CardScript.builder()
+                card(VENENDAL_ELITE, CardScript.builder()
                         .deploy(ctx -> ctx.boost(ctx.self(), Targets.hand(ctx, Targets.category(TACTIC)).size()))),
                 // Deploy: Damage an enemy unit by 2. If you have a Tactic in your hand, also give it Bleeding (2).
-                unit(MENAGERIE_KEEPER, "Menagerie Keeper", NILFGAARD, BRONZE, 3, 0, 4, CardScript.builder()
+                card(MENAGERIE_KEEPER, CardScript.builder()
                         .deploy(ctx -> ctx.choose(1))
                         .choice(1, Targets::enemyUnit, (ctx, target) -> {
                             ctx.damage(target, 2);
@@ -96,7 +93,7 @@ public final class NilfgaardUtilityCards {
                             }
                         })),
                 // Deploy: If an enemy unit has a status, Summon all copies of self from your deck to this row.
-                unit(HUNTING_PACK, "Hunting Pack", NILFGAARD, BRONZE, 4, 0, 4, CardScript.builder()
+                card(HUNTING_PACK, CardScript.builder()
                         .deploy(ctx -> {
                             if (ctx.enemyUnits().stream().anyMatch(id -> ctx.state().statuses(id) != 0
                                     || ctx.state().vitality(id) != 0)) {
@@ -105,24 +102,24 @@ public final class NilfgaardUtilityCards {
                             }
                         })),
                 // At the end of your turn, boost self by 1 if your opponent has more cards in the deck than you.
-                unit(VIPER_WITCHER_ADEPT, "Viper Witcher Adept", NILFGAARD, BRONZE, 4, 0, 4, CardScript.builder()
+                card(VIPER_WITCHER_ADEPT, CardScript.builder()
                         .turnEnd(ctx -> {
                             if (ctx.state().zoneSize(ctx.enemy(), Zone.DECK) > ctx.state().zoneSize(ctx.side(), Zone.DECK)) {
                                 ctx.boost(ctx.self(), 1);
                             }
                         })),
                 // Deploy (Ranged): Play a Tactic from your deck.
-                unit(MENNO_COEHOORN, "Menno Coehoorn", NILFGAARD, GOLD, 1, 0, 7, CardScript.builder()
+                card(MENNO_COEHOORN, CardScript.builder()
                         .deploy(Abilities.on(Row.RANGED, ctx -> ctx.choose(1)))
                         .choice(1, ctx -> Targets.deck(ctx, Targets.category(TACTIC)), (ctx, target) -> ctx.playFromDeck(target))),
                 // Deploy: Damage an enemy unit by 2. If Auckes is in your hand, damage that unit by 4 instead.
-                unit(SERRIT, "Serrit", NILFGAARD, GOLD, 7, 0, 7, CardScript.builder()
+                card(SERRIT, CardScript.builder()
                         .deploy(ctx -> ctx.choose(1))
                         .choice(1, Targets::enemyUnit,
                                 (ctx, target) -> ctx.damage(target, Conditions.cardInHand(ctx, AUCKES) ? 4 : 2))),
                 // Deploy: Lock an enemy unit. If Serrit is in your hand, Lock all copies of that unit on your
                 // opponent's side instead.
-                unit(AUCKES, "Auckes", NILFGAARD, GOLD, 6, 0, 6, CardScript.builder()
+                card(AUCKES, CardScript.builder()
                         .deploy(ctx -> ctx.choose(1))
                         .choice(1, Targets::enemyUnit, (ctx, target) -> {
                             if (Conditions.cardInHand(ctx, SERRIT)) {
@@ -133,7 +130,7 @@ public final class NilfgaardUtilityCards {
                             }
                         })),
                 // Deploy: Transform into a base copy of a unit without changing power.
-                unit(LETHO_KINGSLAYER, "Letho: Kingslayer", NILFGAARD, GOLD, 4, 0, 10, CardScript.builder()
+                card(LETHO_KINGSLAYER, CardScript.builder()
                         .deploy(ctx -> ctx.choose(1))
                         .choice(1, Targets::anyUnit, (ctx, target) -> {
                             int power = ctx.state().power(ctx.self());
@@ -142,7 +139,7 @@ public final class NilfgaardUtilityCards {
                         })),
                 // Deploy: Play a special card from your hand, then draw a card. Whenever you play a special
                 // card, give Spying to a random non-Spying enemy unit.
-                unit(FERCART, "Fercart", NILFGAARD, GOLD, 3, 0, 6, CardScript.builder()
+                card(FERCART, CardScript.builder()
                         .deploy(ctx -> {
                             ctx.choose(1);
                             ctx.draw(ctx.side());
@@ -157,7 +154,7 @@ public final class NilfgaardUtilityCards {
                             }
                         })),
                 // Deploy: Transform an allied unit into Slave Infantry.
-                unit(SLAVE_INFANTRY, "Slave Infantry", NILFGAARD, BRONZE, 5, 0, 4, CardScript.builder()
+                card(SLAVE_INFANTRY, CardScript.builder()
                         .deploy(ctx -> ctx.choose(1))
                         .choice(1, Targets::alliedUnit, (ctx, target) -> ctx.transform(target, SLAVE_INFANTRY))));
     }

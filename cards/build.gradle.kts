@@ -1,10 +1,12 @@
 plugins {
     `java-library`
+    `java-test-fixtures`
 }
 
-// Card catalog loaded from card-import output, plus ability scripts (plan section 5).
+// Card pool read from the gwent.one dump (data.json) at runtime, plus ability scripts (plan section 5, ADR 0017).
+// The test fixtures carry a synthetic six-card dump that :tools tests share.
 dependencies {
-    implementation(project(":json"))
+    api(project(":json"))
     api(project(":rules"))
     testImplementation(testFixtures(project(":rules")))
 }

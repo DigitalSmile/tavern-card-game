@@ -1,10 +1,7 @@
 package io.github.digitalsmile.gwent.sim.demo;
 
-import io.github.digitalsmile.gwent.cards.script.ScriptRegistry;
-import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.deck.Deck;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards.TACTICAL_ADVANTAGE;
@@ -24,14 +21,12 @@ import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsS
 /// Neutrals and Tactical Advantage.
 public final class StandardDecks {
 
-    private static final ScriptRegistry REGISTRY = ScriptedDecks.registry();
-
-    private static final Deck NORTHERN_REALMS = deck(SHIELDWALL,
+    private static final Deck NORTHERN_REALMS = ScriptedDecks.deck(SHIELDWALL, TACTICAL_ADVANTAGE,
             List.of(DAMNED_SORCERESS, LYRIAN_SCYTHEMAN, CINTRIAN_ROYAL_GUARD, KERACK_CITY_GUARD, POOR_FUCKING_INFANTRY,
                     MAD_CHARGE, TARGET_PRACTICE, CARAVAN_GUARD),
             List.of(VES, DETHMOLD, PRINCE_STENNIS, VINCENT_MEIS, BLACK_RAYLA, ANNA_STRENGER, KING_ROEGNER,
                     PRINCE_ANSEIS, VISSEGERD, ZORIA_RUNESTONE));
-    private static final Deck NILFGAARD = deck(IMPRISONMENT,
+    private static final Deck NILFGAARD = ScriptedDecks.deck(IMPRISONMENT, TACTICAL_ADVANTAGE,
             List.of(MANGONEL, TOUSSAINTOIS_KNIGHT_ERRANT, BATTLE_PREPARATION, NAUZICAA_SERGEANT, BUHURT, ASSASSINATION,
                     TOURNEY_JOUST, IMPERIAL_DIPLOMACY),
             List.of(CEALLACH_DYFFRYN, TREASON, LEO_BONHART, VREEMDE, VIVIENNE_DE_TABRIS, PHILIPPE_VAN_MOORLEHEM,
@@ -46,15 +41,5 @@ public final class StandardDecks {
 
     public static Deck nilfgaard() {
         return NILFGAARD;
-    }
-
-    private static Deck deck(int leader, List<Integer> pairs, List<Integer> singles) {
-        var cards = new ArrayList<CardDef>();
-        for (int id : pairs) {
-            cards.add(REGISTRY.reference(id));
-            cards.add(REGISTRY.reference(id));
-        }
-        singles.forEach(id -> cards.add(REGISTRY.reference(id)));
-        return new Deck(REGISTRY.reference(leader), REGISTRY.reference(TACTICAL_ADVANTAGE), cards);
     }
 }

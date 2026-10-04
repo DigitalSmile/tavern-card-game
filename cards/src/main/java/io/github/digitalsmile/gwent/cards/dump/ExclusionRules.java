@@ -1,7 +1,4 @@
-package io.github.digitalsmile.gwent.tools.cardimport;
-
-import io.github.digitalsmile.gwent.tools.dump.DumpCard;
-import io.github.digitalsmile.gwent.tools.dump.LocalizedText;
+package io.github.digitalsmile.gwent.cards.dump;
 
 import java.util.Optional;
 import java.util.Set;

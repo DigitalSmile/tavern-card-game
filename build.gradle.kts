@@ -39,7 +39,17 @@ subprojects {
         options.compilerArgs.addAll(listOf("-Xlint:all", "-Xlint:-serial", "-Werror"))
     }
 
+    // The game reads the gwent.one dump at runtime (ADR 0017): tests, the console and batches get the
+    // repository's data.json (git-ignored) unless GWENT_DATA points elsewhere.
+    val gwentData = providers.environmentVariable("GWENT_DATA")
+        .orElse(rootProject.layout.projectDirectory.file("data.json").asFile.path)
+    tasks.withType<JavaExec>().configureEach {
+        systemProperty("gwent.data", gwentData.get())
+    }
+
     tasks.withType<Test>().configureEach {
+        systemProperty("gwent.data", gwentData.get())
+        inputs.files(gwentData).withPropertyName("gwentData")
         useJUnitPlatform()
         testLogging {
             events("failed")

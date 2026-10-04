@@ -1,6 +1,6 @@
 package io.github.digitalsmile.gwent.tools.grabber.plan;
 
-import io.github.digitalsmile.gwent.tools.dump.DumpCard;
+import io.github.digitalsmile.gwent.cards.dump.DumpCard;
 import io.github.digitalsmile.gwent.tools.grabber.AssetKind;
 import io.github.digitalsmile.gwent.tools.grabber.GrabberConfig;
 import io.github.digitalsmile.gwent.tools.grabber.layout.AssetLayout;

@@ -1,5 +1,6 @@
 package io.github.digitalsmile.gwent.cards.script;
 
+import io.github.digitalsmile.gwent.cards.data.CardData;
 import io.github.digitalsmile.gwent.rules.action.Action;
 import io.github.digitalsmile.gwent.rules.action.Action.Choose;
 import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
@@ -15,18 +16,20 @@ import io.github.digitalsmile.gwent.rules.state.Row;
 
 import java.util.List;
 
-/// Plays scripted cards through the real engine with the standard registry and reference stats.
+/// Plays scripted cards through the real engine with the standard registry and the card values
+/// of the dump (`data.json`, located by `cards.data.DataFile`).
 public final class Harness {
 
     public static final ScriptRegistry REGISTRY = ScriptRegistry.standard();
-    public static final Engine ENGINE = new Engine(REGISTRY, REGISTRY.referenceCatalog());
+    public static final CardData DATA = CardData.standard();
+    public static final Engine ENGINE = new Engine(REGISTRY, DATA.pool());
 
     private Harness() {
     }
 
-    /// Reference definition of a scripted card.
+    /// Definition of a card as the dump has it.
     public static CardDef card(int cardId) {
-        return REGISTRY.reference(cardId);
+        return DATA.pool().require(cardId);
     }
 
     /// Plays hand card `id` at the right end of `row`.

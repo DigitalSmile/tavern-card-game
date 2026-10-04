@@ -19,9 +19,11 @@ val ffmpegTarget: String = run {
 dependencies {
     implementation(project(":json"))
     implementation(project(":rules"))
+    implementation(project(":cards"))
     implementation(platform("dev.goldberry:goldberry-bom:$goldberryVersion"))
     implementation("dev.goldberry:goldberry-media")
     runtimeOnly("dev.goldberry:goldberry-media::ffmpeg-$ffmpegTarget")
+    testImplementation(testFixtures(project(":cards")))
 }
 
 application {

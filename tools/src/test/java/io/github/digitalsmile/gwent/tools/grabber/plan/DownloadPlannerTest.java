@@ -1,6 +1,7 @@
 package io.github.digitalsmile.gwent.tools.grabber.plan;
 
-import io.github.digitalsmile.gwent.tools.dump.DumpReader;
+import io.github.digitalsmile.gwent.cards.dump.DumpReader;
+import io.github.digitalsmile.gwent.cards.fixture.FixtureDump;
 import io.github.digitalsmile.gwent.tools.grabber.AssetKind;
 import io.github.digitalsmile.gwent.tools.grabber.FakeGwentSite;
 import io.github.digitalsmile.gwent.tools.grabber.GrabberConfig;
@@ -110,7 +111,7 @@ class DownloadPlannerTest {
         return GrabberConfig.fromArgs(args);
     }
 
-    private static Path fixture() throws Exception {
-        return Path.of(DownloadPlannerTest.class.getResource("/fixtures/data.json").toURI());
+    private static Path fixture() {
+        return FixtureDump.path();
     }
 }
