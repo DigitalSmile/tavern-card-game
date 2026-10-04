@@ -41,8 +41,9 @@ class NeutralProgressCardsTest {
             apply(state, new EndTurn()); // the spawned unit may have a usable Order
         }
         play(state, 3, Row.MELEE);
+        int instances = state.instanceCount();
         special(state, 2);
-        assertEquals(2, state.zoneSize(0, Zone.MELEE), "no Counter left");
+        assertEquals(instances, state.instanceCount(), "no Counter left: nothing spawned");
     }
 
     @Test

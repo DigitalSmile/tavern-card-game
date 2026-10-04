@@ -163,6 +163,9 @@ CardScript.builder()
 - **Opposite row and other decks** (ADR 0023): `ctx.moveAcross(id)` (`MoveAcross`: the same row on the other side, statuses kept, fizzles on a full row); `ctx.moveToDeck(id, player, at)` (`MoveToDeck`: into `player`'s deck at the top, bottom or a random position; the card becomes `player`'s, `GameState.setOwner`).
 - **Heal by an amount and losing armor** (ADR 0023): `ctx.heal(id, amount)` (`Heal` with an amount, `Heal.FULL` for the old full heal), `ctx.loseArmor(id, amount)` (`LoseArmor`: not damage, no Exposed).
 - **"At the end of the round"** (`CardScript.Builder.roundEnd`, trigger `ROUND_END`, ADR 0023): board cards that are not Locked, after the scores are recorded and before the board is cleared, the round starter's side first; like the start-of-game and start-of-round abilities they may not ask for a choice.
+- **Start placement** (`CardScript.Builder.startPlacement`, trigger `START_PLACEMENT`, ADR 0024): where a starting deck card starts, after the decks are shuffled and before the coin flip and the opening draws, player 0 first; no choices. "Starts in your hand" puts the card on top of the deck, so the opening draw takes it.
+- **Moves inside a deck or hand, sorting a deck** (ADR 0024): `ctx.moveInDeck(id, delta)` (`MoveInDeck`, towards the top), `ctx.moveInHand(id, delta)` (`MoveInHand`, to the right), both stopping at the ends; `ctx.sortDeck(player)` (`SortDeck`, event `DeckSorted`: highest provision cost on top, ties keep their order).
+- **Turn-start reaction and repeated Deploys** (ADR 0024): `TURN_STARTED` before the board's turn-start abilities (hand cards can react); `ctx.repeatDeploy(id)` runs another unit's Deploy again for the ability's controller. A deck card sees its own `DECK_CHANGED` ("when moved to the deck").
 - **Several random picks** (ADR 0022): `ctx.random(options, count)` draws up to `count` distinct options with the match PRNG ("damage 3 random enemy units"); `ctx.random(options)` draws one.
 - **Blessings** (ADR 0020) are infusions 11–17 on a leader ability (`Infusions.blessing(cardId)`); a blessing card Infuses its controller's leader ability when it resolves, and Renfri does the same without playing one.
 - **Safety net.** More than 100,000 effects in one action throws: a script loops.
@@ -419,3 +422,16 @@ These are decisions M1 made where the original's behaviour is unknown or uncerta
 | 121 | Priscilla | "Reset its Cooldown" ends the cooldown and leaves the charges; heal by 4 stops at the base power | Client behaviour |
 | 122 | Slave Driver | The Soldier's copy is spawned and played, so its row is chosen (not necessarily "this row") | Client behaviour |
 | 123 | Emhyr var Emreis | "Order:" without charges is used once; with Devotion it is refreshed at the end of each of the controller's turns | Client behaviour |
+| 124 | Start placement | After the shuffle, before the coin flip: "starts in your hand" is the top of the deck, so the card is in the opening hand; with two such cards the last placed is drawn first (leftmost). A mulligan can still return it to the deck | Client behaviour |
+| 125 | Ring of Favor | A mulligan is no move "to the deck" (item 87), so it does not Banish the Ring | Client behaviour |
+| 126 | Musicians of Blaviken | "Start on your Ranged row" is a Summon before round 1 (no Deploy); like any unit it leaves at the end of round 1 | Does it count as played? |
+| 127 | Jan Calveit | The sort keeps the order of equal costs; "move up" happens after the shuffle and stops at the top | Client behaviour |
+| 128 | Hen Gaidth Sword | The copy is of the unit stored before this play; the unit it kills now is stored for the next play (the counter keeps the card id) | Spawn the new soul at once? |
+| 129 | Syanna | Her Order waits for the next unit played this turn, with or without a Deploy; the repeat is a reaction to the play, so it runs before the unit's own Deploy | Repeat after the Deploy? |
+| 130 | Regis: Bloodlust | Checked at the start of the next round, where a unit destroyed by the round end is in the graveyard | Client timing |
+| 131 | Milton de Peyrac-Peyran | "The last boost you gave to an enemy unit this round" is the last boost of an enemy unit during his controller's turn this round | Boosts from the enemy's own cards? |
+| 132 | Palmerin de Launfal | With Milton the choice among the top 3 cards includes the top card, so it covers "you may"; the boost comes before the play | Client behaviour |
+| 133 | Tourney Shaelmaar | "Your starting faction" is the leader ability's faction; Shaelmaar does not count itself | Client behaviour |
+| 134 | Windhalm of Attre | "Order (Grace 10)" is an Order used once, available while the unit has 10 or more power | Usable again later? |
+| 135 | Tesham Mutna Sword | The statuses are counted before the first hit; Vitality and Bleeding are not statuses here | Client behaviour |
+| 136 | Land of a Thousand Fables | "From the same faction" is the special card's faction | The player's faction? |

@@ -46,6 +46,7 @@ import java.util.TreeMap;
 /// @param topOfDeck     "When moved to the top of your deck, …"
 /// @param roundEnd      "At the end of the round, …" while on the board and not Locked, before the
 ///                      board is cleared
+/// @param startPlacement where a starting deck card starts: runs after the decks are shuffled
 /// @param flanking      `Flanking`: next to only one card, the turn-end ability runs twice on the
 ///                      melee row, and the unit gains 1 armor at the end of its turn on the ranged row
 /// @param steps         "then …" continuations by step label, queued through `EffectContext.then(step)`
@@ -73,6 +74,7 @@ public record CardScript(
         Optional<Ability> gameStart,
         Optional<Ability> topOfDeck,
         Optional<Ability> roundEnd,
+        Optional<Ability> startPlacement,
         boolean flanking,
         Map<Integer, Ability> steps,
         Map<Zone, Map<Reaction, ReactionAbility>> zoneReactions,
@@ -159,6 +161,7 @@ public record CardScript(
             case GAME_START -> gameStart.isPresent();
             case TOP_OF_DECK -> topOfDeck.isPresent();
             case ROUND_END -> roundEnd.isPresent();
+            case START_PLACEMENT -> startPlacement.isPresent();
         };
     }
 
@@ -179,6 +182,7 @@ public record CardScript(
             case GAME_START -> gameStart;
             case TOP_OF_DECK -> topOfDeck;
             case ROUND_END -> roundEnd;
+            case START_PLACEMENT -> startPlacement;
         };
     }
 
@@ -214,6 +218,7 @@ public record CardScript(
         private Ability gameStart;
         private Ability topOfDeck;
         private Ability roundEnd;
+        private Ability startPlacement;
         private boolean flanking;
         private final Map<Integer, Ability> steps = new TreeMap<>();
         private final Map<Zone, Map<Reaction, ReactionAbility>> zoneReactions = new EnumMap<>(Zone.class);
@@ -330,6 +335,13 @@ public record CardScript(
             return this;
         }
 
+        /// Where a starting deck card starts ("This card starts in your hand"): runs after the decks are
+        /// shuffled, before the coin flip and the opening draws; it may not ask for a choice.
+        public Builder startPlacement(Ability ability) {
+            startPlacement = ability;
+            return this;
+        }
+
         /// "When moved to the top of your deck, …".
         public Builder topOfDeck(Ability ability) {
             topOfDeck = ability;
@@ -384,6 +396,7 @@ public record CardScript(
                     Optional.ofNullable(summoned), reactions, choices, Optional.ofNullable(exposed),
                     Optional.ofNullable(deathblow), graces, creations, Optional.ofNullable(turnStart),
                     Optional.ofNullable(roundStart), Optional.ofNullable(gameStart), Optional.ofNullable(topOfDeck), Optional.ofNullable(roundEnd),
+                    Optional.ofNullable(startPlacement),
                     flanking, steps, zoneReactions, Optional.ofNullable(patience));
         }
     }

@@ -23,7 +23,8 @@ import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardUtili
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardUtilityCards.SERRIT;
 
 /// Nilfgaard cards of M2 slice 13 (ADR 0023): the base set's unscripted Nilfgaard cards with the
-/// tokens they make (The Guardian, Ace up the Sleeve), and Alba Spearman.
+/// tokens they make (The Guardian, Ace up the Sleeve), and Alba Spearman; Jan Calveit came with the
+/// start placements of slice 14 (ADR 0024).
 public final class NilfgaardBaseSetCards {
 
     public static final int ALBA_SPEARMAN = 162312;
@@ -44,6 +45,7 @@ public final class NilfgaardBaseSetCards {
     public static final int ACE_UP_THE_SLEEVE = 203188;
     public static final int VILGEFORTZ = 162105;
     public static final int YENNEFERS_INVOCATION = 201601;
+    public static final int JAN_CALVEIT = 203092;
 
     private static final String SOLDIER = "Soldier";
     private static final String ARISTOCRAT = "Aristocrat";
@@ -254,7 +256,13 @@ public final class NilfgaardBaseSetCards {
                 card(YENNEFERS_INVOCATION, CardScript.builder()
                         .deploy(ctx -> ctx.choose(1))
                         .choice(1, Targets::enemyUnit,
-                                (ctx, target) -> ctx.moveToDeck(target, ctx.side(), DeckPosition.TOP))));
+                                (ctx, target) -> ctx.moveToDeck(target, ctx.side(), DeckPosition.TOP))),
+                // Deploy: Sort the cards in your deck from the highest to the lowest provision cost. At the start of
+                // the game, move self up by one position in the deck for each Tactic in your starting deck. (M2
+                // slice 14, ADR 0024.)
+                card(JAN_CALVEIT, CardScript.builder()
+                        .deploy(ctx -> ctx.sortDeck(ctx.side()))
+                        .startPlacement(ctx -> ctx.moveInDeck(ctx.self(), tactics(ctx)))));
     }
 
     private static List<ScriptedCard> tokens() {

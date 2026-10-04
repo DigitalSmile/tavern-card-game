@@ -28,7 +28,10 @@ import io.github.digitalsmile.gwent.rules.effect.Effect.Heal;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Infuse;
 import io.github.digitalsmile.gwent.rules.effect.Effect.LoseArmor;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Move;
+import io.github.digitalsmile.gwent.rules.effect.Effect.Fire;
 import io.github.digitalsmile.gwent.rules.effect.Effect.MoveAcross;
+import io.github.digitalsmile.gwent.rules.effect.Effect.MoveInDeck;
+import io.github.digitalsmile.gwent.rules.effect.Effect.MoveInHand;
 import io.github.digitalsmile.gwent.rules.effect.Effect.MoveToDeck;
 import io.github.digitalsmile.gwent.rules.effect.Effect.PlayCreated;
 import io.github.digitalsmile.gwent.rules.effect.Effect.PlayFromDeck;
@@ -43,6 +46,7 @@ import io.github.digitalsmile.gwent.rules.effect.Effect.Seize;
 import io.github.digitalsmile.gwent.rules.effect.Effect.SetPower;
 import io.github.digitalsmile.gwent.rules.effect.Effect.SetTimer;
 import io.github.digitalsmile.gwent.rules.effect.Effect.ShuffleIntoDeck;
+import io.github.digitalsmile.gwent.rules.effect.Effect.SortDeck;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Spawn;
 import io.github.digitalsmile.gwent.rules.effect.Effect.SpawnRowEffect;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Summon;
@@ -50,6 +54,7 @@ import io.github.digitalsmile.gwent.rules.effect.Effect.Swap;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Transform;
 import io.github.digitalsmile.gwent.rules.effect.Effect.TriggerTurnEnd;
 import io.github.digitalsmile.gwent.rules.effect.DeckPosition;
+import io.github.digitalsmile.gwent.rules.effect.Trigger;
 import io.github.digitalsmile.gwent.rules.query.Board;
 import io.github.digitalsmile.gwent.rules.resolution.PendingChoice;
 import io.github.digitalsmile.gwent.rules.roweffect.RowEffect;
@@ -351,6 +356,26 @@ public final class EffectContext {
     /// "Move to the opposite row": the same row on the other side, statuses kept (unlike Seize).
     public void moveAcross(int target) {
         out.add(new MoveAcross(self, target));
+    }
+
+    /// Moves a deck card `delta` positions towards the top ("move self up by one position").
+    public void moveInDeck(int target, int delta) {
+        out.add(new MoveInDeck(self, target, delta));
+    }
+
+    /// Moves a hand card `delta` positions to the right ("move self one position to the right").
+    public void moveInHand(int target, int delta) {
+        out.add(new MoveInHand(self, target, delta));
+    }
+
+    /// Sorts `player`'s deck: the highest provision cost on top.
+    public void sortDeck(int player) {
+        out.add(new SortDeck(self, player));
+    }
+
+    /// "Repeat the Deploy ability" of `target`, as this ability's controller.
+    public void repeatDeploy(int target) {
+        out.add(new Fire(target, Trigger.DEPLOY, side, state.zoneOf(target)));
     }
 
     /// Moves `target` into `player`'s deck at `at`; it becomes `player`'s card ("Move an enemy unit to

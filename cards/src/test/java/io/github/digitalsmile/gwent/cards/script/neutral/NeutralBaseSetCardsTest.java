@@ -2,11 +2,16 @@ package io.github.digitalsmile.gwent.cards.script.neutral;
 
 import io.github.digitalsmile.gwent.rules.action.Action.Pass;
 import io.github.digitalsmile.gwent.rules.card.CardColor;
+import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.card.Faction;
-import io.github.digitalsmile.gwent.rules.effect.Effect;
+import io.github.digitalsmile.gwent.rules.deck.Deck;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Boost;
+import io.github.digitalsmile.gwent.rules.effect.Effect;
+import io.github.digitalsmile.gwent.rules.engine.MatchSetup;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
+import io.github.digitalsmile.gwent.rules.fixture.TestCards;
 import io.github.digitalsmile.gwent.rules.roweffect.RowEffect;
+import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
 import io.github.digitalsmile.gwent.rules.script.EffectContext;
 import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Row;
@@ -16,9 +21,11 @@ import io.github.digitalsmile.gwent.rules.status.Status;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
+import static io.github.digitalsmile.gwent.cards.script.Harness.ENGINE;
 import static io.github.digitalsmile.gwent.cards.script.Harness.REGISTRY;
 import static io.github.digitalsmile.gwent.cards.script.Harness.apply;
 import static io.github.digitalsmile.gwent.cards.script.Harness.card;
@@ -191,6 +198,37 @@ class NeutralBaseSetCardsTest {
         scepter.setRowEffect(0, Row.RANGED, Optional.of(RowEffect.FROST), 2);
         play(scepter, 0, Row.MELEE);
         assertEquals(5, scepter.rowEffectTurns(0, Row.RANGED));
+    }
+
+    @Test
+    void sunsetWanderersWalkRightAndJoinTheBoardFromTheEndOfTheHand() {
+        // p0: 0 wanderers, 1, 2 | p1: 3, 4
+        var walking = Given.state().turnOf(1).hand(0, card(SUNSET_WANDERERS), unit(1, 1), unit(2, 1))
+                .hand(1, unit(3, 1), unit(4, 1)).build();
+        play(walking, 3, Row.MELEE);
+        assertEquals(List.of(1, 0, 2), Arrays.stream(walking.cards(0, Zone.HAND)).boxed().toList());
+        assertEquals(2, walking.power(0));
+
+        // p0: 0, 1 wanderers, deck 2 | p1: 3
+        var arriving = Given.state().hand(0, unit(0, 1), card(SUNSET_WANDERERS)).deck(0, unit(2, 1))
+                .hand(1, unit(3, 1)).build();
+        play(arriving, 0, Row.MELEE);
+        assertTrue(arriving.zoneOf(1).isRow(), "no card to its right at the end of the turn");
+        assertEquals(Zone.HAND, arriving.zoneOf(2), "then draw");
+    }
+
+    @Test
+    void sunsetWanderersStartLeftmostInTheHand() {
+        var cards = new ArrayList<CardDef>();
+        for (int i = 0; i < 24; i++) {
+            cards.add(unit(800 + i, 2));
+        }
+        cards.add(card(SUNSET_WANDERERS));
+        var deck = new Deck(TestCards.LEADER, TestCards.STRATAGEM, cards);
+        for (long seed = 1; seed <= 5; seed++) {
+            var state = ENGINE.newMatch(new MatchSetup(RuleSet.STANDARD, seed, deck, deck)).state();
+            assertEquals(24, state.cardAt(0, Zone.HAND, 0), "seed " + seed);
+        }
     }
 
     @Test

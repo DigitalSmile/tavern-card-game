@@ -25,6 +25,7 @@ import io.github.digitalsmile.gwent.rules.event.Event.CooldownChanged;
 import io.github.digitalsmile.gwent.rules.event.Event.CooldownTicked;
 import io.github.digitalsmile.gwent.rules.event.Event.CounterChanged;
 import io.github.digitalsmile.gwent.rules.event.Event.CreateRequested;
+import io.github.digitalsmile.gwent.rules.event.Event.DeckSorted;
 import io.github.digitalsmile.gwent.rules.event.Event.DrawSkipped;
 import io.github.digitalsmile.gwent.rules.event.Event.InfusionRemoved;
 import io.github.digitalsmile.gwent.rules.event.Event.Infused;
@@ -160,6 +161,7 @@ public final class EventNarrator {
                     : "The opponent places a card from their deck.";
             case ShuffledIntoDeck(int id, int owner) -> name(state, id) + " is shuffled into "
                     + (owner == viewer ? "your" : "the opponent's") + " deck.";
+            case DeckSorted(int player) -> (player == viewer ? "Your" : "The opponent's") + " deck is sorted by cost.";
             case StatusChanged(int id, Status status, boolean gained) -> name(state, id) + (gained ? " gains " : " loses ")
                     + status.name().charAt(0) + status.name().substring(1).toLowerCase(Locale.ROOT) + ".";
             case CardDestroyed(int id, _, _) -> name(state, id) + " is destroyed.";

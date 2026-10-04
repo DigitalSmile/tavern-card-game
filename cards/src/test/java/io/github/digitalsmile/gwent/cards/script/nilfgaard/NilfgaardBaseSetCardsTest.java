@@ -2,14 +2,23 @@ package io.github.digitalsmile.gwent.cards.script.nilfgaard;
 
 import io.github.digitalsmile.gwent.rules.action.Action.Pass;
 import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
+import io.github.digitalsmile.gwent.rules.card.CardDef;
+import io.github.digitalsmile.gwent.rules.deck.Deck;
+import io.github.digitalsmile.gwent.rules.engine.MatchSetup;
+import io.github.digitalsmile.gwent.rules.event.Event.CardMoved;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
+import io.github.digitalsmile.gwent.rules.fixture.TestCards;
+import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
+import static io.github.digitalsmile.gwent.cards.script.Harness.ENGINE;
 import static io.github.digitalsmile.gwent.cards.script.Harness.apply;
 import static io.github.digitalsmile.gwent.cards.script.Harness.card;
 import static io.github.digitalsmile.gwent.cards.script.Harness.choose;
@@ -331,6 +340,33 @@ class NilfgaardBaseSetCardsTest {
         assertEquals(Zone.GRAVEYARD, ranged.zoneOf(1));
         assertTrue(ranged.zoneOf(3).isRow());
         assertEquals(0, ranged.sideOf(3));
+    }
+
+    @Test
+    void janCalveitSortsTheDeckByCost() {
+        // p0: 0 jan, 1, deck 2 commando (6), 3 diplomacy (4), 4 stefan skellen (13) | p1: 5
+        var state = Given.state().hand(0, card(JAN_CALVEIT), unit(1, 1))
+                .deck(0, card(BLUE_STRIPES_COMMANDO), card(IMPERIAL_DIPLOMACY), card(STEFAN_SKELLEN))
+                .hand(1, unit(5, 1)).build();
+        play(state, 0, Row.MELEE);
+        assertEquals(List.of(3, 2, 4), Arrays.stream(state.cards(0, Zone.DECK)).boxed().toList(),
+                "4, 6, 13 from the bottom");
+    }
+
+    @Test
+    void janCalveitMovesUpInTheDeckForEachTactic() {
+        var cards = new ArrayList<CardDef>();
+        for (int i = 0; i < 21; i++) {
+            cards.add(unit(800 + i, 2));
+        }
+        cards.addAll(List.of(card(IMPERIAL_DIPLOMACY), card(IMPERIAL_DIPLOMACY), card(BATTLE_PREPARATION),
+                card(JAN_CALVEIT)));
+        var deck = new Deck(TestCards.LEADER, TestCards.STRATAGEM, cards);
+        var match = ENGINE.newMatch(new MatchSetup(RuleSet.STANDARD, 4, deck, deck));
+        var moved = match.events().stream().filter(e -> e instanceof CardMoved(int id, _, Zone from, _, Zone to, _)
+                && id == 24 && from == Zone.DECK && to == Zone.DECK).map(CardMoved.class::cast).findFirst();
+        assertTrue(moved.isPresent(), "Jan moved up after the shuffle");
+        assertTrue(moved.get().toIndex() >= 1, "up by up to 3");
     }
 
     @Test

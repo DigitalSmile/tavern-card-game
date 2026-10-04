@@ -71,6 +71,7 @@ public final class NeutralBaseSetCards {
     public static final int MASTERFUL_SIHIL = 203203;
     public static final int BLACK_BLOOD = 201697;
     public static final int SCEPTER_OF_STORMS = 202220;
+    public static final int SUNSET_WANDERERS = 202953;
 
     private static final String DRAGON = "Dragon";
     private static final String CONSTRUCT = "Construct";
@@ -88,7 +89,7 @@ public final class NeutralBaseSetCards {
     }
 
     public static List<ScriptedCard> all() {
-        return Stream.of(witchersAndVampires(), mages(), dragons(), constructs(), others(), specials())
+        return Stream.of(witchersAndVampires(), mages(), dragons(), constructs(), others(), specials(), wanderers())
                 .flatMap(List::stream).toList();
     }
 
@@ -387,6 +388,31 @@ public final class NeutralBaseSetCards {
                             var category = primaryCategory(ctx.state(), chosen);
                             ctx.boost(ctx.self(), category.isEmpty() ? 0 : (int) handUnits(ctx).stream()
                                     .filter(id -> primaryCategory(ctx.state(), id).equals(category)).count());
+                        })));
+    }
+
+    /// Sunset Wanderers came with the start placements of slice 14 (ADR 0024).
+    private static List<ScriptedCard> wanderers() {
+        return List.of(
+                // This card starts in the leftmost position of your hand. At the start of your turn, while in hand,
+                // move self one position to the right, then boost self by 1. At the end of your turn, if you
+                // haven't passed and there are no cards to the right of this card, Summon self from your hand to a
+                // random allied row, then draw a card. (It starts on top of the deck, so it is drawn first.)
+                card(SUNSET_WANDERERS, CardScript.builder()
+                        .startPlacement(ctx -> ctx.putOnTop(ctx.self()))
+                        .wheneverIn(Zone.HAND, Reaction.TURN_STARTED, (ctx, player, _, _) -> {
+                            if (player == ctx.side()) {
+                                ctx.moveInHand(ctx.self(), 1);
+                                ctx.boost(ctx.self(), 1);
+                            }
+                        })
+                        .wheneverIn(Zone.HAND, Reaction.TURN_ENDED, (ctx, player, _, _) -> {
+                            var hand = ctx.hand();
+                            if (player == ctx.side() && !ctx.state().hasPassed(ctx.side())
+                                    && hand.getLast() == ctx.self()) {
+                                ctx.summonFrom(ctx.self(), Zone.HAND, Targets.randomRow(ctx), -1);
+                                ctx.draw(ctx.side());
+                            }
                         })));
     }
 

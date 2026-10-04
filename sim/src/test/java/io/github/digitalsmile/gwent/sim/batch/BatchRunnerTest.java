@@ -88,6 +88,13 @@ class BatchRunnerTest {
     }
 
     @Test
+    void theCrimsonCurseDecksRunWithBothTiers() {
+        assertTrue(new BatchRunner(DeckSet.CRIMSON_CURSE).run(200, 21).ok());
+        var summary = new BatchRunner(DeckSet.CRIMSON_CURSE, Tier.LOOKAHEAD, Tier.LOOKAHEAD).run(10, 21);
+        assertTrue(summary.ok(), summary::format);
+    }
+
+    @Test
     void theStarterDecksRunWithBothTiers() {
         assertTrue(new BatchRunner(DeckSet.STARTER).run(200, 14).ok());
         var summary = new BatchRunner(DeckSet.STARTER, Tier.LOOKAHEAD, Tier.LOOKAHEAD).run(10, 14);

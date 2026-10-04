@@ -26,7 +26,8 @@ class ScriptedDecksTest {
             DeckSet.STARTER.deck1(), ProgressDecks.northernRealms(), ProgressDecks.nilfgaard(),
             InfusedDecks.northernRealms(), InfusedDecks.nilfgaard(), LeaderDecks.northernRealms(),
             LeaderDecks.nilfgaard(), BaseSetDecks.northernRealms(), BaseSetDecks.nilfgaard(), ShupeDecks.northernRealms(),
-            ShupeDecks.nilfgaard(), FactionBaseSetDecks.northernRealms(), FactionBaseSetDecks.nilfgaard());
+            ShupeDecks.nilfgaard(), FactionBaseSetDecks.northernRealms(), FactionBaseSetDecks.nilfgaard(),
+            CrimsonCurseDecks.northernRealms(), CrimsonCurseDecks.nilfgaard());
 
     @Test
     void bothDecksAreLegalUnderTheStandardRules() {
@@ -72,6 +73,7 @@ class ScriptedDecksTest {
         assertEquals(DeckSet.BASE_SET, DeckSet.parse("base-set"));
         assertEquals(ShupeDecks.nilfgaard(), DeckSet.parse("shupe").deck1());
         assertEquals(FactionBaseSetDecks.northernRealms(), DeckSet.parse("faction-base").deck0());
+        assertEquals(CrimsonCurseDecks.nilfgaard(), DeckSet.parse("crimson-curse").deck1());
         assertEquals(KeywordDecks.nilfgaard(), DeckSet.KEYWORDS.deck1());
         assertEquals("Odrin", DeckSet.KEYWORDS.name(122213));
         assertEquals(StandardDecks.northernRealms(), DeckSet.parse("standard").deck0());

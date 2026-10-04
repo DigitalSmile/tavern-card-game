@@ -30,7 +30,8 @@ public enum Reaction {
     /// A player passed (by choice or automatically). Player: who passed; subject: -1.
     PLAYER_PASSED,
     /// A card entered or left a deck (drawn by an effect, shuffled or put in, created into it,
-    /// summoned or moved out of it). Player: the deck's owner; subject: the card.
+    /// summoned or moved out of it). Player: the deck's owner; subject: the card. Unlike the other
+    /// reactions, a card in a deck also sees its own arrival ("When moved to the deck", ADR 0024).
     DECK_CHANGED,
     /// A player's turn is ending, before the turn-end effects of their board (ADR 0021). Player: whose
     /// turn it is; subject: -1.
@@ -40,5 +41,8 @@ public enum Reaction {
     UNIT_DESTROYED,
     /// A board card was Banished by an effect (not destroyed). Player: the side it was on; subject:
     /// the card.
-    UNIT_BANISHED
+    UNIT_BANISHED,
+    /// A player's turn started, before the board's turn-start abilities (ADR 0024). Player: whose
+    /// turn it is; subject: -1.
+    TURN_STARTED
 }

@@ -70,6 +70,10 @@ public sealed interface Event {
     record TurnStarted(int player) implements Event {
     }
 
+    /// `player`'s deck was sorted by provision cost (highest on top).
+    record DeckSorted(int player) implements Event {
+    }
+
     /// A card went from the hand to a row of the player's side.
     record CardPlayed(int player, int instanceId, int cardId, Row row, int index) implements Event {
 

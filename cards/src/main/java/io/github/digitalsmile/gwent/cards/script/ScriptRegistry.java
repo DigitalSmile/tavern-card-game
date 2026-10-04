@@ -3,6 +3,7 @@ package io.github.digitalsmile.gwent.cards.script;
 import io.github.digitalsmile.gwent.cards.script.infusion.Infusions;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards;
+import io.github.digitalsmile.gwent.cards.script.neutral.NeutralCrimsonCurseCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralInfusedCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralKeywordCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralLeaderCards;
@@ -13,6 +14,7 @@ import io.github.digitalsmile.gwent.cards.script.neutral.NeutralUtilityCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.shupe.ShupeCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardBaseSetCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardCards;
+import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardCrimsonCurseCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardInfusedCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardKeywordCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardLeaderCards;
@@ -22,6 +24,7 @@ import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardStarterCards
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardUtilityCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsBaseSetCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCards;
+import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCrimsonCurseCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsInfusedCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsKeywordCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsLeaderCards;
@@ -72,7 +75,9 @@ public final class ScriptRegistry implements CardScripts, AbilityScripts {
                         NeutralInfusedCards.all(), NorthernRealmsInfusedCards.all(), NilfgaardInfusedCards.all(),
                         NeutralLeaderCards.all(), NorthernRealmsLeaderCards.all(), NilfgaardLeaderCards.all(),
                         NeutralBaseSetCards.all(), ShupeCards.all(),
-                        NorthernRealmsBaseSetCards.all(), NilfgaardBaseSetCards.all())
+                        NorthernRealmsBaseSetCards.all(), NilfgaardBaseSetCards.all(),
+                        NeutralCrimsonCurseCards.all(), NorthernRealmsCrimsonCurseCards.all(),
+                        NilfgaardCrimsonCurseCards.all())
                 .flatMap(List::stream).toList());
     }
 

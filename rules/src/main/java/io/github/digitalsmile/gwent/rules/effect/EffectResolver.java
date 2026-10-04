@@ -35,6 +35,8 @@ import io.github.digitalsmile.gwent.rules.effect.Effect.Infuse;
 import io.github.digitalsmile.gwent.rules.effect.Effect.LoseArmor;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Move;
 import io.github.digitalsmile.gwent.rules.effect.Effect.MoveAcross;
+import io.github.digitalsmile.gwent.rules.effect.Effect.MoveInDeck;
+import io.github.digitalsmile.gwent.rules.effect.Effect.MoveInHand;
 import io.github.digitalsmile.gwent.rules.effect.Effect.MoveToDeck;
 import io.github.digitalsmile.gwent.rules.effect.Effect.PlayCreated;
 import io.github.digitalsmile.gwent.rules.effect.Effect.PlayFromDeck;
@@ -50,6 +52,7 @@ import io.github.digitalsmile.gwent.rules.effect.Effect.ReturnToHand;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Reveal;
 import io.github.digitalsmile.gwent.rules.effect.Effect.RowEffectTick;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Seize;
+import io.github.digitalsmile.gwent.rules.effect.Effect.SortDeck;
 import io.github.digitalsmile.gwent.rules.effect.Effect.SetPower;
 import io.github.digitalsmile.gwent.rules.effect.Effect.SetTimer;
 import io.github.digitalsmile.gwent.rules.effect.Effect.ShuffleIntoDeck;
@@ -82,6 +85,7 @@ import io.github.digitalsmile.gwent.rules.event.Event.CooldownChanged;
 import io.github.digitalsmile.gwent.rules.event.Event.CooldownTicked;
 import io.github.digitalsmile.gwent.rules.event.Event.CounterChanged;
 import io.github.digitalsmile.gwent.rules.event.Event.CreateRequested;
+import io.github.digitalsmile.gwent.rules.event.Event.DeckSorted;
 import io.github.digitalsmile.gwent.rules.event.Event.DrawSkipped;
 import io.github.digitalsmile.gwent.rules.event.Event.InfusionRemoved;
 import io.github.digitalsmile.gwent.rules.event.Event.Infused;
@@ -101,6 +105,7 @@ import io.github.digitalsmile.gwent.rules.event.Event.SpecialPlayed;
 import io.github.digitalsmile.gwent.rules.event.Event.StatusChanged;
 import io.github.digitalsmile.gwent.rules.event.Event.TimerChanged;
 import io.github.digitalsmile.gwent.rules.event.Event.TurnEnding;
+import io.github.digitalsmile.gwent.rules.event.Event.TurnStarted;
 import io.github.digitalsmile.gwent.rules.event.Event.VitalityChanged;
 import io.github.digitalsmile.gwent.rules.event.PowerChangeCause;
 import io.github.digitalsmile.gwent.rules.query.Board;
@@ -122,6 +127,8 @@ import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
@@ -263,6 +270,9 @@ public final class EffectResolver {
             case MoveToDeck(_, int target, int player, DeckPosition at) ->
                     moveToDeck(state, target, player, at, produced, events);
             case LoseArmor(_, int target, int amount) -> loseArmor(state, target, amount, events);
+            case MoveInDeck(_, int target, int delta) -> moveWithin(state, target, Zone.DECK, delta, events);
+            case MoveInHand(_, int target, int delta) -> moveWithin(state, target, Zone.HAND, delta, events);
+            case SortDeck(_, int player) -> sortDeck(state, player, events);
         }
     }
 
@@ -299,6 +309,7 @@ public final class EffectResolver {
                         listen(state, Reaction.GRACE_TRIGGERED, state.sideOf(id), id, 0, out);
                 case Passed(int player, _) -> listen(state, Reaction.PLAYER_PASSED, player, -1, 0, out);
                 case TurnEnding(int player) -> listen(state, Reaction.TURN_ENDED, player, -1, 0, out);
+                case TurnStarted(int player) -> listen(state, Reaction.TURN_STARTED, player, -1, 0, out);
                 case CardDestroyed(int id, int side, _) -> listen(state, Reaction.UNIT_DESTROYED, side, id, 0, out);
                 case CardBanished(int id, int side, _) -> listen(state, Reaction.UNIT_BANISHED, side, id, 0, out);
                 case ShuffledIntoDeck(int id, int owner) -> listen(state, Reaction.DECK_CHANGED, owner, id, 0, out);
@@ -372,7 +383,8 @@ public final class EffectResolver {
                 for (int index = 0, size = state.zoneSize(side, zone); index < size; index++) {
                     int id = state.cardAt(side, zone, index);
                     var script = scriptOrNull(state, id);
-                    if (id != subject && script != null && script.reaction(zone, reaction).isPresent()) {
+                    boolean sees = id != subject || reaction == Reaction.DECK_CHANGED;
+                    if (sees && script != null && script.reaction(zone, reaction).isPresent()) {
                         out.add(new ReactInZone(id, zone, reaction, player, subject, amount));
                     }
                     if (id != subject && state.infusions(id) != 0) {
@@ -536,6 +548,15 @@ public final class EffectResolver {
                 if (!state.hasStatus(id, Status.LOCK) && has(state, id, Trigger.ROUND_END)) {
                     out.add(new Fire(id, Trigger.ROUND_END, side, state.zoneOf(id)));
                 }
+            }
+        }
+    }
+
+    /// Queues the start placements of the starting decks' cards, player 0 first, in instance order.
+    public void queueStartPlacement(GameState state, List<Effect> out) {
+        for (int id = 0; id < state.instanceCount(); id++) {
+            if (state.fromStartingDeck(id) && has(state, id, Trigger.START_PLACEMENT)) {
+                out.add(new Fire(id, Trigger.START_PLACEMENT, state.owner(id), state.zoneOf(id)));
             }
         }
     }
@@ -1127,6 +1148,36 @@ public final class EffectResolver {
         if (at == DeckPosition.TOP && has(state, target, Trigger.TOP_OF_DECK)) {
             produced.add(new Fire(target, Trigger.TOP_OF_DECK, player, Zone.DECK));
         }
+    }
+
+    /// Moves a card of a deck or hand `delta` positions (deck: towards the top; hand: to the right),
+    /// stopping at the ends.
+    private static void moveWithin(GameState state, int target, Zone zone, int delta, List<Event> events) {
+        if (state.zoneOf(target) != zone || delta == 0) {
+            return;
+        }
+        int side = state.sideOf(target);
+        var cards = state.cards(side, zone);
+        int from = 0;
+        while (cards[from] != target) {
+            from++;
+        }
+        int to = Math.clamp((long) from + delta, 0, cards.length - 1);
+        if (to != from) {
+            state.moveCard(target, side, zone, to);
+            events.add(new CardMoved(target, side, zone, side, zone, to));
+        }
+    }
+
+    /// Highest provision cost on top: the deck bottom to top in ascending cost, equal costs in their
+    /// current order.
+    private static void sortDeck(GameState state, int player, List<Event> events) {
+        var sorted = Arrays.stream(state.cards(player, Zone.DECK)).boxed()
+                .sorted(Comparator.comparingInt(id -> state.def(id).provision())).toList();
+        for (int i = 0; i < sorted.size(); i++) {
+            state.moveCard(sorted.get(i), player, Zone.DECK, i);
+        }
+        events.add(new DeckSorted(player));
     }
 
     private static void loseArmor(GameState state, int target, int amount, List<Event> events) {

@@ -31,5 +31,9 @@ public enum Trigger {
     TOP_OF_DECK,
     /// "At the end of the round": a board card that is not Locked, after the scores are recorded and
     /// before the board is cleared.
-    ROUND_END
+    ROUND_END,
+    /// "This card starts in your hand", "start on your Ranged row", "move self up in the deck": a
+    /// starting deck card, at the start of the game after the decks are shuffled, before the coin
+    /// flip and the opening draws.
+    START_PLACEMENT
 }

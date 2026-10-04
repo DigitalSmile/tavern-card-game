@@ -107,6 +107,10 @@ public final class Engine {
         resolveOutsideTurns(state, 0, events);
         state.shuffle(0, Zone.DECK);
         state.shuffle(1, Zone.DECK);
+        var placement = new ArrayList<Effect>();
+        resolver.queueStartPlacement(state, placement);
+        placement.forEach(state.queue()::add);
+        resolveOutsideTurns(state, 0, events);
         int first = state.rng().nextInt(GameState.PLAYERS);
         state.setFirstPlayer(first);
         events.add(new CoinFlipped(first));
@@ -533,7 +537,9 @@ public final class Engine {
         }
         events.addAll(ticked);
         var start = new ArrayList<Effect>();
-        resolver.reactions(state, ticked, start);
+        var started = new ArrayList<Event>(List.of(new TurnStarted(next)));
+        started.addAll(ticked);
+        resolver.reactions(state, started, start);
         resolver.queueTurnStart(state, next, start);
         start.forEach(state.queue()::add);
         settle(state, next, events);
@@ -681,7 +687,8 @@ public final class Engine {
         }
     }
 
-    /// Resolves game-start, round-start and round-end abilities, which run outside any turn.
+    /// Resolves game-start, start-placement, round-start and round-end abilities, which run outside any
+    /// turn.
     ///
     /// @throws IllegalStateException if one of them asks for a choice (not supported)
     private void resolveOutsideTurns(GameState state, int player, List<Event> events) {

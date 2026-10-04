@@ -785,6 +785,35 @@ public sealed interface Effect extends QueuedEffect {
         }
     }
 
+    /// Moves a deck card `delta` positions towards the top (negative: towards the bottom), stopping at
+    /// the ends ("move self up by one position in the deck").
+    record MoveInDeck(int source, int target, int delta) implements Effect {
+
+        @Override
+        public long stableHash() {
+            return hash(58, source, target, delta);
+        }
+    }
+
+    /// Moves a hand card `delta` positions to the right (negative: to the left), stopping at the ends.
+    record MoveInHand(int source, int target, int delta) implements Effect {
+
+        @Override
+        public long stableHash() {
+            return hash(59, source, target, delta);
+        }
+    }
+
+    /// Sorts `player`'s deck from the highest provision cost on top to the lowest at the bottom; cards
+    /// of equal cost keep their order.
+    record SortDeck(int source, int player) implements Effect {
+
+        @Override
+        public long stableHash() {
+            return hash(60, source, player);
+        }
+    }
+
     private static int[] concat(int[] values, String text) {
         var all = Arrays.copyOf(values, values.length + 1 + text.length());
         all[values.length] = text.length();
