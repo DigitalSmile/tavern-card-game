@@ -585,6 +585,7 @@ public final class Engine {
         events.add(used);
         queueReactions(state, List.of(used));
         queueTrigger(state, id, Trigger.ORDER, player, state.zoneOf(id));
+        queueInfusedOrder(state, id, player, state.zoneOf(id));
         settle(state, player, events);
     }
 
@@ -596,10 +597,12 @@ public final class Engine {
         }
         state.setCooldown(leader, spec.cooldown());
         state.setOrderUsed(true);
+        state.recordLeaderUse(player);
         var used = new OrderUsed(player, leader, state.charges(leader));
         events.add(used);
         queueReactions(state, List.of(used));
         queueTrigger(state, leader, Trigger.ORDER, player, Zone.COMMAND);
+        queueInfusedOrder(state, leader, player, Zone.COMMAND);
         settle(state, player, events);
     }
 
@@ -623,6 +626,13 @@ public final class Engine {
         if (resolver.has(state, id, trigger)) {
             state.queue().add(new Fire(id, trigger, side, zone));
         }
+    }
+
+    /// "After using …" abilities of the card's infusions follow its Order (ADR 0020).
+    private void queueInfusedOrder(GameState state, int id, int side, Zone zone) {
+        var infused = new ArrayList<Effect>();
+        resolver.queueInfusedOrder(state, id, side, zone, infused);
+        infused.forEach(state.queue()::add);
     }
 
     /// Resolves the queue; then, unless a choice is pending, hands the action back to the turn

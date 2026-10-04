@@ -21,7 +21,8 @@ class ScriptedDecksTest {
             KeywordDecks.northernRealms(), KeywordDecks.nilfgaard(), StandardDecks.northernRealms(),
             StandardDecks.nilfgaard(), UtilityDecks.northernRealms(), UtilityDecks.nilfgaard(), DeckSet.STARTER.deck0(),
             DeckSet.STARTER.deck1(), ProgressDecks.northernRealms(), ProgressDecks.nilfgaard(),
-            InfusedDecks.northernRealms(), InfusedDecks.nilfgaard());
+            InfusedDecks.northernRealms(), InfusedDecks.nilfgaard(), LeaderDecks.northernRealms(),
+            LeaderDecks.nilfgaard());
 
     @Test
     void bothDecksAreLegalUnderTheStandardRules() {

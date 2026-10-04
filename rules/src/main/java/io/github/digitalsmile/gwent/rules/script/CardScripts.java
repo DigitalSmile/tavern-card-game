@@ -26,8 +26,8 @@ public interface CardScripts {
 
     /// Infused abilities by infusion id (`0 ..< MAX_INFUSIONS`): what an `Infuse` effect adds to a
     /// card. Their abilities run with the infused card as `ctx.self()`; they may react, act at turn
-    /// end, on Deathwish and after the card is played or summoned, but ask no questions. None by
-    /// default.
+    /// end, on Deathwish, after the card is played or summoned and after its Order (a leader
+    /// ability's blessing, ADR 0020), but ask no questions. None by default.
     default Map<Integer, CardScript> infusions() {
         return Map.of();
     }

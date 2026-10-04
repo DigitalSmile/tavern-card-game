@@ -64,4 +64,16 @@ class BoardViewTest {
         state.setInfusions(0, 1);
         assertEquals("Mage1 3 [Infused +Cultist,Counter 2]", view.card(state, 0));
     }
+
+    @Test
+    void showsTheLeaderAbilitysChargesCooldownAndBlessing() {
+        var state = Given.state().hand(0, TestCards.unit(1, 3)).hand(1, TestCards.unit(2, 1)).build();
+        int leader = state.leaderInstance(0);
+        state.setCharges(leader, 1);
+        var view = new BoardView(id -> "Card" + id, List.of("You", "Opponent"));
+        assertTrue(view.render(state, 0).contains("leader Card100 (1)\n"), view.render(state, 0));
+        state.setCooldown(leader, 8);
+        state.setInfusions(leader, 1);
+        assertTrue(view.render(state, 0).contains("leader Card100 (1) [Cooldown 8,Infused]"), view.render(state, 0));
+    }
 }

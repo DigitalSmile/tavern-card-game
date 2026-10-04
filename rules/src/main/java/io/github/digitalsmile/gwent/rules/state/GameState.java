@@ -86,6 +86,8 @@ public final class GameState {
     private final CardDef[] stratagems;
     private final int[] leaderInstance;
     private final int[] stratagemInstance;
+    private final int[] leaderUses;
+    private final int[] leaderUsedTurn;
 
     private Phase phase;
     private int round;
@@ -140,6 +142,8 @@ public final class GameState {
         stratagems = new CardDef[PLAYERS];
         leaderInstance = new int[]{-1, -1};
         stratagemInstance = new int[]{-1, -1};
+        leaderUses = new int[PLAYERS];
+        leaderUsedTurn = new int[PLAYERS];
         phase = Phase.SETUP;
         activePlayer = -1;
         firstPlayer = -1;
@@ -188,6 +192,8 @@ public final class GameState {
         stratagems = other.stratagems.clone();
         leaderInstance = other.leaderInstance.clone();
         stratagemInstance = other.stratagemInstance.clone();
+        leaderUses = other.leaderUses.clone();
+        leaderUsedTurn = other.leaderUsedTurn.clone();
         phase = other.phase;
         round = other.round;
         turn = other.turn;
@@ -351,6 +357,17 @@ public final class GameState {
     /// Instance of `player`'s leader ability (always in their command zone).
     public int leaderInstance(int player) {
         return leaderInstance[player];
+    }
+
+    /// How often `player` used their leader ability this match ("for each time you used your leader
+    /// ability this game").
+    public int leaderUses(int player) {
+        return leaderUses[player];
+    }
+
+    /// Whether `player` used their leader ability during the current turn.
+    public boolean leaderUsedThisTurn(int player) {
+        return leaderUses[player] > 0 && leaderUsedTurn[player] == turn;
     }
 
     /// Instance of `player`'s stratagem: in the command zone until it is placed on the board.
@@ -793,6 +810,13 @@ public final class GameState {
         orderUsed = value;
     }
 
+    /// Counts a use of `player`'s leader ability in the current turn.
+    public void recordLeaderUse(int player) {
+        checkPlayer(player);
+        leaderUses[player]++;
+        leaderUsedTurn[player] = turn;
+    }
+
     /// Replaces the definition of an instance (Transform); power, armor and board data are left to
     /// the caller.
     public void setDef(int id, CardDef def) {
@@ -891,7 +915,8 @@ public final class GameState {
         for (int p = 0; p < PLAYERS; p++) {
             h.putBoolean(passed[p]).putInt(roundWins[p]).putInt(mulligansLeft[p]).putBoolean(mulliganDone[p]);
             putList(h, mulliganBlacklist[p]);
-            h.putInt(leaders[p].id()).putInt(stratagems[p].id()).putInt(leaderInstance[p]).putInt(stratagemInstance[p]);
+            h.putInt(leaders[p].id()).putInt(stratagems[p].id()).putInt(leaderInstance[p]).putInt(stratagemInstance[p])
+                    .putInt(leaderUses[p]).putInt(leaderUsedTurn[p]);
         }
         for (int score : roundScores) {
             h.putInt(score);

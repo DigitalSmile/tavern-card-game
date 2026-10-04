@@ -145,7 +145,7 @@ class EffectResolverTest {
     void effectsOnCardsOffTheBoardFizzle() {
         var state = Given.state().hand(0, unit(1, 3)).graveyard(0, unit(2, 2)).build();
         resolve(state, new Damage(9, 0, 1, false));
-        resolve(state, new GainArmor(9, 0, 1));
+        resolve(state, new GainArmor(9, 1, 1));
         resolve(state, new Boost(9, 1, 1));
         resolve(state, new GiveStatus(9, 0, Status.LOCK));
         assertEquals(3, state.power(0));

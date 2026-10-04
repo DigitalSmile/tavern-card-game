@@ -60,6 +60,13 @@ class BatchRunnerTest {
     }
 
     @Test
+    void theLeaderDecksRunWithBothTiers() {
+        assertTrue(new BatchRunner(DeckSet.LEADERS).run(200, 17).ok());
+        var summary = new BatchRunner(DeckSet.LEADERS, Tier.LOOKAHEAD, Tier.LOOKAHEAD).run(10, 17);
+        assertTrue(summary.ok(), summary::format);
+    }
+
+    @Test
     void theStarterDecksRunWithBothTiers() {
         assertTrue(new BatchRunner(DeckSet.STARTER).run(200, 14).ok());
         var summary = new BatchRunner(DeckSet.STARTER, Tier.LOOKAHEAD, Tier.LOOKAHEAD).run(10, 14);

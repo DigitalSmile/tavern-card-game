@@ -698,6 +698,16 @@ public sealed interface Effect extends QueuedEffect {
         }
     }
 
+    /// "Draw a card of your choice": `target` moves from its owner's deck to the end of their hand,
+    /// like a draw (`CardDrawn`). Fizzles when it left the deck or the hand is full.
+    record DrawCard(int source, int target) implements Effect {
+
+        @Override
+        public long stableHash() {
+            return hash(51, source, target);
+        }
+    }
+
     private static int[] concat(int[] values, String text) {
         var all = Arrays.copyOf(values, values.length + 1 + text.length());
         all[values.length] = text.length();

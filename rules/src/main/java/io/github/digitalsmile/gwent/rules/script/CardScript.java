@@ -10,7 +10,6 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.TreeMap;
 
 /// The ability of one card, built from engine primitives (plan section 5, "Scripts").
@@ -48,7 +47,8 @@ import java.util.TreeMap;
 /// @param flanking      `Flanking`: next to only one card, the turn-end ability runs twice on the
 ///                      melee row, and the unit gains 1 armor at the end of its turn on the ranged row
 /// @param steps         "then …" continuations by step label, queued through `EffectContext.then(step)`
-/// @param zoneReactions "Whenever …" abilities while the card is in its hand, deck or graveyard
+/// @param zoneReactions "Whenever …" abilities while the card is in its hand, deck or graveyard, or
+///                      in the command zone (a leader ability's "Whenever …", ADR 0020)
 /// @param patience      `Patience`: at the end of its controller's turn, while the unit's Order is
 ///                      unused and the condition holds (`Patience (Melee)`), its counter grows by 1
 public record CardScript(
@@ -78,8 +78,8 @@ public record CardScript(
     /// Most Grace abilities one card may have (they are marked as bits in the state).
     public static final int MAX_GRACES = 8;
 
-    /// Zones a card can react from besides the board.
-    public static final Set<Zone> REACTION_ZONES = Set.of(Zone.HAND, Zone.DECK, Zone.GRAVEYARD);
+    /// Zones a card can react from besides the board, in the order the engine visits them.
+    public static final List<Zone> REACTION_ZONES = List.of(Zone.HAND, Zone.DECK, Zone.GRAVEYARD, Zone.COMMAND);
 
     public CardScript {
         reactions = Map.copyOf(reactions);
@@ -245,8 +245,8 @@ public record CardScript(
             return this;
         }
 
-        /// `Whenever …` while the card is in `zone` (its hand, deck or graveyard), e.g. "When you play
-        /// a Siege Engine, Summon self from your hand".
+        /// `Whenever …` while the card is in `zone` (its hand, deck or graveyard, or the command zone
+        /// for a leader ability), e.g. "When you play a Siege Engine, Summon self from your hand".
         public Builder wheneverIn(Zone zone, Reaction reaction, ReactionAbility ability) {
             if (!REACTION_ZONES.contains(zone)) {
                 throw new IllegalArgumentException("a card does not react from " + zone);

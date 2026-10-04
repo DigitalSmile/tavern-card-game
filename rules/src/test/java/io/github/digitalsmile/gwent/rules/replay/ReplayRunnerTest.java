@@ -39,7 +39,9 @@ class ReplayRunnerTest {
     /// slice 8, ADR 0018); the match is unchanged.
     /// 2026-10-04: infused abilities and added categories joined the hash (M2 slice 9, ADR 0019); the
     /// match is unchanged.
-    private static final String GOLDEN_HASH = "25c34ca48c48e4f9";
+    /// 2026-10-04: the leader ability uses (count and last turn) joined the hash (M2 slice 10,
+    /// ADR 0020); the vanilla match never uses a leader ability, so it is unchanged.
+    private static final String GOLDEN_HASH = "a075a45b6acc9bf9";
 
     private final Engine engine = new Engine();
     private final ReplayRunner runner = new ReplayRunner(engine, RuleSet.STANDARD, TestCards.standardCatalog());

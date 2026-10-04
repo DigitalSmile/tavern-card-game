@@ -1,13 +1,18 @@
 package io.github.digitalsmile.gwent.cards.script.infusion;
 
 import io.github.digitalsmile.gwent.cards.script.ScriptRegistry;
+import io.github.digitalsmile.gwent.cards.script.neutral.NeutralLeaderCards;
 import io.github.digitalsmile.gwent.rules.script.CardScripts;
+import io.github.digitalsmile.gwent.rules.state.Zone;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Modifier;
+import java.util.Set;
 import java.util.TreeSet;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class InfusionsTest {
@@ -28,5 +33,19 @@ class InfusionsTest {
     @Test
     void theRegistryHandsThemToTheEngine() {
         assertEquals(Infusions.all().keySet(), ScriptRegistry.standard().infusions().keySet());
+    }
+
+    @Test
+    void everyBlessingHasItsOwnInfusionWhichOnlyReactsFromTheCommandZone() {
+        var blessings = Infusions.blessings();
+        assertEquals(7, blessings.size());
+        var infusions = blessings.stream().map(Infusions::blessing).collect(Collectors.toSet());
+        assertEquals(blessings.size(), infusions.size());
+        for (int infusion : infusions) {
+            var script = Infusions.all().get(infusion);
+            assertTrue(script.reactions().isEmpty(), "a leader ability is never on the board");
+            assertTrue(Set.of(Zone.COMMAND).containsAll(script.zoneReactions().keySet()));
+        }
+        assertThrows(IllegalArgumentException.class, () -> Infusions.blessing(NeutralLeaderCards.RENFRI));
     }
 }

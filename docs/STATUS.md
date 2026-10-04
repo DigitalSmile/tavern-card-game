@@ -1,12 +1,12 @@
 # Status
 
-Last updated: 2026-10-04 (M2 slice 9: Infused, 14 scripts, ADR 0019; before that slice 8, Patience, Counters, evolve and Scenarios, ADR 0018). Milestones as in [the plan](design/gwent-clone-plan.md), section 11.
+Last updated: 2026-10-04 (M2 slice 10: leader abilities, 36 scripts, ADR 0020; before that slice 9, Infused, ADR 0019). Milestones as in [the plan](design/gwent-clone-plan.md), section 11.
 
 | Milestone | State |
 |---|---|
 | M0 — Inventory and spikes | **In progress**: grabber, card-import, dump inventory, media probe done; full grab complete (11,919 files, 0 failed); premium survey done; starter deck lists frozen (house lists, ADR 0013); Spike C done (premium pipeline, ADR 0016; full bake of 1,268 cards running); Spike A and the reference set open |
 | M1 — Rules core | **Done**: exit criterion met (vanilla match in the console, replays to the same hash) |
-| M2 — Effect engine and starter pool | **Exit criterion met**: 10,000 tier 1 vs. tier 1 matches without violations (seeds 1 and 2026). Done: effect engine, orders, specials, choices, turn end, Vitality/Bleeding, timers, Veil/Resilience/Spying, Disloyal, Summon, multi-target, reactions, deck plays, leader abilities, stratagems, Poison, Immunity, Seize, Duel, Deathblow, Grace, Exposed, keyword conditions, Create, row choices, artifacts, plays from hand/deck/graveyard, cooldowns and Resupply, Transform, Initiative, start-of-turn/round/game triggers, row effects, deck manipulation, two-step choices, Flanking, Echo, Patience, Counters, evolve, Scenarios, Infused; 364 scripts (353 deck cards and tokens, 5 leaders, 6 stratagems); both starter decks fully scripted; AI tiers 0 and 1. Open: 277 unscripted cards (optional choices, boost sources, more leaders, …) |
+| M2 — Effect engine and starter pool | **Exit criterion met**: 10,000 tier 1 vs. tier 1 matches without violations (seeds 1 and 2026). Done: effect engine, orders, specials, choices, turn end, Vitality/Bleeding, timers, Veil/Resilience/Spying, Disloyal, Summon, multi-target, reactions, deck plays, leader abilities, stratagems, Poison, Immunity, Seize, Duel, Deathblow, Grace, Exposed, keyword conditions, Create, row choices, artifacts, plays from hand/deck/graveyard, cooldowns and Resupply, Transform, Initiative, start-of-turn/round/game triggers, row effects, deck manipulation, two-step choices, Flanking, Echo, Patience, Counters, evolve, Scenarios, Infused, leader abilities as full cards (command-zone reactions, replacement, blessings); 400 scripts (370 deck cards, blessings and tokens, 14 leaders, 7 curses, 9 stratagems); both starter decks fully scripted; AI tiers 0 and 1. Open: 241 unscripted cards (optional choices, boost sources, …) |
 | M3–M10 | Not started |
 
 ## Done
@@ -173,9 +173,20 @@ Last updated: 2026-10-04 (M2 slice 9: Infused, 14 scripts, ADR 0019; before that
 - [x] Regressions: scripted, starter (random and tier 1 mirror), keywords and utility unchanged; standard 5,747 / 3,910 / 343 and progress 6,024 / 3,694 / 282 (tier 1 mirror 871 / 115 / 14) changed because Create and Alzur draw from a larger pool
 - [x] Golden replay hash updated (infusions and added categories joined the hash; same match)
 
+**M2: slice 10, leader abilities** ([ADR 0020](adr/0020-leader-abilities.md))
+- [x] Scope decided (owner delegated): the nine unscripted faction leader abilities, Renfri with her curses and blessings, the cards around the leader ability, the Merchants of Ofir stratagems
+- [x] Leader abilities as full cards: command-zone reactions (`wheneverIn(Zone.COMMAND, …)`); Transform replaces one with fresh charges; `GainCharges`, `ResetOrder`, `ChangeCooldown` (`ctx.increaseCooldown`) and Infuse work on it; its infusions act at turn end and right after its Order
+- [x] `GameState.leaderUses` / `leaderUsedThisTurn` (hashed); `DrawCard` (`ctx.drawCard`, "a card of your choice"); armor on hand and deck cards; `ctx.leader()`; `cards.script.common.Leaders`
+- [x] Blessings as infusions 11–17 (`Infusions.blessing`); a played blessing card blesses its controller's leader ability
+- [x] 36 scripts (20 Neutral, 6 Northern Realms, 10 Nilfgaard), each tested; 400 in total; every card constant matches its dump name
+- [x] `DeckSet.LEADERS` (`LeaderDecks`): leader abilities and stratagems rotate with the match seed (`BatchRunner` takes a deck per seed); console shows a leader ability's Cooldown and blessing
+- [x] Batches with 0 failures: leaders random 10,000 × 2 (seeds 1, 2026: 5,132 / 4,620 / 248 and 5,245 / 4,523 / 232), tier 1 vs. random 1,000 per seat (980 and 973 wins), tier 1 mirror 1,000 (445 / 537 / 18)
+- [x] Regressions: scripted, starter, keywords, utility and infused random unchanged, starter tier 1 mirror 548 / 433 / 19; standard 5,747 / 3,910 / 343 → 5,756 / 3,903 / 341 and progress 6,024 / 3,694 / 282 → 6,022 / 3,698 / 280 (Create offers from a larger pool)
+- [x] Golden replay hash updated (the leader uses joined the hash; same match)
+
 ## Tests
 
-872 tests, all green (`./gradlew build`): json 22 · rules 245 · cards 366 · ai 57 · sim 51 · tools 131. The card, starter deck and sim tests need `data.json` (repository root, or `GWENT_DATA`); without it they fail with `MissingCardDataException` instead of skipping (ADR 0017).
+924 tests, all green (`./gradlew build`): json 22 · rules 253 · cards 405 · ai 57 · sim 56 · tools 131. The card, starter deck and sim tests need `data.json` (repository root, or `GWENT_DATA`); without it they fail with `MissingCardDataException` instead of skipping (ADR 0017).
 
 ## Findings from the dump and site
 
@@ -197,7 +208,8 @@ Last updated: 2026-10-04 (M2 slice 9: Infused, 14 scripts, ADR 0019; before that
 - Starter decks: Northern Realms wins 51% with random agents (seeds 1 and 2026: 5,091 / 4,605 / 304 and 5,086 / 4,653 / 261) and 57% in the tier 1 mirror (1,140 / 807 / 53 draws). The first lists gave Northern Realms 75% in the mirror: its Reinforced Ballista pair and Foltest's Pride ping every turn, which Nilfgaard couldn't answer.
 - Tier 1 on the starter decks: the mirror took 116 ms per match before ADR 0014, 59 ms after it and 52 ms with the turn plan (ADR 0015). What's left in the profile: the `graces` scan (~11%), state copies (~12%), the search key (~7%), reaction scans. 24% of first-of-turn searches hit the 1,500-action budget; those turns cause most of the remaining follow-up work.
 - Batch reference numbers since ADR 0015 (seed 1): starter tier 1 mirror 1,000: 548 / 433 / 19; scripted tier 1 mirror 10,000: 6,095 / 3,603 / 302. Random batches are unaffected.
-- Random batch reference numbers since ADR 0019 (10,000, seed 1): scripted 5,549 / 4,205 / 246, starter 5,091 / 4,605 / 304, keywords 5,816 / 3,957 / 227, standard 5,747 / 3,910 / 343, utility 5,389 / 4,313 / 298, progress 6,024 / 3,694 / 282, infused 6,212 / 3,563 / 225.
+- Random batch reference numbers since ADR 0020 (10,000, seed 1): scripted 5,549 / 4,205 / 246, starter 5,091 / 4,605 / 304, keywords 5,816 / 3,957 / 227, standard 5,756 / 3,903 / 341, utility 5,389 / 4,313 / 298, progress 6,022 / 3,698 / 280, infused 6,212 / 3,563 / 225, leaders 5,132 / 4,620 / 248.
+- Leader decks: with the leader abilities rotating, Northern Realms "Royal Court" wins 51–52% with random agents and 45% in the tier 1 mirror (445 / 537 / 18): close to even, unlike the progress decks.
 - Progress decks: Northern Realms wins 60% with random agents but 88% in the tier 1 mirror (880 / 102 / 18). The Patience mages, Hubert and Siege reward patient play, which tier 1 does; Nilfgaard's Operatives feed the opponent until seized. Deck strength, not a rules bug; the demo decks are for fuzzing, not balance.
 - The scripted tier 1 mirror at seed 1 has been 6,097 / 3,604 / 299 since slice 7. The 6,096 / 3,605 recorded at slice 4 predates slice 7's evaluation changes; the unchanged slice 7 commit gives 6,097 too.
 - Board textures and VFX textures are not available on gwent.one.
@@ -207,6 +219,6 @@ Last updated: 2026-10-04 (M2 slice 9: Infused, 14 scripts, ADR 0019; before that
 ## Next
 
 1. M0 Spike C follow-up: let the full bake finish, review the low-score alignments with `--faces`, record the totals (size, failures) here.
-2. M2: more cards: 277 in-scope cards with ability text are still unscripted (45 tokens). Next: optional "you may" choices, boost sources (Bronwen the Bold, Ale of the Ancestors), "evolve after you win a round" (Torres, Temple of Melitele), remembered target cards (Summoning Circle), the remaining Echo cards, row-effect durations (Vaedermakar, Scepter of Storms), more leader abilities, and the many cards that need no new primitive (Deploy 143, Order 100, Spawn 61).
+2. M2: more cards: 241 in-scope cards with ability text are still unscripted (29 tokens). Next: optional "you may" choices, boost sources (Bronwen the Bold, Ale of the Ancestors), "evolve after you win a round" (Torres, Temple of Melitele), remembered target cards (Summoning Circle), the remaining Echo cards, row-effect durations (Vaedermakar, Scepter of Storms), the Shupe cards, and the many cards that need no new primitive.
 3. M0: Spike A (SDL_GPU scene inside Goldberry). Spike B is covered by the effect engine tests (vanilla, targeted Deploy, Order with charges, Deathwish, play-from-deck).
 4. Rules: resolve the 90 "to verify against the client" items in [rules.md](rules.md).

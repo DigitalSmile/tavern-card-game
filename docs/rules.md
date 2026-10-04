@@ -92,12 +92,18 @@ CardScript.builder()
 - **Reactions** ("Whenever …", `CardScript.whenever`): after each resolved effect, and after a play or an order, every card on the rows (board order) that reacts to the new events and is not Locked gets a `React` effect: `UNIT_PLAYED`, `SPECIAL_PLAYED`, `ORDER_USED`, `BOOSTED`, `STATUS_GAINED`, `SHIELD_LOST`, `CARD_DRAWN`, `ARTIFACT_PLAYED`, `COOLDOWN_REDUCED`, `PATIENCE_TRIGGERED`, `GRACE_TRIGGERED`. Reactions to a play resolve before its Deploy; a card does not react to its own play.
 - **Random picks** (`ctx.random(options)`) use the match PCG32, so replays stay exact.
 - **Plays from the deck** (`ctx.playFromDeck`): a special resolves from the graveyard; a unit asks its player for a row (`PlacementRequested`, a choice whose options are `Row` ordinals; `PendingChoice.placement()`), then is played to that row's right end with its Deploy. It is not the turn's card. `ctx.shuffleIntoDeck` puts a card at a random deck position, reset.
-- **Leader abilities and stratagems** are Orders of cards in the command zone and on the melee row. A leader needs no Zeal, cannot be Locked, may spend charges back to back and never ends the turn.
+- **Leader abilities and stratagems** are Orders of cards in the command zone and on the melee row. A leader needs no Zeal, cannot be Locked, may spend charges back to back and never ends the turn. Since ADR 0020 a leader ability is a full card:
+  - it reacts from the command zone (`wheneverIn(Zone.COMMAND, …)`);
+  - Transform replaces it, with the new ability's charges (`GameState.leader(p)` keeps the deck's leader and faction);
+  - it gains charges, is reset (`ctx.resetOrder`) and goes on Cooldown (`ctx.increaseCooldown`);
+  - it can be Infused: its infusions act at the end of its controller's turn and, with an Order part, right after its own Order ("After using your leader ability").
+
+  `GameState.leaderUses(p)` and `leaderUsedThisTurn(p)` record its use; `ctx.leader()` is the controller's leader instance.
 - **Multi-target texts.** `ctx.chooseUpTo(step, n)` ("damage 3 enemy units") asks up to `n` times with distinct answers; each answer resolves before the next pick, and it stops when no option is left.
 - **Vitality and Bleeding** share one signed counter (`state.vitality(id)`: positive Vitality, negative Bleeding; they cancel). At the end of its controller's turn the unit is boosted by 1 or damaged by 1 ignoring armor, and the counter moves one step towards 0.
 - **Timers.** `Timer n` starts when the unit enters the board, counts its controller's turn ends and fires once at 0.
 - **Disloyal.** The unit is played onto the opponent's row and gains Spying; its power counts there. Its abilities belong to the player who played it.
-- **Fizzling.** Effects on a unit that left the board do nothing. Boost and set power also work on hand and deck cards.
+- **Fizzling.** Effects on a unit that left the board do nothing. Boost, set power and armor also work on hand and deck cards; armor given in the hand stays when the card is played.
 - **Orders.** `OrderSpec.once()` (plain `Order:`), `charges(n)`, `cooldown(n)`. An order is usable when the unit is on the active player's side, has a script order, is not Locked, has charges left (−1 = unlimited) and no cooldown, its extra condition holds (`Order (Melee)`), and it was not placed this turn, unless it has Zeal. Using one spends a charge, sets the cooldown (ticked at the start of the owner's turns) and never ends the turn.
 - **Statuses** (`status.Status`): Shield, Lock, Doomed, Zeal, Veil (blocks every other status, Bleeding and Vitality included), Resilience (stays on the board at round end, losing Resilience; power and armor go back to base), Spying, Poison (a second Poison destroys the unit), Immunity (never an option of a choice; random picks and "all units" still hit it). Statuses, charges, cooldown, the entered turn, the timer, Vitality/Bleeding and the marks of triggered Graces are board data and are cleared when a card leaves the board.
 - **Seize** (`ctx.seize`): the unit moves to the right end of the same row on the other side and gains Spying; a unit that already had Spying loses it instead (a seized spy, or a Disloyal unit taking itself back). Fizzles on a full row.
@@ -146,12 +152,14 @@ CardScript.builder()
 - **Infused** (ADR 0019): a card on the board, in a hand or in a deck can gain infused abilities (`ctx.infuse(target, infusion)`, `Infuse`, event `Infused`) and categories (`ctx.infuseCategory`, `AddCategory`, `CategoryAdded`; `ctx.spawnWithCategory`). Infusions are numbered scripts (`CardScripts.infusions()`, up to 32, a bit mask per card); they react (on the board and, if they say so, from the hand or deck), act at turn end, on Deathwish and after the card is played or summoned, and never ask questions. Lock disables them; Purify removes them with the added categories (`InfusionRemoved`); leaving the board, being shuffled or put into a deck from the board, and Transform lose them. `GameState.hasCategory(id, name)` counts added categories; scripts check categories through it. A Veiled board unit can't be Infused.
 - **Pass and deck reactions:** `PLAYER_PASSED` after a pass (also an automatic one), before the turn-end effects; `DECK_CHANGED` when a card enters or leaves a deck through an effect draw, a shuffle or put-in, a creation into the deck or a move out of it.
 - **Script lookups:** `ctx.script(id)` returns the script of a card, for "a unit with an Order" or "an active Flanking unit", where the dump keyword also marks cards that only mention the ability.
+- **Drawing a chosen card** (`ctx.drawCard(id)`, `DrawCard`): "Draw a card of your choice" moves that deck card to the hand like a draw (`CardDrawn`); with a full hand it stays (`DrawSkipped`).
+- **Blessings** (ADR 0020) are infusions 11–17 on a leader ability (`Infusions.blessing(cardId)`); a blessing card Infuses its controller's leader ability when it resolves, and Renfri does the same without playing one.
 - **Safety net.** More than 100,000 effects in one action throws: a script loops.
 
 ### Current limits
 
 - Artifacts without a script are not playable.
-- Boost sources ("a boost from other abilities", "targeted by Mahakam Ale": Bronwen the Bold, Ale of the Ancestors), leader replacement (Renfri), "Order (Grace n)", optional choices ("you may"), choices in round-start abilities, "evolve after you win a round", remembered target cards (Summoning Circle) and changing row-effect durations are not implemented. Cards that need them have no script and fail the coverage gate.
+- Boost sources ("a boost from other abilities", "targeted by Mahakam Ale": Bronwen the Bold, Ale of the Ancestors), "Order (Grace n)", optional choices ("you may"), choices in round-start abilities, "evolve after you win a round", remembered target cards (Summoning Circle) and changing row-effect durations are not implemented. Cards that need them have no script and fail the coverage gate.
 
 ## Actions
 
@@ -367,3 +375,13 @@ These are decisions M1 made where the original's behaviour is unknown or uncerta
 | 88 | Initiate's Deathwish | The copy's power counts the copy itself among "the Cultists your opponent controls" | Count before or after the copy |
 | 89 | Squire | "The next unit you play" waits on the Squire (its counter) until a unit is played, even in a later turn; lost if the Squire leaves or is Locked | Client behaviour |
 | 90 | Master of Ceremonies | Picks among gold units still in the deck at the start of the game | Client behaviour |
+| 91 | Curses | A curse (`Order:` without charges) has one use; replacing a spent leader ability gives the curse its charge | Does the replacement keep the old ability's charges or use state? |
+| 92 | Blessing of Chastity | "If your leader ability is not used" means not used during that turn | Never used this game? |
+| 93 | Blessing of Patience | "Cooldown: 8": once the leader ability's charges are used up it gets one back and waits 8 of its controller's turns | How the client turns a charge ability into a Cooldown one |
+| 94 | Blessing of Kindness | "The first time you play a unit each turn" counts plays from the hand and from effects; parity is read when the unit lands (before its Deploy) | Client behaviour |
+| 95 | Toussaintois Hospitality | One boost of a random ally per boosted enemy unit, also for enemy self-boosts during the controller's turn | "One or more": once per ability? |
+| 96 | Imposter | "Different statuses" count every status (Doomed and Zeal included) plus Vitality and Bleeding; the Locked unit counts among "enemy units with a status" | Which statuses count |
+| 97 | Morvran Voorhis | "Draw up to 3" draws as many as the deck and the hand allow, then returns that many | Can the player draw fewer? |
+| 98 | Royal Inspiration | "If it triggered an allied unit's Grace" means the boosted unit's own Grace; the reduction (-1 per refresh) lasts the game | Does the reduction reset per round? |
+| 99 | Affan Hillergrand | "Play self instead" plays him from the deck (a placement) and gives Zeal after he lands | Client behaviour |
+| 100 | Anna Henrietta | The copy is of the opponent's current leader ability (a replaced one included), with full charges | Their deck's leader instead? |

@@ -20,6 +20,7 @@ import io.github.digitalsmile.gwent.rules.effect.Effect.DamageRandom;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Deathblow;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Destroy;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Draw;
+import io.github.digitalsmile.gwent.rules.effect.Effect.DrawCard;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Duel;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Fire;
 import io.github.digitalsmile.gwent.rules.effect.Effect.FireInfusion;
@@ -202,6 +203,7 @@ public final class EffectResolver {
             case Spawn(_, int cardId, int side, Row row, int index, int power, int statuses, String category) ->
                     spawn(state, cardId, side, row, index, power, statuses, category, events);
             case Draw(_, int player) -> draw(state, player, events);
+            case DrawCard(_, int target) -> drawCard(state, target, events);
             case Purify(_, int target) -> purify(state, target, events);
             case Heal(_, int target) -> heal(state, target, events);
             case ChangeVitality(_, int target, int turns) -> changeVitality(state, target, turns, events);
@@ -344,7 +346,7 @@ public final class EffectResolver {
             return;
         }
         for (int side = 0; side < GameState.PLAYERS; side++) {
-            for (var zone : List.of(Zone.HAND, Zone.DECK, Zone.GRAVEYARD)) {
+            for (var zone : CardScript.REACTION_ZONES) {
                 if (!zones.contains(zone) && !infusionZones.contains(zone)) {
                     continue;
                 }
@@ -404,13 +406,25 @@ public final class EffectResolver {
         return script(state, id).map(s -> s.disloyal()).orElse(false) ? GameState.opponent(player) : player;
     }
 
-    /// Queues the turn-end effects of `player`'s board units, in board order.
+    /// Queues the turn-end effects of `player`'s board units, in board order, then the turn-end
+    /// abilities of their leader ability and its infusions (a blessing, ADR 0020).
     public void queueTurnEnd(GameState state, int player, List<Effect> out) {
         for (var row : Row.values()) {
             for (int id : state.cards(player, row.zone())) {
                 out.add(new TurnEnd(id));
             }
         }
+        int leader = state.leaderInstance(player);
+        if (has(state, leader, Trigger.TURN_END)) {
+            out.add(new Fire(leader, Trigger.TURN_END, player, Zone.COMMAND));
+        }
+        fireInfusions(leader, state.infusions(leader), Trigger.TURN_END, player, Zone.COMMAND, out);
+    }
+
+    /// Queues the Order abilities of `id`'s infusions: "after using your leader ability, …" runs
+    /// once the Order itself resolved (ADR 0020).
+    public void queueInfusedOrder(GameState state, int id, int side, Zone zone, List<Effect> out) {
+        fireInfusions(id, state.infusions(id), Trigger.ORDER, side, zone, out);
     }
 
     /// Hands the answer of a pending choice to the script that asked; for a multi-pick question
@@ -677,7 +691,7 @@ public final class EffectResolver {
     }
 
     private static void changeCooldown(GameState state, int target, int delta, List<Event> events) {
-        if (!onBoard(state, target)) {
+        if (!hasOrderData(state, target)) {
             return;
         }
         int before = state.cooldown(target);
@@ -705,10 +719,13 @@ public final class EffectResolver {
         events.add(new CardCreated(id, cardId, player));
     }
 
-    /// The instance becomes a base copy of `cardId`; on the board it enters anew where it stands.
+    /// The instance becomes a base copy of `cardId`; on the board it enters anew where it stands. A
+    /// leader ability is replaced and comes with the new ability's charges (ADR 0020); an unused
+    /// stratagem in the command zone stays as it is.
     private void transform(GameState state, int target, int cardId, List<Event> events) {
         var zone = state.zoneOf(target);
-        if (zone == Zone.GRAVEYARD || zone == Zone.BANISHED || zone == Zone.COMMAND) {
+        boolean leader = isLeader(state, target);
+        if (zone == Zone.GRAVEYARD || zone == Zone.BANISHED || (zone == Zone.COMMAND && !leader)) {
             return;
         }
         int before = state.def(target).id();
@@ -717,7 +734,7 @@ public final class EffectResolver {
         state.clearInfusion(target);
         events.add(new CardTransformed(target, before, cardId));
         resetStats(state, target, events);
-        if (zone.isRow()) {
+        if (zone.isRow() || leader) {
             enterBoard(state, target);
         }
     }
@@ -731,10 +748,10 @@ public final class EffectResolver {
         }
     }
 
-    /// The Order of a board card gets its charges back and its cooldown ends.
+    /// The Order of a board card or a leader ability gets its charges back and its cooldown ends.
     private void resetOrder(GameState state, int target, List<Event> events) {
         var order = script(state, target).flatMap(CardScript::order);
-        if (!onBoard(state, target) || order.isEmpty()) {
+        if (!hasOrderData(state, target) || order.isEmpty()) {
             return;
         }
         int charges = state.charges(target);
@@ -783,7 +800,8 @@ public final class EffectResolver {
 
     private static boolean infusable(GameState state, int target) {
         var zone = state.zoneOf(target);
-        return (zone.isRow() && !veiled(state, target)) || zone == Zone.HAND || zone == Zone.DECK;
+        return (zone.isRow() && !veiled(state, target)) || zone == Zone.HAND || zone == Zone.DECK
+                || isLeader(state, target);
     }
 
     /// Runs an infused ability, unless it fires for a Locked board card (a Deathwish runs off the board).
@@ -905,8 +923,10 @@ public final class EffectResolver {
         events.add(new PowerChanged(target, power, power + amount, PowerChangeCause.BOOST));
     }
 
+    /// Armor on a board unit, or on a card in a hand or deck ("Boost a unit in your hand by 3 and
+    /// give it 2 Armor"), which keeps it when played.
     private static void gainArmor(GameState state, int target, int amount, List<Event> events) {
-        if (amount <= 0 || !onBoard(state, target)) {
+        if (amount <= 0 || !inPlayOrHand(state, target)) {
             return;
         }
         int armor = state.armor(target);
@@ -1356,7 +1376,7 @@ public final class EffectResolver {
 
     private static void gainCharges(GameState state, int target, int amount, List<Event> events) {
         int charges = state.charges(target);
-        if (amount <= 0 || !onBoard(state, target) || charges < 0) {
+        if (amount <= 0 || !hasOrderData(state, target) || charges < 0) {
             return;
         }
         state.setCharges(target, charges + amount);
@@ -1412,6 +1432,31 @@ public final class EffectResolver {
 
     private static boolean onBoard(GameState state, int id) {
         return state.zoneOf(id).isRow();
+    }
+
+    /// A player's leader ability (in the command zone).
+    private static boolean isLeader(GameState state, int id) {
+        int owner = state.owner(id);
+        return state.zoneOf(id) == Zone.COMMAND && state.leaderInstance(owner) == id;
+    }
+
+    /// Board cards and leader abilities keep Order charges and cooldowns.
+    private static boolean hasOrderData(GameState state, int id) {
+        return onBoard(state, id) || isLeader(state, id);
+    }
+
+    /// A chosen deck card goes to the end of the hand of the deck's player, unless it is full.
+    private static void drawCard(GameState state, int target, List<Event> events) {
+        if (state.zoneOf(target) != Zone.DECK) {
+            return;
+        }
+        int player = state.sideOf(target);
+        if (state.zoneSize(player, Zone.HAND) >= state.rules().handLimit()) {
+            events.add(new DrawSkipped(player, DrawSkipped.Reason.HAND_FULL));
+            return;
+        }
+        state.moveCard(target, player, Zone.HAND);
+        events.add(new CardDrawn(player, target, state.def(target).id()));
     }
 
     /// Board, hand or deck: where power is still meaningful.

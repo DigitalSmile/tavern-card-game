@@ -17,6 +17,7 @@ import io.github.digitalsmile.gwent.rules.effect.Effect.Damage;
 import io.github.digitalsmile.gwent.rules.effect.Effect.DamageRandom;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Destroy;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Draw;
+import io.github.digitalsmile.gwent.rules.effect.Effect.DrawCard;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Duel;
 import io.github.digitalsmile.gwent.rules.effect.Effect.GainArmor;
 import io.github.digitalsmile.gwent.rules.effect.Effect.GainCharges;
@@ -361,6 +362,11 @@ public final class EffectContext {
         out.add(new ChangeCooldown(self, target, -turns));
     }
 
+    /// Puts the Order of a board card or a leader ability on Cooldown for `turns` more turns.
+    public void increaseCooldown(int target, int turns) {
+        out.add(new ChangeCooldown(self, target, turns));
+    }
+
     /// Creates `cardId` into the controller's hand (lost if the hand is full).
     public void createInHand(int cardId) {
         out.add(new CreateInto(self, cardId, side, Zone.HAND));
@@ -441,6 +447,16 @@ public final class EffectContext {
 
     public void draw(int player) {
         out.add(new Draw(self, player));
+    }
+
+    /// "Draw a card of your choice": `target` goes from its owner's deck to their hand.
+    public void drawCard(int target) {
+        out.add(new DrawCard(self, target));
+    }
+
+    /// The instance of the controller's leader ability (in their command zone).
+    public int leader() {
+        return state.leaderInstance(side);
     }
 
     /// `Poison`: a unit that already has Poison is destroyed.

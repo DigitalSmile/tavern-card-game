@@ -6,6 +6,7 @@ import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.IntFunction;
@@ -125,12 +126,25 @@ public final class BoardView {
     private void sideHeader(StringBuilder out, GameState state, int side) {
         int leader = state.leaderInstance(side);
         int charges = state.charges(leader);
-        out.append(String.format("%-10s score %3d   hand %2d   deck %2d   graveyard %2d   leader %s%s%s%n",
+        out.append(String.format("%-10s score %3d   hand %2d   deck %2d   graveyard %2d   leader %s%s%s%s%n",
                 playerNames.get(side), state.score(side), state.zoneSize(side, Zone.HAND),
                 state.zoneSize(side, Zone.DECK), state.zoneSize(side, Zone.GRAVEYARD),
                 names.apply(state.def(leader).id()),
                 charges < 0 ? "" : " (" + charges + ")",
+                leaderTags(state, leader),
                 state.hasPassed(side) ? "   [passed]" : ""));
+    }
+
+    /// A leader ability on Cooldown or blessed (Infused, ADR 0020).
+    private static String leaderTags(GameState state, int leader) {
+        var tags = new ArrayList<String>();
+        if (state.cooldown(leader) > 0) {
+            tags.add("Cooldown " + state.cooldown(leader));
+        }
+        if (state.infused(leader)) {
+            tags.add("Infused");
+        }
+        return tags.isEmpty() ? "" : " [" + String.join(",", tags) + "]";
     }
 
     private void row(StringBuilder out, GameState state, int side, Row row) {

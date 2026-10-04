@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.LongFunction;
 import java.util.stream.IntStream;
 
 /// Headless AI-vs-AI batches (plan sections 7 and 10: fuzzing and win rates through `:sim`).
@@ -44,8 +45,8 @@ public final class BatchRunner {
 
     private final Engine engine;
     private final RuleSet rules;
-    private final Deck deck0;
-    private final Deck deck1;
+    private final LongFunction<Deck> deck0;
+    private final LongFunction<Deck> deck1;
     private final ReplayRunner replayRunner;
     private final Tier tier0;
     private final Tier tier1;
@@ -62,11 +63,18 @@ public final class BatchRunner {
 
     /// Batch over one of the demo deck sets with the given AI tiers for players 0 and 1.
     public BatchRunner(DeckSet decks, Tier tier0, Tier tier1) {
-        this(decks.engine(), RuleSet.STANDARD, decks.deck0(), decks.deck1(), decks.catalog(), tier0, tier1);
+        this(decks.engine(), RuleSet.STANDARD, decks::deck0, decks::deck1, decks.catalog(), tier0, tier1);
     }
 
     public BatchRunner(Engine engine, RuleSet rules, Deck deck0, Deck deck1, CardCatalog catalog,
                        Tier tier0, Tier tier1) {
+        this(engine, rules, fixed(deck0, "deck0"), fixed(deck1, "deck1"), catalog, tier0, tier1);
+    }
+
+    /// @param deck0 player 0's deck for a match seed (a deck set may rotate leader abilities)
+    /// @param deck1 player 1's deck for a match seed
+    public BatchRunner(Engine engine, RuleSet rules, LongFunction<Deck> deck0, LongFunction<Deck> deck1,
+                       CardCatalog catalog, Tier tier0, Tier tier1) {
         this.engine = Objects.requireNonNull(engine, "engine");
         this.rules = Objects.requireNonNull(rules, "rules");
         this.deck0 = Objects.requireNonNull(deck0, "deck0");
@@ -91,6 +99,11 @@ public final class BatchRunner {
         if (!summary.ok()) {
             System.exit(1);
         }
+    }
+
+    private static LongFunction<Deck> fixed(Deck deck, String name) {
+        Objects.requireNonNull(deck, name);
+        return _ -> deck;
     }
 
     private static String name(Tier tier) {
@@ -134,7 +147,7 @@ public final class BatchRunner {
 
     /// Plays one match between the two tiers' agents and verifies it.
     public MatchReport playOne(long matchSeed, long agentSeed0, long agentSeed1) {
-        var setup = new MatchSetup(rules, matchSeed, deck0, deck1);
+        var setup = new MatchSetup(rules, matchSeed, deck0.apply(matchSeed), deck1.apply(matchSeed));
         var agents = new Agent[]{tier0.create(engine, agentSeed0), tier1.create(engine, agentSeed1)};
         var recorder = new ReplayRecorder(setup);
         int applied = 0;

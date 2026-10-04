@@ -1,17 +1,30 @@
 package io.github.digitalsmile.gwent.cards.script.infusion;
 
+import io.github.digitalsmile.gwent.cards.script.common.Targets;
 import io.github.digitalsmile.gwent.rules.card.CardColor;
 import io.github.digitalsmile.gwent.rules.query.Board;
 import io.github.digitalsmile.gwent.rules.script.Ability;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.EffectContext;
+import io.github.digitalsmile.gwent.rules.script.OrderSpec;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
 import io.github.digitalsmile.gwent.rules.script.ReactionAbility;
 import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 
+import java.util.Comparator;
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.TreeMap;
+
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralLeaderCards.BLESSING_OF_CHARITY;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralLeaderCards.BLESSING_OF_CHASTITY;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralLeaderCards.BLESSING_OF_DILIGENCE;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralLeaderCards.BLESSING_OF_HUMILITY;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralLeaderCards.BLESSING_OF_KINDNESS;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralLeaderCards.BLESSING_OF_PATIENCE;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralLeaderCards.BLESSING_OF_TEMPERANCE;
 
 /// The infused abilities cards give each other (keyword `Infused`, ADR 0019), by infusion id. An
 /// infused ability runs with the infused card as `ctx.self()` and its controller as `ctx.side()`,
@@ -47,11 +60,47 @@ public final class Infusions {
     /// "At the end of your turn, damage self for each active Flanking unit on the opposite row"
     /// (Imperial Fleet).
     public static final int BLOCKADE = 10;
+    /// Blessing of Chastity on a leader ability: "At the end of your turn, if your leader ability is
+    /// not used, boost the lowest-power allied unit by 1" (not used during that turn, ADR 0020).
+    public static final int CHASTITY = 11;
+    /// Blessing of Temperance: "After using your leader ability, set the lowest-power allied unit
+    /// to 10".
+    public static final int TEMPERANCE = 12;
+    /// Blessing of Charity: "After using your leader ability, play the lowest-provision unit from
+    /// your deck".
+    public static final int CHARITY = 13;
+    /// Blessing of Diligence: "After using your leader ability, randomly split 6 damage among all
+    /// enemy units".
+    public static final int DILIGENCE = 14;
+    /// Blessing of Kindness: "The first time you play a unit on your side of the battlefield each
+    /// turn: if it is odd-power, boost it by 1 for each adjacent even-power unit; if it is
+    /// even-power, by 1 for each adjacent odd-power unit". The leader ability's counter holds the
+    /// turn it last acted.
+    public static final int KINDNESS = 15;
+    /// Blessing of Patience: "Cooldown: 8": once the leader ability's charges are used up, it gets
+    /// a charge back and goes on Cooldown for 8 turns (ADR 0020).
+    public static final int PATIENCE = 16;
+    /// Blessing of Humility: "Whenever you pass, boost the lowest-power allied unit by 4".
+    public static final int HUMILITY = 17;
 
     /// Category The Eternal Eclipse's followers share.
     public static final String CULTIST = "Cultist";
 
     private static final int CULTISTS_FOR_CEREMONY = 3;
+    private static final int TEMPERANCE_POWER = 10;
+    private static final int DILIGENCE_DAMAGE = 6;
+    private static final int PATIENCE_COOLDOWN = 8;
+    private static final int HUMILITY_BOOST = 4;
+
+    /// Blessings by card id: the infusion each one gives a leader ability (Renfri, ADR 0020).
+    private static final Map<Integer, Integer> BLESSINGS = Map.of(
+            BLESSING_OF_CHASTITY, CHASTITY,
+            BLESSING_OF_TEMPERANCE, TEMPERANCE,
+            BLESSING_OF_CHARITY, CHARITY,
+            BLESSING_OF_DILIGENCE, DILIGENCE,
+            BLESSING_OF_KINDNESS, KINDNESS,
+            BLESSING_OF_PATIENCE, PATIENCE,
+            BLESSING_OF_HUMILITY, HUMILITY);
 
     private Infusions() {
     }
@@ -121,7 +170,78 @@ public final class Infusions {
                         ctx.damage(ctx.self(), flanking);
                     }
                 }).build());
+        blessings(infusions);
         return Map.copyOf(infusions);
+    }
+
+    /// The infusion a blessing card gives a leader ability.
+    ///
+    /// @throws IllegalArgumentException if `cardId` is no blessing
+    public static int blessing(int cardId) {
+        var infusion = BLESSINGS.get(cardId);
+        if (infusion == null) {
+            throw new IllegalArgumentException("card " + cardId + " is no blessing");
+        }
+        return infusion;
+    }
+
+    /// The blessings' card ids, in card id order.
+    public static List<Integer> blessings() {
+        return BLESSINGS.keySet().stream().sorted().toList();
+    }
+
+    /// The blessings Renfri Infuses a leader ability with. Their abilities run with the leader
+    /// ability as `ctx.self()`: an Order part runs after the leader ability's own Order.
+    private static void blessings(Map<Integer, CardScript> infusions) {
+        infusions.put(CHASTITY, CardScript.builder()
+                .turnEnd(ctx -> {
+                    if (!ctx.state().leaderUsedThisTurn(ctx.side())) {
+                        lowestAlly(ctx).ifPresent(id -> ctx.boost(id, 1));
+                    }
+                }).build());
+        infusions.put(TEMPERANCE, CardScript.builder()
+                .order(OrderSpec.once(), ctx -> lowestAlly(ctx).ifPresent(id -> ctx.setPower(id, TEMPERANCE_POWER)))
+                .build());
+        infusions.put(CHARITY, CardScript.builder()
+                .order(OrderSpec.once(), ctx -> {
+                    var units = Targets.deckUnits(ctx).reversed();
+                    units.stream().min(Comparator.comparingInt(id -> ctx.state().def(id).provision()))
+                            .ifPresent(ctx::playFromDeck);
+                }).build());
+        infusions.put(DILIGENCE, CardScript.builder()
+                .order(OrderSpec.once(), ctx -> ctx.splitDamage(ctx.enemy(), DILIGENCE_DAMAGE))
+                .build());
+        infusions.put(KINDNESS, CardScript.builder()
+                .wheneverIn(Zone.COMMAND, Reaction.UNIT_PLAYED, (ctx, player, unit, _) -> {
+                    var state = ctx.state();
+                    if (player != ctx.side() || state.sideOf(unit) != ctx.side() || !state.zoneOf(unit).isRow()
+                            || ctx.counter() == state.turn()) {
+                        return;
+                    }
+                    ctx.addCounter(ctx.self(), state.turn() - ctx.counter());
+                    boolean odd = state.power(unit) % 2 != 0;
+                    long matching = Board.adjacent(state, unit).stream()
+                            .filter(id -> (state.power(id) % 2 != 0) != odd).count();
+                    ctx.boost(unit, (int) matching);
+                }).build());
+        infusions.put(PATIENCE, CardScript.builder()
+                .order(OrderSpec.once(), ctx -> {
+                    if (ctx.state().charges(ctx.self()) == 0) {
+                        ctx.gainCharges(ctx.self(), 1);
+                        ctx.increaseCooldown(ctx.self(), PATIENCE_COOLDOWN);
+                    }
+                }).build());
+        infusions.put(HUMILITY, CardScript.builder()
+                .wheneverIn(Zone.COMMAND, Reaction.PLAYER_PASSED, (ctx, player, _, _) -> {
+                    if (player == ctx.side()) {
+                        lowestAlly(ctx).ifPresent(id -> ctx.boost(id, HUMILITY_BOOST));
+                    }
+                }).build());
+    }
+
+    /// "the lowest-power allied unit": the first in board order on a tie.
+    private static Optional<Integer> lowestAlly(EffectContext ctx) {
+        return Board.lowestPower(ctx.state(), ctx.allyUnits()).stream().findFirst();
     }
 
     /// Cultists on `side`'s rows.

@@ -26,7 +26,10 @@ public enum DeckSet {
     /// M2 slice 8: Patience, Counters, evolve and Scenarios (ADR 0018).
     PROGRESS,
     /// M2 slice 9: Infused (ADR 0019).
-    INFUSED;
+    INFUSED,
+    /// M2 slice 10: leader abilities, Renfri, the Merchants of Ofir stratagems (ADR 0020); the leader
+    /// abilities and stratagems rotate with the match seed ([#deck0(long)]).
+    LEADERS;
 
     public Deck deck0() {
         requireCardData();
@@ -39,7 +42,19 @@ public enum DeckSet {
             case STARTER -> StarterDecks.NORTHERN_REALMS.deck(ScriptedDecks.catalog());
             case PROGRESS -> ProgressDecks.northernRealms();
             case INFUSED -> InfusedDecks.northernRealms();
+            case LEADERS -> LeaderDecks.northernRealms();
         };
+    }
+
+    /// Player 0's deck for the match with `matchSeed`: [#deck0()], except for a set whose leader
+    /// abilities rotate.
+    public Deck deck0(long matchSeed) {
+        return this == LEADERS ? LeaderDecks.northernRealms(matchSeed) : deck0();
+    }
+
+    /// Player 1's deck for the match with `matchSeed` (see [#deck0(long)]).
+    public Deck deck1(long matchSeed) {
+        return this == LEADERS ? LeaderDecks.nilfgaard(matchSeed) : deck1();
     }
 
     public Deck deck1() {
@@ -53,6 +68,7 @@ public enum DeckSet {
             case STARTER -> StarterDecks.NILFGAARD.deck(ScriptedDecks.catalog());
             case PROGRESS -> ProgressDecks.nilfgaard();
             case INFUSED -> InfusedDecks.nilfgaard();
+            case LEADERS -> LeaderDecks.nilfgaard();
         };
     }
 
@@ -83,7 +99,8 @@ public enum DeckSet {
         }
     }
 
-    /// `vanilla`, `scripted`, `keywords`, `standard`, `utility`, `starter`, `progress` or `infused`, case-insensitive.
+    /// `vanilla`, `scripted`, `keywords`, `standard`, `utility`, `starter`, `progress`, `infused` or
+    /// `leaders`, case-insensitive.
     public static DeckSet parse(String text) {
         return valueOf(text.strip().toUpperCase(Locale.ROOT));
     }
