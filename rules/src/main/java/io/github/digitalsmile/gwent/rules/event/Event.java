@@ -206,6 +206,22 @@ public sealed interface Event {
     record PatienceTriggered(int instanceId, int oldValue, int newValue) implements Event {
     }
 
+    /// A card gained an infused ability (`Infuse`).
+    record Infused(int instanceId, int infusion) implements Event {
+    }
+
+    /// A card gained a category through an infusion.
+    record CategoryAdded(int instanceId, String category) implements Event {
+
+        public CategoryAdded {
+            Objects.requireNonNull(category, "category");
+        }
+    }
+
+    /// A card lost its Infused status (Purify): its infused abilities and added categories.
+    record InfusionRemoved(int instanceId) implements Event {
+    }
+
     /// The Order charges of a board card changed through an effect (not by using the Order).
     record ChargesChanged(int instanceId, int oldCharges, int newCharges) implements Event {
     }

@@ -27,7 +27,7 @@ public final class Conditions {
             return true;
         }
         return neighbours.size() == 2
-                && neighbours.stream().allMatch(id -> ctx.state().def(id).categories().contains(SOLDIER));
+                && neighbours.stream().allMatch(id -> ctx.state().hasCategory(id, SOLDIER));
     }
 
     /// `Adrenaline n`: the controller has `n` or fewer cards in hand.
@@ -49,7 +49,7 @@ public final class Conditions {
 
     /// Whether the controller has a card of `category` in hand.
     public static boolean inHand(EffectContext ctx, String category) {
-        return ctx.hand().stream().anyMatch(id -> ctx.state().def(id).categories().contains(category));
+        return ctx.hand().stream().anyMatch(id -> ctx.state().hasCategory(id, category));
     }
 
     /// Whether the controller has a card with id `cardId` in hand.

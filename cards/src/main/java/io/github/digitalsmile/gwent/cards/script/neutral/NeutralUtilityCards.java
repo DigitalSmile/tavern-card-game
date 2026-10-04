@@ -206,7 +206,7 @@ public final class NeutralUtilityCards {
                         .deploy(ctx -> {
                             ctx.chooseUpTo(1, 3);
                             if (ctx.otherAllyUnits().stream()
-                                    .anyMatch(id -> ctx.state().def(id).categories().contains("Witcher"))) {
+                                    .anyMatch(id -> ctx.state().hasCategory(id, "Witcher"))) {
                                 ctx.give(ctx.self(), Status.ZEAL);
                             }
                         })

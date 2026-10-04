@@ -14,7 +14,9 @@ import io.github.digitalsmile.gwent.rules.roweffect.RowEffect;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
 import io.github.digitalsmile.gwent.rules.status.Status;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -30,7 +32,10 @@ import java.util.Optional;
 /// bottom card of the deck (the top card is the last element). Players are the ints 0 and 1.
 /// A card can also be Doomed off the board ([#doomedOffBoard]); unlike board data that mark stays.
 /// So does its [#counter]: the value of Patience, a Counter or a Scenario's chapter, kept for the
-/// whole match wherever the card goes (reset only by a Transform).
+/// whole match wherever the card goes (reset only by a Transform). An `Infused` card carries
+/// infused abilities ([#infusions], a bit per infusion id) and added categories ([#hasCategory]);
+/// both go with the card into the hand, deck and board and are lost when it leaves the board,
+/// is Purified or transforms. Added category names are interned per match.
 /// Each row of each side may carry one [RowEffect] with its remaining turns.
 ///
 /// ## Copy and hash
@@ -69,6 +74,9 @@ public final class GameState {
     private int[] marks;
     private boolean[] doomedOffBoard;
     private int[] counter;
+    private int[] infusions;
+    private int[] addedCategories;
+    private final List<String> categoryNames;
     private int startingCards;
     private final IntList[][] zones;
     private final int[] rowEffects;
@@ -117,6 +125,9 @@ public final class GameState {
         marks = new int[capacity];
         doomedOffBoard = new boolean[capacity];
         counter = new int[capacity];
+        infusions = new int[capacity];
+        addedCategories = new int[capacity];
+        categoryNames = new ArrayList<>();
         zones = new IntList[PLAYERS][ZONES];
         rowEffects = new int[PLAYERS * Row.values().length];
         rowEffectTurns = new int[PLAYERS * Row.values().length];
@@ -161,6 +172,9 @@ public final class GameState {
         marks = other.marks.clone();
         doomedOffBoard = other.doomedOffBoard.clone();
         counter = other.counter.clone();
+        infusions = other.infusions.clone();
+        addedCategories = other.addedCategories.clone();
+        categoryNames = new ArrayList<>(other.categoryNames);
         startingCards = other.startingCards;
         zones = new IntList[PLAYERS][ZONES];
         for (int s = 0; s < PLAYERS; s++) {
@@ -457,6 +471,40 @@ public final class GameState {
         return counter[id];
     }
 
+    /// Infused abilities of the card, a bit per infusion id (`CardScripts.infusions()`).
+    public int infusions(int id) {
+        checkId(id);
+        return infusions[id];
+    }
+
+    /// Whether the card is Infused: it carries infused abilities or added categories.
+    public boolean infused(int id) {
+        checkId(id);
+        return infusions[id] != 0 || addedCategories[id] != 0;
+    }
+
+    /// Whether the card has `category`, printed on it or added by an infusion ("a Cultist").
+    public boolean hasCategory(int id, String category) {
+        checkId(id);
+        if (defs[id].categories().contains(category)) {
+            return true;
+        }
+        int index = categoryNames.indexOf(category);
+        return index >= 0 && (addedCategories[id] & (1 << index)) != 0;
+    }
+
+    /// Categories added to the card by infusions, in the order they were first added in the match.
+    public List<String> addedCategories(int id) {
+        checkId(id);
+        var names = new ArrayList<String>();
+        for (int i = 0; i < categoryNames.size(); i++) {
+            if ((addedCategories[id] & (1 << i)) != 0) {
+                names.add(categoryNames.get(i));
+            }
+        }
+        return names;
+    }
+
     /// The row effect on `row` of `side`, if any.
     public Optional<RowEffect> rowEffect(int side, Row row) {
         int value = rowEffects[rowIndex(side, row)];
@@ -541,6 +589,8 @@ public final class GameState {
             marks = Arrays.copyOf(marks, capacity);
             doomedOffBoard = Arrays.copyOf(doomedOffBoard, capacity);
             counter = Arrays.copyOf(counter, capacity);
+            infusions = Arrays.copyOf(infusions, capacity);
+            addedCategories = Arrays.copyOf(addedCategories, capacity);
         }
         int id = instanceCount++;
         defs[id] = def;
@@ -660,6 +710,35 @@ public final class GameState {
     public void setDoomedOffBoard(int id, boolean value) {
         checkId(id);
         doomedOffBoard[id] = value;
+    }
+
+    public void setInfusions(int id, int mask) {
+        checkId(id);
+        infusions[id] = mask;
+    }
+
+    /// Adds `category` to the card (Infused).
+    ///
+    /// @throws IllegalStateException if a match adds more than 32 different category names
+    public void addCategory(int id, String category) {
+        checkId(id);
+        Objects.requireNonNull(category, "category");
+        int index = categoryNames.indexOf(category);
+        if (index < 0) {
+            if (categoryNames.size() == Integer.SIZE) {
+                throw new IllegalStateException("more than " + Integer.SIZE + " added category names");
+            }
+            categoryNames.add(category);
+            index = categoryNames.size() - 1;
+        }
+        addedCategories[id] |= 1 << index;
+    }
+
+    /// Removes the Infused status: infused abilities and added categories.
+    public void clearInfusion(int id) {
+        checkId(id);
+        infusions[id] = 0;
+        addedCategories[id] = 0;
     }
 
     public void setCounter(int id, int value) {
@@ -830,7 +909,14 @@ public final class GameState {
         h.putInts(owner, n).putInts(power, n).putInts(armor, n).putBytes(side, n).putBytes(zone, n)
                 .putInts(statuses, n).putInts(charges, n).putInts(cooldown, n).putInts(enteredTurn, n)
                 .putInts(timer, n).putInts(vitality, n).putInts(marks, n).putBooleans(doomedOffBoard, n)
-                .putInts(counter, n);
+                .putInts(counter, n).putInts(infusions, n).putInts(addedCategories, n);
+        h.putInt(categoryNames.size());
+        for (var name : categoryNames) {
+            h.putInt(name.length());
+            for (int i = 0; i < name.length(); i++) {
+                h.putInt(name.charAt(i));
+            }
+        }
         for (var sideZones : zones) {
             for (var list : sideZones) {
                 putList(h, list);

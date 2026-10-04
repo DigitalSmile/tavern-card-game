@@ -9,6 +9,7 @@ import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 
@@ -180,11 +181,19 @@ public sealed interface Effect extends QueuedEffect {
 
     /// Adds a new instance of card `cardId` to `row` of `side` at `index` (`-1` = right end), with
     /// `power` (`-1` = base power) and the extra `statuses` (a [Status] mask) on top of the card's
-    /// own. Spawning is not playing: no Deploy. Fizzles when the row is full.
-    record Spawn(int source, int cardId, int side, Row row, int index, int power, int statuses) implements Effect {
+    /// own; a non-empty `category` is added to it (Infused, "Infuse it with the Cultist category").
+    /// Spawning is not playing: no Deploy. Fizzles when the row is full.
+    record Spawn(int source, int cardId, int side, Row row, int index, int power, int statuses, String category)
+            implements Effect {
 
         public Spawn {
             Objects.requireNonNull(row, "row");
+            Objects.requireNonNull(category, "category");
+        }
+
+        /// Without an added category.
+        public Spawn(int source, int cardId, int side, Row row, int index, int power, int statuses) {
+            this(source, cardId, side, row, index, power, statuses, "");
         }
 
         /// A base copy.
@@ -194,6 +203,9 @@ public sealed interface Effect extends QueuedEffect {
 
         @Override
         public long stableHash() {
+            if (!category.isEmpty()) {
+                return hash(12, concat(new int[]{source, cardId, side, row.ordinal(), index, power, statuses}, category));
+            }
             return power < 0 && statuses == 0
                     ? hash(12, source, cardId, side, row.ordinal(), index)
                     : hash(12, source, cardId, side, row.ordinal(), index, power, statuses);
@@ -630,6 +642,69 @@ public sealed interface Effect extends QueuedEffect {
         public long stableHash() {
             return hash(46, source, step, side, zone.ordinal(), memo);
         }
+    }
+
+    /// `Infuse`: `target` (on the board, in a hand or a deck) gains infused ability `infusion`
+    /// (`CardScripts.infusions()`). A Veiled board unit is not affected.
+    record Infuse(int source, int target, int infusion) implements Effect {
+
+        @Override
+        public long stableHash() {
+            return hash(47, source, target, infusion);
+        }
+    }
+
+    /// "Infuse it with the `category` category": like [Infuse], for a category.
+    record AddCategory(int source, int target, String category) implements Effect {
+
+        public AddCategory {
+            Objects.requireNonNull(category, "category");
+        }
+
+        @Override
+        public long stableHash() {
+            return hash(48, concat(new int[]{source, target}, category));
+        }
+    }
+
+    /// Runs the `trigger` ability of infusion `infusion` for the infused card `source`, which was on
+    /// `side` in `zone` when it triggered.
+    record FireInfusion(int source, int infusion, Trigger trigger, int side, Zone zone) implements Effect {
+
+        public FireInfusion {
+            Objects.requireNonNull(trigger, "trigger");
+            Objects.requireNonNull(zone, "zone");
+        }
+
+        @Override
+        public long stableHash() {
+            return hash(49, source, infusion, trigger.ordinal(), side, zone.ordinal());
+        }
+    }
+
+    /// Like [React] and [ReactInZone], for an infused ability of `source` in `zone`: runs if the
+    /// card still carries the infusion there and, on the board, is not Locked.
+    record ReactInfusion(int source, int infusion, Zone zone, Reaction reaction, int player, int subject, int amount)
+            implements Effect {
+
+        public ReactInfusion {
+            Objects.requireNonNull(zone, "zone");
+            Objects.requireNonNull(reaction, "reaction");
+        }
+
+        @Override
+        public long stableHash() {
+            return hash(50, source, infusion, zone.ordinal(), reaction.ordinal(), player, subject, amount);
+        }
+    }
+
+    private static int[] concat(int[] values, String text) {
+        var all = Arrays.copyOf(values, values.length + 1 + text.length());
+        all[values.length] = text.length();
+        for (int i = 0; i < text.length(); i++) {
+            all[values.length + 1 + i] = text.charAt(i);
+        }
+        return all;
     }
 
     private static long hash(int tag, int... values) {

@@ -78,7 +78,7 @@ public final class NilfgaardProgressCards {
                 // Chapter 2: Spawn and play Fangs of the Empire.
                 card(MASQUERADE_BALL, Scenarios.scenario(
                                 (ctx, unit) -> ctx.state().sideOf(unit) == ctx.side()
-                                        && ctx.state().def(unit).categories().contains("Aristocrat"),
+                                        && ctx.state().hasCategory(unit, "Aristocrat"),
                                 ctx -> ctx.spawn(THIRSTY_DAME, ctx.side(), ctx.row().orElseThrow()),
                                 ctx -> ctx.createAndPlay(FANGS_OF_THE_EMPIRE),
                                 ctx -> ctx.createAndPlay(FANGS_OF_THE_EMPIRE))

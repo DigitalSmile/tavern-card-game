@@ -164,9 +164,9 @@ public final class NorthernRealmsUtilityCards {
                 card(CINTRIAN_SPELLWEAVER, CardScript.builder()
                         .order(OrderSpec.charges(1), ctx -> ctx.choose(1))
                         .choice(1, Targets::anyUnit, (ctx, target) -> ctx.damage(target, 1))
-                        .whenever(Reaction.UNIT_PLAYED, chargeWhen((ctx, card) -> ctx.state().def(card).categories().contains("Mage")))
+                        .whenever(Reaction.UNIT_PLAYED, chargeWhen((ctx, card) -> ctx.state().hasCategory(card, "Mage")))
                         .whenever(Reaction.SPECIAL_PLAYED,
-                                chargeWhen((ctx, card) -> ctx.state().def(card).categories().contains("Spell")))),
+                                chargeWhen((ctx, card) -> ctx.state().hasCategory(card, "Spell")))),
                 // Zeal. Order (Ranged): Boost a unit by 1. Charge: 1. Whenever either player plays a card, gain 1 Charge.
                 card(VYSOGOTA_OF_CORVO, CardScript.builder()
                         .statuses(Status.ZEAL)
@@ -221,7 +221,7 @@ public final class NorthernRealmsUtilityCards {
                 card(REAVER_SCOUT, CardScript.builder()
                         .order(OrderSpec.once(), ctx -> ctx.choose(1))
                         .choice(1, Targets.where(Targets::alliedUnit, (s, id) -> Targets.bronze(s, id)
-                                        && s.def(id).categories().contains("Soldier")),
+                                        && s.hasCategory(id, "Soldier")),
                                 (ctx, target) -> ctx.createAndPlay(ctx.state().def(target).id()))));
     }
 

@@ -44,7 +44,7 @@ public final class Targets {
 
     /// Allied units with `category` on the board, e.g. "each Knight you control".
     public static List<Integer> alliedWithCategory(EffectContext ctx, String category) {
-        return ctx.allyUnits().stream().filter(id -> ctx.state().def(id).categories().contains(category)).toList();
+        return ctx.allyUnits().stream().filter(id -> ctx.state().hasCategory(id, category)).toList();
     }
 
     /// Cards in the controller's hand matching `filter`, in hand order.
@@ -65,7 +65,7 @@ public final class Targets {
 
     /// Whether the card has `category` ("a Tactic", "a Soldier").
     public static BiPredicate<GameState, Integer> category(String category) {
-        return (s, id) -> s.def(id).categories().contains(category);
+        return (s, id) -> s.hasCategory(id, category);
     }
 
     /// Whether the card's text has `keyword` ("a Crew unit", "a unit with an Inspired ability").

@@ -72,7 +72,7 @@ public final class NilfgaardStandardCards {
                 card(BATTLE_PREPARATION, CardScript.builder()
                         .deploy(ctx -> ctx.choose(1))
                         .choice(1, Targets::alliedUnit, (ctx, target) -> {
-                            ctx.boost(target, ctx.state().def(target).categories().contains("Soldier") ? 6 : 4);
+                            ctx.boost(target, ctx.state().hasCategory(target, "Soldier") ? 6 : 4);
                             ctx.gainArmor(target, 2);
                         })),
                 // Deploy: If your opponent has won a round this game, Spawn and play Battle Preparation.
@@ -106,7 +106,7 @@ public final class NilfgaardStandardCards {
                         .deploy(ctx -> ctx.choose(ctx.row().orElseThrow() == Row.MELEE ? 1 : 2))
                         .choice(1, Targets.where(Targets::enemyUnit, (s, id) -> s.power(id) >= 9),
                                 (ctx, target) -> ctx.destroy(target))
-                        .choice(2, Targets.where(Targets::enemyUnit, (s, id) -> s.def(id).categories().contains("Witcher")),
+                        .choice(2, Targets.where(Targets::enemyUnit, (s, id) -> s.hasCategory(id, "Witcher")),
                                 (ctx, target) -> ctx.destroy(target))),
                 // Disloyal. Deploy: Boost an allied unit by the combined power of units adjacent to self.
                 card(RAINFARN_OF_ATTRE, CardScript.builder()
@@ -117,7 +117,7 @@ public final class NilfgaardStandardCards {
                 // Deploy: Boost an allied Soldier and all copies of it by 2.
                 card(VREEMDE, CardScript.builder()
                         .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets.where(Targets::alliedUnit, (s, id) -> s.def(id).categories().contains("Soldier")),
+                        .choice(1, Targets.where(Targets::alliedUnit, (s, id) -> s.hasCategory(id, "Soldier")),
                                 (ctx, target) -> ctx.allyUnits().stream()
                                         .filter(id -> ctx.state().def(id).id() == ctx.state().def(target).id())
                                         .forEach(id -> ctx.boost(id, 2)))),
@@ -130,7 +130,7 @@ public final class NilfgaardStandardCards {
                 card(PHILIPPE_VAN_MOORLEHEM, CardScript.builder()
                         .deploy(ctx -> {
                             if (ctx.otherAllyUnits().stream()
-                                    .anyMatch(id -> ctx.state().def(id).categories().contains("Vampire"))) {
+                                    .anyMatch(id -> ctx.state().hasCategory(id, "Vampire"))) {
                                 ctx.give(ctx.self(), Status.ZEAL);
                             }
                         })

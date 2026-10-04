@@ -60,5 +60,8 @@ class BoardViewTest {
         assertEquals("Mage1 3", view.card(state, 0));
         state.setCounter(0, 2);
         assertEquals("Mage1 3 [Counter 2]", view.card(state, 0));
+        state.addCategory(0, "Cultist");
+        state.setInfusions(0, 1);
+        assertEquals("Mage1 3 [Infused +Cultist,Counter 2]", view.card(state, 0));
     }
 }

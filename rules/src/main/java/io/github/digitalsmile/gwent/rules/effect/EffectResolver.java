@@ -3,6 +3,7 @@ package io.github.digitalsmile.gwent.rules.effect;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.card.CardType;
 import io.github.digitalsmile.gwent.rules.deck.CardCatalog;
+import io.github.digitalsmile.gwent.rules.effect.Effect.AddCategory;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Banish;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Boost;
 import io.github.digitalsmile.gwent.rules.effect.Effect.ChangeCooldown;
@@ -21,11 +22,13 @@ import io.github.digitalsmile.gwent.rules.effect.Effect.Destroy;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Draw;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Duel;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Fire;
+import io.github.digitalsmile.gwent.rules.effect.Effect.FireInfusion;
 import io.github.digitalsmile.gwent.rules.effect.Effect.GainArmor;
 import io.github.digitalsmile.gwent.rules.effect.Effect.GainCharges;
 import io.github.digitalsmile.gwent.rules.effect.Effect.GiveStatus;
 import io.github.digitalsmile.gwent.rules.effect.Effect.GraceReached;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Heal;
+import io.github.digitalsmile.gwent.rules.effect.Effect.Infuse;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Move;
 import io.github.digitalsmile.gwent.rules.effect.Effect.PlayCreated;
 import io.github.digitalsmile.gwent.rules.effect.Effect.PlayFromDeck;
@@ -34,6 +37,7 @@ import io.github.digitalsmile.gwent.rules.effect.Effect.Purify;
 import io.github.digitalsmile.gwent.rules.effect.Effect.PutInDeck;
 import io.github.digitalsmile.gwent.rules.effect.Effect.React;
 import io.github.digitalsmile.gwent.rules.effect.Effect.ReactInZone;
+import io.github.digitalsmile.gwent.rules.effect.Effect.ReactInfusion;
 import io.github.digitalsmile.gwent.rules.effect.Effect.RemoveStatus;
 import io.github.digitalsmile.gwent.rules.effect.Effect.ResetOrder;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Reveal;
@@ -63,6 +67,7 @@ import io.github.digitalsmile.gwent.rules.event.Event.CardsSwapped;
 import io.github.digitalsmile.gwent.rules.event.Event.CardSpawned;
 import io.github.digitalsmile.gwent.rules.event.Event.CardSummoned;
 import io.github.digitalsmile.gwent.rules.event.Event.CardTransformed;
+import io.github.digitalsmile.gwent.rules.event.Event.CategoryAdded;
 import io.github.digitalsmile.gwent.rules.event.Event.ChargesChanged;
 import io.github.digitalsmile.gwent.rules.event.Event.ChoiceRequested;
 import io.github.digitalsmile.gwent.rules.event.Event.CooldownChanged;
@@ -70,8 +75,11 @@ import io.github.digitalsmile.gwent.rules.event.Event.CooldownTicked;
 import io.github.digitalsmile.gwent.rules.event.Event.CounterChanged;
 import io.github.digitalsmile.gwent.rules.event.Event.CreateRequested;
 import io.github.digitalsmile.gwent.rules.event.Event.DrawSkipped;
+import io.github.digitalsmile.gwent.rules.event.Event.InfusionRemoved;
+import io.github.digitalsmile.gwent.rules.event.Event.Infused;
 import io.github.digitalsmile.gwent.rules.event.Event.MarkedDoomed;
 import io.github.digitalsmile.gwent.rules.event.Event.OrderUsed;
+import io.github.digitalsmile.gwent.rules.event.Event.Passed;
 import io.github.digitalsmile.gwent.rules.event.Event.PatienceTriggered;
 import io.github.digitalsmile.gwent.rules.event.Event.PlacementRequested;
 import io.github.digitalsmile.gwent.rules.event.Event.PowerChanged;
@@ -121,12 +129,20 @@ public final class EffectResolver {
 
     private final ScriptTable scripts;
     private final CardCatalog catalog;
+    private final CardScript[] infusions;
+    private final Set<Zone> infusionZones;
 
-    /// @param scripts card scripts by card id
+    /// @param scripts card scripts by card id, and the infusions
     /// @param catalog card definitions, for spawned cards
     public EffectResolver(CardScripts scripts, CardCatalog catalog) {
         this.scripts = ScriptTable.of(scripts);
         this.catalog = catalog;
+        this.infusions = new CardScript[CardScripts.MAX_INFUSIONS];
+        scripts.infusions().forEach((id, script) -> {
+            CardScripts.checkInfusion(id);
+            infusions[id] = script;
+        });
+        this.infusionZones = CardScripts.reactionZones(scripts.infusions().values());
     }
 
     /// The script of an instance's card, if it has one.
@@ -183,8 +199,8 @@ public final class EffectResolver {
             case Move(_, int target, Row row) -> move(state, target, row, events);
             case GiveStatus(_, int target, Status status) -> giveStatus(state, target, status, produced, events);
             case RemoveStatus(_, int target, Status status) -> removeStatus(state, target, status, events);
-            case Spawn(_, int cardId, int side, Row row, int index, int power, int statuses) ->
-                    spawn(state, cardId, side, row, index, power, statuses, events);
+            case Spawn(_, int cardId, int side, Row row, int index, int power, int statuses, String category) ->
+                    spawn(state, cardId, side, row, index, power, statuses, category, events);
             case Draw(_, int player) -> draw(state, player, events);
             case Purify(_, int target) -> purify(state, target, events);
             case Heal(_, int target) -> heal(state, target, events);
@@ -222,6 +238,13 @@ public final class EffectResolver {
             case ResetOrder(_, int target) -> resetOrder(state, target, events);
             case CreateRandom(int source, int step, int side, Zone zone, int memo) ->
                     createRandom(state, source, step, side, zone, memo, produced, events);
+            case Infuse(_, int target, int infusion) -> infuse(state, target, infusion, events);
+            case AddCategory(_, int target, String category) -> addCategory(state, target, category, events);
+            case FireInfusion(int source, int infusion, Trigger trigger, int side, Zone zone) ->
+                    fireInfusion(state, source, infusion, trigger, side, zone, produced, events);
+            case ReactInfusion(int source, int infusion, Zone zone, Reaction reaction, int player, int subject,
+                               int amount) ->
+                    reactInfusion(state, source, infusion, zone, reaction, player, subject, amount, produced);
         }
     }
 
@@ -236,7 +259,10 @@ public final class EffectResolver {
                         player, id, 0, out);
                 case SpecialPlayed(int player, int id, _) -> listen(state, Reaction.SPECIAL_PLAYED, player, id, 0, out);
                 case OrderUsed(int player, int id, _) -> listen(state, Reaction.ORDER_USED, player, id, 0, out);
-                case CardDrawn(int player, int id, _) -> listen(state, Reaction.CARD_DRAWN, player, id, 0, out);
+                case CardDrawn(int player, int id, _) -> {
+                    listen(state, Reaction.CARD_DRAWN, player, id, 0, out);
+                    listen(state, Reaction.DECK_CHANGED, player, id, 0, out);
+                }
                 case PowerChanged(int id, int before, int after, PowerChangeCause cause) when cause == PowerChangeCause.BOOST ->
                         listen(state, Reaction.BOOSTED, state.sideOf(id), id, after - before, out);
                 case StatusChanged(int id, Status status, boolean gained) when gained ->
@@ -253,6 +279,15 @@ public final class EffectResolver {
                         listen(state, Reaction.PATIENCE_TRIGGERED, state.sideOf(id), id, after, out);
                 case AbilityTriggered(int id, Trigger trigger) when trigger == Trigger.GRACE ->
                         listen(state, Reaction.GRACE_TRIGGERED, state.sideOf(id), id, 0, out);
+                case Passed(int player, _) -> listen(state, Reaction.PLAYER_PASSED, player, -1, 0, out);
+                case ShuffledIntoDeck(int id, int owner) -> listen(state, Reaction.DECK_CHANGED, owner, id, 0, out);
+                case CardPutInDeck(int id, int owner, Zone from, _) when from != Zone.DECK ->
+                        listen(state, Reaction.DECK_CHANGED, owner, id, 0, out);
+                case CardCreated(int id, _, int player) when state.zoneOf(id) == Zone.DECK ->
+                        listen(state, Reaction.DECK_CHANGED, player, id, 0, out);
+                case CardMoved(int id, int fromSide, Zone from, int toSide, Zone to, _) when from != to
+                        && (from == Zone.DECK || to == Zone.DECK) ->
+                        listen(state, Reaction.DECK_CHANGED, from == Zone.DECK ? fromSide : toSide, id, 0, out);
                 default -> {
                 }
             }
@@ -298,16 +333,19 @@ public final class EffectResolver {
                     if (scripts.reactsTo(state.def(id).id(), reaction)) {
                         out.add(new React(id, reaction, player, subject, amount));
                     }
+                    if (state.infusions(id) != 0) {
+                        listenInfused(state, id, zone, reaction, player, subject, amount, out);
+                    }
                 }
             }
         }
         Set<Zone> zones = scripts.reactionZones();
-        if (zones.isEmpty()) {
+        if (zones.isEmpty() && infusionZones.isEmpty()) {
             return;
         }
         for (int side = 0; side < GameState.PLAYERS; side++) {
             for (var zone : List.of(Zone.HAND, Zone.DECK, Zone.GRAVEYARD)) {
-                if (!zones.contains(zone)) {
+                if (!zones.contains(zone) && !infusionZones.contains(zone)) {
                     continue;
                 }
                 for (int index = 0, size = state.zoneSize(side, zone); index < size; index++) {
@@ -316,7 +354,30 @@ public final class EffectResolver {
                     if (id != subject && script != null && script.reaction(zone, reaction).isPresent()) {
                         out.add(new ReactInZone(id, zone, reaction, player, subject, amount));
                     }
+                    if (id != subject && state.infusions(id) != 0) {
+                        listenInfused(state, id, zone, reaction, player, subject, amount, out);
+                    }
                 }
+            }
+        }
+    }
+
+    /// Queues the infused abilities of `id` (in `zone`) that react to `reaction`.
+    private void listenInfused(GameState state, int id, Zone zone, Reaction reaction, int player, int subject,
+                               int amount, List<Effect> out) {
+        int mask = state.infusions(id);
+        for (int infusion = 0; mask != 0; infusion++, mask >>>= 1) {
+            if ((mask & 1) != 0 && infusions[infusion] != null && infusions[infusion].reaction(zone, reaction).isPresent()) {
+                out.add(new ReactInfusion(id, infusion, zone, reaction, player, subject, amount));
+            }
+        }
+    }
+
+    /// Queues the `trigger` abilities of `id`'s infusions in `mask`.
+    private void fireInfusions(int id, int mask, Trigger trigger, int side, Zone zone, List<Effect> out) {
+        for (int infusion = 0; mask != 0; infusion++, mask >>>= 1) {
+            if ((mask & 1) != 0 && infusions[infusion] != null && infusions[infusion].has(trigger)) {
+                out.add(new FireInfusion(id, infusion, trigger, side, zone));
             }
         }
     }
@@ -335,6 +396,7 @@ public final class EffectResolver {
         if (has(state, id, Trigger.DEPLOY)) {
             out.add(new Fire(id, Trigger.DEPLOY, player, row.zone()));
         }
+        fireInfusions(id, state.infusions(id), Trigger.DEPLOY, player, row.zone(), out);
     }
 
     /// The side a unit is played onto: the opponent's for a Disloyal card, else the player's own.
@@ -362,7 +424,7 @@ public final class EffectResolver {
             placePlayed(state, choice.player(), id, side, row, state.zoneSize(side, row.zone()), produced, events);
             return;
         }
-        var ctx = new EffectContext(state, choice.source(), choice.player(), choice.zone(), produced, choice.memo());
+        var ctx = new EffectContext(scripts, state, choice.source(), choice.player(), choice.zone(), produced, choice.memo());
         if (choice.kind() == ChoiceKind.CARD) {
             requireCreation(state, choice.source(), choice.step()).chosen().accept(ctx, selection);
             return;
@@ -466,6 +528,7 @@ public final class EffectResolver {
         events.add(new CardMoved(id, fromSide, from, owner, to, index));
         resetStats(state, id, events);
         state.clearBoardData(id);
+        state.clearInfusion(id);
     }
 
     /// Destroys a board unit with nobody to credit (no Deathblow); see
@@ -498,10 +561,14 @@ public final class EffectResolver {
         var zone = state.zoneOf(id);
         boolean locked = state.hasStatus(id, Status.LOCK);
         boolean doomed = doomed(state, id);
+        int infused = state.infusions(id);
         events.add(new CardDestroyed(id, side, zone));
         leaveBoard(state, id, doomed ? Zone.BANISHED : Zone.GRAVEYARD, events);
         if (!doomed && !locked && has(state, id, Trigger.DEATHWISH)) {
             produced.add(new Fire(id, Trigger.DEATHWISH, side, zone));
+        }
+        if (!doomed && !locked) {
+            fireInfusions(id, infused, Trigger.DEATHWISH, side, zone, produced);
         }
     }
 
@@ -547,14 +614,14 @@ public final class EffectResolver {
             return;
         }
         events.add(new AbilityTriggered(source, trigger));
-        ability.get().run(new EffectContext(state, source, side, zone, produced));
+        ability.get().run(new EffectContext(scripts, state, source, side, zone, produced, PendingChoice.NO_MEMO));
     }
 
     private void choose(GameState state, int source, int step, int side, Zone zone, int remaining,
                         List<Integer> picked, int memo, int turnPlayer, List<Event> events) {
         var scratch = new ArrayList<Effect>();
         var options = requireChoice(state, source, step).targets()
-                .list(new EffectContext(state, source, side, zone, scratch, memo))
+                .list(new EffectContext(scripts, state, source, side, zone, scratch, memo))
                 .stream().filter(option -> !picked.contains(option) && !immune(state, option)).toList();
         if (!scratch.isEmpty()) {
             throw new IllegalStateException("card " + state.def(source).id() + " queued effects while listing targets");
@@ -571,7 +638,7 @@ public final class EffectResolver {
     private void chooseRow(GameState state, int source, int step, int side, Zone zone, int turnPlayer,
                            List<Event> events) {
         var scratch = new ArrayList<Effect>();
-        var options = requireChoice(state, source, step).targets().list(new EffectContext(state, source, side, zone, scratch));
+        var options = requireChoice(state, source, step).targets().list(new EffectContext(scripts, state, source, side, zone, scratch, PendingChoice.NO_MEMO));
         if (!scratch.isEmpty()) {
             throw new IllegalStateException("card " + state.def(source).id() + " queued effects while listing rows");
         }
@@ -588,7 +655,7 @@ public final class EffectResolver {
     private void create(GameState state, int source, int step, int side, Zone zone, int offers, int turnPlayer,
                         List<Event> events) {
         var scratch = new ArrayList<Effect>();
-        var ctx = new EffectContext(state, source, side, zone, scratch);
+        var ctx = new EffectContext(scripts, state, source, side, zone, scratch, PendingChoice.NO_MEMO);
         var ids = new ArrayList<>(new LinkedHashSet<>(requireCreation(state, source, step).candidates()
                 .list(ctx, catalog).stream().map(def -> def.id()).toList()));
         if (!scratch.isEmpty()) {
@@ -647,6 +714,7 @@ public final class EffectResolver {
         int before = state.def(target).id();
         state.setDef(target, definition(state, cardId));
         state.setCounter(target, 0);
+        state.clearInfusion(target);
         events.add(new CardTransformed(target, before, cardId));
         resetStats(state, target, events);
         if (zone.isRow()) {
@@ -684,7 +752,7 @@ public final class EffectResolver {
         var scratch = new ArrayList<Effect>();
         var creation = requireCreation(state, source, step);
         var ids = new ArrayList<>(new LinkedHashSet<>(creation.candidates()
-                .list(new EffectContext(state, source, side, zone, scratch, memo), catalog).stream()
+                .list(new EffectContext(scripts, state, source, side, zone, scratch, memo), catalog).stream()
                 .map(CardDef::id).toList()));
         if (!scratch.isEmpty()) {
             throw new IllegalStateException("card " + state.def(source).id() + " queued effects while listing candidates");
@@ -693,7 +761,58 @@ public final class EffectResolver {
             return;
         }
         int cardId = ids.get(state.rng().nextInt(ids.size()));
-        creation.chosen().accept(new EffectContext(state, source, side, zone, produced, memo), cardId);
+        creation.chosen().accept(new EffectContext(scripts, state, source, side, zone, produced, memo), cardId);
+    }
+
+    /// A card on the board, in a hand or a deck gains an infused ability; not a Veiled board unit.
+    private static void infuse(GameState state, int target, int infusion, List<Event> events) {
+        if (!infusable(state, target) || (state.infusions(target) & (1 << infusion)) != 0) {
+            return;
+        }
+        state.setInfusions(target, state.infusions(target) | 1 << infusion);
+        events.add(new Infused(target, infusion));
+    }
+
+    private static void addCategory(GameState state, int target, String category, List<Event> events) {
+        if (!infusable(state, target) || state.hasCategory(target, category)) {
+            return;
+        }
+        state.addCategory(target, category);
+        events.add(new CategoryAdded(target, category));
+    }
+
+    private static boolean infusable(GameState state, int target) {
+        var zone = state.zoneOf(target);
+        return (zone.isRow() && !veiled(state, target)) || zone == Zone.HAND || zone == Zone.DECK;
+    }
+
+    /// Runs an infused ability, unless it fires for a Locked board card (a Deathwish runs off the board).
+    private void fireInfusion(GameState state, int source, int infusion, Trigger trigger, int side, Zone zone,
+                              List<Effect> produced, List<Event> events) {
+        var script = infusions[infusion];
+        if (script == null || (onBoard(state, source) && state.hasStatus(source, Status.LOCK))) {
+            return;
+        }
+        var ability = script.ability(trigger);
+        if (ability.isEmpty()) {
+            return;
+        }
+        events.add(new AbilityTriggered(source, trigger));
+        ability.get().run(new EffectContext(scripts, state, source, side, zone, produced, PendingChoice.NO_MEMO));
+    }
+
+    private void reactInfusion(GameState state, int source, int infusion, Zone zone, Reaction reaction, int player,
+                               int subject, int amount, List<Effect> produced) {
+        var script = infusions[infusion];
+        if (script == null || state.zoneOf(source) != zone || (state.infusions(source) & (1 << infusion)) == 0
+                || (zone.isRow() && state.hasStatus(source, Status.LOCK))) {
+            return;
+        }
+        var ability = script.reaction(zone, reaction);
+        if (ability.isEmpty()) {
+            return;
+        }
+        ability.get().react(new EffectContext(scripts, state, source, state.sideOf(source), zone, produced, PendingChoice.NO_MEMO), player, subject, amount);
     }
 
     private void playCreated(GameState state, int source, int cardId, int player, int power, int statuses,
@@ -854,7 +973,7 @@ public final class EffectResolver {
     }
 
     private void spawn(GameState state, int cardId, int side, Row row, int index, int power, int statuses,
-                       List<Event> events) {
+                       String category, List<Event> events) {
         int size = state.zoneSize(side, row.zone());
         if (size >= state.rules().rowLimit()) {
             return;
@@ -869,6 +988,10 @@ public final class EffectResolver {
             state.setPower(id, power);
         }
         events.add(new CardSpawned(id, cardId, side, row, at));
+        if (!category.isEmpty()) {
+            state.addCategory(id, category);
+            events.add(new CategoryAdded(id, category));
+        }
         for (var status : Status.values()) {
             if (status.in(statuses) && !state.hasStatus(id, status)) {
                 state.addStatus(id, status);
@@ -890,6 +1013,10 @@ public final class EffectResolver {
         if (state.vitality(target) != 0) {
             events.add(new VitalityChanged(target, state.vitality(target), 0));
             state.setVitality(target, 0);
+        }
+        if (state.infused(target)) {
+            state.clearInfusion(target);
+            events.add(new InfusionRemoved(target));
         }
     }
 
@@ -923,6 +1050,7 @@ public final class EffectResolver {
         if (has(state, target, Trigger.SUMMONED)) {
             produced.add(new Fire(target, Trigger.SUMMONED, side, row.zone()));
         }
+        fireInfusions(target, state.infusions(target), Trigger.SUMMONED, side, row.zone(), produced);
     }
 
     /// Vitality/Bleeding tick, timer, Patience, turn-end ability of one unit (see [TurnEnd]). Patience
@@ -976,6 +1104,7 @@ public final class EffectResolver {
                 produced.add(new Fire(id, Trigger.TURN_END, side, zone));
             }
         }
+        fireInfusions(id, state.infusions(id), Trigger.TURN_END, side, zone, produced);
     }
 
     /// Cards (units, artifacts, a stratagem) directly next to a board card: 0, 1 or 2.
@@ -994,7 +1123,7 @@ public final class EffectResolver {
         if (ability.isEmpty() || ability.get() == null) {
             return;
         }
-        ability.get().react(new EffectContext(state, listener, state.sideOf(listener), state.zoneOf(listener), produced),
+        ability.get().react(new EffectContext(scripts, state, listener, state.sideOf(listener), state.zoneOf(listener), produced, PendingChoice.NO_MEMO),
                 player, subject, amount);
     }
 
@@ -1123,7 +1252,7 @@ public final class EffectResolver {
                               List<Effect> produced, List<Event> events) {
         var ability = script(state, source).map(s -> s.steps().get(step)).orElseThrow(() -> new IllegalStateException(
                 "card " + state.def(source).id() + " has no step " + step));
-        ability.run(new EffectContext(state, source, side, zone, produced, memo));
+        ability.run(new EffectContext(scripts, state, source, side, zone, produced, memo));
     }
 
     private static void swap(GameState state, int first, int second, List<Event> events) {
@@ -1154,6 +1283,7 @@ public final class EffectResolver {
         if (from.isRow()) {
             resetStats(state, target, events);
             state.clearBoardData(target);
+            state.clearInfusion(target);
         }
         events.add(new CardPutInDeck(target, owner, from, top));
         if (top && has(state, target, Trigger.TOP_OF_DECK)) {
@@ -1183,7 +1313,7 @@ public final class EffectResolver {
             return;
         }
         script(state, listener).flatMap(s -> s.reaction(zone, reaction)).ifPresent(ability -> ability.react(
-                new EffectContext(state, listener, state.sideOf(listener), zone, produced), player, subject, amount));
+                new EffectContext(scripts, state, listener, state.sideOf(listener), zone, produced, PendingChoice.NO_MEMO), player, subject, amount));
     }
 
     private static void seize(GameState state, int target, List<Event> events) {
@@ -1241,7 +1371,7 @@ public final class EffectResolver {
         }
         int side = onBoard(state, killer) ? state.sideOf(killer) : state.owner(killer);
         events.add(new AbilityTriggered(killer, Trigger.DEATHBLOW));
-        ability.get().run(new EffectContext(state, killer, side, state.zoneOf(killer), produced), kill);
+        ability.get().run(new EffectContext(scripts, state, killer, side, state.zoneOf(killer), produced, PendingChoice.NO_MEMO), kill);
     }
 
     private void grace(GameState state, int id, int index, List<Effect> produced, List<Event> events) {
@@ -1253,7 +1383,7 @@ public final class EffectResolver {
             return;
         }
         events.add(new AbilityTriggered(id, Trigger.GRACE));
-        graces.get(index).ability().run(new EffectContext(state, id, state.sideOf(id), state.zoneOf(id), produced));
+        graces.get(index).ability().run(new EffectContext(scripts, state, id, state.sideOf(id), state.zoneOf(id), produced, PendingChoice.NO_MEMO));
     }
 
     private void shuffleIntoDeck(GameState state, int target, List<Event> events) {
@@ -1266,6 +1396,7 @@ public final class EffectResolver {
         state.moveCard(target, owner, Zone.DECK, position);
         resetStats(state, target, events);
         state.clearBoardData(target);
+        state.clearInfusion(target);
         events.add(new ShuffledIntoDeck(target, owner));
     }
 

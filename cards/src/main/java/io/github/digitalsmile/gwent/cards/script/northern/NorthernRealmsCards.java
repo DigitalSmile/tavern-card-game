@@ -200,7 +200,7 @@ public final class NorthernRealmsCards {
                 card(KNIGHTHOOD, CardScript.builder()
                         .deploy(ctx -> ctx.choose(1))
                         .choice(1, Targets.where(Targets::deckUnits,
-                                        (s, id) -> s.def(id).categories().contains("Knight")),
+                                        (s, id) -> s.hasCategory(id, "Knight")),
                                 (ctx, target) -> {
                                     ctx.playFromDeck(target);
                                     ctx.boost(target, Targets.alliedWithCategory(ctx, "Knight").size() + 1);

@@ -74,7 +74,7 @@ public final class NorthernRealmsStarterCards {
                         .wheneverIn(Zone.HAND, Reaction.UNIT_PLAYED, (ctx, player, subject, _) -> {
                             var state = ctx.state();
                             if (player == ctx.side() && state.zoneOf(subject).isRow() && state.sideOf(subject) == ctx.side()
-                                    && state.def(subject).categories().contains(SIEGE_ENGINE)) {
+                                    && state.hasCategory(subject, SIEGE_ENGINE)) {
                                 ctx.summonFrom(ctx.self(), Zone.HAND, state.zoneOf(subject).row().orElseThrow(),
                                         state.indexOf(subject));
                                 ctx.then(1);

@@ -21,6 +21,17 @@ public interface CardScripts {
         return Optional.ofNullable(byCardId().get(cardId));
     }
 
+    /// Most infusions a match can know: a card's infusions are a bit mask (`GameState.infusions`).
+    int MAX_INFUSIONS = Integer.SIZE;
+
+    /// Infused abilities by infusion id (`0 ..< MAX_INFUSIONS`): what an `Infuse` effect adds to a
+    /// card. Their abilities run with the infused card as `ctx.self()`; they may react, act at turn
+    /// end, on Deathwish and after the card is played or summoned, but ask no questions. None by
+    /// default.
+    default Map<Integer, CardScript> infusions() {
+        return Map.of();
+    }
+
     /// Zones outside the board that some script reacts from ([CardScript#zoneReactions]); the engine
     /// only looks for listeners there.
     default Set<Zone> reactionZones() {
@@ -28,7 +39,16 @@ public interface CardScripts {
     }
 
     static CardScripts of(Map<Integer, CardScript> scripts) {
+        return of(scripts, Map.of());
+    }
+
+    /// Scripts and infusions.
+    ///
+    /// @throws IllegalArgumentException if an infusion id is outside `0 ..< MAX_INFUSIONS`
+    static CardScripts of(Map<Integer, CardScript> scripts, Map<Integer, CardScript> infusions) {
         var copy = Map.copyOf(scripts);
+        var infused = Map.copyOf(infusions);
+        infused.keySet().forEach(CardScripts::checkInfusion);
         var zones = reactionZones(copy.values());
         return new CardScripts() {
             @Override
@@ -37,10 +57,22 @@ public interface CardScripts {
             }
 
             @Override
+            public Map<Integer, CardScript> infusions() {
+                return infused;
+            }
+
+            @Override
             public Set<Zone> reactionZones() {
                 return zones;
             }
         };
+    }
+
+    /// @throws IllegalArgumentException if `id` is not a valid infusion id
+    static void checkInfusion(int id) {
+        if (id < 0 || id >= MAX_INFUSIONS) {
+            throw new IllegalArgumentException("infusion id " + id + " outside 0.." + (MAX_INFUSIONS - 1));
+        }
     }
 
     /// The zones the given scripts react from.

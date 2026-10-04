@@ -162,7 +162,7 @@ public final class NilfgaardUtilityCards {
     /// "Whenever you play a Tactic, gain 1 Charge."
     private static ReactionAbility chargeOnTactic() {
         return (ctx, player, subject, _) -> {
-            if (player == ctx.side() && ctx.state().def(subject).categories().contains(TACTIC)) {
+            if (player == ctx.side() && ctx.state().hasCategory(subject, TACTIC)) {
                 ctx.gainCharges(ctx.self(), 1);
             }
         };

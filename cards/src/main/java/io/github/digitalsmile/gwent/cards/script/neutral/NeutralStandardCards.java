@@ -184,7 +184,7 @@ public final class NeutralStandardCards {
                 // Deploy: Destroy an enemy Beast.
                 card(DANDELION_VAINGLORY, CardScript.builder()
                         .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets.where(Targets::enemyUnit, (s, id) -> s.def(id).categories().contains("Beast")),
+                        .choice(1, Targets.where(Targets::enemyUnit, (s, id) -> s.hasCategory(id, "Beast")),
                                 (ctx, target) -> ctx.destroy(target))),
                 // Destroy the highest-power unit.
                 card(CURSE_OF_CORRUPTION, CardScript.builder()

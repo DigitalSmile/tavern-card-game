@@ -642,7 +642,9 @@ public final class Engine {
         } else if (state.phase() == Phase.PLAYING && !state.cardPlayed() && !state.hasPassed(turnPlayer)
                 && state.zoneSize(turnPlayer, Zone.HAND) == 0) {
             state.setPassed(turnPlayer, true);
-            events.add(new Passed(turnPlayer, true));
+            var passed = new Passed(turnPlayer, true);
+            events.add(passed);
+            queueReactions(state, List.of(passed));
             endTurn(state, turnPlayer, events);
         } else if (state.phase() == Phase.PLAYING && state.cardPlayed() && !hasUsableOrder(state, turnPlayer)) {
             endTurn(state, turnPlayer, events);
@@ -698,9 +700,12 @@ public final class Engine {
         settle(state, player, events);
     }
 
+    /// Reactions to the pass ("once both players have passed") resolve before the turn-end effects.
     private void pass(GameState state, int player, List<Event> events) {
         state.setPassed(player, true);
-        events.add(new Passed(player, false));
+        var passed = new Passed(player, false);
+        events.add(passed);
+        queueReactions(state, List.of(passed));
         endTurn(state, player, events);
     }
 

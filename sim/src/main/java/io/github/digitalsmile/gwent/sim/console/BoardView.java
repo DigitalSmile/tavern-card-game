@@ -108,6 +108,10 @@ public final class BoardView {
             if (state.timer(id) > 0) {
                 tags.append(tags.isEmpty() ? "" : ",").append("Timer ").append(state.timer(id));
             }
+            if (state.infused(id)) {
+                tags.append(tags.isEmpty() ? "" : ",").append("Infused");
+                state.addedCategories(id).forEach(category -> tags.append(" +").append(category));
+            }
             if (state.counter(id) > 0) {
                 tags.append(tags.isEmpty() ? "" : ",").append("Counter ").append(state.counter(id));
             }

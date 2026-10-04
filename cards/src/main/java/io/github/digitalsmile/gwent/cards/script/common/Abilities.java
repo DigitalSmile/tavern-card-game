@@ -76,7 +76,7 @@ public final class Abilities {
     /// `script` (Warfare specials and artifacts).
     public static CardScript.Builder resupply(CardScript.Builder script) {
         ReactionAbility ability = (ctx, player, subject, _) -> {
-            if (player == ctx.side() && ctx.state().def(subject).categories().contains("Warfare")) {
+            if (player == ctx.side() && ctx.state().hasCategory(subject, "Warfare")) {
                 ctx.reduceCooldown(ctx.self(), 1);
             }
         };

@@ -143,12 +143,15 @@ CardScript.builder()
 - **Grace reactions:** reaction `GRACE_TRIGGERED` fires for every Grace a unit triggers.
 - **Evolve** (`Abilities.evolve`, `evolveWithDevotion`): at the start of rounds 2 and 3, a card in its owner's hand or deck transforms into its next form.
 - **Scenarios** (`Scenarios.scenario(progress, prologue, chapter1, chapter2)`): Doomed artifacts. The Prologue is the Deploy; each unit its controller plays that meets `progress` runs the next chapter (the counter is the chapter reached); after the last chapter the Scenario is destroyed and banished.
+- **Infused** (ADR 0019): a card on the board, in a hand or in a deck can gain infused abilities (`ctx.infuse(target, infusion)`, `Infuse`, event `Infused`) and categories (`ctx.infuseCategory`, `AddCategory`, `CategoryAdded`; `ctx.spawnWithCategory`). Infusions are numbered scripts (`CardScripts.infusions()`, up to 32, a bit mask per card); they react (on the board and, if they say so, from the hand or deck), act at turn end, on Deathwish and after the card is played or summoned, and never ask questions. Lock disables them; Purify removes them with the added categories (`InfusionRemoved`); leaving the board, being shuffled or put into a deck from the board, and Transform lose them. `GameState.hasCategory(id, name)` counts added categories; scripts check categories through it. A Veiled board unit can't be Infused.
+- **Pass and deck reactions:** `PLAYER_PASSED` after a pass (also an automatic one), before the turn-end effects; `DECK_CHANGED` when a card enters or leaves a deck through an effect draw, a shuffle or put-in, a creation into the deck or a move out of it.
+- **Script lookups:** `ctx.script(id)` returns the script of a card, for "a unit with an Order" or "an active Flanking unit", where the dump keyword also marks cards that only mention the ability.
 - **Safety net.** More than 100,000 effects in one action throws: a script loops.
 
 ### Current limits
 
 - Artifacts without a script are not playable.
-- Infused, "Order (Grace n)", optional choices ("you may"), choices in round-start abilities, "evolve after you win a round", remembered target cards (Summoning Circle) and changing row-effect durations are not implemented. Cards that need them have no script and fail the coverage gate.
+- Boost sources ("a boost from other abilities", "targeted by Mahakam Ale": Bronwen the Bold, Ale of the Ancestors), leader replacement (Renfri), "Order (Grace n)", optional choices ("you may"), choices in round-start abilities, "evolve after you win a round", remembered target cards (Summoning Circle) and changing row-effect durations are not implemented. Cards that need them have no script and fail the coverage gate.
 
 ## Actions
 
@@ -356,3 +359,11 @@ These are decisions M1 made where the original's behaviour is unknown or uncerta
 | 80 | Istredd | Draws min(value, deck size); then the player picks that many hand cards to shuffle back | Exactly "the same number" when draws fail |
 | 81 | Alzur | The spawned unit comes from the collectible, implemented units | Tokens and unimplemented cards too? |
 | 82 | Viraxas | "An allied non-Neutral unit's Order" excludes Viraxas itself; a reset gives back all charges and ends the cooldown | Client behaviour |
+| 83 | Infused off the board | Infused abilities and categories go with a card from the hand or deck onto the board, and are lost when it leaves the board | Kept in the graveyard? |
+| 84 | Infused and Lock | Lock stops an infused reaction even when the Lock is the status that triggered it (Tibor's infusion and Dimeritium Shackles) | Order of Lock and the reaction |
+| 85 | "Your" in infused text | The infused card's controller ("your opponent plays a card" for an enemy unit Eltibald infused means Eltibald's side) | Client behaviour |
+| 86 | Toxicologist's copy | Creating the copy in the opponent's deck already triggers the infusion (1 damage) | Client behaviour |
+| 87 | Deck changes | Mulligans, round draws, summons and plays from the deck don't count as "a card enters or leaves your deck" | Which moves count |
+| 88 | Initiate's Deathwish | The copy's power counts the copy itself among "the Cultists your opponent controls" | Count before or after the copy |
+| 89 | Squire | "The next unit you play" waits on the Squire (its counter) until a unit is played, even in a later turn; lost if the Squire leaves or is Locked | Client behaviour |
+| 90 | Master of Ceremonies | Picks among gold units still in the deck at the start of the game | Client behaviour |

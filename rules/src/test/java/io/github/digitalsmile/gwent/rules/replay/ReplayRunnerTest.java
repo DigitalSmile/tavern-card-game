@@ -37,7 +37,9 @@ class ReplayRunnerTest {
     /// for speed, ADR 0014); same data, same match, new value.
     /// 2026-10-04: the per-card counter (Patience, Counter, Scenario chapter) joined the hash (M2
     /// slice 8, ADR 0018); the match is unchanged.
-    private static final String GOLDEN_HASH = "f3eb86b5ac498af9";
+    /// 2026-10-04: infused abilities and added categories joined the hash (M2 slice 9, ADR 0019); the
+    /// match is unchanged.
+    private static final String GOLDEN_HASH = "25c34ca48c48e4f9";
 
     private final Engine engine = new Engine();
     private final ReplayRunner runner = new ReplayRunner(engine, RuleSet.STANDARD, TestCards.standardCatalog());

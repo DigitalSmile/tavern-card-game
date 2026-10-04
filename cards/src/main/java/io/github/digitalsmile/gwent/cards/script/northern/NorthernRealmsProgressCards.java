@@ -128,7 +128,7 @@ public final class NorthernRealmsProgressCards {
                             int extra = ctx.counter();
                             if (extra > 0) {
                                 ctx.otherAllyUnits().stream()
-                                        .filter(id -> hasPatience(ctx.state(), id) && ctx.state().charges(id) != 0)
+                                        .filter(id -> hasPatience(ctx, id) && ctx.state().charges(id) != 0)
                                         .forEach(id -> ctx.addCounter(id, extra));
                             }
                         })),
@@ -210,7 +210,7 @@ public final class NorthernRealmsProgressCards {
                         .order(OrderSpec.once(), ctx -> ctx.choose(1))
                         .choice(1, NorthernRealmsProgressCards::otherAlliedOrders, NorthernRealmsProgressCards::resetWithZeal)
                         .whenever(Reaction.UNIT_PLAYED, (ctx, player, unit, _) -> {
-                            if (player == ctx.side() && ctx.state().def(unit).categories().contains("Soldier")) {
+                            if (player == ctx.side() && ctx.state().hasCategory(unit, "Soldier")) {
                                 ctx.boost(unit, 1);
                             }
                         })),
@@ -218,7 +218,7 @@ public final class NorthernRealmsProgressCards {
                 // Trebuchet on your Ranged row. Chapter 1: Spawn a Battering Ram on your Ranged row. Chapter 2:
                 // Spawn and play Bombardment.
                 card(SIEGE, Scenarios.scenario(
-                                (ctx, unit) -> ctx.state().def(unit).categories().contains("Siege Engine"),
+                                (ctx, unit) -> ctx.state().hasCategory(unit, "Siege Engine"),
                                 ctx -> ctx.spawn(REINFORCED_TREBUCHET, ctx.side(), Row.RANGED),
                                 ctx -> ctx.spawn(BATTERING_RAM, ctx.side(), Row.RANGED),
                                 ctx -> ctx.createAndPlay(BOMBARDMENT))
@@ -227,10 +227,10 @@ public final class NorthernRealmsProgressCards {
                 // your deck to this row. Chapter 1: Whenever an allied unit triggers Grace, boost its adjacent
                 // units by 2. Chapter 2: Spawn and play Mad Charge.
                 card(DAMSEL_IN_DISTRESS, Scenarios.scenario(
-                                (ctx, unit) -> ctx.state().def(unit).categories().contains(KNIGHT),
+                                (ctx, unit) -> ctx.state().hasCategory(unit, KNIGHT),
                                 ctx -> Targets.topOfDeck(ctx, ctx.side(),
                                                 (s, id) -> Targets.unit(s, id) && Targets.bronze(s, id)
-                                                        && s.def(id).categories().contains(KNIGHT))
+                                                        && s.hasCategory(id, KNIGHT))
                                         .ifPresent(knight -> ctx.summon(knight, ctx.row().orElseThrow())),
                                 _ -> {
                                 },
@@ -244,22 +244,24 @@ public final class NorthernRealmsProgressCards {
     }
 
     private static boolean isSpell(GameState state, int id) {
-        return state.def(id).categories().contains(SPELL);
+        return state.hasCategory(id, SPELL);
     }
 
     private static boolean isMage(GameState state, int id) {
-        return state.def(id).categories().contains(MAGE);
+        return state.hasCategory(id, MAGE);
     }
 
-    private static boolean hasPatience(GameState state, int id) {
-        return state.def(id).keywords().contains("patience");
+    /// Whether the card has Patience: its script says so (the keyword also marks cards that only
+    /// mention Patience, such as Aretuza Adept).
+    private static boolean hasPatience(EffectContext ctx, int id) {
+        return ctx.script(id).flatMap(CardScript::patience).isPresent();
     }
 
     /// Allied non-Neutral units with an Order, other than the card itself.
     private static List<Integer> otherAlliedOrders(EffectContext ctx) {
         return ctx.otherAllyUnits().stream()
                 .filter(id -> ctx.state().def(id).faction() != Faction.NEUTRAL
-                        && ctx.state().def(id).keywords().contains("order"))
+                        && ctx.script(id).flatMap(CardScript::order).isPresent())
                 .toList();
     }
 
@@ -275,7 +277,7 @@ public final class NorthernRealmsProgressCards {
         int count = 0;
         for (int id = 0; id < state.instanceCount(); id++) {
             var zone = state.zoneOf(id);
-            if (state.owner(id) == ctx.side() && state.def(id).type() == CardType.UNIT && hasPatience(state, id)
+            if (state.owner(id) == ctx.side() && state.def(id).type() == CardType.UNIT && hasPatience(ctx, id)
                     && (zone.isRow() || zone == Zone.GRAVEYARD || zone == Zone.BANISHED)) {
                 count++;
             }

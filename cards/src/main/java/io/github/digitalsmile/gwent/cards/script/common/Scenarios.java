@@ -56,7 +56,7 @@ public final class Scenarios {
     /// Whether `id` is a Scenario artifact on `side`'s rows.
     public static boolean alliedScenario(GameState state, int side, int id) {
         return state.zoneOf(id).isRow() && state.sideOf(id) == side && state.def(id).type() == CardType.ARTIFACT
-                && state.def(id).categories().contains(SCENARIO);
+                && state.hasCategory(id, SCENARIO);
     }
 
     /// "Set an allied Scenario to the final chapter": its next progress runs the last chapter.

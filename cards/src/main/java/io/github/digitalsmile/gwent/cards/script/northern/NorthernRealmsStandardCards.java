@@ -91,7 +91,7 @@ public final class NorthernRealmsStandardCards {
                         .choice(1, Targets::alliedUnit, (ctx, target) -> {
                             ctx.boost(target, 5);
                             ctx.gainArmor(target, 2);
-                            if (ctx.state().def(target).categories().contains("Knight")) {
+                            if (ctx.state().hasCategory(target, "Knight")) {
                                 ctx.giveVitality(target, 2);
                             }
                         })),
@@ -116,7 +116,7 @@ public final class NorthernRealmsStandardCards {
                             var row = Board.rowOf(ctx.state(), target).orElseThrow();
                             int side = ctx.state().sideOf(target);
                             if (Board.row(ctx.state(), side, row).stream()
-                                    .anyMatch(id -> ctx.state().def(id).categories().contains("Witcher"))) {
+                                    .anyMatch(id -> ctx.state().hasCategory(id, "Witcher"))) {
                                 ctx.spawn(WITCHER_STUDENT, side, row);
                             }
                         })),

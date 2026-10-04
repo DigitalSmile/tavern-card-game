@@ -15,6 +15,7 @@ import io.github.digitalsmile.gwent.rules.event.Event.CardSpawned;
 import io.github.digitalsmile.gwent.rules.event.Event.CardSummoned;
 import io.github.digitalsmile.gwent.rules.event.Event.CardTransformed;
 import io.github.digitalsmile.gwent.rules.event.Event.CardsSwapped;
+import io.github.digitalsmile.gwent.rules.event.Event.CategoryAdded;
 import io.github.digitalsmile.gwent.rules.event.Event.ChargesChanged;
 import io.github.digitalsmile.gwent.rules.event.Event.ChoiceRequested;
 import io.github.digitalsmile.gwent.rules.event.Event.Chosen;
@@ -24,6 +25,8 @@ import io.github.digitalsmile.gwent.rules.event.Event.CooldownTicked;
 import io.github.digitalsmile.gwent.rules.event.Event.CounterChanged;
 import io.github.digitalsmile.gwent.rules.event.Event.CreateRequested;
 import io.github.digitalsmile.gwent.rules.event.Event.DrawSkipped;
+import io.github.digitalsmile.gwent.rules.event.Event.InfusionRemoved;
+import io.github.digitalsmile.gwent.rules.event.Event.Infused;
 import io.github.digitalsmile.gwent.rules.event.Event.MarkedDoomed;
 import io.github.digitalsmile.gwent.rules.event.Event.MatchEnded;
 import io.github.digitalsmile.gwent.rules.event.Event.MulliganEnded;
@@ -197,6 +200,9 @@ public final class EventNarrator {
             case TimerChanged(int id, _, int after) -> name(state, id) + "'s timer is now " + after + ".";
             case CounterChanged(int id, _, int after) -> name(state, id) + "'s counter is now " + after + ".";
             case PatienceTriggered(int id, _, int after) -> name(state, id) + "'s Patience grows to " + after + ".";
+            case Infused(int id, _) -> name(state, id) + " is Infused.";
+            case CategoryAdded(int id, String category) -> name(state, id) + " becomes a " + category + ".";
+            case InfusionRemoved(int id) -> name(state, id) + " loses its infusions.";
             case CardRevealed(_, int cardId, int owner) -> "Revealed from " + (owner == viewer ? "your" : "the opponent's")
                     + " cards: " + names.apply(cardId) + ".";
             case MarkedDoomed(int id) -> name(state, id) + " becomes Doomed.";

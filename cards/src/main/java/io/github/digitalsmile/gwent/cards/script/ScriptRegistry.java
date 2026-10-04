@@ -1,18 +1,22 @@
 package io.github.digitalsmile.gwent.cards.script;
 
+import io.github.digitalsmile.gwent.cards.script.infusion.Infusions;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards;
+import io.github.digitalsmile.gwent.cards.script.neutral.NeutralInfusedCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralKeywordCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralProgressCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralStandardCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralStarterCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralUtilityCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardCards;
+import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardInfusedCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardKeywordCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardProgressCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardStandardCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardStarterCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardUtilityCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCards;
+import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsInfusedCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsKeywordCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsProgressCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsStandardCards;
@@ -36,6 +40,8 @@ import java.util.stream.Stream;
 /// are not here: they come from the dump at runtime (ADR 0017).
 public final class ScriptRegistry implements CardScripts, AbilityScripts {
 
+    private static final Map<Integer, CardScript> INFUSIONS = Infusions.all();
+
     private final SequencedMap<Integer, ScriptedCard> cards;
     private final Map<Integer, CardScript> scripts;
     private final Set<Zone> reactionZones;
@@ -55,7 +61,8 @@ public final class ScriptRegistry implements CardScripts, AbilityScripts {
                         NeutralStandardCards.all(), NorthernRealmsStandardCards.all(), NilfgaardStandardCards.all(),
                         NeutralUtilityCards.all(), NorthernRealmsUtilityCards.all(), NilfgaardUtilityCards.all(),
                         NeutralStarterCards.all(), NorthernRealmsStarterCards.all(), NilfgaardStarterCards.all(),
-                        NeutralProgressCards.all(), NorthernRealmsProgressCards.all(), NilfgaardProgressCards.all())
+                        NeutralProgressCards.all(), NorthernRealmsProgressCards.all(), NilfgaardProgressCards.all(),
+                        NeutralInfusedCards.all(), NorthernRealmsInfusedCards.all(), NilfgaardInfusedCards.all())
                 .flatMap(List::stream).toList());
     }
 
@@ -73,6 +80,12 @@ public final class ScriptRegistry implements CardScripts, AbilityScripts {
     @Override
     public Map<Integer, CardScript> byCardId() {
         return scripts;
+    }
+
+    /// The infused abilities cards give each other ([Infusions]).
+    @Override
+    public Map<Integer, CardScript> infusions() {
+        return INFUSIONS;
     }
 
     @Override

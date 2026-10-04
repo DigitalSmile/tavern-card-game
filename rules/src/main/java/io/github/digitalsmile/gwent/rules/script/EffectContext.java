@@ -1,6 +1,7 @@
 package io.github.digitalsmile.gwent.rules.script;
 
 import io.github.digitalsmile.gwent.rules.effect.Effect;
+import io.github.digitalsmile.gwent.rules.effect.Effect.AddCategory;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Banish;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Boost;
 import io.github.digitalsmile.gwent.rules.effect.Effect.ChangeCooldown;
@@ -21,6 +22,7 @@ import io.github.digitalsmile.gwent.rules.effect.Effect.GainArmor;
 import io.github.digitalsmile.gwent.rules.effect.Effect.GainCharges;
 import io.github.digitalsmile.gwent.rules.effect.Effect.GiveStatus;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Heal;
+import io.github.digitalsmile.gwent.rules.effect.Effect.Infuse;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Move;
 import io.github.digitalsmile.gwent.rules.effect.Effect.PlayCreated;
 import io.github.digitalsmile.gwent.rules.effect.Effect.PlayFromDeck;
@@ -65,6 +67,9 @@ public final class EffectContext {
     /// Cards a `Create` effect offers.
     public static final int CREATE_OFFERS = 3;
 
+    private static final ScriptTable NO_SCRIPTS = ScriptTable.of(CardScripts.NONE);
+
+    private final ScriptTable scripts;
     private final GameState state;
     private final int self;
     private final int side;
@@ -82,6 +87,13 @@ public final class EffectContext {
 
     /// @param memo the value attached to the question or continuation being answered
     public EffectContext(GameState state, int self, int side, Zone zone, List<Effect> out, int memo) {
+        this(NO_SCRIPTS, state, self, side, zone, out, memo);
+    }
+
+    /// @param scripts the engine's scripts, for [#script(int)]
+    public EffectContext(ScriptTable scripts, GameState state, int self, int side, Zone zone, List<Effect> out,
+                         int memo) {
+        this.scripts = scripts;
         this.state = state;
         this.self = self;
         this.side = side;
@@ -186,6 +198,12 @@ public final class EffectContext {
         return ids;
     }
 
+    /// The script of an instance's card, if it has one: what the card really does, where its
+    /// keywords only say what its text mentions ("a unit with an Order", "an active Flanking unit").
+    public Optional<CardScript> script(int id) {
+        return scripts.find(state.def(id).id());
+    }
+
     /// The card's own counter: its Patience value, Counters removed or Scenario chapter reached.
     public int counter() {
         return state.counter(self);
@@ -202,6 +220,22 @@ public final class EffectContext {
     /// Adds `delta` to `target`'s counter (not below 0), wherever the card is.
     public void addCounter(int target, int delta) {
         out.add(new ChangeCounter(self, target, delta));
+    }
+
+    /// `Infuse`: `target` (board, hand or deck) gains infused ability `infusion`.
+    public void infuse(int target, int infusion) {
+        out.add(new Infuse(self, target, infusion));
+    }
+
+    /// "Infuse it with the `category` category".
+    public void infuseCategory(int target, String category) {
+        out.add(new AddCategory(self, target, category));
+    }
+
+    /// Spawns `cardId` at the right end of `row` of `side` with `power` (`-1` = base) and
+    /// `category` added ("Spawn a base copy …, Infuse it with the Cultist category").
+    public void spawnWithCategory(int cardId, int side, Row row, int power, String category) {
+        out.add(new Spawn(self, cardId, side, row, -1, power, 0, category));
     }
 
     /// "Reset its Order ability": the board card's Order gets its charges back and its cooldown ends.

@@ -36,7 +36,7 @@ public final class NeutralProgressCards {
     public static List<ScriptedCard> all() {
         ReactionAbility alzur = (ctx, player, spell, _) -> {
             var def = ctx.state().def(spell);
-            if (player == ctx.side() && def.categories().contains("Spell") && ctx.counter() < ALZUR_COUNTER) {
+            if (player == ctx.side() && ctx.state().hasCategory(spell, "Spell") && ctx.counter() < ALZUR_COUNTER) {
                 ctx.createRandom(1, def.provision());
                 ctx.addCounter(ctx.self(), 1);
             }
@@ -69,7 +69,7 @@ public final class NeutralProgressCards {
                                 Scenarios::setToFinalChapter)
                         .choice(2, ctx -> Board.cards(ctx.state(), ctx.side()).stream()
                                         .filter(id -> ctx.state().def(id).type() == CardType.ARTIFACT
-                                                && ctx.state().def(id).categories().contains(LOCATION)).toList(),
+                                                && ctx.state().hasCategory(id, LOCATION)).toList(),
                                 (ctx, location) -> ctx.resetOrder(location))));
     }
 }

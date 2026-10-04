@@ -117,7 +117,7 @@ public final class NilfgaardCards {
                 card(RECRUIT, CardScript.builder()
                         .order(OrderSpec.once(), ctx -> ctx.choose(1))
                         .choice(1, Targets.where(Targets::deckUnits, (s, id) -> s.def(id).color() == CardColor.BRONZE
-                                        && s.def(id).categories().contains("Soldier")),
+                                        && s.hasCategory(id, "Soldier")),
                                 (ctx, target) -> {
                                     ctx.playFromDeck(target);
                                     ctx.shuffleIntoDeck(ctx.self());

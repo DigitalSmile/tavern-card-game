@@ -26,5 +26,10 @@ public enum Reaction {
     /// its new value.
     PATIENCE_TRIGGERED,
     /// A unit triggered one of its Grace abilities. Subject: the unit.
-    GRACE_TRIGGERED
+    GRACE_TRIGGERED,
+    /// A player passed (by choice or automatically). Player: who passed; subject: -1.
+    PLAYER_PASSED,
+    /// A card entered or left a deck (drawn by an effect, shuffled or put in, created into it,
+    /// summoned or moved out of it). Player: the deck's owner; subject: the card.
+    DECK_CHANGED
 }

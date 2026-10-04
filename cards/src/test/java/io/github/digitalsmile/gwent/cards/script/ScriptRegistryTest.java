@@ -2,18 +2,21 @@ package io.github.digitalsmile.gwent.cards.script;
 
 import io.github.digitalsmile.gwent.cards.data.CardData;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards;
+import io.github.digitalsmile.gwent.cards.script.neutral.NeutralInfusedCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralKeywordCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralProgressCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralStandardCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralStarterCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralUtilityCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardCards;
+import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardInfusedCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardKeywordCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardProgressCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardStandardCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardStarterCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardUtilityCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCards;
+import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsInfusedCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsKeywordCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsProgressCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsStandardCards;
@@ -57,18 +60,21 @@ class ScriptRegistryTest {
             new Source(NeutralUtilityCards.class, Faction.NEUTRAL, NeutralUtilityCards::all),
             new Source(NeutralStarterCards.class, Faction.NEUTRAL, NeutralStarterCards::all),
             new Source(NeutralProgressCards.class, Faction.NEUTRAL, NeutralProgressCards::all),
+            new Source(NeutralInfusedCards.class, Faction.NEUTRAL, NeutralInfusedCards::all),
             new Source(NorthernRealmsCards.class, Faction.NORTHERN_REALMS, NorthernRealmsCards::all),
             new Source(NorthernRealmsKeywordCards.class, Faction.NORTHERN_REALMS, NorthernRealmsKeywordCards::all),
             new Source(NorthernRealmsStandardCards.class, Faction.NORTHERN_REALMS, NorthernRealmsStandardCards::all),
             new Source(NorthernRealmsUtilityCards.class, Faction.NORTHERN_REALMS, NorthernRealmsUtilityCards::all),
             new Source(NorthernRealmsStarterCards.class, Faction.NORTHERN_REALMS, NorthernRealmsStarterCards::all),
             new Source(NorthernRealmsProgressCards.class, Faction.NORTHERN_REALMS, NorthernRealmsProgressCards::all),
+            new Source(NorthernRealmsInfusedCards.class, Faction.NORTHERN_REALMS, NorthernRealmsInfusedCards::all),
             new Source(NilfgaardCards.class, Faction.NILFGAARD, NilfgaardCards::all),
             new Source(NilfgaardKeywordCards.class, Faction.NILFGAARD, NilfgaardKeywordCards::all),
             new Source(NilfgaardStandardCards.class, Faction.NILFGAARD, NilfgaardStandardCards::all),
             new Source(NilfgaardUtilityCards.class, Faction.NILFGAARD, NilfgaardUtilityCards::all),
             new Source(NilfgaardStarterCards.class, Faction.NILFGAARD, NilfgaardStarterCards::all),
-            new Source(NilfgaardProgressCards.class, Faction.NILFGAARD, NilfgaardProgressCards::all));
+            new Source(NilfgaardProgressCards.class, Faction.NILFGAARD, NilfgaardProgressCards::all),
+            new Source(NilfgaardInfusedCards.class, Faction.NILFGAARD, NilfgaardInfusedCards::all));
 
     /// Cards whose text works through other cards' scripts (Odrin counts as a Crew in `Conditions`)
     /// or that have no ability (Chort, a token other cards transform into).
