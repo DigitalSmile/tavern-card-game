@@ -1,5 +1,6 @@
 package io.github.digitalsmile.gwent.tools.probe.goldberry;
 
+import io.github.digitalsmile.gwent.tools.probe.model.FrameRate;
 import io.github.digitalsmile.gwent.tools.probe.model.ProbeOutcome.Probed;
 import io.github.digitalsmile.gwent.tools.probe.model.ProbeOutcome.Unreadable;
 import org.junit.jupiter.api.BeforeAll;
@@ -10,6 +11,7 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalLong;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -35,7 +37,9 @@ class GoldberryProberTest {
         assertEquals("h264", video.codec());
         assertEquals(64, video.width());
         assertEquals(96, video.height());
-        // No pixel format for H.264: nothing in the bundled FFmpeg parses it (docs/goldberry-issues.md, GB-002).
+        assertEquals(Optional.of("yuv420p"), video.pixelFormat(), "GB-002: the H.264 parser is in the bundled FFmpeg");
+        assertEquals(Optional.of(new FrameRate(60, 1)), video.frameRate(), "GB-001");
+        assertEquals(OptionalLong.of(120), video.frameCount(), "MP4 records the frame count");
         var audio = facts.audio().orElseThrow();
         assertEquals("aac", audio.codec());
         assertEquals(44_100, audio.sampleRate());
@@ -50,6 +54,8 @@ class GoldberryProberTest {
         var facts = assertInstanceOf(Probed.class, prober.probe(resource("tiny-vp9-opus.webm"))).facts();
         assertEquals("vp9", facts.video().orElseThrow().codec());
         assertEquals(Optional.of("yuv420p"), facts.video().orElseThrow().pixelFormat());
+        assertEquals(Optional.of(new FrameRate(30, 1)), facts.video().orElseThrow().frameRate());
+        assertEquals(OptionalLong.empty(), facts.video().orElseThrow().frameCount(), "WebM doesn't record it");
         assertEquals("opus", facts.audio().orElseThrow().codec());
         assertEquals(48_000, facts.audio().orElseThrow().sampleRate());
         assertTrue(facts.playableAsIs());

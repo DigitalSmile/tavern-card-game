@@ -15,6 +15,18 @@ allprojects {
             content { includeGroup("dev.goldberry") }
         }
     }
+
+    // Every Goldberry module at the one pinned build, also where the BOM or another module asks
+    // for the moving 2026.2-SNAPSHOT.
+    val goldberryVersion: String by project
+    configurations.configureEach {
+        resolutionStrategy.eachDependency {
+            if (requested.group == "dev.goldberry") {
+                useVersion(goldberryVersion)
+                because("pinned Goldberry snapshot build (gradle.properties)")
+            }
+        }
+    }
 }
 
 subprojects {

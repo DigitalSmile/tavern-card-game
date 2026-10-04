@@ -9,6 +9,7 @@ import io.github.digitalsmile.gwent.tools.premium.encode.Encoder;
 import io.github.digitalsmile.gwent.tools.premium.encode.StreamProfile;
 import io.github.digitalsmile.gwent.tools.premium.frames.FrameSource;
 import io.github.digitalsmile.gwent.tools.probe.model.AudioFacts;
+import io.github.digitalsmile.gwent.tools.probe.model.FrameRate;
 import io.github.digitalsmile.gwent.tools.probe.model.MediaFacts;
 import io.github.digitalsmile.gwent.tools.probe.model.ProbeOutcome.Probed;
 import io.github.digitalsmile.gwent.tools.probe.model.VideoFacts;
@@ -181,7 +182,8 @@ class PremiumBakeTest {
 
     private static MediaFacts media(Path file, String codec, boolean decodable, int width, int height,
                                     Optional<Duration> duration, boolean audio) {
-        var video = new VideoFacts(codec, decodable, width, height, Optional.empty(), OptionalLong.empty(), duration);
+        var video = new VideoFacts(codec, decodable, width, height, Optional.empty(), OptionalLong.empty(), duration,
+                Optional.of(new FrameRate(60, 1)), OptionalLong.empty());
         var sound = audio ? Optional.of(new AudioFacts(decodable ? "opus" : "aac", decodable, 48_000, 2,
                 OptionalLong.empty())) : Optional.<AudioFacts>empty();
         return new MediaFacts(file, 100, duration, Optional.of(video), sound);

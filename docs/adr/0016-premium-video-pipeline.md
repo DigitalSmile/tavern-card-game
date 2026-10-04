@@ -53,9 +53,9 @@ Every player decoded 60 pictures a second. The drops (≤1.6%) include the test 
 
 ## Goldberry gaps found (docs/goldberry-issues.md)
 
-- **GB-003:** `MediaPlayer` has no seamless loop; premium cards loop forever (M6 needs it).
-- **GB-004:** a paused accurate seek into the last ~2 s of a source **with audio** shows no picture (the silent board stream is unaffected, so the tool reads that one).
-- GB-001 (no frame rate or count in `MediaProbe`) is still open, so the stream check compares durations, not frame counts.
+- **GB-003:** `MediaPlayer` has no seamless loop; premium cards loop forever (M6 needs it). Fixed (ADR 0026).
+- **GB-004:** a paused accurate seek into the last ~2 s of a source **with audio** shows no picture (the silent board stream is unaffected, so the tool reads that one). Fixed (ADR 0026).
+- GB-001 (no frame rate or count in `MediaProbe`) was open, so the stream check compared durations, not frame counts. Fixed (ADR 0026): the check now also compares frame rates, and Goldberry confirms the frame counts above.
 
 ## Rejected
 

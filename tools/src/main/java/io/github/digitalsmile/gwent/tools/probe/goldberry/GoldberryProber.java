@@ -10,6 +10,7 @@ import dev.goldberry.media.codec.TrackParams.Audio;
 import dev.goldberry.media.codec.TrackParams.Video;
 import dev.goldberry.media.io.Source;
 import io.github.digitalsmile.gwent.tools.probe.model.AudioFacts;
+import io.github.digitalsmile.gwent.tools.probe.model.FrameRate;
 import io.github.digitalsmile.gwent.tools.probe.model.MediaFacts;
 import io.github.digitalsmile.gwent.tools.probe.model.MediaProber;
 import io.github.digitalsmile.gwent.tools.probe.model.ProbeOutcome;
@@ -62,9 +63,10 @@ public final class GoldberryProber implements MediaProber {
     }
 
     private Optional<VideoFacts> video(Track track) {
-        if (track.params() instanceof Video(var width, var height, var pixelFormat, _, _, var bitRate)) {
+        if (track.params() instanceof Video(var width, var height, var pixelFormat, _, _, var bitRate, var rate)) {
             return Optional.of(new VideoFacts(track.codecName(), capabilities.canDecode(track.codec()),
-                    width, height, pixelFormat, bitRate, track.duration()));
+                    width, height, pixelFormat, bitRate, track.duration(),
+                    rate.map(r -> new FrameRate(r.num(), r.den())), track.frameCount()));
         }
         return Optional.empty();
     }

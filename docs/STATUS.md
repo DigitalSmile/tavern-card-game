@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-10-05 (M0 Spike C: the full premium bake reviewed, ADR 0025; before that M2 slice 14, the Crimson Curse set and start placement, ADR 0024). Milestones as in [the plan](design/gwent-clone-plan.md), section 11.
+Last updated: 2026-10-05 (Goldberry pinned to build 6, GB-001 to GB-004 fixed, ADR 0026; before that the full premium bake review, ADR 0025). Milestones as in [the plan](design/gwent-clone-plan.md), section 11.
 
 | Milestone | State |
 |---|---|
@@ -29,9 +29,10 @@ Last updated: 2026-10-05 (M0 Spike C: the full premium bake reviewed, ADR 0025; 
 
 **M0: media probe** ([ADR 0005](adr/0005-goldberry-dependency-and-media-probe.md), [usage](tools/probe-media.md))
 - [x] Goldberry consumed as `dev.goldberry:*:2026.2-SNAPSHOT` from Central snapshots; gaps go to [goldberry-issues.md](goldberry-issues.md), never worked around
+- [x] Pinned to build `2026.2-20261004.195802-6` ([ADR 0026](adr/0026-pinned-goldberry-build.md)): the moving snapshot resolved different builds run to run; GB-001 to GB-004 fixed and checked
 - [x] `gwent-tools probe-media`: codecs, sizes, durations, transcode need and outliers (format, loop length) through Goldberry's `MediaProbe`; JSON report and summary
 - [x] Finding: Goldberry's bundled FFmpeg decodes royalty-free codecs only, so every premium MP4 (H.264 + AAC) needs a transcode
-- [ ] Frame rate and frame count: blocked on Goldberry GB-001
+- [x] Frame rate and frame count (GB-001 fixed): `frameRate`, `frameCount`, `frameRates`, `FRAME_RATE` outliers; all 1,268 premium sources and 2,536 baked streams are 60/1
 
 **M0: Spike C, premium video pipeline** ([ADR 0016](adr/0016-premium-video-pipeline.md), [usage](tools/premium.md))
 - [x] Survey: all 1,268 sources 60 fps; 761 loops of 1,200 frames, 89 of 1,131 (newest set), the rest 1,150–1,204; four frame sizes, aspects 0.680–0.697; the static art and gwent.one's border have the art's aspect (0.697)
@@ -40,7 +41,8 @@ Last updated: 2026-10-05 (M0 Spike C: the full premium bake reviewed, ADR 0025; 
 - [x] Each video's framing differs per card (82–113% of the art's width, own offset): per-card alignment against the static art (gradient NCC, coarse to fine) goes into the manifest
 - [x] `gwent-tools premium` (`tools.premium`: `encode`, `check`, `frames`, `align`, `face`, `manifest`): FFmpeg encodes (Goldberry is decode-only by design), Goldberry checks every stream and decodes the alignment frames; resumable, `--faces` writes static-vs-video card faces
 - [x] Decoded through Goldberry into card faces: 11 sample cards baked, checked and aligned (`faces/*.png`)
-- [x] Goldberry gaps filed: GB-003 (no seamless loop), GB-004 (paused seek near the end of a source with audio shows no picture)
+- [x] Goldberry gaps filed: GB-003 (no seamless loop), GB-004 (paused seek near the end of a source with audio shows no picture); both fixed (ADR 0026)
+- [x] The stream check also compares the baked stream's frame rate with its source's
 - [x] Full bake of all 1,268 cards (2026-10-04): 0 failed (2 alignment timeouts under load, re-run in seconds); board 1,262.9 MiB, inspect 2,757.7 MiB
 - [x] Review of the low scores ([ADR 0025](adr/0025-premium-full-bake-review.md)): 36 cards have a card back as art (detected, `placeholderArt` in the manifest, no alignment); many loops are re-staged scenes that no rectangle fits, at scores up to ~0.36, so the alignment is a framing hint and a premium card's still comes from its video; four aligner variants measured, none better
 - [x] `--faces` covers baked cards without re-encoding; `--realign` aligns baked cards again
@@ -226,12 +228,12 @@ Last updated: 2026-10-05 (M0 Spike C: the full premium bake reviewed, ADR 0025; 
 
 ## Tests
 
-1,065 tests, all green (`./gradlew build`): json 22 · rules 276 · cards 509 · ai 57 · sim 61 · tools 140. The card, starter deck and sim tests need `data.json` (repository root, or `GWENT_DATA`); without it they fail with `MissingCardDataException` instead of skipping (ADR 0017).
+1,069 tests, all green (`./gradlew build`): json 22 · rules 276 · cards 509 · ai 57 · sim 61 · tools 144. The card, starter deck and sim tests need `data.json` (repository root, or `GWENT_DATA`); without it they fail with `MissingCardDataException` instead of skipping (ADR 0017).
 
 ## Findings from the dump and site
 
 - gwent.one's `robots.txt` disallows `/video/` and `/audio/`. Per the owner's decision both are grabbed by default; `--kinds` leaves them out.
-- Premium videos (`probe-media` on all 1,268 files, 2026-10-03; report `dump/probe/premium.json`): all H.264 + AAC 48 kHz stereo, 0.8–44 MiB (median 18.6 MiB, 23.5 GiB in total), 60 fps where checked. **Four frame sizes, by card generation**: 568×820 (616, nearly all base and early sets 112–201xxx), 544×800 (540, mostly 202–203xxx), 548×786 (99) and 548×800 (13, 202xxx). Loop length: 1,081 within ±250 ms of 20 s; the newest set (203xxx) mostly loops at **18.858 s** (89 files, 1,131 frames); 3 long loops (22.4, 25, 26 s). The smallest file (203159, 839 KiB) is complete, just a simple animation. The transcode must normalise the size and keep each file's own loop length. Frame rate for every file waits for Goldberry GB-001.
+- Premium videos (`probe-media` on all 1,268 files, 2026-10-03; report `dump/probe/premium.json`): all H.264 + AAC 48 kHz stereo, 0.8–44 MiB (median 18.6 MiB, 23.5 GiB in total), all 60 fps (Goldberry's probe since GB-001's fix). **Four frame sizes, by card generation**: 568×820 (616, nearly all base and early sets 112–201xxx), 544×800 (540, mostly 202–203xxx), 548×786 (99) and 548×800 (13, 202xxx). Loop length: 1,081 within ±250 ms of 20 s; the newest set (203xxx) mostly loops at **18.858 s** (89 files, 1,131 frames); 3 long loops (22.4, 25, 26 s). The smallest file (203159, 839 KiB) is complete, just a simple animation. The transcode must normalise the size and keep each file's own loop length. Frame rate for every file waits for Goldberry GB-001.
 - Card backs: `/image/assets/cardback/default-{faction}.png`, 1024×1533 PNG.
 - The dump is 14.4.0, the site serves 14.9.0. **Decided 2026-10-03 (owner): card stats and texts come from the dump (14.4.0).** The 14.9.0 attributes the grabber stores in `cards/*.json` are reference only.
 - No card in the dump is vanilla (every card has ability text), so real decks need M2 scripts.

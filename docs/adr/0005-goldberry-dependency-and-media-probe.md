@@ -1,6 +1,6 @@
 # ADR 0005: Goldberry as a dependency, and the media probe
 
-Status: Accepted (M0, 2026-10-03)
+Status: Accepted (M0, 2026-10-03). Decision 1 amended by [ADR 0026](0026-pinned-goldberry-build.md): one timestamped snapshot build is pinned instead of the moving `-SNAPSHOT`; GB-001 to GB-004 are fixed.
 
 ## Context
 
@@ -12,7 +12,7 @@ Observed in Goldberry `2026.2-SNAPSHOT`:
 
 - The group moved from `io.github.digitalsmile` to `dev.goldberry` on 2026-10-01. The `io.github.digitalsmile:*:2026.1-SNAPSHOT` jars in `~/.m2` are stale and incomplete (`goldberry-common`, `-natives`, `-core` and `-widgets` are missing).
 - Snapshots of `master` are on `https://central.sonatype.com/repository/maven-snapshots/`. Releases (`2026.2`) are on Maven Central.
-- `goldberry-media` ships FFmpeg as `ffmpeg-<target>` classifier jars. Snapshots carry `linux-x64` and `macos-aarch64`.
+- `goldberry-media` ships FFmpeg as `ffmpeg-<target>` classifier jars. Snapshots carried `linux-x64` and `macos-aarch64`; since build 6 also `linux-aarch64` and `windows-x64`.
 - The bundled FFmpeg decodes royalty-free codecs only (VP8/VP9/AV1, Opus, Vorbis, FLAC, MP3, PCM). H.264 and AAC are recognised but not built. **Every premium MP4 (H.264 + AAC) needs a transcode** before the game can play it with the bundled decoders. System decoder providers (GStreamer, …) exist, but the game doesn't rely on them.
 
 ## Decision
@@ -29,8 +29,8 @@ Observed in Goldberry `2026.2-SNAPSHOT`:
 
 ## Consequences
 
-- Frame rate and frame count are missing from the report until GB-001 is fixed. The JSON says so explicitly instead of leaving the field out.
-- H.264 tracks report no pixel format (GB-002). This is informational only.
-- Builds need network access to Central snapshots for the first resolution and when a snapshot changes. Gradle caches changing modules for 24 h by default.
+- Frame rate and frame count were missing from the report until GB-001 was fixed (ADR 0026); the JSON said so explicitly instead of leaving the field out.
+- H.264 tracks reported no pixel format (GB-002, fixed).
+- Builds need network access to Central snapshots for the first resolution. With the pinned build (ADR 0026) nothing changes underneath until `goldberryVersion` does; before, Gradle re-read the moving snapshot every 24 h.
 - The tests probe three tiny synthetic clips (ffmpeg `testsrc2` + sine, 11–22 KB, no CDPR content) checked in under `tools/src/test/resources/probe`, using the real natives.
 - Spike C's transcode target (VP9 or AV1 + Opus in WebM) is now a requirement, not an option.

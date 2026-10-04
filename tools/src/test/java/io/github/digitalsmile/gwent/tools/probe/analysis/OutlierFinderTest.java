@@ -2,6 +2,7 @@ package io.github.digitalsmile.gwent.tools.probe.analysis;
 
 import io.github.digitalsmile.gwent.tools.probe.Samples;
 import io.github.digitalsmile.gwent.tools.probe.model.AudioFacts;
+import io.github.digitalsmile.gwent.tools.probe.model.FrameRate;
 import io.github.digitalsmile.gwent.tools.probe.model.ProbeOutcome.Unreadable;
 import org.junit.jupiter.api.Test;
 
@@ -27,6 +28,7 @@ class OutlierFinderTest {
         var analysis = finder.analyse(List.of(probed(loop("1.mp4", 20_000)), probed(loop("2.mp4", 20_100))));
         assertTrue(analysis.findings().isEmpty());
         assertEquals(Optional.of("h264 568×820 yuv420p"), analysis.reference().videoFormat());
+        assertEquals(Optional.of(Samples.SIXTY), analysis.reference().frameRate());
         assertEquals(Optional.of("aac 44100 Hz 2 ch"), analysis.reference().audioFormat());
         assertEquals(Optional.of(Duration.ofMillis(20_000)), analysis.reference().medianDuration());
         assertEquals(2, analysis.transcode().size(), "H.264 and AAC have no built-in decoder");
@@ -44,6 +46,8 @@ class OutlierFinderTest {
                         Optional.of(Samples.video("h264", false, 284, 410)), Optional.of(Samples.aac()))),
                 probed(Samples.facts("mute.mp4", Optional.of(Duration.ofSeconds(20)), Optional.of(Samples.h264()),
                         Optional.empty())),
+                probed(Samples.facts("slow.mp4", Optional.of(Duration.ofSeconds(20)),
+                        Optional.of(Samples.video("h264", false, 568, 820, new FrameRate(30, 1))), Optional.of(Samples.aac()))),
                 probed(Samples.facts("mono.mp4", Optional.of(Duration.ofSeconds(20)), Optional.of(Samples.h264()),
                         Optional.of(mono))),
                 probed(Samples.facts("blind.mp4", Optional.empty(), Optional.empty(), Optional.of(Samples.aac()))),
@@ -56,6 +60,7 @@ class OutlierFinderTest {
                         "long.mp4", List.of(Deviation.DURATION),
                         "mono.mp4", List.of(Deviation.AUDIO_FORMAT),
                         "mute.mp4", List.of(Deviation.NO_AUDIO),
+                        "slow.mp4", List.of(Deviation.FRAME_RATE),
                         "small.mp4", List.of(Deviation.VIDEO_FORMAT)),
                 byFile.entrySet().stream().collect(Collectors.toMap(
                         e -> e.getKey().getFileName().toString(),

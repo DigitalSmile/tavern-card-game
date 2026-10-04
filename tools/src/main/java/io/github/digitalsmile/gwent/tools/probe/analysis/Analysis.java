@@ -19,6 +19,7 @@ import java.util.TreeMap;
 /// @param bytes      file sizes
 /// @param transcode  files with a track Goldberry's bundled FFmpeg does not decode
 /// @param videoFormats files per video format, most common first
+/// @param frameRates   files per video frame rate (`60/1`), most common first
 /// @param audioFormats files per audio format, most common first
 public record Analysis(
         List<ProbeOutcome> outcomes,
@@ -28,6 +29,7 @@ public record Analysis(
         Optional<Stats> bytes,
         List<Path> transcode,
         Map<String, Integer> videoFormats,
+        Map<String, Integer> frameRates,
         Map<String, Integer> audioFormats) {
 
     public Analysis {

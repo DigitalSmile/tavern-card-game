@@ -18,10 +18,8 @@ import java.util.Optional;
 
 /// [FrameSource] over Goldberry's `MediaPlayer`: the video is opened paused, and for each time
 /// the player seeks accurately and hands over the picture shown there. Only codecs Goldberry
-/// decodes work, so this reads the baked streams, never the H.264 sources.
-///
-/// Read the board stream (no audio): with an audio track, a paused seek into the last two seconds
-/// never shows a picture (docs/goldberry-issues.md, GB-004).
+/// decodes work, so this reads the baked streams, never the H.264 sources. Streams with audio
+/// work too, up to the last frame (GB-004, fixed in Goldberry).
 public final class GoldberryFrames implements FrameSource {
 
     /// How long one picture may take to arrive after a seek.

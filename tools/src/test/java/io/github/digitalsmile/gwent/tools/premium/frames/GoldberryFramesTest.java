@@ -14,7 +14,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-/// Decodes the checked-in 1 s VP9 clip (ffmpeg `testsrc2`, 64×96, 60 fps) with the real natives.
+/// Decodes the checked-in VP9 + Opus clips (ffmpeg `testsrc2` and a sine tone, 64×96, 60 fps;
+/// 1 s and 6 s) with the real natives.
 class GoldberryFramesTest {
 
     private final GoldberryFrames frames = new GoldberryFrames();
@@ -29,6 +30,15 @@ class GoldberryFramesTest {
         }
         // testsrc2 animates, so different times are different pictures
         assertNotEquals(checksum(pictures.get(0)), checksum(pictures.get(1)));
+        assertNotEquals(checksum(pictures.get(1)), checksum(pictures.get(2)));
+    }
+
+    @Test
+    void picturesNearTheEndOfAStreamWithAudioArrive() throws Exception {
+        // GB-004: a paused seek into the last ~2 s of a source with audio used to show no picture
+        var times = List.of(Duration.ofMillis(4_500), Duration.ofMillis(5_500), Duration.ofMillis(5_900));
+        var pictures = frames.frames(clip("tiny-vp9-opus-6s.webm"), times);
+        assertEquals(3, pictures.size());
         assertNotEquals(checksum(pictures.get(1)), checksum(pictures.get(2)));
     }
 
@@ -49,6 +59,10 @@ class GoldberryFramesTest {
     }
 
     private static Path clip() throws URISyntaxException {
-        return Path.of(Objects.requireNonNull(GoldberryFramesTest.class.getResource("/probe/tiny-vp9-opus.webm")).toURI());
+        return clip("tiny-vp9-opus.webm");
+    }
+
+    private static Path clip(String name) throws URISyntaxException {
+        return Path.of(Objects.requireNonNull(GoldberryFramesTest.class.getResource("/probe/" + name), name).toURI());
     }
 }

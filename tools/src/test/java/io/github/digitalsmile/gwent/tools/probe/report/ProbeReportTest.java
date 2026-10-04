@@ -12,6 +12,7 @@ import java.util.List;
 import static io.github.digitalsmile.gwent.tools.probe.Samples.loop;
 import static io.github.digitalsmile.gwent.tools.probe.Samples.probed;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ProbeReportTest {
@@ -33,7 +34,8 @@ class ProbeReportTest {
         assertEquals(3, json.object("videoFormats").integer("h264 568×820 yuv420p"));
         assertEquals(List.of("1.mp4", "2.mp4", "3.mp4"), json.array("needsTranscode").map(v -> v.asText()));
         assertEquals(List.of("gstreamer"), json.array("decoderProviders").map(v -> v.asText()));
-        assertEquals(ProbeReport.FRAME_RATE_NOTE, json.string("frameRate"));
+        assertEquals("60/1", json.object("reference").string("frameRate"));
+        assertEquals(3, json.object("frameRates").integer("60/1"));
 
         var findings = json.array("findings");
         assertEquals(2, findings.size());
@@ -44,6 +46,8 @@ class ProbeReportTest {
         var first = json.array("probed").get(0).asObject();
         assertEquals("1.mp4", first.string("file"));
         assertEquals(568, first.object("video").integer("width"));
+        assertEquals("60/1", first.object("video").string("frameRate"));
+        assertEquals(1_200, first.object("video").integer("frameCount"));
         assertEquals(false, first.object("video").bool("builtInDecoder", true));
         assertEquals(44_100, first.object("audio").integer("sampleRate"));
         var broken = json.array("probed").get(3).asObject();
@@ -66,7 +70,9 @@ class ProbeReportTest {
         assertTrue(text.contains("transcode 3 of 3 files"), text);
         assertTrue(text.contains("Outliers (2 files):"), text);
         assertTrue(text.contains("2.mp4") && text.contains("DURATION: 21000 ms (median 20000 ms)"), text);
-        assertTrue(text.contains("GB-001"), text);
+        assertTrue(text.contains("frames    60/1 ×3"), text);
+        assertTrue(text.contains("reference h264 568×820 yuv420p 60 fps |"), text);
+        assertFalse(text.contains("GB-001"), "Goldberry reports frame rates now");
     }
 
     @Test

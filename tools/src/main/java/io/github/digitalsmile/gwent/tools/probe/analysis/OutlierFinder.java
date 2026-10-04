@@ -1,6 +1,7 @@
 package io.github.digitalsmile.gwent.tools.probe.analysis;
 
 import io.github.digitalsmile.gwent.tools.probe.model.AudioFacts;
+import io.github.digitalsmile.gwent.tools.probe.model.FrameRate;
 import io.github.digitalsmile.gwent.tools.probe.model.MediaFacts;
 import io.github.digitalsmile.gwent.tools.probe.model.ProbeOutcome;
 import io.github.digitalsmile.gwent.tools.probe.model.ProbeOutcome.Probed;
@@ -20,7 +21,8 @@ import java.util.Optional;
 /// Finds the files that differ from what the rest of the set has in common (Spike C: codec and
 /// loop length outliers among the premium videos).
 ///
-/// The reference is the most common video and audio format and the median duration, so a set
+/// The reference is the most common video format, frame rate and audio format and the median
+/// duration, so a set
 /// of 400 identical loops with three odd ones names exactly those three.
 public final class OutlierFinder {
 
@@ -44,11 +46,14 @@ public final class OutlierFinder {
                 })
                 .toList();
         var videoFormats = countByFormat(probed.stream().flatMap(f -> f.video().stream()).map(VideoFacts::format).toList());
+        var rates = probed.stream().flatMap(f -> f.video().stream()).flatMap(v -> v.frameRate().stream()).toList();
+        var frameRates = countByFormat(rates.stream().map(FrameRate::toString).toList());
         var audioFormats = countByFormat(probed.stream().flatMap(f -> f.audio().stream()).map(AudioFacts::format).toList());
         var withAudio = probed.stream().filter(f -> f.audio().isPresent()).count();
         var durations = Stats.of(probed.stream().flatMap(f -> f.duration().stream()).map(Duration::toMillis).toList());
         var reference = new Reference(
                 videoFormats.keySet().stream().findFirst(),
+                frameRates.keySet().stream().findFirst().flatMap(name -> rates.stream().filter(r -> r.toString().equals(name)).findFirst()),
                 withAudio * 2 > probed.size() ? audioFormats.keySet().stream().findFirst() : Optional.empty(),
                 durations.map(s -> Duration.ofMillis(s.median())));
 
@@ -62,7 +67,7 @@ public final class OutlierFinder {
         return new Analysis(sorted, reference, findings, durations,
                 Stats.of(probed.stream().map(MediaFacts::bytes).toList()),
                 probed.stream().filter(f -> !f.playableAsIs()).map(MediaFacts::file).toList(),
-                videoFormats, audioFormats);
+                videoFormats, frameRates, audioFormats);
     }
 
     private List<Finding> deviations(MediaFacts facts, Reference reference) {
@@ -73,6 +78,9 @@ public final class OutlierFinder {
                     if (!reference.videoFormat().orElseThrow().equals(v.format())) {
                         found.add(new Finding(file, Deviation.VIDEO_FORMAT, v.format()));
                     }
+                    reference.frameRate().filter(expected -> !v.frameRate().equals(Optional.of(expected)))
+                            .ifPresent(expected -> found.add(new Finding(file, Deviation.FRAME_RATE,
+                                    v.frameRate().map(FrameRate::label).orElse("unknown") + " (most " + expected.label() + ")")));
                 },
                 () -> found.add(new Finding(file, Deviation.NO_VIDEO, "no video track")));
         if (reference.audioFormat().isPresent()) {

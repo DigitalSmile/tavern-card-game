@@ -18,7 +18,8 @@ class MediaFactsTest {
     void formatsNameCodecSizeAndPixelFormat() {
         assertEquals("h264 568×820 yuv420p", Samples.h264().format());
         assertEquals("aac 44100 Hz 2 ch", Samples.aac().format());
-        var noPixelFormat = new VideoFacts("vp9", true, 10, 20, Optional.empty(), OptionalLong.empty(), Optional.empty());
+        var noPixelFormat = new VideoFacts("vp9", true, 10, 20, Optional.empty(), OptionalLong.empty(), Optional.empty(),
+                Optional.empty(), OptionalLong.empty());
         assertEquals("vp9 10×20", noPixelFormat.format());
     }
 

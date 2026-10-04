@@ -2,10 +2,12 @@ package io.github.digitalsmile.gwent.tools.premium.check;
 
 import io.github.digitalsmile.gwent.tools.premium.encode.StreamProfile;
 import io.github.digitalsmile.gwent.tools.premium.manifest.BakedStream;
+import io.github.digitalsmile.gwent.tools.probe.model.FrameRate;
 import io.github.digitalsmile.gwent.tools.probe.model.MediaFacts;
 import io.github.digitalsmile.gwent.tools.probe.model.MediaProber;
 import io.github.digitalsmile.gwent.tools.probe.model.ProbeOutcome.Probed;
 import io.github.digitalsmile.gwent.tools.probe.model.ProbeOutcome.Unreadable;
+import io.github.digitalsmile.gwent.tools.probe.model.VideoFacts;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -15,8 +17,9 @@ import java.util.List;
 import java.util.Optional;
 
 /// Checks a baked stream with Goldberry's probe: it must open, carry the profile's codec and size,
-/// be decodable by the bundled FFmpeg, have audio exactly when the profile and the source do, and
-/// last as long as the source. Frame counts wait for GB-001 (docs/goldberry-issues.md).
+/// be decodable by the bundled FFmpeg, have audio exactly when the profile and the source do, keep
+/// the source's frame rate and last as long as the source. Frame counts can't be compared: WebM
+/// doesn't record them, so the duration at the same rate stands in for them.
 public final class StreamCheck {
 
     /// Allowed difference between the baked and the source duration (container rounding, the
@@ -63,6 +66,11 @@ public final class StreamCheck {
             }
             if (!v.builtInDecoder()) {
                 problems.add("Goldberry's FFmpeg cannot decode " + v.codec());
+            }
+            var sourceRate = source.video().flatMap(VideoFacts::frameRate);
+            if (sourceRate.isPresent() && !v.frameRate().equals(sourceRate)) {
+                problems.add(v.frameRate().map(FrameRate::label).orElse("unknown frame rate")
+                        + ", the source " + sourceRate.get().label());
             }
         }
         boolean wantsAudio = profile.audio() && source.audio().isPresent();

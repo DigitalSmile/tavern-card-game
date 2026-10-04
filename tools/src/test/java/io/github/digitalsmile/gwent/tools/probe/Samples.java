@@ -1,6 +1,7 @@
 package io.github.digitalsmile.gwent.tools.probe;
 
 import io.github.digitalsmile.gwent.tools.probe.model.AudioFacts;
+import io.github.digitalsmile.gwent.tools.probe.model.FrameRate;
 import io.github.digitalsmile.gwent.tools.probe.model.MediaFacts;
 import io.github.digitalsmile.gwent.tools.probe.model.ProbeOutcome;
 import io.github.digitalsmile.gwent.tools.probe.model.ProbeOutcome.Probed;
@@ -11,7 +12,7 @@ import java.time.Duration;
 import java.util.Optional;
 import java.util.OptionalLong;
 
-/// Synthetic probe results shaped like the premium loops (H.264 568×820, AAC, 20 s).
+/// Synthetic probe results shaped like the premium loops (H.264 568×820, 60 fps, AAC, 20 s).
 public final class Samples {
 
     public static final Path ROOT = Path.of("premium");
@@ -23,9 +24,15 @@ public final class Samples {
         return video("h264", false, 568, 820);
     }
 
+    public static final FrameRate SIXTY = new FrameRate(60, 1);
+
     public static VideoFacts video(String codec, boolean builtIn, int width, int height) {
+        return video(codec, builtIn, width, height, SIXTY);
+    }
+
+    public static VideoFacts video(String codec, boolean builtIn, int width, int height, FrameRate rate) {
         return new VideoFacts(codec, builtIn, width, height, Optional.of("yuv420p"), OptionalLong.of(6_000_000),
-                Optional.of(Duration.ofSeconds(20)));
+                Optional.of(Duration.ofSeconds(20)), Optional.of(rate), OptionalLong.of(1_200));
     }
 
     public static AudioFacts aac() {

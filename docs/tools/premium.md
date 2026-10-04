@@ -1,6 +1,6 @@
 # Premium baker
 
-Design: [ADR 0016](../adr/0016-premium-video-pipeline.md), full-bake review [ADR 0025](../adr/0025-premium-full-bake-review.md). Known Goldberry gaps: [goldberry-issues.md](../goldberry-issues.md) (GB-001, GB-003, GB-004).
+Design: [ADR 0016](../adr/0016-premium-video-pipeline.md), full-bake review [ADR 0025](../adr/0025-premium-full-bake-review.md). Goldberry gaps met on the way, all fixed: [goldberry-issues.md](../goldberry-issues.md) (GB-001, GB-003, GB-004).
 
 `gwent-tools premium` turns every grabbed premium video (`dump/premium/<card>.mp4`, H.264 + AAC) into the two streams the game plays:
 

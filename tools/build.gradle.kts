@@ -4,7 +4,7 @@ plugins {
 
 val goldberryVersion: String by project
 
-// FFmpeg ships as goldberry-media classifier jars, one per target; snapshots carry linux-x64 and macos-aarch64.
+// FFmpeg ships as goldberry-media classifier jars, one per target (linux-x64, linux-aarch64, macos-aarch64, windows-x64).
 val ffmpegTarget: String = run {
     val os = System.getProperty("os.name").lowercase()
     val arch = if (System.getProperty("os.arch") in setOf("aarch64", "arm64")) "aarch64" else "x64"

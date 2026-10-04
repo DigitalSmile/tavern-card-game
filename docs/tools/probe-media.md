@@ -31,11 +31,10 @@ Exit status: `0` when every file was read, `2` when some were unreadable, `64` f
 
 | Member | Content |
 |---|---|
-| `reference` | most common `video` and `audio` format, `medianDurationMs` |
+| `reference` | most common `video` format, `frameRate` and `audio` format, `medianDurationMs` |
 | `durationMs`, `bytes` | `count`, `min`, `median`, `max`, `sum` |
-| `videoFormats`, `audioFormats` | format → file count, most common first |
+| `videoFormats`, `frameRates`, `audioFormats` | format (or rate, `60/1`) → file count, most common first |
 | `needsTranscode` | files with a track Goldberry's bundled FFmpeg doesn't decode |
 | `decoderProviders` | Goldberry decoder providers found besides FFmpeg |
-| `findings` | `{file, deviation, detail}`. `deviation` is one of `UNREADABLE`, `NO_VIDEO`, `VIDEO_FORMAT`, `NO_AUDIO`, `AUDIO_FORMAT`, `NO_DURATION`, `DURATION` |
-| `probed` | every file: `bytes`, `durationMs`, `video` (`codec`, `builtInDecoder`, `width`, `height`, `pixelFormat`, `bitRate`, `durationMs`), `audio` (`codec`, `builtInDecoder`, `sampleRate`, `channels`, `bitRate`), or `error` |
-| `frameRate` | note: not reported until Goldberry GB-001 is fixed |
+| `findings` | `{file, deviation, detail}`. `deviation` is one of `UNREADABLE`, `NO_VIDEO`, `VIDEO_FORMAT`, `FRAME_RATE`, `NO_AUDIO`, `AUDIO_FORMAT`, `NO_DURATION`, `DURATION` |
+| `probed` | every file: `bytes`, `durationMs`, `video` (`codec`, `builtInDecoder`, `width`, `height`, `pixelFormat`, `bitRate`, `durationMs`, `frameRate`, `frameCount`; the count only when the container records it, MP4 does, WebM doesn't), `audio` (`codec`, `builtInDecoder`, `sampleRate`, `channels`, `bitRate`), or `error` |

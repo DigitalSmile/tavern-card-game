@@ -8,6 +8,9 @@ public enum Deviation {
     NO_VIDEO,
     /// Video codec, size or pixel format differs from the most common one.
     VIDEO_FORMAT,
+    /// Frame rate differs from the most common one, or is unknown while the others state one (a
+    /// loop at another rate hitches at its seam).
+    FRAME_RATE,
     /// No audio track while most files have one.
     NO_AUDIO,
     /// Audio codec, sample rate or channel count differs from the most common one.
