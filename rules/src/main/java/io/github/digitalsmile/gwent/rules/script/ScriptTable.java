@@ -33,6 +33,7 @@ public final class ScriptTable {
     private final int[] reactions;
     private final int size;
     private final Set<Zone> reactionZones;
+    private final int heard;
 
     private ScriptTable(CardScripts source) {
         Map<Integer, CardScript> byId = source.byCardId();
@@ -60,6 +61,14 @@ public final class ScriptTable {
         });
         size = byId.size();
         reactionZones = source.reactionZones();
+        int any = 0;
+        for (var script : byId.values()) {
+            any |= heardMask(script);
+        }
+        for (var script : source.infusions().values()) {
+            any |= heardMask(script);
+        }
+        heard = any;
     }
 
     /// Indexes `scripts` as they are now.
@@ -89,6 +98,12 @@ public final class ScriptTable {
     public boolean reactsTo(int cardId, Reaction reaction) {
         int slot = slot(cardId);
         return slot >= 0 && (reactions[slot] & (1 << reaction.ordinal())) != 0;
+    }
+
+    /// Whether any script or infusion reacts to `reaction`, on the board or elsewhere; the engine
+    /// skips looking for listeners of an event nobody hears.
+    public boolean heard(Reaction reaction) {
+        return (heard & (1 << reaction.ordinal())) != 0;
     }
 
     /// The zones outside the board some script reacts from ([CardScripts#reactionZones()]).
@@ -140,6 +155,17 @@ public final class ScriptTable {
         int mask = 0;
         for (var reaction : script.reactions().keySet()) {
             mask |= 1 << reaction.ordinal();
+        }
+        return mask;
+    }
+
+    /// The reactions of a script on the board and in every other zone.
+    private static int heardMask(CardScript script) {
+        int mask = reactionMask(script);
+        for (var byReaction : script.zoneReactions().values()) {
+            for (var reaction : byReaction.keySet()) {
+                mask |= 1 << reaction.ordinal();
+            }
         }
         return mask;
     }

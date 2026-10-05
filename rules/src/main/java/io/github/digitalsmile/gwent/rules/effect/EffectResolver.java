@@ -54,6 +54,7 @@ import io.github.digitalsmile.gwent.rules.effect.Effect.RowEffectTick;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Seize;
 import io.github.digitalsmile.gwent.rules.effect.Effect.SortDeck;
 import io.github.digitalsmile.gwent.rules.effect.Effect.SetPower;
+import io.github.digitalsmile.gwent.rules.effect.Effect.SetCreateOffers;
 import io.github.digitalsmile.gwent.rules.effect.Effect.SetTimer;
 import io.github.digitalsmile.gwent.rules.effect.Effect.ShuffleIntoDeck;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Spawn;
@@ -190,7 +191,7 @@ public final class EffectResolver {
                     choose(state, source, step, side, zone, remaining, picked, memo, turnPlayer, events);
             case Damage(int source, int target, int amount, boolean ignoreArmor) ->
                     damage(state, source, target, amount, ignoreArmor, produced, events);
-            case Boost(_, int target, int amount) -> boost(state, target, amount, events);
+            case Boost(int source, int target, int amount) -> boost(state, source, target, amount, events);
             case GainArmor(_, int target, int amount) -> gainArmor(state, target, amount, events);
             case SetPower(_, int target, int value) -> setPower(state, target, value, produced, events);
             case Destroy(int source, int target) -> {
@@ -273,6 +274,7 @@ public final class EffectResolver {
             case MoveInDeck(_, int target, int delta) -> moveWithin(state, target, Zone.DECK, delta, events);
             case MoveInHand(_, int target, int delta) -> moveWithin(state, target, Zone.HAND, delta, events);
             case SortDeck(_, int player) -> sortDeck(state, player, events);
+            case SetCreateOffers(_, int player, int offers) -> state.setCreateOffers(player, offers);
         }
     }
 
@@ -291,8 +293,16 @@ public final class EffectResolver {
                     listen(state, Reaction.CARD_DRAWN, player, id, 0, out);
                     listen(state, Reaction.DECK_CHANGED, player, id, 0, out);
                 }
-                case PowerChanged(int id, int before, int after, PowerChangeCause cause) when cause == PowerChangeCause.BOOST ->
-                        listen(state, Reaction.BOOSTED, state.sideOf(id), id, after - before, out);
+                case PowerChanged(int id, int before, int after, PowerChangeCause cause, int source)
+                        when cause == PowerChangeCause.BOOST -> {
+                    listen(state, Reaction.BOOSTED, state.sideOf(id), id, after - before, out);
+                    if (source != id) {
+                        listen(state, Reaction.BOOSTED_BY_OTHER, state.sideOf(id), id, after - before, out);
+                    }
+                }
+                case PowerChanged(int id, int before, int after, PowerChangeCause cause, _)
+                        when cause == PowerChangeCause.DAMAGE ->
+                        listen(state, Reaction.UNIT_DAMAGED, state.sideOf(id), id, before - after, out);
                 case StatusChanged(int id, Status status, boolean gained) when gained ->
                         listen(state, Reaction.STATUS_GAINED, state.sideOf(id), id, status.ordinal(), out);
                 case StatusChanged(int id, Status status, boolean gained) when !gained && status == Status.SHIELD ->
@@ -353,6 +363,9 @@ public final class EffectResolver {
     }
 
     private void listen(GameState state, Reaction reaction, int player, int subject, int amount, List<Effect> out) {
+        if (!scripts.heard(reaction)) {
+            return;
+        }
         boolean ownPlay = reaction == Reaction.UNIT_PLAYED || reaction == Reaction.SPECIAL_PLAYED
                 || reaction == Reaction.ARTIFACT_PLAYED;
         for (int side = 0; side < GameState.PLAYERS; side++) {
@@ -384,7 +397,8 @@ public final class EffectResolver {
                 for (int index = 0, size = state.zoneSize(side, zone); index < size; index++) {
                     int id = state.cardAt(side, zone, index);
                     var script = scriptOrNull(state, id);
-                    boolean sees = id != subject || reaction == Reaction.DECK_CHANGED;
+                    boolean sees = id != subject || reaction == Reaction.DECK_CHANGED
+                            || reaction == Reaction.BOOSTED_BY_OTHER;
                     if (sees && script != null && script.reaction(zone, reaction).isPresent()) {
                         out.add(new ReactInZone(id, zone, reaction, player, subject, amount));
                     }
@@ -948,6 +962,7 @@ public final class EffectResolver {
         if (!ignoreArmor && armor > 0) {
             int absorbed = Math.min(armor, remaining);
             state.setArmor(target, armor - absorbed);
+            state.addDamageThisTurn(state.sideOf(target), absorbed);
             events.add(new ArmorChanged(target, armor, armor - absorbed, PowerChangeCause.DAMAGE));
             remaining -= absorbed;
             exposed = armor == absorbed;
@@ -956,7 +971,8 @@ public final class EffectResolver {
             int power = state.power(target);
             int after = Math.max(0, power - remaining);
             state.setPower(target, after);
-            events.add(new PowerChanged(target, power, after, PowerChangeCause.DAMAGE));
+            state.addDamageThisTurn(state.sideOf(target), power - after);
+            events.add(new PowerChanged(target, power, after, PowerChangeCause.DAMAGE, source));
             if (after == 0) {
                 destroy(state, target, source, remaining - power, produced, events);
                 return;
@@ -968,13 +984,18 @@ public final class EffectResolver {
         }
     }
 
-    private static void boost(GameState state, int target, int amount, List<Event> events) {
+    /// Boosts a card on the board, in a hand or in a deck; `source` (`-1` = none) is the instance whose
+    /// ability gave the boost ("a boost from other abilities"). Board boosts count for the turn.
+    private static void boost(GameState state, int source, int target, int amount, List<Event> events) {
         if (amount <= 0 || !inPlayOrHand(state, target)) {
             return;
         }
         int power = state.power(target);
         state.setPower(target, power + amount);
-        events.add(new PowerChanged(target, power, power + amount, PowerChangeCause.BOOST));
+        if (onBoard(state, target)) {
+            state.addBoostThisTurn(state.sideOf(target), amount);
+        }
+        events.add(new PowerChanged(target, power, power + amount, PowerChangeCause.BOOST, source));
     }
 
     /// Armor on a board unit, or on a card in a hand or deck ("Boost a unit in your hand by 3 and
@@ -1229,7 +1250,7 @@ public final class EffectResolver {
             state.setVitality(id, next);
             events.add(new VitalityChanged(id, vitality, next));
             if (vitality > 0) {
-                boost(state, id, 1, events);
+                boost(state, -1, id, 1, events);
             } else {
                 damage(state, -1, id, 1, true, produced, events);
                 if (!onBoard(state, id)) {

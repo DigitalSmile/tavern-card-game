@@ -511,8 +511,8 @@ public final class Engine {
     }
 
     /// Starts the turn of `player`, or of the opponent if `player` has passed; once both have passed
-    /// the round ends. Starting a turn counts it, clears the card-played and order-used flags and
-    /// ticks the player's order cooldowns (`CooldownTicked`); then the turn-start effects resolve
+    /// the round ends. Starting a turn counts it, clears the card-played and order-used flags and the
+    /// turn's damage and boost totals, and ticks the player's order cooldowns (`CooldownTicked`); then the turn-start effects resolve
     /// ([EffectResolver#queueTurnStart]) and a player with an empty hand is passed automatically.
     private void beginTurn(GameState state, int player, List<Event> events) {
         if (state.hasPassed(0) && state.hasPassed(1)) {
@@ -524,6 +524,7 @@ public final class Engine {
         state.setTurn(state.turn() + 1);
         state.setCardPlayed(false);
         state.setOrderUsed(false);
+        state.clearTurnTotals();
         events.add(new TurnStarted(next));
         var ticked = new ArrayList<Event>();
         var ticking = Board.cards(state, next);

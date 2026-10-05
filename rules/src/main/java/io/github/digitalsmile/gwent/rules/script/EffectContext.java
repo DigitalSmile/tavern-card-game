@@ -43,6 +43,7 @@ import io.github.digitalsmile.gwent.rules.effect.Effect.ResetOrder;
 import io.github.digitalsmile.gwent.rules.effect.Effect.ReturnToHand;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Reveal;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Seize;
+import io.github.digitalsmile.gwent.rules.effect.Effect.SetCreateOffers;
 import io.github.digitalsmile.gwent.rules.effect.Effect.SetPower;
 import io.github.digitalsmile.gwent.rules.effect.Effect.SetTimer;
 import io.github.digitalsmile.gwent.rules.effect.Effect.ShuffleIntoDeck;
@@ -76,8 +77,8 @@ import static io.github.digitalsmile.gwent.rules.state.GameState.opponent;
 /// engine afterwards, depth-first, so a script never mutates the state itself.
 public final class EffectContext {
 
-    /// Cards a `Create` effect offers.
-    public static final int CREATE_OFFERS = 3;
+    /// Cards a `Create` effect offers by default ([GameState#createOffers] may say more).
+    public static final int CREATE_OFFERS = GameState.DEFAULT_CREATE_OFFERS;
 
     private static final ScriptTable NO_SCRIPTS = ScriptTable.of(CardScripts.NONE);
 
@@ -577,10 +578,16 @@ public final class EffectContext {
         out.add(new GainCharges(self, target, amount));
     }
 
-    /// `Create`: offers this ability's controller [#CREATE_OFFERS] random cards from the script's
-    /// creation `step`; the picked card id goes to the creation's callback.
+    /// `Create`: offers this ability's controller [GameState#createOffers] random cards (normally
+    /// [#CREATE_OFFERS]) from the script's creation `step`; the picked card id goes to the creation's
+    /// callback.
     public void create(int step) {
-        out.add(new Create(self, step, side, zone, CREATE_OFFERS));
+        out.add(new Create(self, step, side, zone, state.createOffers(side)));
+    }
+
+    /// "For the rest of the game, your Create effects show you `offers` options".
+    public void setCreateOffers(int offers) {
+        out.add(new SetCreateOffers(self, side, offers));
     }
 
     /// Like [#create(int)], but every candidate is offered, in the creation's order, without a

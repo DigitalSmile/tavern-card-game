@@ -4,6 +4,7 @@ import io.github.digitalsmile.gwent.rules.card.CardColor;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.card.CardType;
 import io.github.digitalsmile.gwent.rules.card.Faction;
+import io.github.digitalsmile.gwent.rules.card.Rarity;
 import io.github.digitalsmile.gwent.rules.script.Creation;
 import io.github.digitalsmile.gwent.rules.script.EffectContext;
 
@@ -60,6 +61,11 @@ public final class Sources {
 
     public static Predicate<CardDef> gold() {
         return def -> def.color() == CardColor.GOLD;
+    }
+
+    /// "a legendary card": [Rarity#LEGENDARY].
+    public static Predicate<CardDef> legendary() {
+        return def -> def.rarity() == Rarity.LEGENDARY;
     }
 
     public static Predicate<CardDef> unit() {

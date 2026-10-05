@@ -47,5 +47,14 @@ public enum Reaction {
     TURN_STARTED,
     /// A Spawn effect put a new card on a row (not "Spawn and play", which is a play; ADR 0027).
     /// Player: the side it was spawned on; subject: the new card, which sees its own spawn too.
-    UNIT_SPAWNED
+    UNIT_SPAWNED,
+    /// A card on the board, in a hand or in a deck received a boost from an ability of another card
+    /// ("a boost from other abilities", ADR 0031): not from its own abilities (or infusions), but from
+    /// Vitality. Player: the side it is on; subject: the card, which sees its own boost too, also from
+    /// its hand or deck; amount: the boost.
+    BOOSTED_BY_OTHER,
+    /// A board unit lost power to damage (armor that absorbed all of it doesn't count; ADR 0031).
+    /// Player: the side it is on; subject: the unit, which sees its own damage too (unless the damage
+    /// destroyed it); amount: the power lost.
+    UNIT_DAMAGED
 }

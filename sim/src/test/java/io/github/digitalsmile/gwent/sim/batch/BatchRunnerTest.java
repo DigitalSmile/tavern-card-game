@@ -116,6 +116,13 @@ class BatchRunnerTest {
     }
 
     @Test
+    void theCursedToadDecksRunWithBothTiers() {
+        assertTrue(new BatchRunner(DeckSet.CURSED_TOAD).run(200, 25).ok());
+        var summary = new BatchRunner(DeckSet.CURSED_TOAD, Tier.LOOKAHEAD, Tier.LOOKAHEAD).run(10, 25);
+        assertTrue(summary.ok(), summary::format);
+    }
+
+    @Test
     void theUroborosDecksRunWithBothTiers() {
         assertTrue(new BatchRunner(DeckSet.UROBOROS).run(200, 25).ok());
         var summary = new BatchRunner(DeckSet.UROBOROS, Tier.LOOKAHEAD, Tier.LOOKAHEAD).run(10, 25);

@@ -167,13 +167,13 @@ public final class EventNarrator {
             case CardDestroyed(int id, _, _) -> name(state, id) + " is destroyed.";
             case CardSpawned(_, int cardId, int side, Row row, _) -> names.apply(cardId) + " appears on "
                     + (side == viewer ? "your " : "the opponent's ") + (row == Row.MELEE ? "Melee" : "Ranged") + " row.";
-            case PowerChanged(int id, int before, int after, PowerChangeCause cause) when cause == PowerChangeCause.DAMAGE ->
+            case PowerChanged(int id, int before, int after, PowerChangeCause cause, _) when cause == PowerChangeCause.DAMAGE ->
                     name(state, id) + " takes " + (before - after) + " damage (" + after + ").";
-            case PowerChanged(int id, int before, int after, PowerChangeCause cause) when cause == PowerChangeCause.BOOST ->
+            case PowerChanged(int id, int before, int after, PowerChangeCause cause, _) when cause == PowerChangeCause.BOOST ->
                     name(state, id) + " is boosted by " + (after - before) + " (" + after + ").";
-            case PowerChanged(int id, _, int after, PowerChangeCause cause) when cause == PowerChangeCause.SET ->
+            case PowerChanged(int id, _, int after, PowerChangeCause cause, _) when cause == PowerChangeCause.SET ->
                     name(state, id) + "'s power becomes " + after + ".";
-            case PowerChanged(int id, _, int after, PowerChangeCause cause) when cause == PowerChangeCause.HEAL ->
+            case PowerChanged(int id, _, int after, PowerChangeCause cause, _) when cause == PowerChangeCause.HEAL ->
                     name(state, id) + " is healed (" + after + ").";
             case VitalityChanged(int id, int before, int after) when Math.abs(after) > Math.abs(before) ->
                     name(state, id) + (after > 0 ? " gains Vitality (" + after + ")." : " bleeds (" + -after + ").");

@@ -77,6 +77,18 @@ class ScriptTableTest {
     }
 
     @Test
+    void heardCoversBoardAndZoneReactionsAndInfusions() {
+        var infusion = CardScript.builder().whenever(Reaction.UNIT_DAMAGED, (_, _, _, _) -> {
+        }).build();
+        var table = ScriptTable.of(CardScripts.of(Map.of(1, DEPLOY, 2, REACTOR), Map.of(0, infusion)));
+        assertTrue(table.heard(Reaction.BOOSTED), "on the board");
+        assertTrue(table.heard(Reaction.UNIT_PLAYED), "from the hand");
+        assertTrue(table.heard(Reaction.UNIT_DAMAGED), "by an infusion");
+        assertFalse(table.heard(Reaction.BOOSTED_BY_OTHER));
+        assertFalse(ScriptTable.of(CardScripts.NONE).heard(Reaction.BOOSTED));
+    }
+
+    @Test
     void anEmptyTableHasNoScripts() {
         var table = ScriptTable.of(CardScripts.NONE);
         assertEquals(0, table.size());

@@ -65,7 +65,7 @@ class EffectResolverTest {
         assertEquals(0, state.armor(0));
         assertEquals(4, state.power(0));
         assertEquals(List.of(new ArmorChanged(0, 2, 0, PowerChangeCause.DAMAGE),
-                new PowerChanged(0, 5, 4, PowerChangeCause.DAMAGE)), events);
+                new PowerChanged(0, 5, 4, PowerChangeCause.DAMAGE, 9)), events);
     }
 
     @Test

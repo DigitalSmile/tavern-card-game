@@ -37,6 +37,9 @@ import java.util.Optional;
 /// both go with the card into the hand, deck and board and are lost when it leaves the board,
 /// is Purified or transforms. Added category names are interned per match.
 /// Each row of each side may carry one [RowEffect] with its remaining turns.
+/// Per player, the state keeps how much damage and boost the units on their side took during the
+/// current turn ([#damageThisTurn], [#boostThisTurn]) and how many cards their Create effects offer
+/// ([#createOffers], ADR 0031).
 ///
 /// ## Copy and hash
 /// [#copy()] is a deep copy of all mutable data (arrays and lists are cloned, [CardDef]s and
@@ -52,6 +55,9 @@ public final class GameState {
 
     /// Number of players.
     public static final int PLAYERS = 2;
+
+    /// Cards a `Create` effect offers unless a card changed it for the player.
+    public static final int DEFAULT_CREATE_OFFERS = 3;
 
     private static final int ZONES = Zone.values().length;
 
@@ -104,6 +110,9 @@ public final class GameState {
     private final boolean[] mulliganDone;
     private final IntList[] mulliganBlacklist;
     private final int[] roundScores;
+    private final int[] damageThisTurn;
+    private final int[] boostThisTurn;
+    private final int[] createOffers;
     private Outcome result;
 
     private final ResolutionQueue queue;
@@ -154,6 +163,9 @@ public final class GameState {
         mulliganDone = new boolean[PLAYERS];
         mulliganBlacklist = new IntList[]{new IntList(4), new IntList(4)};
         roundScores = new int[rules.maxRounds() * PLAYERS];
+        damageThisTurn = new int[PLAYERS];
+        boostThisTurn = new int[PLAYERS];
+        createOffers = new int[]{DEFAULT_CREATE_OFFERS, DEFAULT_CREATE_OFFERS};
         queue = new ResolutionQueue();
     }
 
@@ -210,6 +222,9 @@ public final class GameState {
         mulliganBlacklist = new IntList[]{
                 new IntList(other.mulliganBlacklist[0]), new IntList(other.mulliganBlacklist[1])};
         roundScores = other.roundScores.clone();
+        damageThisTurn = other.damageThisTurn.clone();
+        boostThisTurn = other.boostThisTurn.clone();
+        createOffers = other.createOffers.clone();
         result = other.result;
         queue = other.queue.copy();
         pendingChoice = other.pendingChoice;
@@ -335,6 +350,21 @@ public final class GameState {
     /// Final score of `player` in a finished round (`1 ..= rules().maxRounds()`), 0 if not played.
     public int roundScore(int round, int player) {
         return roundScores[(round - 1) * PLAYERS + player];
+    }
+
+    /// Damage the units on `side`'s rows took during the current turn (armor included).
+    public int damageThisTurn(int side) {
+        return damageThisTurn[side];
+    }
+
+    /// Boosts the units on `side`'s rows received during the current turn.
+    public int boostThisTurn(int side) {
+        return boostThisTurn[side];
+    }
+
+    /// Cards `player`'s Create effects offer ([#DEFAULT_CREATE_OFFERS] unless a card changed it).
+    public int createOffers(int player) {
+        return createOffers[player];
     }
 
     /// Match result, present once the phase is [Phase#MATCH_OVER].
@@ -890,6 +920,30 @@ public final class GameState {
         mulliganBlacklist[player].clear();
     }
 
+    /// Counts `amount` damage taken by a unit on `side` this turn.
+    public void addDamageThisTurn(int side, int amount) {
+        damageThisTurn[side] += amount;
+    }
+
+    /// Counts `amount` boost received by a unit on `side` this turn.
+    public void addBoostThisTurn(int side, int amount) {
+        boostThisTurn[side] += amount;
+    }
+
+    /// A new turn: no damage or boost yet.
+    public void clearTurnTotals() {
+        Arrays.fill(damageThisTurn, 0);
+        Arrays.fill(boostThisTurn, 0);
+    }
+
+    public void setCreateOffers(int player, int offers) {
+        checkPlayer(player);
+        if (offers < 1) {
+            throw new IllegalArgumentException("a Create offers at least one card, got " + offers);
+        }
+        createOffers[player] = offers;
+    }
+
     public void setRoundScore(int round, int player, int score) {
         roundScores[(round - 1) * PLAYERS + player] = score;
     }
@@ -925,6 +979,7 @@ public final class GameState {
             putList(h, mulliganBlacklist[p]);
             h.putInt(leaders[p].id()).putInt(stratagems[p].id()).putInt(leaderInstance[p]).putInt(stratagemInstance[p])
                     .putInt(leaderUses[p]).putInt(leaderUsedTurn[p]);
+            h.putInt(damageThisTurn[p]).putInt(boostThisTurn[p]).putInt(createOffers[p]);
         }
         for (int score : roundScores) {
             h.putInt(score);

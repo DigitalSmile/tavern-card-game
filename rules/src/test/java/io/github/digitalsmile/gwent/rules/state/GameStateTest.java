@@ -92,11 +92,16 @@ class GameStateTest {
         copy.setPower(1, 9);
         copy.setPassed(1, true);
         copy.blacklistForMulligan(0, 1);
+        copy.addDamageThisTurn(0, 3);
+        copy.addBoostThisTurn(1, 2);
+        copy.setCreateOffers(1, 5);
         copy.rng().nextInt();
         // then
         assertEquals(before, state.hash());
         assertEquals(Zone.HAND, state.zoneOf(0));
         assertEquals(4, state.power(1));
+        assertEquals(List.of(0, 0, GameState.DEFAULT_CREATE_OFFERS),
+                List.of(state.damageThisTurn(0), state.boostThisTurn(1), state.createOffers(1)));
         assertNotEquals(before, copy.hash());
     }
 
@@ -183,6 +188,9 @@ class GameStateTest {
                 s -> s.setRound(2),
                 s -> s.setPhase(Phase.MULLIGAN),
                 s -> s.setResult(Outcome.DRAW),
+                s -> s.addDamageThisTurn(1, 2),
+                s -> s.addBoostThisTurn(0, 1),
+                s -> s.setCreateOffers(0, 5),
                 s -> s.rng().nextInt());
         for (var change : changes) {
             var copy = base.copy();

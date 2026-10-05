@@ -130,9 +130,9 @@ class FactionBaseSetMechanicsTest {
         assertEquals(Zone.GRAVEYARD, state.zoneOf(1));
         assertEquals(List.of(6, 9), List.of(state.roundScore(1, 0), state.roundScore(1, 1)),
                 "the scores are recorded first");
-        assertTrue(events.stream().anyMatch(e -> e instanceof PowerChanged(int id, int before, int after, var _)
+        assertTrue(events.stream().anyMatch(e -> e instanceof PowerChanged(int id, int before, int after, var _, _)
                 && id == 1 && before == 1 && after == 2), "the unlocked counter grew");
-        assertTrue(events.stream().noneMatch(e -> e instanceof PowerChanged(int id, int before, int after, var _)
+        assertTrue(events.stream().noneMatch(e -> e instanceof PowerChanged(int id, int before, int after, var _, _)
                 && id == 2 && after > before), "a Locked card does not");
     }
 

@@ -41,7 +41,9 @@ class ReplayRunnerTest {
     /// match is unchanged.
     /// 2026-10-04: the leader ability uses (count and last turn) joined the hash (M2 slice 10,
     /// ADR 0020); the vanilla match never uses a leader ability, so it is unchanged.
-    private static final String GOLDEN_HASH = "a075a45b6acc9bf9";
+    /// 2026-10-05: each player's damage and boost of the turn and their Create offers joined the hash
+    /// (M2 slice 19, ADR 0031); the match is unchanged.
+    private static final String GOLDEN_HASH = "0bff2f1b67594f59";
 
     private final Engine engine = new Engine();
     private final ReplayRunner runner = new ReplayRunner(engine, RuleSet.STANDARD, TestCards.standardCatalog());

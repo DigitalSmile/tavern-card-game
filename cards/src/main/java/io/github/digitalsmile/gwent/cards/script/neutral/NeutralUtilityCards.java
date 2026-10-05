@@ -17,7 +17,6 @@ import io.github.digitalsmile.gwent.rules.status.Status;
 
 import java.util.Comparator;
 import java.util.List;
-import java.util.Set;
 
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 
@@ -59,9 +58,6 @@ public final class NeutralUtilityCards {
     public static final int OXENFURT_SCHOLAR = 202218;
     public static final int ETHEREAL = 202593;
     public static final int GERALT_QUEN = 202781;
-
-    /// Golden Nekker: excluded from Ciri: Nova's condition together with Ciri: Nova herself.
-    private static final int GOLDEN_NEKKER = 203123;
 
     private NeutralUtilityCards() {
     }
@@ -192,9 +188,7 @@ public final class NeutralUtilityCards {
                 // Resilience, Shield, and Veil. Ciri: Nova and Golden Nekker are excluded from this condition.
                 card(CIRI_NOVA, CardScript.builder()
                         .deploy(ctx -> {
-                            boolean expensive = ctx.startingDeck(ctx.side()).stream().map(id -> ctx.state().def(id))
-                                    .anyMatch(def -> def.provision() >= 10 && !Set.of(CIRI_NOVA, GOLDEN_NEKKER).contains(def.id()));
-                            if (!expensive) {
+                            if (Conditions.noCardOfTenProvisions(ctx)) {
                                 ctx.give(ctx.self(), Status.RESILIENCE);
                                 ctx.give(ctx.self(), Status.SHIELD);
                                 ctx.give(ctx.self(), Status.VEIL);

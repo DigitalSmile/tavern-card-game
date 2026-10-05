@@ -156,4 +156,29 @@ class NorthernRealmsUroborosCardsTest {
         play(neutral, 0, Row.MELEE);
         assertFalse(neutral.hasStatus(0, Status.IMMUNITY));
     }
+
+    @Test
+    void dijkstraEchoesBoostsFromOtherAbilitiesInTheDeck() {
+        // p0: 0 redanian agent melee, deck 1 dijkstra, 2 | p1: 3
+        var state = Given.state().melee(0, card(REDANIAN_AGENT)).deck(0, card(SIGISMUND_DIJKSTRA)).hand(0, unit(2, 1))
+                .hand(1, unit(3, 1)).build();
+        state.setCharges(0, -1);
+        order(state, 0);
+        choose(state, 1);
+        assertEquals(4 + 1 + 1, state.power(1));
+    }
+
+    @Test
+    void dijkstraPlaysABoostedUnitFromTheDeck() {
+        // p0: 0 dijkstra melee, deck 1 (3), 2 (3, boosted to 5), 3 | p1: 4
+        var state = Given.state().melee(0, card(SIGISMUND_DIJKSTRA)).deck(0, unit(1, 3), unit(2, 3)).hand(0, unit(3, 1))
+                .hand(1, unit(4, 1)).build();
+        state.setCharges(0, 1);
+        state.setPower(2, 5);
+        order(state, 0);
+        assertEquals(List.of(2), options(state));
+        choose(state, 2);
+        choose(state, Row.RANGED.ordinal());
+        assertEquals(Zone.RANGED, state.zoneOf(2));
+    }
 }

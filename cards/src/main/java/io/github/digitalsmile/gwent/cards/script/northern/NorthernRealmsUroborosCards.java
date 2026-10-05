@@ -21,8 +21,8 @@ import java.util.List;
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 
 /// Northern Realms cards of M2 slice 18 (ADR 0030): the Uroboros set's unscripted Northern Realms
-/// cards. Waiting: Sigismund Dijkstra ("a boost from other abilities") and King Demavend III (three
-/// Banished cards to remember).
+/// cards, and Sigismund Dijkstra since slice 19 knows a boost's source (ADR 0031). Waiting: King
+/// Demavend III (three Banished cards to remember).
 public final class NorthernRealmsUroborosCards {
 
     public static final int DRAKENBORG = 203223;
@@ -32,6 +32,7 @@ public final class NorthernRealmsUroborosCards {
     public static final int FLOTSAM = 203260;
     public static final int SHIP_BALLISTA = 203261;
     public static final int PRINCESS_ADDA = 203281;
+    public static final int SIGISMUND_DIJKSTRA = 203222;
 
     private static final int AGENT_COOLDOWN = 2;
     private static final int RAVANEN_BOOSTS = 3;
@@ -139,7 +140,18 @@ public final class NorthernRealmsUroborosCards {
                             }
                         })
                         .whenever(Reaction.UNIT_PLAYED, adda)
-                        .whenever(Reaction.UNIT_SPAWNED, adda)));
+                        .whenever(Reaction.UNIT_SPAWNED, adda)),
+                // Order: Play a boosted unit from your deck. While in deck, whenever this unit receives a boost from
+                // other abilities, boost self by the same amount.
+                card(SIGISMUND_DIJKSTRA, CardScript.builder()
+                        .order(OrderSpec.once(), ctx -> ctx.choose(1))
+                        .choice(1, ctx -> Targets.deck(ctx, (s, id) -> Targets.unit(s, id) && Board.isBoosted(s, id)),
+                                (ctx, unit) -> ctx.playFromDeck(unit))
+                        .wheneverIn(Zone.DECK, Reaction.BOOSTED_BY_OTHER, (ctx, _, unit, amount) -> {
+                            if (unit == ctx.self()) {
+                                ctx.boost(ctx.self(), amount);
+                            }
+                        })));
     }
 
     /// How far a card's power is above its base power (0 when it isn't).

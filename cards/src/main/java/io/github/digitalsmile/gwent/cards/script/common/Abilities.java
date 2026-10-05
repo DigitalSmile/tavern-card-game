@@ -109,6 +109,16 @@ public final class Abilities {
         });
     }
 
+    /// "While in hand or deck, evolve after you win a round": the card becomes `into` at the start of
+    /// the round after one its controller won (ADR 0031).
+    public static CardScript.Builder evolveAfterWin(int into, CardScript.Builder script) {
+        return script.roundStart(ctx -> {
+            if (evolves(ctx) && Conditions.wonLastRound(ctx)) {
+                ctx.transform(ctx.self(), into);
+            }
+        });
+    }
+
     private static boolean evolves(EffectContext ctx) {
         return ctx.state().round() > 1 && (ctx.zone() == Zone.HAND || ctx.zone() == Zone.DECK);
     }

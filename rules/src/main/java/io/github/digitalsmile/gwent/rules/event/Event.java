@@ -92,11 +92,18 @@ public sealed interface Event {
         }
     }
 
-    /// The power of a card changed.
-    record PowerChanged(int instanceId, int oldPower, int newPower, PowerChangeCause cause) implements Event {
+    /// The power of a card changed. `source` is the instance whose ability boosted or damaged it, `-1`
+    /// for none (Vitality, Bleeding, row effects, a reset) and for the other causes (ADR 0031).
+    record PowerChanged(int instanceId, int oldPower, int newPower, PowerChangeCause cause, int source)
+            implements Event {
 
         public PowerChanged {
             Objects.requireNonNull(cause, "cause");
+        }
+
+        /// A change without a source.
+        public PowerChanged(int instanceId, int oldPower, int newPower, PowerChangeCause cause) {
+            this(instanceId, oldPower, newPower, cause, -1);
         }
     }
 

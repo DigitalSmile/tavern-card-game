@@ -5,6 +5,7 @@ import io.github.digitalsmile.gwent.cards.script.monsters.MonstersTokenCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralCrimsonCurseCards;
+import io.github.digitalsmile.gwent.cards.script.neutral.NeutralCursedToadCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralInfusedCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralIronJudgmentCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralKeywordCards;
@@ -19,6 +20,7 @@ import io.github.digitalsmile.gwent.cards.script.neutral.shupe.ShupeCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardBaseSetCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardCrimsonCurseCards;
+import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardCursedToadCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardInfusedCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardIronJudgmentCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardKeywordCards;
@@ -33,6 +35,7 @@ import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardWayOfTheWitc
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsBaseSetCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCrimsonCurseCards;
+import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCursedToadCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsInfusedCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsIronJudgmentCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsKeywordCards;
@@ -97,7 +100,9 @@ public final class ScriptRegistry implements CardScripts, AbilityScripts {
                         NilfgaardIronJudgmentCards.all(),
                         NeutralPriceOfPowerCards.all(), NorthernRealmsPriceOfPowerCards.all(),
                         NilfgaardPriceOfPowerCards.all(),
-                        NorthernRealmsUroborosCards.all(), NilfgaardUroborosCards.all(), MonstersTokenCards.all())
+                        NorthernRealmsUroborosCards.all(), NilfgaardUroborosCards.all(), MonstersTokenCards.all(),
+                        NeutralCursedToadCards.all(), NorthernRealmsCursedToadCards.all(),
+                        NilfgaardCursedToadCards.all())
                 .flatMap(List::stream).toList());
     }
 

@@ -9,6 +9,10 @@ import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
 
 import java.util.HashSet;
+import java.util.Set;
+
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCursedToadCards.GOLDEN_NEKKER;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralUtilityCards.CIRI_NOVA;
 
 /// Keyword conditions from the card text ("Crew: …", "Adrenaline 3: …"), checked when the
 /// ability runs. Definitions follow the client's keyword glossary (dump 14.4.0).
@@ -18,6 +22,8 @@ public final class Conditions {
     public static final int ODRIN = 122213;
 
     private static final String SOLDIER = "Soldier";
+    private static final int TEN_PROVISIONS = 10;
+    private static final Set<Integer> TEN_PROVISIONS_EXCLUDED = Set.of(CIRI_NOVA, GOLDEN_NEKKER);
 
     private Conditions() {
     }
@@ -70,6 +76,26 @@ public final class Conditions {
         var state = ctx.state();
         int last = state.round() - 1;
         return last >= 1 && state.roundScore(last, ctx.side()) < state.roundScore(last, ctx.enemy());
+    }
+
+    /// "After you win a round": the controller won the round before the current one (a tie is a win
+    /// when the ruleset gives both players the round).
+    public static boolean wonLastRound(EffectContext ctx) {
+        var state = ctx.state();
+        int last = state.round() - 1;
+        if (last < 1) {
+            return false;
+        }
+        int own = state.roundScore(last, ctx.side());
+        int theirs = state.roundScore(last, ctx.enemy());
+        return own > theirs || (own == theirs && state.rules().tieGivesBothRoundWin());
+    }
+
+    /// "If your starting deck does not have cards with a provision cost of 10 or more. Ciri: Nova and
+    /// Golden Nekker are excluded from this condition."
+    public static boolean noCardOfTenProvisions(EffectContext ctx) {
+        return ctx.startingDeck(ctx.side()).stream().map(id -> ctx.state().def(id))
+                .noneMatch(def -> def.provision() >= TEN_PROVISIONS && !TEN_PROVISIONS_EXCLUDED.contains(def.id()));
     }
 
     /// `Barricade`: this unit has armor.

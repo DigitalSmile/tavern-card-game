@@ -171,12 +171,13 @@ CardScript.builder()
 - **Turn-start reaction and repeated Deploys** (ADR 0024): `TURN_STARTED` before the board's turn-start abilities (hand cards can react); `ctx.repeatDeploy(id)` runs another unit's Deploy again for the ability's controller. A deck card sees its own `DECK_CHANGED` ("when moved to the deck").
 - **Several random picks** (ADR 0022): `ctx.random(options, count)` draws up to `count` distinct options with the match PRNG ("damage 3 random enemy units"); `ctx.random(options)` draws one.
 - **Blessings** (ADR 0020) are infusions 11–17 on a leader ability (`Infusions.blessing(cardId)`); a blessing card Infuses its controller's leader ability when it resolves, and Renfri does the same without playing one.
+- **Boost sources, damage, the turn's totals and Create offers** (ADR 0031): `PowerChanged` carries the instance whose ability boosted or damaged the card (`-1` for Vitality, Bleeding, row effects). Reaction `BOOSTED_BY_OTHER` follows a boost from another card's ability or from Vitality, never from the card's own abilities or infusions; the boosted card hears it on the board, in the hand and in the deck. Reaction `UNIT_DAMAGED` follows a board unit's power loss to damage (armor that absorbs all of it, or a Shield, doesn't count). `GameState.damageThisTurn(side)` and `boostThisTurn(side)` total the damage (armor included) and the board boosts the units on a side took during the current turn, by anyone; they reset when a turn starts. `GameState.createOffers(player)` (3 by default) is how many cards `ctx.create` offers; `ctx.setCreateOffers(n)` (`SetCreateOffers`) changes it for the rest of the match. `Abilities.evolveAfterWin` evolves a hand or deck card at the start of the round after its controller won one (`Conditions.wonLastRound`: a tie counts when it gives both players the round). The engine skips the listener scan for a reaction no script or infusion hears (`ScriptTable.heard`).
 - **Safety net.** More than 100,000 effects in one action throws: a script loops.
 
 ### Current limits
 
 - Artifacts without a script are not playable.
-- Boost sources ("a boost from other abilities", "targeted by Mahakam Ale": Bronwen the Bold, Ale of the Ancestors), optional choices ("you may"), choices in round-start abilities, "evolve after you win a round", remembered target cards (Summoning Circle), cards that act from the opponent's graveyard (Vypper), power that other abilities can't change or that follows the armor (Olgierd: Immortal, Living Armor), and game history beyond a card's counter (Artaud Terranova's Spying targets, Tissaia's Orders of this turn, King Demavend's three Banished cards) and Creates into the opponent's hand (Henry var Attre) are not implemented. Cards that need them have no script and fail the coverage gate.
+- Which card a boost targeted ("targeted by Mahakam Ale": Ale of the Ancestors), optional choices ("you may"), choices in round-start abilities, remembered target cards (Summoning Circle), cards that act from the opponent's graveyard (Vypper), power that other abilities can't change or that follows the armor (Olgierd: Immortal, Living Armor), game history beyond a card's counter (Artaud Terranova's Spying targets, Tissaia's Orders of this turn, King Demavend's three Banished cards), Creates into the opponent's hand (Henry var Attre), statuses on hand or deck cards (Prophet's Lock, Torres var Emreis: Founder's Spying), several remembered hand cards (Mysterious Puzzle Box) and charges given to cards off the board (Combat Engineer) are not implemented. Cards that need them have no script and fail the coverage gate.
 
 ## Actions
 
@@ -236,7 +237,7 @@ CardScript.builder()
 | `CooldownTicked(instanceId, oldCooldown, newCooldown)` | An Order cooldown went down at the start of its owner's turn |
 | `MarkedDoomed(instanceId)` | A card off the board was given Doomed |
 | `CardMoved(instanceId, fromSide, from, toSide, to, toIndex)` | Any other zone change: board to graveyard or banished, row to row |
-| `PowerChanged(instanceId, old, new, cause)` | Power change; cause `DAMAGE`, `BOOST`, `SET`, `HEAL` or `RESET` |
+| `PowerChanged(instanceId, old, new, cause, source)` | Power change; cause `DAMAGE`, `BOOST`, `SET`, `HEAL` or `RESET`; `source` is the instance whose ability boosted or damaged it, else `-1` |
 | `ArmorChanged(instanceId, old, new, cause)` | Armor change; cause `DAMAGE`, `BOOST` (gain) or `RESET` |
 | `Passed(player, automatic)` | Player passed; `automatic` when the hand was empty |
 | `TurnEnded(player)` | Turn over |
@@ -502,3 +503,27 @@ These are decisions M1 made where the original's behaviour is unknown or uncerta
 | 198 | Ship Ballista | Orders are counted from when it is on the board, its own included (reactions to an Order resolve before it); there is excess only when the target dies | Its own Order included? |
 | 199 | Princess Adda | "Enters the battlefield" is a play or a Spawn (not a Summon), on either side, during your turn | Summons too? |
 | 200 | Drone | Doomed; a Monsters token scripted only because Sandor creates it | Client behaviour |
+| 201 | Aerondight | The excess is the damage beyond the target's armor and power (none through a Shield); it grows at the end of its owner's turn in the hand, deck or graveyard (not banished), comparing the scores before the board's turn-end effects | When the scores are compared |
+| 202 | Arcane Tome | "The opposite row" is the same row on the other side (ADR 0023): the opponent controls it there and may use its Order; it is destroyed at the end of its controller's turn while off Cooldown, also the turn it is played | Client behaviour |
+| 203 | Vial of Forbidden Knowledge | "Both players have this card in their deck": their starting decks (the other Vial may have unsealed already); Summoned before the shuffle; Unsealed's Order only shows information, so it changes nothing here | Client behaviour |
+| 204 | Ornate Censer | The totals of the current turn by anyone, Bleeding and row effects included; damage counts armor, boosts only count on the board | Only your own damage and boosts? |
+| 205 | Troll Porter | Draws as many as it banished, from the top; the hand limit applies | Client behaviour |
+| 206 | Runemage | Five offers for its own Runestone's Create too; the scripted Runestones of any faction are offered | Only your faction's Runestone? |
+| 207 | Golden Nekker | The topmost unit, special and artifact, played in that order | Client behaviour |
+| 208 | Yennefer: Illusionist | "You Spawn" is a Spawn onto your side during your turn, her own Illusion included; the damage is the Spawned card's printed power | Client behaviour |
+| 209 | Yennefer's Illusion | Power lost to damage destroys it; armor that absorbs all of it doesn't | Client behaviour |
+| 210 | Triss: Meteor Shower | Half the base power, rounded down; the ranged Deploy may choose her own row | Client behaviour |
+| 211 | The Maiden's Shield | Bronwen goes to her right; Grace 14 and the Deathwish reach every allied Bronwen the Bold | Client behaviour |
+| 212 | Bronwen the Bold | "Order (Grace 5)" is usable at 5 power or more (like other `Order (Grace n)`); the infused unit also echoes Vitality, never its own boost | Client behaviour |
+| 213 | Mutagenerator | The played unit counts among "units on your side with the same provision cost"; artifacts don't; 5 random | Client behaviour |
+| 214 | Traveling Priestess | Every arrival in her owner's deck banks 2 Charges in her counter (a mulligan doesn't); Deploy gains 1 plus the bank and empties it; Charges left on the board are lost when she leaves; "Inspired" is checked on each boost | Charges that survive leaving the board? |
+| 215 | Boholt, Kennet and Gar | "You Spawn a Soldier" is a Soldier Spawned onto your side during your turn, not themselves | Client behaviour |
+| 216 | Reaver Hunters | The copy enters with 1 less than her current power (none at 0) and keeps its printed base power for resets; Bonded (Melee) is checked at the end of the turn | A real base power change? |
+| 217 | Melitele | The cycle is Maiden, Mother, Crone, then again; the Crone raises every number of her abilities but the provision cost (Deploy 5, Maiden 0, Crone 1); Mother picks a random row with an allied unit; any arrival in her owner's deck triggers it | Which values grow |
+| 218 | Temple of Melitele: Congregation | "Legendary" is the Legendary rarity, "your faction" the leader's; three separate Creates; it evolves at the start of the round after its controller won one (a tie counts) | Client behaviour |
+| 219 | Temple of Melitele: Pilgrimage | The enemy's limit is the ally's power before the shuffle; the Order plays that ally only while it is in your deck | Client behaviour |
+| 220 | Sigismund Dijkstra | The echo works in the deck only; the Order picks any unit above its base power in your deck | Client behaviour |
+| 221 | Obsidian Mirror | Three chosen (not random) bronze enemies; each copy goes to your row facing it | Random targets? |
+| 222 | Beauclair | The ally is set when chosen; the Order resets any unit on either side | Client behaviour |
+| 223 | Guillaume de Launfal | Knights on his row without himself; "half of both units' power" is half their sum, rounded down, for each; the Order moves the status flags (not Vitality or Bleeding) | Half of each unit's own power? |
+| 224 | Ard Feainn | An Agent that is also an Aristocrat gives both; any Aristocrat unit played refreshes the Order; a gold Aristocrat unit Summons it from the deck | Client behaviour |

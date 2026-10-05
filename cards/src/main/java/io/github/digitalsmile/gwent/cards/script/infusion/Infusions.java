@@ -82,6 +82,9 @@ public final class Infusions {
     public static final int PATIENCE = 16;
     /// Blessing of Humility: "Whenever you pass, boost the lowest-power allied unit by 4".
     public static final int HUMILITY = 17;
+    /// "Whenever this unit receives a boost from other abilities, boost self by the same amount"
+    /// (Bronwen the Bold, ADR 0031). Its own boost comes from the infused card, so it doesn't echo.
+    public static final int BOLD_ECHO = 18;
 
     /// Category The Eternal Eclipse's followers share.
     public static final String CULTIST = "Cultist";
@@ -168,6 +171,12 @@ public final class Infusions {
                     int flanking = activeFlanking(ctx);
                     if (flanking > 0) {
                         ctx.damage(ctx.self(), flanking);
+                    }
+                }).build());
+        infusions.put(BOLD_ECHO, CardScript.builder()
+                .whenever(Reaction.BOOSTED_BY_OTHER, (ctx, _, subject, amount) -> {
+                    if (subject == ctx.self()) {
+                        ctx.boost(ctx.self(), amount);
                     }
                 }).build());
         blessings(infusions);

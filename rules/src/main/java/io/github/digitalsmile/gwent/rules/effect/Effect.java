@@ -815,6 +815,22 @@ public sealed interface Effect extends QueuedEffect {
         }
     }
 
+    /// From now on `player`'s Create effects offer `offers` cards ("For the rest of the game, your
+    /// Create effects show you 5 options instead of 3", ADR 0031).
+    record SetCreateOffers(int source, int player, int offers) implements Effect {
+
+        public SetCreateOffers {
+            if (offers < 1) {
+                throw new IllegalArgumentException("a Create offers at least one card, got " + offers);
+            }
+        }
+
+        @Override
+        public long stableHash() {
+            return hash(61, source, player, offers);
+        }
+    }
+
     private static int[] concat(int[] values, String text) {
         var all = Arrays.copyOf(values, values.length + 1 + text.length());
         all[values.length] = text.length();
