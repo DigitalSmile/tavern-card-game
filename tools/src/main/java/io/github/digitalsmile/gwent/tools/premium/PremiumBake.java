@@ -13,6 +13,7 @@ import io.github.digitalsmile.gwent.tools.premium.frames.GoldberryFrames;
 import io.github.digitalsmile.gwent.tools.premium.manifest.BakedCard;
 import io.github.digitalsmile.gwent.tools.premium.manifest.BakedStream;
 import io.github.digitalsmile.gwent.tools.premium.manifest.PremiumManifest;
+import io.github.digitalsmile.gwent.tools.premium.poster.Poster;
 import io.github.digitalsmile.gwent.tools.probe.goldberry.GoldberryProber;
 
 import javax.imageio.ImageIO;
@@ -24,6 +25,7 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -32,9 +34,9 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 
-/// `gwent-tools premium`: bakes, checks and aligns the premium streams, card by card, and keeps
-/// `manifest.json` current after every card, so an interrupted run loses at most the cards in
-/// flight.
+/// `gwent-tools premium`: bakes, checks and aligns the premium streams, writes each stream's poster
+/// (its first frame, ADR 0037), card by card, and keeps `manifest.json` current after every card, so
+/// an interrupted run loses at most the cards in flight.
 public final class PremiumBake {
 
     /// Exit status when at least one card failed.
@@ -81,12 +83,14 @@ public final class PremiumBake {
         var manifestFile = config.out().resolve("manifest.json");
         var manifest = PremiumManifest.load(manifestFile);
         var todo = sources.stream().filter(s -> config.force() || config.realign() || !done(manifest, s) || faceMissing(s)).toList();
+        var previous = new HashMap<Integer, Alignment>();
+        todo.forEach(s -> manifest.alignment(s.cardId()).ifPresent(a -> previous.put(s.cardId(), a)));
         log.printf("%d premium cards, %d to bake into %s (%d at once)%n",
                 sources.size(), todo.size(), config.out(), config.jobs());
         var progress = new AtomicInteger();
         var results = new ArrayList<BakedCard>();
         var tasks = todo.stream().<Callable<BakedCard>>map(source -> () -> {
-            var card = bake(source);
+            var card = bake(source, Optional.ofNullable(previous.get(source.cardId())));
             synchronized (manifest) {
                 manifest.putAll(List.of(card));
                 manifest.write(manifestFile);
@@ -117,7 +121,8 @@ public final class PremiumBake {
             return false;
         }
         for (var profile : StreamProfile.values()) {
-            if (!Files.isRegularFile(config.out().resolve(profile.fileName(source.cardId())))) {
+            if (!Files.isRegularFile(config.out().resolve(profile.fileName(source.cardId())))
+                    || !Files.isRegularFile(config.out().resolve(Poster.fileName(source.cardId(), profile)))) {
                 return false;
             }
         }
@@ -134,8 +139,10 @@ public final class PremiumBake {
         return config.out().resolve("faces").resolve(source.cardId() + ".png");
     }
 
-    /// Bakes one card; failures become the card's error, never an exception.
-    BakedCard bake(PremiumSource source) {
+    /// Bakes one card; failures become the card's error, never an exception. `previous` is the
+    /// alignment an earlier run recorded: unless the run forces or realigns, it is kept instead of
+    /// aligning again (a run that only adds posters or faces).
+    BakedCard bake(PremiumSource source, Optional<Alignment> previous) {
         var streams = new EnumMap<StreamProfile, BakedStream>(StreamProfile.class);
         Optional<Duration> sourceDuration = Optional.empty();
         try {
@@ -143,17 +150,27 @@ public final class PremiumBake {
             sourceDuration = facts.duration();
             for (var profile : StreamProfile.values()) {
                 var target = config.out().resolve(profile.fileName(source.cardId()));
-                if (config.force() || !Files.isRegularFile(target)) {
+                boolean encode = config.force() || !Files.isRegularFile(target);
+                if (encode) {
                     encoder.encode(source.video(), profile, target);
                 }
-                streams.put(profile, check.verify(target, profile, facts));
+                var stream = check.verify(target, profile, facts);
+                var poster = Poster.fileName(source.cardId(), profile);
+                if (encode || !Files.isRegularFile(config.out().resolve(poster))) {
+                    Poster.write(frames.frames(target, List.of(Duration.ZERO)).getFirst(), config.out().resolve(poster));
+                }
+                streams.put(profile, stream.withPoster(poster));
             }
             var art = art(source);
             boolean placeholder = art.isPresent() && placeholders.matches(art.get());
             Optional<Alignment> alignment = Optional.empty();
             if (config.align() && art.isPresent() && !placeholder) {
-                var board = config.out().resolve(StreamProfile.BOARD.fileName(source.cardId()));
-                alignment = Optional.of(aligner.align(art.get(), frames.frames(board, ALIGN_TIMES)));
+                if (previous.isPresent() && !config.force() && !config.realign()) {
+                    alignment = previous;
+                } else {
+                    var board = config.out().resolve(StreamProfile.BOARD.fileName(source.cardId()));
+                    alignment = Optional.of(aligner.align(art.get(), frames.frames(board, ALIGN_TIMES)));
+                }
             }
             if (config.faces() && art.isPresent()) {
                 writeFaces(source, art.get());
@@ -199,7 +216,7 @@ public final class PremiumBake {
         var sizes = String.join(", ", card.streams().stream()
                 .map(s -> s.profile().cliName() + " " + s.bytes() / 1024 + " KiB").toList());
         if (card.placeholderArt()) {
-            return sizes + ", art is a card back (no alignment)";
+            return sizes + ", art is a card back (no alignment; the poster is its still)";
         }
         return sizes + card.alignment().map(a -> String.format(Locale.ROOT, ", on the art at %d,%d %d×%d (score %.2f%s)",
                 a.x(), a.y(), a.width(), a.height(), a.score(), a.trusted() ? "" : ", low: check by eye")).orElse("");
@@ -221,7 +238,7 @@ public final class PremiumBake {
         }
         var placeholders = cards.stream().filter(BakedCard::placeholderArt).map(c -> Integer.toString(c.cardId())).toList();
         if (!placeholders.isEmpty()) {
-            out.append("Art is a card back, still to come from the video: %s%n".formatted(String.join(", ", placeholders)));
+            out.append("Art is a card back, the poster is the still: %s%n".formatted(String.join(", ", placeholders)));
         }
         cards.stream().filter(c -> !c.ok())
                 .forEach(c -> out.append("FAILED %d: %s%n".formatted(c.cardId(), c.error().orElseThrow())));

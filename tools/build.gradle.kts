@@ -3,6 +3,8 @@ plugins {
 }
 
 val goldberryVersion: String by project
+val slf4jVersion: String by project
+val logbackVersion: String by project
 
 // FFmpeg ships as goldberry-media classifier jars, one per target (linux-x64, linux-aarch64, macos-aarch64, windows-x64).
 val ffmpegTarget: String = run {
@@ -23,6 +25,9 @@ dependencies {
     implementation(platform("dev.goldberry:goldberry-bom:$goldberryVersion"))
     implementation("dev.goldberry:goldberry-media")
     runtimeOnly("dev.goldberry:goldberry-media::ffmpeg-$ffmpegTarget")
+    implementation("org.slf4j:slf4j-api:$slf4jVersion")
+    runtimeOnly("ch.qos.logback:logback-classic:$logbackVersion")
+    testImplementation("ch.qos.logback:logback-classic:$logbackVersion")
     testImplementation(testFixtures(project(":cards")))
 }
 

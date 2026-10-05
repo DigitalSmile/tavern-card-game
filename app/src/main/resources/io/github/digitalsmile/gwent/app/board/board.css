@@ -1,0 +1,54 @@
+/* Spike A's board (ADR 0038): the canvas fills the window, the overlay sits in its corners. */
+
+#board,
+#board-stage,
+#board-canvas {
+  width: 100%;
+  height: 100%;
+  flex-grow: 1;
+}
+
+#board-stage {
+  position: relative;
+}
+
+.board-text {
+  position: absolute;
+  color: #eadbc0;
+  gap: 4px;
+}
+
+.board-title {
+  font-weight: bold;
+}
+
+#board-status {
+  top: 16px;
+  left: 16px;
+}
+
+#board-click {
+  left: 16px;
+  bottom: 16px;
+}
+
+#board-meter {
+  top: 16px;
+  right: 16px;
+  align-items: flex-end;
+}
+
+#board-actions {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  padding: 12px;
+  gap: 8px;
+  background-color: rgba(28, 22, 16, 0.85);
+  border-radius: 8px;
+  color: #eadbc0;
+}
+
+.board-buttons {
+  gap: 8px;
+}

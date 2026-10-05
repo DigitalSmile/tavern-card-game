@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Logging of the game (ADR 0039): to stderr, so stdout stays the program's own output.
+     -Dgwent.log.level=DEBUG (or TRACE) turns the game's and Goldberry's loggers up. -->
+<configuration>
+    <statusListener class="ch.qos.logback.core.status.NopStatusListener"/>
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <target>System.err</target>
+        <encoder>
+            <pattern>%d{HH:mm:ss.SSS} %-5level [%thread] %logger{36} - %msg%n</pattern>
+        </encoder>
+    </appender>
+    <logger name="io.github.digitalsmile.gwent" level="${gwent.log.level:-INFO}"/>
+    <logger name="dev.goldberry" level="${gwent.log.level:-INFO}"/>
+    <root level="WARN">
+        <appender-ref ref="CONSOLE"/>
+    </root>
+</configuration>

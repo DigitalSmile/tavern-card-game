@@ -22,7 +22,7 @@ class PremiumManifestTest {
     static BakedCard baked(int id) {
         return new BakedCard(id, id / 100, Optional.of(Duration.ofMillis(20_017)), List.of(
                 new BakedStream(StreamProfile.BOARD, id + "-board.webm", 1_000, "vp9", 270, 388,
-                        Duration.ofMillis(20_017), false),
+                        Duration.ofMillis(20_017), false).withPoster("posters/" + id + "-board.jpg"),
                 new BakedStream(StreamProfile.INSPECT, id + "-inspect.webm", 3_000, "av1", 558, 800,
                         Duration.ofMillis(20_040), true)),
                 Optional.of(new Alignment(52, 88, 853, 1255, 0.4444)), false, Optional.empty());
@@ -46,6 +46,20 @@ class PremiumManifestTest {
         assertTrue(card.object("alignment").bool("trusted", false));
         assertFalse(card.has("error"));
         assertFalse(card.has("placeholderArt"), "only placeholders say so");
+        assertEquals("posters/112101-board.jpg", card.object("streams").object("board").string("poster"));
+        assertEquals(JsonNull.INSTANCE, card.object("streams").object("inspect").get("poster"), "none yet");
+    }
+
+    @Test
+    void aRecordedAlignmentReadsBack(@TempDir Path dir) throws IOException {
+        var file = dir.resolve("manifest.json");
+        var manifest = new PremiumManifest();
+        manifest.putAll(List.of(baked(1), failed(2)));
+        manifest.write(file);
+        var loaded = PremiumManifest.load(file);
+        assertEquals(Optional.of(new Alignment(52, 88, 853, 1255, 0.444)), loaded.alignment(1), "the score as written");
+        assertEquals(Optional.empty(), loaded.alignment(2));
+        assertEquals(Optional.empty(), loaded.alignment(3));
     }
 
     @Test

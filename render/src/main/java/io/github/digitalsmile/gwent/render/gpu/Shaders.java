@@ -1,0 +1,45 @@
+package io.github.digitalsmile.gwent.render.gpu;
+
+import dev.goldberry.gpu.ShaderCode;
+import dev.goldberry.gpu.ShaderStage;
+
+import java.io.InputStream;
+
+/// The scene's shaders as committed by `:render:compileShaders` (ADR 0038): each in SPIR-V, DXIL and
+/// MSL, with what each declares, since SDL cannot read that from the bytecode.
+public enum Shaders {
+
+    CARD_VERTEX("card.vert", ShaderStage.VERTEX, 0, 1),
+    CARD_FRAGMENT("card.frag", ShaderStage.FRAGMENT, 0, 1),
+    BOARD_VERTEX("board.vert", ShaderStage.VERTEX, 0, 1),
+    BOARD_FRAGMENT("board.frag", ShaderStage.FRAGMENT, 0, 1);
+
+    /// The resource directory the compiled shaders live in.
+    public static final String DIRECTORY = "/io/github/digitalsmile/gwent/render/shaders/";
+
+    private final String baseName;
+    private final ShaderStage stage;
+    private final int samplers;
+    private final int uniformBuffers;
+
+    Shaders(String baseName, ShaderStage stage, int samplers, int uniformBuffers) {
+        this.baseName = baseName;
+        this.stage = stage;
+        this.samplers = samplers;
+        this.uniformBuffers = uniformBuffers;
+    }
+
+    /// `card.vert`, …: the source is `src/main/shaders/<base name>.hlsl`.
+    public String baseName() {
+        return baseName;
+    }
+
+    /// The code in every format that was compiled.
+    public ShaderCode load() {
+        return ShaderCode.load(stage, DIRECTORY + baseName, samplers, uniformBuffers, Shaders::resource);
+    }
+
+    private static InputStream resource(String name) {
+        return Shaders.class.getResourceAsStream(name);
+    }
+}

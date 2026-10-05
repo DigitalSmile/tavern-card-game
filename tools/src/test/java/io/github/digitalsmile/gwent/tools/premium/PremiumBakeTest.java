@@ -46,6 +46,7 @@ class PremiumBakeTest {
     Path dump;
 
     private final List<String> encoded = Collections.synchronizedList(new ArrayList<>());
+    private final List<Duration> decoded = Collections.synchronizedList(new ArrayList<>());
     private final ByteArrayOutputStream log = new ByteArrayOutputStream();
     private BufferedImage art;
 
@@ -81,6 +82,37 @@ class PremiumBakeTest {
         assertEquals(JsonNull.INSTANCE, cards.object("200").get("alignment"), "no art, no alignment");
         assertTrue(Files.isRegularFile(dump.resolve("baked/faces/100.png")));
         assertFalse(Files.exists(dump.resolve("baked/faces/200.png")), "no art, no face");
+        for (int id : new int[]{100, 200}) {
+            for (var profile : StreamProfile.values()) {
+                var poster = "posters/" + id + "-" + profile.cliName() + ".jpg";
+                assertEquals(poster, cards.object(Integer.toString(id)).object("streams").object(profile.cliName())
+                        .string("poster"));
+                var image = ImageIO.read(dump.resolve("baked").resolve(poster).toFile());
+                assertEquals(270, image.getWidth(), "the decoded first frame");
+            }
+        }
+    }
+
+    @Test
+    void aBakedCardWithoutPostersGetsThemWithoutEncodingOrAligning() throws Exception {
+        bake(config(Set.of(100), false, false));
+        try (var posters = Files.list(dump.resolve("baked/posters"))) {
+            for (var poster : posters.toList()) {
+                Files.delete(poster);
+            }
+        }
+        encoded.clear();
+        decoded.clear();
+        assertEquals(0, bake(config(Set.of(100), false, false)));
+        assertEquals(List.of(), encoded, "the streams exist");
+        assertEquals(List.of(Duration.ZERO, Duration.ZERO), decoded, "two first frames, no alignment frames");
+        assertTrue(Files.isRegularFile(dump.resolve("baked/posters/100-board.jpg")));
+        assertTrue(Files.isRegularFile(dump.resolve("baked/posters/100-inspect.jpg")));
+        var card = JsonReader.read(dump.resolve("baked/manifest.json")).asObject().object("cards").object("100");
+        assertTrue(card.object("alignment").bool("trusted", false), "the recorded alignment is kept");
+        decoded.clear();
+        assertEquals(0, bake(config(Set.of(100), false, false)));
+        assertEquals(List.of(), decoded, "nothing left to do");
     }
 
     @Test
@@ -125,7 +157,7 @@ class PremiumBakeTest {
         assertTrue(card.bool("placeholderArt", false));
         assertEquals(JsonNull.INSTANCE, card.get("alignment"));
         assertTrue(Files.isRegularFile(dump.resolve("baked/faces/100.png")), "the face sheet shows it");
-        assertTrue(log.toString(StandardCharsets.UTF_8).contains("Art is a card back, still to come from the video: 100"));
+        assertTrue(log.toString(StandardCharsets.UTF_8).contains("Art is a card back, the poster is the still: 100"));
     }
 
     @Test
@@ -165,7 +197,10 @@ class PremiumBakeTest {
         };
         var check = new StreamCheck(file -> new Probed(facts(file)));
         // the "video" shows the art's rectangle (20, 30, 450 wide)
-        FrameSource frames = (_, times) -> times.stream().map(_ -> crop(art, 20, 30, 450, 646)).toList();
+        FrameSource frames = (_, times) -> {
+            decoded.addAll(times);
+            return times.stream().map(_ -> crop(art, 20, 30, 450, 646)).toList();
+        };
         return new PremiumBake(config, encoder, check, frames, new ArtAligner(), PlaceholderArt.load(dump.resolve("cardbacks")),
                 new PrintStream(log, true, StandardCharsets.UTF_8)).run();
     }

@@ -1,10 +1,10 @@
 # Status
 
-Last updated: 2026-10-05 (rule variants for the weakly sourced client rules D10–D18, ADR 0036; before that client rules from patch notes, D1–D9, ADR 0035, and the client rules research in rules.md, 18 differences D1–D18, and M2 slice 22: the last 20 in-scope cards, every Neutral, Northern Realms and Nilfgaard card scripted, ADR 0034; before that slice 21, the Master Mirror and Merchants of Ofir sets, ADR 0033). Milestones as in [the plan](design/gwent-clone-plan.md), section 11.
+Last updated: 2026-10-05 (Logback as the applications' SLF4J backend, and `./gradlew run` starting only the game, ADR 0039; before that M0 Spike A, the board as an SDL_GPU scene inside Goldberry: Goldberry is the host, ADR 0038; before that premium posters, every baked stream's first frame as the card's still, ADR 0037; before that rule variants for the weakly sourced client rules D10–D18, ADR 0036, client rules from patch notes, D1–D9, ADR 0035, and the client rules research in rules.md, 18 differences D1–D18, and M2 slice 22: the last 20 in-scope cards, every Neutral, Northern Realms and Nilfgaard card scripted, ADR 0034; before that slice 21, the Master Mirror and Merchants of Ofir sets, ADR 0033). Milestones as in [the plan](design/gwent-clone-plan.md), section 11.
 
 | Milestone | State |
 |---|---|
-| M0 — Inventory and spikes | **In progress**: grabber, card-import, dump inventory, media probe done; full grab complete (11,919 files, 0 failed); premium survey done; starter deck lists frozen (house lists, ADR 0013); Spike C done (premium pipeline, ADR 0016; full bake of all 1,268 cards done and reviewed, ADR 0025); Spike A and the reference set open |
+| M0 — Inventory and spikes | **In progress**: grabber, card-import, dump inventory, media probe done; full grab complete (11,919 files, 0 failed); premium survey done; starter deck lists frozen (house lists, ADR 0013); Spike C done (premium pipeline, ADR 0016; full bake of all 1,268 cards done and reviewed, ADR 0025; posters, ADR 0037); Spike A done (Goldberry is the host: board in a `canvas3d`, instanced cards, widget overlay, fall-through input, ADR 0038); the reference set open |
 | M1 — Rules core | **Done**: exit criterion met (vanilla match in the console, replays to the same hash) |
 | M2 — Effect engine and starter pool | **Exit criterion met**: 10,000 tier 1 vs. tier 1 matches without violations (seeds 1 and 2026). Done: effect engine, orders, specials, choices, turn end, Vitality/Bleeding, timers, Veil/Resilience/Spying, Disloyal, Summon, multi-target, reactions, deck plays, leader abilities, stratagems, Poison, Immunity, Seize, Duel, Deathblow, Grace, Exposed, keyword conditions, Create, row choices, artifacts, plays from hand/deck/graveyard, cooldowns and Resupply, Transform, Initiative, start-of-turn/round/game triggers, row effects, deck manipulation, two-step choices, Flanking, Echo, Patience, Counters, evolve, Scenarios, Infused, leader abilities as full cards (command-zone reactions, replacement, blessings), back to the hand, Discard, row-effect durations, turn-ending/destroyed/banished reactions, Shupe's adventures, moves to the opposite row and into the other deck, round-end abilities, start placement, moves inside a deck or hand, repeated Deploys, Spawn reactions, Defender, Replay, deck to graveyard, boost sources, damage reactions, the turn's damage and boost, Create offers, evolving after a won round, play history, cards given to another hand, the rightmost hand card, banked charges, targeted reactions, optional and yes/no questions, remembered cards, fixed power and power that follows armor, Spying and Order histories, statuses off the board; 642 scripts (612 deck cards, blessings and tokens, 14 leaders, 7 curses, 9 stratagems): **every Neutral, Northern Realms and Nilfgaard card is scripted**; both starter decks fully scripted; AI tiers 0 and 1 |
 | M3–M10 | Not started |
@@ -13,7 +13,7 @@ Last updated: 2026-10-05 (rule variants for the weakly sourced client rules D10�
 
 **Build and conventions** ([ADR 0001](adr/0001-project-structure.md))
 - [x] Gradle multi-module build, Kotlin DSL, JDK 25 toolchain, `-Xlint:all -Werror`, JUnit 6
-- [x] Modules `:json`, `:rules`, `:cards`, `:sim`, `:tools`
+- [x] Modules `:json`, `:rules`, `:cards`, `:sim`, `:tools`; `:ai`; `:render` and `:app` since Spike A (ADR 0038)
 - [x] `checkImports` build check (no inline fully qualified names)
 - [x] Git repository (branch `main`, 2026-10-03); `.gitignore` keeps the dump, `/data.json` and grabbed assets out, the synthetic `tools` test fixture in
 
@@ -46,7 +46,21 @@ Last updated: 2026-10-05 (rule variants for the weakly sourced client rules D10�
 - [x] Full bake of all 1,268 cards (2026-10-04): 0 failed (2 alignment timeouts under load, re-run in seconds); board 1,262.9 MiB, inspect 2,757.7 MiB
 - [x] Review of the low scores ([ADR 0025](adr/0025-premium-full-bake-review.md)): 36 cards have a card back as art (detected, `placeholderArt` in the manifest, no alignment); many loops are re-staged scenes that no rectangle fits, at scores up to ~0.36, so the alignment is a framing hint and a premium card's still comes from its video; four aligner variants measured, none better
 - [x] `--faces` covers baked cards without re-encoding; `--realign` aligns baked cards again
-- [ ] Poster image per card (the video's first frame) for the still (ADR 0025, decision 3)
+- [x] Poster per stream, its first frame decoded by Goldberry, for the still ([ADR 0037](adr/0037-premium-posters.md)): `posters/<card>-board.jpg` and `-inspect.jpg`, manifest schema 2. Run on the full bake: 2,536 posters, 0 failed, 64 s, 125 MiB; alignments kept
+
+**Logging and the root `run`** ([ADR 0039](adr/0039-logback-and-the-root-run-task.md))
+- [x] Logback 1.6.5 is the SLF4J backend of `:app` and `:tools` (runtime only), with one `logback.xml` each: stderr, INFO for the game and Goldberry, WARN for the rest, `-Dgwent.log.level` to raise; tests at WARN. Goldberry's log was dropped before (SLF4J's no-op logger)
+- [x] Spike A logs its report through SLF4J
+- [x] Fixed "the app is not closing": the root `run` (and the IDE's "gwent [run]") also started `:sim:run`, whose console waits on stdin after the window closes. Now `./gradlew run` starts only `:app`; `:sim:run` and `:tools:run` run when named by path
+
+**M0: Spike A, the board inside Goldberry** ([ADR 0038](adr/0038-spike-a-gpu-board-in-goldberry.md), [usage](render.md))
+- [x] Decided: **Goldberry is the host**; the offscreen-UI fallback is not needed. All four needs of plan section 2 are met by `goldberry-gpu` as published: `canvas3d` with a `Canvas3dRenderer` (device, frame, target), `continuous` drawing, the composited present with widgets over the GPU layer, and input routing
+- [x] `:render`: `Vec3`/`Mat4`/`Ray`, `Camera` (63° pitch, 38° field of view), `CardMesh` (rounded thin box, 336 vertices), `CardInstance` (80 bytes per card), `BoardLayout` (rows, hand, opponent's hand), `BoardScene`, `Picker` (ray against the drawn matrices), `BoardRenderer` (play surface plus one instanced draw for all cards), `FrameCapture`
+- [x] Shaders in HLSL, compiled offline by DXC and SPIRV-Cross (`:render:compileShaders`) and committed with their sources' SHA-256; `ShaderManifestTest` catches a stale compile
+- [x] `:app`: `BoardView` (canvas plus overlay), `SceneInput` (the fall-through: an ancestor of canvas and overlay; capture clears hover, bubble sets it), `HudPanel` (opaque overlay region), the starter decks as a demo board, `SpikeA` with a report, `--stress=N` and `--capture=<png>`
+- [x] Fall-through tested in a Goldberry offscreen session: buttons keep their clicks, text lets moves and clicks through, a panel keeps them and clears a stale hover
+- [x] Measured (GTX 1660 Ti, Vulkan, 1600×900): 29 cards 0.67 ms CPU per frame; 5,029 cards 1.12 ms; composited window paint 3.7 ms vs. 9.4 ms read back; `goldberry.gpu=off` degrades to Goldberry's notice
+- [x] Goldberry gaps for M3–M5 filed: GB-005 texture arrays, GB-006 float formats, GB-007 multisampling, GB-008 compute and additive blending, GB-009 sampled depth and depth-only passes, GB-010 mip levels, GB-011 no offscreen GPU render or window capture for an application, GB-012 natives error message
 
 **M0: card data** ([ADR 0003](adr/0003-card-data-import.md))
 - [x] `gwent-tools card-import`: faction/coin filter, enum mapping, keywords, string tables, keyword histogram
@@ -323,7 +337,7 @@ Last updated: 2026-10-05 (rule variants for the weakly sourced client rules D10�
 
 ## Tests
 
-1,302 tests, all green (`./gradlew build`): json 22 · rules 318 · cards 691 · ai 57 · sim 70 · tools 144. The card, starter deck and sim tests need `data.json` (repository root, or `GWENT_DATA`); without it they fail with `MissingCardDataException` instead of skipping (ADR 0017).
+1,398 tests, all green (`./gradlew build`): json 22 · rules 318 · cards 691 · ai 57 · sim 70 · tools 150 · render 67 · app 23. The card, starter deck and sim tests need `data.json` (repository root, or `GWENT_DATA`); without it they fail with `MissingCardDataException` instead of skipping (ADR 0017).
 
 ## Findings from the dump and site
 
@@ -367,7 +381,6 @@ Last updated: 2026-10-05 (rule variants for the weakly sourced client rules D10�
 
 ## Next
 
-1. M0 Spike C follow-up: a poster image per premium card (its video's first frame, ADR 0025) written by the baker, so the renderer's still never jumps into the loop.
-2. M2: done with the in-scope pool: every Neutral, Northern Realms and Nilfgaard card is scripted. Next for the cards: verify the interpretations against the client (item 4), then the other factions (Monsters, Skellige, Scoia'tael) when the plan takes them up.
-3. M0: Spike A (SDL_GPU scene inside Goldberry). Spike B is covered by the effect engine tests (vanilla, targeted Deploy, Order with charges, Deathwish, play-from-deck).
-4. Rules: resolve the 267 "to verify against the client" items in [rules.md](rules.md). The client research of 2026-10-05 ([rules.md](rules.md#client-research-sweep-of-2026-10-05)) settled about 25 of them and found 18 differences; D1–D9 (official evidence) are done (ADR 0035); D10–D18 are rule variants (ADR 0036). Next: check the variants and the "not found" items in the client, then make the confirmed variants the rule.
+1. M2: done with the in-scope pool: every Neutral, Northern Realms and Nilfgaard card is scripted. Next for the cards: verify the interpretations against the client (item 4), then the other factions (Monsters, Skellige, Scoia'tael) when the plan takes them up.
+2. M0: the reference set (60 fps captures and 1080p screenshots of the original) and `palette-sampler`, then fit the board camera and the colour tokens to them. Spike A (ADR 0038) and Spike C are done; Spike B is covered by the effect engine tests. The board's next GPU features wait on GB-005 to GB-011 (texture arrays for the face cache, HDR formats, shadows, mips, offscreen GPU tests).
+3. Rules: resolve the 267 "to verify against the client" items in [rules.md](rules.md). The client research of 2026-10-05 ([rules.md](rules.md#client-research-sweep-of-2026-10-05)) settled about 25 of them and found 18 differences; D1–D9 (official evidence) are done (ADR 0035); D10–D18 are rule variants (ADR 0036). Next: check the variants and the "not found" items in the client, then make the confirmed variants the rule.

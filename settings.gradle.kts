@@ -7,4 +7,6 @@ include(
     "ai",
     "sim",
     "tools",
+    "render",
+    "app",
 )

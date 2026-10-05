@@ -11,7 +11,7 @@ import java.util.Set;
 /// Settings of a `premium` run.
 ///
 /// @param dump   the grabber's output root (`index.json`, `premium/`, `art/`)
-/// @param out    directory for the baked streams, `manifest.json` and `faces/`
+/// @param out    directory for the baked streams, `posters/`, `manifest.json` and `faces/`
 /// @param cards  card ids to bake; empty for every premium card
 /// @param limit  bake at most this many cards (0: no limit)
 /// @param jobs   cards baked at once (each FFmpeg uses several threads itself)
@@ -70,9 +70,11 @@ public record PremiumConfig(Path dump, Path out, Set<Integer> cards, int limit, 
                 Bakes the grabbed premium videos (H.264 + AAC) into the two streams the game plays
                 (ADR 0016): a board stream (VP9 270×388, no audio) and an inspect stream (AV1
                 558×800, Opus), both cropped to the static art's aspect, every frame kept. Each
-                stream is checked with Goldberry's probe, and each video is aligned against its
-                static art. Needs FFmpeg with libvpx, SVT-AV1 and libopus. Resumable: cards whose
-                streams exist are skipped.
+                stream is checked with Goldberry's probe, its first frame is saved as the card's
+                still (posters/<id>-board.jpg, posters/<id>-inspect.jpg, decoded by Goldberry), and
+                each video is aligned against its static art. Needs FFmpeg with libvpx, SVT-AV1 and
+                libopus. Resumable: cards whose streams and posters exist are skipped; a baked card
+                without posters gets them without a new encode, keeping its alignment.
 
                   --dump <dir>     grabber output root (default: ./dump)
                   --out <dir>      output directory (default: <dump>/premium-baked)

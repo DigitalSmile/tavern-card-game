@@ -1,0 +1,116 @@
+package io.github.digitalsmile.gwent.render.scene;
+
+import io.github.digitalsmile.gwent.render.board.Lane;
+import io.github.digitalsmile.gwent.render.card.CardLook;
+import io.github.digitalsmile.gwent.render.math.Mat4;
+import io.github.digitalsmile.gwent.render.math.Vec3;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.OptionalInt;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class BoardSceneTest {
+
+    private static final CardLook LOOK = new CardLook(0x4060A0, false, 1);
+
+    private static List<SceneCard> fullBoard() {
+        var cards = new ArrayList<SceneCard>();
+        var key = 0;
+        for (var lane : Lane.values()) {
+            for (var i = 0; i < lane.capacity(); i++) {
+                cards.add(new SceneCard(key++, Placement.in(lane), LOOK));
+            }
+        }
+        return cards;
+    }
+
+    @Test
+    void refusesDuplicateKeysAndOverfullLanes() {
+        var scene = BoardScene.board();
+        var twice = new SceneCard(1, Placement.in(Lane.PLAYER_MELEE), LOOK);
+        assertThrows(IllegalArgumentException.class, () -> scene.cards(List.of(twice, twice)));
+        var ten = new ArrayList<SceneCard>();
+        for (var i = 0; i < 10; i++) {
+            ten.add(new SceneCard(i, Placement.in(Lane.PLAYER_MELEE), LOOK));
+        }
+        assertThrows(IllegalArgumentException.class, () -> scene.cards(ten));
+    }
+
+    @Test
+    void instancesFollowTheCardsInOrder() {
+        var scene = BoardScene.board();
+        var free = Mat4.translation(9, 9, 9);
+        scene.cards(List.of(new SceneCard(5, Placement.at(free), LOOK),
+                new SceneCard(6, Placement.in(Lane.PLAYER_MELEE), LOOK)));
+        var instances = scene.instances();
+        assertEquals(2, instances.size());
+        assertEquals(free, instances.get(0).model());
+        assertEquals(0, instances.get(1).model().transformPoint(Vec3.ZERO).x(), 1e-6);
+    }
+
+    /// The round trip the input layer relies on: the screen position of any card's centre picks
+    /// that card.
+    @ParameterizedTest
+    @ValueSource(doubles = {16 / 9.0, 16 / 10.0})
+    void everyCardIsPickedAtItsOwnCentre(double aspect) {
+        var scene = BoardScene.board();
+        scene.cards(fullBoard());
+        var instances = scene.instances();
+        for (var i = 0; i < instances.size(); i++) {
+            var centre = instances.get(i).model().transformPoint(Vec3.ZERO);
+            var screen = scene.camera().screen(centre, aspect);
+            var picked = scene.pick(screen.x(), screen.y(), aspect).orElseThrow();
+            assertEquals(scene.cards().get(i).key(), picked.key(), "card " + i);
+        }
+    }
+
+    @Test
+    void theSurfaceBetweenRowsPicksNothing() {
+        var scene = BoardScene.board();
+        scene.cards(fullBoard());
+        var screen = scene.camera().screen(Vec3.ZERO, 16 / 9.0);
+        assertTrue(scene.pick(screen.x(), screen.y(), 16 / 9.0).isEmpty());
+    }
+
+    @Test
+    void hoverAndSelectionLiftTheCard() {
+        var scene = BoardScene.board();
+        scene.cards(List.of(new SceneCard(1, Placement.in(Lane.PLAYER_MELEE), LOOK)));
+        var resting = scene.instances().getFirst().model().transformPoint(Vec3.ZERO).y();
+        var revision = scene.revision();
+        assertTrue(scene.hover(OptionalInt.of(1)));
+        assertFalse(scene.hover(OptionalInt.of(1)), "unchanged");
+        assertTrue(scene.revision() > revision);
+        var hovered = scene.instances().getFirst();
+        assertEquals(resting + BoardScene.HOVER_LIFT, hovered.model().transformPoint(Vec3.ZERO).y(), 1e-6);
+        assertEquals(1, hovered.hover());
+        scene.toggleSelected(1);
+        var selected = scene.instances().getFirst();
+        assertEquals(resting + BoardScene.SELECTED_LIFT, selected.model().transformPoint(Vec3.ZERO).y(), 1e-6);
+        assertEquals(1, selected.selected());
+        scene.toggleSelected(1);
+        assertTrue(scene.selected().isEmpty());
+    }
+
+    @Test
+    void replacingTheCardsKeepsHoverOnlyOnCardsStillThere() {
+        var scene = BoardScene.board();
+        scene.cards(List.of(new SceneCard(1, Placement.in(Lane.PLAYER_HAND), LOOK),
+                new SceneCard(2, Placement.in(Lane.PLAYER_HAND), LOOK)));
+        scene.hover(OptionalInt.of(1));
+        scene.toggleSelected(2);
+        scene.cards(List.of(new SceneCard(1, Placement.in(Lane.PLAYER_MELEE), LOOK)));
+        assertEquals(OptionalInt.of(1), scene.hovered());
+        assertTrue(scene.selected().isEmpty());
+        scene.clearSelection();
+        assertTrue(scene.selected().isEmpty());
+    }
+}

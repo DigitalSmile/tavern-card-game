@@ -10,6 +10,14 @@ Version in use: `dev.goldberry:*:2026.2-20261004.195802-6` (build 6 of `2026.2-S
 | GB-002 | goldberry-media | No pixel format for H.264 tracks | `gwent-tools probe-media` | Low | Fixed in `2026.2-20261004.195802-6` |
 | GB-003 | goldberry-media | `MediaPlayer` cannot loop a source seamlessly | premium cards on the board (M6) | High | Fixed in `2026.2-20261004.195802-6` |
 | GB-004 | goldberry-media | A paused seek into the last ~2 s of a source with an audio track shows no picture | `gwent-tools premium` frame grabs, inspect view scrubbing | Medium | Fixed in `2026.2-20261004.195802-6` |
+| GB-005 | goldberry-gpu | No texture arrays: a texture has one layer | the card-face cache (M3) | Medium | Open |
+| GB-006 | goldberry-gpu | No float colour formats for render targets | the HDR scene, bloom and tonemapping (M3–M5) | Medium | Open |
+| GB-007 | goldberry-gpu | No multisampling: pipelines and targets have one sample | card edges on the board (M3) | Low | Open |
+| GB-008 | goldberry-gpu | No compute pipelines, storage buffers or additive blending | particles and VFX (M5) | Medium | Open |
+| GB-009 | goldberry-gpu | A depth texture cannot be sampled, and a pass needs a colour target | shadow maps (M3) | Medium | Open |
+| GB-010 | goldberry-gpu | No mip levels: a texture has one, and uploads fill level 0 | board and card textures (M3) | Medium | Open |
+| GB-011 | goldberry-gpu | An application cannot render a `canvas3d` offscreen, or capture a composited window | GPU golden tests of the board (M3), the reference captures (M0) | Medium | Open |
+| GB-012 | goldberry-natives | The missing-natives error names an artifact that does not exist | first run of `:app` | Low | Open |
 
 ## GB-001: `MediaProbe` reports no frame rate or frame count
 
@@ -62,3 +70,83 @@ record Video(int width, int height, Optional<String> pixelFormat, OptionalInt pr
 **Where gwent needs it.** `gwent-tools premium` grabs stills from the baked streams through `MediaPlayer` (alignment against the static art, card-face samples), and the inspect view (M6) will let the player scrub. The tool reads the silent board stream for now, which is the cheaper stream anyway, so it is not blocked.
 
 **Repro.** `ffmpeg -f lavfi -i testsrc2=s=64x96:r=60:d=20 -f lavfi -i sine=f=440:d=20:r=48000 -c:v libvpx-vp9 -crf 50 -b:v 0 -g 600 -c:a libopus -b:a 24k -shortest repro.webm` (186 KB). Open it, `pause()`, then seek to 5,000, 17,000, 18,500, 19,500 and 10,000 ms, waiting 1.5 s each: the pictures are at 5,000, 17,000, **17,000, 17,000**, 10,000 ms. With `-an`, all five land.
+
+## GB-005: no texture arrays
+
+**What's missing.** `TextureSpec` is "a 2D texture with one mip level, one layer and one sample". It has no layer count, and `CopyPass.upload` cannot address a layer. HLSL `Texture2DArray` therefore has nothing to bind.
+
+**Where gwent needs it.** The card-face cache (plan section 6, "Cards"): each visible card owns a layer in a card-face texture array, about 64 layers. A 2D compose pass rebuilds a layer when the card's visible state changes. The scene shader samples one texture array indexed per instance, so all cards stay one instanced draw ([ADR 0038](adr/0038-spike-a-gpu-board-in-goldberry.md), decision 6).
+
+**Expected API.** `TextureSpec` with a `layers` count (default 1), or a `TextureSpec.array(format, width, height, layers, usages)`. Uploads and render passes take a layer: `CopyPass.upload(texture, layer, …)` and a `RenderTarget` for one layer, so a layer can be composed into. The sampler binding stays `bindFragmentSamplers`.
+
+**Repro.** `new TextureSpec(format, w, h, usages)` has no layer argument. `SDL_GPUTextureCreateInfo.layer_count_or_depth` is always 1.
+
+## GB-006: no float colour formats
+
+**What's missing.** `TextureFormat` has `R8`, `R8G8`, `R8G8B8A8`, `R16`, `R16G16`, `B8G8R8A8` (all UNORM) and the depth formats. There is no `R16G16B16A16_FLOAT` and no `R11G11B10_UFLOAT`.
+
+**Where gwent needs it.** The frame of plan section 6: the scene is drawn in HDR, then bloom, depth of field, grade, tonemap and vignette, then the Goldberry layer. Bloom needs values above 1 to survive until the tonemap.
+
+**Expected API.** `TextureFormat.R16G16B16A16_FLOAT` (and ideally `R11G11B10_UFLOAT`), usable as `COLOR_TARGET` and `SAMPLER` and in `PipelineSpec.targetFormat`. The canvas's own target can stay BGRA. The renderer tonemaps into it in its last pass.
+
+**Repro.** `TextureFormat.values()` lists no float colour format.
+
+## GB-007: no multisampling
+
+**What's missing.** `PipelineSpec` is "one colour target, one sample", and `TextureSpec` has one sample. Nothing resolves a multisampled target.
+
+**Where gwent needs it.** Card edges on the board. In Spike A's capture the tilted hand cards and the rows' outlines show stair-stepping at 1600×900. A post-process AA pass (FXAA/SMAA) is the alternative, so this is low priority.
+
+**Expected API.** A sample count on `TextureSpec` and `PipelineSpec`, and a resolve target on `GpuFrame.renderPass` (SDL_GPU's `SDL_GPU_STOREOP_RESOLVE`).
+
+**Repro.** `PipelineSpec.builder(...)` has no sample count. `Canvas3dTarget.colour()` is single-sampled.
+
+## GB-008: no compute pipelines, storage buffers or additive blending
+
+**What's missing.** The API has graphics pipelines only: no compute pipeline, no compute pass, no storage buffer or storage texture usage (`BufferUsage` is `VERTEX` and `INDEX`). `BlendMode` is `REPLACE` and `PREMULTIPLIED_OVER`, with no additive mode.
+
+**Where gwent needs it.** VFX (plan section 6): "particles simulate in compute pipelines". Particles, ribbons and glows are drawn additively. Distortion needs the scene colour as a texture, which `renderTarget` already allows.
+
+**Expected API.** `GpuDevice.createComputePipeline(ComputeSpec)`, `GpuFrame.computePass(...)` with `dispatch(x, y, z)`, and `BufferUsage.STORAGE_READ` / `STORAGE_WRITE` (vertex-readable after a compute write). `BlendMode.ADDITIVE` (one, one) and, ideally, a general blend state.
+
+**Repro.** No `ComputePipeline` type in `dev.goldberry.gpu`. `BlendMode.values()` has two entries.
+
+## GB-009: depth textures cannot be sampled, and every pass needs a colour target
+
+**What's missing.** `TextureSpec` refuses a depth format with any usage other than `DEPTH_TARGET` ("can only be a depth target"). `PipelineSpec` requires a colour `targetFormat`. `GpuFrame.renderPass` requires a colour target.
+
+**Where gwent needs it.** The frame starts with a shadow depth pass (plan section 6): a depth-only pass from the light, then the scene samples that depth map. Depth of field also reads the scene depth.
+
+**Expected API.** `TextureSpec.depth(...)` with `SAMPLER` allowed (SDL_GPU supports `D16`/`D32` with `SAMPLER` on all backends). A `PipelineSpec` with no colour target (depth only). `GpuFrame.renderPass(DepthTarget, body)` with no colour target. A comparison sampler (`SamplerSpec` with a `CompareOp`) for PCF.
+
+**Repro.** `new TextureSpec(TextureFormat.D32_FLOAT, 1024, 1024, EnumSet.of(TextureUsage.DEPTH_TARGET, TextureUsage.SAMPLER))` throws `IllegalArgumentException`.
+
+## GB-010: no mip levels
+
+**What's missing.** One mip level per texture. Uploads fill it whole or by regions. There is no way to create mips or to generate them (`SDL_GenerateMipmapsForGPUTexture`).
+
+**Where gwent needs it.** Plan section 2: textures are baked offline into a mip-chained container and uploaded at runtime. Board textures and card faces seen at a slant shimmer without mips.
+
+**Expected API.** A `mipLevels` count on `TextureSpec`, `CopyPass.upload(texture, level, …)`, `GpuFrame.generateMipmaps(texture)`, and a mip filter on `SamplerSpec`.
+
+**Repro.** `TextureSpec` has no level count. `SamplerSpec` is `(filter, addressMode)`.
+
+## GB-011: an application cannot render a `canvas3d` offscreen, or capture a composited window
+
+**What's missing.** `GpuDevice` "is not made by an application", and `Offscreen.gpu(GpuSurface)` needs a `GpuSurface.ReadBack`. Its implementation, `SdlReadbackSurface`, is in the unexported `dev.goldberry.gpu.composite`, and the `CompositeHarness` test fixture is not published. An application's tests therefore cannot render a `Canvas3dRenderer` and compare its picture. A composited window can't be captured either. GNOME refuses the shell's screenshot call to a script, so Spike A reads back its own scene (`FrameCapture`, through `GpuFrame.readback`), without the widgets over it.
+
+**Where gwent needs it.** GPU golden tests of the board, from M3's first slice (camera, lighting, the face cache). The reference set of M0 compares the clone's frames with captures of the original, overlay included.
+
+**Expected API.** Either a public read-back surface, `Offscreen.of(w, h).gpu(GpuSurfaces.readBack())`, so `session.frame()` contains the canvas's pixels. Or a published `goldberry-gpu` test fixture that does the same. And `Window.capture()` (or a `--capture=` launcher flag like `--frames=`) giving the composited frame as a `PixelBuffer`.
+
+**Repro.** In gwent's `BoardViewTest` the offscreen session shows Goldberry's "no GPU" notice where the board is; there is no public way to hand it a device.
+
+## GB-012: the missing-natives error names an artifact that does not exist
+
+**What's wrong.** Without libgoldberry on the classpath, `NativeLibrary` says: "Add the goldberry-natives-linux-x64 artifact, or set -Dgoldberry.native.library." No such artifact is published. The natives are classifier jars of `goldberry-natives` (`dev.goldberry:goldberry-natives:<version>:linux-x64`).
+
+**Where gwent needs it.** The first run of `:app` (Spike A) failed with this message. The fix was `runtimeOnly("dev.goldberry:goldberry-natives::linux-x64")`.
+
+**Expected.** The message names the classifier: "Add dev.goldberry:goldberry-natives with classifier linux-x64".
+
+**Repro.** Run any Goldberry application with `goldberry-gpu` and no natives classifier jar on the classpath.

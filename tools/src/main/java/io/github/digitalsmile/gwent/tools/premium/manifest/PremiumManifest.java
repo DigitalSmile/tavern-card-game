@@ -21,11 +21,11 @@ import java.util.Optional;
 import java.util.TreeMap;
 
 /// `manifest.json` of the baked premium streams: one entry per card, merged across runs (cards
-/// outside a run keep their entry), in card id order. The game reads stream names and the
-/// alignment from it.
+/// outside a run keep their entry), in card id order. The game reads stream names, posters and the
+/// alignment from it. Schema 2 added each stream's `poster` (ADR 0037).
 public final class PremiumManifest {
 
-    public static final int SCHEMA = 1;
+    public static final int SCHEMA = 2;
 
     private final TreeMap<Integer, JsonObject> cards = new TreeMap<>();
 
@@ -56,6 +56,16 @@ public final class PremiumManifest {
         return cards.size();
     }
 
+    /// The alignment the card's entry records, if any (a later run reuses it instead of aligning again).
+    public Optional<Alignment> alignment(int cardId) {
+        var card = cards.get(cardId);
+        if (card == null || !(card.find("alignment").orElse(JsonNull.INSTANCE) instanceof JsonObject a)) {
+            return Optional.empty();
+        }
+        return Optional.of(new Alignment(a.integer("x"), a.integer("y"), a.integer("width"), a.integer("height"),
+                ((JsonNumber) a.get("score")).doubleValue()));
+    }
+
     public JsonObject json() {
         var byId = JsonObject.builder();
         cards.forEach((id, card) -> byId.put(id.toString(), card));
@@ -81,6 +91,7 @@ public final class PremiumManifest {
                     .put("height", stream.height())
                     .put("durationMs", stream.duration().toMillis())
                     .put("audio", stream.audio())
+                    .put("poster", stream.poster().<JsonValue>map(JsonValue::of).orElse(JsonNull.INSTANCE))
                     .build());
         }
         var json = JsonObject.builder()

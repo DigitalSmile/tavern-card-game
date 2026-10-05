@@ -1,6 +1,6 @@
 # Gwent clone
 
-A single-player, desktop Gwent with Witcher 3 mini-game progression and the rules and cards of standalone *GWENT: The Witcher Card Game*. Java 25. The only non-JDK dependency is [Goldberry](https://github.com/DigitalSmile/goldberry), the owner's UI and media toolkit, used as `-SNAPSHOT` builds ([ADR 0005](docs/adr/0005-goldberry-dependency-and-media-probe.md)). Goldberry gaps are filed in [docs/goldberry-issues.md](docs/goldberry-issues.md), never worked around.
+A single-player, desktop Gwent with Witcher 3 mini-game progression and the rules and cards of standalone *GWENT: The Witcher Card Game*. Java 25. The non-JDK dependencies are [Goldberry](https://github.com/DigitalSmile/goldberry), the owner's UI and media toolkit, used as `-SNAPSHOT` builds ([ADR 0005](docs/adr/0005-goldberry-dependency-and-media-probe.md)), and Logback as the applications' SLF4J backend ([ADR 0039](docs/adr/0039-logback-and-the-root-run-task.md)). Goldberry gaps are filed in [docs/goldberry-issues.md](docs/goldberry-issues.md), never worked around.
 
 - Plan: [docs/design/gwent-clone-plan.md](docs/design/gwent-clone-plan.md)
 - Design system: [docs/design/gwent-design-system.md](docs/design/gwent-design-system.md)
@@ -30,6 +30,8 @@ export JAVA_HOME=~/.jdks/corretto-25.0.4.1
 | `:cards` | dump reader (`cards.dump`), card pool and string tables built from `data.json` at runtime (`cards.data.CardData`), coverage gate, card scripts by card id (`ScriptRegistry`), the starter decks (`StarterDecks`, [ADR 0013](docs/adr/0013-starter-decks-start-triggers-row-effects.md)) |
 | `:ai` | the `Agent` API and AI tiers: 0 random, 1 one-turn lookahead with rule-based pass and mulligan ([ADR 0009](docs/adr/0009-ai-tier-1.md), one sample and search memory per turn: [ADR 0015](docs/adr/0015-turn-plan-search-memory.md)) |
 | `:sim` | console match driver, AI-vs-AI batch runner, vanilla and scripted demo decks |
+| `:render` | the board scene on SDL_GPU, drawn in a Goldberry `canvas3d`: maths, camera, the instanced card mesh, board layout, picking, HLSL shaders ([ADR 0038](docs/adr/0038-spike-a-gpu-board-in-goldberry.md), [docs/render.md](docs/render.md)) |
+| `:app` | the Goldberry shell; for now the Spike A board: the scene, a widget overlay, and the pointer falling through the overlay to the scene |
 | `:tools` | `gwent-tools grab` (asset grabber), `card-import` (report: what the dump holds, keyword histogram, coverage), `probe-media` (video survey through Goldberry) and `premium` (bakes the premium videos into the game's streams, [ADR 0016](docs/adr/0016-premium-video-pipeline.md)) |
 
 ## Collect the assets
@@ -54,6 +56,18 @@ tools/build/install/gwent-tools/bin/gwent-tools premium --cards 112101 --faces  
 ```
 
 See [docs/tools/premium.md](docs/tools/premium.md).
+
+## Run the board (Spike A)
+
+```bash
+./gradlew -q run                                             # the game (:app); the other applications run only by path
+./gradlew -q :app:run                                        # the starter decks on the board; hover lifts, click selects
+./gradlew -q :app:run --args='--frames=600 --stress=2000'    # measure: 600 frames with 2,000 more cards
+```
+
+Needs a GPU (Vulkan, Metal or Direct3D 12). See [docs/render.md](docs/render.md) for the options and for recompiling the shaders.
+
+The game and the tools log through Logback to stderr: the game's and Goldberry's loggers at INFO. `-Dgwent.log.level=DEBUG` raises them (pass it in `JAVA_TOOL_OPTIONS` with Gradle); the configuration is `app/src/main/resources/logback.xml` and `tools/src/main/resources/logback.xml`.
 
 ## Play the console match
 

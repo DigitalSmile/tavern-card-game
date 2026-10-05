@@ -1,0 +1,123 @@
+package io.github.digitalsmile.gwent.render.board;
+
+import io.github.digitalsmile.gwent.render.card.CardMesh;
+import io.github.digitalsmile.gwent.render.math.Mat4;
+import io.github.digitalsmile.gwent.render.math.Vec3;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class BoardLayoutTest {
+
+    private static final Vec3 FACE = new Vec3(0, 0, 1);
+    private static final Vec3 TOP = new Vec3(0, 1, 0);
+
+    @Test
+    void rowsDoNotTouch() {
+        var rows = List.of(Lane.OPPONENT_RANGED, Lane.OPPONENT_MELEE, Lane.PLAYER_MELEE, Lane.PLAYER_RANGED);
+        for (var i = 1; i < rows.size(); i++) {
+            var gap = BoardLayout.laneZ(rows.get(i)) - BoardLayout.laneZ(rows.get(i - 1));
+            assertTrue(gap > CardMesh.HEIGHT, rows.get(i - 1) + " and " + rows.get(i));
+        }
+    }
+
+    @Test
+    void aFullRowFitsOnTheSurfaceWithoutOverlap() {
+        assertTrue(BoardLayout.SLOT_PITCH > CardMesh.WIDTH);
+        var last = BoardLayout.slotX(Lane.PLAYER_MELEE, 8, 9);
+        assertEquals(-last, BoardLayout.slotX(Lane.PLAYER_MELEE, 0, 9), 1e-6);
+        assertTrue(last + CardMesh.WIDTH / 2 < BoardLayout.HALF_WIDTH);
+        assertTrue(BoardLayout.RANGED_Z + CardMesh.HEIGHT / 2 < BoardLayout.HALF_DEPTH);
+    }
+
+    @Test
+    void aLanesCardsAreCentred() {
+        assertEquals(0, BoardLayout.slotX(Lane.PLAYER_RANGED, 0, 1));
+        assertEquals(-BoardLayout.SLOT_PITCH / 2, BoardLayout.slotX(Lane.PLAYER_RANGED, 0, 2), 1e-6);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = Lane.class, names = {"OPPONENT_RANGED", "OPPONENT_MELEE", "PLAYER_MELEE", "PLAYER_RANGED"})
+    void rowCardsLieFaceUpTopAwayFromThePlayer(Lane lane) {
+        var pose = BoardLayout.pose(lane, 0, 1, 0);
+        assertTrue(pose.transformDirection(FACE).near(Vec3.UP, 1e-6f));
+        assertTrue(pose.transformDirection(TOP).near(new Vec3(0, 0, -1), 1e-6f));
+        assertEquals(BoardLayout.REST_Y, pose.transformPoint(Vec3.ZERO).y(), 1e-6);
+        assertTrue(BoardLayout.REST_Y - CardMesh.THICKNESS / 2 > 0, "a card does not touch the surface");
+    }
+
+    @Test
+    void theHandFacesTheCameraAndTheOpponentsHandIsFaceDown() {
+        var camera = BoardLayout.camera();
+        var hand = BoardLayout.pose(Lane.PLAYER_HAND, 0, 1, 0);
+        var towardsEye = camera.eye().minus(hand.transformPoint(Vec3.ZERO)).normalized();
+        assertTrue(hand.transformDirection(FACE).dot(towardsEye) > 0.9, "nearly square to the eye");
+        var opponent = BoardLayout.pose(Lane.OPPONENT_HAND, 0, 1, 0);
+        assertTrue(opponent.transformDirection(FACE).near(new Vec3(0, -1, 0), 1e-6f));
+    }
+
+    @Test
+    void aLiftRaisesAlongTheFace() {
+        var resting = BoardLayout.pose(Lane.PLAYER_HAND, 2, 5, 0).transformPoint(Vec3.ZERO);
+        var lifted = BoardLayout.pose(Lane.PLAYER_HAND, 2, 5, 0.2f).transformPoint(Vec3.ZERO);
+        var normal = BoardLayout.pose(Lane.PLAYER_HAND, 2, 5, 0).transformDirection(FACE);
+        assertTrue(lifted.minus(resting).near(normal.times(0.2f), 1e-5f));
+    }
+
+    @Test
+    void laterCardsOfAnOverlappingLaneLieHigher() {
+        var first = BoardLayout.pose(Lane.OPPONENT_HAND, 0, 10, 0).transformPoint(Vec3.ZERO);
+        var second = BoardLayout.pose(Lane.OPPONENT_HAND, 1, 10, 0).transformPoint(Vec3.ZERO);
+        assertTrue(BoardLayout.OPPONENT_HAND_PITCH < CardMesh.WIDTH, "they overlap");
+        assertTrue(second.y() > first.y());
+    }
+
+    @Test
+    void refusesASlotPastTheLane() {
+        assertThrows(IllegalArgumentException.class, () -> BoardLayout.pose(Lane.PLAYER_MELEE, 0, 10, 0));
+        assertThrows(IllegalArgumentException.class, () -> BoardLayout.pose(Lane.PLAYER_MELEE, 3, 3, 0));
+        assertThrows(IllegalArgumentException.class, () -> BoardLayout.pose(Lane.PLAYER_MELEE, -1, 3, 0));
+    }
+
+    /// The camera sees every card of a full board, both hands included, on the usual screens, and
+    /// the cards fill most of its height.
+    @ParameterizedTest
+    @ValueSource(doubles = {16 / 9.0, 16 / 10.0, 21 / 9.0})
+    void theCameraSeesAFullBoard(double aspect) {
+        var camera = BoardLayout.camera();
+        var top = 1.0;
+        var bottom = 0.0;
+        for (var corner : fullBoardCorners()) {
+            var screen = camera.screen(corner, aspect);
+            assertTrue(screen.x() > 0 && screen.x() < 1 && screen.y() > 0 && screen.y() < 1,
+                    corner + " is on screen at " + screen);
+            top = Math.min(top, screen.y());
+            bottom = Math.max(bottom, screen.y());
+        }
+        assertTrue(bottom - top > 0.8, "the board fills the view: " + (bottom - top));
+    }
+
+    private static List<Vec3> fullBoardCorners() {
+        var corners = new ArrayList<Vec3>();
+        for (var lane : Lane.values()) {
+            var count = lane.capacity();
+            for (var index = 0; index < count; index++) {
+                Mat4 pose = BoardLayout.pose(lane, index, count, 0);
+                for (var x : new float[] {-CardMesh.WIDTH / 2, CardMesh.WIDTH / 2}) {
+                    for (var y : new float[] {-CardMesh.HEIGHT / 2, CardMesh.HEIGHT / 2}) {
+                        corners.add(pose.transformPoint(new Vec3(x, y, 0)));
+                    }
+                }
+            }
+        }
+        return corners;
+    }
+}
