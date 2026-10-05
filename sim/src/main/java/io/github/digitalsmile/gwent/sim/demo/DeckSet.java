@@ -47,7 +47,9 @@ public enum DeckSet {
     /// M2 slice 18: the Uroboros set (ADR 0030).
     UROBOROS,
     /// M2 slice 19: the Cursed Toad set (ADR 0031).
-    CURSED_TOAD;
+    CURSED_TOAD,
+    /// M2 slice 20: the Thronebreaker set (ADR 0032).
+    THRONEBREAKER;
 
     public Deck deck0() {
         requireCardData();
@@ -70,6 +72,7 @@ public enum DeckSet {
             case PRICE_OF_POWER -> PriceOfPowerDecks.northernRealms();
             case UROBOROS -> UroborosDecks.northernRealms();
             case CURSED_TOAD -> CursedToadDecks.northernRealms();
+            case THRONEBREAKER -> ThronebreakerDecks.northernRealms();
         };
     }
 
@@ -105,6 +108,7 @@ public enum DeckSet {
             case PRICE_OF_POWER -> PriceOfPowerDecks.nilfgaard();
             case UROBOROS -> UroborosDecks.nilfgaard();
             case CURSED_TOAD -> CursedToadDecks.nilfgaard();
+            case THRONEBREAKER -> ThronebreakerDecks.nilfgaard();
         };
     }
 
@@ -137,7 +141,8 @@ public enum DeckSet {
 
     /// `vanilla`, `scripted`, `keywords`, `standard`, `utility`, `starter`, `progress`, `infused`,
     /// `leaders`, `base-set`, `shupe`, `faction-base`, `crimson-curse`, `way-of-the-witcher`, `iron-judgment`,
-    /// `price-of-power`, `uroboros` or `cursed-toad`, case-insensitive.
+    /// `price-of-power`, `uroboros`, `cursed-toad` or `thronebreaker`,
+    /// case-insensitive.
     public static DeckSet parse(String text) {
         return valueOf(text.strip().toUpperCase(Locale.ROOT).replace('-', '_'));
     }

@@ -33,6 +33,7 @@ import io.github.digitalsmile.gwent.rules.effect.Effect.MoveAcross;
 import io.github.digitalsmile.gwent.rules.effect.Effect.MoveInDeck;
 import io.github.digitalsmile.gwent.rules.effect.Effect.MoveInHand;
 import io.github.digitalsmile.gwent.rules.effect.Effect.MoveToDeck;
+import io.github.digitalsmile.gwent.rules.effect.Effect.MoveToHand;
 import io.github.digitalsmile.gwent.rules.effect.Effect.PlayCreated;
 import io.github.digitalsmile.gwent.rules.effect.Effect.PlayFromDeck;
 import io.github.digitalsmile.gwent.rules.effect.Effect.PlayFromZone;
@@ -454,6 +455,12 @@ public final class EffectContext {
     /// Moves `target` to the bottom of its owner's deck.
     public void putOnBottom(int target) {
         out.add(new PutInDeck(self, target, false));
+    }
+
+    /// Moves deck card `target` into `player`'s hand; it becomes theirs ("give the other to your
+    /// opponent"). Not into a full hand.
+    public void moveToHand(int target, int player) {
+        out.add(new MoveToHand(self, target, player));
     }
 
     /// Shows `target` to both players.

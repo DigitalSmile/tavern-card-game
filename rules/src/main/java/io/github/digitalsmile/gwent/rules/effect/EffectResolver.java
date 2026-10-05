@@ -38,6 +38,7 @@ import io.github.digitalsmile.gwent.rules.effect.Effect.MoveAcross;
 import io.github.digitalsmile.gwent.rules.effect.Effect.MoveInDeck;
 import io.github.digitalsmile.gwent.rules.effect.Effect.MoveInHand;
 import io.github.digitalsmile.gwent.rules.effect.Effect.MoveToDeck;
+import io.github.digitalsmile.gwent.rules.effect.Effect.MoveToHand;
 import io.github.digitalsmile.gwent.rules.effect.Effect.PlayCreated;
 import io.github.digitalsmile.gwent.rules.effect.Effect.PlayFromDeck;
 import io.github.digitalsmile.gwent.rules.effect.Effect.PlayFromZone;
@@ -275,6 +276,7 @@ public final class EffectResolver {
             case MoveInHand(_, int target, int delta) -> moveWithin(state, target, Zone.HAND, delta, events);
             case SortDeck(_, int player) -> sortDeck(state, player, events);
             case SetCreateOffers(_, int player, int offers) -> state.setCreateOffers(player, offers);
+            case MoveToHand(_, int target, int player) -> moveToHand(state, target, player, events);
         }
     }
 
@@ -436,6 +438,7 @@ public final class EffectResolver {
                             List<Effect> out, List<Event> events) {
         state.moveCard(id, side, row.zone(), index);
         enterBoard(state, id);
+        state.recordPlay(player, state.def(id).id());
         events.add(new CardPlayed(player, id, state.def(id).id(), row, index));
         if (side != player) {
             state.addStatus(id, Status.SPYING);
@@ -1328,6 +1331,7 @@ public final class EffectResolver {
             case SPECIAL -> {
                 var to = doomed(state, target) ? Zone.BANISHED : Zone.GRAVEYARD;
                 state.moveCard(target, state.owner(target), to);
+                state.recordPlay(player, state.def(target).id());
                 events.add(new SpecialPlayed(player, target, state.def(target).id()));
                 if (has(state, target, Trigger.DEPLOY)) {
                     produced.add(new Fire(target, Trigger.DEPLOY, player, to));
@@ -1650,7 +1654,18 @@ public final class EffectResolver {
         }
     }
 
-    /// A hand card goes to its owner's graveyard, or is banished when Doomed.
+    /// A deck card to the end of `player`'s hand, now theirs; not into a full hand.
+    private static void moveToHand(GameState state, int target, int player, List<Event> events) {
+        if (state.zoneOf(target) != Zone.DECK || state.zoneSize(player, Zone.HAND) >= state.rules().handLimit()) {
+            return;
+        }
+        int fromSide = state.sideOf(target);
+        int index = state.zoneSize(player, Zone.HAND);
+        state.setOwner(target, player);
+        state.moveCard(target, player, Zone.HAND, index);
+        events.add(new CardMoved(target, fromSide, Zone.DECK, player, Zone.HAND, index));
+    }
+
     /// A hand card (`Discard`) or a deck card ("move it to your graveyard", ADR 0029) to its owner's
     /// graveyard, banished when Doomed.
     private void discard(GameState state, int target, List<Event> events) {

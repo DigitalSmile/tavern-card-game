@@ -443,6 +443,7 @@ public final class Engine {
             state.setMulliganDone(p, false);
             state.clearMulliganBlacklist(p);
         }
+        state.clearRoundPlays();
         events.add(new RoundStarted(round, starter));
         var roundStart = new ArrayList<Effect>();
         resolver.queueRoundStart(state, starter, roundStart);
@@ -575,6 +576,7 @@ public final class Engine {
         var to = resolver.doomed(state, id) ? Zone.BANISHED : Zone.GRAVEYARD;
         state.moveCard(id, state.owner(id), to);
         state.setCardPlayed(true);
+        state.recordPlay(player, state.def(id).id());
         var played = new SpecialPlayed(player, id, state.def(id).id());
         events.add(played);
         queueReactions(state, List.of(played));

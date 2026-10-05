@@ -831,6 +831,16 @@ public sealed interface Effect extends QueuedEffect {
         }
     }
 
+    /// Moves a deck card to the end of `player`'s hand; it now belongs to `player` ("give the other to
+    /// your opponent", ADR 0032). Fizzles when the card left the deck or that hand is full.
+    record MoveToHand(int source, int target, int player) implements Effect {
+
+        @Override
+        public long stableHash() {
+            return hash(62, source, target, player);
+        }
+    }
+
     private static int[] concat(int[] values, String text) {
         var all = Arrays.copyOf(values, values.length + 1 + text.length());
         all[values.length] = text.length();

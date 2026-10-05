@@ -191,6 +191,7 @@ class GameStateTest {
                 s -> s.addDamageThisTurn(1, 2),
                 s -> s.addBoostThisTurn(0, 1),
                 s -> s.setCreateOffers(0, 5),
+                s -> s.recordPlay(1, 7),
                 s -> s.rng().nextInt());
         for (var change : changes) {
             var copy = base.copy();

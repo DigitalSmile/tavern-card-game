@@ -39,7 +39,8 @@ import java.util.Optional;
 /// Each row of each side may carry one [RowEffect] with its remaining turns.
 /// Per player, the state keeps how much damage and boost the units on their side took during the
 /// current turn ([#damageThisTurn], [#boostThisTurn]) and how many cards their Create effects offer
-/// ([#createOffers], ADR 0031).
+/// ([#createOffers], ADR 0031), and the card ids they played this match, in order, with the number
+/// of cards they played this round ([#timesPlayed], [#playsThisRound], ADR 0032).
 ///
 /// ## Copy and hash
 /// [#copy()] is a deep copy of all mutable data (arrays and lists are cloned, [CardDef]s and
@@ -113,6 +114,8 @@ public final class GameState {
     private final int[] damageThisTurn;
     private final int[] boostThisTurn;
     private final int[] createOffers;
+    private final IntList[] plays;
+    private final int[] playsThisRound;
     private Outcome result;
 
     private final ResolutionQueue queue;
@@ -166,6 +169,8 @@ public final class GameState {
         damageThisTurn = new int[PLAYERS];
         boostThisTurn = new int[PLAYERS];
         createOffers = new int[]{DEFAULT_CREATE_OFFERS, DEFAULT_CREATE_OFFERS};
+        plays = new IntList[]{new IntList(32), new IntList(32)};
+        playsThisRound = new int[PLAYERS];
         queue = new ResolutionQueue();
     }
 
@@ -225,6 +230,8 @@ public final class GameState {
         damageThisTurn = other.damageThisTurn.clone();
         boostThisTurn = other.boostThisTurn.clone();
         createOffers = other.createOffers.clone();
+        plays = new IntList[]{new IntList(other.plays[0]), new IntList(other.plays[1])};
+        playsThisRound = other.playsThisRound.clone();
         result = other.result;
         queue = other.queue.copy();
         pendingChoice = other.pendingChoice;
@@ -365,6 +372,28 @@ public final class GameState {
     /// Cards `player`'s Create effects offer ([#DEFAULT_CREATE_OFFERS] unless a card changed it).
     public int createOffers(int player) {
         return createOffers[player];
+    }
+
+    /// How often `player` played a card with `cardId` this match (from any zone, created cards too).
+    public int timesPlayed(int player, int cardId) {
+        var list = plays[player];
+        int count = 0;
+        for (int i = 0; i < list.size(); i++) {
+            if (list.get(i) == cardId) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    /// The card ids `player` played this match, in play order.
+    public int[] plays(int player) {
+        return plays[player].toArray();
+    }
+
+    /// How many cards `player` played this round.
+    public int playsThisRound(int player) {
+        return playsThisRound[player];
     }
 
     /// Match result, present once the phase is [Phase#MATCH_OVER].
@@ -936,6 +965,18 @@ public final class GameState {
         Arrays.fill(boostThisTurn, 0);
     }
 
+    /// Records that `player` played a card with `cardId`.
+    public void recordPlay(int player, int cardId) {
+        checkPlayer(player);
+        plays[player].add(cardId);
+        playsThisRound[player]++;
+    }
+
+    /// A new round: nobody played a card in it yet.
+    public void clearRoundPlays() {
+        Arrays.fill(playsThisRound, 0);
+    }
+
     public void setCreateOffers(int player, int offers) {
         checkPlayer(player);
         if (offers < 1) {
@@ -979,7 +1020,8 @@ public final class GameState {
             putList(h, mulliganBlacklist[p]);
             h.putInt(leaders[p].id()).putInt(stratagems[p].id()).putInt(leaderInstance[p]).putInt(stratagemInstance[p])
                     .putInt(leaderUses[p]).putInt(leaderUsedTurn[p]);
-            h.putInt(damageThisTurn[p]).putInt(boostThisTurn[p]).putInt(createOffers[p]);
+            h.putInt(damageThisTurn[p]).putInt(boostThisTurn[p]).putInt(createOffers[p]).putInt(playsThisRound[p]);
+            putList(h, plays[p]);
         }
         for (int score : roundScores) {
             h.putInt(score);
