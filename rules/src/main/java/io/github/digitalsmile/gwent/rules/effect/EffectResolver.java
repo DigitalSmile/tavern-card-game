@@ -61,6 +61,7 @@ import io.github.digitalsmile.gwent.rules.effect.Effect.SortDeck;
 import io.github.digitalsmile.gwent.rules.effect.Effect.SetPower;
 import io.github.digitalsmile.gwent.rules.effect.Effect.SetCreateOffers;
 import io.github.digitalsmile.gwent.rules.effect.Effect.SetPatienceGrowth;
+import io.github.digitalsmile.gwent.rules.effect.Effect.AbilityEnd;
 import io.github.digitalsmile.gwent.rules.effect.Effect.SetTimer;
 import io.github.digitalsmile.gwent.rules.effect.Effect.ShuffleDeck;
 import io.github.digitalsmile.gwent.rules.effect.Effect.ShuffleIntoDeck;
@@ -136,6 +137,7 @@ import io.github.digitalsmile.gwent.rules.script.EffectContext;
 import io.github.digitalsmile.gwent.rules.script.Kill;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
 import io.github.digitalsmile.gwent.rules.roweffect.RowEffect;
+import io.github.digitalsmile.gwent.rules.ruleset.RuleVariant;
 import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
@@ -292,6 +294,8 @@ public final class EffectResolver {
             case MoveInHand(_, int target, int delta) -> moveWithin(state, target, Zone.HAND, delta, events);
             case SortDeck(_, int player) -> sortDeck(state, player, events);
             case SetCreateOffers(_, int player, int offers) -> state.setCreateOffers(player, offers);
+            case AbilityEnd _ -> {
+            }
             case SetPatienceGrowth(_, int player, int growth) ->
                     state.setPatienceGrowth(player, Math.max(growth, state.patienceGrowth(player)));
             case MoveToHand(_, int target, int player) -> moveToHand(state, target, player, events);
@@ -638,12 +642,14 @@ public final class EffectResolver {
         }
     }
 
-    /// Queues the "at the end of the round" abilities of the board cards that are not Locked, before
-    /// the board is cleared: `starter`'s side first, each in board order.
+    /// Queues the "at the end of the round" abilities of the board cards that are not Locked (Locked
+    /// ones too with rule variant `LOCKED_ROUND_END`, ADR 0036), before the board is cleared:
+    /// `starter`'s side first, each in board order.
     public void queueRoundEnd(GameState state, int starter, List<Effect> out) {
+        boolean locked = state.rules().has(RuleVariant.LOCKED_ROUND_END);
         for (int side : new int[]{starter, GameState.opponent(starter)}) {
             for (int id : Board.cards(state, side)) {
-                if (!state.hasStatus(id, Status.LOCK) && has(state, id, Trigger.ROUND_END)) {
+                if ((locked || !state.hasStatus(id, Status.LOCK)) && has(state, id, Trigger.ROUND_END)) {
                     out.add(new Fire(id, Trigger.ROUND_END, side, state.zoneOf(id)));
                 }
             }
@@ -1604,9 +1610,9 @@ public final class EffectResolver {
         events.add(new RowEffectTriggered(side, row, effect, left));
         var units = Board.row(state, side, row);
         switch (effect) {
-            case FROST -> Board.highestPower(state, units).stream().findFirst()
+            case FROST -> Board.highestOne(state, units)
                     .ifPresent(id -> produced.add(new Damage(-1, id, 2, false)));
-            case FOG -> Board.lowestPower(state, units).stream().findFirst()
+            case FOG -> Board.lowestOne(state, units)
                     .ifPresent(id -> produced.add(new Damage(-1, id, 2, false)));
             case RAIN -> {
                 var pool = new ArrayList<>(units);

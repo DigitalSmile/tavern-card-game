@@ -5,6 +5,7 @@ import io.github.digitalsmile.gwent.cards.script.common.Conditions;
 import io.github.digitalsmile.gwent.cards.script.common.Sources;
 import io.github.digitalsmile.gwent.cards.script.common.Targets;
 import io.github.digitalsmile.gwent.rules.effect.DeckPosition;
+import io.github.digitalsmile.gwent.rules.query.Board;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.EffectContext;
 import io.github.digitalsmile.gwent.rules.script.OrderSpec;
@@ -14,6 +15,7 @@ import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
@@ -135,16 +137,26 @@ public final class NilfgaardWayOfTheWitcherCards {
 
     /// The highest-cost (`highest`) or lowest-cost card of the opponent's deck; the one nearest the top
     /// on a tie.
+    /// The highest- or lowest-cost card of the opponent's deck: on a tie the one nearest the top, or
+    /// with rule variant `RANDOM_TIES` a random one ([Board#pickTied]).
     private static Optional<Integer> byCost(EffectContext ctx, boolean highest) {
         var state = ctx.state();
-        Optional<Integer> best = Optional.empty();
-        for (int card : state.cards(ctx.enemy(), Zone.DECK)) {
-            int cost = cost(state, card);
-            if (best.isEmpty() || (highest ? cost >= cost(state, best.get()) : cost <= cost(state, best.get()))) {
-                best = Optional.of(card);
+        var deck = state.cards(ctx.enemy(), Zone.DECK);
+        var tied = new ArrayList<Integer>();
+        for (int i = deck.length - 1; i >= 0; i--) {
+            int card = deck[i];
+            int compared = tied.isEmpty() ? 1 : Integer.compare(cost(state, card), cost(state, tied.getFirst()));
+            if (!tied.isEmpty() && !highest) {
+                compared = -compared;
+            }
+            if (compared > 0) {
+                tied.clear();
+            }
+            if (compared >= 0) {
+                tied.add(card);
             }
         }
-        return best;
+        return Board.pickTied(state, tied);
     }
 
     private static int cost(GameState state, int card) {

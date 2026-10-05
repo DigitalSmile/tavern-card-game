@@ -3,7 +3,10 @@ package io.github.digitalsmile.gwent.rules.ruleset;
 import io.github.digitalsmile.gwent.rules.card.CardColor;
 import org.junit.jupiter.api.Test;
 
+import java.util.Set;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -56,5 +59,26 @@ class RuleSetTest {
                 () -> new RuleSet(2, 3, 9, 10, -1, 3, 3, 2, 2, 1, true, 25, 13, 150, 2, 1, 1));
         assertThrows(IllegalArgumentException.class,
                 () -> new RuleSet(2, 3, 9, 10, 10, 3, 3, 2, 2, 1, true, 25, 13, 150, 0, 1, 1));
+    }
+
+    @Test
+    void variantsAreOffInTheStandardRulesAndAddUp() {
+        for (var variant : RuleVariant.values()) {
+            assertFalse(RuleSet.STANDARD.has(variant), variant::name);
+        }
+        var rules = RuleSet.STANDARD.with(RuleVariant.RANDOM_TIES).with(RuleVariant.HALVES_ROUND_UP, RuleVariant.RANDOM_TIES);
+        assertEquals(Set.of(RuleVariant.RANDOM_TIES, RuleVariant.HALVES_ROUND_UP), rules.variants());
+        assertTrue(rules.has(RuleVariant.HALVES_ROUND_UP));
+        assertEquals(RuleSet.STANDARD.handLimit(), rules.handLimit(), "every constant is kept");
+        assertEquals(rules, RuleSet.STANDARD.with(RuleVariant.HALVES_ROUND_UP, RuleVariant.RANDOM_TIES), "a value");
+    }
+
+    @Test
+    void variantListsParseFromTheCommandLine() {
+        assertEquals(Set.of(), RuleVariant.parseList("none"));
+        assertEquals(Set.of(RuleVariant.values()), RuleVariant.parseList("all"));
+        assertEquals(Set.of(RuleVariant.RANDOM_TIES, RuleVariant.PASSED_PLAYER_TURNS),
+                RuleVariant.parseList("random-ties, Passed-Player-Turns"));
+        assertThrows(IllegalArgumentException.class, () -> RuleVariant.parseList("random-ties,nope"));
     }
 }

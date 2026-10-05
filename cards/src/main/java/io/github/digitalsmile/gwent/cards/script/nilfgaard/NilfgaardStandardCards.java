@@ -2,6 +2,7 @@ package io.github.digitalsmile.gwent.cards.script.nilfgaard;
 
 import io.github.digitalsmile.gwent.cards.script.ScriptedCard;
 import io.github.digitalsmile.gwent.cards.script.common.Targets;
+import io.github.digitalsmile.gwent.cards.script.common.Statuses;
 import io.github.digitalsmile.gwent.rules.query.Board;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.OrderSpec;
@@ -136,7 +137,7 @@ public final class NilfgaardStandardCards {
                         })
                         .order(OrderSpec.cooldown(1), ctx -> ctx.choose(1))
                         .choice(1, Targets::enemyUnit, (ctx, target) -> {
-                            int statuses = Integer.bitCount(ctx.state().statuses(target));
+                            int statuses = Statuses.count(ctx.state(), target);
                             ctx.give(target, statuses == 0 ? Status.DOOMED : statuses == 1 ? Status.LOCK : Status.POISON);
                         })));
     }

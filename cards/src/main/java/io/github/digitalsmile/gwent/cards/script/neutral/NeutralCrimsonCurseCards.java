@@ -4,6 +4,7 @@ import io.github.digitalsmile.gwent.cards.script.ScriptedCard;
 import io.github.digitalsmile.gwent.cards.script.common.Abilities;
 import io.github.digitalsmile.gwent.cards.script.common.Conditions;
 import io.github.digitalsmile.gwent.cards.script.common.Targets;
+import io.github.digitalsmile.gwent.cards.script.common.Statuses;
 import io.github.digitalsmile.gwent.rules.card.CardType;
 import io.github.digitalsmile.gwent.rules.effect.Trigger;
 import io.github.digitalsmile.gwent.rules.query.Board;
@@ -124,11 +125,12 @@ public final class NeutralCrimsonCurseCards {
                                 }
                             }
                         })),
-                // Damage an enemy unit by 5. Repeat once for each status it has. (Counted before the first hit.)
+                // Damage an enemy unit by 5. Repeat once for each status it has. (Counted before the first hit;
+                // Bleeding and Vitality only with rule variant BLEEDING_AND_VITALITY_ARE_STATUSES, ADR 0036.)
                 card(TESHAM_MUTNA_SWORD, CardScript.builder()
                         .deploy(ctx -> ctx.choose(1))
                         .choice(1, Targets::enemyUnit, (ctx, target) -> {
-                            int hits = 1 + Integer.bitCount(ctx.state().statuses(target));
+                            int hits = 1 + Statuses.count(ctx.state(), target);
                             for (int i = 0; i < hits; i++) {
                                 ctx.damage(target, SWORD_DAMAGE);
                             }

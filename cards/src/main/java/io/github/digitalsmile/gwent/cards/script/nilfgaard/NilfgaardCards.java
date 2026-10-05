@@ -3,6 +3,7 @@ package io.github.digitalsmile.gwent.cards.script.nilfgaard;
 import io.github.digitalsmile.gwent.cards.script.ScriptedCard;
 import io.github.digitalsmile.gwent.cards.script.common.Abilities;
 import io.github.digitalsmile.gwent.cards.script.common.Targets;
+import io.github.digitalsmile.gwent.cards.script.common.Statuses;
 import io.github.digitalsmile.gwent.rules.card.CardColor;
 import io.github.digitalsmile.gwent.rules.query.Board;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
@@ -65,7 +66,7 @@ public final class NilfgaardCards {
                 // Deploy: Destroy an enemy unit with a status.
                 card(VINCENT_VAN_MOORLEHEM, CardScript.builder()
                         .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets.where(Targets::enemyUnit, (s, id) -> s.statuses(id) != 0),
+                        .choice(1, Targets.where(Targets::enemyUnit, Statuses::any),
                                 (ctx, target) -> ctx.destroy(target))),
                 // Deploy: Damage all Spying units on the opposite row by 1.
                 card(IMPERA_BRIGADE, CardScript.builder()

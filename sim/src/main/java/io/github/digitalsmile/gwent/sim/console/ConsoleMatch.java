@@ -8,6 +8,7 @@ import io.github.digitalsmile.gwent.rules.hash.Fnv1a64;
 import io.github.digitalsmile.gwent.rules.replay.ReplayFormat;
 import io.github.digitalsmile.gwent.rules.replay.ReplayRecorder;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
+import io.github.digitalsmile.gwent.rules.ruleset.RuleVariant;
 import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Outcome;
 import io.github.digitalsmile.gwent.rules.state.Phase;
@@ -42,7 +43,8 @@ import java.util.Optional;
 /// state hash is printed; with `--save <file>` the replay is written too, and replaying it
 /// reproduces that hash (the M1 exit criterion).
 ///
-/// Arguments: `[--seed <long>] [--save <file>] [--decks starter|scripted|vanilla|keywords|standard|utility] [--ai lookahead|random]`.
+/// Arguments: `[--seed <long>] [--save <file>] [--decks starter|scripted|vanilla|keywords|standard|utility] [--ai lookahead|random]
+/// [--variants none|all|<label,…>]` (rule variants, ADR 0036; a saved replay must be run with the same ones).
 public final class ConsoleMatch {
 
     /// Seat of the human player.
@@ -54,6 +56,7 @@ public final class ConsoleMatch {
     private final PrintStream out;
     private DeckSet decks;
     private Tier tier;
+    private RuleSet rules = RuleSet.STANDARD;
     private Engine engine;
     private BoardView view;
     private EventNarrator narrator;
@@ -95,6 +98,8 @@ public final class ConsoleMatch {
                 case "--save" -> save = Path.of(args[i + 1]);
                 case "--decks" -> use(DeckSet.parse(args[i + 1]));
                 case "--ai" -> tier = Tier.parse(args[i + 1]);
+                case "--variants" -> rules = RuleSet.STANDARD.with(
+                        RuleVariant.parseList(args[i + 1]).toArray(RuleVariant[]::new));
                 default -> throw new IllegalArgumentException("unknown option " + args[i]);
             }
         }
@@ -114,7 +119,7 @@ public final class ConsoleMatch {
     /// @param matchSeed  seed of the match PRNG
     /// @param agentSeed  seed of the opponent's PRNG (sampling or random choices)
     public ConsoleSession play(long matchSeed, long agentSeed) {
-        var setup = new MatchSetup(RuleSet.STANDARD, matchSeed, decks.deck0(), decks.deck1());
+        var setup = new MatchSetup(rules, matchSeed, decks.deck0(), decks.deck1());
         Agent opponent = tier.create(engine, agentSeed);
         var recorder = new ReplayRecorder(setup);
         out.println("Gwent console (" + decks.name().toLowerCase(Locale.ROOT)

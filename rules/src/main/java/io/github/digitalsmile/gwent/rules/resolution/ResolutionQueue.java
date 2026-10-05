@@ -4,6 +4,7 @@ import java.util.ArrayDeque;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
+import java.util.function.Predicate;
 
 /// Explicit FIFO of pending effects held in the game state (plan section 4.1: resolution queue
 /// instead of the Java call stack).
@@ -38,6 +39,26 @@ public final class ResolutionQueue implements Iterable<QueuedEffect> {
         for (int i = produced.size() - 1; i >= 0; i--) {
             effects.addFirst(produced.get(i));
         }
+    }
+
+    /// Puts `items` right behind the first queued effect that matches `marker`, keeping their order.
+    ///
+    /// @return whether a queued effect matched (otherwise nothing changed)
+    public boolean insertAfter(Predicate<? super QueuedEffect> marker, List<? extends QueuedEffect> items) {
+        var before = new ArrayDeque<QueuedEffect>(effects.size() + items.size());
+        while (!effects.isEmpty()) {
+            var effect = effects.removeFirst();
+            before.addLast(effect);
+            if (marker.test(effect)) {
+                before.addAll(items);
+                before.addAll(effects);
+                effects.clear();
+                effects.addAll(before);
+                return true;
+            }
+        }
+        effects.addAll(before);
+        return false;
     }
 
     /// Removes and returns the next effect.

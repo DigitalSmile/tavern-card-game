@@ -7,6 +7,7 @@ import io.github.digitalsmile.gwent.cards.script.common.Targets;
 import io.github.digitalsmile.gwent.rules.card.CardType;
 import io.github.digitalsmile.gwent.rules.query.Board;
 import io.github.digitalsmile.gwent.rules.roweffect.RowEffect;
+import io.github.digitalsmile.gwent.rules.ruleset.RuleVariant;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.EffectContext;
 import io.github.digitalsmile.gwent.rules.state.Zone;
@@ -62,6 +63,7 @@ public final class ShupeCards {
     static final int KNIGHT_BOOST = 201742;
 
     private static final int ROW_EFFECT_TURNS = 3;
+    private static final int SHUPE_OFFERS = 3;
     private static final int SPLIT_DAMAGE = 13;
     private static final int HUNTER_TARGETS = 3;
     private static final int HUNTER_DAMAGE_AMOUNT = 3;
@@ -87,10 +89,17 @@ public final class ShupeCards {
                 })
                 .creation(1, Sources.cards(Adventure.cards()), EffectContext::createAndPlay)));
         // Send Shupe to the Ban Ard Academy / the forests of Dol Blathanna / the Imperial Court Military
-        // Academy. (Each of the adventure's five Shupe units is offered, then created and played.)
+        // Academy. (Each of the adventure's five Shupe units is offered, then created and played; with rule
+        // variant SHUPE_THREE_OF_FIVE three of them at random, ADR 0036.)
         for (var adventure : Adventure.values()) {
             cards.add(card(adventure.card(), CardScript.builder()
-                    .deploy(ctx -> ctx.chooseCard(1))
+                    .deploy(ctx -> {
+                        if (ctx.state().rules().has(RuleVariant.SHUPE_THREE_OF_FIVE)) {
+                            ctx.create(1, SHUPE_OFFERS);
+                        } else {
+                            ctx.chooseCard(1);
+                        }
+                    })
                     .creation(1, Sources.cards(adventure.unitIds()), EffectContext::createAndPlay)));
         }
         return cards;

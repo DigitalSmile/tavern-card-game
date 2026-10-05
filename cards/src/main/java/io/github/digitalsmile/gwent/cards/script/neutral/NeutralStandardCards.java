@@ -188,7 +188,7 @@ public final class NeutralStandardCards {
                                 (ctx, target) -> ctx.destroy(target))),
                 // Destroy the highest-power unit.
                 card(CURSE_OF_CORRUPTION, CardScript.builder()
-                        .deploy(ctx -> Board.highestPower(ctx.state(), ctx.allUnits()).stream().findFirst()
+                        .deploy(ctx -> Board.highestOne(ctx.state(), ctx.allUnits())
                                 .ifPresent(ctx::destroy))),
                 // Boost an allied unit by its provision cost, or damage an enemy unit by its provision cost.
                 card(TRIANGLE_WITHIN_A_TRIANGLE, CardScript.builder()

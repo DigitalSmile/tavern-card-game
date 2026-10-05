@@ -859,6 +859,17 @@ public sealed interface Effect extends QueuedEffect {
         }
     }
 
+    /// Marks where the ability opened by an effect of `source` ends in the queue; it does nothing. With
+    /// the rule variant `REACTIONS_AFTER_ABILITY` the reactions to that ability's effects are queued
+    /// right behind it (ADR 0036).
+    record AbilityEnd(int source) implements Effect {
+
+        @Override
+        public long stableHash() {
+            return hash(71, source);
+        }
+    }
+
     /// "At the end of this turn, the Patience value of allied units is increased by `growth` instead":
     /// `player`'s Patience units grow by `growth` at the end of the current turn (the larger value
     /// wins when two abilities set it; Leticia Charbonneau, ADR 0035).

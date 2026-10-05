@@ -4,6 +4,7 @@ import io.github.digitalsmile.gwent.cards.script.ScriptedCard;
 import io.github.digitalsmile.gwent.cards.script.common.Abilities;
 import io.github.digitalsmile.gwent.cards.script.common.Conditions;
 import io.github.digitalsmile.gwent.cards.script.common.Targets;
+import io.github.digitalsmile.gwent.cards.script.common.Statuses;
 import io.github.digitalsmile.gwent.rules.effect.DeckPosition;
 import io.github.digitalsmile.gwent.rules.query.Board;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
@@ -78,7 +79,7 @@ public final class NilfgaardBaseSetCards {
                         .deploy(ctx -> ctx.chooseUpTo(1, 2))
                         .choice(1, Targets::enemyUnit, (ctx, target) -> ctx.damage(target,
                                 Board.adjacent(ctx.state(), target).stream()
-                                        .mapToInt(id -> Integer.bitCount(ctx.state().statuses(id))).sum()))),
+                                        .mapToInt(id -> Statuses.count(ctx.state(), id)).sum()))),
                 // Melee: At the end of the round, shuffle self into your opponent's deck.
                 card(INFILTRATOR, CardScript.builder()
                         .roundEnd(ctx -> {
@@ -114,14 +115,14 @@ public final class NilfgaardBaseSetCards {
                 // power instead.
                 card(SPOTTER, CardScript.builder()
                         .deploy(ctx -> ctx.choose(1))
-                        .choice(1, ctx -> Targets.topUnits(ctx, ctx.enemy(), SPOTTER_LOOK),
+                        .choice(1, ctx -> Targets.respectingImmunity(ctx, Targets.topUnits(ctx, ctx.enemy(), SPOTTER_LOOK)),
                                 (ctx, unit) -> ctx.gainArmor(ctx.self(), ctx.state().power(unit)))
                         .order(OrderSpec.once(), ctx -> {
                             int armor = ctx.state().armor(ctx.self());
                             ctx.loseArmor(ctx.self(), armor);
                             ctx.choose(2, armor);
                         })
-                        .choice(2, ctx -> Targets.topUnits(ctx, ctx.side(), ctx.memo()), (ctx, unit) -> {
+                        .choice(2, ctx -> Targets.respectingImmunity(ctx, Targets.topUnits(ctx, ctx.side(), ctx.memo())), (ctx, unit) -> {
                             int power = ctx.state().power(unit);
                             if (Targets.bronze(ctx.state(), unit) && ctx.state().hasCategory(unit, SOLDIER)) {
                                 ctx.boost(ctx.self(), power);

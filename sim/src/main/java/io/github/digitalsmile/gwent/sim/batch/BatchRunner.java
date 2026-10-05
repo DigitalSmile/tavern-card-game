@@ -13,6 +13,7 @@ import io.github.digitalsmile.gwent.rules.replay.ReplayFormat;
 import io.github.digitalsmile.gwent.rules.replay.ReplayRecorder;
 import io.github.digitalsmile.gwent.rules.replay.ReplayRunner;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
+import io.github.digitalsmile.gwent.rules.ruleset.RuleVariant;
 import io.github.digitalsmile.gwent.sim.demo.DeckSet;
 
 import java.util.ArrayList;
@@ -20,6 +21,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.LongFunction;
 import java.util.stream.IntStream;
 
@@ -63,7 +65,12 @@ public final class BatchRunner {
 
     /// Batch over one of the demo deck sets with the given AI tiers for players 0 and 1.
     public BatchRunner(DeckSet decks, Tier tier0, Tier tier1) {
-        this(decks.engine(), RuleSet.STANDARD, decks::deck0, decks::deck1, decks.catalog(), tier0, tier1);
+        this(decks, tier0, tier1, RuleSet.STANDARD);
+    }
+
+    /// Batch over one of the demo deck sets with the given AI tiers under `rules` (rule variants, ADR 0036).
+    public BatchRunner(DeckSet decks, Tier tier0, Tier tier1, RuleSet rules) {
+        this(decks.engine(), rules, decks::deck0, decks::deck1, decks.catalog(), tier0, tier1);
     }
 
     public BatchRunner(Engine engine, RuleSet rules, Deck deck0, Deck deck1, CardCatalog catalog,
@@ -84,7 +91,8 @@ public final class BatchRunner {
         this.tier1 = Objects.requireNonNull(tier1, "tier1");
     }
 
-    /// Entry point: `[matches = 1000] [seed = 1] [decks = scripted] [tier0 = random] [tier1 = random]`;
+    /// Entry point: `[matches = 1000] [seed = 1] [decks = scripted] [tier0 = random] [tier1 = random]
+    /// [variants = none]` (`all` or a comma list such as `random-ties,halves-round-up`, [RuleVariant]);
     /// exits with status 1 on failures.
     static void main(String[] args) {
         int matches = args.length > 0 ? Integer.parseInt(args[0]) : 1000;
@@ -92,9 +100,12 @@ public final class BatchRunner {
         var decks = args.length > 2 ? DeckSet.parse(args[2]) : DeckSet.SCRIPTED;
         var tier0 = args.length > 3 ? Tier.parse(args[3]) : Tier.RANDOM;
         var tier1 = args.length > 4 ? Tier.parse(args[4]) : Tier.RANDOM;
+        var variants = args.length > 5 ? RuleVariant.parseList(args[5]) : Set.<RuleVariant>of();
+        var rules = RuleSet.STANDARD.with(variants.toArray(RuleVariant[]::new));
         IO.println(name(tier0) + " vs. " + name(tier1) + " (" + decks + " decks): " + matches
-                + " matches, seed " + seed);
-        var summary = new BatchRunner(decks, tier0, tier1).run(matches, seed);
+                + " matches, seed " + seed + (variants.isEmpty() ? "" : ", variants "
+                + variants.stream().map(RuleVariant::label).toList()));
+        var summary = new BatchRunner(decks, tier0, tier1, rules).run(matches, seed);
         IO.println(summary.format());
         if (!summary.ok()) {
             System.exit(1);

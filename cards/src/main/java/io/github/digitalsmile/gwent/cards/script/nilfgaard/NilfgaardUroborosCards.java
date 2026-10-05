@@ -4,6 +4,7 @@ import io.github.digitalsmile.gwent.cards.script.ScriptedCard;
 import io.github.digitalsmile.gwent.cards.script.common.Abilities;
 import io.github.digitalsmile.gwent.cards.script.common.Sources;
 import io.github.digitalsmile.gwent.cards.script.common.Targets;
+import io.github.digitalsmile.gwent.cards.script.common.Statuses;
 import io.github.digitalsmile.gwent.cards.script.monsters.MonstersTokenCards;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.deck.CardCatalog;
@@ -191,9 +192,9 @@ public final class NilfgaardUroborosCards {
         return state.def(card).provision();
     }
 
-    /// The statuses a unit carries (Bleeding and Vitality are not statuses).
+    /// The statuses a unit carries ([Statuses#count]).
     private static int statuses(GameState state, int unit) {
-        return (int) Arrays.stream(Status.values()).filter(status -> state.hasStatus(unit, status)).count();
+        return Statuses.count(state, unit);
     }
 
     private static List<Integer> bronzeInHand(EffectContext ctx) {

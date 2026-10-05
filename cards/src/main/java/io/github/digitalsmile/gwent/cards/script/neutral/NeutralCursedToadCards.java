@@ -80,7 +80,7 @@ public final class NeutralCursedToadCards {
                         })
                         .step(2, ctx -> {
                             if (ctx.memo() > 0) {
-                                Board.lowestPower(ctx.state(), ctx.allyUnits()).stream().findFirst()
+                                Board.lowestOne(ctx.state(), ctx.allyUnits())
                                         .ifPresent(id -> ctx.boost(id, ctx.memo()));
                             }
                         })
@@ -191,7 +191,7 @@ public final class NeutralCursedToadCards {
                                 return;
                             }
                             ctx.addCounter(ctx.self(), state.turn() - ctx.counter());
-                            Board.lowestPower(state, ctx.enemyUnits()).stream().findFirst()
+                            Board.lowestOne(state, ctx.enemyUnits())
                                     .ifPresent(target -> ctx.damage(target, state.def(unit).power()));
                         })
                         .deathblow((ctx, _) -> ctx.boost(ctx.self(), 1))),
@@ -204,7 +204,8 @@ public final class NeutralCursedToadCards {
                             }
                         })),
                 // Deploy (Melee): Damage all units on an enemy row by half their base power. Deploy (Ranged): Boost
-                // all allied units on a row by half their base power. (Rounded down.)
+                // all allied units on a row by half their base power. (Rounded down, or up with rule variant
+                // HALVES_ROUND_UP, ADR 0036.)
                 card(TRISS_METEOR_SHOWER, CardScript.builder()
                         .deploy(ctx -> ctx.chooseRow(ctx.row().orElseThrow() == Row.MELEE ? 1 : 2))
                         .choice(1, ctx -> ctx.rows(ctx.enemy()), (ctx, row) -> unitsOn(ctx, row)
@@ -226,7 +227,7 @@ public final class NeutralCursedToadCards {
     }
 
     private static int halfBase(GameState state, int id) {
-        return state.def(id).power() / 2;
+        return Abilities.half(state, state.def(id).power());
     }
 
     /// Cards of M2 slice 22 (ADR 0034).

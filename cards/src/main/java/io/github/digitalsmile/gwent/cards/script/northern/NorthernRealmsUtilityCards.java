@@ -196,7 +196,7 @@ public final class NorthernRealmsUtilityCards {
                         .order(OrderSpec.once(), ctx -> ctx.transform(ctx.self(), LUBBERKIN))),
                 // At the end of your turn, boost the lowest-power allied unit by 1. Order: Transform into Botchling.
                 card(LUBBERKIN, CardScript.builder()
-                        .turnEnd(ctx -> Board.lowestPower(ctx.state(), ctx.allyUnits()).stream().findFirst()
+                        .turnEnd(ctx -> Board.lowestOne(ctx.state(), ctx.allyUnits())
                                 .ifPresent(id -> ctx.boost(id, 1)))
                         .order(OrderSpec.once(), ctx -> ctx.transform(ctx.self(), BOTCHLING))),
                 // Disloyal. Deploy: Play the top 2 cards from your deck.

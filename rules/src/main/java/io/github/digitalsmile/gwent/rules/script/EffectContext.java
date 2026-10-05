@@ -614,7 +614,13 @@ public final class EffectContext {
     /// [#CREATE_OFFERS]) from the script's creation `step`; the picked card id goes to the creation's
     /// callback.
     public void create(int step) {
-        out.add(new Create(self, step, side, zone, state.createOffers(side)));
+        create(step, state.createOffers(side));
+    }
+
+    /// Like [#create(int)] with exactly `offers` random offers (fewer when the source is smaller), whatever
+    /// [GameState#createOffers] says ("3 of its 5 abilities at random").
+    public void create(int step, int offers) {
+        out.add(new Create(self, step, side, zone, offers));
     }
 
     /// "For the rest of the game, your Create effects show you `offers` options".

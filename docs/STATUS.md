@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-10-05 (client rules from patch notes, D1–D9, ADR 0035; before that the client rules research in rules.md, 18 differences D1–D18, and M2 slice 22: the last 20 in-scope cards, every Neutral, Northern Realms and Nilfgaard card scripted, ADR 0034; before that slice 21, the Master Mirror and Merchants of Ofir sets, ADR 0033). Milestones as in [the plan](design/gwent-clone-plan.md), section 11.
+Last updated: 2026-10-05 (rule variants for the weakly sourced client rules D10–D18, ADR 0036; before that client rules from patch notes, D1–D9, ADR 0035, and the client rules research in rules.md, 18 differences D1–D18, and M2 slice 22: the last 20 in-scope cards, every Neutral, Northern Realms and Nilfgaard card scripted, ADR 0034; before that slice 21, the Master Mirror and Merchants of Ofir sets, ADR 0033). Milestones as in [the plan](design/gwent-clone-plan.md), section 11.
 
 | Milestone | State |
 |---|---|
@@ -317,11 +317,13 @@ Last updated: 2026-10-05 (client rules from patch notes, D1–D9, ADR 0035; befo
   - `createAndPlay` (and a `then` after it) waits behind the queue;
   - Vandergrift's Blade waits when the played unit is gone; Ciri returns from the board at the end of a lost round.
 - [x] Tests: `ClientRulesMechanicsTest` (6), Ciri, Leticia, Vandergrift's Blade; Grace-Order card tests updated; every batch 0 failures (moved numbers in the ADR)
-- [ ] `RuleSet` switches for D10–D18
+- [x] `RuleSet` switches for D10–D18 ([ADR 0036](adr/0036-rule-variants.md)): `RuleVariant` (passed-player turns, no pass after an action, reactions after the whole ability, Shupe's 3 of 5, random ties, Bleeding/Vitality as statuses, halves rounded up, Locked round-end abilities, Immunity in the deck), all off in `RuleSet.STANDARD`; batch argument 6 and console `--variants`
+- [x] Tests: `RuleVariantMechanicsTest` (5), `RuleVariantCardsTest` (3), Shupe and `RuleSet` tests; every deck set 10,000 random matches with all variants on, 0 failures; tier 1 batches with all variants, 0 failures; standard numbers unchanged
+- [ ] Check D10–D18 and the "not found" items in the client; make each confirmed variant the rule
 
 ## Tests
 
-1,291 tests, all green (`./gradlew build`): json 22 · rules 311 · cards 687 · ai 57 · sim 70 · tools 144. The card, starter deck and sim tests need `data.json` (repository root, or `GWENT_DATA`); without it they fail with `MissingCardDataException` instead of skipping (ADR 0017).
+1,302 tests, all green (`./gradlew build`): json 22 · rules 318 · cards 691 · ai 57 · sim 70 · tools 144. The card, starter deck and sim tests need `data.json` (repository root, or `GWENT_DATA`); without it they fail with `MissingCardDataException` instead of skipping (ADR 0017).
 
 ## Findings from the dump and site
 
@@ -368,4 +370,4 @@ Last updated: 2026-10-05 (client rules from patch notes, D1–D9, ADR 0035; befo
 1. M0 Spike C follow-up: a poster image per premium card (its video's first frame, ADR 0025) written by the baker, so the renderer's still never jumps into the loop.
 2. M2: done with the in-scope pool: every Neutral, Northern Realms and Nilfgaard card is scripted. Next for the cards: verify the interpretations against the client (item 4), then the other factions (Monsters, Skellige, Scoia'tael) when the plan takes them up.
 3. M0: Spike A (SDL_GPU scene inside Goldberry). Spike B is covered by the effect engine tests (vanilla, targeted Deploy, Order with charges, Deathwish, play-from-deck).
-4. Rules: resolve the 267 "to verify against the client" items in [rules.md](rules.md). The client research of 2026-10-05 ([rules.md](rules.md#client-research-sweep-of-2026-10-05)) settled about 25 of them and found 18 differences; D1–D9 (official evidence) are done (ADR 0035). Next: `RuleSet` switches for D10–D18 (community, beta or inference), then test the "not found" items in the client.
+4. Rules: resolve the 267 "to verify against the client" items in [rules.md](rules.md). The client research of 2026-10-05 ([rules.md](rules.md#client-research-sweep-of-2026-10-05)) settled about 25 of them and found 18 differences; D1–D9 (official evidence) are done (ADR 0035); D10–D18 are rule variants (ADR 0036). Next: check the variants and the "not found" items in the client, then make the confirmed variants the rule.

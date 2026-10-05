@@ -5,6 +5,7 @@ import io.github.digitalsmile.gwent.cards.script.common.Abilities;
 import io.github.digitalsmile.gwent.cards.script.common.Conditions;
 import io.github.digitalsmile.gwent.cards.script.common.Sources;
 import io.github.digitalsmile.gwent.cards.script.common.Targets;
+import io.github.digitalsmile.gwent.cards.script.common.Statuses;
 import io.github.digitalsmile.gwent.rules.card.CardColor;
 import io.github.digitalsmile.gwent.rules.query.Board;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
@@ -72,7 +73,7 @@ public final class NilfgaardCursedToadCards {
                 card(BEAUCLAIR, CardScript.builder()
                         .statuses(Status.RESILIENCE)
                         .deploy(ctx -> {
-                            if (Targets.highestEnemy(ctx).isPresent()) {
+                            if (!ctx.enemyUnits().isEmpty()) {
                                 ctx.choose(1);
                             }
                         })
@@ -82,7 +83,8 @@ public final class NilfgaardCursedToadCards {
                         .choice(2, Targets::anyUnit, (ctx, unit) -> ctx.reset(unit))),
                 // Deploy: Boost self by the number of allied Knights on this row, then boost self and an enemy unit by
                 // half of both units' power. Order (Grace 14): Move all statuses from an enemy unit to self. (Half of
-                // the sum, rounded down, each; Vitality and Bleeding are no statuses here.)
+                // the sum, rounded down, each, or up with rule variant HALVES_ROUND_UP; Vitality and Bleeding move only
+                // with rule variant BLEEDING_AND_VITALITY_ARE_STATUSES, ADR 0036.)
                 card(GUILLAUME_DE_LAUNFAL, CardScript.builder()
                         .deploy(ctx -> {
                             int knights = (int) ctx.thisRow().stream()
@@ -91,12 +93,17 @@ public final class NilfgaardCursedToadCards {
                             ctx.choose(1);
                         })
                         .choice(1, Targets::enemyUnit, (ctx, enemy) -> {
-                            int half = (ctx.state().power(ctx.self()) + ctx.state().power(enemy)) / 2;
+                            int half = Abilities.half(ctx.state(), ctx.state().power(ctx.self()) + ctx.state().power(enemy));
                             ctx.boost(ctx.self(), half);
                             ctx.boost(enemy, half);
                         })
                         .graceOrder(GUILLAUME_GRACE, OrderSpec.once(), ctx -> ctx.choose(2))
                         .choice(2, Targets::enemyUnit, (ctx, enemy) -> {
+                            if (Statuses.bleedingOrVitality(ctx.state(), enemy)) {
+                                int vitality = ctx.state().vitality(enemy);
+                                ctx.giveVitality(enemy, -vitality);
+                                ctx.giveVitality(ctx.self(), vitality);
+                            }
                             for (var status : Status.values()) {
                                 if (ctx.state().hasStatus(enemy, status)) {
                                     ctx.remove(enemy, status);

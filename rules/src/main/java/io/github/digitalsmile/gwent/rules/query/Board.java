@@ -1,6 +1,7 @@
 package io.github.digitalsmile.gwent.rules.query;
 
 import io.github.digitalsmile.gwent.rules.card.CardType;
+import io.github.digitalsmile.gwent.rules.ruleset.RuleVariant;
 import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
@@ -114,6 +115,29 @@ public final class Board {
     /// The units with the lowest power among `ids` (all of them on a tie), in the given order.
     public static List<Integer> lowestPower(GameState state, Collection<Integer> ids) {
         return extreme(state, ids, Comparator.reverseOrder());
+    }
+
+    /// The unit a single-target "highest-power" effect picks among `ids` ([#pickTied]).
+    public static Optional<Integer> highestOne(GameState state, Collection<Integer> ids) {
+        return pickTied(state, highestPower(state, ids));
+    }
+
+    /// The unit a single-target "lowest-power" effect picks among `ids` ([#pickTied]).
+    public static Optional<Integer> lowestOne(GameState state, Collection<Integer> ids) {
+        return pickTied(state, lowestPower(state, ids));
+    }
+
+    /// One of `tied`: the first (board order), or with rule variant `RANDOM_TIES` (ADR 0036) a random
+    /// one drawn with the match PRNG; empty when `tied` is. Call it only while resolving an effect: the
+    /// random draw changes the state.
+    public static Optional<Integer> pickTied(GameState state, List<Integer> tied) {
+        if (tied.isEmpty()) {
+            return Optional.empty();
+        }
+        if (tied.size() == 1 || !state.rules().has(RuleVariant.RANDOM_TIES)) {
+            return Optional.of(tied.getFirst());
+        }
+        return Optional.of(tied.get(state.rng().nextInt(tied.size())));
     }
 
     /// Whether the unit's power is above its base power.

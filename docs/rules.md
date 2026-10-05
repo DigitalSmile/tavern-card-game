@@ -1,13 +1,13 @@
 # Rules engine (M1 core, M2 effect engine)
 
-How the headless rules core in `:rules` works, what actions and events it has, and which rule details still need checking against the original client. Design rationale: [ADR 0004](adr/0004-rules-core.md) (core), [ADR 0006](adr/0006-effect-engine.md) (effects, scripts, orders, choices) [ADR 0007](adr/0007-turn-end-counters-and-placement.md) (turn end, Vitality/Bleeding, timers, Disloyal, Summon, multi-target choices) and [ADR 0008](adr/0008-command-zone-reactions-and-deck-plays.md) (leaders, stratagems, reactions, plays from the deck). Card values come from the dump (14.4.0), as decided on 2026-10-03. The [client research](#client-research-sweep-of-2026-10-05) section compares the engine with what patch notes and tooltips say about the client; [ADR 0035](adr/0035-client-rules-from-patch-notes.md) adopted the officially backed differences (D1–D9). Rule constants: plan section 3 and `ruleset.RuleSet`.
+How the headless rules core in `:rules` works, what actions and events it has, and which rule details still need checking against the original client. Design rationale: [ADR 0004](adr/0004-rules-core.md) (core), [ADR 0006](adr/0006-effect-engine.md) (effects, scripts, orders, choices) [ADR 0007](adr/0007-turn-end-counters-and-placement.md) (turn end, Vitality/Bleeding, timers, Disloyal, Summon, multi-target choices) and [ADR 0008](adr/0008-command-zone-reactions-and-deck-plays.md) (leaders, stratagems, reactions, plays from the deck). Card values come from the dump (14.4.0), as decided on 2026-10-03. The [client research](#client-research-sweep-of-2026-10-05) section compares the engine with what patch notes and tooltips say about the client; [ADR 0035](adr/0035-client-rules-from-patch-notes.md) adopted the officially backed differences (D1–D9), and [ADR 0036](adr/0036-rule-variants.md) put the others (D10–D18) behind rule variants. Rule constants: plan section 3 and `ruleset.RuleSet`.
 
 ## Packages
 
 | Package (`io.github.digitalsmile.gwent.rules.…`) | Contents |
 |---|---|
 | `card` | `CardDef` and its enums (static card data) |
-| `ruleset` | `RuleSet` record with every constant, `RuleSet.STANDARD` |
+| `ruleset` | `RuleSet` record with every constant, `RuleSet.STANDARD`; `RuleVariant`, the switches for weakly sourced client rules (ADR 0036) |
 | `random` | `Pcg32`, the match PRNG |
 | `hash` | `Fnv1a64`, the stable state hash |
 | `state` | `GameState`, `CardInstance` (snapshot), `Zone`, `Row`, `Phase`, `Outcome` |
@@ -67,7 +67,7 @@ while (!state.isOver()) {
 5. **Turns.** `TurnStarted(player)` counts the turn (`state.turn()`), clears the card-played and order-used flags and ticks the player's order cooldowns (`CooldownTicked`, which "whenever a cooldown decreases" reactions see). Then the turn start resolves: the row effects on the player's melee and ranged rows act and count down, and the player's board cards' "at the start of your turn" abilities run (board order, not Locked). A player whose hand is then empty and who has not played a card is passed automatically (`Passed(automatic = true)`). Otherwise the player:
    - may use any number of usable **orders** (`UseOrder`, `OrderUsed`) and **leader ability** charges (`UseLeader`, `OrderUsed`) before and after the card;
    - plays **one card**: a unit to a row of their own side at any position 0..row size, if the row holds fewer than `rowLimit` (9) cards (`CardPlayed`), or a scripted special card (`SpecialPlayed`; it goes to the graveyard, or is banished when Doomed, before its effect resolves);
-   - or **passes** instead of playing (`Passed`, `TurnEnded`). A passed player gets no more turns this round (the client may still run a passed player's turn starts and ends: D10).
+   - or **passes** instead of playing (`Passed`, `TurnEnded`). A passed player gets no more turns this round (the client may still run a passed player's turn starts and ends: D10, rule variant `passed-player-turns`).
 
    After the card, its Deploy resolves. The turn ends by itself unless an order or the leader ability is still usable; then the player ends it with `EndTurn`. **Ending a turn** (also by passing or by the automatic pass) first counts down the Timers of the player's board units and fires those at 0 (patch 10.5: before every other turn-end effect). Then come the `TURN_ENDED` reactions and the turn-end effects of the units on the board at that point, a unit a Timer Summoned included, in board order: Vitality/Bleeding tick, Patience, "at the end of your turn" abilities. These may ask for a choice, which holds the turn half-ended (`state.endingTurn()`). Then `TurnEnded` follows, and the turn goes to the opponent, or back to the same player if the opponent has passed.
 6. **Round end** (both passed). Each side's score is the total power of the units on its two rows. The higher score wins the round. A tie gives both players a round win (`tieGivesBothRoundWin`). Then `RoundEnded(round, scores, outcome, round wins)` is emitted. All board cards go to their owner's graveyard (Doomed ones are banished; Resilient ones stay, see Effects): side 0 first, melee before ranged, left to right (`CardMoved`). This is no destruction, so no Deathwish. Power and armor reset to base (`PowerChanged` / `ArmorChanged` with cause `RESET`, only if they differ), and statuses, charges and cooldowns are cleared. Every row effect ends (`RowEffectEnded`).
@@ -186,6 +186,16 @@ CardScript.builder()
   - **Create offers.** A Create's callback reads `ctx.offers()` ("the rest"); `ctx.createInHand(cardId, player)` creates into either hand.
   - **Statuses off the board.** A status given to a hand or deck card waits in `GameState.pendingStatuses` (`PendingStatusChanged`, no reactions) and is gained when the card enters the board. A unit that enters Locked runs no Deploy and no Summon ability. A Lock waiting in the hand ends with the round. Doomed off the board keeps its own rule.
   - **Transformed sources.** A queued question, Create or continuation whose card has transformed since (its script has no such step) fizzles.
+- **Rule variants** (ADR 0036): `RuleSet.variants()` holds the `RuleVariant` switches for the weakly sourced client rules D10–D18 (see the client research). None is on in `RuleSet.STANDARD`. They cover:
+  - turns of a passed player;
+  - no pass after an action;
+  - reactions after the whole ability (`AbilityEnd` markers in the queue);
+  - Shupe's 3 of 5;
+  - random ties (`Board.pickTied`, `highestOne`, `lowestOne`);
+  - Bleeding and Vitality as statuses (`common.Statuses`);
+  - halves rounded up (`Abilities.half`);
+  - Locked round-end abilities;
+  - Immunity in the deck (`Targets.respectingImmunity`).
 - **Safety net.** More than 100,000 effects in one action throws: a script loops.
 
 ### Current limits
@@ -312,8 +322,8 @@ end
 
 ## Running
 
-- Console match: `./gradlew :sim:run --console=plain -q --args="--seed 42 --save /tmp/match.replay"` (scripted decks; `--decks vanilla` for the M1 decks, `--decks keywords` / `--decks standard` for the batch 4 and 5 decks). Commands: `mull <hand#>`, `done`, `play <hand#> <melee|ranged> [pos]`, `play <hand#>` (special), `order <melee|ranged> <pos>`, `leader`, `choose <n>` (also picks the row of a unit played from the deck), `end`, `pass`, `board`, `help`, `quit`. Numbers are 1-based, as printed. The board shows armor and statuses (`Ballista 4 +2a [Shield]`).
-- Batch: `./gradlew :sim:batch --args='10000 1'` (third argument `vanilla`, `keywords` or `standard` for the other deck sets, then the AI tier of each player). It reports wins, actions, rounds and failures, and exits with status 1 on any failure. 10,000 scripted matches take about 5 s.
+- Console match: `./gradlew :sim:run --console=plain -q --args="--seed 42 --save /tmp/match.replay"` (scripted decks; `--variants all` or a label list for rule variants; `--decks vanilla` for the M1 decks, `--decks keywords` / `--decks standard` for the batch 4 and 5 decks). Commands: `mull <hand#>`, `done`, `play <hand#> <melee|ranged> [pos]`, `play <hand#>` (special), `order <melee|ranged> <pos>`, `leader`, `choose <n>` (also picks the row of a unit played from the deck), `end`, `pass`, `board`, `help`, `quit`. Numbers are 1-based, as printed. The board shows armor and statuses (`Ballista 4 +2a [Shield]`).
+- Batch: `./gradlew :sim:batch --args='10000 1'` (third argument `vanilla`, `keywords` or `standard` for the other deck sets, then the AI tier of each player, then the rule variants: `none`, `all` or labels such as `random-ties,halves-round-up`). It reports wins, actions, rounds and failures, and exits with status 1 on any failure. 10,000 scripted matches take about 5 s.
 
 ## Client research (sweep of 2026-10-05)
 
@@ -352,7 +362,7 @@ The items it settled carry a "Sweep:" note in the table of the next section. Row
 
 ### Where the engine differs from the evidence
 
-D1–D9 (official evidence) are done: [ADR 0035](adr/0035-client-rules-from-patch-notes.md). For them the engine column gives the behaviour before it. D10–D18 are proposals for a `RuleSet` switch, with the current behaviour as the default until the client confirms.
+D1–D9 (official evidence) are done: [ADR 0035](adr/0035-client-rules-from-patch-notes.md). For them the engine column gives the behaviour before it. D10–D18 are rule variants ([ADR 0036](adr/0036-rule-variants.md)). The engine column is the standard behaviour; a `RuleSet` with the variant (`RuleSet.STANDARD.with(…)`, batch argument 6, console `--variants`) switches to the client behaviour column.
 
 | # | Evidence | Client behaviour | Engine (D1–D9: before ADR 0035) | Rows |
 |---|---|---|---|---|
@@ -365,15 +375,15 @@ D1–D9 (official evidence) are done: [ADR 0035](adr/0035-client-rules-from-patc
 | D7 (done) | official: 10.8, 10.12 | Cards that Scenarios, Locations and units Spawn onto the play stack queue **behind** what is already there | Effects an effect produces go to the front (depth-first), `createAndPlay` included | 14 |
 | D8 (done) | official: 11.1 | Vandergrift's Blade doesn't destroy itself without boosting when the played unit was killed after being played | It always destroys itself, even when the boost fizzled | 266 |
 | D9 (done) | official: card text (Homecoming; gwent.one 112101) | Ciri: "when you lose a round, move self back to your hand", from the battlefield | She returns from the graveyard at the start of the next round, even if she was destroyed earlier in the round | 101 |
-| D10 | community: Steam 2024 (a 2020 thread disagrees) | A passed player still gets automatic turns each cycle while the opponent plays: turn start (row hazards, start abilities) and turn end (Vitality/Bleeding, Timers, end abilities), with no actions. After the second pass no extra turn follows. The Sangreal hook "once both players have passed" fits this model | A passed player gets no more turns: their turn-start and turn-end effects stop, and so do the row effects on their side | 27, 60 |
-| D11 | community: Steam 2020–21 | You can pass only if you haven't played a card, used the leader ability or triggered an action this turn | `Pass` is legal after Orders and the leader ability, as long as no card was played | 267 |
-| D12 | community: Steam 2020 | Reactions (Berserk, Dagur) wait until the whole triggering ability has resolved, not just its first hit | Reactions follow each resolved primitive, in front of the rest of the ability | 14, 26 |
-| D13 | community: fan site (weak) | Each Shupe form offers 3 of its 5 abilities at random | All five are offered | 111 |
-| D14 | beta: "Highest" keyword, @PlayGwent 2017; nothing for the live client | Single-target "highest/lowest" ties are broken at random. Effects that hit all highest units (Geralt: Igni) hit every tied unit | The first tied unit in board order (Frost, Fog, Curse of Corruption, Warritt, Count Caldwell). The sweep suggests random with the match PCG32 behind a switch | 44, 52, 59, 143, 229 |
-| D15 | inference | Bleeding and Vitality are statuses in the client's status list | Scripts disagree with each other. They count for Deithwen, Imposter and Redanian Secret Service, but not for Tesham Mutna Sword, Admiral Rompally or Guillaume's Order | 75, 96, 135, 189, 195, 223 |
-| D16 | no source (the sweep's brief assumes "fractions round up") | Halves round up? | Guillaume and Triss: Meteor Shower round down. No in-scope text says either way (only Coins say "rounded down") | 210, 223 |
-| D17 | official, indirect: 10.9 | Locked Veteran units still change at round transition, so Lock may not stop round-transition abilities | "At the end of the round" skips Locked units | 116 |
-| D18 | official: 10.11 | Spotter respects Immunity on the deck units it looks at | `Targets.topUnits` offers every unit. A printed Immunity is board data, so deck cards don't carry it | 120 |
+| D10 (variant `passed-player-turns`) | community: Steam 2024 (a 2020 thread disagrees) | A passed player still gets automatic turns each cycle while the opponent plays: turn start (row hazards, start abilities) and turn end (Vitality/Bleeding, Timers, end abilities), with no actions. After the second pass no extra turn follows. The Sangreal hook "once both players have passed" fits this model | A passed player gets no more turns: their turn-start and turn-end effects stop, and so do the row effects on their side | 27, 60 |
+| D11 (variant `no-pass-after-action`) | community: Steam 2020–21 | You can pass only if you haven't played a card, used the leader ability or triggered an action this turn | `Pass` is legal after Orders and the leader ability, as long as no card was played | 267 |
+| D12 (variant `reactions-after-ability`) | community: Steam 2020 | Reactions (Berserk, Dagur) wait until the whole triggering ability has resolved, not just its first hit | Reactions follow each resolved primitive, in front of the rest of the ability | 14, 26 |
+| D13 (variant `shupe-three-of-five`) | community: fan site (weak) | Each Shupe form offers 3 of its 5 abilities at random | All five are offered | 111 |
+| D14 (variant `random-ties`) | beta: "Highest" keyword, @PlayGwent 2017; nothing for the live client | Single-target "highest/lowest" ties are broken at random. Effects that hit all highest units (Geralt: Igni) hit every tied unit | The first tied unit in board order (Frost, Fog, Curse of Corruption, Warritt, Count Caldwell). The sweep suggests random with the match PCG32 behind a switch | 44, 52, 59, 143, 229 |
+| D15 (variant `bleeding-and-vitality-are-statuses`) | inference | Bleeding and Vitality are statuses in the client's status list | Scripts disagree with each other. They count for Deithwen, Imposter and Redanian Secret Service, but not for Tesham Mutna Sword, Admiral Rompally or Guillaume's Order | 75, 96, 135, 189, 195, 223 |
+| D16 (variant `halves-round-up`) | no source (the sweep's brief assumes "fractions round up") | Halves round up? | Guillaume and Triss: Meteor Shower round down. No in-scope text says either way (only Coins say "rounded down") | 210, 223 |
+| D17 (variant `locked-round-end`) | official, indirect: 10.9 | Locked Veteran units still change at round transition, so Lock may not stop round-transition abilities | "At the end of the round" skips Locked units | 116 |
+| D18 (variant `immunity-in-deck`) | official: 10.11 | Spotter respects Immunity on the deck units it looks at | `Targets.topUnits` offers every unit. A printed Immunity is board data, so deck cards don't carry it | 120 |
 
 ### Still unknown
 
@@ -415,7 +425,7 @@ These are decisions M1 made where the original's behaviour is unknown or uncerta
 | 11 | Match end without a winner | After round 3 the match ends even if nobody has 2 wins (only possible if ties give no round win) | Not reachable with standard rules |
 | 12 | Row placement | Units may be played to either row at any position | Rows are free in the current client; check cards with row restrictions in M2 |
 | 13 | Plain `Order:` | Without Charge or Cooldown an order can be used once while the unit stays on the board | Single use, or once per turn? |
-| 14 | Resolution order | Depth-first: effects caused by an effect (Deathwish) resolve before the rest of the ability; a created play (`createAndPlay`) waits behind the queue (ADR 0035) | Order of a Deathwish against the remaining targets of a multi-damage ability. Sweep: official (10.8): Spawned plays queue behind the stack (D7, done); community: reactions wait for the whole ability (D12) |
+| 14 | Resolution order | Depth-first: effects caused by an effect (Deathwish) resolve before the rest of the ability; a created play (`createAndPlay`) waits behind the queue (ADR 0035) | Order of a Deathwish against the remaining targets of a multi-damage ability. Sweep: official (10.8): Spawned plays queue behind the stack (D7, done); community: reactions wait for the whole ability (D12); variant `reactions-after-ability` (ADR 0036) |
 | 15 | "a unit" | Any unit on either side except the card itself | Whether a unit's own Deploy may target itself |
 | 16 | "a unit with a status" | Any status bit counts, Zeal included | Whether Zeal counts as a status |
 | 17 | Auto end of turn | After the card the turn ends by itself unless an order is usable | The client may always wait for "end turn" when any order exists |
@@ -427,8 +437,8 @@ These are decisions M1 made where the original's behaviour is unknown or uncerta
 | 23 | Bleeding and Shield | A Shield blocks a Bleeding tick (armor does not) | Whether Bleeding ignores Shield too. Sweep: not found; Shield blocks the next damage and Bleeding is damage, so the engine's reading is the likely one |
 | 24 | Resilience | Power and armor go back to base; other statuses, charges and counters stay | What else a kept unit loses |
 | 25 | Disloyal perspective | Abilities belong to the player who played the card ("allied" = theirs); "this row" is the row it sits on | Perspective of Disloyal abilities |
-| 26 | Multi-target order | Pick, apply, next pick (distinct targets) | Pick all first, then apply? Sweep (community): reactions wait for the whole ability (D12) |
-| 27 | Pass and turn end | Passing (and the automatic pass) runs the player's turn-end effects | Whether a pass is a turn end for these effects. Sweep (community, 2024): a passed player still gets automatic turns with turn-start and turn-end effects; the engine differs (D10) |
+| 26 | Multi-target order | Pick, apply, next pick (distinct targets) | Pick all first, then apply? Sweep (community): reactions wait for the whole ability (D12); variant `reactions-after-ability` (ADR 0036) |
+| 27 | Pass and turn end | Passing (and the automatic pass) runs the player's turn-end effects | Whether a pass is a turn end for these effects. Sweep (community, 2024): a passed player still gets automatic turns with turn-start and turn-end effects; the engine differs (D10); variant `passed-player-turns` (ADR 0036) |
 | 28 | Reactions and Deploy | "Whenever you play …" reactions resolve before the played card's Deploy | Order in the client |
 | 29 | Leader charges | Charges can be spent back to back in one turn | Once per turn? |
 | 30 | Stratagem | The coin flip winner's stratagem sits at the left of their melee row, takes a slot and stays (spent) until round end | Slot, position and lifetime. Sweep: not found; Radeyah's Melee mode Spawns a stratagem on the Melee row (10.9), a hint only |
@@ -445,7 +455,7 @@ These are decisions M1 made where the original's behaviour is unknown or uncerta
 | 41 | Crew and Odrin | "Between two Soldiers" means both direct neighbours are Soldiers; a unit next to Odrin is crewed | Odrin's exact rule; non-unit neighbours (stratagem) |
 | 42 | Bonded | "You control a copy" means another copy on the controller's board (not hand or deck) | Client behaviour |
 | 43 | Immunity | Only choices skip Immune units; random picks and "all units" effects still hit them | Whether random picks skip Immune units |
-| 44 | "Highest-power" ties | The first in board order | Random on a tie? Sweep: nothing for the live client; the beta rule was random. "All highest" effects hit every tied unit. See D14 |
+| 44 | "Highest-power" ties | The first in board order | Random on a tie? Sweep: nothing for the live client; the beta rule was random. "All highest" effects hit every tied unit. See D14; variant `random-ties` (ADR 0036) |
 | 45 | Create offers | Up to 3 distinct cards; fewer when the source is smaller | Can offers repeat? Exactly 3 always? |
 | 46 | Created unit without room | Stays out of the game (banished) | Client behaviour |
 | 47 | "a row" | Any of the four rows; "an allied/enemy row" one side's two | Whether empty rows are offered |
@@ -453,15 +463,15 @@ These are decisions M1 made where the original's behaviour is unknown or uncerta
 | 49 | Philippa: Blind Fury | The random 3/2/1 hits are drawn when the first target is chosen, among the enemy units then | Drawn one by one after each hit? |
 | 50 | "if the Order is not used" | A charge is left (Kerack City Guard, Egmund) | Per turn or for the whole stay? |
 | 51 | Coën | "all allied units with power equal to Coën" excludes Coën | Client behaviour |
-| 52 | Curse of Corruption | On a tie the first unit in board order is destroyed | Random, or all tied units? Sweep: see D14 |
+| 52 | Curse of Corruption | On a tie the first unit in board order is destroyed | Random, or all tied units? Sweep: see D14; variant `random-ties` (ADR 0036) |
 | 53 | Artifacts | Played like units onto a row slot; no power; leave at round end unless Resilient | Slot rules, interaction with "adjacent" |
 | 54 | Plays from other zones | Not the turn's card; a graveyard card is played for the ability's controller and keeps its owner | Client behaviour. Sweep: settled. Plays from the deck or graveyard and Spawn-then-play count as plays (9.3, 10.8, 10.10); matches |
 | 55 | Transform | A transformed board card counts as entering this turn (an Order without Zeal waits) | Whether Transform resets the entered turn |
 | 56 | Cow Carcass | Its "end of your turn" runs at the end of the turns of the side it sits on (the opponent's) | Whose turn. Sweep: its turn-end timing was fixed and its Timer removed (10.8); whose turn is not stated |
 | 57 | Portal | Summons go to the right end of the row, not left/right of the Portal | Position. Sweep: official (10.5): a unit a Timer Summons gets its own turn end (D1, done). Position not found |
 | 58 | Initiative | Only Orders and leader abilities count (no Fee or Spring yet) | Sweep: the 10.1 wording (no Order used this turn) is newer than the glossary's "first action"; matches |
-| 59 | Row effect ties | Frost and Fog hit the first of the tied units in board order | Random among the tied units? Sweep: see D14 |
-| 60 | Row effects and passing | A row effect acts only at the start of its owner's turns, so it stops while the owner has passed | Does it still tick after a pass? Sweep (community): if a passed player still gets automatic turns (D10), their row effects keep acting |
+| 59 | Row effect ties | Frost and Fog hit the first of the tied units in board order | Random among the tied units? Sweep: see D14; variant `random-ties` (ADR 0036) |
+| 60 | Row effects and passing | A row effect acts only at the start of its owner's turns, so it stops while the owner has passed | Does it still tick after a pass? Sweep (community): if a passed player still gets automatic turns (D10), their row effects keep acting; variant `passed-player-turns` (ADR 0036) |
 | 61 | Row effects at round end | Every row effect ends with the round | Do they carry over? Sweep: settled. Row hazards end at round transition (10.11); matches |
 | 62 | Round-start abilities | They run after the board is cleared and before the round's draws, so an Echo card is drawn at once | Before or after the draws and the mulligan? Sweep: not found |
 | 63 | Flanking | "Adjacent to only one card" counts any card next to it (units, artifacts, the stratagem) | Only units? |
@@ -476,7 +486,7 @@ These are decisions M1 made where the original's behaviour is unknown or uncerta
 | 72 | Practice Makes Perfect | "Units with Patience you played" = own Patience units now on the board, in the graveyard or banished | A real count of plays |
 | 73 | Counter | The counter counts removed Counters; the ability stops at 0 Counters left | Client display and reset rules. Sweep: reset rules not found |
 | 74 | Hubert Rejk | Leader abilities count as "an Order ability" | Client behaviour |
-| 75 | Deithwen Arbalest | Vitality and Bleeding count as statuses | Client behaviour. Sweep: one unit at a time for simultaneous statuses (11.10) matches; for Bleeding and Vitality see D15 |
+| 75 | Deithwen Arbalest | Vitality and Bleeding count as statuses | Client behaviour. Sweep: one unit at a time for simultaneous statuses (11.10) matches; for Bleeding and Vitality see D15; variant `bleeding-and-vitality-are-statuses` (ADR 0036) |
 | 76 | Evolve | At the start of rounds 2 and 3 only, not round 1 | Round 1? |
 | 77 | Scenario | One chapter per progressing play; only played units (not summoned or spawned) progress; after the last chapter it is destroyed | Client behaviour |
 | 78 | Dwimveandra | "Set to the final chapter": the next progress runs the final chapter | Does it run the final chapter at once? |
@@ -497,7 +507,7 @@ These are decisions M1 made where the original's behaviour is unknown or uncerta
 | 93 | Blessing of Patience | "Cooldown: 8": once the leader ability's charges are used up it gets one back and waits 8 of its controller's turns | How the client turns a charge ability into a Cooldown one |
 | 94 | Blessing of Kindness | "The first time you play a unit each turn" counts plays from the hand and from effects; parity is read when the unit lands (before its Deploy) | Client behaviour |
 | 95 | Toussaintois Hospitality | One boost of a random ally per boosted enemy unit, also for enemy self-boosts during the controller's turn | "One or more": once per ability? |
-| 96 | Imposter | "Different statuses" count every status (Doomed and Zeal included) plus Vitality and Bleeding; the Locked unit counts among "enemy units with a status" | Which statuses count. Sweep: which statuses count is not listed (D15) |
+| 96 | Imposter | "Different statuses" count every status (Doomed and Zeal included) plus Vitality and Bleeding; the Locked unit counts among "enemy units with a status" | Which statuses count. Sweep: which statuses count is not listed (D15); variant `bleeding-and-vitality-are-statuses` (ADR 0036) |
 | 97 | Morvran Voorhis | "Draw up to 3" draws as many as the deck and the hand allow, then returns that many | Can the player draw fewer? |
 | 98 | Royal Inspiration | "If it triggered an allied unit's Grace" means the boosted unit's own Grace; the reduction (-1 per refresh) lasts the game | Does the reduction reset per round? Sweep: not found |
 | 99 | Affan Hillergrand | "Play self instead" plays him from the deck (a placement) and gives Zeal after he lands | Client behaviour. Sweep: 11.10 text; respects Immune Soldiers (10.10); matches |
@@ -512,16 +522,16 @@ These are decisions M1 made where the original's behaviour is unknown or uncerta
 | 108 | Doppler | A unit's primary category is the first of its definition's categories; units without one don't count | Client behaviour |
 | 109 | Stregobor | "Each player draws a unit" draws the topmost unit of each deck, own first; a full hand draws nothing | Random unit? |
 | 110 | Lineage | The card counts itself among the Dragons of the starting deck | Client behaviour |
-| 111 | Shupe's Day Off | All three adventures are offered; the chosen adventure offers all five of its Shupe units, which is created and played. "No duplicates" compares the starting deck cards' current definitions | Three random abilities of five? Sweep (fan site, weak): 3 of the 5 abilities at random (D13) |
+| 111 | Shupe's Day Off | All three adventures are offered; the chosen adventure offers all five of its Shupe units, which is created and played. "No duplicates" compares the starting deck cards' current definitions | Three random abilities of five? Sweep (fan site, weak): 3 of the 5 abilities at random (D13); variant `shupe-three-of-five` (ADR 0036) |
 | 112 | "A random row effect" (Shupe: Mage, Shupe: Hunter) | Any of the engine's row effects (Frost, Fog, Rain, Storm, Cataclysm, Dragon's Dream), also on the player's own rows; boons are not modelled yet. Shupe: Hunter's enemy row is chosen | Hazards only? A random enemy row? |
 | 113 | Shupe: Mage's random picks | "A random unit" (move) and "all other units" (split) exclude Shupe; the split deals 1 point at a time to a unit still on the board. The moved unit goes to the opposite row (item 114; ADR 0022 first moved it to the other row of its own side, fixed in ADR 0023). Spawned units come from the collectible units, specials of the transform from the collectible specials | Client behaviour |
 | 114 | "The opposite row" | The same row on the other side of the board (as for Ocvist's Cataclysm). Moving there keeps every status, Spying included; only Seize toggles Spying | Client behaviour. Sweep: same row type on the other side confirmed; a full row fails the move and the rest resolves |
 | 115 | A card moved into the other player's deck | It becomes that player's card: they draw and play it, and it goes to their graveyard (Infiltrator, Yennefer's Invocation) | Does the original owner get it back? |
-| 116 | "At the end of the round" | Board cards that are not Locked, after the round's scores are recorded and before the board is cleared; the round starter's side first | Order between the sides; Locked units. Sweep: 10.9: Locked Veteran units still change at round transition (D17) |
+| 116 | "At the end of the round" | Board cards that are not Locked, after the round's scores are recorded and before the board is cleared; the round starter's side first | Order between the sides; Locked units. Sweep: 10.9: Locked Veteran units still change at round transition (D17); variant `locked-round-end` (ADR 0036) |
 | 117 | Ban Ard Tutor | A "unique special card" has no other copy in the controller's starting deck (created specials count as unique) | Not played before this game? |
 | 118 | Sabrina's Inferno | "If any were destroyed" means fewer non-Specter units on the board after the pass than it hit | A real count of destroyed units |
 | 119 | King Foltest | "The first time … each turn" counts both players' turns; the copy goes to the bottom of the deck, and with Devotion the bottom card is boosted by 1 | Client behaviour |
-| 120 | Spotter | Its Order is used once; it looks at as many top units of the deck as the armor it lost, and a bronze Soldier boosts it instead of giving Vitality | Client behaviour. Sweep: 10.11: respects Immunity on deck units (D18) |
+| 120 | Spotter | Its Order is used once; it looks at as many top units of the deck as the armor it lost, and a bronze Soldier boosts it instead of giving Vitality | Client behaviour. Sweep: 10.11: respects Immunity on deck units (D18); variant `immunity-in-deck` (ADR 0036) |
 | 121 | Priscilla | "Reset its Cooldown" ends the cooldown and leaves the charges; heal by 4 stops at the base power | Client behaviour |
 | 122 | Slave Driver | The Soldier's copy is spawned and played, so its row is chosen (not necessarily "this row") | Client behaviour |
 | 123 | Emhyr var Emreis | "Order:" without charges is used once; with Devotion it is refreshed at the end of each of the controller's turns | Client behaviour. Sweep: 10.9 text matches |
@@ -536,7 +546,7 @@ These are decisions M1 made where the original's behaviour is unknown or uncerta
 | 132 | Palmerin de Launfal | With Milton the choice among the top 3 cards includes the top card, so it covers "you may"; the boost comes before the play | Client behaviour |
 | 133 | Tourney Shaelmaar | "Your starting faction" is the leader ability's faction; Shaelmaar does not count itself | Client behaviour |
 | 134 | Windhalm of Attre | "Order (Grace 10)" is an Order used once, available once its Grace 10 has triggered during the stay on the board, also below 10 later; reaching it counts as a Grace (ADR 0035) | Usable again later? Sweep: official (10.8): no Order before the Grace is met; once met it should stay usable (inference, D4, done) |
-| 135 | Tesham Mutna Sword | The statuses are counted before the first hit; Vitality and Bleeding are not statuses here | Client behaviour. Sweep (inference): Bleeding and Vitality are statuses, so they would count (D15) |
+| 135 | Tesham Mutna Sword | The statuses are counted before the first hit; Vitality and Bleeding are not statuses here | Client behaviour. Sweep (inference): Bleeding and Vitality are statuses, so they would count (D15); variant `bleeding-and-vitality-are-statuses` (ADR 0036) |
 | 136 | Land of a Thousand Fables | "From the same faction" is the special card's faction | The player's faction? |
 | 137 | Snowdrop | "Whenever you draw a card" counts effect draws (`CARD_DRAWN`), her own included; "the same number" is the cards that arrived in the hand (none past a full hand) | Do round-start draws count? |
 | 138 | Cosimo Malaspina | The random units come from every faction's creatable cards with exactly 1 provision more; without one the unit stays | Same faction only? |
@@ -544,7 +554,7 @@ These are decisions M1 made where the original's behaviour is unknown or uncerta
 | 140 | Selective Mutation | "A card with Adrenaline" is a card whose text has the keyword; without one it still shuffles a card back and spawns the Students | Client behaviour |
 | 141 | Madoc | A Bomb is a card of the Bomb category; he comes from the deck or graveyard to a random row; the 1-turn Cataclysm acts once, at the start of the opponent's next turn | Client behaviour |
 | 142 | Ivar Evil-Eye, Viper Witcher, Griffin Witcher Mentor, Erland | Adrenaline is checked when the Deploy runs, with the played card already out of the hand | Client behaviour |
-| 143 | Warritt the All-Seeing | Ties for the highest or lowest cost go to the card nearest the top | Client behaviour. Sweep: see D14 |
+| 143 | Warritt the All-Seeing | Ties for the highest or lowest cost go to the card nearest the top | Client behaviour. Sweep: see D14; variant `random-ties` (ADR 0036) |
 | 144 | Viper Witcher, Coated Weapons | "A Token" is a card of the Token category; the base copy is created on top of the opponent's deck | Client behaviour |
 | 145 | Viper Witcher Mentor | A 0-cost top card sets his power to 0, which destroys him | Client behaviour |
 | 146 | Viper Witcher Alchemist | The boost is the revealed unit's current power in the deck | Base power? |
@@ -590,13 +600,13 @@ These are decisions M1 made where the original's behaviour is unknown or uncerta
 | 186 | Sandor de Baccalà | Every card entering or leaving the opponent's deck boosts him, his own shuffle and Drone included; the Drone's power is the absolute difference once it is in the deck | Client behaviour |
 | 187 | Contaminator | The base copy goes to the bottom; "a Token" is the Token category | Client behaviour |
 | 188 | Baccalà | Fleet to its left, Marine to its right; on a full row the later Spawn fizzles | Client behaviour |
-| 189 | Admiral Rompally | The first pick gets Lock, the second Poison, the third Spying; the statuses counted at turn end exclude Bleeding and Vitality | Each unit all three? Sweep: see D15 |
+| 189 | Admiral Rompally | The first pick gets Lock, the second Poison, the third Spying; the statuses counted at turn end exclude Bleeding and Vitality | Each unit all three? Sweep: see D15; variant `bleeding-and-vitality-are-statuses` (ADR 0036) |
 | 190 | The Catriona | "A unit" is any unit on either side; Flanking doubles the turn-end Charge next to exactly one card | Client behaviour |
 | 191 | Battle Stations! | The bronze cards are played one at a time; it stops early when none is left; it draws as many as were played | Client behaviour |
 | 192 | Imperial Marine | It remembers the chosen deck card itself; once it has left the deck nothing happens | Client behaviour |
 | 193 | Rosa and Edna var Attre | The created unit is spawned on the enemy side's row facing hers, with Spying; unique Aristocrats by card id, herself included | Client behaviour |
 | 194 | Drakenborg | The boost is measured when the unit is Summoned; without one the Order can't be used | Client behaviour |
-| 195 | Redanian Secret Service | Any status counts, Bleeding and Vitality included; it comes from the deck to that ally's row | Client behaviour. Sweep: see D15 |
+| 195 | Redanian Secret Service | Any status counts, Bleeding and Vitality included; it comes from the deck to that ally's row | Client behaviour. Sweep: see D15; variant `bleeding-and-vitality-are-statuses` (ADR 0036) |
 | 196 | Ravanen Kimbolt | The 3 bronze units are random; the Summon matches the unit's current power; only allied board units' Orders count, not the leader ability | Client behaviour |
 | 197 | Flotsam | "With an Order ability" is the Order keyword; Create offers 3 and plays the pick | Client behaviour |
 | 198 | Ship Ballista | Orders are counted from when it is on the board, its own included (reactions to an Order resolve before it); there is excess only when the target dies | Its own Order included? |
@@ -611,7 +621,7 @@ These are decisions M1 made where the original's behaviour is unknown or uncerta
 | 207 | Golden Nekker | The topmost unit, special and artifact, played in that order | Client behaviour |
 | 208 | Yennefer: Illusionist | "You Spawn" is a Spawn onto your side during your turn, her own Illusion included; the damage is the Spawned card's printed power | Client behaviour |
 | 209 | Yennefer's Illusion | Power lost to damage destroys it; armor that absorbs all of it doesn't | Client behaviour |
-| 210 | Triss: Meteor Shower | Half the base power, rounded down; the ranged Deploy may choose her own row | Client behaviour. Sweep: rounding not found (D16) |
+| 210 | Triss: Meteor Shower | Half the base power, rounded down; the ranged Deploy may choose her own row | Client behaviour. Sweep: rounding not found (D16); variant `halves-round-up` (ADR 0036) |
 | 211 | The Maiden's Shield | Bronwen goes to her right; Grace 14 and the Deathwish reach every allied Bronwen the Bold | Client behaviour |
 | 212 | Bronwen the Bold | "Order (Grace 5)" is usable once Grace 5 has triggered (like other `Order (Grace n)`, item 134); the infused unit also echoes Vitality, never its own boost | Client behaviour. Sweep: see D4 (done) |
 | 213 | Mutagenerator | The played unit counts among "units on your side with the same provision cost"; artifacts don't; 5 random | Client behaviour. Sweep: no trigger on Disloyal units (10.11); matches |
@@ -624,13 +634,13 @@ These are decisions M1 made where the original's behaviour is unknown or uncerta
 | 220 | Sigismund Dijkstra | The echo works in the deck only; the Order picks any unit above its base power in your deck | Client behaviour |
 | 221 | Obsidian Mirror | Three chosen (not random) bronze enemies; each copy goes to your row facing it | Random targets? |
 | 222 | Beauclair | The ally is set when chosen; the Order resets any unit on either side | Client behaviour |
-| 223 | Guillaume de Launfal | Knights on his row without himself; "half of both units' power" is half their sum, rounded down, for each; the Order moves the status flags (not Vitality or Bleeding) | Half of each unit's own power? Sweep: rounding not stated (D16); self-boost without an enemy works (11.3, matches); statuses see D15; Order (Grace 14) see D4 (done) |
+| 223 | Guillaume de Launfal | Knights on his row without himself; "half of both units' power" is half their sum, rounded down, for each; the Order moves the status flags (not Vitality or Bleeding) | Half of each unit's own power? Sweep: rounding not stated (D16); self-boost without an enemy works (11.3, matches); statuses see D15; Order (Grace 14) see D4 (done); variants `halves-round-up` and `bleeding-and-vitality-are-statuses` (ADR 0036) |
 | 224 | Ard Feainn | An Agent that is also an Aristocrat gives both; any Aristocrat unit played refreshes the Order; a gold Aristocrat unit Summons it from the deck | Client behaviour |
 | 225 | Gimpy Gerwin | Every unit its controller plays, from any zone, Disloyal ones too; enemy units of exactly that provision cost | Client behaviour |
 | 226 | Elf and Onion Soup | Two chosen allied units (not artifacts); "your faction" is the leader's; nothing happens without a pair | Client behaviour |
 | 227 | Ivo of Belhaven | Every card his controller played this round, from any zone (created cards too), without himself | Cards played by other cards' abilities? |
 | 228 | Gascon | "The second copy" is the second play of that card id by you this match (Spawns aren't plays); a Bonded unit has the Bonded keyword (ADR 0028) | Client behaviour |
-| 229 | Count Caldwell | Ties go to the first unit in board order, player 0's rows first; he moves across, then to the row; a full row stops him; Spying changes only when his side did | Client behaviour. Sweep: see D14 |
+| 229 | Count Caldwell | Ties go to the first unit in board order, player 0's rows first; he moves across, then to the row; a full row stops him; Spying changes only when his side did | Client behaviour. Sweep: see D14; variant `random-ties` (ADR 0036) |
 | 230 | Isbel of Hagge | The kept card joins your hand and becomes yours, the other joins the opponent's and becomes theirs; with one deck empty there is one option | Client behaviour |
 | 231 | Traheaern var Vdyffir | The opponent's top 3 cards, top first; the chosen one goes to their graveyard | Client behaviour |
 | 232 | Reynard Odo | Units his controller plays from any zone, Disloyal ones too; "Order (Grace 12)" is usable once Grace 12 has triggered (item 134); "boosted" is above base power, himself included | Client behaviour. Sweep: see D4 (done) |
@@ -668,4 +678,4 @@ These are decisions M1 made where the original's behaviour is unknown or uncerta
 | 264 | Henry var Attre | "Your faction" is the leader's; the 3 offers of each Create: the picked one to a hand, "the rest" to the bottom of that player's deck | Client behaviour |
 | 265 | Locked cooldowns | A Locked card's cooldown can't be reduced; increases and turn-start ticks still apply (ADR 0035) | Sweep: official (10.8): Stockpile no longer reduces Locked units' Cooldowns; done (D5) |
 | 266 | Vandergrift's Blade | The next unit played is boosted, then the Blade destroys itself; a played unit already gone from the board is skipped and the Blade waits (ADR 0035) | Sweep: official (11.1): it no longer destroys itself without boosting; done (D8) |
-| 267 | Pass after an action | `Pass` is legal until a card is played, also after Orders and the leader ability | Sweep (community): no pass after the leader ability or another action this turn (D11) |
+| 267 | Pass after an action | `Pass` is legal until a card is played, also after Orders and the leader ability | Sweep (community): no pass after the leader ability or another action this turn (D11); variant `no-pass-after-action` (ADR 0036) |

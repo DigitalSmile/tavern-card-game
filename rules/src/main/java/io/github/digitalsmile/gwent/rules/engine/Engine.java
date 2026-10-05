@@ -13,9 +13,13 @@ import io.github.digitalsmile.gwent.rules.action.Action.UseOrder;
 import io.github.digitalsmile.gwent.rules.card.CardType;
 import io.github.digitalsmile.gwent.rules.deck.CardCatalog;
 import io.github.digitalsmile.gwent.rules.effect.Effect;
+import io.github.digitalsmile.gwent.rules.effect.Effect.AbilityEnd;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Continue;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Fire;
+import io.github.digitalsmile.gwent.rules.effect.Effect.GraceReached;
 import io.github.digitalsmile.gwent.rules.effect.Effect.PlayCreated;
+import io.github.digitalsmile.gwent.rules.effect.Effect.React;
+import io.github.digitalsmile.gwent.rules.effect.Effect.ReactInZone;
 import io.github.digitalsmile.gwent.rules.effect.EffectResolver;
 import io.github.digitalsmile.gwent.rules.effect.Trigger;
 import io.github.digitalsmile.gwent.rules.event.Event;
@@ -41,6 +45,7 @@ import io.github.digitalsmile.gwent.rules.event.Event.TurnStarted;
 import io.github.digitalsmile.gwent.rules.query.Board;
 import io.github.digitalsmile.gwent.rules.resolution.ChoiceKind;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
+import io.github.digitalsmile.gwent.rules.ruleset.RuleVariant;
 import io.github.digitalsmile.gwent.rules.script.CardScripts;
 import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Outcome;
@@ -181,7 +186,11 @@ public final class Engine {
                 if (checkLeader(state, player).isEmpty()) {
                     actions.add(new UseLeader());
                 }
-                actions.add(state.cardPlayed() ? new EndTurn() : new Pass());
+                if (state.cardPlayed()) {
+                    actions.add(new EndTurn());
+                } else if (!passBlocked(state, player)) {
+                    actions.add(new Pass());
+                }
             }
             case SETUP, MATCH_OVER -> {
             }
@@ -237,6 +246,9 @@ public final class Engine {
                     .or(() -> state.cardPlayed() ? Optional.empty() : Optional.of("play a card or pass first"));
             case Pass _ -> requirePhase(state, Phase.PLAYING)
                     .or(() -> state.cardPlayed() ? Optional.of("a card was played this turn; end the turn instead")
+                            : Optional.empty())
+                    .or(() -> passBlocked(state, state.activePlayer())
+                            ? Optional.of("an Order or the leader ability was used this turn; play a card")
                             : Optional.empty());
             case UseLeader _ -> requirePhase(state, Phase.PLAYING).or(() -> checkLeader(state, state.activePlayer()));
         };
@@ -389,6 +401,31 @@ public final class Engine {
         return Optional.empty();
     }
 
+    /// Rule variant `NO_PASS_AFTER_ACTION` (ADR 0036): after an Order or the leader ability this turn
+    /// the player must play a card, if one can be played.
+    private boolean passBlocked(GameState state, int player) {
+        return state.rules().has(RuleVariant.NO_PASS_AFTER_ACTION) && state.orderUsed()
+                && hasPlayableCard(state, player);
+    }
+
+    /// Whether a card of `player`'s hand can be played now: a playable special, or a unit or artifact
+    /// with a row of room on the side it goes to.
+    private boolean hasPlayableCard(GameState state, int player) {
+        for (int id : state.cards(player, Zone.HAND)) {
+            if (isPlacedOnARow(state, id)) {
+                int side = targetSide(state, player, id);
+                for (var row : Row.values()) {
+                    if (state.zoneSize(side, row.zone()) < state.rules().rowLimit()) {
+                        return true;
+                    }
+                }
+            } else if (state.def(id).type() == CardType.SPECIAL && isPlayable(state, id)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /// Units always (a unit without a script is a vanilla body); specials when scripted.
     private boolean isPlayable(GameState state, int id) {
         return switch (state.def(id).type()) {
@@ -521,7 +558,9 @@ public final class Engine {
             endRound(state, events);
             return;
         }
-        int next = state.hasPassed(player) ? opponent(player) : player;
+        // rule variant PASSED_PLAYER_TURNS (ADR 0036): a passed player still gets an automatic turn
+        int next = state.hasPassed(player) && !state.rules().has(RuleVariant.PASSED_PLAYER_TURNS)
+                ? opponent(player) : player;
         state.setActivePlayer(next);
         state.setTurn(state.turn() + 1);
         state.setCardPlayed(false);
@@ -633,9 +672,10 @@ public final class Engine {
             resolver.reactions(state, List.of(chosen), produced);
         }
         resolver.answer(state, choice, selection, produced, answered);
-        resolver.reactions(state, answered, produced);
+        var reactions = new ArrayList<Effect>();
+        resolver.reactions(state, answered, reactions);
         events.addAll(answered);
-        enqueue(state, produced);
+        enqueue(state, true, choice.source(), produced, reactions);
         settle(state, choice.turnPlayer(), events);
     }
 
@@ -675,6 +715,9 @@ public final class Engine {
             endTurn(state, turnPlayer, events);
         } else if (state.phase() == Phase.PLAYING && state.cardPlayed() && !hasUsableOrder(state, turnPlayer)) {
             endTurn(state, turnPlayer, events);
+        } else if (state.phase() == Phase.PLAYING && state.hasPassed(turnPlayer)
+                && state.rules().has(RuleVariant.PASSED_PLAYER_TURNS)) {
+            endTurn(state, turnPlayer, events);
         }
     }
 
@@ -691,10 +734,37 @@ public final class Engine {
             var produced = new ArrayList<Effect>();
             var happened = new ArrayList<Event>();
             resolver.resolve(state, effect, turnPlayer, produced, happened);
-            resolver.reactions(state, happened, produced);
+            var reactions = new ArrayList<Effect>();
+            resolver.reactions(state, happened, reactions);
             events.addAll(happened);
-            enqueue(state, produced);
+            enqueue(state, opensAbility(effect), effect.source(), produced, reactions);
         }
+    }
+
+    /// Queues what an effect produced and the reactions to what it did. Normally the reactions follow
+    /// the effect's own products. With rule variant `REACTIONS_AFTER_ABILITY` (ADR 0036) an effect
+    /// that opens an ability closes it with an [AbilityEnd] marker, and the reactions wait behind the
+    /// first marker in the queue: the end of the innermost ability still resolving.
+    private static void enqueue(GameState state, boolean opensAbility, int source, List<Effect> produced,
+                                List<Effect> reactions) {
+        if (!state.rules().has(RuleVariant.REACTIONS_AFTER_ABILITY)) {
+            produced.addAll(reactions);
+            enqueue(state, produced);
+            return;
+        }
+        if (opensAbility) {
+            produced.add(new AbilityEnd(source));
+        }
+        enqueue(state, produced);
+        if (!reactions.isEmpty() && !state.queue().insertAfter(e -> e instanceof AbilityEnd, reactions)) {
+            state.queue().pushFront(reactions);
+        }
+    }
+
+    /// The effects that run a card's ability: a trigger, a reaction, a Grace, a continuation.
+    private static boolean opensAbility(Effect effect) {
+        return effect instanceof Fire || effect instanceof React || effect instanceof ReactInZone
+                || effect instanceof GraceReached || effect instanceof Continue;
     }
 
     /// Queues what an effect produced: in front of the waiting effects (depth-first), except the cards

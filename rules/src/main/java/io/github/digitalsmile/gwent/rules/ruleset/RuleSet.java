@@ -2,6 +2,11 @@ package io.github.digitalsmile.gwent.rules.ruleset;
 
 import io.github.digitalsmile.gwent.rules.card.CardColor;
 
+import java.util.Arrays;
+import java.util.EnumSet;
+import java.util.Objects;
+import java.util.Set;
+
 /// All constants of a match (plan section 3), verified against the current client in M0.
 ///
 /// The engine and the deck validator read every number from here; nothing is hard-coded elsewhere.
@@ -25,6 +30,8 @@ import io.github.digitalsmile.gwent.rules.card.CardColor;
 /// @param maxBronzeCopies               copies allowed of one bronze card
 /// @param maxGoldCopies                 copies allowed of one gold card
 /// @param stratagemsPerDeck             stratagems a deck carries
+/// @param variants                      rule details switched to what the client research suggests
+///                                      ([RuleVariant], ADR 0036); none in [#STANDARD]
 public record RuleSet(
         int roundsToWin,
         int maxRounds,
@@ -42,7 +49,8 @@ public record RuleSet(
         int baseProvisions,
         int maxBronzeCopies,
         int maxGoldCopies,
-        int stratagemsPerDeck) {
+        int stratagemsPerDeck,
+        Set<RuleVariant> variants) {
 
     /// The ruleset of the standalone game as of content update 11.10 (plan section 3).
     public static final RuleSet STANDARD = new RuleSet(
@@ -54,7 +62,19 @@ public record RuleSet(
             25, 13, 150,
             2, 1, 1);
 
+    /// A ruleset without variants.
+    public RuleSet(int roundsToWin, int maxRounds, int rowLimit, int handLimit, int initialDraw, int roundDraw,
+                   int firstPlayerMulligansRound1, int secondPlayerMulligansRound1, int laterRoundMulligans,
+                   int extraMulligansPerSkippedDraw, boolean tieGivesBothRoundWin, int minDeckSize, int minUnits,
+                   int baseProvisions, int maxBronzeCopies, int maxGoldCopies, int stratagemsPerDeck) {
+        this(roundsToWin, maxRounds, rowLimit, handLimit, initialDraw, roundDraw, firstPlayerMulligansRound1,
+                secondPlayerMulligansRound1, laterRoundMulligans, extraMulligansPerSkippedDraw, tieGivesBothRoundWin,
+                minDeckSize, minUnits, baseProvisions, maxBronzeCopies, maxGoldCopies, stratagemsPerDeck,
+                Set.of());
+    }
+
     public RuleSet {
+        variants = variants.isEmpty() ? Set.of() : Set.copyOf(EnumSet.copyOf(Objects.requireNonNull(variants)));
         if (roundsToWin < 1 || maxRounds < roundsToWin) {
             throw new IllegalArgumentException("need 1 <= roundsToWin <= maxRounds");
         }
@@ -69,6 +89,22 @@ public record RuleSet(
                 || maxBronzeCopies < 1 || maxGoldCopies < 1 || stratagemsPerDeck < 0) {
             throw new IllegalArgumentException("invalid deck building constants");
         }
+    }
+
+    /// Whether `variant` is switched on.
+    public boolean has(RuleVariant variant) {
+        return variants.contains(variant);
+    }
+
+    /// This ruleset with `added` switched on as well.
+    public RuleSet with(RuleVariant... added) {
+        var all = EnumSet.noneOf(RuleVariant.class);
+        all.addAll(variants);
+        all.addAll(Arrays.asList(added));
+        return new RuleSet(roundsToWin, maxRounds, rowLimit, handLimit, initialDraw, roundDraw,
+                firstPlayerMulligansRound1, secondPlayerMulligansRound1, laterRoundMulligans,
+                extraMulligansPerSkippedDraw, tieGivesBothRoundWin, minDeckSize, minUnits, baseProvisions,
+                maxBronzeCopies, maxGoldCopies, stratagemsPerDeck, all);
     }
 
     /// Copies of one card allowed in a deck; leader abilities count like gold cards.

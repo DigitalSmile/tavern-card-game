@@ -3,11 +3,13 @@ package io.github.digitalsmile.gwent.cards.script.common;
 import io.github.digitalsmile.gwent.rules.card.CardColor;
 import io.github.digitalsmile.gwent.rules.card.CardType;
 import io.github.digitalsmile.gwent.rules.query.Board;
+import io.github.digitalsmile.gwent.rules.ruleset.RuleVariant;
 import io.github.digitalsmile.gwent.rules.script.Choice;
 import io.github.digitalsmile.gwent.rules.script.EffectContext;
 import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
+import io.github.digitalsmile.gwent.rules.status.Status;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -108,6 +110,16 @@ public final class Targets {
         return units;
     }
 
+    /// `cards` (off the board) without those whose card has a printed Immunity, with rule variant
+    /// `IMMUNITY_IN_DECK` (patch 10.11: Spotter respects Immunity, ADR 0036); `cards` otherwise.
+    public static List<Integer> respectingImmunity(EffectContext ctx, List<Integer> cards) {
+        if (!ctx.state().rules().has(RuleVariant.IMMUNITY_IN_DECK)) {
+            return cards;
+        }
+        return cards.stream().filter(id -> ctx.script(id)
+                .map(script -> !Status.IMMUNITY.in(script.statuses())).orElse(true)).toList();
+    }
+
     /// "a random row": melee or ranged, drawn with the match PRNG.
     public static Row randomRow(EffectContext ctx) {
         return Row.values()[ctx.random(Arrays.stream(Row.values()).map(Row::ordinal).toList()).orElseThrow()];
@@ -129,9 +141,9 @@ public final class Targets {
         return state.def(id).type() == CardType.UNIT;
     }
 
-    /// "the highest-power enemy unit": the first in board order on a tie; empty without enemies.
+    /// "the highest-power enemy unit": on a tie [Board#pickTied]; empty without enemies.
     public static Optional<Integer> highestEnemy(EffectContext ctx) {
-        return Board.highestPower(ctx.state(), ctx.enemyUnits()).stream().findFirst();
+        return Board.highestOne(ctx.state(), ctx.enemyUnits());
     }
 
     /// `base` narrowed by `filter`, e.g. "an enemy unit with 9 or more power".

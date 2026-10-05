@@ -5,6 +5,8 @@ import io.github.digitalsmile.gwent.rules.card.CardType;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
 import io.github.digitalsmile.gwent.rules.query.Board;
+import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
+import io.github.digitalsmile.gwent.rules.ruleset.RuleVariant;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.RowRef;
 import io.github.digitalsmile.gwent.rules.state.Zone;
@@ -12,6 +14,7 @@ import io.github.digitalsmile.gwent.rules.status.Status;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
 import java.util.stream.IntStream;
 
@@ -76,6 +79,20 @@ class ShupeCardsTest {
         int shupe = state.cardAt(0, Zone.MELEE, 0);
         assertEquals(KNIGHT_DAMAGE, state.def(shupe).id());
         assertEquals(10, state.power(shupe));
+    }
+
+    @Test
+    void withTheVariantAnAdventureOffersThreeOfItsFiveShupesAtRandom() {
+        // p0: 0 day off, 1 | p1: 2 (9) melee, 3
+        var state = Given.state().rules(RuleSet.STANDARD.with(RuleVariant.SHUPE_THREE_OF_FIVE))
+                .hand(0, card(SHUPES_DAY_OFF), unit(1, 1)).melee(1, unit(2, 9)).hand(1, unit(3, 1)).build();
+        special(state, 0);
+        assertEquals(3, options(state).size(), "all three adventures still");
+        choose(state, SHUPE_KNIGHT);
+        var offered = options(state);
+        assertEquals(3, offered.size());
+        assertEquals(3, new HashSet<>(offered).size(), "distinct");
+        assertTrue(Adventure.KNIGHT.units().containsAll(offered));
     }
 
     @Test
