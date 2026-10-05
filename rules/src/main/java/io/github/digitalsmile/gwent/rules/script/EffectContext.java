@@ -49,6 +49,7 @@ import io.github.digitalsmile.gwent.rules.effect.Effect.Reveal;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Seize;
 import io.github.digitalsmile.gwent.rules.effect.Effect.SendToGraveyard;
 import io.github.digitalsmile.gwent.rules.effect.Effect.SetCreateOffers;
+import io.github.digitalsmile.gwent.rules.effect.Effect.SetPatienceGrowth;
 import io.github.digitalsmile.gwent.rules.effect.Effect.SetPower;
 import io.github.digitalsmile.gwent.rules.effect.Effect.SetTimer;
 import io.github.digitalsmile.gwent.rules.effect.Effect.ShuffleDeck;
@@ -619,6 +620,12 @@ public final class EffectContext {
     /// "For the rest of the game, your Create effects show you `offers` options".
     public void setCreateOffers(int offers) {
         out.add(new SetCreateOffers(self, side, offers));
+    }
+
+    /// "At the end of this turn, the Patience value of allied units is increased by `growth` instead"
+    /// (of 1).
+    public void setPatienceGrowth(int growth) {
+        out.add(new SetPatienceGrowth(self, side, growth));
     }
 
     /// Like [#create(int)], but every candidate is offered, in the creation's order, without a

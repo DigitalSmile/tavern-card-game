@@ -60,6 +60,7 @@ class NorthernRealmsCursedToadCardsTest {
         state.setCharges(0, 1);
         assertFalse(canUseOrder(state, 0), "Grace 5");
         state.setPower(0, 5);
+        state.setMarks(0, 1); // Grace 5 reached (graceOrder registers it as the first Grace)
         order(state, 0);
         assertEquals(List.of(1), options(state));
         choose(state, 1);

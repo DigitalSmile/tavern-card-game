@@ -158,7 +158,8 @@ public final class NorthernRealmsBaseSetCards {
                             }
                         })),
                 // Deploy: Damage an enemy unit by 5. Deathblow: Store the destroyed unit's base power. The next time
-                // you play a unit, boost it by the stored amount, then destroy self. (Stored in the counter.)
+                // you play a unit, boost it by the stored amount, then destroy self. (Stored in the counter. A
+                // played unit already gone from the board is skipped and the Blade waits, patch 11.1, ADR 0035.)
                 card(VANDERGRIFTS_BLADE, CardScript.builder()
                         .deploy(ctx -> ctx.choose(1))
                         .choice(1, Targets::enemyUnit, (ctx, target) -> ctx.damage(target, 5))
@@ -168,7 +169,7 @@ public final class NorthernRealmsBaseSetCards {
                             }
                         })
                         .whenever(Reaction.UNIT_PLAYED, (ctx, player, unit, _) -> {
-                            if (player == ctx.side() && ctx.counter() > 0) {
+                            if (player == ctx.side() && ctx.counter() > 0 && ctx.state().zoneOf(unit).isRow()) {
                                 ctx.boost(unit, ctx.counter());
                                 ctx.destroy(ctx.self());
                             }

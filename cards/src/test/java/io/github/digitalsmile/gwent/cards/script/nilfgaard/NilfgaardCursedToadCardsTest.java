@@ -86,6 +86,7 @@ class NilfgaardCursedToadCardsTest {
         state.addStatus(2, Status.SHIELD);
         assertFalse(canUseOrder(state, 0), "Grace 14");
         state.setPower(0, 14);
+        state.setMarks(0, 1); // Grace 14 reached (graceOrder registers it as the first Grace)
         order(state, 0);
         choose(state, 2);
         assertEquals(0, state.statuses(2));

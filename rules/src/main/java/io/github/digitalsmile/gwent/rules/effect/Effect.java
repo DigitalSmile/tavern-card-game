@@ -280,14 +280,36 @@ public sealed interface Effect extends QueuedEffect {
         }
     }
 
-    /// The end of the controller's turn for one board unit: Vitality/Bleeding tick, then its Timer
-    /// counts down (triggering at 0), then its turn-end ability fires. A Locked unit's timer and
-    /// abilities are paused; Bleeding and Vitality are statuses and still tick.
+    /// The end of the controller's turn for one board unit: Vitality/Bleeding tick, Patience, then its
+    /// turn-end ability fires. A Locked unit's abilities are paused; Bleeding and Vitality are
+    /// statuses and still tick. Its Timer counted down before ([TurnEndTimers]).
     record TurnEnd(int source) implements Effect {
 
         @Override
         public long stableHash() {
             return hash(18, source);
+        }
+    }
+
+    /// The first step of `player`'s turn end (patch 10.5, ADR 0035): the Timers of their board units
+    /// count down in board order, and those reaching 0 trigger, before every other turn-end effect. A
+    /// Locked unit's Timer is paused.
+    record TurnEndTimers(int source, int player) implements Effect {
+
+        @Override
+        public long stableHash() {
+            return hash(68, source, player);
+        }
+    }
+
+    /// The second step of `player`'s turn end, after the Timers have resolved: the `TURN_ENDED`
+    /// reactions, then [TurnEnd] for each unit on their board now (a unit a Timer Summoned included),
+    /// then their leader ability's turn end.
+    record TurnEndUnits(int source, int player) implements Effect {
+
+        @Override
+        public long stableHash() {
+            return hash(69, source, player);
         }
     }
 
@@ -834,6 +856,23 @@ public sealed interface Effect extends QueuedEffect {
         @Override
         public long stableHash() {
             return hash(61, source, player, offers);
+        }
+    }
+
+    /// "At the end of this turn, the Patience value of allied units is increased by `growth` instead":
+    /// `player`'s Patience units grow by `growth` at the end of the current turn (the larger value
+    /// wins when two abilities set it; Leticia Charbonneau, ADR 0035).
+    record SetPatienceGrowth(int source, int player, int growth) implements Effect {
+
+        public SetPatienceGrowth {
+            if (growth < 1) {
+                throw new IllegalArgumentException("Patience grows by at least 1, got " + growth);
+            }
+        }
+
+        @Override
+        public long stableHash() {
+            return hash(70, source, player, growth);
         }
     }
 

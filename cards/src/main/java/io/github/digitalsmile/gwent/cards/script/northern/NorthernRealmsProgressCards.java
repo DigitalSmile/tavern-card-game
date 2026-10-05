@@ -55,6 +55,7 @@ public final class NorthernRealmsProgressCards {
     private static final String KNIGHT = "Knight";
     private static final int HUBERT_COUNTER = 10;
     private static final int ISTREDD_SHUFFLE = 3;
+    private static final int LETICIA_GROWTH = 1;
 
     private NorthernRealmsProgressCards() {
     }
@@ -121,17 +122,12 @@ public final class NorthernRealmsProgressCards {
                         .order(OrderSpec.once(), Abilities.ON_MELEE, ctx -> ctx.choose(1))
                         .choice(1, Targets::enemyUnit, (ctx, target) -> ctx.damage(target, ctx.counter()))),
                 // Patience. Order (Ranged): At the end of this turn, the Patience value of allied units is
-                // increased by [1] instead. (The extra value is given right away, ADR 0018.)
+                // increased by [1] instead. (At the end of the turn, for the allies whose Order is unused
+                // then; her own Order was used, so she doesn't grow; ADR 0035.)
                 card(LETICIA_CHARBONNEAU, CardScript.builder()
                         .patience()
-                        .order(OrderSpec.once(), Abilities.ON_RANGED, ctx -> {
-                            int extra = ctx.counter();
-                            if (extra > 0) {
-                                ctx.otherAllyUnits().stream()
-                                        .filter(id -> hasPatience(ctx, id) && ctx.state().charges(id) != 0)
-                                        .forEach(id -> ctx.addCounter(id, extra));
-                            }
-                        })),
+                        .order(OrderSpec.once(), Abilities.ON_RANGED,
+                                ctx -> ctx.setPatienceGrowth(LETICIA_GROWTH + ctx.counter()))),
                 // Shuffle an allied bronze Mage back into your deck, then play a random bronze Mage from your
                 // deck and boost it by 0. Increase the boost by 1 for each unit with Patience you played this
                 // game.

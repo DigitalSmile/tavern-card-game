@@ -38,6 +38,7 @@ class NorthernRealmsThronebreakerCardsTest {
         state.setPower(1, 4);
         assertFalse(canUseOrder(state, 0), "Grace 12");
         state.setPower(0, 12);
+        state.setMarks(0, 1); // Grace 12 reached (graceOrder registers it as the first Grace)
         order(state, 0);
         assertEquals(List.of(13, 5, 3), List.of(state.power(0), state.power(1), state.power(2)));
     }

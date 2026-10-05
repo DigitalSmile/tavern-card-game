@@ -13,7 +13,9 @@ import io.github.digitalsmile.gwent.rules.action.Action.UseOrder;
 import io.github.digitalsmile.gwent.rules.card.CardType;
 import io.github.digitalsmile.gwent.rules.deck.CardCatalog;
 import io.github.digitalsmile.gwent.rules.effect.Effect;
+import io.github.digitalsmile.gwent.rules.effect.Effect.Continue;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Fire;
+import io.github.digitalsmile.gwent.rules.effect.Effect.PlayCreated;
 import io.github.digitalsmile.gwent.rules.effect.EffectResolver;
 import io.github.digitalsmile.gwent.rules.effect.Trigger;
 import io.github.digitalsmile.gwent.rules.event.Event;
@@ -35,7 +37,6 @@ import io.github.digitalsmile.gwent.rules.event.Event.RoundStarted;
 import io.github.digitalsmile.gwent.rules.event.Event.SpecialPlayed;
 import io.github.digitalsmile.gwent.rules.event.Event.StatusChanged;
 import io.github.digitalsmile.gwent.rules.event.Event.TurnEnded;
-import io.github.digitalsmile.gwent.rules.event.Event.TurnEnding;
 import io.github.digitalsmile.gwent.rules.event.Event.TurnStarted;
 import io.github.digitalsmile.gwent.rules.query.Board;
 import io.github.digitalsmile.gwent.rules.resolution.ChoiceKind;
@@ -634,7 +635,7 @@ public final class Engine {
         resolver.answer(state, choice, selection, produced, answered);
         resolver.reactions(state, answered, produced);
         events.addAll(answered);
-        state.queue().pushFront(produced);
+        enqueue(state, produced);
         settle(state, choice.turnPlayer(), events);
     }
 
@@ -677,7 +678,7 @@ public final class Engine {
         }
     }
 
-    /// Resolves queued effects depth-first until the queue is empty or a choice is pending.
+    /// Resolves queued effects depth-first ([#enqueue]) until the queue is empty or a choice is pending.
     private void resolveQueue(GameState state, int turnPlayer, List<Event> events) {
         int resolved = 0;
         while (!state.queue().isEmpty() && state.pendingChoice().isEmpty()) {
@@ -692,8 +693,34 @@ public final class Engine {
             resolver.resolve(state, effect, turnPlayer, produced, happened);
             resolver.reactions(state, happened, produced);
             events.addAll(happened);
-            state.queue().pushFront(produced);
+            enqueue(state, produced);
         }
+    }
+
+    /// Queues what an effect produced: in front of the waiting effects (depth-first), except the cards
+    /// an ability creates and plays, which wait behind everything already queued (patch 10.8: Spawned
+    /// cards no longer jump to the top of the play stack; ADR 0035). A continuation queued after such a
+    /// play waits with it, since `then` runs after everything queued before it.
+    private static void enqueue(GameState state, List<Effect> produced) {
+        boolean deferred = false;
+        for (var effect : produced) {
+            deferred |= effect instanceof PlayCreated;
+        }
+        if (!deferred) {
+            state.queue().pushFront(produced);
+            return;
+        }
+        var front = new ArrayList<Effect>(produced.size());
+        boolean played = false;
+        for (var effect : produced) {
+            played |= effect instanceof PlayCreated;
+            if (effect instanceof PlayCreated || (played && effect instanceof Continue)) {
+                state.queue().add(effect);
+            } else {
+                front.add(effect);
+            }
+        }
+        state.queue().pushFront(front);
     }
 
     /// Resolves game-start, start-placement, round-start and round-end abilities, which run outside any
@@ -717,12 +744,11 @@ public final class Engine {
         return checkLeader(state, player).isEmpty();
     }
 
-    /// Ends `player`'s turn: `TURN_ENDED` reactions, then their units' turn-end effects
-    /// (Vitality/Bleeding, timers, turn-end abilities) resolve, and may ask for choices; `settle` then
-    /// starts the next turn.
+    /// Ends `player`'s turn: their Timers, then the `TURN_ENDED` reactions and their units' turn-end
+    /// effects (Vitality/Bleeding, Patience, turn-end abilities) resolve, and may ask for choices
+    /// ([EffectResolver#queueTurnEnd]); `settle` then starts the next turn.
     private void endTurn(GameState state, int player, List<Event> events) {
         state.setEndingTurn(true);
-        queueReactions(state, List.of(new TurnEnding(player)));
         var turnEnd = new ArrayList<Effect>();
         resolver.queueTurnEnd(state, player, turnEnd);
         turnEnd.forEach(state.queue()::add);

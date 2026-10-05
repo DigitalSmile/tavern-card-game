@@ -32,7 +32,7 @@ Infused needs abilities granted to single instances, which is an engine change o
    - `Abilities.evolve` / `evolveWithDevotion`: a round-start transform while in hand or deck, from round 2 on.
 6. **Interpretations** (rules.md items 69–82, to verify against the client):
    - Patience also grows on the turn the unit was played.
-   - Leticia's raise is applied at once, to allies whose Order is unused at that moment.
+   - Leticia's raise is applied at once, to allies whose Order is unused at that moment. (Superseded by ADR 0035: at the end of the turn; Patience grows when the Order was not used this turn.)
    - Practice Makes Perfect counts the controller's Patience units now on the board, in the graveyard or banished.
    - Keira picks her unique Spells at random.
    - Dwimveandra makes the next progress run the final chapter.

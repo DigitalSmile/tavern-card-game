@@ -117,18 +117,20 @@ class NorthernRealmsProgressCardsTest {
     }
 
     @Test
-    void leticiaRaisesThePatienceOfAlliesWithAnUnusedOrder() {
-        // p0: 0 leticia (ranged), 1 student (melee), 2 mage (melee, spent), 3 | p1: 4
+    void leticiaRaisesThePatienceOfAlliesAtTheEndOfTheTurn() {
+        // p0: 0 leticia (ranged), 1 student (melee), 2 mage (melee, spent), 3 student | p1: 4
         var state = Given.state().ranged(0, card(LETICIA_CHARBONNEAU)).melee(0, card(BAN_ARD_STUDENT), card(MEDITATING_MAGE))
-                .hand(0, unit(3, 1)).hand(1, unit(4, 1)).build();
+                .hand(0, card(BAN_ARD_STUDENT)).hand(1, unit(4, 1)).build();
         state.setCharges(0, 1);
         state.setCharges(1, 1);
         state.setCounter(0, 2);
         order(state, 0);
-        play(state, 3, Row.RANGED);
+        assertEquals(0, state.counter(1), "nothing before the end of the turn");
+        play(state, 3, Row.MELEE);
         apply(state, new EndTurn());
-        assertEquals(3, state.counter(1), "Leticia's value 3 instead of 1");
-        assertEquals(0, state.counter(2), "a spent Order doesn't grow");
+        assertEquals(3, state.counter(1), "Leticia's value 1 + 2 instead of 1");
+        assertEquals(3, state.counter(2), "a spent Order is unused this turn too");
+        assertEquals(3, state.counter(3), "a unit played after her Order");
         assertEquals(2, state.counter(0), "Leticia used her Order");
     }
 

@@ -29,11 +29,6 @@ public final class Abilities {
     private Abilities() {
     }
 
-    /// `Order (Grace n)`: the Order is available while the unit has `n` or more power.
-    public static Availability grace(int threshold) {
-        return (state, self) -> state.power(self) >= threshold;
-    }
-
     /// "Spawn `effect` on an enemy row for `turns` turns": a row question, then the row effect.
     public static CardScript.Builder rowEffect(RowEffect effect, int turns) {
         return CardScript.builder()

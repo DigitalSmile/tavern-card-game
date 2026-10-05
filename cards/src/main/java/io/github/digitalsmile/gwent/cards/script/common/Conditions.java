@@ -78,6 +78,13 @@ public final class Conditions {
         return last >= 1 && state.roundScore(last, ctx.side()) < state.roundScore(last, ctx.enemy());
     }
 
+    /// "When you lose a round", checked at the end of the round (scores recorded, board not cleared
+    /// yet): the controller scored less than the opponent in the current round (a tie is no loss).
+    public static boolean lostThisRound(EffectContext ctx) {
+        var state = ctx.state();
+        return state.roundScore(state.round(), ctx.side()) < state.roundScore(state.round(), ctx.enemy());
+    }
+
     /// "After you win a round": the controller won the round before the current one (a tie is a win
     /// when the ruleset gives both players the round).
     public static boolean wonLastRound(EffectContext ctx) {

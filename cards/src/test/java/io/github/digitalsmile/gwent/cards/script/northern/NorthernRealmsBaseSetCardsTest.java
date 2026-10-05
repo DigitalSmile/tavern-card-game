@@ -1,15 +1,23 @@
 package io.github.digitalsmile.gwent.cards.script.northern;
 
 import io.github.digitalsmile.gwent.rules.action.Action.Pass;
+import io.github.digitalsmile.gwent.rules.effect.Effect;
+import io.github.digitalsmile.gwent.rules.effect.Effect.React;
+import io.github.digitalsmile.gwent.rules.effect.EffectResolver;
+import io.github.digitalsmile.gwent.rules.event.Event;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
+import io.github.digitalsmile.gwent.rules.script.Reaction;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.RowRef;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
 
+import static io.github.digitalsmile.gwent.cards.script.Harness.DATA;
+import static io.github.digitalsmile.gwent.cards.script.Harness.REGISTRY;
 import static io.github.digitalsmile.gwent.cards.script.Harness.apply;
 import static io.github.digitalsmile.gwent.cards.script.Harness.card;
 import static io.github.digitalsmile.gwent.cards.script.Harness.choose;
@@ -171,5 +179,20 @@ class NorthernRealmsBaseSetCardsTest {
         play(state, 1, Row.MELEE);
         assertEquals(2 + 5, state.power(1));
         assertEquals(Zone.GRAVEYARD, state.zoneOf(0), "destroyed itself");
+    }
+
+    @Test
+    void vandergriftsBladeWaitsWhenThePlayedUnitIsAlreadyGone() {
+        // p0: 0 blade ranged, 1 (2) graveyard, 2 (1) | p1: 3
+        var state = Given.state().ranged(0, card(VANDERGRIFTS_BLADE)).graveyard(0, unit(1, 2)).hand(0, unit(2, 1))
+                .hand(1, unit(3, 1)).build();
+        state.setCounter(0, 5);
+        var resolver = new EffectResolver(REGISTRY, DATA.pool());
+        var produced = new ArrayList<Effect>();
+        resolver.resolve(state, new React(0, Reaction.UNIT_PLAYED, 0, 1, 0), 0, produced, new ArrayList<Event>());
+        assertTrue(produced.isEmpty(), "the unit played was killed before the Blade reacted: no boost, no destruction");
+        play(state, 2, Row.MELEE);
+        assertEquals(1 + 5, state.power(2));
+        assertEquals(Zone.GRAVEYARD, state.zoneOf(0));
     }
 }

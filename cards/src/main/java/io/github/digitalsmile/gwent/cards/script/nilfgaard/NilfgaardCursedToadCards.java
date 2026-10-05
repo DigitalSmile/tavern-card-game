@@ -95,7 +95,7 @@ public final class NilfgaardCursedToadCards {
                             ctx.boost(ctx.self(), half);
                             ctx.boost(enemy, half);
                         })
-                        .order(OrderSpec.once(), Abilities.grace(GUILLAUME_GRACE), ctx -> ctx.choose(2))
+                        .graceOrder(GUILLAUME_GRACE, OrderSpec.once(), ctx -> ctx.choose(2))
                         .choice(2, Targets::enemyUnit, (ctx, enemy) -> {
                             for (var status : Status.values()) {
                                 if (ctx.state().hasStatus(enemy, status)) {

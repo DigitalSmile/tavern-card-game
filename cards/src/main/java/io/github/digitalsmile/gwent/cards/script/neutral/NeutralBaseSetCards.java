@@ -108,12 +108,12 @@ public final class NeutralBaseSetCards {
     private static List<ScriptedCard> witchersAndVampires() {
         return List.of(
                 // Deploy: Damage 3 enemy units by 1. When you lose a round, move self back to your hand. (From
-                // the graveyard, at the start of the next round.)
+                // the battlefield, at the end of the round, ADR 0035.)
                 card(CIRI, CardScript.builder()
                         .deploy(ctx -> ctx.chooseUpTo(1, 3))
                         .choice(1, Targets::enemyUnit, (ctx, target) -> ctx.damage(target, 1))
-                        .roundStart(ctx -> {
-                            if (ctx.zone() == Zone.GRAVEYARD && Conditions.lostLastRound(ctx)) {
+                        .roundEnd(ctx -> {
+                            if (Conditions.lostThisRound(ctx)) {
                                 ctx.returnToHand(ctx.self());
                             }
                         })),

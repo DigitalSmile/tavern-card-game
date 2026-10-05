@@ -65,16 +65,27 @@ class NeutralBaseSetCardsTest {
     }
 
     @Test
-    void ciriReturnsToTheHandAfterALostRoundOnly() {
+    void ciriReturnsToTheHandFromTheBoardAfterALostRoundOnly() {
         for (boolean lose : new boolean[]{true, false}) {
-            // p0: 0 ciri graveyard, 1 (power) melee, 2 | p1: 3 (5) melee, 4
-            var state = Given.state().graveyard(0, card(CIRI)).melee(0, unit(1, lose ? 1 : 9)).hand(0, unit(2, 1))
-                    .melee(1, unit(3, 5)).hand(1, unit(4, 1)).build();
+            // p0: 0 ciri melee, 1 | p1: 2 (power) melee, 3
+            var state = Given.state().melee(0, card(CIRI)).hand(0, unit(1, 1))
+                    .melee(1, unit(2, lose ? 50 : 1)).hand(1, unit(3, 1)).build();
             apply(state, new Pass());
             apply(state, new Pass());
             assertEquals(2, state.round());
             assertEquals(lose ? Zone.HAND : Zone.GRAVEYARD, state.zoneOf(0), "lost: " + lose);
         }
+    }
+
+    @Test
+    void ciriInTheGraveyardStaysThereAfterALostRound() {
+        // p0: 0 ciri graveyard, 1 | p1: 2 (50) melee, 3
+        var state = Given.state().graveyard(0, card(CIRI)).hand(0, unit(1, 1))
+                .melee(1, unit(2, 50)).hand(1, unit(3, 1)).build();
+        apply(state, new Pass());
+        apply(state, new Pass());
+        assertEquals(2, state.round());
+        assertEquals(Zone.GRAVEYARD, state.zoneOf(0));
     }
 
     @Test

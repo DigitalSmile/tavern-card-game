@@ -56,7 +56,7 @@ public final class NorthernRealmsCrimsonCurseCards {
                                 ctx.boost(ctx.self(), WINDHALM_BOOST);
                             }
                         })
-                        .order(OrderSpec.once(), Abilities.grace(WINDHALM_GRACE),
+                        .graceOrder(WINDHALM_GRACE, OrderSpec.once(),
                                 ctx -> ctx.give(ctx.self(), Status.SHIELD))));
     }
 

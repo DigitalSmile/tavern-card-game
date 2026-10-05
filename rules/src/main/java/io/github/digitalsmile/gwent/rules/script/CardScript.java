@@ -294,6 +294,16 @@ public record CardScript(
             return this;
         }
 
+        /// `Order (Grace n)`: the Order can't be used before the unit's power has reached `threshold`
+        /// during its stay on the board, and stays usable once it has (patch 10.8, ADR 0035). Reaching
+        /// it is a Grace of the card: it is marked like any Grace and triggers `GRACE_TRIGGERED`.
+        public Builder graceOrder(int threshold, OrderSpec spec, Ability ability) {
+            int bit = 1 << graces.size();
+            grace(threshold, _ -> {
+            });
+            return order(spec, (state, self) -> (state.marks(self) & bit) != 0, ability);
+        }
+
         public Builder deathwish(Ability ability) {
             deathwish = ability;
             return this;

@@ -1,7 +1,6 @@
 package io.github.digitalsmile.gwent.cards.script.northern;
 
 import io.github.digitalsmile.gwent.cards.script.ScriptedCard;
-import io.github.digitalsmile.gwent.cards.script.common.Abilities;
 import io.github.digitalsmile.gwent.rules.query.Board;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.OrderSpec;
@@ -31,7 +30,7 @@ public final class NorthernRealmsThronebreakerCards {
                                 ctx.boost(unit, 1);
                             }
                         })
-                        .order(OrderSpec.once(), Abilities.grace(REYNARD_GRACE), ctx -> ctx.allyUnits().stream()
+                        .graceOrder(REYNARD_GRACE, OrderSpec.once(), ctx -> ctx.allyUnits().stream()
                                 .filter(id -> Board.isBoosted(ctx.state(), id)).forEach(id -> ctx.boost(id, 1)))));
     }
 }

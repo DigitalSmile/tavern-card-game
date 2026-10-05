@@ -45,7 +45,8 @@ import java.util.Optional;
 /// Since ADR 0034 a card also carries, wherever it is: Order charges banked off the board
 /// ([#bankedCharges]), statuses waiting off the board ([#pendingStatuses]) and the cards it
 /// remembers ([#remembered]); per player the units they gave Spying to ([#spiedBy]); and the match
-/// the cards whose Order was used this turn ([#ordersThisTurn]).
+/// the cards whose Order was used this turn ([#ordersThisTurn]). Since ADR 0035 each side has a
+/// Patience growth for the current turn ([#patienceGrowth]).
 ///
 /// ## Copy and hash
 /// [#copy()] is a deep copy of all mutable data (arrays and lists are cloned, [CardDef]s and
@@ -127,6 +128,7 @@ public final class GameState {
     private final int[] rightmostPlay;
     private final IntList[] spiedBy;
     private final IntList ordersThisTurn;
+    private final int[] patienceGrowth;
     private Outcome result;
 
     private final ResolutionQueue queue;
@@ -188,6 +190,7 @@ public final class GameState {
         rightmostPlay = new int[]{-1, -1};
         spiedBy = new IntList[]{new IntList(8), new IntList(8)};
         ordersThisTurn = new IntList(8);
+        patienceGrowth = new int[PLAYERS];
         queue = new ResolutionQueue();
     }
 
@@ -260,6 +263,7 @@ public final class GameState {
         rightmostPlay = other.rightmostPlay.clone();
         spiedBy = new IntList[]{new IntList(other.spiedBy[0]), new IntList(other.spiedBy[1])};
         ordersThisTurn = new IntList(other.ordersThisTurn);
+        patienceGrowth = other.patienceGrowth.clone();
         result = other.result;
         queue = other.queue.copy();
         pendingChoice = other.pendingChoice;
@@ -439,6 +443,17 @@ public final class GameState {
     /// The cards whose Order was used during the current turn (instance ids, in order).
     public int[] ordersThisTurn() {
         return ordersThisTurn.toArray();
+    }
+
+    /// Whether the Order of `id` was used during the current turn.
+    public boolean orderUsedThisTurn(int id) {
+        return ordersThisTurn.contains(id);
+    }
+
+    /// How much the Patience of `side`'s units grows at the end of the current turn instead of 1
+    /// (Leticia Charbonneau); 0 = the usual 1.
+    public int patienceGrowth(int side) {
+        return patienceGrowth[side];
     }
 
     /// Match result, present once the phase is [Phase#MATCH_OVER].
@@ -1036,6 +1051,13 @@ public final class GameState {
         Arrays.fill(damageThisTurn, 0);
         Arrays.fill(boostThisTurn, 0);
         ordersThisTurn.clear();
+        Arrays.fill(patienceGrowth, 0);
+    }
+
+    /// Sets the Patience growth of `side` for the rest of the current turn ([#patienceGrowth(int)]).
+    public void setPatienceGrowth(int side, int growth) {
+        checkPlayer(side);
+        patienceGrowth[side] = growth;
     }
 
     public void setBankedCharges(int id, int value) {
@@ -1176,6 +1198,11 @@ public final class GameState {
             }
         }
         putSorted(h, ordersThisTurn);
+        for (int p = 0; p < PLAYERS; p++) {
+            if (patienceGrowth[p] != 0) {
+                h.putInt(p).putInt(patienceGrowth[p]);
+            }
+        }
         h.putInt(categoryNames.size());
         for (var name : categoryNames) {
             h.putInt(name.length());

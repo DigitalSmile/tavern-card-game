@@ -60,6 +60,7 @@ import io.github.digitalsmile.gwent.rules.effect.Effect.SendToGraveyard;
 import io.github.digitalsmile.gwent.rules.effect.Effect.SortDeck;
 import io.github.digitalsmile.gwent.rules.effect.Effect.SetPower;
 import io.github.digitalsmile.gwent.rules.effect.Effect.SetCreateOffers;
+import io.github.digitalsmile.gwent.rules.effect.Effect.SetPatienceGrowth;
 import io.github.digitalsmile.gwent.rules.effect.Effect.SetTimer;
 import io.github.digitalsmile.gwent.rules.effect.Effect.ShuffleDeck;
 import io.github.digitalsmile.gwent.rules.effect.Effect.ShuffleIntoDeck;
@@ -70,6 +71,8 @@ import io.github.digitalsmile.gwent.rules.effect.Effect.Swap;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Transform;
 import io.github.digitalsmile.gwent.rules.effect.Effect.TriggerTurnEnd;
 import io.github.digitalsmile.gwent.rules.effect.Effect.TurnEnd;
+import io.github.digitalsmile.gwent.rules.effect.Effect.TurnEndTimers;
+import io.github.digitalsmile.gwent.rules.effect.Effect.TurnEndUnits;
 import io.github.digitalsmile.gwent.rules.event.Event;
 import io.github.digitalsmile.gwent.rules.event.Event.AbilityTriggered;
 import io.github.digitalsmile.gwent.rules.event.Event.CardBanished;
@@ -242,6 +245,8 @@ public final class EffectResolver {
             case Summon(_, int target, int side, Row row, int index, Zone from) ->
                     summon(state, target, side, row, index, from, produced, events);
             case TurnEnd(int source) -> turnEnd(state, source, produced, events);
+            case TurnEndTimers(_, int player) -> turnEndTimers(state, player, produced);
+            case TurnEndUnits(_, int player) -> turnEndUnits(state, player, produced);
             case React(int source, Reaction reaction, int player, int subject, int amount) ->
                     react(state, source, reaction, player, subject, amount, produced, events);
             case PlayFromDeck(_, int target, int player) -> playFromDeck(state, target, player, turnPlayer, produced, events);
@@ -287,6 +292,8 @@ public final class EffectResolver {
             case MoveInHand(_, int target, int delta) -> moveWithin(state, target, Zone.HAND, delta, events);
             case SortDeck(_, int player) -> sortDeck(state, player, events);
             case SetCreateOffers(_, int player, int offers) -> state.setCreateOffers(player, offers);
+            case SetPatienceGrowth(_, int player, int growth) ->
+                    state.setPatienceGrowth(player, Math.max(growth, state.patienceGrowth(player)));
             case MoveToHand(_, int target, int player) -> moveToHand(state, target, player, events);
             case Ask(int source, int step, int side, Zone zone) -> ask(state, source, step, side, zone, turnPlayer, events);
             case ShuffleDeck(_, int player) -> {
@@ -489,19 +496,42 @@ public final class EffectResolver {
         return script(state, id).map(s -> s.disloyal()).orElse(false) ? GameState.opponent(player) : player;
     }
 
-    /// Queues the turn-end effects of `player`'s board units, in board order, then the turn-end
-    /// abilities of their leader ability and its infusions (a blessing, ADR 0020).
+    /// Queues the end of `player`'s turn: first every Timer of their board ([TurnEndTimers], patch
+    /// 10.5), then, once the Timers have resolved, the `TURN_ENDED` reactions and the turn-end effects
+    /// of the units on their board then, in board order, and of their leader ability ([TurnEndUnits]).
     public void queueTurnEnd(GameState state, int player, List<Effect> out) {
+        out.add(new TurnEndTimers(-1, player));
+        out.add(new TurnEndUnits(-1, player));
+    }
+
+    /// Counts down the Timers of `player`'s board units that are not Locked, in board order; those
+    /// reaching 0 trigger.
+    private void turnEndTimers(GameState state, int player, List<Effect> produced) {
         for (var row : Row.values()) {
             for (int id : state.cards(player, row.zone())) {
-                out.add(new TurnEnd(id));
+                if (state.timer(id) > 0 && !state.hasStatus(id, Status.LOCK)) {
+                    state.setTimer(id, state.timer(id) - 1);
+                    if (state.timer(id) == 0) {
+                        produced.add(new Fire(id, Trigger.TIMER, player, row.zone()));
+                    }
+                }
+            }
+        }
+    }
+
+    /// The `TURN_ENDED` reactions, the units' turn ends, then the leader ability's (a blessing, ADR 0020).
+    private void turnEndUnits(GameState state, int player, List<Effect> produced) {
+        reactions(state, List.of(new TurnEnding(player)), produced);
+        for (var row : Row.values()) {
+            for (int id : state.cards(player, row.zone())) {
+                produced.add(new TurnEnd(id));
             }
         }
         int leader = state.leaderInstance(player);
         if (has(state, leader, Trigger.TURN_END)) {
-            out.add(new Fire(leader, Trigger.TURN_END, player, Zone.COMMAND));
+            produced.add(new Fire(leader, Trigger.TURN_END, player, Zone.COMMAND));
         }
-        fireInfusions(leader, state.infusions(leader), Trigger.TURN_END, player, Zone.COMMAND, out);
+        fireInfusions(leader, state.infusions(leader), Trigger.TURN_END, player, Zone.COMMAND, produced);
     }
 
     /// Queues the Order abilities of `id`'s infusions: "after using your leader ability, …" runs
@@ -663,6 +693,17 @@ public final class EffectResolver {
         resetStats(state, id, events);
         state.clearBoardData(id);
         state.clearInfusion(id);
+    }
+
+    /// "Doomed: when the card leaves the battlefield, it is Banished" (patch 10.8, Replay; ADR 0035): a
+    /// Doomed board card an effect sends to a hand, a deck or a graveyard is banished instead. Returns
+    /// whether it was.
+    private boolean banishedIfDoomed(GameState state, int target, List<Event> events) {
+        if (!state.zoneOf(target).isRow() || !doomed(state, target)) {
+            return false;
+        }
+        leaveBoard(state, target, Zone.BANISHED, events);
+        return true;
     }
 
     /// Destroys a board unit with nobody to credit (no Deathblow); see
@@ -848,8 +889,9 @@ public final class EffectResolver {
         events.add(new CreateRequested(side, source, options));
     }
 
+    /// A Locked board card's cooldown can't be reduced (patch 10.8, Stockpile; ADR 0035).
     private static void changeCooldown(GameState state, int target, int delta, List<Event> events) {
-        if (!hasOrderData(state, target)) {
+        if (!hasOrderData(state, target) || (delta < 0 && state.hasStatus(target, Status.LOCK))) {
             return;
         }
         int before = state.cooldown(target);
@@ -1313,7 +1355,7 @@ public final class EffectResolver {
     private void moveToDeck(GameState state, int target, int player, DeckPosition at, List<Effect> produced,
                             List<Event> events) {
         var from = state.zoneOf(target);
-        if (from == Zone.BANISHED || from == Zone.COMMAND) {
+        if (from == Zone.BANISHED || from == Zone.COMMAND || banishedIfDoomed(state, target, events)) {
             return;
         }
         boolean sameDeck = from == Zone.DECK && state.sideOf(target) == player;
@@ -1409,8 +1451,9 @@ public final class EffectResolver {
         fireInfusions(target, state.infusions(target), Trigger.SUMMONED, side, row.zone(), produced);
     }
 
-    /// Vitality/Bleeding tick, timer, Patience, turn-end ability of one unit (see [TurnEnd]). Patience
-    /// grows while the Order is unused: a spent single-use Order has no charges left.
+    /// Vitality/Bleeding tick, Patience, turn-end ability of one unit (see [TurnEnd]). Patience grows
+    /// if the unit's Order was not used this turn (the tooltip, ADR 0035), by 1 or by the growth an
+    /// ability set for the side this turn (Leticia Charbonneau).
     private void turnEnd(GameState state, int id, List<Effect> produced, List<Event> events) {
         if (!onBoard(state, id)) {
             return;
@@ -1434,18 +1477,13 @@ public final class EffectResolver {
         }
         int side = state.sideOf(id);
         var zone = state.zoneOf(id);
-        if (state.timer(id) > 0) {
-            state.setTimer(id, state.timer(id) - 1);
-            if (state.timer(id) == 0) {
-                produced.add(new Fire(id, Trigger.TIMER, side, zone));
-            }
-        }
         var script = scriptOrNull(state, id);
-        if (script != null && script.patience().isPresent() && state.charges(id) != 0
+        if (script != null && script.patience().isPresent() && !state.orderUsedThisTurn(id)
                 && script.patience().get().test(state, id)) {
             int value = state.counter(id);
-            state.setCounter(id, value + 1);
-            events.add(new PatienceTriggered(id, value, value + 1));
+            int next = value + Math.max(1, state.patienceGrowth(side));
+            state.setCounter(id, next);
+            events.add(new PatienceTriggered(id, value, next));
         }
         int runs = 1;
         if (script != null && script.flanking() && neighbours(state, id) == 1) {
@@ -1637,7 +1675,7 @@ public final class EffectResolver {
     /// To the top or bottom of the owner's deck; from the board it is reset like a shuffle.
     private void putInDeck(GameState state, int target, boolean top, List<Effect> produced, List<Event> events) {
         var from = state.zoneOf(target);
-        if (from == Zone.BANISHED || from == Zone.COMMAND) {
+        if (from == Zone.BANISHED || from == Zone.COMMAND || banishedIfDoomed(state, target, events)) {
             return;
         }
         int owner = state.owner(target);
@@ -1765,7 +1803,8 @@ public final class EffectResolver {
 
     private void shuffleIntoDeck(GameState state, int target, List<Event> events) {
         var zone = state.zoneOf(target);
-        if (zone == Zone.DECK || zone == Zone.BANISHED || zone == Zone.COMMAND) {
+        if (zone == Zone.DECK || zone == Zone.BANISHED || zone == Zone.COMMAND
+                || banishedIfDoomed(state, target, events)) {
             return;
         }
         int owner = state.owner(target);
@@ -1822,12 +1861,14 @@ public final class EffectResolver {
         return onBoard(state, id) || isLeader(state, id);
     }
 
-    /// To the owner's hand from the board (reset like leaving the board), a graveyard or a deck.
-    private static void returnToHand(GameState state, int target, List<Event> events) {
+    /// To the owner's hand from the board (reset like leaving the board; a Doomed card is banished), a
+    /// graveyard or a deck.
+    private void returnToHand(GameState state, int target, List<Event> events) {
         var from = state.zoneOf(target);
         int owner = state.owner(target);
         if ((!from.isRow() && from != Zone.GRAVEYARD && from != Zone.DECK)
-                || state.zoneSize(owner, Zone.HAND) >= state.rules().handLimit()) {
+                || state.zoneSize(owner, Zone.HAND) >= state.rules().handLimit()
+                || banishedIfDoomed(state, target, events)) {
             return;
         }
         int fromSide = state.sideOf(target);
@@ -1859,6 +1900,9 @@ public final class EffectResolver {
     /// leaves without being destroyed (no Deathwish).
     private void sendToGraveyard(GameState state, int target, int player, List<Event> events) {
         var from = state.zoneOf(target);
+        if (banishedIfDoomed(state, target, events)) {
+            return;
+        }
         if (from.isRow()) {
             state.setOwner(target, player);
             leaveBoard(state, target, Zone.GRAVEYARD, events);

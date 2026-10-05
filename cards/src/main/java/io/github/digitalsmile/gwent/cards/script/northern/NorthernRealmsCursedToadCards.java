@@ -73,7 +73,7 @@ public final class NorthernRealmsCursedToadCards {
                 // other abilities, boost self by the same amount".
                 card(BRONWEN_THE_BOLD, CardScript.builder()
                         .statuses(Status.IMMUNITY)
-                        .order(OrderSpec.once(), Abilities.grace(BRONWEN_GRACE), ctx -> ctx.choose(1))
+                        .graceOrder(BRONWEN_GRACE, OrderSpec.once(), ctx -> ctx.choose(1))
                         .choice(1, Targets::alliedUnit, (ctx, unit) -> ctx.infuse(unit, Infusions.BOLD_ECHO))),
                 // Whenever you play a unit on your Melee row, boost 5 random units on your side of battlefield with
                 // the same provision cost by 1. Whenever you play a unit on your Ranged row, boost 5 random units in
