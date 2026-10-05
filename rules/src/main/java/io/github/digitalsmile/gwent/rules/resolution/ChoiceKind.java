@@ -8,5 +8,7 @@ public enum ChoiceKind {
     /// codes for a script's row question.
     ROW,
     /// Card ids: a Create effect's offers, one of which becomes a new card.
-    CARD
+    CARD,
+    /// A script's yes/no question (`ctx.ask`): 1 = yes, 0 = no (ADR 0034).
+    OPTION
 }

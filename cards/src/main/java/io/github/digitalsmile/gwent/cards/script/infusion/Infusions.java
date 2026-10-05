@@ -18,6 +18,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
 
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards.GOLDEN_FROTH;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards.MAHAKAM_ALE;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralLeaderCards.BLESSING_OF_CHARITY;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralLeaderCards.BLESSING_OF_CHASTITY;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralLeaderCards.BLESSING_OF_DILIGENCE;
@@ -85,6 +87,9 @@ public final class Infusions {
     /// "Whenever this unit receives a boost from other abilities, boost self by the same amount"
     /// (Bronwen the Bold, ADR 0031). Its own boost comes from the infused card, so it doesn't echo.
     public static final int BOLD_ECHO = 18;
+    /// "Whenever this unit is targeted by Mahakam Ale or Golden Froth, boost self by 2" (Ale of the
+    /// Ancestors, ADR 0034).
+    public static final int ANCESTRAL_ALE = 19;
 
     /// Category The Eternal Eclipse's followers share.
     public static final String CULTIST = "Cultist";
@@ -94,6 +99,7 @@ public final class Infusions {
     private static final int DILIGENCE_DAMAGE = 6;
     private static final int PATIENCE_COOLDOWN = 8;
     private static final int HUMILITY_BOOST = 4;
+    private static final int ANCESTRAL_ALE_BOOST = 2;
 
     /// Blessings by card id: the infusion each one gives a leader ability (Renfri, ADR 0020).
     private static final Map<Integer, Integer> BLESSINGS = Map.of(
@@ -177,6 +183,13 @@ public final class Infusions {
                 .whenever(Reaction.BOOSTED_BY_OTHER, (ctx, _, subject, amount) -> {
                     if (subject == ctx.self()) {
                         ctx.boost(ctx.self(), amount);
+                    }
+                }).build());
+        infusions.put(ANCESTRAL_ALE, CardScript.builder()
+                .whenever(Reaction.TARGETED, (ctx, _, unit, source) -> {
+                    int cardId = ctx.state().def(source).id();
+                    if (unit == ctx.self() && (cardId == MAHAKAM_ALE || cardId == GOLDEN_FROTH)) {
+                        ctx.boost(ctx.self(), ANCESTRAL_ALE_BOOST);
                     }
                 }).build());
         blessings(infusions);

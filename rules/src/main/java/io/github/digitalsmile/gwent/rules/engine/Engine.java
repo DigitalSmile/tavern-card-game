@@ -593,6 +593,7 @@ public final class Engine {
         }
         state.setCooldown(id, spec.cooldown());
         state.setOrderUsed(true);
+        state.recordOrder(id);
         var used = new OrderUsed(player, id, state.charges(id));
         events.add(used);
         queueReactions(state, List.of(used));
@@ -621,12 +622,15 @@ public final class Engine {
     private void choose(GameState state, int selection, List<Event> events) {
         var choice = state.pendingChoice().orElseThrow();
         state.setPendingChoice(null);
-        if (choice.kind() == ChoiceKind.TARGET) {
-            // a placement answer is told by the CardPlayed that follows, a Create by CardCreated
-            events.add(new Chosen(choice.player(), choice.source(), selection));
-        }
         var produced = new ArrayList<Effect>();
         var answered = new ArrayList<Event>();
+        if (choice.kind() == ChoiceKind.TARGET) {
+            // a placement answer is told by the CardPlayed that follows, a Create by CardCreated; the
+            // target is reacted to before the answer resolves ("targeted by Mahakam Ale", ADR 0034)
+            var chosen = new Chosen(choice.player(), choice.source(), selection);
+            events.add(chosen);
+            resolver.reactions(state, List.of(chosen), produced);
+        }
         resolver.answer(state, choice, selection, produced, answered);
         resolver.reactions(state, answered, produced);
         events.addAll(answered);
@@ -757,6 +761,10 @@ public final class Engine {
         resolveOutsideTurns(state, state.roundStarter(), events);
         clearBoard(state, events);
         EffectResolver.clearRowEffects(state, events);
+        // a Lock given in the hand lasts until the end of the round (Prophet, ADR 0034)
+        for (int id = 0; id < state.instanceCount(); id++) {
+            state.setPendingStatuses(id, state.pendingStatuses(id) & ~Status.LOCK.bit());
+        }
 
         int wins0 = state.roundWins(0);
         int wins1 = state.roundWins(1);

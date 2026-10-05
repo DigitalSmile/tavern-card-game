@@ -74,6 +74,30 @@ public sealed interface Event {
     record DeckSorted(int player) implements Event {
     }
 
+    /// `player`'s deck was shuffled by an effect.
+    record DeckShuffled(int player) implements Event {
+    }
+
+    /// `player` must answer `source`'s yes/no question (options 1 = yes, 0 = no).
+    record OptionRequested(int player, int source, List<Integer> options) implements Event {
+
+        public OptionRequested {
+            options = List.copyOf(options);
+        }
+    }
+
+    /// A card off the board gained or lost a status it will carry onto the board (a Lock in the hand).
+    record PendingStatusChanged(int instanceId, Status status, boolean gained) implements Event {
+
+        public PendingStatusChanged {
+            Objects.requireNonNull(status, "status");
+        }
+    }
+
+    /// `holder` started or stopped remembering `card`.
+    record MemoryChanged(int holder, int card, boolean remembered) implements Event {
+    }
+
     /// A card went from the hand to a row of the player's side.
     record CardPlayed(int player, int instanceId, int cardId, Row row, int index) implements Event {
 

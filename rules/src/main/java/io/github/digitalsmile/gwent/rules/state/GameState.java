@@ -42,6 +42,10 @@ import java.util.Optional;
 /// ([#createOffers], ADR 0031), and the card ids they played this match, in order, with the number
 /// of cards they played this round ([#timesPlayed], [#playsThisRound], ADR 0032), and whether their
 /// last play from the hand took its rightmost card ([#rightmostPlay], ADR 0033).
+/// Since ADR 0034 a card also carries, wherever it is: Order charges banked off the board
+/// ([#bankedCharges]), statuses waiting off the board ([#pendingStatuses]) and the cards it
+/// remembers ([#remembered]); per player the units they gave Spying to ([#spiedBy]); and the match
+/// the cards whose Order was used this turn ([#ordersThisTurn]).
 ///
 /// ## Copy and hash
 /// [#copy()] is a deep copy of all mutable data (arrays and lists are cloned, [CardDef]s and
@@ -84,6 +88,9 @@ public final class GameState {
     private int[] counter;
     private int[] infusions;
     private int[] addedCategories;
+    private int[] bankedCharges;
+    private int[] pendingStatuses;
+    private IntList[] remembered;
     private final List<String> categoryNames;
     private int startingCards;
     private final IntList[][] zones;
@@ -118,6 +125,8 @@ public final class GameState {
     private final IntList[] plays;
     private final int[] playsThisRound;
     private final int[] rightmostPlay;
+    private final IntList[] spiedBy;
+    private final IntList ordersThisTurn;
     private Outcome result;
 
     private final ResolutionQueue queue;
@@ -143,6 +152,9 @@ public final class GameState {
         counter = new int[capacity];
         infusions = new int[capacity];
         addedCategories = new int[capacity];
+        bankedCharges = new int[capacity];
+        pendingStatuses = new int[capacity];
+        remembered = new IntList[capacity];
         categoryNames = new ArrayList<>();
         zones = new IntList[PLAYERS][ZONES];
         rowEffects = new int[PLAYERS * Row.values().length];
@@ -174,6 +186,8 @@ public final class GameState {
         plays = new IntList[]{new IntList(32), new IntList(32)};
         playsThisRound = new int[PLAYERS];
         rightmostPlay = new int[]{-1, -1};
+        spiedBy = new IntList[]{new IntList(8), new IntList(8)};
+        ordersThisTurn = new IntList(8);
         queue = new ResolutionQueue();
     }
 
@@ -198,6 +212,14 @@ public final class GameState {
         counter = other.counter.clone();
         infusions = other.infusions.clone();
         addedCategories = other.addedCategories.clone();
+        bankedCharges = other.bankedCharges.clone();
+        pendingStatuses = other.pendingStatuses.clone();
+        remembered = other.remembered.clone();
+        for (int i = 0; i < remembered.length; i++) {
+            if (remembered[i] != null) {
+                remembered[i] = new IntList(remembered[i]);
+            }
+        }
         categoryNames = new ArrayList<>(other.categoryNames);
         startingCards = other.startingCards;
         zones = new IntList[PLAYERS][ZONES];
@@ -236,6 +258,8 @@ public final class GameState {
         plays = new IntList[]{new IntList(other.plays[0]), new IntList(other.plays[1])};
         playsThisRound = other.playsThisRound.clone();
         rightmostPlay = other.rightmostPlay.clone();
+        spiedBy = new IntList[]{new IntList(other.spiedBy[0]), new IntList(other.spiedBy[1])};
+        ordersThisTurn = new IntList(other.ordersThisTurn);
         result = other.result;
         queue = other.queue.copy();
         pendingChoice = other.pendingChoice;
@@ -405,6 +429,16 @@ public final class GameState {
     /// hand".
     public int rightmostPlay(int player) {
         return rightmostPlay[player];
+    }
+
+    /// The units `player` gave Spying to this match (instance ids, each once, in order).
+    public int[] spiedBy(int player) {
+        return spiedBy[player].toArray();
+    }
+
+    /// The cards whose Order was used during the current turn (instance ids, in order).
+    public int[] ordersThisTurn() {
+        return ordersThisTurn.toArray();
     }
 
     /// Match result, present once the phase is [Phase#MATCH_OVER].
@@ -592,6 +626,30 @@ public final class GameState {
         return names;
     }
 
+    /// Order charges the card was given off the board; it gains them when it enters the board.
+    public int bankedCharges(int id) {
+        checkId(id);
+        return bankedCharges[id];
+    }
+
+    /// Statuses the card was given off the board (a Lock in the hand, Spying in the deck); it gains
+    /// them when it enters the board.
+    public int pendingStatuses(int id) {
+        checkId(id);
+        return pendingStatuses[id];
+    }
+
+    /// The cards this card remembers (instance ids, in order), kept wherever it goes.
+    public List<Integer> remembered(int id) {
+        checkId(id);
+        var list = remembered[id];
+        var ids = new ArrayList<Integer>(list == null ? 0 : list.size());
+        for (int i = 0; list != null && i < list.size(); i++) {
+            ids.add(list.get(i));
+        }
+        return ids;
+    }
+
     /// The row effect on `row` of `side`, if any.
     public Optional<RowEffect> rowEffect(int side, Row row) {
         int value = rowEffects[rowIndex(side, row)];
@@ -678,6 +736,9 @@ public final class GameState {
             counter = Arrays.copyOf(counter, capacity);
             infusions = Arrays.copyOf(infusions, capacity);
             addedCategories = Arrays.copyOf(addedCategories, capacity);
+            bankedCharges = Arrays.copyOf(bankedCharges, capacity);
+            pendingStatuses = Arrays.copyOf(pendingStatuses, capacity);
+            remembered = Arrays.copyOf(remembered, capacity);
         }
         int id = instanceCount++;
         defs[id] = def;
@@ -970,10 +1031,58 @@ public final class GameState {
         boostThisTurn[side] += amount;
     }
 
-    /// A new turn: no damage or boost yet.
+    /// A new turn: no damage or boost yet, no Order used.
     public void clearTurnTotals() {
         Arrays.fill(damageThisTurn, 0);
         Arrays.fill(boostThisTurn, 0);
+        ordersThisTurn.clear();
+    }
+
+    public void setBankedCharges(int id, int value) {
+        checkId(id);
+        bankedCharges[id] = value;
+    }
+
+    public void setPendingStatuses(int id, int mask) {
+        checkId(id);
+        pendingStatuses[id] = mask;
+    }
+
+    /// `holder` remembers `card` (once).
+    public void remember(int holder, int card) {
+        checkId(holder);
+        checkId(card);
+        if (remembered[holder] == null) {
+            remembered[holder] = new IntList(4);
+        }
+        if (!remembered[holder].contains(card)) {
+            remembered[holder].add(card);
+        }
+    }
+
+    /// `holder` forgets `card`.
+    public void forget(int holder, int card) {
+        checkId(holder);
+        var list = remembered[holder];
+        int index = list == null ? -1 : list.indexOf(card);
+        if (index >= 0) {
+            list.removeAt(index);
+        }
+    }
+
+    /// Records that `player` gave Spying to `unit`.
+    public void recordSpying(int player, int unit) {
+        checkPlayer(player);
+        checkId(unit);
+        if (!spiedBy[player].contains(unit)) {
+            spiedBy[player].add(unit);
+        }
+    }
+
+    /// Records that the Order of `id` was used this turn.
+    public void recordOrder(int id) {
+        checkId(id);
+        ordersThisTurn.add(id);
     }
 
     /// Records that `player` played a card with `cardId`.
@@ -1039,6 +1148,7 @@ public final class GameState {
                     .putInt(leaderUses[p]).putInt(leaderUsedTurn[p]);
             h.putInt(damageThisTurn[p]).putInt(boostThisTurn[p]).putInt(createOffers[p]).putInt(playsThisRound[p])
                     .putInt(rightmostPlay[p]);
+            putSorted(h, spiedBy[p]);
             putList(h, plays[p]);
         }
         for (int score : roundScores) {
@@ -1057,7 +1167,15 @@ public final class GameState {
         h.putInts(owner, n).putInts(power, n).putInts(armor, n).putBytes(side, n).putBytes(zone, n)
                 .putInts(statuses, n).putInts(charges, n).putInts(cooldown, n).putInts(enteredTurn, n)
                 .putInts(timer, n).putInts(vitality, n).putInts(marks, n).putBooleans(doomedOffBoard, n)
-                .putInts(counter, n).putInts(infusions, n).putInts(addedCategories, n);
+                .putInts(counter, n).putInts(infusions, n).putInts(addedCategories, n)
+                .putInts(bankedCharges, n).putInts(pendingStatuses, n);
+        for (int id = 0; id < n; id++) {
+            if (remembered[id] != null && remembered[id].size() > 0) {
+                h.putInt(id);
+                putList(h, remembered[id]);
+            }
+        }
+        putSorted(h, ordersThisTurn);
         h.putInt(categoryNames.size());
         for (var name : categoryNames) {
             h.putInt(name.length());
@@ -1090,6 +1208,14 @@ public final class GameState {
             }
         }
         return h;
+    }
+
+    /// A list the rules read as a set (the Spying and Order histories): hashed sorted, so the same
+    /// position reached in another order meets the same search key.
+    private static void putSorted(Hash64 h, IntList list) {
+        var values = list.toArray();
+        Arrays.sort(values);
+        h.putInt(values.length).putInts(values, values.length);
     }
 
     private static void putList(Hash64 h, IntList list) {

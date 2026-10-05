@@ -174,12 +174,24 @@ CardScript.builder()
 - **Boost sources, damage, the turn's totals and Create offers** (ADR 0031): `PowerChanged` carries the instance whose ability boosted or damaged the card (`-1` for Vitality, Bleeding, row effects). Reaction `BOOSTED_BY_OTHER` follows a boost from another card's ability or from Vitality, never from the card's own abilities or infusions; the boosted card hears it on the board, in the hand and in the deck. Reaction `UNIT_DAMAGED` follows a board unit's power loss to damage (armor that absorbs all of it, or a Shield, doesn't count). `GameState.damageThisTurn(side)` and `boostThisTurn(side)` total the damage (armor included) and the board boosts the units on a side took during the current turn, by anyone; they reset when a turn starts. `GameState.createOffers(player)` (3 by default) is how many cards `ctx.create` offers; `ctx.setCreateOffers(n)` (`SetCreateOffers`) changes it for the rest of the match. `Abilities.evolveAfterWin` evolves a hand or deck card at the start of the round after its controller won one (`Conditions.wonLastRound`: a tie counts when it gives both players the round). The engine skips the listener scan for a reaction no script or infusion hears (`ScriptTable.heard`).
 - **Play history and cards given away** (ADR 0032): `GameState.plays(player)` lists the card ids a player played this match in order (from any zone, created cards included; Spawns are no plays), `timesPlayed(player, cardId)` counts one of them, `playsThisRound(player)` counts the round's plays and restarts with each round. `ctx.moveToHand(id, player)` (`MoveToHand`) moves a deck card to the end of `player`'s hand, where it becomes theirs (`CardMoved`, a `DECK_CHANGED`); a full hand keeps nothing.
 - **The rightmost hand card** (ADR 0033): `GameState.rightmostPlay(player)` is the instance a player last played from the right end of their hand, or -1 when that play took another hand card. It is noted for the turn's card and for plays from the hand by effects, before the card leaves the hand; a reaction to the play compares it with the played card.
+- **The last primitives** (ADR 0034):
+  - **Banked charges.** Charges given to a hand or deck card with a charged Order wait in `GameState.bankedCharges` (`ChargesChanged`) and join its Order when it enters the board; charges left on the board are lost when it leaves.
+  - **Targeted.** Reaction `TARGETED` follows every answered target question, before the answer resolves (subject: the chosen card; amount: the instance that asked).
+  - **Optional questions.** `ctx.chooseOptional` and `ctx.chooseUpToOptional` add `PendingChoice.DECLINE` (-1) to the options: it picks nothing and ends the question. `ctx.ask(step)` asks a yes/no question (`ChoiceKind.OPTION`, options `EffectContext.YES_NO` = 1, 0; event `OptionRequested`).
+  - **Deck shuffle.** `ctx.shuffleDeck(player)` (`ShuffleDeck`, `DeckShuffled`).
+  - **Remembered cards.** `ctx.remember(card)` and `ctx.forget(card)` (`Remember`, `Forget`, `MemoryChanged`) keep instance ids per card in `GameState.remembered(id)`, wherever it goes.
+  - **Power rules.** `CardScript.fixedPower` ignores boosts, damage to power, set and healed power from other cards and from nobody (armor still takes damage). `CardScript.powerIsArmor` sets a board unit's power to its armor whenever either changes, and on entering the board; with no armor it is destroyed.
+  - **Moves across ownership.** `ctx.sendToGraveyard(id, player)` (`SendToGraveyard`) moves a board, hand or deck card to `player`'s graveyard; from the board it leaves without a Deathwish. `ctx.moveToHand` also takes graveyard cards. `ctx.summonFrom(id, from, player, row)` Summons onto either side.
+  - **Histories.** `GameState.spiedBy(player)` lists the units a player's abilities gave Spying (status, Seize, Spawn with Spying, a deck card's pending Spying). `GameState.ordersThisTurn()` lists the cards whose Order was used this turn.
+  - **Create offers.** A Create's callback reads `ctx.offers()` ("the rest"); `ctx.createInHand(cardId, player)` creates into either hand.
+  - **Statuses off the board.** A status given to a hand or deck card waits in `GameState.pendingStatuses` (`PendingStatusChanged`, no reactions) and is gained when the card enters the board. A unit that enters Locked runs no Deploy and no Summon ability. A Lock waiting in the hand ends with the round. Doomed off the board keeps its own rule.
+  - **Transformed sources.** A queued question, Create or continuation whose card has transformed since (its script has no such step) fizzles.
 - **Safety net.** More than 100,000 effects in one action throws: a script loops.
 
 ### Current limits
 
 - Artifacts without a script are not playable.
-- Which card a boost targeted ("targeted by Mahakam Ale": Ale of the Ancestors), optional choices ("you may"), choices in round-start abilities, remembered target cards (Summoning Circle), cards that act from the opponent's graveyard (Vypper), power that other abilities can't change or that follows the armor (Olgierd: Immortal, Living Armor), game history beyond a card's counter (Artaud Terranova's Spying targets, Tissaia's Orders of this turn, King Demavend's three Banished cards), Creates into the opponent's hand (Henry var Attre), statuses on hand or deck cards (Prophet's Lock, Torres var Emreis: Founder's Spying), several remembered hand cards (Mysterious Puzzle Box) and charges given to cards off the board (Combat Engineer) are not implemented. Cards that need them have no script and fail the coverage gate.
+- Choices in round-start and game-start abilities are not supported. Every in-scope card (Neutral, Northern Realms, Nilfgaard) has a script since ADR 0034; Monsters, Skellige and Scoia'tael cards fail the coverage gate.
 
 ## Actions
 
@@ -238,6 +250,10 @@ CardScript.builder()
 | `CardRevealed(instanceId, cardId, owner)` | A card was shown to both players |
 | `CooldownTicked(instanceId, oldCooldown, newCooldown)` | An Order cooldown went down at the start of its owner's turn |
 | `MarkedDoomed(instanceId)` | A card off the board was given Doomed |
+| `PendingStatusChanged(instanceId, status, gained)` | A hand or deck card gained or lost a status it will enter the board with |
+| `OptionRequested(player, source, options)` | A yes/no question waits (1 = yes, 0 = no) |
+| `DeckShuffled(player)` | An effect shuffled a deck |
+| `MemoryChanged(holder, card, remembered)` | A card started or stopped remembering another |
 | `CardMoved(instanceId, fromSide, from, toSide, to, toIndex)` | Any other zone change: board to graveyard or banished, row to row |
 | `PowerChanged(instanceId, old, new, cause, source)` | Power change; cause `DAMAGE`, `BOOST`, `SET`, `HEAL` or `RESET`; `source` is the instance whose ability boosted or damaged it, else `-1` |
 | `ArmorChanged(instanceId, old, new, cause)` | Armor change; cause `DAMAGE`, `BOOST` (gain) or `RESET` |
@@ -518,7 +534,7 @@ These are decisions M1 made where the original's behaviour is unknown or uncerta
 | 211 | The Maiden's Shield | Bronwen goes to her right; Grace 14 and the Deathwish reach every allied Bronwen the Bold | Client behaviour |
 | 212 | Bronwen the Bold | "Order (Grace 5)" is usable at 5 power or more (like other `Order (Grace n)`); the infused unit also echoes Vitality, never its own boost | Client behaviour |
 | 213 | Mutagenerator | The played unit counts among "units on your side with the same provision cost"; artifacts don't; 5 random | Client behaviour |
-| 214 | Traveling Priestess | Every arrival in her owner's deck banks 2 Charges in her counter (a mulligan doesn't); Deploy gains 1 plus the bank and empties it; Charges left on the board are lost when she leaves; "Inspired" is checked on each boost | Charges that survive leaving the board? |
+| 214 | Traveling Priestess | Every arrival in her owner's deck banks 2 Charges (banked charges since ADR 0034; a mulligan doesn't); she gets them when she enters the board, and Deploy gains 1; Charges left on the board are lost when she leaves; "Inspired" is checked on each boost | Charges that survive leaving the board? |
 | 215 | Boholt, Kennet and Gar | "You Spawn a Soldier" is a Soldier Spawned onto your side during your turn, not themselves | Client behaviour |
 | 216 | Reaver Hunters | The copy enters with 1 less than her current power (none at 0) and keeps its printed base power for resets; Bonded (Melee) is checked at the end of the turn | A real base power change? |
 | 217 | Melitele | The cycle is Maiden, Mother, Crone, then again; the Crone raises every number of her abilities but the provision cost (Deploy 5, Maiden 0, Crone 1); Mother picks a random row with an allied unit; any arrival in her owner's deck triggers it | Which values grow |
@@ -549,3 +565,23 @@ These are decisions M1 made where the original's behaviour is unknown or uncerta
 | 242 | Dulla kh'Amanni, Runewright | "Control" is a unit on your rows | Client behaviour |
 | 243 | Desert Treasure | "Any faction" is the creatable cards (scripted factions only); "Spawn and play" creates and plays | Client behaviour |
 | 244 | Ofiri Merchant | Only when both decks have a card; each top card changes owner | Client behaviour |
+| 245 | Combat Engineer | "Allied Machines" are units with the Machine category on your rows, in your hand and in your deck; a hand or deck card banks the Charge only if its Order has charges | Client behaviour |
+| 246 | Summoning Circle | The chosen unit is any unit of your deck (shown top first); the Counter drops by the adjacent units (not artifacts) at the end of your turn; at 0 the unit is Summoned if still in your deck and the Circle is destroyed either way | Client behaviour |
+| 247 | Ale of the Ancestors | "A unit" is any unit on either side; "targeted" is being chosen as the target of Mahakam Ale's or Golden Froth's question | Golden Froth's other units? |
+| 248 | Ronvid the Incessant | Any Soldier you play from any zone Summons him from your graveyard | Client behaviour |
+| 249 | Cintrian Envoy | The 3 cards are drawn when the Order resolves; the moved card goes to the very top | Client behaviour |
+| 250 | Knickers | The text names no mechanic: a unit without ability | What "raid" does |
+| 251 | Olgierd: Immortal | Other cards' boosts, damage, set and healed power, Vitality and Bleeding leave his power; his armor still takes damage; Destroy and Banish still work | Client behaviour |
+| 252 | Living Armor | On the board her power is her armor (10 when played), after every armor or power change; at 0 armor she is destroyed; boosts don't hold | Client behaviour |
+| 253 | Maxii van Dekkar | A yes/no question for the shuffle, then a card chosen from the deck (top first) to the bottom | Client behaviour |
+| 254 | Vypper | "Your" means the graveyard's owner, whom he belongs to after moving; he banishes the lowest-cost other card (oldest first) at the end of that player's turns; alone, he is Doomed, Summoned to a random row of that player's opponent and given Spying there | Whose turn? |
+| 255 | Artaud Terranova | The units your abilities gave Spying this match (statuses, Seize, Spawns with Spying, Spying in the deck), by card id, without Disloyal units and Artaud; a Create offering every one | Client behaviour |
+| 256 | Tissaia de Vries | At the end of the turn she was deployed, allied Mages on the board whose Order was used that turn get it back (all charges, no cooldown) | Client behaviour |
+| 257 | Vilgefortz: Renegade | Any card of the opponent's graveyard joins your hand and becomes yours; your chosen hand card goes to their graveyard and becomes theirs; nothing without a hand card | Client behaviour |
+| 258 | Mysterious Puzzle Box | Disloyal: the Djinn spawns on its player's row facing the Box; that player chooses from their hand; the Order belongs to the opponent, who picks from their own hand; at the end of the opponent's turn the highest-provision chosen cards still in a hand transform | Whose hand does the Order pick from? |
+| 259 | Thing from the Box | Doomed; a token only the Puzzle Box makes | Client behaviour |
+| 260 | Prophet | The opponent's hand units at that moment get a waiting Lock; a unit played Locked runs no Deploy; Prophet (on the board) lifts the rest at the first Locked play; the round end lifts it anyway | Client behaviour |
+| 261 | Torres var Emreis: Founder | The 3 units are chosen from the opponent's deck; their Spying waits for the board; the copies go to random positions of your deck; the Order may stop before 3 picks | Random units? |
+| 262 | Torres var Emreis: Highest Priest | "Not from your starting deck" is by instance; the returned unit keeps the boost and is Doomed off the board; any hand card may be played; the created unit is boosted after its Deploy | Client behaviour |
+| 263 | King Demavend III | The 3 cards are chosen; he remembers them; the Order offers the remembered banished cards and needs at least one | Random cards? |
+| 264 | Henry var Attre | "Your faction" is the leader's; the 3 offers of each Create: the picked one to a hand, "the rest" to the bottom of that player's deck | Client behaviour |

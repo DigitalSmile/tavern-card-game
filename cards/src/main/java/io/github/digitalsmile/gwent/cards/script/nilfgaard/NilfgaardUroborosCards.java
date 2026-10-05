@@ -5,6 +5,8 @@ import io.github.digitalsmile.gwent.cards.script.common.Abilities;
 import io.github.digitalsmile.gwent.cards.script.common.Sources;
 import io.github.digitalsmile.gwent.cards.script.common.Targets;
 import io.github.digitalsmile.gwent.cards.script.monsters.MonstersTokenCards;
+import io.github.digitalsmile.gwent.rules.card.CardDef;
+import io.github.digitalsmile.gwent.rules.deck.CardCatalog;
 import io.github.digitalsmile.gwent.rules.effect.DeckPosition;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.EffectContext;
@@ -17,12 +19,13 @@ import io.github.digitalsmile.gwent.rules.status.Status;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
+import java.util.stream.Stream;
 
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardInfusedCards.IMPERIAL_FLEET;
 
 /// Nilfgaard cards of M2 slice 18 (ADR 0030): the Uroboros set's unscripted Nilfgaard cards.
-/// Waiting: Henry var Attre (a Create into the opponent's hand and deck).
+/// Henry var Attre since slice 22 (ADR 0034).
 public final class NilfgaardUroborosCards {
 
     public static final int ABDUCTION = 203210;
@@ -34,8 +37,11 @@ public final class NilfgaardUroborosCards {
     public static final int BATTLE_STATIONS = 203242;
     public static final int IMPERIAL_MARINE = 203244;
     public static final int ROSA_AND_EDNA_VAR_ATTRE = 203276;
+    public static final int HENRY_VAR_ATTRE = 203275;
 
     private static final int ABDUCTION_LIMIT = 10;
+    private static final int HENRY_OWN = 80;
+    private static final int HENRY_THEIRS = 81;
     private static final int CONTAMINATOR_LIMIT = 3;
     private static final int BACCALA_BOOST = 2;
     /// Rompally's statuses, in the order he gives them.
@@ -48,6 +54,10 @@ public final class NilfgaardUroborosCards {
     }
 
     public static List<ScriptedCard> all() {
+        return Stream.concat(setCards().stream(), lastCards().stream()).toList();
+    }
+
+    private static List<ScriptedCard> setCards() {
         return List.of(
                 // Echo. Play a unit that isn't from your opponent's starting deck from their deck with a provision
                 // cost of 10 or less. Boost it by 1 for each provision below the limit.
@@ -196,5 +206,42 @@ public final class NilfgaardUroborosCards {
         ctx.startingDeck(ctx.side()).stream().filter(id -> ctx.state().def(id).categories().contains(ARISTOCRAT))
                 .forEach(id -> ids.add(ctx.state().def(id).id()));
         return ids.size();
+    }
+
+    /// Cards of M2 slice 22 (ADR 0034).
+    private static List<ScriptedCard> lastCards() {
+        return List.of(
+                // Deploy: If your opponent has not passed and their hand is not full, Create a legendary unit from your
+                // faction that was not in your starting deck, add it to your opponent's hand, move the rest to the
+                // bottom of your opponent's deck, then Create a legendary unit from your opponent's faction that was
+                // not in their starting deck, add it to your hand, put the rest on the bottom of your deck.
+                card(HENRY_VAR_ATTRE, CardScript.builder()
+                        .deploy(ctx -> {
+                            var state = ctx.state();
+                            if (!state.hasPassed(ctx.enemy())
+                                    && state.zoneSize(ctx.enemy(), Zone.HAND) < state.rules().handLimit()) {
+                                ctx.create(HENRY_OWN);
+                            }
+                        })
+                        .creation(HENRY_OWN, (ctx, catalog) -> newLegendaries(ctx, catalog, ctx.side()), (ctx, cardId) -> {
+                            ctx.createInHand(cardId, ctx.enemy());
+                            ctx.offers().stream().filter(id -> id != cardId)
+                                    .forEach(id -> ctx.createInDeck(id, ctx.enemy(), DeckPosition.BOTTOM));
+                            ctx.create(HENRY_THEIRS);
+                        })
+                        .creation(HENRY_THEIRS, (ctx, catalog) -> newLegendaries(ctx, catalog, ctx.enemy()), (ctx, cardId) -> {
+                            ctx.createInHand(cardId);
+                            ctx.offers().stream().filter(id -> id != cardId)
+                                    .forEach(id -> ctx.createInDeck(id, ctx.side(), DeckPosition.BOTTOM));
+                        })));
+    }
+
+    /// Legendary units of `player`'s faction whose ids weren't in their starting deck.
+    private static List<CardDef> newLegendaries(EffectContext ctx, CardCatalog catalog, int player) {
+        var faction = ctx.state().leader(player).faction();
+        return catalog.creatable().stream()
+                .filter(Sources.unit().and(Sources.legendary()).and(Sources.faction(faction)))
+                .filter(def -> ctx.startingDeck(player).stream().noneMatch(id -> ctx.state().def(id).id() == def.id()))
+                .toList();
     }
 }

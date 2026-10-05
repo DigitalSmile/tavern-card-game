@@ -1,5 +1,6 @@
 package io.github.digitalsmile.gwent.sim.console;
 
+import io.github.digitalsmile.gwent.rules.resolution.PendingChoice;
 import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Phase;
 import io.github.digitalsmile.gwent.rules.state.Row;
@@ -71,6 +72,7 @@ public final class BoardView {
                         : "Choose a row:";
                 case CARD -> "Create one:";
                 case TARGET -> "Choose:";
+                case OPTION -> card(state, choice.source()) + ":";
             });
             for (int i = 0; i < choice.options().size(); i++) {
                 int option = choice.options().get(i);
@@ -78,7 +80,8 @@ public final class BoardView {
                     case ROW -> choice.placement() ? (option == Row.MELEE.ordinal() ? "Melee" : "Ranged")
                             : EventNarrator.rowLabel(option, viewer);
                     case CARD -> names.apply(option);
-                    case TARGET -> card(state, option);
+                    case TARGET -> option == PendingChoice.DECLINE ? "None" : card(state, option);
+                    case OPTION -> option == 1 ? "Yes" : "No";
                 });
             }
             out.append('\n');

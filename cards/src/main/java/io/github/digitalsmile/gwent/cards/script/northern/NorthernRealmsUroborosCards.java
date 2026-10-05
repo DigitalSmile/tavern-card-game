@@ -17,12 +17,13 @@ import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
 
 import java.util.List;
+import java.util.stream.Stream;
 
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 
 /// Northern Realms cards of M2 slice 18 (ADR 0030): the Uroboros set's unscripted Northern Realms
-/// cards, and Sigismund Dijkstra since slice 19 knows a boost's source (ADR 0031). Waiting: King
-/// Demavend III (three Banished cards to remember).
+/// cards, Sigismund Dijkstra since slice 19 knows a boost's source (ADR 0031), and King Demavend III
+/// since slice 22 (ADR 0034).
 public final class NorthernRealmsUroborosCards {
 
     public static final int DRAKENBORG = 203223;
@@ -33,8 +34,13 @@ public final class NorthernRealmsUroborosCards {
     public static final int SHIP_BALLISTA = 203261;
     public static final int PRINCESS_ADDA = 203281;
     public static final int SIGISMUND_DIJKSTRA = 203222;
+    public static final int KING_DEMAVEND_III = 203258;
 
     private static final int AGENT_COOLDOWN = 2;
+    private static final int DEMAVEND_CARDS = 3;
+    private static final int DEMAVEND_COOLDOWN = 4;
+    private static final int DEMAVEND_BANISH = 80;
+    private static final int DEMAVEND_PLAY = 81;
     private static final int RAVANEN_BOOSTS = 3;
     private static final int SHIP_BALLISTA_DAMAGE = 2;
     /// Ship Ballista's counter is `turn * ORDERS + Orders used that turn`.
@@ -45,6 +51,10 @@ public final class NorthernRealmsUroborosCards {
     }
 
     public static List<ScriptedCard> all() {
+        return Stream.concat(setCards().stream(), lastCards().stream()).toList();
+    }
+
+    private static List<ScriptedCard> setCards() {
         ReactionAbility adda = (ctx, _, unit, _) -> {
             var state = ctx.state();
             if (unit != ctx.self() && state.activePlayer() == ctx.side() && state.hasCategory(unit, CURSED)
@@ -161,5 +171,24 @@ public final class NorthernRealmsUroborosCards {
 
     private static int ordersThisTurn(EffectContext ctx) {
         return ctx.counter() / ORDERS == ctx.state().turn() ? ctx.counter() % ORDERS : 0;
+    }
+
+    /// Cards of M2 slice 22 (ADR 0034).
+    private static List<ScriptedCard> lastCards() {
+        return List.of(
+                // Deploy: Banish 3 cards from your deck. Order: Play a base copy of one of them, then remove it from
+                // the list. Cooldown: 4 (He remembers the banished cards; the 3 are chosen.)
+                card(KING_DEMAVEND_III, CardScript.builder()
+                        .deploy(ctx -> ctx.chooseUpTo(DEMAVEND_BANISH, DEMAVEND_CARDS))
+                        .choice(DEMAVEND_BANISH, EffectContext::deck, (ctx, card) -> {
+                            ctx.banish(card);
+                            ctx.remember(card);
+                        })
+                        .order(OrderSpec.cooldown(DEMAVEND_COOLDOWN), (state, self) -> !state.remembered(self).isEmpty(),
+                                ctx -> ctx.choose(DEMAVEND_PLAY))
+                        .choice(DEMAVEND_PLAY, ctx -> ctx.state().remembered(ctx.self()), (ctx, card) -> {
+                            ctx.createAndPlay(ctx.state().def(card).id());
+                            ctx.forget(card);
+                        })));
     }
 }

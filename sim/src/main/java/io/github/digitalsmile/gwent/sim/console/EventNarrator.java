@@ -25,12 +25,16 @@ import io.github.digitalsmile.gwent.rules.event.Event.CooldownChanged;
 import io.github.digitalsmile.gwent.rules.event.Event.CooldownTicked;
 import io.github.digitalsmile.gwent.rules.event.Event.CounterChanged;
 import io.github.digitalsmile.gwent.rules.event.Event.CreateRequested;
+import io.github.digitalsmile.gwent.rules.event.Event.DeckShuffled;
 import io.github.digitalsmile.gwent.rules.event.Event.DeckSorted;
 import io.github.digitalsmile.gwent.rules.event.Event.DrawSkipped;
 import io.github.digitalsmile.gwent.rules.event.Event.InfusionRemoved;
 import io.github.digitalsmile.gwent.rules.event.Event.Infused;
 import io.github.digitalsmile.gwent.rules.event.Event.MarkedDoomed;
 import io.github.digitalsmile.gwent.rules.event.Event.MatchEnded;
+import io.github.digitalsmile.gwent.rules.event.Event.MemoryChanged;
+import io.github.digitalsmile.gwent.rules.event.Event.OptionRequested;
+import io.github.digitalsmile.gwent.rules.event.Event.PendingStatusChanged;
 import io.github.digitalsmile.gwent.rules.event.Event.MulliganEnded;
 import io.github.digitalsmile.gwent.rules.event.Event.MulliganStarted;
 import io.github.digitalsmile.gwent.rules.event.Event.MulliganSwapped;
@@ -55,6 +59,7 @@ import io.github.digitalsmile.gwent.rules.event.Event.TurnEnding;
 import io.github.digitalsmile.gwent.rules.event.Event.TurnStarted;
 import io.github.digitalsmile.gwent.rules.event.Event.VitalityChanged;
 import io.github.digitalsmile.gwent.rules.event.PowerChangeCause;
+import io.github.digitalsmile.gwent.rules.resolution.PendingChoice;
 import io.github.digitalsmile.gwent.rules.roweffect.RowEffect;
 import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Outcome;
@@ -147,7 +152,18 @@ public final class EventNarrator {
             case ChoiceRequested(int player, _, List<Integer> options) -> player == viewer
                     ? "Choose a target with 'choose <n>': " + numbered(state, options) + "."
                     : "The opponent is choosing a target.";
+            case Chosen(_, int source, int selection) when selection == PendingChoice.DECLINE ->
+                    name(state, source) + ": nothing chosen.";
             case Chosen(_, int source, int selection) -> name(state, source) + " targets " + name(state, selection) + ".";
+            case OptionRequested(int player, int source, _) -> player == viewer
+                    ? name(state, source) + ": answer with 'choose <n>': 1) yes, 2) no."
+                    : "The opponent is deciding.";
+            case DeckShuffled(int player) -> (player == viewer ? "Your" : "The opponent's") + " deck is shuffled.";
+            case PendingStatusChanged(int id, Status status, boolean gained) -> state.owner(id) == viewer
+                    ? name(state, id) + (gained ? " will enter with " : " no longer enters with ")
+                    + status.name().charAt(0) + status.name().substring(1).toLowerCase(Locale.ROOT) + "."
+                    : "";
+            case MemoryChanged _ -> "";
             case RowChoiceRequested(int player, int source, List<Integer> rows) -> player == viewer
                     ? name(state, source) + ": choose a row with 'choose <n>': " + rowRefs(rows) + "."
                     : "The opponent is choosing a row.";
@@ -278,7 +294,7 @@ public final class EventNarrator {
         var items = new ArrayList<String>();
         for (int i = 0; i < options.size(); i++) {
             int id = options.get(i);
-            items.add((i + 1) + ") " + name(state, id) + " " + state.power(id));
+            items.add((i + 1) + ") " + (id == PendingChoice.DECLINE ? "none" : name(state, id) + " " + state.power(id)));
         }
         return String.join(", ", items);
     }

@@ -5,6 +5,7 @@ import io.github.digitalsmile.gwent.cards.script.common.Abilities;
 import io.github.digitalsmile.gwent.cards.script.common.Conditions;
 import io.github.digitalsmile.gwent.cards.script.common.Sources;
 import io.github.digitalsmile.gwent.cards.script.common.Targets;
+import io.github.digitalsmile.gwent.cards.script.infusion.Infusions;
 import io.github.digitalsmile.gwent.rules.card.CardColor;
 import io.github.digitalsmile.gwent.rules.card.CardType;
 import io.github.digitalsmile.gwent.rules.query.Board;
@@ -35,7 +36,7 @@ import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralStarterCa
 
 /// Neutral cards of M2 slice 11 (ADR 0021): the base set's Neutral golds (Witchers, Vampires,
 /// Mages, Dragons, Constructs), its Neutral specials and artifacts, and Scepter of Storms, which
-/// Vaedermakar names.
+/// Vaedermakar names; Summoning Circle and Ale of the Ancestors since slice 22 (ADR 0034).
 public final class NeutralBaseSetCards {
 
     public static final int CIRI = 112101;
@@ -72,8 +73,15 @@ public final class NeutralBaseSetCards {
     public static final int BLACK_BLOOD = 201697;
     public static final int SCEPTER_OF_STORMS = 202220;
     public static final int SUNSET_WANDERERS = 202953;
+    public static final int SUMMONING_CIRCLE = 200022;
+    public static final int ALE_OF_THE_ANCESTORS = 200532;
 
     private static final String DRAGON = "Dragon";
+    private static final int CIRCLE_CHOICE = 80;
+    private static final int CIRCLE_SUMMON = 81;
+    private static final int ALE_CHOICE = 82;
+    private static final int ALE_COOLDOWN = 2;
+    private static final int ALE_BOOST = 3;
     private static final String CONSTRUCT = "Construct";
     private static final int IGNI_TOTAL = 40;
     private static final int IGNI_INITIATIVE_TOTAL = 25;
@@ -89,6 +97,10 @@ public final class NeutralBaseSetCards {
     }
 
     public static List<ScriptedCard> all() {
+        return Stream.concat(setCards().stream(), lastCards().stream()).toList();
+    }
+
+    private static List<ScriptedCard> setCards() {
         return Stream.of(witchersAndVampires(), mages(), dragons(), constructs(), others(), specials(), wanderers())
                 .flatMap(List::stream).toList();
     }
@@ -553,6 +565,19 @@ public final class NeutralBaseSetCards {
         return Targets.hand(ctx, Targets::unit);
     }
 
+    /// Units next to a board card (an artifact too: `Board.adjacent` only sees units' rows).
+    private static int adjacentUnits(GameState state, int id) {
+        var cards = state.cards(state.sideOf(id), state.zoneOf(id));
+        int count = 0;
+        for (int i = 0; i < cards.length; i++) {
+            if (cards[i] == id) {
+                count += (i > 0 && Targets.unit(state, cards[i - 1]) ? 1 : 0)
+                        + (i + 1 < cards.length && Targets.unit(state, cards[i + 1]) ? 1 : 0);
+            }
+        }
+        return count;
+    }
+
     private static List<Integer> bronzeHandCards(EffectContext ctx) {
         return Targets.hand(ctx, Targets::bronze);
     }
@@ -583,5 +608,49 @@ public final class NeutralBaseSetCards {
             }
         }
         return count;
+    }
+
+    /// Cards of M2 slice 22 (ADR 0034).
+    private static List<ScriptedCard> lastCards() {
+        return List.of(
+                // Resilience. Deploy: Look at the units in your deck in order from top to bottom, then choose a unit
+                // from your deck and set the Counter equal to that unit's provision cost. Before the end of your
+                // turn, remove a Counter from self for each adjacent unit. When the Counter reaches 0, Summon the
+                // chosen unit from your deck to this row and destroy self. (The Circle remembers the unit.)
+                card(SUMMONING_CIRCLE, CardScript.builder()
+                        .statuses(Status.RESILIENCE)
+                        .deploy(ctx -> ctx.choose(CIRCLE_CHOICE))
+                        .choice(CIRCLE_CHOICE, ctx -> Targets.deckUnits(ctx).reversed(), (ctx, unit) -> {
+                            ctx.remember(unit);
+                            ctx.addCounter(ctx.self(), ctx.state().def(unit).provision() - ctx.counter());
+                        })
+                        .turnEnd(ctx -> {
+                            if (ctx.state().remembered(ctx.self()).isEmpty()) {
+                                return;
+                            }
+                            int adjacent = adjacentUnits(ctx.state(), ctx.self());
+                            ctx.addCounter(ctx.self(), -adjacent);
+                            ctx.then(CIRCLE_SUMMON);
+                        })
+                        .step(CIRCLE_SUMMON, ctx -> {
+                            var chosen = ctx.state().remembered(ctx.self());
+                            if (ctx.counter() > 0 || chosen.isEmpty() || !ctx.state().zoneOf(ctx.self()).isRow()) {
+                                return;
+                            }
+                            int unit = chosen.getFirst();
+                            if (ctx.state().zoneOf(unit) == Zone.DECK && ctx.state().sideOf(unit) == ctx.side()) {
+                                ctx.summon(unit, Board.rowOf(ctx.state(), ctx.self()).orElseThrow());
+                            }
+                            ctx.destroy(ctx.self());
+                        })),
+                // Resilience. Zeal. Order: Boost a unit by 3 and Infuse it with "Whenever this unit is targeted by
+                // Mahakam Ale or Golden Froth, boost self by 2". Cooldown: 2
+                card(ALE_OF_THE_ANCESTORS, CardScript.builder()
+                        .statuses(Status.RESILIENCE, Status.ZEAL)
+                        .order(OrderSpec.cooldown(ALE_COOLDOWN), ctx -> ctx.choose(ALE_CHOICE))
+                        .choice(ALE_CHOICE, Targets::anyUnit, (ctx, unit) -> {
+                            ctx.boost(unit, ALE_BOOST);
+                            ctx.infuse(unit, Infusions.ANCESTRAL_ALE);
+                        })));
     }
 }

@@ -12,15 +12,18 @@ import io.github.digitalsmile.gwent.rules.script.EffectContext;
 import io.github.digitalsmile.gwent.rules.script.OrderSpec;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
 import io.github.digitalsmile.gwent.rules.state.GameState;
+import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
 
 import java.util.List;
+import java.util.stream.Stream;
 
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCards.BLUE_STRIPES_COMMANDO;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsKeywordCards.KAEDWENI_REVENANT;
 
-/// Northern Realms cards of M2 slice 13 (ADR 0023): the base set's unscripted Northern Realms cards.
+/// Northern Realms cards of M2 slice 13 (ADR 0023): the base set's unscripted Northern Realms cards;
+/// Ronvid the Incessant (Unmillable set) since slice 22 (ADR 0034).
 public final class NorthernRealmsBaseSetCards {
 
     public static final int BAN_ARD_TUTOR = 200048;
@@ -33,17 +36,23 @@ public final class NorthernRealmsBaseSetCards {
     public static final int ROCHE_MERCILESS = 201777;
     public static final int SABRINAS_INFERNO = 201650;
     public static final int VANDERGRIFTS_BLADE = 201648;
+    public static final int RONVID_THE_INCESSANT = 200529;
 
     private static final String SOLDIER = "Soldier";
     private static final String HUMAN = "Human";
     private static final String SPECTER = "Specter";
     private static final int FLAIL_BLEEDING = 8;
     private static final int PRISCILLA_AMOUNT = 4;
+    private static final int RONVID_BOOST = 5;
 
     private NorthernRealmsBaseSetCards() {
     }
 
     public static List<ScriptedCard> all() {
+        return Stream.concat(setCards().stream(), lastCards().stream()).toList();
+    }
+
+    private static List<ScriptedCard> setCards() {
         return List.of(
                 // Whenever you play a unique special card, boost self by 2. (Unique: no other copy in your
                 // starting deck.)
@@ -180,5 +189,19 @@ public final class NorthernRealmsBaseSetCards {
     /// How much a unit's power is above its base power.
     private static int boosted(GameState state, int id) {
         return Math.max(0, state.power(id) - state.def(id).power());
+    }
+
+    /// Cards of M2 slice 22 (ADR 0034): Ronvid the Incessant, of the Unmillable set.
+    private static List<ScriptedCard> lastCards() {
+        return List.of(
+                // Deploy: Boost self by 5. When you play a Soldier, Summon self from your graveyard to a random allied
+                // row.
+                card(RONVID_THE_INCESSANT, CardScript.builder()
+                        .deploy(ctx -> ctx.boost(ctx.self(), RONVID_BOOST))
+                        .wheneverIn(Zone.GRAVEYARD, Reaction.UNIT_PLAYED, (ctx, player, unit, _) -> {
+                            if (player == ctx.side() && ctx.state().hasCategory(unit, SOLDIER)) {
+                                ctx.summonFrom(ctx.self(), Zone.GRAVEYARD, Targets.randomRow(ctx), -1);
+                            }
+                        })));
     }
 }

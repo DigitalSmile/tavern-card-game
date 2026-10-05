@@ -17,12 +17,13 @@ import io.github.digitalsmile.gwent.rules.status.Status;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Stream;
 
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 
 /// Neutral cards of M2 slice 16 (ADR 0028): the Iron Judgment set's unscripted Neutral cards.
-/// Waiting: Knickers (the text names no mechanic), Olgierd: Immortal and Living Armor (power that
-/// other abilities can't change, power that follows the armor).
+/// Knickers (no mechanic in the text), Olgierd: Immortal and Living Armor (fixed power, power that
+/// follows the armor) since slice 22 (ADR 0034).
 public final class NeutralIronJudgmentCards {
 
     public static final int GERALT_AXII = 202396;
@@ -37,6 +38,9 @@ public final class NeutralIronJudgmentCards {
     public static final int SAPPER = 202414;
     public static final int HIGHWAYMEN = 202415;
     public static final int ARMORERS_WORKSHOP = 202416;
+    public static final int KNICKERS = 202397;
+    public static final int OLGIERD_IMMORTAL = 202398;
+    public static final int LIVING_ARMOR = 202404;
 
     private static final String WITCHER = "Witcher";
     private static final String BOMB = "Bomb";
@@ -50,6 +54,10 @@ public final class NeutralIronJudgmentCards {
     }
 
     public static List<ScriptedCard> all() {
+        return Stream.concat(setCards().stream(), lastCards().stream()).toList();
+    }
+
+    private static List<ScriptedCard> setCards() {
         return List.of(
                 // Deploy: Seize a unit with power up to the number of allied Witchers on this row.
                 card(GERALT_AXII, CardScript.builder()
@@ -210,5 +218,17 @@ public final class NeutralIronJudgmentCards {
     private static boolean hasCopy(GameState state, int player, int unit) {
         int cardId = state.def(unit).id();
         return Board.cards(state, player).stream().anyMatch(id -> id != unit && state.def(id).id() == cardId);
+    }
+
+    /// Cards of M2 slice 22 (ADR 0034).
+    private static List<ScriptedCard> lastCards() {
+        return List.of(
+                // This unit may raid the battlefield to aid you in battle. (The text names no mechanic: a unit
+                // without ability.)
+                card(KNICKERS, CardScript.builder()),
+                // This card's power cannot be changed by other abilities.
+                card(OLGIERD_IMMORTAL, CardScript.builder().fixedPower()),
+                // This unit's power is always equal to its Armor.
+                card(LIVING_ARMOR, CardScript.builder().powerIsArmor()));
     }
 }

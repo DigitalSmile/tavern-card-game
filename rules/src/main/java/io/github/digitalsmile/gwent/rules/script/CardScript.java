@@ -54,6 +54,8 @@ import java.util.TreeMap;
 ///                      in the command zone (a leader ability's "Whenever …", ADR 0020)
 /// @param patience      `Patience`: at the end of its controller's turn, while the unit's Order is
 ///                      unused and the condition holds (`Patience (Melee)`), its counter grows by 1
+/// @param fixedPower    "This card's power cannot be changed by other abilities" (ADR 0034)
+/// @param powerIsArmor  "This unit's power is always equal to its Armor" on the board (ADR 0034)
 public record CardScript(
         int statuses,
         boolean disloyal,
@@ -78,7 +80,9 @@ public record CardScript(
         boolean flanking,
         Map<Integer, Ability> steps,
         Map<Zone, Map<Reaction, ReactionAbility>> zoneReactions,
-        Optional<Availability> patience) {
+        Optional<Availability> patience,
+        boolean fixedPower,
+        boolean powerIsArmor) {
 
     /// Most Grace abilities one card may have (they are marked as bits in the state).
     public static final int MAX_GRACES = 8;
@@ -223,6 +227,8 @@ public record CardScript(
         private final Map<Integer, Ability> steps = new TreeMap<>();
         private final Map<Zone, Map<Reaction, ReactionAbility>> zoneReactions = new EnumMap<>(Zone.class);
         private Availability patience;
+        private boolean fixedPower;
+        private boolean powerIsArmor;
 
         private Builder() {
         }
@@ -366,6 +372,19 @@ public record CardScript(
             return this;
         }
 
+        /// "This card's power cannot be changed by other abilities": boosts, damage to its power and set
+        /// or healed power from other cards (and from nobody, like Bleeding) leave it alone.
+        public Builder fixedPower() {
+            fixedPower = true;
+            return this;
+        }
+
+        /// "This unit's power is always equal to its Armor": on the board its power follows its armor.
+        public Builder powerIsArmor() {
+            powerIsArmor = true;
+            return this;
+        }
+
         /// Registers continuation `step`; queue it from an ability with `ctx.then(step)`.
         public Builder step(int step, Ability ability) {
             if (steps.putIfAbsent(step, ability) != null) {
@@ -397,7 +416,7 @@ public record CardScript(
                     Optional.ofNullable(deathblow), graces, creations, Optional.ofNullable(turnStart),
                     Optional.ofNullable(roundStart), Optional.ofNullable(gameStart), Optional.ofNullable(topOfDeck), Optional.ofNullable(roundEnd),
                     Optional.ofNullable(startPlacement),
-                    flanking, steps, zoneReactions, Optional.ofNullable(patience));
+                    flanking, steps, zoneReactions, Optional.ofNullable(patience), fixedPower, powerIsArmor);
         }
     }
 }

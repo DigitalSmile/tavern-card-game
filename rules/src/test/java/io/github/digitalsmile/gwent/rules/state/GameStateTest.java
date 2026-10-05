@@ -193,6 +193,11 @@ class GameStateTest {
                 s -> s.setCreateOffers(0, 5),
                 s -> s.recordPlay(1, 7),
                 s -> s.noteHandPlay(0, 1),
+                s -> s.setBankedCharges(0, 2),
+                s -> s.setPendingStatuses(1, 1),
+                s -> s.remember(0, 1),
+                s -> s.recordSpying(1, 2),
+                s -> s.recordOrder(0),
                 s -> s.rng().nextInt());
         for (var change : changes) {
             var copy = base.copy();

@@ -91,18 +91,15 @@ public final class NorthernRealmsCursedToadCards {
                         })),
                 // Veil. Deploy: Gain 1 Charges. Whenever this unit is moved back into your deck, increase the number
                 // of Charges by 2. Order: Boost an allied unit by 1. Whenever this unit is Inspired, gain Zeal.
-                // Charge: 0. (The counter banks the Charges gained in the deck until the next Deploy.)
+                // Charge: 0. (Charges gained in the deck are banked until she enters the board, ADR 0034.)
                 card(TRAVELING_PRIESTESS, CardScript.builder()
                         .statuses(Status.VEIL)
-                        .deploy(ctx -> {
-                            ctx.gainCharges(ctx.self(), 1 + ctx.counter());
-                            ctx.addCounter(ctx.self(), -ctx.counter());
-                        })
+                        .deploy(ctx -> ctx.gainCharges(ctx.self(), 1))
                         .order(OrderSpec.charges(0), ctx -> ctx.choose(1))
                         .choice(1, Targets::alliedUnit, (ctx, unit) -> ctx.boost(unit, 1))
                         .wheneverIn(Zone.DECK, Reaction.DECK_CHANGED, (ctx, _, card, _) -> {
                             if (card == ctx.self()) {
-                                ctx.addCounter(ctx.self(), PRIESTESS_DECK_CHARGES);
+                                ctx.gainCharges(ctx.self(), PRIESTESS_DECK_CHARGES);
                             }
                         })
                         .whenever(Reaction.BOOSTED, (ctx, _, unit, _) -> {

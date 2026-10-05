@@ -147,7 +147,7 @@ class EffectResolverTest {
         resolve(state, new Damage(9, 0, 1, false));
         resolve(state, new GainArmor(9, 1, 1));
         resolve(state, new Boost(9, 1, 1));
-        resolve(state, new GiveStatus(9, 0, Status.LOCK));
+        resolve(state, new GiveStatus(9, 1, Status.LOCK));
         assertEquals(3, state.power(0));
         assertEquals(2, state.power(1));
         assertTrue(events.isEmpty());

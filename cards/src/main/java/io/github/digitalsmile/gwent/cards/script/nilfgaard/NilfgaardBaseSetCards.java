@@ -24,7 +24,8 @@ import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardUtili
 
 /// Nilfgaard cards of M2 slice 13 (ADR 0023): the base set's unscripted Nilfgaard cards with the
 /// tokens they make (The Guardian, Ace up the Sleeve), and Alba Spearman; Jan Calveit came with the
-/// start placements of slice 14 (ADR 0024).
+/// start placements of slice 14 (ADR 0024), Combat Engineer with the banked charges of slice 22
+/// (ADR 0034).
 public final class NilfgaardBaseSetCards {
 
     public static final int ALBA_SPEARMAN = 162312;
@@ -46,8 +47,10 @@ public final class NilfgaardBaseSetCards {
     public static final int VILGEFORTZ = 162105;
     public static final int YENNEFERS_INVOCATION = 201601;
     public static final int JAN_CALVEIT = 203092;
+    public static final int COMBAT_ENGINEER = 162313;
 
     private static final String SOLDIER = "Soldier";
+    private static final String MACHINE = "Machine";
     private static final String ARISTOCRAT = "Aristocrat";
     private static final String TACTIC = "Tactic";
     private static final String MAGE = "Mage";
@@ -61,6 +64,10 @@ public final class NilfgaardBaseSetCards {
     }
 
     public static List<ScriptedCard> all() {
+        return Stream.concat(setCards().stream(), lastCards().stream()).toList();
+    }
+
+    private static List<ScriptedCard> setCards() {
         return Stream.of(bronzes(), golds(), tokens()).flatMap(List::stream).toList();
     }
 
@@ -281,5 +288,15 @@ public final class NilfgaardBaseSetCards {
         GameState state = ctx.state();
         return (int) ctx.startingDeck(ctx.side()).stream().filter(id -> state.def(id).categories().contains(TACTIC))
                 .count();
+    }
+
+    /// Cards of M2 slice 22 (ADR 0034).
+    private static List<ScriptedCard> lastCards() {
+        return List.of(
+                // Deploy: Give 1 Charge to all allied Machines in hand, deck, and on the battlefield. (Hand and
+                // deck cards bank the Charge until they enter the board.)
+                card(COMBAT_ENGINEER, CardScript.builder()
+                        .deploy(ctx -> Stream.of(ctx.allyUnits(), ctx.hand(), ctx.deck()).flatMap(List::stream)
+                                .filter(id -> ctx.state().hasCategory(id, MACHINE)).forEach(id -> ctx.gainCharges(id, 1)))));
     }
 }

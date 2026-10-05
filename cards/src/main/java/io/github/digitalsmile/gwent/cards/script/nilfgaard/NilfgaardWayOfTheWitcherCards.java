@@ -8,20 +8,23 @@ import io.github.digitalsmile.gwent.rules.effect.DeckPosition;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.EffectContext;
 import io.github.digitalsmile.gwent.rules.script.OrderSpec;
+import io.github.digitalsmile.gwent.rules.script.Reaction;
 import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
 
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardUtilityCards.VIPER_WITCHER_ADEPT;
 
 /// Nilfgaard cards of M2 slice 15 (ADR 0027): the Way of the Witcher set's unscripted Nilfgaard
-/// cards (Vypper, who acts from the opponent's graveyard, waits).
+/// cards (Vypper since slice 22, ADR 0034).
 public final class NilfgaardWayOfTheWitcherCards {
 
     public static final int IVAR_EVIL_EYE = 202791;
@@ -32,6 +35,9 @@ public final class NilfgaardWayOfTheWitcherCards {
     public static final int VIPER_WITCHER_MENTOR = 202797;
     public static final int VIPER_WITCHER_ALCHEMIST = 202798;
     public static final int COATED_WEAPONS = 202800;
+    public static final int VYPPER = 202792;
+
+    private static final int VYPPER_SPYING = 80;
 
     private static final int IVAR_ADRENALINE = 2;
     private static final int IVAR_DAMAGE = 4;
@@ -46,6 +52,10 @@ public final class NilfgaardWayOfTheWitcherCards {
     }
 
     public static List<ScriptedCard> all() {
+        return Stream.concat(setCards().stream(), lastCards().stream()).toList();
+    }
+
+    private static List<ScriptedCard> setCards() {
         return List.of(
                 // Deploy: Swap this unit's power with an enemy unit. Adrenaline 2: Damage an enemy unit by 4
                 // instead.
@@ -144,5 +154,36 @@ public final class NilfgaardWayOfTheWitcherCards {
     private static List<Integer> enemyDeckUnits(EffectContext ctx) {
         return Arrays.stream(ctx.state().cards(ctx.enemy(), Zone.DECK)).boxed()
                 .filter(card -> Targets.unit(ctx.state(), card)).toList();
+    }
+
+    /// Cards of M2 slice 22 (ADR 0034).
+    private static List<ScriptedCard> lastCards() {
+        return List.of(
+                // At the end of the round, move self to your opponent's graveyard. At the end of your turn, while in
+                // the graveyard, Banish the lowest-cost card from it. If Vypper is the only card in the graveyard,
+                // give it Doomed and Spying, then Summon self to a random enemy row. ("Your" is the graveyard's
+                // owner, who now owns Vypper.)
+                card(VYPPER, CardScript.builder()
+                        .roundEnd(ctx -> ctx.sendToGraveyard(ctx.self(), ctx.enemy()))
+                        .wheneverIn(Zone.GRAVEYARD, Reaction.TURN_ENDED, (ctx, player, _, _) -> {
+                            if (player != ctx.side()) {
+                                return;
+                            }
+                            var others = Arrays.stream(ctx.state().cards(ctx.side(), Zone.GRAVEYARD)).boxed()
+                                    .filter(id -> id != ctx.self()).toList();
+                            if (others.isEmpty()) {
+                                ctx.give(ctx.self(), Status.DOOMED);
+                                ctx.summonFrom(ctx.self(), Zone.GRAVEYARD, ctx.enemy(), Targets.randomRow(ctx));
+                                ctx.then(VYPPER_SPYING);
+                            } else {
+                                others.stream().min(Comparator.comparingInt(id -> ctx.state().def(id).provision()))
+                                        .ifPresent(ctx::banish);
+                            }
+                        })
+                        .step(VYPPER_SPYING, ctx -> {
+                            if (ctx.state().zoneOf(ctx.self()).isRow()) {
+                                ctx.give(ctx.self(), Status.SPYING);
+                            }
+                        })));
     }
 }

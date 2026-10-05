@@ -2,6 +2,7 @@ package io.github.digitalsmile.gwent.rules.script;
 
 import io.github.digitalsmile.gwent.rules.effect.Effect;
 import io.github.digitalsmile.gwent.rules.effect.Effect.AddCategory;
+import io.github.digitalsmile.gwent.rules.effect.Effect.Ask;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Banish;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Boost;
 import io.github.digitalsmile.gwent.rules.effect.Effect.ChangeCooldown;
@@ -29,6 +30,7 @@ import io.github.digitalsmile.gwent.rules.effect.Effect.Infuse;
 import io.github.digitalsmile.gwent.rules.effect.Effect.LoseArmor;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Move;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Fire;
+import io.github.digitalsmile.gwent.rules.effect.Effect.Forget;
 import io.github.digitalsmile.gwent.rules.effect.Effect.MoveAcross;
 import io.github.digitalsmile.gwent.rules.effect.Effect.MoveInDeck;
 import io.github.digitalsmile.gwent.rules.effect.Effect.MoveInHand;
@@ -39,14 +41,17 @@ import io.github.digitalsmile.gwent.rules.effect.Effect.PlayFromDeck;
 import io.github.digitalsmile.gwent.rules.effect.Effect.PlayFromZone;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Purify;
 import io.github.digitalsmile.gwent.rules.effect.Effect.PutInDeck;
+import io.github.digitalsmile.gwent.rules.effect.Effect.Remember;
 import io.github.digitalsmile.gwent.rules.effect.Effect.RemoveStatus;
 import io.github.digitalsmile.gwent.rules.effect.Effect.ResetOrder;
 import io.github.digitalsmile.gwent.rules.effect.Effect.ReturnToHand;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Reveal;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Seize;
+import io.github.digitalsmile.gwent.rules.effect.Effect.SendToGraveyard;
 import io.github.digitalsmile.gwent.rules.effect.Effect.SetCreateOffers;
 import io.github.digitalsmile.gwent.rules.effect.Effect.SetPower;
 import io.github.digitalsmile.gwent.rules.effect.Effect.SetTimer;
+import io.github.digitalsmile.gwent.rules.effect.Effect.ShuffleDeck;
 import io.github.digitalsmile.gwent.rules.effect.Effect.ShuffleIntoDeck;
 import io.github.digitalsmile.gwent.rules.effect.Effect.SortDeck;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Spawn;
@@ -90,6 +95,7 @@ public final class EffectContext {
     private final Zone zone;
     private final List<Effect> out;
     private final int memo;
+    private final List<Integer> offers;
 
     /// @param self  instance running the ability
     /// @param side  its controller when the ability started
@@ -107,6 +113,13 @@ public final class EffectContext {
     /// @param scripts the engine's scripts, for [#script(int)]
     public EffectContext(ScriptTable scripts, GameState state, int self, int side, Zone zone, List<Effect> out,
                          int memo) {
+        this(scripts, state, self, side, zone, out, memo, List.of());
+    }
+
+    /// @param offers the card ids a Create offered, for its callback ([#offers()])
+    public EffectContext(ScriptTable scripts, GameState state, int self, int side, Zone zone, List<Effect> out,
+                         int memo, List<Integer> offers) {
+        this.offers = List.copyOf(offers);
         this.scripts = scripts;
         this.state = state;
         this.self = self;
@@ -144,6 +157,12 @@ public final class EffectContext {
     /// run ([#then(int, int)]); `PendingChoice.NO_MEMO` without one.
     public int memo() {
         return memo;
+    }
+
+    /// In a Create's callback: the card ids it offered, the picked one included ("move the rest to the
+    /// bottom of your deck"); empty elsewhere.
+    public List<Integer> offers() {
+        return offers;
     }
 
     /// The row the card was on when the ability started; empty for specials.
@@ -434,7 +453,12 @@ public final class EffectContext {
 
     /// Creates `cardId` into the controller's hand (lost if the hand is full).
     public void createInHand(int cardId) {
-        out.add(new CreateInto(self, cardId, side, Zone.HAND));
+        createInHand(cardId, side);
+    }
+
+    /// Creates `cardId` into `player`'s hand ("add it to your opponent's hand").
+    public void createInHand(int cardId, int player) {
+        out.add(new CreateInto(self, cardId, player, Zone.HAND));
     }
 
     /// Creates `cardId` and shuffles it into the controller's deck.
@@ -628,6 +652,52 @@ public final class EffectContext {
     /// [#memo()] ("Choose an enemy unit, then damage an adjacent one by its power").
     public void choose(int step, int memo) {
         out.add(new Choose(self, step, side, zone, 1, List.of(), memo));
+    }
+
+    /// "You may …": like [#choose(int, int)], with `PendingChoice.DECLINE` as an extra option that picks
+    /// nothing (ADR 0034).
+    public void chooseOptional(int step, int memo) {
+        out.add(new Choose(self, step, side, zone, 1, List.of(), memo, true));
+    }
+
+    /// "Up to `picks`": like [#chooseUpTo(int, int)], but each pick may be declined, which ends it.
+    public void chooseUpToOptional(int step, int picks) {
+        out.add(new Choose(self, step, side, zone, picks, List.of(), PendingChoice.NO_MEMO, true));
+    }
+
+    /// The answers of a yes/no question ([#ask(int)]): 1 = yes, 0 = no.
+    public static final List<Integer> YES_NO = List.of(1, 0);
+
+    /// Asks the controller the script's yes/no question `step`; its choice lists [#YES_NO] and gets
+    /// 1 or 0 back.
+    public void ask(int step) {
+        out.add(new Ask(self, step, side, zone));
+    }
+
+    /// Shuffles `player`'s deck.
+    public void shuffleDeck(int player) {
+        out.add(new ShuffleDeck(self, player));
+    }
+
+    /// The card remembers `card` ([GameState#remembered(int)]).
+    public void remember(int card) {
+        out.add(new Remember(self, self, card));
+    }
+
+    /// The card forgets `card`.
+    public void forget(int card) {
+        out.add(new Forget(self, self, card));
+    }
+
+    /// Moves `target` (board, hand or deck) to `player`'s graveyard; it becomes theirs.
+    public void sendToGraveyard(int target, int player) {
+        out.add(new SendToGraveyard(self, target, player));
+    }
+
+    /// Summons `target` from `from` to the right end of `row` on `player`'s side ("Summon self to a
+    /// random enemy row").
+    public void summonFrom(int target, Zone from, int player, Row row) {
+        out.add(new Summon(self, target, player, row, -1, from));
     }
 
     /// Asks this ability's controller the script's row question `step`: its choice lists [RowRef]

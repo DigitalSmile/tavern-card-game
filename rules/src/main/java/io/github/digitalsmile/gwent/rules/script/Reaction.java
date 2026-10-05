@@ -56,5 +56,8 @@ public enum Reaction {
     /// A board unit lost power to damage (armor that absorbed all of it doesn't count; ADR 0031).
     /// Player: the side it is on; subject: the unit, which sees its own damage too (unless the damage
     /// destroyed it); amount: the power lost.
-    UNIT_DAMAGED
+    UNIT_DAMAGED,
+    /// A player chose a card as the target of an ability (ADR 0034). Player: who chose; subject: the
+    /// chosen card; amount: the instance whose ability asked ("targeted by Mahakam Ale").
+    TARGETED
 }

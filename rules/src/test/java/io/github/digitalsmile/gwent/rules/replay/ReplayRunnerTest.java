@@ -47,7 +47,10 @@ class ReplayRunnerTest {
     /// ADR 0032); the match is unchanged.
     /// 2026-10-05: each player's last play from the right end of the hand joined the hash (M2 slice 21,
     /// ADR 0033); the match is unchanged.
-    private static final String GOLDEN_HASH = "2be2d5a9cad35165";
+    /// 2026-10-05: banked charges, pending statuses, remembered cards, Spying and Order histories
+    /// joined the hash, and `Choose` hashes whether it is optional (M2 slice 22, ADR 0034); the match is
+    /// unchanged.
+    private static final String GOLDEN_HASH = "92c69990d3de1ae5";
 
     private final Engine engine = new Engine();
     private final ReplayRunner runner = new ReplayRunner(engine, RuleSet.STANDARD, TestCards.standardCatalog());

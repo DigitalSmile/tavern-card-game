@@ -91,13 +91,13 @@ class NorthernRealmsCursedToadCardsTest {
         play(state, 0, Row.RANGED);
         choose(state, 2);
         assertEquals(Zone.DECK, state.zoneOf(2));
-        assertEquals(2, state.counter(2));
+        assertEquals(2, state.bankedCharges(2));
 
         // p0: 0 priestess (2 banked), 1 | p1: 2
         var deploy = Given.state().hand(0, card(TRAVELING_PRIESTESS), unit(1, 1)).hand(1, unit(2, 1)).build();
-        deploy.setCounter(0, 2);
+        deploy.setBankedCharges(0, 2);
         play(deploy, 0, Row.MELEE);
-        assertEquals(List.of(3, 0), List.of(deploy.charges(0), deploy.counter(0)));
+        assertEquals(List.of(3, 0), List.of(deploy.charges(0), deploy.bankedCharges(0)));
         assertTrue(deploy.hasStatus(0, Status.VEIL));
     }
 

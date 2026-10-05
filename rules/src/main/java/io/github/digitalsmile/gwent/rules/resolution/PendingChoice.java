@@ -32,6 +32,9 @@ public record PendingChoice(int player, List<Integer> options, int source, int s
     /// `memo` of a question without one.
     public static final int NO_MEMO = -1;
 
+    /// The option of an optional target question that picks nothing and ends it ("you may").
+    public static final int DECLINE = -1;
+
     /// Step of the engine's own placement question: `source` is a unit being played from the deck,
     /// the options are `Row` ordinals.
     public static final int PLACE_ROW = -1;

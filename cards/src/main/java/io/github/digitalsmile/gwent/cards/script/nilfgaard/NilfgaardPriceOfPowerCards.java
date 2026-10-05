@@ -17,16 +17,17 @@ import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardBaseSetCards.THE_GUARDIAN;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardUtilityCards.COW_CARCASS;
 
 /// Nilfgaard cards of M2 slice 17 (ADR 0029): the Price of Power set's unscripted Nilfgaard cards.
-/// Waiting: Artaud Terranova (every unit you gave Spying this game) and Vilgefortz: Renegade (a hand
-/// card into the opponent's graveyard).
+/// Artaud Terranova and Vilgefortz: Renegade since slice 22 (ADR 0034).
 public final class NilfgaardPriceOfPowerCards {
 
     public static final int RIENCE = 202905;
@@ -38,6 +39,12 @@ public final class NilfgaardPriceOfPowerCards {
     public static final int LYDIA_VAN_BREDEVOORT = 203038;
     public static final int IMPERIAL_PRACTITIONER = 203039;
     public static final int ILLUSIONIST = 203040;
+    public static final int ARTAUD_TERRANOVA = 202943;
+    public static final int VILGEFORTZ_RENEGADE = 203037;
+
+    private static final int ARTAUD_PICK = 80;
+    private static final int VILGEFORTZ_GRAVEYARD = 81;
+    private static final int VILGEFORTZ_HAND = 82;
 
     private static final int RIENCE_LOOK = 3;
     private static final String MAGE = "Mage";
@@ -49,6 +56,10 @@ public final class NilfgaardPriceOfPowerCards {
     }
 
     public static List<ScriptedCard> all() {
+        return Stream.concat(setCards().stream(), lastCards().stream()).toList();
+    }
+
+    private static List<ScriptedCard> setCards() {
         return List.of(
                 // Deploy: Look at the top 3 units in your deck. Move 1 to your graveyard, then destroy an enemy
                 // unit with power equal to that unit's power. Order: Set the power of a unit to match the number
@@ -164,5 +175,34 @@ public final class NilfgaardPriceOfPowerCards {
     /// Units of `side` with Spying (the Conspiracy targets).
     private static List<Integer> spies(GameState state, int side) {
         return Board.units(state, side).stream().filter(id -> Conditions.conspiracy(state, id)).toList();
+    }
+
+    /// Cards of M2 slice 22 (ADR 0034).
+    private static List<ScriptedCard> lastCards() {
+        return List.of(
+                // Assimilate. Deploy: Spawn and play a base copy of any non-Disloyal unit you gave Spying to during this
+                // game, excluding self.
+                card(ARTAUD_TERRANOVA, Abilities.assimilate(1, CardScript.builder())
+                        .deploy(ctx -> ctx.chooseCard(ARTAUD_PICK))
+                        .creation(ARTAUD_PICK, (ctx, catalog) -> Arrays.stream(ctx.state().spiedBy(ctx.side())).boxed()
+                                        .filter(id -> Targets.unit(ctx.state(), id)
+                                                && !ctx.script(id).map(CardScript::disloyal).orElse(false))
+                                        .map(id -> ctx.state().def(id))
+                                        .filter(def -> def.id() != ARTAUD_TERRANOVA)
+                                        .toList(),
+                                (ctx, cardId) -> ctx.createAndPlay(cardId))),
+                // Deploy: Swap a card from your opponent's graveyard with a card in your hand.
+                card(VILGEFORTZ_RENEGADE, CardScript.builder()
+                        .deploy(ctx -> {
+                            if (!ctx.hand().isEmpty()) {
+                                ctx.choose(VILGEFORTZ_GRAVEYARD);
+                            }
+                        })
+                        .choice(VILGEFORTZ_GRAVEYARD, ctx -> Targets.graveyard(ctx, ctx.enemy(), (_, _) -> true),
+                                (ctx, theirs) -> ctx.choose(VILGEFORTZ_HAND, theirs))
+                        .choice(VILGEFORTZ_HAND, EffectContext::hand, (ctx, mine) -> {
+                            ctx.sendToGraveyard(mine, ctx.enemy());
+                            ctx.moveToHand(ctx.memo(), ctx.side());
+                        })));
     }
 }

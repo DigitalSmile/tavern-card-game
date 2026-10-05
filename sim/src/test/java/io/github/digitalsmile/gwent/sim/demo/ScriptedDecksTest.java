@@ -32,7 +32,7 @@ class ScriptedDecksTest {
             PriceOfPowerDecks.northernRealms(), PriceOfPowerDecks.nilfgaard(), UroborosDecks.northernRealms(),
             UroborosDecks.nilfgaard(), CursedToadDecks.northernRealms(), CursedToadDecks.nilfgaard(),
             ThronebreakerDecks.northernRealms(), ThronebreakerDecks.nilfgaard(), MirrorAndOfirDecks.northernRealms(),
-            MirrorAndOfirDecks.nilfgaard());
+            MirrorAndOfirDecks.nilfgaard(), LastCardsDecks.northernRealms(), LastCardsDecks.nilfgaard());
 
     @Test
     void bothDecksAreLegalUnderTheStandardRules() {
@@ -94,6 +94,7 @@ class ScriptedDecksTest {
         assertEquals(CursedToadDecks.northernRealms(), DeckSet.parse("cursed-toad").deck0());
         assertEquals(ThronebreakerDecks.nilfgaard(), DeckSet.parse("thronebreaker").deck1());
         assertEquals(MirrorAndOfirDecks.northernRealms(), DeckSet.parse("mirror-and-ofir").deck0());
+        assertEquals(LastCardsDecks.nilfgaard(), DeckSet.parse("last-cards").deck1());
         assertEquals(KeywordDecks.nilfgaard(), DeckSet.KEYWORDS.deck1());
         assertEquals("Odrin", DeckSet.KEYWORDS.name(122213));
         assertEquals(StandardDecks.northernRealms(), DeckSet.parse("standard").deck0());

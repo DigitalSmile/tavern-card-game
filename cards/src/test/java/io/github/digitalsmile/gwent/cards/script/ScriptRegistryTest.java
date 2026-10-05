@@ -148,9 +148,10 @@ class ScriptRegistryTest {
             new Source(MonstersTokenCards.class, Faction.MONSTERS, MonstersTokenCards::all));
 
     /// Cards whose text works through other cards' scripts (Odrin counts as a Crew in `Conditions`)
-    /// or that have no ability (Chort and Elder Bear, which other cards transform into).
+    /// or that have no ability (Chort and Elder Bear, which other cards transform into; Knickers, whose
+    /// text names no mechanic).
     private static final Set<Integer> PASSIVE = Set.of(NorthernRealmsKeywordCards.ODRIN, NeutralUtilityCards.CHORT,
-            NeutralPriceOfPowerCards.ELDER_BEAR);
+            NeutralPriceOfPowerCards.ELDER_BEAR, NeutralIronJudgmentCards.KNICKERS);
 
     private final ScriptRegistry registry = ScriptRegistry.standard();
     private final CardData data = CardData.standard();
@@ -207,7 +208,8 @@ class ScriptRegistryTest {
             }
             assertTrue(PASSIVE.contains(card.id()) || script.statuses() != 0 || script.disloyal()
                     || !script.reactions().isEmpty() || !script.zoneReactions().isEmpty()
-                    || script.patience().isPresent() || Arrays.stream(Trigger.values()).anyMatch(script::has),
+                    || script.patience().isPresent() || script.fixedPower() || script.powerIsArmor()
+                    || Arrays.stream(Trigger.values()).anyMatch(script::has),
                     card.id() + " does nothing");
         }
     }

@@ -44,9 +44,10 @@ public sealed interface Effect extends QueuedEffect {
     /// with the same `step`, then the question is asked again while `remaining` > 1 ("damage 3
     /// enemy units": three distinct picks, each applied before the next). `memo` is a value the
     /// script attached to the question (`PendingChoice.NO_MEMO` for none), e.g. the first answer
-    /// of a two-step choice.
-    record Choose(int source, int step, int side, Zone zone, int remaining, List<Integer> picked, int memo)
-            implements Effect {
+    /// of a two-step choice. An `optional` question ("you may", "up to") adds
+    /// `PendingChoice.DECLINE`, which answers it without a pick and ends it (ADR 0034).
+    record Choose(int source, int step, int side, Zone zone, int remaining, List<Integer> picked, int memo,
+                  boolean optional) implements Effect {
 
         public Choose {
             Objects.requireNonNull(zone, "zone");
@@ -66,6 +67,11 @@ public sealed interface Effect extends QueuedEffect {
             this(source, step, side, zone, remaining, picked, PendingChoice.NO_MEMO);
         }
 
+        /// A question that must be answered with a pick.
+        public Choose(int source, int step, int side, Zone zone, int remaining, List<Integer> picked, int memo) {
+            this(source, step, side, zone, remaining, picked, memo, false);
+        }
+
         @Override
         public long stableHash() {
             boolean withMemo = memo != PendingChoice.NO_MEMO;
@@ -81,7 +87,7 @@ public sealed interface Effect extends QueuedEffect {
             if (withMemo) {
                 values[values.length - 1] = memo;
             }
-            return hash(2, values);
+            return optional ? hash(2, concat(values, "optional")) : hash(2, values);
         }
     }
 
@@ -838,6 +844,56 @@ public sealed interface Effect extends QueuedEffect {
         @Override
         public long stableHash() {
             return hash(62, source, target, player);
+        }
+    }
+
+    /// Asks `side` the script's yes/no question `step` (options 1 = yes, 0 = no; ADR 0034).
+    record Ask(int source, int step, int side, Zone zone) implements Effect {
+
+        public Ask {
+            Objects.requireNonNull(zone, "zone");
+        }
+
+        @Override
+        public long stableHash() {
+            return hash(63, source, step, side, zone.ordinal());
+        }
+    }
+
+    /// Shuffles `player`'s deck with the match PRNG.
+    record ShuffleDeck(int source, int player) implements Effect {
+
+        @Override
+        public long stableHash() {
+            return hash(64, source, player);
+        }
+    }
+
+    /// `holder` remembers `card` ("choose a unit … Summon the chosen unit", "one of them").
+    record Remember(int source, int holder, int card) implements Effect {
+
+        @Override
+        public long stableHash() {
+            return hash(65, source, holder, card);
+        }
+    }
+
+    /// `holder` forgets `card` ("then remove it from the list").
+    record Forget(int source, int holder, int card) implements Effect {
+
+        @Override
+        public long stableHash() {
+            return hash(66, source, holder, card);
+        }
+    }
+
+    /// Moves a card from the board (without destroying it), a hand or a deck to `player`'s graveyard;
+    /// it now belongs to `player` ("move self to your opponent's graveyard").
+    record SendToGraveyard(int source, int target, int player) implements Effect {
+
+        @Override
+        public long stableHash() {
+            return hash(67, source, target, player);
         }
     }
 

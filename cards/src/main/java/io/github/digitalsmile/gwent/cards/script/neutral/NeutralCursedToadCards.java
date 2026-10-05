@@ -19,12 +19,13 @@ import io.github.digitalsmile.gwent.rules.status.Status;
 
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Stream;
 
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralLeaderCards.LAMP_DJINN;
 
 /// Neutral cards of M2 slice 19 (ADR 0031): the Cursed Toad set's unscripted Neutral cards and the
-/// tokens they create. Waiting: Mysterious Puzzle Box (several chosen hand cards to remember) and its
-/// Thing from the Box.
+/// tokens they create; Mysterious Puzzle Box and its Thing from the Box since slice 22 (ADR 0034).
 public final class NeutralCursedToadCards {
 
     public static final int AERONDIGHT = 203102;
@@ -38,10 +39,15 @@ public final class NeutralCursedToadCards {
     public static final int YENNEFER_ILLUSIONIST = 203166;
     public static final int YENNEFERS_ILLUSION = 203167;
     public static final int TRISS_METEOR_SHOWER = 203168;
+    public static final int MYSTERIOUS_PUZZLE_BOX = 203104;
+    public static final int THING_FROM_THE_BOX = 203124;
 
     /// The Runestones Runemage can Create (only the scripted ones are creatable).
     private static final Set<Integer> RUNESTONES = Set.of(201581, 201582, 201583, 201584, 201585);
     private static final int RUNEMAGE_OFFERS = 5;
+    private static final int DJINN_POWER = 7;
+    private static final int BOX_ADRENALINE = 2;
+    private static final int BOX_PICK = 80;
     private static final int VIAL_BOOST = 4;
     private static final int VIAL_VITALITY = 4;
     private static final int ARCANE_TOME_COOLDOWN = 1;
@@ -51,6 +57,10 @@ public final class NeutralCursedToadCards {
     }
 
     public static List<ScriptedCard> all() {
+        return Stream.concat(setCards().stream(), lastCards().stream()).toList();
+    }
+
+    private static List<ScriptedCard> setCards() {
         ReactionAbility sharpen = (ctx, player, _, _) -> {
             var state = ctx.state();
             if (player == ctx.side() && state.score(ctx.side()) > state.score(ctx.enemy())) {
@@ -217,5 +227,38 @@ public final class NeutralCursedToadCards {
 
     private static int halfBase(GameState state, int id) {
         return state.def(id).power() / 2;
+    }
+
+    /// Cards of M2 slice 22 (ADR 0034).
+    private static List<ScriptedCard> lastCards() {
+        return List.of(
+                // Disloyal. Deploy: Spawn a 7-power Lamp Djinn on the opposite row. If neither player has passed,
+                // choose a card from your hand. Adrenaline 2: Spawn a 7-power Lamp Djinn on the opposite row and
+                // destroy self instead. Order: Pick a card from your hand. At the end of your turn, transform the
+                // highest-provision chosen card(s) in hand into Thing From the Box, then Banish self. (The Box
+                // remembers the chosen cards; its Order belongs to the side it sits on.)
+                card(MYSTERIOUS_PUZZLE_BOX, CardScript.builder()
+                        .disloyal()
+                        .deploy(ctx -> {
+                            ctx.spawnAt(LAMP_DJINN, ctx.side(), ctx.row().orElseThrow(), -1, DJINN_POWER);
+                            if (Conditions.adrenaline(ctx, BOX_ADRENALINE)) {
+                                ctx.destroy(ctx.self());
+                            } else if (!ctx.state().hasPassed(0) && !ctx.state().hasPassed(1)) {
+                                ctx.choose(BOX_PICK);
+                            }
+                        })
+                        .choice(BOX_PICK, EffectContext::hand, (ctx, card) -> ctx.remember(card))
+                        .order(OrderSpec.once(), ctx -> ctx.choose(BOX_PICK))
+                        .turnEnd(ctx -> {
+                            var state = ctx.state();
+                            var chosen = state.remembered(ctx.self()).stream()
+                                    .filter(id -> state.zoneOf(id) == Zone.HAND).toList();
+                            int top = chosen.stream().mapToInt(id -> state.def(id).provision()).max().orElse(-1);
+                            chosen.stream().filter(id -> state.def(id).provision() == top)
+                                    .forEach(id -> ctx.transform(id, THING_FROM_THE_BOX));
+                            ctx.banish(ctx.self());
+                        })),
+                // Doomed.
+                card(THING_FROM_THE_BOX, CardScript.builder().statuses(Status.DOOMED)));
     }
 }

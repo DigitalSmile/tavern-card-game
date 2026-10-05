@@ -15,12 +15,13 @@ import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
 
 import java.util.List;
+import java.util.stream.Stream;
 
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralStandardCards.WITCHER_STUDENT;
 
 /// Neutral cards of M2 slice 15 (ADR 0027): the Way of the Witcher set's unscripted Neutral cards
-/// (Maxii van Dekkar, a "you may" choice, waits for optional choices).
+/// (Maxii van Dekkar since slice 22, ADR 0034).
 public final class NeutralWayOfTheWitcherCards {
 
     public static final int SNOWDROP = 202778;
@@ -28,6 +29,10 @@ public final class NeutralWayOfTheWitcherCards {
     public static final int IDARRAN_OF_ULIVO = 202780;
     public static final int SELECTIVE_MUTATION = 202782;
     public static final int MADOC = 202879;
+    public static final int MAXII_VAN_DEKKAR = 202786;
+
+    private static final int MAXII_SHUFFLE = 80;
+    private static final int MAXII_BOTTOM = 81;
 
     private static final int SNOWDROP_DRAWS = 2;
     private static final int SNOWDROP_BOOST = 2;
@@ -39,6 +44,10 @@ public final class NeutralWayOfTheWitcherCards {
     }
 
     public static List<ScriptedCard> all() {
+        return Stream.concat(setCards().stream(), lastCards().stream()).toList();
+    }
+
+    private static List<ScriptedCard> setCards() {
         // Madoc reacts from the deck and from the graveyard alike.
         ReactionAbility madoc = (ctx, player, card, _) -> {
             if (player == ctx.side() && ctx.state().hasCategory(card, BOMB)) {
@@ -112,5 +121,21 @@ public final class NeutralWayOfTheWitcherCards {
                                     RowEffect.CATACLYSM, CATACLYSM_TURNS);
                             ctx.destroy(ctx.self());
                         })));
+    }
+
+    /// Cards of M2 slice 22 (ADR 0034).
+    private static List<ScriptedCard> lastCards() {
+        return List.of(
+                // Deploy: Look at your deck in order from top to bottom. You may shuffle your deck, then move a card
+                // to the bottom of it.
+                card(MAXII_VAN_DEKKAR, CardScript.builder()
+                        .deploy(ctx -> ctx.ask(MAXII_SHUFFLE))
+                        .choice(MAXII_SHUFFLE, _ -> EffectContext.YES_NO, (ctx, yes) -> {
+                            if (yes == 1) {
+                                ctx.shuffleDeck(ctx.side());
+                            }
+                            ctx.choose(MAXII_BOTTOM);
+                        })
+                        .choice(MAXII_BOTTOM, ctx -> ctx.deck().reversed(), (ctx, card) -> ctx.putOnBottom(card))));
     }
 }

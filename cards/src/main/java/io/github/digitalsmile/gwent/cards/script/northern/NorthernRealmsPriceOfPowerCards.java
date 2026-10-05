@@ -10,18 +10,21 @@ import io.github.digitalsmile.gwent.rules.script.OrderSpec;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
 import io.github.digitalsmile.gwent.rules.status.Status;
 
+import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Stream;
 
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsStarterCards.RUNEWORD;
 
 /// Northern Realms cards of M2 slice 17 (ADR 0029): the Price of Power set's unscripted Northern
-/// Realms cards. Waiting: Tissaia de Vries (the Mages that used their Order this turn).
+/// Realms cards; Tissaia de Vries since slice 22 (ADR 0034).
 public final class NorthernRealmsPriceOfPowerCards {
 
     public static final int CASTING_CONTEST = 202919;
     public static final int CHAPTER_OF_WIZARDS = 203049;
     public static final int RAFFARDS_VENGEANCE = 203050;
+    public static final int TISSAIA_DE_VRIES = 202989;
 
     private static final String MAGE = "Mage";
     private static final String SOLDIER = "Soldier";
@@ -33,6 +36,10 @@ public final class NorthernRealmsPriceOfPowerCards {
     }
 
     public static List<ScriptedCard> all() {
+        return Stream.concat(setCards().stream(), lastCards().stream()).toList();
+    }
+
+    private static List<ScriptedCard> setCards() {
         return List.of(
                 // Boost an allied unit by 5. If it's bronze, reset its Order ability and give it Zeal.
                 card(CASTING_CONTEST, CardScript.builder()
@@ -80,5 +87,24 @@ public final class NorthernRealmsPriceOfPowerCards {
         var neighbours = Board.adjacent(ctx.state(), ctx.self());
         return Conditions.crew(ctx) || neighbours.size() == 2 && neighbours.stream()
                 .allMatch(id -> ctx.state().hasCategory(id, SOLDIER) || ctx.state().hasCategory(id, MAGE));
+    }
+
+    /// Cards of M2 slice 22 (ADR 0034).
+    private static List<ScriptedCard> lastCards() {
+        return List.of(
+                // Deploy: At the end of this turn, reset the Order of all allied Mages that used their Order during
+                // this turn. (The counter keeps the turn she was deployed.)
+                card(TISSAIA_DE_VRIES, CardScript.builder()
+                        .deploy(ctx -> ctx.addCounter(ctx.self(), ctx.state().turn() - ctx.counter()))
+                        .whenever(Reaction.TURN_ENDED, (ctx, _, _, _) -> {
+                            var state = ctx.state();
+                            if (ctx.counter() != state.turn()) {
+                                return;
+                            }
+                            Arrays.stream(state.ordersThisTurn()).distinct()
+                                    .filter(id -> state.zoneOf(id).isRow() && state.sideOf(id) == ctx.side()
+                                            && state.hasCategory(id, MAGE))
+                                    .forEach(ctx::resetOrder);
+                        })));
     }
 }
