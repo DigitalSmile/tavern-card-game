@@ -31,7 +31,8 @@ class ScriptedDecksTest {
             WayOfTheWitcherDecks.nilfgaard(), IronJudgmentDecks.northernRealms(), IronJudgmentDecks.nilfgaard(),
             PriceOfPowerDecks.northernRealms(), PriceOfPowerDecks.nilfgaard(), UroborosDecks.northernRealms(),
             UroborosDecks.nilfgaard(), CursedToadDecks.northernRealms(), CursedToadDecks.nilfgaard(),
-            ThronebreakerDecks.northernRealms(), ThronebreakerDecks.nilfgaard());
+            ThronebreakerDecks.northernRealms(), ThronebreakerDecks.nilfgaard(), MirrorAndOfirDecks.northernRealms(),
+            MirrorAndOfirDecks.nilfgaard());
 
     @Test
     void bothDecksAreLegalUnderTheStandardRules() {
@@ -48,6 +49,14 @@ class ScriptedDecksTest {
                 assertFalse(ScriptedDecks.name(card.id()).startsWith("#"));
             });
             assertFalse(ScriptedDecks.name(deck.leader().id()).startsWith("#"));
+        }
+    }
+
+    @Test
+    void theMirrorAndOfirDecksAreSingletonForRadeyah() {
+        for (var deck : List.of(MirrorAndOfirDecks.northernRealms(), MirrorAndOfirDecks.nilfgaard())) {
+            var ids = deck.cards().stream().map(CardDef::id).toList();
+            assertEquals(ids.size(), Set.copyOf(ids).size());
         }
     }
 
@@ -84,6 +93,7 @@ class ScriptedDecksTest {
         assertEquals(UroborosDecks.nilfgaard(), DeckSet.parse("uroboros").deck1());
         assertEquals(CursedToadDecks.northernRealms(), DeckSet.parse("cursed-toad").deck0());
         assertEquals(ThronebreakerDecks.nilfgaard(), DeckSet.parse("thronebreaker").deck1());
+        assertEquals(MirrorAndOfirDecks.northernRealms(), DeckSet.parse("mirror-and-ofir").deck0());
         assertEquals(KeywordDecks.nilfgaard(), DeckSet.KEYWORDS.deck1());
         assertEquals("Odrin", DeckSet.KEYWORDS.name(122213));
         assertEquals(StandardDecks.northernRealms(), DeckSet.parse("standard").deck0());

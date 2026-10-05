@@ -10,6 +10,8 @@ import io.github.digitalsmile.gwent.cards.script.neutral.NeutralInfusedCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralIronJudgmentCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralKeywordCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralLeaderCards;
+import io.github.digitalsmile.gwent.cards.script.neutral.NeutralMasterMirrorCards;
+import io.github.digitalsmile.gwent.cards.script.neutral.NeutralMerchantsOfOfirCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralPriceOfPowerCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralProgressCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralStandardCards;
@@ -26,6 +28,7 @@ import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardInfusedCards
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardIronJudgmentCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardKeywordCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardLeaderCards;
+import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardMasterMirrorCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardPriceOfPowerCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardProgressCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardStandardCards;
@@ -42,6 +45,7 @@ import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsInfusedC
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsIronJudgmentCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsKeywordCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsLeaderCards;
+import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsMasterMirrorCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsPriceOfPowerCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsProgressCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsStandardCards;
@@ -106,7 +110,9 @@ public final class ScriptRegistry implements CardScripts, AbilityScripts {
                         NorthernRealmsUroborosCards.all(), NilfgaardUroborosCards.all(), MonstersTokenCards.all(),
                         NeutralCursedToadCards.all(), NorthernRealmsCursedToadCards.all(),
                         NilfgaardCursedToadCards.all(), NeutralThronebreakerCards.all(),
-                        NorthernRealmsThronebreakerCards.all(), NilfgaardThronebreakerCards.all())
+                        NorthernRealmsThronebreakerCards.all(), NilfgaardThronebreakerCards.all(),
+                        NeutralMasterMirrorCards.all(), NorthernRealmsMasterMirrorCards.all(),
+                        NilfgaardMasterMirrorCards.all(), NeutralMerchantsOfOfirCards.all())
                 .flatMap(List::stream).toList());
     }
 

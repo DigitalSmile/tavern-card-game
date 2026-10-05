@@ -1322,11 +1322,14 @@ public final class EffectResolver {
         }
     }
 
-    /// Plays a card that is not in the hand (from the deck, or just created): a special goes to the
+    /// Plays a card outside the turn's play (from a deck, a hand or a graveyard, or just created): a special goes to the
     /// graveyard and resolves; a unit asks `player` for a row. Not the turn's card.
     private void playOutsideHand(GameState state, int target, int player, int turnPlayer, List<Effect> produced,
                                  List<Event> events) {
         var from = state.zoneOf(target);
+        if (from == Zone.HAND) {
+            state.noteHandPlay(player, target);
+        }
         switch (state.def(target).type()) {
             case SPECIAL -> {
                 var to = doomed(state, target) ? Zone.BANISHED : Zone.GRAVEYARD;

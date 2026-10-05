@@ -49,7 +49,9 @@ public enum DeckSet {
     /// M2 slice 19: the Cursed Toad set (ADR 0031).
     CURSED_TOAD,
     /// M2 slice 20: the Thronebreaker set (ADR 0032).
-    THRONEBREAKER;
+    THRONEBREAKER,
+    /// M2 slice 21: the Master Mirror and Merchants of Ofir sets (ADR 0033).
+    MIRROR_AND_OFIR;
 
     public Deck deck0() {
         requireCardData();
@@ -73,6 +75,7 @@ public enum DeckSet {
             case UROBOROS -> UroborosDecks.northernRealms();
             case CURSED_TOAD -> CursedToadDecks.northernRealms();
             case THRONEBREAKER -> ThronebreakerDecks.northernRealms();
+            case MIRROR_AND_OFIR -> MirrorAndOfirDecks.northernRealms();
         };
     }
 
@@ -109,6 +112,7 @@ public enum DeckSet {
             case UROBOROS -> UroborosDecks.nilfgaard();
             case CURSED_TOAD -> CursedToadDecks.nilfgaard();
             case THRONEBREAKER -> ThronebreakerDecks.nilfgaard();
+            case MIRROR_AND_OFIR -> MirrorAndOfirDecks.nilfgaard();
         };
     }
 
@@ -141,7 +145,7 @@ public enum DeckSet {
 
     /// `vanilla`, `scripted`, `keywords`, `standard`, `utility`, `starter`, `progress`, `infused`,
     /// `leaders`, `base-set`, `shupe`, `faction-base`, `crimson-curse`, `way-of-the-witcher`, `iron-judgment`,
-    /// `price-of-power`, `uroboros`, `cursed-toad` or `thronebreaker`,
+    /// `price-of-power`, `uroboros`, `cursed-toad`, `thronebreaker` or `mirror-and-ofir`,
     /// case-insensitive.
     public static DeckSet parse(String text) {
         return valueOf(text.strip().toUpperCase(Locale.ROOT).replace('-', '_'));

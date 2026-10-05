@@ -116,6 +116,13 @@ class BatchRunnerTest {
     }
 
     @Test
+    void theMirrorAndOfirDecksRunWithBothTiers() {
+        assertTrue(new BatchRunner(DeckSet.MIRROR_AND_OFIR).run(200, 25).ok());
+        var summary = new BatchRunner(DeckSet.MIRROR_AND_OFIR, Tier.LOOKAHEAD, Tier.LOOKAHEAD).run(10, 25);
+        assertTrue(summary.ok(), summary::format);
+    }
+
+    @Test
     void theThronebreakerDecksRunWithBothTiers() {
         assertTrue(new BatchRunner(DeckSet.THRONEBREAKER).run(200, 25).ok());
         var summary = new BatchRunner(DeckSet.THRONEBREAKER, Tier.LOOKAHEAD, Tier.LOOKAHEAD).run(10, 25);

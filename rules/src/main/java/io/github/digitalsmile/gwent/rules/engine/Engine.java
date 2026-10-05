@@ -554,6 +554,7 @@ public final class Engine {
     /// Reactions to the play come first, then the Deploy (docs/rules.md, to verify).
     private void play(GameState state, int player, int id, Row row, int index, List<Event> events) {
         state.setCardPlayed(true);
+        state.noteHandPlay(player, id);
         var deploy = new ArrayList<Effect>();
         var played = new ArrayList<Event>();
         resolver.placePlayed(state, player, id, targetSide(state, player, id), row, index, deploy, played);
@@ -574,6 +575,7 @@ public final class Engine {
     /// its effect resolves, so it is never on the board.
     private void playSpecial(GameState state, int player, int id, List<Event> events) {
         var to = resolver.doomed(state, id) ? Zone.BANISHED : Zone.GRAVEYARD;
+        state.noteHandPlay(player, id);
         state.moveCard(id, state.owner(id), to);
         state.setCardPlayed(true);
         state.recordPlay(player, state.def(id).id());

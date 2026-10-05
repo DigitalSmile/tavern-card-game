@@ -10,6 +10,8 @@ import io.github.digitalsmile.gwent.cards.script.neutral.NeutralInfusedCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralIronJudgmentCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralKeywordCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralLeaderCards;
+import io.github.digitalsmile.gwent.cards.script.neutral.NeutralMasterMirrorCards;
+import io.github.digitalsmile.gwent.cards.script.neutral.NeutralMerchantsOfOfirCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralPriceOfPowerCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralProgressCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralStandardCards;
@@ -26,6 +28,7 @@ import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardInfusedCards
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardIronJudgmentCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardKeywordCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardLeaderCards;
+import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardMasterMirrorCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardPriceOfPowerCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardProgressCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardStandardCards;
@@ -42,6 +45,7 @@ import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsInfusedC
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsIronJudgmentCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsKeywordCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsLeaderCards;
+import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsMasterMirrorCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsPriceOfPowerCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsProgressCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsStandardCards;
@@ -98,6 +102,8 @@ class ScriptRegistryTest {
             new Source(NeutralPriceOfPowerCards.class, Faction.NEUTRAL, NeutralPriceOfPowerCards::all),
             new Source(NeutralCursedToadCards.class, Faction.NEUTRAL, NeutralCursedToadCards::all),
             new Source(NeutralThronebreakerCards.class, Faction.NEUTRAL, NeutralThronebreakerCards::all),
+            new Source(NeutralMasterMirrorCards.class, Faction.NEUTRAL, NeutralMasterMirrorCards::all),
+            new Source(NeutralMerchantsOfOfirCards.class, Faction.NEUTRAL, NeutralMerchantsOfOfirCards::all),
             new Source(NorthernRealmsCards.class, Faction.NORTHERN_REALMS, NorthernRealmsCards::all),
             new Source(NorthernRealmsKeywordCards.class, Faction.NORTHERN_REALMS, NorthernRealmsKeywordCards::all),
             new Source(NorthernRealmsStandardCards.class, Faction.NORTHERN_REALMS, NorthernRealmsStandardCards::all),
@@ -120,6 +126,8 @@ class ScriptRegistryTest {
                     NorthernRealmsCursedToadCards::all),
             new Source(NorthernRealmsThronebreakerCards.class, Faction.NORTHERN_REALMS,
                     NorthernRealmsThronebreakerCards::all),
+            new Source(NorthernRealmsMasterMirrorCards.class, Faction.NORTHERN_REALMS,
+                    NorthernRealmsMasterMirrorCards::all),
             new Source(NilfgaardCards.class, Faction.NILFGAARD, NilfgaardCards::all),
             new Source(NilfgaardKeywordCards.class, Faction.NILFGAARD, NilfgaardKeywordCards::all),
             new Source(NilfgaardStandardCards.class, Faction.NILFGAARD, NilfgaardStandardCards::all),
@@ -136,6 +144,7 @@ class ScriptRegistryTest {
             new Source(NilfgaardUroborosCards.class, Faction.NILFGAARD, NilfgaardUroborosCards::all),
             new Source(NilfgaardCursedToadCards.class, Faction.NILFGAARD, NilfgaardCursedToadCards::all),
             new Source(NilfgaardThronebreakerCards.class, Faction.NILFGAARD, NilfgaardThronebreakerCards::all),
+            new Source(NilfgaardMasterMirrorCards.class, Faction.NILFGAARD, NilfgaardMasterMirrorCards::all),
             new Source(MonstersTokenCards.class, Faction.MONSTERS, MonstersTokenCards::all));
 
     /// Cards whose text works through other cards' scripts (Odrin counts as a Crew in `Conditions`)

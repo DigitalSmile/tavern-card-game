@@ -40,7 +40,8 @@ import java.util.Optional;
 /// Per player, the state keeps how much damage and boost the units on their side took during the
 /// current turn ([#damageThisTurn], [#boostThisTurn]) and how many cards their Create effects offer
 /// ([#createOffers], ADR 0031), and the card ids they played this match, in order, with the number
-/// of cards they played this round ([#timesPlayed], [#playsThisRound], ADR 0032).
+/// of cards they played this round ([#timesPlayed], [#playsThisRound], ADR 0032), and whether their
+/// last play from the hand took its rightmost card ([#rightmostPlay], ADR 0033).
 ///
 /// ## Copy and hash
 /// [#copy()] is a deep copy of all mutable data (arrays and lists are cloned, [CardDef]s and
@@ -116,6 +117,7 @@ public final class GameState {
     private final int[] createOffers;
     private final IntList[] plays;
     private final int[] playsThisRound;
+    private final int[] rightmostPlay;
     private Outcome result;
 
     private final ResolutionQueue queue;
@@ -171,6 +173,7 @@ public final class GameState {
         createOffers = new int[]{DEFAULT_CREATE_OFFERS, DEFAULT_CREATE_OFFERS};
         plays = new IntList[]{new IntList(32), new IntList(32)};
         playsThisRound = new int[PLAYERS];
+        rightmostPlay = new int[]{-1, -1};
         queue = new ResolutionQueue();
     }
 
@@ -232,6 +235,7 @@ public final class GameState {
         createOffers = other.createOffers.clone();
         plays = new IntList[]{new IntList(other.plays[0]), new IntList(other.plays[1])};
         playsThisRound = other.playsThisRound.clone();
+        rightmostPlay = other.rightmostPlay.clone();
         result = other.result;
         queue = other.queue.copy();
         pendingChoice = other.pendingChoice;
@@ -394,6 +398,13 @@ public final class GameState {
     /// How many cards `player` played this round.
     public int playsThisRound(int player) {
         return playsThisRound[player];
+    }
+
+    /// The instance `player` last played from the right end of their hand, or -1 when their last play
+    /// from the hand took another card (or none yet): "whenever you play the rightmost card from your
+    /// hand".
+    public int rightmostPlay(int player) {
+        return rightmostPlay[player];
     }
 
     /// Match result, present once the phase is [Phase#MATCH_OVER].
@@ -972,6 +983,12 @@ public final class GameState {
         playsThisRound[player]++;
     }
 
+    /// Notes that `player` is playing hand card `id`, before it leaves the hand: [#rightmostPlay].
+    public void noteHandPlay(int player, int id) {
+        checkPlayer(player);
+        rightmostPlay[player] = indexOf(id) == zoneSize(sideOf(id), Zone.HAND) - 1 ? id : -1;
+    }
+
     /// A new round: nobody played a card in it yet.
     public void clearRoundPlays() {
         Arrays.fill(playsThisRound, 0);
@@ -1020,7 +1037,8 @@ public final class GameState {
             putList(h, mulliganBlacklist[p]);
             h.putInt(leaders[p].id()).putInt(stratagems[p].id()).putInt(leaderInstance[p]).putInt(stratagemInstance[p])
                     .putInt(leaderUses[p]).putInt(leaderUsedTurn[p]);
-            h.putInt(damageThisTurn[p]).putInt(boostThisTurn[p]).putInt(createOffers[p]).putInt(playsThisRound[p]);
+            h.putInt(damageThisTurn[p]).putInt(boostThisTurn[p]).putInt(createOffers[p]).putInt(playsThisRound[p])
+                    .putInt(rightmostPlay[p]);
             putList(h, plays[p]);
         }
         for (int score : roundScores) {

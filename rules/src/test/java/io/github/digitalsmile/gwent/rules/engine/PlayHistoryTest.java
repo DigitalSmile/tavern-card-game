@@ -81,6 +81,20 @@ class PlayHistoryTest {
     }
 
     @Test
+    void aPlayFromTheRightEndOfTheHandIsNoted() {
+        // p0: 0, 1, 2 fizzle | p1: 3, 4
+        var state = Given.state().hand(0, OTHER, OTHER, FIZZLE).hand(1, OTHER, OTHER).build();
+        assertEquals(-1, state.rightmostPlay(0));
+        apply(state, new PlaySpecial(2));
+        assertEquals(2, state.rightmostPlay(0));
+        apply(state, new PlayCard(3, Row.MELEE, 0));
+        assertEquals(List.of(2, -1), List.of(state.rightmostPlay(0), state.rightmostPlay(1)), "3 was the left one of two");
+        state.setActivePlayer(0);
+        apply(state, new PlayCard(0, Row.MELEE, 0));
+        assertEquals(-1, state.rightmostPlay(0));
+    }
+
+    @Test
     void theRoundCountStartsOverButTheMatchHistoryStays() {
         // p0: 0, 1 | p1: 2 (passed)
         var state = Given.state().hand(0, OTHER, OTHER).hand(1, OTHER).passed(1).build();
