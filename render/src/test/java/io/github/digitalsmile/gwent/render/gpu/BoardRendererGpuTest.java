@@ -22,6 +22,8 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -42,6 +44,10 @@ class BoardRendererGpuTest {
     private static final long RED_FACE = 0x4000_0000_0000_0001L;
     private static final long POWER_SHEET = 0x4000_0000_0000_0002L;
     private static final long ARMOR_SHEET = 0x4000_0000_0000_0003L;
+    private static final long ICON_SHEET = 0x4000_0000_0000_0004L;
+    /// Four cells to a row, six rows, with a six-texel gutter: the layout the composer picks.
+    private static final NumberSheet.Box STRIDE = new NumberSheet.Box(0, 0, 0.25f, 1 / 6f);
+    private static final NumberSheet.Box GUTTER = new NumberSheet.Box(0, 0, 6 / 256f, 6 / 368f);
     private static OffscreenGpu gpu;
 
     @BeforeAll
@@ -122,13 +128,14 @@ class BoardRendererGpuTest {
     void theFacesDrawTheirPowerFromTheNumberSheetInItsTone() {
         assumeTrue(gpu != null, "no GPU device");
         // A white sheet: whatever cell is read, the digit is white; its tone tints it.
-        var sheet = new NumberSheet(POWER_SHEET, ARMOR_SHEET, 5, new NumberSheet.Box(0, 0, 0.2f, 0.1f),
+        var sheet = new NumberSheet(POWER_SHEET, ARMOR_SHEET, ICON_SHEET, 4, STRIDE, GUTTER,
                 new NumberSheet.Box(0.3f, 0.3f, 0.7f, 0.7f), new NumberSheet.Box(0.8f, 0.05f, 0.95f, 0.15f),
-                new NumberSheet.Box(0.75f, 0.02f, 0.98f, 0.2f), new NumberSheet.Box(0, 0.6f, 0.3f, 0.8f));
+                new NumberSheet.Box(0.75f, 0.02f, 0.98f, 0.2f), new NumberSheet.Box(0.3f, 0.3f, 0.7f, 0.7f));
         FaceProvider faces = new FaceProvider() {
             @Override
             public Optional<FaceImage> take(long key) {
-                return key == POWER_SHEET || key == ARMOR_SHEET ? Optional.of(FaceImage.filled(0xFFFFFFFF)) : Optional.empty();
+                return key == POWER_SHEET || key == ARMOR_SHEET || key == ICON_SHEET
+                        ? Optional.of(FaceImage.filled(0xFFFFFFFF)) : Optional.empty();
             }
 
             @Override
@@ -143,6 +150,78 @@ class BoardRendererGpuTest {
         assertTrue(luminance(base) > luminance(plain) + 60, "a white digit: " + Integer.toHexString(base));
         assertTrue((boosted >>> 8 & 0xFF) > (boosted >>> 16 & 0xFF) + 60, "green: " + Integer.toHexString(boosted));
         assertTrue((damaged >>> 16 & 0xFF) > (damaged >>> 8 & 0xFF) + 60, "red: " + Integer.toHexString(damaged));
+    }
+
+    @Test
+    void thePackedNumbersReadTheirOwnCellWhereverTheCardIs() {
+        assumeTrue(gpu != null, "no GPU device");
+        // Numbers that are multiples of the grid's columns sit at the start of a row: an interpolated
+        // 3.9999998 instead of 4 reads column ~4 of row 0, past the grid. The marks reach the shader
+        // flat and rounded, and a far or tilted card's mip level stays inside the cell's gutter
+        // (ADR 0053). Only the inside of the number's own cell is blue; everything else is red.
+        assertReadsItsCell(4, new CardMarks(4, CardMarks.Tone.BASE, 0, false), true);
+        assertReadsItsCell(8, new CardMarks(CardMarks.NONE, CardMarks.Tone.BASE, 8, true), false);
+        assertReadsItsCell(5, new CardMarks(5, CardMarks.Tone.BASE, 0, false), true);
+    }
+
+    private static void assertReadsItsCell(int number, CardMarks marks, boolean power) {
+        var middle = new NumberSheet.Box(0.3f, 0.35f, 0.7f, 0.65f);
+        var corner = new NumberSheet.Box(0.05f, 0.05f, 0.1f, 0.1f);
+        var sheet = new NumberSheet(POWER_SHEET, ARMOR_SHEET, ICON_SHEET, 4, STRIDE, GUTTER, power ? middle : corner,
+                power ? corner : middle, new NumberSheet.Box(0.12f, 0.05f, 0.15f, 0.1f),
+                new NumberSheet.Box(0.4f, 0.4f, 0.6f, 0.6f));
+        var layer = cells(sheet.cellOf(number));
+        long key = power ? POWER_SHEET : ARMOR_SHEET;
+        FaceProvider faces = new FaceProvider() {
+            @Override
+            public Optional<FaceImage> take(long asked) {
+                return asked == key ? Optional.of(layer) : asked == POWER_SHEET || asked == ARMOR_SHEET
+                        || asked == ICON_SHEET ? Optional.of(FaceImage.filled(0)) : Optional.empty();
+            }
+
+            @Override
+            public Optional<NumberSheet> numbers() {
+                return Optional.of(sheet);
+            }
+        };
+        for (float shift : new float[]{0, 0.0013f, 0.0029f, 0.0047f, 0.31f}) {
+            var scene = BoardScene.board(() -> 0);
+            // Tilted cards are lifted clear of the board: the last one leans towards the camera, smaller
+            // and at a grazing angle, so its digits come from a coarse mip level.
+            var pose = CardPose.of(new Vec3(shift, 0.008f + shift, 0.64f + shift / 3 - 2 * shift), -Math.PI / 2 - shift);
+            scene.cards(List.of(new SceneCard(1, Placement.at(pose), new CardLook(0x203040, false, 1).marks(marks))));
+            var picture = render(scene, 4, faces);
+            var model = scene.instances().getFirst().model();
+            int wrong = 0;
+            int checked = 0;
+            for (float u = 0.36f; u <= 0.64f; u += 0.02f) {
+                for (float v = 0.4f; v <= 0.6f; v += 0.02f) {
+                    var local = new Vec3((u - 0.5f) * CardMesh.WIDTH, (0.5f - v) * CardMesh.HEIGHT, CardMesh.THICKNESS / 2);
+                    var at = scene.camera().screen(model.transformPoint(local), WIDTH / (double) HEIGHT);
+                    int argb = picture.argb((int) (at.x() * WIDTH), (int) (at.y() * HEIGHT));
+                    checked++;
+                    if ((argb >>> 16 & 0xFF) >= (argb & 0xFF)) {
+                        wrong++;
+                    }
+                }
+            }
+            assertEquals(0, wrong, number + " at shift " + shift + ": " + wrong + " of " + checked
+                    + " pixels read another cell");
+        }
+    }
+
+    /// A layer whose `blue` cell is blue and everything else red, premultiplied BGRA.
+    private static FaceImage cells(NumberSheet.Box blue) {
+        var pixels = ByteBuffer.allocate(FaceImage.WIDTH * FaceImage.HEIGHT * 4).order(ByteOrder.LITTLE_ENDIAN);
+        for (int y = 0; y < FaceImage.HEIGHT; y++) {
+            for (int x = 0; x < FaceImage.WIDTH; x++) {
+                float u = (x + 0.5f) / FaceImage.WIDTH;
+                float v = (y + 0.5f) / FaceImage.HEIGHT;
+                boolean inside = u >= blue.u0() && u < blue.u1() && v >= blue.v0() && v < blue.v1();
+                pixels.putInt(inside ? 0xFF0000FF : 0xFFFF0000);
+            }
+        }
+        return FaceImage.of(pixels.flip());
     }
 
     @Test

@@ -35,9 +35,10 @@ struct Output
     float3 world : TEXCOORD0;
     float3 normal : TEXCOORD1;
     float3 surface : TEXCOORD2;
-    float4 tint : TEXCOORD3;
-    float4 params : TEXCOORD4;
-    float4 faces : TEXCOORD5;
+    // Per card, not interpolated: the packed numbers in `faces` must arrive exact (ADR 0053).
+    nointerpolation float4 tint : TEXCOORD3;
+    nointerpolation float4 params : TEXCOORD4;
+    nointerpolation float4 faces : TEXCOORD5;
     float4 position : SV_Position;
 };
 

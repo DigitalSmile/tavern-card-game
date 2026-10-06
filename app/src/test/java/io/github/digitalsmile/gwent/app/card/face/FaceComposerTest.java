@@ -86,7 +86,9 @@ class FaceComposerTest {
         var composer = new FaceComposer(Optional.of(synthetic(dump)));
         var sheet = composer.numberSheet().orElseThrow();
         assertEquals(new NumberSheet.Box(120 / 992f, 120 / 1424f, 240 / 992f, 240 / 1424f), sheet.power());
-        assertEquals(8, sheet.columns(), "31-pixel cells, eight to a 256-pixel row");
+        assertEquals(4, sheet.columns(), "31 x 32-pixel cells: four to a row and six rows leave the widest gutter");
+        assertEquals(14 / 368f, sheet.gutter().height(), 1e-6, "61-pixel rows, 14 pixels each side");
+        assertEquals(16 / 256f, sheet.gutter().width(), 1e-6);
         var power = composer.compose(new FaceRequest.PowerDigits(), W, H);
         for (int number : new int[]{0, 7, 20}) {
             var cell = sheet.cellOf(number);
@@ -95,10 +97,12 @@ class FaceComposerTest {
             assertEquals(0xFF, argb(power, x, y) >>> 24, "digit " + number + " in its cell");
         }
         assertEquals(0, argb(power, W - 2, H - 2) >>> 24, "nothing past the cells");
-        var armor = composer.compose(new FaceRequest.ArmorDigits(), W, H);
+        var cell = sheet.cellOf(7);
+        assertEquals(0, argb(power, (int) (cell.u0() * W) - 3, (int) (cell.v0() * H) - 3) >>> 24, "the gutter is clear");
         var icon = sheet.iconCell();
-        assertColour(0xFF00FF00, argb(armor, (int) ((icon.u0() + icon.u1()) / 2 * W), (int) ((icon.v0() + icon.v1()) / 2 * H)),
-                "the shield icon below the armor digits");
+        var iconLayer = composer.compose(new FaceRequest.ArmorIcon(), W, H);
+        assertColour(0xFF00FF00, argb(iconLayer, (int) ((icon.u0() + icon.u1()) / 2 * W),
+                (int) ((icon.v0() + icon.v1()) / 2 * H)), "the shield icon alone on its layer");
     }
 
     @Test
@@ -117,6 +121,7 @@ class FaceComposerTest {
         assertTrue(composer.numberSheet().isPresent(), "the bake has every digit");
         Files.write(out.resolve("power-digits.png"), Image.of(composer.compose(new FaceRequest.PowerDigits(), W, H)).encodePng());
         Files.write(out.resolve("armor-digits.png"), Image.of(composer.compose(new FaceRequest.ArmorDigits(), W, H)).encodePng());
+        Files.write(out.resolve("armor-icon.png"), Image.of(composer.compose(new FaceRequest.ArmorIcon(), W, H)).encodePng());
     }
 
     /// A dump with art 7 (red), a frame page whose `border.bronze` is green over the top left quarter

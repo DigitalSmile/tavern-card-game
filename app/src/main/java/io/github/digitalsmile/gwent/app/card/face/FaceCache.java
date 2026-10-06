@@ -61,6 +61,7 @@ public final class FaceCache implements CardFaces, AutoCloseable {
             case BACK -> Optional.of(new FaceRequest.Back(key.faction(), key.style()));
             case POWER_DIGITS -> Optional.of(new FaceRequest.PowerDigits());
             case ARMOR_DIGITS -> Optional.of(new FaceRequest.ArmorDigits());
+            case ARMOR_ICON -> Optional.of(new FaceRequest.ArmorIcon());
         };
     }
 

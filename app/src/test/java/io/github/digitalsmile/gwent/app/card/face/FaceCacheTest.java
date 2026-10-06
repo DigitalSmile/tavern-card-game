@@ -61,6 +61,7 @@ class FaceCacheTest {
                 requests.apply(FaceKey.back(Faction.MONSTERS, CardStyle.SIMPLE)).orElseThrow());
         assertEquals(new FaceRequest.PowerDigits(), requests.apply(FaceKey.powerDigits()).orElseThrow());
         assertEquals(new FaceRequest.ArmorDigits(), requests.apply(FaceKey.armorDigits()).orElseThrow());
+        assertEquals(new FaceRequest.ArmorIcon(), requests.apply(FaceKey.armorIcon()).orElseThrow());
     }
 
     @Test

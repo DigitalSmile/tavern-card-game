@@ -6,7 +6,7 @@ import java.util.Objects;
 
 /// What a composed layer of the face array shows, as the opaque key a card's look carries to the
 /// renderer (ADR 0049, ADR 0053): a card's front (its id, in a style), a faction's back (in a style),
-/// or one of the number sheet's two layers. Faces carry no text, so no language. [#code] packs it
+/// or one of the number sheet's three layers. Faces carry no text, so no language. [#code] packs it
 /// into a `long` that is never 0, `CardLook.NO_FACE`.
 ///
 /// @param kind  what it shows
@@ -20,8 +20,10 @@ public record FaceKey(Kind kind, int id, CardStyle style) {
         BACK,
         /// gwent.one's power digits, 0 to 20.
         POWER_DIGITS,
-        /// gwent.one's armor digits, 0 to 20, and the armor's shield icon.
-        ARMOR_DIGITS
+        /// gwent.one's armor digits, 0 to 20.
+        ARMOR_DIGITS,
+        /// The armor's shield icon.
+        ARMOR_ICON
     }
 
     private static final long MARK = 1L << 62;
@@ -50,6 +52,11 @@ public record FaceKey(Kind kind, int id, CardStyle style) {
     /// The armor layer of the number sheet.
     public static FaceKey armorDigits() {
         return new FaceKey(Kind.ARMOR_DIGITS, 0, CardStyle.ARTWORK);
+    }
+
+    /// The icon layer of the number sheet.
+    public static FaceKey armorIcon() {
+        return new FaceKey(Kind.ARMOR_ICON, 0, CardStyle.ARTWORK);
     }
 
     /// The key as a look carries it.

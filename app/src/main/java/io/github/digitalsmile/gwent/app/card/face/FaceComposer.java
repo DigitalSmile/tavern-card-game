@@ -28,7 +28,8 @@ import java.util.Optional;
 ///   rarity); not the power and armor, which change in play and come from the number sheet;
 /// - [CardStyle#ARTWORK] back: the faction's card back;
 /// - the number sheet (ADR 0053): gwent.one's power digits 0 to 20 on one layer, the armor digits
-///   and the armor's shield icon on another, each in a cell that holds what lands in its box on a face.
+///   on another, the armor's shield icon on a third; each digit in a cell that holds what lands in
+///   its box on a face, inside a gutter as wide as the layer allows.
 ///
 /// A simple face is the card shader's own: nothing is composed for it, and names are not on faces
 /// (ADR 0053: they show over the hovered card). Without the dump's art a front shows a dark field;
@@ -68,11 +69,9 @@ public final class FaceComposer {
                 case FaceRequest.Back _ -> {
                 }
                 case FaceRequest.PowerDigits _ -> digits(frame, "power.", width, height);
-                case FaceRequest.ArmorDigits _ -> {
-                    digits(frame, "armor.", width, height);
-                    numberSheet(width, height).ifPresent(sheet -> place(frame, "armor_icon", sheet.icon(),
-                            sheet.iconCell(), width, height));
-                }
+                case FaceRequest.ArmorDigits _ -> digits(frame, "armor.", width, height);
+                case FaceRequest.ArmorIcon _ -> numberSheet(width, height).ifPresent(sheet ->
+                        place(frame, "armor_icon", sheet.icon(), sheet.iconCell(), width, height));
             }
         } finally {
             frame.end();
@@ -92,19 +91,22 @@ public final class FaceComposer {
         int cellWidth = (int) Math.ceil(Math.max(power.get().width(), armor.get().width()) * width / (double) FrameKeys.CARD_WIDTH);
         int cellHeight = (int) Math.ceil(Math.max(power.get().height(), armor.get().height()) * height
                 / (double) FrameKeys.CARD_HEIGHT);
-        int columns = width / cellWidth;
-        int rows = (NumberSheet.CELLS + columns - 1) / columns;
+        var grid = Grid.widestGutter(width, height, cellWidth, cellHeight);
         int iconWidth = (int) Math.ceil(icon.get().width() * width / (double) FrameKeys.CARD_WIDTH);
         int iconHeight = (int) Math.ceil(icon.get().height() * height / (double) FrameKeys.CARD_HEIGHT);
-        int iconTop = rows * cellHeight + 2;
-        if (iconTop + iconHeight > height || iconWidth > width) {
+        if (grid.isEmpty() || iconWidth > width || iconHeight > height) {
             return Optional.empty();
         }
-        var cell = new NumberSheet.Box(0, 0, cellWidth / (float) width, cellHeight / (float) height);
-        var iconCell = new NumberSheet.Box(0, iconTop / (float) height, iconWidth / (float) width,
-                (iconTop + iconHeight) / (float) height);
-        return Optional.of(new NumberSheet(FaceKey.powerDigits().code(), FaceKey.armorDigits().code(), columns, cell,
-                onFace(power.get()), onFace(armor.get()), onFace(icon.get()), iconCell));
+        var g = grid.get();
+        var stride = new NumberSheet.Box(0, 0, g.strideX() / (float) width, g.strideY() / (float) height);
+        var gutter = new NumberSheet.Box(0, 0, g.gutterX() / (float) width, g.gutterY() / (float) height);
+        int iconLeft = (width - iconWidth) / 2;
+        int iconTop = (height - iconHeight) / 2;
+        var iconCell = new NumberSheet.Box(iconLeft / (float) width, iconTop / (float) height,
+                (iconLeft + iconWidth) / (float) width, (iconTop + iconHeight) / (float) height);
+        return Optional.of(new NumberSheet(FaceKey.powerDigits().code(), FaceKey.armorDigits().code(),
+                FaceKey.armorIcon().code(), g.columns(), stride, gutter, onFace(power.get()), onFace(armor.get()),
+                onFace(icon.get()), iconCell));
     }
 
     private void artwork(Frame frame, CardDef def, int width, int height) {
@@ -135,6 +137,34 @@ public final class FaceComposer {
             }
         }
         return keys;
+    }
+
+    /// A grid of [NumberSheet#CELLS] cells on a layer, in pixels: how many to a row, the stride, and
+    /// the gutter around each cell's inside.
+    record Grid(int columns, int strideX, int strideY, int gutterX, int gutterY) {
+
+        /// The grid of `cellWidth` × `cellHeight` cells on a `width` × `height` layer whose narrowest
+        /// gutter is widest; empty when none fits.
+        static Optional<Grid> widestGutter(int width, int height, int cellWidth, int cellHeight) {
+            Grid best = null;
+            for (int columns = 1; columns <= width / cellWidth; columns++) {
+                int rows = (NumberSheet.CELLS + columns - 1) / columns;
+                if (rows * cellHeight > height) {
+                    continue;
+                }
+                int strideX = width / columns;
+                int strideY = height / rows;
+                var grid = new Grid(columns, strideX, strideY, (strideX - cellWidth) / 2, (strideY - cellHeight) / 2);
+                if (best == null || grid.narrowest() > best.narrowest()) {
+                    best = grid;
+                }
+            }
+            return Optional.ofNullable(best);
+        }
+
+        int narrowest() {
+            return Math.min(gutterX, gutterY);
+        }
     }
 
     /// The digits `prefix` 0 to 20 (`power.`, `armor.`), each in its cell of the sheet.

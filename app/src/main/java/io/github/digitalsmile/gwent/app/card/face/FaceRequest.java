@@ -33,4 +33,8 @@ public sealed interface FaceRequest {
     /// The armor layer of the number sheet.
     record ArmorDigits() implements FaceRequest {
     }
+
+    /// The icon layer of the number sheet.
+    record ArmorIcon() implements FaceRequest {
+    }
 }

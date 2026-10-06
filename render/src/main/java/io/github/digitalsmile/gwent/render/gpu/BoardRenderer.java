@@ -85,7 +85,7 @@ public final class BoardRenderer implements Canvas3dRenderer {
     private static final float[] BACKGROUND = {0.035f, 0.03f, 0.025f};
     private static final int MINIMUM_INSTANCES = 64;
     /// The card shader's numbers uniform without a number sheet: layer -1, the overlay paints them.
-    static final float[] NO_NUMBERS = {-1, -1, 1, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1};
+    static final float[] NO_NUMBERS = {-1, -1, 1, -1, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1};
 
     private final BoardScene scene;
     private final Consumer<RenderSample> listener;
@@ -240,14 +240,15 @@ public final class BoardRenderer implements Canvas3dRenderer {
         sheet.ifPresent(numbers -> {
             wanted.add(numbers.powerKey());
             wanted.add(numbers.armorKey());
+            wanted.add(numbers.iconKey());
         });
         for (var instance : instances) {
             wanted.add(instance.look().face());
             wanted.add(instance.look().back());
         }
         faces.update(frame, wanted, faceProvider);
-        var numbers = sheet.map(found -> found.uniforms(faces.layerOf(found.powerKey()), faces.layerOf(found.armorKey())))
-                .orElse(NO_NUMBERS);
+        var numbers = sheet.map(found -> found.uniforms(faces.layerOf(found.powerKey()), faces.layerOf(found.armorKey()),
+                faces.layerOf(found.iconKey()))).orElse(NO_NUMBERS);
         var data = CardInstance.pack(instances, faces::layerOf);
         var buffer = instancesFor(instances.size());
         if (!meshUploaded || data.hasRemaining()) {

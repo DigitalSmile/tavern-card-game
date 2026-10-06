@@ -25,10 +25,10 @@ COMBINED SamplerState faceSampler : register(s0, space2);
 cbuffer Light : register(b0, space3)
 {
     Rig rig;
-    // The number sheet (NumberSheet): the power layer and the armor layer (-1 for none), the
-    // columns of their grids; w unused.
+    // The number sheet (NumberSheet): the power layer, the armor layer (-1 for none), the columns
+    // of their grids, and the icon's layer.
     float4 sheet;
-    // A grid cell's size on its layer; zw unused.
+    // A grid cell's stride on its layer (xy) and the gutter around its inside (zw).
     float4 cellSize;
     // Where the power, the armor and the armor's shield icon go on a face, and the icon's place on
     // the armor layer: (u0, v0, u1, v1).
@@ -45,15 +45,19 @@ static const float3 DAMAGE = float3(0.97, 0.08, 0.07);
 static const float3 SHIELD = float3(0.95, 0.83, 0.42);
 // Cells per kind of number on the sheet: 0 to 20.
 static const float CELLS = 21.0;
+// A layer's size in texels (FaceImage.WIDTH, HEIGHT).
+static const float2 LAYER = float2(256.0, 368.0);
 
 struct Input
 {
     float3 world : TEXCOORD0;
     float3 normal : TEXCOORD1;
     float3 surface : TEXCOORD2;
-    float4 tint : TEXCOORD3;
-    float4 params : TEXCOORD4;
-    float4 faces : TEXCOORD5;
+    // Per card, not interpolated (card.vert): an interpolated 2007 can arrive as 2006.9998 and read
+    // the cell of the next digit.
+    nointerpolation float4 tint : TEXCOORD3;
+    nointerpolation float4 params : TEXCOORD4;
+    nointerpolation float4 faces : TEXCOORD5;
 };
 
 // The card's width over its height (CardMesh.WIDTH).
@@ -101,48 +105,76 @@ float3 frontFace(float2 uv, float4 tint, float seed, float3 frame, inout float s
     return albedo;
 }
 
+// How `uv` changes across a pixel, taken in main before any branch: sampling in a branch that some
+// pixels of a quad skip would leave the mip level undefined at its edge.
+struct Gradients
+{
+    float2 dx;
+    float2 dy;
+};
+
 // `albedo` under the face cache's layer `layer` at `uv`, or alone when the layer is negative.
-float3 composed(float3 albedo, float2 uv, float layer)
+float3 composed(float3 albedo, float2 uv, float layer, Gradients g)
 {
     if (layer < 0.0)
     {
         return albedo;
     }
-    float4 texel = faces.Sample(faceSampler, float3(uv, layer));
+    float4 texel = faces.SampleGrad(faceSampler, float3(uv, layer), g.dx, g.dy);
     return albedo * (1.0 - texel.a) + texel.rgb;
 }
 
 // What `area` of `layer` holds where `uv` falls in `box` on the face; transparent outside the box.
-float4 placed(float2 uv, float4 box, float4 area, float layer)
+// Sampled everywhere and masked, with the gradients scaled from the face to the area and capped so
+// the filter stays inside the area's gutter of `gutter` texels: a coarser mip level would blend the
+// neighbouring cells in.
+float4 placed(float2 uv, float4 box, float4 area, float layer, Gradients g, float gutter)
 {
-    float2 local = (uv - box.xy) / (box.zw - box.xy);
-    if (any(local < 0.0) || any(local > 1.0))
+    float2 boxSize = box.zw - box.xy;
+    float2 areaSize = area.zw - area.xy;
+    float2 local = (uv - box.xy) / boxSize;
+    float inside = all(local >= 0.0) && all(local <= 1.0) ? 1.0 : 0.0;
+    float2 scale = areaSize / boxSize;
+    float2 dx = g.dx * scale;
+    float2 dy = g.dy * scale;
+    float footprint = max(length(dx * LAYER), length(dy * LAYER));
+    float limit = max(1.0, gutter);
+    if (footprint > limit)
     {
-        return float4(0.0, 0.0, 0.0, 0.0);
+        dx *= limit / footprint;
+        dy *= limit / footprint;
     }
-    return faces.Sample(faceSampler, float3(lerp(area.xy, area.zw, local), layer));
+    float4 texel = faces.SampleGrad(faceSampler, float3(lerp(area.xy, area.zw, saturate(local)), layer), dx, dy);
+    return texel * inside;
 }
 
-// The grid cell of `number` on a layer of the sheet.
+// The gutter of the grids' cells, in texels.
+float gutterTexels()
+{
+    return min(cellSize.z * LAYER.x, cellSize.w * LAYER.y);
+}
+
+// The inside of the grid cell of `number` (a whole number) on a layer of the sheet.
 float4 cellOf(float number)
 {
-    float column = fmod(number, sheet.z);
-    float row = floor(number / sheet.z);
+    float row = floor((number + 0.5) / sheet.z);
+    float column = number - row * sheet.z;
     float2 origin = float2(column, row) * cellSize.xy;
-    return float4(origin, origin + cellSize.xy);
+    return float4(origin + cellSize.zw, origin + cellSize.xy - cellSize.zw);
 }
 
 // `albedo` with the card's marks drawn over it: the power (packed with its tone as power + 1000 ×
 // tone, negative for none) and the armor (plus 1000 when shielded).
-float3 numbers(float3 albedo, float2 uv, float4 marks)
+float3 numbers(float3 albedo, float2 uv, float4 marks, Gradients g)
 {
-    if (sheet.x >= 0.0 && marks.z >= 0.0)
+    float packedPower = round(marks.z);
+    if (sheet.x >= 0.0 && packedPower >= 0.0)
     {
-        float tone = floor(marks.z / 1000.0);
-        float power = marks.z - tone * 1000.0;
+        float tone = floor(packedPower / 1000.0);
+        float power = packedPower - tone * 1000.0;
         if (power <= CELLS - 1.0)
         {
-            float4 texel = placed(uv, powerBox, cellOf(power), sheet.x);
+            float4 texel = placed(uv, powerBox, cellOf(power), sheet.x, g, gutterTexels());
             float3 rgb = texel.rgb;
             if (tone > 0.5)
             {
@@ -152,12 +184,16 @@ float3 numbers(float3 albedo, float2 uv, float4 marks)
             albedo = albedo * (1.0 - texel.a) + rgb;
         }
     }
-    float armor = fmod(marks.w, 1000.0);
+    float armor = fmod(round(marks.w), 1000.0);
     if (sheet.y >= 0.0 && armor > 0.5 && armor <= CELLS - 1.0)
     {
-        float4 icon = placed(uv, iconBox, iconCell, sheet.y);
-        albedo = albedo * (1.0 - icon.a) + icon.rgb;
-        float4 texel = placed(uv, armorBox, cellOf(armor), sheet.y);
+        if (sheet.w >= 0.0)
+        {
+            // The icon is alone on its layer, with the layer's room around it.
+            float4 icon = placed(uv, iconBox, iconCell, sheet.w, g, 64.0);
+            albedo = albedo * (1.0 - icon.a) + icon.rgb;
+        }
+        float4 texel = placed(uv, armorBox, cellOf(armor), sheet.y, g, gutterTexels());
         albedo = albedo * (1.0 - texel.a) + texel.rgb;
     }
     return albedo;
@@ -178,15 +214,18 @@ float4 main(Input input) : SV_Target0
     float3 v = normalize(rig.eye.xyz - input.world);
     float3 frame = lerp(float3(0.50, 0.34, 0.22), float3(0.86, 0.68, 0.30), input.tint.w);
     float shine = 0.15;
+    Gradients g;
+    g.dx = ddx(input.surface.xy);
+    g.dy = ddy(input.surface.xy);
     float3 albedo;
     if (input.surface.z > 0.5)
     {
         albedo = numbers(composed(frontFace(input.surface.xy, input.tint, input.params.w, frame, shine),
-                                  input.surface.xy, input.faces.x), input.surface.xy, input.faces);
+                                  input.surface.xy, input.faces.x, g), input.surface.xy, input.faces, g);
     }
     else if (input.surface.z < -0.5)
     {
-        albedo = composed(backFace(input.surface.xy), input.surface.xy, input.faces.y);
+        albedo = composed(backFace(input.surface.xy), input.surface.xy, input.faces.y, g);
     }
     else
     {
@@ -198,7 +237,7 @@ float4 main(Input input) : SV_Target0
     colour += float3(1.0, 0.82, 0.45) * hover;
     colour = lerp(colour, float3(0.35, 0.85, 1.0), input.params.y * 0.2);
     // Shield: a golden ward along the face's edge and a warm wash, breathing slowly.
-    if (input.faces.w >= 999.5 && input.surface.z > 0.5)
+    if (round(input.faces.w) >= 1000.0 && input.surface.z > 0.5)
     {
         float edge = edgeDistance(float2(input.surface.x * ASPECT, input.surface.y));
         float ward = (1.0 - smoothstep(0.0, 0.08, edge)) * (0.75 + 0.25 * sin(rig.eye.w * 2.5));
