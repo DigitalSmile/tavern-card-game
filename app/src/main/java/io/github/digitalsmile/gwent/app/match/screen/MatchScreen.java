@@ -119,6 +119,8 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
     public static final String SIGNS = "match-signs";
     /// How far a press must move, in pixels, before it is a drag rather than a click.
     public static final float DRAG_THRESHOLD = 6;
+    /// Half a millisecond, in seconds: the host's timers run on whole milliseconds.
+    static final double TIMER_RESOLUTION = 0.0005;
     /// How far in front of the hand a special must be let go to count as dropped on the board.
     static final float BOARD_EDGE_Z = BoardLayout.HAND_Z - 0.6f;
 
@@ -148,7 +150,6 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
         private Map<Integer, CardView> views = Map.of();
         private Scoreboard board = Scoreboard.EMPTY;
         private Announcements announcements;
-        private boolean openingDue;
         private MatchStatus status;
         private double busyUntil = Double.NEGATIVE_INFINITY;
         private final List<EventLoop.Timer> timers = new ArrayList<>();
@@ -190,23 +191,13 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
             renderer.signs(() -> Optional.of(SignModel.of(board, Tally.of(views, MatchSession.HUMAN),
                     announcements.at(seconds()))));
             settings = widget().settings().load();
+            // The host's timers play the opening; a state reaches them from initState on.
+            host = context().host().orElse(null);
             start(widget().newMatch().apply(settings));
         }
 
         @Override
         public Widget build(BuildContext context) {
-            context.host().ifPresent(value -> host = value);
-            // The opening needs the host's timers, which a state reaches only from its first build
-            // (GB-013): that build schedules it.
-            if (openingDue && host != null) {
-                openingDue = false;
-                var current = controller;
-                host.after(Duration.ofMillis(1), () -> {
-                    if (isMounted() && controller == current) {
-                        setState(() -> play(current.opening()));
-                    }
-                });
-            }
             var layers = new ArrayList<Widget>();
             layers.add(new Canvas3d(renderer)
                     .continuous(true)
@@ -333,7 +324,9 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
 
         /// Whether an action is being played: input waits for it.
         boolean busy() {
-            return seconds() < busyUntil;
+            // Within the timers' resolution: the timer that ends a timeline is rounded to whole
+            // milliseconds, and start + blocking in doubles may land a hair after it.
+            return seconds() < busyUntil - TIMER_RESOLUTION;
         }
 
         @Override
@@ -607,11 +600,7 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
             views = Map.of();
             board = Scoreboard.EMPTY;
             status = controller.status();
-            if (host != null) {
-                play(controller.opening());
-            } else {
-                openingDue = true;
-            }
+            play(controller.opening());
         }
 
         /// After the controller acted: plays its change, or shows what it says now.
@@ -719,7 +708,7 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
         }
 
         /// Runs `action` `delay` seconds from now on the UI thread, as a state change; at once
-        /// without a host (before the first build).
+        /// without a host.
         private void later(double delay, Runnable action) {
             if (host == null) {
                 action.run();

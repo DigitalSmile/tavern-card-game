@@ -16,6 +16,7 @@ import dev.goldberry.gpu.GraphicsPipeline;
 import dev.goldberry.gpu.Load;
 import dev.goldberry.gpu.PipelineSpec;
 import dev.goldberry.gpu.RenderPass;
+import dev.goldberry.gpu.SamplerBinding;
 import dev.goldberry.gpu.SamplerSpec;
 import dev.goldberry.gpu.Shader;
 import dev.goldberry.gpu.TextureFormat;
@@ -61,13 +62,15 @@ import java.util.function.Supplier;
 /// Everything is lit by a [LightRig] (ADR 0052): the key light, the hemisphere fill and the rim. A
 /// depth-only pass first draws the frame and the cards into a square shadow map seen along
 /// the key light ([ShadowFrustum]); the play surface and the frame read it with a comparison sampler
-/// and 3 × 3 PCF. The cards cast shadows and do not receive them yet (GB-018). The cards' live power
+/// and 3 × 3 PCF. The cards cast them and, since GB-018 was fixed, receive them too (ADR 0062): the
+/// card shader reads the face array and the shadow map each with its own sampler. The cards' live power
 /// and armor are drawn from the provider's [NumberSheet], a layer of the same array (ADR 0053).
 ///
 /// Goldberry calls it on the UI thread with the window's device: [#init] once, [#resize] for each
 /// size, [#render] for every frame the canvas is drawn, [#dispose] when it leaves the tree.
 ///
-/// What it draws with is its [Quality] (ADR 0060): the samples per pixel, the shadow map's size,
+/// What it draws with is its [Quality] (ADR 0060): the samples per pixel (as many as the device has
+/// up to the quality's, ADR 0062), the shadow map's size,
 /// the bloom and the particle budget. The scene's bursts are simulated and drawn by the
 /// [ParticlePass] (ADR 0061), after the cards. The scene is drawn in HDR into the [PostChain]'s scene texture, which brings it into
 /// the canvas's colour target through the bloom and the tone curve. With more than one sample (ADR
@@ -110,6 +113,8 @@ public final class BoardRenderer implements Canvas3dRenderer {
     private ParticlePass particlePass;
 
     private GpuDevice device;
+    /// The samples per pixel drawn with: the quality's, or the most the device has below it.
+    private int samples = 1;
     private GraphicsPipeline boardPipeline;
     private GraphicsPipeline cardPipeline;
     private GraphicsPipeline propPipeline;
@@ -164,6 +169,12 @@ public final class BoardRenderer implements Canvas3dRenderer {
         return quality;
     }
 
+    /// The samples per pixel it draws with once it has a device: the quality's where the device has
+    /// that many for the scene's colour and depth formats, else the most it has below (ADR 0062).
+    public int samples() {
+        return samples;
+    }
+
     /// Where the board's signs come from (ADR 0056): asked every frame on the UI thread; empty for
     /// none, the default.
     public void signs(Supplier<Optional<TableSigns>> value) {
@@ -179,6 +190,8 @@ public final class BoardRenderer implements Canvas3dRenderer {
     @Override
     public void init(GpuDevice device) {
         this.device = device;
+        samples = Math.min(device.maxSamples(COLOUR, quality.samples()),
+                device.maxSamples(DEPTH_FORMAT, quality.samples()));
         var cardVertex = shader(Shaders.CARD_VERTEX);
         var boardVertex = shader(Shaders.BOARD_VERTEX);
         var propVertex = shader(Shaders.PROP_VERTEX);
@@ -201,20 +214,20 @@ public final class BoardRenderer implements Canvas3dRenderer {
                 VertexAttribute.of(2, VertexFormat.FLOAT3, 24));
         boardPipeline = keep(device.createPipeline(PipelineSpec.builder(boardVertex, shader(Shaders.BOARD_FRAGMENT), COLOUR)
                 .depthTest(depth)
-                .samples(quality.samples())
+                .samples(samples)
                 .build()));
         propPipeline = keep(device.createPipeline(PipelineSpec.builder(propVertex, shader(Shaders.PROP_FRAGMENT), COLOUR)
                 .vertexBuffer(propMesh)
                 .cull(CullMode.BACK, FrontFace.COUNTER_CLOCKWISE)
                 .depthTest(depth)
-                .samples(quality.samples())
+                .samples(samples)
                 .build()));
         cardPipeline = keep(device.createPipeline(PipelineSpec.builder(cardVertex, shader(Shaders.CARD_FRAGMENT), COLOUR)
                 .vertexBuffer(cardMesh)
                 .vertexBuffer(cardInstances)
                 .cull(CullMode.BACK, FrontFace.COUNTER_CLOCKWISE)
                 .depthTest(depth)
-                .samples(quality.samples())
+                .samples(samples)
                 .build()));
         // The shadow pass draws both sides of a card: it is thin, and the light may see its back.
         cardShadowPipeline = keep(device.createPipeline(PipelineSpec.depthOnly(cardVertex, depthFragment, depth)
@@ -232,9 +245,9 @@ public final class BoardRenderer implements Canvas3dRenderer {
                 quality.shadowSize())));
         shadowSampler = keep(device.createSampler(SamplerSpec.linear().withCompare(CompareOp.LESS_OR_EQUAL)));
         faces = new FaceTextures(device);
-        signPass = new SignPass(device, this::shader, depthFragment, DEPTH_FORMAT, COLOUR, quality.samples());
+        signPass = new SignPass(device, this::shader, depthFragment, DEPTH_FORMAT, COLOUR, samples);
         postChain = new PostChain(device, this::shader, CANVAS, quality.bloom(), post);
-        particlePass = new ParticlePass(device, this::shader, COLOUR, DEPTH_FORMAT, quality.samples(), quality.particles(),
+        particlePass = new ParticlePass(device, this::shader, COLOUR, DEPTH_FORMAT, samples, quality.particles(),
                 quality.particleShare());
         meshUploaded = false;
         instanceCapacity = 0;
@@ -248,7 +261,6 @@ public final class BoardRenderer implements Canvas3dRenderer {
         }
         closeTargets();
         postChain.resize(size);
-        int samples = quality.samples();
         if (samples > 1) {
             multisampledColour = device.createTexture(new TextureSpec(COLOUR, size.width(), size.height(),
                     EnumSet.of(TextureUsage.COLOR_TARGET)).withSamples(samples));
@@ -336,7 +348,8 @@ public final class BoardRenderer implements Canvas3dRenderer {
                 pass.bindPipeline(cardPipeline);
                 pass.bindVertexBuffer(0, mesh);
                 pass.bindVertexBuffer(1, buffer);
-                pass.bindFragmentSamplers(faces.sampler(), faces.texture());
+                pass.bindFragmentSamplers(List.of(new SamplerBinding(faces.texture(), faces.sampler()),
+                        new SamplerBinding(shadowMap, shadowSampler)));
                 pass.pushVertexUniforms(0, viewProjection);
                 pass.pushFragmentUniforms(0, concat(light, numbers));
                 pass.draw(CardMesh.VERTICES, instances.size(), 0, 0);

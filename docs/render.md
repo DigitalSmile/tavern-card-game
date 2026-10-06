@@ -21,7 +21,7 @@ export JAVA_HOME=~/.jdks/corretto-25.0.4.1
 | `--lang=en\|ru` | this run's language, over the menu's stored choice (ADR 0048) |
 | `--cards=simple\|artwork` | this run's card style, over the menu's stored choice (ADR 0049) |
 | `--quality=low\|medium\|high` | the render features' tier (default Medium; ADR 0060): Low has no MSAA, a 1024² shadow map and no bloom; High a 4096² shadow map |
-| `--msaa=1\|2\|4\|8` | the board's samples per pixel, over the tier's (Medium's 4: 4× MSAA, ADR 0051) |
+| `--msaa=1\|2\|4\|8` | the board's samples per pixel, over the tier's (Medium's 4: 4× MSAA, ADR 0051); a count the device lacks falls to the most it has (ADR 0062) |
 | `--frames=N`, `--capture=<file>` | Goldberry's launcher: stop after N frames and write the last one as a PNG, as the screen showed it, widgets and all (ADR 0047) |
 | `--spike` | M0 Spike A instead (below) |
 
@@ -29,7 +29,7 @@ Every action is animated by the presenter's timeline (ADR 0044): draws come from
 
 ## Lights and shadows
 
-The board is lit by the blockout rig of the design system (ADR 0052): a warm key light from the left and above (azimuth −35°, elevation 55°), a hemisphere fill and a cool rim light. The key light casts shadows. A depth-only pass draws the frame and the cards into a 2048² shadow map (1024² on Low, 4096² on High), and the play surface and the frame read it with 3 × 3 PCF. Cards cast shadows but do not receive them yet (GB-018). The board stands on a blockout table with four rails (`BlockoutMesh`). The rig is `LightRig.blockout()`, and the shaders share `lighting.hlsli` and `shadow.hlsli`.
+The board is lit by the blockout rig of the design system (ADR 0052): a warm key light from the left and above (azimuth −35°, elevation 55°), a hemisphere fill and a cool rim light. The key light casts shadows. A depth-only pass draws the frame and the cards into a 2048² shadow map (1024² on Low, 4096² on High), and the play surface and the frame read it with 3 × 3 PCF. Cards cast shadows and receive them: the card shader reads the faces and the shadow map each through its own sampler (ADR 0062). The board stands on a blockout table with four rails (`BlockoutMesh`). The rig is `LightRig.blockout()`, and the shaders share `lighting.hlsli` and `shadow.hlsli`.
 
 ## HDR and the post chain
 

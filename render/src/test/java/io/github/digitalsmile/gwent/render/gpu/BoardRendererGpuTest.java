@@ -130,6 +130,55 @@ class BoardRendererGpuTest {
     }
 
     @Test
+    void aCardReceivesTheShadowOfACardAboveIt() {
+        assumeTrue(gpu != null, "no GPU device");
+        // A card on the board's centre, and a second floating over it with its shadow falling on the
+        // first (GB-018 fixed, ADR 0062).
+        var below = new SceneCard(1, Placement.at(CardPose.of(new Vec3(0, 0.01f, 0), -Math.PI / 2)),
+                new CardLook(0xC0C0C0, false, 1));
+        float lift = 0.6f;
+        var toLight = LightRig.blockout().toKey();
+        var offset = toLight.times(lift / toLight.y());
+        var above = new SceneCard(2, Placement.at(CardPose.of(new Vec3(offset.x() - 0.2f, lift, offset.z()), -Math.PI / 2)),
+                new CardLook(0x4060A0, false, 2));
+        var alone = BoardScene.board(() -> 0);
+        alone.cards(List.of(below));
+        var shaded = BoardScene.board(() -> 0);
+        shaded.cards(List.of(below, above));
+        var aspect = WIDTH / (double) HEIGHT;
+        // The shadow lies around (-0.2, 0, 0); a point of it where the camera sees the lower card.
+        Vec3 probe = null;
+        for (float z = -0.35f; z <= 0.35f && probe == null; z += 0.05f) {
+            for (float px = -0.45f; px <= 0.05f && probe == null; px += 0.05f) {
+                var screen = shaded.camera().screen(new Vec3(px, 0.016f, z), aspect);
+                var seen = shaded.pick(screen.x(), screen.y(), aspect);
+                if (seen.isPresent() && seen.get().key() == 1) {
+                    probe = new Vec3(px, 0.016f, z);
+                }
+            }
+        }
+        assertTrue(probe != null, "some of the shadow is in sight");
+        var at = alone.camera().screen(probe, aspect);
+        int x = (int) (at.x() * WIDTH);
+        int y = (int) (at.y() * HEIGHT);
+        int lit = luminance(render(alone, 4, FaceProvider.NONE).argb(x, y));
+        int dark = luminance(render(shaded, 4, FaceProvider.NONE).argb(x, y));
+        assertTrue(dark < lit * 0.8, "in the upper card's shadow: " + dark + " against " + lit);
+    }
+
+    @Test
+    void theSamplesAreTheMostTheDeviceHasUpToTheQualitys() {
+        assumeTrue(gpu != null, "no GPU device");
+        for (int asked : new int[]{1, 2, 4, 8}) {
+            var renderer = new BoardRenderer(BoardScene.board(() -> 0), _ -> {
+            }, FaceProvider.NONE, Quality.standard().withSamples(asked));
+            Offscreen.of(64, 36).gpu(gpu.surface()).render(new Canvas3d(renderer));
+            assertTrue(renderer.samples() >= 1 && renderer.samples() <= asked
+                    && Integer.bitCount(renderer.samples()) == 1, asked + " asked, " + renderer.samples() + " drawn");
+        }
+    }
+
+    @Test
     void theFacesDrawTheirPowerFromTheNumberSheetInItsTone() {
         assumeTrue(gpu != null, "no GPU device");
         // A white sheet: whatever cell is read, the digit is white; its tone tints it.

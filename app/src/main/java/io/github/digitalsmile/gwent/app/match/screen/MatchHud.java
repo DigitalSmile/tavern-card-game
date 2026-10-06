@@ -54,7 +54,7 @@ public final class MatchHud {
                 new Text(texts.get(Msg.ROUND, status.round()), Attributes.NONE.classes("match-title")),
                 new Text(status.prompt(), Attributes.NONE.classes("match-prompt"))),
                 Attributes.NONE.id(INFO).classes("match-text")));
-        // One line of its own: a line under the wrapped prompt would be drawn over it (GB-016).
+        // The hint on a line of its own at the bottom left, out of the prompt's way.
         widgets.add(new Text(texts.get(Msg.INSPECT_HINT), Attributes.NONE.id(HINT).classes("match-text", "match-hint")));
         widgets.add(new Column(status.log().stream().<Widget>map(Text::new).toList(),
                 Attributes.NONE.id(LOG).classes("match-text")));

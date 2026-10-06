@@ -114,10 +114,9 @@ class MatchScreenTest {
         session.frame();
         var root = session.byId(MatchScreen.ROOT).orElseThrow();
         state = (MatchScreen.ScreenState) ((Element) root.parent()).state().orElseThrow();
-        assertTrue(state.scene().cards().isEmpty(), "the first build schedules the opening");
-        // A short step first: a longer one fires the opening's timer only at its end (GB-014).
-        session.advance(Duration.ofMillis(5));
-        assertTrue(state.busy(), "the opening is being shown");
+        assertTrue(state.busy(), "the opening is shown from the first frame: initState reaches the host");
+        session.advance(Duration.ofMillis(200));
+        assertTrue(state.busy(), "the coin and the deal take longer");
         settle();
     }
 

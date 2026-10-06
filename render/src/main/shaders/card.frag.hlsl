@@ -4,9 +4,8 @@
 // mark rim of a card the player can act on (ADR 0043). Its marks (ADR 0053): the live power and armor
 // in gwent.one's digits from the number sheet, a layer of the same array, and the Shield status as a
 // golden ward. Its glows are drawn brighter than 1 into the HDR scene, for the bloom (ADR 0060).
-// Opaque, so premultiplied too. Cards cast
-// shadows but do not receive them yet: the shader would sample the faces and the shadow map with two
-// samplers, and a pass binds one for all (GB-018).
+// Opaque, so premultiplied too. Cards cast the key light's shadows and receive them (ADR 0062): the
+// faces are read trilinearly and the shadow map through a comparison sampler, each slot its own.
 //
 // SDL_GPU's bindings: a fragment shader's textures and samplers are (t[n], space2) and (s[n], space2),
 // combined in SPIR-V, and its uniform buffers (b[n], space3).
@@ -22,6 +21,12 @@ COMBINED Texture2DArray<float4> faces : register(t0, space2);
 COMBINED SamplerState faceSampler : register(s0, space2);
 
 #include "lighting.hlsli"
+
+// The key light's shadow map (ADR 0052), read through a comparison sampler.
+COMBINED Texture2D<float> shadowMap : register(t1, space2);
+COMBINED SamplerComparisonState shadowSampler : register(s1, space2);
+
+#include "shadow.hlsli"
 
 cbuffer Light : register(b0, space3)
 {
@@ -237,7 +242,7 @@ float4 main(Input input) : SV_Target0
     {
         albedo = frame * 0.8;
     }
-    float3 colour = shade(rig, albedo, n, v, 1.0, shine);
+    float3 colour = shade(rig, albedo, n, v, keyLight(rig, input.world), shine);
     // Hover: a warm glow that breathes with the canvas's clock. Selection: a cool wash.
     float hover = input.params.x * (0.16 + 0.05 * sin(rig.eye.w * 6.0));
     colour += float3(1.0, 0.82, 0.45) * hover * GLOW_HOVER;

@@ -2,7 +2,7 @@
 
 Gaps and bugs in [Goldberry](https://github.com/DigitalSmile/goldberry) met while building the game. House rule: the game does **not** work around them. Each one is filed here to be fixed upstream, and the gwent call site stays written against the intended Goldberry API.
 
-Version in use: `dev.goldberry:*:2026.2-20261006.061841-7` (build 7 of `2026.2-SNAPSHOT`, pinned in `gradle.properties`, [ADR 0047](adr/0047-goldberry-build-7.md)) from Central snapshots ([ADR 0005](adr/0005-goldberry-dependency-and-media-probe.md), [ADR 0026](adr/0026-pinned-goldberry-build.md)).
+Version in use: `dev.goldberry:*:2026.2-20261006.124047-8` (build 8 of `2026.2-SNAPSHOT`, pinned in `gradle.properties`, [ADR 0062](adr/0062-goldberry-build-8.md)) from Central snapshots ([ADR 0005](adr/0005-goldberry-dependency-and-media-probe.md), [ADR 0026](adr/0026-pinned-goldberry-build.md)).
 
 | Id | Module | Summary | Needed by | Priority | State |
 |---|---|---|---|---|---|
@@ -18,12 +18,12 @@ Version in use: `dev.goldberry:*:2026.2-20261006.061841-7` (build 7 of `2026.2-S
 | GB-010 | goldberry-gpu | No mip levels: a texture has one, and uploads fill level 0 | board and card textures (M3) | Medium | Fixed in `2026.2-20261006.061841-7` |
 | GB-011 | goldberry-gpu | An application cannot render a `canvas3d` offscreen, or capture a composited window | GPU golden tests of the board (M3), the reference captures (M0) | Medium | Fixed in `2026.2-20261006.061841-7` |
 | GB-012 | goldberry-natives | The missing-natives error names an artifact that does not exist | first run of `:app` | Low | Fixed in `2026.2-20261006.061841-7` |
-| GB-013 | goldberry | A `State` cannot reach its `Host` before its first `build` | the match's opening animation (M3 slice 4) | Low | Open |
-| GB-014 | goldberry (offscreen) | `Session.advance` fires a timer set during the first build only at the end of the advance | `MatchScreenTest` (M3 slice 4) | Low | Open |
-| GB-015 | goldberry (offscreen) | `Offscreen.gpu(...)` is ignored by `session(...)`: a session's frames show no GPU layer | GPU tests of the match screen (M3) | Medium | Open |
-| GB-016 | goldberry (layout) | In an absolutely positioned box sized by `max-width`, a wrapped `Text` keeps one line's height, so the next child is drawn over its second line | every HUD panel of the match screen (M3 slice 4) | Medium | Open |
-| GB-017 | goldberry-gpu | No way to ask which sample counts a format supports | 4× MSAA on the board (M3, ADR 0051), `--msaa` by hand meanwhile | Low | Open |
-| GB-018 | goldberry-gpu | A pass binds one sampler for all of a shader's textures | cards receiving shadows: the face array (trilinear) and the shadow map (comparison) in one shader (M3, ADR 0052) | Medium | Open |
+| GB-013 | goldberry | A `State` cannot reach its `Host` before its first `build` | the match's opening animation (M3 slice 4) | Low | Fixed in `2026.2-20261006.124047-8` |
+| GB-014 | goldberry (offscreen) | `Session.advance` fires a timer set during the first build only at the end of the advance | `MatchScreenTest` (M3 slice 4) | Low | Fixed in `2026.2-20261006.124047-8` |
+| GB-015 | goldberry (offscreen) | `Offscreen.gpu(...)` is ignored by `session(...)`: a session's frames show no GPU layer | GPU tests of the match screen (M3) | Medium | Fixed in `2026.2-20261006.124047-8` |
+| GB-016 | goldberry (layout) | In an absolutely positioned box sized by `max-width`, a wrapped `Text` keeps one line's height, so the next child is drawn over its second line | every HUD panel of the match screen (M3 slice 4) | Medium | Fixed in `2026.2-20261006.124047-8` |
+| GB-017 | goldberry-gpu | No way to ask which sample counts a format supports | 4× MSAA on the board (M3, ADR 0051), `--msaa` by hand meanwhile | Low | Fixed in `2026.2-20261006.124047-8` |
+| GB-018 | goldberry-gpu | A pass binds one sampler for all of a shader's textures | cards receiving shadows: the face array (trilinear) and the shadow map (comparison) in one shader (M3, ADR 0052) | Medium | Fixed in `2026.2-20261006.124047-8` |
 
 ## GB-001: `MediaProbe` reports no frame rate or frame count
 
@@ -175,6 +175,8 @@ record Video(int width, int height, Optional<String> pixelFormat, OptionalInt pr
 
 ## GB-013: a `State` cannot reach its `Host` before its first `build`
 
+**Fixed** in `2026.2-20261006.124047-8`: `State.context()` answers from `initState`, its `host()` included. `MatchScreen` takes the host there and plays the opening from `initState`; the first build no longer schedules it (ADR 0062).
+
 **What's missing.** `State` has `initState`, `didUpdateWidget` and `dispose`, and the `Host` comes only through `BuildContext.host()` in `build`. A state that wants to start something timed when it appears (`Host.after`, the host's `clock()`) has nowhere to do it before the first build, and a build should not schedule work.
 
 **Where gwent needs it.** `MatchScreen` plays a match's opening (the coin, the deal) on the host's timers as soon as the screen is up (ADR 0046). `initState` has no host, so the screen marks the opening as due and its first `build` schedules it with `host.after`.
@@ -184,6 +186,8 @@ record Video(int width, int height, Optional<String> pixelFormat, OptionalInt pr
 **Repro.** A `Widget.Stateful` whose `initState` needs `Host.after`: there is no host to call it on until `build(BuildContext)` runs.
 
 ## GB-014: `Session.advance` fires a timer set during the first build only at the end of the advance
+
+**Fixed** in `2026.2-20261006.124047-8`: `advance` steps to each timer due on the way. `MatchScreenTest` advances 200 ms into the opening instead of 5 ms (ADR 0062).
 
 **What's wrong.** In an offscreen session, a state's first `build` (in `session.frame()`, clock at 0) schedules `host.after(Duration.ofMillis(1), …)`. `session.advance(Duration.ofSeconds(8))` then runs that action at 8,000 ms, not at 1 ms, so whatever it schedules does not run in that advance. Advancing 5 ms first fires it at 5 ms, and every timer after it fires on time. `advance` breaks out of its stepping loop for a timer due at or before the clock ("a chain that reschedules itself"), which looks like what catches it.
 
@@ -197,6 +201,8 @@ Re-checked in `2026.2-20261006.061841-7` (GB-013, GB-014): `State` and the offsc
 
 ## GB-015: `Offscreen.gpu(...)` is ignored by `session(...)`: a session's frames show no GPU layer
 
+**Fixed** in `2026.2-20261006.124047-8`: a session's frames show GPU layers through the builder's surface. `MatchScreenGpuTest` plays the match screen on the device and sees a played card land on its row (ADR 0062).
+
 **What's wrong.** `Offscreen.of(w, h).gpu(surface)` makes `render(root)` draw a `canvas3d` through the read-back surface (GB-011's fix). `session(root)` builds its `Surface` and `WidgetRenderer` without the surface, so every `session.frame()` shows the canvas empty: no notice, but no picture either.
 
 **Where gwent needs it.** The match screen's tests run in a session, for the pointer router, the virtual clock and the timers (`MatchScreenTest`, `BoardViewTest`). GPU checks of the board after a click or an animation step need the session's frames to hold the canvas, as `render` does.
@@ -206,6 +212,8 @@ Re-checked in `2026.2-20261006.061841-7` (GB-013, GB-014): `State` and the offsc
 **Repro.** With `OffscreenGpu.open()`, `Offscreen.of(1600, 900).gpu(gpu.surface())` on Spike A's `BoardView`: `render(view)` has the board (`#8D6D3B` at the board's centre); `session(view).frame()`, also after `advance`, has the theme's background there (`#3B4252`).
 
 ## GB-016: in an absolutely positioned box sized by `max-width`, a wrapped `Text` keeps one line's height
+
+**Fixed** in `2026.2-20261006.124047-8`: such a box is laid out at its cap. Checked on the device: the HUD log's wrapped lines no longer overlap (seed 42 autoplay, ADR 0062).
 
 **What's wrong.** A `Column` with `position: absolute` and `max-width` wraps a long `Text` when it paints, but lays it out one line high. The next child starts one line below the first line, over the wrapped second line. These all lay the lines out right: `width` instead of `max-width`, `max-width` without `position: absolute`, and `width` alone. The `gap` makes no difference. Seen in build 6 and build 7.
 
@@ -217,6 +225,8 @@ Re-checked in `2026.2-20261006.061841-7` (GB-013, GB-014): `State` and the offsc
 
 ## GB-017: no way to ask which sample counts a format supports
 
+**Fixed** in `2026.2-20261006.124047-8`: `GpuDevice.supportsSamples` and `maxSamples`. `BoardRenderer` draws with the most samples the device has for the scene's colour and depth formats, up to the quality's (ADR 0062).
+
 **What's missing.** `TextureSpec.withSamples(n)` takes 1, 2, 4 or 8, and `GpuDevice.supports(format, usages)` says whether a format can have the given usages, but nothing says whether the device can make a multisampled texture of that format at a given count. SDL has `SDL_GPUTextureSupportsSampleCount`. Asking for a count the device lacks fails only when the texture is made.
 
 **Where gwent needs it.** The board renders at 4× MSAA by default (`BoardRenderer.SAMPLES`, ADR 0051): a multisampled `B8G8R8A8_UNORM` colour target and a `D32_FLOAT` depth target, resolved into the canvas. Every desktop GPU of the three drivers supports 4× for both formats, so the game asks for 4 and offers `--msaa=1|2|4|8` by hand. With a query, it would take the highest supported count up to the setting, without a flag.
@@ -226,6 +236,8 @@ Re-checked in `2026.2-20261006.061841-7` (GB-013, GB-014): `State` and the offsc
 **Repro.** None to fail today on the GTX 1660 Ti (Vulkan): `device.createTexture(TextureSpec.depth(TextureFormat.D32_FLOAT, 64, 64).withSamples(8))` succeeds there. The gap is only that the answer cannot be known before trying.
 
 ## GB-018: a pass binds one sampler for all of a shader's textures
+
+**Fixed** in `2026.2-20261006.124047-8`: `SamplerBinding` and `bindFragmentSamplers(List)`. The card shader reads the face array trilinearly and the shadow map through a comparison sampler: cards receive shadows (ADR 0062).
 
 **What's missing.** `RenderPass.bindFragmentSamplers(GpuSampler sampler, GpuTexture... textures)` binds every texture of the shader with the same sampler, and the count must be the shader's. SDL binds a texture–sampler pair per slot (`SDL_GPUTextureSamplerBinding`), so a shader can read one texture trilinearly and another with a comparison sampler. Through Goldberry it cannot.
 
