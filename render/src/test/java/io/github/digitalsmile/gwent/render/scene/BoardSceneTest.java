@@ -1,5 +1,6 @@
 package io.github.digitalsmile.gwent.render.scene;
 
+import io.github.digitalsmile.gwent.render.board.BoardLayout;
 import io.github.digitalsmile.gwent.render.board.Lane;
 import io.github.digitalsmile.gwent.render.card.CardLook;
 import io.github.digitalsmile.gwent.render.math.Mat4;
@@ -11,6 +12,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.OptionalInt;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -42,6 +44,42 @@ class BoardSceneTest {
             ten.add(new SceneCard(i, Placement.in(Lane.PLAYER_MELEE), LOOK));
         }
         assertThrows(IllegalArgumentException.class, () -> scene.cards(ten));
+    }
+
+    @Test
+    void markedCardsCarryTheMarkAndUnknownKeysAreIgnored() {
+        var scene = BoardScene.board();
+        scene.cards(List.of(new SceneCard(1, Placement.in(Lane.PLAYER_MELEE), LOOK),
+                new SceneCard(2, Placement.in(Lane.PLAYER_MELEE), LOOK)));
+        long before = scene.revision();
+        scene.marked(Set.of(2, 99));
+        assertTrue(scene.revision() > before);
+        assertEquals(0f, scene.instances().get(0).mark());
+        assertEquals(1f, scene.instances().get(1).mark());
+        long after = scene.revision();
+        scene.marked(Set.of(99, 2));
+        assertEquals(after, scene.revision(), "the same marks change nothing");
+    }
+
+    @Test
+    void theSurfaceUnderTheScreenCentreIsTheCameraTarget() {
+        var scene = BoardScene.board();
+        var target = scene.camera().screen(BoardLayout.CAMERA_TARGET, 16 / 9.0);
+        var point = scene.surface(target.x(), target.y(), 16 / 9.0).orElseThrow();
+        assertTrue(point.near(BoardLayout.CAMERA_TARGET, 1e-3f), point.toString());
+        assertEquals(0, point.y(), 1e-4);
+        assertTrue(scene.surface(0.5, -20, 16 / 9.0).isEmpty(), "far above the view, the ray looks up");
+    }
+
+    @Test
+    void anchorsAreWhereTheCardPointsLandOnScreen() {
+        var scene = BoardScene.board();
+        scene.cards(List.of(new SceneCard(7, Placement.in(Lane.PLAYER_MELEE), LOOK)));
+        var anchors = scene.anchors(Vec3.ZERO, 16 / 9.0);
+        assertEquals(1, anchors.size());
+        assertEquals(7, anchors.getFirst().key());
+        var picked = scene.pick(anchors.getFirst().fx(), anchors.getFirst().fy(), 16 / 9.0).orElseThrow();
+        assertEquals(7, picked.key(), "the centre's anchor picks the card");
     }
 
     @Test

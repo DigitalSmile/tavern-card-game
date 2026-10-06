@@ -24,7 +24,7 @@ struct Input
     [[vk::location(5)]] float4 model2 : TEXCOORD5;
     // Tint rgb; w is 1 for a gold frame.
     [[vk::location(6)]] float4 tint : TEXCOORD6;
-    // Hover, selected, unused, pattern seed.
+    // Hover, selected, mark, pattern seed.
     [[vk::location(7)]] float4 params : TEXCOORD7;
 };
 

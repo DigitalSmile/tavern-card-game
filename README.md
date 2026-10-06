@@ -32,7 +32,7 @@ export JAVA_HOME=~/.jdks/corretto-25.0.4.1
 | `:sim` | console match driver, AI-vs-AI batch runner, vanilla and scripted demo decks |
 | `:render` | the board scene on SDL_GPU, drawn in a Goldberry `canvas3d`: maths, camera, the instanced card mesh, board layout, picking, HLSL shaders ([ADR 0038](docs/adr/0038-spike-a-gpu-board-in-goldberry.md), [docs/render.md](docs/render.md)); the colour tokens (`render.token`, [ADR 0042](docs/adr/0042-palette-sampler-and-colour-tokens.md)) |
 | `:audio` | sound: for now the cue model and the hand-edited cue map the cue player will read ([ADR 0041](docs/adr/0041-cue-map-draft.md)) |
-| `:app` | the Goldberry shell; for now the Spike A board: the scene, a widget overlay, and the pointer falling through the overlay to the scene |
+| `:app` | the Goldberry shell: a match against the AI on the 3D board (`app.match`: session, projection, click input, HUD, the screen; [ADR 0043](docs/adr/0043-m3-slice-1-match-on-the-board.md)); M0 Spike A's demo board with `--spike` |
 | `:tools` | `gwent-tools grab` (asset grabber), `card-import` (report: what the dump holds, keyword histogram, coverage), `probe-media` (video survey through Goldberry), `premium` (bakes the premium videos into the game's streams, [ADR 0016](docs/adr/0016-premium-video-pipeline.md)), `atlas` (bakes the frame set into atlases with a measured layout, [ADR 0040](docs/adr/0040-frame-atlases.md)), `cues` (checks the cue map against the game and an audio pack, [ADR 0041](docs/adr/0041-cue-map-draft.md)) and `palette` (the palette sampler: measures colour tokens on reference pictures, [ADR 0042](docs/adr/0042-palette-sampler-and-colour-tokens.md)) |
 
 ## Collect the assets
@@ -76,15 +76,17 @@ tools/build/install/gwent-tools/bin/gwent-tools palette --samples dump/reference
 
 See [docs/tools/palette.md](docs/tools/palette.md).
 
-## Run the board (Spike A)
+## Play on the board
 
 ```bash
-./gradlew -q run                                             # the game (:app); the other applications run only by path
-./gradlew -q :app:run                                        # the starter decks on the board; hover lifts, click selects
-./gradlew -q :app:run --args='--frames=600 --stress=2000'    # measure: 600 frames with 2,000 more cards
+./gradlew -q run                                              # a match against the tier 1 AI on the 3D board (ADR 0043)
+./gradlew -q run --args='--seed=42 --ai=random'               # a fixed seed, the random AI
+./gradlew -q run --args='--autoplay --ai-pace=100'            # a match that plays itself
+./gradlew -q run --args='--spike'                             # M0 Spike A's demo board
+./gradlew -q run --args='--spike --frames=600 --stress=2000'  # measure: 600 frames with 2,000 more cards
 ```
 
-Needs a GPU (Vulkan, Metal or Direct3D 12). See [docs/render.md](docs/render.md) for the options and for recompiling the shaders.
+Click a hand card to pick it up, then a row to play it; marked cards are what a click can act on (mulligan swaps, playable cards, orders, targets). Choices off the table, Done, Pass, End turn and the leader ability are in the panel at the bottom right. Needs a GPU (Vulkan, Metal or Direct3D 12). See [docs/render.md](docs/render.md) for the options and for recompiling the shaders.
 
 The game and the tools log through Logback to stderr: the game's and Goldberry's loggers at INFO. `-Dgwent.log.level=DEBUG` raises them (pass it in `JAVA_TOOL_OPTIONS` with Gradle); the configuration is `app/src/main/resources/logback.xml` and `tools/src/main/resources/logback.xml`.
 

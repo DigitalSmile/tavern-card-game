@@ -18,12 +18,13 @@ val nativesTarget: String = run {
     }
 }
 
-// The Goldberry shell (plan section 4, :app). For now the Spike A board: the :render scene in a
-// canvas3d, a widget overlay over it and the pointer falling through to the scene (ADR 0038).
+// The Goldberry shell (plan section 4, :app): a match against the AI on the :render board (M3,
+// ADR 0043); --spike runs the M0 Spike A demo board (ADR 0038).
 dependencies {
     implementation(project(":render"))
     implementation(project(":rules"))
     implementation(project(":cards"))
+    implementation(project(":ai"))
     runtimeOnly(platform("dev.goldberry:goldberry-bom:$goldberryVersion"))
     runtimeOnly("dev.goldberry:goldberry-natives::$nativesTarget")
     implementation("org.slf4j:slf4j-api:$slf4jVersion")
@@ -33,7 +34,7 @@ dependencies {
 }
 
 application {
-    mainClass = "io.github.digitalsmile.gwent.app.spike.SpikeA"
+    mainClass = "io.github.digitalsmile.gwent.app.GwentApp"
     // Goldberry calls SDL and libgoldberry through FFM.
     applicationDefaultJvmArgs = listOf("--enable-native-access=ALL-UNNAMED")
 }

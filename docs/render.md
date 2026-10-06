@@ -1,16 +1,34 @@
-# The board renderer (`:render`) and the Spike A shell (`:app`)
+# The board renderer (`:render`) and the game shell (`:app`)
 
 The board is an SDL_GPU scene drawn into a Goldberry `canvas3d`, with Goldberry widgets over it ([ADR 0038](adr/0038-spike-a-gpu-board-in-goldberry.md)). `:render` has the scene and knows nothing of the rules. `:app` maps cards onto it and hosts it in a window.
+
+## Play a match
+
+```bash
+export JAVA_HOME=~/.jdks/corretto-25.0.4.1
+./gradlew -q run                                                         # a match against the tier 1 AI (ADR 0043)
+./gradlew -q run --args='--seed=42 --ai=random --ai-pace=300'            # a fixed seed, the random AI, faster moves
+./gradlew -q run --args='--autoplay --frames=900 --capture=match.png --capture-frame=400'   # a match that plays itself, photographed
+```
+
+| Argument | Meaning |
+|---|---|
+| `--seed=N` | the first match's seed (a fresh one per run without it; "New match" takes a fresh one) |
+| `--ai=lookahead\|1\|random\|0` | the opponent's tier (default tier 1) |
+| `--ai-pace=MS` | an opponent's move takes at least this long, so it can be followed (default 700) |
+| `--autoplay` | an agent of the same tier plays your seat too |
+| `--capture=<file>`, `--capture-frame=N` | the scene of one frame as a PNG (the 3D scene only, GB-011) |
+| `--spike` | M0 Spike A instead (below) |
+
+Click a hand card to pick it up and a row to play it (a special: click the board). Marked cards (pulsing green rim) are what a click can act on: cards to swap in the mulligan, playable cards, cards whose Order can be used, legal targets. The bottom-right panel has Done, Pass or End turn, the leader ability, and one button per option of a choice, also for options that are not on the table (deck, graveyard, rows, Create offers, yes/no). The text top left is the round, the prompt and both sides' numbers; top right the log; bottom left the hovered card.
 
 ## Run the spike
 
 ```bash
-export JAVA_HOME=~/.jdks/corretto-25.0.4.1
-./gradlew -q :app:run                                            # the board until the window is closed
-./gradlew -q run                                                 # the same: the root run starts only the game (ADR 0039)
-./gradlew -q :app:run --args='--frames=600'                      # 600 frames, then the report
-./gradlew -q :app:run --args='--frames=600 --stress=2000'        # 2,000 more cards over the board
-./gradlew -q :app:run --args='--frames=200 --capture=board.png'  # the scene of frame 120 as a PNG
+./gradlew -q run --args='--spike'                                        # the demo board until the window is closed
+./gradlew -q run --args='--spike --frames=600'                           # 600 frames, then the report
+./gradlew -q run --args='--spike --frames=600 --stress=2000'             # 2,000 more cards over the board
+./gradlew -q run --args='--spike --frames=200 --capture=board.png'       # the scene of frame 120 as a PNG
 ```
 
 It needs `data.json` (the starter decks' names and stats, ADR 0017) and a GPU: Vulkan on Linux, Metal on macOS, Direct3D 12 on Windows. Move the pointer over a card to lift it. Click a card to select it, and click it again, the surface, or with the right button to clear the selection. The two buttons bottom right keep their clicks; the text top left shows that the scene did not hear them.

@@ -1,0 +1,167 @@
+package io.github.digitalsmile.gwent.app.match;
+
+import io.github.digitalsmile.gwent.app.card.CardLooks;
+import io.github.digitalsmile.gwent.app.match.hud.CardNames;
+import io.github.digitalsmile.gwent.app.match.hud.EventLines;
+import io.github.digitalsmile.gwent.app.match.hud.MatchStatus;
+import io.github.digitalsmile.gwent.app.match.hud.MatchStatusBuilder;
+import io.github.digitalsmile.gwent.app.match.input.BoardInput;
+import io.github.digitalsmile.gwent.app.match.input.Intent;
+import io.github.digitalsmile.gwent.app.match.input.Target;
+import io.github.digitalsmile.gwent.app.match.view.MatchProjection;
+import io.github.digitalsmile.gwent.rules.action.Action;
+import io.github.digitalsmile.gwent.rules.engine.IllegalActionException;
+import io.github.digitalsmile.gwent.rules.event.Event;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.OptionalInt;
+import java.util.OptionalLong;
+import java.util.Set;
+
+/// The match screen's logic without a window (ADR 0043): the session, what the human has picked up
+/// and points at, the log, and the AI hand-off. The widget turns the pointer into [Target]s and
+/// draws what this says; everything here runs on the UI thread.
+public final class MatchController {
+
+    private final MatchSession session;
+    private final CardLooks looks;
+    private final CardNames names;
+    private final List<String> log = new ArrayList<>();
+    private MatchProjection.Table table;
+    private List<Action> legal;
+    private OptionalInt selected = OptionalInt.empty();
+    private OptionalInt hovered = OptionalInt.empty();
+    private Optional<String> message = Optional.empty();
+    private OptionalLong aiPending = OptionalLong.empty();
+
+    public MatchController(MatchSession session, CardLooks looks, CardNames names) {
+        this.session = Objects.requireNonNull(session, "session");
+        this.looks = Objects.requireNonNull(looks, "looks");
+        this.names = Objects.requireNonNull(names, "names");
+        record(session.events());
+        refresh();
+    }
+
+    public MatchSession session() {
+        return session;
+    }
+
+    /// The cards on the table and their views.
+    public MatchProjection.Table table() {
+        return table;
+    }
+
+    public OptionalInt selected() {
+        return selected;
+    }
+
+    /// The cards a click can act on now.
+    public Set<Integer> marks() {
+        return BoardInput.marks(session.state(), MatchSession.HUMAN, legal, selected);
+    }
+
+    public MatchStatus status() {
+        return MatchStatusBuilder.of(session.state(), MatchSession.HUMAN, legal, names, selected,
+                hovered.isPresent() ? table.view(hovered.getAsInt()) : Optional.empty(), log, message);
+    }
+
+    /// The pointer is over the card with `key`, or over none. Returns whether that changed.
+    public boolean hover(OptionalInt key) {
+        if (key.equals(hovered)) {
+            return false;
+        }
+        hovered = key;
+        return true;
+    }
+
+    /// A click on the board.
+    public void click(Target target) {
+        if (!session.humanToAct()) {
+            message = Optional.of("Wait for the opponent.");
+            return;
+        }
+        switch (BoardInput.click(session.state(), MatchSession.HUMAN, legal, selected, target)) {
+            case Intent.Submit(var action) -> submit(action);
+            case Intent.Select(int key) -> {
+                selected = OptionalInt.of(key);
+                message = Optional.empty();
+            }
+            case Intent.Clear() -> {
+                selected = OptionalInt.empty();
+                message = Optional.empty();
+            }
+            case Intent.Nothing(var reason) -> message = Optional.of(reason);
+        }
+    }
+
+    /// A HUD button: one of the legal actions it was built from.
+    public void command(Action action) {
+        if (session.humanToAct() && legal.contains(action)) {
+            submit(action);
+        }
+    }
+
+    /// The AI's turn to work out, when it is due and not being worked out already. The answer goes
+    /// to [#aiAnswered].
+    public Optional<AiTurn> aiTurnIfDue() {
+        if (!session.aiToAct() || aiPending.isPresent()) {
+            return Optional.empty();
+        }
+        var turn = session.aiTurn();
+        aiPending = OptionalLong.of(turn.revision());
+        return Optional.of(turn);
+    }
+
+    /// The AI chose `action` for the turn taken at `revision`. A stale answer is dropped.
+    public void aiAnswered(long revision, Action action) {
+        if (aiPending.isEmpty() || aiPending.getAsLong() != revision || session.revision() != revision) {
+            return;
+        }
+        aiPending = OptionalLong.empty();
+        apply(action);
+    }
+
+    /// Whether the AI's answer is awaited.
+    public boolean aiThinking() {
+        return aiPending.isPresent();
+    }
+
+    /// Every log line so far.
+    public List<String> log() {
+        return List.copyOf(log);
+    }
+
+    private void submit(Action action) {
+        selected = OptionalInt.empty();
+        message = Optional.empty();
+        try {
+            apply(action);
+        } catch (IllegalActionException e) {
+            message = Optional.of("Not allowed: " + e.reason() + ".");
+            refresh();
+        }
+    }
+
+    private void apply(Action action) {
+        record(session.play(action));
+        refresh();
+    }
+
+    private void record(List<Event> events) {
+        log.addAll(EventLines.of(events, session.state(), MatchSession.HUMAN, names.name()));
+    }
+
+    private void refresh() {
+        legal = session.legalActions();
+        table = MatchProjection.of(session.state(), MatchSession.HUMAN, looks, names.name(), names.ability());
+        if (selected.isPresent() && table.view(selected.getAsInt()).isEmpty()) {
+            selected = OptionalInt.empty();
+        }
+        if (hovered.isPresent() && table.view(hovered.getAsInt()).isEmpty()) {
+            hovered = OptionalInt.empty();
+        }
+    }
+}

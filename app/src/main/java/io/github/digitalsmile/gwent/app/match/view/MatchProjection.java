@@ -1,0 +1,114 @@
+package io.github.digitalsmile.gwent.app.match.view;
+
+import io.github.digitalsmile.gwent.app.card.CardLooks;
+import io.github.digitalsmile.gwent.render.board.Lane;
+import io.github.digitalsmile.gwent.render.card.CardLook;
+import io.github.digitalsmile.gwent.render.scene.Placement;
+import io.github.digitalsmile.gwent.render.scene.SceneCard;
+import io.github.digitalsmile.gwent.rules.state.GameState;
+import io.github.digitalsmile.gwent.rules.state.Zone;
+import io.github.digitalsmile.gwent.rules.status.Status;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.function.IntFunction;
+
+/// The table as the scene draws it (ADR 0043): every card in a hand or on a row of `state`, seen
+/// from `viewer`'s seat, as scene cards keyed by instance id, with what the view may show of each.
+///
+/// The viewer's rows and hand are the near lanes, the other side's the far ones. The other side's
+/// hand lies face down and is [CardView#hidden()]. Decks, graveyards and the command zone are not
+/// on the table in this slice; the HUD counts them.
+public final class MatchProjection {
+
+    /// The look of a card whose face the viewer cannot see: only its back is drawn.
+    static final CardLook HIDDEN = new CardLook(0x000000, false, 0);
+
+    private MatchProjection() {
+    }
+
+    /// The scene cards and their views.
+    public record Table(List<SceneCard> cards, Map<Integer, CardView> views) {
+
+        public Table {
+            cards = List.copyOf(cards);
+            views = Map.copyOf(views);
+        }
+
+        public Optional<CardView> view(int key) {
+            return Optional.ofNullable(views.get(key));
+        }
+    }
+
+    /// @param names   display name of a card id
+    /// @param ability ability text of a card id
+    public static Table of(GameState state, int viewer, CardLooks looks, IntFunction<String> names,
+                           IntFunction<String> ability) {
+        var cards = new ArrayList<SceneCard>();
+        var views = new LinkedHashMap<Integer, CardView>();
+        int other = 1 - viewer;
+        lane(state, other, Zone.HAND, Lane.OPPONENT_HAND, false, looks, names, ability, cards, views);
+        lane(state, other, Zone.RANGED, Lane.OPPONENT_RANGED, true, looks, names, ability, cards, views);
+        lane(state, other, Zone.MELEE, Lane.OPPONENT_MELEE, true, looks, names, ability, cards, views);
+        lane(state, viewer, Zone.MELEE, Lane.PLAYER_MELEE, true, looks, names, ability, cards, views);
+        lane(state, viewer, Zone.RANGED, Lane.PLAYER_RANGED, true, looks, names, ability, cards, views);
+        lane(state, viewer, Zone.HAND, Lane.PLAYER_HAND, true, looks, names, ability, cards, views);
+        return new Table(cards, views);
+    }
+
+    /// The lane of `zone` on `side`, seen from `viewer`; empty for a zone that is not on the table.
+    public static Optional<Lane> lane(Zone zone, int side, int viewer) {
+        boolean near = side == viewer;
+        return switch (zone) {
+            case HAND -> Optional.of(near ? Lane.PLAYER_HAND : Lane.OPPONENT_HAND);
+            case MELEE -> Optional.of(near ? Lane.PLAYER_MELEE : Lane.OPPONENT_MELEE);
+            case RANGED -> Optional.of(near ? Lane.PLAYER_RANGED : Lane.OPPONENT_RANGED);
+            case DECK, GRAVEYARD, BANISHED, COMMAND -> Optional.empty();
+        };
+    }
+
+    /// The side and zone of a lane, seen from `viewer`.
+    public static Place place(Lane lane, int viewer) {
+        return switch (lane) {
+            case PLAYER_HAND -> new Place(viewer, Zone.HAND);
+            case PLAYER_MELEE -> new Place(viewer, Zone.MELEE);
+            case PLAYER_RANGED -> new Place(viewer, Zone.RANGED);
+            case OPPONENT_HAND -> new Place(1 - viewer, Zone.HAND);
+            case OPPONENT_MELEE -> new Place(1 - viewer, Zone.MELEE);
+            case OPPONENT_RANGED -> new Place(1 - viewer, Zone.RANGED);
+        };
+    }
+
+    /// A side and a zone of the rules.
+    public record Place(int side, Zone zone) {
+    }
+
+    private static void lane(GameState state, int side, Zone zone, Lane lane, boolean visible, CardLooks looks,
+                             IntFunction<String> names, IntFunction<String> ability, List<SceneCard> cards,
+                             Map<Integer, CardView> views) {
+        for (int id : state.cards(side, zone)) {
+            var def = state.def(id);
+            var look = visible ? looks.look(def, id * 7919 + def.id()) : HIDDEN;
+            cards.add(new SceneCard(id, Placement.in(lane), look));
+            Optional<CardView.Known> known = visible
+                    ? Optional.of(new CardView.Known(names.apply(def.id()), def, state.power(id), state.armor(id),
+                    statuses(state, id), ability.apply(def.id())))
+                    : Optional.empty();
+            views.put(id, new CardView(id, side, zone, known));
+        }
+    }
+
+    private static List<String> statuses(GameState state, int id) {
+        var out = new ArrayList<String>();
+        for (var status : Status.values()) {
+            if (state.hasStatus(id, status)) {
+                out.add(status.name().toLowerCase(Locale.ROOT));
+            }
+        }
+        return out;
+    }
+}

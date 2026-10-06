@@ -5,6 +5,8 @@ import io.github.digitalsmile.gwent.render.card.CardMesh;
 import io.github.digitalsmile.gwent.render.math.Mat4;
 import io.github.digitalsmile.gwent.render.math.Vec3;
 
+import java.util.Optional;
+
 /// Where each lane's cards go, and the camera that sees them (plan section 6, "Scene").
 ///
 /// World units are card heights. The play surface is the xz plane at y = 0, the player at +z. Row
@@ -24,6 +26,10 @@ public final class BoardLayout {
     /// Half the play surface.
     public static final float HALF_WIDTH = 3.75f;
     public static final float HALF_DEPTH = 2.55f;
+    /// A row's half depth and half width on the surface: a card and a margin. A point on the surface
+    /// within them is on the row (`laneAt`).
+    public static final float ROW_HALF_DEPTH = CardMesh.HEIGHT / 2 + 0.05f;
+    public static final float ROW_HALF_WIDTH = 9 * SLOT_PITCH / 2 + 0.05f;
 
     public static final float HAND_Z = 3.10f;
     public static final float HAND_Y = 0.30f;
@@ -104,6 +110,32 @@ public final class BoardLayout {
             case OPPONENT_RANGED, OPPONENT_MELEE, PLAYER_MELEE, PLAYER_RANGED ->
                     Mat4.translation(x, REST_Y + lift, z).times(Mat4.rotationX(FACE_UP));
         };
+    }
+
+    /// The board row whose area holds `point`, a point on the surface (y = 0); empty off the rows,
+    /// and for the hands, which are not on the surface.
+    public static Optional<Lane> laneAt(Vec3 point) {
+        if (Math.abs(point.x()) > ROW_HALF_WIDTH) {
+            return Optional.empty();
+        }
+        for (var lane : Lane.values()) {
+            if (lane.isRow() && Math.abs(point.z() - laneZ(lane)) <= ROW_HALF_DEPTH) {
+                return Optional.of(lane);
+            }
+        }
+        return Optional.empty();
+    }
+
+    /// Where a card dropped at `x` goes among the `count` cards of `lane`: the number of them whose
+    /// centre lies left of `x`, 0 to `count`.
+    public static int insertionIndex(Lane lane, float x, int count) {
+        int index = 0;
+        for (int i = 0; i < count; i++) {
+            if (slotX(lane, i, count) < x) {
+                index++;
+            }
+        }
+        return index;
     }
 
     private static void checkSlot(Lane lane, int index, int count) {

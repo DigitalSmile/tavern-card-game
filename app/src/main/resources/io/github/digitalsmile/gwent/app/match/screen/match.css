@@ -1,0 +1,99 @@
+/* The match screen (M3 slice 1, ADR 0043): the canvas and the number overlay fill the window, the
+   HUD sits in its corners. Colours are the colour tokens' (colors.json, ADR 0042). */
+
+#match,
+#match-stage,
+#match-canvas,
+#match-labels {
+  width: 100%;
+  height: 100%;
+  flex-grow: 1;
+}
+
+#match-stage {
+  position: relative;
+}
+
+#match-labels {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.match-text {
+  position: absolute;
+  color: #E0E0E0;
+  gap: 3px;
+}
+
+.match-title {
+  font-weight: bold;
+  color: #D8C078;
+}
+
+.match-prompt {
+  color: #F4DB7E;
+}
+
+.match-message {
+  color: #F71412;
+}
+
+#match-info {
+  top: 16px;
+  left: 16px;
+  max-width: 560px;
+}
+
+#match-log {
+  top: 16px;
+  right: 16px;
+  align-items: flex-end;
+  max-width: 460px;
+  color: #C7C7C7;
+}
+
+#match-card {
+  left: 16px;
+  bottom: 16px;
+  max-width: 420px;
+  padding: 10px;
+  background-color: rgba(10, 8, 7, 0.78);
+  border-radius: 6px;
+}
+
+#match-actions {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  max-width: 420px;
+  padding: 12px;
+  gap: 8px;
+  background-color: rgba(24, 17, 13, 0.9);
+  border-radius: 8px;
+  color: #E0E0E0;
+}
+
+.match-options {
+  gap: 4px;
+}
+
+.match-buttons {
+  gap: 8px;
+}
+
+#match-result {
+  position: absolute;
+  top: 40%;
+  left: 40%;
+  padding: 24px;
+  gap: 16px;
+  align-items: center;
+  background-color: rgba(33, 46, 81, 0.95);
+  border-radius: 10px;
+}
+
+.match-result-title {
+  font-weight: bold;
+  color: #F7D761;
+}

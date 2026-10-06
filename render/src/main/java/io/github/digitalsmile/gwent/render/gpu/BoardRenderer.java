@@ -47,9 +47,6 @@ public final class BoardRenderer implements Canvas3dRenderer {
 
     static final Vec3 TO_LIGHT = Vec3.of(-0.35, 0.85, 0.40).normalized();
     private static final float[] BACKGROUND = {0.055f, 0.045f, 0.035f};
-    /// A row's half depth and half width on the surface's look: a card and a margin.
-    private static final float ROW_HALF_DEPTH = CardMesh.HEIGHT / 2 + 0.05f;
-    private static final float ROW_HALF_WIDTH = 9 * BoardLayout.SLOT_PITCH / 2 + 0.05f;
     private static final int MINIMUM_INSTANCES = 64;
 
     private final BoardScene scene;
@@ -140,7 +137,7 @@ public final class BoardRenderer implements Canvas3dRenderer {
                             BoardLayout.HALF_WIDTH, BoardLayout.HALF_DEPTH, 0, 0));
                     pass.pushFragmentUniforms(0,
                             TO_LIGHT.x(), TO_LIGHT.y(), TO_LIGHT.z(), 0,
-                            BoardLayout.MELEE_Z, BoardLayout.RANGED_Z, ROW_HALF_DEPTH, ROW_HALF_WIDTH,
+                            BoardLayout.MELEE_Z, BoardLayout.RANGED_Z, BoardLayout.ROW_HALF_DEPTH, BoardLayout.ROW_HALF_WIDTH,
                             BoardLayout.HALF_WIDTH, BoardLayout.HALF_DEPTH, 0, 0);
                     pass.draw(6);
                     if (!instances.isEmpty()) {

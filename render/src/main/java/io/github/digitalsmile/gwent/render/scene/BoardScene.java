@@ -5,6 +5,7 @@ import io.github.digitalsmile.gwent.render.board.Lane;
 import io.github.digitalsmile.gwent.render.camera.Camera;
 import io.github.digitalsmile.gwent.render.card.CardInstance;
 import io.github.digitalsmile.gwent.render.math.Mat4;
+import io.github.digitalsmile.gwent.render.math.Vec3;
 import io.github.digitalsmile.gwent.render.pick.Picker;
 
 import java.util.ArrayList;
@@ -33,6 +34,7 @@ public final class BoardScene {
     private List<SceneCard> cards = List.of();
     private OptionalInt hovered = OptionalInt.empty();
     private OptionalInt selected = OptionalInt.empty();
+    private Set<Integer> marked = Set.of();
     private long revision;
 
     public BoardScene(Camera camera) {
@@ -104,6 +106,20 @@ public final class BoardScene {
         }
     }
 
+    /// The cards drawn with a mark rim: the ones the player can act on now. Keys not in the scene
+    /// are ignored.
+    public Set<Integer> marked() {
+        return marked;
+    }
+
+    public void marked(Set<Integer> keys) {
+        var value = Set.copyOf(keys);
+        if (!value.equals(marked)) {
+            marked = value;
+            revision++;
+        }
+    }
+
     /// Goes up with every change: a renderer drawing on demand redraws when it moves.
     public long revision() {
         return revision;
@@ -112,6 +128,28 @@ public final class BoardScene {
     /// The card under the screen position `(fx, fy)` of a view of `aspect`, or empty.
     public Optional<SceneCard> pick(double fx, double fy, double aspect) {
         return Picker.pick(camera.ray(fx, fy, aspect), instances()).map(hit -> cards.get(hit.index()));
+    }
+
+    /// Where the screen position `(fx, fy)` of a view of `aspect` meets the play surface (y = 0), or
+    /// empty when it looks above the horizon.
+    public Optional<Vec3> surface(double fx, double fy, double aspect) {
+        var ray = camera.ray(fx, fy, aspect);
+        if (ray.direction().y() >= 0) {
+            return Optional.empty();
+        }
+        return Optional.of(ray.at(-ray.origin().y() / ray.direction().y()));
+    }
+
+    /// Where `local`, a point in card space (the mesh's: x across, y up the face, z out of it), lands
+    /// on the screen for every card, in [#cards()] order.
+    public List<ScreenAnchor> anchors(Vec3 local, double aspect) {
+        var instances = instances();
+        var out = new ArrayList<ScreenAnchor>(instances.size());
+        for (int i = 0; i < instances.size(); i++) {
+            var screen = camera.screen(instances.get(i).model().transformPoint(local), aspect);
+            out.add(new ScreenAnchor(cards.get(i).key(), screen.x(), screen.y()));
+        }
+        return out;
     }
 
     /// One instance per card, in [#cards()] order, lifted and lit by hover and selection.
@@ -134,7 +172,8 @@ public final class BoardScene {
                 }
                 case Placement.Free(var free) -> free;
             };
-            out.add(new CardInstance(pose, card.look(), isHovered ? 1 : 0, isSelected ? 1 : 0));
+            out.add(new CardInstance(pose, card.look(), isHovered ? 1 : 0, isSelected ? 1 : 0,
+                    marked.contains(card.key()) ? 1 : 0));
         }
         return out;
     }

@@ -42,6 +42,15 @@ class CardInstanceTest {
     }
 
     @Test
+    void theMarkGoesIntoTheThirdParameter() {
+        var marked = new CardInstance(Mat4.identity(), GOLD_RED, 0, 0, 1);
+        var packed = CardInstance.pack(List.of(marked));
+        packed.position(64 + 8);
+        assertEquals(1f, packed.getFloat(), "mark");
+        assertEquals(0f, new CardInstance(Mat4.identity(), GOLD_RED, 1, 1).mark(), "unmarked by default");
+    }
+
+    @Test
     void putWritesExactlyTheStride() {
         var out = ByteBuffer.allocate(200);
         new CardInstance(Mat4.identity(), GOLD_RED, 0, 0).put(out);

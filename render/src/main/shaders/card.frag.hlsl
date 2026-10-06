@@ -1,6 +1,6 @@
 // The card's surface until the face cache exists (M3): a procedural frame, art window, power badge
-// and card back, lit by one directional light, with the hover and selection glows. Opaque, so
-// premultiplied too.
+// and card back, lit by one directional light, with the hover and selection glows and the mark rim
+// of a card the player can act on (ADR 0043). Opaque, so premultiplied too.
 //
 // SDL_GPU's bindings: a fragment shader's uniform buffers are (b[n], space3).
 
@@ -102,5 +102,9 @@ float4 main(Input input) : SV_Target0
     float hover = input.params.x * (0.16 + 0.05 * sin(eye.w * 6.0));
     colour += float3(1.0, 0.82, 0.45) * hover;
     colour = lerp(colour, float3(0.35, 0.85, 1.0), input.params.y * 0.2);
+    // Mark: a green rim along the face's edge (and the whole rim), pulsing with the canvas's clock.
+    float edge = abs(input.surface.z) > 0.5 ? edgeDistance(float2(input.surface.x * ASPECT, input.surface.y)) : 0.0;
+    float rim = input.params.z * (1.0 - smoothstep(0.0, 0.05, edge)) * (0.65 + 0.35 * sin(eye.w * 4.0));
+    colour = lerp(colour, float3(0.55, 1.0, 0.62), rim * 0.85);
     return float4(saturate(colour), 1.0);
 }

@@ -10,6 +10,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -103,6 +104,33 @@ class BoardLayoutTest {
             bottom = Math.max(bottom, screen.y());
         }
         assertTrue(bottom - top > 0.8, "the board fills the view: " + (bottom - top));
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = Lane.class, names = {"OPPONENT_RANGED", "OPPONENT_MELEE", "PLAYER_MELEE", "PLAYER_RANGED"})
+    void aPointOnARowIsInItsLane(Lane lane) {
+        var z = BoardLayout.laneZ(lane);
+        assertEquals(Optional.of(lane), BoardLayout.laneAt(new Vec3(0, 0, z)));
+        assertEquals(Optional.of(lane), BoardLayout.laneAt(new Vec3(BoardLayout.ROW_HALF_WIDTH - 0.01f, 0, z + 0.4f)));
+        assertEquals(Optional.empty(), BoardLayout.laneAt(new Vec3(BoardLayout.ROW_HALF_WIDTH + 0.01f, 0, z)));
+    }
+
+    @Test
+    void theHandsAndTheEdgesAreInNoLane() {
+        assertEquals(Optional.empty(), BoardLayout.laneAt(new Vec3(0, 0, BoardLayout.HAND_Z)));
+        assertEquals(Optional.empty(), BoardLayout.laneAt(new Vec3(0, 0, BoardLayout.OPPONENT_HAND_Z)));
+        assertEquals(Optional.empty(), BoardLayout.laneAt(new Vec3(0, 0, 2.45f)));
+    }
+
+    @Test
+    void aDropGoesBetweenTheCardsItLandsBetween() {
+        var lane = Lane.PLAYER_MELEE;
+        assertEquals(0, BoardLayout.insertionIndex(lane, 0, 0), "an empty row");
+        assertEquals(0, BoardLayout.insertionIndex(lane, -1, 1));
+        assertEquals(1, BoardLayout.insertionIndex(lane, 1, 1));
+        float between = (BoardLayout.slotX(lane, 1, 3) + BoardLayout.slotX(lane, 2, 3)) / 2;
+        assertEquals(2, BoardLayout.insertionIndex(lane, between, 3));
+        assertEquals(3, BoardLayout.insertionIndex(lane, 5, 3), "past the right end");
     }
 
     private static List<Vec3> fullBoardCorners() {
