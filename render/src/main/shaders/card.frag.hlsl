@@ -1,7 +1,9 @@
 // The card's surface: a procedural frame, art window, power badge and card back, under the composed
 // face and back of the face cache where a card has them (ADR 0049: premultiplied texels over the
 // procedural albedo), lit by the board's rig (ADR 0052), with the hover and selection glows and the
-// mark rim of a card the player can act on (ADR 0043). Opaque, so premultiplied too. Cards cast
+// mark rim of a card the player can act on (ADR 0043). Its marks (ADR 0053): the live power and armor
+// in gwent.one's digits from the number sheet, a layer of the same array, and the Shield status as a
+// golden ward. Opaque, so premultiplied too. Cards cast
 // shadows but do not receive them yet: the shader would sample the faces and the shadow map with two
 // samplers, and a pass binds one for all (GB-018).
 //
@@ -23,7 +25,26 @@ COMBINED SamplerState faceSampler : register(s0, space2);
 cbuffer Light : register(b0, space3)
 {
     Rig rig;
+    // The number sheet (NumberSheet): the power layer and the armor layer (-1 for none), the
+    // columns of their grids; w unused.
+    float4 sheet;
+    // A grid cell's size on its layer; zw unused.
+    float4 cellSize;
+    // Where the power, the armor and the armor's shield icon go on a face, and the icon's place on
+    // the armor layer: (u0, v0, u1, v1).
+    float4 powerBox;
+    float4 armorBox;
+    float4 iconBox;
+    float4 iconCell;
 };
+
+// The colour tokens of a power above and below its printed value, and of the Shield status
+// (colors.json: boost, damage, shield).
+static const float3 BOOST = float3(0.52, 1.0, 0.51);
+static const float3 DAMAGE = float3(0.97, 0.08, 0.07);
+static const float3 SHIELD = float3(0.95, 0.83, 0.42);
+// Cells per kind of number on the sheet: 0 to 20.
+static const float CELLS = 21.0;
 
 struct Input
 {
@@ -91,6 +112,57 @@ float3 composed(float3 albedo, float2 uv, float layer)
     return albedo * (1.0 - texel.a) + texel.rgb;
 }
 
+// What `area` of `layer` holds where `uv` falls in `box` on the face; transparent outside the box.
+float4 placed(float2 uv, float4 box, float4 area, float layer)
+{
+    float2 local = (uv - box.xy) / (box.zw - box.xy);
+    if (any(local < 0.0) || any(local > 1.0))
+    {
+        return float4(0.0, 0.0, 0.0, 0.0);
+    }
+    return faces.Sample(faceSampler, float3(lerp(area.xy, area.zw, local), layer));
+}
+
+// The grid cell of `number` on a layer of the sheet.
+float4 cellOf(float number)
+{
+    float column = fmod(number, sheet.z);
+    float row = floor(number / sheet.z);
+    float2 origin = float2(column, row) * cellSize.xy;
+    return float4(origin, origin + cellSize.xy);
+}
+
+// `albedo` with the card's marks drawn over it: the power (packed with its tone as power + 1000 ×
+// tone, negative for none) and the armor (plus 1000 when shielded).
+float3 numbers(float3 albedo, float2 uv, float4 marks)
+{
+    if (sheet.x >= 0.0 && marks.z >= 0.0)
+    {
+        float tone = floor(marks.z / 1000.0);
+        float power = marks.z - tone * 1000.0;
+        if (power <= CELLS - 1.0)
+        {
+            float4 texel = placed(uv, powerBox, cellOf(power), sheet.x);
+            float3 rgb = texel.rgb;
+            if (tone > 0.5)
+            {
+                float light = dot(texel.rgb, float3(0.3, 0.59, 0.11));
+                rgb = (tone < 1.5 ? BOOST : DAMAGE) * light * 1.15;
+            }
+            albedo = albedo * (1.0 - texel.a) + rgb;
+        }
+    }
+    float armor = fmod(marks.w, 1000.0);
+    if (sheet.y >= 0.0 && armor > 0.5 && armor <= CELLS - 1.0)
+    {
+        float4 icon = placed(uv, iconBox, iconCell, sheet.y);
+        albedo = albedo * (1.0 - icon.a) + icon.rgb;
+        float4 texel = placed(uv, armorBox, cellOf(armor), sheet.y);
+        albedo = albedo * (1.0 - texel.a) + texel.rgb;
+    }
+    return albedo;
+}
+
 float3 backFace(float2 uv)
 {
     float2 p = float2(uv.x * ASPECT, uv.y);
@@ -109,8 +181,8 @@ float4 main(Input input) : SV_Target0
     float3 albedo;
     if (input.surface.z > 0.5)
     {
-        albedo = composed(frontFace(input.surface.xy, input.tint, input.params.w, frame, shine), input.surface.xy,
-                          input.faces.x);
+        albedo = numbers(composed(frontFace(input.surface.xy, input.tint, input.params.w, frame, shine),
+                                  input.surface.xy, input.faces.x), input.surface.xy, input.faces);
     }
     else if (input.surface.z < -0.5)
     {
@@ -125,6 +197,13 @@ float4 main(Input input) : SV_Target0
     float hover = input.params.x * (0.16 + 0.05 * sin(rig.eye.w * 6.0));
     colour += float3(1.0, 0.82, 0.45) * hover;
     colour = lerp(colour, float3(0.35, 0.85, 1.0), input.params.y * 0.2);
+    // Shield: a golden ward along the face's edge and a warm wash, breathing slowly.
+    if (input.faces.w >= 999.5 && input.surface.z > 0.5)
+    {
+        float edge = edgeDistance(float2(input.surface.x * ASPECT, input.surface.y));
+        float ward = (1.0 - smoothstep(0.0, 0.08, edge)) * (0.75 + 0.25 * sin(rig.eye.w * 2.5));
+        colour = lerp(colour, SHIELD, ward * 0.7) + SHIELD * 0.08;
+    }
     // Mark: a green rim along the face's edge (and the whole rim), pulsing with the canvas's clock.
     float edge = abs(input.surface.z) > 0.5 ? edgeDistance(float2(input.surface.x * ASPECT, input.surface.y)) : 0.0;
     float rim = input.params.z * (1.0 - smoothstep(0.0, 0.05, edge)) * (0.65 + 0.35 * sin(rig.eye.w * 4.0));

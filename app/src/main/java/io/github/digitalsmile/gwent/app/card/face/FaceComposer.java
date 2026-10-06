@@ -1,73 +1,52 @@
 package io.github.digitalsmile.gwent.app.card.face;
 
-import dev.goldberry.assets.BundledFont;
 import dev.goldberry.image.Image;
 import dev.goldberry.paint.Frame;
-import dev.goldberry.paint.Path;
 import dev.goldberry.render.PixelBuffer;
 import dev.goldberry.render.model.DisplayScale;
 import dev.goldberry.render.model.PhysicalRect;
 import dev.goldberry.render.model.PhysicalSize;
 import dev.goldberry.render.model.PixelFormat;
-import dev.goldberry.text.font.Font;
 import io.github.digitalsmile.gwent.faces.atlas.BakedSprite;
+import io.github.digitalsmile.gwent.faces.geom.Rect;
 import io.github.digitalsmile.gwent.faces.layout.FaceSample;
 import io.github.digitalsmile.gwent.faces.layout.FrameKeys;
+import io.github.digitalsmile.gwent.render.face.FaceImage;
+import io.github.digitalsmile.gwent.render.face.NumberSheet;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.card.CardType;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
 /// Draws card faces into pixel buffers with Goldberry's painter (ADR 0049), the way gwent.one stacks
-/// a card (ADR 0040: the art, then the frame layers by the manifest's card-space rectangles), plus the
-/// card's name:
+/// a card (ADR 0040: the art, then the frame layers by the manifest's card-space rectangles):
 ///
-/// - [CardStyle#ARTWORK] front: the art, the frame sprites (border, banner, provision, trinket,
-///   rarity; not the power and armor numbers, which change and are painted over the scene), and the
-///   name on a dark ribbon above the bottom border;
-/// - [CardStyle#SIMPLE] front: transparent but for the name, which lands on the procedural face's
-///   banner;
-/// - [CardStyle#ARTWORK] back: the faction's card back; a simple back is the procedural one.
+/// - [CardStyle#ARTWORK] front: the art and the frame sprites (border, banner, provision, trinket,
+///   rarity); not the power and armor, which change in play and come from the number sheet;
+/// - [CardStyle#ARTWORK] back: the faction's card back;
+/// - the number sheet (ADR 0053): gwent.one's power digits 0 to 20 on one layer, the armor digits
+///   and the armor's shield icon on another, each in a cell that holds what lands in its box on a face.
 ///
-/// Without the dump's art a front shows a dark gradient; without the baked frame set, no frame. The
-/// buffers are premultiplied BGRA. One thread at a time.
+/// A simple face is the card shader's own: nothing is composed for it, and names are not on faces
+/// (ADR 0053: they show over the hovered card). Without the dump's art a front shows a dark field;
+/// without the baked frame set, no frame and no numbers. The buffers are premultiplied BGRA.
 public final class FaceComposer {
 
-    /// The name ribbon of an artwork face, in fractions of the face: left, top, right (without and with
-    /// a provision badge to its right), bottom.
-    static final double RIBBON_LEFT = 0.075;
-    static final double RIBBON_TOP = 0.795;
-    static final double RIBBON_RIGHT = 0.925;
-    static final double RIBBON_RIGHT_BEFORE_PROVISION = 0.745;
-    static final double RIBBON_BOTTOM = 0.915;
-    /// The procedural face's banner (the card shader darkens `v > 0.80`), inside its frame.
-    static final double BANNER_LEFT = 0.07;
-    static final double BANNER_TOP = 0.805;
-    static final double BANNER_RIGHT = 0.93;
-    static final double BANNER_BOTTOM = 0.96;
-
-    static final int RIBBON = 0xD8130E0A;
-    static final int RIBBON_EDGE = 0xFFB8954A;
-    static final int NAME_ON_ART = 0xFFF4E2B0;
-    static final int NAME_ON_BANNER = 0xFFEDE3CF;
-    static final int NO_ART_TOP = 0xFF4A4038;
+    static final int NO_ART = 0xFF2A231D;
 
     private final Optional<FaceAssets> assets;
     private final Optional<FrameAtlas> atlas;
-    private final Map<Long, Font> fonts = new HashMap<>();
 
-    /// A composer over `assets`, or a simple one when there are none.
+    /// A composer over `assets`, or one that draws next to nothing when there are none.
     public FaceComposer(Optional<FaceAssets> assets) {
         this.assets = Objects.requireNonNull(assets, "assets");
         this.atlas = assets.flatMap(FaceAssets::frameAtlas);
     }
 
-    /// Whether the art and the frame set are there, so [CardStyle#ARTWORK] shows more than names.
+    /// Whether the art and the frame set are there, so [CardStyle#ARTWORK] shows them.
     public boolean hasArtwork() {
         return assets.isPresent() && atlas.isPresent();
     }
@@ -78,13 +57,21 @@ public final class FaceComposer {
         var frame = Frame.over(buffer, DisplayScale.ONE, 0);
         try {
             frame.fill(0);
+            double sx = width / (double) FrameKeys.CARD_WIDTH;
+            double sy = height / (double) FrameKeys.CARD_HEIGHT;
             switch (request) {
-                case FaceRequest.Front front when front.style() == CardStyle.ARTWORK -> artwork(frame, front, width, height);
-                case FaceRequest.Front front -> name(frame, front.name(), width, height, BANNER_LEFT, BANNER_TOP,
-                        BANNER_RIGHT, BANNER_BOTTOM, NAME_ON_BANNER);
+                case FaceRequest.Front front when front.style() == CardStyle.ARTWORK -> artwork(frame, front.def(), width, height);
+                case FaceRequest.Front _ -> {
+                }
                 case FaceRequest.Back back when back.style() == CardStyle.ARTWORK ->
-                        sprite(frame, "back." + FrameKeys.key(back.faction()), width, height);
+                        sprite(frame, "back." + FrameKeys.key(back.faction()), sx, sy, 0, 0);
                 case FaceRequest.Back _ -> {
+                }
+                case FaceRequest.PowerDigits _ -> digits(frame, "power.", width, height);
+                case FaceRequest.ArmorDigits _ -> {
+                    digits(frame, "armor.", width, height);
+                    numberSheet(width, height).ifPresent(sheet -> place(frame, "armor_icon", sheet.icon(),
+                            sheet.iconCell(), width, height));
                 }
             }
         } finally {
@@ -93,28 +80,45 @@ public final class FaceComposer {
         return buffer;
     }
 
-    private void artwork(Frame frame, FaceRequest.Front front, int width, int height) {
-        var def = front.def();
+    /// Where the number sheet's digits and icon go on a face of `width` × `height`, and where they lie
+    /// on its layers; empty without the frame set's digits.
+    public Optional<NumberSheet> numberSheet(int width, int height) {
+        var power = union("power.");
+        var armor = union("armor.");
+        var icon = atlas.flatMap(found -> found.sprite("armor_icon")).flatMap(FaceComposer::cardRect);
+        if (power.isEmpty() || armor.isEmpty() || icon.isEmpty()) {
+            return Optional.empty();
+        }
+        int cellWidth = (int) Math.ceil(Math.max(power.get().width(), armor.get().width()) * width / (double) FrameKeys.CARD_WIDTH);
+        int cellHeight = (int) Math.ceil(Math.max(power.get().height(), armor.get().height()) * height
+                / (double) FrameKeys.CARD_HEIGHT);
+        int columns = width / cellWidth;
+        int rows = (NumberSheet.CELLS + columns - 1) / columns;
+        int iconWidth = (int) Math.ceil(icon.get().width() * width / (double) FrameKeys.CARD_WIDTH);
+        int iconHeight = (int) Math.ceil(icon.get().height() * height / (double) FrameKeys.CARD_HEIGHT);
+        int iconTop = rows * cellHeight + 2;
+        if (iconTop + iconHeight > height || iconWidth > width) {
+            return Optional.empty();
+        }
+        var cell = new NumberSheet.Box(0, 0, cellWidth / (float) width, cellHeight / (float) height);
+        var iconCell = new NumberSheet.Box(0, iconTop / (float) height, iconWidth / (float) width,
+                (iconTop + iconHeight) / (float) height);
+        return Optional.of(new NumberSheet(FaceKey.powerDigits().code(), FaceKey.armorDigits().code(), columns, cell,
+                onFace(power.get()), onFace(armor.get()), onFace(icon.get()), iconCell));
+    }
+
+    private void artwork(Frame frame, CardDef def, int width, int height) {
         var art = assets.flatMap(found -> found.art(def.artId()));
         if (art.isPresent()) {
             frame.drawImage(Image.decode(art.get()).scaled(width, height), 0, 0);
         } else {
-            frame.fillRect(0, 0, width, height, NO_ART_TOP);
+            frame.fillRect(0, 0, width, height, NO_ART);
         }
+        double sx = width / (double) FrameKeys.CARD_WIDTH;
+        double sy = height / (double) FrameKeys.CARD_HEIGHT;
         for (var key : sprites(def)) {
-            sprite(frame, key, width, height);
+            sprite(frame, key, sx, sy, 0, 0);
         }
-        boolean provision = def.type() != CardType.LEADER_ABILITY && def.provision() > 0;
-        double right = provision ? RIBBON_RIGHT_BEFORE_PROVISION : RIBBON_RIGHT;
-        double x = RIBBON_LEFT * width;
-        double y = RIBBON_TOP * height;
-        double w = (right - RIBBON_LEFT) * width;
-        double h = (RIBBON_BOTTOM - RIBBON_TOP) * height;
-        var ribbon = Path.roundRect(x, y, w, h, h * 0.18);
-        frame.fillPath(ribbon, RIBBON);
-        frame.fillRect((float) x, (float) (y + h - Math.max(1, height / 300.0)), (float) w,
-                (float) Math.max(1, height / 300.0), RIBBON_EDGE);
-        name(frame, front.name(), width, height, RIBBON_LEFT + 0.02, RIBBON_TOP, right - 0.02, RIBBON_BOTTOM, NAME_ON_ART);
     }
 
     /// The frame sprites of `def`'s face, bottom to top, without the numbers that change in play.
@@ -133,14 +137,33 @@ public final class FaceComposer {
         return keys;
     }
 
-    /// Draws the sprite `key` over the card, if the frame set has it.
-    private void sprite(Frame frame, String key, int width, int height) {
-        atlas.ifPresent(found -> found.sprite(key).ifPresent(sprite -> draw(frame, found, sprite, width, height)));
+    /// The digits `prefix` 0 to 20 (`power.`, `armor.`), each in its cell of the sheet.
+    private void digits(Frame frame, String prefix, int width, int height) {
+        var sheet = numberSheet(width, height);
+        if (sheet.isEmpty()) {
+            return;
+        }
+        var box = prefix.equals("power.") ? sheet.get().power() : sheet.get().armor();
+        for (int number = 0; number <= NumberSheet.LARGEST; number++) {
+            place(frame, prefix + number, box, sheet.get().cellOf(number), width, height);
+        }
     }
 
-    private static void draw(Frame frame, FrameAtlas atlas, BakedSprite sprite, int width, int height) {
+    /// Draws sprite `key` so that what lands in `box` on a face lands in `cell` of the layer.
+    private void place(Frame frame, String key, NumberSheet.Box box, NumberSheet.Box cell, int width, int height) {
         double sx = width / (double) FrameKeys.CARD_WIDTH;
         double sy = height / (double) FrameKeys.CARD_HEIGHT;
+        sprite(frame, key, sx, sy, (cell.u0() - box.u0()) * width, (cell.v0() - box.v0()) * height);
+    }
+
+    /// Draws the sprite `key` scaled by `sx` × `sy` from card space and moved by `dx, dy`, if the
+    /// frame set has it.
+    private void sprite(Frame frame, String key, double sx, double sy, double dx, double dy) {
+        atlas.ifPresent(found -> found.sprite(key).ifPresent(sprite -> draw(frame, found, sprite, sx, sy, dx, dy)));
+    }
+
+    private static void draw(Frame frame, FrameAtlas atlas, BakedSprite sprite, double sx, double sy, double dx,
+                             double dy) {
         for (var piece : sprite.pieces()) {
             var card = piece.card();
             if (card.isEmpty()) {
@@ -157,36 +180,51 @@ public final class FaceComposer {
                 continue;
             }
             var to = card.get();
-            frame.drawImage(page, new PhysicalRect(x0, y0, x1 - x0, y1 - y0), to.x() * sx, to.y() * sy,
+            frame.drawImage(page, new PhysicalRect(x0, y0, x1 - x0, y1 - y0), dx + to.x() * sx, dy + to.y() * sy,
                     to.width() * sx, to.height() * sy, 1);
         }
     }
 
-    /// `name` in the box of fractions `left, top, right, bottom`: one line if it fits, else two, the
-    /// font shrinking to fit, the last line cut with an ellipsis if it must.
-    private void name(Frame frame, String name, int width, int height, double left, double top, double right,
-                      double bottom, int ink) {
-        if (name.isBlank()) {
-            return;
+    /// The card-space rectangle holding every `prefix` sprite 0 to 20.
+    private Optional<Rect> union(String prefix) {
+        Rect out = null;
+        for (int number = 0; number <= NumberSheet.LARGEST; number++) {
+            var key = prefix + number;
+            var rect = atlas.flatMap(found -> found.sprite(key)).flatMap(FaceComposer::cardRect);
+            if (rect.isEmpty()) {
+                return Optional.empty();
+            }
+            var r = rect.get();
+            out = out == null ? r : new Rect(Math.min(out.x(), r.x()), Math.min(out.y(), r.y()),
+                    Math.max(out.right(), r.right()) - Math.min(out.x(), r.x()),
+                    Math.max(out.bottom(), r.bottom()) - Math.min(out.y(), r.y()));
         }
-        double boxWidth = (right - left) * width;
-        double boxHeight = (bottom - top) * height;
-        var fit = NameLayout.fit(name, boxWidth, boxHeight, width / 13.5, width / 22.0,
-                (size, text) -> font(size).widthOf(text));
-        var font = font(fit.size());
-        double lineHeight = fit.size() * NameLayout.LINE_SPACING;
-        double first = top * height + (boxHeight - lineHeight * fit.lines().size()) / 2;
-        for (int i = 0; i < fit.lines().size(); i++) {
-            var line = fit.lines().get(i);
-            double x = left * width + (boxWidth - font.widthOf(line)) / 2;
-            double baseline = first + lineHeight * i + (lineHeight + font.ascent() - font.descent()) / 2;
-            font.draw(frame, x, baseline, line, ink);
-        }
+        return Optional.ofNullable(out);
     }
 
-    /// The name font at `size` pixels, kept for the composer's life.
-    private Font font(double size) {
-        long key = Math.round(size * 4);
-        return fonts.computeIfAbsent(key, _ -> Font.bundled(BundledFont.UI_STRONG, key / 4.0));
+    /// The card-space rectangle of a sprite's pieces together.
+    private static Optional<Rect> cardRect(BakedSprite sprite) {
+        Rect out = null;
+        for (var piece : sprite.pieces()) {
+            if (piece.card().isEmpty()) {
+                continue;
+            }
+            var r = piece.card().get();
+            out = out == null ? r : new Rect(Math.min(out.x(), r.x()), Math.min(out.y(), r.y()),
+                    Math.max(out.right(), r.right()) - Math.min(out.x(), r.x()),
+                    Math.max(out.bottom(), r.bottom()) - Math.min(out.y(), r.y()));
+        }
+        return Optional.ofNullable(out);
+    }
+
+    /// A card-space rectangle as a box of the face.
+    private static NumberSheet.Box onFace(Rect rect) {
+        return new NumberSheet.Box(rect.x() / (float) FrameKeys.CARD_WIDTH, rect.y() / (float) FrameKeys.CARD_HEIGHT,
+                rect.right() / (float) FrameKeys.CARD_WIDTH, rect.bottom() / (float) FrameKeys.CARD_HEIGHT);
+    }
+
+    /// The face cache's size, for callers that only need the sheet's geometry.
+    public Optional<NumberSheet> numberSheet() {
+        return numberSheet(FaceImage.WIDTH, FaceImage.HEIGHT);
     }
 }

@@ -1,6 +1,5 @@
 package io.github.digitalsmile.gwent.app.card.face;
 
-import io.github.digitalsmile.gwent.app.i18n.Language;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 import org.junit.jupiter.api.Test;
 
@@ -16,12 +15,10 @@ class FaceKeyTest {
     void everyKeyPacksIntoANonZeroCodeAndBack() {
         var codes = new HashSet<Long>();
         for (var style : CardStyle.values()) {
-            for (var language : Language.values()) {
-                var front = FaceKey.front(202148, style, language);
-                assertEquals(front, FaceKey.of(front.code()));
-                assertNotEquals(0, front.code());
-                codes.add(front.code());
-            }
+            var front = FaceKey.front(202148, style);
+            assertEquals(front, FaceKey.of(front.code()));
+            assertNotEquals(0, front.code());
+            codes.add(front.code());
             for (var faction : Faction.values()) {
                 var back = FaceKey.back(faction, style);
                 assertEquals(back, FaceKey.of(back.code()));
@@ -29,15 +26,19 @@ class FaceKeyTest {
                 codes.add(back.code());
             }
         }
-        assertEquals(2 * 2 + 2 * Faction.values().length, codes.size(), "no two keys share a code");
+        for (var sheet : new FaceKey[]{FaceKey.powerDigits(), FaceKey.armorDigits()}) {
+            assertEquals(sheet, FaceKey.of(sheet.code()));
+            codes.add(sheet.code());
+        }
+        assertEquals(2 + 2 * Faction.values().length + 2, codes.size(), "no two keys share a code");
     }
 
     @Test
     void aFrontHasNoFactionAndNoiseIsNoKey() {
-        assertThrows(IllegalStateException.class, () -> FaceKey.front(1, CardStyle.SIMPLE, Language.ENGLISH).faction());
+        assertThrows(IllegalStateException.class, () -> FaceKey.front(1, CardStyle.SIMPLE).faction());
         assertThrows(IllegalArgumentException.class, () -> FaceKey.of(0));
         assertThrows(IllegalArgumentException.class, () -> FaceKey.of(12345));
-        assertThrows(IllegalArgumentException.class, () -> FaceKey.front(-1, CardStyle.SIMPLE, Language.ENGLISH));
+        assertThrows(IllegalArgumentException.class, () -> FaceKey.front(-1, CardStyle.SIMPLE));
     }
 
     @Test

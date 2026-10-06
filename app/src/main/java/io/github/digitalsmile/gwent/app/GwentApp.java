@@ -79,7 +79,7 @@ public final class GwentApp implements Application {
         var session = MatchSession.starter(data, MatchConfig.tier1(seed).withTier(options.tier())
                 .withAutoplay(options.autoplay()));
         var language = settings.language();
-        return new MatchController(session, CardLooks.standard().faces(settings.cards(), language),
+        return new MatchController(session, CardLooks.standard().faces(settings.cards()),
                 new Lexicon(Texts.of(language), cardNames(language)));
     }
 
@@ -103,7 +103,7 @@ public final class GwentApp implements Application {
             LOG.info("no asset dump (-D{}, {} or ./dump): the cards' artwork shows names only",
                     FaceAssets.PROPERTY, FaceAssets.ENVIRONMENT);
         }
-        return FaceCache.of(new FaceComposer(assets), id -> data.pool().find(id), this::cardNames);
+        return FaceCache.of(new FaceComposer(assets), id -> data.pool().find(id));
     }
 
     @Override

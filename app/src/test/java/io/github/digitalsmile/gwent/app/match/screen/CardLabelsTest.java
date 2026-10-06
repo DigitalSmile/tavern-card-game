@@ -3,6 +3,7 @@ package io.github.digitalsmile.gwent.app.match.screen;
 import io.github.digitalsmile.gwent.app.match.view.CardView;
 import io.github.digitalsmile.gwent.render.board.Lane;
 import io.github.digitalsmile.gwent.render.card.CardLook;
+import io.github.digitalsmile.gwent.render.math.Vec3;
 import io.github.digitalsmile.gwent.render.scene.BoardScene;
 import io.github.digitalsmile.gwent.render.scene.Placement;
 import io.github.digitalsmile.gwent.render.scene.SceneCard;
@@ -15,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -59,6 +61,36 @@ class CardLabelsTest {
         assertTrue(labels.stream().allMatch(l -> l.ink() == INKS.counter()));
         var badge = scene.anchors(CardLabels.BADGE, 16 / 9.0).getFirst();
         assertTrue(labels.getFirst().fy() > badge.fy(), "below the power badge, at the bottom of the face");
+    }
+
+    @Test
+    void whenTheFacesDrawTheNumbersTheLabelsLeaveThemOutUpToTwenty() {
+        var scene = BoardScene.board();
+        scene.cards(List.of(new SceneCard(1, Placement.in(Lane.PLAYER_MELEE), LOOK),
+                new SceneCard(2, Placement.in(Lane.PLAYER_MELEE), LOOK)));
+        var drawn = known(1, TestCards.unit(10, 3), 5, 2, Zone.MELEE);
+        var huge = known(2, TestCards.unit(11, 4), 23, 0, Zone.MELEE);
+        var labels = new CardLabels(() -> scene, () -> Map.of(1, drawn, 2, huge), INKS, () -> true).labels(16 / 9.0);
+        assertEquals(List.of("23"), labels.stream().map(CardLabels.Label::text).toList(),
+                "gwent.one draws 0 to 20; a larger power is painted over the scene");
+    }
+
+    @Test
+    void theHoveredCardsNameStandsAboveIt() {
+        var scene = BoardScene.board();
+        scene.cards(List.of(new SceneCard(1, Placement.in(Lane.PLAYER_MELEE), LOOK),
+                new SceneCard(4, Placement.in(Lane.OPPONENT_HAND), LOOK)));
+        var views = Map.of(1, known(1, TestCards.unit(10, 3), 3, 0, Zone.MELEE),
+                4, new CardView(4, 1, Zone.HAND, Optional.empty()));
+        var labels = new CardLabels(() -> scene, () -> views, INKS);
+        assertTrue(labels.nameTag(16 / 9.0).isEmpty(), "nothing hovered");
+        scene.hover(OptionalInt.of(1));
+        var tag = labels.nameTag(16 / 9.0).orElseThrow();
+        assertEquals("Card 10", tag.name());
+        var centre = scene.anchors(Vec3.ZERO, 16 / 9.0).getFirst();
+        assertTrue(tag.fy() < centre.fy(), "at the card's top");
+        scene.hover(OptionalInt.of(4));
+        assertTrue(labels.nameTag(16 / 9.0).isEmpty(), "a hidden card keeps its name");
     }
 
     private static CardView known(int id, CardDef def, int power, int armor, Zone zone) {

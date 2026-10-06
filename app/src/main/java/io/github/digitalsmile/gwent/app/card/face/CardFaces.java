@@ -1,7 +1,6 @@
 package io.github.digitalsmile.gwent.app.card.face;
 
 import dev.goldberry.image.Image;
-import io.github.digitalsmile.gwent.app.i18n.Language;
 import io.github.digitalsmile.gwent.render.face.FaceImage;
 import io.github.digitalsmile.gwent.render.face.FaceProvider;
 
@@ -30,7 +29,7 @@ public interface CardFaces extends FaceProvider {
         }
 
         @Override
-        public void portrait(int cardId, Language language, Consumer<Optional<Image>> onUi) {
+        public void portrait(int cardId, Consumer<Optional<Image>> onUi) {
             onUi.accept(Optional.empty());
         }
     };
@@ -42,9 +41,8 @@ public interface CardFaces extends FaceProvider {
     boolean hasArtwork();
 
     /// The artwork front of `cardId` at the inspect view's size ([#PORTRAIT_WIDTH] ×
-    /// [#PORTRAIT_HEIGHT], ADR 0050), its name in `language`, handed to `onUi` on the UI thread; empty
-    /// without the art.
-    void portrait(int cardId, Language language, Consumer<Optional<Image>> onUi);
+    /// [#PORTRAIT_HEIGHT], ADR 0050), handed to `onUi` on the UI thread; empty without the art.
+    void portrait(int cardId, Consumer<Optional<Image>> onUi);
 
     /// The inspect view's face: twice the face cache's.
     int PORTRAIT_WIDTH = 2 * FaceImage.WIDTH;

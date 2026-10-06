@@ -36,7 +36,7 @@ The cards look one of two ways, chosen in the menu (ADR 0049). **Artwork** shows
 
 The art comes from the asset dump: `-Dgwent.assets=<dir>`, else `GWENT_ASSETS`, else `./dump`. Gradle passes the repository's `dump` to runs and tests. Run the grabber (`scripts/grab-assets.sh`) and then `gwent-tools atlas` to bake the frame set. Without them, artwork shows dark faces with names, and the menu says so.
 
-Faces are composed on a background thread with Goldberry's painter at 256 × 368, with mips made on the CPU. They are uploaded into one texture array of 96 layers, a few per frame, and evicted least recently drawn first. A match makes its faces ahead when it starts. A card shows its procedural face until its composed one arrives.
+Faces are composed on a background thread with Goldberry's painter at 256 × 368, with mips made on the CPU. They are uploaded into one texture array of 96 layers, a few per frame, and evicted least recently drawn first. A match makes its faces ahead when it starts. A card shows its procedural face until its composed one arrives. The power and armor are drawn on artwork faces in gwent.one's digits, from a number sheet of two layers of the same array, green when boosted, red when damaged; a shielded card wears a golden ward; names show in a plate over the hovered card, and a hovered hand card is zoomed to twice its size, facing the camera (ADR 0053).
 
 A right click on a visible card, or a click on one that would do nothing, shows it whole (ADR 0050): its artwork face at 512 × 736 with its current power and armor, its ability, what its keywords mean, its effects now and its flavour.
 

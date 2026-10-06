@@ -85,7 +85,7 @@ class MatchScreenTest {
         }
 
         @Override
-        public void portrait(int cardId, Language language, Consumer<Optional<Image>> onUi) {
+        public void portrait(int cardId, Consumer<Optional<Image>> onUi) {
             portraits.add(cardId);
             onUi.accept(Optional.empty());
         }
@@ -279,12 +279,12 @@ class MatchScreenTest {
         assertEquals(Optional.of(CardStyle.SIMPLE), state.controller().looks().style());
         var hand = state.controller().session().state().cards(MatchSession.HUMAN, Zone.HAND)[0];
         var look = state.scene().cards().stream().filter(card -> card.key() == hand).findFirst().orElseThrow().look();
-        assertEquals(CardStyle.SIMPLE, FaceKey.of(look.face()).style(), "the board shows the new style");
-        assertTrue(prefetched.contains(look.face()), "made ahead");
+        assertEquals(CardLook.NO_FACE, look.face(), "a simple face is the shader's own");
         session.click(session.byId(MatchMenu.styleId(CardStyle.ARTWORK)).orElseThrow());
         session.frame();
         var art = state.scene().cards().stream().filter(card -> card.key() == hand).findFirst().orElseThrow().look();
-        assertEquals(CardStyle.ARTWORK, FaceKey.of(art.face()).style());
+        assertEquals(CardStyle.ARTWORK, FaceKey.of(art.face()).style(), "the board shows the new style");
+        assertTrue(prefetched.contains(art.face()), "made ahead");
         assertTrue(state.scene().cards().stream().anyMatch(card -> card.look().back() != CardLook.NO_FACE),
                 "the opponent's hand shows its faction's back");
     }

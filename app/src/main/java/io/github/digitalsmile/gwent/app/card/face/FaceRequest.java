@@ -5,17 +5,14 @@ import io.github.digitalsmile.gwent.rules.card.Faction;
 
 import java.util.Objects;
 
-/// What the [FaceComposer] draws (ADR 0049): a [FaceKey] with the card's data looked up.
+/// What the [FaceComposer] draws (ADR 0049, ADR 0053): a [FaceKey] with the card's data looked up.
 public sealed interface FaceRequest {
 
-    CardStyle style();
-
-    /// A card's front: its frame sprites come from `def`, the ribbon says `name`.
-    record Front(CardDef def, String name, CardStyle style) implements FaceRequest {
+    /// A card's front: the art and the frame sprites `def` calls for.
+    record Front(CardDef def, CardStyle style) implements FaceRequest {
 
         public Front {
             Objects.requireNonNull(def, "def");
-            Objects.requireNonNull(name, "name");
             Objects.requireNonNull(style, "style");
         }
     }
@@ -27,5 +24,13 @@ public sealed interface FaceRequest {
             Objects.requireNonNull(faction, "faction");
             Objects.requireNonNull(style, "style");
         }
+    }
+
+    /// The power layer of the number sheet.
+    record PowerDigits() implements FaceRequest {
+    }
+
+    /// The armor layer of the number sheet.
+    record ArmorDigits() implements FaceRequest {
     }
 }

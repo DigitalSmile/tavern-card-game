@@ -2,9 +2,8 @@ package io.github.digitalsmile.gwent.app.card.face;
 
 import dev.goldberry.Goldberry;
 import dev.goldberry.image.Image;
-import io.github.digitalsmile.gwent.app.i18n.CardNames;
-import io.github.digitalsmile.gwent.app.i18n.Language;
 import io.github.digitalsmile.gwent.render.face.FaceImage;
+import io.github.digitalsmile.gwent.render.face.NumberSheet;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -14,17 +13,20 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.IntFunction;
 
 /// The faces being made and made (ADR 0049): a [FaceKey] asked for is looked up (the card's
-/// definition and its name in the key's language), composed on a background thread at the face
-/// array's size, and kept until the renderer takes it. A face that fails is logged once and never
-/// tried again: its card stays procedural.
+/// definition), composed on a background thread at the face array's size, and kept until the
+/// renderer takes it. A face that fails is logged once and never tried again: its card stays
+/// procedural. The inspect view's portraits are composed on the same thread (ADR 0053), which is the
+/// only one the composer is used from.
 public final class FaceCache implements CardFaces, AutoCloseable {
 
     private static final Logger LOG = LoggerFactory.getLogger(FaceCache.class);
@@ -35,6 +37,7 @@ public final class FaceCache implements CardFaces, AutoCloseable {
     private final Map<Long, FaceImage> ready = new ConcurrentHashMap<>();
     private final Set<Long> pending = ConcurrentHashMap.newKeySet();
     private final Set<Long> failed = ConcurrentHashMap.newKeySet();
+    private final Optional<NumberSheet> sheet;
 
     /// @param requests what a key draws; empty for a key that names nothing
     /// @param worker   where faces are composed, one at a time
@@ -42,22 +45,22 @@ public final class FaceCache implements CardFaces, AutoCloseable {
         this.composer = Objects.requireNonNull(composer, "composer");
         this.requests = Objects.requireNonNull(requests, "requests");
         this.worker = Objects.requireNonNull(worker, "worker");
+        this.sheet = composer.numberSheet();
     }
 
-    /// A cache over `defs` and `names`, composing on one virtual thread.
-    public static FaceCache of(FaceComposer composer, IntFunction<Optional<CardDef>> defs,
-                               Function<Language, CardNames> names) {
-        return new FaceCache(composer, requests(defs, names),
+    /// A cache over `defs`, composing on one virtual thread.
+    public static FaceCache of(FaceComposer composer, IntFunction<Optional<CardDef>> defs) {
+        return new FaceCache(composer, requests(defs),
                 Executors.newSingleThreadExecutor(Thread.ofVirtual().name("card-faces").factory()));
     }
 
-    /// What each key draws: a front's definition and name, a back's faction.
-    public static Function<FaceKey, Optional<FaceRequest>> requests(IntFunction<Optional<CardDef>> defs,
-                                                                   Function<Language, CardNames> names) {
-        return key -> switch (key.side()) {
-            case FRONT -> defs.apply(key.id()).map(def -> new FaceRequest.Front(def,
-                    names.apply(key.language()).name().apply(key.id()), key.style()));
+    /// What each key draws: a front's definition, a back's faction, a layer of the number sheet.
+    public static Function<FaceKey, Optional<FaceRequest>> requests(IntFunction<Optional<CardDef>> defs) {
+        return key -> switch (key.kind()) {
+            case FRONT -> defs.apply(key.id()).map(def -> new FaceRequest.Front(def, key.style()));
             case BACK -> Optional.of(new FaceRequest.Back(key.faction(), key.style()));
+            case POWER_DIGITS -> Optional.of(new FaceRequest.PowerDigits());
+            case ARMOR_DIGITS -> Optional.of(new FaceRequest.ArmorDigits());
         };
     }
 
@@ -82,14 +85,25 @@ public final class FaceCache implements CardFaces, AutoCloseable {
     }
 
     @Override
-    public void portrait(int cardId, Language language, Consumer<Optional<Image>> onUi) {
+    public Optional<NumberSheet> numbers() {
+        return sheet;
+    }
+
+    @Override
+    public void portrait(int cardId, Consumer<Optional<Image>> onUi) {
+        portrait(cardId, onUi, Goldberry.ui());
+    }
+
+    /// [#portrait(int, Consumer)], `onUi` run by `ui`.
+    void portrait(int cardId, Consumer<Optional<Image>> onUi, Executor ui) {
         if (!composer.hasArtwork()) {
-            onUi.accept(Optional.empty());
+            ui.execute(() -> onUi.accept(Optional.empty()));
             return;
         }
-        var request = requests.apply(FaceKey.front(cardId, CardStyle.ARTWORK, language));
-        Goldberry.async(() -> request.map(found -> Image.of(composer.compose(found, PORTRAIT_WIDTH, PORTRAIT_HEIGHT))))
-                .thenAccept(onUi)
+        var request = requests.apply(FaceKey.front(cardId, CardStyle.ARTWORK));
+        CompletableFuture.supplyAsync(() -> request.map(found ->
+                        Image.of(composer.compose(found, PORTRAIT_WIDTH, PORTRAIT_HEIGHT))), worker)
+                .thenAcceptAsync(onUi, ui)
                 .exceptionally(failure -> {
                     LOG.warn("cannot compose the portrait of {}: {}", cardId, failure.toString());
                     return null;

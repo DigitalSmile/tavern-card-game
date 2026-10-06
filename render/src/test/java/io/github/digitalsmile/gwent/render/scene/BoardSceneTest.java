@@ -4,6 +4,7 @@ import io.github.digitalsmile.gwent.render.anim.CardPose;
 import io.github.digitalsmile.gwent.render.board.BoardLayout;
 import io.github.digitalsmile.gwent.render.board.Lane;
 import io.github.digitalsmile.gwent.render.card.CardLook;
+import io.github.digitalsmile.gwent.render.card.CardMesh;
 import io.github.digitalsmile.gwent.render.math.Vec3;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -156,5 +157,39 @@ class BoardSceneTest {
         assertTrue(scene.selected().isEmpty());
         scene.clearSelection();
         assertTrue(scene.selected().isEmpty());
+    }
+
+    @Test
+    void aHoveredHandCardZoomsToFaceTheCameraAndARowCardGrows() {
+        double[] now = {0};
+        var scene = BoardScene.board(() -> now[0]);
+        scene.cards(List.of(new SceneCard(1, Placement.in(Lane.PLAYER_HAND), LOOK),
+                new SceneCard(2, Placement.in(Lane.PLAYER_HAND), LOOK),
+                new SceneCard(3, Placement.in(Lane.PLAYER_MELEE), LOOK)));
+        var before = scene.camera().screen(scene.instances().get(0).model().transformPoint(Vec3.ZERO), 16 / 9.0);
+        scene.hover(OptionalInt.of(1));
+        for (int step = 1; step <= 120; step++) {
+            now[0] = step / 60.0;
+            scene.instances();
+        }
+        var zoomed = scene.instances().get(0).model();
+        float scale = zoomed.transformDirection(new Vec3(1, 0, 0)).length();
+        assertEquals(BoardLayout.HAND_ZOOM, scale, 0.02, "twice as large");
+        var top = scene.camera().screen(zoomed.transformPoint(new Vec3(0, CardMesh.HEIGHT / 2, 0)), 16 / 9.0);
+        var bottom = scene.camera().screen(zoomed.transformPoint(new Vec3(0, -CardMesh.HEIGHT / 2, 0)), 16 / 9.0);
+        assertTrue(bottom.y() < 1 && top.y() > 0, "the whole card on the screen: " + top + " to " + bottom);
+        var centre = scene.camera().screen(zoomed.transformPoint(Vec3.ZERO), 16 / 9.0);
+        assertTrue(centre.y() < before.y(), "raised");
+        assertTrue(bottom.y() - top.y() > 0.3, "a third of the screen high: " + (bottom.y() - top.y()));
+        scene.hover(OptionalInt.of(3));
+        for (int step = 121; step <= 240; step++) {
+            now[0] = step / 60.0;
+            scene.instances();
+        }
+        assertEquals(BoardScene.BOARD_ZOOM, scene.instances().get(2).model().transformDirection(new Vec3(1, 0, 0)).length(),
+                0.02);
+        assertEquals(1f, scene.instances().get(0).model().transformDirection(new Vec3(1, 0, 0)).length(), 0.02,
+                "back to its size when the pointer leaves");
+        assertFalse(scene.animating());
     }
 }

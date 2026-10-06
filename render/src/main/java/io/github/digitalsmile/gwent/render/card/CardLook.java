@@ -10,9 +10,10 @@ package io.github.digitalsmile.gwent.render.card;
 /// @param tint 0xRRGGBB
 /// @param gold a gold frame, else bronze
 /// @param seed any number; the art window's pattern follows it
-/// @param face the key of the composed front, [#NO_FACE] for the procedural face alone
-/// @param back the key of the composed back, [#NO_FACE] for the procedural back alone
-public record CardLook(int tint, boolean gold, int seed, long face, long back) {
+/// @param face  the key of the composed front, [#NO_FACE] for the procedural face alone
+/// @param back  the key of the composed back, [#NO_FACE] for the procedural back alone
+/// @param marks what play has done to it that its face shows: numbers, shield (ADR 0053)
+public record CardLook(int tint, boolean gold, int seed, long face, long back, CardMarks marks) {
 
     /// No composed face: the procedural one shows.
     public static final long NO_FACE = 0;
@@ -21,11 +22,24 @@ public record CardLook(int tint, boolean gold, int seed, long face, long back) {
         if ((tint & ~0xFFFFFF) != 0) {
             throw new IllegalArgumentException("tint is 0xRRGGBB: " + Integer.toHexString(tint));
         }
+        if (marks == null) {
+            throw new IllegalArgumentException("no marks");
+        }
+    }
+
+    /// Composed faces without marks.
+    public CardLook(int tint, boolean gold, int seed, long face, long back) {
+        this(tint, gold, seed, face, back, CardMarks.PLAIN);
     }
 
     /// A procedural face and back alone.
     public CardLook(int tint, boolean gold, int seed) {
         this(tint, gold, seed, NO_FACE, NO_FACE);
+    }
+
+    /// This look with `value` as its marks.
+    public CardLook marks(CardMarks value) {
+        return new CardLook(tint, gold, seed, face, back, value);
     }
 
     public float red() {

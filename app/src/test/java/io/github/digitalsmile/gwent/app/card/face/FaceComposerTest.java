@@ -10,6 +10,7 @@ import io.github.digitalsmile.gwent.faces.atlas.BakedSprite;
 import io.github.digitalsmile.gwent.faces.atlas.Layer;
 import io.github.digitalsmile.gwent.faces.geom.Rect;
 import io.github.digitalsmile.gwent.render.face.FaceImage;
+import io.github.digitalsmile.gwent.render.face.NumberSheet;
 import io.github.digitalsmile.gwent.rules.card.CardColor;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.card.CardType;
@@ -21,6 +22,7 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
@@ -32,40 +34,33 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /// The composer on a synthetic dump (a red art, a green "border" over the face's top left quarter, a
-/// blue faction back) and, where the real grab is there, on Ciri.
+/// blue faction back, white digits) and, where the real grab is there, on Ciri and the number sheet.
 class FaceComposerTest {
 
     private static final int W = FaceImage.WIDTH;
     private static final int H = FaceImage.HEIGHT;
-    private static final CardDef UNIT = new CardDef(5, Faction.NORTHERN_REALMS, CardType.UNIT, CardColor.BRONZE,
+    static final CardDef UNIT = new CardDef(5, Faction.NORTHERN_REALMS, CardType.UNIT, CardColor.BRONZE,
             Rarity.COMMON, 4, 0, 6, List.of(), Set.of(), 7, false, true);
 
     @Test
-    void anArtworkFrontIsTheArtUnderItsFrameWithTheNameOnARibbon(@TempDir Path dump) throws IOException {
+    void anArtworkFrontIsTheArtUnderItsFrameWithoutText(@TempDir Path dump) throws IOException {
         var composer = new FaceComposer(Optional.of(synthetic(dump)));
         assertTrue(composer.hasArtwork());
-        var face = composer.compose(new FaceRequest.Front(UNIT, "Kaedweni Knight", CardStyle.ARTWORK), W, H);
+        var face = composer.compose(new FaceRequest.Front(UNIT, CardStyle.ARTWORK), W, H);
         assertColour(0xFF00FF00, argb(face, W / 8, H / 8), "the border sprite over the top left quarter");
         assertColour(0xFFFF0000, argb(face, W * 3 / 4, H / 2), "the art elsewhere");
-        int ribbon = argb(face, (int) (W * 0.1), (int) (H * 0.80));
-        assertTrue((ribbon & 0xFF) < 0x40 && (ribbon >>> 16 & 0xFF) < 0x40, "the dark ribbon: " + Integer.toHexString(ribbon));
+        assertColour(0xFFFF0000, argb(face, W / 10, (int) (H * 0.85)), "no name ribbon: names show on hover");
         assertTrue(composer.sprites(UNIT).contains("border.bronze"));
-        assertTrue(composer.sprites(UNIT).stream().noneMatch(key -> key.startsWith("power.")),
-                "the power changes in play: the overlay paints it");
+        assertTrue(composer.sprites(UNIT).stream().noneMatch(key -> key.startsWith("power.") || key.startsWith("armor")),
+                "the power and armor change in play: the number sheet draws them");
     }
 
     @Test
-    void aSimpleFrontIsTheNameAloneOnTheBanner() {
+    void aSimpleFrontIsNotComposed() {
         var composer = new FaceComposer(Optional.empty());
-        var face = composer.compose(new FaceRequest.Front(UNIT, "Kaedweni Knight", CardStyle.SIMPLE), W, H);
+        var face = composer.compose(new FaceRequest.Front(UNIT, CardStyle.SIMPLE), W, H);
         assertEquals(0, argb(face, W / 2, H / 2) >>> 24, "transparent: the procedural face shows");
-        boolean inked = false;
-        for (int y = (int) (H * 0.80); y < H && !inked; y++) {
-            for (int x = 0; x < W && !inked; x++) {
-                inked = argb(face, x, y) >>> 24 > 0x80;
-            }
-        }
-        assertTrue(inked, "the name is written on the banner");
+        assertEquals(0, argb(face, W / 2, (int) (H * 0.9)) >>> 24, "no name on the banner");
     }
 
     @Test
@@ -78,48 +73,80 @@ class FaceComposerTest {
     }
 
     @Test
-    void withoutArtAFrontIsDarkAndStillNamed() {
+    void withoutArtAFrontIsDark() {
         var composer = new FaceComposer(Optional.empty());
         assertEquals(false, composer.hasArtwork());
-        var face = composer.compose(new FaceRequest.Front(UNIT, "Knight", CardStyle.ARTWORK), W, H);
+        var face = composer.compose(new FaceRequest.Front(UNIT, CardStyle.ARTWORK), W, H);
         assertEquals(0xFF, argb(face, W / 2, H / 3) >>> 24, "opaque");
+        assertTrue(composer.numberSheet().isEmpty());
     }
 
     @Test
-    void theRealGrabComposesCiri() throws IOException {
+    void theNumberSheetPutsEveryDigitInItsCell(@TempDir Path dump) throws IOException {
+        var composer = new FaceComposer(Optional.of(synthetic(dump)));
+        var sheet = composer.numberSheet().orElseThrow();
+        assertEquals(new NumberSheet.Box(120 / 992f, 120 / 1424f, 240 / 992f, 240 / 1424f), sheet.power());
+        assertEquals(8, sheet.columns(), "31-pixel cells, eight to a 256-pixel row");
+        var power = composer.compose(new FaceRequest.PowerDigits(), W, H);
+        for (int number : new int[]{0, 7, 20}) {
+            var cell = sheet.cellOf(number);
+            int x = (int) ((cell.u0() + cell.u1()) / 2 * W);
+            int y = (int) ((cell.v0() + cell.v1()) / 2 * H);
+            assertEquals(0xFF, argb(power, x, y) >>> 24, "digit " + number + " in its cell");
+        }
+        assertEquals(0, argb(power, W - 2, H - 2) >>> 24, "nothing past the cells");
+        var armor = composer.compose(new FaceRequest.ArmorDigits(), W, H);
+        var icon = sheet.iconCell();
+        assertColour(0xFF00FF00, argb(armor, (int) ((icon.u0() + icon.u1()) / 2 * W), (int) ((icon.v0() + icon.v1()) / 2 * H)),
+                "the shield icon below the armor digits");
+    }
+
+    @Test
+    void theRealGrabComposesCiriAndTheNumberSheet() throws IOException {
         var assets = FaceAssets.locate();
         assumeTrue(assets.isPresent() && assets.get().art(1007).isPresent() && assets.get().atlas().isPresent(),
                 "the grab and the bake are not here");
         var ciri = new CardDef(112101, Faction.NEUTRAL, CardType.UNIT, CardColor.GOLD, Rarity.LEGENDARY, 6, 0, 9,
                 List.of(), Set.of(), 1007, true, true);
         var composer = new FaceComposer(assets);
-        var face = composer.compose(new FaceRequest.Front(ciri, "Ciri", CardStyle.ARTWORK), 496, 712);
+        var face = composer.compose(new FaceRequest.Front(ciri, CardStyle.ARTWORK), 496, 712);
         assertEquals(0xFF, argb(face, 248, 356) >>> 24);
         var out = Path.of("build", "reports", "faces");
         Files.createDirectories(out);
         Files.write(out.resolve("ciri.png"), Image.of(face).encodePng());
-        var stockpile = new CardDef(202148, Faction.NORTHERN_REALMS, CardType.LEADER_ABILITY, CardColor.LEADER,
-                Rarity.LEGENDARY, 0, 0, 16, List.of(), Set.of(), 5176, false, true);
-        var leader = composer.compose(new FaceRequest.Front(stockpile, "Stockpile", CardStyle.ARTWORK), 496, 712);
-        Files.write(out.resolve("leader.png"), Image.of(leader).encodePng());
+        assertTrue(composer.numberSheet().isPresent(), "the bake has every digit");
+        Files.write(out.resolve("power-digits.png"), Image.of(composer.compose(new FaceRequest.PowerDigits(), W, H)).encodePng());
+        Files.write(out.resolve("armor-digits.png"), Image.of(composer.compose(new FaceRequest.ArmorDigits(), W, H)).encodePng());
     }
 
-    /// A dump with art 7 (red), a frame page whose `border.bronze` is green over the top left quarter,
-    /// and a backs page whose `back.nilfgaard` is blue over the whole card.
+    /// A dump with art 7 (red), a frame page whose `border.bronze` is green over the top left quarter
+    /// and whose `armor_icon` is green too, a backs page whose `back.nilfgaard` is blue over the whole
+    /// card, and a numbers page of white digits.
     static FaceAssets synthetic(Path dump) throws IOException {
         Files.createDirectories(dump.resolve("art/max"));
         Files.write(dump.resolve("art/max/7.png"), solid(62, 89, 0xFFFF0000).encodePng());
         var atlas = Files.createDirectories(dump.resolve("atlas"));
         Files.write(atlas.resolve("frame-0.png"), solid(64, 64, 0xFF00FF00).encodePng());
         Files.write(atlas.resolve("backs-0.png"), solid(64, 64, 0xFF0000FF).encodePng());
+        Files.write(atlas.resolve("numbers-0.png"), solid(64, 64, 0xFFFFFFFF).encodePng());
+        var sprites = new ArrayList<BakedSprite>(List.of(
+                new BakedSprite("border.bronze", AtlasKind.FRAME, List.of(new BakedPiece(0, new Rect(8, 8, 48, 48),
+                        Optional.of(new Rect(0, 0, 496, 712)))), Optional.of(Layer.BORDER), "border_bronze.png"),
+                new BakedSprite("armor_icon", AtlasKind.FRAME, List.of(new BakedPiece(0, new Rect(8, 8, 48, 48),
+                        Optional.of(new Rect(720, 40, 200, 240)))), Optional.of(Layer.ARMOR_ICON), "trinket_armor.png"),
+                new BakedSprite("back.nilfgaard", AtlasKind.BACKS, List.of(new BakedPiece(0, new Rect(8, 8, 48, 48),
+                        Optional.of(new Rect(0, 0, 992, 1424)))), Optional.empty(), "nilfgaard.png")));
+        for (int number = 0; number <= NumberSheet.LARGEST; number++) {
+            sprites.add(new BakedSprite("power." + number, AtlasKind.NUMBERS, List.of(new BakedPiece(0,
+                    new Rect(8, 8, 16, 16), Optional.of(new Rect(120, 120, 120, 120)))), Optional.of(Layer.POWER), "p.png"));
+            sprites.add(new BakedSprite("armor." + number, AtlasKind.NUMBERS, List.of(new BakedPiece(0,
+                    new Rect(8, 8, 16, 16), Optional.of(new Rect(760, 100, 120, 120)))), Optional.of(Layer.ARMOR), "a.png"));
+        }
         new AtlasManifest(2,
                 List.of(new AtlasPage(AtlasKind.FRAME, 0, "frame-0.png", 64, 64),
+                        new AtlasPage(AtlasKind.NUMBERS, 0, "numbers-0.png", 64, 64),
                         new AtlasPage(AtlasKind.BACKS, 0, "backs-0.png", 64, 64)),
-                List.of(new BakedSprite("border.bronze", AtlasKind.FRAME, List.of(new BakedPiece(0, new Rect(8, 8, 48, 48),
-                                Optional.of(new Rect(0, 0, 496, 712)))), Optional.of(Layer.BORDER), "border_bronze.png"),
-                        new BakedSprite("back.nilfgaard", AtlasKind.BACKS, List.of(new BakedPiece(0, new Rect(8, 8, 48, 48),
-                                Optional.of(new Rect(0, 0, 992, 1424)))), Optional.empty(), "nilfgaard.png")),
-                new TreeMap<>()).write(atlas.resolve("manifest.json"));
+                sprites, new TreeMap<>()).write(atlas.resolve("manifest.json"));
         return new FaceAssets(dump);
     }
 

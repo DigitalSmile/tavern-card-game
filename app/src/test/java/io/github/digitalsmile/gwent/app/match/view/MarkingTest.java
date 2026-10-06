@@ -1,0 +1,60 @@
+package io.github.digitalsmile.gwent.app.match.view;
+
+import io.github.digitalsmile.gwent.render.board.Lane;
+import io.github.digitalsmile.gwent.render.card.CardLook;
+import io.github.digitalsmile.gwent.render.card.CardMarks;
+import io.github.digitalsmile.gwent.render.scene.Placement;
+import io.github.digitalsmile.gwent.render.scene.SceneCard;
+import io.github.digitalsmile.gwent.rules.fixture.TestCards;
+import io.github.digitalsmile.gwent.rules.state.Zone;
+import io.github.digitalsmile.gwent.rules.status.Status;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class MarkingTest {
+
+    private static final CardLook LOOK = new CardLook(0x354A66, false, 1);
+
+    @Test
+    void theFacesGetThePowerItsToneTheArmorAndTheShield() {
+        var boosted = view(1, 6, 2, List.of(Status.SHIELD));
+        assertEquals(new CardMarks(6, CardMarks.Tone.BOOSTED, 2, true), Marking.marks(boosted, true));
+        var damaged = view(2, 1, 0, List.of());
+        assertEquals(new CardMarks(1, CardMarks.Tone.DAMAGED, 0, false), Marking.marks(damaged, true));
+        assertEquals(new CardMarks(CardMarks.NONE, CardMarks.Tone.BASE, 0, true), Marking.marks(boosted, false),
+                "the simple style keeps the shield, the overlay paints the numbers");
+        assertEquals(CardMarks.PLAIN, Marking.marks(new CardView(3, 1, Zone.HAND, Optional.empty()), true));
+        var huge = view(4, 25, 0, List.of());
+        assertEquals(CardMarks.NONE, Marking.marks(huge, true).power(), "past 20, the overlay paints it");
+        var special = new CardView(5, 0, Zone.MELEE, Optional.of(new CardView.Known("S", TestCards.special(9), 0, 0,
+                List.of(), "")));
+        assertEquals(CardMarks.NONE, Marking.marks(special, true).power());
+    }
+
+    @Test
+    void cardsKeepTheirLookWhenNothingChanged() {
+        var card = new SceneCard(1, Placement.in(Lane.PLAYER_MELEE), LOOK);
+        var plain = Marking.of(List.of(card), Map.of(), true);
+        assertSame(card, plain.getFirst(), "no view, no marks");
+        var marked = Marking.of(List.of(card), Map.of(1, view(1, 6, 0, List.of())), true).getFirst();
+        assertEquals(6, marked.look().marks().power());
+        assertEquals(card.placement(), marked.placement());
+        assertTrue(Marking.powerOnFace(20, true));
+        assertFalse(Marking.powerOnFace(21, true));
+        assertFalse(Marking.armorOnFace(3, false));
+    }
+
+    /// A unit of printed power 4 on the player's melee row.
+    private static CardView view(int id, int power, int armor, List<Status> statuses) {
+        return new CardView(id, 0, Zone.MELEE, Optional.of(new CardView.Known("C", TestCards.unit(10 + id, 4), power, armor,
+                statuses, "")));
+    }
+}

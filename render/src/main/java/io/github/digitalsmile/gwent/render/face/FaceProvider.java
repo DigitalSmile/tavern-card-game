@@ -14,4 +14,10 @@ public interface FaceProvider {
     /// The face of `key` when it is ready, handed over once; empty while it is being made (making it
     /// if nobody has asked yet) or when there is none.
     Optional<FaceImage> take(long key);
+
+    /// The number sheet the cards' marks are drawn from (ADR 0053), if there is one; its two layers
+    /// are asked for with [#take] like faces.
+    default Optional<NumberSheet> numbers() {
+        return Optional.empty();
+    }
 }

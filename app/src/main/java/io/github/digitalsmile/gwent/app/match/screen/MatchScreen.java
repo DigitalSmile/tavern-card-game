@@ -32,6 +32,7 @@ import io.github.digitalsmile.gwent.app.match.overlay.SignPainter;
 import io.github.digitalsmile.gwent.app.match.present.Keyframe;
 import io.github.digitalsmile.gwent.app.match.present.Presenter;
 import io.github.digitalsmile.gwent.app.match.view.CardView;
+import io.github.digitalsmile.gwent.app.match.view.Marking;
 import io.github.digitalsmile.gwent.app.match.view.PileView;
 import io.github.digitalsmile.gwent.app.match.view.Scoreboard;
 import io.github.digitalsmile.gwent.app.settings.Settings;
@@ -153,7 +154,7 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
         private Optional<Portrayed> portrayed = Optional.empty();
 
         /// Whose portrait is asked for or shown.
-        private record Portrayed(int cardId, Language language) {
+        private record Portrayed(int cardId) {
         }
 
         /// The AI's move, kept until the animation playing ends.
@@ -190,7 +191,7 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
                     .continuous(true)
                     .depth(renderer.canvasDepth())
                     .withAttributes(Attributes.NONE.id(CANVAS)));
-            var labels = new CardLabels(() -> scene, () -> views, widget().inks());
+            var labels = new CardLabels(() -> scene, () -> views, widget().inks(), this::numbers);
             layers.add(new Canvas(labels, null, Attributes.NONE.id(LABELS), _ -> true));
             var signs = new SignPainter(() -> scene, () -> views, () -> board, () -> announcements.at(seconds()),
                     widget().signs(), MatchSession.HUMAN, this::texts);
@@ -235,6 +236,12 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
             return menuOpen;
         }
 
+        /// Whether the faces draw the power and armor (ADR 0053): the artwork style with a number
+        /// sheet.
+        private boolean numbers() {
+            return settings.cards() == CardStyle.ARTWORK && widget().faces().numbers().isPresent();
+        }
+
         /// The current language's texts.
         private Texts texts() {
             return controller.lexicon().texts();
@@ -266,7 +273,7 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
 
         /// The cards' looks of the settings, their faces made ahead, and the board shown with them.
         private void restyle() {
-            controller.looks(controller.looks().faces(settings.cards(), settings.language()));
+            controller.looks(controller.looks().faces(settings.cards()));
             widget().faces().prefetch(controller.faceKeys());
             status = controller.status();
             if (!busy()) {
@@ -419,13 +426,13 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
             if (details.isEmpty()) {
                 return;
             }
-            var wanted = new Portrayed(details.get().cardId(), settings.language());
+            var wanted = new Portrayed(details.get().cardId());
             if (portrayed.equals(Optional.of(wanted))) {
                 return;
             }
             portrayed = Optional.of(wanted);
             portrait = Optional.empty();
-            widget().faces().portrait(wanted.cardId(), wanted.language(), image -> {
+            widget().faces().portrait(wanted.cardId(), image -> {
                 if (isMounted() && portrayed.equals(Optional.of(wanted))) {
                     setState(() -> portrait = image);
                 }
@@ -544,7 +551,8 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
         private void show(Keyframe keyframe) {
             board = keyframe.board();
             scene.piles(piles(board));
-            scene.cards(keyframe.cards(), new Motion(widget().motion(), keyframe.entrances(), keyframe.exits(), Map.of()));
+            scene.cards(Marking.of(keyframe.cards(), keyframe.views(), numbers()),
+                    new Motion(widget().motion(), keyframe.entrances(), keyframe.exits(), Map.of()));
             views = keyframe.views();
             announcements.fire(keyframe.cues(), seconds(), texts());
         }
@@ -570,8 +578,9 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
                 return;
             }
             var table = controller.table();
-            if (!table.cards().equals(scene.cards())) {
-                scene.cards(table.cards(), Motion.of(widget().motion()));
+            var cards = Marking.of(table.cards(), table.views(), numbers());
+            if (!cards.equals(scene.cards())) {
+                scene.cards(cards, Motion.of(widget().motion()));
             }
             views = table.views();
             board = table.board();

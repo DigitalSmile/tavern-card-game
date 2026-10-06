@@ -2,7 +2,6 @@ package io.github.digitalsmile.gwent.app.card;
 
 import io.github.digitalsmile.gwent.app.card.face.CardStyle;
 import io.github.digitalsmile.gwent.app.card.face.FaceKey;
-import io.github.digitalsmile.gwent.app.i18n.Language;
 import io.github.digitalsmile.gwent.render.card.CardLook;
 import io.github.digitalsmile.gwent.render.token.ColorTokens;
 import io.github.digitalsmile.gwent.rules.card.CardColor;
@@ -48,15 +47,14 @@ class CardLooksTest {
     }
 
     @Test
-    void facesNameTheFrontInTheStyleAndLanguageAndTheBackInArtworkAlone() {
-        var art = CardLooks.standard().faces(CardStyle.ARTWORK, Language.RUSSIAN);
+    void artworkNamesTheFrontAndTheBackAndTheSimpleStyleNeither() {
+        var art = CardLooks.standard().faces(CardStyle.ARTWORK);
         var look = art.look(TestCards.unit(7, 3), 1);
-        assertEquals(FaceKey.front(7, CardStyle.ARTWORK, Language.RUSSIAN), FaceKey.of(look.face()));
+        assertEquals(FaceKey.front(7, CardStyle.ARTWORK), FaceKey.of(look.face()));
         assertEquals(CardLook.NO_FACE, look.back(), "a front's back is the deck's");
         assertEquals(FaceKey.back(Faction.SKELLIGE, CardStyle.ARTWORK), FaceKey.of(art.back(Faction.SKELLIGE).back()));
-        var simple = CardLooks.standard().faces(CardStyle.SIMPLE, Language.ENGLISH);
-        assertEquals(CardStyle.SIMPLE, FaceKey.of(simple.look(TestCards.unit(7, 3), 1).face()).style(),
-                "a simple face carries the name");
+        var simple = CardLooks.standard().faces(CardStyle.SIMPLE);
+        assertEquals(CardLook.NO_FACE, simple.look(TestCards.unit(7, 3), 1).face(), "a simple face is the shader's");
         assertEquals(CardLook.NO_FACE, simple.back(Faction.SKELLIGE).back(), "a simple back is procedural");
     }
 

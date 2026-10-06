@@ -8,8 +8,11 @@ import io.github.digitalsmile.gwent.render.anim.CardPose;
 import io.github.digitalsmile.gwent.render.board.BoardLayout;
 import io.github.digitalsmile.gwent.render.board.Lane;
 import io.github.digitalsmile.gwent.render.card.CardLook;
+import io.github.digitalsmile.gwent.render.card.CardMarks;
+import io.github.digitalsmile.gwent.render.card.CardMesh;
 import io.github.digitalsmile.gwent.render.face.FaceImage;
 import io.github.digitalsmile.gwent.render.face.FaceProvider;
+import io.github.digitalsmile.gwent.render.face.NumberSheet;
 import io.github.digitalsmile.gwent.render.light.LightRig;
 import io.github.digitalsmile.gwent.render.math.Vec3;
 import io.github.digitalsmile.gwent.render.scene.BoardScene;
@@ -23,6 +26,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalInt;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -36,6 +40,8 @@ class BoardRendererGpuTest {
     private static final int WIDTH = 640;
     private static final int HEIGHT = 360;
     private static final long RED_FACE = 0x4000_0000_0000_0001L;
+    private static final long POWER_SHEET = 0x4000_0000_0000_0002L;
+    private static final long ARMOR_SHEET = 0x4000_0000_0000_0003L;
     private static OffscreenGpu gpu;
 
     @BeforeAll
@@ -113,6 +119,60 @@ class BoardRendererGpuTest {
     }
 
     @Test
+    void theFacesDrawTheirPowerFromTheNumberSheetInItsTone() {
+        assumeTrue(gpu != null, "no GPU device");
+        // A white sheet: whatever cell is read, the digit is white; its tone tints it.
+        var sheet = new NumberSheet(POWER_SHEET, ARMOR_SHEET, 5, new NumberSheet.Box(0, 0, 0.2f, 0.1f),
+                new NumberSheet.Box(0.3f, 0.3f, 0.7f, 0.7f), new NumberSheet.Box(0.8f, 0.05f, 0.95f, 0.15f),
+                new NumberSheet.Box(0.75f, 0.02f, 0.98f, 0.2f), new NumberSheet.Box(0, 0.6f, 0.3f, 0.8f));
+        FaceProvider faces = new FaceProvider() {
+            @Override
+            public Optional<FaceImage> take(long key) {
+                return key == POWER_SHEET || key == ARMOR_SHEET ? Optional.of(FaceImage.filled(0xFFFFFFFF)) : Optional.empty();
+            }
+
+            @Override
+            public Optional<NumberSheet> numbers() {
+                return Optional.of(sheet);
+            }
+        };
+        int plain = centre(CardMarks.PLAIN, faces);
+        int base = centre(new CardMarks(7, CardMarks.Tone.BASE, 0, false), faces);
+        int boosted = centre(new CardMarks(7, CardMarks.Tone.BOOSTED, 0, false), faces);
+        int damaged = centre(new CardMarks(7, CardMarks.Tone.DAMAGED, 0, false), faces);
+        assertTrue(luminance(base) > luminance(plain) + 60, "a white digit: " + Integer.toHexString(base));
+        assertTrue((boosted >>> 8 & 0xFF) > (boosted >>> 16 & 0xFF) + 60, "green: " + Integer.toHexString(boosted));
+        assertTrue((damaged >>> 16 & 0xFF) > (damaged >>> 8 & 0xFF) + 60, "red: " + Integer.toHexString(damaged));
+    }
+
+    @Test
+    void aShieldedCardWearsAGoldenWard() {
+        assumeTrue(gpu != null, "no GPU device");
+        int bare = edge(CardMarks.PLAIN);
+        int shielded = edge(new CardMarks(CardMarks.NONE, CardMarks.Tone.BASE, 0, true));
+        assertTrue((shielded >>> 16 & 0xFF) > (bare >>> 16 & 0xFF) + 40, "golden at the edge: "
+                + Integer.toHexString(shielded) + " against " + Integer.toHexString(bare));
+    }
+
+    @Test
+    void theHoveredHandCardIsZoomedWhole() {
+        assumeTrue(gpu != null, "no GPU device");
+        double[] now = {0};
+        var scene = BoardScene.board(() -> now[0]);
+        var cards = new ArrayList<SceneCard>();
+        for (int key = 0; key < 8; key++) {
+            cards.add(new SceneCard(key, Placement.in(Lane.PLAYER_HAND), new CardLook(0x4060A0 + 0x081000 * key, key % 3 == 0, key)));
+        }
+        scene.cards(cards);
+        scene.hover(OptionalInt.of(3));
+        for (int step = 1; step <= 120; step++) {
+            now[0] = step / 60.0;
+            scene.instances();
+        }
+        Golden.assertMatches("hand-hover", render(scene, 4, FaceProvider.NONE));
+    }
+
+    @Test
     void sampleCountsAreChecked() {
         assertEquals(Canvas3d.Depth.NONE, new BoardRenderer(BoardScene.board(), _ -> {
         }).canvasDepth(), "4x MSAA brings its own depth");
@@ -146,6 +206,23 @@ class BoardRendererGpuTest {
         var renderer = new BoardRenderer(scene, _ -> {
         }, faces, samples);
         return Offscreen.of(WIDTH, HEIGHT).gpu(gpu.surface()).render(new Canvas3d(renderer).depth(renderer.canvasDepth()));
+    }
+
+    /// The colour at the centre of a lone melee card with `marks`.
+    private static int centre(CardMarks marks, FaceProvider faces) {
+        var scene = BoardScene.board(() -> 0);
+        scene.cards(List.of(new SceneCard(1, Placement.in(Lane.PLAYER_MELEE), new CardLook(0x203040, false, 1).marks(marks))));
+        var at = scene.camera().screen(scene.instances().getFirst().model().transformPoint(Vec3.ZERO), WIDTH / (double) HEIGHT);
+        return render(scene, 4, faces).argb((int) (at.x() * WIDTH), (int) (at.y() * HEIGHT));
+    }
+
+    /// The colour just inside the left edge of a lone melee card with `marks`.
+    private static int edge(CardMarks marks) {
+        var scene = BoardScene.board(() -> 0);
+        scene.cards(List.of(new SceneCard(1, Placement.in(Lane.PLAYER_MELEE), new CardLook(0x203040, false, 1).marks(marks))));
+        var point = scene.instances().getFirst().model().transformPoint(new Vec3(-CardMesh.WIDTH / 2 + 0.02f, 0, 0.01f));
+        var at = scene.camera().screen(point, WIDTH / (double) HEIGHT);
+        return render(scene, 4, FaceProvider.NONE).argb((int) (at.x() * WIDTH), (int) (at.y() * HEIGHT));
     }
 
     private static int luminance(int argb) {

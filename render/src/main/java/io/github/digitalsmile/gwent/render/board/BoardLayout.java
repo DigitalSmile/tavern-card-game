@@ -126,6 +126,26 @@ public final class BoardLayout {
         };
     }
 
+    /// How much larger the hovered hand card is drawn (ADR 0053; design system 2.2: "Hover: 42% of
+    /// screen height, upright, fully visible").
+    public static final float HAND_ZOOM = 2.0f;
+    /// How far the zoomed hand card comes towards the camera, and rises on the screen to stay whole.
+    static final float HAND_ZOOM_TOWARDS = 1.2f;
+    static final float HAND_ZOOM_RISE = 0.55f;
+
+    /// The hovered hand card's pose (ADR 0053): `base` [#HAND_ZOOM] times larger, turned to face
+    /// `camera`, brought towards it and raised on the screen so its bottom stays in view.
+    public static CardPose handZoom(CardPose base, Camera camera) {
+        var towards = camera.eye().minus(base.position()).normalized();
+        var forward = camera.target().minus(camera.eye()).normalized();
+        var up = forward.cross(new Vec3(1, 0, 0)).normalized();
+        if (up.y() < 0) {
+            up = up.times(-1);
+        }
+        var position = base.position().plus(towards.times(HAND_ZOOM_TOWARDS)).plus(up.times(HAND_ZOOM_RISE));
+        return new CardPose(position, -PITCH, base.scale() * HAND_ZOOM);
+    }
+
     /// Where a pile lies: beside its side's hand, a deck face down, a graveyard face up.
     public static CardPose pile(Pile pile) {
         float x = pile.isDeck() ? PILE_X : -PILE_X;

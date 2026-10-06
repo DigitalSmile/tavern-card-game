@@ -34,6 +34,7 @@ import io.github.digitalsmile.gwent.render.card.CardInstance;
 import io.github.digitalsmile.gwent.render.card.CardMesh;
 import io.github.digitalsmile.gwent.render.face.FaceProvider;
 import io.github.digitalsmile.gwent.render.face.FaceTextures;
+import io.github.digitalsmile.gwent.render.face.NumberSheet;
 import io.github.digitalsmile.gwent.render.light.LightRig;
 import io.github.digitalsmile.gwent.render.light.ShadowFrustum;
 import io.github.digitalsmile.gwent.render.math.Vec3;
@@ -53,7 +54,8 @@ import java.util.function.Consumer;
 /// Everything is lit by a [LightRig] (ADR 0052): the key light, the hemisphere fill and the rim. A
 /// depth-only pass first draws the frame and the cards into a [#SHADOW_SIZE]² shadow map seen along
 /// the key light ([ShadowFrustum]); the play surface and the frame read it with a comparison sampler
-/// and 3 × 3 PCF. The cards cast shadows and do not receive them yet (GB-018).
+/// and 3 × 3 PCF. The cards cast shadows and do not receive them yet (GB-018). The cards' live power
+/// and armor are drawn from the provider's [NumberSheet], a layer of the same array (ADR 0053).
 ///
 /// Goldberry calls it on the UI thread with the window's device: [#init] once, [#resize] for each
 /// size, [#render] for every frame the canvas is drawn, [#dispose] when it leaves the tree.
@@ -82,6 +84,8 @@ public final class BoardRenderer implements Canvas3dRenderer {
     static final TextureFormat DEPTH_FORMAT = TextureFormat.D32_FLOAT;
     private static final float[] BACKGROUND = {0.035f, 0.03f, 0.025f};
     private static final int MINIMUM_INSTANCES = 64;
+    /// The card shader's numbers uniform without a number sheet: layer -1, the overlay paints them.
+    static final float[] NO_NUMBERS = {-1, -1, 1, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1};
 
     private final BoardScene scene;
     private final Consumer<RenderSample> listener;
@@ -232,11 +236,18 @@ public final class BoardRenderer implements Canvas3dRenderer {
         var viewProjection = scene.camera().viewProjection(aspect).rows();
         var instances = scene.instances();
         var wanted = new ArrayList<Long>(instances.size() * 2);
+        var sheet = faceProvider.numbers();
+        sheet.ifPresent(numbers -> {
+            wanted.add(numbers.powerKey());
+            wanted.add(numbers.armorKey());
+        });
         for (var instance : instances) {
             wanted.add(instance.look().face());
             wanted.add(instance.look().back());
         }
         faces.update(frame, wanted, faceProvider);
+        var numbers = sheet.map(found -> found.uniforms(faces.layerOf(found.powerKey()), faces.layerOf(found.armorKey())))
+                .orElse(NO_NUMBERS);
         var data = CardInstance.pack(instances, faces::layerOf);
         var buffer = instancesFor(instances.size());
         if (!meshUploaded || data.hasRemaining()) {
@@ -290,7 +301,7 @@ public final class BoardRenderer implements Canvas3dRenderer {
                 pass.bindVertexBuffer(1, buffer);
                 pass.bindFragmentSamplers(faces.sampler(), faces.texture());
                 pass.pushVertexUniforms(0, viewProjection);
-                pass.pushFragmentUniforms(0, light);
+                pass.pushFragmentUniforms(0, concat(light, numbers));
                 pass.draw(CardMesh.VERTICES, instances.size(), 0, 0);
             }
         };

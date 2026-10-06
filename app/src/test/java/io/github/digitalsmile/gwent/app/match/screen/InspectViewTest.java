@@ -73,7 +73,7 @@ class InspectViewTest {
         }
         var def = new CardDef(112101, Faction.NEUTRAL, CardType.UNIT, CardColor.GOLD, Rarity.LEGENDARY, 6, 0, 9,
                 List.of(), Set.of(), 1007, true, true);
-        return Optional.of(Image.of(new FaceComposer(assets).compose(new FaceRequest.Front(def, "Ciri", CardStyle.ARTWORK),
+        return Optional.of(Image.of(new FaceComposer(assets).compose(new FaceRequest.Front(def, CardStyle.ARTWORK),
                 CardFaces.PORTRAIT_WIDTH, CardFaces.PORTRAIT_HEIGHT)));
     }
 }

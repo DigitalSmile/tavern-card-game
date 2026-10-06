@@ -50,15 +50,17 @@ public final class BoardScene {
     /// The scale a spawned card pops in from, and a banished one shrinks to.
     static final float POP_SCALE = 0.6f;
     static final float GONE_SCALE = 0.05f;
-    /// How far the hand's other cards move aside from the hovered one.
-    static final float HAND_SPREAD = 0.16f;
+    /// How far the hand's other cards move aside from the hovered one, which is zoomed (ADR 0053).
+    static final float HAND_SPREAD = 0.5f;
+    /// How much larger a hovered card on a row or in a leader slot is drawn (ADR 0053).
+    static final float BOARD_ZOOM = 1.3f;
     /// How high a dragged card floats over the point of the surface under the pointer.
     static final float DRAG_HEIGHT = 0.45f;
     /// How far a dragged card leans towards the camera from lying flat.
     static final double DRAG_TILT = Math.toRadians(25);
 
     /// How far a hovered or selected card rises off a row, and off the hand.
-    static final float HOVER_LIFT = 0.05f;
+    static final float HOVER_LIFT = 0.15f;
     static final float SELECTED_LIFT = 0.12f;
     static final float HAND_HOVER_LIFT = 0.12f;
     static final float HAND_SELECTED_LIFT = 0.25f;
@@ -69,6 +71,8 @@ public final class BoardScene {
     private final Map<Integer, Tween> tweens = new HashMap<>();
     private final List<Ghost> ghosts = new ArrayList<>();
     private final Map<Integer, Spring> springs = new HashMap<>();
+    /// The pitch (x) and scale (y) of each card, on springs like its position.
+    private final Map<Integer, Spring> turns = new HashMap<>();
     private MotionTokens tokens = MotionTokens.bundled();
     private double lastStep = Double.NaN;
     private OptionalInt dragged = OptionalInt.empty();
@@ -183,6 +187,7 @@ public final class BoardScene {
         tweens.clear();
         ghosts.clear();
         springs.clear();
+        turns.clear();
     }
 
     /// Replaces the cards and sends them on their way as `motion` says (see the class comment).
@@ -205,6 +210,7 @@ public final class BoardScene {
                 if (!target.equals(before.get(key))) {
                     boolean play = isHand(old.get(key).placement()) && isRow(card.placement());
                     springs.remove(key);
+                    turns.remove(key);
                     tweens.put(key, play
                             ? new Tween(shown.get(key), start, tokens.seconds(tokens.move()), tokens.slam(), PLAY_ARC)
                             : new Tween(shown.get(key), start, tokens.seconds(tokens.move()), tokens.travel(), 0));
@@ -223,6 +229,7 @@ public final class BoardScene {
             }
             tweens.remove(key);
             springs.remove(key);
+            turns.remove(key);
             double start = now + motion.delay(key);
             var from = shown.get(key);
             var pile = motion.exits().get(key);
@@ -241,7 +248,9 @@ public final class BoardScene {
         }
         var targets = targets();
         return springs.entrySet().stream().anyMatch(e -> targets.containsKey(e.getKey())
-                && !e.getValue().resting(targets.get(e.getKey()).position()));
+                && !e.getValue().resting(targets.get(e.getKey()).position()))
+                || turns.entrySet().stream().anyMatch(e -> targets.containsKey(e.getKey())
+                && !e.getValue().resting(new Vec3((float) targets.get(e.getKey()).pitch(), targets.get(e.getKey()).scale(), 0)));
     }
 
     /// The time at which everything on its way has arrived; any past time when nothing moves.
@@ -273,6 +282,7 @@ public final class BoardScene {
         selected = keep(selected, keys);
         dragged = keep(dragged, keys);
         springs.keySet().retainAll(keys);
+        turns.keySet().retainAll(keys);
         revision++;
     }
 
@@ -405,10 +415,15 @@ public final class BoardScene {
             if (tween != null) {
                 pose = tween.at(now, target);
                 springs.remove(key);
+                turns.remove(key);
             } else {
                 var spring = springs.computeIfAbsent(key,
                         _ -> new Spring(target.position(), tokens.springStiffness(), tokens.springDamping()));
-                pose = new CardPose(spring.step(target.position(), dt), target.pitch(), target.scale());
+                var goal = new Vec3((float) target.pitch(), target.scale(), 0);
+                var turn = turns.computeIfAbsent(key,
+                        _ -> new Spring(goal, tokens.springStiffness(), tokens.springDamping()));
+                var turned = turn.step(goal, dt);
+                pose = new CardPose(spring.step(target.position(), dt), turned.x(), turned.y());
             }
             out.put(key, pose);
         }
@@ -453,13 +468,19 @@ public final class BoardScene {
                 case Placement.InLane(var lane) -> {
                     int index = indices.get(key);
                     var pose = BoardLayout.cardPose(lane, index, counts.get(lane), lift(lane, isHovered, isSelected));
-                    if (lane == Lane.PLAYER_HAND && hoveredInHand >= 0 && index != hoveredInHand) {
-                        float aside = index < hoveredInHand ? -HAND_SPREAD : HAND_SPREAD;
-                        pose = new CardPose(pose.position().plus(new Vec3(aside, 0, 0)), pose.pitch(), pose.scale());
+                    if (lane == Lane.PLAYER_HAND && hoveredInHand >= 0) {
+                        if (index == hoveredInHand && !isSelected) {
+                            pose = BoardLayout.handZoom(pose, camera);
+                        } else if (index != hoveredInHand) {
+                            float aside = index < hoveredInHand ? -HAND_SPREAD : HAND_SPREAD;
+                            pose = new CardPose(pose.position().plus(new Vec3(aside, 0, 0)), pose.pitch(), pose.scale());
+                        }
+                    } else if (lane.isRow() && isHovered && dragged.isEmpty()) {
+                        pose = pose.scaled(BOARD_ZOOM);
                     }
                     yield pose;
                 }
-                case Placement.Free(var free) -> free;
+                case Placement.Free(var free) -> isHovered && dragged.isEmpty() ? free.lifted(HOVER_LIFT).scaled(BOARD_ZOOM) : free;
             });
         }
         return out;

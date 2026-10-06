@@ -1,72 +1,79 @@
 package io.github.digitalsmile.gwent.app.card.face;
 
-import io.github.digitalsmile.gwent.app.i18n.Language;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 
 import java.util.Objects;
 
-/// What a composed face shows, as the opaque key a card's look carries to the renderer (ADR 0049):
-/// a card's front (its id, in a style and a language, since the name is on it) or a faction's back
-/// (in a style). [#code] packs it into a `long` that is never 0, `CardLook.NO_FACE`.
+/// What a composed layer of the face array shows, as the opaque key a card's look carries to the
+/// renderer (ADR 0049, ADR 0053): a card's front (its id, in a style), a faction's back (in a style),
+/// or one of the number sheet's two layers. Faces carry no text, so no language. [#code] packs it
+/// into a `long` that is never 0, `CardLook.NO_FACE`.
 ///
-/// @param side  front or back
-/// @param id    the card id of a front; the faction's ordinal of a back
+/// @param kind  what it shows
+/// @param id    the card id of a front; the faction's ordinal of a back; 0 for a sheet
 /// @param style how it is drawn
-/// @param language the name's language; [Language#ENGLISH] for a back, which has no text
-public record FaceKey(Side side, int id, CardStyle style, Language language) {
+public record FaceKey(Kind kind, int id, CardStyle style) {
 
-    /// Which side of a card.
-    public enum Side {
+    /// What a layer shows.
+    public enum Kind {
         FRONT,
-        BACK
+        BACK,
+        /// gwent.one's power digits, 0 to 20.
+        POWER_DIGITS,
+        /// gwent.one's armor digits, 0 to 20, and the armor's shield icon.
+        ARMOR_DIGITS
     }
 
     private static final long MARK = 1L << 62;
 
     public FaceKey {
-        Objects.requireNonNull(side, "side");
+        Objects.requireNonNull(kind, "kind");
         Objects.requireNonNull(style, "style");
-        Objects.requireNonNull(language, "language");
         if (id < 0) {
             throw new IllegalArgumentException("a face of id " + id);
         }
     }
 
-    public static FaceKey front(int cardId, CardStyle style, Language language) {
-        return new FaceKey(Side.FRONT, cardId, style, language);
+    public static FaceKey front(int cardId, CardStyle style) {
+        return new FaceKey(Kind.FRONT, cardId, style);
     }
 
     public static FaceKey back(Faction faction, CardStyle style) {
-        return new FaceKey(Side.BACK, faction.ordinal(), style, Language.ENGLISH);
+        return new FaceKey(Kind.BACK, faction.ordinal(), style);
+    }
+
+    /// The power layer of the number sheet.
+    public static FaceKey powerDigits() {
+        return new FaceKey(Kind.POWER_DIGITS, 0, CardStyle.ARTWORK);
+    }
+
+    /// The armor layer of the number sheet.
+    public static FaceKey armorDigits() {
+        return new FaceKey(Kind.ARMOR_DIGITS, 0, CardStyle.ARTWORK);
     }
 
     /// The key as a look carries it.
     public long code() {
-        return MARK | (long) side.ordinal() << 48 | (long) style.ordinal() << 44 | (long) language.ordinal() << 40
-                | (id & 0xFFFF_FFFFL);
+        return MARK | (long) kind.ordinal() << 48 | (long) style.ordinal() << 44 | (id & 0xFFFF_FFFFL);
     }
 
     /// The key a look carries back to what it names.
     ///
     /// @throws IllegalArgumentException for a number no key packs into
     public static FaceKey of(long code) {
-        if ((code & MARK) == 0) {
-            throw new IllegalArgumentException("not a face key: " + Long.toHexString(code));
-        }
-        int side = (int) (code >>> 48 & 0xF);
+        int kind = (int) (code >>> 48 & 0xF);
         int style = (int) (code >>> 44 & 0xF);
-        int language = (int) (code >>> 40 & 0xF);
-        if (side >= Side.values().length || style >= CardStyle.values().length || language >= Language.values().length) {
+        if ((code & MARK) == 0 || kind >= Kind.values().length || style >= CardStyle.values().length
+                || (code >>> 32 & 0xFFF) != 0) {
             throw new IllegalArgumentException("not a face key: " + Long.toHexString(code));
         }
-        return new FaceKey(Side.values()[side], (int) (code & 0xFFFF_FFFFL), CardStyle.values()[style],
-                Language.values()[language]);
+        return new FaceKey(Kind.values()[kind], (int) (code & 0xFFFF_FFFFL), CardStyle.values()[style]);
     }
 
     /// The faction of a back.
     public Faction faction() {
-        if (side != Side.BACK) {
-            throw new IllegalStateException("a front has no faction of its own");
+        if (kind != Kind.BACK) {
+            throw new IllegalStateException(kind + " has no faction");
         }
         return Faction.values()[id];
     }
