@@ -1,0 +1,81 @@
+#include <metal_stdlib>
+#include <simd/simd.h>
+
+using namespace metal;
+
+struct Particle
+{
+    float4 positionAge;
+    float4 velocityLife;
+    float4 colourSize;
+    float4 motion;
+};
+
+struct type_RWStructuredBuffer_Particle
+{
+    Particle _m0[1];
+};
+
+struct type_Step
+{
+    float4 _step;
+};
+
+kernel void main0(device type_RWStructuredBuffer_Particle& particles [[buffer(0)]], constant type_Step& Step [[buffer(1)]], uint3 gl_GlobalInvocationID [[thread_position_in_grid]])
+{
+    do
+    {
+        if (gl_GlobalInvocationID.x >= uint(Step._step.y))
+        {
+            break;
+        }
+        float4 _49 = particles._m0[gl_GlobalInvocationID.x].positionAge;
+        float4 _51 = particles._m0[gl_GlobalInvocationID.x].velocityLife;
+        float4 _53 = particles._m0[gl_GlobalInvocationID.x].colourSize;
+        float4 _55 = particles._m0[gl_GlobalInvocationID.x].motion;
+        if (_51.w <= 0.0)
+        {
+            break;
+        }
+        float _63 = _49.w + Step._step.x;
+        float4 _64 = _49;
+        _64.w = _63;
+        if (_63 >= _51.w)
+        {
+            float4 _68 = _51;
+            _68.w = 0.0;
+            particles._m0[gl_GlobalInvocationID.x] = Particle{ _64, _68, _53, _55 };
+            break;
+        }
+        float3 _70 = _51.xyz;
+        _70.y = _51.y - (_55.z * Step._step.x);
+        float3 _80 = _70 * exp((-_55.y) * Step._step.x);
+        float3 _83 = _64.xyz + (_80 * Step._step.x);
+        bool _90;
+        if (_83.y < 0.0030000000260770320892333984375)
+        {
+            _90 = _80.y < 0.0;
+        }
+        else
+        {
+            _90 = false;
+        }
+        float3 _101;
+        float3 _102;
+        if (_90)
+        {
+            float3 _93 = _83;
+            _93.y = 0.0030000000260770320892333984375;
+            _101 = float3(_80.x * 0.60000002384185791015625, _80.y * (-0.25), _80.z * 0.60000002384185791015625);
+            _102 = _93;
+        }
+        else
+        {
+            _101 = _80;
+            _102 = _83;
+        }
+        particles._m0[gl_GlobalInvocationID.x] = Particle{ float4(_102.x, _102.y, _102.z, _64.w), float4(_101.x, _101.y, _101.z, _51.w), _53, _55 };
+        break;
+    } while(false);
+}
+

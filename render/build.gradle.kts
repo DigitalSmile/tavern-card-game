@@ -88,7 +88,8 @@ abstract class CompileShaders @Inject constructor(private val exec: ExecOperatio
             val profile = when {
                 name.endsWith(".vert") -> "vs_6_0"
                 name.endsWith(".frag") -> "ps_6_0"
-                else -> throw GradleException("${source.name}: a shader is <name>.vert.hlsl or <name>.frag.hlsl")
+                name.endsWith(".comp") -> "cs_6_0"
+                else -> throw GradleException("${source.name}: a shader is <name>.vert.hlsl, <name>.frag.hlsl or <name>.comp.hlsl")
             }
             val spirv = File(out, "$name.spv")
             run(listOf(dxc.get(), "-T", profile, "-E", "main", "-spirv", "-Fo", spirv.path, source.path))

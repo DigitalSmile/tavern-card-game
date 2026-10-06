@@ -6,6 +6,7 @@ import io.github.digitalsmile.gwent.render.board.Pile;
 import io.github.digitalsmile.gwent.render.card.CardLook;
 import io.github.digitalsmile.gwent.render.math.Vec3;
 import io.github.digitalsmile.gwent.render.motion.MotionTokens;
+import io.github.digitalsmile.gwent.render.particle.Bursts;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -15,6 +16,7 @@ import java.util.OptionalInt;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// The scene's motion (ADR 0044) on a clock the test sets.
@@ -49,6 +51,50 @@ class BoardSceneMotionTest {
         assertFalse(scene.animating());
         var slot = BoardLayout.cardPose(Lane.PLAYER_MELEE, 0, 1, 0).position();
         assertTrue(centre(0).near(slot, 1e-5f));
+    }
+
+    @Test
+    void aPlayedCardKicksUpDustWhereAndWhenItLands() {
+        scene.cards(List.of(card(1, Lane.PLAYER_HAND), new SceneCard(2, Placement.in(Lane.PLAYER_HAND),
+                new CardLook(0x354A66, true, 2))));
+        scene.cards(List.of(card(1, Lane.PLAYER_MELEE), new SceneCard(2, Placement.in(Lane.PLAYER_HAND),
+                new CardLook(0x354A66, true, 2))), Motion.of(TOKENS));
+        assertEquals(List.of(), scene.due(MOVE - 0.01), "not before it lands");
+        var due = scene.due(MOVE);
+        assertEquals(1, due.size());
+        var slot = BoardLayout.cardPose(Lane.PLAYER_MELEE, 0, 1, 0).position();
+        assertTrue(due.getFirst().origin().near(new Vec3(slot.x(), 0, slot.z()), 1e-5f), "on the table under it");
+        assertEquals(MOVE, due.getFirst().at(), 1e-9);
+        assertEquals(Bursts.deployDust(false), due.getFirst().emitter());
+        assertEquals(List.of(), scene.due(MOVE + 1), "taken once");
+    }
+
+    @Test
+    void aGoldCardsDustIsHeavierAndBurstsHaveSeedsOfTheirOwn() {
+        var gold = new CardLook(0x354A66, true, 2);
+        scene.cards(List.of(new SceneCard(1, Placement.in(Lane.PLAYER_HAND), gold), card(2, Lane.OPPONENT_HAND)));
+        scene.cards(List.of(new SceneCard(1, Placement.in(Lane.PLAYER_RANGED), gold), card(2, Lane.OPPONENT_MELEE)),
+                Motion.of(TOKENS));
+        var due = scene.due(MOVE);
+        assertEquals(2, due.size(), "the opponent's play lands too");
+        assertEquals(Bursts.deployDust(true), due.getFirst().emitter());
+        assertNotEquals(due.get(0).seed(), due.get(1).seed());
+    }
+
+    @Test
+    void placingCardsAtOnceDropsTheBurstsAskedFor() {
+        scene.cards(List.of(card(1, Lane.PLAYER_HAND)));
+        scene.cards(List.of(card(1, Lane.PLAYER_MELEE)), Motion.of(TOKENS));
+        scene.emit(Bursts.deployDust(false), Vec3.ZERO, 0);
+        scene.cards(List.of(card(1, Lane.PLAYER_MELEE)));
+        assertEquals(List.of(), scene.due(10));
+    }
+
+    @Test
+    void aMoveBetweenRowsKicksUpNothing() {
+        scene.cards(List.of(card(1, Lane.PLAYER_MELEE)));
+        scene.cards(List.of(card(1, Lane.PLAYER_RANGED)), Motion.of(TOKENS));
+        assertEquals(List.of(), scene.due(10));
     }
 
     @Test

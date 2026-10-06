@@ -23,7 +23,9 @@ public enum Shaders {
     POST_VERTEX("post.vert", ShaderStage.VERTEX, 0, 0),
     BLOOM_DOWN("bloom_down.frag", ShaderStage.FRAGMENT, 1, 1),
     BLOOM_UP("bloom_up.frag", ShaderStage.FRAGMENT, 1, 1),
-    POST_FINAL("post_final.frag", ShaderStage.FRAGMENT, 2, 1);
+    POST_FINAL("post_final.frag", ShaderStage.FRAGMENT, 2, 1),
+    PARTICLE_VERTEX("particle.vert", ShaderStage.VERTEX, 0, 1, 1),
+    PARTICLE_FRAGMENT("particle.frag", ShaderStage.FRAGMENT, 0, 0);
 
     /// The resource directory the compiled shaders live in.
     public static final String DIRECTORY = "/io/github/digitalsmile/gwent/render/shaders/";
@@ -32,12 +34,18 @@ public enum Shaders {
     private final ShaderStage stage;
     private final int samplers;
     private final int uniformBuffers;
+    private final int storageBuffers;
 
     Shaders(String baseName, ShaderStage stage, int samplers, int uniformBuffers) {
+        this(baseName, stage, samplers, uniformBuffers, 0);
+    }
+
+    Shaders(String baseName, ShaderStage stage, int samplers, int uniformBuffers, int storageBuffers) {
         this.baseName = baseName;
         this.stage = stage;
         this.samplers = samplers;
         this.uniformBuffers = uniformBuffers;
+        this.storageBuffers = storageBuffers;
     }
 
     /// `card.vert`, …: the source is `src/main/shaders/<base name>.hlsl`.
@@ -47,10 +55,13 @@ public enum Shaders {
 
     /// The code in every format that was compiled.
     public ShaderCode load() {
-        return ShaderCode.load(stage, DIRECTORY + baseName, samplers, uniformBuffers, Shaders::resource);
+        return ShaderCode.load(DIRECTORY + baseName, ShaderCode.builder(stage)
+                .samplers(samplers)
+                .uniformBuffers(uniformBuffers)
+                .storageBuffers(storageBuffers), Shaders::resource);
     }
 
-    private static InputStream resource(String name) {
+    static InputStream resource(String name) {
         return Shaders.class.getResourceAsStream(name);
     }
 }

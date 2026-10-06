@@ -23,6 +23,8 @@ class QualityTest {
         assertEquals(4096, high.shadowSize(), "4096² shadows on High");
         assertTrue(high.bloom());
         assertEquals(medium, Quality.standard());
+        assertEquals(1, medium.particleShare());
+        assertEquals(0.25f, low.particleShare(), "a quarter of the particles on Low");
     }
 
     @Test
@@ -49,7 +51,8 @@ class QualityTest {
     @Test
     void badFeaturesAreRefused() {
         assertThrows(IllegalArgumentException.class, () -> Quality.standard().withSamples(3));
-        assertThrows(IllegalArgumentException.class, () -> new Quality(Tier.LOW, 1, 1000, false));
-        assertThrows(IllegalArgumentException.class, () -> new Quality(Tier.LOW, 1, 128, false));
+        assertThrows(IllegalArgumentException.class, () -> new Quality(Tier.LOW, 1, 1000, false, 1024));
+        assertThrows(IllegalArgumentException.class, () -> new Quality(Tier.LOW, 1, 128, false, 1024));
+        assertThrows(IllegalArgumentException.class, () -> new Quality(Tier.LOW, 1, 1024, false, 10));
     }
 }

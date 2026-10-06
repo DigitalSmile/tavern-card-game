@@ -67,8 +67,9 @@ import java.util.function.Supplier;
 /// Goldberry calls it on the UI thread with the window's device: [#init] once, [#resize] for each
 /// size, [#render] for every frame the canvas is drawn, [#dispose] when it leaves the tree.
 ///
-/// What it draws with is its [Quality] (ADR 0060): the samples per pixel, the shadow map's size and
-/// the bloom. The scene is drawn in HDR into the [PostChain]'s scene texture, which brings it into
+/// What it draws with is its [Quality] (ADR 0060): the samples per pixel, the shadow map's size,
+/// the bloom and the particle budget. The scene's bursts are simulated and drawn by the
+/// [ParticlePass] (ADR 0061), after the cards. The scene is drawn in HDR into the [PostChain]'s scene texture, which brings it into
 /// the canvas's colour target through the bloom and the tone curve. With more than one sample (ADR
 /// 0051, 4 on Medium) it draws into multisampled colour and depth targets of its own, made at each
 /// size, and resolves them into the scene texture: the cards' edges are smoothed. With one it draws
@@ -106,6 +107,7 @@ public final class BoardRenderer implements Canvas3dRenderer {
     private Supplier<Optional<TableSigns>> signs = Optional::empty;
     private SignPass signPass;
     private PostChain postChain;
+    private ParticlePass particlePass;
 
     private GpuDevice device;
     private GraphicsPipeline boardPipeline;
@@ -232,6 +234,8 @@ public final class BoardRenderer implements Canvas3dRenderer {
         faces = new FaceTextures(device);
         signPass = new SignPass(device, this::shader, depthFragment, DEPTH_FORMAT, COLOUR, quality.samples());
         postChain = new PostChain(device, this::shader, CANVAS, quality.bloom(), post);
+        particlePass = new ParticlePass(device, this::shader, COLOUR, DEPTH_FORMAT, quality.samples(), quality.particles(),
+                quality.particleShare());
         meshUploaded = false;
         instanceCapacity = 0;
         instanceBuffer = null;
@@ -293,6 +297,7 @@ public final class BoardRenderer implements Canvas3dRenderer {
             });
             meshUploaded = true;
         }
+        particlePass.simulate(frame, scene.due(scene.now()), scene.now());
         var light = lightUniforms(scene.camera().eye(), (float) target.seconds());
         frame.renderPass(DepthTarget.clear(shadowMap), pass -> {
             pass.bindPipeline(propShadowPipeline);
@@ -338,6 +343,7 @@ public final class BoardRenderer implements Canvas3dRenderer {
             }
             digits.ifPresent(found -> signPass.digits(pass, viewProjection, faces.sampler(), faces.texture(),
                     faces.layerOf(found.key())));
+            particlePass.draw(pass, viewProjection, scene.camera());
         };
         if (multisampledColour != null) {
             frame.renderPass(multisampledColour, clear, postChain.scene().level(0), DepthTarget.clear(sceneDepth), draw);
@@ -356,6 +362,10 @@ public final class BoardRenderer implements Canvas3dRenderer {
         if (postChain != null) {
             postChain.close();
             postChain = null;
+        }
+        if (particlePass != null) {
+            particlePass.close();
+            particlePass = null;
         }
         if (signPass != null) {
             signPass.close();

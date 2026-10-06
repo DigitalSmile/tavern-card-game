@@ -44,6 +44,15 @@ class ShaderManifestTest {
         assertEquals(EnumSet.of(ShaderFormat.SPIRV, ShaderFormat.DXIL, ShaderFormat.MSL), shader.load().formats());
     }
 
+    @ParameterizedTest
+    @EnumSource(ComputeShaders.class)
+    void everyComputeShaderIsCompiledToEveryFormatFromItsCurrentSource(ComputeShaders shader) throws Exception {
+        var source = SOURCES.resolve(shader.baseName() + ".hlsl");
+        assertEquals(sha256(withIncludes(source, new HashSet<>())), manifest().getProperty(shader.baseName() + ".sha256"),
+                source + " changed since the bytecode was compiled: run ./gradlew :render:compileShaders");
+        assertEquals(EnumSet.of(ShaderFormat.SPIRV, ShaderFormat.DXIL, ShaderFormat.MSL), shader.load().formats());
+    }
+
     @Test
     void everySourceIsAShader() throws IOException {
         Set<String> sources;
@@ -53,7 +62,9 @@ class ShaderManifestTest {
                     .map(name -> name.substring(0, name.length() - ".hlsl".length()))
                     .collect(Collectors.toSet());
         }
-        assertEquals(Arrays.stream(Shaders.values()).map(Shaders::baseName).collect(Collectors.toSet()), sources);
+        var shaders = Arrays.stream(Shaders.values()).map(Shaders::baseName).collect(Collectors.toCollection(HashSet::new));
+        Arrays.stream(ComputeShaders.values()).map(ComputeShaders::baseName).forEach(shaders::add);
+        assertEquals(shaders, sources);
     }
 
     private static Properties manifest() throws IOException {

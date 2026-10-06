@@ -11,6 +11,9 @@ import io.github.digitalsmile.gwent.render.card.CardInstance;
 import io.github.digitalsmile.gwent.render.card.CardMesh;
 import io.github.digitalsmile.gwent.render.math.Vec3;
 import io.github.digitalsmile.gwent.render.motion.MotionTokens;
+import io.github.digitalsmile.gwent.render.particle.Bursts;
+import io.github.digitalsmile.gwent.render.particle.Emission;
+import io.github.digitalsmile.gwent.render.particle.Emitter;
 import io.github.digitalsmile.gwent.render.pick.Picker;
 
 import java.util.ArrayList;
@@ -41,6 +44,10 @@ import java.util.function.DoubleSupplier;
 ///
 /// Beside the hands lie the piles (ADR 0046): stacks drawn from [#piles(Map)], never picked. Cards
 /// leave for and come from the top of their pile.
+///
+/// Bursts of particles are asked for at a time of the scene's clock ([#emit]) and taken by the
+/// renderer when they are [#due] (ADR 0061). A card played from a hand onto a row kicks up the
+/// deploy impact's dust where and when it lands.
 public final class BoardScene {
 
     /// How high a played card arcs between the hand and its slot: 0.6 card widths (design system 7).
@@ -82,6 +89,8 @@ public final class BoardScene {
     private OptionalInt selected = OptionalInt.empty();
     private Set<Integer> marked = Set.of();
     private Map<Pile, PileStack> piles = Map.of();
+    private final List<Emission> emissions = new ArrayList<>();
+    private long bursts;
     private long revision;
 
     /// A card gone from the scene, on its way out.
@@ -188,6 +197,7 @@ public final class BoardScene {
         ghosts.clear();
         springs.clear();
         turns.clear();
+        emissions.clear();
     }
 
     /// Replaces the cards and sends them on their way as `motion` says (see the class comment).
@@ -211,9 +221,14 @@ public final class BoardScene {
                     boolean play = isHand(old.get(key).placement()) && isRow(card.placement());
                     springs.remove(key);
                     turns.remove(key);
+                    double travel = tokens.seconds(tokens.move());
                     tweens.put(key, play
-                            ? new Tween(shown.get(key), start, tokens.seconds(tokens.move()), tokens.slam(), PLAY_ARC)
-                            : new Tween(shown.get(key), start, tokens.seconds(tokens.move()), tokens.travel(), 0));
+                            ? new Tween(shown.get(key), start, travel, tokens.slam(), PLAY_ARC)
+                            : new Tween(shown.get(key), start, travel, tokens.travel(), 0));
+                    if (play) {
+                        var landing = target.position();
+                        emit(Bursts.deployDust(card.look().gold()), new Vec3(landing.x(), 0, landing.z()), start + travel);
+                    }
                 }
             } else if (motion.entrances().containsKey(key)) {
                 tweens.put(key, new Tween(pileTop(motion.entrances().get(key)), start,
@@ -239,6 +254,28 @@ public final class BoardScene {
                     pileTop(pile)));
         }
         revision++;
+    }
+
+    /// Asks for a burst of `emitter` at `origin` once the scene's clock reaches `at`; each burst has a
+    /// seed of its own, in the order asked.
+    public void emit(Emitter emitter, Vec3 origin, double at) {
+        emissions.add(new Emission(emitter, origin, at, 0x9E37_79B9_7F4A_7C15L * ++bursts));
+    }
+
+    /// The bursts due at `now`, taken out, in the order they were asked for.
+    public List<Emission> due(double now) {
+        if (emissions.isEmpty()) {
+            return List.of();
+        }
+        var out = new ArrayList<Emission>();
+        for (var it = emissions.iterator(); it.hasNext(); ) {
+            var emission = it.next();
+            if (emission.at() <= now) {
+                out.add(emission);
+                it.remove();
+            }
+        }
+        return out;
     }
 
     /// Whether anything is on its way at the scene's time, a clip or a spring.
