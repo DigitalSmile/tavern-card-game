@@ -114,7 +114,8 @@ public record CardLabels(Supplier<BoardScene> scene, Supplier<Map<Integer, CardV
     }
 
     /// The labels for a view of `aspect`: power for every visible unit, armor above zero, charges
-    /// above zero, else a cooldown above zero; not the power or armor the faces draw.
+    /// above zero, else a cooldown above zero; not the power or armor the faces draw, and nothing on
+    /// a card a dissolve is burning away (ADR 0063).
     public List<Label> labels(double aspect) {
         var scene = this.scene.get();
         var views = this.views.get();
@@ -124,7 +125,7 @@ public record CardLabels(Supplier<BoardScene> scene, Supplier<Map<Integer, CardV
         var counters = scene.anchors(COUNTER, aspect);
         for (int i = 0; i < badges.size(); i++) {
             var view = views.get(badges.get(i).key());
-            if (view == null || view.hidden()) {
+            if (view == null || view.hidden() || scene.dissolve(badges.get(i).key()) > 0) {
                 continue;
             }
             var card = view.card().orElseThrow();

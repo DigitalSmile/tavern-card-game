@@ -1,0 +1,35 @@
+package io.github.digitalsmile.gwent.render.vfx;
+
+/// The effect classes of design system 6.2 that the board plays (ADR 0063): the fallback look of
+/// every card's moment, until a card has an entry of its own (design system 6.5).
+public enum EffectClass {
+    /// A card lands on a row: dust from under its edges, the table shaken by its colour, a gold
+    /// card's foil swept.
+    DEPLOY,
+    /// Sparks at the target, a hit flash in the damage colour, the card jolted.
+    DAMAGE,
+    /// Motes rising over the card, a sweep up it in the boost colour.
+    BOOST,
+    /// As a boost, white-green and slower.
+    HEAL,
+    /// A steel shimmer over the card.
+    ARMOR_GAIN,
+    /// Steel shards and a metallic burst; the card jolted.
+    ARMOR_BREAK,
+    /// An ember dissolve from the edges, embers and ash rising.
+    DESTROY,
+    /// A white dissolve, no trail.
+    BANISH,
+    /// A card forms out of light: a reverse dissolve and a flash.
+    SPAWN,
+    /// A card arrives from the deck and lands lighter than a deploy.
+    SUMMON,
+    /// A card comes back from the graveyard: a ghost-green reverse dissolve and motes.
+    RESURRECT,
+    /// A card slides between rows: dust where it arrives.
+    MOVE,
+    /// A pulse ring from the card whose Order is used.
+    ORDER,
+    /// A card becomes another: a flash.
+    TRANSFORM
+}

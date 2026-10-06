@@ -4,6 +4,7 @@ import io.github.digitalsmile.gwent.app.match.view.CardView;
 import io.github.digitalsmile.gwent.app.match.view.Scoreboard;
 import io.github.digitalsmile.gwent.render.board.Pile;
 import io.github.digitalsmile.gwent.render.scene.SceneCard;
+import io.github.digitalsmile.gwent.render.vfx.VfxCue;
 
 import java.util.List;
 import java.util.Map;
@@ -20,8 +21,9 @@ import java.util.Objects;
 /// @param exits     cards that go now and go to a pile (destroyed, back into the deck)
 /// @param board     the scoreboard from this keyframe on: crowns, plaques, the coin, the piles
 /// @param cues      what fires now, in order
+/// @param effects   what plays on its cards now (ADR 0063), in order
 public record Keyframe(double at, List<SceneCard> cards, Map<Integer, CardView> views, Map<Integer, Pile> entrances,
-                       Map<Integer, Pile> exits, Scoreboard board, List<Cue> cues) {
+                       Map<Integer, Pile> exits, Scoreboard board, List<Cue> cues, List<VfxCue> effects) {
 
     public Keyframe {
         cards = List.copyOf(cards);
@@ -30,5 +32,12 @@ public record Keyframe(double at, List<SceneCard> cards, Map<Integer, CardView> 
         exits = Map.copyOf(exits);
         Objects.requireNonNull(board, "board");
         cues = List.copyOf(cues);
+        effects = List.copyOf(effects);
+    }
+
+    /// A keyframe that plays no effect.
+    public Keyframe(double at, List<SceneCard> cards, Map<Integer, CardView> views, Map<Integer, Pile> entrances,
+                    Map<Integer, Pile> exits, Scoreboard board, List<Cue> cues) {
+        this(at, cards, views, entrances, exits, board, cues, List.of());
     }
 }

@@ -7,6 +7,10 @@ import io.github.digitalsmile.gwent.render.card.CardLook;
 import io.github.digitalsmile.gwent.render.math.Vec3;
 import io.github.digitalsmile.gwent.render.motion.MotionTokens;
 import io.github.digitalsmile.gwent.render.particle.Bursts;
+import io.github.digitalsmile.gwent.render.vfx.CardSurface;
+import io.github.digitalsmile.gwent.render.vfx.EffectClass;
+import io.github.digitalsmile.gwent.render.vfx.Flavor;
+import io.github.digitalsmile.gwent.render.vfx.VfxCue;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -63,7 +67,7 @@ class BoardSceneMotionTest {
         var due = scene.due(MOVE);
         assertEquals(1, due.size());
         var slot = BoardLayout.cardPose(Lane.PLAYER_MELEE, 0, 1, 0).position();
-        assertTrue(due.getFirst().origin().near(new Vec3(slot.x(), 0, slot.z()), 1e-5f), "on the table under it");
+        assertTrue(due.getFirst().origin().near(slot, 1e-4f), "where the card lies: " + due.getFirst().origin());
         assertEquals(MOVE, due.getFirst().at(), 1e-9);
         assertEquals(Bursts.deployDust(false), due.getFirst().emitter());
         assertEquals(List.of(), scene.due(MOVE + 1), "taken once");
@@ -95,6 +99,52 @@ class BoardSceneMotionTest {
         scene.cards(List.of(card(1, Lane.PLAYER_MELEE)));
         scene.cards(List.of(card(1, Lane.PLAYER_RANGED)), Motion.of(TOKENS));
         assertEquals(List.of(), scene.due(10));
+    }
+
+    @Test
+    void anEffectsBurstFollowsItsCardAndItsTracksShowOnIt() {
+        scene.cards(List.of(card(1, Lane.PLAYER_MELEE)));
+        scene.play(new VfxCue(EffectClass.DAMAGE, Flavor.FIRE, 1));
+        var instance = scene.instances().getFirst();
+        assertTrue(instance.surface().flash() > 0.9f, "the hit flash at once");
+        var due = scene.due(0);
+        assertEquals(1, due.size(), "the sparks");
+        var slot = BoardLayout.cardPose(Lane.PLAYER_MELEE, 0, 1, 0).position();
+        assertTrue(due.getFirst().origin().near(slot.plus(new Vec3(0, 0.05f, 0)), 1e-4f), "over the card");
+        now = 1;
+        assertEquals(CardSurface.NONE, scene.instances().getFirst().surface(), "over");
+    }
+
+    @Test
+    void aBurstOverACardNotOnTheTableIsDropped() {
+        scene.cards(List.of(card(1, Lane.PLAYER_MELEE)));
+        scene.play(new VfxCue(EffectClass.SPAWN, Flavor.PHYSICAL, 9));
+        assertEquals(List.of(), scene.due(5));
+    }
+
+    @Test
+    void aLandingShakesTheCameraTheBoardIsDrawnThroughButNotTheOneItIsPickedThrough() {
+        scene.cards(List.of(card(1, Lane.PLAYER_HAND)));
+        scene.cards(List.of(card(1, Lane.PLAYER_MELEE)), Motion.of(TOKENS));
+        assertEquals(scene.camera(), scene.view(), "still before the landing");
+        now = MOVE + 0.03;
+        assertNotEquals(scene.camera().eye(), scene.view().eye(), "shaken as it lands");
+        assertEquals(BoardLayout.camera(), scene.camera(), "picking keeps the still camera");
+        now = MOVE + 1;
+        assertEquals(scene.camera(), scene.view());
+    }
+
+    @Test
+    void aDestroyedCardBurnsAwayAndStaysGoneOnItsWayOut() {
+        scene.cards(List.of(card(1, Lane.PLAYER_MELEE)));
+        scene.play(new VfxCue(EffectClass.DESTROY, Flavor.FIRE, 1));
+        now = 0.35;
+        float halfway = scene.instances().getFirst().surface().dissolve();
+        assertTrue(halfway > 0.3f && halfway < 0.8f, "burning: " + halfway);
+        now = 0.6;
+        scene.cards(List.of(), new Motion(TOKENS, Map.of(), Map.of(1, Pile.PLAYER_GRAVEYARD), Map.of()));
+        now = 0.7;
+        assertEquals(1, scene.instances().getFirst().surface().dissolve(), "the ghost stays burned away");
     }
 
     @Test

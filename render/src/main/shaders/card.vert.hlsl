@@ -26,8 +26,13 @@ struct Input
     [[vk::location(6)]] float4 tint : TEXCOORD6;
     // Hover, selected, mark, pattern seed.
     [[vk::location(7)]] float4 params : TEXCOORD7;
-    // The face texture array's layers of the front and the back, -1 for none (ADR 0049); zw unused.
+    // The face texture array's layers of the front and the back, -1 for none (ADR 0049); zw: the
+    // packed power and armor (ADR 0053).
     [[vk::location(8)]] float4 faces : TEXCOORD8;
+    // The effects on its surface (CardSurface, ADR 0063): the light (rgb) and the flash; the
+    // dissolve, the sweep (negative for none) and the glow.
+    [[vk::location(9)]] float4 fxLight : TEXCOORD9;
+    [[vk::location(10)]] float4 fxShape : TEXCOORD10;
 };
 
 struct Output
@@ -39,6 +44,8 @@ struct Output
     nointerpolation float4 tint : TEXCOORD3;
     nointerpolation float4 params : TEXCOORD4;
     nointerpolation float4 faces : TEXCOORD5;
+    nointerpolation float4 fxLight : TEXCOORD6;
+    nointerpolation float4 fxShape : TEXCOORD7;
     float4 position : SV_Position;
 };
 
@@ -56,6 +63,8 @@ Output main(Input input)
     output.tint = input.tint;
     output.params = input.params;
     output.faces = input.faces;
+    output.fxLight = input.fxLight;
+    output.fxShape = input.fxShape;
     output.position = mul(viewProjection, float4(world, 1.0));
     return output;
 }

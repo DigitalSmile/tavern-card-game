@@ -1,0 +1,61 @@
+#include <metal_stdlib>
+#include <simd/simd.h>
+
+using namespace metal;
+
+struct main0_in
+{
+    float3 in_var_TEXCOORD2 [[user(locn2)]];
+    float4 in_var_TEXCOORD4 [[user(locn4), flat]];
+    float4 in_var_TEXCOORD7 [[user(locn7), flat]];
+};
+
+fragment void main0(main0_in in [[stage_in]])
+{
+    bool _46 = in.in_var_TEXCOORD7.x > 0.0;
+    bool _146;
+    if (_46)
+    {
+        float _51 = in.in_var_TEXCOORD2.x * 0.697000026702880859375;
+        float2 _53 = float2(_51, in.in_var_TEXCOORD2.y);
+        float2 _57 = (_53 * 7.0) + float2(in.in_var_TEXCOORD4.w * 0.37000000476837158203125);
+        float2 _58 = floor(_57);
+        float2 _59 = fract(_57);
+        float2 _63 = (_59 * _59) * (float2(3.0) - (_59 * 2.0));
+        float _73 = _63.x;
+        float2 _92 = (_53 * 19.0) - float2(in.in_var_TEXCOORD4.w * 0.10999999940395355224609375);
+        float2 _93 = floor(_92);
+        float2 _94 = fract(_92);
+        float2 _98 = (_94 * _94) * (float2(3.0) - (_94 * 2.0));
+        float _108 = _98.x;
+        float _135 = fast::clamp((fast::clamp(precise::min(precise::min(_51, 0.697000026702880859375 - _51), precise::min(in.in_var_TEXCOORD2.y, 1.0 - in.in_var_TEXCOORD2.y)) * 2.857142925262451171875, 0.0, 1.0) * 0.550000011920928955078125) + (((mix(mix(fract(sin(dot(_58, float2(127.09999847412109375, 311.70001220703125))) * 43758.546875), fract(sin(dot(_58 + float2(1.0, 0.0), float2(127.09999847412109375, 311.70001220703125))) * 43758.546875), _73), mix(fract(sin(dot(_58 + float2(0.0, 1.0), float2(127.09999847412109375, 311.70001220703125))) * 43758.546875), fract(sin(dot(_58 + float2(1.0), float2(127.09999847412109375, 311.70001220703125))) * 43758.546875), _73), _63.y) * 0.60000002384185791015625) + (mix(mix(fract(sin(dot(_93, float2(127.09999847412109375, 311.70001220703125))) * 43758.546875), fract(sin(dot(_93 + float2(1.0, 0.0), float2(127.09999847412109375, 311.70001220703125))) * 43758.546875), _108), mix(fract(sin(dot(_93 + float2(0.0, 1.0), float2(127.09999847412109375, 311.70001220703125))) * 43758.546875), fract(sin(dot(_93 + float2(1.0), float2(127.09999847412109375, 311.70001220703125))) * 43758.546875), _108), _98.y) * 0.4000000059604644775390625)) * 0.449999988079071044921875), 0.0, 1.0);
+        bool _145;
+        if ((isunordered(in.in_var_TEXCOORD7.x, 1.0) || in.in_var_TEXCOORD7.x < 1.0))
+        {
+            bool _144;
+            if (_46)
+            {
+                _144 = _135 < ((in.in_var_TEXCOORD7.x * 1.07000005245208740234375) - 0.070000000298023223876953125);
+            }
+            else
+            {
+                _144 = false;
+            }
+            _145 = _144;
+        }
+        else
+        {
+            _145 = true;
+        }
+        _146 = _145;
+    }
+    else
+    {
+        _146 = false;
+    }
+    if (_146)
+    {
+        discard_fragment();
+    }
+}
+

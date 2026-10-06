@@ -7,6 +7,9 @@ import io.github.digitalsmile.gwent.render.math.Vec3;
 import io.github.digitalsmile.gwent.render.scene.BoardScene;
 import io.github.digitalsmile.gwent.render.scene.Placement;
 import io.github.digitalsmile.gwent.render.scene.SceneCard;
+import io.github.digitalsmile.gwent.render.vfx.EffectClass;
+import io.github.digitalsmile.gwent.render.vfx.Flavor;
+import io.github.digitalsmile.gwent.render.vfx.VfxCue;
 import io.github.digitalsmile.gwent.render.token.ColorTokens;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.fixture.TestCards;
@@ -61,6 +64,23 @@ class CardLabelsTest {
         assertTrue(labels.stream().allMatch(l -> l.ink() == INKS.counter()));
         var badge = scene.anchors(CardLabels.BADGE, 16 / 9.0).getFirst();
         assertTrue(labels.getFirst().fy() > badge.fy(), "below the power badge, at the bottom of the face");
+    }
+
+    @Test
+    void aCardBurningAwayLosesItsLabels() {
+        double[] now = {0};
+        var scene = BoardScene.board(() -> now[0]);
+        scene.cards(List.of(new SceneCard(1, Placement.in(Lane.PLAYER_MELEE), LOOK),
+                new SceneCard(2, Placement.in(Lane.PLAYER_MELEE), LOOK)));
+        var def = TestCards.special(13);
+        var first = new CardView(1, 0, Zone.MELEE, Optional.of(new CardView.Known("A", def, 0, 0, List.of(), "", 2, 0)));
+        var second = new CardView(2, 0, Zone.MELEE, Optional.of(new CardView.Known("B", def, 0, 0, List.of(), "", 4, 0)));
+        var labels = new CardLabels(() -> scene, () -> Map.of(1, first, 2, second), INKS);
+        scene.play(new VfxCue(EffectClass.DESTROY, Flavor.FIRE, 1));
+        assertEquals(List.of("2", "4"), labels.labels(16 / 9.0).stream().map(CardLabels.Label::text).toList(),
+                "the pause at zero before the burn");
+        now[0] = 0.3;
+        assertEquals(List.of("4"), labels.labels(16 / 9.0).stream().map(CardLabels.Label::text).toList());
     }
 
     @Test

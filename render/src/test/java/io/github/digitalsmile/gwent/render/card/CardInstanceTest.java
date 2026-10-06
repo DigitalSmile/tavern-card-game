@@ -1,6 +1,8 @@
 package io.github.digitalsmile.gwent.render.card;
 
 import io.github.digitalsmile.gwent.render.math.Mat4;
+import io.github.digitalsmile.gwent.render.math.Vec3;
+import io.github.digitalsmile.gwent.render.vfx.CardSurface;
 import org.junit.jupiter.api.Test;
 
 import java.nio.ByteBuffer;
@@ -69,6 +71,20 @@ class CardInstanceTest {
         assertEquals(-1f, packed.getFloat(), "no composed face");
         assertEquals(-1f, packed.getFloat());
         assertEquals(CardLook.NO_FACE, GOLD_RED.face());
+    }
+
+    @Test
+    void theEffectsOnTheSurfaceComeLast() {
+        var surface = new CardSurface(new Vec3(1, 2, 3), 0.5f, 0.25f, 0.75f, 0.4f, Vec3.ZERO);
+        var packed = CardInstance.pack(List.of(new CardInstance(Mat4.identity(), GOLD_RED, 0, 0, 0, surface)));
+        packed.position(96);
+        float[] expected = {1, 2, 3, 0.5f, 0.75f, 0.4f, 0.25f, 0};
+        for (float value : expected) {
+            assertEquals(value, packed.getFloat());
+        }
+        packed.position(96 + 20);
+        assertEquals(-1f, CardInstance.pack(List.of(new CardInstance(Mat4.identity(), GOLD_RED, 0, 0))).getFloat(96 + 20),
+                "no sweep without effects");
     }
 
     @Test

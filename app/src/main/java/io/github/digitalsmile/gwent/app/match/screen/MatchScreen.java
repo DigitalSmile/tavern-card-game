@@ -641,13 +641,14 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
         }
 
         /// The keyframe's table in the scene, its cards on their way, its piles and scoreboard; its
-        /// cues fired.
+        /// effects played on its cards (ADR 0063) and its cues fired.
         private void show(Keyframe keyframe) {
             board = keyframe.board();
             scene.piles(piles(board));
             scene.cards(Marking.of(keyframe.cards(), keyframe.views(), numbers()),
                     new Motion(widget().motion(), keyframe.entrances(), keyframe.exits(), Map.of()));
             views = keyframe.views();
+            keyframe.effects().forEach(scene::play);
             announcements.fire(keyframe.cues(), seconds(), texts());
         }
 

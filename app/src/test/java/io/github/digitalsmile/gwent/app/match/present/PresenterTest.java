@@ -13,9 +13,14 @@ import io.github.digitalsmile.gwent.render.card.CardLook;
 import io.github.digitalsmile.gwent.render.motion.MotionTokens;
 import io.github.digitalsmile.gwent.render.scene.Placement;
 import io.github.digitalsmile.gwent.render.scene.SceneCard;
+import io.github.digitalsmile.gwent.render.vfx.EffectClass;
+import io.github.digitalsmile.gwent.render.vfx.Flavor;
+import io.github.digitalsmile.gwent.render.vfx.VfxCue;
 import io.github.digitalsmile.gwent.rules.event.Event;
+import io.github.digitalsmile.gwent.rules.event.Event.ArmorChanged;
 import io.github.digitalsmile.gwent.rules.event.Event.CardDestroyed;
 import io.github.digitalsmile.gwent.rules.event.Event.CardDrawn;
+import io.github.digitalsmile.gwent.rules.event.Event.CardMoved;
 import io.github.digitalsmile.gwent.rules.event.Event.CardPlayed;
 import io.github.digitalsmile.gwent.rules.event.Event.CoinFlipped;
 import io.github.digitalsmile.gwent.rules.event.Event.OrderUsed;
@@ -66,6 +71,49 @@ class PresenterTest {
         assertEquals(0.4, beats.get(3).duration(), 1e-9, "turn change");
         assertEquals(beats.get(0).end(), beats.get(1).at(), 1e-9);
         assertTrue(beats.get(1).shown().contains(4));
+    }
+
+    @Test
+    void beatsPlayTheirEventsEffectsInTheirSourcesFlavor() {
+        var beats = Presenter.beats(List.of(new CardPlayed(0, 3, 13, Row.MELEE, 0),
+                new PowerChanged(4, 5, 2, PowerChangeCause.DAMAGE, 3), new PowerChanged(5, 2, 4, PowerChangeCause.BOOST, 3),
+                new CardDestroyed(4, 1, Zone.MELEE), new OrderUsed(0, 3, 1)), 0, TOKENS, Scoreboard.EMPTY,
+                id -> id == 3 ? Flavor.ARCANE : Flavor.BLOOD);
+        assertEquals(List.of(), beats.get(0).effects(), "the scene plays a deploy where the card lands");
+        assertEquals(List.of(new VfxCue(EffectClass.DAMAGE, Flavor.ARCANE, 4)), beats.get(1).effects(),
+                "a hit in its source's flavor");
+        assertEquals(EffectClass.BOOST, beats.get(2).effects().getFirst().effect());
+        assertEquals(List.of(new VfxCue(EffectClass.DESTROY, Flavor.FIRE, 4)), beats.get(3).effects());
+        assertEquals(List.of(new VfxCue(EffectClass.ORDER, Flavor.ARCANE, 3)), beats.get(4).effects());
+    }
+
+    @Test
+    void cardsSweptAtTheEndOfARoundBurnNot() {
+        var swept = Presenter.effects(new CardDestroyed(4, 1, Zone.MELEE), true, _ -> Flavor.PHYSICAL);
+        assertEquals(List.of(), swept);
+        assertEquals(EffectClass.ARMOR_BREAK, Presenter.effects(new ArmorChanged(4, 3, 0, PowerChangeCause.DAMAGE), false,
+                _ -> Flavor.PHYSICAL).getFirst().effect());
+        assertEquals(EffectClass.DAMAGE, Presenter.effects(new ArmorChanged(4, 3, 1, PowerChangeCause.DAMAGE), false,
+                _ -> Flavor.PHYSICAL).getFirst().effect(), "armor dented, not broken");
+        assertEquals(EffectClass.RESURRECT, Presenter.effects(new CardMoved(4, 0, Zone.GRAVEYARD, 0, Zone.MELEE, 0),
+                false, _ -> Flavor.PHYSICAL).getFirst().effect());
+        assertEquals(List.of(), Presenter.effects(new PowerChanged(4, 5, 5, PowerChangeCause.DAMAGE, 3), false,
+                _ -> Flavor.PHYSICAL), "no change, no hit");
+    }
+
+    @Test
+    void theKeyframeAtABeatsStartCarriesItsEffects() {
+        var state = MatchFixture.vanilla(73).state();
+        int unit = state.cards(0, Zone.HAND)[0];
+        var before = table(Map.of(unit, Lane.PLAYER_MELEE), 7);
+        var after = table(Map.of(unit, Lane.PLAYER_MELEE), 4);
+        var timeline = Presenter.present(before, after, List.<Event>of(new TurnStarted(0),
+                new PowerChanged(unit, 7, 4, PowerChangeCause.DAMAGE, unit)), state, 0, TOKENS);
+        var hit = timeline.keyframes().stream().filter(k -> !k.effects().isEmpty()).findFirst().orElseThrow();
+        assertEquals(0.4, hit.at(), 1e-9, "after the turn change, with the number");
+        assertEquals(EffectClass.DAMAGE, hit.effects().getFirst().effect());
+        assertEquals(Flavors.of(state.def(unit).faction()), hit.effects().getFirst().flavor());
+        assertEquals(List.of(), timeline.keyframes().getFirst().effects());
     }
 
     @Test

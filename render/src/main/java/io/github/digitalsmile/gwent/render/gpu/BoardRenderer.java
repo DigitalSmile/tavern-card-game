@@ -207,7 +207,9 @@ public final class BoardRenderer implements Canvas3dRenderer {
                 VertexAttribute.of(5, VertexFormat.FLOAT4, 32),
                 VertexAttribute.of(6, VertexFormat.FLOAT4, 48),
                 VertexAttribute.of(7, VertexFormat.FLOAT4, 64),
-                VertexAttribute.of(8, VertexFormat.FLOAT4, 80));
+                VertexAttribute.of(8, VertexFormat.FLOAT4, 80),
+                VertexAttribute.of(9, VertexFormat.FLOAT4, 96),
+                VertexAttribute.of(10, VertexFormat.FLOAT4, 112));
         var propMesh = VertexBufferLayout.perVertex(0, BlockoutMesh.STRIDE,
                 VertexAttribute.of(0, VertexFormat.FLOAT3, 0),
                 VertexAttribute.of(1, VertexFormat.FLOAT3, 12),
@@ -230,7 +232,9 @@ public final class BoardRenderer implements Canvas3dRenderer {
                 .samples(samples)
                 .build()));
         // The shadow pass draws both sides of a card: it is thin, and the light may see its back.
-        cardShadowPipeline = keep(device.createPipeline(PipelineSpec.depthOnly(cardVertex, depthFragment, depth)
+        // A dissolve's burned part casts no shadow (ADR 0063).
+        cardShadowPipeline = keep(device.createPipeline(PipelineSpec.depthOnly(cardVertex,
+                        shader(Shaders.CARD_SHADOW_FRAGMENT), depth)
                 .vertexBuffer(cardMesh)
                 .vertexBuffer(cardInstances)
                 .cull(CullMode.NONE, FrontFace.COUNTER_CLOCKWISE)
@@ -273,7 +277,8 @@ public final class BoardRenderer implements Canvas3dRenderer {
     public void render(GpuFrame frame, Canvas3dTarget target) {
         var start = System.nanoTime();
         var aspect = target.aspect();
-        var viewProjection = scene.camera().viewProjection(aspect).rows();
+        var view = scene.view();
+        var viewProjection = view.viewProjection(aspect).rows();
         var instances = scene.instances();
         var wanted = new ArrayList<Long>(instances.size() * 2);
         var sheet = faceProvider.numbers();
@@ -310,7 +315,7 @@ public final class BoardRenderer implements Canvas3dRenderer {
             meshUploaded = true;
         }
         particlePass.simulate(frame, scene.due(scene.now()), scene.now());
-        var light = lightUniforms(scene.camera().eye(), (float) target.seconds());
+        var light = lightUniforms(view.eye(), (float) target.seconds());
         frame.renderPass(DepthTarget.clear(shadowMap), pass -> {
             pass.bindPipeline(propShadowPipeline);
             pass.pushVertexUniforms(0, lightViewProjection);
@@ -356,7 +361,7 @@ public final class BoardRenderer implements Canvas3dRenderer {
             }
             digits.ifPresent(found -> signPass.digits(pass, viewProjection, faces.sampler(), faces.texture(),
                     faces.layerOf(found.key())));
-            particlePass.draw(pass, viewProjection, scene.camera());
+            particlePass.draw(pass, viewProjection, view);
         };
         if (multisampledColour != null) {
             frame.renderPass(multisampledColour, clear, postChain.scene().level(0), DepthTarget.clear(sceneDepth), draw);

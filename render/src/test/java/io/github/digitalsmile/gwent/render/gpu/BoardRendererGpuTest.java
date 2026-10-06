@@ -21,6 +21,9 @@ import io.github.digitalsmile.gwent.render.quality.Tier;
 import io.github.digitalsmile.gwent.render.scene.BoardScene;
 import io.github.digitalsmile.gwent.render.scene.Placement;
 import io.github.digitalsmile.gwent.render.scene.SceneCard;
+import io.github.digitalsmile.gwent.render.vfx.EffectClass;
+import io.github.digitalsmile.gwent.render.vfx.Flavor;
+import io.github.digitalsmile.gwent.render.vfx.VfxCue;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -164,6 +167,35 @@ class BoardRendererGpuTest {
         int lit = luminance(render(alone, 4, FaceProvider.NONE).argb(x, y));
         int dark = luminance(render(shaded, 4, FaceProvider.NONE).argb(x, y));
         assertTrue(dark < lit * 0.8, "in the upper card's shadow: " + dark + " against " + lit);
+    }
+
+    @Test
+    void aDissolvedCardIsGoneAndAFlashedOneIsLit() {
+        assumeTrue(gpu != null, "no GPU device");
+        var empty = BoardScene.board(() -> 0);
+        empty.cards(List.of());
+        var aspect = WIDTH / (double) HEIGHT;
+        var slot = BoardLayout.cardPose(Lane.PLAYER_MELEE, 0, 1, 0).position();
+        var at = empty.camera().screen(slot, aspect);
+        int x = (int) (at.x() * WIDTH);
+        int y = (int) (at.y() * HEIGHT);
+        int board = render(empty, 4, FaceProvider.NONE).argb(x, y);
+        double[] now = {0};
+        var burned = BoardScene.board(() -> now[0]);
+        burned.cards(List.of(new SceneCard(1, Placement.in(Lane.PLAYER_MELEE), new CardLook(0x2060C0, false, 1))));
+        int card = render(burned, 4, FaceProvider.NONE).argb(x, y);
+        burned.play(new VfxCue(EffectClass.BANISH, Flavor.ARCANE, 1));
+        now[0] = 2;
+        int gone = render(burned, 4, FaceProvider.NONE).argb(x, y);
+        assertTrue(Math.abs(luminance(gone) - luminance(board)) <= 6 && (card & 0xFF) > (gone & 0xFF) + 40,
+                "the board shows where the card was: " + Integer.toHexString(gone) + ", board "
+                        + Integer.toHexString(board) + ", card " + Integer.toHexString(card));
+        var hit = BoardScene.board(() -> 0);
+        hit.cards(List.of(new SceneCard(1, Placement.in(Lane.PLAYER_MELEE), new CardLook(0x2060C0, false, 1))));
+        hit.play(new VfxCue(EffectClass.DAMAGE, Flavor.PHYSICAL, 1));
+        int flashed = render(hit, 4, FaceProvider.NONE).argb(x, y);
+        assertTrue((flashed >>> 16 & 0xFF) > (card >>> 16 & 0xFF) + 40, "the hit flash, red: "
+                + Integer.toHexString(flashed) + " against " + Integer.toHexString(card));
     }
 
     @Test

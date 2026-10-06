@@ -20,6 +20,7 @@ public enum Shaders {
     LABEL_VERTEX("label.vert", ShaderStage.VERTEX, 0, 1),
     LABEL_FRAGMENT("label.frag", ShaderStage.FRAGMENT, 1, 1),
     DEPTH_FRAGMENT("depth.frag", ShaderStage.FRAGMENT, 0, 0),
+    CARD_SHADOW_FRAGMENT("card_shadow.frag", ShaderStage.FRAGMENT, 0, 0),
     POST_VERTEX("post.vert", ShaderStage.VERTEX, 0, 0),
     BLOOM_DOWN("bloom_down.frag", ShaderStage.FRAGMENT, 1, 1),
     BLOOM_UP("bloom_up.frag", ShaderStage.FRAGMENT, 1, 1),

@@ -69,6 +69,9 @@ struct Input
     nointerpolation float4 tint : TEXCOORD3;
     nointerpolation float4 params : TEXCOORD4;
     nointerpolation float4 faces : TEXCOORD5;
+    // The effects on its surface (ADR 0063): light and flash; dissolve, sweep and glow.
+    nointerpolation float4 fxLight : TEXCOORD6;
+    nointerpolation float4 fxShape : TEXCOORD7;
 };
 
 // The card's width over its height (CardMesh.WIDTH).
@@ -79,6 +82,8 @@ float edgeDistance(float2 p)
 {
     return min(min(p.x, ASPECT - p.x), min(p.y, 1.0 - p.y));
 }
+
+#include "dissolve.hlsli"
 
 float3 frontFace(float2 uv, float4 tint, float seed, float3 frame, inout float shine)
 {
@@ -221,6 +226,13 @@ float3 backFace(float2 uv)
 
 float4 main(Input input) : SV_Target0
 {
+    // The dissolve (ADR 0063): the burned part is gone, the edge of what is left glows.
+    float dissolve = input.fxShape.x;
+    float burn = dissolve > 0.0 ? burnOrder(input.surface.xy, input.params.w) : 1.0;
+    if (burned(burn, dissolve))
+    {
+        discard;
+    }
     float3 n = normalize(input.normal);
     float3 v = normalize(rig.eye.xyz - input.world);
     float3 frame = lerp(float3(0.50, 0.34, 0.22), float3(0.86, 0.68, 0.30), input.tint.w);
@@ -258,6 +270,22 @@ float4 main(Input input) : SV_Target0
     float edge = abs(input.surface.z) > 0.5 ? edgeDistance(float2(input.surface.x * ASPECT, input.surface.y)) : 0.0;
     float rim = input.params.z * (1.0 - smoothstep(0.0, 0.05, edge)) * (0.65 + 0.35 * sin(rig.eye.w * 4.0));
     colour = lerp(colour, float3(0.55, 1.0, 0.62) * GLOW_MARK, rim * 0.85);
+    // The effects (ADR 0063), in their light: the flash a rim and a wash, the glow the whole card, the
+    // sweep a band rising from the bottom, the dissolve's edge burning.
+    float3 fx = input.fxLight.rgb;
+    float flashRim = 1.0 - smoothstep(0.0, 0.12, edge);
+    colour += fx * input.fxLight.w * (0.35 + 1.2 * flashRim);
+    colour += fx * input.fxShape.z * 0.5;
+    if (input.fxShape.y >= 0.0)
+    {
+        float band = (input.surface.y - (1.15 - 1.3 * input.fxShape.y)) / 0.09;
+        colour += fx * exp(-band * band) * 0.9;
+    }
+    if (dissolve > 0.0)
+    {
+        float into = (burn - dissolve * (1.0 + BURN_EDGE) + BURN_EDGE) / BURN_EDGE;
+        colour = lerp(fx * 2.0, colour, saturate(into));
+    }
     // HDR (ADR 0060): the post chain's tone curve brings it into the canvas.
     return float4(max(colour, 0.0), 1.0);
 }

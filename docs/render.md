@@ -45,6 +45,10 @@ The scene stays display-referred: below the knee the colours are what the lit sh
 
 Bursts of particles are simulated on the GPU (ADR 0061). An `Emitter` is data: a shape on the table (a point, a ring, a disc, a card's edges), how many particles, and ranges of life, speed, rise and size, with gravity, drag, growth, an HDR colour and an opacity. 0 adds light, and more covers what is behind, as dust does. The scene takes bursts at times of its clock (`BoardScene.emit`). Each frame the renderer uploads the due ones into a ring of slots in a storage buffer, `particle_sim.comp` moves them, and `particle.vert`/`particle.frag` draw them as soft quads facing the camera, after the cards. A card played onto a row kicks up dust from under its edges as it lands. The budget is 8,192 particles, or 2,048 on Low with a quarter of each burst.
 
+## Effects
+
+The VFX library (`render.vfx`, ADR 0063) builds the effect classes of design system 6.2 as data: an `Effect` is bursts of particles over a card, card-surface tracks and camera shakes, in a flavor's colours. The tracks are a flash, a glow, a dissolve or materialize, a sweep up the card, or a jolt. The presenter's beats carry `VfxCue`s for their events: hits, boosts, heals, armor, destroys, banishes, spawns, summons, resurrections, moves, Orders and transforms. Each plays in its source's faction flavor, and the screen plays it on the scene when the keyframe shows. A card that lands from a hand plays the deploy impact. The card shader draws the tracks, from two more per-instance float4s. A dissolve burns from the edges with a glowing rim, and the shadow pass leaves the burned part out. The camera the board is drawn through shakes; the one it is picked through does not.
+
 ## Card faces
 
 The cards look one of two ways, chosen in the menu (ADR 0049). **Artwork** shows each card's art in gwent.one's frame set, with its name on a ribbon, and the factions' backs. **Simple** is the procedural face of M3 with the name on its banner. Either way the numbers that change in play (power, armor, charges, cooldown) are painted over the scene.
@@ -85,7 +89,7 @@ Goldberry's switches apply as well. Pass them through `JAVA_TOOL_OPTIONS`: `-Dgo
 
 ## Shaders
 
-The HLSL sources are in `render/src/main/shaders` (`card.vert`, `card.frag`, `board.vert`, `board.frag`, the props' and signs', and the post chain's `post.vert`, `bloom_down.frag`, `bloom_up.frag`, `post_final.frag`, and the particles' `particle_sim.comp`, `particle.vert`, `particle.frag`). A source is `<name>.vert.hlsl`, `<name>.frag.hlsl` or `<name>.comp.hlsl`. The compiled SPIR-V, DXIL and MSL are committed under `render/src/main/resources/io/github/digitalsmile/gwent/render/shaders`, with `shaders.properties` holding each source's SHA-256. After editing a shader:
+The HLSL sources are in `render/src/main/shaders` (`card.vert`, `card.frag`, `board.vert`, `board.frag`, the props' and signs', and the post chain's `post.vert`, `bloom_down.frag`, `bloom_up.frag`, `post_final.frag`, the particles' `particle_sim.comp`, `particle.vert`, `particle.frag`, and the cards' shadow `card_shadow.frag` with `dissolve.hlsli`). A source is `<name>.vert.hlsl`, `<name>.frag.hlsl` or `<name>.comp.hlsl`. The compiled SPIR-V, DXIL and MSL are committed under `render/src/main/resources/io/github/digitalsmile/gwent/render/shaders`, with `shaders.properties` holding each source's SHA-256. After editing a shader:
 
 ```bash
 ./gradlew :render:compileShaders -Pgwent.dxc=/path/to/dxc -Pgwent.spirvCross=/path/to/spirv-cross

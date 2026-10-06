@@ -11,9 +11,17 @@ import io.github.digitalsmile.gwent.render.card.CardInstance;
 import io.github.digitalsmile.gwent.render.card.CardMesh;
 import io.github.digitalsmile.gwent.render.math.Vec3;
 import io.github.digitalsmile.gwent.render.motion.MotionTokens;
-import io.github.digitalsmile.gwent.render.particle.Bursts;
 import io.github.digitalsmile.gwent.render.particle.Emission;
 import io.github.digitalsmile.gwent.render.particle.Emitter;
+import io.github.digitalsmile.gwent.render.vfx.CameraShake;
+import io.github.digitalsmile.gwent.render.vfx.CardSurface;
+import io.github.digitalsmile.gwent.render.vfx.Effect;
+import io.github.digitalsmile.gwent.render.vfx.EffectClass;
+import io.github.digitalsmile.gwent.render.vfx.EffectLibrary;
+import io.github.digitalsmile.gwent.render.vfx.Flavor;
+import io.github.digitalsmile.gwent.render.vfx.Layer;
+import io.github.digitalsmile.gwent.render.vfx.SurfaceTracks;
+import io.github.digitalsmile.gwent.render.vfx.VfxCue;
 import io.github.digitalsmile.gwent.render.pick.Picker;
 
 import java.util.ArrayList;
@@ -46,8 +54,10 @@ import java.util.function.DoubleSupplier;
 /// leave for and come from the top of their pile.
 ///
 /// Bursts of particles are asked for at a time of the scene's clock ([#emit]) and taken by the
-/// renderer when they are [#due] (ADR 0061). A card played from a hand onto a row kicks up the
-/// deploy impact's dust where and when it lands.
+/// renderer when they are [#due] (ADR 0061). Effects are played on cards ([#play], ADR 0063): their
+/// bursts follow the card, their surface tracks show on it ([#instances()]), their shakes move the
+/// camera the board is drawn through ([#view()]), never the one it is picked through. A card
+/// played from a hand onto a row plays the deploy impact where and when it lands.
 public final class BoardScene {
 
     /// How high a played card arcs between the hand and its slot: 0.6 card widths (design system 7).
@@ -89,9 +99,15 @@ public final class BoardScene {
     private OptionalInt selected = OptionalInt.empty();
     private Set<Integer> marked = Set.of();
     private Map<Pile, PileStack> piles = Map.of();
-    private final List<Emission> emissions = new ArrayList<>();
+    private final List<Scheduled> emissions = new ArrayList<>();
+    private final SurfaceTracks surfaces = new SurfaceTracks();
+    private final CameraShake shake = new CameraShake();
     private long bursts;
     private long revision;
+
+    /// A burst asked for: at a point, or over a card (its centre, `point` above it) when it is there.
+    private record Scheduled(Emitter emitter, OptionalInt key, Vec3 point, double at, long seed) {
+    }
 
     /// A card gone from the scene, on its way out.
     private record Ghost(SceneCard card, Tween tween, CardPose to) {
@@ -198,6 +214,8 @@ public final class BoardScene {
         springs.clear();
         turns.clear();
         emissions.clear();
+        surfaces.clear();
+        shake.clear();
     }
 
     /// Replaces the cards and sends them on their way as `motion` says (see the class comment).
@@ -226,8 +244,8 @@ public final class BoardScene {
                             ? new Tween(shown.get(key), start, travel, tokens.slam(), PLAY_ARC)
                             : new Tween(shown.get(key), start, travel, tokens.travel(), 0));
                     if (play) {
-                        var landing = target.position();
-                        emit(Bursts.deployDust(card.look().gold()), new Vec3(landing.x(), 0, landing.z()), start + travel);
+                        play(EffectLibrary.of(EffectClass.DEPLOY, Flavor.PHYSICAL, card.look().gold()), key,
+                                start + travel, 1 / tokens.speed());
                     }
                 }
             } else if (motion.entrances().containsKey(key)) {
@@ -259,21 +277,90 @@ public final class BoardScene {
     /// Asks for a burst of `emitter` at `origin` once the scene's clock reaches `at`; each burst has a
     /// seed of its own, in the order asked.
     public void emit(Emitter emitter, Vec3 origin, double at) {
-        emissions.add(new Emission(emitter, origin, at, 0x9E37_79B9_7F4A_7C15L * ++bursts));
+        emissions.add(new Scheduled(emitter, OptionalInt.empty(), origin, at, nextSeed()));
     }
 
-    /// The bursts due at `now`, taken out, in the order they were asked for.
+    /// Plays `effect` on the card with `key` from `at` on the scene's clock, its times `scale` times
+    /// its own (1 / the speed setting): its bursts over the card where it is then, its surface tracks
+    /// on it, its shakes on the camera.
+    public void play(Effect effect, int key, double at, double scale) {
+        for (var layer : effect.layers()) {
+            switch (layer) {
+                case Layer.Burst burst -> emissions.add(new Scheduled(burst.emitter(), OptionalInt.of(key),
+                        new Vec3(0, burst.lift(), 0), at + burst.at() * scale, nextSeed()));
+                case Layer.Track track -> surfaces.add(key, track, at, scale);
+                case Layer.Shake s -> shake.add(s.amplitude(), at + s.at() * scale, s.duration() * scale);
+            }
+        }
+        revision++;
+    }
+
+    /// Plays `cue` now, its class effect in its flavor for the card's colour, at the motion tokens'
+    /// speed.
+    public void play(VfxCue cue) {
+        boolean gold = cards.stream().filter(card -> card.key() == cue.key()).findFirst()
+                .map(card -> card.look().gold()).orElse(false);
+        play(EffectLibrary.of(cue.effect(), cue.flavor(), gold), cue.key(), now(), 1 / tokens.speed());
+    }
+
+    /// The bursts due at `now`, taken out, in the order they were asked for: a burst over a card
+    /// starts where the card is drawn now, and is dropped when the card is not there.
     public List<Emission> due(double now) {
         if (emissions.isEmpty()) {
             return List.of();
         }
         var out = new ArrayList<Emission>();
+        Map<Integer, CardPose> poses = null;
         for (var it = emissions.iterator(); it.hasNext(); ) {
-            var emission = it.next();
-            if (emission.at() <= now) {
-                out.add(emission);
-                it.remove();
+            var scheduled = it.next();
+            if (scheduled.at() > now) {
+                continue;
             }
+            var origin = scheduled.point();
+            if (scheduled.key().isPresent()) {
+                if (poses == null) {
+                    poses = drawnPoses(now);
+                }
+                var pose = poses.get(scheduled.key().getAsInt());
+                if (pose == null) {
+                    // The card is not on the table (a card created and kept out of the game).
+                    it.remove();
+                    continue;
+                }
+                origin = pose.position().plus(scheduled.point());
+            }
+            out.add(new Emission(scheduled.emitter(), origin, scheduled.at(), scheduled.seed()));
+            it.remove();
+        }
+        return out;
+    }
+
+    /// How much of the card with `key` a dissolve has burned away at the scene's time, 0..1: the
+    /// overlay leaves out the labels of a card burning (ADR 0063).
+    public float dissolve(int key) {
+        return surfaces.at(key, now()).dissolve();
+    }
+
+    /// The camera the board is drawn through at the scene's time: [#camera()] shaken by the effects
+    /// playing. Picking and the overlay keep [#camera()].
+    public Camera view() {
+        var offset = shake.offset(now());
+        if (offset.equals(Vec3.ZERO)) {
+            return camera;
+        }
+        return new Camera(camera.eye().plus(offset), camera.target().plus(offset), camera.up(), camera.fovY(),
+                camera.near(), camera.far());
+    }
+
+    private long nextSeed() {
+        return 0x9E37_79B9_7F4A_7C15L * ++bursts;
+    }
+
+    /// Where every card and ghost is drawn at `now`, by key, without moving the springs.
+    private Map<Integer, CardPose> drawnPoses(double now) {
+        var out = new HashMap<>(poses(now, false));
+        for (var ghost : ghosts) {
+            out.putIfAbsent(ghost.card().key(), ghost.tween().at(now, ghost.to()));
         }
         return out;
     }
@@ -407,9 +494,16 @@ public final class BoardScene {
         double now = now();
         var out = new ArrayList<>(live(now));
         ghosts.removeIf(ghost -> ghost.tween().done(now));
+        var present = new HashSet<Integer>();
+        cards.forEach(card -> present.add(card.key()));
         for (var ghost : ghosts) {
-            out.add(new CardInstance(ghost.tween().at(now, ghost.to()).matrix(), ghost.card().look(), 0, 0, 0));
+            int key = ghost.card().key();
+            present.add(key);
+            var surface = surfaces.at(key, now);
+            out.add(new CardInstance(jolted(ghost.tween().at(now, ghost.to()), surface).matrix(), ghost.card().look(),
+                    0, 0, 0, surface));
         }
+        surfaces.retain(present);
         for (var pile : Pile.values()) {
             var stack = piles.get(pile);
             for (int layer = 0; stack != null && layer < stack.layers(); layer++) {
@@ -425,10 +519,18 @@ public final class BoardScene {
         var out = new ArrayList<CardInstance>(cards.size());
         for (var card : cards) {
             int key = card.key();
-            out.add(new CardInstance(poses.get(key).matrix(), card.look(), hovered.equals(OptionalInt.of(key)) ? 1 : 0,
-                    selected.equals(OptionalInt.of(key)) ? 1 : 0, marked.contains(key) ? 1 : 0));
+            var surface = surfaces.at(key, now);
+            out.add(new CardInstance(jolted(poses.get(key), surface).matrix(), card.look(),
+                    hovered.equals(OptionalInt.of(key)) ? 1 : 0, selected.equals(OptionalInt.of(key)) ? 1 : 0,
+                    marked.contains(key) ? 1 : 0, surface));
         }
         return out;
+    }
+
+    /// `pose` shaken by `surface`'s jolt.
+    private static CardPose jolted(CardPose pose, CardSurface surface) {
+        return surface.jolt().equals(Vec3.ZERO) ? pose
+                : new CardPose(pose.position().plus(surface.jolt()), pose.pitch(), pose.scale());
     }
 
     /// Where each card is drawn at `now`, by key: on its tween while one runs, else on its spring
