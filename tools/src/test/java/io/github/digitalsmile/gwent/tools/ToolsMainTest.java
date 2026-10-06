@@ -27,5 +27,8 @@ class ToolsMainTest {
         assertEquals(0, ToolsMain.run(List.of("atlas", "--help")));
         assertEquals(64, ToolsMain.run(List.of("atlas", "--page-size", "1000")));
         assertEquals(74, ToolsMain.run(List.of("atlas", "--dump", "/nonexistent/dump", "--out", "build/never")));
+        assertEquals(0, ToolsMain.run(List.of("cues", "--help")));
+        assertEquals(64, ToolsMain.run(List.of("cues", "--volume", "11")));
+        assertEquals(74, ToolsMain.run(List.of("cues", "--map", "/nonexistent/cue-map.json")));
     }
 }

@@ -8,5 +8,6 @@ include(
     "sim",
     "tools",
     "render",
+    "audio",
     "app",
 )

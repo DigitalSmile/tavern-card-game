@@ -31,8 +31,9 @@ export JAVA_HOME=~/.jdks/corretto-25.0.4.1
 | `:ai` | the `Agent` API and AI tiers: 0 random, 1 one-turn lookahead with rule-based pass and mulligan ([ADR 0009](docs/adr/0009-ai-tier-1.md), one sample and search memory per turn: [ADR 0015](docs/adr/0015-turn-plan-search-memory.md)) |
 | `:sim` | console match driver, AI-vs-AI batch runner, vanilla and scripted demo decks |
 | `:render` | the board scene on SDL_GPU, drawn in a Goldberry `canvas3d`: maths, camera, the instanced card mesh, board layout, picking, HLSL shaders ([ADR 0038](docs/adr/0038-spike-a-gpu-board-in-goldberry.md), [docs/render.md](docs/render.md)) |
+| `:audio` | sound: for now the cue model and the hand-edited cue map the cue player will read ([ADR 0041](docs/adr/0041-cue-map-draft.md)) |
 | `:app` | the Goldberry shell; for now the Spike A board: the scene, a widget overlay, and the pointer falling through the overlay to the scene |
-| `:tools` | `gwent-tools grab` (asset grabber), `card-import` (report: what the dump holds, keyword histogram, coverage), `probe-media` (video survey through Goldberry), `premium` (bakes the premium videos into the game's streams, [ADR 0016](docs/adr/0016-premium-video-pipeline.md)) and `atlas` (bakes the frame set into atlases with a measured layout, [ADR 0040](docs/adr/0040-frame-atlases.md)) |
+| `:tools` | `gwent-tools grab` (asset grabber), `card-import` (report: what the dump holds, keyword histogram, coverage), `probe-media` (video survey through Goldberry), `premium` (bakes the premium videos into the game's streams, [ADR 0016](docs/adr/0016-premium-video-pipeline.md)), `atlas` (bakes the frame set into atlases with a measured layout, [ADR 0040](docs/adr/0040-frame-atlases.md)) and `cues` (checks the cue map against the game and an audio pack, [ADR 0041](docs/adr/0041-cue-map-draft.md)) |
 
 ## Collect the assets
 
@@ -62,6 +63,12 @@ tools/build/install/gwent-tools/bin/gwent-tools atlas    # frame set → dump/at
 ```
 
 See [docs/tools/atlas.md](docs/tools/atlas.md).
+
+```bash
+tools/build/install/gwent-tools/bin/gwent-tools cues --data data.json    # cue map vs. the game's cues and dump/audio-pack; voice line coverage
+```
+
+See [docs/tools/cues.md](docs/tools/cues.md).
 
 ## Run the board (Spike A)
 

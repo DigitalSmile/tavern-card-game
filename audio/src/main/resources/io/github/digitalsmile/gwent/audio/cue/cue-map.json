@@ -1,0 +1,442 @@
+{
+  "schema": 1,
+  "voice": {
+    "locales": [
+      "en",
+      "ru"
+    ]
+  },
+  "cues": {
+    "card.hover": {
+      "bus": "ui",
+      "variants": 4,
+      "files": []
+    },
+    "card.pickup": {
+      "bus": "ui",
+      "variants": 3,
+      "files": []
+    },
+    "card.draw": {
+      "bus": "sfx",
+      "variants": 4,
+      "files": []
+    },
+    "card.land.bronze": {
+      "bus": "sfx",
+      "variants": 3,
+      "files": []
+    },
+    "card.land.gold": {
+      "bus": "sfx",
+      "variants": 3,
+      "files": []
+    },
+    "card.flip": {
+      "bus": "sfx",
+      "variants": 2,
+      "files": []
+    },
+    "hit.steel": {
+      "bus": "sfx",
+      "variants": 3,
+      "files": []
+    },
+    "hit.arrow": {
+      "bus": "sfx",
+      "variants": 3,
+      "files": []
+    },
+    "hit.siege": {
+      "bus": "sfx",
+      "variants": 3,
+      "files": []
+    },
+    "hit.fire": {
+      "bus": "sfx",
+      "variants": 3,
+      "files": []
+    },
+    "hit.frost": {
+      "bus": "sfx",
+      "variants": 3,
+      "files": []
+    },
+    "hit.lightning": {
+      "bus": "sfx",
+      "variants": 3,
+      "files": []
+    },
+    "hit.arcane": {
+      "bus": "sfx",
+      "variants": 3,
+      "files": []
+    },
+    "hit.poison": {
+      "bus": "sfx",
+      "variants": 3,
+      "files": []
+    },
+    "hit.blood": {
+      "bus": "sfx",
+      "variants": 3,
+      "files": []
+    },
+    "hit.nature": {
+      "bus": "sfx",
+      "variants": 3,
+      "files": []
+    },
+    "boost": {
+      "bus": "sfx",
+      "variants": 2,
+      "files": []
+    },
+    "heal": {
+      "bus": "sfx",
+      "variants": 2,
+      "files": []
+    },
+    "armor.up": {
+      "bus": "sfx",
+      "variants": 2,
+      "files": []
+    },
+    "armor.break": {
+      "bus": "sfx",
+      "variants": 2,
+      "files": []
+    },
+    "destroy": {
+      "bus": "sfx",
+      "variants": 3,
+      "files": []
+    },
+    "banish": {
+      "bus": "sfx",
+      "variants": 3,
+      "files": []
+    },
+    "spawn": {
+      "bus": "sfx",
+      "variants": 2,
+      "files": []
+    },
+    "summon": {
+      "bus": "sfx",
+      "variants": 2,
+      "files": []
+    },
+    "status.shield": {
+      "bus": "sfx",
+      "variants": 1,
+      "files": []
+    },
+    "status.lock": {
+      "bus": "sfx",
+      "variants": 1,
+      "files": []
+    },
+    "status.doomed": {
+      "bus": "sfx",
+      "variants": 1,
+      "files": []
+    },
+    "status.zeal": {
+      "bus": "sfx",
+      "variants": 1,
+      "files": []
+    },
+    "status.veil": {
+      "bus": "sfx",
+      "variants": 1,
+      "files": []
+    },
+    "status.resilience": {
+      "bus": "sfx",
+      "variants": 1,
+      "files": []
+    },
+    "status.spying": {
+      "bus": "sfx",
+      "variants": 1,
+      "files": []
+    },
+    "status.poison": {
+      "bus": "sfx",
+      "variants": 1,
+      "files": []
+    },
+    "status.immunity": {
+      "bus": "sfx",
+      "variants": 1,
+      "files": []
+    },
+    "status.defender": {
+      "bus": "sfx",
+      "variants": 1,
+      "files": []
+    },
+    "status.bleeding": {
+      "bus": "sfx",
+      "variants": 1,
+      "files": []
+    },
+    "status.vitality": {
+      "bus": "sfx",
+      "variants": 1,
+      "files": []
+    },
+    "row.frost.start": {
+      "bus": "sfx",
+      "variants": 1,
+      "files": []
+    },
+    "row.frost.loop": {
+      "bus": "sfx",
+      "variants": 1,
+      "loop": true,
+      "files": []
+    },
+    "row.fog.start": {
+      "bus": "sfx",
+      "variants": 1,
+      "files": []
+    },
+    "row.fog.loop": {
+      "bus": "sfx",
+      "variants": 1,
+      "loop": true,
+      "files": []
+    },
+    "row.rain.start": {
+      "bus": "sfx",
+      "variants": 1,
+      "files": []
+    },
+    "row.rain.loop": {
+      "bus": "sfx",
+      "variants": 1,
+      "loop": true,
+      "files": []
+    },
+    "row.storm.start": {
+      "bus": "sfx",
+      "variants": 1,
+      "files": []
+    },
+    "row.storm.loop": {
+      "bus": "sfx",
+      "variants": 1,
+      "loop": true,
+      "files": []
+    },
+    "row.cataclysm.start": {
+      "bus": "sfx",
+      "variants": 1,
+      "files": []
+    },
+    "row.cataclysm.loop": {
+      "bus": "sfx",
+      "variants": 1,
+      "loop": true,
+      "files": []
+    },
+    "row.dragons_dream.start": {
+      "bus": "sfx",
+      "variants": 1,
+      "files": []
+    },
+    "row.dragons_dream.loop": {
+      "bus": "sfx",
+      "variants": 1,
+      "loop": true,
+      "files": []
+    },
+    "order": {
+      "bus": "sfx",
+      "variants": 1,
+      "files": []
+    },
+    "leader.northern_realms": {
+      "bus": "sfx",
+      "variants": 1,
+      "files": []
+    },
+    "leader.nilfgaard": {
+      "bus": "sfx",
+      "variants": 1,
+      "files": []
+    },
+    "leader.monsters": {
+      "bus": "sfx",
+      "variants": 1,
+      "files": []
+    },
+    "leader.skellige": {
+      "bus": "sfx",
+      "variants": 1,
+      "files": []
+    },
+    "leader.scoiatael": {
+      "bus": "sfx",
+      "variants": 1,
+      "files": []
+    },
+    "coin.toss": {
+      "bus": "sfx",
+      "variants": 1,
+      "files": []
+    },
+    "turn.yours": {
+      "bus": "sfx",
+      "variants": 1,
+      "files": []
+    },
+    "turn.theirs": {
+      "bus": "sfx",
+      "variants": 1,
+      "files": []
+    },
+    "pass": {
+      "bus": "sfx",
+      "variants": 1,
+      "files": []
+    },
+    "round.win": {
+      "bus": "sfx",
+      "variants": 1,
+      "files": []
+    },
+    "round.lose": {
+      "bus": "sfx",
+      "variants": 1,
+      "files": []
+    },
+    "round.draw": {
+      "bus": "sfx",
+      "variants": 1,
+      "files": []
+    },
+    "match.win": {
+      "bus": "sfx",
+      "variants": 1,
+      "files": []
+    },
+    "match.lose": {
+      "bus": "sfx",
+      "variants": 1,
+      "files": []
+    },
+    "reward.common": {
+      "bus": "sfx",
+      "variants": 1,
+      "files": []
+    },
+    "reward.rare": {
+      "bus": "sfx",
+      "variants": 1,
+      "files": []
+    },
+    "reward.epic": {
+      "bus": "sfx",
+      "variants": 1,
+      "files": []
+    },
+    "reward.legendary": {
+      "bus": "sfx",
+      "variants": 1,
+      "files": []
+    },
+    "ui.click": {
+      "bus": "ui",
+      "variants": 2,
+      "files": []
+    },
+    "ui.back": {
+      "bus": "ui",
+      "variants": 1,
+      "files": []
+    },
+    "ui.tab": {
+      "bus": "ui",
+      "variants": 1,
+      "files": []
+    },
+    "ui.error": {
+      "bus": "ui",
+      "variants": 1,
+      "files": []
+    },
+    "deck.add": {
+      "bus": "ui",
+      "variants": 2,
+      "files": []
+    },
+    "deck.remove": {
+      "bus": "ui",
+      "variants": 2,
+      "files": []
+    },
+    "music.menu": {
+      "bus": "music",
+      "loop": true,
+      "files": []
+    },
+    "music.northern_realms": {
+      "bus": "music",
+      "loop": true,
+      "files": []
+    },
+    "music.nilfgaard": {
+      "bus": "music",
+      "loop": true,
+      "files": []
+    },
+    "music.monsters": {
+      "bus": "music",
+      "loop": true,
+      "files": []
+    },
+    "music.skellige": {
+      "bus": "music",
+      "loop": true,
+      "files": []
+    },
+    "music.scoiatael": {
+      "bus": "music",
+      "loop": true,
+      "files": []
+    },
+    "music.final-round": {
+      "bus": "music",
+      "loop": true,
+      "files": []
+    },
+    "amb.northern_realms": {
+      "bus": "ambience",
+      "loop": true,
+      "files": []
+    },
+    "amb.nilfgaard": {
+      "bus": "ambience",
+      "loop": true,
+      "files": []
+    },
+    "amb.monsters": {
+      "bus": "ambience",
+      "loop": true,
+      "files": []
+    },
+    "amb.skellige": {
+      "bus": "ambience",
+      "loop": true,
+      "files": []
+    },
+    "amb.scoiatael": {
+      "bus": "ambience",
+      "loop": true,
+      "files": []
+    }
+  }
+}
