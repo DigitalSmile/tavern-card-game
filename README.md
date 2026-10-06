@@ -32,7 +32,7 @@ export JAVA_HOME=~/.jdks/corretto-25.0.4.1
 | `:sim` | console match driver, AI-vs-AI batch runner, vanilla and scripted demo decks |
 | `:render` | the board scene on SDL_GPU, drawn in a Goldberry `canvas3d`: maths, camera, the instanced card mesh, board layout, picking, HLSL shaders ([ADR 0038](docs/adr/0038-spike-a-gpu-board-in-goldberry.md), [docs/render.md](docs/render.md)) |
 | `:app` | the Goldberry shell; for now the Spike A board: the scene, a widget overlay, and the pointer falling through the overlay to the scene |
-| `:tools` | `gwent-tools grab` (asset grabber), `card-import` (report: what the dump holds, keyword histogram, coverage), `probe-media` (video survey through Goldberry) and `premium` (bakes the premium videos into the game's streams, [ADR 0016](docs/adr/0016-premium-video-pipeline.md)) |
+| `:tools` | `gwent-tools grab` (asset grabber), `card-import` (report: what the dump holds, keyword histogram, coverage), `probe-media` (video survey through Goldberry), `premium` (bakes the premium videos into the game's streams, [ADR 0016](docs/adr/0016-premium-video-pipeline.md)) and `atlas` (bakes the frame set into atlases with a measured layout, [ADR 0040](docs/adr/0040-frame-atlases.md)) |
 
 ## Collect the assets
 
@@ -56,6 +56,12 @@ tools/build/install/gwent-tools/bin/gwent-tools premium --cards 112101 --faces  
 ```
 
 See [docs/tools/premium.md](docs/tools/premium.md).
+
+```bash
+tools/build/install/gwent-tools/bin/gwent-tools atlas    # frame set → dump/atlas: atlas pages, manifest.json, preview.png
+```
+
+See [docs/tools/atlas.md](docs/tools/atlas.md).
 
 ## Run the board (Spike A)
 

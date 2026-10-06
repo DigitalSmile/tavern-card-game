@@ -1,5 +1,7 @@
 package io.github.digitalsmile.gwent.tools;
 
+import io.github.digitalsmile.gwent.tools.atlas.AtlasBake;
+import io.github.digitalsmile.gwent.tools.atlas.AtlasConfig;
 import io.github.digitalsmile.gwent.tools.cardimport.CardImport;
 import io.github.digitalsmile.gwent.tools.cardimport.CardImportConfig;
 import io.github.digitalsmile.gwent.tools.cli.UsageException;
@@ -15,8 +17,8 @@ import java.util.List;
 import java.util.Set;
 
 /// Entry point of `gwent-tools`: `grab` (asset grabber), `card-import` (dump → card data),
-/// `probe-media` (codec and loop length survey of the grabbed videos) and `premium` (bakes the
-/// premium videos into the game's streams).
+/// `probe-media` (codec and loop length survey of the grabbed videos), `premium` (bakes the
+/// premium videos into the game's streams) and `atlas` (bakes the frame set into atlases).
 public final class ToolsMain {
 
     private static final String USAGE = """
@@ -28,11 +30,13 @@ public final class ToolsMain {
               card-import   convert the dump into the game's card data and string tables
               probe-media   survey codecs, sizes and durations of grabbed videos, list outliers
               premium       bake the premium videos into the game's board and inspect streams
+              atlas         bake the grabbed frame set (card-face layers, numbers, card backs,
+                            icons) into atlases with a layout manifest
 
             Run `gwent-tools <command> --help` for the options of a command.
             """;
 
-    private static final Set<String> COMMANDS = Set.of("grab", "card-import", "probe-media", "premium");
+    private static final Set<String> COMMANDS = Set.of("grab", "card-import", "probe-media", "premium", "atlas");
 
     private ToolsMain() {
     }
@@ -59,6 +63,7 @@ public final class ToolsMain {
                 case "card-import" -> new CardImport(CardImportConfig.fromArgs(rest), System.out).run();
                 case "probe-media" -> MediaProbeRun.withGoldberry(MediaProbeConfig.fromArgs(rest), System.out).run();
                 case "premium" -> PremiumBake.withGoldberry(PremiumConfig.fromArgs(rest), System.out).run();
+                case "atlas" -> new AtlasBake(AtlasConfig.fromArgs(rest), System.out).run();
                 default -> throw new UsageException("unknown command '" + command + "'");
             };
         } catch (UsageException e) {
@@ -83,6 +88,7 @@ public final class ToolsMain {
             case "card-import" -> CardImportConfig.usage();
             case "probe-media" -> MediaProbeConfig.usage();
             case "premium" -> PremiumConfig.usage();
+            case "atlas" -> AtlasConfig.usage();
             default -> USAGE;
         };
     }

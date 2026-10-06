@@ -24,5 +24,8 @@ class ToolsMainTest {
         assertEquals(64, ToolsMain.run(List.of("explode")));
         assertEquals(64, ToolsMain.run(List.of("grab", "--data", "x", "--kinds", "video")));
         assertEquals(74, ToolsMain.run(List.of("card-import", "--data", "/nonexistent/data.json", "--out", "build/never")));
+        assertEquals(0, ToolsMain.run(List.of("atlas", "--help")));
+        assertEquals(64, ToolsMain.run(List.of("atlas", "--page-size", "1000")));
+        assertEquals(74, ToolsMain.run(List.of("atlas", "--dump", "/nonexistent/dump", "--out", "build/never")));
     }
 }
