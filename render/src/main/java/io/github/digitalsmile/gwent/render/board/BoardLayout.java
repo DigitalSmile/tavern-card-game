@@ -32,7 +32,7 @@ public final class BoardLayout {
     public static final float ROW_HALF_DEPTH = CardMesh.HEIGHT / 2 + 0.05f;
     public static final float ROW_HALF_WIDTH = 9 * SLOT_PITCH / 2 + 0.05f;
 
-    public static final float HAND_Z = 3.10f;
+    public static final float HAND_Z = 3.00f;
     public static final float HAND_Y = 0.30f;
     public static final double HAND_TILT = Math.toRadians(15);
     /// How much larger than a row card a hand card is (ADR 0055): the hand is read, the rows glanced at.
@@ -40,12 +40,12 @@ public final class BoardLayout {
     /// Centre to centre of two hand cards while they fit side by side, and the width a full hand
     /// overlaps into.
     public static final float HAND_PITCH = 0.74f * HAND_SCALE;
-    public static final float HAND_WIDTH = 8.4f;
+    public static final float HAND_WIDTH = 7.75f;
 
-    public static final float OPPONENT_HAND_Z = -3.05f;
+    public static final float OPPONENT_HAND_Z = -2.90f;
     public static final float OPPONENT_HAND_PITCH = 0.42f;
     /// The piles' distance from the centre line: beside the hands (design system 2.2).
-    public static final float PILE_X = 4.6f;
+    public static final float PILE_X = 4.3f;
     /// Half the table the board lies on: past the screen's edges at 16:9, so the right column of
     /// signs stands on it (ADR 0056).
     public static final float TABLE_HALF_WIDTH = 7.0f;
@@ -68,8 +68,13 @@ public final class BoardLayout {
 
     public static final double PITCH = Math.toRadians(63);
     public static final double FOV_Y = Math.toRadians(38);
-    public static final Vec3 CAMERA_TARGET = new Vec3(0, 0, 0.55f);
-    public static final double CAMERA_DISTANCE = 10.6;
+    /// The camera's aim and distance (ADR 0065): close enough that the rows span about 19% to 81% of a
+    /// 16:9 screen's width, the hand's near edge and the decks just inside its bottom.
+    public static final Vec3 CAMERA_TARGET = new Vec3(0, 0, 0.75f);
+    public static final double CAMERA_DISTANCE = 9.0;
+    /// The aspect the layout is made for: a narrower screen sees as much of the table's width and a
+    /// little more of its depth (ADR 0065).
+    public static final double FIT_ASPECT = 16 / 9.0;
     public static final double NEAR = 1;
     public static final double FAR = 40;
 
@@ -81,7 +86,7 @@ public final class BoardLayout {
 
     /// The board camera.
     public static Camera camera() {
-        return Camera.pitched(CAMERA_TARGET, PITCH, CAMERA_DISTANCE, FOV_Y, NEAR, FAR);
+        return Camera.pitched(CAMERA_TARGET, PITCH, CAMERA_DISTANCE, FOV_Y, NEAR, FAR, FIT_ASPECT);
     }
 
     /// The z of a lane's centre line.

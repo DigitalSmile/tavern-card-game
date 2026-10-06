@@ -83,6 +83,8 @@
 
 .match-buttons {
   gap: 8px;
+  /* A long command (a leader ability's name in Russian) goes to the next line, not past the panel. */
+  flex-wrap: wrap;
 }
 
 #match-result {
@@ -329,6 +331,8 @@
 .pick-buttons {
   gap: 10px;
   margin-top: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
 }
 
 #pick-show {

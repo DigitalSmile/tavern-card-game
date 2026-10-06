@@ -131,6 +131,23 @@ class BoardLayoutTest {
         assertTrue(bottom - top > 0.8, "the board fills the view: " + (bottom - top));
     }
 
+    /// The piles beside the hands are on screen, the player's whole (ADR 0065).
+    @ParameterizedTest
+    @ValueSource(doubles = {16 / 9.0, 16 / 10.0, 21 / 9.0})
+    void theCameraSeesThePlayersPilesWhole(double aspect) {
+        var camera = BoardLayout.camera();
+        for (var pile : List.of(Pile.PLAYER_DECK, Pile.PLAYER_GRAVEYARD)) {
+            var pose = BoardLayout.pile(pile).matrix();
+            for (var x : new float[]{-CardMesh.WIDTH / 2, CardMesh.WIDTH / 2}) {
+                for (var y : new float[]{-CardMesh.HEIGHT / 2, CardMesh.HEIGHT / 2}) {
+                    var screen = camera.screen(pose.transformPoint(new Vec3(x, y, 0)), aspect);
+                    assertTrue(screen.x() > 0 && screen.x() < 1 && screen.y() > 0 && screen.y() < 1,
+                            pile + " at " + screen + " on " + aspect);
+                }
+            }
+        }
+    }
+
     @ParameterizedTest
     @EnumSource(value = Lane.class, names = {"OPPONENT_RANGED", "OPPONENT_MELEE", "PLAYER_MELEE", "PLAYER_RANGED"})
     void aPointOnARowIsInItsLane(Lane lane) {

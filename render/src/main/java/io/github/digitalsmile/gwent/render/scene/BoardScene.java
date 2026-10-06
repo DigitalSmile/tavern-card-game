@@ -431,8 +431,7 @@ public final class BoardScene {
         if (offset.equals(Vec3.ZERO)) {
             return camera;
         }
-        return new Camera(camera.eye().plus(offset), camera.target().plus(offset), camera.up(), camera.fovY(),
-                camera.near(), camera.far());
+        return camera.moved(offset);
     }
 
     private long nextSeed() {

@@ -112,6 +112,6 @@ SDL_GPU's binding rules apply:
 
 ## Coordinates
 
-- **World space.** Right-handed, y up. One unit is a card's height. The play surface is the xz plane at y = 0, with the player at +z. `BoardLayout` has the rows, slots and the camera (63° pitch, 38° field of view).
+- **World space.** Right-handed, y up. One unit is a card's height. The play surface is the xz plane at y = 0, with the player at +z. `BoardLayout` has the rows, slots and the camera: 63° pitch, 38° field of view, 9 units from (0, 0, 0.75) (ADR 0065). It keeps the horizontal view of 16:9 on narrower screens, which show a little more depth instead.
 - **Clip space.** SDL_GPU's: y up, depth 0 at the near plane and 1 at the far plane (`Mat4.perspective`).
 - **Screen positions.** Fractions of the view from its top left, as Goldberry's `PointerEvent.Local` gives them. `Camera.ray(fx, fy, aspect)` and `Camera.screen(point, aspect)` are inverses of each other.

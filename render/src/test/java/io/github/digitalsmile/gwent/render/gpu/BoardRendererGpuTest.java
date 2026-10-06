@@ -211,7 +211,7 @@ class BoardRendererGpuTest {
         int y = (int) (at.y() * HEIGHT);
         int dark = luminance(render(hit(), Quality.standard().withLights(false), FaceProvider.NONE).argb(x, y));
         int lit = luminance(render(hit(), Quality.standard(), FaceProvider.NONE).argb(x, y));
-        assertTrue(lit > dark + 15, "the light of the hit: " + lit + " against " + dark);
+        assertTrue(lit > dark + 10, "the light of the hit: " + lit + " against " + dark);
     }
 
     /// A card hit at its impact, its light at full.

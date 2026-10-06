@@ -63,4 +63,21 @@ class CameraTest {
         assertThrows(IllegalArgumentException.class,
                 () -> new Camera(Vec3.UP, Vec3.ZERO, Vec3.UP, 1, 10, 1));
     }
+
+    @Test
+    void aViewNarrowerThanItsFitAspectKeepsItsWidthAndShowsMoreHeight() {
+        var target = new Vec3(0, 0, 0.5f);
+        var fitted = Camera.pitched(target, Math.toRadians(63), 10, Math.toRadians(38), 1, 40, 16 / 9.0);
+        var plain = Camera.pitched(target, Math.toRadians(63), 10, Math.toRadians(38), 1, 40);
+        assertEquals(Math.toRadians(38), fitted.fovY(16 / 9.0), 1e-12, "as is at its aspect");
+        assertEquals(Math.toRadians(38), fitted.fovY(21 / 9.0), 1e-12, "and wider");
+        assertTrue(fitted.fovY(16 / 10.0) > Math.toRadians(38), "wider below it");
+        var edge = new Vec3(4, 0, 0.5f);
+        assertEquals(fitted.screen(edge, 16 / 9.0).x(), fitted.screen(edge, 16 / 10.0).x(), 1e-5,
+                "a point at the side stays where it was across the width");
+        assertTrue(plain.screen(edge, 16 / 10.0).x() > fitted.screen(edge, 16 / 10.0).x(), "where it would leave it");
+        var moved = fitted.moved(new Vec3(1, 0, 0));
+        assertEquals(16 / 9.0, moved.fitAspect());
+        assertEquals(new Vec3(1, 0, 0.5f), moved.target());
+    }
 }
