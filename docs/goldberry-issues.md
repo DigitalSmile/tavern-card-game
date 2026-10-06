@@ -2,7 +2,7 @@
 
 Gaps and bugs in [Goldberry](https://github.com/DigitalSmile/goldberry) met while building the game. House rule: the game does **not** work around them. Each one is filed here to be fixed upstream, and the gwent call site stays written against the intended Goldberry API.
 
-Version in use: `dev.goldberry:*:2026.2-20261004.195802-6` (build 6 of `2026.2-SNAPSHOT`, pinned in `gradle.properties`) from Central snapshots ([ADR 0005](adr/0005-goldberry-dependency-and-media-probe.md), [ADR 0026](adr/0026-pinned-goldberry-build.md)).
+Version in use: `dev.goldberry:*:2026.2-20261006.061841-7` (build 7 of `2026.2-SNAPSHOT`, pinned in `gradle.properties`, [ADR 0047](adr/0047-goldberry-build-7.md)) from Central snapshots ([ADR 0005](adr/0005-goldberry-dependency-and-media-probe.md), [ADR 0026](adr/0026-pinned-goldberry-build.md)).
 
 | Id | Module | Summary | Needed by | Priority | State |
 |---|---|---|---|---|---|
@@ -10,16 +10,18 @@ Version in use: `dev.goldberry:*:2026.2-20261004.195802-6` (build 6 of `2026.2-S
 | GB-002 | goldberry-media | No pixel format for H.264 tracks | `gwent-tools probe-media` | Low | Fixed in `2026.2-20261004.195802-6` |
 | GB-003 | goldberry-media | `MediaPlayer` cannot loop a source seamlessly | premium cards on the board (M6) | High | Fixed in `2026.2-20261004.195802-6` |
 | GB-004 | goldberry-media | A paused seek into the last ~2 s of a source with an audio track shows no picture | `gwent-tools premium` frame grabs, inspect view scrubbing | Medium | Fixed in `2026.2-20261004.195802-6` |
-| GB-005 | goldberry-gpu | No texture arrays: a texture has one layer | the card-face cache (M3) | Medium | Open |
-| GB-006 | goldberry-gpu | No float colour formats for render targets | the HDR scene, bloom and tonemapping (M3–M5) | Medium | Open |
-| GB-007 | goldberry-gpu | No multisampling: pipelines and targets have one sample | card edges on the board (M3) | Low | Open |
-| GB-008 | goldberry-gpu | No compute pipelines, storage buffers or additive blending | particles and VFX (M5) | Medium | Open |
-| GB-009 | goldberry-gpu | A depth texture cannot be sampled, and a pass needs a colour target | shadow maps (M3) | Medium | Open |
-| GB-010 | goldberry-gpu | No mip levels: a texture has one, and uploads fill level 0 | board and card textures (M3) | Medium | Open |
-| GB-011 | goldberry-gpu | An application cannot render a `canvas3d` offscreen, or capture a composited window | GPU golden tests of the board (M3), the reference captures (M0) | Medium | Open |
-| GB-012 | goldberry-natives | The missing-natives error names an artifact that does not exist | first run of `:app` | Low | Open |
+| GB-005 | goldberry-gpu | No texture arrays: a texture has one layer | the card-face cache (M3) | Medium | Fixed in `2026.2-20261006.061841-7` |
+| GB-006 | goldberry-gpu | No float colour formats for render targets | the HDR scene, bloom and tonemapping (M3–M5) | Medium | Fixed in `2026.2-20261006.061841-7` |
+| GB-007 | goldberry-gpu | No multisampling: pipelines and targets have one sample | card edges on the board (M3) | Low | Fixed in `2026.2-20261006.061841-7` |
+| GB-008 | goldberry-gpu | No compute pipelines, storage buffers or additive blending | particles and VFX (M5) | Medium | Fixed in `2026.2-20261006.061841-7` |
+| GB-009 | goldberry-gpu | A depth texture cannot be sampled, and a pass needs a colour target | shadow maps (M3) | Medium | Fixed in `2026.2-20261006.061841-7` |
+| GB-010 | goldberry-gpu | No mip levels: a texture has one, and uploads fill level 0 | board and card textures (M3) | Medium | Fixed in `2026.2-20261006.061841-7` |
+| GB-011 | goldberry-gpu | An application cannot render a `canvas3d` offscreen, or capture a composited window | GPU golden tests of the board (M3), the reference captures (M0) | Medium | Fixed in `2026.2-20261006.061841-7` |
+| GB-012 | goldberry-natives | The missing-natives error names an artifact that does not exist | first run of `:app` | Low | Fixed in `2026.2-20261006.061841-7` |
 | GB-013 | goldberry | A `State` cannot reach its `Host` before its first `build` | the match's opening animation (M3 slice 4) | Low | Open |
 | GB-014 | goldberry (offscreen) | `Session.advance` fires a timer set during the first build only at the end of the advance | `MatchScreenTest` (M3 slice 4) | Low | Open |
+| GB-015 | goldberry (offscreen) | `Offscreen.gpu(...)` is ignored by `session(...)`: a session's frames show no GPU layer | GPU tests of the match screen (M3) | Medium | Open |
+| GB-016 | goldberry (layout) | In an absolutely positioned box sized by `max-width`, a wrapped `Text` keeps one line's height, so the next child is drawn over its second line | every HUD panel of the match screen (M3 slice 4) | Medium | Open |
 
 ## GB-001: `MediaProbe` reports no frame rate or frame count
 
@@ -83,6 +85,8 @@ record Video(int width, int height, Optional<String> pixelFormat, OptionalInt pr
 
 **Repro.** `new TextureSpec(format, w, h, usages)` has no layer argument. `SDL_GPUTextureCreateInfo.layer_count_or_depth` is always 1.
 
+**Fixed** in `2026.2-20261006.061841-7`: `TextureSpec` has `layers` (and `TextureSpec.array`), a `TextureView` (level, layer) is a `RenderTarget`, an upload destination and a read-back source. Checked on the GTX 1660 Ti (Vulkan): a 64², 4-layer texture took an upload into layer 2 and a render pass into layer 3, each read back as written.
+
 ## GB-006: no float colour formats
 
 **What's missing.** `TextureFormat` has `R8`, `R8G8`, `R8G8B8A8`, `R16`, `R16G16`, `B8G8R8A8` (all UNORM) and the depth formats. There is no `R16G16B16A16_FLOAT` and no `R11G11B10_UFLOAT`.
@@ -92,6 +96,8 @@ record Video(int width, int height, Optional<String> pixelFormat, OptionalInt pr
 **Expected API.** `TextureFormat.R16G16B16A16_FLOAT` (and ideally `R11G11B10_UFLOAT`), usable as `COLOR_TARGET` and `SAMPLER` and in `PipelineSpec.targetFormat`. The canvas's own target can stay BGRA. The renderer tonemaps into it in its last pass.
 
 **Repro.** `TextureFormat.values()` lists no float colour format.
+
+**Fixed** in `2026.2-20261006.061841-7`: `R16G16B16A16_FLOAT`, `R32_FLOAT` and `R11G11B10_UFLOAT`, plus `GpuDevice.supports`. Checked: an `R16G16B16A16_FLOAT` target cleared to 2.5 reads back 2.5; `R11G11B10_UFLOAT` is supported as a colour target on this device.
 
 ## GB-007: no multisampling
 
@@ -103,6 +109,8 @@ record Video(int width, int height, Optional<String> pixelFormat, OptionalInt pr
 
 **Repro.** `PipelineSpec.builder(...)` has no sample count. `Canvas3dTarget.colour()` is single-sampled.
 
+**Fixed** in `2026.2-20261006.061841-7`: `samples` on `TextureSpec` and `PipelineSpec.Builder.samples`, and `GpuFrame.renderPass(target, load, resolveTo[, depth], body)`. Checked: a 4× target with a 4× depth target and a 4× pipeline of the board's shaders resolved its clear colour into a single-sampled texture.
+
 ## GB-008: no compute pipelines, storage buffers or additive blending
 
 **What's missing.** The API has graphics pipelines only: no compute pipeline, no compute pass, no storage buffer or storage texture usage (`BufferUsage` is `VERTEX` and `INDEX`). `BlendMode` is `REPLACE` and `PREMULTIPLIED_OVER`, with no additive mode.
@@ -112,6 +120,8 @@ record Video(int width, int height, Optional<String> pixelFormat, OptionalInt pr
 **Expected API.** `GpuDevice.createComputePipeline(ComputeSpec)`, `GpuFrame.computePass(...)` with `dispatch(x, y, z)`, and `BufferUsage.STORAGE_READ` / `STORAGE_WRITE` (vertex-readable after a compute write). `BlendMode.ADDITIVE` (one, one) and, ideally, a general blend state.
 
 **Repro.** No `ComputePipeline` type in `dev.goldberry.gpu`. `BlendMode.values()` has two entries.
+
+**Fixed** in `2026.2-20261006.061841-7`: `ComputeCode`, `GpuDevice.createComputePipeline`, `GpuFrame.computePass` with `dispatch`, storage buffer and texture usages, `BlendMode.ADDITIVE`. Checked: a DXC-compiled compute shader filled a storage texture that read back as written; a storage buffer and an additive pipeline of the board's shaders were made.
 
 ## GB-009: depth textures cannot be sampled, and every pass needs a colour target
 
@@ -123,6 +133,8 @@ record Video(int width, int height, Optional<String> pixelFormat, OptionalInt pr
 
 **Repro.** `new TextureSpec(TextureFormat.D32_FLOAT, 1024, 1024, EnumSet.of(TextureUsage.DEPTH_TARGET, TextureUsage.SAMPLER))` throws `IllegalArgumentException`.
 
+**Fixed** in `2026.2-20261006.061841-7`: `TextureSpec.sampledDepth`, `PipelineSpec.depthOnly`, `GpuFrame.renderPass(DepthTarget, body)`, `SamplerSpec.withCompare`. Checked: the repro's 1024² `D32_FLOAT` with `SAMPLER` is made, a pass with no colour target clears it to 0.25 and it reads back 0.25; a depth-only pipeline and a compare sampler are made.
+
 ## GB-010: no mip levels
 
 **What's missing.** One mip level per texture. Uploads fill it whole or by regions. There is no way to create mips or to generate them (`SDL_GenerateMipmapsForGPUTexture`).
@@ -132,6 +144,8 @@ record Video(int width, int height, Optional<String> pixelFormat, OptionalInt pr
 **Expected API.** A `mipLevels` count on `TextureSpec`, `CopyPass.upload(texture, level, …)`, `GpuFrame.generateMipmaps(texture)`, and a mip filter on `SamplerSpec`.
 
 **Repro.** `TextureSpec` has no level count. `SamplerSpec` is `(filter, addressMode)`.
+
+**Fixed** in `2026.2-20261006.061841-7`: `mipLevels` on `TextureSpec` (`maxMipLevels`), uploads and render passes per level through `TextureView`, `GpuFrame.generateMipmaps`, `SamplerSpec.withMipFilter` and `trilinear()`. Checked: a full 7-level chain generated from layers 2 and 3 reads back each layer's colour at levels 5 and 6.
 
 ## GB-011: an application cannot render a `canvas3d` offscreen, or capture a composited window
 
@@ -143,6 +157,8 @@ record Video(int width, int height, Optional<String> pixelFormat, OptionalInt pr
 
 **Repro.** In gwent's `BoardViewTest` the offscreen session shows Goldberry's "no GPU" notice where the board is; there is no public way to hand it a device.
 
+**Fixed** in `2026.2-20261006.061841-7`: `dev.goldberry.gpu.offscreen.OffscreenGpu` gives a device and a read-back surface for `Offscreen.gpu`, and `Window.capture()` with the launcher's `--frames=N --capture=PATH` writes the composited last frame. Checked: `Offscreen.of(1600, 900).gpu(gpu.surface()).render(...)` of Spike A's `BoardView` shows the board under its widgets (the repro's notice is gone), and `./gradlew :app:run --args="--autoplay --frames=400 --capture=…"` wrote the match with the card numbers, the board's signs and the panels. A `Session` still ignores the surface: GB-015.
+
 ## GB-012: the missing-natives error names an artifact that does not exist
 
 **What's wrong.** Without libgoldberry on the classpath, `NativeLibrary` says: "Add the goldberry-natives-linux-x64 artifact, or set -Dgoldberry.native.library." No such artifact is published. The natives are classifier jars of `goldberry-natives` (`dev.goldberry:goldberry-natives:<version>:linux-x64`).
@@ -152,6 +168,8 @@ record Video(int width, int height, Optional<String> pixelFormat, OptionalInt pr
 **Expected.** The message names the classifier: "Add dev.goldberry:goldberry-natives with classifier linux-x64".
 
 **Repro.** Run any Goldberry application with `goldberry-gpu` and no natives classifier jar on the classpath.
+
+**Fixed** in `2026.2-20261006.061841-7`: the message reads "Add dev.goldberry:goldberry-natives::linux-x64 as a runtime dependency (goldberry-natives with the linux-x64 classifier)". Seen by running a GPU test in `:render`, which has no natives on its test class path.
 
 ## GB-013: a `State` cannot reach its `Host` before its first `build`
 
@@ -172,3 +190,25 @@ record Video(int width, int height, Optional<String> pixelFormat, OptionalInt pr
 **Expected.** A timer pending when `advance` starts is stepped to, in order, like any other, unless it really is a chain re-armed by the last settle.
 
 **Repro.** In gwent's `MatchScreenTest.open`, replace the 5 ms step with the 8 s `settle()`: after it, the scene shows only the opening's first keyframe and the screen is still busy; a second `settle()` finishes it.
+
+Re-checked in `2026.2-20261006.061841-7` (GB-013, GB-014): `State` and the offscreen `Session` are unchanged from build 6, so both stay open.
+
+## GB-015: `Offscreen.gpu(...)` is ignored by `session(...)`: a session's frames show no GPU layer
+
+**What's wrong.** `Offscreen.of(w, h).gpu(surface)` makes `render(root)` draw a `canvas3d` through the read-back surface (GB-011's fix). `session(root)` builds its `Surface` and `WidgetRenderer` without the surface, so every `session.frame()` shows the canvas empty: no notice, but no picture either.
+
+**Where gwent needs it.** The match screen's tests run in a session, for the pointer router, the virtual clock and the timers (`MatchScreenTest`, `BoardViewTest`). GPU checks of the board after a click or an animation step need the session's frames to hold the canvas, as `render` does.
+
+**Expected.** `session(root)` honours `gpu(...)` as `render(root)` does: each `frame()` renders the placed GPU layers and draws their pixels, and tells the surface what was placed.
+
+**Repro.** With `OffscreenGpu.open()`, `Offscreen.of(1600, 900).gpu(gpu.surface())` on Spike A's `BoardView`: `render(view)` has the board (`#8D6D3B` at the board's centre); `session(view).frame()`, also after `advance`, has the theme's background there (`#3B4252`).
+
+## GB-016: in an absolutely positioned box sized by `max-width`, a wrapped `Text` keeps one line's height
+
+**What's wrong.** A `Column` with `position: absolute` and `max-width` wraps a long `Text` when it paints, but lays it out one line high. The next child starts one line below the first line, over the wrapped second line. These all lay the lines out right: `width` instead of `max-width`, `max-width` without `position: absolute`, and `width` alone. The `gap` makes no difference. Seen in build 6 and build 7.
+
+**Where gwent needs it.** Every panel of the match screen is absolute with a `max-width` (`match.css`, ADR 0046): the log at the left edge, the hovered card at the right, the prompt, the action panel. In the window (`--frames=1500 --capture=…`, seed 9) the log's wrapped lines overlap the next ones. The panels keep `max-width`, which is the layout they want, and wait for the fix.
+
+**Expected.** As in CSS: an absolutely positioned box with `max-width` lays its children out at the width it ends up with, wrapped lines included, so each child's height is its wrapped height.
+
+**Repro.** `Offscreen.of(300, 160).render(new Stack(List.of(new Column(List.of(new Text("The opponent plays Slave Hunter on their melee row."), new Text("Lyrian Scytheman 6 to 3 (damage).")), Attributes.NONE.id("log"))), Attributes.NONE))` with `#log { position: absolute; top: 20px; left: 16px; max-width: 220px; }`: "on their melee row." and "Lyrian Scytheman…" share a line. With `width: 220px` they don't.

@@ -11,7 +11,6 @@ import dev.goldberry.gpu.GpuResource;
 import dev.goldberry.gpu.GraphicsPipeline;
 import dev.goldberry.gpu.Load;
 import dev.goldberry.gpu.PipelineSpec;
-import dev.goldberry.gpu.Shader;
 import dev.goldberry.gpu.TextureFormat;
 import dev.goldberry.gpu.VertexAttribute;
 import dev.goldberry.gpu.VertexBufferLayout;
@@ -51,7 +50,6 @@ public final class BoardRenderer implements Canvas3dRenderer {
 
     private final BoardScene scene;
     private final Consumer<RenderSample> listener;
-    private final FrameCapture capture;
     private final List<GpuResource> resources = new ArrayList<>();
 
     private GpuDevice device;
@@ -65,14 +63,8 @@ public final class BoardRenderer implements Canvas3dRenderer {
 
     /// @param listener told about every frame drawn, on the UI thread
     public BoardRenderer(BoardScene scene, Consumer<RenderSample> listener) {
-        this(scene, listener, null);
-    }
-
-    /// @param capture a picture to take, or null
-    public BoardRenderer(BoardScene scene, Consumer<RenderSample> listener, FrameCapture capture) {
         this.scene = Objects.requireNonNull(scene, "scene");
         this.listener = Objects.requireNonNull(listener, "listener");
-        this.capture = capture;
     }
 
     @Override
@@ -109,9 +101,6 @@ public final class BoardRenderer implements Canvas3dRenderer {
     @Override
     public void render(GpuFrame frame, Canvas3dTarget target) {
         var start = System.nanoTime();
-        if (capture != null) {
-            capture.collect();
-        }
         var aspect = target.aspect();
         var viewProjection = scene.camera().viewProjection(aspect).rows();
         var instances = scene.instances();
@@ -152,18 +141,12 @@ public final class BoardRenderer implements Canvas3dRenderer {
                     }
                 });
         frames++;
-        if (capture != null) {
-            capture.recorded(frames, frame, target.colour());
-        }
         listener.accept(new RenderSample(frames, instances.size(), System.nanoTime() - start, target.size(),
                 device.driver()));
     }
 
     @Override
     public void dispose() {
-        if (capture != null) {
-            capture.close();
-        }
         for (var resource : resources.reversed()) {
             if (!resource.isClosed()) {
                 resource.close();

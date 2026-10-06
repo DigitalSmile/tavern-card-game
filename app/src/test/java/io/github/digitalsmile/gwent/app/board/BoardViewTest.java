@@ -22,7 +22,6 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 import java.util.OptionalInt;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -46,7 +45,7 @@ class BoardViewTest {
         sheets.add(Stylesheet.resource(CascadeLayer.APPLICATION, BoardView.class, "board.css"));
         session = Offscreen.of(WIDTH, HEIGHT).stylesheets(sheets)
                 .session(new BoardView(DemoBoardFixture.board(), Property.of("offscreen"), _ -> {
-                }, Optional.empty()));
+                }));
         session.frame();
         var root = session.byId(BoardView.ROOT).orElseThrow();
         state = (BoardView.BoardState) ((Element) root.parent()).state().orElseThrow();

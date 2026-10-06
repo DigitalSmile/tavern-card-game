@@ -68,7 +68,7 @@ class MatchScreenTest {
         AiRunner queued = (turn, answer) -> pending.add(new Pending(turn, answer));
         session = Offscreen.of(WIDTH, HEIGHT).stylesheets(sheets).session(new MatchScreen(
                 () -> MatchFixture.controller(MatchFixture.vanilla(61)), queued, LabelInks.of(ColorTokens.bundled()),
-                OverlayInks.of(ColorTokens.bundled()), MotionTokens.bundled(), Optional.empty()));
+                OverlayInks.of(ColorTokens.bundled()), MotionTokens.bundled()));
         session.frame();
         var root = session.byId(MatchScreen.ROOT).orElseThrow();
         state = (MatchScreen.ScreenState) ((Element) root.parent()).state().orElseThrow();

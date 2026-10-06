@@ -11,14 +11,12 @@ import dev.goldberry.widgets.core.Stack;
 import io.github.digitalsmile.gwent.app.demo.CardLabel;
 import io.github.digitalsmile.gwent.app.demo.DemoBoard;
 import io.github.digitalsmile.gwent.render.gpu.BoardRenderer;
-import io.github.digitalsmile.gwent.render.gpu.FrameCapture;
 import io.github.digitalsmile.gwent.render.gpu.RenderSample;
 import io.github.digitalsmile.gwent.render.scene.BoardScene;
 
 import java.util.ArrayList;
 import java.util.Locale;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.function.Consumer;
 
@@ -30,9 +28,8 @@ import java.util.function.Consumer;
 /// @param presentation how the window presents, for the overlay: the application's to say, since
 ///                     only a launched window knows (ADR 0038)
 /// @param samples      told about every frame the renderer draws
-/// @param capture      a picture of the scene to take, if any
-public record BoardView(DemoBoard board, Observable<String> presentation, Consumer<RenderSample> samples,
-                        Optional<FrameCapture> capture) implements Widget.Stateful {
+public record BoardView(DemoBoard board, Observable<String> presentation, Consumer<RenderSample> samples)
+        implements Widget.Stateful {
 
     public static final String ROOT = "board";
     public static final String STAGE = "board-stage";
@@ -42,7 +39,6 @@ public record BoardView(DemoBoard board, Observable<String> presentation, Consum
         Objects.requireNonNull(board, "board");
         Objects.requireNonNull(presentation, "presentation");
         Objects.requireNonNull(samples, "samples");
-        Objects.requireNonNull(capture, "capture");
     }
 
     @Override
@@ -60,7 +56,7 @@ public record BoardView(DemoBoard board, Observable<String> presentation, Consum
         protected void initState() {
             scene = BoardScene.board();
             scene.cards(widget().board().cards());
-            renderer = new BoardRenderer(scene, widget().samples(), widget().capture().orElse(null));
+            renderer = new BoardRenderer(scene, widget().samples());
         }
 
         @Override

@@ -8,7 +8,7 @@ The board is an SDL_GPU scene drawn into a Goldberry `canvas3d`, with Goldberry 
 export JAVA_HOME=~/.jdks/corretto-25.0.4.1
 ./gradlew -q run                                                         # a match against the tier 1 AI (ADR 0043)
 ./gradlew -q run --args='--seed=42 --ai=random --speed=1.5'              # a fixed seed, the random AI, faster animation
-./gradlew -q run --args='--autoplay --frames=900 --capture=match.png --capture-frame=400'   # a match that plays itself, photographed
+./gradlew -q run --args='--autoplay --frames=900 --capture=match.png'  # a match that plays itself, its last frame photographed
 ```
 
 | Argument | Meaning |
@@ -18,7 +18,7 @@ export JAVA_HOME=~/.jdks/corretto-25.0.4.1
 | `--speed=1..2` | the animation speed setting (design system 1.3), scaling every clip (default 1) |
 | `--ai-pace=MS` | an artificial thinking time for the opponent (default 0: the timeline shows its moves) |
 | `--autoplay` | an agent of the same tier plays your seat too |
-| `--capture=<file>`, `--capture-frame=N` | the scene of one frame as a PNG (the 3D scene only, GB-011) |
+| `--frames=N`, `--capture=<file>` | Goldberry's launcher: stop after N frames and write the last one as a PNG, as the screen showed it, widgets and all (ADR 0047) |
 | `--spike` | M0 Spike A instead (below) |
 
 Every action is animated by the presenter's timeline (ADR 0044): draws come from the deck, plays arc and slam onto the row, the opponent's cards turn over on the way, destroyed cards fly to the graveyard, numbers change on their beat; clicks wait while a blocking clip plays. Drag a hand card onto a row to play it, or click it and then the row (a special: drop or click on the board); the row opens a gap where it will land, and the hand spreads around the hovered card (ADR 0045). Marked cards (pulsing green rim) are what a click can act on: cards to swap in the mulligan, playable cards, cards whose Order can be used, legal targets. The panel at the right has Done, Pass or End turn, the leader ability (or click your leader, left of your rows), and one button per option of a choice, also for options that are not on the table (deck, graveyard, rows, Create offers, yes/no). The board shows the rest (ADR 0046): row totals at the right end of each row; the totals, crowns and the turn coin in the right column, hand counts at its top and bottom; deck and graveyard stacks beside the hands with their counts; "PASSED" plaques; banners for the coin, turns and rounds; a result banner at the end. A match opens with the coin and the deal. Top left are the round and the prompt, the log is at the left edge, the hovered card at the right.
@@ -29,7 +29,7 @@ Every action is animated by the presenter's timeline (ADR 0044): draws come from
 ./gradlew -q run --args='--spike'                                        # the demo board until the window is closed
 ./gradlew -q run --args='--spike --frames=600'                           # 600 frames, then the report
 ./gradlew -q run --args='--spike --frames=600 --stress=2000'             # 2,000 more cards over the board
-./gradlew -q run --args='--spike --frames=200 --capture=board.png'       # the scene of frame 120 as a PNG
+./gradlew -q run --args='--spike --frames=200 --capture=board.png'       # frame 200 as a PNG, widgets and all
 ```
 
 It needs `data.json` (the starter decks' names and stats, ADR 0017) and a GPU: Vulkan on Linux, Metal on macOS, Direct3D 12 on Windows. Move the pointer over a card to lift it. Click a card to select it, and click it again, the surface, or with the right button to clear the selection. The two buttons bottom right keep their clicks; the text top left shows that the scene did not hear them.
@@ -39,8 +39,7 @@ It needs `data.json` (the starter decks' names and stats, ADR 0017) and a GPU: V
 | `--frames=N` | Goldberry's launcher | stop after N frames |
 | `--size=WxH` | Goldberry's launcher | window size |
 | `--stress=N` | the spike | N extra cards floating over the board, for measuring the instanced draw |
-| `--capture=<file>` | the spike | write the scene of one frame as a PNG: the 3D scene only, not the widgets over it |
-| `--capture-frame=N` | the spike | which frame to capture (default 120) |
+| `--capture=<file>` | Goldberry's launcher | with `--frames`, the last frame as a PNG, composited as the screen showed it (ADR 0047) |
 
 At the end it logs (through Logback, to stderr; ADR 0039), for example:
 

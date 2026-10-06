@@ -17,10 +17,8 @@ import io.github.digitalsmile.gwent.app.match.overlay.OverlayInks;
 import io.github.digitalsmile.gwent.app.match.screen.AiRunner;
 import io.github.digitalsmile.gwent.app.match.screen.LabelInks;
 import io.github.digitalsmile.gwent.app.match.screen.MatchScreen;
-import io.github.digitalsmile.gwent.app.spike.PngFile;
 import io.github.digitalsmile.gwent.app.spike.SpikeA;
 import io.github.digitalsmile.gwent.cards.data.CardData;
-import io.github.digitalsmile.gwent.render.gpu.FrameCapture;
 import io.github.digitalsmile.gwent.render.motion.MotionTokens;
 import io.github.digitalsmile.gwent.render.token.ColorTokens;
 import org.slf4j.Logger;
@@ -34,8 +32,9 @@ import java.util.random.RandomGenerator;
 /// The game (M3, ADR 0043): a match of the starter decks against a tier 1 opponent on the 3D board.
 ///
 /// `./gradlew run`, or with arguments: `--args='--seed=42 --ai=random'` ([GameOptions]);
-/// `--args=--spike` runs M0 Spike A's demo board instead; `--autoplay --capture=<png>` lets a
-/// match play itself and photographs it.
+/// `--args=--spike` runs M0 Spike A's demo board instead; `--autoplay --frames=N --capture=<png>`
+/// lets a match play itself and photographs its last frame, widgets and all (Goldberry's launcher,
+/// ADR 0047).
 public final class GwentApp implements Application {
 
     private static final Logger LOG = LoggerFactory.getLogger(GwentApp.class);
@@ -71,13 +70,9 @@ public final class GwentApp implements Application {
 
     @Override
     public Widget root() {
-        var capture = options.capture().map(file -> new FrameCapture(options.captureFrame(), picture -> {
-            PngFile.write(file, picture);
-            LOG.info("wrote {} ({}x{})", file.toAbsolutePath(), picture.width(), picture.height());
-        }));
         var tokens = ColorTokens.bundled();
         return new MatchScreen(this::newMatch, AiRunner.background(options.aiPace()), LabelInks.of(tokens),
-                OverlayInks.of(tokens), MotionTokens.bundled().withSpeed(options.speed()), capture);
+                OverlayInks.of(tokens), MotionTokens.bundled().withSpeed(options.speed()));
     }
 
     @Override

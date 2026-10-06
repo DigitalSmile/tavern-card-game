@@ -15,7 +15,6 @@ import dev.goldberry.widgets.Controls;
 import io.github.digitalsmile.gwent.app.board.BoardView;
 import io.github.digitalsmile.gwent.app.demo.DemoBoard;
 import io.github.digitalsmile.gwent.cards.data.CardData;
-import io.github.digitalsmile.gwent.render.gpu.FrameCapture;
 import io.github.digitalsmile.gwent.render.gpu.RenderSample;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -52,11 +51,7 @@ public final class SpikeA implements Application {
 
     @Override
     public Widget root() {
-        var capture = options.capture().map(file -> new FrameCapture(options.captureFrame(), picture -> {
-            PngFile.write(file, picture);
-            LOG.info("wrote {} ({}x{})", file.toAbsolutePath(), picture.width(), picture.height());
-        }));
-        return new BoardView(board, presentation, this::rendered, capture);
+        return new BoardView(board, presentation, this::rendered);
     }
 
     @Override

@@ -30,7 +30,6 @@ import io.github.digitalsmile.gwent.render.board.BoardLayout;
 import io.github.digitalsmile.gwent.render.board.Lane;
 import io.github.digitalsmile.gwent.render.board.Pile;
 import io.github.digitalsmile.gwent.render.gpu.BoardRenderer;
-import io.github.digitalsmile.gwent.render.gpu.FrameCapture;
 import io.github.digitalsmile.gwent.render.math.Vec3;
 import io.github.digitalsmile.gwent.render.motion.MotionTokens;
 import io.github.digitalsmile.gwent.render.scene.BoardScene;
@@ -74,9 +73,8 @@ import java.util.function.Supplier;
 /// @param inks     the colours of the card numbers
 /// @param signs    the colours of the board's signs
 /// @param motion   the motion tokens, at the speed setting
-/// @param capture  a picture of the scene to take, if any
 public record MatchScreen(Supplier<MatchController> newMatch, AiRunner ai, LabelInks inks, OverlayInks signs,
-                          MotionTokens motion, Optional<FrameCapture> capture) implements Widget.Stateful {
+                          MotionTokens motion) implements Widget.Stateful {
 
     public static final String ROOT = "match";
     public static final String STAGE = "match-stage";
@@ -94,7 +92,6 @@ public record MatchScreen(Supplier<MatchController> newMatch, AiRunner ai, Label
         Objects.requireNonNull(inks, "inks");
         Objects.requireNonNull(signs, "signs");
         Objects.requireNonNull(motion, "motion");
-        Objects.requireNonNull(capture, "capture");
     }
 
     @Override
@@ -130,7 +127,7 @@ public record MatchScreen(Supplier<MatchController> newMatch, AiRunner ai, Label
             scene.tokens(widget().motion());
             announcements = new Announcements(widget().motion());
             renderer = new BoardRenderer(scene, _ -> {
-            }, widget().capture().orElse(null));
+            });
             start(widget().newMatch().get());
         }
 
