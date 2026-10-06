@@ -1,7 +1,7 @@
 package io.github.digitalsmile.gwent.tools.palette.sample;
 
+import io.github.digitalsmile.gwent.faces.geom.Rect;
 import io.github.digitalsmile.gwent.json.io.JsonReader;
-import io.github.digitalsmile.gwent.tools.geom.Rect;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

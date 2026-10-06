@@ -22,8 +22,9 @@ import java.util.function.Supplier;
 /// The numbers of the visible cards, painted over the scene on a Goldberry `canvas` (ADR 0043):
 /// a unit's power at its badge (top left), in the boosted or damaged colour when it differs from
 /// the printed value, and its armor at the top right; the charges left of an Order or a leader
-/// ability, or its cooldown, at the bottom centre (the counter coin, ADR 0046). A stand-in until the
-/// face cache draws the digits on the cards (design system, "only digits in 3D").
+/// ability, or its cooldown, above the name at the bottom centre (the counter coin, ADR 0046,
+/// ADR 0049). The numbers change in play, so the face cache leaves them out (ADR 0049); they stay
+/// here until digits are drawn in 3D (design system, "only digits in 3D").
 ///
 /// The canvas handles no pointer, so clicks on a number reach the scene behind it.
 public record CardLabels(Supplier<BoardScene> scene, Supplier<Map<Integer, CardView>> views, LabelInks inks)
@@ -32,8 +33,9 @@ public record CardLabels(Supplier<BoardScene> scene, Supplier<Map<Integer, CardV
     /// The badge's centre and the armor's in card space: 0.12 in from the face's top corners.
     static final Vec3 BADGE = new Vec3(-CardMesh.WIDTH / 2 + 0.12f, CardMesh.HEIGHT / 2 - 0.12f, CardMesh.THICKNESS / 2);
     static final Vec3 ARMOR = new Vec3(CardMesh.WIDTH / 2 - 0.12f, CardMesh.HEIGHT / 2 - 0.12f, CardMesh.THICKNESS / 2);
-    /// The counter's centre: the bottom middle of the face (design system 3, "Counter").
-    static final Vec3 COUNTER = new Vec3(0, -CardMesh.HEIGHT / 2 + 0.14f, CardMesh.THICKNESS / 2);
+    /// The counter's centre: the middle of the face's lower part (design system 3, "Counter"), just above
+    /// the name ribbon or banner (ADR 0049), which covers the bottom fifth.
+    static final Vec3 COUNTER = new Vec3(0, -CardMesh.HEIGHT / 2 + 0.29f, CardMesh.THICKNESS / 2);
 
     public CardLabels {
         Objects.requireNonNull(scene, "scene");

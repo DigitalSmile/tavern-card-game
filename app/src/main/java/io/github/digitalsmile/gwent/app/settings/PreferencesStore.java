@@ -1,5 +1,6 @@
 package io.github.digitalsmile.gwent.app.settings;
 
+import io.github.digitalsmile.gwent.app.card.face.CardStyle;
 import io.github.digitalsmile.gwent.app.i18n.Language;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -15,6 +16,7 @@ public final class PreferencesStore implements SettingsStore {
     private static final Logger LOG = LoggerFactory.getLogger(PreferencesStore.class);
 
     static final String LANGUAGE = "language";
+    static final String CARDS = "cards";
 
     private final Preferences node;
 
@@ -35,12 +37,18 @@ public final class PreferencesStore implements SettingsStore {
         } catch (IllegalArgumentException e) {
             LOG.warn("ignoring the stored language: {}", e.getMessage());
         }
+        try {
+            settings = settings.withCards(CardStyle.parse(node.get(CARDS, settings.cards().word())));
+        } catch (IllegalArgumentException e) {
+            LOG.warn("ignoring the stored card style: {}", e.getMessage());
+        }
         return settings;
     }
 
     @Override
     public void save(Settings settings) {
         node.put(LANGUAGE, settings.language().code());
+        node.put(CARDS, settings.cards().word());
         try {
             node.flush();
         } catch (BackingStoreException e) {

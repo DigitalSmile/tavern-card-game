@@ -1,14 +1,13 @@
 package io.github.digitalsmile.gwent.tools.palette;
 
+import io.github.digitalsmile.gwent.faces.geom.Rect;
 import io.github.digitalsmile.gwent.render.token.ColorSource;
 import io.github.digitalsmile.gwent.render.token.ColorToken;
 import io.github.digitalsmile.gwent.render.token.ColorTokens;
 import io.github.digitalsmile.gwent.tools.cli.UsageException;
-import io.github.digitalsmile.gwent.tools.geom.Rect;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import javax.imageio.ImageIO;
 import java.awt.Color;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
@@ -20,6 +19,7 @@ import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
+import javax.imageio.ImageIO;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;

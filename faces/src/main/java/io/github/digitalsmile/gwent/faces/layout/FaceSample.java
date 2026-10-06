@@ -1,11 +1,10 @@
-package io.github.digitalsmile.gwent.tools.atlas.preview;
+package io.github.digitalsmile.gwent.faces.layout;
 
+import io.github.digitalsmile.gwent.faces.atlas.Layer;
 import io.github.digitalsmile.gwent.rules.card.CardColor;
 import io.github.digitalsmile.gwent.rules.card.CardType;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.card.Rarity;
-import io.github.digitalsmile.gwent.tools.atlas.catalog.FrameCatalog;
-import io.github.digitalsmile.gwent.tools.atlas.catalog.Layer;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -28,7 +27,7 @@ public record FaceSample(Faction faction, CardType type, CardColor color, Rarity
             switch (layer) {
                 case ART -> {
                 }
-                case BORDER -> keys.add("border." + FrameCatalog.key(color));
+                case BORDER -> keys.add("border." + FrameKeys.key(color));
                 case ARMOR_ICON -> {
                     if (armor > 0) {
                         keys.add("armor_icon");
@@ -46,7 +45,7 @@ public record FaceSample(Faction faction, CardType type, CardColor color, Rarity
                 }
                 case PROVISION_PLATE -> {
                     if (!leader && provision > 0) {
-                        keys.add("provision_plate." + FrameCatalog.key(faction));
+                        keys.add("provision_plate." + FrameKeys.key(faction));
                     }
                 }
                 case PROVISION -> {
@@ -54,7 +53,7 @@ public record FaceSample(Faction faction, CardType type, CardColor color, Rarity
                         keys.add("provision." + provision);
                     }
                 }
-                case BANNER -> keys.add((leader ? "banner.leader." : "banner.") + FrameCatalog.key(faction));
+                case BANNER -> keys.add((leader ? "banner.leader." : "banner.") + FrameKeys.key(faction));
                 case POWER -> {
                     if (type == CardType.UNIT) {
                         keys.add("power." + power);
@@ -62,7 +61,7 @@ public record FaceSample(Faction faction, CardType type, CardColor color, Rarity
                 }
                 case TRINKET -> {
                     if (type != CardType.UNIT && !leader) {
-                        keys.add("trinket." + FrameCatalog.trinketKey(type));
+                        keys.add("trinket." + FrameKeys.trinketKey(type));
                     }
                 }
                 case ABILITY_ICON -> abilityIcon.filter(_ -> leader).ifPresent(id -> keys.add("ability_icon." + id));
@@ -76,7 +75,7 @@ public record FaceSample(Faction faction, CardType type, CardColor color, Rarity
                         keys.add("ability_provision." + provision);
                     }
                 }
-                case RARITY -> keys.add("rarity." + FrameCatalog.key(rarity));
+                case RARITY -> keys.add("rarity." + FrameKeys.key(rarity));
             }
         }
         return List.copyOf(keys);

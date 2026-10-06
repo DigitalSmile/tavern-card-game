@@ -1,10 +1,10 @@
 package io.github.digitalsmile.gwent.tools.palette.sample;
 
+import io.github.digitalsmile.gwent.faces.geom.Rect;
 import io.github.digitalsmile.gwent.json.JsonArray;
 import io.github.digitalsmile.gwent.json.JsonObject;
 import io.github.digitalsmile.gwent.json.JsonValue;
 import io.github.digitalsmile.gwent.json.io.JsonReader;
-import io.github.digitalsmile.gwent.tools.geom.Rect;
 
 import java.io.IOException;
 import java.nio.file.Path;

@@ -1,6 +1,6 @@
-package io.github.digitalsmile.gwent.tools.atlas.manifest;
+package io.github.digitalsmile.gwent.faces.atlas;
 
-import io.github.digitalsmile.gwent.tools.geom.Rect;
+import io.github.digitalsmile.gwent.faces.geom.Rect;
 
 import java.util.Optional;
 

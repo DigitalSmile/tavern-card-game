@@ -6,6 +6,7 @@ import io.github.digitalsmile.gwent.render.board.Lane;
 import io.github.digitalsmile.gwent.render.card.CardLook;
 import io.github.digitalsmile.gwent.render.scene.Placement;
 import io.github.digitalsmile.gwent.render.scene.SceneCard;
+import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
@@ -27,7 +28,8 @@ import java.util.function.IntFunction;
 /// the look of their top card, never keyed.
 public final class MatchProjection {
 
-    /// The look of a card whose face the viewer cannot see: only its back is drawn.
+    /// The look of a card whose face the viewer cannot see, without composed faces: only the
+    /// procedural back is drawn ([CardLooks#back] adds the faction's composed back).
     static final CardLook HIDDEN = new CardLook(0x000000, false, 0);
 
     private MatchProjection() {
@@ -82,9 +84,16 @@ public final class MatchProjection {
 
     private static SideBoard side(GameState state, int side, CardLooks looks) {
         var graveyard = state.cards(side, Zone.GRAVEYARD);
-        var top = graveyard.length == 0 ? HIDDEN : look(state, graveyard[graveyard.length - 1], looks);
+        var back = looks.back(faction(state, side));
+        var top = graveyard.length == 0 ? back : look(state, graveyard[graveyard.length - 1], looks);
         return new SideBoard(state.roundWins(side), state.hasPassed(side),
-                new PileView(state.zoneSize(side, Zone.DECK), HIDDEN), new PileView(graveyard.length, top));
+                new PileView(state.zoneSize(side, Zone.DECK), back), new PileView(graveyard.length, top));
+    }
+
+    /// The faction of `side`'s deck: its leader's, Neutral without one.
+    public static Faction faction(GameState state, int side) {
+        int leader = state.leaderInstance(side);
+        return leader < 0 ? Faction.NEUTRAL : state.def(leader).faction();
     }
 
     private static CardLook look(GameState state, int id, CardLooks looks) {
@@ -139,7 +148,8 @@ public final class MatchProjection {
                              IntFunction<String> names, IntFunction<String> ability, List<SceneCard> cards,
                              Map<Integer, CardView> views) {
         for (int id : state.cards(side, zone)) {
-            cards.add(new SceneCard(id, Placement.in(lane), visible ? look(state, id, looks) : HIDDEN));
+            cards.add(new SceneCard(id, Placement.in(lane), visible ? look(state, id, looks)
+                    : looks.back(faction(state, side))));
             var known = visible ? Optional.of(known(state, id, names, ability)) : Optional.<CardView.Known>empty();
             views.put(id, new CardView(id, side, zone, known));
         }

@@ -10,7 +10,7 @@ import java.io.InputStream;
 public enum Shaders {
 
     CARD_VERTEX("card.vert", ShaderStage.VERTEX, 0, 1),
-    CARD_FRAGMENT("card.frag", ShaderStage.FRAGMENT, 0, 1),
+    CARD_FRAGMENT("card.frag", ShaderStage.FRAGMENT, 1, 1),
     BOARD_VERTEX("board.vert", ShaderStage.VERTEX, 0, 1),
     BOARD_FRAGMENT("board.frag", ShaderStage.FRAGMENT, 0, 1);
 

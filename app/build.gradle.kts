@@ -24,6 +24,7 @@ dependencies {
     implementation(project(":render"))
     implementation(project(":rules"))
     implementation(project(":cards"))
+    implementation(project(":faces"))
     implementation(project(":ai"))
     runtimeOnly(platform("dev.goldberry:goldberry-bom:$goldberryVersion"))
     runtimeOnly("dev.goldberry:goldberry-natives::$nativesTarget")

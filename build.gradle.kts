@@ -55,12 +55,17 @@ subprojects {
     // repository's data.json (git-ignored) unless GWENT_DATA points elsewhere.
     val gwentData = providers.environmentVariable("GWENT_DATA")
         .orElse(rootProject.layout.projectDirectory.file("data.json").asFile.path)
+    // The grabbed pictures (the git-ignored ./dump): the game's card art and frame set (ADR 0049).
+    val gwentAssets = providers.environmentVariable("GWENT_ASSETS")
+        .orElse(rootProject.layout.projectDirectory.dir("dump").asFile.path)
     tasks.withType<JavaExec>().configureEach {
         systemProperty("gwent.data", gwentData.get())
+        systemProperty("gwent.assets", gwentAssets.get())
     }
 
     tasks.withType<Test>().configureEach {
         systemProperty("gwent.data", gwentData.get())
+        systemProperty("gwent.assets", gwentAssets.get())
         inputs.files(gwentData).withPropertyName("gwentData")
         useJUnitPlatform()
         testLogging {

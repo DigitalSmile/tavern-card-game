@@ -1,5 +1,8 @@
 package io.github.digitalsmile.gwent.tools.atlas.catalog;
 
+import io.github.digitalsmile.gwent.faces.atlas.AtlasKind;
+import io.github.digitalsmile.gwent.faces.atlas.Layer;
+
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;

@@ -1,4 +1,4 @@
-package io.github.digitalsmile.gwent.tools.atlas.catalog;
+package io.github.digitalsmile.gwent.faces.atlas;
 
 import java.util.Locale;
 

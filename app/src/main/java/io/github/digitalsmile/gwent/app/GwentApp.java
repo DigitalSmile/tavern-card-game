@@ -9,6 +9,10 @@ import dev.goldberry.render.model.LogicalSize;
 import dev.goldberry.widget.Widget;
 import dev.goldberry.widgets.Controls;
 import io.github.digitalsmile.gwent.app.card.CardLooks;
+import io.github.digitalsmile.gwent.app.card.face.CardFaces;
+import io.github.digitalsmile.gwent.app.card.face.FaceAssets;
+import io.github.digitalsmile.gwent.app.card.face.FaceCache;
+import io.github.digitalsmile.gwent.app.card.face.FaceComposer;
 import io.github.digitalsmile.gwent.app.i18n.CardNames;
 import io.github.digitalsmile.gwent.app.i18n.Language;
 import io.github.digitalsmile.gwent.app.i18n.Lexicon;
@@ -75,7 +79,8 @@ public final class GwentApp implements Application {
         var session = MatchSession.starter(data, MatchConfig.tier1(seed).withTier(options.tier())
                 .withAutoplay(options.autoplay()));
         var language = settings.language();
-        return new MatchController(session, CardLooks.standard(), new Lexicon(Texts.of(language), cardNames(language)));
+        return new MatchController(session, CardLooks.standard().faces(settings.cards(), language),
+                new Lexicon(Texts.of(language), cardNames(language)));
     }
 
     /// The cards' names and abilities in `language`, made once.
@@ -85,14 +90,28 @@ public final class GwentApp implements Application {
 
     /// The user's stored settings, with this run's options over them.
     SettingsStore settings() {
-        return PreferencesStore.user().overriding(stored -> options.language().map(stored::withLanguage).orElse(stored));
+        return PreferencesStore.user().overriding(stored -> {
+            var settings = options.language().map(stored::withLanguage).orElse(stored);
+            return options.cards().map(settings::withCards).orElse(settings);
+        });
+    }
+
+    /// The cards' faces: art and frame from the asset dump when it is there (ADR 0049).
+    CardFaces faces() {
+        var assets = FaceAssets.locate();
+        if (assets.isEmpty()) {
+            LOG.info("no asset dump (-D{}, {} or ./dump): the cards' artwork shows names only",
+                    FaceAssets.PROPERTY, FaceAssets.ENVIRONMENT);
+        }
+        return FaceCache.of(new FaceComposer(assets), id -> data.pool().find(id), this::cardNames);
     }
 
     @Override
     public Widget root() {
         var tokens = ColorTokens.bundled();
         return new MatchScreen(this::newMatch, AiRunner.background(options.aiPace()), LabelInks.of(tokens),
-                OverlayInks.of(tokens), MotionTokens.bundled().withSpeed(options.speed()), settings(), this::cardNames);
+                OverlayInks.of(tokens), MotionTokens.bundled().withSpeed(options.speed()), settings(), this::cardNames,
+                faces());
     }
 
     @Override

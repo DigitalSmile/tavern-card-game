@@ -1,4 +1,4 @@
-package io.github.digitalsmile.gwent.tools.geom;
+package io.github.digitalsmile.gwent.faces.geom;
 
 import org.junit.jupiter.api.Test;
 

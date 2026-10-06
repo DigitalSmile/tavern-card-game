@@ -1,8 +1,8 @@
 package io.github.digitalsmile.gwent.tools.atlas.bake;
 
+import io.github.digitalsmile.gwent.faces.geom.Rect;
 import io.github.digitalsmile.gwent.tools.atlas.catalog.SpriteSpec;
 import io.github.digitalsmile.gwent.tools.atlas.image.Pixels;
-import io.github.digitalsmile.gwent.tools.geom.Rect;
 
 import java.util.List;
 import java.util.Optional;

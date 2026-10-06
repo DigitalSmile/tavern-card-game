@@ -1,8 +1,8 @@
 package io.github.digitalsmile.gwent.tools.atlas.pack;
 
+import io.github.digitalsmile.gwent.faces.geom.Rect;
 import io.github.digitalsmile.gwent.tools.atlas.pack.MaxRectsPacker.Placement;
 import io.github.digitalsmile.gwent.tools.atlas.pack.MaxRectsPacker.Size;
-import io.github.digitalsmile.gwent.tools.geom.Rect;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;

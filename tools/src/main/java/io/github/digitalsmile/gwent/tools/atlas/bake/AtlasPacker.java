@@ -1,14 +1,14 @@
 package io.github.digitalsmile.gwent.tools.atlas.bake;
 
-import io.github.digitalsmile.gwent.tools.atlas.catalog.AtlasKind;
+import io.github.digitalsmile.gwent.faces.atlas.AtlasKind;
+import io.github.digitalsmile.gwent.faces.atlas.AtlasPage;
+import io.github.digitalsmile.gwent.faces.atlas.BakedPiece;
+import io.github.digitalsmile.gwent.faces.atlas.BakedSprite;
+import io.github.digitalsmile.gwent.faces.geom.Rect;
 import io.github.digitalsmile.gwent.tools.atlas.image.Pixels;
-import io.github.digitalsmile.gwent.tools.atlas.manifest.AtlasPage;
-import io.github.digitalsmile.gwent.tools.atlas.manifest.BakedPiece;
-import io.github.digitalsmile.gwent.tools.atlas.manifest.BakedSprite;
-import io.github.digitalsmile.gwent.tools.atlas.pack.MaxRectsPacker;
 import io.github.digitalsmile.gwent.tools.atlas.pack.MaxRectsPacker.Placement;
 import io.github.digitalsmile.gwent.tools.atlas.pack.MaxRectsPacker.Size;
-import io.github.digitalsmile.gwent.tools.geom.Rect;
+import io.github.digitalsmile.gwent.tools.atlas.pack.MaxRectsPacker;
 
 import java.util.ArrayList;
 import java.util.Comparator;

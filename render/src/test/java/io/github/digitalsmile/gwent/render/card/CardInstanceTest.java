@@ -53,8 +53,22 @@ class CardInstanceTest {
     @Test
     void putWritesExactlyTheStride() {
         var out = ByteBuffer.allocate(200);
-        new CardInstance(Mat4.identity(), GOLD_RED, 0, 0).put(out);
+        new CardInstance(Mat4.identity(), GOLD_RED, 0, 0).put(out, _ -> -1);
         assertEquals(CardInstance.STRIDE, out.position());
+    }
+
+    @Test
+    void faceKeysBecomeLayersAndNoFaceIsMinusOne() {
+        var art = new CardInstance(Mat4.identity(), new CardLook(0x336699, false, 0, 41, 42), 0, 0);
+        var plain = new CardInstance(Mat4.identity(), GOLD_RED, 0, 0);
+        var packed = CardInstance.pack(List.of(art, plain), key -> key == 41 ? 3 : -1);
+        packed.position(80);
+        assertEquals(3f, packed.getFloat(), "the front's layer");
+        assertEquals(-1f, packed.getFloat(), "a back not resident yet");
+        packed.position(CardInstance.STRIDE + 80);
+        assertEquals(-1f, packed.getFloat(), "no composed face");
+        assertEquals(-1f, packed.getFloat());
+        assertEquals(CardLook.NO_FACE, GOLD_RED.face());
     }
 
     @Test

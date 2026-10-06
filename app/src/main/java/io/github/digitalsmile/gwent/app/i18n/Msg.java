@@ -154,5 +154,9 @@ public enum Msg {
     MENU,
     MENU_TITLE,
     MENU_LANGUAGE,
-    MENU_CLOSE
+    MENU_CLOSE,
+    MENU_CARDS,
+    STYLE_SIMPLE,
+    STYLE_ARTWORK,
+    ARTWORK_MISSING
 }

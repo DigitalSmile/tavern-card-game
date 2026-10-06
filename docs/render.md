@@ -18,10 +18,20 @@ export JAVA_HOME=~/.jdks/corretto-25.0.4.1
 | `--speed=1..2` | the animation speed setting (design system 1.3), scaling every clip (default 1) |
 | `--ai-pace=MS` | an artificial thinking time for the opponent (default 0: the timeline shows its moves) |
 | `--autoplay` | an agent of the same tier plays your seat too |
+| `--lang=en\|ru` | this run's language, over the menu's stored choice (ADR 0048) |
+| `--cards=simple\|artwork` | this run's card style, over the menu's stored choice (ADR 0049) |
 | `--frames=N`, `--capture=<file>` | Goldberry's launcher: stop after N frames and write the last one as a PNG, as the screen showed it, widgets and all (ADR 0047) |
 | `--spike` | M0 Spike A instead (below) |
 
-Every action is animated by the presenter's timeline (ADR 0044): draws come from the deck, plays arc and slam onto the row, the opponent's cards turn over on the way, destroyed cards fly to the graveyard, numbers change on their beat; clicks wait while a blocking clip plays. Drag a hand card onto a row to play it, or click it and then the row (a special: drop or click on the board); the row opens a gap where it will land, and the hand spreads around the hovered card (ADR 0045). Marked cards (pulsing green rim) are what a click can act on: cards to swap in the mulligan, playable cards, cards whose Order can be used, legal targets. The panel at the right has Done, Pass or End turn, the leader ability (or click your leader, left of your rows), and one button per option of a choice, also for options that are not on the table (deck, graveyard, rows, Create offers, yes/no). The board shows the rest (ADR 0046): row totals at the right end of each row; the totals, crowns and the turn coin in the right column, hand counts at its top and bottom; deck and graveyard stacks beside the hands with their counts; "PASSED" plaques; banners for the coin, turns and rounds; a result banner at the end. A match opens with the coin and the deal. Top left are the round and the prompt, the log is at the left edge, the hovered card at the right.
+Every action is animated by the presenter's timeline (ADR 0044): draws come from the deck, plays arc and slam onto the row, the opponent's cards turn over on the way, destroyed cards fly to the graveyard, numbers change on their beat; clicks wait while a blocking clip plays. Drag a hand card onto a row to play it, or click it and then the row (a special: drop or click on the board); the row opens a gap where it will land, and the hand spreads around the hovered card (ADR 0045). Marked cards (pulsing green rim) are what a click can act on: cards to swap in the mulligan, playable cards, cards whose Order can be used, legal targets. The panel at the right has Done, Pass or End turn, the leader ability (or click your leader, left of your rows), and one button per option of a choice, also for options that are not on the table (deck, graveyard, rows, Create offers, yes/no). The board shows the rest (ADR 0046): row totals at the right end of each row; the totals, crowns and the turn coin in the right column, hand counts at its top and bottom; deck and graveyard stacks beside the hands with their counts; "PASSED" plaques; banners for the coin, turns and rounds; a result banner at the end. A match opens with the coin and the deal. Top left are the Menu button, the round and the prompt, the log is at the left edge, the hovered card at the right. The menu switches the language and the card style and starts a new match (ADR 0048, ADR 0049).
+
+## Card faces
+
+The cards look one of two ways, chosen in the menu (ADR 0049). **Artwork** shows each card's art in gwent.one's frame set, with its name on a ribbon, and the factions' backs. **Simple** is the procedural face of M3 with the name on its banner. Either way the numbers that change in play (power, armor, charges, cooldown) are painted over the scene.
+
+The art comes from the asset dump: `-Dgwent.assets=<dir>`, else `GWENT_ASSETS`, else `./dump`. Gradle passes the repository's `dump` to runs and tests. Run the grabber (`scripts/grab-assets.sh`) and then `gwent-tools atlas` to bake the frame set. Without them, artwork shows dark faces with names, and the menu says so.
+
+Faces are composed on a background thread with Goldberry's painter at 256 × 368, with mips made on the CPU. They are uploaded into one texture array of 96 layers, a few per frame, and evicted least recently drawn first. A match makes its faces ahead when it starts. A card shows its procedural face until its composed one arrives.
 
 ## Run the spike
 
@@ -65,7 +75,7 @@ SDL_GPU's binding rules apply:
 - A vertex input's location is its `TEXCOORD` index.
 - Vertex uniforms are `register(bN, space1)`.
 - Fragment uniforms are `register(bN, space3)`.
-- Fragment samplers are `space2`.
+- Fragment textures and samplers are `register(tN, space2)` and `register(sN, space2)`, combined for SPIR-V with `[[vk::combinedImageSampler]]`.
 - Matrices are `row_major`, and the floats pushed from Java are `Mat4`'s rows in order.
 
 ## Coordinates

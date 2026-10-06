@@ -1,4 +1,4 @@
-package io.github.digitalsmile.gwent.tools.atlas.preview;
+package io.github.digitalsmile.gwent.faces.layout;
 
 import io.github.digitalsmile.gwent.rules.card.CardColor;
 import io.github.digitalsmile.gwent.rules.card.CardType;

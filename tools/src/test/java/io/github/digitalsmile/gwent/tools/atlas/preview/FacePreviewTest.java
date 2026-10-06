@@ -1,17 +1,18 @@
 package io.github.digitalsmile.gwent.tools.atlas.preview;
 
+import io.github.digitalsmile.gwent.faces.atlas.AtlasKind;
+import io.github.digitalsmile.gwent.faces.atlas.AtlasManifest;
+import io.github.digitalsmile.gwent.faces.atlas.AtlasPage;
+import io.github.digitalsmile.gwent.faces.atlas.BakedPiece;
+import io.github.digitalsmile.gwent.faces.atlas.BakedSprite;
+import io.github.digitalsmile.gwent.faces.atlas.Layer;
+import io.github.digitalsmile.gwent.faces.geom.Rect;
+import io.github.digitalsmile.gwent.faces.layout.FaceSample;
 import io.github.digitalsmile.gwent.rules.card.CardColor;
 import io.github.digitalsmile.gwent.rules.card.CardType;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.card.Rarity;
 import io.github.digitalsmile.gwent.tools.atlas.Pictures;
-import io.github.digitalsmile.gwent.tools.atlas.catalog.AtlasKind;
-import io.github.digitalsmile.gwent.tools.atlas.catalog.Layer;
-import io.github.digitalsmile.gwent.tools.atlas.manifest.AtlasManifest;
-import io.github.digitalsmile.gwent.tools.atlas.manifest.AtlasPage;
-import io.github.digitalsmile.gwent.tools.atlas.manifest.BakedPiece;
-import io.github.digitalsmile.gwent.tools.atlas.manifest.BakedSprite;
-import io.github.digitalsmile.gwent.tools.geom.Rect;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

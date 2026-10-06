@@ -1,9 +1,9 @@
-package io.github.digitalsmile.gwent.tools.atlas.manifest;
+package io.github.digitalsmile.gwent.faces.atlas;
 
+import io.github.digitalsmile.gwent.faces.atlas.AtlasKind;
+import io.github.digitalsmile.gwent.faces.atlas.Layer;
+import io.github.digitalsmile.gwent.faces.geom.Rect;
 import io.github.digitalsmile.gwent.json.io.JsonReader;
-import io.github.digitalsmile.gwent.tools.atlas.catalog.AtlasKind;
-import io.github.digitalsmile.gwent.tools.atlas.catalog.Layer;
-import io.github.digitalsmile.gwent.tools.geom.Rect;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 

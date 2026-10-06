@@ -1,19 +1,19 @@
 package io.github.digitalsmile.gwent.tools.atlas.bake;
 
-import io.github.digitalsmile.gwent.tools.atlas.catalog.FrameCatalog;
+import io.github.digitalsmile.gwent.faces.geom.Rect;
+import io.github.digitalsmile.gwent.faces.layout.FrameKeys;
 import io.github.digitalsmile.gwent.tools.atlas.catalog.SpriteSpec;
 import io.github.digitalsmile.gwent.tools.atlas.image.AlphaBleed;
 import io.github.digitalsmile.gwent.tools.atlas.image.Pixels;
 import io.github.digitalsmile.gwent.tools.atlas.image.Window;
-import io.github.digitalsmile.gwent.tools.geom.Rect;
 
-import javax.imageio.ImageIO;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import javax.imageio.ImageIO;
 
 /// Reads a catalogue sprite from the dump: the first candidate file present, trimmed to its alpha
 /// bounds, with its place in card space and its transparent pixels bled.
@@ -99,8 +99,8 @@ public final class SpriteLoader {
     /// `bounds` of a whole-card picture of `width` × `height`, in card space (992 × 1424). Edges
     /// are rounded separately, so neighbouring parts stay neighbours.
     public static Rect toCard(Rect bounds, int width, int height) {
-        double sx = FrameCatalog.CARD_WIDTH / (double) width;
-        double sy = FrameCatalog.CARD_HEIGHT / (double) height;
+        double sx = FrameKeys.CARD_WIDTH / (double) width;
+        double sy = FrameKeys.CARD_HEIGHT / (double) height;
         int left = (int) Math.round(bounds.x() * sx);
         int top = (int) Math.round(bounds.y() * sy);
         int right = (int) Math.round(bounds.right() * sx);

@@ -1,13 +1,13 @@
 package io.github.digitalsmile.gwent.tools.atlas.bake;
 
+import io.github.digitalsmile.gwent.faces.atlas.AtlasKind;
+import io.github.digitalsmile.gwent.faces.atlas.Layer;
+import io.github.digitalsmile.gwent.faces.geom.Rect;
 import io.github.digitalsmile.gwent.tools.atlas.Pictures;
 import io.github.digitalsmile.gwent.tools.atlas.bake.SpriteLoader.Blank;
 import io.github.digitalsmile.gwent.tools.atlas.bake.SpriteLoader.Loaded;
 import io.github.digitalsmile.gwent.tools.atlas.bake.SpriteLoader.Missing;
-import io.github.digitalsmile.gwent.tools.atlas.catalog.AtlasKind;
-import io.github.digitalsmile.gwent.tools.atlas.catalog.Layer;
 import io.github.digitalsmile.gwent.tools.atlas.catalog.SpriteSpec;
-import io.github.digitalsmile.gwent.tools.geom.Rect;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 

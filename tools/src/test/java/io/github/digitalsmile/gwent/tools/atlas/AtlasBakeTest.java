@@ -1,14 +1,14 @@
 package io.github.digitalsmile.gwent.tools.atlas;
 
-import io.github.digitalsmile.gwent.tools.atlas.catalog.AtlasKind;
+import io.github.digitalsmile.gwent.faces.atlas.AtlasKind;
+import io.github.digitalsmile.gwent.faces.atlas.AtlasManifest;
+import io.github.digitalsmile.gwent.faces.atlas.BakedPiece;
+import io.github.digitalsmile.gwent.faces.geom.Rect;
+import io.github.digitalsmile.gwent.faces.layout.FrameKeys;
 import io.github.digitalsmile.gwent.tools.atlas.catalog.FrameCatalog;
-import io.github.digitalsmile.gwent.tools.atlas.manifest.AtlasManifest;
-import io.github.digitalsmile.gwent.tools.atlas.manifest.BakedPiece;
-import io.github.digitalsmile.gwent.tools.geom.Rect;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import javax.imageio.ImageIO;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.PrintStream;
@@ -16,6 +16,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Optional;
+import javax.imageio.ImageIO;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -24,8 +25,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class AtlasBakeTest {
 
-    private static final int W = FrameCatalog.CARD_WIDTH;
-    private static final int H = FrameCatalog.CARD_HEIGHT;
+    private static final int W = FrameKeys.CARD_WIDTH;
+    private static final int H = FrameKeys.CARD_HEIGHT;
 
     @Test
     void bakesASmallFrameSetIntoPagesManifestAndPreview(@TempDir Path dump) throws IOException {

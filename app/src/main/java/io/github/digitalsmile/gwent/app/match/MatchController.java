@@ -11,11 +11,14 @@ import io.github.digitalsmile.gwent.app.match.input.BoardInput;
 import io.github.digitalsmile.gwent.app.match.input.Intent;
 import io.github.digitalsmile.gwent.app.match.input.Target;
 import io.github.digitalsmile.gwent.app.match.view.MatchProjection;
+import io.github.digitalsmile.gwent.render.card.CardLook;
 import io.github.digitalsmile.gwent.rules.action.Action;
 import io.github.digitalsmile.gwent.rules.engine.IllegalActionException;
 import io.github.digitalsmile.gwent.rules.event.Event;
+import io.github.digitalsmile.gwent.rules.state.Zone;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -29,7 +32,7 @@ import java.util.Set;
 public final class MatchController {
 
     private final MatchSession session;
-    private final CardLooks looks;
+    private CardLooks looks;
     private Lexicon lexicon;
     private final List<Phrase> log = new ArrayList<>();
     private MatchProjection.Table table;
@@ -77,6 +80,35 @@ public final class MatchController {
     public void lexicon(Lexicon lexicon) {
         this.lexicon = Objects.requireNonNull(lexicon, "lexicon");
         refresh();
+    }
+
+    public CardLooks looks() {
+        return looks;
+    }
+
+    /// Draws the cards with `looks` from now on (ADR 0049): another card style or language of the
+    /// composed faces.
+    public void looks(CardLooks looks) {
+        this.looks = Objects.requireNonNull(looks, "looks");
+        refresh();
+    }
+
+    /// The composed faces this match can show, the soonest needed first: both sides' backs, the
+    /// human's hand, then every other card of the match (ADR 0049).
+    public Set<Long> faceKeys() {
+        var state = session.state();
+        var keys = new LinkedHashSet<Long>();
+        for (int side = 0; side < 2; side++) {
+            keys.add(looks.back(MatchProjection.faction(state, side)).back());
+        }
+        for (int id : state.cards(MatchSession.HUMAN, Zone.HAND)) {
+            keys.add(looks.look(state.def(id), 0).face());
+        }
+        for (int id = 0; id < state.instanceCount(); id++) {
+            keys.add(looks.look(state.def(id), 0).face());
+        }
+        keys.remove(CardLook.NO_FACE);
+        return keys;
     }
 
     /// The cards on the table and their views.

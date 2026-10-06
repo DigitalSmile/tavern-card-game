@@ -1,6 +1,7 @@
 package io.github.digitalsmile.gwent.app;
 
 import io.github.digitalsmile.gwent.ai.agent.Tier;
+import io.github.digitalsmile.gwent.app.card.face.CardStyle;
 import io.github.digitalsmile.gwent.app.i18n.Language;
 import org.junit.jupiter.api.Test;
 
@@ -25,12 +26,13 @@ class GameOptionsTest {
         assertEquals(1, options.speed());
         assertFalse(options.autoplay());
         assertEquals(Optional.empty(), options.language(), "the stored language");
+        assertEquals(Optional.empty(), options.cards(), "the stored card style");
     }
 
     @Test
     void everyOptionParses() {
         var options = GameOptions.parse("--spike", "--seed=42", "--ai=random", "--ai-pace=50", "--speed=1.5", "--autoplay",
-                "--lang=ru", "--frames=400", "--capture=board.png");
+                "--lang=ru", "--cards=simple", "--frames=400", "--capture=board.png");
         assertTrue(options.spike());
         assertEquals(OptionalLong.of(42), options.seed());
         assertEquals(Tier.RANDOM, options.tier());
@@ -38,6 +40,7 @@ class GameOptionsTest {
         assertEquals(1.5, options.speed());
         assertTrue(options.autoplay(), "and Goldberry's --frames and --capture are left to its launcher");
         assertEquals(Optional.of(Language.RUSSIAN), options.language());
+        assertEquals(Optional.of(CardStyle.SIMPLE), options.cards());
     }
 
     @Test
@@ -48,5 +51,6 @@ class GameOptionsTest {
         assertThrows(IllegalArgumentException.class, () -> GameOptions.parse("--speed=3"));
         assertThrows(IllegalArgumentException.class, () -> GameOptions.parse("--speed=fast"));
         assertThrows(IllegalArgumentException.class, () -> GameOptions.parse("--lang=de"));
+        assertThrows(IllegalArgumentException.class, () -> GameOptions.parse("--cards=fancy"));
     }
 }

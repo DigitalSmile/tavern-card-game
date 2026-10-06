@@ -1,6 +1,6 @@
 package io.github.digitalsmile.gwent.tools.atlas.pack;
 
-import io.github.digitalsmile.gwent.tools.geom.Rect;
+import io.github.digitalsmile.gwent.faces.geom.Rect;
 
 import java.util.ArrayList;
 import java.util.List;

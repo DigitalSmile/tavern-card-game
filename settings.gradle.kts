@@ -4,6 +4,7 @@ include(
     "json",
     "rules",
     "cards",
+    "faces",
     "ai",
     "sim",
     "tools",

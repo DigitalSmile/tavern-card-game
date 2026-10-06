@@ -23,6 +23,7 @@ dependencies {
     implementation(project(":json"))
     implementation(project(":rules"))
     implementation(project(":cards"))
+    implementation(project(":faces"))
     implementation(project(":audio"))
     implementation(project(":render"))
     implementation(platform("dev.goldberry:goldberry-bom:$goldberryVersion"))

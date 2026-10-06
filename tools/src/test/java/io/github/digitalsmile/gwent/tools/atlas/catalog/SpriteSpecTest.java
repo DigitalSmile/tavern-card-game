@@ -1,5 +1,7 @@
 package io.github.digitalsmile.gwent.tools.atlas.catalog;
 
+import io.github.digitalsmile.gwent.faces.atlas.AtlasKind;
+import io.github.digitalsmile.gwent.faces.atlas.Layer;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Path;

@@ -1,7 +1,7 @@
 package io.github.digitalsmile.gwent.tools.palette;
 
+import io.github.digitalsmile.gwent.faces.geom.Rect;
 import io.github.digitalsmile.gwent.tools.cli.UsageException;
-import io.github.digitalsmile.gwent.tools.geom.Rect;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Path;

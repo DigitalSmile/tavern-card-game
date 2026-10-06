@@ -14,6 +14,8 @@ import dev.goldberry.widgets.core.canvas.Canvas;
 import io.github.digitalsmile.gwent.app.board.SceneInput;
 import io.github.digitalsmile.gwent.app.board.ScenePoint;
 import io.github.digitalsmile.gwent.app.board.ScenePointer;
+import io.github.digitalsmile.gwent.app.card.face.CardFaces;
+import io.github.digitalsmile.gwent.app.card.face.CardStyle;
 import io.github.digitalsmile.gwent.app.i18n.CardNames;
 import io.github.digitalsmile.gwent.app.i18n.Language;
 import io.github.digitalsmile.gwent.app.i18n.Lexicon;
@@ -76,7 +78,8 @@ import java.util.function.Function;
 /// anywhere else it goes back to the hand. The click that ends a drag is ignored.
 ///
 /// The menu (ADR 0048) switches the language at once: the HUD, the log, the banners and the cards'
-/// names follow; the choice is kept by the [SettingsStore].
+/// names follow; the choice is kept by the [SettingsStore]. It also switches the card style (ADR 0049):
+/// the cards' composed faces come from [CardFaces], made ahead for the whole match when it starts.
 ///
 /// @param newMatch  makes a fresh controller with the settings: at start, from the result panel and
 ///                  from the menu
@@ -86,8 +89,10 @@ import java.util.function.Function;
 /// @param motion    the motion tokens, at the speed setting
 /// @param settings  where the menu's choices are kept
 /// @param cardNames the cards' names and abilities in a language
+/// @param faces     the cards' composed faces
 public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner ai, LabelInks inks, OverlayInks signs,
-                          MotionTokens motion, SettingsStore settings, Function<Language, CardNames> cardNames)
+                          MotionTokens motion, SettingsStore settings, Function<Language, CardNames> cardNames,
+                          CardFaces faces)
         implements Widget.Stateful {
 
     public static final String ROOT = "match";
@@ -108,6 +113,7 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
         Objects.requireNonNull(motion, "motion");
         Objects.requireNonNull(settings, "settings");
         Objects.requireNonNull(cardNames, "cardNames");
+        Objects.requireNonNull(faces, "faces");
     }
 
     @Override
@@ -145,7 +151,7 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
             scene.tokens(widget().motion());
             announcements = new Announcements(widget().motion());
             renderer = new BoardRenderer(scene, _ -> {
-            });
+            }, widget().faces());
             settings = widget().settings().load();
             start(widget().newMatch().apply(settings));
         }
@@ -175,10 +181,10 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
                     widget().signs(), MatchSession.HUMAN, this::texts);
             layers.add(new Canvas(signs, null, Attributes.NONE.id(SIGNS), _ -> true));
             layers.addAll(MatchHud.of(status, texts(), this::command, this::restart, busy()));
-            var menu = new MatchMenu.Actions(this::toggleMenu, this::language, this::restart);
+            var menu = new MatchMenu.Actions(this::toggleMenu, this::language, this::cards, this::restart);
             layers.add(MatchMenu.button(texts(), menu));
             if (menuOpen) {
-                layers.add(MatchMenu.panel(settings, texts(), menu));
+                layers.add(MatchMenu.panel(settings, texts(), menu, widget().faces().hasArtwork()));
             }
             return new SceneInput(new Stack(layers, Attributes.NONE.id(STAGE)), this, Attributes.NONE.id(ROOT));
         }
@@ -227,8 +233,27 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
                 settings = settings.withLanguage(language);
                 widget().settings().save(settings);
                 controller.lexicon(lexicon(language));
-                status = controller.status();
+                restyle();
             });
+        }
+
+        /// Draws the cards in `style` from now on, and keeps the choice.
+        private void cards(CardStyle style) {
+            setState(() -> {
+                settings = settings.withCards(style);
+                widget().settings().save(settings);
+                restyle();
+            });
+        }
+
+        /// The cards' looks of the settings, their faces made ahead, and the board shown with them.
+        private void restyle() {
+            controller.looks(controller.looks().faces(settings.cards(), settings.language()));
+            widget().faces().prefetch(controller.faceKeys());
+            status = controller.status();
+            if (!busy()) {
+                settle();
+            }
         }
 
         private Lexicon lexicon(Language language) {
@@ -404,6 +429,7 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
         private void start(MatchController next) {
             cancelTimers();
             controller = next;
+            widget().faces().prefetch(controller.faceKeys());
             answer = Optional.empty();
             busyUntil = Double.NEGATIVE_INFINITY;
             pressed = OptionalInt.empty();

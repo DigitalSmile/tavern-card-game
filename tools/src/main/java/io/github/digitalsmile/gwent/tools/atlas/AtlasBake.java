@@ -1,20 +1,20 @@
 package io.github.digitalsmile.gwent.tools.atlas;
 
+import io.github.digitalsmile.gwent.faces.atlas.AtlasKind;
+import io.github.digitalsmile.gwent.faces.atlas.AtlasManifest;
+import io.github.digitalsmile.gwent.faces.atlas.AtlasPage;
+import io.github.digitalsmile.gwent.faces.atlas.BakedSprite;
+import io.github.digitalsmile.gwent.faces.layout.FaceSample;
 import io.github.digitalsmile.gwent.tools.atlas.bake.AtlasPacker;
 import io.github.digitalsmile.gwent.tools.atlas.bake.LoadedSprite;
 import io.github.digitalsmile.gwent.tools.atlas.bake.PngFiles;
-import io.github.digitalsmile.gwent.tools.atlas.bake.SpriteLoader;
 import io.github.digitalsmile.gwent.tools.atlas.bake.SpriteLoader.Blank;
 import io.github.digitalsmile.gwent.tools.atlas.bake.SpriteLoader.Loaded;
 import io.github.digitalsmile.gwent.tools.atlas.bake.SpriteLoader.Missing;
-import io.github.digitalsmile.gwent.tools.atlas.catalog.AtlasKind;
+import io.github.digitalsmile.gwent.tools.atlas.bake.SpriteLoader;
 import io.github.digitalsmile.gwent.tools.atlas.catalog.FrameCatalog;
 import io.github.digitalsmile.gwent.tools.atlas.catalog.SpriteSpec;
-import io.github.digitalsmile.gwent.tools.atlas.manifest.AtlasManifest;
-import io.github.digitalsmile.gwent.tools.atlas.manifest.AtlasPage;
-import io.github.digitalsmile.gwent.tools.atlas.manifest.BakedSprite;
 import io.github.digitalsmile.gwent.tools.atlas.preview.FacePreview;
-import io.github.digitalsmile.gwent.tools.atlas.preview.FaceSample;
 import io.github.digitalsmile.gwent.tools.premium.face.CardFace;
 
 import java.awt.image.BufferedImage;

@@ -1,6 +1,6 @@
-package io.github.digitalsmile.gwent.tools.atlas.manifest;
+package io.github.digitalsmile.gwent.faces.atlas;
 
-import io.github.digitalsmile.gwent.tools.atlas.catalog.AtlasKind;
+import io.github.digitalsmile.gwent.faces.atlas.AtlasKind;
 
 /// One page of an atlas: a PNG below the bake output.
 ///

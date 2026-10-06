@@ -1,7 +1,7 @@
 package io.github.digitalsmile.gwent.tools.atlas.image;
 
+import io.github.digitalsmile.gwent.faces.geom.Rect;
 import io.github.digitalsmile.gwent.tools.atlas.Pictures;
-import io.github.digitalsmile.gwent.tools.geom.Rect;
 import org.junit.jupiter.api.Test;
 
 import java.awt.image.BufferedImage;

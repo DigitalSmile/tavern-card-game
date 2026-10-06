@@ -1,5 +1,6 @@
 package io.github.digitalsmile.gwent.app.settings;
 
+import io.github.digitalsmile.gwent.app.card.face.CardStyle;
 import io.github.digitalsmile.gwent.app.i18n.Language;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -29,8 +30,9 @@ class SettingsStoreTest {
     void aStoreInMemoryKeepsWhatItIsGiven() {
         var store = SettingsStore.inMemory(Settings.DEFAULT);
         assertEquals(Settings.DEFAULT, store.load());
-        store.save(new Settings(Language.RUSSIAN));
+        store.save(new Settings(Language.RUSSIAN, CardStyle.SIMPLE));
         assertEquals(Language.RUSSIAN, store.load().language());
+        assertEquals(CardStyle.SIMPLE, store.load().cards());
     }
 
     @Test
@@ -39,20 +41,21 @@ class SettingsStoreTest {
         var store = stored.overriding(settings -> settings.withLanguage(Language.RUSSIAN));
         assertEquals(Language.RUSSIAN, store.load().language());
         assertEquals(Language.ENGLISH, stored.load().language());
-        store.save(new Settings(Language.RUSSIAN));
+        store.save(Settings.DEFAULT.withLanguage(Language.RUSSIAN));
         assertEquals(Language.RUSSIAN, stored.load().language());
     }
 
     @Test
     void preferencesKeepTheLanguageBetweenRuns() {
         assertEquals(Settings.DEFAULT, new PreferencesStore(node).load(), "nothing stored yet");
-        new PreferencesStore(node).save(new Settings(Language.RUSSIAN));
-        assertEquals(Language.RUSSIAN, new PreferencesStore(node).load().language());
+        new PreferencesStore(node).save(new Settings(Language.RUSSIAN, CardStyle.SIMPLE));
+        assertEquals(new Settings(Language.RUSSIAN, CardStyle.SIMPLE), new PreferencesStore(node).load());
     }
 
     @Test
     void anUnreadableValueFallsBackToTheDefault() {
         node.put(PreferencesStore.LANGUAGE, "klingon");
+        node.put(PreferencesStore.CARDS, "holographic");
         assertEquals(Settings.DEFAULT, new PreferencesStore(node).load());
     }
 }

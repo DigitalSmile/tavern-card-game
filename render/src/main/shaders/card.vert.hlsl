@@ -26,6 +26,8 @@ struct Input
     [[vk::location(6)]] float4 tint : TEXCOORD6;
     // Hover, selected, mark, pattern seed.
     [[vk::location(7)]] float4 params : TEXCOORD7;
+    // The face texture array's layers of the front and the back, -1 for none (ADR 0049); zw unused.
+    [[vk::location(8)]] float4 faces : TEXCOORD8;
 };
 
 struct Output
@@ -35,6 +37,7 @@ struct Output
     float3 surface : TEXCOORD2;
     float4 tint : TEXCOORD3;
     float4 params : TEXCOORD4;
+    float4 faces : TEXCOORD5;
     float4 position : SV_Position;
 };
 
@@ -51,6 +54,7 @@ Output main(Input input)
     output.surface = input.surface;
     output.tint = input.tint;
     output.params = input.params;
+    output.faces = input.faces;
     output.position = mul(viewProjection, float4(world, 1.0));
     return output;
 }

@@ -1,5 +1,8 @@
 package io.github.digitalsmile.gwent.tools.atlas.catalog;
 
+import io.github.digitalsmile.gwent.faces.atlas.AtlasKind;
+import io.github.digitalsmile.gwent.faces.atlas.Layer;
+import io.github.digitalsmile.gwent.faces.layout.FrameKeys;
 import io.github.digitalsmile.gwent.rules.card.CardType;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.tools.atlas.Pictures;
@@ -42,7 +45,7 @@ class FrameCatalogTest {
         assertEquals(Path.of("ui/image/icon/filter2/color_faction_monster.png"),
                 spec("icon.faction.monsters").candidates().getFirst());
         for (var faction : Faction.values()) {
-            assertTrue(FrameCatalog.fixed().stream().anyMatch(s -> s.key().equals("banner." + FrameCatalog.key(faction))));
+            assertTrue(FrameCatalog.fixed().stream().anyMatch(s -> s.key().equals("banner." + FrameKeys.key(faction))));
         }
     }
 
@@ -57,7 +60,7 @@ class FrameCatalogTest {
 
     @Test
     void trinketsByTypeAndNumbersUpToTwenty() {
-        assertEquals("leader", FrameCatalog.trinketKey(CardType.LEADER_ABILITY));
+        assertEquals("leader", FrameKeys.trinketKey(CardType.LEADER_ABILITY));
         assertEquals(Path.of("ui/img/assets/max/other/ability_crown.png"), spec("trinket.leader").candidates().getFirst());
         assertFalse(FrameCatalog.fixed().stream().anyMatch(s -> s.key().equals("trinket.unit")));
         assertEquals(Path.of("ui/img/assets/max/number/power_07.png"), spec("power.7").candidates().getFirst());

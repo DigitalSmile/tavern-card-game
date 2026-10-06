@@ -1,6 +1,6 @@
 package io.github.digitalsmile.gwent.tools.palette.sample;
 
-import io.github.digitalsmile.gwent.tools.geom.Rect;
+import io.github.digitalsmile.gwent.faces.geom.Rect;
 
 import java.util.List;
 

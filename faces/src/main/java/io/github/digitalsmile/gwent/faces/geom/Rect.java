@@ -1,4 +1,4 @@
-package io.github.digitalsmile.gwent.tools.geom;
+package io.github.digitalsmile.gwent.faces.geom;
 
 /// An axis-aligned rectangle in pixels; `x` and `y` are its top-left corner.
 public record Rect(int x, int y, int width, int height) {

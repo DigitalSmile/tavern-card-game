@@ -1,12 +1,12 @@
 package io.github.digitalsmile.gwent.tools.atlas;
 
+import io.github.digitalsmile.gwent.faces.geom.Rect;
 import io.github.digitalsmile.gwent.tools.atlas.image.Pixels;
-import io.github.digitalsmile.gwent.tools.geom.Rect;
 
-import javax.imageio.ImageIO;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import javax.imageio.ImageIO;
 
 /// Synthetic pictures for the atlas tests.
 public final class Pictures {

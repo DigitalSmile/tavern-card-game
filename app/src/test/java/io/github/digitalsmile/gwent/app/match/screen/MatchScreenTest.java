@@ -10,6 +10,9 @@ import dev.goldberry.offscreen.Session;
 import dev.goldberry.widget.Element;
 import dev.goldberry.widget.semantics.Role;
 import dev.goldberry.widgets.Controls;
+import io.github.digitalsmile.gwent.app.card.face.CardFaces;
+import io.github.digitalsmile.gwent.app.card.face.CardStyle;
+import io.github.digitalsmile.gwent.app.card.face.FaceKey;
 import io.github.digitalsmile.gwent.app.i18n.Language;
 import io.github.digitalsmile.gwent.app.match.AiTurn;
 import io.github.digitalsmile.gwent.app.match.MatchFixture;
@@ -22,6 +25,8 @@ import io.github.digitalsmile.gwent.app.settings.SettingsStore;
 import io.github.digitalsmile.gwent.render.board.BoardLayout;
 import io.github.digitalsmile.gwent.render.board.Lane;
 import io.github.digitalsmile.gwent.render.board.Pile;
+import io.github.digitalsmile.gwent.render.card.CardLook;
+import io.github.digitalsmile.gwent.render.face.FaceImage;
 import io.github.digitalsmile.gwent.render.math.Vec3;
 import io.github.digitalsmile.gwent.render.motion.MotionTokens;
 import io.github.digitalsmile.gwent.render.token.ColorTokens;
@@ -38,6 +43,7 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Deque;
 import java.util.List;
 import java.util.Optional;
@@ -60,6 +66,23 @@ class MatchScreenTest {
 
     private final Deque<Pending> pending = new ArrayDeque<>();
     private final SettingsStore settings = SettingsStore.inMemory(Settings.DEFAULT);
+    private final List<Long> prefetched = new ArrayList<>();
+    private final CardFaces faces = new CardFaces() {
+        @Override
+        public Optional<FaceImage> take(long key) {
+            return Optional.empty();
+        }
+
+        @Override
+        public void prefetch(Collection<Long> keys) {
+            prefetched.addAll(keys);
+        }
+
+        @Override
+        public boolean hasArtwork() {
+            return false;
+        }
+    };
     private Session session;
     private MatchScreen.ScreenState state;
 
@@ -73,7 +96,8 @@ class MatchScreenTest {
         AiRunner queued = (turn, answer) -> pending.add(new Pending(turn, answer));
         session = Offscreen.of(WIDTH, HEIGHT).stylesheets(sheets).session(new MatchScreen(
                 _ -> MatchFixture.controller(MatchFixture.vanilla(61)), queued, LabelInks.of(ColorTokens.bundled()),
-                OverlayInks.of(ColorTokens.bundled()), MotionTokens.bundled(), settings, _ -> MatchFixture.names()));
+                OverlayInks.of(ColorTokens.bundled()), MotionTokens.bundled(), settings, _ -> MatchFixture.names(),
+                faces));
         session.frame();
         var root = session.byId(MatchScreen.ROOT).orElseThrow();
         state = (MatchScreen.ScreenState) ((Element) root.parent()).state().orElseThrow();
@@ -231,6 +255,30 @@ class MatchScreenTest {
         settle();
         answerTheAi();
         assertTrue(state.controller().log().stream().anyMatch(line -> line.startsWith("Раунд")), state.controller().log().toString());
+    }
+
+    @Test
+    void theMenuSwitchesTheCardStyleAndTheFacesAreMadeAhead() {
+        answerTheAi();
+        assertTrue(state.controller().looks().style().isEmpty(), "the fixture's looks name no faces");
+        session.click(session.byId(MatchMenu.BUTTON).orElseThrow());
+        session.frame();
+        assertTrue(session.byId(MatchMenu.NOTE).isPresent(), "the panel says the art is missing");
+        session.click(session.byId(MatchMenu.styleId(CardStyle.SIMPLE)).orElseThrow());
+        session.frame();
+        assertEquals(CardStyle.SIMPLE, state.settings().cards());
+        assertEquals(CardStyle.SIMPLE, settings.load().cards(), "kept for the next run");
+        assertEquals(Optional.of(CardStyle.SIMPLE), state.controller().looks().style());
+        var hand = state.controller().session().state().cards(MatchSession.HUMAN, Zone.HAND)[0];
+        var look = state.scene().cards().stream().filter(card -> card.key() == hand).findFirst().orElseThrow().look();
+        assertEquals(CardStyle.SIMPLE, FaceKey.of(look.face()).style(), "the board shows the new style");
+        assertTrue(prefetched.contains(look.face()), "made ahead");
+        session.click(session.byId(MatchMenu.styleId(CardStyle.ARTWORK)).orElseThrow());
+        session.frame();
+        var art = state.scene().cards().stream().filter(card -> card.key() == hand).findFirst().orElseThrow().look();
+        assertEquals(CardStyle.ARTWORK, FaceKey.of(art.face()).style());
+        assertTrue(state.scene().cards().stream().anyMatch(card -> card.look().back() != CardLook.NO_FACE),
+                "the opponent's hand shows its faction's back");
     }
 
     /// Answers the AI's queued moves, each played to its end, until it is the human's turn.

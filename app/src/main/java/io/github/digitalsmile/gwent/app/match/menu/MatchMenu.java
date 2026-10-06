@@ -7,6 +7,7 @@ import dev.goldberry.widgets.core.Column;
 import dev.goldberry.widgets.core.Row;
 import dev.goldberry.widgets.text.Text;
 import io.github.digitalsmile.gwent.app.board.HudPanel;
+import io.github.digitalsmile.gwent.app.card.face.CardStyle;
 import io.github.digitalsmile.gwent.app.i18n.Language;
 import io.github.digitalsmile.gwent.app.i18n.Msg;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
@@ -17,9 +18,9 @@ import java.util.List;
 import java.util.Objects;
 import java.util.function.Consumer;
 
-/// The match's menu (ADR 0048): a button in the HUD's corner and, while open, the settings panel on
-/// a scrim that stops the pointer. The panel offers the languages (each named in itself, the current
-/// one pressed), a new match, and closing it. Placed by `match.css`.
+/// The match's menu (ADR 0048, ADR 0049): a button in the HUD's corner and, while open, the settings
+/// panel on a scrim that stops the pointer. The panel offers the languages (each named in itself, the
+/// current one pressed), the card styles, a new match, and closing it. Placed by `match.css`.
 public final class MatchMenu {
 
     public static final String BUTTON = "menu-button";
@@ -27,6 +28,7 @@ public final class MatchMenu {
     public static final String PANEL = "menu-panel";
     public static final String CLOSE = "menu-close";
     public static final String NEW_MATCH = "menu-new-match";
+    public static final String NOTE = "menu-note";
 
     private MatchMenu() {
     }
@@ -35,12 +37,14 @@ public final class MatchMenu {
     ///
     /// @param toggle   opens or closes the panel
     /// @param language switches the language
+    /// @param cards    switches the card style
     /// @param newMatch starts a new match
-    public record Actions(Runnable toggle, Consumer<Language> language, Runnable newMatch) {
+    public record Actions(Runnable toggle, Consumer<Language> language, Consumer<CardStyle> cards, Runnable newMatch) {
 
         public Actions {
             Objects.requireNonNull(toggle, "toggle");
             Objects.requireNonNull(language, "language");
+            Objects.requireNonNull(cards, "cards");
             Objects.requireNonNull(newMatch, "newMatch");
         }
     }
@@ -50,13 +54,20 @@ public final class MatchMenu {
         return "menu-language-" + language.code();
     }
 
+    /// The id of the button that picks `style`.
+    public static String styleId(CardStyle style) {
+        return "menu-cards-" + style.word();
+    }
+
     /// The menu's button, which the HUD puts in its corner.
     public static Widget button(Texts texts, Actions actions) {
         return new Button(texts.get(Msg.MENU), actions.toggle()).withAttributes(Attributes.NONE.id(BUTTON));
     }
 
     /// The settings panel on its scrim.
-    public static Widget panel(Settings settings, Texts texts, Actions actions) {
+    ///
+    /// @param artwork whether the art was found: the panel says when it was not
+    public static Widget panel(Settings settings, Texts texts, Actions actions, boolean artwork) {
         var lines = new ArrayList<Widget>();
         lines.add(new Text(texts.get(Msg.MENU_TITLE), Attributes.NONE.classes("menu-title")));
         lines.add(new Text(texts.get(Msg.MENU_LANGUAGE), Attributes.NONE.classes("menu-label")));
@@ -68,6 +79,19 @@ public final class MatchMenu {
                     .withAttributes(Attributes.NONE.id(languageId(language)).classes(current ? "primary" : "outlined")));
         }
         lines.add(new Row(languages, Attributes.NONE.classes("menu-choices")));
+        lines.add(new Text(texts.get(Msg.MENU_CARDS), Attributes.NONE.classes("menu-label")));
+        var styles = new ArrayList<Widget>();
+        for (var style : CardStyle.values()) {
+            boolean current = style == settings.cards();
+            styles.add(new Button(texts.get(style == CardStyle.SIMPLE ? Msg.STYLE_SIMPLE : Msg.STYLE_ARTWORK),
+                    () -> actions.cards().accept(style))
+                    .disabled(current)
+                    .withAttributes(Attributes.NONE.id(styleId(style)).classes(current ? "primary" : "outlined")));
+        }
+        lines.add(new Row(styles, Attributes.NONE.classes("menu-choices")));
+        if (!artwork) {
+            lines.add(new Text(texts.get(Msg.ARTWORK_MISSING), Attributes.NONE.id(NOTE).classes("menu-note")));
+        }
         lines.add(new Row(List.of(
                 new Button(texts.get(Msg.NEW_MATCH), actions.newMatch()).withAttributes(Attributes.NONE.id(NEW_MATCH)),
                 new Button(texts.get(Msg.MENU_CLOSE), actions.toggle()).withAttributes(Attributes.NONE.id(CLOSE))),

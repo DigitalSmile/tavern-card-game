@@ -1,9 +1,10 @@
 package io.github.digitalsmile.gwent.tools.atlas.preview;
 
-import io.github.digitalsmile.gwent.tools.atlas.catalog.AtlasKind;
-import io.github.digitalsmile.gwent.tools.atlas.catalog.FrameCatalog;
-import io.github.digitalsmile.gwent.tools.atlas.manifest.AtlasManifest;
-import io.github.digitalsmile.gwent.tools.atlas.manifest.BakedSprite;
+import io.github.digitalsmile.gwent.faces.atlas.AtlasKind;
+import io.github.digitalsmile.gwent.faces.atlas.AtlasManifest;
+import io.github.digitalsmile.gwent.faces.atlas.BakedSprite;
+import io.github.digitalsmile.gwent.faces.layout.FaceSample;
+import io.github.digitalsmile.gwent.faces.layout.FrameKeys;
 
 import java.awt.Color;
 import java.awt.GradientPaint;
@@ -35,8 +36,8 @@ public final class FacePreview {
 
     /// The face at `scale` of card space, over `art` (or a dark gradient without one).
     public Face draw(FaceSample sample, Optional<BufferedImage> art, double scale) {
-        int w = (int) Math.round(FrameCatalog.CARD_WIDTH * scale);
-        int h = (int) Math.round(FrameCatalog.CARD_HEIGHT * scale);
+        int w = (int) Math.round(FrameKeys.CARD_WIDTH * scale);
+        int h = (int) Math.round(FrameKeys.CARD_HEIGHT * scale);
         var face = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
         var g = face.createGraphics();
         var missing = new ArrayList<String>();

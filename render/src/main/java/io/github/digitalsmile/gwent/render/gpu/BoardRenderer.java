@@ -21,6 +21,8 @@ import dev.goldberry.gpu.view.Canvas3dTarget;
 import io.github.digitalsmile.gwent.render.board.BoardLayout;
 import io.github.digitalsmile.gwent.render.card.CardInstance;
 import io.github.digitalsmile.gwent.render.card.CardMesh;
+import io.github.digitalsmile.gwent.render.face.FaceProvider;
+import io.github.digitalsmile.gwent.render.face.FaceTextures;
 import io.github.digitalsmile.gwent.render.math.Vec3;
 import io.github.digitalsmile.gwent.render.scene.BoardScene;
 
@@ -30,7 +32,9 @@ import java.util.Objects;
 import java.util.function.Consumer;
 
 /// Draws a [BoardScene] into a Goldberry `canvas3d` (Spike A, ADR 0038): the play surface, then every
-/// card in one instanced draw of [CardMesh], the per-card data uploaded each frame.
+/// card in one instanced draw of [CardMesh], the per-card data uploaded each frame. The cards' composed
+/// faces come from a [FaceProvider] into the [FaceTextures] array (ADR 0049), which the card shader
+/// samples by each instance's layers.
 ///
 /// Goldberry calls it on the UI thread with the window's device: [#init] once, [#render] for every
 /// frame the canvas is drawn, [#dispose] when it leaves the tree. The canvas must have a
@@ -50,6 +54,7 @@ public final class BoardRenderer implements Canvas3dRenderer {
 
     private final BoardScene scene;
     private final Consumer<RenderSample> listener;
+    private final FaceProvider faceProvider;
     private final List<GpuResource> resources = new ArrayList<>();
 
     private GpuDevice device;
@@ -57,14 +62,24 @@ public final class BoardRenderer implements Canvas3dRenderer {
     private GraphicsPipeline cardPipeline;
     private GpuBuffer mesh;
     private GpuBuffer instanceBuffer;
+    private FaceTextures faces;
     private int instanceCapacity;
     private boolean meshUploaded;
     private long frames;
 
+    /// A renderer without composed faces: every card is procedural.
+    ///
     /// @param listener told about every frame drawn, on the UI thread
     public BoardRenderer(BoardScene scene, Consumer<RenderSample> listener) {
+        this(scene, listener, FaceProvider.NONE);
+    }
+
+    /// @param listener told about every frame drawn, on the UI thread
+    /// @param faces    the composed faces the cards' looks name
+    public BoardRenderer(BoardScene scene, Consumer<RenderSample> listener, FaceProvider faces) {
         this.scene = Objects.requireNonNull(scene, "scene");
         this.listener = Objects.requireNonNull(listener, "listener");
+        this.faceProvider = Objects.requireNonNull(faces, "faces");
     }
 
     @Override
@@ -88,11 +103,13 @@ public final class BoardRenderer implements Canvas3dRenderer {
                         VertexAttribute.of(4, VertexFormat.FLOAT4, 16),
                         VertexAttribute.of(5, VertexFormat.FLOAT4, 32),
                         VertexAttribute.of(6, VertexFormat.FLOAT4, 48),
-                        VertexAttribute.of(7, VertexFormat.FLOAT4, 64)))
+                        VertexAttribute.of(7, VertexFormat.FLOAT4, 64),
+                        VertexAttribute.of(8, VertexFormat.FLOAT4, 80)))
                 .cull(CullMode.BACK, FrontFace.COUNTER_CLOCKWISE)
                 .depthTest(depth)
                 .build()));
         mesh = keep(device.createBuffer(BufferUsage.VERTEX, CardMesh.VERTICES * CardMesh.STRIDE));
+        faces = new FaceTextures(device);
         meshUploaded = false;
         instanceCapacity = 0;
         instanceBuffer = null;
@@ -104,7 +121,13 @@ public final class BoardRenderer implements Canvas3dRenderer {
         var aspect = target.aspect();
         var viewProjection = scene.camera().viewProjection(aspect).rows();
         var instances = scene.instances();
-        var data = CardInstance.pack(instances);
+        var wanted = new ArrayList<Long>(instances.size() * 2);
+        for (var instance : instances) {
+            wanted.add(instance.look().face());
+            wanted.add(instance.look().back());
+        }
+        faces.update(frame, wanted, faceProvider);
+        var data = CardInstance.pack(instances, faces::layerOf);
         var buffer = instancesFor(instances.size());
         if (!meshUploaded || data.hasRemaining()) {
             frame.copyPass(copy -> {
@@ -133,6 +156,7 @@ public final class BoardRenderer implements Canvas3dRenderer {
                         pass.bindPipeline(cardPipeline);
                         pass.bindVertexBuffer(0, mesh);
                         pass.bindVertexBuffer(1, buffer);
+                        pass.bindFragmentSamplers(faces.sampler(), faces.texture());
                         pass.pushVertexUniforms(0, viewProjection);
                         pass.pushFragmentUniforms(0,
                                 TO_LIGHT.x(), TO_LIGHT.y(), TO_LIGHT.z(), 0,
@@ -147,6 +171,10 @@ public final class BoardRenderer implements Canvas3dRenderer {
 
     @Override
     public void dispose() {
+        if (faces != null) {
+            faces.close();
+            faces = null;
+        }
         for (var resource : resources.reversed()) {
             if (!resource.isClosed()) {
                 resource.close();

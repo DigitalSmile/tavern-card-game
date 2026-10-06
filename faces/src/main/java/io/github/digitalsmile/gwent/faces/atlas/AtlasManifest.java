@@ -1,14 +1,14 @@
-package io.github.digitalsmile.gwent.tools.atlas.manifest;
+package io.github.digitalsmile.gwent.faces.atlas;
 
+import io.github.digitalsmile.gwent.faces.atlas.AtlasKind;
+import io.github.digitalsmile.gwent.faces.atlas.Layer;
+import io.github.digitalsmile.gwent.faces.geom.Rect;
+import io.github.digitalsmile.gwent.faces.layout.FrameKeys;
 import io.github.digitalsmile.gwent.json.JsonArray;
 import io.github.digitalsmile.gwent.json.JsonObject;
 import io.github.digitalsmile.gwent.json.JsonValue;
 import io.github.digitalsmile.gwent.json.io.JsonReader;
 import io.github.digitalsmile.gwent.json.io.JsonWriter;
-import io.github.digitalsmile.gwent.tools.atlas.catalog.AtlasKind;
-import io.github.digitalsmile.gwent.tools.atlas.catalog.FrameCatalog;
-import io.github.digitalsmile.gwent.tools.atlas.catalog.Layer;
-import io.github.digitalsmile.gwent.tools.geom.Rect;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -71,8 +71,8 @@ public record AtlasManifest(int gutter, List<AtlasPage> pages, List<BakedSprite>
         return JsonObject.builder()
                 .put("schema", SCHEMA)
                 .put("card", JsonObject.builder()
-                        .put("width", FrameCatalog.CARD_WIDTH)
-                        .put("height", FrameCatalog.CARD_HEIGHT)
+                        .put("width", FrameKeys.CARD_WIDTH)
+                        .put("height", FrameKeys.CARD_HEIGHT)
                         .build())
                 .put("gutter", gutter)
                 .put("layers", JsonArray.ofStrings(Arrays.stream(Layer.values()).map(Layer::key).toList()))

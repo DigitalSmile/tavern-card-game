@@ -1,8 +1,20 @@
-// The card's surface until the face cache exists (M3): a procedural frame, art window, power badge
-// and card back, lit by one directional light, with the hover and selection glows and the mark rim
-// of a card the player can act on (ADR 0043). Opaque, so premultiplied too.
+// The card's surface: a procedural frame, art window, power badge and card back, under the composed
+// face and back of the face cache where a card has them (ADR 0049: premultiplied texels over the
+// procedural albedo), lit by one directional light, with the hover and selection glows and the mark
+// rim of a card the player can act on (ADR 0043). Opaque, so premultiplied too.
 //
-// SDL_GPU's bindings: a fragment shader's uniform buffers are (b[n], space3).
+// SDL_GPU's bindings: a fragment shader's textures and samplers are (t[n], space2) and (s[n], space2),
+// combined in SPIR-V, and its uniform buffers (b[n], space3).
+
+#ifdef __spirv__
+#define COMBINED [[vk::combinedImageSampler]]
+#else
+#define COMBINED
+#endif
+
+// The face cache: one layer per composed face or back, with mips (FaceImage).
+COMBINED Texture2DArray<float4> faces : register(t0, space2);
+COMBINED SamplerState faceSampler : register(s0, space2);
 
 cbuffer Light : register(b0, space3)
 {
@@ -19,6 +31,7 @@ struct Input
     float3 surface : TEXCOORD2;
     float4 tint : TEXCOORD3;
     float4 params : TEXCOORD4;
+    float4 faces : TEXCOORD5;
 };
 
 // The card's width over its height (CardMesh.WIDTH).
@@ -66,6 +79,17 @@ float3 frontFace(float2 uv, float4 tint, float seed, float3 frame, inout float s
     return albedo;
 }
 
+// `albedo` under the face cache's layer `layer` at `uv`, or alone when the layer is negative.
+float3 composed(float3 albedo, float2 uv, float layer)
+{
+    if (layer < 0.0)
+    {
+        return albedo;
+    }
+    float4 texel = faces.Sample(faceSampler, float3(uv, layer));
+    return albedo * (1.0 - texel.a) + texel.rgb;
+}
+
 float3 backFace(float2 uv)
 {
     float2 p = float2(uv.x * ASPECT, uv.y);
@@ -85,11 +109,12 @@ float4 main(Input input) : SV_Target0
     float3 albedo;
     if (input.surface.z > 0.5)
     {
-        albedo = frontFace(input.surface.xy, input.tint, input.params.w, frame, shine);
+        albedo = composed(frontFace(input.surface.xy, input.tint, input.params.w, frame, shine), input.surface.xy,
+                          input.faces.x);
     }
     else if (input.surface.z < -0.5)
     {
-        albedo = backFace(input.surface.xy);
+        albedo = composed(backFace(input.surface.xy), input.surface.xy, input.faces.y);
     }
     else
     {
