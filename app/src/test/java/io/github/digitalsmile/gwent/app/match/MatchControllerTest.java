@@ -135,6 +135,24 @@ class MatchControllerTest {
     }
 
     @Test
+    void aDragPicksUpAndSaysWhereTheCardWouldLand() {
+        var controller = humanTurn(21);
+        var state = controller.session().state();
+        int card = state.cards(MatchSession.HUMAN, Zone.HAND)[0];
+        assertTrue(controller.pickUp(card));
+        assertEquals(OptionalInt.of(card), controller.selected());
+        assertFalse(controller.holdingSpecial());
+        int size = state.zoneSize(MatchSession.HUMAN, Zone.MELEE);
+        assertEquals(OptionalInt.of(size), controller.dropIndex(new Target.OnLane(Lane.PLAYER_MELEE, 99)));
+        assertTrue(controller.dropIndex(new Target.Elsewhere()).isEmpty());
+        controller.putBack();
+        assertTrue(controller.selected().isEmpty());
+        assertTrue(controller.dropIndex(new Target.OnLane(Lane.PLAYER_MELEE, 0)).isEmpty(), "nothing held");
+        int theirs = state.cards(MatchSession.AI, Zone.HAND)[0];
+        assertFalse(controller.pickUp(theirs), "not the opponent's cards");
+    }
+
+    @Test
     void aStandInsTurnShowsNoMarks() {
         var engine = new Engine();
         var setup = new MatchSetup(RuleSet.STANDARD, 20, TestCards.standardDeck0(), TestCards.standardDeck1());

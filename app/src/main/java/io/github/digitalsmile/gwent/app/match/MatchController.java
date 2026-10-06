@@ -109,6 +109,41 @@ public final class MatchController {
         }
     }
 
+    /// Picks up `key` for a drag, when a click on it would; returns whether it did.
+    public boolean pickUp(int key) {
+        if (!session.humanToAct()) {
+            return false;
+        }
+        var intent = BoardInput.click(session.state(), MatchSession.HUMAN, legal, OptionalInt.empty(), new Target.OnCard(key));
+        if (intent instanceof Intent.Select(int picked) && picked == key) {
+            selected = OptionalInt.of(key);
+            message = Optional.empty();
+            return true;
+        }
+        return false;
+    }
+
+    /// Puts the picked-up card back: a drag let go off the rows.
+    public void putBack() {
+        selected = OptionalInt.empty();
+    }
+
+    /// The slot a click on `target` would play the picked-up unit into, if it would play it.
+    public OptionalInt dropIndex(Target target) {
+        if (!session.humanToAct() || selected.isEmpty()) {
+            return OptionalInt.empty();
+        }
+        return switch (BoardInput.click(session.state(), MatchSession.HUMAN, legal, selected, target)) {
+            case Intent.Submit(Action.PlayCard(int _, var _, int index)) -> OptionalInt.of(index);
+            default -> OptionalInt.empty();
+        };
+    }
+
+    /// Whether the picked-up card is a special: it plays when dropped anywhere on the board.
+    public boolean holdingSpecial() {
+        return selected.isPresent() && legal.contains(new Action.PlaySpecial(selected.getAsInt()));
+    }
+
     /// A HUD button: one of the legal actions it was built from.
     public void command(Action action) {
         if (session.humanToAct() && legal.contains(action)) {

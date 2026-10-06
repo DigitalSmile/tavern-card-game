@@ -18,6 +18,8 @@ class MotionTokensTest {
         assertEquals(Easing.BACK_OUT, tokens.pop());
         assertEquals(Easing.SLAM, tokens.slam());
         assertEquals(1, tokens.speed());
+        assertEquals(220, tokens.springStiffness());
+        assertEquals(22, tokens.springDamping());
     }
 
     @Test

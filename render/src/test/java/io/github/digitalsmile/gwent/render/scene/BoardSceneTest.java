@@ -119,20 +119,26 @@ class BoardSceneTest {
     }
 
     @Test
-    void hoverAndSelectionLiftTheCard() {
-        var scene = BoardScene.board();
+    void hoverAndSelectionLiftTheCardOnItsSpring() {
+        double[] now = {0};
+        var scene = BoardScene.board(() -> now[0]);
         scene.cards(List.of(new SceneCard(1, Placement.in(Lane.PLAYER_MELEE), LOOK)));
         var resting = scene.instances().getFirst().model().transformPoint(Vec3.ZERO).y();
         var revision = scene.revision();
         assertTrue(scene.hover(OptionalInt.of(1)));
         assertFalse(scene.hover(OptionalInt.of(1)), "unchanged");
         assertTrue(scene.revision() > revision);
+        assertEquals(resting, scene.instances().getFirst().model().transformPoint(Vec3.ZERO).y(), 1e-6, "not yet");
+        assertTrue(scene.animating(), "the spring is on its way");
+        now[0] = 2;
         var hovered = scene.instances().getFirst();
-        assertEquals(resting + BoardScene.HOVER_LIFT, hovered.model().transformPoint(Vec3.ZERO).y(), 1e-6);
+        assertEquals(resting + BoardScene.HOVER_LIFT, hovered.model().transformPoint(Vec3.ZERO).y(), 1e-4);
         assertEquals(1, hovered.hover());
+        assertFalse(scene.animating(), "at rest");
         scene.toggleSelected(1);
+        now[0] = 4;
         var selected = scene.instances().getFirst();
-        assertEquals(resting + BoardScene.SELECTED_LIFT, selected.model().transformPoint(Vec3.ZERO).y(), 1e-6);
+        assertEquals(resting + BoardScene.SELECTED_LIFT, selected.model().transformPoint(Vec3.ZERO).y(), 1e-4);
         assertEquals(1, selected.selected());
         scene.toggleSelected(1);
         assertTrue(scene.selected().isEmpty());

@@ -25,8 +25,10 @@ import io.github.digitalsmile.gwent.render.board.BoardLayout;
 import io.github.digitalsmile.gwent.render.board.Lane;
 import io.github.digitalsmile.gwent.render.gpu.BoardRenderer;
 import io.github.digitalsmile.gwent.render.gpu.FrameCapture;
+import io.github.digitalsmile.gwent.render.math.Vec3;
 import io.github.digitalsmile.gwent.render.motion.MotionTokens;
 import io.github.digitalsmile.gwent.render.scene.BoardScene;
+import io.github.digitalsmile.gwent.render.scene.Gap;
 import io.github.digitalsmile.gwent.render.scene.Motion;
 import io.github.digitalsmile.gwent.render.scene.Placement;
 import io.github.digitalsmile.gwent.rules.action.Action;
@@ -41,7 +43,7 @@ import java.util.OptionalInt;
 import java.util.Set;
 import java.util.function.Supplier;
 
-/// The match on the board (M3 slices 1 and 2, ADR 0043, ADR 0044): the [BoardScene] of the
+/// The match on the board (M3 slices 1 to 3, ADR 0043, ADR 0044, ADR 0045): the [BoardScene] of the
 /// [MatchController]'s table in a continuous `canvas3d`, the card numbers ([CardLabels]) and the HUD
 /// ([MatchHud]) over it, and a [SceneInput] around all of them that turns the pointer the widgets
 /// leave alone into clicks on cards and rows.
@@ -50,6 +52,11 @@ import java.util.function.Supplier;
 /// timers, on the UI thread), the input locked until the timeline's blocking time, the HUD and the
 /// marks of the new state shown when it ends. The AI may think during the human's animation; its
 /// answer waits for the animation to end.
+///
+/// A playable hand card can also be dragged (ADR 0045): pressed and moved [#DRAG_THRESHOLD] pixels
+/// it is picked up and floats under the pointer, the row under it opens a gap where it would land,
+/// and letting go on a row plays it there; a special plays when let go anywhere on the board;
+/// anywhere else it goes back to the hand. The click that ends a drag is ignored.
 ///
 /// @param newMatch makes a fresh controller: at start and from the result panel
 /// @param ai       works out the opponent's moves
@@ -63,6 +70,10 @@ public record MatchScreen(Supplier<MatchController> newMatch, AiRunner ai, Label
     public static final String STAGE = "match-stage";
     public static final String CANVAS = "match-canvas";
     public static final String LABELS = "match-labels";
+    /// How far a press must move, in pixels, before it is a drag rather than a click.
+    public static final float DRAG_THRESHOLD = 6;
+    /// How far in front of the hand a special must be let go to count as dropped on the board.
+    static final float BOARD_EDGE_Z = BoardLayout.HAND_Z - 0.6f;
 
     public MatchScreen {
         Objects.requireNonNull(newMatch, "newMatch");
@@ -88,6 +99,9 @@ public record MatchScreen(Supplier<MatchController> newMatch, AiRunner ai, Label
         private double busyUntil = Double.NEGATIVE_INFINITY;
         private final List<EventLoop.Timer> timers = new ArrayList<>();
         private Optional<Answer> answer = Optional.empty();
+        private OptionalInt pressed = OptionalInt.empty();
+        private boolean dragging;
+        private boolean afterDrag;
 
         /// The AI's move, kept until the animation playing ends.
         private record Answer(MatchController controller, long revision, Action action) {
@@ -96,6 +110,7 @@ public record MatchScreen(Supplier<MatchController> newMatch, AiRunner ai, Label
         @Override
         protected void initState() {
             scene = BoardScene.board(this::seconds);
+            scene.tokens(widget().motion());
             renderer = new BoardRenderer(scene, _ -> {
             }, widget().capture().orElse(null));
             start(widget().newMatch().get());
@@ -157,7 +172,93 @@ public record MatchScreen(Supplier<MatchController> newMatch, AiRunner ai, Label
         }
 
         @Override
+        public void pressed(PointerEvent.Button button, ScenePoint point) {
+            afterDrag = false;
+            pressed = OptionalInt.empty();
+            if (button != PointerEvent.Button.PRIMARY || busy()) {
+                return;
+            }
+            scene.pick(point.fx(), point.fy(), point.aspect())
+                    .filter(card -> card.placement().equals(Placement.in(Lane.PLAYER_HAND)))
+                    .ifPresent(card -> pressed = OptionalInt.of(card.key()));
+        }
+
+        @Override
+        public void dragged(ScenePoint point, float dx, float dy) {
+            if (pressed.isEmpty() || busy()) {
+                return;
+            }
+            int key = pressed.getAsInt();
+            if (!dragging) {
+                if (Math.hypot(dx, dy) < DRAG_THRESHOLD) {
+                    return;
+                }
+                if (!controller.pickUp(key)) {
+                    pressed = OptionalInt.empty();
+                    return;
+                }
+                dragging = true;
+                setState(() -> {
+                    scene.marked(Set.of());
+                    status = controller.status();
+                });
+            }
+            var surface = scene.surface(point.fx(), point.fy(), point.aspect());
+            if (surface.isEmpty()) {
+                return;
+            }
+            scene.drag(key, surface.get());
+            var target = dropTarget(surface.get());
+            var index = controller.dropIndex(target);
+            scene.gap(target instanceof Target.OnLane(var lane, int _) && index.isPresent()
+                    ? Optional.of(new Gap(lane, index.getAsInt())) : Optional.empty());
+        }
+
+        @Override
+        public void released(PointerEvent.Button button, ScenePoint point) {
+            if (!dragging) {
+                pressed = OptionalInt.empty();
+                return;
+            }
+            dragging = false;
+            afterDrag = true;
+            pressed = OptionalInt.empty();
+            var surface = scene.surface(point.fx(), point.fy(), point.aspect());
+            scene.drop();
+            scene.gap(Optional.empty());
+            setState(() -> {
+                var target = surface.map(this::dropTarget).orElse(new Target.Elsewhere());
+                boolean onBoard = surface.isPresent() && surface.get().z() < BOARD_EDGE_Z;
+                if (target instanceof Target.OnLane || (controller.holdingSpecial() && onBoard)) {
+                    controller.click(target);
+                    advance();
+                } else {
+                    controller.putBack();
+                    settle();
+                }
+            });
+        }
+
+        /// Where a card let go over `surface` goes: the row under it at the slot under it, else
+        /// nowhere in particular.
+        private Target dropTarget(Vec3 surface) {
+            var lane = BoardLayout.laneAt(surface);
+            if (lane.isEmpty()) {
+                return new Target.Elsewhere();
+            }
+            int count = (int) scene.cards().stream()
+                    .filter(card -> card.placement() instanceof Placement.InLane(var in) && in == lane.get()
+                            && !scene.dragged().equals(OptionalInt.of(card.key())))
+                    .count();
+            return new Target.OnLane(lane.get(), BoardLayout.insertionIndex(lane.get(), surface.x(), count));
+        }
+
+        @Override
         public void clicked(PointerEvent.Button button, ScenePoint point) {
+            if (afterDrag) {
+                afterDrag = false;
+                return;
+            }
             if (busy()) {
                 return;
             }
@@ -210,6 +311,10 @@ public record MatchScreen(Supplier<MatchController> newMatch, AiRunner ai, Label
             controller = next;
             answer = Optional.empty();
             busyUntil = Double.NEGATIVE_INFINITY;
+            pressed = OptionalInt.empty();
+            dragging = false;
+            scene.drop();
+            scene.gap(Optional.empty());
             scene.cards(controller.table().cards());
             views = controller.table().views();
             settle();

@@ -10,6 +10,8 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.OptionalInt;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -96,5 +98,54 @@ class BoardSceneMotionTest {
         scene.cards(List.of(card(1, Lane.PLAYER_RANGED)));
         assertFalse(scene.animating());
         assertTrue(centre(0).near(BoardLayout.cardPose(Lane.PLAYER_RANGED, 0, 1, 0).position(), 1e-5f));
+    }
+
+    @Test
+    void aDraggedCardFloatsOverThePointerAndItsLaneClosesUp() {
+        scene.cards(List.of(card(1, Lane.PLAYER_HAND), card(2, Lane.PLAYER_HAND), card(3, Lane.PLAYER_HAND)));
+        var point = new Vec3(1, 0, 0.6f);
+        scene.drag(2, point);
+        now = 2;
+        var dragged = centre(1);
+        assertTrue(dragged.near(point.plus(new Vec3(0, BoardScene.DRAG_HEIGHT, 0)), 1e-3f), dragged.toString());
+        var slots = BoardLayout.cardPose(Lane.PLAYER_HAND, 1, 2, 0).position();
+        assertTrue(centre(2).near(slots, 1e-3f), "the third card took the second's place");
+        scene.drop();
+        now = 4;
+        assertTrue(centre(1).near(BoardLayout.cardPose(Lane.PLAYER_HAND, 1, 3, 0).position(), 1e-3f), "back in its slot");
+    }
+
+    @Test
+    void aGapOpensWhereTheCardWouldLand() {
+        scene.cards(List.of(card(1, Lane.PLAYER_MELEE), card(2, Lane.PLAYER_MELEE)));
+        scene.gap(Optional.of(new Gap(Lane.PLAYER_MELEE, 1)));
+        now = 2;
+        assertTrue(centre(0).near(BoardLayout.cardPose(Lane.PLAYER_MELEE, 0, 3, 0).position(), 1e-3f));
+        assertTrue(centre(1).near(BoardLayout.cardPose(Lane.PLAYER_MELEE, 2, 3, 0).position(), 1e-3f), "moved past the gap");
+        scene.gap(Optional.empty());
+        now = 4;
+        assertTrue(centre(1).near(BoardLayout.cardPose(Lane.PLAYER_MELEE, 1, 2, 0).position(), 1e-3f));
+    }
+
+    @Test
+    void theHandSpreadsAroundTheHoveredCard() {
+        scene.cards(List.of(card(1, Lane.PLAYER_HAND), card(2, Lane.PLAYER_HAND), card(3, Lane.PLAYER_HAND)));
+        scene.hover(OptionalInt.of(2));
+        now = 2;
+        float left = BoardLayout.cardPose(Lane.PLAYER_HAND, 0, 3, 0).position().x();
+        float right = BoardLayout.cardPose(Lane.PLAYER_HAND, 2, 3, 0).position().x();
+        assertEquals(left - BoardScene.HAND_SPREAD, centre(0).x(), 1e-3);
+        assertEquals(right + BoardScene.HAND_SPREAD, centre(2).x(), 1e-3);
+    }
+
+    @Test
+    void aCardLeavesItsTweenWithoutAJump() {
+        // A move between rows eases in and out, so it arrives at rest (a play's slam does not).
+        scene.cards(List.of(card(1, Lane.PLAYER_MELEE)));
+        scene.cards(List.of(card(1, Lane.PLAYER_RANGED)), Motion.of(TOKENS));
+        now = MOVE - 0.001;
+        var almost = centre(0);
+        now = MOVE + 0.001;
+        assertTrue(centre(0).near(almost, 0.01f), "the spring takes over where the tween ends");
     }
 }

@@ -1,5 +1,6 @@
 package io.github.digitalsmile.gwent.render.motion;
 
+import io.github.digitalsmile.gwent.json.JsonNumber;
 import io.github.digitalsmile.gwent.json.JsonObject;
 import io.github.digitalsmile.gwent.json.io.JsonReader;
 
@@ -24,9 +25,12 @@ import java.nio.charset.StandardCharsets;
 /// @param travel  travel
 /// @param pop     number punch, badge appear
 /// @param slam    landing on the board
-/// @param speed   the speed setting
+/// @param springStiffness `spring-ui`: hover lift, hand reflow, drag follow
+/// @param springDamping   `spring-ui`'s damping
+/// @param speed   the speed setting; springs are not scaled by it (design system 1.3)
 public record MotionTokens(int instant, int fast, int base, int move, int slow, int epic, int stagger,
-                           Easing arrive, Easing leave, Easing travel, Easing pop, Easing slam, double speed) {
+                           Easing arrive, Easing leave, Easing travel, Easing pop, Easing slam,
+                           double springStiffness, double springDamping, double speed) {
 
     public static final String RESOURCE = "motion.json";
 
@@ -42,7 +46,8 @@ public record MotionTokens(int instant, int fast, int base, int move, int slow, 
     }
 
     public MotionTokens withSpeed(double value) {
-        return new MotionTokens(instant, fast, base, move, slow, epic, stagger, arrive, leave, travel, pop, slam, value);
+        return new MotionTokens(instant, fast, base, move, slow, epic, stagger, arrive, leave, travel, pop, slam,
+                springStiffness, springDamping, value);
     }
 
     /// The tokens the game ships with, at speed ×1.
@@ -60,9 +65,11 @@ public record MotionTokens(int instant, int fast, int base, int move, int slow, 
     static MotionTokens parse(JsonObject root) {
         var duration = root.object("duration");
         var ease = root.object("ease");
+        var spring = root.object("spring").object("ui");
         return new MotionTokens(duration.integer("instant"), duration.integer("fast"), duration.integer("base"),
                 duration.integer("move"), duration.integer("slow"), duration.integer("epic"), duration.integer("stagger"),
                 Easing.of(ease.string("arrive")), Easing.of(ease.string("leave")), Easing.of(ease.string("move")),
-                Easing.of(ease.string("pop")), Easing.of(ease.string("slam")), 1);
+                Easing.of(ease.string("pop")), Easing.of(ease.string("slam")),
+                ((JsonNumber) spring.get("stiffness")).doubleValue(), ((JsonNumber) spring.get("damping")).doubleValue(), 1);
     }
 }

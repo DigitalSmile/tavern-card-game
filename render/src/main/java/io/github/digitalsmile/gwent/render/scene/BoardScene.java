@@ -1,6 +1,7 @@
 package io.github.digitalsmile.gwent.render.scene;
 
 import io.github.digitalsmile.gwent.render.anim.CardPose;
+import io.github.digitalsmile.gwent.render.anim.Spring;
 import io.github.digitalsmile.gwent.render.anim.Tween;
 import io.github.digitalsmile.gwent.render.board.BoardLayout;
 import io.github.digitalsmile.gwent.render.board.Lane;
@@ -8,6 +9,7 @@ import io.github.digitalsmile.gwent.render.camera.Camera;
 import io.github.digitalsmile.gwent.render.card.CardInstance;
 import io.github.digitalsmile.gwent.render.card.CardMesh;
 import io.github.digitalsmile.gwent.render.math.Vec3;
+import io.github.digitalsmile.gwent.render.motion.MotionTokens;
 import io.github.digitalsmile.gwent.render.pick.Picker;
 
 import java.util.ArrayList;
@@ -31,6 +33,10 @@ import java.util.function.DoubleSupplier;
 /// from where it is drawn now, brings new ones in from a pile or pops them in, and sends gone ones
 /// to a pile as ghosts, drawn but never picked, until they arrive. Time is the scene's clock, in
 /// seconds; [#cards(List)] places cards at once.
+///
+/// Between those moves every card follows its target on a spring (ADR 0045, `spring-ui`): a hover
+/// lift, the hand spreading around the hovered card, a row reflowing, a gap opening for a drop, a
+/// card dragged under the pointer.
 public final class BoardScene {
 
     /// How high a played card arcs between the hand and its slot: 0.6 card widths (design system 7).
@@ -40,6 +46,12 @@ public final class BoardScene {
     /// The scale a spawned card pops in from, and a banished one shrinks to.
     static final float POP_SCALE = 0.6f;
     static final float GONE_SCALE = 0.05f;
+    /// How far the hand's other cards move aside from the hovered one.
+    static final float HAND_SPREAD = 0.16f;
+    /// How high a dragged card floats over the point of the surface under the pointer.
+    static final float DRAG_HEIGHT = 0.45f;
+    /// How far a dragged card leans towards the camera from lying flat.
+    static final double DRAG_TILT = Math.toRadians(25);
 
     /// How far a hovered or selected card rises off a row, and off the hand.
     static final float HOVER_LIFT = 0.05f;
@@ -52,6 +64,12 @@ public final class BoardScene {
     private List<SceneCard> cards = List.of();
     private final Map<Integer, Tween> tweens = new HashMap<>();
     private final List<Ghost> ghosts = new ArrayList<>();
+    private final Map<Integer, Spring> springs = new HashMap<>();
+    private MotionTokens tokens = MotionTokens.bundled();
+    private double lastStep = Double.NaN;
+    private OptionalInt dragged = OptionalInt.empty();
+    private Vec3 dragPoint = Vec3.ZERO;
+    private Optional<Gap> gap = Optional.empty();
     private OptionalInt hovered = OptionalInt.empty();
     private OptionalInt selected = OptionalInt.empty();
     private Set<Integer> marked = Set.of();
@@ -87,6 +105,43 @@ public final class BoardScene {
         return clock.getAsDouble();
     }
 
+    /// The motion tokens the springs follow (the clips take theirs from each [Motion]).
+    public void tokens(MotionTokens value) {
+        tokens = Objects.requireNonNull(value, "value");
+    }
+
+    /// Lifts the card with `key` off its lane to float over `point`, a point of the surface under
+    /// the pointer; its lane closes up behind it.
+    public void drag(int key, Vec3 point) {
+        dragged = OptionalInt.of(key);
+        dragPoint = Objects.requireNonNull(point, "point");
+        revision++;
+    }
+
+    /// Lets go of the dragged card: it goes back to its lane, unless the cards say otherwise.
+    public void drop() {
+        if (dragged.isPresent()) {
+            dragged = OptionalInt.empty();
+            revision++;
+        }
+    }
+
+    public OptionalInt dragged() {
+        return dragged;
+    }
+
+    /// Opens an empty slot where a dragged card would land; empty for none.
+    public void gap(Optional<Gap> value) {
+        if (!value.equals(gap)) {
+            gap = Objects.requireNonNull(value, "value");
+            revision++;
+        }
+    }
+
+    public Optional<Gap> gap() {
+        return gap;
+    }
+
     public Camera camera() {
         return camera;
     }
@@ -103,6 +158,7 @@ public final class BoardScene {
         place(value);
         tweens.clear();
         ghosts.clear();
+        springs.clear();
     }
 
     /// Replaces the cards and sends them on their way as `motion` says (see the class comment).
@@ -111,7 +167,7 @@ public final class BoardScene {
     public void cards(List<SceneCard> value, Motion motion) {
         double now = now();
         var tokens = motion.tokens();
-        var shown = poses(now);
+        var shown = poses(now, false);
         var before = targets();
         var old = new HashMap<Integer, SceneCard>();
         cards.forEach(card -> old.put(card.key(), card));
@@ -124,6 +180,7 @@ public final class BoardScene {
             if (shown.containsKey(key)) {
                 if (!target.equals(before.get(key))) {
                     boolean play = isHand(old.get(key).placement()) && isRow(card.placement());
+                    springs.remove(key);
                     tweens.put(key, play
                             ? new Tween(shown.get(key), start, tokens.seconds(tokens.move()), tokens.slam(), PLAY_ARC)
                             : new Tween(shown.get(key), start, tokens.seconds(tokens.move()), tokens.travel(), 0));
@@ -141,6 +198,7 @@ public final class BoardScene {
                 continue;
             }
             tweens.remove(key);
+            springs.remove(key);
             double start = now + motion.delay(key);
             var from = shown.get(key);
             var pile = motion.exits().get(key);
@@ -152,9 +210,14 @@ public final class BoardScene {
         revision++;
     }
 
-    /// Whether anything is on its way at the scene's time.
+    /// Whether anything is on its way at the scene's time, a clip or a spring.
     public boolean animating() {
-        return settledAt() > now();
+        if (settledAt() > now()) {
+            return true;
+        }
+        var targets = targets();
+        return springs.entrySet().stream().anyMatch(e -> targets.containsKey(e.getKey())
+                && !e.getValue().resting(targets.get(e.getKey()).position()));
     }
 
     /// The time at which everything on its way has arrived; any past time when nothing moves.
@@ -184,6 +247,8 @@ public final class BoardScene {
         cards = List.copyOf(value);
         hovered = keep(hovered, keys);
         selected = keep(selected, keys);
+        dragged = keep(dragged, keys);
+        springs.keySet().retainAll(keys);
         revision++;
     }
 
@@ -279,54 +344,90 @@ public final class BoardScene {
 
     /// The cards' instances at `now`, in [#cards()] order.
     private List<CardInstance> live(double now) {
-        var targets = targets();
+        var poses = poses(now, true);
         var out = new ArrayList<CardInstance>(cards.size());
         for (var card : cards) {
             int key = card.key();
-            var pose = targets.get(key);
-            var tween = tweens.get(key);
-            if (tween != null) {
-                if (tween.done(now)) {
-                    tweens.remove(key);
-                } else {
-                    pose = tween.at(now, pose);
-                }
-            }
-            out.add(new CardInstance(pose.matrix(), card.look(), hovered.equals(OptionalInt.of(key)) ? 1 : 0,
+            out.add(new CardInstance(poses.get(key).matrix(), card.look(), hovered.equals(OptionalInt.of(key)) ? 1 : 0,
                     selected.equals(OptionalInt.of(key)) ? 1 : 0, marked.contains(key) ? 1 : 0));
         }
         return out;
     }
 
-    /// Where each card is drawn at `now`, by key.
-    private Map<Integer, CardPose> poses(double now) {
+    /// Where each card is drawn at `now`, by key: on its tween while one runs, else on its spring
+    /// towards its target. With `step`, the springs move by the time since they last did.
+    private Map<Integer, CardPose> poses(double now, boolean step) {
+        double dt = step && !Double.isNaN(lastStep) ? Math.max(0, now - lastStep) : 0;
+        if (step && (Double.isNaN(lastStep) || now > lastStep)) {
+            lastStep = now;
+        }
         var targets = targets();
         var out = new HashMap<Integer, CardPose>();
         for (var card : cards) {
-            var tween = tweens.get(card.key());
-            var target = targets.get(card.key());
-            out.put(card.key(), tween == null ? target : tween.at(now, target));
+            int key = card.key();
+            var target = targets.get(key);
+            var tween = tweens.get(key);
+            if (tween != null && tween.done(now)) {
+                tweens.remove(key);
+                tween = null;
+            }
+            CardPose pose;
+            if (tween != null) {
+                pose = tween.at(now, target);
+                springs.remove(key);
+            } else {
+                var spring = springs.computeIfAbsent(key,
+                        _ -> new Spring(target.position(), tokens.springStiffness(), tokens.springDamping()));
+                pose = new CardPose(spring.step(target.position(), dt), target.pitch(), target.scale());
+            }
+            out.put(key, pose);
         }
         return out;
     }
 
-    /// Where each card belongs, lifted by hover and selection, by key.
+    /// Where each card belongs, by key: in its lane (closed up behind a dragged card, opened at the
+    /// gap, spread around the hovered hand card), lifted by hover and selection; a dragged card over
+    /// the pointer.
     private Map<Integer, CardPose> targets() {
         Map<Lane, Integer> counts = new EnumMap<>(Lane.class);
         for (var card : cards) {
-            if (card.placement() instanceof Placement.InLane(var lane)) {
+            if (card.placement() instanceof Placement.InLane(var lane) && !dragged.equals(OptionalInt.of(card.key()))) {
                 counts.merge(lane, 1, Integer::sum);
             }
         }
+        var open = gap.filter(g -> counts.getOrDefault(g.lane(), 0) < g.lane().capacity());
+        open.ifPresent(g -> counts.merge(g.lane(), 1, Integer::sum));
+        var indices = new HashMap<Integer, Integer>();
         Map<Lane, Integer> next = new EnumMap<>(Lane.class);
+        for (var card : cards) {
+            if (card.placement() instanceof Placement.InLane(var lane) && !dragged.equals(OptionalInt.of(card.key()))) {
+                int index = next.merge(lane, 1, Integer::sum) - 1;
+                if (open.isPresent() && open.get().lane() == lane && index >= open.get().index()) {
+                    index++;
+                }
+                indices.put(card.key(), index);
+            }
+        }
+        int hoveredInHand = hovered.isPresent() && dragged.isEmpty() && cards.stream().anyMatch(card -> card.key() == hovered.getAsInt()
+                && card.placement().equals(Placement.in(Lane.PLAYER_HAND))) ? indices.get(hovered.getAsInt()) : -1;
         var out = new HashMap<Integer, CardPose>();
         for (var card : cards) {
-            var isHovered = hovered.equals(OptionalInt.of(card.key()));
-            var isSelected = selected.equals(OptionalInt.of(card.key()));
-            out.put(card.key(), switch (card.placement()) {
+            int key = card.key();
+            if (dragged.equals(OptionalInt.of(key))) {
+                out.put(key, CardPose.of(dragPoint.plus(new Vec3(0, DRAG_HEIGHT, 0)), -Math.PI / 2 + DRAG_TILT));
+                continue;
+            }
+            var isHovered = hovered.equals(OptionalInt.of(key));
+            var isSelected = selected.equals(OptionalInt.of(key));
+            out.put(key, switch (card.placement()) {
                 case Placement.InLane(var lane) -> {
-                    var index = next.merge(lane, 1, Integer::sum) - 1;
-                    yield BoardLayout.cardPose(lane, index, counts.get(lane), lift(lane, isHovered, isSelected));
+                    int index = indices.get(key);
+                    var pose = BoardLayout.cardPose(lane, index, counts.get(lane), lift(lane, isHovered, isSelected));
+                    if (lane == Lane.PLAYER_HAND && hoveredInHand >= 0 && index != hoveredInHand) {
+                        float aside = index < hoveredInHand ? -HAND_SPREAD : HAND_SPREAD;
+                        pose = new CardPose(pose.position().plus(new Vec3(aside, 0, 0)), pose.pitch(), pose.scale());
+                    }
+                    yield pose;
                 }
                 case Placement.Free(var free) -> free;
             });

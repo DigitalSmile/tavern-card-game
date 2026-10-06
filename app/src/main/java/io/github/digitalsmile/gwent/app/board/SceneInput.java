@@ -24,6 +24,9 @@ import java.util.Set;
 /// before any widget, clears it; the bubble phase, which runs only if no widget consumed the move,
 /// sets it again. A [HudPanel] that swallows the move therefore leaves no stale hover behind it.
 ///
+/// A press takes Goldberry's implicit pointer capture until the release, so a drag that began over
+/// the scene keeps reaching it here, over the widgets too ([ScenePointer#dragged], ADR 0045).
+///
 /// It must be the same size as the canvas, since positions are fractions of its own box.
 public record SceneInput(Widget content, ScenePointer pointer, Attributes attributes)
         implements Widget.Leaf, Styled, Paints, Handles {
@@ -69,13 +72,22 @@ public record SceneInput(Widget content, ScenePointer pointer, Attributes attrib
     @Override
     public void onPointer(PointerEvent event) {
         switch (event.kind()) {
-            case MOVED, ENTERED -> pointer.moved(ScenePoint.of(event.local()));
+            case MOVED -> {
+                if (Float.isNaN(event.dragX())) {
+                    pointer.moved(ScenePoint.of(event.local()));
+                } else {
+                    pointer.dragged(ScenePoint.of(event.local()), event.dragX(), event.dragY());
+                }
+            }
+            case ENTERED -> pointer.moved(ScenePoint.of(event.local()));
             case EXITED -> pointer.left();
+            case PRESSED -> pointer.pressed(event.button(), ScenePoint.of(event.local()));
+            case RELEASED -> pointer.released(event.button(), ScenePoint.of(event.local()));
             case CLICKED -> {
                 pointer.clicked(event.button(), ScenePoint.of(event.local()));
                 event.consume();
             }
-            case PRESSED, RELEASED, WHEEL -> {
+            case WHEEL -> {
             }
         }
     }

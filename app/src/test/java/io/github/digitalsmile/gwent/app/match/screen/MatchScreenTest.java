@@ -3,6 +3,7 @@ package io.github.digitalsmile.gwent.app.match.screen;
 import dev.goldberry.css.Stylesheet;
 import dev.goldberry.css.Theme;
 import dev.goldberry.css.cascade.CascadeLayer;
+import dev.goldberry.input.event.PointerEvent;
 import dev.goldberry.input.hit.HitTest;
 import dev.goldberry.offscreen.Offscreen;
 import dev.goldberry.offscreen.Session;
@@ -118,6 +119,41 @@ class MatchScreenTest {
         assertTrue(match.state().round() >= 2 || match.isOver() || match.state().hasPassed(MatchSession.HUMAN));
     }
 
+    @Test
+    void aCardIsDraggedOntoARowAndADragOffTheRowsPutsItBack() {
+        var match = state.controller().session();
+        answerTheAi();
+        session.click(button("Done"));
+        settle();
+        answerTheAi();
+        var router = session.router();
+        int first = match.state().cards(MatchSession.HUMAN, Zone.HAND)[0];
+        var from = cardScreen(first);
+        var melee = laneScreen(Lane.PLAYER_MELEE);
+
+        router.pointerPressed(from[0], from[1], PointerEvent.Button.PRIMARY, 1);
+        router.pointerMoved((from[0] + melee[0]) / 2, (from[1] + melee[1]) / 2);
+        router.pointerMoved(melee[0], melee[1]);
+        assertEquals(OptionalInt.of(first), state.scene().dragged(), "it follows the pointer");
+        assertTrue(state.scene().gap().isPresent(), "the row opens where it would land");
+        assertEquals(OptionalInt.of(first), state.controller().selected());
+        router.pointerReleased(melee[0], melee[1], PointerEvent.Button.PRIMARY, 1);
+        assertEquals(Zone.MELEE, match.state().zoneOf(first), "dropped on the row: played");
+        assertTrue(state.scene().dragged().isEmpty());
+        assertTrue(state.scene().gap().isEmpty());
+        settle();
+        answerTheAi();
+
+        int second = match.state().cards(MatchSession.HUMAN, Zone.HAND)[0];
+        var at = cardScreen(second);
+        router.pointerPressed(at[0], at[1], PointerEvent.Button.PRIMARY, 1);
+        router.pointerMoved(at[0] + 40, at[1] - 20);
+        assertEquals(OptionalInt.of(second), state.scene().dragged());
+        router.pointerReleased(at[0] + 40, at[1] - 20, PointerEvent.Button.PRIMARY, 1);
+        assertEquals(Zone.HAND, match.state().zoneOf(second), "let go over the hand: put back");
+        assertTrue(state.controller().selected().isEmpty(), "and the click that ended the drag did nothing");
+    }
+
     /// Answers the AI's queued moves, each played to its end, until it is the human's turn.
     private void answerTheAi() {
         for (int i = 0; i < 100 && !pending.isEmpty(); i++) {
@@ -136,6 +172,18 @@ class MatchScreenTest {
     private Element button(String label) {
         session.frame();
         return session.byRole(Role.BUTTON, label).orElseThrow(() -> new AssertionError("no button " + label));
+    }
+
+    private float[] cardScreen(int key) {
+        var index = state.scene().cards().stream().map(c -> c.key()).toList().indexOf(key);
+        var centre = state.scene().instances().get(index).model().transformPoint(Vec3.ZERO);
+        var screen = state.scene().camera().screen(centre, ASPECT);
+        return new float[]{screen.x() * WIDTH, screen.y() * HEIGHT};
+    }
+
+    private float[] laneScreen(Lane lane) {
+        var screen = state.scene().camera().screen(new Vec3(BoardLayout.ROW_HALF_WIDTH - 0.2f, 0, BoardLayout.laneZ(lane)), ASPECT);
+        return new float[]{screen.x() * WIDTH, screen.y() * HEIGHT};
     }
 
     private void clickOnCard(int key) {

@@ -11,6 +11,19 @@ public interface ScenePointer {
     /// The pointer is not over the scene: it left the window, or a widget over the scene took it.
     void left();
 
-    /// A click (press and release on the same spot) at `point`.
+    /// A click (press and release on the same spot) at `point`. Also sent after a drag that ended
+    /// over the scene; a pointer that drags ignores the click that follows (ADR 0045).
     void clicked(PointerEvent.Button button, ScenePoint point);
+
+    /// A button went down over the scene at `point`.
+    default void pressed(PointerEvent.Button button, ScenePoint point) {
+    }
+
+    /// The pointer moved to `point` with a button held, `dx`, `dy` pixels from where it went down.
+    default void dragged(ScenePoint point, float dx, float dy) {
+    }
+
+    /// The button came up at `point`, wherever the press began over the scene.
+    default void released(PointerEvent.Button button, ScenePoint point) {
+    }
 }
