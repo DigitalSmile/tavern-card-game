@@ -1,0 +1,13 @@
+{
+  "card": 122213,
+  "name": "Odrin",
+  "moments": {
+    "deploy": {
+      "coverage": "own",
+      "layers": [
+        {"type": "shake", "amplitude": 0.012, "at": 0.25, "duration": 0.2},
+        {"type": "burst", "emitter": "light-dust", "lift": 0.02, "at": 0.25}
+      ]
+    }
+  }
+}

@@ -21,7 +21,6 @@ import io.github.digitalsmile.gwent.render.vfx.DecalMark;
 import io.github.digitalsmile.gwent.render.vfx.Decals;
 import io.github.digitalsmile.gwent.render.vfx.Effect;
 import io.github.digitalsmile.gwent.render.vfx.EffectClass;
-import io.github.digitalsmile.gwent.render.vfx.EffectLibrary;
 import io.github.digitalsmile.gwent.render.vfx.Flavor;
 import io.github.digitalsmile.gwent.render.vfx.Impulses;
 import io.github.digitalsmile.gwent.render.vfx.Layer;
@@ -35,6 +34,7 @@ import io.github.digitalsmile.gwent.render.vfx.ScreenImpulse;
 import io.github.digitalsmile.gwent.render.vfx.SurfaceTracks;
 import io.github.digitalsmile.gwent.render.vfx.VfxCue;
 import io.github.digitalsmile.gwent.render.vfx.Wave;
+import io.github.digitalsmile.gwent.render.vfx.card.CardEffects;
 import io.github.digitalsmile.gwent.render.weather.RowVolume;
 import io.github.digitalsmile.gwent.render.weather.Weather;
 import io.github.digitalsmile.gwent.render.weather.Weathers;
@@ -113,6 +113,7 @@ public final class BoardScene {
     /// The pitch (x) and scale (y) of each card, on springs like its position.
     private final Map<Integer, Spring> turns = new HashMap<>();
     private MotionTokens tokens = MotionTokens.bundled();
+    private CardEffects effects = CardEffects.bundled();
     private double lastStep = Double.NaN;
     private OptionalInt dragged = OptionalInt.empty();
     private Vec3 dragPoint = Vec3.ZERO;
@@ -279,8 +280,8 @@ public final class BoardScene {
                             ? new Tween(shown.get(key), start, travel, tokens.slam(), PLAY_ARC)
                             : new Tween(shown.get(key), start, travel, tokens.travel(), 0));
                     if (play) {
-                        play(EffectLibrary.of(EffectClass.DEPLOY, Flavor.PHYSICAL, card.look().gold()), key,
-                                start + travel, 1 / tokens.speed());
+                        var landing = new VfxCue(EffectClass.DEPLOY, Flavor.PHYSICAL, key).withCard(card.card());
+                        play(effects.effect(landing, card.look().gold(), false), key, start + travel, 1 / tokens.speed());
                     }
                 }
             } else if (motion.entrances().containsKey(key)) {
@@ -345,14 +346,21 @@ public final class BoardScene {
         revision++;
     }
 
-    /// Plays `cue` now, its class effect in its flavor for the card's colour, at the motion tokens'
-    /// speed; its source's layers when the source is on the table.
+    /// Plays `cue` now, its card's entry for its moment or its class effect, in its flavor for the
+    /// card's colour, at the motion tokens' speed; its source's layers when the source is on the
+    /// table (ADR 0063, ADR 0070).
     public void play(VfxCue cue) {
         boolean gold = cards.stream().filter(card -> card.key() == cue.key()).findFirst()
                 .map(card -> card.look().gold()).orElse(false);
         boolean sourced = cue.sourced() && cards.stream().anyMatch(card -> card.key() == cue.source());
-        play(EffectLibrary.of(cue.effect(), cue.flavor(), gold, sourced), cue.key(),
-                sourced ? cue.source() : VfxCue.NO_SOURCE, now(), 1 / tokens.speed());
+        play(effects.effect(cue, gold, sourced), cue.key(), sourced ? cue.source() : VfxCue.NO_SOURCE, now(),
+                1 / tokens.speed());
+    }
+
+    /// The cards' effect entries the scene plays cues and landings through (ADR 0070); the game's
+    /// own by default.
+    public void effects(CardEffects value) {
+        effects = Objects.requireNonNull(value, "value");
     }
 
     /// The point lights shining at the scene's time (ADR 0064): the effects' and the rows' weather's

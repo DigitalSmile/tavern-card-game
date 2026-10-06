@@ -1,0 +1,8 @@
+{
+  "card": 200540,
+  "name": "Aedirnian Mauler",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

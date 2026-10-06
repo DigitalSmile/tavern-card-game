@@ -1,0 +1,14 @@
+{
+  "card": 200115,
+  "name": "Assassination",
+  "moments": {
+    "deploy": {
+      "coverage": "own",
+      "flavor": "BLOOD",
+      "layers": [
+        {"type": "burst", "emitter": "sparks", "colour": [2.6, 0.3, 0.25], "count": 30, "lift": 0.05, "at": 0.1},
+        {"type": "track", "kind": "flash", "colour": [0.6, 0.1, 0.15], "strength": 1, "at": 0.05, "duration": 0.15}
+      ]
+    }
+  }
+}

@@ -108,7 +108,8 @@ public final class MatchProjection {
         if (id < 0 || state.zoneOf(id) != Zone.COMMAND) {
             return;
         }
-        cards.add(new SceneCard(id, Placement.at(BoardLayout.leader(side == viewer)), look(state, id, looks)));
+        cards.add(new SceneCard(id, Placement.at(BoardLayout.leader(side == viewer)), look(state, id, looks),
+                state.def(id).id()));
         views.put(id, new CardView(id, side, Zone.COMMAND, Optional.of(known(state, id, names, ability))));
     }
 
@@ -149,8 +150,8 @@ public final class MatchProjection {
                              IntFunction<String> names, IntFunction<String> ability, List<SceneCard> cards,
                              Map<Integer, CardView> views) {
         for (int id : state.cards(side, zone)) {
-            cards.add(new SceneCard(id, Placement.in(lane), visible ? look(state, id, looks)
-                    : looks.back(faction(state, side))));
+            cards.add(visible ? new SceneCard(id, Placement.in(lane), look(state, id, looks), state.def(id).id())
+                    : new SceneCard(id, Placement.in(lane), looks.back(faction(state, side))));
             var known = visible ? Optional.of(known(state, id, names, ability)) : Optional.<CardView.Known>empty();
             views.put(id, new CardView(id, side, zone, known));
         }

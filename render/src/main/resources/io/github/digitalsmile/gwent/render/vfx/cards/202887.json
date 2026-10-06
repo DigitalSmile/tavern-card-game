@@ -1,0 +1,15 @@
+{
+  "card": 202887,
+  "name": "Queen Meve",
+  "moments": {
+    "deploy": {
+      "coverage": "own",
+      "layers": [
+        {"type": "burst", "emitter": "ring", "colour": [2.2, 1.8, 0.9], "count": 64, "lift": 0.01, "at": 0.1},
+        {"type": "light", "colour": [1.8, 1.5, 0.8], "radius": 2.2, "lift": 0.4, "at": 0.1, "duration": 0.6},
+        {"type": "track", "kind": "glow", "colour": [2.2, 1.8, 0.9], "strength": 1, "at": 0.1, "duration": 0.6}
+      ]
+    },
+    "tick": {"coverage": "class"}
+  }
+}

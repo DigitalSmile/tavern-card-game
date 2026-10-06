@@ -1,0 +1,8 @@
+{
+  "card": 201617,
+  "name": "Recruit",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

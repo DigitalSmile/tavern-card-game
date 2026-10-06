@@ -1,0 +1,8 @@
+{
+  "card": 122318,
+  "name": "Siege Master",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

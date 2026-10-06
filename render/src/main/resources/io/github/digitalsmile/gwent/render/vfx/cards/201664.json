@@ -1,0 +1,14 @@
+{
+  "card": 201664,
+  "name": "Vrygheff",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {
+      "coverage": "own",
+      "layers": [
+        {"type": "burst", "emitter": "ring", "colour": [2.2, 1.8, 0.9], "count": 56, "lift": 0.01, "at": 0},
+        {"type": "track", "kind": "glow", "colour": [2.2, 1.8, 0.9], "strength": 1, "at": 0.0, "duration": 0.4}
+      ]
+    }
+  }
+}

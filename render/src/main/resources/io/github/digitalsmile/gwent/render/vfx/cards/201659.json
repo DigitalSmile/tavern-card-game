@@ -1,0 +1,7 @@
+{
+  "card": 201659,
+  "name": "Winch",
+  "moments": {
+    "deploy": {"coverage": "class"}
+  }
+}

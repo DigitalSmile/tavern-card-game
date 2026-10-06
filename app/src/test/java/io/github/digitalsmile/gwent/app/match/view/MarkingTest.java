@@ -61,6 +61,9 @@ class MarkingTest {
         var marked = Marking.of(List.of(card), Map.of(1, view(1, 6, 0, List.of())), true).getFirst();
         assertEquals(6, marked.look().marks().power());
         assertEquals(card.placement(), marked.placement());
+        var known = new SceneCard(2, Placement.in(Lane.PLAYER_MELEE), LOOK, 777);
+        assertEquals(777, Marking.of(List.of(known), Map.of(2, view(2, 6, 0, List.of())), true).getFirst().card(),
+                "the card it is stays");
         assertTrue(Marking.powerOnFace(20, true));
         assertFalse(Marking.powerOnFace(21, true));
         assertFalse(Marking.armorOnFace(3, false));

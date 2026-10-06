@@ -17,7 +17,9 @@ import io.github.digitalsmile.gwent.render.vfx.EffectClass;
 import io.github.digitalsmile.gwent.render.vfx.Flavor;
 import io.github.digitalsmile.gwent.render.vfx.VfxCue;
 import io.github.digitalsmile.gwent.render.weather.Weather;
+import io.github.digitalsmile.gwent.rules.effect.Trigger;
 import io.github.digitalsmile.gwent.rules.event.Event;
+import io.github.digitalsmile.gwent.rules.event.Event.AbilityTriggered;
 import io.github.digitalsmile.gwent.rules.event.Event.ArmorChanged;
 import io.github.digitalsmile.gwent.rules.event.Event.CardDestroyed;
 import io.github.digitalsmile.gwent.rules.event.Event.CardDrawn;
@@ -33,6 +35,7 @@ import io.github.digitalsmile.gwent.rules.event.Event.RowEffectChanged;
 import io.github.digitalsmile.gwent.rules.event.Event.RowEffectEnded;
 import io.github.digitalsmile.gwent.rules.event.Event.RowEffectSpawned;
 import io.github.digitalsmile.gwent.rules.event.Event.RowEffectTriggered;
+import io.github.digitalsmile.gwent.rules.event.Event.SpecialPlayed;
 import io.github.digitalsmile.gwent.rules.event.Event.StatusChanged;
 import io.github.digitalsmile.gwent.rules.event.Event.TurnStarted;
 import io.github.digitalsmile.gwent.rules.event.Event.VitalityChanged;
@@ -422,6 +425,44 @@ class PresenterTest {
         assertEquals(Map.of(Lane.PLAYER_MELEE, Weather.RAIN), board.weather());
         assertEquals(Map.of(), Presenter.cue(board, new Cue.Sky(Lane.PLAYER_MELEE, Optional.empty())).weather());
         assertEquals(board, Presenter.cue(board, new Cue.Strike(Lane.PLAYER_MELEE, Weather.RAIN)));
+    }
+
+    @Test
+    void aCardsOwnMomentsNameTheCardForItsEntry() {
+        var facts = new CardFacts(_ -> Flavor.ARCANE, _ -> false, id -> id == 7, _ -> false, Set.of(4)::contains,
+                id -> 1000 + id);
+        var order = Presenter.effects(new OrderUsed(0, 5, 1), false, facts).getFirst();
+        assertEquals(new VfxCue(EffectClass.ORDER, Flavor.ARCANE, 5).withCard(1005), order);
+        assertEquals(1007, Presenter.effects(new OrderUsed(0, 7, 0), false, facts).getFirst().card(), "a leader's too");
+        var cast = Presenter.effects(new SpecialPlayed(0, 6, 99), false, facts).getFirst();
+        assertEquals(EffectClass.CAST, cast.effect());
+        assertEquals(1006, cast.card());
+        var tick = Presenter.effects(new AbilityTriggered(3, Trigger.TURN_END), false, facts).getFirst();
+        assertEquals(EffectClass.TICK, tick.effect());
+        assertEquals(1003, tick.card());
+        assertEquals(List.of(), Presenter.effects(new AbilityTriggered(3, Trigger.DEPLOY), false, facts),
+                "a Deploy is the landing's");
+        assertEquals(List.of(), Presenter.effects(new AbilityTriggered(3, Trigger.TURN_END), true, facts),
+                "nothing in a round's sweep");
+        var destroyed = Presenter.effects(new CardDestroyed(4, 0, Zone.MELEE), false, facts);
+        assertEquals(List.of(EffectClass.DESTROY, EffectClass.DEATHWISH), destroyed.stream().map(VfxCue::effect).toList(),
+                "a Deathwish plays as its card burns, while it can be seen");
+        assertEquals(VfxCue.NO_CARD, destroyed.getFirst().card(), "the destroy is the class's");
+        assertEquals(1004, destroyed.getLast().card());
+        assertEquals(EffectClass.DAMAGE, Presenter.effects(new PowerChanged(4, 5, 3, PowerChangeCause.DAMAGE, 3), false,
+                facts).getFirst().effect());
+        assertEquals(VfxCue.NO_CARD, Presenter.effects(new PowerChanged(4, 5, 3, PowerChangeCause.DAMAGE, 3), false,
+                facts).getFirst().card(), "a hit is no card's moment");
+    }
+
+    @Test
+    void aTickIsAFastBeatAndADeathwishMakesNoBeatOfItsOwn() {
+        var events = List.<Event>of(new AbilityTriggered(3, Trigger.TURN_END), new AbilityTriggered(4, Trigger.DEATHWISH),
+                new AbilityTriggered(5, Trigger.DEPLOY));
+        var beats = Presenter.beats(events, 0, TOKENS, Scoreboard.EMPTY);
+        assertEquals(1, beats.size());
+        assertEquals(0.15, beats.getFirst().duration(), 1e-9);
+        assertEquals(Set.of(4), Presenter.deathwishes(events));
     }
 
     /// The one effect `event` plays, outside a round's sweep.

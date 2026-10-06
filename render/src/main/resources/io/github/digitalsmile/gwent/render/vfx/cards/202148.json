@@ -1,0 +1,14 @@
+{
+  "card": 202148,
+  "name": "Stockpile",
+  "moments": {
+    "leader": {
+      "coverage": "own",
+      "layers": [
+        {"type": "burst", "emitter": "deploy-dust", "lift": 0.02, "at": 0.15},
+        {"type": "shake", "amplitude": 0.012, "at": 0.15, "duration": 0.25},
+        {"type": "burst", "emitter": "ring", "colour": [2.2, 1.8, 0.9], "count": 48, "lift": 0.01, "at": 0.15}
+      ]
+    }
+  }
+}

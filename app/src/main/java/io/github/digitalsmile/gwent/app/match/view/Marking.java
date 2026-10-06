@@ -31,7 +31,7 @@ public final class Marking {
             var view = views.get(card.key());
             var marks = view == null ? CardMarks.PLAIN : marks(view, numbers);
             out.add(marks.equals(card.look().marks()) ? card
-                    : new SceneCard(card.key(), card.placement(), card.look().marks(marks)));
+                    : card.withLook(card.look().marks(marks)));
         }
         return out;
     }

@@ -1,0 +1,13 @@
+{
+  "card": 200163,
+  "name": "Imperial Formation",
+  "moments": {
+    "leader": {
+      "coverage": "own",
+      "layers": [
+        {"type": "burst", "emitter": "ring", "colour": [2.2, 1.8, 0.9], "count": 64, "lift": 0.01, "at": 0.1},
+        {"type": "track", "kind": "sweep", "colour": [2.2, 1.8, 0.9], "strength": 1, "at": 0.2, "duration": 0.5}
+      ]
+    }
+  }
+}

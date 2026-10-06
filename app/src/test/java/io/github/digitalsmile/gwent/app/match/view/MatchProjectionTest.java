@@ -6,6 +6,7 @@ import io.github.digitalsmile.gwent.app.match.MatchSession;
 import io.github.digitalsmile.gwent.render.board.BoardLayout;
 import io.github.digitalsmile.gwent.render.board.Lane;
 import io.github.digitalsmile.gwent.render.scene.Placement;
+import io.github.digitalsmile.gwent.render.scene.SceneCard;
 import io.github.digitalsmile.gwent.render.weather.Weather;
 import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
 import io.github.digitalsmile.gwent.rules.roweffect.RowEffect;
@@ -98,6 +99,19 @@ class MatchProjectionTest {
         for (var effect : RowEffect.values()) {
             assertEquals(effect.name(), RowWeather.of(effect).name(), "each row effect has its look");
         }
+    }
+
+    @Test
+    void visibleCardsNameTheirCardAndHiddenOnesDoNot() {
+        var session = MatchFixture.vanilla(26);
+        var state = session.state();
+        var table = table(session, MatchSession.HUMAN);
+        for (var card : table.cards()) {
+            boolean hidden = table.view(card.key()).orElseThrow().hidden();
+            assertEquals(hidden ? SceneCard.NO_CARD : state.def(card.key()).id(), card.card(),
+                    "card " + card.key() + (hidden ? ", hidden" : ""));
+        }
+        assertTrue(table.cards().stream().anyMatch(card -> card.card() == SceneCard.NO_CARD), "the opponent's hand");
     }
 
     @Test

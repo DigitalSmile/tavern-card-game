@@ -12,7 +12,13 @@ import io.github.digitalsmile.gwent.render.vfx.DecalKind;
 import io.github.digitalsmile.gwent.render.vfx.DecalMark;
 import io.github.digitalsmile.gwent.render.vfx.EffectClass;
 import io.github.digitalsmile.gwent.render.vfx.Flavor;
+import io.github.digitalsmile.gwent.render.vfx.Layer;
 import io.github.digitalsmile.gwent.render.vfx.VfxCue;
+import io.github.digitalsmile.gwent.render.vfx.card.CardEffects;
+import io.github.digitalsmile.gwent.render.vfx.card.CardEntry;
+import io.github.digitalsmile.gwent.render.vfx.card.CardMoment;
+import io.github.digitalsmile.gwent.render.vfx.card.Coverage;
+import io.github.digitalsmile.gwent.render.vfx.card.MomentEntry;
 import io.github.digitalsmile.gwent.render.weather.Weather;
 import org.junit.jupiter.api.Test;
 
@@ -20,6 +26,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -360,5 +367,22 @@ class BoardSceneMotionTest {
         assertTrue(scene.due(now).stream().anyMatch(burst -> burst.emitter().equals(Weather.CATACLYSM.preset().strike())));
         scene.cards(List.of());
         assertTrue(scene.volumes().isEmpty(), "placing cards at once clears the weather: a new match");
+    }
+
+    @Test
+    void aCardLandsWithItsOwnDeployEntryAndCuesPlayTheirCardsMoment() {
+        var lit = new MomentEntry(Coverage.OWN, Optional.empty(), Optional.empty(), Set.of(),
+                List.of(new Layer.Light(new Vec3(2, 2, 2), 1.5f, 0.3f, 0, 0.5)), Optional.empty());
+        scene.effects(CardEffects.of(List.of(new CardEntry(500, "Lamp", Map.of(CardMoment.DEPLOY, lit,
+                CardMoment.ORDER, lit)))));
+        scene.cards(List.of(new SceneCard(1, Placement.in(Lane.PLAYER_HAND), LOOK, 500),
+                new SceneCard(2, Placement.in(Lane.PLAYER_HAND), LOOK)));
+        scene.cards(List.of(new SceneCard(1, Placement.in(Lane.PLAYER_MELEE), LOOK, 500),
+                new SceneCard(2, Placement.in(Lane.PLAYER_MELEE), LOOK)), Motion.of(TOKENS));
+        now = MOVE + 0.01;
+        assertEquals(1, scene.lights().size(), "the landing of card 500 lights; the unknown card's does not");
+        now = 5;
+        scene.play(new VfxCue(EffectClass.ORDER, Flavor.PHYSICAL, 2).withCard(500));
+        assertEquals(2, scene.lights().size(), "an Order's class light, and its entry's");
     }
 }

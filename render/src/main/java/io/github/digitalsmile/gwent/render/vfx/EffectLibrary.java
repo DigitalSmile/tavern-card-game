@@ -223,6 +223,20 @@ public final class EffectLibrary {
                 layers.add(new Track(SurfaceKind.SWEEP, VEIL_VIOLET, 1, 0, 0.4));
                 layers.add(new Burst(Bursts.motes(VEIL_VIOLET, 16, Range.of(0.6f, 1.0f)), 0.02f, 0));
             }
+            // A card's own moments (ADR 0070): what plays when no entry says otherwise.
+            case CAST -> {
+                layers.add(new Track(SurfaceKind.FLASH, flavor.spark(), 0.8f, 0, 0.15));
+                layers.add(new Track(SurfaceKind.GLOW, flavor.glow(), 1, 0, 0.4));
+                layers.add(new Light(flavor.glow().times(0.5f), 1.4f, 0.3f, 0, 0.4));
+            }
+            case DEATHWISH -> {
+                layers.add(new Track(SurfaceKind.GLOW, flavor.glow(), 1, 0, 0.35));
+                layers.add(new Burst(Bursts.motes(flavor.spark(), 20, Range.of(0.7f, 1.1f)), 0.02f, 0));
+            }
+            case TICK -> {
+                layers.add(new Track(SurfaceKind.GLOW, flavor.glow(), 0.7f, 0, 0.25));
+                layers.add(new Burst(Bursts.ring(flavor.spark(), 20), 0.01f, 0));
+            }
         }
         return new Effect(kind, flavor, List.copyOf(layers));
     }

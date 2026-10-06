@@ -51,5 +51,12 @@ public enum EffectClass {
     /// A Vitality tick: a green pulse.
     VITALITY,
     /// A Veil drawn over the card: a violet sweep.
-    VEIL
+    VEIL,
+    /// A special card resolving (ADR 0070): a flash and a glow of its flavor, a light.
+    CAST,
+    /// A unit's Deathwish firing as it goes (ADR 0070): wisps of its flavor rising, a glow.
+    DEATHWISH,
+    /// A passive ability acting on its own, at a turn's end or start or a Timer (ADR 0070): a
+    /// short pulse of its flavor and a small ring.
+    TICK
 }

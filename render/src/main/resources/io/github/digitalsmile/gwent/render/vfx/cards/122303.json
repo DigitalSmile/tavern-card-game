@@ -1,0 +1,16 @@
+{
+  "card": 122303,
+  "name": "Bombardment",
+  "moments": {
+    "deploy": {
+      "coverage": "own",
+      "flavor": "FIRE",
+      "drop": ["light"],
+      "layers": [
+        {"type": "burst", "emitter": "embers", "count": 40, "lift": 0.02, "at": 0.0},
+        {"type": "shake", "amplitude": 0.015, "at": 0.1, "duration": 0.3},
+        {"type": "light", "colour": [2.8, 1.0, 0.25], "radius": 2.0, "lift": 0.4, "at": 0.1, "duration": 0.4}
+      ]
+    }
+  }
+}

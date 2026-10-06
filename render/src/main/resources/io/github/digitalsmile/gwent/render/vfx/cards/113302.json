@@ -1,0 +1,13 @@
+{
+  "card": 113302,
+  "name": "Biting Frost",
+  "moments": {
+    "deploy": {
+      "coverage": "own",
+      "flavor": "FROST",
+      "layers": [
+        {"type": "burst", "emitter": "shards", "colour": [1.4, 1.8, 2.4], "count": 30, "lift": 0.05, "at": 0.05}
+      ]
+    }
+  }
+}

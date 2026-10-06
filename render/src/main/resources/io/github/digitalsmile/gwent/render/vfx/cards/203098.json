@@ -1,0 +1,13 @@
+{
+  "card": 203098,
+  "name": "King Henselt",
+  "moments": {
+    "deploy": {
+      "coverage": "own",
+      "layers": [
+        {"type": "burst", "emitter": "deploy-dust", "lift": 0.02, "at": 0.02},
+        {"type": "shake", "amplitude": 0.015, "at": 0.05, "duration": 0.25}
+      ]
+    }
+  }
+}

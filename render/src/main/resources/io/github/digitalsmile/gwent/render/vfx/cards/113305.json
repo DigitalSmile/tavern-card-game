@@ -1,0 +1,13 @@
+{
+  "card": 113305,
+  "name": "Impenetrable Fog",
+  "moments": {
+    "deploy": {
+      "coverage": "own",
+      "drop": ["light"],
+      "layers": [
+        {"type": "burst", "emitter": "motes", "colour": [0.5, 0.5, 0.48], "count": 30, "life": [0.8, 1.1], "lift": 0.05, "at": 0.05}
+      ]
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "card": 122101,
+  "name": "Bloody Baron",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {
+      "coverage": "own",
+      "flavor": "BLOOD",
+      "layers": [
+        {"type": "burst", "emitter": "droplets", "colour": [0.55, 0.03, 0.07], "count": 20, "lift": 0.03, "at": 0.05},
+        {"type": "track", "kind": "glow", "colour": [2.0, 0.2, 0.2], "strength": 1, "at": 0.0, "duration": 0.4}
+      ]
+    }
+  }
+}

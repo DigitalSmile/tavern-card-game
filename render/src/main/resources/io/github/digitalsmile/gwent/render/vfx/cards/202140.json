@@ -1,0 +1,13 @@
+{
+  "card": 202140,
+  "name": "Tactical Advantage",
+  "moments": {
+    "deploy": {
+      "coverage": "own",
+      "layers": [
+        {"type": "burst", "emitter": "ring", "colour": [2.2, 1.8, 0.9], "count": 40, "lift": 0.01, "at": 0}
+      ]
+    },
+    "order": {"coverage": "class"}
+  }
+}

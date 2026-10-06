@@ -1,0 +1,13 @@
+{
+  "card": 162104,
+  "name": "Cahir Dyffryn",
+  "moments": {
+    "deploy": {
+      "coverage": "own",
+      "layers": [
+        {"type": "track", "kind": "glow", "colour": [1.0, 0.25, 0.15], "strength": 1, "at": 0.1, "duration": 0.6},
+        {"type": "burst", "emitter": "embers", "count": 24, "lift": 0.02, "at": 0.15}
+      ]
+    }
+  }
+}

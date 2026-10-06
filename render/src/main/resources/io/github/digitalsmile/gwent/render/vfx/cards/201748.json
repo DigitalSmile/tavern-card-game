@@ -1,0 +1,15 @@
+{
+  "card": 201748,
+  "name": "Foltest's Pride",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {
+      "coverage": "own",
+      "layers": [
+        {"type": "burst", "emitter": "sparks", "colour": [2.4, 1.7, 0.8], "count": 40, "lift": 0.1, "at": 0},
+        {"type": "shake", "amplitude": 0.012, "at": 0, "duration": 0.18},
+        {"type": "track", "kind": "flash", "colour": [2.4, 1.7, 0.8], "strength": 1, "at": 0.0, "duration": 0.1}
+      ]
+    }
+  }
+}

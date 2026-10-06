@@ -1,0 +1,9 @@
+{
+  "card": 162311,
+  "name": "Alba Pikeman",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"},
+    "tick": {"coverage": "class"}
+  }
+}

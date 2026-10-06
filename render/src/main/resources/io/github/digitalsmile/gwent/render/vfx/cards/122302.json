@@ -1,0 +1,8 @@
+{
+  "card": 122302,
+  "name": "Reinforced Ballista",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

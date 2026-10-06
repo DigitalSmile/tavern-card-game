@@ -16,6 +16,8 @@ import io.github.digitalsmile.gwent.render.vfx.EffectLibrary;
 import io.github.digitalsmile.gwent.render.vfx.Flavor;
 import io.github.digitalsmile.gwent.render.vfx.VfxCue;
 import io.github.digitalsmile.gwent.rules.event.Event;
+import io.github.digitalsmile.gwent.rules.effect.Trigger;
+import io.github.digitalsmile.gwent.rules.event.Event.AbilityTriggered;
 import io.github.digitalsmile.gwent.rules.event.Event.ArmorChanged;
 import io.github.digitalsmile.gwent.rules.event.Event.CardBanished;
 import io.github.digitalsmile.gwent.rules.event.Event.CardCreated;
@@ -119,9 +121,11 @@ public final class Presenter {
     public static Timeline present(MatchProjection.Table before, MatchProjection.Table after, List<Event> events,
                                    GameState state, int viewer, MotionTokens tokens) {
         var poisonDeaths = poisonDeaths(events, before);
+        var deathwishes = deathwishes(events);
         var beats = beats(events, viewer, tokens, before.board(), new CardFacts(id -> Flavors.of(state.def(id).faction()),
                 key -> onRow(before, key) || onRow(after, key),
-                id -> id == state.leaderInstance(0) || id == state.leaderInstance(1), poisonDeaths::contains));
+                id -> id == state.leaderInstance(0) || id == state.leaderInstance(1), poisonDeaths::contains,
+                deathwishes::contains, id -> state.def(id).id()));
         var keys = new TreeSet<Integer>();
         keys.addAll(before.views().keySet());
         keys.addAll(after.views().keySet());
@@ -259,6 +263,9 @@ public final class Presenter {
                     cue(EffectClass.ARMOR_GAIN, Flavor.PHYSICAL, id);
             case ArmorChanged(int id, int before, int after, var _) when after < before ->
                     cue(after == 0 ? EffectClass.ARMOR_BREAK : EffectClass.DAMAGE, Flavor.PHYSICAL, id);
+            case CardDestroyed(int id, int _, var _) when !roundOver && facts.deathwish().test(id) -> List.of(
+                    new VfxCue(EffectClass.DESTROY, facts.poisonDeath().test(id) ? Flavor.POISON : Flavor.FIRE, id),
+                    moment(EffectClass.DEATHWISH, flavors.apply(id), id, facts).getFirst());
             case CardDestroyed(int id, int _, var _) when !roundOver ->
                     cue(EffectClass.DESTROY, facts.poisonDeath().test(id) ? Flavor.POISON : Flavor.FIRE, id);
             case StatusChanged(int id, var status, boolean gained) when !roundOver ->
@@ -275,8 +282,11 @@ public final class Presenter {
                     when from.isRow() && to.isRow() && fromSide != toSide -> cue(EffectClass.SEIZE, Flavor.ARCANE, id);
             case CardMoved(int id, int _, var from, int _, var to, int _) when from.isRow() && to.isRow() ->
                     cue(EffectClass.MOVE, Flavor.PHYSICAL, id);
-            case OrderUsed(int _, int id, int _) ->
-                    cue(facts.leader().test(id) ? EffectClass.LEADER : EffectClass.ORDER, flavors.apply(id), id);
+            case OrderUsed(int _, int id, int _) -> moment(facts.leader().test(id) ? EffectClass.LEADER : EffectClass.ORDER,
+                    flavors.apply(id), id, facts);
+            case SpecialPlayed(int _, int id, int _) -> moment(EffectClass.CAST, flavors.apply(id), id, facts);
+            case AbilityTriggered(int id, var trigger) when !roundOver -> tick(trigger)
+                    .map(kind -> moment(kind, flavors.apply(id), id, facts)).orElse(List.of());
             case CardTransformed(int id, int _, int _) -> cue(EffectClass.TRANSFORM, flavors.apply(id), id);
             default -> List.of();
         };
@@ -284,6 +294,32 @@ public final class Presenter {
 
     private static List<VfxCue> cue(EffectClass effect, Flavor flavor, int key) {
         return List.of(new VfxCue(effect, flavor, key));
+    }
+
+    /// A cue of a card's own moment (ADR 0070): it names the card, whose entry may change it.
+    private static List<VfxCue> moment(EffectClass effect, Flavor flavor, int key, CardFacts facts) {
+        return List.of(new VfxCue(effect, flavor, key).withCard(facts.card().applyAsInt(key)));
+    }
+
+    /// The moment a trigger's ability is, when it plays as its own beat: a passive ability's tick (a
+    /// turn's end or start, a Timer). A Deathwish plays with its card's destroy ([#deathwishes]).
+    static Optional<EffectClass> tick(Trigger trigger) {
+        return switch (trigger) {
+            case TURN_END, TURN_START, TIMER -> Optional.of(EffectClass.TICK);
+            default -> Optional.empty();
+        };
+    }
+
+    /// The cards whose Deathwish fires in `events`: their moment plays with their destroy, when the
+    /// card is still on its way to the graveyard, not after it.
+    static Set<Integer> deathwishes(List<Event> events) {
+        var out = new HashSet<Integer>();
+        for (var event : events) {
+            if (event instanceof AbilityTriggered(int id, var trigger) && trigger == Trigger.DEATHWISH) {
+                out.add(id);
+            }
+        }
+        return out;
     }
 
     /// The effect of `status` coming (`gained`) or going (design system 6.3, ADR 0068): a Shield
@@ -423,6 +459,7 @@ public final class Presenter {
                     Step.show(fast, id);
             case CardTransformed(int id, int _, int _) -> Step.show(base, id);
             case OrderUsed(int _, int id, int _) -> Step.show(leader.test(id) ? LEADER_HOLD / t.speed() : base, id);
+            case AbilityTriggered(int id, var trigger) when !roundOver && tick(trigger).isPresent() -> Step.show(fast, id);
             case CoinFlipped(int first) -> Step.announce(epic + base + fast, new Cue.Coin(Seat.of(first, viewer)));
             case TurnStarted(int player) -> Step.announce(base + fast, new Cue.Turn(Seat.of(player, viewer)));
             case Passed(int player, boolean _) -> Step.announce(2 * fast, new Cue.Pass(Seat.of(player, viewer)));
