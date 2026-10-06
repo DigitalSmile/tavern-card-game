@@ -4,11 +4,13 @@ import dev.goldberry.gpu.offscreen.OffscreenGpu;
 import dev.goldberry.gpu.view.Canvas3d;
 import dev.goldberry.image.Image;
 import dev.goldberry.offscreen.Offscreen;
+import io.github.digitalsmile.gwent.render.anim.CardPose;
 import io.github.digitalsmile.gwent.render.board.BoardLayout;
 import io.github.digitalsmile.gwent.render.board.Lane;
 import io.github.digitalsmile.gwent.render.card.CardLook;
 import io.github.digitalsmile.gwent.render.face.FaceImage;
 import io.github.digitalsmile.gwent.render.face.FaceProvider;
+import io.github.digitalsmile.gwent.render.light.LightRig;
 import io.github.digitalsmile.gwent.render.math.Vec3;
 import io.github.digitalsmile.gwent.render.scene.BoardScene;
 import io.github.digitalsmile.gwent.render.scene.Placement;
@@ -88,6 +90,29 @@ class BoardRendererGpuTest {
     }
 
     @Test
+    void aLiftedCardCastsItsShadowOnTheBoard() {
+        assumeTrue(gpu != null, "no GPU device");
+        var empty = BoardScene.board(() -> 0);
+        empty.cards(List.of());
+        var lifted = BoardScene.board(() -> 0);
+        var look = new CardLook(0x4060A0, false, 1);
+        // A card floating 1.2 units over the centre: its shadow falls along the key light, onto the
+        // board below and away from the light, half a card to the right of where the camera sees the
+        // card itself. The probe is in the part of the shadow beside the card.
+        float lift = 1.2f;
+        lifted.cards(List.of(new SceneCard(1, Placement.at(CardPose.of(new Vec3(0, lift, 0), -Math.PI / 2)), look)));
+        var toLight = LightRig.blockout().toKey();
+        var shadow = toLight.times(-lift / toLight.y());
+        var aspect = WIDTH / (double) HEIGHT;
+        var at = empty.camera().screen(new Vec3(shadow.x() + 0.17f, 0, shadow.z()), aspect);
+        int x = (int) (at.x() * WIDTH);
+        int y = (int) (at.y() * HEIGHT);
+        int bare = luminance(render(empty, 4, FaceProvider.NONE).argb(x, y));
+        int dark = luminance(render(lifted, 4, FaceProvider.NONE).argb(x, y));
+        assertTrue(dark < bare * 0.75, "in the card's shadow: " + dark + " against " + bare);
+    }
+
+    @Test
     void sampleCountsAreChecked() {
         assertEquals(Canvas3d.Depth.NONE, new BoardRenderer(BoardScene.board(), _ -> {
         }).canvasDepth(), "4x MSAA brings its own depth");
@@ -121,6 +146,10 @@ class BoardRendererGpuTest {
         var renderer = new BoardRenderer(scene, _ -> {
         }, faces, samples);
         return Offscreen.of(WIDTH, HEIGHT).gpu(gpu.surface()).render(new Canvas3d(renderer).depth(renderer.canvasDepth()));
+    }
+
+    private static int luminance(int argb) {
+        return ((argb >>> 16 & 0xFF) * 3 + (argb >>> 8 & 0xFF) * 6 + (argb & 0xFF)) / 10;
     }
 
     /// How many distinct colours row `y` of `picture` has.

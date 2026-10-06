@@ -255,6 +255,11 @@
   color: #A8A096;
 }
 
+#match-hint {
+  left: 16px;
+  bottom: 14px;
+}
+
 #inspect-close {
   align-self: flex-start;
   min-width: 140px;

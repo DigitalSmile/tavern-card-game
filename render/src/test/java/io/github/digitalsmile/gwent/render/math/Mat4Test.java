@@ -103,4 +103,18 @@ class Mat4Test {
         }
         assertThrows(IllegalArgumentException.class, () -> Mat4.identity().putRows(ByteBuffer.allocate(80), 5));
     }
+
+    @Test
+    void anOrthographicBoxMapsOntoClipSpace() {
+        var ortho = Mat4.orthographic(-2, 4, -1, 3, 1, 11);
+        var near = ortho.project(Vec3.of(-2, -1, -1));
+        assertEquals(-1, near.x(), 1e-6);
+        assertEquals(-1, near.y(), 1e-6);
+        assertEquals(0, near.z(), 1e-6, "the near plane at depth 0");
+        var far = ortho.project(Vec3.of(4, 3, -11));
+        assertEquals(1, far.x(), 1e-6);
+        assertEquals(1, far.y(), 1e-6);
+        assertEquals(1, far.z(), 1e-6, "the far plane at depth 1");
+        assertThrows(IllegalArgumentException.class, () -> Mat4.orthographic(1, 1, 0, 1, 0, 1));
+    }
 }

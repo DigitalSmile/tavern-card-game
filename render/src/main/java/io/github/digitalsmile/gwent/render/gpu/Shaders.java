@@ -12,7 +12,10 @@ public enum Shaders {
     CARD_VERTEX("card.vert", ShaderStage.VERTEX, 0, 1),
     CARD_FRAGMENT("card.frag", ShaderStage.FRAGMENT, 1, 1),
     BOARD_VERTEX("board.vert", ShaderStage.VERTEX, 0, 1),
-    BOARD_FRAGMENT("board.frag", ShaderStage.FRAGMENT, 0, 1);
+    BOARD_FRAGMENT("board.frag", ShaderStage.FRAGMENT, 1, 1),
+    PROP_VERTEX("prop.vert", ShaderStage.VERTEX, 0, 1),
+    PROP_FRAGMENT("prop.frag", ShaderStage.FRAGMENT, 1, 1),
+    DEPTH_FRAGMENT("depth.frag", ShaderStage.FRAGMENT, 0, 0);
 
     /// The resource directory the compiled shaders live in.
     public static final String DIRECTORY = "/io/github/digitalsmile/gwent/render/shaders/";

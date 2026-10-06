@@ -45,8 +45,9 @@ tasks.test {
 // HLSL in src/main/shaders, compiled on purpose, not as part of `build`, into the three formats
 // SDL_GPU takes: SPIR-V (Vulkan) and DXIL (Direct3D 12) by DXC, and MSL (Metal) by SPIRV-Cross from
 // the SPIR-V. The output is committed under src/main/resources with shaders.properties recording
-// each source's SHA-256; ShaderManifestTest fails when a source and its bytecode disagree, so a
-// machine without the tools still builds and tests.
+// each source's SHA-256, taken over the source followed by the files it includes (`.hlsli`, ADR 0052);
+// ShaderManifestTest fails when a source and its bytecode disagree, so a machine without the tools
+// still builds and tests.
 //
 //   ./gradlew :render:compileShaders -Pgwent.dxc=<dxc> -Pgwent.spirvCross=<spirv-cross>
 //
@@ -121,7 +122,19 @@ abstract class CompileShaders @Inject constructor(private val exec: ExecOperatio
     }
 
     private fun sha256(file: File): String =
-        MessageDigest.getInstance("SHA-256").digest(file.readBytes()).joinToString("") { "%02x".format(it) }
+        MessageDigest.getInstance("SHA-256").digest(withIncludes(file, mutableSetOf())).joinToString("") { "%02x".format(it) }
+
+    // The file's bytes followed by those of each file it includes, depth first, each file once.
+    private fun withIncludes(file: File, seen: MutableSet<File>): ByteArray {
+        if (!seen.add(file.canonicalFile)) {
+            return ByteArray(0)
+        }
+        var bytes = file.readBytes()
+        for (match in Regex("""^\s*#include\s+"([^"]+)"""", RegexOption.MULTILINE).findAll(String(bytes))) {
+            bytes += withIncludes(File(file.parentFile, match.groupValues[1]), seen)
+        }
+        return bytes
+    }
 }
 
 // The tool named by the property, else by the environment variable, else found on the PATH; empty

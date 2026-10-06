@@ -1,7 +1,9 @@
 // The card's surface: a procedural frame, art window, power badge and card back, under the composed
 // face and back of the face cache where a card has them (ADR 0049: premultiplied texels over the
-// procedural albedo), lit by one directional light, with the hover and selection glows and the mark
-// rim of a card the player can act on (ADR 0043). Opaque, so premultiplied too.
+// procedural albedo), lit by the board's rig (ADR 0052), with the hover and selection glows and the
+// mark rim of a card the player can act on (ADR 0043). Opaque, so premultiplied too. Cards cast
+// shadows but do not receive them yet: the shader would sample the faces and the shadow map with two
+// samplers, and a pass binds one for all (GB-018).
 //
 // SDL_GPU's bindings: a fragment shader's textures and samplers are (t[n], space2) and (s[n], space2),
 // combined in SPIR-V, and its uniform buffers (b[n], space3).
@@ -16,12 +18,11 @@
 COMBINED Texture2DArray<float4> faces : register(t0, space2);
 COMBINED SamplerState faceSampler : register(s0, space2);
 
+#include "lighting.hlsli"
+
 cbuffer Light : register(b0, space3)
 {
-    // Towards the light, world space, length 1; w unused.
-    float4 toLight;
-    // The camera, world space; w is the canvas's time in seconds.
-    float4 eye;
+    Rig rig;
 };
 
 struct Input
@@ -102,8 +103,7 @@ float3 backFace(float2 uv)
 float4 main(Input input) : SV_Target0
 {
     float3 n = normalize(input.normal);
-    float3 l = normalize(toLight.xyz);
-    float3 v = normalize(eye.xyz - input.world);
+    float3 v = normalize(rig.eye.xyz - input.world);
     float3 frame = lerp(float3(0.50, 0.34, 0.22), float3(0.86, 0.68, 0.30), input.tint.w);
     float shine = 0.15;
     float3 albedo;
@@ -120,16 +120,14 @@ float4 main(Input input) : SV_Target0
     {
         albedo = frame * 0.8;
     }
-    float diffuse = saturate(dot(n, l));
-    float specular = pow(saturate(dot(n, normalize(l + v))), 48.0) * shine;
-    float3 colour = albedo * (0.5 + 0.6 * diffuse) + specular;
+    float3 colour = shade(rig, albedo, n, v, 1.0, shine);
     // Hover: a warm glow that breathes with the canvas's clock. Selection: a cool wash.
-    float hover = input.params.x * (0.16 + 0.05 * sin(eye.w * 6.0));
+    float hover = input.params.x * (0.16 + 0.05 * sin(rig.eye.w * 6.0));
     colour += float3(1.0, 0.82, 0.45) * hover;
     colour = lerp(colour, float3(0.35, 0.85, 1.0), input.params.y * 0.2);
     // Mark: a green rim along the face's edge (and the whole rim), pulsing with the canvas's clock.
     float edge = abs(input.surface.z) > 0.5 ? edgeDistance(float2(input.surface.x * ASPECT, input.surface.y)) : 0.0;
-    float rim = input.params.z * (1.0 - smoothstep(0.0, 0.05, edge)) * (0.65 + 0.35 * sin(eye.w * 4.0));
+    float rim = input.params.z * (1.0 - smoothstep(0.0, 0.05, edge)) * (0.65 + 0.35 * sin(rig.eye.w * 4.0));
     colour = lerp(colour, float3(0.55, 1.0, 0.62), rim * 0.85);
     return float4(saturate(colour), 1.0);
 }

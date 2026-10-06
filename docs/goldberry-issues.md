@@ -23,6 +23,7 @@ Version in use: `dev.goldberry:*:2026.2-20261006.061841-7` (build 7 of `2026.2-S
 | GB-015 | goldberry (offscreen) | `Offscreen.gpu(...)` is ignored by `session(...)`: a session's frames show no GPU layer | GPU tests of the match screen (M3) | Medium | Open |
 | GB-016 | goldberry (layout) | In an absolutely positioned box sized by `max-width`, a wrapped `Text` keeps one line's height, so the next child is drawn over its second line | every HUD panel of the match screen (M3 slice 4) | Medium | Open |
 | GB-017 | goldberry-gpu | No way to ask which sample counts a format supports | 4× MSAA on the board (M3, ADR 0051), `--msaa` by hand meanwhile | Low | Open |
+| GB-018 | goldberry-gpu | A pass binds one sampler for all of a shader's textures | cards receiving shadows: the face array (trilinear) and the shadow map (comparison) in one shader (M3, ADR 0052) | Medium | Open |
 
 ## GB-001: `MediaProbe` reports no frame rate or frame count
 
@@ -223,3 +224,13 @@ Re-checked in `2026.2-20261006.061841-7` (GB-013, GB-014): `State` and the offsc
 **Expected.** `GpuDevice.supportsSamples(TextureFormat format, int samples)` (or a `maxSamples(format)`), true for 1, mirroring `SDL_GPUTextureSupportsSampleCount`.
 
 **Repro.** None to fail today on the GTX 1660 Ti (Vulkan): `device.createTexture(TextureSpec.depth(TextureFormat.D32_FLOAT, 64, 64).withSamples(8))` succeeds there. The gap is only that the answer cannot be known before trying.
+
+## GB-018: a pass binds one sampler for all of a shader's textures
+
+**What's missing.** `RenderPass.bindFragmentSamplers(GpuSampler sampler, GpuTexture... textures)` binds every texture of the shader with the same sampler, and the count must be the shader's. SDL binds a texture–sampler pair per slot (`SDL_GPUTextureSamplerBinding`), so a shader can read one texture trilinearly and another with a comparison sampler. Through Goldberry it cannot.
+
+**Where gwent needs it.** The card shader (`card.frag`) samples the face array with a trilinear sampler (ADR 0049). For the cards to receive the key light's shadows (ADR 0052), it must also sample the shadow map with a comparison sampler (`SamplerComparisonState`, `SampleCmp`). For now the cards cast shadows and only the play surface and the frame receive them: each of those samples the shadow map alone. The card shader's header says so.
+
+**Expected.** A per-slot binding, as SDL has, e.g. `bindFragmentSamplers(List<SamplerBinding>)` with `record SamplerBinding(GpuTexture texture, GpuSampler sampler)`, and the same for vertex samplers. The current one-sampler method can stay as the shorthand.
+
+**Repro.** A fragment shader declaring `Texture2DArray faces : register(t0, space2); SamplerState faceSampler : register(s0, space2); Texture2D<float> shadowMap : register(t1, space2); SamplerComparisonState shadowSampler : register(s1, space2);` (combined for SPIR-V) needs two samplers. `pass.bindFragmentSamplers(trilinear, faces, shadowMap)` reads the shadow map without the comparison, and there is no call that binds the comparison sampler to slot 1.

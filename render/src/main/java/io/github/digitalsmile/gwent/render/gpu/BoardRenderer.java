@@ -1,6 +1,7 @@
 package io.github.digitalsmile.gwent.render.gpu;
 
 import dev.goldberry.gpu.BufferUsage;
+import dev.goldberry.gpu.CompareOp;
 import dev.goldberry.gpu.CullMode;
 import dev.goldberry.gpu.DepthTarget;
 import dev.goldberry.gpu.DepthTest;
@@ -9,11 +10,14 @@ import dev.goldberry.gpu.GpuBuffer;
 import dev.goldberry.gpu.GpuDevice;
 import dev.goldberry.gpu.GpuFrame;
 import dev.goldberry.gpu.GpuResource;
+import dev.goldberry.gpu.GpuSampler;
 import dev.goldberry.gpu.GpuTexture;
 import dev.goldberry.gpu.GraphicsPipeline;
 import dev.goldberry.gpu.Load;
 import dev.goldberry.gpu.PipelineSpec;
 import dev.goldberry.gpu.RenderPass;
+import dev.goldberry.gpu.SamplerSpec;
+import dev.goldberry.gpu.Shader;
 import dev.goldberry.gpu.TextureFormat;
 import dev.goldberry.gpu.TextureSpec;
 import dev.goldberry.gpu.TextureUsage;
@@ -24,11 +28,14 @@ import dev.goldberry.gpu.view.Canvas3d;
 import dev.goldberry.gpu.view.Canvas3dRenderer;
 import dev.goldberry.gpu.view.Canvas3dTarget;
 import dev.goldberry.render.model.PhysicalSize;
+import io.github.digitalsmile.gwent.render.board.BlockoutMesh;
 import io.github.digitalsmile.gwent.render.board.BoardLayout;
 import io.github.digitalsmile.gwent.render.card.CardInstance;
 import io.github.digitalsmile.gwent.render.card.CardMesh;
 import io.github.digitalsmile.gwent.render.face.FaceProvider;
 import io.github.digitalsmile.gwent.render.face.FaceTextures;
+import io.github.digitalsmile.gwent.render.light.LightRig;
+import io.github.digitalsmile.gwent.render.light.ShadowFrustum;
 import io.github.digitalsmile.gwent.render.math.Vec3;
 import io.github.digitalsmile.gwent.render.scene.BoardScene;
 
@@ -38,10 +45,15 @@ import java.util.List;
 import java.util.Objects;
 import java.util.function.Consumer;
 
-/// Draws a [BoardScene] into a Goldberry `canvas3d` (Spike A, ADR 0038): the play surface, then every
-/// card in one instanced draw of [CardMesh], the per-card data uploaded each frame. The cards' composed
-/// faces come from a [FaceProvider] into the [FaceTextures] array (ADR 0049), which the card shader
-/// samples by each instance's layers.
+/// Draws a [BoardScene] into a Goldberry `canvas3d` (Spike A, ADR 0038): the play surface and the
+/// blockout board's frame ([BlockoutMesh]), then every card in one instanced draw of [CardMesh], the
+/// per-card data uploaded each frame. The cards' composed faces come from a [FaceProvider] into the
+/// [FaceTextures] array (ADR 0049), which the card shader samples by each instance's layers.
+///
+/// Everything is lit by a [LightRig] (ADR 0052): the key light, the hemisphere fill and the rim. A
+/// depth-only pass first draws the frame and the cards into a [#SHADOW_SIZE]² shadow map seen along
+/// the key light ([ShadowFrustum]); the play surface and the frame read it with a comparison sampler
+/// and 3 × 3 PCF. The cards cast shadows and do not receive them yet (GB-018).
 ///
 /// Goldberry calls it on the UI thread with the window's device: [#init] once, [#resize] for each
 /// size, [#render] for every frame the canvas is drawn, [#dispose] when it leaves the tree.
@@ -58,25 +70,38 @@ public final class BoardRenderer implements Canvas3dRenderer {
     /// Samples per pixel by default: 4× MSAA, which every desktop GPU of the three drivers has for
     /// these formats.
     public static final int SAMPLES = 4;
+    /// The shadow map's size (design system 4: 2048² on Medium).
+    public static final int SHADOW_SIZE = 2048;
+    /// The shadow comparison's depth bias, in the shadow map's depth (0..1 across the frustum).
+    static final float SHADOW_BIAS = 0.0015f;
+    /// How dark full shadow is: the key light's share that does not reach.
+    static final float SHADOW_STRENGTH = 0.8f;
 
     /// What the canvas's colour target is: Goldberry composites in BGRA.
     static final TextureFormat COLOUR = TextureFormat.B8G8R8A8_UNORM;
-
-    static final Vec3 TO_LIGHT = Vec3.of(-0.35, 0.85, 0.40).normalized();
-    private static final float[] BACKGROUND = {0.055f, 0.045f, 0.035f};
+    static final TextureFormat DEPTH_FORMAT = TextureFormat.D32_FLOAT;
+    private static final float[] BACKGROUND = {0.035f, 0.03f, 0.025f};
     private static final int MINIMUM_INSTANCES = 64;
 
     private final BoardScene scene;
     private final Consumer<RenderSample> listener;
     private final FaceProvider faceProvider;
     private final int samples;
+    private final LightRig rig;
+    private final float[] lightViewProjection;
     private final List<GpuResource> resources = new ArrayList<>();
 
     private GpuDevice device;
     private GraphicsPipeline boardPipeline;
     private GraphicsPipeline cardPipeline;
+    private GraphicsPipeline propPipeline;
+    private GraphicsPipeline cardShadowPipeline;
+    private GraphicsPipeline propShadowPipeline;
     private GpuBuffer mesh;
+    private GpuBuffer props;
     private GpuBuffer instanceBuffer;
+    private GpuTexture shadowMap;
+    private GpuSampler shadowSampler;
     private FaceTextures faces;
     private GpuTexture multisampledColour;
     private GpuTexture multisampledDepth;
@@ -84,24 +109,38 @@ public final class BoardRenderer implements Canvas3dRenderer {
     private boolean meshUploaded;
     private long frames;
 
-    /// A renderer without composed faces (every card procedural), at [#SAMPLES] samples.
+    /// A renderer without composed faces (every card procedural), at [#SAMPLES] samples, under the
+    /// blockout board's rig.
     ///
     /// @param listener told about every frame drawn, on the UI thread
     public BoardRenderer(BoardScene scene, Consumer<RenderSample> listener) {
         this(scene, listener, FaceProvider.NONE, SAMPLES);
     }
 
+    /// A renderer under the blockout board's rig.
+    ///
     /// @param listener told about every frame drawn, on the UI thread
     /// @param faces    the composed faces the cards' looks name
     /// @param samples  samples per pixel: 1 (no MSAA), 2, 4 or 8
     public BoardRenderer(BoardScene scene, Consumer<RenderSample> listener, FaceProvider faces, int samples) {
+        this(scene, listener, faces, samples, LightRig.blockout());
+    }
+
+    /// @param listener told about every frame drawn, on the UI thread
+    /// @param faces    the composed faces the cards' looks name
+    /// @param samples  samples per pixel: 1 (no MSAA), 2, 4 or 8
+    /// @param rig      the lights
+    public BoardRenderer(BoardScene scene, Consumer<RenderSample> listener, FaceProvider faces, int samples,
+                         LightRig rig) {
         this.scene = Objects.requireNonNull(scene, "scene");
         this.listener = Objects.requireNonNull(listener, "listener");
         this.faceProvider = Objects.requireNonNull(faces, "faces");
+        this.rig = Objects.requireNonNull(rig, "rig");
         if (samples != 1 && samples != 2 && samples != 4 && samples != 8) {
             throw new IllegalArgumentException(samples + " samples; 1, 2, 4 or 8");
         }
         this.samples = samples;
+        this.lightViewProjection = ShadowFrustum.board(rig.toKey()).viewProjection().rows();
     }
 
     public int samples() {
@@ -117,32 +156,57 @@ public final class BoardRenderer implements Canvas3dRenderer {
     @Override
     public void init(GpuDevice device) {
         this.device = device;
-        var cardVertex = keep(device.createShader(Shaders.CARD_VERTEX.load()));
-        var cardFragment = keep(device.createShader(Shaders.CARD_FRAGMENT.load()));
-        var boardVertex = keep(device.createShader(Shaders.BOARD_VERTEX.load()));
-        var boardFragment = keep(device.createShader(Shaders.BOARD_FRAGMENT.load()));
-        var depth = DepthTest.less(TextureFormat.D32_FLOAT);
-        boardPipeline = keep(device.createPipeline(PipelineSpec.builder(boardVertex, boardFragment, COLOUR)
+        var cardVertex = shader(Shaders.CARD_VERTEX);
+        var boardVertex = shader(Shaders.BOARD_VERTEX);
+        var propVertex = shader(Shaders.PROP_VERTEX);
+        var depthFragment = shader(Shaders.DEPTH_FRAGMENT);
+        var depth = DepthTest.less(DEPTH_FORMAT);
+        var cardMesh = VertexBufferLayout.perVertex(0, CardMesh.STRIDE,
+                VertexAttribute.of(0, VertexFormat.FLOAT3, 0),
+                VertexAttribute.of(1, VertexFormat.FLOAT3, 12),
+                VertexAttribute.of(2, VertexFormat.FLOAT3, 24));
+        var cardInstances = VertexBufferLayout.perInstance(1, CardInstance.STRIDE,
+                VertexAttribute.of(3, VertexFormat.FLOAT4, 0),
+                VertexAttribute.of(4, VertexFormat.FLOAT4, 16),
+                VertexAttribute.of(5, VertexFormat.FLOAT4, 32),
+                VertexAttribute.of(6, VertexFormat.FLOAT4, 48),
+                VertexAttribute.of(7, VertexFormat.FLOAT4, 64),
+                VertexAttribute.of(8, VertexFormat.FLOAT4, 80));
+        var propMesh = VertexBufferLayout.perVertex(0, BlockoutMesh.STRIDE,
+                VertexAttribute.of(0, VertexFormat.FLOAT3, 0),
+                VertexAttribute.of(1, VertexFormat.FLOAT3, 12),
+                VertexAttribute.of(2, VertexFormat.FLOAT3, 24));
+        boardPipeline = keep(device.createPipeline(PipelineSpec.builder(boardVertex, shader(Shaders.BOARD_FRAGMENT), COLOUR)
                 .depthTest(depth)
                 .samples(samples)
                 .build()));
-        cardPipeline = keep(device.createPipeline(PipelineSpec.builder(cardVertex, cardFragment, COLOUR)
-                .vertexBuffer(VertexBufferLayout.perVertex(0, CardMesh.STRIDE,
-                        VertexAttribute.of(0, VertexFormat.FLOAT3, 0),
-                        VertexAttribute.of(1, VertexFormat.FLOAT3, 12),
-                        VertexAttribute.of(2, VertexFormat.FLOAT3, 24)))
-                .vertexBuffer(VertexBufferLayout.perInstance(1, CardInstance.STRIDE,
-                        VertexAttribute.of(3, VertexFormat.FLOAT4, 0),
-                        VertexAttribute.of(4, VertexFormat.FLOAT4, 16),
-                        VertexAttribute.of(5, VertexFormat.FLOAT4, 32),
-                        VertexAttribute.of(6, VertexFormat.FLOAT4, 48),
-                        VertexAttribute.of(7, VertexFormat.FLOAT4, 64),
-                        VertexAttribute.of(8, VertexFormat.FLOAT4, 80)))
+        propPipeline = keep(device.createPipeline(PipelineSpec.builder(propVertex, shader(Shaders.PROP_FRAGMENT), COLOUR)
+                .vertexBuffer(propMesh)
                 .cull(CullMode.BACK, FrontFace.COUNTER_CLOCKWISE)
                 .depthTest(depth)
                 .samples(samples)
                 .build()));
+        cardPipeline = keep(device.createPipeline(PipelineSpec.builder(cardVertex, shader(Shaders.CARD_FRAGMENT), COLOUR)
+                .vertexBuffer(cardMesh)
+                .vertexBuffer(cardInstances)
+                .cull(CullMode.BACK, FrontFace.COUNTER_CLOCKWISE)
+                .depthTest(depth)
+                .samples(samples)
+                .build()));
+        // The shadow pass draws both sides of a card: it is thin, and the light may see its back.
+        cardShadowPipeline = keep(device.createPipeline(PipelineSpec.depthOnly(cardVertex, depthFragment, depth)
+                .vertexBuffer(cardMesh)
+                .vertexBuffer(cardInstances)
+                .cull(CullMode.NONE, FrontFace.COUNTER_CLOCKWISE)
+                .build()));
+        propShadowPipeline = keep(device.createPipeline(PipelineSpec.depthOnly(propVertex, depthFragment, depth)
+                .vertexBuffer(propMesh)
+                .cull(CullMode.BACK, FrontFace.COUNTER_CLOCKWISE)
+                .build()));
         mesh = keep(device.createBuffer(BufferUsage.VERTEX, CardMesh.VERTICES * CardMesh.STRIDE));
+        props = keep(device.createBuffer(BufferUsage.VERTEX, BlockoutMesh.vertexCount() * BlockoutMesh.STRIDE));
+        shadowMap = keep(device.createTexture(TextureSpec.sampledDepth(DEPTH_FORMAT, SHADOW_SIZE, SHADOW_SIZE)));
+        shadowSampler = keep(device.createSampler(SamplerSpec.linear().withCompare(CompareOp.LESS_OR_EQUAL)));
         faces = new FaceTextures(device);
         meshUploaded = false;
         instanceCapacity = 0;
@@ -157,7 +221,7 @@ public final class BoardRenderer implements Canvas3dRenderer {
         closeTargets();
         multisampledColour = device.createTexture(new TextureSpec(COLOUR, size.width(), size.height(),
                 EnumSet.of(TextureUsage.COLOR_TARGET)).withSamples(samples));
-        multisampledDepth = device.createTexture(TextureSpec.depth(TextureFormat.D32_FLOAT, size.width(), size.height())
+        multisampledDepth = device.createTexture(TextureSpec.depth(DEPTH_FORMAT, size.width(), size.height())
                 .withSamples(samples));
     }
 
@@ -179,6 +243,7 @@ public final class BoardRenderer implements Canvas3dRenderer {
             frame.copyPass(copy -> {
                 if (!meshUploaded) {
                     copy.upload(mesh, 0, CardMesh.vertices());
+                    copy.upload(props, 0, BlockoutMesh.vertices());
                 }
                 if (data.hasRemaining()) {
                     copy.upload(buffer, 0, data);
@@ -186,21 +251,38 @@ public final class BoardRenderer implements Canvas3dRenderer {
             });
             meshUploaded = true;
         }
-        var eye = scene.camera().eye();
-        var seconds = (float) target.seconds();
+        var light = lightUniforms(scene.camera().eye(), (float) target.seconds());
+        frame.renderPass(DepthTarget.clear(shadowMap), pass -> {
+            pass.bindPipeline(propShadowPipeline);
+            pass.pushVertexUniforms(0, lightViewProjection);
+            pass.bindVertexBuffer(0, props);
+            pass.draw(BlockoutMesh.vertexCount());
+            if (!instances.isEmpty()) {
+                pass.bindPipeline(cardShadowPipeline);
+                pass.pushVertexUniforms(0, lightViewProjection);
+                pass.bindVertexBuffer(0, mesh);
+                pass.bindVertexBuffer(1, buffer);
+                pass.draw(CardMesh.VERTICES, instances.size(), 0, 0);
+            }
+        });
         if (samples > 1 && (multisampledColour == null || multisampledColour.width() != target.colour().width()
                 || multisampledColour.height() != target.colour().height())) {
             resize(target.size());
         }
         var clear = Load.clear(BACKGROUND[0], BACKGROUND[1], BACKGROUND[2], 1);
         Consumer<RenderPass> draw = pass -> {
+            pass.bindPipeline(propPipeline);
+            pass.pushVertexUniforms(0, viewProjection);
+            pass.pushFragmentUniforms(0, light);
+            pass.bindFragmentSamplers(shadowSampler, shadowMap);
+            pass.bindVertexBuffer(0, props);
+            pass.draw(BlockoutMesh.vertexCount());
             pass.bindPipeline(boardPipeline);
-            pass.pushVertexUniforms(0, concat(viewProjection,
-                    BoardLayout.HALF_WIDTH, BoardLayout.HALF_DEPTH, 0, 0));
-            pass.pushFragmentUniforms(0,
-                    TO_LIGHT.x(), TO_LIGHT.y(), TO_LIGHT.z(), 0,
+            pass.pushVertexUniforms(0, concat(viewProjection, BoardLayout.HALF_WIDTH, BoardLayout.HALF_DEPTH, 0, 0));
+            pass.pushFragmentUniforms(0, concat(light,
                     BoardLayout.MELEE_Z, BoardLayout.RANGED_Z, BoardLayout.ROW_HALF_DEPTH, BoardLayout.ROW_HALF_WIDTH,
-                    BoardLayout.HALF_WIDTH, BoardLayout.HALF_DEPTH, 0, 0);
+                    BoardLayout.HALF_WIDTH, BoardLayout.HALF_DEPTH, 0, 0));
+            pass.bindFragmentSamplers(shadowSampler, shadowMap);
             pass.draw(6);
             if (!instances.isEmpty()) {
                 pass.bindPipeline(cardPipeline);
@@ -208,9 +290,7 @@ public final class BoardRenderer implements Canvas3dRenderer {
                 pass.bindVertexBuffer(1, buffer);
                 pass.bindFragmentSamplers(faces.sampler(), faces.texture());
                 pass.pushVertexUniforms(0, viewProjection);
-                pass.pushFragmentUniforms(0,
-                        TO_LIGHT.x(), TO_LIGHT.y(), TO_LIGHT.z(), 0,
-                        eye.x(), eye.y(), eye.z(), seconds);
+                pass.pushFragmentUniforms(0, light);
                 pass.draw(CardMesh.VERTICES, instances.size(), 0, 0);
             }
         };
@@ -242,6 +322,28 @@ public final class BoardRenderer implements Canvas3dRenderer {
         instanceCapacity = 0;
         meshUploaded = false;
         device = null;
+    }
+
+    /// The lit shaders' `Rig` (`lighting.hlsli`): the rig, the eye with the time, the shadow map's
+    /// view-projection and its parameters.
+    float[] lightUniforms(Vec3 eye, float seconds) {
+        var out = new float[LightRig.FLOATS + 4 + 16 + 4];
+        rig.put(out, 0);
+        int at = LightRig.FLOATS;
+        out[at++] = eye.x();
+        out[at++] = eye.y();
+        out[at++] = eye.z();
+        out[at++] = seconds;
+        System.arraycopy(lightViewProjection, 0, out, at, 16);
+        at += 16;
+        out[at++] = 1f / SHADOW_SIZE;
+        out[at++] = SHADOW_BIAS;
+        out[at] = SHADOW_STRENGTH;
+        return out;
+    }
+
+    private Shader shader(Shaders which) {
+        return keep(device.createShader(which.load()));
     }
 
     private void closeTargets() {

@@ -31,6 +31,7 @@ import java.util.function.Consumer;
 public final class MatchHud {
 
     public static final String INFO = "match-info";
+    public static final String HINT = "match-hint";
     public static final String LOG = "match-log";
     public static final String CARD = "match-card";
     public static final String ACTIONS = "match-actions";
@@ -50,9 +51,10 @@ public final class MatchHud {
         var widgets = new ArrayList<Widget>();
         widgets.add(new Column(List.of(
                 new Text(texts.get(Msg.ROUND, status.round()), Attributes.NONE.classes("match-title")),
-                new Text(status.prompt(), Attributes.NONE.classes("match-prompt")),
-                new Text(texts.get(Msg.INSPECT_HINT), Attributes.NONE.classes("match-hint"))),
+                new Text(status.prompt(), Attributes.NONE.classes("match-prompt"))),
                 Attributes.NONE.id(INFO).classes("match-text")));
+        // One line of its own: a line under the wrapped prompt would be drawn over it (GB-016).
+        widgets.add(new Text(texts.get(Msg.INSPECT_HINT), Attributes.NONE.id(HINT).classes("match-text", "match-hint")));
         widgets.add(new Column(status.log().stream().<Widget>map(Text::new).toList(),
                 Attributes.NONE.id(LOG).classes("match-text")));
         if (!status.hovered().isEmpty()) {

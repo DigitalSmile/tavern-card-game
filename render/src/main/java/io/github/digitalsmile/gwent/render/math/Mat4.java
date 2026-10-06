@@ -77,6 +77,21 @@ public final class Mat4 {
         return new Mat4(new float[] {f / (float) aspect, 0, 0, 0, 0, f, 0, 0, 0, 0, depth, offset, 0, 0, -1, 0});
     }
 
+    /// A right-handed orthographic projection onto SDL_GPU's clip space: the view-space box from
+    /// `left` to `right`, `bottom` to `top`, and `near` to `far` in front of the eye (down -z) maps to
+    /// x and y in -1..1 and depth 0..1. A directional light's shadow map is seen through one.
+    public static Mat4 orthographic(double left, double right, double bottom, double top, double near, double far) {
+        if (!(right > left && top > bottom && far > near)) {
+            throw new IllegalArgumentException("orthographic(%s, %s, %s, %s, %s, %s)"
+                    .formatted(left, right, bottom, top, near, far));
+        }
+        return new Mat4(new float[] {
+                (float) (2 / (right - left)), 0, 0, (float) (-(right + left) / (right - left)),
+                0, (float) (2 / (top - bottom)), 0, (float) (-(top + bottom) / (top - bottom)),
+                0, 0, (float) (-1 / (far - near)), (float) (-near / (far - near)),
+                0, 0, 0, 1});
+    }
+
     /// The view matrix of an eye at `eye` looking at `target`, right-handed: the eye looks down its
     /// own -z with `up` roughly its +y.
     ///
