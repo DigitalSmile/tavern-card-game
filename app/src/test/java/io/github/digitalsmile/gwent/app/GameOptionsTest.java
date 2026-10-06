@@ -27,12 +27,13 @@ class GameOptionsTest {
         assertFalse(options.autoplay());
         assertEquals(Optional.empty(), options.language(), "the stored language");
         assertEquals(Optional.empty(), options.cards(), "the stored card style");
+        assertEquals(4, options.samples(), "4x MSAA");
     }
 
     @Test
     void everyOptionParses() {
         var options = GameOptions.parse("--spike", "--seed=42", "--ai=random", "--ai-pace=50", "--speed=1.5", "--autoplay",
-                "--lang=ru", "--cards=simple", "--frames=400", "--capture=board.png");
+                "--lang=ru", "--cards=simple", "--msaa=1", "--frames=400", "--capture=board.png");
         assertTrue(options.spike());
         assertEquals(OptionalLong.of(42), options.seed());
         assertEquals(Tier.RANDOM, options.tier());
@@ -41,6 +42,7 @@ class GameOptionsTest {
         assertTrue(options.autoplay(), "and Goldberry's --frames and --capture are left to its launcher");
         assertEquals(Optional.of(Language.RUSSIAN), options.language());
         assertEquals(Optional.of(CardStyle.SIMPLE), options.cards());
+        assertEquals(1, options.samples());
     }
 
     @Test
@@ -52,5 +54,6 @@ class GameOptionsTest {
         assertThrows(IllegalArgumentException.class, () -> GameOptions.parse("--speed=fast"));
         assertThrows(IllegalArgumentException.class, () -> GameOptions.parse("--lang=de"));
         assertThrows(IllegalArgumentException.class, () -> GameOptions.parse("--cards=fancy"));
+        assertThrows(IllegalArgumentException.class, () -> GameOptions.parse("--msaa=3"));
     }
 }

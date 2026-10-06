@@ -20,6 +20,7 @@ export JAVA_HOME=~/.jdks/corretto-25.0.4.1
 | `--autoplay` | an agent of the same tier plays your seat too |
 | `--lang=en\|ru` | this run's language, over the menu's stored choice (ADR 0048) |
 | `--cards=simple\|artwork` | this run's card style, over the menu's stored choice (ADR 0049) |
+| `--msaa=1\|2\|4\|8` | the board's samples per pixel (default 4: 4× MSAA, ADR 0051) |
 | `--frames=N`, `--capture=<file>` | Goldberry's launcher: stop after N frames and write the last one as a PNG, as the screen showed it, widgets and all (ADR 0047) |
 | `--spike` | M0 Spike A instead (below) |
 
@@ -71,7 +72,7 @@ The HLSL sources are in `render/src/main/shaders` (`card.vert`, `card.frag`, `bo
 ./gradlew :render:compileShaders -Pgwent.dxc=/path/to/dxc -Pgwent.spirvCross=/path/to/spirv-cross
 ```
 
-`ShaderManifestTest` fails while a source and its bytecode disagree. Without the properties the task looks at `$DXC` and `$SPIRV_CROSS`, then at the `PATH`. Both tools come with the Vulkan SDK. DXC is also published as release archives at microsoft/DirectXShaderCompiler (`linux_dxc_*.tar.gz`). SPIRV-Cross builds from KhronosGroup/SPIRV-Cross with CMake (`ninja spirv-cross`).
+`ShaderManifestTest` fails while a source and its bytecode disagree. `BoardRendererGpuTest` renders the board on the device through Goldberry's `OffscreenGpu` and compares it with the golden pictures in `render/src/test/resources/golden` (ADR 0051); after a deliberate change to the picture, rewrite them with `./gradlew :render:test -Pgwent.golden.update`. Without the properties the task looks at `$DXC` and `$SPIRV_CROSS`, then at the `PATH`. Both tools come with the Vulkan SDK. DXC is also published as release archives at microsoft/DirectXShaderCompiler (`linux_dxc_*.tar.gz`). SPIRV-Cross builds from KhronosGroup/SPIRV-Cross with CMake (`ninja spirv-cross`).
 
 SDL_GPU's binding rules apply:
 - A vertex input's location is its `TEXCOORD` index.

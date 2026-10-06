@@ -3,6 +3,7 @@ package io.github.digitalsmile.gwent.app;
 import io.github.digitalsmile.gwent.ai.agent.Tier;
 import io.github.digitalsmile.gwent.app.card.face.CardStyle;
 import io.github.digitalsmile.gwent.app.i18n.Language;
+import io.github.digitalsmile.gwent.render.gpu.BoardRenderer;
 
 import java.time.Duration;
 import java.util.Objects;
@@ -23,8 +24,9 @@ import java.util.OptionalLong;
 /// @param language the language of this run (`--lang=en|ru`), over the stored setting (ADR 0048)
 /// @param cards    the card style of this run (`--cards=simple|artwork`), over the stored setting
 ///                 (ADR 0049)
+/// @param samples  the board's samples per pixel (`--msaa=1|2|4|8`, 4 by default; ADR 0051)
 public record GameOptions(boolean spike, OptionalLong seed, Tier tier, Duration aiPace, double speed, boolean autoplay,
-                          Optional<Language> language, Optional<CardStyle> cards) {
+                          Optional<Language> language, Optional<CardStyle> cards, int samples) {
 
     static final String SPIKE = "--spike";
     static final String SEED = "--seed=";
@@ -35,12 +37,16 @@ public record GameOptions(boolean spike, OptionalLong seed, Tier tier, Duration 
     static final String AUTOPLAY = "--autoplay";
     static final String LANGUAGE = "--lang=";
     static final String CARDS = "--cards=";
+    static final String MSAA = "--msaa=";
 
     public GameOptions {
         Objects.requireNonNull(seed, "seed");
         Objects.requireNonNull(tier, "tier");
         Objects.requireNonNull(language, "language");
         Objects.requireNonNull(cards, "cards");
+        if (samples != 1 && samples != 2 && samples != 4 && samples != 8) {
+            throw new IllegalArgumentException("--msaa takes 1, 2, 4 or 8, not " + samples);
+        }
         if (!(speed >= 1 && speed <= 2)) {
             throw new IllegalArgumentException("--speed is between 1 and 2, not " + speed);
         }
@@ -61,6 +67,7 @@ public record GameOptions(boolean spike, OptionalLong seed, Tier tier, Duration 
         var speed = 1.0;
         var language = Optional.<Language>empty();
         var cards = Optional.<CardStyle>empty();
+        var samples = BoardRenderer.SAMPLES;
         for (var arg : args) {
             if (arg.equals(SPIKE)) {
                 spike = true;
@@ -82,9 +89,11 @@ public record GameOptions(boolean spike, OptionalLong seed, Tier tier, Duration 
                 language = Optional.of(Language.parse(arg.substring(LANGUAGE.length())));
             } else if (arg.startsWith(CARDS)) {
                 cards = Optional.of(CardStyle.parse(arg.substring(CARDS.length())));
+            } else if (arg.startsWith(MSAA)) {
+                samples = Math.toIntExact(number(arg, MSAA));
             }
         }
-        return new GameOptions(spike, seed, tier, pace, speed, autoplay, language, cards);
+        return new GameOptions(spike, seed, tier, pace, speed, autoplay, language, cards, samples);
     }
 
     private static long number(String arg, String prefix) {

@@ -22,6 +22,7 @@ Version in use: `dev.goldberry:*:2026.2-20261006.061841-7` (build 7 of `2026.2-S
 | GB-014 | goldberry (offscreen) | `Session.advance` fires a timer set during the first build only at the end of the advance | `MatchScreenTest` (M3 slice 4) | Low | Open |
 | GB-015 | goldberry (offscreen) | `Offscreen.gpu(...)` is ignored by `session(...)`: a session's frames show no GPU layer | GPU tests of the match screen (M3) | Medium | Open |
 | GB-016 | goldberry (layout) | In an absolutely positioned box sized by `max-width`, a wrapped `Text` keeps one line's height, so the next child is drawn over its second line | every HUD panel of the match screen (M3 slice 4) | Medium | Open |
+| GB-017 | goldberry-gpu | No way to ask which sample counts a format supports | 4× MSAA on the board (M3, ADR 0051), `--msaa` by hand meanwhile | Low | Open |
 
 ## GB-001: `MediaProbe` reports no frame rate or frame count
 
@@ -212,3 +213,13 @@ Re-checked in `2026.2-20261006.061841-7` (GB-013, GB-014): `State` and the offsc
 **Expected.** As in CSS: an absolutely positioned box with `max-width` lays its children out at the width it ends up with, wrapped lines included, so each child's height is its wrapped height.
 
 **Repro.** `Offscreen.of(300, 160).render(new Stack(List.of(new Column(List.of(new Text("The opponent plays Slave Hunter on their melee row."), new Text("Lyrian Scytheman 6 to 3 (damage).")), Attributes.NONE.id("log"))), Attributes.NONE))` with `#log { position: absolute; top: 20px; left: 16px; max-width: 220px; }`: "on their melee row." and "Lyrian Scytheman…" share a line. With `width: 220px` they don't.
+
+## GB-017: no way to ask which sample counts a format supports
+
+**What's missing.** `TextureSpec.withSamples(n)` takes 1, 2, 4 or 8, and `GpuDevice.supports(format, usages)` says whether a format can have the given usages, but nothing says whether the device can make a multisampled texture of that format at a given count. SDL has `SDL_GPUTextureSupportsSampleCount`. Asking for a count the device lacks fails only when the texture is made.
+
+**Where gwent needs it.** The board renders at 4× MSAA by default (`BoardRenderer.SAMPLES`, ADR 0051): a multisampled `B8G8R8A8_UNORM` colour target and a `D32_FLOAT` depth target, resolved into the canvas. Every desktop GPU of the three drivers supports 4× for both formats, so the game asks for 4 and offers `--msaa=1|2|4|8` by hand. With a query, it would take the highest supported count up to the setting, without a flag.
+
+**Expected.** `GpuDevice.supportsSamples(TextureFormat format, int samples)` (or a `maxSamples(format)`), true for 1, mirroring `SDL_GPUTextureSupportsSampleCount`.
+
+**Repro.** None to fail today on the GTX 1660 Ti (Vulkan): `device.createTexture(TextureSpec.depth(TextureFormat.D32_FLOAT, 64, 64).withSamples(8))` succeeds there. The gap is only that the answer cannot be known before trying.

@@ -8,6 +8,17 @@ plugins {
 
 val goldberryVersion: String by project
 
+// libgoldberry (SDL, Blend2D) for the GPU tests (ADR 0051), one classifier jar per target.
+val nativesTarget: String = run {
+    val os = System.getProperty("os.name").lowercase()
+    val arch = if (System.getProperty("os.arch") in setOf("aarch64", "arm64")) "aarch64" else "x64"
+    when {
+        os.contains("mac") -> "macos-$arch"
+        os.contains("win") -> "windows-$arch"
+        else -> "linux-$arch"
+    }
+}
+
 // The board scene on SDL_GPU (plan section 4, :render): math, camera, the instanced card mesh,
 // picking and the canvas3d renderer. It sees view data, never the rules (ADR 0038).
 dependencies {
@@ -15,6 +26,17 @@ dependencies {
     api("dev.goldberry:goldberry-gpu")
     // The colour tokens (ADR 0042) are JSON.
     implementation(project(":json"))
+    testRuntimeOnly("dev.goldberry:goldberry-natives::$nativesTarget")
+}
+
+// The GPU tests render through OffscreenGpu: SDL and libgoldberry through FFM. Their golden pictures
+// are rewritten with -Pgwent.golden.update (ADR 0051).
+tasks.test {
+    jvmArgs("--enable-native-access=ALL-UNNAMED")
+    systemProperty("gwent.golden.dir", layout.projectDirectory.dir("src/test/resources/golden").asFile.path)
+    if (providers.gradleProperty("gwent.golden.update").isPresent) {
+        systemProperty("gwent.golden.update", "true")
+    }
 }
 
 // ============================================================================

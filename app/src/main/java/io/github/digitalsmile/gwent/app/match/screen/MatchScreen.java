@@ -95,9 +95,10 @@ import java.util.function.Function;
 /// @param settings  where the menu's choices are kept
 /// @param cardNames the cards' names and abilities in a language
 /// @param faces     the cards' composed faces
+/// @param samples   samples per pixel of the board: 4 is 4× MSAA (ADR 0051), 1 none
 public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner ai, LabelInks inks, OverlayInks signs,
                           MotionTokens motion, SettingsStore settings, Function<Language, CardNames> cardNames,
-                          CardFaces faces)
+                          CardFaces faces, int samples)
         implements Widget.Stateful {
 
     public static final String ROOT = "match";
@@ -119,6 +120,9 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
         Objects.requireNonNull(settings, "settings");
         Objects.requireNonNull(cardNames, "cardNames");
         Objects.requireNonNull(faces, "faces");
+        if (samples != 1 && samples != 2 && samples != 4 && samples != 8) {
+            throw new IllegalArgumentException(samples + " samples; 1, 2, 4 or 8");
+        }
     }
 
     @Override
@@ -162,7 +166,7 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
             scene.tokens(widget().motion());
             announcements = new Announcements(widget().motion());
             renderer = new BoardRenderer(scene, _ -> {
-            }, widget().faces());
+            }, widget().faces(), widget().samples());
             settings = widget().settings().load();
             start(widget().newMatch().apply(settings));
         }
@@ -184,7 +188,7 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
             var layers = new ArrayList<Widget>();
             layers.add(new Canvas3d(renderer)
                     .continuous(true)
-                    .depth(BoardRenderer.DEPTH)
+                    .depth(renderer.canvasDepth())
                     .withAttributes(Attributes.NONE.id(CANVAS)));
             var labels = new CardLabels(() -> scene, () -> views, widget().inks());
             layers.add(new Canvas(labels, null, Attributes.NONE.id(LABELS), _ -> true));

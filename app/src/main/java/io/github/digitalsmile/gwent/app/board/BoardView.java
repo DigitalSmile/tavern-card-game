@@ -63,7 +63,7 @@ public record BoardView(DemoBoard board, Observable<String> presentation, Consum
         public Widget build(BuildContext context) {
             var canvas = new Canvas3d(renderer)
                     .continuous(true)
-                    .depth(BoardRenderer.DEPTH)
+                    .depth(renderer.canvasDepth())
                     .withAttributes(Attributes.NONE.id(CANVAS));
             var layers = new ArrayList<Widget>();
             layers.add(canvas);

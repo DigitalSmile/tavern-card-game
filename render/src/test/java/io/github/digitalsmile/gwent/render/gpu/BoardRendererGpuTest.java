@@ -1,0 +1,134 @@
+package io.github.digitalsmile.gwent.render.gpu;
+
+import dev.goldberry.gpu.offscreen.OffscreenGpu;
+import dev.goldberry.gpu.view.Canvas3d;
+import dev.goldberry.image.Image;
+import dev.goldberry.offscreen.Offscreen;
+import io.github.digitalsmile.gwent.render.board.BoardLayout;
+import io.github.digitalsmile.gwent.render.board.Lane;
+import io.github.digitalsmile.gwent.render.card.CardLook;
+import io.github.digitalsmile.gwent.render.face.FaceImage;
+import io.github.digitalsmile.gwent.render.face.FaceProvider;
+import io.github.digitalsmile.gwent.render.math.Vec3;
+import io.github.digitalsmile.gwent.render.scene.BoardScene;
+import io.github.digitalsmile.gwent.render.scene.Placement;
+import io.github.digitalsmile.gwent.render.scene.SceneCard;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
+
+/// The board renderer on a real device (ADR 0051), through Goldberry's `OffscreenGpu`: the scene a
+/// match shows, compared with golden pictures; MSAA smoothing the cards' edges; a composed face
+/// drawn over its card. Skipped where no GPU device can be made.
+class BoardRendererGpuTest {
+
+    private static final int WIDTH = 640;
+    private static final int HEIGHT = 360;
+    private static final long RED_FACE = 0x4000_0000_0000_0001L;
+    private static OffscreenGpu gpu;
+
+    @BeforeAll
+    static void open() {
+        try {
+            gpu = OffscreenGpu.open();
+        } catch (IllegalStateException | UnsatisfiedLinkError e) {
+            gpu = null;
+        }
+    }
+
+    @AfterAll
+    static void close() {
+        if (gpu != null) {
+            gpu.close();
+        }
+    }
+
+    @Test
+    void theBoardMatchesItsGoldenPictureWithAndWithoutMsaa() {
+        assumeTrue(gpu != null, "no GPU device");
+        var multisampled = render(scene(), 4, FaceProvider.NONE);
+        Golden.assertMatches("board-msaa4", multisampled);
+        Golden.assertMatches("board-msaa1", render(scene(), 1, FaceProvider.NONE));
+    }
+
+    @Test
+    void msaaBlendsTheCardsEdgesIntoTheBoard() {
+        assumeTrue(gpu != null, "no GPU device");
+        var scene = scene();
+        // A row across the player's melee row, through the cards' edges.
+        int y = (int) (scene.camera().screen(new Vec3(0, 0, BoardLayout.laneZ(Lane.PLAYER_MELEE)), WIDTH / (double) HEIGHT).y() * HEIGHT);
+        int single = shades(render(scene, 1, FaceProvider.NONE), y);
+        int multi = shades(render(scene, 4, FaceProvider.NONE), y);
+        assertTrue(multi > single, "4x MSAA has in-between shades at the edges: " + multi + " against " + single);
+    }
+
+    @Test
+    void aComposedFaceIsDrawnOverItsCard() {
+        assumeTrue(gpu != null, "no GPU device");
+        var scene = BoardScene.board(() -> 0);
+        scene.cards(List.of(new SceneCard(1, Placement.in(Lane.PLAYER_MELEE),
+                new CardLook(0x203040, false, 1, RED_FACE, CardLook.NO_FACE))));
+        FaceProvider faces = key -> key == RED_FACE ? Optional.of(FaceImage.filled(0xFFFF0000)) : Optional.empty();
+        var picture = render(scene, 4, faces);
+        var centre = scene.camera().screen(scene.instances().getFirst().model().transformPoint(Vec3.ZERO),
+                WIDTH / (double) HEIGHT);
+        int argb = picture.argb((int) (centre.x() * WIDTH), (int) (centre.y() * HEIGHT));
+        int red = argb >>> 16 & 0xFF;
+        int blue = argb & 0xFF;
+        assertTrue(red > 2 * blue && red > 80, "the red face, lit: " + Integer.toHexString(argb));
+    }
+
+    @Test
+    void sampleCountsAreChecked() {
+        assertEquals(Canvas3d.Depth.NONE, new BoardRenderer(BoardScene.board(), _ -> {
+        }).canvasDepth(), "4x MSAA brings its own depth");
+        assertEquals(BoardRenderer.DEPTH, new BoardRenderer(BoardScene.board(), _ -> {
+        }, FaceProvider.NONE, 1).canvasDepth());
+        try {
+            new BoardRenderer(BoardScene.board(), _ -> {
+            }, FaceProvider.NONE, 3);
+        } catch (IllegalArgumentException expected) {
+            return;
+        }
+        throw new AssertionError("3 samples were taken");
+    }
+
+    /// Two rows of cards on each side, still.
+    private static BoardScene scene() {
+        var scene = BoardScene.board(() -> 0);
+        var cards = new ArrayList<SceneCard>();
+        int key = 0;
+        for (var lane : List.of(Lane.PLAYER_MELEE, Lane.PLAYER_RANGED, Lane.OPPONENT_MELEE, Lane.OPPONENT_RANGED)) {
+            for (int i = 0; i < 4; i++) {
+                cards.add(new SceneCard(key, Placement.in(lane), new CardLook(0x4060A0 + 0x101000 * i, i % 2 == 0, key)));
+                key++;
+            }
+        }
+        scene.cards(cards);
+        return scene;
+    }
+
+    private static Image render(BoardScene scene, int samples, FaceProvider faces) {
+        var renderer = new BoardRenderer(scene, _ -> {
+        }, faces, samples);
+        return Offscreen.of(WIDTH, HEIGHT).gpu(gpu.surface()).render(new Canvas3d(renderer).depth(renderer.canvasDepth()));
+    }
+
+    /// How many distinct colours row `y` of `picture` has.
+    private static int shades(Image picture, int y) {
+        var colours = new HashSet<Integer>();
+        for (int x = 0; x < picture.width(); x++) {
+            colours.add(picture.argb(x, y));
+        }
+        return colours.size();
+    }
+}
