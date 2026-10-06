@@ -12,6 +12,8 @@ import io.github.digitalsmile.gwent.app.match.input.Intent;
 import io.github.digitalsmile.gwent.app.match.input.Target;
 import io.github.digitalsmile.gwent.app.match.inspect.CardDetails;
 import io.github.digitalsmile.gwent.app.match.inspect.Inspector;
+import io.github.digitalsmile.gwent.app.match.pick.Pick;
+import io.github.digitalsmile.gwent.app.match.pick.Picks;
 import io.github.digitalsmile.gwent.app.match.view.CardView;
 import io.github.digitalsmile.gwent.app.match.view.MatchProjection;
 import io.github.digitalsmile.gwent.render.card.CardLook;
@@ -135,6 +137,12 @@ public final class MatchController {
     public MatchStatus status() {
         return MatchStatusBuilder.of(session.state(), MatchSession.HUMAN, legal, lexicon, selected,
                 hovered.isPresent() ? table.view(hovered.getAsInt()) : Optional.empty(), log, message);
+    }
+
+    /// The card picker, while the human has a mulligan or a choice of cards off the table (ADR 0057).
+    public Optional<Pick> pick() {
+        return session.humanToAct() ? Picks.of(session.state(), MatchSession.HUMAN, legal, lexicon, session.catalog())
+                : Optional.empty();
     }
 
     /// The pointer is over the card with `key`, or over none. Returns whether that changed.

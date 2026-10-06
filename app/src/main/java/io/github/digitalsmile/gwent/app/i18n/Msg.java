@@ -160,6 +160,14 @@ public enum Msg {
     STYLE_ARTWORK,
     ARTWORK_MISSING,
 
+    // The card picker (ADR 0057).
+    PICK_MULLIGAN,
+    PICK_MULLIGAN_PROMPT,
+    PICK_CHOICE_PROMPT,
+    PICK_CHOICE_PROMPT_MANY,
+    PICK_HIDE,
+    PICK_SHOW,
+
     // The inspect view.
     COLOR_BRONZE,
     COLOR_GOLD,

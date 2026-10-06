@@ -6,6 +6,7 @@ import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.match.inspect.CardDetails.Explained;
 import io.github.digitalsmile.gwent.cards.strings.KeywordGlossary;
 import io.github.digitalsmile.gwent.rules.card.CardColor;
+import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.card.CardType;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.card.Rarity;
@@ -28,9 +29,7 @@ public final class Inspector {
     public static CardDetails of(GameState state, int id, int viewer, Lexicon lexicon) {
         var def = state.def(id);
         var strings = lexicon.cards().strings().apply(def.id());
-        var unit = def.type() == CardType.UNIT;
-        var stats = new CardDetails.Stats(unit, unit ? state.power(id) : 0, def.power(), state.armor(id), def.provision(),
-                state.hasStatus(id, Status.SHIELD));
+        var stats = stats(state, id);
         var keywords = KeywordGlossary.parse(strings.keywordHtml()).stream()
                 .map(keyword -> new Explained(keyword.title(), keyword.text()))
                 .toList();
@@ -38,6 +37,20 @@ public final class Inspector {
                 def.rarity(), lexicon), strings.category().strip(), where(state, id, viewer, lexicon), stats,
                 lexicon.cards().ability().apply(def.id()).strip(), keywords, effects(state, id, lexicon),
                 strings.flavor().strip());
+    }
+
+    /// The numbers on card instance `id`'s face now.
+    public static CardDetails.Stats stats(GameState state, int id) {
+        var def = state.def(id);
+        var unit = def.type() == CardType.UNIT;
+        return new CardDetails.Stats(unit, unit ? state.power(id) : 0, def.power(), state.armor(id), def.provision(),
+                state.hasStatus(id, Status.SHIELD));
+    }
+
+    /// The numbers printed on `def`: a card that is not on the table yet (a Create effect's offer).
+    public static CardDetails.Stats printed(CardDef def) {
+        var unit = def.type() == CardType.UNIT;
+        return new CardDetails.Stats(unit, unit ? def.power() : 0, def.power(), 0, def.provision(), false);
     }
 
     /// `Unit · Gold · Neutral · legendary`; a leader ability's colour goes without saying.

@@ -107,7 +107,8 @@ public final class MatchStatusBuilder {
         return lexicon.get(legal.stream().anyMatch(a -> a instanceof EndTurn) ? Msg.PROMPT_ORDERS_OR_END : Msg.PROMPT_YOUR_TURN);
     }
 
-    static String question(GameState state, PendingChoice choice, Lexicon lexicon) {
+    /// What `choice` asks, in words: `Shupe: choose a card to create`.
+    public static String question(GameState state, PendingChoice choice, Lexicon lexicon) {
         var what = switch (choice.kind()) {
             case TARGET -> choice.remaining() > 1 ? lexicon.get(Msg.CHOOSE_TARGETS, choice.remaining()) : lexicon.get(Msg.CHOOSE_TARGET);
             case ROW -> lexicon.get(Msg.CHOOSE_ROW);

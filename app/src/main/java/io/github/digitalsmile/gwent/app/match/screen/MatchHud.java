@@ -46,8 +46,9 @@ public final class MatchHud {
     /// @param submit   what a command or option button does with its action
     /// @param newMatch what the result screen's button does
     /// @param playing  whether an action is being shown: the result waits for it to end
+    /// @param picking  whether the card picker is up (ADR 0057): it has the commands and options then
     public static List<Widget> of(MatchStatus status, Texts texts, Consumer<Action> submit, Runnable newMatch,
-                                  boolean playing) {
+                                  boolean playing, boolean picking) {
         var widgets = new ArrayList<Widget>();
         widgets.add(new Column(List.of(
                 new Text(texts.get(Msg.ROUND, status.round()), Attributes.NONE.classes("match-title")),
@@ -73,7 +74,7 @@ public final class MatchHud {
         if (!status.commands().isEmpty()) {
             panel.add(new Row(buttons(status.commands(), submit), Attributes.NONE.classes("match-buttons")));
         }
-        if (!panel.isEmpty()) {
+        if (!panel.isEmpty() && !picking) {
             widgets.add(new HudPanel(panel, Attributes.NONE.id(ACTIONS)));
         }
         if (!playing) {

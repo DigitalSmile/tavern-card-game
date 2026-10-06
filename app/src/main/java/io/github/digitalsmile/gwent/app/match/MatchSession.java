@@ -5,6 +5,7 @@ import io.github.digitalsmile.gwent.cards.data.CardData;
 import io.github.digitalsmile.gwent.cards.script.ScriptRegistry;
 import io.github.digitalsmile.gwent.cards.starter.StarterDecks;
 import io.github.digitalsmile.gwent.rules.action.Action;
+import io.github.digitalsmile.gwent.rules.deck.CardCatalog;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
 import io.github.digitalsmile.gwent.rules.engine.IllegalActionException;
 import io.github.digitalsmile.gwent.rules.engine.MatchSetup;
@@ -59,6 +60,11 @@ public final class MatchSession {
                 StarterDecks.NORTHERN_REALMS.deck(pool), StarterDecks.NILFGAARD.deck(pool));
         var standIn = config.autoplay() ? Optional.of(config.tier().create(engine, ~config.agentSeed())) : Optional.<Agent>empty();
         return new MatchSession(engine, setup, config.tier().create(engine, config.agentSeed()), standIn);
+    }
+
+    /// The card definitions of the match: the offers of a Create effect are card ids (ADR 0057).
+    public CardCatalog catalog() {
+        return engine.catalog();
     }
 
     /// The live state. Read it; never change it.

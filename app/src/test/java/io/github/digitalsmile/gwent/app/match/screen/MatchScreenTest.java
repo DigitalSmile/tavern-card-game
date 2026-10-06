@@ -293,8 +293,39 @@ class MatchScreenTest {
     }
 
     @Test
+    void theMulliganIsPlayedOnTheCardPicker() throws IOException {
+        answerTheAi();
+        var match = state.controller().session();
+        assertEquals(Phase.MULLIGAN, match.state().phase());
+        assertTrue(session.byId(PickView.SCRIM).isPresent(), "the picker is up");
+        var hand = match.state().cards(MatchSession.HUMAN, Zone.HAND);
+        assertTrue(session.byId(PickView.cardId(hand.length - 1)).isPresent(), "the whole hand");
+        writeFrame("pick-mulligan.png");
+        int swapsLeft = match.state().mulligansLeft(MatchSession.HUMAN);
+        session.click(session.byId(PickView.cardId(0)).orElseThrow());
+        assertEquals(swapsLeft - 1, match.state().mulligansLeft(MatchSession.HUMAN), "the first card swapped");
+        assertTrue(state.controller().pick().isPresent(), "still the mulligan");
+        settle();
+        session.click(session.byId(PickView.HIDE).orElseThrow());
+        session.frame();
+        assertTrue(session.byId(PickView.SCRIM).isEmpty(), "hidden to look at the board");
+        session.click(session.byId(PickView.SHOW).orElseThrow());
+        session.frame();
+        assertTrue(session.byId(PickView.SCRIM).isPresent(), "and back");
+        session.click(button("Done"));
+        settle();
+        answerTheAi();
+        assertEquals(Phase.PLAYING, match.state().phase());
+        assertTrue(session.byId(PickView.SCRIM).isEmpty() && session.byId(PickView.SHOW).isEmpty(), "gone");
+    }
+
+    @Test
     void aRightClickShowsACardWholeUntilClosed() {
         answerTheAi();
+        session.click(session.byId(PickView.HIDE).orElseThrow());
+        session.frame();
+        portraits.clear();
+        portraitMarks.clear();
         var match = state.controller().session();
         int card = match.state().cards(MatchSession.HUMAN, Zone.HAND)[0];
         var at = cardScreen(card);

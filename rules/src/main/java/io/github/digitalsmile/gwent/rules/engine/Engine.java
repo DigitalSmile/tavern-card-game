@@ -90,6 +90,7 @@ public final class Engine {
     static final int MAX_EFFECTS_PER_ACTION = 100_000;
 
     private final EffectResolver resolver;
+    private final CardCatalog catalog;
 
     /// An engine without card scripts: every unit is vanilla, no special is playable (M1).
     public Engine() {
@@ -100,6 +101,12 @@ public final class Engine {
     /// @param catalog card definitions, needed for spawned cards
     public Engine(CardScripts scripts, CardCatalog catalog) {
         this.resolver = new EffectResolver(scripts, catalog);
+        this.catalog = catalog;
+    }
+
+    /// The card definitions this engine knows: a client shows a Create effect's offers from it.
+    public CardCatalog catalog() {
+        return catalog;
     }
 
     /// Starts a match: shuffles both decks, flips the coin, deals the opening hands and opens

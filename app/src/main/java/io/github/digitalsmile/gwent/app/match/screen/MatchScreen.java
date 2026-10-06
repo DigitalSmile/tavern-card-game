@@ -31,6 +31,8 @@ import io.github.digitalsmile.gwent.app.match.overlay.Announcements;
 import io.github.digitalsmile.gwent.app.match.overlay.OverlayInks;
 import io.github.digitalsmile.gwent.app.match.overlay.SignModel;
 import io.github.digitalsmile.gwent.app.match.overlay.SignPainter;
+import io.github.digitalsmile.gwent.app.match.pick.Pick;
+import io.github.digitalsmile.gwent.app.match.pick.PickCard;
 import io.github.digitalsmile.gwent.app.match.present.Keyframe;
 import io.github.digitalsmile.gwent.app.match.present.Presenter;
 import io.github.digitalsmile.gwent.app.match.view.CardView;
@@ -56,6 +58,8 @@ import io.github.digitalsmile.gwent.rules.action.Action;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -155,6 +159,12 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
         private boolean menuOpen;
         private Optional<Image> portrait = Optional.empty();
         private Optional<Portrayed> portrayed = Optional.empty();
+        /// The card picker (ADR 0057): whether it is up (it waits for the animation playing when it
+        /// comes), whether the player hid it to look at the board, and its cards' faces.
+        private boolean pickUp;
+        private boolean pickHidden;
+        private final Map<Portrayed, Image> pickFaces = new HashMap<>();
+        private final Set<Portrayed> pickAsked = new HashSet<>();
 
         /// Whose portrait is asked for or shown, with which numbers.
         private record Portrayed(int cardId, PortraitMarks marks) {
@@ -201,7 +211,20 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
             var signs = new SignPainter(() -> views, () -> board, () -> announcements.at(seconds()),
                     widget().signs(), MatchSession.HUMAN, this::texts);
             layers.add(new Canvas(signs, null, Attributes.NONE.id(SIGNS), _ -> true));
-            layers.addAll(MatchHud.of(status, texts(), this::command, this::restart, busy()));
+            var pick = controller.pick();
+            if (pick.isEmpty()) {
+                pickUp = false;
+                pickHidden = false;
+            } else if (!busy()) {
+                pickUp = true;
+            }
+            layers.addAll(MatchHud.of(status, texts(), this::command, this::restart, busy(), pickUp && !pickHidden));
+            if (pickUp && pick.isPresent()) {
+                portrayPick(pick.get());
+                layers.add(pickHidden ? PickView.hidden(texts(), () -> setState(() -> pickHidden = false))
+                        : PickView.of(pick.get(), this::pickFace, texts(), widget().inks(), busy(), this::command,
+                        () -> setState(() -> pickHidden = true)));
+            }
             var menu = new MatchMenu.Actions(this::toggleMenu, this::language, this::cards, this::restart);
             layers.add(MatchMenu.button(texts(), menu));
             controller.inspection().ifPresent(details -> layers.add(
@@ -443,6 +466,35 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
                     setState(() -> portrait = image);
                 }
             });
+        }
+
+        /// The face of a picker's card, once composed.
+        private Optional<Image> pickFace(PickCard card) {
+            return Optional.ofNullable(pickFaces.get(pickKey(card)));
+        }
+
+        private Portrayed pickKey(PickCard card) {
+            return new Portrayed(card.cardId(), InspectView.marks(card.stats(), widget().inks()));
+        }
+
+        /// Asks for the faces of `pick`'s cards that are neither there nor on their way, and lets go
+        /// of the faces of cards it no longer shows.
+        private void portrayPick(Pick pick) {
+            var wanted = new HashSet<Portrayed>();
+            for (var card : pick.cards()) {
+                wanted.add(pickKey(card));
+            }
+            pickFaces.keySet().retainAll(wanted);
+            pickAsked.retainAll(wanted);
+            for (var key : wanted) {
+                if (pickAsked.add(key)) {
+                    widget().faces().portrait(key.cardId(), key.marks(), image -> {
+                        if (isMounted() && pickAsked.contains(key)) {
+                            image.ifPresent(found -> setState(() -> pickFaces.put(key, found)));
+                        }
+                    });
+                }
+            }
         }
 
         private void closeInspection() {
