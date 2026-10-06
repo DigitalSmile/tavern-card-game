@@ -1,12 +1,16 @@
 package io.github.digitalsmile.gwent.app.match.hud;
 
+import io.github.digitalsmile.gwent.app.i18n.Lexicon;
+import io.github.digitalsmile.gwent.app.i18n.Msg;
+import io.github.digitalsmile.gwent.app.i18n.Phrase;
+import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.match.view.CardView;
-import io.github.digitalsmile.gwent.rules.action.Action;
 import io.github.digitalsmile.gwent.rules.action.Action.Choose;
 import io.github.digitalsmile.gwent.rules.action.Action.EndMulligan;
 import io.github.digitalsmile.gwent.rules.action.Action.EndTurn;
 import io.github.digitalsmile.gwent.rules.action.Action.Pass;
 import io.github.digitalsmile.gwent.rules.action.Action.UseLeader;
+import io.github.digitalsmile.gwent.rules.action.Action;
 import io.github.digitalsmile.gwent.rules.card.CardType;
 import io.github.digitalsmile.gwent.rules.resolution.ChoiceKind;
 import io.github.digitalsmile.gwent.rules.resolution.PendingChoice;
@@ -17,11 +21,11 @@ import io.github.digitalsmile.gwent.rules.state.RowRef;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 import java.util.OptionalInt;
 
-/// Builds the [MatchStatus] of a state for the human at `viewer` (ADR 0043).
+/// Builds the [MatchStatus] of a state for the human at `viewer` (ADR 0043), in the language of its
+/// [Lexicon] (ADR 0048).
 public final class MatchStatusBuilder {
 
     /// How many log lines the HUD keeps.
@@ -35,9 +39,9 @@ public final class MatchStatusBuilder {
     /// @param hovered  the hovered card's view, if any
     /// @param log      every log line so far
     /// @param message  why the last click did nothing
-    public static MatchStatus of(GameState state, int viewer, List<Action> legal, CardNames names,
-                                 OptionalInt selected, Optional<CardView> hovered, List<String> log,
-                                 Optional<String> message) {
+    public static MatchStatus of(GameState state, int viewer, List<Action> legal, Lexicon lexicon,
+                                 OptionalInt selected, Optional<CardView> hovered, List<Phrase> log,
+                                 Optional<Phrase> message) {
         boolean mine = !state.isOver() && state.activePlayer() == viewer;
         var commands = new ArrayList<Command>();
         var options = new ArrayList<Command>();
@@ -45,25 +49,28 @@ public final class MatchStatusBuilder {
         if (mine) {
             for (var action : legal) {
                 switch (action) {
-                    case EndMulligan _ -> commands.add(new Command("Done", action));
-                    case Pass _ -> commands.add(new Command("Pass", action));
-                    case EndTurn _ -> commands.add(new Command("End turn", action));
-                    case UseLeader _ -> commands.add(new Command("Leader: " + leaderName(state, viewer, names), action));
+                    case EndMulligan _ -> commands.add(new Command(lexicon.get(Msg.COMMAND_DONE), action));
+                    case Pass _ -> commands.add(new Command(lexicon.get(Msg.COMMAND_PASS), action));
+                    case EndTurn _ -> commands.add(new Command(lexicon.get(Msg.COMMAND_END_TURN), action));
+                    case UseLeader _ -> commands.add(new Command(
+                            lexicon.get(Msg.COMMAND_LEADER, leaderName(state, viewer, lexicon)), action));
                     case Choose(var selection) -> options.add(new Command(
-                            option(state, viewer, state.pendingChoice().orElseThrow(), selection.getFirst(), names), action));
+                            option(state, viewer, state.pendingChoice().orElseThrow(), selection.getFirst(), lexicon), action));
                     default -> {
                     }
                 }
             }
-            question = state.pendingChoice().map(choice -> question(state, choice, names));
+            question = state.pendingChoice().map(choice -> question(state, choice, lexicon));
         }
-        var result = result(state, viewer);
-        return new MatchStatus(state.round(), prompt(state, viewer, legal, names, selected, question), commands, question, options, hovered.map(MatchStatusBuilder::describe).orElse(List.of()),
-                log.subList(Math.max(0, log.size() - LOG_LINES), log.size()), message, result);
+        var result = result(state, viewer, lexicon);
+        var lines = log.subList(Math.max(0, log.size() - LOG_LINES), log.size()).stream().map(lexicon::say).toList();
+        return new MatchStatus(state.round(), prompt(state, viewer, legal, lexicon, selected, question), commands, question,
+                options, hovered.map(view -> describe(view, lexicon)).orElse(List.of()), lines, message.map(lexicon::say),
+                result);
     }
 
     /// The result screen of a finished match; empty while it goes on.
-    static Optional<MatchResult> result(GameState state, int viewer) {
+    static Optional<MatchResult> result(GameState state, int viewer, Lexicon lexicon) {
         return state.result().map(outcome -> {
             var verdict = outcome.isDraw() ? MatchResult.Verdict.DRAW
                     : outcome.winner() == viewer ? MatchResult.Verdict.VICTORY : MatchResult.Verdict.DEFEAT;
@@ -71,104 +78,93 @@ public final class MatchStatusBuilder {
             for (int round = 1; round <= state.round(); round++) {
                 rounds.add(new MatchResult.RoundScore(round, state.roundScore(round, viewer), state.roundScore(round, 1 - viewer)));
             }
-            return new MatchResult(verdict, EventLines.verdict(outcome, viewer, "the match"), rounds,
+            return new MatchResult(verdict, lexicon.get(EventLines.matchVerdict(outcome, viewer)), rounds,
                     state.roundWins(viewer), state.roundWins(1 - viewer));
         });
     }
 
-    static String prompt(GameState state, int viewer, List<Action> legal, CardNames names, OptionalInt selected,
+    static String prompt(GameState state, int viewer, List<Action> legal, Lexicon lexicon, OptionalInt selected,
                          Optional<String> question) {
         if (state.isOver()) {
-            return state.result().map(outcome -> EventLines.verdict(outcome, viewer, "the match") + ".").orElse("");
+            return state.result()
+                    .map(outcome -> lexicon.get(Msg.PROMPT_MATCH_OVER, lexicon.get(EventLines.matchVerdict(outcome, viewer))))
+                    .orElse("");
         }
         if (state.activePlayer() != viewer) {
-            return state.phase() == Phase.MULLIGAN ? "The opponent is mulliganing…" : "The opponent is thinking…";
+            return lexicon.get(state.phase() == Phase.MULLIGAN ? Msg.PROMPT_OPPONENT_MULLIGAN : Msg.PROMPT_OPPONENT_THINKING);
         }
         if (state.phase() == Phase.MULLIGAN) {
-            return "Mulligan: click a card to swap it (" + state.mulligansLeft(viewer) + " left), then press Done.";
+            return lexicon.get(Msg.PROMPT_MULLIGAN, state.mulligansLeft(viewer));
         }
         if (question.isPresent()) {
             return question.get();
         }
         if (selected.isPresent()) {
             var def = state.def(selected.getAsInt());
-            var name = names.name().apply(def.id());
-            return def.type() == CardType.SPECIAL
-                    ? "Click the board to play " + name + ", or another card to change your mind."
-                    : "Click a row to play " + name + ", or the card again to put it back.";
+            var name = lexicon.name(def.id());
+            return lexicon.get(def.type() == CardType.SPECIAL ? Msg.PROMPT_PLAY_SPECIAL : Msg.PROMPT_PLAY_UNIT, name);
         }
-        return legal.stream().anyMatch(a -> a instanceof EndTurn)
-                ? "You have played a card: use orders, or end your turn."
-                : "Your turn: pick up a card from your hand, use an order, or pass.";
+        return lexicon.get(legal.stream().anyMatch(a -> a instanceof EndTurn) ? Msg.PROMPT_ORDERS_OR_END : Msg.PROMPT_YOUR_TURN);
     }
 
-    static String question(GameState state, PendingChoice choice, CardNames names) {
-        var source = choice.source() >= 0 && choice.source() < state.instanceCount()
-                ? names.name().apply(state.def(choice.source()).id()) + ": " : "";
+    static String question(GameState state, PendingChoice choice, Lexicon lexicon) {
         var what = switch (choice.kind()) {
-            case TARGET -> choice.remaining() > 1 ? "choose a target (" + choice.remaining() + " left)" : "choose a target";
-            case ROW -> "choose a row";
-            case CARD -> "choose a card to create";
-            case OPTION -> "yes or no?";
+            case TARGET -> choice.remaining() > 1 ? lexicon.get(Msg.CHOOSE_TARGETS, choice.remaining()) : lexicon.get(Msg.CHOOSE_TARGET);
+            case ROW -> lexicon.get(Msg.CHOOSE_ROW);
+            case CARD -> lexicon.get(Msg.CHOOSE_CARD);
+            case OPTION -> lexicon.get(Msg.CHOOSE_YES_NO);
         };
-        return source + what + ".";
+        return choice.source() >= 0 && choice.source() < state.instanceCount()
+                ? lexicon.get(Msg.QUESTION_FROM, lexicon.name(state.def(choice.source()).id()), what)
+                : lexicon.get(Msg.QUESTION, what);
     }
 
     /// The label of one option of `choice`.
-    static String option(GameState state, int viewer, PendingChoice choice, int option, CardNames names) {
+    static String option(GameState state, int viewer, PendingChoice choice, int option, Lexicon lexicon) {
         if (option == PendingChoice.DECLINE && choice.kind() == ChoiceKind.TARGET) {
-            return "Skip";
+            return lexicon.get(Msg.OPTION_SKIP);
         }
         return switch (choice.kind()) {
-            case TARGET -> names.name().apply(state.def(option).id()) + " (" + where(state, viewer, option) + ")";
-            case ROW -> choice.placement() ? rowName(Row.values()[option])
-                    : (RowRef.of(option).side() == viewer ? "Your " : "Enemy ") + rowName(RowRef.of(option).row()).toLowerCase(Locale.ROOT);
-            case CARD -> names.name().apply(option);
-            case OPTION -> option == 1 ? "Yes" : "No";
+            case TARGET -> lexicon.get(Msg.OPTION_TARGET, lexicon.name(state.def(option).id()), where(state, viewer, option, lexicon));
+            case ROW -> lexicon.get(choice.placement() ? rowName(Row.values()[option]) : rowName(RowRef.of(option), viewer));
+            case CARD -> lexicon.name(option);
+            case OPTION -> lexicon.get(option == 1 ? Msg.OPTION_YES : Msg.OPTION_NO);
         };
     }
 
-    static String where(GameState state, int viewer, int id) {
-        var whose = state.sideOf(id) == viewer ? "your " : "enemy ";
-        return whose + switch (state.zoneOf(id)) {
-            case DECK -> "deck";
-            case HAND -> "hand";
-            case MELEE -> "melee";
-            case RANGED -> "ranged";
-            case GRAVEYARD -> "graveyard";
-            case BANISHED -> "banished";
-            case COMMAND -> "leader";
-        };
+    static String where(GameState state, int viewer, int id, Lexicon lexicon) {
+        return lexicon.get(state.sideOf(id) == viewer ? Msg.WHERE_YOURS : Msg.WHERE_ENEMY,
+                lexicon.get(Texts.zone(state.zoneOf(id))));
     }
 
-    static List<String> describe(CardView view) {
+    static List<String> describe(CardView view, Lexicon lexicon) {
         if (view.hidden()) {
-            return List.of("A card in the opponent's hand");
+            return List.of(lexicon.get(Msg.HIDDEN_CARD));
         }
         var card = view.card().orElseThrow();
         var lines = new ArrayList<String>();
         lines.add(card.name());
         var def = card.def();
-        var stats = new StringBuilder(def.type().name().toLowerCase(Locale.ROOT).replace('_', ' '));
+        var stats = new ArrayList<String>();
+        stats.add(lexicon.get(Texts.type(def.type())));
         if (def.type() == CardType.UNIT) {
-            stats.append(" · power ").append(card.power());
-            if (card.power() != def.power()) {
-                stats.append(" (base ").append(def.power()).append(')');
-            }
+            var power = lexicon.get(Msg.STAT_POWER, card.power());
+            stats.add(card.power() != def.power() ? power + " " + lexicon.get(Msg.STAT_BASE, def.power()) : power);
         }
         if (card.armor() > 0) {
-            stats.append(" · armor ").append(card.armor());
+            stats.add(lexicon.get(Msg.STAT_ARMOR, card.armor()));
         }
         if (card.charges() > 0) {
-            stats.append(" · charges ").append(card.charges());
+            stats.add(lexicon.get(Msg.STAT_CHARGES, card.charges()));
         }
         if (card.cooldown() > 0) {
-            stats.append(" · cooldown ").append(card.cooldown());
+            stats.add(lexicon.get(Msg.STAT_COOLDOWN, card.cooldown()));
         }
-        stats.append(" · provision ").append(def.provision());
-        lines.add(stats.toString());
+        stats.add(lexicon.get(Msg.STAT_PROVISION, def.provision()));
+        lines.add(String.join(" · ", stats));
         if (!card.statuses().isEmpty()) {
-            lines.add("Status: " + String.join(", ", card.statuses()));
+            lines.add(lexicon.get(Msg.STATUS_LINE,
+                    String.join(", ", card.statuses().stream().map(status -> lexicon.get(Texts.status(status))).toList())));
         }
         if (!card.ability().isBlank()) {
             lines.add(card.ability());
@@ -176,12 +172,19 @@ public final class MatchStatusBuilder {
         return lines;
     }
 
-    private static String leaderName(GameState state, int viewer, CardNames names) {
+    private static String leaderName(GameState state, int viewer, Lexicon lexicon) {
         int leader = state.leaderInstance(viewer);
-        return leader < 0 ? "ability" : names.name().apply(state.def(leader).id());
+        return leader < 0 ? lexicon.get(Msg.LEADER_ABILITY) : lexicon.name(state.def(leader).id());
     }
 
-    private static String rowName(Row row) {
-        return row == Row.MELEE ? "Melee" : "Ranged";
+    private static Msg rowName(Row row) {
+        return row == Row.MELEE ? Msg.ROW_MELEE : Msg.ROW_RANGED;
+    }
+
+    private static Msg rowName(RowRef row, int viewer) {
+        boolean yours = row.side() == viewer;
+        return row.row() == Row.MELEE
+                ? yours ? Msg.ROW_YOUR_MELEE : Msg.ROW_ENEMY_MELEE
+                : yours ? Msg.ROW_YOUR_RANGED : Msg.ROW_ENEMY_RANGED;
     }
 }

@@ -2,6 +2,7 @@ package io.github.digitalsmile.gwent.app.match.view;
 
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.state.Zone;
+import io.github.digitalsmile.gwent.rules.status.Status;
 
 import java.util.List;
 import java.util.Optional;
@@ -21,11 +22,11 @@ public record CardView(int instanceId, int side, Zone zone, Optional<Known> card
     /// @param def      static data
     /// @param power    current power
     /// @param armor    current armor
-    /// @param statuses current statuses, lower case (`shield`, `lock`)
+    /// @param statuses current statuses, in the rules' order
     /// @param ability  ability text, plain
     /// @param charges  uses of its Order or leader ability left: -1 unlimited, 0 none (ADR 0046)
     /// @param cooldown turns until its Order or leader ability can be used again, 0 when it can
-    public record Known(String name, CardDef def, int power, int armor, List<String> statuses, String ability,
+    public record Known(String name, CardDef def, int power, int armor, List<Status> statuses, String ability,
                         int charges, int cooldown) {
 
         public Known {
@@ -33,7 +34,7 @@ public record CardView(int instanceId, int side, Zone zone, Optional<Known> card
         }
 
         /// A card with no Order to count.
-        public Known(String name, CardDef def, int power, int armor, List<String> statuses, String ability) {
+        public Known(String name, CardDef def, int power, int armor, List<Status> statuses, String ability) {
             this(name, def, power, armor, statuses, ability, 0, 0);
         }
 

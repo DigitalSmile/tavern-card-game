@@ -1,0 +1,50 @@
+package io.github.digitalsmile.gwent.app.settings;
+
+import io.github.digitalsmile.gwent.app.i18n.Language;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.util.Objects;
+import java.util.prefs.BackingStoreException;
+import java.util.prefs.Preferences;
+
+/// The [Settings] in the user's Java preferences (ADR 0048): one node, a value per setting, by name.
+/// A value that no longer parses (a renamed constant) falls back to its default.
+public final class PreferencesStore implements SettingsStore {
+
+    private static final Logger LOG = LoggerFactory.getLogger(PreferencesStore.class);
+
+    static final String LANGUAGE = "language";
+
+    private final Preferences node;
+
+    public PreferencesStore(Preferences node) {
+        this.node = Objects.requireNonNull(node, "node");
+    }
+
+    /// The game's node in the user's preferences.
+    public static PreferencesStore user() {
+        return new PreferencesStore(Preferences.userNodeForPackage(PreferencesStore.class));
+    }
+
+    @Override
+    public Settings load() {
+        var settings = Settings.DEFAULT;
+        try {
+            settings = settings.withLanguage(Language.parse(node.get(LANGUAGE, settings.language().code())));
+        } catch (IllegalArgumentException e) {
+            LOG.warn("ignoring the stored language: {}", e.getMessage());
+        }
+        return settings;
+    }
+
+    @Override
+    public void save(Settings settings) {
+        node.put(LANGUAGE, settings.language().code());
+        try {
+            node.flush();
+        } catch (BackingStoreException e) {
+            LOG.warn("cannot keep the settings: {}", e.getMessage());
+        }
+    }
+}

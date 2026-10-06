@@ -1,5 +1,6 @@
 package io.github.digitalsmile.gwent.app.match.overlay;
 
+import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.match.overlay.Sign.Crown;
 import io.github.digitalsmile.gwent.app.match.overlay.Sign.Label;
 import io.github.digitalsmile.gwent.app.match.overlay.Sign.Oval;
@@ -39,7 +40,7 @@ class SignLayoutTest {
             new SideBoard(0, true, new PileView(10, PileView.EMPTY.top()), new PileView(0, PileView.EMPTY.top())));
 
     private static List<Sign> signs(Scoreboard board, Moment moment) {
-        return SignLayout.of(WIDTH, HEIGHT, PROJECT, board, TALLY, moment, INKS);
+        return SignLayout.of(WIDTH, HEIGHT, PROJECT, board, TALLY, moment, INKS, "PASSED");
     }
 
     private static Label label(List<Sign> signs, String text) {
@@ -118,7 +119,7 @@ class SignLayoutTest {
 
     @Test
     void aBannerGoesOverEverythingInUpperCase() {
-        var banner = Banner.of(new Cue.RoundStart(2)).orElseThrow();
+        var banner = Banner.of(new Cue.RoundStart(2), Texts.english()).orElseThrow();
         var signs = signs(BOARD, new Moment(Optional.of(new Moment.Shown(banner, 0.5)), Map.of(), 1, Map.of()));
         var title = (Label) signs.getLast();
         assertEquals("ROUND 2", title.text());
@@ -129,10 +130,10 @@ class SignLayoutTest {
     @Test
     void theColumnKeepsToTheRightEdgeAndScalesWithTheHeight() {
         var signs = SignLayout.of(1280, 720, point -> BoardLayout.camera().screen(point, 1280 / 720.0), BOARD, TALLY,
-                Moment.QUIET, INKS);
+                Moment.QUIET, INKS, "PASSED");
         var mine = label(signs, "20");
         assertEquals(1280 - 62 * 720 / 1080.0, mine.x(), 1e-9);
         assertEquals(698 * 720 / 1080.0, mine.y(), 1e-9);
-        assertTrue(SignLayout.of(0, 0, PROJECT, BOARD, TALLY, Moment.QUIET, INKS).isEmpty());
+        assertTrue(SignLayout.of(0, 0, PROJECT, BOARD, TALLY, Moment.QUIET, INKS, "PASSED").isEmpty());
     }
 }

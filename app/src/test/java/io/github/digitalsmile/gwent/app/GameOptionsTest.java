@@ -1,9 +1,11 @@
 package io.github.digitalsmile.gwent.app;
 
 import io.github.digitalsmile.gwent.ai.agent.Tier;
+import io.github.digitalsmile.gwent.app.i18n.Language;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
+import java.util.Optional;
 import java.util.OptionalLong;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -22,18 +24,20 @@ class GameOptionsTest {
         assertEquals(Duration.ZERO, options.aiPace(), "the timeline shows the AI's moves");
         assertEquals(1, options.speed());
         assertFalse(options.autoplay());
+        assertEquals(Optional.empty(), options.language(), "the stored language");
     }
 
     @Test
     void everyOptionParses() {
         var options = GameOptions.parse("--spike", "--seed=42", "--ai=random", "--ai-pace=50", "--speed=1.5", "--autoplay",
-                "--frames=400", "--capture=board.png");
+                "--lang=ru", "--frames=400", "--capture=board.png");
         assertTrue(options.spike());
         assertEquals(OptionalLong.of(42), options.seed());
         assertEquals(Tier.RANDOM, options.tier());
         assertEquals(Duration.ofMillis(50), options.aiPace());
         assertEquals(1.5, options.speed());
         assertTrue(options.autoplay(), "and Goldberry's --frames and --capture are left to its launcher");
+        assertEquals(Optional.of(Language.RUSSIAN), options.language());
     }
 
     @Test
@@ -43,5 +47,6 @@ class GameOptionsTest {
         assertThrows(IllegalArgumentException.class, () -> GameOptions.parse("--ai-pace=-1"));
         assertThrows(IllegalArgumentException.class, () -> GameOptions.parse("--speed=3"));
         assertThrows(IllegalArgumentException.class, () -> GameOptions.parse("--speed=fast"));
+        assertThrows(IllegalArgumentException.class, () -> GameOptions.parse("--lang=de"));
     }
 }

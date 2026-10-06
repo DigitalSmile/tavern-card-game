@@ -14,10 +14,15 @@ import dev.goldberry.widgets.core.canvas.Canvas;
 import io.github.digitalsmile.gwent.app.board.SceneInput;
 import io.github.digitalsmile.gwent.app.board.ScenePoint;
 import io.github.digitalsmile.gwent.app.board.ScenePointer;
+import io.github.digitalsmile.gwent.app.i18n.CardNames;
+import io.github.digitalsmile.gwent.app.i18n.Language;
+import io.github.digitalsmile.gwent.app.i18n.Lexicon;
+import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.match.MatchController;
 import io.github.digitalsmile.gwent.app.match.MatchSession;
 import io.github.digitalsmile.gwent.app.match.hud.MatchStatus;
 import io.github.digitalsmile.gwent.app.match.input.Target;
+import io.github.digitalsmile.gwent.app.match.menu.MatchMenu;
 import io.github.digitalsmile.gwent.app.match.overlay.Announcements;
 import io.github.digitalsmile.gwent.app.match.overlay.OverlayInks;
 import io.github.digitalsmile.gwent.app.match.overlay.SignPainter;
@@ -26,6 +31,8 @@ import io.github.digitalsmile.gwent.app.match.present.Presenter;
 import io.github.digitalsmile.gwent.app.match.view.CardView;
 import io.github.digitalsmile.gwent.app.match.view.PileView;
 import io.github.digitalsmile.gwent.app.match.view.Scoreboard;
+import io.github.digitalsmile.gwent.app.settings.Settings;
+import io.github.digitalsmile.gwent.app.settings.SettingsStore;
 import io.github.digitalsmile.gwent.render.board.BoardLayout;
 import io.github.digitalsmile.gwent.render.board.Lane;
 import io.github.digitalsmile.gwent.render.board.Pile;
@@ -48,7 +55,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
-import java.util.function.Supplier;
+import java.util.function.Function;
 
 /// The match on the board (M3 slices 1 to 4, ADR 0043 to ADR 0046): the [BoardScene] of the
 /// [MatchController]'s table in a continuous `canvas3d`, the card numbers ([CardLabels]), the board's
@@ -68,13 +75,20 @@ import java.util.function.Supplier;
 /// and letting go on a row plays it there; a special plays when let go anywhere on the board;
 /// anywhere else it goes back to the hand. The click that ends a drag is ignored.
 ///
-/// @param newMatch makes a fresh controller: at start and from the result panel
-/// @param ai       works out the opponent's moves
-/// @param inks     the colours of the card numbers
-/// @param signs    the colours of the board's signs
-/// @param motion   the motion tokens, at the speed setting
-public record MatchScreen(Supplier<MatchController> newMatch, AiRunner ai, LabelInks inks, OverlayInks signs,
-                          MotionTokens motion) implements Widget.Stateful {
+/// The menu (ADR 0048) switches the language at once: the HUD, the log, the banners and the cards'
+/// names follow; the choice is kept by the [SettingsStore].
+///
+/// @param newMatch  makes a fresh controller with the settings: at start, from the result panel and
+///                  from the menu
+/// @param ai        works out the opponent's moves
+/// @param inks      the colours of the card numbers
+/// @param signs     the colours of the board's signs
+/// @param motion    the motion tokens, at the speed setting
+/// @param settings  where the menu's choices are kept
+/// @param cardNames the cards' names and abilities in a language
+public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner ai, LabelInks inks, OverlayInks signs,
+                          MotionTokens motion, SettingsStore settings, Function<Language, CardNames> cardNames)
+        implements Widget.Stateful {
 
     public static final String ROOT = "match";
     public static final String STAGE = "match-stage";
@@ -92,6 +106,8 @@ public record MatchScreen(Supplier<MatchController> newMatch, AiRunner ai, Label
         Objects.requireNonNull(inks, "inks");
         Objects.requireNonNull(signs, "signs");
         Objects.requireNonNull(motion, "motion");
+        Objects.requireNonNull(settings, "settings");
+        Objects.requireNonNull(cardNames, "cardNames");
     }
 
     @Override
@@ -116,6 +132,8 @@ public record MatchScreen(Supplier<MatchController> newMatch, AiRunner ai, Label
         private OptionalInt pressed = OptionalInt.empty();
         private boolean dragging;
         private boolean afterDrag;
+        private Settings settings;
+        private boolean menuOpen;
 
         /// The AI's move, kept until the animation playing ends.
         private record Answer(MatchController controller, long revision, Action action) {
@@ -128,7 +146,8 @@ public record MatchScreen(Supplier<MatchController> newMatch, AiRunner ai, Label
             announcements = new Announcements(widget().motion());
             renderer = new BoardRenderer(scene, _ -> {
             });
-            start(widget().newMatch().get());
+            settings = widget().settings().load();
+            start(widget().newMatch().apply(settings));
         }
 
         @Override
@@ -153,9 +172,14 @@ public record MatchScreen(Supplier<MatchController> newMatch, AiRunner ai, Label
             var labels = new CardLabels(() -> scene, () -> views, widget().inks());
             layers.add(new Canvas(labels, null, Attributes.NONE.id(LABELS), _ -> true));
             var signs = new SignPainter(() -> scene, () -> views, () -> board, () -> announcements.at(seconds()),
-                    widget().signs(), MatchSession.HUMAN);
+                    widget().signs(), MatchSession.HUMAN, this::texts);
             layers.add(new Canvas(signs, null, Attributes.NONE.id(SIGNS), _ -> true));
-            layers.addAll(MatchHud.of(status, this::command, this::restart, busy()));
+            layers.addAll(MatchHud.of(status, texts(), this::command, this::restart, busy()));
+            var menu = new MatchMenu.Actions(this::toggleMenu, this::language, this::restart);
+            layers.add(MatchMenu.button(texts(), menu));
+            if (menuOpen) {
+                layers.add(MatchMenu.panel(settings, texts(), menu));
+            }
             return new SceneInput(new Stack(layers, Attributes.NONE.id(STAGE)), this, Attributes.NONE.id(ROOT));
         }
 
@@ -178,6 +202,37 @@ public record MatchScreen(Supplier<MatchController> newMatch, AiRunner ai, Label
 
         Announcements announcements() {
             return announcements;
+        }
+
+        Settings settings() {
+            return settings;
+        }
+
+        boolean menuOpen() {
+            return menuOpen;
+        }
+
+        /// The current language's texts.
+        private Texts texts() {
+            return controller.lexicon().texts();
+        }
+
+        private void toggleMenu() {
+            setState(() -> menuOpen = !menuOpen);
+        }
+
+        /// Speaks `language` from now on, and keeps the choice.
+        private void language(Language language) {
+            setState(() -> {
+                settings = settings.withLanguage(language);
+                widget().settings().save(settings);
+                controller.lexicon(lexicon(language));
+                status = controller.status();
+            });
+        }
+
+        private Lexicon lexicon(Language language) {
+            return new Lexicon(Texts.of(language), widget().cardNames().apply(language));
         }
 
         /// Whether an action is being played: input waits for it.
@@ -340,7 +395,10 @@ public record MatchScreen(Supplier<MatchController> newMatch, AiRunner ai, Label
         }
 
         private void restart() {
-            setState(() -> start(widget().newMatch().get()));
+            setState(() -> {
+                menuOpen = false;
+                start(widget().newMatch().apply(settings));
+            });
         }
 
         private void start(MatchController next) {
@@ -408,7 +466,7 @@ public record MatchScreen(Supplier<MatchController> newMatch, AiRunner ai, Label
             scene.piles(piles(board));
             scene.cards(keyframe.cards(), new Motion(widget().motion(), keyframe.entrances(), keyframe.exits(), Map.of()));
             views = keyframe.views();
-            announcements.fire(keyframe.cues(), seconds());
+            announcements.fire(keyframe.cues(), seconds(), texts());
         }
 
         /// The scene's piles of `board`.

@@ -1,6 +1,6 @@
 package io.github.digitalsmile.gwent.app.match.input;
 
-import io.github.digitalsmile.gwent.app.match.view.MatchProjection;
+import io.github.digitalsmile.gwent.app.i18n.Msg;
 import io.github.digitalsmile.gwent.app.match.input.Intent.Clear;
 import io.github.digitalsmile.gwent.app.match.input.Intent.Nothing;
 import io.github.digitalsmile.gwent.app.match.input.Intent.Select;
@@ -8,13 +8,14 @@ import io.github.digitalsmile.gwent.app.match.input.Intent.Submit;
 import io.github.digitalsmile.gwent.app.match.input.Target.Elsewhere;
 import io.github.digitalsmile.gwent.app.match.input.Target.OnCard;
 import io.github.digitalsmile.gwent.app.match.input.Target.OnLane;
-import io.github.digitalsmile.gwent.rules.action.Action;
+import io.github.digitalsmile.gwent.app.match.view.MatchProjection;
 import io.github.digitalsmile.gwent.rules.action.Action.Choose;
 import io.github.digitalsmile.gwent.rules.action.Action.Mulligan;
 import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
 import io.github.digitalsmile.gwent.rules.action.Action.PlaySpecial;
 import io.github.digitalsmile.gwent.rules.action.Action.UseLeader;
 import io.github.digitalsmile.gwent.rules.action.Action.UseOrder;
+import io.github.digitalsmile.gwent.rules.action.Action;
 import io.github.digitalsmile.gwent.rules.resolution.ChoiceKind;
 import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Phase;
@@ -49,7 +50,7 @@ public final class BoardInput {
     /// What a click on `target` means, with `selected` picked up.
     public static Intent click(GameState state, int viewer, List<Action> legal, OptionalInt selected, Target target) {
         if (legal.isEmpty() || state.activePlayer() != viewer) {
-            return new Nothing("it is not your move");
+            return new Nothing(Msg.NOT_YOUR_MOVE);
         }
         if (state.phase() == Phase.MULLIGAN) {
             return mulligan(legal, target);
@@ -95,7 +96,7 @@ public final class BoardInput {
         if (target instanceof OnCard(int key) && legal.contains(new Mulligan(key))) {
             return new Submit(new Mulligan(key));
         }
-        return new Nothing("pick a hand card to swap, or press Done");
+        return new Nothing(Msg.PICK_A_CARD_TO_SWAP);
     }
 
     private static Intent choose(GameState state, int viewer, List<Action> legal, Target target) {
@@ -113,7 +114,7 @@ public final class BoardInput {
             default -> {
             }
         }
-        return new Nothing("choose one of the marked cards or from the panel");
+        return new Nothing(Msg.CHOOSE_MARKED);
     }
 
     private static Intent turn(GameState state, int viewer, List<Action> legal, OptionalInt selected, Target target) {
@@ -149,8 +150,8 @@ public final class BoardInput {
                     new Submit(new UseLeader());
             case OnCard(int key) when state.zoneOf(key) == Zone.HAND && state.sideOf(key) == viewer ->
                     pickUp(legal, key);
-            case OnCard _ -> new Nothing("that card has nothing to do now");
-            case OnLane _, Elsewhere _ -> new Nothing("pick up a card from your hand first");
+            case OnCard _ -> new Nothing(Msg.CARD_HAS_NOTHING_TO_DO);
+            case OnLane _, Elsewhere _ -> new Nothing(Msg.PICK_UP_FIRST);
         };
     }
 
@@ -160,21 +161,21 @@ public final class BoardInput {
             case PlaySpecial(int id) -> id == key;
             default -> false;
         });
-        return playable ? new Select(key) : new Nothing("that card cannot be played now");
+        return playable ? new Select(key) : new Nothing(Msg.CANNOT_PLAY_NOW);
     }
 
     /// The legal play of `card` onto the row of `zone` nearest to `index`.
     private static Intent play(List<Action> legal, int card, Zone zone, int index) {
         var row = zone.row();
         if (row.isEmpty()) {
-            return new Nothing("drop it on a row");
+            return new Nothing(Msg.DROP_ON_A_ROW);
         }
         return legal.stream()
                 .filter(action -> action instanceof PlayCard(int id, Row r, int _) && id == card && r == row.get())
                 .map(PlayCard.class::cast)
                 .min(Comparator.comparingInt(play -> Math.abs(play.index() - index)))
                 .<Intent>map(Submit::new)
-                .orElseGet(() -> new Nothing("it cannot go on that row"));
+                .orElseGet(() -> new Nothing(Msg.NOT_THAT_ROW));
     }
 
     private static Choose choice(int option) {

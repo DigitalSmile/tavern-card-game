@@ -7,6 +7,8 @@ import dev.goldberry.paint.StyledPainter;
 import dev.goldberry.paint.stroke.Stroke;
 import dev.goldberry.render.model.LogicalSize;
 import dev.goldberry.text.font.Font;
+import io.github.digitalsmile.gwent.app.i18n.Msg;
+import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.match.overlay.Sign.Crown;
 import io.github.digitalsmile.gwent.app.match.overlay.Sign.Diamond;
 import io.github.digitalsmile.gwent.app.match.overlay.Sign.Label;
@@ -32,8 +34,10 @@ import java.util.function.Supplier;
 /// @param board   the scoreboard shown now
 /// @param moment  the announcements now
 /// @param viewer  the seat the table is seen from
+/// @param texts   the current language's texts (ADR 0048)
 public record SignPainter(Supplier<BoardScene> scene, Supplier<Map<Integer, CardView>> views,
-                          Supplier<Scoreboard> board, Supplier<Moment> moment, OverlayInks inks, int viewer)
+                          Supplier<Scoreboard> board, Supplier<Moment> moment, OverlayInks inks, int viewer,
+                          Supplier<Texts> texts)
         implements StyledPainter {
 
     public SignPainter {
@@ -42,6 +46,7 @@ public record SignPainter(Supplier<BoardScene> scene, Supplier<Map<Integer, Card
         Objects.requireNonNull(board, "board");
         Objects.requireNonNull(moment, "moment");
         Objects.requireNonNull(inks, "inks");
+        Objects.requireNonNull(texts, "texts");
     }
 
     /// The signs of a view of `width` × `height` pixels.
@@ -49,7 +54,7 @@ public record SignPainter(Supplier<BoardScene> scene, Supplier<Map<Integer, Card
         double aspect = width / height;
         var camera = scene.get().camera();
         return SignLayout.of(width, height, point -> camera.screen(point, aspect), board.get(),
-                Tally.of(views.get(), viewer), moment.get(), inks);
+                Tally.of(views.get(), viewer), moment.get(), inks, texts.get().get(Msg.PASSED));
     }
 
     @Override

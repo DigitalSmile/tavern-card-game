@@ -1,9 +1,11 @@
 package io.github.digitalsmile.gwent.app;
 
 import io.github.digitalsmile.gwent.ai.agent.Tier;
+import io.github.digitalsmile.gwent.app.i18n.Language;
 
 import java.time.Duration;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.OptionalLong;
 
 /// The game's own arguments. Everything else goes to Goldberry's launcher (`--frames=N`,
@@ -17,7 +19,9 @@ import java.util.OptionalLong;
 ///               timeline shows the move (ADR 0044)
 /// @param speed  the animation speed setting (`--speed=1|1.5|2`, design system 1.3)
 /// @param autoplay an agent plays the human's seat too (`--autoplay`): a match that plays itself
-public record GameOptions(boolean spike, OptionalLong seed, Tier tier, Duration aiPace, double speed, boolean autoplay) {
+/// @param language the language of this run (`--lang=en|ru`), over the stored setting (ADR 0048)
+public record GameOptions(boolean spike, OptionalLong seed, Tier tier, Duration aiPace, double speed, boolean autoplay,
+                          Optional<Language> language) {
 
     static final String SPIKE = "--spike";
     static final String SEED = "--seed=";
@@ -26,10 +30,12 @@ public record GameOptions(boolean spike, OptionalLong seed, Tier tier, Duration 
     static final Duration DEFAULT_AI_PACE = Duration.ZERO;
     static final String SPEED = "--speed=";
     static final String AUTOPLAY = "--autoplay";
+    static final String LANGUAGE = "--lang=";
 
     public GameOptions {
         Objects.requireNonNull(seed, "seed");
         Objects.requireNonNull(tier, "tier");
+        Objects.requireNonNull(language, "language");
         if (!(speed >= 1 && speed <= 2)) {
             throw new IllegalArgumentException("--speed is between 1 and 2, not " + speed);
         }
@@ -48,6 +54,7 @@ public record GameOptions(boolean spike, OptionalLong seed, Tier tier, Duration 
         var pace = DEFAULT_AI_PACE;
         var autoplay = false;
         var speed = 1.0;
+        var language = Optional.<Language>empty();
         for (var arg : args) {
             if (arg.equals(SPIKE)) {
                 spike = true;
@@ -65,9 +72,11 @@ public record GameOptions(boolean spike, OptionalLong seed, Tier tier, Duration 
                 pace = Duration.ofMillis(number(arg, AI_PACE));
             } else if (arg.startsWith(AI)) {
                 tier = Tier.parse(arg.substring(AI.length()));
+            } else if (arg.startsWith(LANGUAGE)) {
+                language = Optional.of(Language.parse(arg.substring(LANGUAGE.length())));
             }
         }
-        return new GameOptions(spike, seed, tier, pace, speed, autoplay);
+        return new GameOptions(spike, seed, tier, pace, speed, autoplay, language);
     }
 
     private static long number(String arg, String prefix) {

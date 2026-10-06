@@ -1,7 +1,9 @@
 package io.github.digitalsmile.gwent.app.match;
 
 import io.github.digitalsmile.gwent.app.card.CardLooks;
-import io.github.digitalsmile.gwent.app.match.hud.CardNames;
+import io.github.digitalsmile.gwent.app.i18n.Lexicon;
+import io.github.digitalsmile.gwent.app.i18n.Msg;
+import io.github.digitalsmile.gwent.app.i18n.Phrase;
 import io.github.digitalsmile.gwent.app.match.hud.EventLines;
 import io.github.digitalsmile.gwent.app.match.hud.MatchStatus;
 import io.github.digitalsmile.gwent.app.match.hud.MatchStatusBuilder;
@@ -28,13 +30,13 @@ public final class MatchController {
 
     private final MatchSession session;
     private final CardLooks looks;
-    private final CardNames names;
-    private final List<String> log = new ArrayList<>();
+    private Lexicon lexicon;
+    private final List<Phrase> log = new ArrayList<>();
     private MatchProjection.Table table;
     private List<Action> legal;
     private OptionalInt selected = OptionalInt.empty();
     private OptionalInt hovered = OptionalInt.empty();
-    private Optional<String> message = Optional.empty();
+    private Optional<Phrase> message = Optional.empty();
     private OptionalLong aiPending = OptionalLong.empty();
     private Optional<Change> change = Optional.empty();
     private final Change opening;
@@ -47,10 +49,10 @@ public final class MatchController {
         }
     }
 
-    public MatchController(MatchSession session, CardLooks looks, CardNames names) {
+    public MatchController(MatchSession session, CardLooks looks, Lexicon lexicon) {
         this.session = Objects.requireNonNull(session, "session");
         this.looks = Objects.requireNonNull(looks, "looks");
-        this.names = Objects.requireNonNull(names, "names");
+        this.lexicon = Objects.requireNonNull(lexicon, "lexicon");
         record(session.events());
         refresh();
         opening = new Change(MatchProjection.Table.EMPTY, table, session.events());
@@ -64,6 +66,17 @@ public final class MatchController {
 
     public MatchSession session() {
         return session;
+    }
+
+    /// What the match says, and in which language.
+    public Lexicon lexicon() {
+        return lexicon;
+    }
+
+    /// Speaks `lexicon` from now on (ADR 0048): the status, the log and the cards' views.
+    public void lexicon(Lexicon lexicon) {
+        this.lexicon = Objects.requireNonNull(lexicon, "lexicon");
+        refresh();
     }
 
     /// The cards on the table and their views.
@@ -84,7 +97,7 @@ public final class MatchController {
     }
 
     public MatchStatus status() {
-        return MatchStatusBuilder.of(session.state(), MatchSession.HUMAN, legal, names, selected,
+        return MatchStatusBuilder.of(session.state(), MatchSession.HUMAN, legal, lexicon, selected,
                 hovered.isPresent() ? table.view(hovered.getAsInt()) : Optional.empty(), log, message);
     }
 
@@ -100,7 +113,7 @@ public final class MatchController {
     /// A click on the board.
     public void click(Target target) {
         if (!session.humanToAct()) {
-            message = Optional.of("Wait for the opponent.");
+            message = Optional.of(Phrase.of(Msg.WAIT_FOR_OPPONENT));
             return;
         }
         switch (BoardInput.click(session.state(), MatchSession.HUMAN, legal, selected, target)) {
@@ -113,7 +126,7 @@ public final class MatchController {
                 selected = OptionalInt.empty();
                 message = Optional.empty();
             }
-            case Intent.Nothing(var reason) -> message = Optional.of(reason);
+            case Intent.Nothing(var reason) -> message = Optional.of(Phrase.of(reason));
         }
     }
 
@@ -184,9 +197,9 @@ public final class MatchController {
         return aiPending.isPresent();
     }
 
-    /// Every log line so far.
+    /// Every log line so far, in the current language.
     public List<String> log() {
-        return List.copyOf(log);
+        return log.stream().map(lexicon::say).toList();
     }
 
     private void submit(Action action) {
@@ -195,7 +208,7 @@ public final class MatchController {
         try {
             apply(action);
         } catch (IllegalActionException e) {
-            message = Optional.of("Not allowed: " + e.reason() + ".");
+            message = Optional.of(Phrase.of(Msg.NOT_ALLOWED, e.reason()));
             refresh();
         }
     }
@@ -216,12 +229,13 @@ public final class MatchController {
     }
 
     private void record(List<Event> events) {
-        log.addAll(EventLines.of(events, session.state(), MatchSession.HUMAN, names.name()));
+        log.addAll(EventLines.of(events, session.state(), MatchSession.HUMAN));
     }
 
     private void refresh() {
         legal = session.legalActions();
-        table = MatchProjection.of(session.state(), MatchSession.HUMAN, looks, names.name(), names.ability());
+        table = MatchProjection.of(session.state(), MatchSession.HUMAN, looks, lexicon.cards().name(),
+                lexicon.cards().ability());
         if (selected.isPresent() && table.view(selected.getAsInt()).isEmpty()) {
             selected = OptionalInt.empty();
         }

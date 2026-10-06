@@ -58,8 +58,9 @@ public final class SignLayout {
     /// @param width   the view's width in pixels
     /// @param height  the view's height in pixels
     /// @param project a point on the board to fractions of the view (x across, y down)
+    /// @param passed  what a "passed" plaque says, in the current language (ADR 0048)
     public static List<Sign> of(double width, double height, Function<Vec3, Vec3> project, Scoreboard board,
-                                Tally tally, Moment moment, OverlayInks inks) {
+                                Tally tally, Moment moment, OverlayInks inks, String passed) {
         var out = new ArrayList<Sign>();
         if (width <= 0 || height <= 0) {
             return out;
@@ -75,7 +76,7 @@ public final class SignLayout {
         coin(frame, board, moment.coin(), inks, out);
         for (var seat : Seat.values()) {
             if (board.side(seat).passed()) {
-                plaque(frame, seat, moment.stamp(seat), inks, out);
+                plaque(frame, seat, moment.stamp(seat), inks, passed, out);
             }
         }
         moment.banner().ifPresent(shown -> banner(frame, shown, inks, out));
@@ -181,13 +182,13 @@ public final class SignLayout {
     }
 
     /// A seat's "passed" plaque, stamped down: from 1.6 times its size and transparent to rest.
-    private static void plaque(Frame frame, Seat seat, double stamp, OverlayInks inks, List<Sign> out) {
+    private static void plaque(Frame frame, Seat seat, double stamp, OverlayInks inks, String passed, List<Sign> out) {
         double grow = 1 + 0.6 * (1 - stamp) * (1 - stamp);
         double x = frame.width() / 2;
         double y = seat == Seat.OPPONENT ? frame.y(PLAQUE_Y) : frame.height() - frame.y(PLAQUE_Y);
         out.add(new Plate(x, y, frame.size(157) * grow, frame.size(43) * grow, frame.size(6),
                 OverlayInks.fade(inks.disc(), stamp), OverlayInks.fade(inks.edge(), stamp), frame.size(2)));
-        out.add(new Label(x, y, frame.size(24) * grow, "PASSED", OverlayInks.fade(inks.text(), stamp)));
+        out.add(new Label(x, y, frame.size(24) * grow, passed, OverlayInks.fade(inks.text(), stamp)));
     }
 
     private static void banner(Frame frame, Moment.Shown shown, OverlayInks inks, List<Sign> out) {

@@ -13,7 +13,6 @@ import io.github.digitalsmile.gwent.rules.status.Status;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -146,11 +145,11 @@ public final class MatchProjection {
         }
     }
 
-    private static List<String> statuses(GameState state, int id) {
-        var out = new ArrayList<String>();
+    private static List<Status> statuses(GameState state, int id) {
+        var out = new ArrayList<Status>();
         for (var status : Status.values()) {
             if (state.hasStatus(id, status)) {
-                out.add(status.name().toLowerCase(Locale.ROOT));
+                out.add(status);
             }
         }
         return out;

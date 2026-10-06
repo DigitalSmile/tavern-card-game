@@ -1,5 +1,6 @@
 package io.github.digitalsmile.gwent.app.match.overlay;
 
+import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.match.present.Cue;
 import io.github.digitalsmile.gwent.app.match.view.Seat;
 import io.github.digitalsmile.gwent.render.motion.MotionTokens;
@@ -35,10 +36,10 @@ public final class Announcements {
         this.tokens = Objects.requireNonNull(tokens, "tokens");
     }
 
-    /// Fires `cues` at `now`; a newer banner replaces the one up.
-    public void fire(List<Cue> cues, double now) {
+    /// Fires `cues` at `now`, banners in the language of `texts`; a newer banner replaces the one up.
+    public void fire(List<Cue> cues, double now, Texts texts) {
         for (var cue : cues) {
-            Banner.of(cue).ifPresent(value -> banner = Optional.of(new Fired(value, now)));
+            Banner.of(cue, texts).ifPresent(value -> banner = Optional.of(new Fired(value, now)));
             switch (cue) {
                 case Cue.Pass(var seat) -> stamps.put(seat, now);
                 case Cue.Turn _, Cue.Coin _ -> coin = now;

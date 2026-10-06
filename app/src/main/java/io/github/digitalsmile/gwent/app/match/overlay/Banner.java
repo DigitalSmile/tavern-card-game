@@ -1,5 +1,7 @@
 package io.github.digitalsmile.gwent.app.match.overlay;
 
+import io.github.digitalsmile.gwent.app.i18n.Msg;
+import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.match.present.Cue;
 import io.github.digitalsmile.gwent.app.match.view.Seat;
 
@@ -36,19 +38,23 @@ public record Banner(String title, String subtitle, Cloth cloth, double in, doub
         Objects.requireNonNull(cloth, "cloth");
     }
 
-    /// The banner `cue` raises, if any.
-    public static Optional<Banner> of(Cue cue) {
+    /// The banner `cue` raises, if any, in the language of `texts` (ADR 0048).
+    public static Optional<Banner> of(Cue cue, Texts texts) {
         return switch (cue) {
-            case Cue.Coin(var first) -> Optional.of(new Banner(first == Seat.PLAYER ? "You go first" : "Opponent goes first",
+            case Cue.Coin(var first) -> Optional.of(new Banner(
+                    texts.get(first == Seat.PLAYER ? Msg.BANNER_YOU_FIRST : Msg.BANNER_OPPONENT_FIRST),
                     "", cloth(first), 0.2, 0.9, 0.3));
-            case Cue.Turn(var seat) -> Optional.of(new Banner(seat == Seat.PLAYER ? "Your turn" : "Opponent's turn", "",
+            case Cue.Turn(var seat) -> Optional.of(new Banner(
+                    texts.get(seat == Seat.PLAYER ? Msg.BANNER_YOUR_TURN : Msg.BANNER_OPPONENT_TURN), "",
                     cloth(seat), 0.2, 0.5, 0.2));
             case Cue.Pass _ -> Optional.empty();
             case Cue.RoundOver(int round, int player, int opponent, var winner, int _, int _) -> Optional.of(new Banner(
-                    winner.map(seat -> seat == Seat.PLAYER ? "Round won" : "Round lost").orElse("Round drawn"),
-                    "Round " + round + " · " + player + " – " + opponent,
+                    texts.get(winner.map(seat -> seat == Seat.PLAYER ? Msg.BANNER_ROUND_WON : Msg.BANNER_ROUND_LOST)
+                            .orElse(Msg.BANNER_ROUND_DRAWN)),
+                    texts.get(Msg.BANNER_ROUND_SCORE, round, player, opponent),
                     winner.map(seat -> seat == Seat.PLAYER ? Cloth.WON : Cloth.OPPONENT).orElse(Cloth.PLAIN), 0.2, 1.5, 0.3));
-            case Cue.RoundStart(int round) -> Optional.of(new Banner("Round " + round, "", Cloth.PLAIN, 0.2, 0.6, 0.2));
+            case Cue.RoundStart(int round) -> Optional.of(new Banner(texts.get(Msg.ROUND, round), "", Cloth.PLAIN,
+                    0.2, 0.6, 0.2));
         };
     }
 

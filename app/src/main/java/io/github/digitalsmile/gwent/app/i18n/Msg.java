@@ -1,0 +1,158 @@
+package io.github.digitalsmile.gwent.app.i18n;
+
+/// Every text of the HUD, the log and the board's signs, by key (ADR 0048). Each language's bundle
+/// (`texts_<code>.properties`) has a pattern for every key, with the same `%n$s` arguments, which
+/// `TextsTest` checks.
+public enum Msg {
+
+    // The log: one line per event worth noticing, from the human's seat.
+    LOG_YOU_FIRST,
+    LOG_OPPONENT_FIRST,
+    LOG_ROUND,
+    LOG_YOU_SWAP,
+    LOG_YOU_PLAY_ON_ROW,
+    LOG_OPPONENT_PLAYS_ON_ROW,
+    LOG_YOU_PLAY,
+    LOG_OPPONENT_PLAYS,
+    LOG_YOU_USE_ORDER,
+    LOG_OPPONENT_USES_ORDER,
+    LOG_POWER,
+    LOG_GAINS,
+    LOG_LOSES,
+    LOG_DESTROYED,
+    LOG_BANISHED,
+    LOG_APPEARS_YOURS,
+    LOG_APPEARS_THEIRS,
+    LOG_SUMMONED_YOURS,
+    LOG_SUMMONED_THEIRS,
+    LOG_YOU_PASS,
+    LOG_OPPONENT_PASSES,
+    LOG_ROUND_ENDED,
+    LOG_MATCH_ENDED,
+    A_CARD,
+    ROW_IN_MELEE,
+    ROW_IN_RANGED,
+
+    // Verdicts: the log, the prompt and the result screen.
+    VERDICT_YOU_WIN_ROUND,
+    VERDICT_OPPONENT_WINS_ROUND,
+    VERDICT_ROUND_DRAW,
+    VERDICT_YOU_WIN_MATCH,
+    VERDICT_OPPONENT_WINS_MATCH,
+    VERDICT_MATCH_DRAW,
+
+    // Power changes, as the log names their cause.
+    CAUSE_RESET,
+    CAUSE_DAMAGE,
+    CAUSE_BOOST,
+    CAUSE_SET,
+    CAUSE_HEAL,
+
+    // Statuses.
+    STATUS_SHIELD,
+    STATUS_LOCK,
+    STATUS_DOOMED,
+    STATUS_ZEAL,
+    STATUS_VEIL,
+    STATUS_RESILIENCE,
+    STATUS_SPYING,
+    STATUS_POISON,
+    STATUS_IMMUNITY,
+    STATUS_DEFENDER,
+
+    // The HUD's buttons and prompt.
+    ROUND,
+    COMMAND_DONE,
+    COMMAND_PASS,
+    COMMAND_END_TURN,
+    COMMAND_LEADER,
+    LEADER_ABILITY,
+    PROMPT_MATCH_OVER,
+    PROMPT_OPPONENT_MULLIGAN,
+    PROMPT_OPPONENT_THINKING,
+    PROMPT_MULLIGAN,
+    PROMPT_PLAY_SPECIAL,
+    PROMPT_PLAY_UNIT,
+    PROMPT_ORDERS_OR_END,
+    PROMPT_YOUR_TURN,
+
+    // The choice panel.
+    QUESTION_FROM,
+    QUESTION,
+    CHOOSE_TARGETS,
+    CHOOSE_TARGET,
+    CHOOSE_ROW,
+    CHOOSE_CARD,
+    CHOOSE_YES_NO,
+    OPTION_SKIP,
+    OPTION_TARGET,
+    OPTION_YES,
+    OPTION_NO,
+    ROW_MELEE,
+    ROW_RANGED,
+    ROW_YOUR_MELEE,
+    ROW_YOUR_RANGED,
+    ROW_ENEMY_MELEE,
+    ROW_ENEMY_RANGED,
+    WHERE_YOURS,
+    WHERE_ENEMY,
+    ZONE_DECK,
+    ZONE_HAND,
+    ZONE_MELEE,
+    ZONE_RANGED,
+    ZONE_GRAVEYARD,
+    ZONE_BANISHED,
+    ZONE_COMMAND,
+
+    // The hovered card's panel.
+    HIDDEN_CARD,
+    TYPE_UNIT,
+    TYPE_SPECIAL,
+    TYPE_ARTIFACT,
+    TYPE_STRATAGEM,
+    TYPE_LEADER_ABILITY,
+    STAT_POWER,
+    STAT_BASE,
+    STAT_ARMOR,
+    STAT_CHARGES,
+    STAT_COOLDOWN,
+    STAT_PROVISION,
+    STATUS_LINE,
+
+    // Why a click did nothing.
+    WAIT_FOR_OPPONENT,
+    NOT_ALLOWED,
+    NOT_YOUR_MOVE,
+    PICK_A_CARD_TO_SWAP,
+    CHOOSE_MARKED,
+    CARD_HAS_NOTHING_TO_DO,
+    PICK_UP_FIRST,
+    CANNOT_PLAY_NOW,
+    DROP_ON_A_ROW,
+    NOT_THAT_ROW,
+
+    // The board's banners and plaques.
+    BANNER_YOU_FIRST,
+    BANNER_OPPONENT_FIRST,
+    BANNER_YOUR_TURN,
+    BANNER_OPPONENT_TURN,
+    BANNER_ROUND_WON,
+    BANNER_ROUND_LOST,
+    BANNER_ROUND_DRAWN,
+    BANNER_ROUND_SCORE,
+    PASSED,
+
+    // The result screen.
+    VICTORY,
+    DEFEAT,
+    DRAW,
+    RESULT_ROUND,
+    RESULT_ROUNDS_WON,
+    NEW_MATCH,
+
+    // The menu.
+    MENU,
+    MENU_TITLE,
+    MENU_LANGUAGE,
+    MENU_CLOSE
+}

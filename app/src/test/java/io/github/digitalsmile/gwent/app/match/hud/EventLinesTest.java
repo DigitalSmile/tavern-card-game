@@ -1,7 +1,9 @@
 package io.github.digitalsmile.gwent.app.match.hud;
 
+import io.github.digitalsmile.gwent.app.i18n.Language;
+import io.github.digitalsmile.gwent.app.i18n.Msg;
+import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.match.MatchFixture;
-import io.github.digitalsmile.gwent.rules.event.Event;
 import io.github.digitalsmile.gwent.rules.event.Event.CoinFlipped;
 import io.github.digitalsmile.gwent.rules.event.Event.MatchEnded;
 import io.github.digitalsmile.gwent.rules.event.Event.MulliganSwapped;
@@ -9,6 +11,7 @@ import io.github.digitalsmile.gwent.rules.event.Event.Passed;
 import io.github.digitalsmile.gwent.rules.event.Event.RoundEnded;
 import io.github.digitalsmile.gwent.rules.event.Event.RoundStarted;
 import io.github.digitalsmile.gwent.rules.event.Event.TurnStarted;
+import io.github.digitalsmile.gwent.rules.event.Event;
 import io.github.digitalsmile.gwent.rules.state.Outcome;
 import org.junit.jupiter.api.Test;
 
@@ -19,7 +22,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class EventLinesTest {
 
     private static List<String> lines(Event... events) {
-        return EventLines.of(List.of(events), MatchFixture.vanilla(41).state(), 0, id -> "Card " + id);
+        return EventLines.of(List.of(events), MatchFixture.vanilla(41).state(), 0).stream()
+                .map(line -> Texts.english().say(line, id -> "Card " + id)).toList();
     }
 
     @Test
@@ -38,7 +42,18 @@ class EventLinesTest {
 
     @Test
     void verdicts() {
-        assertEquals("The round is a draw", EventLines.verdict(Outcome.DRAW, 0, "the round"));
-        assertEquals("You win the match", EventLines.verdict(Outcome.PLAYER_1_WINS, 1, "the match"));
+        assertEquals(Msg.VERDICT_ROUND_DRAW, EventLines.roundVerdict(Outcome.DRAW, 0));
+        assertEquals(Msg.VERDICT_YOU_WIN_MATCH, EventLines.matchVerdict(Outcome.PLAYER_1_WINS, 1));
+        assertEquals(Msg.VERDICT_OPPONENT_WINS_ROUND, EventLines.roundVerdict(Outcome.PLAYER_1_WINS, 0));
+    }
+
+    @Test
+    void aLineKeepsCardIdsAndIsSaidInAnyLanguage() {
+        var state = MatchFixture.vanilla(41).state();
+        var line = EventLines.line(new Passed(1, false), state, 0).orElseThrow();
+        assertEquals("Противник пасует.", Texts.of(Language.RUSSIAN).say(line, id -> "?"));
+        var played = EventLines.of(List.of(new RoundEnded(2, 10, 12, Outcome.PLAYER_1_WINS, 0, 1)), state, 0).getFirst();
+        assertEquals("Раунд 2: вы 10, противник 12 — Противник выиграл раунд.",
+                Texts.of(Language.RUSSIAN).say(played, id -> "?"));
     }
 }

@@ -3,7 +3,9 @@ package io.github.digitalsmile.gwent.app.match;
 import io.github.digitalsmile.gwent.ai.agent.RandomAgent;
 import io.github.digitalsmile.gwent.ai.agent.Tier;
 import io.github.digitalsmile.gwent.app.card.CardLooks;
-import io.github.digitalsmile.gwent.app.match.hud.CardNames;
+import io.github.digitalsmile.gwent.app.i18n.CardNames;
+import io.github.digitalsmile.gwent.app.i18n.Lexicon;
+import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.cards.data.CardData;
 import io.github.digitalsmile.gwent.rules.action.Action;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
@@ -38,8 +40,13 @@ public final class MatchFixture {
         return new CardNames(id -> "Card " + id, _ -> "");
     }
 
+    /// English texts and [#names()].
+    public static Lexicon lexicon() {
+        return new Lexicon(Texts.english(), names());
+    }
+
     public static MatchController controller(MatchSession session) {
-        return new MatchController(session, CardLooks.standard(), names());
+        return new MatchController(session, CardLooks.standard(), lexicon());
     }
 
     /// Plays both seats at random until the human is to act and `until` holds for the legal actions;

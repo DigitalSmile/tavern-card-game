@@ -9,14 +9,20 @@ import dev.goldberry.render.model.LogicalSize;
 import dev.goldberry.widget.Widget;
 import dev.goldberry.widgets.Controls;
 import io.github.digitalsmile.gwent.app.card.CardLooks;
+import io.github.digitalsmile.gwent.app.i18n.CardNames;
+import io.github.digitalsmile.gwent.app.i18n.Language;
+import io.github.digitalsmile.gwent.app.i18n.Lexicon;
+import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.match.MatchConfig;
 import io.github.digitalsmile.gwent.app.match.MatchController;
 import io.github.digitalsmile.gwent.app.match.MatchSession;
-import io.github.digitalsmile.gwent.app.match.hud.CardNames;
 import io.github.digitalsmile.gwent.app.match.overlay.OverlayInks;
 import io.github.digitalsmile.gwent.app.match.screen.AiRunner;
 import io.github.digitalsmile.gwent.app.match.screen.LabelInks;
 import io.github.digitalsmile.gwent.app.match.screen.MatchScreen;
+import io.github.digitalsmile.gwent.app.settings.PreferencesStore;
+import io.github.digitalsmile.gwent.app.settings.Settings;
+import io.github.digitalsmile.gwent.app.settings.SettingsStore;
 import io.github.digitalsmile.gwent.app.spike.SpikeA;
 import io.github.digitalsmile.gwent.cards.data.CardData;
 import io.github.digitalsmile.gwent.render.motion.MotionTokens;
@@ -25,7 +31,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.random.RandomGenerator;
 
@@ -42,6 +50,7 @@ public final class GwentApp implements Application {
     private final CardData data;
     private final GameOptions options;
     private final RandomGenerator seeds;
+    private final Map<Language, CardNames> names = new EnumMap<>(Language.class);
     private int matches;
 
     public GwentApp(CardData data, GameOptions options, RandomGenerator seeds) {
@@ -59,20 +68,31 @@ public final class GwentApp implements Application {
         Goldberry.launch(new GwentApp(CardData.standard(), options, RandomGenerator.getDefault()), args);
     }
 
-    /// A fresh match: the `--seed` one first, then a new seed each time.
-    MatchController newMatch() {
+    /// A fresh match with `settings`: the `--seed` one first, then a new seed each time.
+    MatchController newMatch(Settings settings) {
         long seed = matches++ == 0 && options.seed().isPresent() ? options.seed().getAsLong() : seeds.nextLong();
         LOG.info("new match, seed {}, opponent tier {}", seed, options.tier().number());
         var session = MatchSession.starter(data, MatchConfig.tier1(seed).withTier(options.tier())
                 .withAutoplay(options.autoplay()));
-        return new MatchController(session, CardLooks.standard(), CardNames.english(data));
+        var language = settings.language();
+        return new MatchController(session, CardLooks.standard(), new Lexicon(Texts.of(language), cardNames(language)));
+    }
+
+    /// The cards' names and abilities in `language`, made once.
+    CardNames cardNames(Language language) {
+        return names.computeIfAbsent(language, value -> CardNames.of(data, value));
+    }
+
+    /// The user's stored settings, with this run's options over them.
+    SettingsStore settings() {
+        return PreferencesStore.user().overriding(stored -> options.language().map(stored::withLanguage).orElse(stored));
     }
 
     @Override
     public Widget root() {
         var tokens = ColorTokens.bundled();
         return new MatchScreen(this::newMatch, AiRunner.background(options.aiPace()), LabelInks.of(tokens),
-                OverlayInks.of(tokens), MotionTokens.bundled().withSpeed(options.speed()));
+                OverlayInks.of(tokens), MotionTokens.bundled().withSpeed(options.speed()), settings(), this::cardNames);
     }
 
     @Override

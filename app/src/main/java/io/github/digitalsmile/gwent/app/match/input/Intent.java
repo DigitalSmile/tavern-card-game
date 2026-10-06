@@ -1,5 +1,6 @@
 package io.github.digitalsmile.gwent.app.match.input;
 
+import io.github.digitalsmile.gwent.app.i18n.Msg;
 import io.github.digitalsmile.gwent.rules.action.Action;
 
 /// What a click means for the match.
@@ -18,6 +19,6 @@ public sealed interface Intent {
     }
 
     /// Nothing happens; `reason` says why, for the HUD.
-    record Nothing(String reason) implements Intent {
+    record Nothing(Msg reason) implements Intent {
     }
 }

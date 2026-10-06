@@ -10,11 +10,15 @@ import dev.goldberry.offscreen.Session;
 import dev.goldberry.widget.Element;
 import dev.goldberry.widget.semantics.Role;
 import dev.goldberry.widgets.Controls;
+import io.github.digitalsmile.gwent.app.i18n.Language;
 import io.github.digitalsmile.gwent.app.match.AiTurn;
 import io.github.digitalsmile.gwent.app.match.MatchFixture;
 import io.github.digitalsmile.gwent.app.match.MatchSession;
+import io.github.digitalsmile.gwent.app.match.menu.MatchMenu;
 import io.github.digitalsmile.gwent.app.match.overlay.OverlayInks;
 import io.github.digitalsmile.gwent.app.match.view.Seat;
+import io.github.digitalsmile.gwent.app.settings.Settings;
+import io.github.digitalsmile.gwent.app.settings.SettingsStore;
 import io.github.digitalsmile.gwent.render.board.BoardLayout;
 import io.github.digitalsmile.gwent.render.board.Lane;
 import io.github.digitalsmile.gwent.render.board.Pile;
@@ -55,6 +59,7 @@ class MatchScreenTest {
     private static final double ASPECT = WIDTH / (double) HEIGHT;
 
     private final Deque<Pending> pending = new ArrayDeque<>();
+    private final SettingsStore settings = SettingsStore.inMemory(Settings.DEFAULT);
     private Session session;
     private MatchScreen.ScreenState state;
 
@@ -67,8 +72,8 @@ class MatchScreenTest {
         sheets.add(Stylesheet.resource(CascadeLayer.APPLICATION, MatchScreen.class, "match.css"));
         AiRunner queued = (turn, answer) -> pending.add(new Pending(turn, answer));
         session = Offscreen.of(WIDTH, HEIGHT).stylesheets(sheets).session(new MatchScreen(
-                () -> MatchFixture.controller(MatchFixture.vanilla(61)), queued, LabelInks.of(ColorTokens.bundled()),
-                OverlayInks.of(ColorTokens.bundled()), MotionTokens.bundled()));
+                _ -> MatchFixture.controller(MatchFixture.vanilla(61)), queued, LabelInks.of(ColorTokens.bundled()),
+                OverlayInks.of(ColorTokens.bundled()), MotionTokens.bundled(), settings, _ -> MatchFixture.names()));
         session.frame();
         var root = session.byId(MatchScreen.ROOT).orElseThrow();
         state = (MatchScreen.ScreenState) ((Element) root.parent()).state().orElseThrow();
@@ -204,6 +209,28 @@ class MatchScreenTest {
         router.pointerReleased(at[0] + 40, at[1] - 20, PointerEvent.Button.PRIMARY, 1);
         assertEquals(Zone.HAND, match.state().zoneOf(second), "let go over the hand: put back");
         assertTrue(state.controller().selected().isEmpty(), "and the click that ended the drag did nothing");
+    }
+
+    @Test
+    void theMenuSwitchesTheLanguageAndKeepsTheChoice() {
+        answerTheAi();
+        assertTrue(session.byId(MatchMenu.SCRIM).isEmpty(), "the menu starts closed");
+        session.click(session.byId(MatchMenu.BUTTON).orElseThrow());
+        session.frame();
+        assertTrue(state.menuOpen());
+        assertTrue(session.byId(MatchMenu.PANEL).isPresent());
+        session.click(session.byId(MatchMenu.languageId(Language.RUSSIAN)).orElseThrow());
+        session.frame();
+        assertEquals(Language.RUSSIAN, state.settings().language());
+        assertEquals(Language.RUSSIAN, settings.load().language(), "kept for the next run");
+        assertTrue(state.controller().status().prompt().startsWith("Замена карт"), state.controller().status().prompt());
+        session.click(session.byId(MatchMenu.CLOSE).orElseThrow());
+        session.frame();
+        assertFalse(state.menuOpen());
+        session.click(button("Готово"));
+        settle();
+        answerTheAi();
+        assertTrue(state.controller().log().stream().anyMatch(line -> line.startsWith("Раунд")), state.controller().log().toString());
     }
 
     /// Answers the AI's queued moves, each played to its end, until it is the human's turn.
