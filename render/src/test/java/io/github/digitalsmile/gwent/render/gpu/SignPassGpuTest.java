@@ -70,7 +70,7 @@ class SignPassGpuTest {
     @Test
     void theCoinShowsTheColourOfTheSideToAct() {
         assumeTrue(gpu != null, "no GPU device");
-        var coin = SignArrangement.column(BoardLayout.camera(), ASPECT, 1850, 540);
+        var coin = SignArrangement.coinAt();
         var at = BoardLayout.camera().screen(coin.plus(new Vec3(0, 0.03f, 0)), ASPECT);
         int x = (int) (at.x() * WIDTH);
         int y = (int) (at.y() * HEIGHT);

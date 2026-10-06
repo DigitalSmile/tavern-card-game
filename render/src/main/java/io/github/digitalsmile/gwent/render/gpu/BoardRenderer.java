@@ -298,8 +298,8 @@ public final class BoardRenderer implements Canvas3dRenderer {
         });
         var digits = faceProvider.digits();
         digits.ifPresent(found -> wanted.add(found.key()));
-        var shown = signs.get().map(table -> SignArrangement.of(table, scene.camera(), aspect, target.seconds(), palette,
-                digits)).orElse(NO_SIGNS);
+        var shown = signs.get().map(table -> SignArrangement.of(table, target.seconds(), palette, digits))
+                .orElse(NO_SIGNS);
         signPass.prepare(shown);
         for (var instance : instances) {
             wanted.add(instance.look().face());

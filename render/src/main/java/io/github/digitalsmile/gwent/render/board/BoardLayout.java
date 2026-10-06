@@ -46,6 +46,14 @@ public final class BoardLayout {
     public static final float OPPONENT_HAND_PITCH = 0.42f;
     /// The piles' distance from the centre line: beside the hands (design system 2.2).
     public static final float PILE_X = 4.3f;
+    /// The width of the board frame's rails, around the play surface.
+    public static final float FRAME_RAIL = 0.22f;
+    /// The right column of signs (ADR 0066): its x, just outside the frame's right rail, and the z of
+    /// each side's medallion and crowns, the coin on the centre line. The medallions stand level
+    /// between each side's two rows.
+    public static final float SIGNS_X = HALF_WIDTH + FRAME_RAIL + 0.5f;
+    public static final float MEDALLION_Z = (MELEE_Z + RANGED_Z) / 2;
+    public static final float CROWNS_Z = 0.62f;
     /// Half the table the board lies on: past the screen's edges at 16:9, so the right column of
     /// signs stands on it (ADR 0056).
     public static final float TABLE_HALF_WIDTH = 7.0f;

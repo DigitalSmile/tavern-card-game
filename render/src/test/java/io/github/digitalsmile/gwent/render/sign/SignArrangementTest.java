@@ -30,7 +30,7 @@ class SignArrangementTest {
             Map.of(Pile.PLAYER_DECK, 12, Pile.PLAYER_GRAVEYARD, 5, Pile.OPPONENT_DECK, 10));
 
     private static SignArrangement.Signs arrange(TableSigns signs) {
-        return SignArrangement.of(signs, CAMERA, ASPECT, 0, PALETTE, Optional.of(DigitSheetTest.sheet()));
+        return SignArrangement.of(signs, 0, PALETTE, Optional.of(DigitSheetTest.sheet()));
     }
 
     private static List<SignProp> props(SignArrangement.Signs signs, SignShape shape) {
@@ -46,16 +46,24 @@ class SignArrangementTest {
     }
 
     @Test
-    void theColumnStandsWhereTheDesignPutsItKeptToTheRightEdge() {
-        for (double aspect : new double[]{16 / 9.0, 4 / 3.0, 21 / 9.0}) {
-            var at = SignArrangement.column(CAMERA, aspect, 1850, 540);
-            assertEquals(0, at.y(), 1e-5, "on the table");
-            var seen = CAMERA.screen(at, aspect);
-            assertEquals(1 - 70 / (1080 * aspect), seen.x(), 1e-4, "70 reference pixels from the right edge");
-            assertEquals(0.5, seen.y(), 1e-4);
+    void theColumnStandsByTheBoardOutsideItsFrame() {
+        var coin = centre(props(arrange(SIGNS), SignShape.COIN).getFirst());
+        assertEquals(SignArrangement.coinAt().x(), coin.x(), 1e-5);
+        assertEquals(0, coin.z(), 1e-5, "on the centre line");
+        assertTrue(coin.x() - SignArrangement.COIN * 1.32f > BoardLayout.HALF_WIDTH + BoardLayout.FRAME_RAIL,
+                "clear of the frame's right rail");
+        var near = SignArrangement.medallionAt(Side.NEAR);
+        assertTrue(near.z() > BoardLayout.MELEE_Z && near.z() < BoardLayout.RANGED_Z, "level between the near rows");
+        assertEquals(-near.z(), SignArrangement.medallionAt(Side.FAR).z());
+        var crowns = SignArrangement.crownsAt(Side.NEAR);
+        assertTrue(crowns.z() > 0 && crowns.z() < near.z(), "the crowns between the coin and the medallion");
+        for (double aspect : new double[]{16 / 9.0, 16 / 10.0, 21 / 9.0}) {
+            for (var at : List.of(SignArrangement.medallionAt(Side.NEAR), SignArrangement.medallionAt(Side.FAR),
+                    SignArrangement.coinAt())) {
+                var seen = CAMERA.screen(at.plus(new Vec3(SignArrangement.MEDALLION * SignArrangement.TRIM, 0, 0)), aspect);
+                assertTrue(seen.x() < 0.99 && seen.y() > 0 && seen.y() < 1, at + " on screen at " + aspect + ": " + seen);
+            }
         }
-        var coin = props(arrange(SIGNS), SignShape.COIN).getFirst();
-        assertEquals(1 - 70 / (1080 * ASPECT), screen(centre(coin)).x(), 0.01);
     }
 
     @Test
@@ -145,7 +153,7 @@ class SignArrangementTest {
         assertTrue(up.z() < 0 && Math.abs(up.y()) < 1e-6, "the digit's up runs away from the viewer, on the table");
         var normal = quad.model().transformDirection(new Vec3(0, 0, 1));
         assertTrue(normal.y() > 0, "facing up");
-        assertTrue(SignArrangement.of(SIGNS, CAMERA, ASPECT, 0, PALETTE, Optional.empty()).digits().isEmpty(),
+        assertTrue(SignArrangement.of(SIGNS, 0, PALETTE, Optional.empty()).digits().isEmpty(),
                 "no digits without a sheet");
     }
 

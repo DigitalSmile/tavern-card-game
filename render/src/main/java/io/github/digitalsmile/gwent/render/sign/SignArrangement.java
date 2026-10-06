@@ -3,7 +3,6 @@ package io.github.digitalsmile.gwent.render.sign;
 import io.github.digitalsmile.gwent.render.board.BoardLayout;
 import io.github.digitalsmile.gwent.render.board.Lane;
 import io.github.digitalsmile.gwent.render.board.Pile;
-import io.github.digitalsmile.gwent.render.camera.Camera;
 import io.github.digitalsmile.gwent.render.face.DigitSheet;
 import io.github.digitalsmile.gwent.render.math.Mat4;
 import io.github.digitalsmile.gwent.render.math.Vec3;
@@ -16,24 +15,12 @@ import java.util.Optional;
 /// Where the board's signs stand and how they look (ADR 0056): a pure function from the
 /// [TableSigns] to [SignProp]s and the [DigitQuad]s of their counts.
 ///
-/// The right column takes the design system's 1080p measurements (2.2, 9.2), kept to the right edge
-/// of the view and brought down onto the table through the camera, so it stays at the edge however
-/// the window is shaped: the far side's medallion at y 379 and crowns at 436, the coin at 540, the
-/// near side's crowns at 628 and medallion at 698. Each row's tile lies at the row's right end, each
-/// pile's diamond on its top. Counts lie flat on their sign's top, upright as the viewer reads them.
+/// The right column stands by the board (ADR 0066), just outside the frame's right rail
+/// ([BoardLayout#SIGNS_X]): each side's medallion level between its two rows, its crowns between the
+/// medallion and the coin, the coin on the centre line. It moves with the board, whatever the camera
+/// and the window. Each row's tile lies at the row's right end, each pile's diamond on its top. Counts
+/// lie flat on their sign's top, upright as the viewer reads them.
 public final class SignArrangement {
-
-    /// The reference frame the column's measurements are in.
-    static final double REFERENCE_WIDTH = 1920;
-    static final double REFERENCE_HEIGHT = 1080;
-    static final double MEDALLION_X = 1858;
-    static final double MEDALLION_Y_NEAR = 698;
-    static final double MEDALLION_Y_FAR = 379;
-    static final double CROWN_X = 1848;
-    static final double CROWN_Y_NEAR = 628;
-    static final double CROWN_Y_FAR = 436;
-    static final double COIN_X = 1850;
-    static final double COIN_Y = 540;
 
     /// Sizes in world units: half-widths of the shapes, heights of the digits.
     static final float MEDALLION = 0.26f;
@@ -73,20 +60,17 @@ public final class SignArrangement {
     private SignArrangement() {
     }
 
-    /// The signs of `signs` seen through `camera` in a view of `aspect`, at `seconds` on the canvas's
-    /// clock; without `digits` the counts are not written.
-    public static Signs of(TableSigns signs, Camera camera, double aspect, double seconds, SignPalette palette,
-                           Optional<DigitSheet> digits) {
+    /// The signs of `signs` at `seconds` on the canvas's clock; without `digits` the counts are not
+    /// written.
+    public static Signs of(TableSigns signs, double seconds, SignPalette palette, Optional<DigitSheet> digits) {
         Objects.requireNonNull(signs, "signs");
         var props = new ArrayList<SignProp>();
         var quads = new ArrayList<DigitQuad>();
         for (var side : Side.values()) {
-            medallion(signs, side, column(camera, aspect, MEDALLION_X, side == Side.NEAR ? MEDALLION_Y_NEAR : MEDALLION_Y_FAR),
-                    palette, digits, props, quads);
-            crowns(signs.side(side), column(camera, aspect, CROWN_X, side == Side.NEAR ? CROWN_Y_NEAR : CROWN_Y_FAR),
-                    palette, props);
+            medallion(signs, side, medallionAt(side), palette, digits, props, quads);
+            crowns(signs.side(side), crownsAt(side), palette, props);
         }
-        coin(signs, column(camera, aspect, COIN_X, COIN_Y), seconds, palette, props);
+        coin(signs, coinAt(), seconds, palette, props);
         for (var lane : Lane.values()) {
             if (lane.isRow()) {
                 var side = lane == Lane.PLAYER_MELEE || lane == Lane.PLAYER_RANGED ? Side.NEAR : Side.FAR;
@@ -108,15 +92,19 @@ public final class SignArrangement {
         return new Signs(props, quads);
     }
 
-    /// Where the column's reference point `(x, y)` of the 1080p frame, kept to the right edge of a
-    /// view of `aspect`, meets the table.
-    public static Vec3 column(Camera camera, double aspect, double x, double y) {
-        double fx = 1 - (REFERENCE_WIDTH - x) / (REFERENCE_HEIGHT * aspect);
-        var ray = camera.ray(fx, y / REFERENCE_HEIGHT, aspect);
-        if (ray.direction().y() >= 0) {
-            throw new IllegalStateException("the camera does not see the table at " + x + ", " + y);
-        }
-        return ray.at(-ray.origin().y() / ray.direction().y());
+    /// Where `side`'s medallion lies on the table: by the board, level between its rows.
+    public static Vec3 medallionAt(Side side) {
+        return new Vec3(BoardLayout.SIGNS_X, 0, side == Side.NEAR ? BoardLayout.MEDALLION_Z : -BoardLayout.MEDALLION_Z);
+    }
+
+    /// Where the middle of `side`'s crowns lies on the table.
+    public static Vec3 crownsAt(Side side) {
+        return new Vec3(BoardLayout.SIGNS_X, 0, side == Side.NEAR ? BoardLayout.CROWNS_Z : -BoardLayout.CROWNS_Z);
+    }
+
+    /// Where the coin lies on the table: by the board, on the centre line.
+    public static Vec3 coinAt() {
+        return new Vec3(BoardLayout.SIGNS_X, 0, 0);
     }
 
     /// A side's total on its medallion: a plate in the side's colour over a trim, gold and glowing
