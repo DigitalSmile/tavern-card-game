@@ -1,0 +1,119 @@
+package io.github.digitalsmile.gwent.app.match.inspect;
+
+import io.github.digitalsmile.gwent.app.i18n.Lexicon;
+import io.github.digitalsmile.gwent.app.i18n.Msg;
+import io.github.digitalsmile.gwent.app.i18n.Texts;
+import io.github.digitalsmile.gwent.app.match.inspect.CardDetails.Explained;
+import io.github.digitalsmile.gwent.cards.strings.KeywordGlossary;
+import io.github.digitalsmile.gwent.rules.card.CardColor;
+import io.github.digitalsmile.gwent.rules.card.CardType;
+import io.github.digitalsmile.gwent.rules.card.Faction;
+import io.github.digitalsmile.gwent.rules.card.Rarity;
+import io.github.digitalsmile.gwent.rules.state.GameState;
+import io.github.digitalsmile.gwent.rules.status.Status;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+/// Works out a card's [CardDetails] from the state (ADR 0050): its strings from the dump in the
+/// lexicon's language, its keywords explained by its own tooltip lines, and its live effects
+/// explained by the language's keyword glossary.
+public final class Inspector {
+
+    private Inspector() {
+    }
+
+    /// The details of card instance `id`, seen from `viewer`.
+    public static CardDetails of(GameState state, int id, int viewer, Lexicon lexicon) {
+        var def = state.def(id);
+        var strings = lexicon.cards().strings().apply(def.id());
+        var unit = def.type() == CardType.UNIT;
+        var stats = new CardDetails.Stats(unit, unit ? state.power(id) : 0, def.power(), state.armor(id), def.provision());
+        var keywords = KeywordGlossary.parse(strings.keywordHtml()).stream()
+                .map(keyword -> new Explained(keyword.title(), keyword.text()))
+                .toList();
+        return new CardDetails(id, def.id(), lexicon.name(def.id()), kind(def.color(), def.type(), def.faction(),
+                def.rarity(), lexicon), strings.category().strip(), where(state, id, viewer, lexicon), stats,
+                lexicon.cards().ability().apply(def.id()).strip(), keywords, effects(state, id, lexicon),
+                strings.flavor().strip());
+    }
+
+    /// `Unit · Gold · Neutral · legendary`; a leader ability's colour goes without saying.
+    static String kind(CardColor color, CardType type, Faction faction, Rarity rarity, Lexicon lexicon) {
+        var parts = new ArrayList<String>();
+        parts.add(capitalise(lexicon.get(Texts.type(type)), lexicon));
+        if (color != CardColor.LEADER) {
+            parts.add(lexicon.get(Texts.color(color)));
+        }
+        parts.add(lexicon.get(Texts.faction(faction)));
+        parts.add(lexicon.get(Texts.rarity(rarity)));
+        return String.join(" · ", parts);
+    }
+
+    /// `your melee`, `enemy graveyard`.
+    static String where(GameState state, int id, int viewer, Lexicon lexicon) {
+        return lexicon.get(state.sideOf(id) == viewer ? Msg.WHERE_YOURS : Msg.WHERE_ENEMY,
+                lexicon.get(Texts.zone(state.zoneOf(id))));
+    }
+
+    /// What is on the card now, each with what it means where the glossary knows.
+    static List<Explained> effects(GameState state, int id, Lexicon lexicon) {
+        var glossary = lexicon.cards().glossary();
+        var out = new ArrayList<Explained>();
+        for (var status : Status.values()) {
+            if (state.hasStatus(id, status)) {
+                var keyword = glossary.find(key(status));
+                out.add(new Explained(keyword.map(KeywordGlossary.Keyword::title)
+                        .orElseGet(() -> capitalise(lexicon.get(Texts.status(status)), lexicon)),
+                        keyword.map(KeywordGlossary.Keyword::text).orElse("")));
+            }
+        }
+        int vitality = state.vitality(id);
+        if (vitality != 0) {
+            var keyword = glossary.find(vitality > 0 ? "vitality" : "bleeding");
+            var title = keyword.map(KeywordGlossary.Keyword::title).orElse(vitality > 0 ? "Vitality" : "Bleeding");
+            out.add(new Explained(lexicon.get(Msg.EFFECT_TURNS, title, Math.abs(vitality)),
+                    keyword.map(KeywordGlossary.Keyword::text).orElse("")));
+        }
+        if (state.timer(id) > 0) {
+            var keyword = glossary.find("timer");
+            out.add(new Explained(lexicon.get(Msg.EFFECT_TURNS, keyword.map(KeywordGlossary.Keyword::title).orElse("Timer"),
+                    state.timer(id)), keyword.map(KeywordGlossary.Keyword::text).orElse("")));
+        }
+        var def = state.def(id);
+        if (def.type() == CardType.UNIT && state.power(id) != def.power()) {
+            int delta = state.power(id) - def.power();
+            out.add(new Explained(lexicon.get(delta > 0 ? Msg.EFFECT_BOOSTED : Msg.EFFECT_DAMAGED, Math.abs(delta),
+                    def.power()), ""));
+        }
+        if (state.armor(id) > 0) {
+            var keyword = glossary.find("armor");
+            out.add(new Explained(lexicon.get(Msg.EFFECT_ARMOR, keyword.map(KeywordGlossary.Keyword::title)
+                    .orElse("Armor"), state.armor(id)), keyword.map(KeywordGlossary.Keyword::text).orElse("")));
+        }
+        if (state.charges(id) > 0) {
+            out.add(new Explained(lexicon.get(Msg.EFFECT_CHARGES, state.charges(id)), ""));
+        }
+        if (state.cooldown(id) > 0) {
+            out.add(new Explained(lexicon.get(Msg.EFFECT_COOLDOWN, state.cooldown(id)), ""));
+        }
+        if (state.counter(id) > 0) {
+            out.add(new Explained(lexicon.get(Msg.EFFECT_COUNTER, state.counter(id)), ""));
+        }
+        return out;
+    }
+
+    /// The glossary's key of a status: its keyword's markup class.
+    static String key(Status status) {
+        return switch (status) {
+            case RESILIENCE -> "resilient";
+            case IMMUNITY -> "immune";
+            default -> status.name().toLowerCase(Locale.ROOT);
+        };
+    }
+
+    private static String capitalise(String text, Lexicon lexicon) {
+        return text.isEmpty() ? text : text.substring(0, 1).toUpperCase(lexicon.language().locale()) + text.substring(1);
+    }
+}

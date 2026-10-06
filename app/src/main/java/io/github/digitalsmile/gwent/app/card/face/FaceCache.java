@@ -1,5 +1,7 @@
 package io.github.digitalsmile.gwent.app.card.face;
 
+import dev.goldberry.Goldberry;
+import dev.goldberry.image.Image;
 import io.github.digitalsmile.gwent.app.i18n.CardNames;
 import io.github.digitalsmile.gwent.app.i18n.Language;
 import io.github.digitalsmile.gwent.render.face.FaceImage;
@@ -15,6 +17,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.IntFunction;
 
@@ -76,6 +79,21 @@ public final class FaceCache implements CardFaces, AutoCloseable {
     @Override
     public boolean hasArtwork() {
         return composer.hasArtwork();
+    }
+
+    @Override
+    public void portrait(int cardId, Language language, Consumer<Optional<Image>> onUi) {
+        if (!composer.hasArtwork()) {
+            onUi.accept(Optional.empty());
+            return;
+        }
+        var request = requests.apply(FaceKey.front(cardId, CardStyle.ARTWORK, language));
+        Goldberry.async(() -> request.map(found -> Image.of(composer.compose(found, PORTRAIT_WIDTH, PORTRAIT_HEIGHT))))
+                .thenAccept(onUi)
+                .exceptionally(failure -> {
+                    LOG.warn("cannot compose the portrait of {}: {}", cardId, failure.toString());
+                    return null;
+                });
     }
 
     /// Whether the face of `key` is made and not yet taken.

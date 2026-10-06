@@ -33,6 +33,8 @@ The art comes from the asset dump: `-Dgwent.assets=<dir>`, else `GWENT_ASSETS`, 
 
 Faces are composed on a background thread with Goldberry's painter at 256 × 368, with mips made on the CPU. They are uploaded into one texture array of 96 layers, a few per frame, and evicted least recently drawn first. A match makes its faces ahead when it starts. A card shows its procedural face until its composed one arrives.
 
+A right click on a visible card, or a click on one that would do nothing, shows it whole (ADR 0050): its artwork face at 512 × 736 with its current power and armor, its ability, what its keywords mean, its effects now and its flavour.
+
 ## Run the spike
 
 ```bash

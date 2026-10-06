@@ -1,6 +1,9 @@
 package io.github.digitalsmile.gwent.app.i18n;
 
+import io.github.digitalsmile.gwent.rules.card.CardColor;
 import io.github.digitalsmile.gwent.rules.card.CardType;
+import io.github.digitalsmile.gwent.rules.card.Faction;
+import io.github.digitalsmile.gwent.rules.card.Rarity;
 import io.github.digitalsmile.gwent.rules.event.PowerChangeCause;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
@@ -115,6 +118,37 @@ public final class Texts {
             case GRAVEYARD -> Msg.ZONE_GRAVEYARD;
             case BANISHED -> Msg.ZONE_BANISHED;
             case COMMAND -> Msg.ZONE_COMMAND;
+        };
+    }
+
+    /// A card colour's name (`Gold`).
+    public static Msg color(CardColor color) {
+        return switch (color) {
+            case BRONZE -> Msg.COLOR_BRONZE;
+            case GOLD -> Msg.COLOR_GOLD;
+            case LEADER -> Msg.COLOR_LEADER;
+        };
+    }
+
+    /// A faction's name (`Northern Realms`).
+    public static Msg faction(Faction faction) {
+        return switch (faction) {
+            case NORTHERN_REALMS -> Msg.FACTION_NORTHERN_REALMS;
+            case NILFGAARD -> Msg.FACTION_NILFGAARD;
+            case MONSTERS -> Msg.FACTION_MONSTERS;
+            case SKELLIGE -> Msg.FACTION_SKELLIGE;
+            case SCOIATAEL -> Msg.FACTION_SCOIATAEL;
+            case NEUTRAL -> Msg.FACTION_NEUTRAL;
+        };
+    }
+
+    /// A rarity's name, lower case in English (`legendary`).
+    public static Msg rarity(Rarity rarity) {
+        return switch (rarity) {
+            case COMMON -> Msg.RARITY_COMMON;
+            case RARE -> Msg.RARITY_RARE;
+            case EPIC -> Msg.RARITY_EPIC;
+            case LEGENDARY -> Msg.RARITY_LEGENDARY;
         };
     }
 

@@ -50,7 +50,8 @@ public final class MatchHud {
         var widgets = new ArrayList<Widget>();
         widgets.add(new Column(List.of(
                 new Text(texts.get(Msg.ROUND, status.round()), Attributes.NONE.classes("match-title")),
-                new Text(status.prompt(), Attributes.NONE.classes("match-prompt"))),
+                new Text(status.prompt(), Attributes.NONE.classes("match-prompt")),
+                new Text(texts.get(Msg.INSPECT_HINT), Attributes.NONE.classes("match-hint"))),
                 Attributes.NONE.id(INFO).classes("match-text")));
         widgets.add(new Column(status.log().stream().<Widget>map(Text::new).toList(),
                 Attributes.NONE.id(LOG).classes("match-text")));

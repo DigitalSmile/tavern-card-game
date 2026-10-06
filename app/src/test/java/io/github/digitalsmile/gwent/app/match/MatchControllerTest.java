@@ -98,6 +98,24 @@ class MatchControllerTest {
     }
 
     @Test
+    void aClickOnACardThatWouldDoNothingShowsItWhole() {
+        var controller = humanTurn(17);
+        var state = controller.session().state();
+        int mine = state.leaderInstance(MatchSession.AI);
+        controller.click(new Target.OnCard(mine));
+        var shown = controller.inspection().orElseThrow();
+        assertEquals(mine, shown.instanceId());
+        assertTrue(controller.status().message().isEmpty(), "no complaint: the card is shown");
+        controller.closeInspection();
+        assertTrue(controller.inspection().isEmpty());
+        int hidden = state.cards(MatchSession.AI, Zone.HAND)[0];
+        assertFalse(controller.inspect(hidden), "the opponent's hand stays hidden");
+        int hand = state.cards(MatchSession.HUMAN, Zone.HAND)[0];
+        assertTrue(controller.inspect(hand), "a right click shows any visible card");
+        assertEquals("your hand", controller.inspection().orElseThrow().where());
+    }
+
+    @Test
     void theOpponentsTurnTakesNoClicks() {
         var session = MatchFixture.vanilla(16);
         while (!session.aiToAct()) {

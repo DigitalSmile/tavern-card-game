@@ -2,6 +2,7 @@ package io.github.digitalsmile.gwent.app.match.screen;
 
 import dev.goldberry.Host;
 import dev.goldberry.gpu.view.Canvas3d;
+import dev.goldberry.image.Image;
 import dev.goldberry.input.event.PointerEvent;
 import dev.goldberry.motion.Clock;
 import dev.goldberry.render.event.EventLoop;
@@ -77,6 +78,10 @@ import java.util.function.Function;
 /// and letting go on a row plays it there; a special plays when let go anywhere on the board;
 /// anywhere else it goes back to the hand. The click that ends a drag is ignored.
 ///
+/// A right click on a visible card, or a click on one that would do nothing, shows it whole (the
+/// inspect view, ADR 0050): its artwork face at twice the board's size, made off the UI thread, and
+/// its texts and effects; the view follows the card until it leaves the table or is closed.
+///
 /// The menu (ADR 0048) switches the language at once: the HUD, the log, the banners and the cards'
 /// names follow; the choice is kept by the [SettingsStore]. It also switches the card style (ADR 0049):
 /// the cards' composed faces come from [CardFaces], made ahead for the whole match when it starts.
@@ -140,6 +145,12 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
         private boolean afterDrag;
         private Settings settings;
         private boolean menuOpen;
+        private Optional<Image> portrait = Optional.empty();
+        private Optional<Portrayed> portrayed = Optional.empty();
+
+        /// Whose portrait is asked for or shown.
+        private record Portrayed(int cardId, Language language) {
+        }
 
         /// The AI's move, kept until the animation playing ends.
         private record Answer(MatchController controller, long revision, Action action) {
@@ -183,6 +194,8 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
             layers.addAll(MatchHud.of(status, texts(), this::command, this::restart, busy()));
             var menu = new MatchMenu.Actions(this::toggleMenu, this::language, this::cards, this::restart);
             layers.add(MatchMenu.button(texts(), menu));
+            controller.inspection().ifPresent(details -> layers.add(
+                    InspectView.of(details, portrait, texts(), widget().inks(), this::closeInspection)));
             if (menuOpen) {
                 layers.add(MatchMenu.panel(settings, texts(), menu, widget().faces().hasArtwork()));
             }
@@ -234,6 +247,7 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
                 widget().settings().save(settings);
                 controller.lexicon(lexicon(language));
                 restyle();
+                portray();
             });
         }
 
@@ -333,6 +347,14 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
 
         @Override
         public void released(PointerEvent.Button button, ScenePoint point) {
+            // Goldberry makes clicks of the primary button alone: a right click is its release.
+            if (button == PointerEvent.Button.SECONDARY && !dragging) {
+                var card = scene.pick(point.fx(), point.fy(), point.aspect());
+                if (card.isPresent() && controller.inspect(card.get().key())) {
+                    setState(this::portray);
+                }
+                return;
+            }
             if (!dragging) {
                 pressed = OptionalInt.empty();
                 return;
@@ -383,6 +405,34 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
             setState(() -> {
                 controller.click(target);
                 advance();
+                portray();
+            });
+        }
+
+        /// Asks for the portrait of the card shown whole, unless it is the one asked for already.
+        private void portray() {
+            var details = controller.inspection();
+            if (details.isEmpty()) {
+                return;
+            }
+            var wanted = new Portrayed(details.get().cardId(), settings.language());
+            if (portrayed.equals(Optional.of(wanted))) {
+                return;
+            }
+            portrayed = Optional.of(wanted);
+            portrait = Optional.empty();
+            widget().faces().portrait(wanted.cardId(), wanted.language(), image -> {
+                if (isMounted() && portrayed.equals(Optional.of(wanted))) {
+                    setState(() -> portrait = image);
+                }
+            });
+        }
+
+        private void closeInspection() {
+            setState(() -> {
+                controller.closeInspection();
+                portrayed = Optional.empty();
+                portrait = Optional.empty();
             });
         }
 

@@ -6,6 +6,7 @@ import io.github.digitalsmile.gwent.cards.pool.CardPool;
 import io.github.digitalsmile.gwent.cards.script.AbilityScripts;
 import io.github.digitalsmile.gwent.cards.script.ScriptRegistry;
 import io.github.digitalsmile.gwent.cards.strings.CardStrings;
+import io.github.digitalsmile.gwent.cards.strings.KeywordGlossary;
 import io.github.digitalsmile.gwent.cards.strings.StringTable;
 
 import java.io.IOException;
@@ -21,9 +22,10 @@ import java.util.Objects;
 /// the card pool (stats, types, categories, keywords, tokens) and the string tables. Scripts add
 /// behaviour by card id only; no card value is written in code.
 ///
-/// @param pool    cards of the five factions and Neutral, implemented where a script covers them
-/// @param strings string tables by locale
-public record CardData(CardPool pool, Map<String, StringTable> strings) {
+/// @param pool       cards of the five factions and Neutral, implemented where a script covers them
+/// @param strings    string tables by locale
+/// @param glossaries the keywords' explanations by locale (ADR 0050)
+public record CardData(CardPool pool, Map<String, StringTable> strings, Map<String, KeywordGlossary> glossaries) {
 
     /// Locales the game ships (plan section 5: English and Russian).
     public static final List<String> LOCALES = List.of("en", "ru");
@@ -33,6 +35,7 @@ public record CardData(CardPool pool, Map<String, StringTable> strings) {
     public CardData {
         Objects.requireNonNull(pool, "pool");
         strings = Map.copyOf(strings);
+        glossaries = Map.copyOf(glossaries);
     }
 
     /// Reads `data.json` and builds the pool and the string tables of `locales`.
@@ -43,8 +46,12 @@ public record CardData(CardPool pool, Map<String, StringTable> strings) {
     public static CardData from(Dump dump, AbilityScripts scripts, Collection<String> locales) {
         var pool = CardPool.from(dump, scripts);
         var strings = new LinkedHashMap<String, StringTable>();
-        locales.forEach(locale -> strings.put(locale, StringTable.from(dump, locale, pool)));
-        return new CardData(pool, strings);
+        var glossaries = new LinkedHashMap<String, KeywordGlossary>();
+        locales.forEach(locale -> {
+            strings.put(locale, StringTable.from(dump, locale, pool));
+            glossaries.put(locale, KeywordGlossary.from(dump, locale));
+        });
+        return new CardData(pool, strings, glossaries);
     }
 
     /// The game's card data: the dump [DataFile] locates, with the standard scripts. Loaded once
@@ -60,6 +67,11 @@ public record CardData(CardPool pool, Map<String, StringTable> strings) {
     /// Strings of `locale`; an empty table for a locale that wasn't loaded.
     public StringTable strings(String locale) {
         return strings.getOrDefault(locale, StringTable.of(locale, Map.of()));
+    }
+
+    /// The keyword glossary of `locale`; an empty one for a locale that wasn't loaded.
+    public KeywordGlossary glossary(String locale) {
+        return glossaries.getOrDefault(locale, new KeywordGlossary(locale, Map.of()));
     }
 
     /// English name of a card, or `#id` when the dump has none.

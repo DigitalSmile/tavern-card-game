@@ -179,3 +179,84 @@
   max-width: 320px;
   color: #C7C7C7;
 }
+
+/* The inspect view (ADR 0050): the card whole, its face at the left, its texts at the right. */
+
+#inspect-scrim {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  background-color: rgba(10, 8, 7, 0.72);
+}
+
+#inspect-panel {
+  gap: 28px;
+  padding: 24px;
+  max-width: 1100px;
+  border: 2px solid #D6B86C;
+  border-radius: 10px;
+  background-color: rgba(24, 17, 13, 0.96);
+}
+
+#inspect-face {
+  width: 372px;
+  height: 534px;
+  flex-shrink: 0;
+}
+
+#inspect-text {
+  width: 520px;
+  gap: 8px;
+  color: #E0E0E0;
+}
+
+.inspect-name {
+  font-size: 30px;
+  font-weight: bold;
+  color: #F7D761;
+}
+
+.inspect-kind {
+  color: #D8C078;
+}
+
+.inspect-categories,
+.inspect-where {
+  color: #C7C7C7;
+}
+
+.inspect-ability {
+  margin-top: 6px;
+  color: #F2F4F6;
+}
+
+.inspect-heading {
+  margin-top: 8px;
+  font-weight: bold;
+  color: #D8C078;
+}
+
+.inspect-line,
+.inspect-effect {
+  color: #E0E0E0;
+}
+
+.inspect-flavor {
+  margin-top: 8px;
+  font-style: italic;
+  color: #A8A096;
+}
+
+.match-hint {
+  color: #A8A096;
+}
+
+#inspect-close {
+  align-self: flex-start;
+  min-width: 140px;
+  margin-top: 8px;
+}

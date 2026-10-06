@@ -3,6 +3,7 @@ package io.github.digitalsmile.gwent.app.match.screen;
 import dev.goldberry.css.Stylesheet;
 import dev.goldberry.css.Theme;
 import dev.goldberry.css.cascade.CascadeLayer;
+import dev.goldberry.image.Image;
 import dev.goldberry.input.event.PointerEvent;
 import dev.goldberry.input.hit.HitTest;
 import dev.goldberry.offscreen.Offscreen;
@@ -82,7 +83,14 @@ class MatchScreenTest {
         public boolean hasArtwork() {
             return false;
         }
+
+        @Override
+        public void portrait(int cardId, Language language, Consumer<Optional<Image>> onUi) {
+            portraits.add(cardId);
+            onUi.accept(Optional.empty());
+        }
     };
+    private final List<Integer> portraits = new ArrayList<>();
     private Session session;
     private MatchScreen.ScreenState state;
 
@@ -279,6 +287,24 @@ class MatchScreenTest {
         assertEquals(CardStyle.ARTWORK, FaceKey.of(art.face()).style());
         assertTrue(state.scene().cards().stream().anyMatch(card -> card.look().back() != CardLook.NO_FACE),
                 "the opponent's hand shows its faction's back");
+    }
+
+    @Test
+    void aRightClickShowsACardWholeUntilClosed() {
+        answerTheAi();
+        var match = state.controller().session();
+        int card = match.state().cards(MatchSession.HUMAN, Zone.HAND)[0];
+        var at = cardScreen(card);
+        session.router().pointerPressed(at[0], at[1], PointerEvent.Button.SECONDARY, 1);
+        session.router().pointerReleased(at[0], at[1], PointerEvent.Button.SECONDARY, 1);
+        session.frame();
+        assertTrue(session.byId(InspectView.SCRIM).isPresent(), "shown whole");
+        assertEquals(card, state.controller().inspection().orElseThrow().instanceId());
+        assertEquals(List.of(match.state().def(card).id()), portraits, "its portrait asked for once");
+        assertEquals(Phase.MULLIGAN, match.state().phase(), "and nothing played");
+        session.click(session.byId(InspectView.CLOSE).orElseThrow());
+        session.frame();
+        assertTrue(session.byId(InspectView.SCRIM).isEmpty());
     }
 
     /// Answers the AI's queued moves, each played to its end, until it is the human's turn.

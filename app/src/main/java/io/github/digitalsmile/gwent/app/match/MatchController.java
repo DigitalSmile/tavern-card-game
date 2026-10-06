@@ -10,6 +10,9 @@ import io.github.digitalsmile.gwent.app.match.hud.MatchStatusBuilder;
 import io.github.digitalsmile.gwent.app.match.input.BoardInput;
 import io.github.digitalsmile.gwent.app.match.input.Intent;
 import io.github.digitalsmile.gwent.app.match.input.Target;
+import io.github.digitalsmile.gwent.app.match.inspect.CardDetails;
+import io.github.digitalsmile.gwent.app.match.inspect.Inspector;
+import io.github.digitalsmile.gwent.app.match.view.CardView;
 import io.github.digitalsmile.gwent.app.match.view.MatchProjection;
 import io.github.digitalsmile.gwent.render.card.CardLook;
 import io.github.digitalsmile.gwent.rules.action.Action;
@@ -39,6 +42,7 @@ public final class MatchController {
     private List<Action> legal;
     private OptionalInt selected = OptionalInt.empty();
     private OptionalInt hovered = OptionalInt.empty();
+    private OptionalInt inspected = OptionalInt.empty();
     private Optional<Phrase> message = Optional.empty();
     private OptionalLong aiPending = OptionalLong.empty();
     private Optional<Change> change = Optional.empty();
@@ -142,13 +146,20 @@ public final class MatchController {
         return true;
     }
 
-    /// A click on the board.
+    /// A click on the board. A click on a visible card that would do nothing shows the card whole
+    /// instead (ADR 0050).
     public void click(Target target) {
         if (!session.humanToAct()) {
-            message = Optional.of(Phrase.of(Msg.WAIT_FOR_OPPONENT));
+            if (!(target instanceof Target.OnCard(int key) && inspect(key))) {
+                message = Optional.of(Phrase.of(Msg.WAIT_FOR_OPPONENT));
+            }
             return;
         }
-        switch (BoardInput.click(session.state(), MatchSession.HUMAN, legal, selected, target)) {
+        var intent = BoardInput.click(session.state(), MatchSession.HUMAN, legal, selected, target);
+        if (intent instanceof Intent.Nothing && target instanceof Target.OnCard(int key) && inspect(key)) {
+            return;
+        }
+        switch (intent) {
             case Intent.Submit(var action) -> submit(action);
             case Intent.Select(int key) -> {
                 selected = OptionalInt.of(key);
@@ -160,6 +171,29 @@ public final class MatchController {
             }
             case Intent.Nothing(var reason) -> message = Optional.of(Phrase.of(reason));
         }
+    }
+
+    /// Shows the card `key` whole (ADR 0050), if the human can see it; returns whether it does.
+    public boolean inspect(int key) {
+        var view = table.view(key);
+        if (view.isEmpty() || view.get().hidden()) {
+            return false;
+        }
+        inspected = OptionalInt.of(key);
+        message = Optional.empty();
+        return true;
+    }
+
+    /// Closes the inspect view.
+    public void closeInspection() {
+        inspected = OptionalInt.empty();
+    }
+
+    /// The card shown whole, in the current language.
+    public Optional<CardDetails> inspection() {
+        return inspected.isPresent()
+                ? Optional.of(Inspector.of(session.state(), inspected.getAsInt(), MatchSession.HUMAN, lexicon))
+                : Optional.empty();
     }
 
     /// Picks up `key` for a drag, when a click on it would; returns whether it did.
@@ -273,6 +307,9 @@ public final class MatchController {
         }
         if (hovered.isPresent() && table.view(hovered.getAsInt()).isEmpty()) {
             hovered = OptionalInt.empty();
+        }
+        if (inspected.isPresent() && table.view(inspected.getAsInt()).map(CardView::hidden).orElse(true)) {
+            inspected = OptionalInt.empty();
         }
     }
 }
