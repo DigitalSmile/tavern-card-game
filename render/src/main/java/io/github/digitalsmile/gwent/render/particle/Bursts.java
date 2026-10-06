@@ -62,7 +62,20 @@ public final class Bursts {
 
     /// Steel shards thrown off a point, falling: armor broken.
     public static Emitter shards(int count) {
+        return shards(new Vec3(1.6f, 1.7f, 1.9f), count);
+    }
+
+    /// Shards of `colour` thrown off a point, falling: armor broken, a Shield shattered (ADR 0068).
+    public static Emitter shards(Vec3 colour, int count) {
         return new Emitter(EmitterShape.POINT, 0, 0, count, Range.of(0.35f, 0.6f), Range.of(0.8f, 1.8f),
-                Range.of(0.5f, 1.2f), 0.3f, 4.0f, 1.0f, Range.of(0.03f, 0.05f), 0.5f, new Vec3(1.6f, 1.7f, 1.9f), 0.2f);
+                Range.of(0.5f, 1.2f), 0.3f, 4.0f, 1.0f, Range.of(0.03f, 0.05f), 0.5f, colour, 0.2f);
+    }
+
+    /// Droplets of `colour` running off a card's face and falling to the table, partly covering it:
+    /// a Bleeding tick (ADR 0068; design system 6.3).
+    public static Emitter droplets(Vec3 colour, int count) {
+        return new Emitter(EmitterShape.DISC, CardMesh.WIDTH * 0.8f, CardMesh.HEIGHT * 0.8f, count,
+                Range.of(0.45f, 0.75f), Range.of(0, 0.15f), Range.of(0.1f, 0.4f), 0.05f, 3.0f, 0.5f,
+                Range.of(0.025f, 0.045f), 0.6f, colour, 0.7f);
     }
 }

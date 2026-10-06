@@ -10,6 +10,7 @@ import io.github.digitalsmile.gwent.render.board.Lane;
 import io.github.digitalsmile.gwent.render.card.CardLook;
 import io.github.digitalsmile.gwent.render.card.CardMarks;
 import io.github.digitalsmile.gwent.render.card.CardMesh;
+import io.github.digitalsmile.gwent.render.card.CardStatus;
 import io.github.digitalsmile.gwent.render.face.FaceImage;
 import io.github.digitalsmile.gwent.render.face.FaceProvider;
 import io.github.digitalsmile.gwent.render.face.NumberSheet;
@@ -39,6 +40,7 @@ import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.function.DoubleSupplier;
+import java.util.function.IntToDoubleFunction;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -383,6 +385,89 @@ class BoardRendererGpuTest {
         int shielded = edge(new CardMarks(CardMarks.NONE, CardMarks.Tone.BASE, 0, true));
         assertTrue((shielded >>> 16 & 0xFF) > (bare >>> 16 & 0xFF) + 40, "golden at the edge: "
                 + Integer.toHexString(shielded) + " against " + Integer.toHexString(bare));
+    }
+
+    @Test
+    void theStatusesShowOnTheCardsFace() {
+        assumeTrue(gpu != null, "no GPU device");
+        var plain = bigCard(Set.of());
+        var locked = bigCard(Set.of(CardStatus.LOCK));
+        assertTrue(saturation(locked) < saturation(plain) * 0.92, "steel chains over the blue: " + saturation(locked)
+                + " against " + saturation(plain));
+        var poisoned = bigCard(Set.of(CardStatus.POISON));
+        assertTrue(greenness(poisoned) > greenness(plain) + 0.06, "a green film: " + greenness(poisoned) + " against "
+                + greenness(plain));
+        int bareEdge = bigCard(Set.of()).at(0.015f, 0.5f);
+        int veiledEdge = bigCard(Set.of(CardStatus.VEIL)).at(0.015f, 0.5f);
+        assertTrue((veiledEdge >>> 16 & 0xFF) > (bareEdge >>> 16 & 0xFF) + 30, "a violet shimmer at the edge: "
+                + Integer.toHexString(veiledEdge) + " against " + Integer.toHexString(bareEdge));
+        var marked = bigCard(Set.of(CardStatus.SPYING, CardStatus.RESILIENCE));
+        int pupil = marked.at(0.22f, 0.93f);
+        int shank = marked.at(0.43f, 0.944f);
+        for (int argb : new int[]{pupil, shank}) {
+            assertTrue((argb & 0xFF) > (argb >>> 16 & 0xFF) + 30, "a status-icon glyph: " + Integer.toHexString(argb));
+        }
+        int banner = plain.at(0.22f, 0.93f);
+        assertTrue((banner & 0xFF) < (pupil & 0xFF) - 30, "the plain banner is dark there: " + Integer.toHexString(banner));
+    }
+
+    @Test
+    void theStatusesMatchTheirGoldenPicture() {
+        assumeTrue(gpu != null, "no GPU device");
+        var scene = BoardScene.board(() -> 0);
+        var looks = List.of(Set.of(CardStatus.LOCK), Set.of(CardStatus.POISON, CardStatus.DOOMED),
+                Set.of(CardStatus.VEIL, CardStatus.SHIELD), Set.of(CardStatus.SPYING, CardStatus.RESILIENCE));
+        var cards = new ArrayList<SceneCard>();
+        for (int i = 0; i < looks.size(); i++) {
+            var pose = CardPose.of(new Vec3(-3.0f + 2.0f * i, 0.05f, 0.3f), -Math.PI / 2).scaled(1.9f);
+            cards.add(new SceneCard(i, Placement.at(pose), new CardLook(0x2060C0 + 0x302000 * i, i % 2 == 1, i)
+                    .marks(new CardMarks(CardMarks.NONE, CardMarks.Tone.BASE, 0, looks.get(i)))));
+        }
+        scene.cards(cards);
+        Golden.assertMatches("statuses", render(scene, 4, FaceProvider.NONE));
+    }
+
+    /// A card drawn three times its size in the board's middle, with `statuses`, and where its face is.
+    private record BigCard(Image picture, BoardScene scene) {
+
+        /// The colour at `(u, v)` of the face, from its top left.
+        int at(float u, float v) {
+            var local = new Vec3((u - 0.5f) * CardMesh.WIDTH, (0.5f - v) * CardMesh.HEIGHT, CardMesh.THICKNESS / 2);
+            var screen = scene.camera().screen(scene.instances().getFirst().model().transformPoint(local),
+                    WIDTH / (double) HEIGHT);
+            return picture.argb((int) (screen.x() * WIDTH), (int) (screen.y() * HEIGHT));
+        }
+    }
+
+    private static BigCard bigCard(Set<CardStatus> statuses) {
+        var scene = BoardScene.board(() -> 0);
+        var pose = CardPose.of(new Vec3(0, 0.05f, 0.4f), -Math.PI / 2).scaled(3);
+        scene.cards(List.of(new SceneCard(1, Placement.at(pose), new CardLook(0x2060C0, false, 1)
+                .marks(new CardMarks(CardMarks.NONE, CardMarks.Tone.BASE, 0, statuses)))));
+        return new BigCard(render(scene, Quality.standard().withBloom(false), FaceProvider.NONE), scene);
+    }
+
+    /// The mean of each probe's brightest channel less its darkest, over the face's middle.
+    private static double saturation(BigCard card) {
+        return middle(card, argb -> Math.max(argb >>> 16 & 0xFF, Math.max(argb >>> 8 & 0xFF, argb & 0xFF))
+                - Math.min(argb >>> 16 & 0xFF, Math.min(argb >>> 8 & 0xFF, argb & 0xFF)));
+    }
+
+    /// The mean share of green in each probe over the face's middle.
+    private static double greenness(BigCard card) {
+        return middle(card, argb -> (argb >>> 8 & 0xFF) / (1.0 + (argb >>> 16 & 0xFF) + (argb >>> 8 & 0xFF) + (argb & 0xFF)));
+    }
+
+    private static double middle(BigCard card, IntToDoubleFunction measure) {
+        double sum = 0;
+        int count = 0;
+        for (float u = 0.3f; u <= 0.7f; u += 0.02f) {
+            for (float v = 0.3f; v <= 0.7f; v += 0.02f) {
+                sum += measure.applyAsDouble(card.at(u, v));
+                count++;
+            }
+        }
+        return sum / count;
     }
 
     @Test

@@ -59,6 +59,8 @@ Since ADR 0064 effects also bring:
 - **Marks on the table:** a scorch where a card burned, a dust ring where one landed.
 - **Shockwaves:** on High, a full-screen pass bends the picture around a banish or a gold card's landing.
 
+Since ADR 0068 the statuses of design system 6.3 show on the cards. `CardMarks` carries the render's `CardStatus`es, packed as bits over the armor's thousands, and `status.hlsli` draws them on the face: Lock's chains, Poison's film with rising bubbles, Veil's violet shimmer, Doomed's purple edge, the Shield's fresnel, and Spying's eye and Resilience's anchor on status discs at the bottom left. Their effects play as they come and go: a Shield raised or shattered by a hit, chains snapping, Poison taking hold, a Veil drawn, and Bleeding's droplets and Vitality's pulse on each tick. A card destroyed by a second Poison dissolves green.
+
 ## Card faces
 
 The cards look one of two ways, chosen in the menu (ADR 0049). **Artwork** shows each card's art in gwent.one's frame set, with its name on a ribbon, and the factions' backs. **Simple** is the procedural face of M3 with the name on its banner. Either way the numbers that change in play (power, armor, charges, cooldown) are painted over the scene.
@@ -99,7 +101,7 @@ Goldberry's switches apply as well. Pass them through `JAVA_TOOL_OPTIONS`: `-Dgo
 
 ## Shaders
 
-The HLSL sources are in `render/src/main/shaders` (`card.vert`, `card.frag`, `board.vert`, `board.frag`, the props' and signs', and the post chain's `post.vert`, `bloom_down.frag`, `bloom_up.frag`, `post_final.frag`, the particles' `particle_sim.comp`, `particle.vert`, `particle.frag`, the cards' shadow `card_shadow.frag` with `dissolve.hlsli`, and the effects' `ribbon.vert/frag`, `decal.vert/frag` and `distort.frag` with `noise.hlsli`, and the depth of field's `dof_blur.frag`). A source is `<name>.vert.hlsl`, `<name>.frag.hlsl` or `<name>.comp.hlsl`. The compiled SPIR-V, DXIL and MSL are committed under `render/src/main/resources/io/github/digitalsmile/gwent/render/shaders`, with `shaders.properties` holding each source's SHA-256. After editing a shader:
+The HLSL sources are in `render/src/main/shaders` (`card.vert`, `card.frag`, `board.vert`, `board.frag`, the props' and signs', and the post chain's `post.vert`, `bloom_down.frag`, `bloom_up.frag`, `post_final.frag`, the particles' `particle_sim.comp`, `particle.vert`, `particle.frag`, the cards' shadow `card_shadow.frag` with `dissolve.hlsli`, and the effects' `ribbon.vert/frag`, `decal.vert/frag` and `distort.frag` with `noise.hlsli`, and the depth of field's `dof_blur.frag`; the statuses' `status.hlsli`). A source is `<name>.vert.hlsl`, `<name>.frag.hlsl` or `<name>.comp.hlsl`. The compiled SPIR-V, DXIL and MSL are committed under `render/src/main/resources/io/github/digitalsmile/gwent/render/shaders`, with `shaders.properties` holding each source's SHA-256. After editing a shader:
 
 ```bash
 ./gradlew :render:compileShaders -Pgwent.dxc=/path/to/dxc -Pgwent.spirvCross=/path/to/spirv-cross

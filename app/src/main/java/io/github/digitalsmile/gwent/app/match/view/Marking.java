@@ -1,18 +1,24 @@
 package io.github.digitalsmile.gwent.app.match.view;
 
 import io.github.digitalsmile.gwent.render.card.CardMarks;
+import io.github.digitalsmile.gwent.render.card.CardStatus;
 import io.github.digitalsmile.gwent.render.face.NumberSheet;
 import io.github.digitalsmile.gwent.render.scene.SceneCard;
 import io.github.digitalsmile.gwent.rules.card.CardType;
 import io.github.digitalsmile.gwent.rules.status.Status;
 
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 
-/// Puts what play has done to each card on its look (ADR 0053): the Shield status always, and the
-/// power and armor in gwent.one's digits when the faces draw numbers (the artwork style with a number
-/// sheet), at their values in the views shown now, so they change on the presenter's beats.
+/// Puts what play has done to each card on its look (ADR 0053): its statuses that show on its surface
+/// always (ADR 0068), and the power and armor in gwent.one's digits when the faces draw numbers (the
+/// artwork style with a number sheet), at their values in the views shown now, so they change on the
+/// presenter's beats.
 public final class Marking {
 
     private Marking() {
@@ -36,13 +42,37 @@ public final class Marking {
             return CardMarks.PLAIN;
         }
         var card = view.card().orElseThrow();
-        boolean shield = card.statuses().contains(Status.SHIELD);
+        var statuses = statuses(card.statuses());
         if (!numbers) {
-            return new CardMarks(CardMarks.NONE, CardMarks.Tone.BASE, 0, shield);
+            return new CardMarks(CardMarks.NONE, CardMarks.Tone.BASE, 0, statuses);
         }
         int power = card.def().type() == CardType.UNIT && card.power() <= NumberSheet.LARGEST ? card.power() : CardMarks.NONE;
         int armor = card.armor() <= NumberSheet.LARGEST ? card.armor() : 0;
-        return new CardMarks(power, CardMarks.Tone.of(card.powerDelta()), armor, shield);
+        return new CardMarks(power, CardMarks.Tone.of(card.powerDelta()), armor, statuses);
+    }
+
+    /// The statuses of `statuses` that show on a card's surface (design system 6.3); Zeal, Immunity
+    /// and Defender have no look.
+    public static Set<CardStatus> statuses(Collection<Status> statuses) {
+        var out = EnumSet.noneOf(CardStatus.class);
+        for (var status : statuses) {
+            look(status).ifPresent(out::add);
+        }
+        return out;
+    }
+
+    /// How `status` shows on a card, if it does.
+    static Optional<CardStatus> look(Status status) {
+        return Optional.ofNullable(switch (status) {
+            case SHIELD -> CardStatus.SHIELD;
+            case LOCK -> CardStatus.LOCK;
+            case POISON -> CardStatus.POISON;
+            case VEIL -> CardStatus.VEIL;
+            case DOOMED -> CardStatus.DOOMED;
+            case SPYING -> CardStatus.SPYING;
+            case RESILIENCE -> CardStatus.RESILIENCE;
+            case ZEAL, IMMUNITY, DEFENDER -> null;
+        });
     }
 
     /// Whether the face draws a power of `power`, so the overlay leaves it out.

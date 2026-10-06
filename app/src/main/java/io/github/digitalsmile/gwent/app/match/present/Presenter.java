@@ -37,10 +37,12 @@ import io.github.digitalsmile.gwent.rules.event.Event.ShuffledIntoDeck;
 import io.github.digitalsmile.gwent.rules.event.Event.SpecialPlayed;
 import io.github.digitalsmile.gwent.rules.event.Event.StatusChanged;
 import io.github.digitalsmile.gwent.rules.event.Event.TurnStarted;
+import io.github.digitalsmile.gwent.rules.event.Event.VitalityChanged;
 import io.github.digitalsmile.gwent.rules.event.PowerChangeCause;
 import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Outcome;
 import io.github.digitalsmile.gwent.rules.state.Zone;
+import io.github.digitalsmile.gwent.rules.status.Status;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -73,8 +75,8 @@ import java.util.function.IntPredicate;
 ///
 /// A beat may play effects on its cards (ADR 0063), [VfxCue]s carried by the keyframe at its start: a
 /// hit's sparks and flash, a boost's motes and sweep, a destroy's dissolve, a spawn forming out of
-/// light, a summon's landing, an Order's ring, a leader ability's flare and screen impulses, in the
-/// flavor of the card that caused them. A card played onto a row plays its deploy impact in the
+/// light, a summon's landing, an Order's ring, a leader ability's flare and screen impulses, a
+/// status coming, going or ticking (ADR 0068), in the flavor of the card that caused them. A card played onto a row plays its deploy impact in the
 /// scene itself, where its slam lands. A damage whose source is on the board flies from it as a
 /// projectile (ADR 0064), and the beat's numbers change at its impact ([EffectLibrary#impactAt])
 /// rather than at its start.
@@ -110,9 +112,10 @@ public final class Presenter {
     /// @param viewer the seat the table is seen from
     public static Timeline present(MatchProjection.Table before, MatchProjection.Table after, List<Event> events,
                                    GameState state, int viewer, MotionTokens tokens) {
+        var poisonDeaths = poisonDeaths(events, before);
         var beats = beats(events, viewer, tokens, before.board(), new CardFacts(id -> Flavors.of(state.def(id).faction()),
                 key -> onRow(before, key) || onRow(after, key),
-                id -> id == state.leaderInstance(0) || id == state.leaderInstance(1)));
+                id -> id == state.leaderInstance(0) || id == state.leaderInstance(1), poisonDeaths::contains));
         var keys = new TreeSet<Integer>();
         keys.addAll(before.views().keySet());
         keys.addAll(after.views().keySet());
@@ -250,7 +253,12 @@ public final class Presenter {
                     cue(EffectClass.ARMOR_GAIN, Flavor.PHYSICAL, id);
             case ArmorChanged(int id, int before, int after, var _) when after < before ->
                     cue(after == 0 ? EffectClass.ARMOR_BREAK : EffectClass.DAMAGE, Flavor.PHYSICAL, id);
-            case CardDestroyed(int id, int _, var _) when !roundOver -> cue(EffectClass.DESTROY, Flavor.FIRE, id);
+            case CardDestroyed(int id, int _, var _) when !roundOver ->
+                    cue(EffectClass.DESTROY, facts.poisonDeath().test(id) ? Flavor.POISON : Flavor.FIRE, id);
+            case StatusChanged(int id, var status, boolean gained) when !roundOver ->
+                    status(status, gained).map(kind -> cue(kind, flavor(kind), id)).orElse(List.of());
+            case VitalityChanged(int id, int before, int after) when !roundOver ->
+                    vitality(before, after).map(kind -> cue(kind, flavor(kind), id)).orElse(List.of());
             case CardBanished(int id, int _, var _) -> cue(EffectClass.BANISH, Flavor.ARCANE, id);
             case CardSpawned(int id, int _, int _, var _, int _) -> cue(EffectClass.SPAWN, flavors.apply(id), id);
             case CardCreated(int id, int _, int _) -> cue(EffectClass.SPAWN, flavors.apply(id), id);
@@ -270,6 +278,78 @@ public final class Presenter {
 
     private static List<VfxCue> cue(EffectClass effect, Flavor flavor, int key) {
         return List.of(new VfxCue(effect, flavor, key));
+    }
+
+    /// The effect of `status` coming (`gained`) or going (design system 6.3, ADR 0068): a Shield
+    /// raised or shattered by a hit, Lock's chains, Poison taking hold, a Veil drawn. The rest show
+    /// as their marks alone.
+    static Optional<EffectClass> status(Status status, boolean gained) {
+        return Optional.ofNullable(switch (status) {
+            case SHIELD -> gained ? EffectClass.SHIELD : EffectClass.SHIELD_BREAK;
+            case LOCK -> gained ? EffectClass.LOCK : null;
+            case POISON -> gained ? EffectClass.POISON : null;
+            case VEIL -> gained ? EffectClass.VEIL : null;
+            case DOOMED, ZEAL, RESILIENCE, SPYING, IMMUNITY, DEFENDER -> null;
+        });
+    }
+
+    /// The effect of Vitality (positive turns) or Bleeding (negative) going from `before` to `after`
+    /// turns: a tick (one turn less, power changing beside it) or more turns given; none when it is
+    /// purged.
+    static Optional<EffectClass> vitality(int before, int after) {
+        boolean given = Math.abs(after) > Math.abs(before) && (before == 0 || Integer.signum(before) == Integer.signum(after));
+        boolean ticked = before != 0 && Math.abs(after) == Math.abs(before) - 1
+                && (after == 0 || Integer.signum(after) == Integer.signum(before));
+        if (!given && !ticked) {
+            return Optional.empty();
+        }
+        return Optional.of(Integer.signum(before != 0 ? before : after) > 0 ? EffectClass.VITALITY : EffectClass.BLEEDING);
+    }
+
+    /// The palette a status's effect is told it plays in.
+    private static Flavor flavor(EffectClass kind) {
+        return switch (kind) {
+            case POISON -> Flavor.POISON;
+            case BLEEDING -> Flavor.BLOOD;
+            case VITALITY -> Flavor.NATURE;
+            case VEIL -> Flavor.ARCANE;
+            default -> Flavor.PHYSICAL;
+        };
+    }
+
+    /// The cards a second Poison destroys in `events` (design system 6.3: "second poison triggers the
+    /// destroy class in poison flavor"): poisoned before the action or in it, and destroyed with
+    /// power left, which damage cannot do.
+    static Set<Integer> poisonDeaths(List<Event> events, MatchProjection.Table before) {
+        var poisoned = new HashSet<Integer>();
+        var power = new HashMap<Integer, Integer>();
+        before.views().forEach((key, view) -> view.card().ifPresent(card -> {
+            if (card.statuses().contains(Status.POISON)) {
+                poisoned.add(key);
+            }
+            power.put(key, card.power());
+        }));
+        var out = new HashSet<Integer>();
+        for (var event : events) {
+            switch (event) {
+                case StatusChanged(int id, var status, boolean gained) when status == Status.POISON -> {
+                    if (gained) {
+                        poisoned.add(id);
+                    } else {
+                        poisoned.remove(id);
+                    }
+                }
+                case PowerChanged(int id, int _, int after, var _, int _) -> power.put(id, after);
+                case CardDestroyed(int id, int _, var _) -> {
+                    if (poisoned.remove(id) && power.getOrDefault(id, 1) > 0) {
+                        out.add(id);
+                    }
+                }
+                default -> {
+                }
+            }
+        }
+        return out;
     }
 
     private record Step(Kind kind, double duration, Set<Integer> placed, Set<Integer> shown, Optional<Cue> cue,
@@ -333,6 +413,8 @@ public final class Presenter {
                     Step.show(cause == PowerChangeCause.DAMAGE ? slow - fast : slow / 2, id);
             case ArmorChanged(int id, int before, int after, var _) when before != after -> Step.show(base, id);
             case StatusChanged(int id, var _, boolean _) -> Step.show(base, id);
+            case VitalityChanged(int id, int before, int after) when vitality(before, after).isPresent() ->
+                    Step.show(fast, id);
             case CardTransformed(int id, int _, int _) -> Step.show(base, id);
             case OrderUsed(int _, int id, int _) -> Step.show(leader.test(id) ? LEADER_HOLD / t.speed() : base, id);
             case CoinFlipped(int first) -> Step.announce(epic + base + fast, new Cue.Coin(Seat.of(first, viewer)));

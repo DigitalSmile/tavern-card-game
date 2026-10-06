@@ -37,5 +37,19 @@ public enum EffectClass {
     TRANSFORM,
     /// A leader's ability (ADR 0067): a flare from the leader's slot, the screen's vignette pulsing
     /// and its colours split for a moment.
-    LEADER
+    LEADER,
+    /// A Shield raised (ADR 0068; design system 6.3): a golden sweep and flash.
+    SHIELD,
+    /// A Shield taking a hit: it flashes and shatters into golden shards.
+    SHIELD_BREAK,
+    /// Lock's chains snapping across the card: a steel flash, a jolt, a few shards.
+    LOCK,
+    /// Poison taking hold: a green flash and bubbles rising.
+    POISON,
+    /// A Bleeding tick: red droplets falling off the card.
+    BLEEDING,
+    /// A Vitality tick: a green pulse.
+    VITALITY,
+    /// A Veil drawn over the card: a violet sweep.
+    VEIL
 }

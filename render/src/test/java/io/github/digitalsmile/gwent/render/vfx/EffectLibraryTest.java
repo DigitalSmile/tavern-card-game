@@ -79,6 +79,29 @@ class EffectLibraryTest {
     }
 
     @Test
+    void theStatusesPlayInTheirOwnColours() {
+        var shatter = EffectLibrary.of(EffectClass.SHIELD_BREAK, Flavor.PHYSICAL, false);
+        assertTrue(has(shatter, SurfaceKind.FLASH), "it flashes");
+        assertEquals(EffectLibrary.SHIELD_GOLD, layers(shatter, Burst.class).getFirst().emitter().colour(), "and shatters");
+        assertTrue(has(EffectLibrary.of(EffectClass.SHIELD, Flavor.PHYSICAL, false), SurfaceKind.SWEEP));
+        assertTrue(has(EffectLibrary.of(EffectClass.LOCK, Flavor.PHYSICAL, false), SurfaceKind.JOLT), "the chains snap");
+        assertEquals(EffectLibrary.POISON_GREEN, layers(EffectLibrary.of(EffectClass.POISON, Flavor.POISON, false),
+                Burst.class).getFirst().emitter().colour(), "bubbles");
+        var bleeding = layers(EffectLibrary.of(EffectClass.BLEEDING, Flavor.BLOOD, false), Burst.class).getFirst().emitter();
+        assertTrue(bleeding.gravity() > 0 && bleeding.opacity() > 0, "droplets fall and cover");
+        assertTrue(has(EffectLibrary.of(EffectClass.VITALITY, Flavor.NATURE, false), SurfaceKind.GLOW), "a pulse");
+        assertTrue(has(EffectLibrary.of(EffectClass.VEIL, Flavor.ARCANE, false), SurfaceKind.SWEEP));
+    }
+
+    @Test
+    void aDestroyDissolvesInItsFlavorsLightAndFireInEmbers() {
+        var poisoned = EffectLibrary.of(EffectClass.DESTROY, Flavor.POISON, false);
+        assertEquals(Flavor.POISON.spark(), layers(poisoned, Track.class).getFirst().colour(), "a green dissolve");
+        var burned = EffectLibrary.of(EffectClass.DESTROY, Flavor.FIRE, false);
+        assertEquals(EffectLibrary.EMBER, layers(burned, Track.class).getFirst().colour());
+    }
+
+    @Test
     void onlyAGoldLandingSplitsTheColours() {
         assertEquals(1, layers(EffectLibrary.of(EffectClass.DEPLOY, Flavor.PHYSICAL, true), Layer.Impulse.class).size());
         assertTrue(layers(EffectLibrary.of(EffectClass.DEPLOY, Flavor.PHYSICAL, false), Layer.Impulse.class).isEmpty());

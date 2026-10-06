@@ -3,7 +3,8 @@
 // procedural albedo), lit by the board's rig (ADR 0052), with the hover and selection glows and the
 // mark rim of a card the player can act on (ADR 0043). Its marks (ADR 0053): the live power and armor
 // in gwent.one's digits from the number sheet, a layer of the same array, and the Shield status as a
-// golden ward. Its glows are drawn brighter than 1 into the HDR scene, for the bloom (ADR 0060).
+// golden ward; since ADR 0068 its other statuses too (status.hlsli). Its glows are drawn brighter
+// than 1 into the HDR scene, for the bloom (ADR 0060).
 // Opaque, so premultiplied too. Cards cast the key light's shadows and receive them (ADR 0062): the
 // faces are read trilinearly and the shadow map through a comparison sampler, each slot its own.
 //
@@ -84,6 +85,7 @@ float edgeDistance(float2 p)
 }
 
 #include "dissolve.hlsli"
+#include "status.hlsli"
 
 float3 frontFace(float2 uv, float4 tint, float seed, float3 frame, inout float shine)
 {
@@ -241,10 +243,19 @@ float4 main(Input input) : SV_Target0
     g.dx = ddx(input.surface.xy);
     g.dy = ddy(input.surface.xy);
     float3 albedo;
-    if (input.surface.z > 0.5)
+    bool front = input.surface.z > 0.5;
+    uint statuses = front ? statusBits(input.faces.w) : 0u;
+    float2 p = float2(input.surface.x * ASPECT, input.surface.y);
+    float glyph = 0.0;
+    if (front)
     {
         albedo = numbers(composed(frontFace(input.surface.xy, input.tint, input.params.w, frame, shine),
                                   input.surface.xy, input.faces.x, g), input.surface.xy, input.faces, g);
+        if ((statuses & STATUS_LOCK) != 0u)
+        {
+            albedo = locked(albedo, p, shine);
+        }
+        albedo = marked(albedo, p, statuses, glyph);
     }
     else if (input.surface.z < -0.5)
     {
@@ -255,16 +266,32 @@ float4 main(Input input) : SV_Target0
         albedo = frame * 0.8;
     }
     float3 colour = shade(rig, albedo, input.world, n, v, keyLight(rig, input.world), shine);
+    colour += STATUS_ICON * glyph * 0.6;
+    float time = rig.eye.w;
+    float faceEdge = edgeDistance(p);
+    if ((statuses & STATUS_POISON) != 0u)
+    {
+        colour = poisoned(colour, p, time, input.params.w);
+    }
+    if ((statuses & STATUS_DOOMED) != 0u)
+    {
+        colour = doomed(colour, faceEdge);
+    }
+    if ((statuses & STATUS_VEIL) != 0u)
+    {
+        colour = veiled(colour, p, faceEdge, time);
+    }
     // Hover: a warm glow that breathes with the canvas's clock. Selection: a cool wash.
     float hover = input.params.x * (0.16 + 0.05 * sin(rig.eye.w * 6.0));
     colour += float3(1.0, 0.82, 0.45) * hover * GLOW_HOVER;
     colour = lerp(colour, float3(0.35, 0.85, 1.0), input.params.y * 0.2);
-    // Shield: a golden ward along the face's edge and a warm wash, breathing slowly.
-    if (round(input.faces.w) >= 1000.0 && input.surface.z > 0.5)
+    // Shield: a golden ward along the face's edge and a warm wash, breathing slowly, and a barrier
+    // brightening where the card turns away from the eye (fresnel; ADR 0068).
+    if ((statuses & STATUS_SHIELD) != 0u)
     {
-        float edge = edgeDistance(float2(input.surface.x * ASPECT, input.surface.y));
-        float ward = (1.0 - smoothstep(0.0, 0.08, edge)) * (0.75 + 0.25 * sin(rig.eye.w * 2.5));
+        float ward = (1.0 - smoothstep(0.0, 0.08, faceEdge)) * (0.75 + 0.25 * sin(time * 2.5));
         colour = lerp(colour, SHIELD * GLOW_SHIELD, ward * 0.7) + SHIELD * 0.08;
+        colour += SHIELD * GLOW_SHIELD * pow(1.0 - saturate(dot(n, v)), 4.0) * 0.6;
     }
     // Mark: a green rim along the face's edge (and the whole rim), pulsing with the canvas's clock.
     float edge = abs(input.surface.z) > 0.5 ? edgeDistance(float2(input.surface.x * ASPECT, input.surface.y)) : 0.0;

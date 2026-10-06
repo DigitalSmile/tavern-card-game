@@ -28,12 +28,15 @@ import io.github.digitalsmile.gwent.rules.event.Event.Passed;
 import io.github.digitalsmile.gwent.rules.event.Event.PowerChanged;
 import io.github.digitalsmile.gwent.rules.event.Event.RoundEnded;
 import io.github.digitalsmile.gwent.rules.event.Event.RoundStarted;
+import io.github.digitalsmile.gwent.rules.event.Event.StatusChanged;
 import io.github.digitalsmile.gwent.rules.event.Event.TurnStarted;
+import io.github.digitalsmile.gwent.rules.event.Event.VitalityChanged;
 import io.github.digitalsmile.gwent.rules.event.PowerChangeCause;
 import io.github.digitalsmile.gwent.rules.fixture.TestCards;
 import io.github.digitalsmile.gwent.rules.state.Outcome;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
+import io.github.digitalsmile.gwent.rules.status.Status;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -41,6 +44,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -337,6 +341,66 @@ class PresenterTest {
         assertEquals(new PileView(0, MatchProjection.Table.EMPTY.board().opponent().graveyard().top()), first);
         var gone = timeline.keyframes().stream().filter(k -> k.exits().containsKey(doomed)).findFirst().orElseThrow();
         assertEquals(new PileView(1, top), gone.board().opponent().graveyard());
+    }
+
+    @Test
+    void statusesPlayAsTheyComeGoAndTick() {
+        assertEquals(EffectClass.SHIELD, only(new StatusChanged(4, Status.SHIELD, true)));
+        assertEquals(EffectClass.SHIELD_BREAK, only(new StatusChanged(4, Status.SHIELD, false)), "shattered by a hit");
+        assertEquals(EffectClass.LOCK, only(new StatusChanged(4, Status.LOCK, true)));
+        assertEquals(EffectClass.POISON, only(new StatusChanged(4, Status.POISON, true)));
+        assertEquals(EffectClass.VEIL, only(new StatusChanged(4, Status.VEIL, true)));
+        assertEquals(List.of(), Presenter.effects(new StatusChanged(4, Status.LOCK, false), false, _ -> Flavor.PHYSICAL));
+        assertEquals(List.of(), Presenter.effects(new StatusChanged(4, Status.DOOMED, true), false, _ -> Flavor.PHYSICAL),
+                "a mark alone");
+        assertEquals(List.of(), Presenter.effects(new StatusChanged(4, Status.SHIELD, true), true, _ -> Flavor.PHYSICAL),
+                "nothing in a round's sweep");
+        assertEquals(Flavor.POISON, Presenter.effects(new StatusChanged(4, Status.POISON, true), false,
+                _ -> Flavor.PHYSICAL).getFirst().flavor());
+    }
+
+    @Test
+    void vitalityAndBleedingPlayOnTheirTicksAndWhenGiven() {
+        assertEquals(Optional.of(EffectClass.VITALITY), Presenter.vitality(0, 3), "given");
+        assertEquals(Optional.of(EffectClass.VITALITY), Presenter.vitality(3, 2), "a tick");
+        assertEquals(Optional.of(EffectClass.VITALITY), Presenter.vitality(1, 0), "the last tick");
+        assertEquals(Optional.of(EffectClass.BLEEDING), Presenter.vitality(0, -2));
+        assertEquals(Optional.of(EffectClass.BLEEDING), Presenter.vitality(-2, -1));
+        assertEquals(Optional.empty(), Presenter.vitality(3, 0), "purged");
+        assertEquals(Optional.empty(), Presenter.vitality(-3, 0));
+        assertEquals(EffectClass.BLEEDING, only(new VitalityChanged(4, -2, -1)));
+        var beats = Presenter.beats(List.of(new VitalityChanged(4, 2, 1), new VitalityChanged(5, 2, 0)), 0, TOKENS,
+                Scoreboard.EMPTY);
+        assertEquals(1, beats.size(), "a purge makes no beat");
+        assertEquals(0.15, beats.getFirst().duration(), 1e-9, "a tick is `fast`");
+        assertEquals(EffectClass.VITALITY, beats.getFirst().effects().getFirst().effect());
+    }
+
+    @Test
+    void aSecondPoisonDissolvesItsCardInThePoisonFlavor() {
+        int poisoned = 4;
+        int hit = 5;
+        var before = new MatchProjection.Table(List.of(new SceneCard(poisoned, Placement.in(Lane.OPPONENT_MELEE), LOOK),
+                new SceneCard(hit, Placement.in(Lane.OPPONENT_MELEE), LOOK)), Map.of(
+                poisoned, new CardView(poisoned, 1, Zone.MELEE, Optional.of(new CardView.Known("P", TestCards.unit(1, 5), 5, 0,
+                        List.of(Status.POISON), ""))),
+                hit, new CardView(hit, 1, Zone.MELEE, Optional.of(new CardView.Known("H", TestCards.unit(2, 5), 2, 0,
+                        List.of(), "")))));
+        var events = List.<Event>of(new StatusChanged(hit, Status.POISON, true), new PowerChanged(hit, 2, 0,
+                PowerChangeCause.DAMAGE), new CardDestroyed(hit, 1, Zone.MELEE), new CardDestroyed(poisoned, 1, Zone.MELEE));
+        assertEquals(Set.of(poisoned), Presenter.poisonDeaths(events, before), "the one hit to 0 died of the damage");
+        var facts = new CardFacts(_ -> Flavor.PHYSICAL, _ -> false, _ -> false, Set.of(poisoned)::contains);
+        assertEquals(Flavor.POISON, Presenter.effects(new CardDestroyed(poisoned, 1, Zone.MELEE), false, facts)
+                .getFirst().flavor());
+        assertEquals(Flavor.FIRE, Presenter.effects(new CardDestroyed(hit, 1, Zone.MELEE), false, facts)
+                .getFirst().flavor());
+    }
+
+    /// The one effect `event` plays, outside a round's sweep.
+    private static EffectClass only(Event event) {
+        var effects = Presenter.effects(event, false, _ -> Flavor.PHYSICAL);
+        assertEquals(1, effects.size(), event.toString());
+        return effects.getFirst().effect();
     }
 
     private static Scoreboard deck(int count) {

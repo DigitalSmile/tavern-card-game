@@ -15,11 +15,12 @@ import io.github.digitalsmile.gwent.render.vfx.Layer.Track;
 import java.util.ArrayList;
 import java.util.List;
 
-/// The class effects of design system 6.2 (ADR 0063, ADR 0064, ADR 0067), built from [Bursts],
-/// card-surface tracks, shakes, lights, ribbons, decals, ripples and screen impulses, in a [Flavor]. Times are seconds at speed ×1,
-/// from the start of the beat that plays them; a card that travels in its beat (a summon, a move) is
-/// met where it arrives, `dur-move` in. An effect keeps to design system 6.5's budget: at most two
-/// lights and one distortion layer.
+/// The class effects of design system 6.2 and the statuses of 6.3 (ADR 0063, ADR 0064, ADR 0067,
+/// ADR 0068), built from [Bursts], card-surface tracks, shakes, lights, ribbons, decals, ripples and
+/// screen impulses, in a [Flavor]. Times are seconds at speed ×1, from the start of the beat that
+/// plays them; a card that travels in its beat (a summon, a move) is met where it arrives,
+/// `dur-move` in. An effect keeps to design system 6.5's budget: at most two lights and one
+/// distortion layer.
 ///
 /// A damage from a source on the board (design system 7: "windup, travel, impact, number punch:
 /// 120 + 220–300 + 80 ms") glows on its source, flies to its target as a projectile, and hits at
@@ -42,6 +43,14 @@ public final class EffectLibrary {
     static final Vec3 WHITE = new Vec3(2.6f, 2.6f, 2.7f);
     static final Vec3 LIGHT = new Vec3(2.4f, 2.2f, 1.6f);
     static final Vec3 GHOST = new Vec3(0.8f, 2.2f, 1.2f);
+    /// The statuses' colour tokens (colors.json: shield, poison, bleeding, vitality, veil), made HDR
+    /// (ADR 0068); blood covers, so it stays dark.
+    static final Vec3 SHIELD_GOLD = new Vec3(2.3f, 2.0f, 0.95f);
+    static final Vec3 POISON_GREEN = new Vec3(1.0f, 2.3f, 0.55f);
+    static final Vec3 BLOOD = new Vec3(0.55f, 0.03f, 0.07f);
+    static final Vec3 BLOOD_FLASH = new Vec3(2.0f, 0.15f, 0.3f);
+    static final Vec3 VITALITY_GREEN = new Vec3(0.9f, 2.3f, 1.3f);
+    static final Vec3 VEIL_VIOLET = new Vec3(1.7f, 1.3f, 2.8f);
     /// The table's shake when a card lands (design system 6.2: bronze 0.01 wu, gold 0.025 wu).
     static final float BRONZE_SHAKE = 0.01f;
     static final float GOLD_SHAKE = 0.025f;
@@ -118,11 +127,14 @@ public final class EffectLibrary {
                 layers.add(new Light(STEEL.times(0.5f), 1.2f, 0.2f, 0, 0.2));
             }
             case DESTROY -> {
-                // Design system 7: a pause at zero, then the dissolve.
-                layers.add(new Track(SurfaceKind.DISSOLVE, EMBER, 1, 0.1, 0.45));
-                layers.add(new Burst(Bursts.embers(50), 0, 0.15));
+                // Design system 7: a pause at zero, then the dissolve. Fire burns in embers; another
+                // flavor (a second Poison's, ADR 0068) dissolves in its own light.
+                var burn = flavor == Flavor.FIRE ? EMBER : flavor.spark();
+                layers.add(new Track(SurfaceKind.DISSOLVE, burn, 1, 0.1, 0.45));
+                layers.add(new Burst(flavor == Flavor.FIRE ? Bursts.embers(50)
+                        : Bursts.motes(flavor.spark(), 40, Range.of(0.6f, 1.1f)), 0, 0.15));
                 layers.add(new Burst(Bursts.ash(30), 0, 0.25));
-                layers.add(new Light(EMBER.times(0.6f), 1.4f, 0.2f, 0.1, 0.6));
+                layers.add(new Light(burn.times(0.6f), 1.4f, 0.2f, 0.1, 0.6));
                 layers.add(new Decal(DecalKind.SCORCH, 1.1f, 0.25, 8));
             }
             case BANISH -> {
@@ -174,6 +186,42 @@ public final class EffectLibrary {
                 layers.add(new Burst(Bursts.motes(flavor.spark(), 40, Range.of(0.7f, 1.0f)), 0.05f, 0.1));
                 layers.add(new Impulse(ImpulseKind.VIGNETTE, LEADER_VIGNETTE, 0, FLARE));
                 layers.add(new Impulse(ImpulseKind.CHROMATIC, LEADER_CHROMATIC, 0.05, LEADER_SPLIT));
+            }
+            // The statuses of design system 6.3 (ADR 0068): their looks stay on the card (card.frag);
+            // these play as they come, go or tick.
+            case SHIELD -> {
+                layers.add(new Track(SurfaceKind.SWEEP, SHIELD_GOLD, 1, 0, 0.35));
+                layers.add(new Track(SurfaceKind.FLASH, SHIELD_GOLD, 0.6f, 0, 0.2));
+                layers.add(new Light(SHIELD_GOLD.times(0.35f), 1.2f, 0.3f, 0, 0.35));
+            }
+            case SHIELD_BREAK -> {
+                layers.add(new Track(SurfaceKind.FLASH, SHIELD_GOLD, 1, 0, 0.15));
+                layers.add(new Burst(Bursts.shards(SHIELD_GOLD, 28), 0.05f, 0));
+                layers.add(new Track(SurfaceKind.JOLT, SHIELD_GOLD, 0.015f, 0, 0.14));
+                layers.add(new Light(SHIELD_GOLD.times(0.5f), 1.3f, 0.25f, 0, 0.25));
+            }
+            case LOCK -> {
+                layers.add(new Track(SurfaceKind.FLASH, STEEL, 0.8f, 0, 0.12));
+                layers.add(new Track(SurfaceKind.JOLT, STEEL, 0.012f, 0, 0.12));
+                layers.add(new Burst(Bursts.shards(10), 0.05f, 0));
+            }
+            case POISON -> {
+                layers.add(new Track(SurfaceKind.FLASH, POISON_GREEN, 0.7f, 0, 0.2));
+                layers.add(new Track(SurfaceKind.GLOW, POISON_GREEN, 0.6f, 0, 0.5));
+                layers.add(new Burst(Bursts.motes(POISON_GREEN, 24, Range.of(0.8f, 1.3f)), 0.02f, 0));
+            }
+            case BLEEDING -> {
+                layers.add(new Track(SurfaceKind.FLASH, BLOOD_FLASH, 0.6f, 0, 0.15));
+                layers.add(new Burst(Bursts.droplets(BLOOD, 14), 0.03f, 0));
+            }
+            case VITALITY -> {
+                layers.add(new Track(SurfaceKind.GLOW, VITALITY_GREEN, 1, 0, 0.45));
+                layers.add(new Burst(Bursts.ring(VITALITY_GREEN, 24), 0.01f, 0));
+                layers.add(new Light(VITALITY_GREEN.times(0.3f), 1.1f, 0.3f, 0, 0.45));
+            }
+            case VEIL -> {
+                layers.add(new Track(SurfaceKind.SWEEP, VEIL_VIOLET, 1, 0, 0.4));
+                layers.add(new Burst(Bursts.motes(VEIL_VIOLET, 16, Range.of(0.6f, 1.0f)), 0.02f, 0));
             }
         }
         return new Effect(kind, flavor, List.copyOf(layers));

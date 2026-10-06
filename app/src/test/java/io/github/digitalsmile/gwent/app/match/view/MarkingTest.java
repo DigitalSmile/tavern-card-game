@@ -3,6 +3,7 @@ package io.github.digitalsmile.gwent.app.match.view;
 import io.github.digitalsmile.gwent.render.board.Lane;
 import io.github.digitalsmile.gwent.render.card.CardLook;
 import io.github.digitalsmile.gwent.render.card.CardMarks;
+import io.github.digitalsmile.gwent.render.card.CardStatus;
 import io.github.digitalsmile.gwent.render.scene.Placement;
 import io.github.digitalsmile.gwent.render.scene.SceneCard;
 import io.github.digitalsmile.gwent.rules.fixture.TestCards;
@@ -13,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -37,6 +39,18 @@ class MarkingTest {
         var special = new CardView(5, 0, Zone.MELEE, Optional.of(new CardView.Known("S", TestCards.special(9), 0, 0,
                 List.of(), "")));
         assertEquals(CardMarks.NONE, Marking.marks(special, true).power());
+    }
+
+    @Test
+    void theStatusesWithALookGoOnTheMarksAndTheOthersDoNot() {
+        var cursed = view(1, 4, 0, List.of(Status.LOCK, Status.POISON, Status.ZEAL, Status.SPYING, Status.IMMUNITY));
+        assertEquals(Set.of(CardStatus.LOCK, CardStatus.POISON, CardStatus.SPYING), Marking.marks(cursed, true).statuses());
+        assertEquals(Set.of(CardStatus.LOCK, CardStatus.POISON, CardStatus.SPYING), Marking.marks(cursed, false).statuses(),
+                "in either style");
+        for (var status : Status.values()) {
+            boolean looks = Marking.look(status).isPresent();
+            assertEquals(!Set.of(Status.ZEAL, Status.IMMUNITY, Status.DEFENDER).contains(status), looks, status.name());
+        }
     }
 
     @Test
