@@ -6,12 +6,16 @@ import io.github.digitalsmile.gwent.app.match.MatchSession;
 import io.github.digitalsmile.gwent.render.board.BoardLayout;
 import io.github.digitalsmile.gwent.render.board.Lane;
 import io.github.digitalsmile.gwent.render.scene.Placement;
+import io.github.digitalsmile.gwent.render.weather.Weather;
 import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
+import io.github.digitalsmile.gwent.rules.roweffect.RowEffect;
+import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.api.Test;
 
+import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -79,6 +83,21 @@ class MatchProjectionTest {
         assertEquals(CardLooks.standard().look(state.def(buried), buried * 7919 + state.def(buried).id()),
                 board.opponent().graveyard().top());
         assertFalse(board.player().passed());
+    }
+
+    @Test
+    void theScoreboardShowsTheRowsWeatherFromTheViewersSeat() {
+        var session = MatchFixture.vanilla(25);
+        var state = session.state();
+        state.setRowEffect(MatchSession.AI, Row.RANGED, Optional.of(RowEffect.FOG), 3);
+        state.setRowEffect(MatchSession.HUMAN, Row.MELEE, Optional.of(RowEffect.CATACLYSM), 2);
+        assertEquals(Map.of(Lane.OPPONENT_RANGED, Weather.FOG, Lane.PLAYER_MELEE, Weather.CATACLYSM),
+                table(session, MatchSession.HUMAN).board().weather());
+        assertEquals(Map.of(Lane.PLAYER_RANGED, Weather.FOG, Lane.OPPONENT_MELEE, Weather.CATACLYSM),
+                table(session, MatchSession.AI).board().weather(), "the other seat's view");
+        for (var effect : RowEffect.values()) {
+            assertEquals(effect.name(), RowWeather.of(effect).name(), "each row effect has its look");
+        }
     }
 
     @Test

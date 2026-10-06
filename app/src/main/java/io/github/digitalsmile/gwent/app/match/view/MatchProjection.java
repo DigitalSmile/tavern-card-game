@@ -75,11 +75,12 @@ public final class MatchProjection {
         return new Table(cards, views, scoreboard(state, viewer, looks));
     }
 
-    /// The board's numbers of `state`, seen from `viewer`.
+    /// The board's numbers of `state`, seen from `viewer`, and its rows' weather (ADR 0069).
     public static Scoreboard scoreboard(GameState state, int viewer, CardLooks looks) {
         var turn = state.isOver() || state.firstPlayer() < 0
                 ? Optional.<Seat>empty() : Optional.of(Seat.of(state.activePlayer(), viewer));
-        return new Scoreboard(state.round(), turn, side(state, viewer, looks), side(state, 1 - viewer, looks));
+        return new Scoreboard(state.round(), turn, side(state, viewer, looks), side(state, 1 - viewer, looks),
+                RowWeather.of(state, viewer));
     }
 
     private static SideBoard side(GameState state, int side, CardLooks looks) {

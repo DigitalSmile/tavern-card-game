@@ -30,8 +30,11 @@ import java.util.SplittableRandom;
 /// @param colour  their light, HDR and premultiplied
 /// @param opacity how much they hide what is behind them: 0 adds light alone (sparks, motes), more
 ///                covers (dust, smoke)
+/// @param stretch how far each is drawn out along its motion, in seconds of it: 0 round, more a
+///                streak (rain, ADR 0069)
 public record Emitter(EmitterShape shape, float width, float depth, int count, Range life, Range radial, Range rise,
-                      float jitter, float gravity, float drag, Range size, float grow, Vec3 colour, float opacity) {
+                      float jitter, float gravity, float drag, Range size, float grow, Vec3 colour, float opacity,
+                      float stretch) {
 
     public Emitter {
         Objects.requireNonNull(shape, "shape");
@@ -41,17 +44,23 @@ public record Emitter(EmitterShape shape, float width, float depth, int count, R
         Objects.requireNonNull(size, "size");
         Objects.requireNonNull(colour, "colour");
         if (width < 0 || depth < 0 || count < 1 || !(life.min() > 0) || !(size.min() > 0) || jitter < 0 || drag < 0
-                || !(grow > 0) || !(opacity >= 0 && opacity <= 1)) {
+                || !(grow > 0) || !(opacity >= 0 && opacity <= 1) || !(stretch >= 0)) {
             throw new IllegalArgumentException("not an emitter: " + shape + " " + width + "×" + depth + ", " + count
                     + " particles, life " + life + ", size " + size + ", jitter " + jitter + ", drag " + drag + ", grow "
-                    + grow + ", opacity " + opacity);
+                    + grow + ", opacity " + opacity + ", stretch " + stretch);
         }
+    }
+
+    /// An emitter of round particles.
+    public Emitter(EmitterShape shape, float width, float depth, int count, Range life, Range radial, Range rise,
+                   float jitter, float gravity, float drag, Range size, float grow, Vec3 colour, float opacity) {
+        this(shape, width, depth, count, life, radial, rise, jitter, gravity, drag, size, grow, colour, opacity, 0);
     }
 
     /// This emitter making `value` particles a burst.
     public Emitter withCount(int value) {
         return new Emitter(shape, width, depth, value, life, radial, rise, jitter, gravity, drag, size, grow, colour,
-                opacity);
+                opacity, stretch);
     }
 
     /// The particles of one burst at `origin`: [#count] of them times `share` (a quality tier's
@@ -81,7 +90,7 @@ public record Emitter(EmitterShape shape, float width, float depth, int count, R
                     .plus(Vec3.UP.times(rise.sample(random)))
                     .plus(direction(random).times(jitter));
             out.add(new Particle(origin.plus(offset), velocity, life.sample(random), size.sample(random), grow, drag,
-                    gravity, colour, opacity));
+                    gravity, colour, opacity, stretch));
         }
         return out;
     }

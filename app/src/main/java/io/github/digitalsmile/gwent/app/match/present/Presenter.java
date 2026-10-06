@@ -3,6 +3,7 @@ package io.github.digitalsmile.gwent.app.match.present;
 import io.github.digitalsmile.gwent.app.match.view.CardView;
 import io.github.digitalsmile.gwent.app.match.view.MatchProjection;
 import io.github.digitalsmile.gwent.app.match.view.PileView;
+import io.github.digitalsmile.gwent.app.match.view.RowWeather;
 import io.github.digitalsmile.gwent.app.match.view.Scoreboard;
 import io.github.digitalsmile.gwent.app.match.view.Seat;
 import io.github.digitalsmile.gwent.render.board.Lane;
@@ -33,12 +34,16 @@ import io.github.digitalsmile.gwent.rules.event.Event.Passed;
 import io.github.digitalsmile.gwent.rules.event.Event.PowerChanged;
 import io.github.digitalsmile.gwent.rules.event.Event.RoundEnded;
 import io.github.digitalsmile.gwent.rules.event.Event.RoundStarted;
+import io.github.digitalsmile.gwent.rules.event.Event.RowEffectEnded;
+import io.github.digitalsmile.gwent.rules.event.Event.RowEffectSpawned;
+import io.github.digitalsmile.gwent.rules.event.Event.RowEffectTriggered;
 import io.github.digitalsmile.gwent.rules.event.Event.ShuffledIntoDeck;
 import io.github.digitalsmile.gwent.rules.event.Event.SpecialPlayed;
 import io.github.digitalsmile.gwent.rules.event.Event.StatusChanged;
 import io.github.digitalsmile.gwent.rules.event.Event.TurnStarted;
 import io.github.digitalsmile.gwent.rules.event.Event.VitalityChanged;
 import io.github.digitalsmile.gwent.rules.event.PowerChangeCause;
+import io.github.digitalsmile.gwent.rules.roweffect.RowEffect;
 import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Outcome;
 import io.github.digitalsmile.gwent.rules.state.Zone;
@@ -81,7 +86,8 @@ import java.util.function.IntPredicate;
 /// projectile (ADR 0064), and the beat's numbers change at its impact ([EffectLibrary#impactAt])
 /// rather than at its start.
 ///
-/// The coin, turns, passes and rounds are [Cue]s (ADR 0046): each keyframe carries the
+/// The coin, turns, passes and rounds are [Cue]s (ADR 0046), and so are the rows' weather coming,
+/// going and acting (ADR 0069, a `base` beat each, going `fast`): each keyframe carries the
 /// [Scoreboard] as the cues so far left it, and the piles as the cards still on their way left them
 /// (a deck counts down as its cards are drawn). The last keyframe's board is the state's.
 ///
@@ -421,6 +427,13 @@ public final class Presenter {
             case TurnStarted(int player) -> Step.announce(base + fast, new Cue.Turn(Seat.of(player, viewer)));
             case Passed(int player, boolean _) -> Step.announce(2 * fast, new Cue.Pass(Seat.of(player, viewer)));
             case RoundStarted(int round, int _) -> Step.announce(base, new Cue.RoundStart(round));
+            case RowEffectSpawned(int side, var row, var effect, int _) -> Step.announce(base,
+                    new Cue.Sky(RowWeather.lane(side, row, viewer), Optional.of(RowWeather.of(effect))));
+            case RowEffectTriggered(int side, var row, var effect, int left)
+                    when effect != RowEffect.DRAGONS_DREAM || left <= 0 ->
+                    Step.announce(base, new Cue.Strike(RowWeather.lane(side, row, viewer), RowWeather.of(effect)));
+            case RowEffectEnded(int side, var row, var _) ->
+                    Step.announce(fast, new Cue.Sky(RowWeather.lane(side, row, viewer), Optional.empty()));
             default -> Optional.empty();
         };
     }
@@ -494,6 +507,8 @@ public final class Presenter {
             case Cue.RoundStart(int round) -> board.withRound(round)
                     .with(Seat.PLAYER, board.player().withPassed(false))
                     .with(Seat.OPPONENT, board.opponent().withPassed(false));
+            case Cue.Sky(var lane, var weather) -> board.withWeather(lane, weather);
+            case Cue.Strike _ -> board;
         };
     }
 

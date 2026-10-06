@@ -1,4 +1,4 @@
-// A particle as the GPU keeps it (ADR 0061), 64 bytes: Particle.put writes it from Java in this
+// A particle as the GPU keeps it (ADR 0061), 80 bytes: Particle.put writes it from Java in this
 // order.
 
 struct Particle
@@ -11,4 +11,6 @@ struct Particle
     float4 colourSize;
     // x: the size's growth by the end; y: drag a second; z: gravity; w: opacity.
     float4 motion;
+    // x: how far its quad is drawn out along its motion, in seconds of it (ADR 0069); yzw unused.
+    float4 shape;
 };

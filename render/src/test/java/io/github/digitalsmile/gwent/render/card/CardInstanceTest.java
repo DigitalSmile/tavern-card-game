@@ -9,6 +9,7 @@ import java.nio.ByteBuffer;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class CardInstanceTest {
@@ -99,5 +100,16 @@ class CardInstanceTest {
         assertEquals(0x33 / 255f, look.red());
         assertEquals(0x66 / 255f, look.green());
         assertEquals(0x99 / 255f, look.blue());
+    }
+
+    @Test
+    void aFrostedCardsFrostIsItsLastFloat() {
+        var surface = CardSurface.NONE.withFrost(0.7f);
+        assertSame(surface, surface.withFrost(0.7f));
+        var packed = CardInstance.pack(List.of(new CardInstance(Mat4.identity(), new CardLook(0x102030, false, 1), 0, 0, 0,
+                surface)));
+        packed.position(CardInstance.STRIDE - 4);
+        assertEquals(0.7f, packed.getFloat());
+        assertThrows(IllegalArgumentException.class, () -> CardSurface.NONE.withFrost(2));
     }
 }

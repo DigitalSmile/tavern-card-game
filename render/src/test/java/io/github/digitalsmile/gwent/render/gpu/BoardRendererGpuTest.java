@@ -27,6 +27,7 @@ import io.github.digitalsmile.gwent.render.scene.SceneCard;
 import io.github.digitalsmile.gwent.render.vfx.EffectClass;
 import io.github.digitalsmile.gwent.render.vfx.Flavor;
 import io.github.digitalsmile.gwent.render.vfx.VfxCue;
+import io.github.digitalsmile.gwent.render.weather.Weather;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -36,6 +37,7 @@ import java.nio.ByteOrder;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
@@ -425,6 +427,52 @@ class BoardRendererGpuTest {
         }
         scene.cards(cards);
         Golden.assertMatches("statuses", render(scene, 4, FaceProvider.NONE));
+    }
+
+    @Test
+    void theRowsWeatherMatchesItsGoldenPicture() {
+        assumeTrue(gpu != null, "no GPU device");
+        double[] now = {0};
+        var scene = scene(() -> now[0]);
+        scene.weather(Map.of(Lane.OPPONENT_RANGED, Weather.FOG, Lane.OPPONENT_MELEE, Weather.CATACLYSM,
+                Lane.PLAYER_MELEE, Weather.FROST, Lane.PLAYER_RANGED, Weather.DRAGONS_DREAM));
+        now[0] = 3;
+        Golden.assertMatches("weather", render(scene, 4, FaceProvider.NONE));
+    }
+
+    @Test
+    void weatherChangesTheGroundAndTheCardsUnderIt() {
+        assumeTrue(gpu != null, "no GPU device");
+        var aspect = WIDTH / (double) HEIGHT;
+        // The table at the right end of the player's melee row, where no card lies.
+        var ground = BoardScene.board(() -> 0).camera().screen(new Vec3(3.2f, 0, BoardLayout.MELEE_Z), aspect);
+        int gx = (int) (ground.x() * WIDTH);
+        int gy = (int) (ground.y() * HEIGHT);
+        var plain = weathered(Map.of());
+        var frosted = weathered(Map.of(Lane.PLAYER_MELEE, Weather.FROST));
+        var rained = weathered(Map.of(Lane.PLAYER_MELEE, Weather.RAIN));
+        int dry = plain.picture().argb(gx, gy);
+        int ice = frosted.picture().argb(gx, gy);
+        int wet = rained.picture().argb(gx, gy);
+        assertTrue((ice & 0xFF) > (dry & 0xFF) + 40, "ice on the ground: " + Integer.toHexString(ice) + " against "
+                + Integer.toHexString(dry));
+        assertTrue(luminance(wet) < luminance(dry), "wet ground is darker: " + Integer.toHexString(wet) + " against "
+                + Integer.toHexString(dry));
+        int edge = plain.at(0.03f, 0.5f);
+        int rimed = frosted.at(0.03f, 0.5f);
+        assertTrue(luminance(rimed) > luminance(edge) + 30, "rime on the card's edge: " + Integer.toHexString(rimed)
+                + " against " + Integer.toHexString(edge));
+    }
+
+    /// A lone melee card under `weather`, 3 s after it came, drawn without effect lights.
+    private static BigCard weathered(Map<Lane, Weather> weather) {
+        double[] now = {0};
+        var scene = BoardScene.board(() -> now[0]);
+        scene.cards(List.of(new SceneCard(1, Placement.in(Lane.PLAYER_MELEE), new CardLook(0x2060C0, false, 1))));
+        scene.weather(weather);
+        now[0] = 3;
+        scene.due(now[0]);
+        return new BigCard(render(scene, Quality.standard().withLights(false), FaceProvider.NONE), scene);
     }
 
     /// A card drawn three times its size in the board's middle, with `statuses`, and where its face is.

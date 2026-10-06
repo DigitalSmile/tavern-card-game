@@ -35,9 +35,13 @@ import io.github.digitalsmile.gwent.render.vfx.ScreenImpulse;
 import io.github.digitalsmile.gwent.render.vfx.SurfaceTracks;
 import io.github.digitalsmile.gwent.render.vfx.VfxCue;
 import io.github.digitalsmile.gwent.render.vfx.Wave;
+import io.github.digitalsmile.gwent.render.weather.RowVolume;
+import io.github.digitalsmile.gwent.render.weather.Weather;
+import io.github.digitalsmile.gwent.render.weather.Weathers;
 import io.github.digitalsmile.gwent.render.pick.Picker;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -73,6 +77,9 @@ import java.util.function.DoubleSupplier;
 /// played from a hand onto a row plays the deploy impact where and when it lands. Their screen
 /// impulses ([#impulse()]) and whether a panel has put the board out of focus ([#focus()]) go to the
 /// post chain (ADR 0067).
+///
+/// Rows have weather (ADR 0069, [#weather(Map)]): its particles join the due bursts, its lights the
+/// effects' lights, its frost the cards in its row, and the renderer draws its ground and volume.
 public final class BoardScene {
 
     /// How high a played card arcs between the hand and its slot: 0.6 card widths (design system 7).
@@ -123,6 +130,7 @@ public final class BoardScene {
     private final Ripples ripples = new Ripples();
     private final Impulses impulses = new Impulses();
     private final FocusFade focus = new FocusFade();
+    private final Weathers weathers = new Weathers();
     private long bursts;
     private long revision;
 
@@ -242,6 +250,7 @@ public final class BoardScene {
         decals.clear();
         ripples.clear();
         impulses.clear();
+        weathers.clear();
     }
 
     /// Replaces the cards and sends them on their way as `motion` says (see the class comment).
@@ -346,9 +355,37 @@ public final class BoardScene {
                 sourced ? cue.source() : VfxCue.NO_SOURCE, now(), 1 / tokens.speed());
     }
 
-    /// The point lights shining at the scene's time (ADR 0064), the brightest first.
+    /// The point lights shining at the scene's time (ADR 0064): the effects' and the rows' weather's
+    /// (ADR 0069), the brightest first, at most [PointLights#MAX].
     public List<PointLight> lights() {
-        return lights.at(now(), positions(now()));
+        var out = new ArrayList<>(lights.at(now(), positions(now())));
+        out.addAll(weathers.lights(now()));
+        out.sort(Comparator.comparingDouble(PointLight::brightness).reversed());
+        return out.size() > PointLights.MAX ? List.copyOf(out.subList(0, PointLights.MAX)) : out;
+    }
+
+    /// The weather of each row from now on (ADR 0069): rows not in `value` have none. A change fades
+    /// in and out over [Weathers#FADE].
+    public void weather(Map<Lane, Weather> value) {
+        if (weathers.set(value, now())) {
+            revision++;
+        }
+    }
+
+    /// `weather` acts on `lane` now: a burst over the row and a flash of its light.
+    public void strike(Lane lane, Weather weather) {
+        weathers.strike(lane, weather, now());
+        revision++;
+    }
+
+    /// The rows' weather volumes at the scene's time.
+    public List<RowVolume> volumes() {
+        return weathers.volumes(now());
+    }
+
+    /// `board.frag`'s weather uniforms at the scene's time ([Weathers#ground]).
+    public float[] ground() {
+        return weathers.ground(now());
     }
 
     /// The ribbons at the scene's time.
@@ -413,13 +450,15 @@ public final class BoardScene {
         };
     }
 
-    /// The bursts due at `now`, taken out, in the order they were asked for: a burst over a card
-    /// starts where the card is drawn now, and is dropped when the card is not there.
+    /// The bursts due at `now`, taken out: the rows' weather's (ADR 0069), then the effects' in the
+    /// order they were asked for: a burst over a card starts where the card is drawn now, and is
+    /// dropped when the card is not there.
     public List<Emission> due(double now) {
+        var weather = weathers.due(now);
         if (emissions.isEmpty()) {
-            return List.of();
+            return weather;
         }
-        var out = new ArrayList<Emission>();
+        var out = new ArrayList<Emission>(weather);
         Map<Integer, CardPose> poses = null;
         for (var it = emissions.iterator(); it.hasNext(); ) {
             var scheduled = it.next();
@@ -628,7 +667,8 @@ public final class BoardScene {
         var out = new ArrayList<CardInstance>(cards.size());
         for (var card : cards) {
             int key = card.key();
-            var surface = surfaces.at(key, now);
+            var surface = card.placement() instanceof Placement.InLane(var lane) && lane.isRow()
+                    ? surfaces.at(key, now).withFrost(weathers.frost(lane, now)) : surfaces.at(key, now);
             out.add(new CardInstance(jolted(poses.get(key), surface).matrix(), card.look(),
                     hovered.equals(OptionalInt.of(key)) ? 1 : 0, selected.equals(OptionalInt.of(key)) ? 1 : 0,
                     marked.contains(key) ? 1 : 0, surface));

@@ -50,6 +50,8 @@ cbuffer Light : register(b0, space3)
 static const float3 BOOST = float3(0.52, 1.0, 0.51);
 static const float3 DAMAGE = float3(0.97, 0.08, 0.07);
 static const float3 SHIELD = float3(0.95, 0.83, 0.42);
+// A frosted card's rime (ADR 0069).
+static const float3 FROST_RIME = float3(0.85, 0.93, 1.05);
 // The glows' HDR multipliers (design system 1.1, `glow-*`; ADR 0060): drawn brighter than 1, they
 // keep their hue through the tone curve and bloom.
 static const float GLOW_HOVER = 1.0;
@@ -307,6 +309,17 @@ float4 main(Input input) : SV_Target0
     {
         float band = (input.surface.y - (1.15 - 1.3 * input.fxShape.y)) / 0.09;
         colour += fx * exp(-band * band) * 0.9;
+    }
+    // Frost (ADR 0069; design system 5, `frost`): a frosted row's rime creeping in from the edges,
+    // crystalline and glinting, and a cold cast over the whole card.
+    float frost = input.fxShape.w;
+    if (frost > 0.0 && abs(input.surface.z) > 0.5)
+    {
+        float n = noise(p * 22.0 + input.params.w * 0.1) * 0.6 + noise(p * 55.0) * 0.4;
+        float rime = frost * (1.0 - smoothstep(0.02, 0.22, faceEdge - 0.1 * n));
+        float glint = step(0.92, noise(p * 90.0 + floor(time * 2.0))) * rime;
+        colour = lerp(colour, colour * float3(0.82, 0.92, 1.12), frost * 0.5);
+        colour = lerp(colour, FROST_RIME * (0.85 + 0.3 * n), rime * 0.75) + FROST_RIME * glint;
     }
     if (dissolve > 0.0)
     {

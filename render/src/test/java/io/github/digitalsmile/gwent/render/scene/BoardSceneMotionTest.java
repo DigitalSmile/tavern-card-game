@@ -13,6 +13,7 @@ import io.github.digitalsmile.gwent.render.vfx.DecalMark;
 import io.github.digitalsmile.gwent.render.vfx.EffectClass;
 import io.github.digitalsmile.gwent.render.vfx.Flavor;
 import io.github.digitalsmile.gwent.render.vfx.VfxCue;
+import io.github.digitalsmile.gwent.render.weather.Weather;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -337,5 +338,27 @@ class BoardSceneMotionTest {
         var almost = centre(0);
         now = MOVE + 0.001;
         assertTrue(centre(0).near(almost, 0.01f), "the spring takes over where the tween ends");
+    }
+
+    @Test
+    void aRowsWeatherFrostsItsCardsLightsItAndLetsItsParticlesFall() {
+        scene.cards(List.of(card(1, Lane.PLAYER_MELEE), card(2, Lane.PLAYER_RANGED), card(3, Lane.PLAYER_HAND)));
+        scene.weather(Map.of(Lane.PLAYER_MELEE, Weather.FROST, Lane.OPPONENT_MELEE, Weather.CATACLYSM));
+        now = 2;
+        var instances = scene.instances();
+        assertTrue(instances.get(0).surface().frost() > 0.5f, "the frosted row's card");
+        assertEquals(0, instances.get(1).surface().frost(), "the next row's");
+        assertEquals(0, instances.get(2).surface().frost(), "a hand card's");
+        assertTrue(scene.lights().stream().anyMatch(light -> light.position().z() < 0), "the cataclysm's light");
+        assertEquals(2, scene.volumes().size());
+        assertTrue(scene.due(now).stream().anyMatch(burst -> burst.origin().z() == BoardLayout.laneZ(Lane.PLAYER_MELEE)),
+                "snow over the row");
+        assertEquals(Weather.FROST.code(), scene.ground()[8], "the player's melee row is third");
+        long before = scene.revision();
+        scene.strike(Lane.OPPONENT_MELEE, Weather.CATACLYSM);
+        assertTrue(scene.revision() > before);
+        assertTrue(scene.due(now).stream().anyMatch(burst -> burst.emitter().equals(Weather.CATACLYSM.preset().strike())));
+        scene.cards(List.of());
+        assertTrue(scene.volumes().isEmpty(), "placing cards at once clears the weather: a new match");
     }
 }

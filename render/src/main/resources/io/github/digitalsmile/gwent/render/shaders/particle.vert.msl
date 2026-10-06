@@ -50,6 +50,7 @@ struct Particle
     float4 velocityLife;
     float4 colourSize;
     float4 motion;
+    float4 shape;
 };
 
 struct type_StructuredBuffer_Particle
@@ -64,7 +65,7 @@ struct type_View
     float4 up;
 };
 
-constant spvUnsafeArray<float2, 6> _52 = spvUnsafeArray<float2, 6>({ float2(-1.0), float2(1.0, -1.0), float2(1.0), float2(-1.0), float2(1.0), float2(-1.0, 1.0) });
+constant spvUnsafeArray<float2, 6> _53 = spvUnsafeArray<float2, 6>({ float2(-1.0), float2(1.0, -1.0), float2(1.0), float2(-1.0), float2(1.0), float2(-1.0, 1.0) });
 
 struct main0_out
 {
@@ -76,28 +77,62 @@ struct main0_out
 vertex main0_out main0(const device type_StructuredBuffer_Particle& particles [[buffer(0)]], constant type_View& View [[buffer(1)]], uint gl_VertexIndex [[vertex_id]], uint gl_InstanceIndex [[instance_id]])
 {
     main0_out out = {};
-    float2 _71;
-    float4 _115;
-    float4 _116;
+    float2 _75;
+    float4 _146;
+    float4 _147;
     do
     {
-        _71 = _52[gl_VertexIndex];
+        _75 = _53[gl_VertexIndex];
         if (particles._m0[gl_InstanceIndex].velocityLife.w <= 0.0)
         {
-            _115 = float4(0.0);
-            _116 = float4(2.0, 2.0, 2.0, 1.0);
+            _146 = float4(0.0);
+            _147 = float4(2.0, 2.0, 2.0, 1.0);
             break;
         }
-        float _78 = fast::clamp(particles._m0[gl_InstanceIndex].positionAge.w / particles._m0[gl_InstanceIndex].velocityLife.w, 0.0, 1.0);
-        float _79 = 1.0 - _78;
-        float _80 = _79 * _79;
-        _115 = float4(particles._m0[gl_InstanceIndex].colourSize.xyz * _80, particles._m0[gl_InstanceIndex].motion.w * _80);
-        _116 = float4(particles._m0[gl_InstanceIndex].positionAge.xyz + (((View.right.xyz * _71.x) + (View.up.xyz * _71.y)) * ((0.5 * particles._m0[gl_InstanceIndex].colourSize.w) * mix(1.0, particles._m0[gl_InstanceIndex].motion.x, _78))), 1.0) * View.viewProjection;
+        float _82 = fast::clamp(particles._m0[gl_InstanceIndex].positionAge.w / particles._m0[gl_InstanceIndex].velocityLife.w, 0.0, 1.0);
+        float _83 = 1.0 - _82;
+        float _84 = _83 * _83;
+        float _89 = (0.5 * particles._m0[gl_InstanceIndex].colourSize.w) * mix(1.0, particles._m0[gl_InstanceIndex].motion.x, _82);
+        float _119;
+        float3 _120;
+        float3 _121;
+        if (particles._m0[gl_InstanceIndex].shape.x > 0.0)
+        {
+            float3 _101 = cross(View.right.xyz, View.up.xyz);
+            float3 _104 = particles._m0[gl_InstanceIndex].velocityLife.xyz - (_101 * dot(particles._m0[gl_InstanceIndex].velocityLife.xyz, _101));
+            float _116;
+            float3 _117;
+            float3 _118;
+            if (dot(_104, _104) > 9.9999999747524270787835121154785e-07)
+            {
+                float3 _109 = fast::normalize(_104);
+                _116 = precise::max(_89, (0.5 * length(_104)) * particles._m0[gl_InstanceIndex].shape.x);
+                _117 = _109;
+                _118 = fast::normalize(cross(_109, _101));
+            }
+            else
+            {
+                _116 = _89;
+                _117 = View.up.xyz;
+                _118 = View.right.xyz;
+            }
+            _119 = _116;
+            _120 = _117;
+            _121 = _118;
+        }
+        else
+        {
+            _119 = _89;
+            _120 = View.up.xyz;
+            _121 = View.right.xyz;
+        }
+        _146 = float4(particles._m0[gl_InstanceIndex].colourSize.xyz * _84, particles._m0[gl_InstanceIndex].motion.w * _84);
+        _147 = float4((particles._m0[gl_InstanceIndex].positionAge.xyz + ((_121 * _75.x) * _89)) + ((_120 * _75.y) * _119), 1.0) * View.viewProjection;
         break;
     } while(false);
-    out.out_var_TEXCOORD0 = _71;
-    out.out_var_TEXCOORD1 = _115;
-    out.gl_Position = _116;
+    out.out_var_TEXCOORD0 = _75;
+    out.out_var_TEXCOORD1 = _146;
+    out.gl_Position = _147;
     return out;
 }
 

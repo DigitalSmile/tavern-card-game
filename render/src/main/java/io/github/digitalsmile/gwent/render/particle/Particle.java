@@ -13,6 +13,7 @@ import java.util.Objects;
 /// float4 velocityLife; // xyz in units a second, life in seconds (0: an empty slot)
 /// float4 colourSize;   // rgb, HDR and premultiplied; the size, a side in world units
 /// float4 motion;       // the size's growth by the end, drag a second, gravity, opacity
+/// float4 shape;        // the stretch along its motion, in seconds of it (ADR 0069); yzw unused
 /// ```
 ///
 /// @param position where it starts
@@ -24,20 +25,28 @@ import java.util.Objects;
 /// @param gravity  how fast it falls, in units a second squared
 /// @param colour   its light, HDR and premultiplied
 /// @param opacity  how much it hides what is behind it: 0 adds light alone, 1 covers
+/// @param stretch  how far its quad is drawn out along its motion, in seconds of it: 0 round, more
+///                 a streak (rain, ADR 0069)
 public record Particle(Vec3 position, Vec3 velocity, float life, float size, float grow, float drag, float gravity,
-                       Vec3 colour, float opacity) {
+                       Vec3 colour, float opacity, float stretch) {
 
     /// The bytes of one particle on the GPU.
-    public static final int STRIDE = 64;
+    public static final int STRIDE = 80;
 
     public Particle {
         Objects.requireNonNull(position, "position");
         Objects.requireNonNull(velocity, "velocity");
         Objects.requireNonNull(colour, "colour");
-        if (!(life > 0) || !(size > 0) || !(grow > 0) || drag < 0 || !(opacity >= 0 && opacity <= 1)) {
+        if (!(life > 0) || !(size > 0) || !(grow > 0) || drag < 0 || !(opacity >= 0 && opacity <= 1) || !(stretch >= 0)) {
             throw new IllegalArgumentException("life " + life + ", size " + size + ", grow " + grow + ", drag " + drag
-                    + ", opacity " + opacity);
+                    + ", opacity " + opacity + ", stretch " + stretch);
         }
+    }
+
+    /// A round particle.
+    public Particle(Vec3 position, Vec3 velocity, float life, float size, float grow, float drag, float gravity,
+                    Vec3 colour, float opacity) {
+        this(position, velocity, life, size, grow, drag, gravity, colour, opacity, 0);
     }
 
     /// Writes its [#STRIDE] bytes at `out`'s position, in `out`'s byte order, and moves it on.
@@ -46,5 +55,6 @@ public record Particle(Vec3 position, Vec3 velocity, float life, float size, flo
         out.putFloat(velocity.x()).putFloat(velocity.y()).putFloat(velocity.z()).putFloat(life);
         out.putFloat(colour.x()).putFloat(colour.y()).putFloat(colour.z()).putFloat(size);
         out.putFloat(grow).putFloat(drag).putFloat(gravity).putFloat(opacity);
+        out.putFloat(stretch).putFloat(0).putFloat(0).putFloat(0);
     }
 }

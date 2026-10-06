@@ -33,6 +33,7 @@ import io.github.digitalsmile.gwent.app.match.overlay.OverlayInks;
 import io.github.digitalsmile.gwent.app.match.overlay.SignModel;
 import io.github.digitalsmile.gwent.app.match.overlay.SignPainter;
 import io.github.digitalsmile.gwent.app.match.pick.PickCard;
+import io.github.digitalsmile.gwent.app.match.present.Cue;
 import io.github.digitalsmile.gwent.app.match.present.Keyframe;
 import io.github.digitalsmile.gwent.app.match.present.Presenter;
 import io.github.digitalsmile.gwent.app.match.view.CardView;
@@ -649,7 +650,8 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
         }
 
         /// The keyframe's table in the scene, its cards on their way, its piles and scoreboard; its
-        /// effects played on its cards (ADR 0063) and its cues fired.
+        /// effects played on its cards (ADR 0063), its rows' weather and strikes (ADR 0069), and its
+        /// cues fired.
         private void show(Keyframe keyframe) {
             board = keyframe.board();
             scene.piles(piles(board));
@@ -657,6 +659,12 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
                     new Motion(widget().motion(), keyframe.entrances(), keyframe.exits(), Map.of()));
             views = keyframe.views();
             keyframe.effects().forEach(scene::play);
+            scene.weather(board.weather());
+            for (var cue : keyframe.cues()) {
+                if (cue instanceof Cue.Strike(var lane, var weather)) {
+                    scene.strike(lane, weather);
+                }
+            }
             announcements.fire(keyframe.cues(), seconds(), texts());
         }
 
@@ -688,6 +696,7 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
             views = table.views();
             board = table.board();
             scene.piles(piles(board));
+            scene.weather(board.weather());
             scene.marked(controller.marks());
             if (!scene.selected().equals(controller.selected())) {
                 scene.clearSelection();

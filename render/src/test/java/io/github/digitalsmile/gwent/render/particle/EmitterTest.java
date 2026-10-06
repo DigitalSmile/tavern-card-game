@@ -3,6 +3,9 @@ package io.github.digitalsmile.gwent.render.particle;
 import io.github.digitalsmile.gwent.render.math.Vec3;
 import org.junit.jupiter.api.Test;
 
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -15,6 +18,23 @@ class EmitterTest {
     private static Emitter emitter(EmitterShape shape) {
         return new Emitter(shape, 2, 1, 200, Range.of(0.5f, 1), Range.of(1, 2), Range.of(0.5f), 0, 1, 0.5f,
                 Range.of(0.1f), 2, new Vec3(1, 0.5f, 0.2f), 0.3f);
+    }
+
+    @Test
+    void aStretchGoesOnToEveryParticleAndIntoItsLastFloats() {
+        var round = emitter(EmitterShape.POINT);
+        assertEquals(0, round.stretch(), "round unless asked");
+        var streaks = new Emitter(EmitterShape.POINT, 0, 0, 3, Range.of(1), Range.of(0), Range.of(-4), 0, 0, 0,
+                Range.of(0.01f), 1, new Vec3(1, 1, 1), 0, 0.05f);
+        var particles = streaks.withCount(5).burst(ORIGIN, 3, 1);
+        assertEquals(5, particles.size());
+        particles.forEach(particle -> assertEquals(0.05f, particle.stretch()));
+        var out = ByteBuffer.allocate(Particle.STRIDE).order(ByteOrder.LITTLE_ENDIAN);
+        particles.getFirst().put(out);
+        assertEquals(Particle.STRIDE, out.position(), "80 bytes");
+        assertEquals(0.05f, out.getFloat(64));
+        assertThrows(IllegalArgumentException.class, () -> new Emitter(EmitterShape.POINT, 0, 0, 3, Range.of(1),
+                Range.of(0), Range.of(0), 0, 0, 0, Range.of(0.01f), 1, new Vec3(1, 1, 1), 0, -1));
     }
 
     @Test

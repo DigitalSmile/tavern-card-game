@@ -48,7 +48,7 @@ public final class Announcements {
                 case Cue.Turn _, Cue.Coin _ -> coin = now;
                 case Cue.ScoreCompare(var winner) -> winner.ifPresent(seat -> compares.put(seat, now));
                 case Cue.Crowns(var lit, int _, int _) -> lit.forEach(seat -> ignites.put(seat, now));
-                case Cue.RoundOver _, Cue.RoundStart _ -> {
+                case Cue.RoundOver _, Cue.RoundStart _, Cue.Sky _, Cue.Strike _ -> {
                 }
             }
         }

@@ -80,7 +80,9 @@ import java.util.function.Supplier;
 /// lights through the rig, and their shockwaves by the [PostChain] (ADR 0064). The scene is drawn in
 /// HDR into the [PostChain]'s scene texture, which brings it into the canvas's colour target through
 /// the bloom and the tone curve; behind a panel it blurs and dims there, and the effects' screen
-/// impulses deepen its vignette and split its colours (ADR 0067). With more than one sample (ADR
+/// impulses deepen its vignette and split its colours (ADR 0067). The rows' weather (ADR 0069) changes
+/// the board's ground, lays frost on cards, lights the rows, and is drawn as volumes by the
+/// [RowEffectPass] after the cards. With more than one sample (ADR
 /// 0051, 4 on Medium) it draws into multisampled colour and depth targets of its own, made at each
 /// size, and resolves them into the scene texture: the cards' edges are smoothed. With one it draws
 /// into the scene texture with a depth target of its own. Either way the canvas needs no depth
@@ -120,6 +122,7 @@ public final class BoardRenderer implements Canvas3dRenderer {
     private ParticlePass particlePass;
     private RibbonPass ribbonPass;
     private DecalPass decalPass;
+    private RowEffectPass rowEffectPass;
 
     private GpuDevice device;
     /// The samples per pixel drawn with: the quality's, or the most the device has below it.
@@ -263,6 +266,7 @@ public final class BoardRenderer implements Canvas3dRenderer {
                 quality.depthOfField(), post);
         ribbonPass = new RibbonPass(device, this::shader, COLOUR, DEPTH_FORMAT, samples);
         decalPass = new DecalPass(device, this::shader, COLOUR, DEPTH_FORMAT, samples);
+        rowEffectPass = new RowEffectPass(device, this::shader, COLOUR, DEPTH_FORMAT, samples);
         particlePass = new ParticlePass(device, this::shader, COLOUR, DEPTH_FORMAT, samples, quality.particles(),
                 quality.particleShare());
         meshUploaded = false;
@@ -315,13 +319,16 @@ public final class BoardRenderer implements Canvas3dRenderer {
         var buffer = instancesFor(instances.size());
         ribbonPass.prepare(scene.ribbons(), view.eye());
         decalPass.prepare(scene.decals());
+        rowEffectPass.prepare(scene.volumes());
+        var ground = scene.ground();
         var waves = scene.waves();
         if (!meshUploaded || data.hasRemaining() || signPass.hasUpload() || ribbonPass.hasUpload()
-                || decalPass.hasUpload()) {
+                || decalPass.hasUpload() || rowEffectPass.hasUpload()) {
             frame.copyPass(copy -> {
                 signPass.upload(copy);
                 ribbonPass.upload(copy);
                 decalPass.upload(copy);
+                rowEffectPass.upload(copy);
                 if (!meshUploaded) {
                     copy.upload(mesh, 0, CardMesh.vertices());
                     copy.upload(props, 0, BlockoutMesh.vertices());
@@ -361,9 +368,9 @@ public final class BoardRenderer implements Canvas3dRenderer {
             pass.draw(BlockoutMesh.vertexCount());
             pass.bindPipeline(boardPipeline);
             pass.pushVertexUniforms(0, concat(viewProjection, BoardLayout.HALF_WIDTH, BoardLayout.HALF_DEPTH, 0, 0));
-            pass.pushFragmentUniforms(0, concat(light,
+            pass.pushFragmentUniforms(0, concat(concat(light,
                     BoardLayout.MELEE_Z, BoardLayout.RANGED_Z, BoardLayout.ROW_HALF_DEPTH, BoardLayout.ROW_HALF_WIDTH,
-                    BoardLayout.HALF_WIDTH, BoardLayout.HALF_DEPTH, 0, 0));
+                    BoardLayout.HALF_WIDTH, BoardLayout.HALF_DEPTH, 0, 0), ground));
             pass.bindFragmentSamplers(shadowSampler, shadowMap);
             pass.draw(6);
             decalPass.draw(pass, viewProjection);
@@ -380,6 +387,7 @@ public final class BoardRenderer implements Canvas3dRenderer {
             }
             digits.ifPresent(found -> signPass.digits(pass, viewProjection, faces.sampler(), faces.texture(),
                     faces.layerOf(found.key())));
+            rowEffectPass.draw(pass, viewProjection);
             particlePass.draw(pass, viewProjection, view);
             ribbonPass.draw(pass, viewProjection);
         };
@@ -415,6 +423,10 @@ public final class BoardRenderer implements Canvas3dRenderer {
         if (decalPass != null) {
             decalPass.close();
             decalPass = null;
+        }
+        if (rowEffectPass != null) {
+            rowEffectPass.close();
+            rowEffectPass = null;
         }
         if (signPass != null) {
             signPass.close();

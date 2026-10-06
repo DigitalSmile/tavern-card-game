@@ -1,13 +1,16 @@
 package io.github.digitalsmile.gwent.app.match.present;
 
+import io.github.digitalsmile.gwent.app.match.view.Scoreboard;
 import io.github.digitalsmile.gwent.app.match.view.Seat;
+import io.github.digitalsmile.gwent.render.board.Lane;
+import io.github.digitalsmile.gwent.render.weather.Weather;
 
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
 /// A moment of a [Timeline] the board announces (ADR 0046): a banner, a plaque stamped, a crown
-/// lit. It fires at its keyframe; the [Keyframe#board()] from then on shows its outcome.
+/// lit, a row's weather coming, going or striking (ADR 0069). It fires at its keyframe; the [Keyframe#board()] from then on shows its outcome.
 public sealed interface Cue {
 
     /// The coin was tossed: `first` begins (design system 7, "Match start").
@@ -66,5 +69,23 @@ public sealed interface Cue {
 
     /// Round `round` begins: its banner; the plaques come off.
     record RoundStart(int round) implements Cue {
+    }
+
+    /// A row's weather comes (`weather` present) or goes (ADR 0069): the board's [Scoreboard#weather]
+    /// changes from then on.
+    record Sky(Lane lane, Optional<Weather> weather) implements Cue {
+        public Sky {
+            Objects.requireNonNull(lane, "lane");
+            Objects.requireNonNull(weather, "weather");
+        }
+    }
+
+    /// A row's weather acts (ADR 0069; design system 6.4): a burst over the row and a flash of its
+    /// light; a Dragon's Dream ignites as it runs out.
+    record Strike(Lane lane, Weather weather) implements Cue {
+        public Strike {
+            Objects.requireNonNull(lane, "lane");
+            Objects.requireNonNull(weather, "weather");
+        }
     }
 }

@@ -14,7 +14,8 @@ import java.util.Objects;
 /// @param dissolve 0..1: how much of the card has burned away
 /// @param sweep    0..1: how far up the card a band of `colour` has come; negative for none
 /// @param jolt     how far the card is shaken off its pose, world units
-public record CardSurface(Vec3 colour, float flash, float glow, float dissolve, float sweep, Vec3 jolt) {
+/// @param frost    0..1: the rime a frosted row lays on it (ADR 0069; design system 5, `frost`)
+public record CardSurface(Vec3 colour, float flash, float glow, float dissolve, float sweep, Vec3 jolt, float frost) {
 
     /// Nothing playing.
     public static final CardSurface NONE = new CardSurface(Vec3.ZERO, 0, 0, 0, -1, Vec3.ZERO);
@@ -24,11 +25,24 @@ public record CardSurface(Vec3 colour, float flash, float glow, float dissolve, 
     public CardSurface {
         Objects.requireNonNull(colour, "colour");
         Objects.requireNonNull(jolt, "jolt");
+        if (!(frost >= 0 && frost <= 1)) {
+            throw new IllegalArgumentException("frost " + frost);
+        }
     }
 
-    /// Writes `(r, g, b, flash)` and `(dissolve, sweep, glow, 0)` at `out`'s position.
+    /// The effects' surface without frost.
+    public CardSurface(Vec3 colour, float flash, float glow, float dissolve, float sweep, Vec3 jolt) {
+        this(colour, flash, glow, dissolve, sweep, jolt, 0);
+    }
+
+    /// This surface under `value` of frost.
+    public CardSurface withFrost(float value) {
+        return value == frost ? this : new CardSurface(colour, flash, glow, dissolve, sweep, jolt, value);
+    }
+
+    /// Writes `(r, g, b, flash)` and `(dissolve, sweep, glow, frost)` at `out`'s position.
     public void put(ByteBuffer out) {
         out.putFloat(colour.x()).putFloat(colour.y()).putFloat(colour.z()).putFloat(flash);
-        out.putFloat(dissolve).putFloat(sweep).putFloat(glow).putFloat(0);
+        out.putFloat(dissolve).putFloat(sweep).putFloat(glow).putFloat(frost);
     }
 }

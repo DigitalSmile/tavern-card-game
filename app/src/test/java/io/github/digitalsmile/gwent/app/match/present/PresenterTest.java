@@ -16,6 +16,7 @@ import io.github.digitalsmile.gwent.render.scene.SceneCard;
 import io.github.digitalsmile.gwent.render.vfx.EffectClass;
 import io.github.digitalsmile.gwent.render.vfx.Flavor;
 import io.github.digitalsmile.gwent.render.vfx.VfxCue;
+import io.github.digitalsmile.gwent.render.weather.Weather;
 import io.github.digitalsmile.gwent.rules.event.Event;
 import io.github.digitalsmile.gwent.rules.event.Event.ArmorChanged;
 import io.github.digitalsmile.gwent.rules.event.Event.CardDestroyed;
@@ -28,11 +29,16 @@ import io.github.digitalsmile.gwent.rules.event.Event.Passed;
 import io.github.digitalsmile.gwent.rules.event.Event.PowerChanged;
 import io.github.digitalsmile.gwent.rules.event.Event.RoundEnded;
 import io.github.digitalsmile.gwent.rules.event.Event.RoundStarted;
+import io.github.digitalsmile.gwent.rules.event.Event.RowEffectChanged;
+import io.github.digitalsmile.gwent.rules.event.Event.RowEffectEnded;
+import io.github.digitalsmile.gwent.rules.event.Event.RowEffectSpawned;
+import io.github.digitalsmile.gwent.rules.event.Event.RowEffectTriggered;
 import io.github.digitalsmile.gwent.rules.event.Event.StatusChanged;
 import io.github.digitalsmile.gwent.rules.event.Event.TurnStarted;
 import io.github.digitalsmile.gwent.rules.event.Event.VitalityChanged;
 import io.github.digitalsmile.gwent.rules.event.PowerChangeCause;
 import io.github.digitalsmile.gwent.rules.fixture.TestCards;
+import io.github.digitalsmile.gwent.rules.roweffect.RowEffect;
 import io.github.digitalsmile.gwent.rules.state.Outcome;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
@@ -394,6 +400,28 @@ class PresenterTest {
                 .getFirst().flavor());
         assertEquals(Flavor.FIRE, Presenter.effects(new CardDestroyed(hit, 1, Zone.MELEE), false, facts)
                 .getFirst().flavor());
+    }
+
+    @Test
+    void aRowsWeatherComesActsAndGoesOnItsBeats() {
+        var frost = new RowEffectSpawned(1, Row.MELEE, RowEffect.FROST, 3);
+        var beats = Presenter.beats(List.of(frost, new RowEffectTriggered(1, Row.MELEE, RowEffect.FROST, 2),
+                new RowEffectChanged(1, Row.MELEE, RowEffect.FROST, 2, 3),
+                new RowEffectEnded(1, Row.MELEE, RowEffect.FROST)), 0, TOKENS, Scoreboard.EMPTY);
+        assertEquals(List.of(Optional.<Cue>of(new Cue.Sky(Lane.OPPONENT_MELEE, Optional.of(Weather.FROST))),
+                Optional.<Cue>of(new Cue.Strike(Lane.OPPONENT_MELEE, Weather.FROST)),
+                Optional.<Cue>of(new Cue.Sky(Lane.OPPONENT_MELEE, Optional.empty()))),
+                beats.stream().map(Beat::cue).toList(), "a change of turns makes no beat");
+        assertEquals(0.25, beats.get(0).duration(), 1e-9);
+        assertEquals(0.15, beats.get(2).duration(), 1e-9, "it goes `fast`");
+        var dream = Presenter.beats(List.of(new RowEffectTriggered(0, Row.RANGED, RowEffect.DRAGONS_DREAM, 1),
+                new RowEffectTriggered(0, Row.RANGED, RowEffect.DRAGONS_DREAM, 0)), 0, TOKENS, Scoreboard.EMPTY);
+        assertEquals(List.of(Optional.<Cue>of(new Cue.Strike(Lane.PLAYER_RANGED, Weather.DRAGONS_DREAM))),
+                dream.stream().map(Beat::cue).toList(), "a Dragon's Dream ignites only as it runs out");
+        var board = Presenter.cue(Scoreboard.EMPTY, new Cue.Sky(Lane.PLAYER_MELEE, Optional.of(Weather.RAIN)));
+        assertEquals(Map.of(Lane.PLAYER_MELEE, Weather.RAIN), board.weather());
+        assertEquals(Map.of(), Presenter.cue(board, new Cue.Sky(Lane.PLAYER_MELEE, Optional.empty())).weather());
+        assertEquals(board, Presenter.cue(board, new Cue.Strike(Lane.PLAYER_MELEE, Weather.RAIN)));
     }
 
     /// The one effect `event` plays, outside a round's sweep.
