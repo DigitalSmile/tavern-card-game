@@ -3,7 +3,8 @@
 // procedural albedo), lit by the board's rig (ADR 0052), with the hover and selection glows and the
 // mark rim of a card the player can act on (ADR 0043). Its marks (ADR 0053): the live power and armor
 // in gwent.one's digits from the number sheet, a layer of the same array, and the Shield status as a
-// golden ward. Opaque, so premultiplied too. Cards cast
+// golden ward. Its glows are drawn brighter than 1 into the HDR scene, for the bloom (ADR 0060).
+// Opaque, so premultiplied too. Cards cast
 // shadows but do not receive them yet: the shader would sample the faces and the shadow map with two
 // samplers, and a pass binds one for all (GB-018).
 //
@@ -43,6 +44,11 @@ cbuffer Light : register(b0, space3)
 static const float3 BOOST = float3(0.52, 1.0, 0.51);
 static const float3 DAMAGE = float3(0.97, 0.08, 0.07);
 static const float3 SHIELD = float3(0.95, 0.83, 0.42);
+// The glows' HDR multipliers (design system 1.1, `glow-*`; ADR 0060): drawn brighter than 1, they
+// keep their hue through the tone curve and bloom.
+static const float GLOW_HOVER = 1.0;
+static const float GLOW_SHIELD = 1.4;
+static const float GLOW_MARK = 3.0;
 // Cells per kind of number on the sheet: 0 to 20.
 static const float CELLS = 21.0;
 // A layer's size in texels (FaceImage.WIDTH, HEIGHT).
@@ -234,18 +240,19 @@ float4 main(Input input) : SV_Target0
     float3 colour = shade(rig, albedo, n, v, 1.0, shine);
     // Hover: a warm glow that breathes with the canvas's clock. Selection: a cool wash.
     float hover = input.params.x * (0.16 + 0.05 * sin(rig.eye.w * 6.0));
-    colour += float3(1.0, 0.82, 0.45) * hover;
+    colour += float3(1.0, 0.82, 0.45) * hover * GLOW_HOVER;
     colour = lerp(colour, float3(0.35, 0.85, 1.0), input.params.y * 0.2);
     // Shield: a golden ward along the face's edge and a warm wash, breathing slowly.
     if (round(input.faces.w) >= 1000.0 && input.surface.z > 0.5)
     {
         float edge = edgeDistance(float2(input.surface.x * ASPECT, input.surface.y));
         float ward = (1.0 - smoothstep(0.0, 0.08, edge)) * (0.75 + 0.25 * sin(rig.eye.w * 2.5));
-        colour = lerp(colour, SHIELD, ward * 0.7) + SHIELD * 0.08;
+        colour = lerp(colour, SHIELD * GLOW_SHIELD, ward * 0.7) + SHIELD * 0.08;
     }
     // Mark: a green rim along the face's edge (and the whole rim), pulsing with the canvas's clock.
     float edge = abs(input.surface.z) > 0.5 ? edgeDistance(float2(input.surface.x * ASPECT, input.surface.y)) : 0.0;
     float rim = input.params.z * (1.0 - smoothstep(0.0, 0.05, edge)) * (0.65 + 0.35 * sin(rig.eye.w * 4.0));
-    colour = lerp(colour, float3(0.55, 1.0, 0.62), rim * 0.85);
-    return float4(saturate(colour), 1.0);
+    colour = lerp(colour, float3(0.55, 1.0, 0.62) * GLOW_MARK, rim * 0.85);
+    // HDR (ADR 0060): the post chain's tone curve brings it into the canvas.
+    return float4(max(colour, 0.0), 1.0);
 }

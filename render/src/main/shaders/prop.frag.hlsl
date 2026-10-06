@@ -35,5 +35,5 @@ float4 main(Input input) : SV_Target0
     float grain = sin(input.world.x * 9.0 + sin(input.world.z * 3.0) * 1.5) * 0.5 + 0.5;
     float3 albedo = input.colour * lerp(0.85, 1.1, grain);
     float3 v = normalize(rig.eye.xyz - input.world);
-    return float4(saturate(shade(rig, albedo, n, v, keyLight(rig, input.world), 0.1)), 1.0);
+    return float4(max(shade(rig, albedo, n, v, keyLight(rig, input.world), 0.1), 0.0), 1.0);
 }

@@ -31,6 +31,8 @@ import io.github.digitalsmile.gwent.render.card.CardLook;
 import io.github.digitalsmile.gwent.render.face.FaceImage;
 import io.github.digitalsmile.gwent.render.math.Vec3;
 import io.github.digitalsmile.gwent.render.motion.MotionTokens;
+import io.github.digitalsmile.gwent.render.quality.Quality;
+import io.github.digitalsmile.gwent.render.quality.Tier;
 import io.github.digitalsmile.gwent.render.token.ColorTokens;
 import io.github.digitalsmile.gwent.rules.action.Action;
 import io.github.digitalsmile.gwent.rules.state.Phase;
@@ -108,7 +110,7 @@ class MatchScreenTest {
         session = Offscreen.of(WIDTH, HEIGHT).stylesheets(sheets).session(new MatchScreen(
                 _ -> MatchFixture.controller(MatchFixture.vanilla(61)), queued, LabelInks.of(ColorTokens.bundled()),
                 OverlayInks.of(ColorTokens.bundled()), MotionTokens.bundled(), settings, _ -> MatchFixture.names(),
-                faces, 1));
+                faces, Quality.of(Tier.LOW)));
         session.frame();
         var root = session.byId(MatchScreen.ROOT).orElseThrow();
         state = (MatchScreen.ScreenState) ((Element) root.parent()).state().orElseThrow();

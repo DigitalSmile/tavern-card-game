@@ -12,6 +12,7 @@ import io.github.digitalsmile.gwent.render.face.FaceImage;
 import io.github.digitalsmile.gwent.render.face.FaceProvider;
 import io.github.digitalsmile.gwent.render.face.NumberSheet;
 import io.github.digitalsmile.gwent.render.math.Vec3;
+import io.github.digitalsmile.gwent.render.quality.Quality;
 import io.github.digitalsmile.gwent.render.scene.BoardScene;
 import io.github.digitalsmile.gwent.render.sign.Side;
 import io.github.digitalsmile.gwent.render.sign.SideSigns;
@@ -118,7 +119,7 @@ class SignPassGpuTest {
         var scene = BoardScene.board(() -> 0);
         scene.cards(List.of());
         var renderer = new BoardRenderer(scene, _ -> {
-        }, faces, 4);
+        }, faces, Quality.standard());
         renderer.signs(() -> Optional.of(signs));
         return Offscreen.of(WIDTH, HEIGHT).gpu(gpu.surface()).render(new Canvas3d(renderer).depth(renderer.canvasDepth()));
     }

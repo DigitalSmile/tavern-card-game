@@ -19,7 +19,11 @@ public enum Shaders {
     SIGN_FRAGMENT("sign.frag", ShaderStage.FRAGMENT, 1, 1),
     LABEL_VERTEX("label.vert", ShaderStage.VERTEX, 0, 1),
     LABEL_FRAGMENT("label.frag", ShaderStage.FRAGMENT, 1, 1),
-    DEPTH_FRAGMENT("depth.frag", ShaderStage.FRAGMENT, 0, 0);
+    DEPTH_FRAGMENT("depth.frag", ShaderStage.FRAGMENT, 0, 0),
+    POST_VERTEX("post.vert", ShaderStage.VERTEX, 0, 0),
+    BLOOM_DOWN("bloom_down.frag", ShaderStage.FRAGMENT, 1, 1),
+    BLOOM_UP("bloom_up.frag", ShaderStage.FRAGMENT, 1, 1),
+    POST_FINAL("post_final.frag", ShaderStage.FRAGMENT, 2, 1);
 
     /// The resource directory the compiled shaders live in.
     public static final String DIRECTORY = "/io/github/digitalsmile/gwent/render/shaders/";

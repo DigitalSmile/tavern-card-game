@@ -38,6 +38,8 @@ import io.github.digitalsmile.gwent.render.face.NumberSheet;
 import io.github.digitalsmile.gwent.render.light.LightRig;
 import io.github.digitalsmile.gwent.render.light.ShadowFrustum;
 import io.github.digitalsmile.gwent.render.math.Vec3;
+import io.github.digitalsmile.gwent.render.post.PostParameters;
+import io.github.digitalsmile.gwent.render.quality.Quality;
 import io.github.digitalsmile.gwent.render.scene.BoardScene;
 import io.github.digitalsmile.gwent.render.sign.SignArrangement;
 import io.github.digitalsmile.gwent.render.sign.SignPalette;
@@ -57,7 +59,7 @@ import java.util.function.Supplier;
 /// [FaceTextures] array (ADR 0049), which the card shader samples by each instance's layers.
 ///
 /// Everything is lit by a [LightRig] (ADR 0052): the key light, the hemisphere fill and the rim. A
-/// depth-only pass first draws the frame and the cards into a [#SHADOW_SIZE]² shadow map seen along
+/// depth-only pass first draws the frame and the cards into a square shadow map seen along
 /// the key light ([ShadowFrustum]); the play surface and the frame read it with a comparison sampler
 /// and 3 × 3 PCF. The cards cast shadows and do not receive them yet (GB-018). The cards' live power
 /// and armor are drawn from the provider's [NumberSheet], a layer of the same array (ADR 0053).
@@ -65,27 +67,26 @@ import java.util.function.Supplier;
 /// Goldberry calls it on the UI thread with the window's device: [#init] once, [#resize] for each
 /// size, [#render] for every frame the canvas is drawn, [#dispose] when it leaves the tree.
 ///
-/// With more than one sample (ADR 0051, [#SAMPLES] by default) it draws into multisampled colour and
-/// depth targets of its own, made at each size, and resolves them into the canvas's colour target:
-/// the cards' edges are smoothed. With one sample it draws straight into the canvas, which then
-/// needs a [#DEPTH] depth target; [#canvasDepth] says which the canvas should ask for.
+/// What it draws with is its [Quality] (ADR 0060): the samples per pixel, the shadow map's size and
+/// the bloom. The scene is drawn in HDR into the [PostChain]'s scene texture, which brings it into
+/// the canvas's colour target through the bloom and the tone curve. With more than one sample (ADR
+/// 0051, 4 on Medium) it draws into multisampled colour and depth targets of its own, made at each
+/// size, and resolves them into the scene texture: the cards' edges are smoothed. With one it draws
+/// into the scene texture with a depth target of its own. Either way the canvas needs no depth
+/// ([#canvasDepth]).
 public final class BoardRenderer implements Canvas3dRenderer {
 
-    /// The depth target the canvas gives this renderer: 32-bit, since a card rests a few thousandths
-    /// of a unit over the surface eleven units from the eye.
-    public static final Canvas3d.Depth DEPTH = Canvas3d.Depth.D32;
-    /// Samples per pixel by default: 4× MSAA, which every desktop GPU of the three drivers has for
-    /// these formats.
-    public static final int SAMPLES = 4;
-    /// The shadow map's size (design system 4: 2048² on Medium).
-    public static final int SHADOW_SIZE = 2048;
     /// The shadow comparison's depth bias, in the shadow map's depth (0..1 across the frustum).
     static final float SHADOW_BIAS = 0.0015f;
     /// How dark full shadow is: the key light's share that does not reach.
     static final float SHADOW_STRENGTH = 0.8f;
 
     /// What the canvas's colour target is: Goldberry composites in BGRA.
-    static final TextureFormat COLOUR = TextureFormat.B8G8R8A8_UNORM;
+    static final TextureFormat CANVAS = TextureFormat.B8G8R8A8_UNORM;
+    /// What the scene is drawn in: HDR, for the post chain.
+    static final TextureFormat COLOUR = PostChain.HDR;
+    /// 32-bit, since a card rests a few thousandths of a unit over the surface eleven units from the
+    /// eye.
     static final TextureFormat DEPTH_FORMAT = TextureFormat.D32_FLOAT;
     private static final float[] BACKGROUND = {0.035f, 0.03f, 0.025f};
     private static final int MINIMUM_INSTANCES = 64;
@@ -96,13 +97,15 @@ public final class BoardRenderer implements Canvas3dRenderer {
     private final BoardScene scene;
     private final Consumer<RenderSample> listener;
     private final FaceProvider faceProvider;
-    private final int samples;
+    private final Quality quality;
+    private final PostParameters post;
     private final LightRig rig;
     private final float[] lightViewProjection;
     private final List<GpuResource> resources = new ArrayList<>();
     private final SignPalette palette = SignPalette.bundled();
     private Supplier<Optional<TableSigns>> signs = Optional::empty;
     private SignPass signPass;
+    private PostChain postChain;
 
     private GpuDevice device;
     private GraphicsPipeline boardPipeline;
@@ -117,47 +120,46 @@ public final class BoardRenderer implements Canvas3dRenderer {
     private GpuSampler shadowSampler;
     private FaceTextures faces;
     private GpuTexture multisampledColour;
-    private GpuTexture multisampledDepth;
+    private GpuTexture sceneDepth;
     private int instanceCapacity;
     private boolean meshUploaded;
     private long frames;
 
-    /// A renderer without composed faces (every card procedural), at [#SAMPLES] samples, under the
+    /// A renderer without composed faces (every card procedural), at Medium quality, under the
     /// blockout board's rig.
     ///
     /// @param listener told about every frame drawn, on the UI thread
     public BoardRenderer(BoardScene scene, Consumer<RenderSample> listener) {
-        this(scene, listener, FaceProvider.NONE, SAMPLES);
+        this(scene, listener, FaceProvider.NONE, Quality.standard());
     }
 
-    /// A renderer under the blockout board's rig.
+    /// A renderer under the blockout board's rig, with the standard post chain.
     ///
     /// @param listener told about every frame drawn, on the UI thread
     /// @param faces    the composed faces the cards' looks name
-    /// @param samples  samples per pixel: 1 (no MSAA), 2, 4 or 8
-    public BoardRenderer(BoardScene scene, Consumer<RenderSample> listener, FaceProvider faces, int samples) {
-        this(scene, listener, faces, samples, LightRig.blockout());
+    /// @param quality  the features it draws with
+    public BoardRenderer(BoardScene scene, Consumer<RenderSample> listener, FaceProvider faces, Quality quality) {
+        this(scene, listener, faces, quality, LightRig.blockout(), PostParameters.standard());
     }
 
     /// @param listener told about every frame drawn, on the UI thread
     /// @param faces    the composed faces the cards' looks name
-    /// @param samples  samples per pixel: 1 (no MSAA), 2, 4 or 8
+    /// @param quality  the features it draws with
     /// @param rig      the lights
-    public BoardRenderer(BoardScene scene, Consumer<RenderSample> listener, FaceProvider faces, int samples,
-                         LightRig rig) {
+    /// @param post     the post chain's settings
+    public BoardRenderer(BoardScene scene, Consumer<RenderSample> listener, FaceProvider faces, Quality quality,
+                         LightRig rig, PostParameters post) {
         this.scene = Objects.requireNonNull(scene, "scene");
         this.listener = Objects.requireNonNull(listener, "listener");
         this.faceProvider = Objects.requireNonNull(faces, "faces");
+        this.quality = Objects.requireNonNull(quality, "quality");
         this.rig = Objects.requireNonNull(rig, "rig");
-        if (samples != 1 && samples != 2 && samples != 4 && samples != 8) {
-            throw new IllegalArgumentException(samples + " samples; 1, 2, 4 or 8");
-        }
-        this.samples = samples;
+        this.post = Objects.requireNonNull(post, "post");
         this.lightViewProjection = ShadowFrustum.board(rig.toKey()).viewProjection().rows();
     }
 
-    public int samples() {
-        return samples;
+    public Quality quality() {
+        return quality;
     }
 
     /// Where the board's signs come from (ADR 0056): asked every frame on the UI thread; empty for
@@ -166,10 +168,10 @@ public final class BoardRenderer implements Canvas3dRenderer {
         signs = Objects.requireNonNull(value, "value");
     }
 
-    /// The depth target the canvas should have: none when this renderer brings its own multisampled
-    /// one, else [#DEPTH].
+    /// The depth target the canvas should have: none, since this renderer draws the scene into
+    /// targets of its own (ADR 0060).
     public Canvas3d.Depth canvasDepth() {
-        return samples > 1 ? Canvas3d.Depth.NONE : DEPTH;
+        return Canvas3d.Depth.NONE;
     }
 
     @Override
@@ -197,20 +199,20 @@ public final class BoardRenderer implements Canvas3dRenderer {
                 VertexAttribute.of(2, VertexFormat.FLOAT3, 24));
         boardPipeline = keep(device.createPipeline(PipelineSpec.builder(boardVertex, shader(Shaders.BOARD_FRAGMENT), COLOUR)
                 .depthTest(depth)
-                .samples(samples)
+                .samples(quality.samples())
                 .build()));
         propPipeline = keep(device.createPipeline(PipelineSpec.builder(propVertex, shader(Shaders.PROP_FRAGMENT), COLOUR)
                 .vertexBuffer(propMesh)
                 .cull(CullMode.BACK, FrontFace.COUNTER_CLOCKWISE)
                 .depthTest(depth)
-                .samples(samples)
+                .samples(quality.samples())
                 .build()));
         cardPipeline = keep(device.createPipeline(PipelineSpec.builder(cardVertex, shader(Shaders.CARD_FRAGMENT), COLOUR)
                 .vertexBuffer(cardMesh)
                 .vertexBuffer(cardInstances)
                 .cull(CullMode.BACK, FrontFace.COUNTER_CLOCKWISE)
                 .depthTest(depth)
-                .samples(samples)
+                .samples(quality.samples())
                 .build()));
         // The shadow pass draws both sides of a card: it is thin, and the light may see its back.
         cardShadowPipeline = keep(device.createPipeline(PipelineSpec.depthOnly(cardVertex, depthFragment, depth)
@@ -224,10 +226,12 @@ public final class BoardRenderer implements Canvas3dRenderer {
                 .build()));
         mesh = keep(device.createBuffer(BufferUsage.VERTEX, CardMesh.VERTICES * CardMesh.STRIDE));
         props = keep(device.createBuffer(BufferUsage.VERTEX, BlockoutMesh.vertexCount() * BlockoutMesh.STRIDE));
-        shadowMap = keep(device.createTexture(TextureSpec.sampledDepth(DEPTH_FORMAT, SHADOW_SIZE, SHADOW_SIZE)));
+        shadowMap = keep(device.createTexture(TextureSpec.sampledDepth(DEPTH_FORMAT, quality.shadowSize(),
+                quality.shadowSize())));
         shadowSampler = keep(device.createSampler(SamplerSpec.linear().withCompare(CompareOp.LESS_OR_EQUAL)));
         faces = new FaceTextures(device);
-        signPass = new SignPass(device, this::shader, depthFragment, DEPTH_FORMAT, COLOUR, samples);
+        signPass = new SignPass(device, this::shader, depthFragment, DEPTH_FORMAT, COLOUR, quality.samples());
+        postChain = new PostChain(device, this::shader, CANVAS, quality.bloom(), post);
         meshUploaded = false;
         instanceCapacity = 0;
         instanceBuffer = null;
@@ -235,13 +239,17 @@ public final class BoardRenderer implements Canvas3dRenderer {
 
     @Override
     public void resize(PhysicalSize size) {
-        if (samples == 1 || device == null) {
+        if (device == null || size.isEmpty()) {
             return;
         }
         closeTargets();
-        multisampledColour = device.createTexture(new TextureSpec(COLOUR, size.width(), size.height(),
-                EnumSet.of(TextureUsage.COLOR_TARGET)).withSamples(samples));
-        multisampledDepth = device.createTexture(TextureSpec.depth(DEPTH_FORMAT, size.width(), size.height())
+        postChain.resize(size);
+        int samples = quality.samples();
+        if (samples > 1) {
+            multisampledColour = device.createTexture(new TextureSpec(COLOUR, size.width(), size.height(),
+                    EnumSet.of(TextureUsage.COLOR_TARGET)).withSamples(samples));
+        }
+        sceneDepth = device.createTexture(TextureSpec.depth(DEPTH_FORMAT, size.width(), size.height())
                 .withSamples(samples));
     }
 
@@ -300,8 +308,7 @@ public final class BoardRenderer implements Canvas3dRenderer {
                 pass.draw(CardMesh.VERTICES, instances.size(), 0, 0);
             }
         });
-        if (samples > 1 && (multisampledColour == null || multisampledColour.width() != target.colour().width()
-                || multisampledColour.height() != target.colour().height())) {
+        if (!postChain.fits(target.size()) || sceneDepth == null) {
             resize(target.size());
         }
         var clear = Load.clear(BACKGROUND[0], BACKGROUND[1], BACKGROUND[2], 1);
@@ -332,12 +339,12 @@ public final class BoardRenderer implements Canvas3dRenderer {
             digits.ifPresent(found -> signPass.digits(pass, viewProjection, faces.sampler(), faces.texture(),
                     faces.layerOf(found.key())));
         };
-        if (samples > 1) {
-            frame.renderPass(multisampledColour, clear, target.colour().level(0), DepthTarget.clear(multisampledDepth),
-                    draw);
+        if (multisampledColour != null) {
+            frame.renderPass(multisampledColour, clear, postChain.scene().level(0), DepthTarget.clear(sceneDepth), draw);
         } else {
-            frame.renderPass(target.colour(), clear, target.clearDepth(), draw);
+            frame.renderPass(postChain.scene(), clear, DepthTarget.clear(sceneDepth), draw);
         }
+        postChain.render(frame, target.colour(), target.seconds());
         frames++;
         listener.accept(new RenderSample(frames, instances.size(), System.nanoTime() - start, target.size(),
                 device.driver()));
@@ -346,6 +353,10 @@ public final class BoardRenderer implements Canvas3dRenderer {
     @Override
     public void dispose() {
         closeTargets();
+        if (postChain != null) {
+            postChain.close();
+            postChain = null;
+        }
         if (signPass != null) {
             signPass.close();
             signPass = null;
@@ -378,7 +389,7 @@ public final class BoardRenderer implements Canvas3dRenderer {
         out[at++] = seconds;
         System.arraycopy(lightViewProjection, 0, out, at, 16);
         at += 16;
-        out[at++] = 1f / SHADOW_SIZE;
+        out[at++] = 1f / quality.shadowSize();
         out[at++] = SHADOW_BIAS;
         out[at] = SHADOW_STRENGTH;
         return out;
@@ -389,13 +400,13 @@ public final class BoardRenderer implements Canvas3dRenderer {
     }
 
     private void closeTargets() {
-        for (var texture : new GpuTexture[]{multisampledColour, multisampledDepth}) {
+        for (var texture : new GpuTexture[]{multisampledColour, sceneDepth}) {
             if (texture != null && !texture.isClosed()) {
                 texture.close();
             }
         }
         multisampledColour = null;
-        multisampledDepth = null;
+        sceneDepth = null;
     }
 
     /// The instance buffer, grown to hold `count` cards: doubled, so a growing board reallocates

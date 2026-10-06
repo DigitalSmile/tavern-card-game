@@ -111,7 +111,7 @@ public final class GwentApp implements Application {
         var tokens = ColorTokens.bundled();
         return new MatchScreen(this::newMatch, AiRunner.background(options.aiPace()), LabelInks.of(tokens),
                 OverlayInks.of(tokens), MotionTokens.bundled().withSpeed(options.speed()), settings(), this::cardNames,
-                faces(), options.samples());
+                faces(), options.quality());
     }
 
     @Override

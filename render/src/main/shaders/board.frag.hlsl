@@ -41,5 +41,5 @@ float4 main(float3 world : TEXCOORD0) : SV_Target0
     float vignette = 1.0 - 0.35 * saturate(max(towardsEdge.x, towardsEdge.y) - 0.7) / 0.3;
     float3 v = normalize(rig.eye.xyz - world);
     float3 lit = shade(rig, colour, float3(0.0, 1.0, 0.0), v, keyLight(rig, world), 0.0);
-    return float4(saturate(lit * vignette), 1.0);
+    return float4(max(lit * vignette, 0.0), 1.0);
 }

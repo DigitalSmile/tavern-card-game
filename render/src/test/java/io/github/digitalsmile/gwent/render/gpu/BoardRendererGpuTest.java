@@ -15,6 +15,9 @@ import io.github.digitalsmile.gwent.render.face.FaceProvider;
 import io.github.digitalsmile.gwent.render.face.NumberSheet;
 import io.github.digitalsmile.gwent.render.light.LightRig;
 import io.github.digitalsmile.gwent.render.math.Vec3;
+import io.github.digitalsmile.gwent.render.post.PostParameters;
+import io.github.digitalsmile.gwent.render.quality.Quality;
+import io.github.digitalsmile.gwent.render.quality.Tier;
 import io.github.digitalsmile.gwent.render.scene.BoardScene;
 import io.github.digitalsmile.gwent.render.scene.Placement;
 import io.github.digitalsmile.gwent.render.scene.SceneCard;
@@ -29,6 +32,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -36,7 +40,8 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /// The board renderer on a real device (ADR 0051), through Goldberry's `OffscreenGpu`: the scene a
 /// match shows, compared with golden pictures; MSAA smoothing the cards' edges; a composed face
-/// drawn over its card. Skipped where no GPU device can be made.
+/// drawn over its card; the post chain's bloom and vignette (ADR 0060). Skipped where no GPU device
+/// can be made.
 class BoardRendererGpuTest {
 
     private static final int WIDTH = 640;
@@ -252,18 +257,47 @@ class BoardRendererGpuTest {
     }
 
     @Test
-    void sampleCountsAreChecked() {
-        assertEquals(Canvas3d.Depth.NONE, new BoardRenderer(BoardScene.board(), _ -> {
-        }).canvasDepth(), "4x MSAA brings its own depth");
-        assertEquals(BoardRenderer.DEPTH, new BoardRenderer(BoardScene.board(), _ -> {
-        }, FaceProvider.NONE, 1).canvasDepth());
-        try {
-            new BoardRenderer(BoardScene.board(), _ -> {
-            }, FaceProvider.NONE, 3);
-        } catch (IllegalArgumentException expected) {
-            return;
+    void theRendererBringsItsOwnDepthAtEveryQuality() {
+        for (var tier : Tier.values()) {
+            assertEquals(Canvas3d.Depth.NONE, new BoardRenderer(BoardScene.board(), _ -> {
+            }, FaceProvider.NONE, Quality.of(tier)).canvasDepth(), tier + ": the HDR scene has its own depth");
         }
-        throw new AssertionError("3 samples were taken");
+    }
+
+    @Test
+    void aMarkedCardsRimBloomsOntoTheBoardAroundIt() {
+        assumeTrue(gpu != null, "no GPU device");
+        var scene = BoardScene.board(() -> 0);
+        scene.cards(List.of(new SceneCard(1, Placement.in(Lane.PLAYER_MELEE), new CardLook(0x203040, false, 1))));
+        scene.marked(Set.of(1));
+        // Just outside the card's left edge, on the board.
+        var point = scene.instances().getFirst().model().transformPoint(new Vec3(-CardMesh.WIDTH / 2 - 0.04f, 0, 0));
+        var at = scene.camera().screen(point, WIDTH / (double) HEIGHT);
+        int x = (int) (at.x() * WIDTH);
+        int y = (int) (at.y() * HEIGHT);
+        int bloomed = render(scene, Quality.standard(), FaceProvider.NONE).argb(x, y);
+        int plain = render(scene, Quality.standard().withBloom(false), FaceProvider.NONE).argb(x, y);
+        assertTrue((bloomed >>> 8 & 0xFF) > (plain >>> 8 & 0xFF) + 4, "the rim's green light spills over: "
+                + Integer.toHexString(bloomed) + " against " + Integer.toHexString(plain));
+    }
+
+    @Test
+    void theCornersAreDarkerThanTheyWouldBeWithoutTheVignette() {
+        assumeTrue(gpu != null, "no GPU device");
+        var empty = BoardScene.board(() -> 0);
+        empty.cards(List.of());
+        var faded = new BoardRenderer(empty, _ -> {
+        }, FaceProvider.NONE, Quality.standard());
+        var flat = new BoardRenderer(empty, _ -> {
+        }, FaceProvider.NONE, Quality.standard(), LightRig.blockout(), new PostParameters(1.0f, 0.2f, 1.0f, 1.0f,
+                0.85f, 0, 0));
+        var withVignette = Offscreen.of(WIDTH, HEIGHT).gpu(gpu.surface()).render(new Canvas3d(faded));
+        var without = Offscreen.of(WIDTH, HEIGHT).gpu(gpu.surface()).render(new Canvas3d(flat));
+        int corner = luminance(withVignette.argb(4, HEIGHT - 4));
+        int bare = luminance(without.argb(4, HEIGHT - 4));
+        assertTrue(corner < bare, "the corner, darkened: " + corner + " against " + bare);
+        int middle = luminance(withVignette.argb(WIDTH / 2, HEIGHT / 2));
+        assertTrue(Math.abs(middle - luminance(without.argb(WIDTH / 2, HEIGHT / 2))) <= 3, "the middle stays");
     }
 
     /// Two rows of cards on each side, still.
@@ -282,8 +316,12 @@ class BoardRendererGpuTest {
     }
 
     private static Image render(BoardScene scene, int samples, FaceProvider faces) {
+        return render(scene, Quality.standard().withSamples(samples), faces);
+    }
+
+    private static Image render(BoardScene scene, Quality quality, FaceProvider faces) {
         var renderer = new BoardRenderer(scene, _ -> {
-        }, faces, samples);
+        }, faces, quality);
         return Offscreen.of(WIDTH, HEIGHT).gpu(gpu.surface()).render(new Canvas3d(renderer).depth(renderer.canvasDepth()));
     }
 

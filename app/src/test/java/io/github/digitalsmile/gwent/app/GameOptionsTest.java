@@ -3,6 +3,7 @@ package io.github.digitalsmile.gwent.app;
 import io.github.digitalsmile.gwent.ai.agent.Tier;
 import io.github.digitalsmile.gwent.app.card.face.CardStyle;
 import io.github.digitalsmile.gwent.app.i18n.Language;
+import io.github.digitalsmile.gwent.render.quality.Quality;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
@@ -27,7 +28,7 @@ class GameOptionsTest {
         assertFalse(options.autoplay());
         assertEquals(Optional.empty(), options.language(), "the stored language");
         assertEquals(Optional.empty(), options.cards(), "the stored card style");
-        assertEquals(4, options.samples(), "4x MSAA");
+        assertEquals(Quality.standard(), options.quality(), "Medium: 4x MSAA, bloom");
     }
 
     @Test
@@ -42,7 +43,17 @@ class GameOptionsTest {
         assertTrue(options.autoplay(), "and Goldberry's --frames and --capture are left to its launcher");
         assertEquals(Optional.of(Language.RUSSIAN), options.language());
         assertEquals(Optional.of(CardStyle.SIMPLE), options.cards());
-        assertEquals(1, options.samples());
+        assertEquals(1, options.quality().samples());
+    }
+
+    @Test
+    void theQualityTierSetsTheFeaturesAndMsaaOverridesItsSamples() {
+        var low = GameOptions.parse("--quality=low").quality();
+        assertEquals(1, low.samples());
+        assertFalse(low.bloom());
+        var high = GameOptions.parse("--msaa=8", "--quality=high").quality();
+        assertEquals(8, high.samples(), "--msaa wins whatever the order");
+        assertEquals(4096, high.shadowSize());
     }
 
     @Test
@@ -55,5 +66,6 @@ class GameOptionsTest {
         assertThrows(IllegalArgumentException.class, () -> GameOptions.parse("--lang=de"));
         assertThrows(IllegalArgumentException.class, () -> GameOptions.parse("--cards=fancy"));
         assertThrows(IllegalArgumentException.class, () -> GameOptions.parse("--msaa=3"));
+        assertThrows(IllegalArgumentException.class, () -> GameOptions.parse("--quality=ultra"));
     }
 }

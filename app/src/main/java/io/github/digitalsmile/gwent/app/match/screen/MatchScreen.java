@@ -49,6 +49,7 @@ import io.github.digitalsmile.gwent.render.board.Pile;
 import io.github.digitalsmile.gwent.render.gpu.BoardRenderer;
 import io.github.digitalsmile.gwent.render.math.Vec3;
 import io.github.digitalsmile.gwent.render.motion.MotionTokens;
+import io.github.digitalsmile.gwent.render.quality.Quality;
 import io.github.digitalsmile.gwent.render.scene.BoardScene;
 import io.github.digitalsmile.gwent.render.scene.Gap;
 import io.github.digitalsmile.gwent.render.scene.Motion;
@@ -104,10 +105,11 @@ import java.util.function.Function;
 /// @param settings  where the menu's choices are kept
 /// @param cardNames the cards' names and abilities in a language
 /// @param faces     the cards' composed faces
-/// @param samples   samples per pixel of the board: 4 is 4× MSAA (ADR 0051), 1 none
+/// @param quality   the board's render features (ADR 0060): samples per pixel (ADR 0051), the
+///                  shadow map, the bloom
 public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner ai, LabelInks inks, OverlayInks signs,
                           MotionTokens motion, SettingsStore settings, Function<Language, CardNames> cardNames,
-                          CardFaces faces, int samples)
+                          CardFaces faces, Quality quality)
         implements Widget.Stateful {
 
     public static final String ROOT = "match";
@@ -129,9 +131,7 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
         Objects.requireNonNull(settings, "settings");
         Objects.requireNonNull(cardNames, "cardNames");
         Objects.requireNonNull(faces, "faces");
-        if (samples != 1 && samples != 2 && samples != 4 && samples != 8) {
-            throw new IllegalArgumentException(samples + " samples; 1, 2, 4 or 8");
-        }
+        Objects.requireNonNull(quality, "quality");
     }
 
     @Override
@@ -186,7 +186,7 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
             scene.tokens(widget().motion());
             announcements = new Announcements(widget().motion());
             renderer = new BoardRenderer(scene, _ -> {
-            }, widget().faces(), widget().samples());
+            }, widget().faces(), widget().quality());
             renderer.signs(() -> Optional.of(SignModel.of(board, Tally.of(views, MatchSession.HUMAN),
                     announcements.at(seconds()))));
             settings = widget().settings().load();

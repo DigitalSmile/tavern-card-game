@@ -20,7 +20,8 @@ export JAVA_HOME=~/.jdks/corretto-25.0.4.1
 | `--autoplay` | an agent of the same tier plays your seat too |
 | `--lang=en\|ru` | this run's language, over the menu's stored choice (ADR 0048) |
 | `--cards=simple\|artwork` | this run's card style, over the menu's stored choice (ADR 0049) |
-| `--msaa=1\|2\|4\|8` | the board's samples per pixel (default 4: 4× MSAA, ADR 0051) |
+| `--quality=low\|medium\|high` | the render features' tier (default Medium; ADR 0060): Low has no MSAA, a 1024² shadow map and no bloom; High a 4096² shadow map |
+| `--msaa=1\|2\|4\|8` | the board's samples per pixel, over the tier's (Medium's 4: 4× MSAA, ADR 0051) |
 | `--frames=N`, `--capture=<file>` | Goldberry's launcher: stop after N frames and write the last one as a PNG, as the screen showed it, widgets and all (ADR 0047) |
 | `--spike` | M0 Spike A instead (below) |
 
@@ -28,7 +29,17 @@ Every action is animated by the presenter's timeline (ADR 0044): draws come from
 
 ## Lights and shadows
 
-The board is lit by the blockout rig of the design system (ADR 0052): a warm key light from the left and above (azimuth −35°, elevation 55°), a hemisphere fill and a cool rim light. The key light casts shadows. A depth-only pass draws the frame and the cards into a 2048² shadow map, and the play surface and the frame read it with 3 × 3 PCF. Cards cast shadows but do not receive them yet (GB-018). The board stands on a blockout table with four rails (`BlockoutMesh`). The rig is `LightRig.blockout()`, and the shaders share `lighting.hlsli` and `shadow.hlsli`.
+The board is lit by the blockout rig of the design system (ADR 0052): a warm key light from the left and above (azimuth −35°, elevation 55°), a hemisphere fill and a cool rim light. The key light casts shadows. A depth-only pass draws the frame and the cards into a 2048² shadow map (1024² on Low, 4096² on High), and the play surface and the frame read it with 3 × 3 PCF. Cards cast shadows but do not receive them yet (GB-018). The board stands on a blockout table with four rails (`BlockoutMesh`). The rig is `LightRig.blockout()`, and the shaders share `lighting.hlsli` and `shadow.hlsli`.
+
+## HDR and the post chain
+
+The scene is drawn in HDR (ADR 0060): into a half-float texture, through a multisampled one on Medium and High. Glows are drawn brighter than 1: the mark's rim, the Shield's ward, a leading score's trim, the lit crowns, the coin's ring. The post chain (`PostChain`) then brings the scene into the canvas:
+
+1. A bloom of five levels, each half the one before. The first keeps only what is above 1, with a soft knee, so only the glows bloom. The levels are added back up with a tent filter.
+2. A tone curve: the identity up to 0.85, then a shoulder towards 1, on the brightest channel so a glow keeps its hue.
+3. A subtle vignette, and grain of 1.5 eight-bit steps.
+
+The scene stays display-referred: below the knee the colours are what the lit shaders computed. The settings are `PostParameters`, and the quality tier (`Quality`) switches the samples, the shadow map's size and the bloom.
 
 ## Card faces
 
@@ -70,7 +81,7 @@ Goldberry's switches apply as well. Pass them through `JAVA_TOOL_OPTIONS`: `-Dgo
 
 ## Shaders
 
-The HLSL sources are in `render/src/main/shaders` (`card.vert`, `card.frag`, `board.vert`, `board.frag`). The compiled SPIR-V, DXIL and MSL are committed under `render/src/main/resources/io/github/digitalsmile/gwent/render/shaders`, with `shaders.properties` holding each source's SHA-256. After editing a shader:
+The HLSL sources are in `render/src/main/shaders` (`card.vert`, `card.frag`, `board.vert`, `board.frag`, the props' and signs', and the post chain's `post.vert`, `bloom_down.frag`, `bloom_up.frag`, `post_final.frag`). The compiled SPIR-V, DXIL and MSL are committed under `render/src/main/resources/io/github/digitalsmile/gwent/render/shaders`, with `shaders.properties` holding each source's SHA-256. After editing a shader:
 
 ```bash
 ./gradlew :render:compileShaders -Pgwent.dxc=/path/to/dxc -Pgwent.spirvCross=/path/to/spirv-cross
