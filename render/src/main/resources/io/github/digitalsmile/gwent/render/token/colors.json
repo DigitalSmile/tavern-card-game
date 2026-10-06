@@ -1,0 +1,491 @@
+{
+  "schema": 1,
+  "tokens": {
+    "ink-900": {
+      "group": "core",
+      "value": "#0A0807",
+      "source": "M",
+      "use": "Screen and banner backgrounds, scrims"
+    },
+    "ink-800": {
+      "group": "core",
+      "value": "#0F0E0D",
+      "source": "M",
+      "use": "Screen and banner backgrounds, scrims"
+    },
+    "ink-700": {
+      "group": "core",
+      "value": "#1F1C18",
+      "source": "E",
+      "use": "Raised surfaces"
+    },
+    "ink-600": {
+      "group": "core",
+      "value": "#2B2722",
+      "source": "E",
+      "use": "Raised surfaces"
+    },
+    "wood-900": {
+      "group": "core",
+      "value": "#18110D",
+      "source": "M",
+      "use": "Menu and deck-builder panels"
+    },
+    "wood-700": {
+      "group": "core",
+      "value": "#271A13",
+      "source": "M",
+      "use": "Menu and deck-builder panels"
+    },
+    "wood-600": {
+      "group": "core",
+      "value": "#322219",
+      "source": "M",
+      "use": "Menu and deck-builder panels"
+    },
+    "field": {
+      "group": "core",
+      "value": "#000000",
+      "source": "M",
+      "use": "Input fields"
+    },
+    "text-100": {
+      "group": "text",
+      "value": "#FFFFFF",
+      "source": "M",
+      "use": "Labels, coin label, hand count"
+    },
+    "text-200": {
+      "group": "text",
+      "value": "#E0E0E0",
+      "source": "M",
+      "use": "Titles on dark"
+    },
+    "text-300": {
+      "group": "text",
+      "value": "#C7C7C7",
+      "source": "M",
+      "use": "Secondary text"
+    },
+    "text-500": {
+      "group": "text",
+      "value": "#646464",
+      "source": "M",
+      "use": "Disabled text"
+    },
+    "gold-200": {
+      "group": "gold",
+      "value": "#F4DB7E",
+      "source": "M",
+      "use": "Leading score at full glow"
+    },
+    "gold-300": {
+      "group": "gold",
+      "value": "#D8C078",
+      "source": "M",
+      "use": "Leading score, top of display-type gradient, highlights"
+    },
+    "gold-400": {
+      "group": "gold",
+      "value": "#CDB36B",
+      "source": "M",
+      "use": "Leading score, highlights"
+    },
+    "gold-500": {
+      "group": "gold",
+      "value": "#AF965A",
+      "source": "M",
+      "use": "Bottom of display-type gradient, accents"
+    },
+    "gold-700": {
+      "group": "gold",
+      "value": "#907030",
+      "source": "M",
+      "use": "Crowns, hairlines, shadows"
+    },
+    "gold-900": {
+      "group": "gold",
+      "value": "#625433",
+      "source": "M",
+      "use": "Crowns, hairlines, shadows"
+    },
+    "frame-gold-hi": {
+      "group": "card-frame",
+      "value": "#D89C2C",
+      "source": "M",
+      "use": "Gold border at full size, highlight; warmer and more saturated than UI gold"
+    },
+    "frame-gold-body": {
+      "group": "card-frame",
+      "value": "#C29134",
+      "source": "M",
+      "use": "Gold border at full size, body"
+    },
+    "frame-gold-shade": {
+      "group": "card-frame",
+      "value": "#754719",
+      "source": "M",
+      "use": "Gold border at full size, shade"
+    },
+    "frame-gold-board": {
+      "group": "card-frame",
+      "value": "#AD9558",
+      "source": "M",
+      "use": "Gold border at board size"
+    },
+    "frame-bronze-board": {
+      "group": "card-frame",
+      "value": "#4A4540",
+      "source": "M",
+      "use": "Bronze border at board size, dark grey-brown"
+    },
+    "frame-bronze": {
+      "group": "card-frame",
+      "value": "#9A6B43",
+      "source": "E",
+      "use": "Bronze border at full size"
+    },
+    "plate-trim": {
+      "group": "card-frame",
+      "value": "#DCC672",
+      "source": "M",
+      "use": "Trim of the power and provision plates"
+    },
+    "digit": {
+      "group": "card-frame",
+      "value": "#FBF8D7",
+      "source": "M",
+      "use": "Power digits at base value, light"
+    },
+    "digit-shade": {
+      "group": "card-frame",
+      "value": "#C4BCA5",
+      "source": "M",
+      "use": "Power digits at base value, body"
+    },
+    "digit-provision": {
+      "group": "card-frame",
+      "value": "#FDCF79",
+      "source": "M",
+      "use": "Provision digits"
+    },
+    "armor": {
+      "group": "card-frame",
+      "value": "#F0DDBD",
+      "source": "M",
+      "use": "Armor shield"
+    },
+    "armor-trim": {
+      "group": "card-frame",
+      "value": "#D3B46B",
+      "source": "M",
+      "use": "Armor shield rim"
+    },
+    "counter": {
+      "group": "card-frame",
+      "value": "#C4A85B",
+      "source": "M",
+      "use": "Charge and timer coin"
+    },
+    "counter-shade": {
+      "group": "card-frame",
+      "value": "#977540",
+      "source": "M",
+      "use": "Charge and timer coin, shade"
+    },
+    "boost": {
+      "group": "semantic",
+      "value": "#85FE82",
+      "source": "M",
+      "use": "Power above base (sampled #85FE82 to #91FD91)"
+    },
+    "damage": {
+      "group": "semantic",
+      "value": "#F71412",
+      "source": "M",
+      "use": "Power below base"
+    },
+    "select": {
+      "group": "semantic",
+      "value": "#3EB9CF",
+      "source": "M",
+      "use": "Outline of the selected or resolving card"
+    },
+    "turn-active": {
+      "group": "semantic",
+      "value": "#8DE3A0",
+      "source": "M",
+      "use": "Glow ring of the coin on the player's turn"
+    },
+    "side-player": {
+      "group": "semantic",
+      "value": "#0E5D94",
+      "source": "M",
+      "use": "Score ribbons, coin sides, result banner (player)"
+    },
+    "side-opponent": {
+      "group": "semantic",
+      "value": "#870603",
+      "source": "M",
+      "use": "Score ribbons, coin sides, result banner (opponent)"
+    },
+    "leader-badge": {
+      "group": "semantic",
+      "value": "#690C07",
+      "source": "M",
+      "use": "Leader ability pennant (Monsters sample)"
+    },
+    "leader-digit": {
+      "group": "semantic",
+      "value": "#FBCA94",
+      "source": "M",
+      "use": "Leader ability charge digit"
+    },
+    "leader-charge-on": {
+      "group": "semantic",
+      "value": "#801909",
+      "source": "M",
+      "use": "Leader charge indicator, on (PC)"
+    },
+    "leader-charge-off": {
+      "group": "semantic",
+      "value": "#4B120A",
+      "source": "M",
+      "use": "Leader charge indicator, off (PC)"
+    },
+    "score-trailing": {
+      "group": "semantic",
+      "value": "#DDE7E0",
+      "source": "M",
+      "use": "Trailing total score, cool white"
+    },
+    "hint": {
+      "group": "semantic",
+      "value": "#0CF2A9",
+      "source": "M",
+      "use": "Input hints (PC)"
+    },
+    "order-ready": {
+      "group": "semantic",
+      "value": "#F7C948",
+      "source": "E",
+      "use": "Order available"
+    },
+    "target-valid": {
+      "group": "semantic",
+      "value": "#FFE9A8",
+      "source": "E",
+      "use": "Outline on legal targets"
+    },
+    "intent-harm": {
+      "group": "semantic",
+      "value": "#F71412",
+      "source": "E",
+      "use": "Targeting arrow, harmful"
+    },
+    "intent-help": {
+      "group": "semantic",
+      "value": "#85FE82",
+      "source": "E",
+      "use": "Targeting arrow, helpful"
+    },
+    "intent-neutral": {
+      "group": "semantic",
+      "value": "#CDB36B",
+      "source": "E",
+      "use": "Targeting arrow, neutral"
+    },
+    "frame-teal": {
+      "group": "panel",
+      "value": "#5E9079",
+      "source": "M",
+      "use": "Painted frame of list entries and selected tiles"
+    },
+    "frame-teal-shade": {
+      "group": "panel",
+      "value": "#34423C",
+      "source": "M",
+      "use": "Painted frame of list entries and selected tiles, shade"
+    },
+    "icon-brass": {
+      "group": "panel",
+      "value": "#956D47",
+      "source": "M",
+      "use": "Small UI icons (search)"
+    },
+    "northern-realms": {
+      "group": "faction",
+      "value": "#354A66",
+      "source": "M",
+      "use": "Plates, pennant, deck icon"
+    },
+    "nilfgaard": {
+      "group": "faction",
+      "value": "#403D38",
+      "source": "M",
+      "use": "Charcoal, always paired with gold"
+    },
+    "monsters": {
+      "group": "faction",
+      "value": "#882214",
+      "source": "M",
+      "use": "Monsters faction colour"
+    },
+    "monsters-plate": {
+      "group": "faction",
+      "value": "#58170D",
+      "source": "M",
+      "use": "Monsters plate"
+    },
+    "skellige": {
+      "group": "faction",
+      "value": "#4B3662",
+      "source": "M",
+      "use": "Skellige faction colour"
+    },
+    "scoiatael": {
+      "group": "faction",
+      "value": "#738A25",
+      "source": "M",
+      "use": "Scoia'tael faction colour"
+    },
+    "scoiatael-shade": {
+      "group": "faction",
+      "value": "#4C5C19",
+      "source": "M",
+      "use": "Scoia'tael shade"
+    },
+    "neutral": {
+      "group": "faction",
+      "value": "#5F3D23",
+      "source": "M",
+      "use": "Neutral faction colour"
+    },
+    "neutral-plate": {
+      "group": "faction",
+      "value": "#362916",
+      "source": "M",
+      "use": "Neutral plate"
+    },
+    "legendary": {
+      "group": "rarity",
+      "value": "#FD7210",
+      "source": "M",
+      "use": "Corner flag"
+    },
+    "epic": {
+      "group": "rarity",
+      "value": "#974D9E",
+      "source": "M",
+      "use": "Corner flag (few pixels sampled)"
+    },
+    "rare": {
+      "group": "rarity",
+      "value": "#3F8FE0",
+      "source": "E",
+      "use": "Corner flag"
+    },
+    "common": {
+      "group": "rarity",
+      "value": "#B8B8B8",
+      "source": "E",
+      "use": "Corner flag"
+    },
+    "status-icon": {
+      "group": "status",
+      "value": "#1C79AB",
+      "source": "M",
+      "use": "Glyph of the round status icon on a dark disc"
+    },
+    "poison": {
+      "group": "status",
+      "value": "#7BC043",
+      "source": "E",
+      "use": "VFX tint"
+    },
+    "bleeding": {
+      "group": "status",
+      "value": "#B3122B",
+      "source": "E",
+      "use": "VFX tint"
+    },
+    "lock": {
+      "group": "status",
+      "value": "#8C8C8C",
+      "source": "E",
+      "use": "VFX tint"
+    },
+    "shield": {
+      "group": "status",
+      "value": "#F3D36B",
+      "source": "E",
+      "use": "VFX tint"
+    },
+    "vitality": {
+      "group": "status",
+      "value": "#57C785",
+      "source": "E",
+      "use": "VFX tint"
+    },
+    "veil": {
+      "group": "status",
+      "value": "#B58CFF",
+      "source": "E",
+      "use": "VFX tint"
+    },
+    "banner": {
+      "group": "result",
+      "value": "#212E51",
+      "source": "M",
+      "use": "Victory banner cloth"
+    },
+    "banner-shade": {
+      "group": "result",
+      "value": "#162543",
+      "source": "M",
+      "use": "Victory banner cloth, shade"
+    },
+    "banner-trim": {
+      "group": "result",
+      "value": "#D6B86C",
+      "source": "M",
+      "use": "Banner edging"
+    },
+    "trim-shade": {
+      "group": "result",
+      "value": "#927234",
+      "source": "M",
+      "use": "Banner edging, shade"
+    },
+    "banner-type-top": {
+      "group": "result",
+      "value": "#F2F4F6",
+      "source": "M",
+      "use": "Silver letters, gradient top"
+    },
+    "banner-type-bottom": {
+      "group": "result",
+      "value": "#D9D9DB",
+      "source": "M",
+      "use": "Silver letters, gradient bottom"
+    },
+    "crown": {
+      "group": "result",
+      "value": "#F7D761",
+      "source": "M",
+      "use": "Crown emblem"
+    },
+    "crown-shade": {
+      "group": "result",
+      "value": "#D0A54E",
+      "source": "M",
+      "use": "Crown emblem, shade"
+    },
+    "gem": {
+      "group": "result",
+      "value": "#49BEF7",
+      "source": "M",
+      "use": "Crown emblem gem"
+    }
+  }
+}

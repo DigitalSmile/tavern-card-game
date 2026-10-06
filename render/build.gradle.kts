@@ -13,6 +13,8 @@ val goldberryVersion: String by project
 dependencies {
     api(platform("dev.goldberry:goldberry-bom:$goldberryVersion"))
     api("dev.goldberry:goldberry-gpu")
+    // The colour tokens (ADR 0042) are JSON.
+    implementation(project(":json"))
 }
 
 // ============================================================================

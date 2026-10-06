@@ -30,5 +30,8 @@ class ToolsMainTest {
         assertEquals(0, ToolsMain.run(List.of("cues", "--help")));
         assertEquals(64, ToolsMain.run(List.of("cues", "--volume", "11")));
         assertEquals(74, ToolsMain.run(List.of("cues", "--map", "/nonexistent/cue-map.json")));
+        assertEquals(0, ToolsMain.run(List.of("palette", "--help")));
+        assertEquals(64, ToolsMain.run(List.of("palette")));
+        assertEquals(74, ToolsMain.run(List.of("palette", "--samples", "/nonexistent/samples.json")));
     }
 }

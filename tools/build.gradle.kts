@@ -17,13 +17,14 @@ val ffmpegTarget: String = run {
     }
 }
 
-// Offline tools: gwent.one asset grabber, card-import, the media probe, the premium and atlas bakers
-// and the cue map check (plan section 4, :tools).
+// Offline tools: gwent.one asset grabber, card-import, the media probe, the premium and atlas bakers,
+// the cue map check and the palette sampler (plan section 4, :tools).
 dependencies {
     implementation(project(":json"))
     implementation(project(":rules"))
     implementation(project(":cards"))
     implementation(project(":audio"))
+    implementation(project(":render"))
     implementation(platform("dev.goldberry:goldberry-bom:$goldberryVersion"))
     implementation("dev.goldberry:goldberry-media")
     runtimeOnly("dev.goldberry:goldberry-media::ffmpeg-$ffmpegTarget")

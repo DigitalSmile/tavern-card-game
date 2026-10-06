@@ -9,6 +9,8 @@ import io.github.digitalsmile.gwent.tools.cues.CuesConfig;
 import io.github.digitalsmile.gwent.tools.cues.CuesRun;
 import io.github.digitalsmile.gwent.tools.grabber.Grabber;
 import io.github.digitalsmile.gwent.tools.grabber.GrabberConfig;
+import io.github.digitalsmile.gwent.tools.palette.PaletteConfig;
+import io.github.digitalsmile.gwent.tools.palette.PaletteRun;
 import io.github.digitalsmile.gwent.tools.premium.PremiumBake;
 import io.github.digitalsmile.gwent.tools.premium.PremiumConfig;
 import io.github.digitalsmile.gwent.tools.probe.MediaProbeConfig;
@@ -20,8 +22,9 @@ import java.util.Set;
 
 /// Entry point of `gwent-tools`: `grab` (asset grabber), `card-import` (dump → card data),
 /// `probe-media` (codec and loop length survey of the grabbed videos), `premium` (bakes the
-/// premium videos into the game's streams), `atlas` (bakes the frame set into atlases) and `cues`
-/// (checks the cue map against the game and an audio pack).
+/// premium videos into the game's streams), `atlas` (bakes the frame set into atlases), `cues`
+/// (checks the cue map against the game and an audio pack) and `palette` (measures colour tokens on
+/// reference pictures).
 public final class ToolsMain {
 
     private static final String USAGE = """
@@ -37,12 +40,13 @@ public final class ToolsMain {
                             icons) into atlases with a layout manifest
               cues          check the cue map against the game's cues and an audio pack,
                             report voice line coverage
+              palette       measure colour tokens on reference pictures (palette sampler)
 
             Run `gwent-tools <command> --help` for the options of a command.
             """;
 
     private static final Set<String> COMMANDS =
-            Set.of("grab", "card-import", "probe-media", "premium", "atlas", "cues");
+            Set.of("grab", "card-import", "probe-media", "premium", "atlas", "cues", "palette");
 
     private ToolsMain() {
     }
@@ -71,6 +75,7 @@ public final class ToolsMain {
                 case "premium" -> PremiumBake.withGoldberry(PremiumConfig.fromArgs(rest), System.out).run();
                 case "atlas" -> new AtlasBake(AtlasConfig.fromArgs(rest), System.out).run();
                 case "cues" -> new CuesRun(CuesConfig.fromArgs(rest), System.out).run();
+                case "palette" -> new PaletteRun(PaletteConfig.fromArgs(rest), System.out).run();
                 default -> throw new UsageException("unknown command '" + command + "'");
             };
         } catch (UsageException e) {
@@ -97,6 +102,7 @@ public final class ToolsMain {
             case "premium" -> PremiumConfig.usage();
             case "atlas" -> AtlasConfig.usage();
             case "cues" -> CuesConfig.usage();
+            case "palette" -> PaletteConfig.usage();
             default -> USAGE;
         };
     }

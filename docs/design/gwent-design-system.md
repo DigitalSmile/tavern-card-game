@@ -16,7 +16,7 @@ Target: the standalone client in look, motion and sound (last content update 11.
 
 ### 1.1 Color
 
-Tokens are sRGB hex; shaders convert to linear. Emissive strength is a separate HDR multiplier (`glow-*`, 2–8×). Src: M measured (pixel-sampled), E estimated.
+Tokens are sRGB hex; shaders convert to linear. The game reads them from `render/src/main/resources/io/github/digitalsmile/gwent/render/token/colors.json` (ADR 0042), which is authoritative; `gwent-tools palette` measures and updates it. Emissive strength is a separate HDR multiplier (`glow-*`, 2–8×). Src: M measured (pixel-sampled), E estimated.
 
 | Group | Token | Value | Src | Use |
 |---|---|---|---|---|
