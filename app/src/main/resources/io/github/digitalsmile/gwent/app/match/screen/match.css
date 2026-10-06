@@ -50,7 +50,7 @@
 }
 
 #match-log {
-  top: 340px;
+  top: 360px;
   left: 16px;
   max-width: 220px;
   color: #C7C7C7;
@@ -335,4 +335,94 @@
   position: absolute;
   top: 14px;
   left: 96px;
+}
+
+/* The graveyard browser (ADR 0058): the picker's look, smaller cards that scroll, the filter on
+   marked. */
+
+#browse-scrim {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  background-color: rgba(10, 8, 7, 0.7);
+}
+
+#browse-panel {
+  gap: 10px;
+  padding: 20px 28px;
+  align-items: center;
+  border: 2px solid #D6B86C;
+  border-radius: 10px;
+  background-color: rgba(24, 17, 13, 0.94);
+  color: #E0E0E0;
+}
+
+.browse-filter-on {
+  border: 2px solid #F7D761;
+}
+
+.browse-scroll {
+  max-height: 560px;
+}
+
+.browse-rows {
+  gap: 12px;
+}
+
+.browse-row {
+  gap: 14px;
+}
+
+.browse-card {
+  gap: 4px;
+  align-items: center;
+  width: 130px;
+}
+
+.browse-face {
+  width: 130px;
+  height: 187px;
+}
+
+.browse-name {
+  max-width: 130px;
+  color: #E0E0E0;
+}
+
+/* The history strip (ADR 0058): the last cards played, at the left edge, rimmed by their side. */
+
+#match-history {
+  top: 150px;
+  left: 16px;
+  gap: 6px;
+}
+
+.history-row {
+  gap: 6px;
+}
+
+.history-card {
+  border: 3px solid #625433;
+  border-radius: 4px;
+}
+
+.history-mine {
+  border-color: #0E5D94;
+}
+
+.history-theirs {
+  border-color: #870603;
+}
+
+.history-face {
+  width: 46px;
+  height: 66px;
+}
+
+.history-card:hover {
+  border-color: #F7D761;
 }

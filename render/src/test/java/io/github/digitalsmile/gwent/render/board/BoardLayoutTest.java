@@ -74,6 +74,18 @@ class BoardLayoutTest {
     }
 
     @Test
+    void aPointOnAPileFindsItAndThePlayBetweenThemFindsNone() {
+        for (var pile : Pile.values()) {
+            var centre = BoardLayout.pile(pile).position();
+            assertEquals(Optional.of(pile), BoardLayout.pileAt(new Vec3(centre.x(), 0, centre.z())), pile.toString());
+            assertEquals(Optional.of(pile), BoardLayout.pileAt(new Vec3(centre.x() + CardMesh.WIDTH * 0.45f, 0,
+                    centre.z() - CardMesh.HEIGHT * 0.45f)), "near its corner");
+        }
+        assertTrue(BoardLayout.pileAt(Vec3.ZERO).isEmpty());
+        assertTrue(BoardLayout.pileAt(new Vec3(BoardLayout.PILE_X + CardMesh.WIDTH, 0, BoardLayout.HAND_Z)).isEmpty());
+    }
+
+    @Test
     void handCardsAreLargerThanRowCardsAndAFullHandStaysClearOfThePiles() {
         var hand = BoardLayout.pose(Lane.PLAYER_HAND, 0, 1, 0);
         assertEquals(BoardLayout.HAND_SCALE, hand.transformDirection(new Vec3(1, 0, 0)).length(), 1e-5);

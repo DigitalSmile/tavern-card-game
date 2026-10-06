@@ -4,6 +4,12 @@ import io.github.digitalsmile.gwent.app.card.CardLooks;
 import io.github.digitalsmile.gwent.app.i18n.Lexicon;
 import io.github.digitalsmile.gwent.app.i18n.Msg;
 import io.github.digitalsmile.gwent.app.i18n.Phrase;
+import io.github.digitalsmile.gwent.app.match.browse.Browse;
+import io.github.digitalsmile.gwent.app.match.browse.Browser;
+import io.github.digitalsmile.gwent.app.match.browse.CardFilter;
+import io.github.digitalsmile.gwent.app.match.history.HistoryCard;
+import io.github.digitalsmile.gwent.app.match.history.PlayHistory;
+import io.github.digitalsmile.gwent.app.match.history.Played;
 import io.github.digitalsmile.gwent.app.match.hud.EventLines;
 import io.github.digitalsmile.gwent.app.match.hud.MatchStatus;
 import io.github.digitalsmile.gwent.app.match.hud.MatchStatusBuilder;
@@ -14,8 +20,8 @@ import io.github.digitalsmile.gwent.app.match.inspect.CardDetails;
 import io.github.digitalsmile.gwent.app.match.inspect.Inspector;
 import io.github.digitalsmile.gwent.app.match.pick.Pick;
 import io.github.digitalsmile.gwent.app.match.pick.Picks;
-import io.github.digitalsmile.gwent.app.match.view.CardView;
 import io.github.digitalsmile.gwent.app.match.view.MatchProjection;
+import io.github.digitalsmile.gwent.app.match.view.Seat;
 import io.github.digitalsmile.gwent.render.card.CardLook;
 import io.github.digitalsmile.gwent.rules.action.Action;
 import io.github.digitalsmile.gwent.rules.engine.IllegalActionException;
@@ -40,6 +46,7 @@ public final class MatchController {
     private CardLooks looks;
     private Lexicon lexicon;
     private final List<Phrase> log = new ArrayList<>();
+    private final List<Played> played = new ArrayList<>();
     private MatchProjection.Table table;
     private List<Action> legal;
     private OptionalInt selected = OptionalInt.empty();
@@ -139,6 +146,16 @@ public final class MatchController {
                 hovered.isPresent() ? table.view(hovered.getAsInt()) : Optional.empty(), log, message);
     }
 
+    /// The history strip's cards (ADR 0058): the last ones played, oldest first.
+    public List<HistoryCard> history() {
+        return PlayHistory.strip(played, MatchSession.HUMAN, lexicon);
+    }
+
+    /// `seat`'s graveyard in the browser (ADR 0058), through `filter`.
+    public Browse graveyard(Seat seat, CardFilter filter) {
+        return Browser.graveyard(session.state(), MatchSession.HUMAN, seat, filter, lexicon);
+    }
+
     /// The card picker, while the human has a mulligan or a choice of cards off the table (ADR 0057).
     public Optional<Pick> pick() {
         return session.humanToAct() ? Picks.of(session.state(), MatchSession.HUMAN, legal, lexicon, session.catalog())
@@ -183,13 +200,23 @@ public final class MatchController {
 
     /// Shows the card `key` whole (ADR 0050), if the human can see it; returns whether it does.
     public boolean inspect(int key) {
-        var view = table.view(key);
-        if (view.isEmpty() || view.get().hidden()) {
+        if (!visible(key)) {
             return false;
         }
         inspected = OptionalInt.of(key);
         message = Optional.empty();
         return true;
+    }
+
+    /// Whether the human may see card `key` whole: face up on the table, or in a graveyard, which is
+    /// open to both players (ADR 0058).
+    boolean visible(int key) {
+        var view = table.view(key);
+        if (view.isPresent()) {
+            return !view.get().hidden();
+        }
+        var state = session.state();
+        return key >= 0 && key < state.instanceCount() && state.zoneOf(key) == Zone.GRAVEYARD;
     }
 
     /// Closes the inspect view.
@@ -304,6 +331,7 @@ public final class MatchController {
 
     private void record(List<Event> events) {
         log.addAll(EventLines.of(events, session.state(), MatchSession.HUMAN));
+        played.addAll(PlayHistory.of(events, session.state()));
     }
 
     private void refresh() {
@@ -316,7 +344,7 @@ public final class MatchController {
         if (hovered.isPresent() && table.view(hovered.getAsInt()).isEmpty()) {
             hovered = OptionalInt.empty();
         }
-        if (inspected.isPresent() && table.view(inspected.getAsInt()).map(CardView::hidden).orElse(true)) {
+        if (inspected.isPresent() && !visible(inspected.getAsInt())) {
             inspected = OptionalInt.empty();
         }
     }

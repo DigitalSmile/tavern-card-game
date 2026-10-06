@@ -168,6 +168,16 @@ public enum Msg {
     PICK_HIDE,
     PICK_SHOW,
 
+    // The graveyard browser and the history strip (ADR 0058).
+    BROWSE_YOUR_GRAVEYARD,
+    BROWSE_ENEMY_GRAVEYARD,
+    BROWSE_EMPTY,
+    FILTER_ALL,
+    FILTER_UNITS,
+    FILTER_SPECIALS,
+    FILTER_ARTIFACTS,
+    HISTORY,
+
     // The inspect view.
     COLOR_BRONZE,
     COLOR_GOLD,

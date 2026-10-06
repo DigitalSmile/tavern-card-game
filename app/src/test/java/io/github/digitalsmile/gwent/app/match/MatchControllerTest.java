@@ -1,8 +1,11 @@
 package io.github.digitalsmile.gwent.app.match;
 
 import io.github.digitalsmile.gwent.ai.agent.RandomAgent;
+import io.github.digitalsmile.gwent.app.match.browse.CardFilter;
+import io.github.digitalsmile.gwent.app.match.history.PlayHistory;
 import io.github.digitalsmile.gwent.app.match.input.Target;
 import io.github.digitalsmile.gwent.app.match.view.MatchProjection;
+import io.github.digitalsmile.gwent.app.match.view.Seat;
 import io.github.digitalsmile.gwent.render.board.Lane;
 import io.github.digitalsmile.gwent.rules.action.Action.EndMulligan;
 import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
@@ -198,5 +201,24 @@ class MatchControllerTest {
         assertFalse(controller.hover(OptionalInt.of(card)));
         assertEquals("Card " + controller.session().state().def(card).id(), controller.status().hovered().getFirst());
         assertTrue(controller.hover(OptionalInt.empty()));
+    }
+
+    @Test
+    void playedCardsGoToTheHistoryAndAGraveyardCardCanBeSeenWhole() {
+        var controller = humanTurn(31);
+        var session = controller.session();
+        assertTrue(controller.history().isEmpty() || controller.history().size() <= PlayHistory.SHOWN);
+        int before = controller.history().size();
+        var play = session.legalActions().stream().filter(PlayCard.class::isInstance).findFirst().orElseThrow();
+        controller.command(play);
+        var history = controller.history();
+        assertEquals(Math.min(PlayHistory.SHOWN, before + 1), history.size(), "the card played joins the strip");
+        assertEquals(((PlayCard) play).instanceId(), history.getLast().card().instance());
+        assertEquals(Seat.PLAYER, history.getLast().seat());
+        var state = session.state();
+        state.moveCard(((PlayCard) play).instanceId(), MatchSession.HUMAN, Zone.GRAVEYARD, 0);
+        assertTrue(controller.inspect(((PlayCard) play).instanceId()), "graveyards are open to both players");
+        var browse = controller.graveyard(Seat.PLAYER, CardFilter.ALL);
+        assertTrue(browse.cards().stream().anyMatch(card -> card.instance() == ((PlayCard) play).instanceId()));
     }
 }

@@ -161,6 +161,18 @@ public final class BoardLayout {
         return CardPose.of(new Vec3(x, REST_Y, z), pile.isDeck() ? FACE_DOWN : FACE_UP);
     }
 
+    /// The pile lying under `point`, a point on the surface (y = 0), if any: within a card's half
+    /// width and half height of the pile's centre (ADR 0058, a click on a graveyard opens it).
+    public static Optional<Pile> pileAt(Vec3 point) {
+        for (var pile : Pile.values()) {
+            var centre = pile(pile).position();
+            if (Math.abs(point.x() - centre.x()) <= CardMesh.WIDTH / 2 && Math.abs(point.z() - centre.z()) <= CardMesh.HEIGHT / 2) {
+                return Optional.of(pile);
+            }
+        }
+        return Optional.empty();
+    }
+
     /// How many layers a pile of `count` cards shows: one per [#CARDS_PER_LAYER] cards begun, at
     /// most [#MAX_LAYERS]; none for an empty pile.
     public static int layers(int count) {

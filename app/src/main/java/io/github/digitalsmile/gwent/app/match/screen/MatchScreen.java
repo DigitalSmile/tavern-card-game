@@ -24,6 +24,7 @@ import io.github.digitalsmile.gwent.app.i18n.Lexicon;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.match.MatchController;
 import io.github.digitalsmile.gwent.app.match.MatchSession;
+import io.github.digitalsmile.gwent.app.match.browse.CardFilter;
 import io.github.digitalsmile.gwent.app.match.hud.MatchStatus;
 import io.github.digitalsmile.gwent.app.match.input.Target;
 import io.github.digitalsmile.gwent.app.match.menu.MatchMenu;
@@ -31,7 +32,6 @@ import io.github.digitalsmile.gwent.app.match.overlay.Announcements;
 import io.github.digitalsmile.gwent.app.match.overlay.OverlayInks;
 import io.github.digitalsmile.gwent.app.match.overlay.SignModel;
 import io.github.digitalsmile.gwent.app.match.overlay.SignPainter;
-import io.github.digitalsmile.gwent.app.match.pick.Pick;
 import io.github.digitalsmile.gwent.app.match.pick.PickCard;
 import io.github.digitalsmile.gwent.app.match.present.Keyframe;
 import io.github.digitalsmile.gwent.app.match.present.Presenter;
@@ -39,6 +39,7 @@ import io.github.digitalsmile.gwent.app.match.view.CardView;
 import io.github.digitalsmile.gwent.app.match.view.Marking;
 import io.github.digitalsmile.gwent.app.match.view.PileView;
 import io.github.digitalsmile.gwent.app.match.view.Scoreboard;
+import io.github.digitalsmile.gwent.app.match.view.Seat;
 import io.github.digitalsmile.gwent.app.match.view.Tally;
 import io.github.digitalsmile.gwent.app.settings.Settings;
 import io.github.digitalsmile.gwent.app.settings.SettingsStore;
@@ -160,11 +161,16 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
         private Optional<Image> portrait = Optional.empty();
         private Optional<Portrayed> portrayed = Optional.empty();
         /// The card picker (ADR 0057): whether it is up (it waits for the animation playing when it
-        /// comes), whether the player hid it to look at the board, and its cards' faces.
+        /// comes) and whether the player hid it to look at the board.
         private boolean pickUp;
         private boolean pickHidden;
-        private final Map<Portrayed, Image> pickFaces = new HashMap<>();
-        private final Set<Portrayed> pickAsked = new HashSet<>();
+        /// The graveyard being browsed and its filter (ADR 0058).
+        private Optional<Seat> browsing = Optional.empty();
+        private CardFilter browseFilter = CardFilter.ALL;
+        /// The faces of the cards the picker, the browser and the history strip show, and those asked
+        /// for.
+        private final Map<Portrayed, Image> cardFaces = new HashMap<>();
+        private final Set<Portrayed> facesAsked = new HashSet<>();
 
         /// Whose portrait is asked for or shown, with which numbers.
         private record Portrayed(int cardId, PortraitMarks marks) {
@@ -219,12 +225,24 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
                 pickUp = true;
             }
             layers.addAll(MatchHud.of(status, texts(), this::command, this::restart, busy(), pickUp && !pickHidden));
+            var shown = new ArrayList<PickCard>();
+            var history = controller.history();
+            history.forEach(entry -> shown.add(entry.card()));
+            HistoryView.of(history, this::cardFace, texts(), widget().inks(), this::inspect).ifPresent(layers::add);
             if (pickUp && pick.isPresent()) {
-                portrayPick(pick.get());
+                shown.addAll(pick.get().cards());
                 layers.add(pickHidden ? PickView.hidden(texts(), () -> setState(() -> pickHidden = false))
-                        : PickView.of(pick.get(), this::pickFace, texts(), widget().inks(), busy(), this::command,
+                        : PickView.of(pick.get(), this::cardFace, texts(), widget().inks(), busy(), this::command,
                         () -> setState(() -> pickHidden = true)));
             }
+            browsing.ifPresent(seat -> {
+                var browse = controller.graveyard(seat, browseFilter);
+                shown.addAll(browse.cards());
+                layers.add(BrowseView.of(browse, this::cardFace, texts(), widget().inks(),
+                        filter -> setState(() -> browseFilter = filter), this::inspect,
+                        () -> setState(() -> browsing = Optional.empty())));
+            });
+            portrayCards(shown);
             var menu = new MatchMenu.Actions(this::toggleMenu, this::language, this::cards, this::restart);
             layers.add(MatchMenu.button(texts(), menu));
             controller.inspection().ifPresent(details -> layers.add(
@@ -404,6 +422,7 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
             var surface = scene.surface(point.fx(), point.fy(), point.aspect());
             scene.drop();
             scene.gap(Optional.empty());
+            browsing = Optional.empty();
             setState(() -> {
                 var target = surface.map(this::dropTarget).orElse(new Target.Elsewhere());
                 boolean onBoard = surface.isPresent() && surface.get().z() < BOARD_EDGE_Z;
@@ -440,6 +459,14 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
             if (busy()) {
                 return;
             }
+            var graveyard = button == PointerEvent.Button.PRIMARY ? graveyardAt(point) : Optional.<Seat>empty();
+            if (graveyard.isPresent()) {
+                setState(() -> {
+                    browsing = graveyard;
+                    browseFilter = CardFilter.ALL;
+                });
+                return;
+            }
             var target = button == PointerEvent.Button.PRIMARY ? target(point) : new Target.Elsewhere();
             setState(() -> {
                 controller.click(target);
@@ -468,33 +495,42 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
             });
         }
 
-        /// The face of a picker's card, once composed.
-        private Optional<Image> pickFace(PickCard card) {
-            return Optional.ofNullable(pickFaces.get(pickKey(card)));
+        /// The face of a card the picker, the browser or the history strip shows, once composed.
+        private Optional<Image> cardFace(PickCard card) {
+            return Optional.ofNullable(cardFaces.get(faceKey(card)));
         }
 
-        private Portrayed pickKey(PickCard card) {
+        private Portrayed faceKey(PickCard card) {
             return new Portrayed(card.cardId(), InspectView.marks(card.stats(), widget().inks()));
         }
 
-        /// Asks for the faces of `pick`'s cards that are neither there nor on their way, and lets go
-        /// of the faces of cards it no longer shows.
-        private void portrayPick(Pick pick) {
+        /// Asks for the faces of the `shown` cards that are neither there nor on their way, and lets
+        /// go of the faces of cards no longer shown.
+        private void portrayCards(List<PickCard> shown) {
             var wanted = new HashSet<Portrayed>();
-            for (var card : pick.cards()) {
-                wanted.add(pickKey(card));
+            for (var card : shown) {
+                wanted.add(faceKey(card));
             }
-            pickFaces.keySet().retainAll(wanted);
-            pickAsked.retainAll(wanted);
+            cardFaces.keySet().retainAll(wanted);
+            facesAsked.retainAll(wanted);
             for (var key : wanted) {
-                if (pickAsked.add(key)) {
+                if (facesAsked.add(key)) {
                     widget().faces().portrait(key.cardId(), key.marks(), image -> {
-                        if (isMounted() && pickAsked.contains(key)) {
-                            image.ifPresent(found -> setState(() -> pickFaces.put(key, found)));
+                        if (isMounted() && facesAsked.contains(key)) {
+                            image.ifPresent(found -> setState(() -> cardFaces.put(key, found)));
                         }
                     });
                 }
             }
+        }
+
+        /// Shows card instance `key` whole, if the player may see it (ADR 0058: the browser and the
+        /// history strip).
+        private void inspect(int key) {
+            setState(() -> {
+                controller.inspect(key);
+                portray();
+            });
         }
 
         private void closeInspection() {
@@ -520,6 +556,16 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
                 }
             }
             return new Target.Elsewhere();
+        }
+
+        /// The seat whose graveyard lies under `point`, when no card does (ADR 0058).
+        Optional<Seat> graveyardAt(ScenePoint point) {
+            if (scene.pick(point.fx(), point.fy(), point.aspect()).isPresent()) {
+                return Optional.empty();
+            }
+            return scene.surface(point.fx(), point.fy(), point.aspect()).flatMap(BoardLayout::pileAt)
+                    .filter(pile -> !pile.isDeck())
+                    .map(pile -> pile.isPlayers() ? Seat.PLAYER : Seat.OPPONENT);
         }
 
         private int count(Lane lane) {

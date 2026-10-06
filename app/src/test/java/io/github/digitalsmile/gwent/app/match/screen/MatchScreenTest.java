@@ -320,6 +320,22 @@ class MatchScreenTest {
     }
 
     @Test
+    void aClickOnAGraveyardOpensItsBrowserUntilClosed() {
+        answerTheAi();
+        session.click(session.byId(PickView.HIDE).orElseThrow());
+        session.frame();
+        var pile = state.scene().camera().screen(BoardLayout.pile(Pile.OPPONENT_GRAVEYARD).position(), ASPECT);
+        session.router().pointerPressed(pile.x() * WIDTH, pile.y() * HEIGHT, PointerEvent.Button.PRIMARY, 1);
+        session.router().pointerReleased(pile.x() * WIDTH, pile.y() * HEIGHT, PointerEvent.Button.PRIMARY, 1);
+        session.frame();
+        assertTrue(session.byId(BrowseView.SCRIM).isPresent(), "the opponent's graveyard, browsed");
+        assertTrue(session.byId(BrowseView.cardId(0)).isEmpty(), "empty at the start");
+        session.click(session.byId(BrowseView.CLOSE).orElseThrow());
+        session.frame();
+        assertTrue(session.byId(BrowseView.SCRIM).isEmpty());
+    }
+
+    @Test
     void aRightClickShowsACardWholeUntilClosed() {
         answerTheAi();
         session.click(session.byId(PickView.HIDE).orElseThrow());
