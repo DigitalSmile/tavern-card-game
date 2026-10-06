@@ -1,0 +1,45 @@
+/* The VFX lab (ADR 0071): the board fills the window; the panel lies along its bottom. */
+
+#lab-canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+
+#lab-panel {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 16px;
+  gap: 6px;
+  padding: 10px 16px;
+  border: 2px solid #D6B86C;
+  border-radius: 10px;
+  background-color: rgba(24, 17, 13, 0.9);
+  color: #E0E0E0;
+}
+
+.lab-row {
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.lab-title {
+  color: #D8C078;
+  font-size: 18px;
+}
+
+.lab-timeline {
+  width: 100%;
+}
+
+.lab-moments {
+  width: 360px;
+}
+
+.lab-rates {
+  width: 220px;
+}

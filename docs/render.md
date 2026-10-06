@@ -73,6 +73,25 @@ Faces are composed on a background thread with Goldberry's painter at 256 × 368
 
 A right click on a visible card, or a click on one that would do nothing, shows it whole (ADR 0050): its artwork face at 512 × 736 with its current power and armor, its ability, what its keywords mean, its effects now and its flavour.
 
+## The VFX lab
+
+```bash
+./gradlew -q run --args='--lab'                                   # every card with an effect entry
+./gradlew -q run --args='--lab --lab-card=122101 --quality=high'  # open on the Bloody Baron, at High
+./gradlew -q run --args='--lab --lab-entries=/path/to/entries'    # play and watch another directory
+```
+
+The lab (ADR 0071) plays one moment of one card on a test board through the game's renderer: the card in the middle of the player's melee row (a leader in its slot) among plain cards. The panel along the bottom has:
+
+- the card (previous, next) and its moments;
+- the timeline to scrub;
+- play/pause, restart, loop, and the rate (×0.25, ×0.5, ×1);
+- the effect's time against its budget;
+- the reference capture, if the entry names one;
+- where the entries come from.
+
+Run from the repository, it watches `render/src/main/resources/io/github/digitalsmile/gwent/render/vfx/cards` and plays an entry again as soon as its file is saved; a file that does not read leaves the last good entries playing and shows the error. See [docs/tools/vfx.md](tools/vfx.md) for the entries' format and the coverage report.
+
 ## Run the spike
 
 ```bash

@@ -31,11 +31,17 @@ public enum Budget {
         return seconds;
     }
 
+    /// How long `effect` blocks, in seconds at speed ×1: until its last layer ends, marks on the
+    /// table aside.
+    public static double time(Effect effect) {
+        return effect.layers().stream().filter(layer -> !(layer instanceof Layer.Decal))
+                .mapToDouble(Layer::end).max().orElse(0);
+    }
+
     /// What `effect` spends over this budget, one line each; empty when it keeps to it.
     public List<String> check(Effect effect) {
         var out = new ArrayList<String>();
-        double end = effect.layers().stream().filter(layer -> !(layer instanceof Layer.Decal))
-                .mapToDouble(Layer::end).max().orElse(0);
+        double end = time(effect);
         // Times are floats in the entries: 1.2f is a hair over 1.2.
         if (end > seconds + 1e-4) {
             out.add("lasts %.2f s, over %.1f s".formatted(end, seconds));

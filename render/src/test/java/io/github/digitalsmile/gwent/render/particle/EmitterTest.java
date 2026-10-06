@@ -38,6 +38,26 @@ class EmitterTest {
     }
 
     @Test
+    void aParticleBornLateIsAsOldAndAsFarAsItWouldBe() {
+        var thrown = new Particle(new Vec3(0, 1, 0), new Vec3(1, 2, 0), 2, 0.1f, 1, 0, 3, new Vec3(1, 1, 1), 0);
+        var aged = thrown.aged(0.5);
+        assertEquals(0.5f, aged.age(), 1e-6);
+        assertEquals(0.5f, aged.position().x(), 1e-4, "no drag: half a unit across");
+        assertEquals(1 + 2 * 0.5 - 0.5 * 3 * 0.25, aged.position().y(), 0.03, "under its gravity");
+        assertEquals(2 - 3 * 0.5f, aged.velocity().y(), 1e-4);
+        assertTrue(aged.alive());
+        // It reaches the table at about 1.72 s: 1 + 2t - 1.5t² = 0.
+        var bounced = thrown.aged(1.9);
+        assertTrue(bounced.position().y() >= Particle.FLOOR - 1e-6, "it bounces off the table");
+        assertTrue(Math.abs(bounced.velocity().x()) < 1, "and slides slower");
+        assertTrue(!thrown.aged(2.5).alive(), "dead past its life");
+        assertEquals(thrown, thrown.aged(0), "on time");
+        var out = ByteBuffer.allocate(Particle.STRIDE).order(ByteOrder.LITTLE_ENDIAN);
+        aged.put(out);
+        assertEquals(0.5f, out.getFloat(12), "its age is the first row's w");
+    }
+
+    @Test
     void theSameSeedMakesTheSameBurst() {
         var emitter = emitter(EmitterShape.RING);
         assertEquals(emitter.burst(ORIGIN, 7, 1), emitter.burst(ORIGIN, 7, 1));

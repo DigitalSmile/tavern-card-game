@@ -39,7 +39,7 @@ import java.util.function.Function;
 /// are skipped once every particle has died.
 final class ParticlePass implements AutoCloseable {
 
-    private final ParticleField field;
+    private ParticleField field;
     private final float share;
     private final List<GpuResource> owned = new ArrayList<>();
     private final ComputePipeline simulation;
@@ -69,12 +69,26 @@ final class ParticlePass implements AutoCloseable {
                 BufferUsage.GRAPHICS_STORAGE_READ), capacity * Particle.STRIDE));
     }
 
-    /// Uploads the particles of `due` and steps the simulation to `now` on the scene's clock.
+    /// Lets every particle go: the scene started over (ADR 0071).
+    void clear() {
+        field = new ParticleField(field.capacity());
+        cleared = false;
+    }
+
+    /// Uploads the particles of `due`, each as old as it is late, and steps the simulation to `now`
+    /// on the scene's clock.
     void simulate(GpuFrame frame, List<Emission> due, double now) {
         double step = field.step(now);
         var born = new ArrayList<Particle>();
         for (var emission : due) {
-            born.addAll(emission.emitter().burst(emission.origin(), emission.seed(), share));
+            // A burst asked for in the past is born as old as it should be (ADR 0071).
+            double late = now - emission.at();
+            for (var particle : emission.emitter().burst(emission.origin(), emission.seed(), share)) {
+                var aged = particle.aged(late);
+                if (aged.alive()) {
+                    born.add(aged);
+                }
+            }
         }
         var runs = field.spawn(born);
         if (!cleared || !runs.isEmpty()) {

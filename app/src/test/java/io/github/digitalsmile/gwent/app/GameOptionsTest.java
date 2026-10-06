@@ -6,8 +6,10 @@ import io.github.digitalsmile.gwent.app.i18n.Language;
 import io.github.digitalsmile.gwent.render.quality.Quality;
 import org.junit.jupiter.api.Test;
 
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.OptionalLong;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -67,5 +69,17 @@ class GameOptionsTest {
         assertThrows(IllegalArgumentException.class, () -> GameOptions.parse("--cards=fancy"));
         assertThrows(IllegalArgumentException.class, () -> GameOptions.parse("--msaa=3"));
         assertThrows(IllegalArgumentException.class, () -> GameOptions.parse("--quality=ultra"));
+    }
+
+    @Test
+    void theLabRunsOnItsCardWithItsEntries() {
+        assertEquals(Optional.empty(), GameOptions.parse().lab(), "a match by default");
+        var lab = GameOptions.parse("--lab").lab().orElseThrow();
+        assertEquals(OptionalInt.empty(), lab.card());
+        assertEquals(Optional.empty(), lab.entries());
+        var chosen = GameOptions.parse("--lab-card=122101", "--lab-entries=/tmp/entries").lab().orElseThrow();
+        assertEquals(OptionalInt.of(122101), chosen.card(), "the card alone implies the lab");
+        assertEquals(Optional.of(Path.of("/tmp/entries")), chosen.entries());
+        assertThrows(IllegalArgumentException.class, () -> GameOptions.parse("--lab-card=x"));
     }
 }

@@ -82,3 +82,5 @@ Each layer type takes its own members; times are seconds at speed ×1, colours a
 - A member the codec does not know is an error, so a misspelt one never passes silently.
 
 After adding a file, add it to `index.txt`; `CardEffectsTest` checks that the two agree.
+
+To see an entry while editing it, run the VFX lab: `./gradlew -q run --args='--lab --lab-card=<id>'` ([ADR 0071](../adr/0071-m5-slice-6b-vfx-lab.md), [render.md](../render.md#the-vfx-lab)).

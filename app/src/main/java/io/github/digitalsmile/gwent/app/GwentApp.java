@@ -17,6 +17,8 @@ import io.github.digitalsmile.gwent.app.i18n.CardNames;
 import io.github.digitalsmile.gwent.app.i18n.Language;
 import io.github.digitalsmile.gwent.app.i18n.Lexicon;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
+import io.github.digitalsmile.gwent.app.lab.LabEntries;
+import io.github.digitalsmile.gwent.app.lab.LabScreen;
 import io.github.digitalsmile.gwent.app.match.MatchConfig;
 import io.github.digitalsmile.gwent.app.match.MatchController;
 import io.github.digitalsmile.gwent.app.match.MatchSession;
@@ -34,6 +36,7 @@ import io.github.digitalsmile.gwent.render.token.ColorTokens;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -44,7 +47,8 @@ import java.util.random.RandomGenerator;
 /// The game (M3, ADR 0043): a match of the starter decks against a tier 1 opponent on the 3D board.
 ///
 /// `./gradlew run`, or with arguments: `--args='--seed=42 --ai=random'` ([GameOptions]);
-/// `--args=--spike` runs M0 Spike A's demo board instead; `--autoplay --frames=N --capture=<png>`
+/// `--args=--spike` runs M0 Spike A's demo board instead, `--args=--lab` the VFX lab (ADR 0071);
+/// `--autoplay --frames=N --capture=<png>`
 /// lets a match play itself and photographs its last frame, widgets and all (Goldberry's launcher,
 /// ADR 0047).
 public final class GwentApp implements Application {
@@ -108,6 +112,12 @@ public final class GwentApp implements Application {
 
     @Override
     public Widget root() {
+        if (options.lab().isPresent()) {
+            var lab = options.lab().get();
+            var entries = LabEntries.locate(lab.entries(), Path.of(""));
+            LOG.info("VFX lab, entries {}", entries.directory().map(Object::toString).orElse("bundled"));
+            return new LabScreen(entries, id -> data.pool().find(id), data::name, faces(), options.quality(), lab.card());
+        }
         var tokens = ColorTokens.bundled();
         return new MatchScreen(this::newMatch, AiRunner.background(options.aiPace()), LabelInks.of(tokens),
                 OverlayInks.of(tokens), MotionTokens.bundled().withSpeed(options.speed()), settings(), this::cardNames,
@@ -128,6 +138,7 @@ public final class GwentApp implements Application {
     public List<Stylesheet> stylesheets() {
         var sheets = new ArrayList<>(Controls.stylesheets(Theme.NORD_DARK));
         sheets.add(Stylesheet.resource(CascadeLayer.APPLICATION, MatchScreen.class, "match.css"));
+        sheets.add(Stylesheet.resource(CascadeLayer.APPLICATION, LabScreen.class, "lab.css"));
         return sheets;
     }
 }

@@ -134,6 +134,7 @@ public final class BoardScene {
     private final Weathers weathers = new Weathers();
     private long bursts;
     private long revision;
+    private long epoch;
 
     /// A burst asked for: at a point, or over a card (its centre, `point` above it) when it is there.
     private record Scheduled(Emitter emitter, OptionalInt key, Vec3 point, double at, long seed) {
@@ -252,6 +253,13 @@ public final class BoardScene {
         ripples.clear();
         impulses.clear();
         weathers.clear();
+        epoch++;
+    }
+
+    /// Goes up each time the cards are placed at once ([#cards(List)]): nothing is on its way any
+    /// more, so the renderer lets its particles go too (ADR 0071).
+    public long epoch() {
+        return epoch;
     }
 
     /// Replaces the cards and sends them on their way as `motion` says (see the class comment).

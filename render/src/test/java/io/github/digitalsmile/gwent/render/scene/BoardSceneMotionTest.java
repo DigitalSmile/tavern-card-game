@@ -385,4 +385,13 @@ class BoardSceneMotionTest {
         scene.play(new VfxCue(EffectClass.ORDER, Flavor.PHYSICAL, 2).withCard(500));
         assertEquals(2, scene.lights().size(), "an Order's class light, and its entry's");
     }
+
+    @Test
+    void placingCardsAtOnceStartsANewEpochAndMovingThemDoesNot() {
+        long epoch = scene.epoch();
+        scene.cards(List.of(card(1, Lane.PLAYER_HAND)), Motion.of(TOKENS));
+        assertEquals(epoch, scene.epoch(), "cards on their way");
+        scene.cards(List.of(card(1, Lane.PLAYER_HAND)));
+        assertEquals(epoch + 1, scene.epoch(), "everything let go, particles too");
+    }
 }

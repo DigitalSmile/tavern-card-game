@@ -143,6 +143,8 @@ public final class BoardRenderer implements Canvas3dRenderer {
     private int instanceCapacity;
     private boolean meshUploaded;
     private long frames;
+    /// The scene's epoch the particles belong to.
+    private long epoch;
 
     /// A renderer without composed faces (every card procedural), at Medium quality, under the
     /// blockout board's rig.
@@ -338,6 +340,10 @@ public final class BoardRenderer implements Canvas3dRenderer {
                 }
             });
             meshUploaded = true;
+        }
+        if (scene.epoch() != epoch) {
+            epoch = scene.epoch();
+            particlePass.clear();
         }
         particlePass.simulate(frame, scene.due(scene.now()), scene.now());
         var light = lightUniforms(view.eye(), (float) target.seconds(), quality.lights() ? scene.lights() : List.of());

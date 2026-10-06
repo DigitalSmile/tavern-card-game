@@ -31,6 +31,7 @@ class BudgetTest {
         var marked = new Effect(EffectClass.DESTROY, Flavor.FIRE, List.of(new Layer.Decal(DecalKind.SCORCH, 1, 0, 8),
                 new Layer.Shake(0.01f, 0, 1.1)));
         assertEquals(List.of(), Budget.BRONZE.check(marked), "the scorch's 8 s block nothing");
+        assertEquals(1.1, Budget.time(marked), 1e-9);
         var long_ = new Effect(EffectClass.DEPLOY, Flavor.FIRE, List.of(new Layer.Shake(0.01f, 0, 1.5)));
         assertEquals(1, Budget.BRONZE.check(long_).size());
         assertEquals(List.of(), Budget.GOLD.check(long_), "a gold card has 2 s");

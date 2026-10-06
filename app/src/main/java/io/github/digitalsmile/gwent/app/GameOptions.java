@@ -5,6 +5,7 @@ import io.github.digitalsmile.gwent.app.card.face.CardStyle;
 import io.github.digitalsmile.gwent.app.i18n.Language;
 import io.github.digitalsmile.gwent.render.quality.Quality;
 
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Objects;
 import java.util.Optional;
@@ -28,8 +29,23 @@ import java.util.OptionalLong;
 /// @param quality  the board's render features: a tier (`--quality=low|medium|high`, Medium by
 ///                 default; ADR 0060), with the samples per pixel from `--msaa=1|2|4|8` when given
 ///                 (ADR 0051)
+/// @param lab      run the VFX lab instead of a match (`--lab`, ADR 0071), on a card
+///                 (`--lab-card=ID`) and with the entries of a directory (`--lab-entries=DIR`); either
+///                 of those implies `--lab`
 public record GameOptions(boolean spike, OptionalLong seed, Tier tier, Duration aiPace, double speed, boolean autoplay,
-                          Optional<Language> language, Optional<CardStyle> cards, Quality quality) {
+                          Optional<Language> language, Optional<CardStyle> cards, Quality quality, Optional<Lab> lab) {
+
+    /// The VFX lab's options (ADR 0071).
+    ///
+    /// @param card    the card to open on
+    /// @param entries the entries' directory to play and watch; the repository's sources otherwise
+    public record Lab(OptionalInt card, Optional<Path> entries) {
+
+        public Lab {
+            Objects.requireNonNull(card, "card");
+            Objects.requireNonNull(entries, "entries");
+        }
+    }
 
     static final String SPIKE = "--spike";
     static final String SEED = "--seed=";
@@ -42,6 +58,9 @@ public record GameOptions(boolean spike, OptionalLong seed, Tier tier, Duration 
     static final String CARDS = "--cards=";
     static final String MSAA = "--msaa=";
     static final String QUALITY = "--quality=";
+    static final String LAB = "--lab";
+    static final String LAB_CARD = "--lab-card=";
+    static final String LAB_ENTRIES = "--lab-entries=";
 
     public GameOptions {
         Objects.requireNonNull(seed, "seed");
@@ -49,6 +68,7 @@ public record GameOptions(boolean spike, OptionalLong seed, Tier tier, Duration 
         Objects.requireNonNull(language, "language");
         Objects.requireNonNull(cards, "cards");
         Objects.requireNonNull(quality, "quality");
+        Objects.requireNonNull(lab, "lab");
         if (!(speed >= 1 && speed <= 2)) {
             throw new IllegalArgumentException("--speed is between 1 and 2, not " + speed);
         }
@@ -71,9 +91,18 @@ public record GameOptions(boolean spike, OptionalLong seed, Tier tier, Duration 
         var cards = Optional.<CardStyle>empty();
         var quality = Quality.standard();
         var samples = OptionalInt.empty();
+        var lab = false;
+        var labCard = OptionalInt.empty();
+        var labEntries = Optional.<Path>empty();
         for (var arg : args) {
             if (arg.equals(SPIKE)) {
                 spike = true;
+            } else if (arg.equals(LAB)) {
+                lab = true;
+            } else if (arg.startsWith(LAB_CARD)) {
+                labCard = OptionalInt.of(Math.toIntExact(number(arg, LAB_CARD)));
+            } else if (arg.startsWith(LAB_ENTRIES)) {
+                labEntries = Optional.of(Path.of(arg.substring(LAB_ENTRIES.length())));
             } else if (arg.startsWith(SPEED)) {
                 try {
                     speed = Double.parseDouble(arg.substring(SPEED.length()));
@@ -105,7 +134,9 @@ public record GameOptions(boolean spike, OptionalLong seed, Tier tier, Duration 
                 throw new IllegalArgumentException("--msaa takes 1, 2, 4 or 8, not " + samples.getAsInt(), e);
             }
         }
-        return new GameOptions(spike, seed, tier, pace, speed, autoplay, language, cards, quality);
+        var labOptions = lab || labCard.isPresent() || labEntries.isPresent()
+                ? Optional.of(new Lab(labCard, labEntries)) : Optional.<Lab>empty();
+        return new GameOptions(spike, seed, tier, pace, speed, autoplay, language, cards, quality, labOptions);
     }
 
     private static long number(String arg, String prefix) {

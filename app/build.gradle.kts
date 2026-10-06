@@ -21,6 +21,7 @@ val nativesTarget: String = run {
 // The Goldberry shell (plan section 4, :app): a match against the AI on the :render board (M3,
 // ADR 0043); --spike runs the M0 Spike A demo board (ADR 0038).
 dependencies {
+    implementation(project(":json"))
     implementation(project(":render"))
     implementation(project(":rules"))
     implementation(project(":cards"))
