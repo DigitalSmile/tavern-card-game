@@ -28,6 +28,9 @@ public enum EffectClass {
     RESURRECT,
     /// A card slides between rows: dust where it arrives.
     MOVE,
+    /// A card pulled across the centre line to the other side: a trail behind it, the board's light
+    /// flickering (ADR 0064).
+    SEIZE,
     /// A pulse ring from the card whose Order is used.
     ORDER,
     /// A card becomes another: a flash.

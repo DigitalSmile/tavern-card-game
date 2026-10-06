@@ -78,7 +78,7 @@ class PresenterTest {
         var beats = Presenter.beats(List.of(new CardPlayed(0, 3, 13, Row.MELEE, 0),
                 new PowerChanged(4, 5, 2, PowerChangeCause.DAMAGE, 3), new PowerChanged(5, 2, 4, PowerChangeCause.BOOST, 3),
                 new CardDestroyed(4, 1, Zone.MELEE), new OrderUsed(0, 3, 1)), 0, TOKENS, Scoreboard.EMPTY,
-                id -> id == 3 ? Flavor.ARCANE : Flavor.BLOOD);
+                id -> id == 3 ? Flavor.ARCANE : Flavor.BLOOD, _ -> false);
         assertEquals(List.of(), beats.get(0).effects(), "the scene plays a deploy where the card lands");
         assertEquals(List.of(new VfxCue(EffectClass.DAMAGE, Flavor.ARCANE, 4)), beats.get(1).effects(),
                 "a hit in its source's flavor");
@@ -114,6 +114,43 @@ class PresenterTest {
         assertEquals(EffectClass.DAMAGE, hit.effects().getFirst().effect());
         assertEquals(Flavors.of(state.def(unit).faction()), hit.effects().getFirst().flavor());
         assertEquals(List.of(), timeline.keyframes().getFirst().effects());
+    }
+
+    @Test
+    void aDamageFromASourceOnTheBoardFliesAndItsNumberChangesAtTheImpact() {
+        var events = List.<Event>of(new PowerChanged(4, 5, 2, PowerChangeCause.DAMAGE, 3));
+        var sourced = Presenter.beats(events, 0, TOKENS, Scoreboard.EMPTY, _ -> Flavor.PHYSICAL, key -> key == 3);
+        assertEquals(new VfxCue(EffectClass.DAMAGE, Flavor.PHYSICAL, 4, 3), sourced.getFirst().effects().getFirst());
+        assertEquals(0.37, sourced.getFirst().reveal(), 1e-9, "windup 120 ms, flight 250 ms (design system 7)");
+        var unsourced = Presenter.beats(events, 0, TOKENS, Scoreboard.EMPTY, _ -> Flavor.PHYSICAL, _ -> false);
+        assertEquals(VfxCue.NO_SOURCE, unsourced.getFirst().effects().getFirst().source());
+        assertEquals(0, unsourced.getFirst().reveal(), "a hit from nowhere lands at once");
+        var fast = Presenter.beats(events, 0, TOKENS.withSpeed(2), Scoreboard.EMPTY, _ -> Flavor.PHYSICAL, _ -> true);
+        assertEquals(0.185, fast.getFirst().reveal(), 1e-9, "scaled by the speed setting");
+    }
+
+    @Test
+    void aCardPulledAcrossTheCentreLineIsSeized() {
+        assertEquals(EffectClass.SEIZE, Presenter.effects(new CardMoved(4, 1, Zone.MELEE, 0, Zone.RANGED, 0), false,
+                _ -> Flavor.PHYSICAL).getFirst().effect());
+        assertEquals(EffectClass.MOVE, Presenter.effects(new CardMoved(4, 0, Zone.MELEE, 0, Zone.RANGED, 0), false,
+                _ -> Flavor.PHYSICAL).getFirst().effect());
+    }
+
+    @Test
+    void theNumbersOfASourcedHitChangeAtItsImpactInTheTimeline() {
+        var state = MatchFixture.vanilla(74).state();
+        int target = state.cards(0, Zone.HAND)[0];
+        int source = state.cards(1, Zone.HAND)[0];
+        var before = table(Map.of(target, Lane.PLAYER_MELEE, source, Lane.OPPONENT_MELEE), 7);
+        var after = table(Map.of(target, Lane.PLAYER_MELEE, source, Lane.OPPONENT_MELEE), 4);
+        var timeline = Presenter.present(before, after, List.<Event>of(
+                new PowerChanged(target, 7, 4, PowerChangeCause.DAMAGE, source)), state, 0, TOKENS);
+        var first = timeline.keyframes().getFirst();
+        assertEquals(source, first.effects().getFirst().source(), "the effect starts the beat, from its source");
+        assertEquals(7, power(first, target), "the old number through the flight");
+        var hit = timeline.keyframes().stream().filter(k -> power(k, target) == 4).findFirst().orElseThrow();
+        assertEquals(0.37, hit.at(), 1e-9);
     }
 
     @Test

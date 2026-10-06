@@ -254,7 +254,7 @@ float4 main(Input input) : SV_Target0
     {
         albedo = frame * 0.8;
     }
-    float3 colour = shade(rig, albedo, n, v, keyLight(rig, input.world), shine);
+    float3 colour = shade(rig, albedo, input.world, n, v, keyLight(rig, input.world), shine);
     // Hover: a warm glow that breathes with the canvas's clock. Selection: a cool wash.
     float hover = input.params.x * (0.16 + 0.05 * sin(rig.eye.w * 6.0));
     colour += float3(1.0, 0.82, 0.45) * hover * GLOW_HOVER;

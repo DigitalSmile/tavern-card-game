@@ -13,15 +13,25 @@ import io.github.digitalsmile.gwent.render.math.Vec3;
 import io.github.digitalsmile.gwent.render.motion.MotionTokens;
 import io.github.digitalsmile.gwent.render.particle.Emission;
 import io.github.digitalsmile.gwent.render.particle.Emitter;
+import io.github.digitalsmile.gwent.render.vfx.Anchor;
 import io.github.digitalsmile.gwent.render.vfx.CameraShake;
 import io.github.digitalsmile.gwent.render.vfx.CardSurface;
+import io.github.digitalsmile.gwent.render.vfx.DecalMark;
+import io.github.digitalsmile.gwent.render.vfx.Decals;
 import io.github.digitalsmile.gwent.render.vfx.Effect;
 import io.github.digitalsmile.gwent.render.vfx.EffectClass;
 import io.github.digitalsmile.gwent.render.vfx.EffectLibrary;
 import io.github.digitalsmile.gwent.render.vfx.Flavor;
 import io.github.digitalsmile.gwent.render.vfx.Layer;
+import io.github.digitalsmile.gwent.render.vfx.PointLight;
+import io.github.digitalsmile.gwent.render.vfx.PointLights;
+import io.github.digitalsmile.gwent.render.vfx.Positions;
+import io.github.digitalsmile.gwent.render.vfx.RibbonPath;
+import io.github.digitalsmile.gwent.render.vfx.Ribbons;
+import io.github.digitalsmile.gwent.render.vfx.Ripples;
 import io.github.digitalsmile.gwent.render.vfx.SurfaceTracks;
 import io.github.digitalsmile.gwent.render.vfx.VfxCue;
+import io.github.digitalsmile.gwent.render.vfx.Wave;
 import io.github.digitalsmile.gwent.render.pick.Picker;
 
 import java.util.ArrayList;
@@ -102,6 +112,10 @@ public final class BoardScene {
     private final List<Scheduled> emissions = new ArrayList<>();
     private final SurfaceTracks surfaces = new SurfaceTracks();
     private final CameraShake shake = new CameraShake();
+    private final PointLights lights = new PointLights();
+    private final Ribbons ribbons = new Ribbons();
+    private final Decals decals = new Decals();
+    private final Ripples ripples = new Ripples();
     private long bursts;
     private long revision;
 
@@ -216,6 +230,10 @@ public final class BoardScene {
         emissions.clear();
         surfaces.clear();
         shake.clear();
+        lights.clear();
+        ribbons.clear();
+        decals.clear();
+        ripples.clear();
     }
 
     /// Replaces the cards and sends them on their way as `motion` says (see the class comment).
@@ -284,23 +302,88 @@ public final class BoardScene {
     /// its own (1 / the speed setting): its bursts over the card where it is then, its surface tracks
     /// on it, its shakes on the camera.
     public void play(Effect effect, int key, double at, double scale) {
+        play(effect, key, VfxCue.NO_SOURCE, at, scale);
+    }
+
+    /// Plays `effect` on the card with `key`, its layers on a source on `source` ([VfxCue#NO_SOURCE]
+    /// for none: those are not played), from `at` on the scene's clock, its times `scale` times its
+    /// own (ADR 0063, ADR 0064).
+    public void play(Effect effect, int key, int source, double at, double scale) {
         for (var layer : effect.layers()) {
             switch (layer) {
-                case Layer.Burst burst -> emissions.add(new Scheduled(burst.emitter(), OptionalInt.of(key),
-                        new Vec3(0, burst.lift(), 0), at + burst.at() * scale, nextSeed()));
-                case Layer.Track track -> surfaces.add(key, track, at, scale);
+                case Layer.Burst burst -> anchored(burst.anchor(), key, source).ifPresent(on ->
+                        emissions.add(new Scheduled(burst.emitter(), OptionalInt.of(on), new Vec3(0, burst.lift(), 0),
+                                at + burst.at() * scale, nextSeed())));
+                case Layer.Track track -> anchored(track.anchor(), key, source)
+                        .ifPresent(on -> surfaces.add(on, track, at, scale));
                 case Layer.Shake s -> shake.add(s.amplitude(), at + s.at() * scale, s.duration() * scale);
+                case Layer.Light light -> anchored(light.anchor(), key, source)
+                        .ifPresent(on -> lights.add(on, light, at, scale));
+                case Layer.Ribbon ribbon -> ribbons.add(source, key, ribbon, at, scale);
+                case Layer.Decal decal -> decals.add(key, decal, at, scale);
+                case Layer.Ripple ripple -> ripples.add(key, ripple, at, scale);
             }
         }
         revision++;
     }
 
     /// Plays `cue` now, its class effect in its flavor for the card's colour, at the motion tokens'
-    /// speed.
+    /// speed; its source's layers when the source is on the table.
     public void play(VfxCue cue) {
         boolean gold = cards.stream().filter(card -> card.key() == cue.key()).findFirst()
                 .map(card -> card.look().gold()).orElse(false);
-        play(EffectLibrary.of(cue.effect(), cue.flavor(), gold), cue.key(), now(), 1 / tokens.speed());
+        boolean sourced = cue.sourced() && cards.stream().anyMatch(card -> card.key() == cue.source());
+        play(EffectLibrary.of(cue.effect(), cue.flavor(), gold, sourced), cue.key(),
+                sourced ? cue.source() : VfxCue.NO_SOURCE, now(), 1 / tokens.speed());
+    }
+
+    /// The point lights shining at the scene's time (ADR 0064), the brightest first.
+    public List<PointLight> lights() {
+        return lights.at(now(), positions(now()));
+    }
+
+    /// The ribbons at the scene's time.
+    public List<RibbonPath> ribbons() {
+        return ribbons.at(now(), positions(now()));
+    }
+
+    /// The marks on the table at the scene's time.
+    public List<DecalMark> decals() {
+        return decals.at(now(), positions(now()));
+    }
+
+    /// The shockwaves at the scene's time.
+    public List<Wave> waves() {
+        return ripples.at(now(), positions(now()));
+    }
+
+    /// Where the cards and ghosts are drawn (ADR 0064): at a time their clip covers, on the clip;
+    /// otherwise where they are drawn at `now`.
+    private Positions positions(double now) {
+        var drawn = drawnPoses(now);
+        var targets = targets();
+        return (key, time) -> {
+            var tween = tweens.get(key);
+            if (tween != null && time < tween.end()) {
+                var target = targets.get(key);
+                if (target != null) {
+                    return Optional.of(tween.at(time, target).position());
+                }
+            }
+            for (var ghost : ghosts) {
+                if (ghost.card().key() == key && time < ghost.tween().end()) {
+                    return Optional.of(ghost.tween().at(time, ghost.to()).position());
+                }
+            }
+            return Optional.ofNullable(drawn.get(key)).map(CardPose::position);
+        };
+    }
+
+    private static OptionalInt anchored(Anchor anchor, int key, int source) {
+        return switch (anchor) {
+            case TARGET -> OptionalInt.of(key);
+            case SOURCE -> source == VfxCue.NO_SOURCE ? OptionalInt.empty() : OptionalInt.of(source);
+        };
     }
 
     /// The bursts due at `now`, taken out, in the order they were asked for: a burst over a card

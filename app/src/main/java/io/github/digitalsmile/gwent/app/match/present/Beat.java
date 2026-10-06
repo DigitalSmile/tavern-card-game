@@ -16,19 +16,28 @@ import java.util.Set;
 /// @param shown     cards whose numbers change in this beat
 /// @param cue       what the board announces at its start, if anything (ADR 0046)
 /// @param effects   what it plays on its cards at its start (ADR 0063)
+/// @param reveal    seconds from its start until its numbers change: its effect's impact (ADR 0064)
 record Beat(double at, double duration, Set<Integer> placed, Set<Integer> shown, Optional<Cue> cue,
-            List<VfxCue> effects) {
+            List<VfxCue> effects, double reveal) {
 
     Beat {
         placed = Set.copyOf(placed);
         shown = Set.copyOf(shown);
         Objects.requireNonNull(cue, "cue");
         effects = List.copyOf(effects);
+        if (reveal < 0 || reveal > duration) {
+            throw new IllegalArgumentException("numbers at " + reveal + " of a beat of " + duration);
+        }
     }
 
     /// A beat that plays no effect.
     Beat(double at, double duration, Set<Integer> placed, Set<Integer> shown, Optional<Cue> cue) {
-        this(at, duration, placed, shown, cue, List.of());
+        this(at, duration, placed, shown, cue, List.of(), 0);
+    }
+
+    /// When its numbers change.
+    double revealed() {
+        return at + reveal;
     }
 
     double end() {

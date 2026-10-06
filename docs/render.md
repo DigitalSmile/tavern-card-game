@@ -20,7 +20,7 @@ export JAVA_HOME=~/.jdks/corretto-25.0.4.1
 | `--autoplay` | an agent of the same tier plays your seat too |
 | `--lang=en\|ru` | this run's language, over the menu's stored choice (ADR 0048) |
 | `--cards=simple\|artwork` | this run's card style, over the menu's stored choice (ADR 0049) |
-| `--quality=low\|medium\|high` | the render features' tier (default Medium; ADR 0060): Low has no MSAA, a 1024² shadow map and no bloom; High a 4096² shadow map |
+| `--quality=low\|medium\|high` | the render features' tier (default Medium; ADR 0060): Low has no MSAA, a 1024² shadow map, no bloom and no effect lights; High a 4096² shadow map and shockwave distortion (ADR 0064) |
 | `--msaa=1\|2\|4\|8` | the board's samples per pixel, over the tier's (Medium's 4: 4× MSAA, ADR 0051); a count the device lacks falls to the most it has (ADR 0062) |
 | `--frames=N`, `--capture=<file>` | Goldberry's launcher: stop after N frames and write the last one as a PNG, as the screen showed it, widgets and all (ADR 0047) |
 | `--spike` | M0 Spike A instead (below) |
@@ -48,6 +48,12 @@ Bursts of particles are simulated on the GPU (ADR 0061). An `Emitter` is data: a
 ## Effects
 
 The VFX library (`render.vfx`, ADR 0063) builds the effect classes of design system 6.2 as data: an `Effect` is bursts of particles over a card, card-surface tracks and camera shakes, in a flavor's colours. The tracks are a flash, a glow, a dissolve or materialize, a sweep up the card, or a jolt. The presenter's beats carry `VfxCue`s for their events: hits, boosts, heals, armor, destroys, banishes, spawns, summons, resurrections, moves, Orders and transforms. Each plays in its source's faction flavor, and the screen plays it on the scene when the keyframe shows. A card that lands from a hand plays the deploy impact. The card shader draws the tracks, from two more per-instance float4s. A dissolve burns from the edges with a glowing rim, and the shadow pass leaves the burned part out. The camera the board is drawn through shakes; the one it is picked through does not.
+
+Since ADR 0064 effects also bring:
+- **Point lights:** up to 8, in the shaders' rig, off on Low.
+- **Ribbons:** a damage's projectile flies from its source on the board to its target, and the number changes as it lands. Summoned, resurrected and seized cards trail light.
+- **Marks on the table:** a scorch where a card burned, a dust ring where one landed.
+- **Shockwaves:** on High, a full-screen pass bends the picture around a banish or a gold card's landing.
 
 ## Card faces
 
@@ -89,7 +95,7 @@ Goldberry's switches apply as well. Pass them through `JAVA_TOOL_OPTIONS`: `-Dgo
 
 ## Shaders
 
-The HLSL sources are in `render/src/main/shaders` (`card.vert`, `card.frag`, `board.vert`, `board.frag`, the props' and signs', and the post chain's `post.vert`, `bloom_down.frag`, `bloom_up.frag`, `post_final.frag`, the particles' `particle_sim.comp`, `particle.vert`, `particle.frag`, and the cards' shadow `card_shadow.frag` with `dissolve.hlsli`). A source is `<name>.vert.hlsl`, `<name>.frag.hlsl` or `<name>.comp.hlsl`. The compiled SPIR-V, DXIL and MSL are committed under `render/src/main/resources/io/github/digitalsmile/gwent/render/shaders`, with `shaders.properties` holding each source's SHA-256. After editing a shader:
+The HLSL sources are in `render/src/main/shaders` (`card.vert`, `card.frag`, `board.vert`, `board.frag`, the props' and signs', and the post chain's `post.vert`, `bloom_down.frag`, `bloom_up.frag`, `post_final.frag`, the particles' `particle_sim.comp`, `particle.vert`, `particle.frag`, the cards' shadow `card_shadow.frag` with `dissolve.hlsli`, and the effects' `ribbon.vert/frag`, `decal.vert/frag` and `distort.frag` with `noise.hlsli`). A source is `<name>.vert.hlsl`, `<name>.frag.hlsl` or `<name>.comp.hlsl`. The compiled SPIR-V, DXIL and MSL are committed under `render/src/main/resources/io/github/digitalsmile/gwent/render/shaders`, with `shaders.properties` holding each source's SHA-256. After editing a shader:
 
 ```bash
 ./gradlew :render:compileShaders -Pgwent.dxc=/path/to/dxc -Pgwent.spirvCross=/path/to/spirv-cross

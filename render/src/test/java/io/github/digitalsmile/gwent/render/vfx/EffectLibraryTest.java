@@ -29,7 +29,11 @@ class EffectLibraryTest {
                 assertEquals(kind, effect.kind());
                 assertEquals(flavor, effect.flavor());
                 assertFalse(effect.layers().isEmpty(), kind + " has layers");
-                assertTrue(effect.end() <= 2.0, kind + " is over within 2 s: " + effect.end());
+                double end = effect.layers().stream().filter(layer -> !(layer instanceof Layer.Decal))
+                        .mapToDouble(Layer::end).max().orElse(0);
+                assertTrue(end <= 2.0, kind + " is over within 2 s, its marks aside: " + end);
+                assertTrue(layers(effect, Layer.Light.class).size() <= 2, kind + ": at most two lights (6.5)");
+                assertTrue(layers(effect, Layer.Ripple.class).size() <= 1, kind + ": at most one distortion layer");
                 int particles = layers(effect, Burst.class).stream().mapToInt(burst -> burst.emitter().count()).sum();
                 assertTrue(particles <= 2000, kind + ": at most 2,000 particles (design system 6.5)");
             }

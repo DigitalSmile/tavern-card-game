@@ -11,6 +11,7 @@ import io.github.digitalsmile.gwent.render.motion.MotionTokens;
 import io.github.digitalsmile.gwent.render.scene.Placement;
 import io.github.digitalsmile.gwent.render.scene.SceneCard;
 import io.github.digitalsmile.gwent.render.vfx.EffectClass;
+import io.github.digitalsmile.gwent.render.vfx.EffectLibrary;
 import io.github.digitalsmile.gwent.render.vfx.Flavor;
 import io.github.digitalsmile.gwent.render.vfx.VfxCue;
 import io.github.digitalsmile.gwent.rules.event.Event;
@@ -53,6 +54,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.IntFunction;
+import java.util.function.IntPredicate;
 
 /// Turns one action's events into a [Timeline] (plan section 4, the presenter; ADR 0044).
 ///
@@ -72,7 +74,9 @@ import java.util.function.IntFunction;
 /// A beat may play effects on its cards (ADR 0063), [VfxCue]s carried by the keyframe at its start: a
 /// hit's sparks and flash, a boost's motes and sweep, a destroy's dissolve, a spawn forming out of
 /// light, a summon's landing, an Order's ring, in the flavor of the card that caused them. A card
-/// played onto a row plays its deploy impact in the scene itself, where its slam lands.
+/// played onto a row plays its deploy impact in the scene itself, where its slam lands. A damage
+/// whose source is on the board flies from it as a projectile (ADR 0064), and the beat's numbers
+/// change at its impact ([EffectLibrary#impactAt]) rather than at its start.
 ///
 /// The coin, turns, passes and rounds are [Cue]s (ADR 0046): each keyframe carries the
 /// [Scoreboard] as the cues so far left it, and the piles as the cards still on their way left them
@@ -102,7 +106,8 @@ public final class Presenter {
     /// @param viewer the seat the table is seen from
     public static Timeline present(MatchProjection.Table before, MatchProjection.Table after, List<Event> events,
                                    GameState state, int viewer, MotionTokens tokens) {
-        var beats = beats(events, viewer, tokens, before.board(), id -> Flavors.of(state.def(id).faction()));
+        var beats = beats(events, viewer, tokens, before.board(), id -> Flavors.of(state.def(id).faction()),
+                key -> onRow(before, key) || onRow(after, key));
         var keys = new TreeSet<Integer>();
         keys.addAll(before.views().keySet());
         keys.addAll(after.views().keySet());
@@ -117,7 +122,7 @@ public final class Presenter {
                 var touching = beats.stream().filter(beat -> beat.placed().contains(key)).toList();
                 placeAt.put(key, touching.isEmpty() ? 0.0 : (is.isEmpty() ? touching.getLast() : touching.getFirst()).at());
             }
-            var shown = beats.stream().filter(beat -> beat.shown().contains(key)).map(Beat::at).reduce((a, b) -> b);
+            var shown = beats.stream().filter(beat -> beat.shown().contains(key)).map(Beat::revealed).reduce((a, b) -> b);
             showAt.put(key, Math.max(placeAt.get(key), shown.orElse(0.0)));
         }
         var cued = beats.stream().filter(beat -> beat.cue().isPresent()).toList();
@@ -148,12 +153,13 @@ public final class Presenter {
     /// The beats of `events`, in order, from the table's scoreboard `before` them (the rounds won
     /// so far tell whose crowns a round's end lights).
     static List<Beat> beats(List<Event> events, int viewer, MotionTokens tokens, Scoreboard before) {
-        return beats(events, viewer, tokens, before, _ -> Flavor.PHYSICAL);
+        return beats(events, viewer, tokens, before, _ -> Flavor.PHYSICAL, _ -> false);
     }
 
-    /// The beats of `events`, their effects in the flavor `flavors` gives a card instance.
+    /// The beats of `events`, their effects in the flavor `flavors` gives a card instance, a source
+    /// flying to its target when `onBoard` says it is on a row.
     static List<Beat> beats(List<Event> events, int viewer, MotionTokens tokens, Scoreboard before,
-                            IntFunction<Flavor> flavors) {
+                            IntFunction<Flavor> flavors, IntPredicate onBoard) {
         var beats = new ArrayList<Beat>();
         double cursor = 0;
         double lastStart = 0;
@@ -166,14 +172,14 @@ public final class Presenter {
             } else if (event instanceof RoundStarted) {
                 roundOver = false;
             }
-            for (var s : steps(event, viewer, tokens, roundOver, wins, flavors)) {
+            for (var s : steps(event, viewer, tokens, roundOver, wins, flavors, onBoard)) {
                 double chain = switch (s.kind()) {
                     case DRAW -> tokens.seconds(tokens.stagger());
                     case SWEEP -> SWEEP_STAGGER / tokens.speed();
                     case OTHER -> 0;
                 };
                 double start = s.kind() == lastKind && chain > 0 ? lastStart + chain : cursor;
-                beats.add(new Beat(start, s.duration(), s.placed(), s.shown(), s.cue(), s.effects()));
+                beats.add(new Beat(start, s.duration(), s.placed(), s.shown(), s.cue(), s.effects(), s.reveal()));
                 cursor = Math.max(cursor, start + s.duration());
                 lastStart = start;
                 lastKind = s.kind();
@@ -186,7 +192,7 @@ public final class Presenter {
     /// result, the crowns), none for one the view does not show. `wins` (the viewer's side first)
     /// is updated by the end of a round.
     private static List<Step> steps(Event event, int viewer, MotionTokens tokens, boolean roundOver, int[] wins,
-                                    IntFunction<Flavor> flavors) {
+                                    IntFunction<Flavor> flavors, IntPredicate onBoard) {
         if (event instanceof RoundEnded(int round, int score0, int score1, var outcome, int wins0, int wins1)) {
             var over = roundOver(round, score0, score1, outcome, wins0, wins1, viewer);
             var lit = new ArrayList<Seat>();
@@ -204,16 +210,25 @@ public final class Presenter {
                     Step.announce(ROUND_CROWNS / tokens.speed(), new Cue.Crowns(lit, over.playerWins(), over.opponentWins()))
                             .orElseThrow());
         }
-        var effects = effects(event, roundOver, flavors);
-        return step(event, viewer, tokens, roundOver).map(s -> s.with(effects)).stream().toList();
+        var effects = effects(event, roundOver, flavors, onBoard);
+        double reveal = effects.stream().mapToDouble(cue -> EffectLibrary.impactAt(cue.effect(), cue.sourced()))
+                .max().orElse(0) / tokens.speed();
+        return step(event, viewer, tokens, roundOver).map(s -> s.with(effects, reveal)).stream().toList();
+    }
+
+    /// [#effects(Event, boolean, IntFunction, IntPredicate)] with no source on the board.
+    static List<VfxCue> effects(Event event, boolean roundOver, IntFunction<Flavor> flavors) {
+        return effects(event, roundOver, flavors, _ -> false);
     }
 
     /// The effects `event` plays on its card (design system 6.2): none for a card swept off the board
-    /// at a round's end, nor for what the scene plays itself (a deploy).
-    static List<VfxCue> effects(Event event, boolean roundOver, IntFunction<Flavor> flavors) {
+    /// at a round's end, nor for what the scene plays itself (a deploy). A damage names its source
+    /// when `onBoard` says the source is on a row.
+    static List<VfxCue> effects(Event event, boolean roundOver, IntFunction<Flavor> flavors, IntPredicate onBoard) {
         return switch (event) {
             case PowerChanged(int id, int before, int after, var cause, int source) when before != after -> switch (cause) {
-                case DAMAGE -> cue(EffectClass.DAMAGE, source >= 0 ? flavors.apply(source) : Flavor.PHYSICAL, id);
+                case DAMAGE -> List.of(new VfxCue(EffectClass.DAMAGE, source >= 0 ? flavors.apply(source) : Flavor.PHYSICAL,
+                        id, source >= 0 && source != id && onBoard.test(source) ? source : VfxCue.NO_SOURCE));
                 case BOOST -> cue(EffectClass.BOOST, Flavor.NATURE, id);
                 case HEAL -> cue(EffectClass.HEAL, Flavor.NATURE, id);
                 case RESET, SET -> List.of();
@@ -229,6 +244,8 @@ public final class Presenter {
             case CardSummoned(int id, int _, int _, var _, int _) -> cue(EffectClass.SUMMON, flavors.apply(id), id);
             case CardMoved(int id, int _, var from, int _, var to, int _) when from == Zone.GRAVEYARD && to.isRow() ->
                     cue(EffectClass.RESURRECT, Flavor.NATURE, id);
+            case CardMoved(int id, int fromSide, var from, int toSide, var to, int _)
+                    when from.isRow() && to.isRow() && fromSide != toSide -> cue(EffectClass.SEIZE, Flavor.ARCANE, id);
             case CardMoved(int id, int _, var from, int _, var to, int _) when from.isRow() && to.isRow() ->
                     cue(EffectClass.MOVE, Flavor.PHYSICAL, id);
             case OrderUsed(int _, int id, int _) -> cue(EffectClass.ORDER, flavors.apply(id), id);
@@ -242,14 +259,14 @@ public final class Presenter {
     }
 
     private record Step(Kind kind, double duration, Set<Integer> placed, Set<Integer> shown, Optional<Cue> cue,
-                        List<VfxCue> effects) {
+                        List<VfxCue> effects, double reveal) {
 
         Step(Kind kind, double duration, Set<Integer> placed, Set<Integer> shown, Optional<Cue> cue) {
-            this(kind, duration, placed, shown, cue, List.of());
+            this(kind, duration, placed, shown, cue, List.of(), 0);
         }
 
-        Step with(List<VfxCue> value) {
-            return new Step(kind, duration, placed, shown, cue, value);
+        Step with(List<VfxCue> value, double revealAt) {
+            return new Step(kind, duration, placed, shown, cue, value, revealAt);
         }
 
         static Optional<Step> place(Kind kind, double duration, int... keys) {
@@ -424,6 +441,10 @@ public final class Presenter {
 
     private static Pile deck(int side, int viewer) {
         return side == viewer ? Pile.PLAYER_DECK : Pile.OPPONENT_DECK;
+    }
+
+    private static boolean onRow(MatchProjection.Table table, int key) {
+        return placement(table, key).filter(p -> p instanceof Placement.InLane(var lane) && lane.isRow()).isPresent();
     }
 
     private static Optional<Placement> placement(MatchProjection.Table table, int key) {

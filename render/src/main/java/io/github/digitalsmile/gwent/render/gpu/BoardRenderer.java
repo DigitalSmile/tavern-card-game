@@ -39,12 +39,15 @@ import io.github.digitalsmile.gwent.render.face.NumberSheet;
 import io.github.digitalsmile.gwent.render.light.LightRig;
 import io.github.digitalsmile.gwent.render.light.ShadowFrustum;
 import io.github.digitalsmile.gwent.render.math.Vec3;
+import io.github.digitalsmile.gwent.render.post.Distortion;
 import io.github.digitalsmile.gwent.render.post.PostParameters;
 import io.github.digitalsmile.gwent.render.quality.Quality;
 import io.github.digitalsmile.gwent.render.scene.BoardScene;
 import io.github.digitalsmile.gwent.render.sign.SignArrangement;
 import io.github.digitalsmile.gwent.render.sign.SignPalette;
 import io.github.digitalsmile.gwent.render.sign.TableSigns;
+import io.github.digitalsmile.gwent.render.vfx.PointLight;
+import io.github.digitalsmile.gwent.render.vfx.PointLights;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -71,8 +74,10 @@ import java.util.function.Supplier;
 ///
 /// What it draws with is its [Quality] (ADR 0060): the samples per pixel (as many as the device has
 /// up to the quality's, ADR 0062), the shadow map's size,
-/// the bloom and the particle budget. The scene's bursts are simulated and drawn by the
-/// [ParticlePass] (ADR 0061), after the cards. The scene is drawn in HDR into the [PostChain]'s scene texture, which brings it into
+/// the bloom, the particle budget, the point lights and the distortion. The scene's bursts are
+/// simulated and drawn by the [ParticlePass] (ADR 0061), after the cards; its effects' marks on the
+/// table by the [DecalPass] after the board, their ribbons by the [RibbonPass] last, their point
+/// lights through the rig, and their shockwaves by the [PostChain] (ADR 0064). The scene is drawn in HDR into the [PostChain]'s scene texture, which brings it into
 /// the canvas's colour target through the bloom and the tone curve. With more than one sample (ADR
 /// 0051, 4 on Medium) it draws into multisampled colour and depth targets of its own, made at each
 /// size, and resolves them into the scene texture: the cards' edges are smoothed. With one it draws
@@ -111,6 +116,8 @@ public final class BoardRenderer implements Canvas3dRenderer {
     private SignPass signPass;
     private PostChain postChain;
     private ParticlePass particlePass;
+    private RibbonPass ribbonPass;
+    private DecalPass decalPass;
 
     private GpuDevice device;
     /// The samples per pixel drawn with: the quality's, or the most the device has below it.
@@ -250,7 +257,9 @@ public final class BoardRenderer implements Canvas3dRenderer {
         shadowSampler = keep(device.createSampler(SamplerSpec.linear().withCompare(CompareOp.LESS_OR_EQUAL)));
         faces = new FaceTextures(device);
         signPass = new SignPass(device, this::shader, depthFragment, DEPTH_FORMAT, COLOUR, samples);
-        postChain = new PostChain(device, this::shader, CANVAS, quality.bloom(), post);
+        postChain = new PostChain(device, this::shader, CANVAS, quality.bloom(), quality.distortion(), post);
+        ribbonPass = new RibbonPass(device, this::shader, COLOUR, DEPTH_FORMAT, samples);
+        decalPass = new DecalPass(device, this::shader, COLOUR, DEPTH_FORMAT, samples);
         particlePass = new ParticlePass(device, this::shader, COLOUR, DEPTH_FORMAT, samples, quality.particles(),
                 quality.particleShare());
         meshUploaded = false;
@@ -301,9 +310,15 @@ public final class BoardRenderer implements Canvas3dRenderer {
                 faces.layerOf(found.iconKey()))).orElse(NO_NUMBERS);
         var data = CardInstance.pack(instances, faces::layerOf);
         var buffer = instancesFor(instances.size());
-        if (!meshUploaded || data.hasRemaining() || signPass.hasUpload()) {
+        ribbonPass.prepare(scene.ribbons(), view.eye());
+        decalPass.prepare(scene.decals());
+        var waves = scene.waves();
+        if (!meshUploaded || data.hasRemaining() || signPass.hasUpload() || ribbonPass.hasUpload()
+                || decalPass.hasUpload()) {
             frame.copyPass(copy -> {
                 signPass.upload(copy);
+                ribbonPass.upload(copy);
+                decalPass.upload(copy);
                 if (!meshUploaded) {
                     copy.upload(mesh, 0, CardMesh.vertices());
                     copy.upload(props, 0, BlockoutMesh.vertices());
@@ -315,7 +330,7 @@ public final class BoardRenderer implements Canvas3dRenderer {
             meshUploaded = true;
         }
         particlePass.simulate(frame, scene.due(scene.now()), scene.now());
-        var light = lightUniforms(view.eye(), (float) target.seconds());
+        var light = lightUniforms(view.eye(), (float) target.seconds(), quality.lights() ? scene.lights() : List.of());
         frame.renderPass(DepthTarget.clear(shadowMap), pass -> {
             pass.bindPipeline(propShadowPipeline);
             pass.pushVertexUniforms(0, lightViewProjection);
@@ -348,6 +363,7 @@ public final class BoardRenderer implements Canvas3dRenderer {
                     BoardLayout.HALF_WIDTH, BoardLayout.HALF_DEPTH, 0, 0));
             pass.bindFragmentSamplers(shadowSampler, shadowMap);
             pass.draw(6);
+            decalPass.draw(pass, viewProjection);
             signPass.props(pass, viewProjection, light, shadowSampler, shadowMap);
             if (!instances.isEmpty()) {
                 pass.bindPipeline(cardPipeline);
@@ -362,13 +378,15 @@ public final class BoardRenderer implements Canvas3dRenderer {
             digits.ifPresent(found -> signPass.digits(pass, viewProjection, faces.sampler(), faces.texture(),
                     faces.layerOf(found.key())));
             particlePass.draw(pass, viewProjection, view);
+            ribbonPass.draw(pass, viewProjection);
         };
         if (multisampledColour != null) {
             frame.renderPass(multisampledColour, clear, postChain.scene().level(0), DepthTarget.clear(sceneDepth), draw);
         } else {
             frame.renderPass(postChain.scene(), clear, DepthTarget.clear(sceneDepth), draw);
         }
-        postChain.render(frame, target.colour(), target.seconds());
+        postChain.render(frame, target.colour(), target.seconds(),
+                quality.distortion() ? Distortion.uniforms(waves, view, aspect) : new float[0]);
         frames++;
         listener.accept(new RenderSample(frames, instances.size(), System.nanoTime() - start, target.size(),
                 device.driver()));
@@ -384,6 +402,14 @@ public final class BoardRenderer implements Canvas3dRenderer {
         if (particlePass != null) {
             particlePass.close();
             particlePass = null;
+        }
+        if (ribbonPass != null) {
+            ribbonPass.close();
+            ribbonPass = null;
+        }
+        if (decalPass != null) {
+            decalPass.close();
+            decalPass = null;
         }
         if (signPass != null) {
             signPass.close();
@@ -406,9 +432,9 @@ public final class BoardRenderer implements Canvas3dRenderer {
     }
 
     /// The lit shaders' `Rig` (`lighting.hlsli`): the rig, the eye with the time, the shadow map's
-    /// view-projection and its parameters.
-    float[] lightUniforms(Vec3 eye, float seconds) {
-        var out = new float[LightRig.FLOATS + 4 + 16 + 4];
+    /// view-projection and its parameters, and up to [PointLights#MAX] of `points` (ADR 0064).
+    float[] lightUniforms(Vec3 eye, float seconds, List<PointLight> points) {
+        var out = new float[LightRig.FLOATS + 4 + 16 + 4 + 4 + 8 * PointLights.MAX];
         rig.put(out, 0);
         int at = LightRig.FLOATS;
         out[at++] = eye.x();
@@ -419,7 +445,23 @@ public final class BoardRenderer implements Canvas3dRenderer {
         at += 16;
         out[at++] = 1f / quality.shadowSize();
         out[at++] = SHADOW_BIAS;
-        out[at] = SHADOW_STRENGTH;
+        out[at++] = SHADOW_STRENGTH;
+        at++;
+        int count = Math.min(points.size(), PointLights.MAX);
+        out[at] = count;
+        at += 4;
+        for (int i = 0; i < count; i++) {
+            var point = points.get(i);
+            int position = at + 4 * i;
+            int colour = at + 4 * (PointLights.MAX + i);
+            out[position] = point.position().x();
+            out[position + 1] = point.position().y();
+            out[position + 2] = point.position().z();
+            out[position + 3] = point.radius();
+            out[colour] = point.colour().x();
+            out[colour + 1] = point.colour().y();
+            out[colour + 2] = point.colour().z();
+        }
         return out;
     }
 

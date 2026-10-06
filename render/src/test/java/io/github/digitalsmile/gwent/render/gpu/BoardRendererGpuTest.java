@@ -15,10 +15,12 @@ import io.github.digitalsmile.gwent.render.face.FaceProvider;
 import io.github.digitalsmile.gwent.render.face.NumberSheet;
 import io.github.digitalsmile.gwent.render.light.LightRig;
 import io.github.digitalsmile.gwent.render.math.Vec3;
+import io.github.digitalsmile.gwent.render.motion.MotionTokens;
 import io.github.digitalsmile.gwent.render.post.PostParameters;
 import io.github.digitalsmile.gwent.render.quality.Quality;
 import io.github.digitalsmile.gwent.render.quality.Tier;
 import io.github.digitalsmile.gwent.render.scene.BoardScene;
+import io.github.digitalsmile.gwent.render.scene.Motion;
 import io.github.digitalsmile.gwent.render.scene.Placement;
 import io.github.digitalsmile.gwent.render.scene.SceneCard;
 import io.github.digitalsmile.gwent.render.vfx.EffectClass;
@@ -196,6 +198,69 @@ class BoardRendererGpuTest {
         int flashed = render(hit, 4, FaceProvider.NONE).argb(x, y);
         assertTrue((flashed >>> 16 & 0xFF) > (card >>> 16 & 0xFF) + 40, "the hit flash, red: "
                 + Integer.toHexString(flashed) + " against " + Integer.toHexString(card));
+    }
+
+    @Test
+    void anImpactsLightBrightensTheBoardAroundItsCardOnMediumButNotOnLow() {
+        assumeTrue(gpu != null, "no GPU device");
+        var aspect = WIDTH / (double) HEIGHT;
+        var slot = BoardLayout.cardPose(Lane.PLAYER_MELEE, 0, 1, 0).position();
+        // Beside the card, on the board.
+        var at = BoardScene.board(() -> 0).camera().screen(slot.plus(new Vec3(0.6f, -slot.y(), 0)), aspect);
+        int x = (int) (at.x() * WIDTH);
+        int y = (int) (at.y() * HEIGHT);
+        int dark = luminance(render(hit(), Quality.standard().withLights(false), FaceProvider.NONE).argb(x, y));
+        int lit = luminance(render(hit(), Quality.standard(), FaceProvider.NONE).argb(x, y));
+        assertTrue(lit > dark + 15, "the light of the hit: " + lit + " against " + dark);
+    }
+
+    /// A card hit at its impact, its light at full.
+    private static BoardScene hit() {
+        var scene = BoardScene.board(() -> 0);
+        scene.cards(List.of(new SceneCard(1, Placement.in(Lane.PLAYER_MELEE), new CardLook(0x2060C0, false, 1))));
+        scene.play(new VfxCue(EffectClass.DAMAGE, Flavor.FIRE, 1));
+        return scene;
+    }
+
+    @Test
+    void aScorchDarkensTheTableWhereTheCardBurned() {
+        assumeTrue(gpu != null, "no GPU device");
+        var aspect = WIDTH / (double) HEIGHT;
+        var slot = BoardLayout.cardPose(Lane.PLAYER_MELEE, 0, 1, 0).position();
+        var at = BoardScene.board(() -> 0).camera().screen(new Vec3(slot.x(), 0, slot.z()), aspect);
+        int x = (int) (at.x() * WIDTH);
+        int y = (int) (at.y() * HEIGHT);
+        var bare = BoardScene.board(() -> 0);
+        bare.cards(List.of());
+        int board = luminance(render(bare, 4, FaceProvider.NONE).argb(x, y));
+        double[] now = {0};
+        var burned = BoardScene.board(() -> now[0]);
+        burned.cards(List.of(new SceneCard(1, Placement.in(Lane.PLAYER_MELEE), new CardLook(0x2060C0, false, 1))));
+        burned.play(new VfxCue(EffectClass.DESTROY, Flavor.FIRE, 1));
+        now[0] = 1;
+        burned.decals();
+        burned.cards(List.of(), Motion.of(MotionTokens.bundled()));
+        now[0] = 4;
+        int scorched = luminance(render(burned, Quality.standard().withLights(false), FaceProvider.NONE).argb(x, y));
+        assertTrue(scorched < board * 0.6, "burnt where the card was: " + scorched + " against " + board);
+    }
+
+    @Test
+    void aShockwaveBendsThePictureOnHigh() {
+        assumeTrue(gpu != null, "no GPU device");
+        double[] now = {0};
+        var scene = BoardScene.board(() -> now[0]);
+        scene.cards(List.of(new SceneCard(1, Placement.in(Lane.PLAYER_MELEE), new CardLook(0x2060C0, false, 1)),
+                new SceneCard(2, Placement.in(Lane.PLAYER_MELEE), new CardLook(0xC06020, true, 2)),
+                new SceneCard(3, Placement.in(Lane.OPPONENT_MELEE), new CardLook(0x20C060, false, 3))));
+        var still = render(scene, Quality.standard().withDistortion(true), FaceProvider.NONE);
+        scene.play(new VfxCue(EffectClass.BANISH, Flavor.ARCANE, 2));
+        now[0] = 0.12;
+        var plain = render(scene, Quality.standard(), FaceProvider.NONE);
+        var bent = render(scene, Quality.standard().withDistortion(true), FaceProvider.NONE);
+        int differing = Golden.differing(plain, bent);
+        assertTrue(differing > 200, "the ring moves pixels: " + differing);
+        assertTrue(Golden.differing(still, render(scene, Quality.standard(), FaceProvider.NONE)) > 0, "the banish shows");
     }
 
     @Test

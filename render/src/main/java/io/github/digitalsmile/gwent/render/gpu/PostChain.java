@@ -15,6 +15,7 @@ import dev.goldberry.gpu.TextureFormat;
 import dev.goldberry.gpu.TextureSpec;
 import dev.goldberry.render.model.PhysicalSize;
 import io.github.digitalsmile.gwent.render.post.BloomChain;
+import io.github.digitalsmile.gwent.render.post.Distortion;
 import io.github.digitalsmile.gwent.render.post.PostParameters;
 
 import java.util.ArrayList;
@@ -25,6 +26,8 @@ import java.util.function.Function;
 /// The post chain (ADR 0060; design system 4): the scene is drawn into [#scene], an HDR texture of
 /// [#HDR], and this brings it into the canvas.
 ///
+/// 0. With distortion and a shockwave out (ADR 0064), `distort` reads the scene bent around the
+///    waves' rings into a second HDR texture, which the rest reads instead.
 /// 1. With bloom, `bloom_down` halves the scene five times ([BloomChain]), the first time keeping
 ///    only what is brighter than the threshold; `bloom_up` then adds each level, spread by a tent
 ///    filter, onto the one above it.
@@ -45,17 +48,22 @@ final class PostChain implements AutoCloseable {
     private final GraphicsPipeline down;
     private final GraphicsPipeline up;
     private final GraphicsPipeline last;
+    private final GraphicsPipeline distort;
+    private final boolean distortion;
     private final GpuSampler sampler;
     private final List<GpuTexture> levels = new ArrayList<>();
     private GpuTexture scene;
+    private GpuTexture bent;
 
     /// @param shaders makes (and keeps) the renderer's shaders
     /// @param output  the canvas's colour format
-    /// @param bloom   whether the bloom is drawn
+    /// @param bloom      whether the bloom is drawn
+    /// @param distortion whether shockwaves bend the picture
     PostChain(GpuDevice device, Function<Shaders, Shader> shaders, TextureFormat output, boolean bloom,
-              PostParameters parameters) {
+              boolean distortion, PostParameters parameters) {
         this.device = Objects.requireNonNull(device, "device");
         this.bloom = bloom;
+        this.distortion = distortion;
         this.parameters = Objects.requireNonNull(parameters, "parameters");
         var vertex = shaders.apply(Shaders.POST_VERTEX);
         down = own(device.createPipeline(PipelineSpec.builder(vertex, shaders.apply(Shaders.BLOOM_DOWN), HDR).build()));
@@ -63,6 +71,8 @@ final class PostChain implements AutoCloseable {
                 .blend(BlendMode.ADDITIVE)
                 .build()));
         last = own(device.createPipeline(PipelineSpec.builder(vertex, shaders.apply(Shaders.POST_FINAL), output).build()));
+        distort = own(device.createPipeline(PipelineSpec.builder(vertex, shaders.apply(Shaders.DISTORT_FRAGMENT), HDR)
+                .build()));
         sampler = own(device.createSampler(SamplerSpec.linear()));
     }
 
@@ -85,6 +95,9 @@ final class PostChain implements AutoCloseable {
     void resize(PhysicalSize size) {
         closeTargets();
         scene = device.createTexture(TextureSpec.renderTarget(HDR, size.width(), size.height()));
+        if (distortion) {
+            bent = device.createTexture(TextureSpec.renderTarget(HDR, size.width(), size.height()));
+        }
         if (bloom) {
             for (var level : BloomChain.levels(size)) {
                 levels.add(device.createTexture(TextureSpec.renderTarget(HDR, level.width(), level.height())));
@@ -93,9 +106,19 @@ final class PostChain implements AutoCloseable {
     }
 
     /// Records the chain from [#scene] into `output`, which is the scene's size, at `seconds` on the
-    /// canvas's clock.
-    void render(GpuFrame frame, GpuTexture output, double seconds) {
+    /// canvas's clock, bent by `waves` ([Distortion#uniforms]; ignored without distortion).
+    void render(GpuFrame frame, GpuTexture output, double seconds, float[] waves) {
         var source = scene();
+        if (distortion && waves.length == Distortion.FLOATS && waves[1] > 0) {
+            var flat = source;
+            frame.renderPass(bent, Load.dontCare(), pass -> {
+                pass.bindPipeline(distort);
+                pass.bindFragmentSamplers(sampler, flat);
+                pass.pushFragmentUniforms(0, waves);
+                pass.draw(3);
+            });
+            source = bent;
+        }
         if (bloom) {
             for (int level = 0; level < levels.size(); level++) {
                 var from = level == 0 ? source : levels.get(level - 1);
@@ -118,11 +141,12 @@ final class PostChain implements AutoCloseable {
                 });
             }
         }
+        var picture = source;
         var glow = bloom ? levels.getFirst() : source;
         var uniforms = parameters.last(bloom, source.width() / (double) source.height(), seconds);
         frame.renderPass(output, Load.dontCare(), pass -> {
             pass.bindPipeline(last);
-            pass.bindFragmentSamplers(sampler, source, glow);
+            pass.bindFragmentSamplers(sampler, picture, glow);
             pass.pushFragmentUniforms(0, uniforms);
             pass.draw(3);
         });
@@ -147,6 +171,10 @@ final class PostChain implements AutoCloseable {
         if (scene != null) {
             scene.close();
             scene = null;
+        }
+        if (bent != null) {
+            bent.close();
+            bent = null;
         }
     }
 

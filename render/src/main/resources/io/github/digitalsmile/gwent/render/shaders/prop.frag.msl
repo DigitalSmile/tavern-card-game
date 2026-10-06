@@ -40,6 +40,9 @@ struct Rig
     float4 eye;
     float4x4 lightViewProjection;
     float4 shadow;
+    float4 points;
+    float4 pointPosition[8];
+    float4 pointColour[8];
 };
 
 struct type_Light
@@ -62,43 +65,56 @@ struct main0_in
 fragment main0_out main0(main0_in in [[stage_in]], constant type_Light& Light [[buffer(0)]], texture2d<float> shadowMap [[texture(0)]], sampler shadowMapSmplr [[sampler(0)]])
 {
     main0_out out = {};
-    float3 _70 = fast::normalize(in.in_var_TEXCOORD1);
-    float3 _89 = fast::normalize(Light.rig.eye.xyz - in.in_var_TEXCOORD0);
-    float _190;
+    float3 _79 = fast::normalize(in.in_var_TEXCOORD1);
+    float3 _93 = in.in_var_TEXCOORD2 * mix(0.85000002384185791015625, 1.10000002384185791015625, (sin((in.in_var_TEXCOORD0.x * 9.0) + (sin(in.in_var_TEXCOORD0.z * 3.0) * 1.5)) * 0.5) + 0.5);
+    float3 _98 = fast::normalize(Light.rig.eye.xyz - in.in_var_TEXCOORD0);
+    float _201;
     do
     {
-        float4 _112 = float4(in.in_var_TEXCOORD0, 1.0) * Light.rig.lightViewProjection;
-        float3 _116 = _112.xyz / float3(_112.w);
-        float2 _123 = float2((_116.x * 0.5) + 0.5, 0.5 - (_116.y * 0.5));
-        bool _131;
-        if (!any(_123 < float2(0.0)))
+        float4 _123 = float4(in.in_var_TEXCOORD0, 1.0) * Light.rig.lightViewProjection;
+        float3 _127 = _123.xyz / float3(_123.w);
+        float2 _134 = float2((_127.x * 0.5) + 0.5, 0.5 - (_127.y * 0.5));
+        bool _142;
+        if (!any(_134 < float2(0.0)))
         {
-            _131 = any(_123 > float2(1.0));
+            _142 = any(_134 > float2(1.0));
         }
         else
         {
-            _131 = true;
+            _142 = true;
         }
-        bool _137;
-        if (!_131)
+        bool _148;
+        if (!_142)
         {
-            _137 = _116.z > 1.0;
+            _148 = _127.z > 1.0;
         }
         else
         {
-            _137 = true;
+            _148 = true;
         }
-        if (_137)
+        if (_148)
         {
-            _190 = 1.0;
+            _201 = 1.0;
             break;
         }
-        float _142 = _116.z - Light.rig.shadow.y;
-        _190 = mix(1.0 - Light.rig.shadow.z, 1.0, ((((((((spvDepthCast(shadowMap).sample_compare(shadowMapSmplr, (_123 + (float2(-1.0) * Light.rig.shadow.x)), _142, level(0.0)) + spvDepthCast(shadowMap).sample_compare(shadowMapSmplr, (_123 + (float2(0.0, -1.0) * Light.rig.shadow.x)), _142, level(0.0))) + spvDepthCast(shadowMap).sample_compare(shadowMapSmplr, (_123 + (float2(1.0, -1.0) * Light.rig.shadow.x)), _142, level(0.0))) + spvDepthCast(shadowMap).sample_compare(shadowMapSmplr, (_123 + (float2(-1.0, 0.0) * Light.rig.shadow.x)), _142, level(0.0))) + spvDepthCast(shadowMap).sample_compare(shadowMapSmplr, _123, _142, level(0.0))) + spvDepthCast(shadowMap).sample_compare(shadowMapSmplr, (_123 + (float2(1.0, 0.0) * Light.rig.shadow.x)), _142, level(0.0))) + spvDepthCast(shadowMap).sample_compare(shadowMapSmplr, (_123 + (float2(-1.0, 1.0) * Light.rig.shadow.x)), _142, level(0.0))) + spvDepthCast(shadowMap).sample_compare(shadowMapSmplr, (_123 + (float2(0.0, 1.0) * Light.rig.shadow.x)), _142, level(0.0))) + spvDepthCast(shadowMap).sample_compare(shadowMapSmplr, (_123 + (float2(1.0) * Light.rig.shadow.x)), _142, level(0.0))) * 0.111111111938953399658203125);
+        float _153 = _127.z - Light.rig.shadow.y;
+        _201 = mix(1.0 - Light.rig.shadow.z, 1.0, ((((((((spvDepthCast(shadowMap).sample_compare(shadowMapSmplr, (_134 + (float2(-1.0) * Light.rig.shadow.x)), _153, level(0.0)) + spvDepthCast(shadowMap).sample_compare(shadowMapSmplr, (_134 + (float2(0.0, -1.0) * Light.rig.shadow.x)), _153, level(0.0))) + spvDepthCast(shadowMap).sample_compare(shadowMapSmplr, (_134 + (float2(1.0, -1.0) * Light.rig.shadow.x)), _153, level(0.0))) + spvDepthCast(shadowMap).sample_compare(shadowMapSmplr, (_134 + (float2(-1.0, 0.0) * Light.rig.shadow.x)), _153, level(0.0))) + spvDepthCast(shadowMap).sample_compare(shadowMapSmplr, _134, _153, level(0.0))) + spvDepthCast(shadowMap).sample_compare(shadowMapSmplr, (_134 + (float2(1.0, 0.0) * Light.rig.shadow.x)), _153, level(0.0))) + spvDepthCast(shadowMap).sample_compare(shadowMapSmplr, (_134 + (float2(-1.0, 1.0) * Light.rig.shadow.x)), _153, level(0.0))) + spvDepthCast(shadowMap).sample_compare(shadowMapSmplr, (_134 + (float2(0.0, 1.0) * Light.rig.shadow.x)), _153, level(0.0))) + spvDepthCast(shadowMap).sample_compare(shadowMapSmplr, (_134 + (float2(1.0) * Light.rig.shadow.x)), _153, level(0.0))) * 0.111111111938953399658203125);
         break;
     } while(false);
-    float3 _226 = precise::max((((in.in_var_TEXCOORD2 * mix(0.85000002384185791015625, 1.10000002384185791015625, (sin((in.in_var_TEXCOORD0.x * 9.0) + (sin(in.in_var_TEXCOORD0.z * 3.0) * 1.5)) * 0.5) + 0.5)) * (mix(Light.rig.ground.xyz, Light.rig.sky.xyz, float3((_70.y * 0.5) + 0.5)) + (Light.rig.key.xyz * (fast::clamp(dot(_70, Light.rig.toKey.xyz), 0.0, 1.0) * _190)))) + (Light.rig.key.xyz * ((powr(fast::clamp(dot(_70, fast::normalize(Light.rig.toKey.xyz + _89)), 0.0, 1.0), 48.0) * 0.100000001490116119384765625) * _190))) + (Light.rig.rim.xyz * (powr(1.0 - fast::clamp(dot(_70, _89), 0.0, 1.0), 4.0) * fast::clamp(dot(_70, Light.rig.toRim.xyz), 0.0, 1.0))), float3(0.0));
-    out.out_var_SV_Target0 = float4(_226, 1.0);
+    int _203 = int(Light.rig.points.x);
+    float3 _205;
+    _205 = float3(0.0);
+    for (int _208 = 0; _208 < _203; )
+    {
+        float3 _215 = Light.rig.pointPosition[_208].xyz - in.in_var_TEXCOORD0;
+        float _216 = length(_215);
+        float _221 = fast::clamp(1.0 - (_216 / Light.rig.pointPosition[_208].w), 0.0, 1.0);
+        float3 _224 = _215 / float3(precise::max(_216, 9.9999997473787516355514526367188e-05));
+        _205 += ((Light.rig.pointColour[_208].xyz * (_221 * _221)) * ((_93 * fast::clamp(dot(_79, _224), 0.0, 1.0)) + float3(0.100000001490116119384765625 * powr(fast::clamp(dot(_79, fast::normalize(_224 + _98)), 0.0, 1.0), 32.0))));
+        _208++;
+        continue;
+    }
+    out.out_var_SV_Target0 = float4(precise::max((((_93 * (mix(Light.rig.ground.xyz, Light.rig.sky.xyz, float3((_79.y * 0.5) + 0.5)) + (Light.rig.key.xyz * (fast::clamp(dot(_79, Light.rig.toKey.xyz), 0.0, 1.0) * _201)))) + (Light.rig.key.xyz * ((powr(fast::clamp(dot(_79, fast::normalize(Light.rig.toKey.xyz + _98)), 0.0, 1.0), 48.0) * 0.100000001490116119384765625) * _201))) + (Light.rig.rim.xyz * (powr(1.0 - fast::clamp(dot(_79, _98), 0.0, 1.0), 4.0) * fast::clamp(dot(_79, Light.rig.toRim.xyz), 0.0, 1.0)))) + _205, float3(0.0)), 1.0);
     return out;
 }
 

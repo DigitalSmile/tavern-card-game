@@ -8,6 +8,8 @@ import io.github.digitalsmile.gwent.render.math.Vec3;
 import io.github.digitalsmile.gwent.render.motion.MotionTokens;
 import io.github.digitalsmile.gwent.render.particle.Bursts;
 import io.github.digitalsmile.gwent.render.vfx.CardSurface;
+import io.github.digitalsmile.gwent.render.vfx.DecalKind;
+import io.github.digitalsmile.gwent.render.vfx.DecalMark;
 import io.github.digitalsmile.gwent.render.vfx.EffectClass;
 import io.github.digitalsmile.gwent.render.vfx.Flavor;
 import io.github.digitalsmile.gwent.render.vfx.VfxCue;
@@ -145,6 +147,65 @@ class BoardSceneMotionTest {
         scene.cards(List.of(), new Motion(TOKENS, Map.of(), Map.of(1, Pile.PLAYER_GRAVEYARD), Map.of()));
         now = 0.7;
         assertEquals(1, scene.instances().getFirst().surface().dissolve(), "the ghost stays burned away");
+    }
+
+    @Test
+    void aSourcedHitWindsUpOnItsSourceFliesAndLightsTheTargetAtTheImpact() {
+        scene.cards(List.of(card(1, Lane.PLAYER_MELEE), card(2, Lane.OPPONENT_MELEE)));
+        scene.play(new VfxCue(EffectClass.DAMAGE, Flavor.FIRE, 1, 2));
+        var instances = scene.instances();
+        assertTrue(instances.get(1).surface().glow() >= 0 && instances.get(0).surface().flash() == 0,
+                "the windup on the source, nothing on the target yet");
+        now = 0.06;
+        assertTrue(scene.instances().get(1).surface().glow() > 0.5f, "the source glows");
+        now = 0.2;
+        assertEquals(1, scene.ribbons().size(), "the projectile in flight");
+        assertEquals(0, scene.lights().size());
+        now = 0.38;
+        assertTrue(scene.instances().getFirst().surface().flash() > 0.5f, "the hit flash at the impact");
+        assertEquals(1, scene.lights().size(), "the impact's light");
+        var light = scene.lights().getFirst();
+        var slot = BoardLayout.cardPose(Lane.PLAYER_MELEE, 0, 1, 0).position();
+        assertEquals(slot.x(), light.position().x(), 0.05f, "over the target");
+    }
+
+    @Test
+    void aHitWhoseSourceIsNotOnTheTableLandsAtOnce() {
+        scene.cards(List.of(card(1, Lane.PLAYER_MELEE)));
+        scene.play(new VfxCue(EffectClass.DAMAGE, Flavor.FIRE, 1, 7));
+        assertTrue(scene.instances().getFirst().surface().flash() > 0.9f);
+        assertEquals(0, scene.ribbons().size(), "no projectile");
+    }
+
+    @Test
+    void aDestroyedCardLeavesAScorchAndALandingADustRing() {
+        scene.cards(List.of(card(1, Lane.PLAYER_HAND), card(2, Lane.PLAYER_MELEE)));
+        scene.play(new VfxCue(EffectClass.DESTROY, Flavor.FIRE, 2));
+        scene.cards(List.of(card(1, Lane.PLAYER_MELEE), card(2, Lane.PLAYER_MELEE)), Motion.of(TOKENS));
+        now = MOVE + 0.01;
+        var kinds = scene.decals().stream().map(DecalMark::kind).toList();
+        assertTrue(kinds.contains(DecalKind.SCORCH) && kinds.contains(DecalKind.DUST_RING), "both marks: " + kinds);
+    }
+
+    @Test
+    void aSummonedCardTrailsLightFromItsDeck() {
+        scene.cards(List.of(card(1, Lane.PLAYER_MELEE)), new Motion(TOKENS, Map.of(1, Pile.PLAYER_DECK), Map.of(), Map.of()));
+        scene.play(new VfxCue(EffectClass.SUMMON, Flavor.PHYSICAL, 1));
+        now = MOVE / 2;
+        var trail = scene.ribbons().getFirst();
+        var deck = BoardLayout.pile(Pile.PLAYER_DECK).position();
+        assertTrue(trail.points().getFirst().minus(deck).length() < trail.points().getLast().minus(deck).length(),
+                "from where the card came, towards where it goes");
+    }
+
+    @Test
+    void aBanishSendsOutAShockwave() {
+        scene.cards(List.of(card(1, Lane.PLAYER_MELEE)));
+        scene.play(new VfxCue(EffectClass.BANISH, Flavor.ARCANE, 1));
+        now = 0.1;
+        assertEquals(1, scene.waves().size());
+        now = 1;
+        assertEquals(0, scene.waves().size());
     }
 
     @Test

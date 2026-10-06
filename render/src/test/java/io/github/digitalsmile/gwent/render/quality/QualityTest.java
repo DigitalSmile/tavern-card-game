@@ -25,6 +25,12 @@ class QualityTest {
         assertEquals(medium, Quality.standard());
         assertEquals(1, medium.particleShare());
         assertEquals(0.25f, low.particleShare(), "a quarter of the particles on Low");
+        assertFalse(low.lights(), "no point lights on Low");
+        assertTrue(medium.lights());
+        assertFalse(medium.distortion(), "distortion is High's");
+        assertTrue(high.distortion());
+        assertTrue(Quality.standard().withDistortion(true).distortion());
+        assertFalse(Quality.standard().withLights(false).lights());
     }
 
     @Test
@@ -51,8 +57,8 @@ class QualityTest {
     @Test
     void badFeaturesAreRefused() {
         assertThrows(IllegalArgumentException.class, () -> Quality.standard().withSamples(3));
-        assertThrows(IllegalArgumentException.class, () -> new Quality(Tier.LOW, 1, 1000, false, 1024));
-        assertThrows(IllegalArgumentException.class, () -> new Quality(Tier.LOW, 1, 128, false, 1024));
-        assertThrows(IllegalArgumentException.class, () -> new Quality(Tier.LOW, 1, 1024, false, 10));
+        assertThrows(IllegalArgumentException.class, () -> new Quality(Tier.LOW, 1, 1000, false, 1024, false, false));
+        assertThrows(IllegalArgumentException.class, () -> new Quality(Tier.LOW, 1, 128, false, 1024, false, false));
+        assertThrows(IllegalArgumentException.class, () -> new Quality(Tier.LOW, 1, 1024, false, 10, false, false));
     }
 }

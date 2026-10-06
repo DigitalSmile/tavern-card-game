@@ -38,6 +38,6 @@ float4 main(Input input) : SV_Target0
 {
     float3 n = normalize(input.normal);
     float3 v = normalize(rig.eye.xyz - input.world);
-    float3 lit = shade(rig, input.paint.rgb, n, v, keyLight(rig, input.world), 0.35);
+    float3 lit = shade(rig, input.paint.rgb, input.world, n, v, keyLight(rig, input.world), 0.35);
     return float4(max(lit + input.paint.rgb * input.paint.w * GLOW, 0.0), 1.0);
 }

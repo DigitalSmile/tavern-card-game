@@ -11,7 +11,11 @@ import java.util.Objects;
 /// @param bloom      whether the bright parts of the scene bleed light around them
 /// @param particles  how many particles can be alive at once (ADR 0061); fewer than
 ///                   [#PARTICLES] makes every burst smaller by the same share
-public record Quality(Tier tier, int samples, int shadowSize, boolean bloom, int particles) {
+/// @param lights     whether the effects' point lights shine (ADR 0064; design system 4: Medium and
+///                   High)
+/// @param distortion whether the effects' shockwaves bend the picture (ADR 0064; High)
+public record Quality(Tier tier, int samples, int shadowSize, boolean bloom, int particles, boolean lights,
+                      boolean distortion) {
 
     /// The shadow map's side on Medium (design system 4).
     public static final int SHADOW_SIZE = 2048;
@@ -33,12 +37,13 @@ public record Quality(Tier tier, int samples, int shadowSize, boolean bloom, int
     }
 
     /// What `tier` switches on: design system 10, without the features still to come (FXAA and blob
-    /// shadows on Low, distortion and chromatic impulses on High). Low's particles are a quarter.
+    /// shadows on Low, chromatic impulses on High). Low's particles are a quarter, and it has no
+    /// point lights; only High bends the picture.
     public static Quality of(Tier tier) {
         return switch (tier) {
-            case LOW -> new Quality(tier, 1, 1024, false, PARTICLES / 4);
-            case MEDIUM -> new Quality(tier, 4, SHADOW_SIZE, true, PARTICLES);
-            case HIGH -> new Quality(tier, 4, 4096, true, PARTICLES);
+            case LOW -> new Quality(tier, 1, 1024, false, PARTICLES / 4, false, false);
+            case MEDIUM -> new Quality(tier, 4, SHADOW_SIZE, true, PARTICLES, true, false);
+            case HIGH -> new Quality(tier, 4, 4096, true, PARTICLES, true, true);
         };
     }
 
@@ -61,11 +66,21 @@ public record Quality(Tier tier, int samples, int shadowSize, boolean bloom, int
 
     /// These features with `count` samples per pixel.
     public Quality withSamples(int count) {
-        return new Quality(tier, count, shadowSize, bloom, particles);
+        return new Quality(tier, count, shadowSize, bloom, particles, lights, distortion);
     }
 
     /// These features with bloom on or off.
     public Quality withBloom(boolean on) {
-        return new Quality(tier, samples, shadowSize, on, particles);
+        return new Quality(tier, samples, shadowSize, on, particles, lights, distortion);
+    }
+
+    /// These features with the shockwaves on or off.
+    public Quality withDistortion(boolean on) {
+        return new Quality(tier, samples, shadowSize, bloom, particles, lights, on);
+    }
+
+    /// These features with the point lights on or off.
+    public Quality withLights(boolean on) {
+        return new Quality(tier, samples, shadowSize, bloom, particles, on, distortion);
     }
 }

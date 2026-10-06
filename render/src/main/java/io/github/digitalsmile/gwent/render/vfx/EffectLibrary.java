@@ -4,19 +4,32 @@ import io.github.digitalsmile.gwent.render.math.Vec3;
 import io.github.digitalsmile.gwent.render.particle.Bursts;
 import io.github.digitalsmile.gwent.render.particle.Range;
 import io.github.digitalsmile.gwent.render.vfx.Layer.Burst;
+import io.github.digitalsmile.gwent.render.vfx.Layer.Decal;
+import io.github.digitalsmile.gwent.render.vfx.Layer.Light;
+import io.github.digitalsmile.gwent.render.vfx.Layer.Ribbon;
+import io.github.digitalsmile.gwent.render.vfx.Layer.Ripple;
 import io.github.digitalsmile.gwent.render.vfx.Layer.Shake;
 import io.github.digitalsmile.gwent.render.vfx.Layer.Track;
 
 import java.util.ArrayList;
 import java.util.List;
 
-/// The class effects of design system 6.2 (ADR 0063), built from [Bursts], card-surface tracks and
-/// shakes, in a [Flavor]. Times are seconds at speed ×1, from the start of the beat that plays them;
-/// a card that travels in its beat (a summon, a move) is met where it arrives, `dur-move` in.
+/// The class effects of design system 6.2 (ADR 0063, ADR 0064), built from [Bursts], card-surface
+/// tracks, shakes, lights, ribbons, decals and ripples, in a [Flavor]. Times are seconds at speed ×1,
+/// from the start of the beat that plays them; a card that travels in its beat (a summon, a move) is
+/// met where it arrives, `dur-move` in. An effect keeps to design system 6.5's budget: at most two
+/// lights and one distortion layer.
+///
+/// A damage from a source on the board (design system 7: "windup, travel, impact, number punch:
+/// 120 + 220–300 + 80 ms") glows on its source, flies to its target as a projectile, and hits at
+/// [#impactAt]; the presenter changes the number then.
 public final class EffectLibrary {
 
     /// `dur-move` (design system 1.3): when a card that travels in its beat arrives.
     static final double ARRIVAL = 0.38;
+    /// A sourced damage's windup on its source and its projectile's flight.
+    static final double WINDUP = 0.12;
+    static final double TRAVEL = 0.25;
     /// The colour tokens of a power above and below its printed value (colors.json: boost, damage),
     /// made HDR.
     static final Vec3 DAMAGE = new Vec3(2.4f, 0.22f, 0.2f);
@@ -35,30 +48,53 @@ public final class EffectLibrary {
     private EffectLibrary() {
     }
 
-    /// The class effect of `kind` in `flavor`, for a gold card or a bronze one.
+    /// The class effect of `kind` in `flavor`, for a gold card or a bronze one, with no source on the
+    /// board.
     public static Effect of(EffectClass kind, Flavor flavor, boolean gold) {
+        return of(kind, flavor, gold, false);
+    }
+
+    /// When `kind`'s impact comes, in seconds at speed ×1 from the start of its beat: after a sourced
+    /// damage's windup and flight, else at once. The presenter changes the numbers then.
+    public static double impactAt(EffectClass kind, boolean sourced) {
+        return kind == EffectClass.DAMAGE && sourced ? WINDUP + TRAVEL : 0;
+    }
+
+    /// The class effect of `kind` in `flavor`, for a gold card or a bronze one; `sourced` when its
+    /// source is on the board, for the layers on the source.
+    public static Effect of(EffectClass kind, Flavor flavor, boolean gold, boolean sourced) {
         var layers = new ArrayList<Layer>();
+        double impact = impactAt(kind, sourced);
         switch (kind) {
             case DEPLOY -> {
                 layers.add(new Burst(Bursts.deployDust(gold), 0, 0));
                 layers.add(new Shake(gold ? GOLD_SHAKE : BRONZE_SHAKE, 0, 0.18));
+                layers.add(new Decal(DecalKind.DUST_RING, gold ? 1.7f : 1.4f, 0, 3.0));
                 if (gold) {
                     layers.add(new Track(SurfaceKind.SWEEP, GOLD, 1, 0.05, 0.4));
+                    layers.add(new Ripple(0.012f, 1.5f, 0, 0.45));
                 }
             }
             case DAMAGE -> {
-                layers.add(new Burst(Bursts.sparks(flavor.spark(), 36), 0.05f, 0));
-                layers.add(new Track(SurfaceKind.FLASH, DAMAGE, 1, 0, 0.12));
+                if (sourced) {
+                    layers.add(new Track(SurfaceKind.GLOW, flavor.glow(), 1, 0, WINDUP, Anchor.SOURCE));
+                    layers.add(new Ribbon(RibbonKind.PROJECTILE, flavor.spark(), 0.09f, 0.35f, WINDUP, TRAVEL));
+                }
+                layers.add(new Burst(Bursts.sparks(flavor.spark(), 36), 0.05f, impact));
+                layers.add(new Track(SurfaceKind.FLASH, DAMAGE, 1, impact, 0.12));
                 // Design system 5: "a 0.03 wu shake over 160 ms".
-                layers.add(new Track(SurfaceKind.JOLT, DAMAGE, 0.03f, 0, 0.16));
+                layers.add(new Track(SurfaceKind.JOLT, DAMAGE, 0.03f, impact, 0.16));
+                layers.add(new Light(flavor.spark().times(0.7f), 1.6f, 0.25f, impact, 0.25));
             }
             case BOOST -> {
                 layers.add(new Burst(Bursts.motes(BOOST, 28, Range.of(0.6f, 1.0f)), 0.02f, 0));
                 layers.add(new Track(SurfaceKind.SWEEP, BOOST, 1, 0, 0.3));
+                layers.add(new Light(BOOST.times(0.4f), 1.2f, 0.3f, 0, 0.35));
             }
             case HEAL -> {
                 layers.add(new Burst(Bursts.motes(HEAL, 24, Range.of(0.9f, 1.4f)), 0.02f, 0));
                 layers.add(new Track(SurfaceKind.SWEEP, HEAL, 1, 0, 0.5));
+                layers.add(new Light(HEAL.times(0.3f), 1.2f, 0.3f, 0, 0.5));
             }
             case ARMOR_GAIN -> {
                 layers.add(new Track(SurfaceKind.SWEEP, STEEL, 1, 0, 0.25));
@@ -68,38 +104,55 @@ public final class EffectLibrary {
                 layers.add(new Burst(Bursts.shards(24), 0.05f, 0));
                 layers.add(new Track(SurfaceKind.FLASH, STEEL, 1, 0, 0.12));
                 layers.add(new Track(SurfaceKind.JOLT, STEEL, 0.02f, 0, 0.14));
+                layers.add(new Light(STEEL.times(0.5f), 1.2f, 0.2f, 0, 0.2));
             }
             case DESTROY -> {
                 // Design system 7: a pause at zero, then the dissolve.
                 layers.add(new Track(SurfaceKind.DISSOLVE, EMBER, 1, 0.1, 0.45));
                 layers.add(new Burst(Bursts.embers(50), 0, 0.15));
                 layers.add(new Burst(Bursts.ash(30), 0, 0.25));
+                layers.add(new Light(EMBER.times(0.6f), 1.4f, 0.2f, 0.1, 0.6));
+                layers.add(new Decal(DecalKind.SCORCH, 1.1f, 0.25, 8));
             }
             case BANISH -> {
                 layers.add(new Track(SurfaceKind.FLASH, WHITE, 1, 0, 0.15));
                 layers.add(new Track(SurfaceKind.DISSOLVE, WHITE, 1, 0, 0.35));
+                // Design system 6.2: "white dissolve with distortion".
+                layers.add(new Ripple(0.02f, 1.2f, 0, 0.4));
             }
             case SPAWN -> {
                 layers.add(new Track(SurfaceKind.MATERIALIZE, LIGHT, 1, 0, 0.4));
                 layers.add(new Track(SurfaceKind.FLASH, LIGHT, 1, 0.3, 0.15));
                 layers.add(new Burst(Bursts.motes(flavor.spark(), 16, Range.of(0.4f, 0.8f)), 0.02f, 0.3));
+                layers.add(new Light(LIGHT.times(0.4f), 1.3f, 0.3f, 0.3, 0.3));
             }
             case SUMMON -> {
+                layers.add(new Ribbon(RibbonKind.TRAIL, flavor.glow(), 0.12f, 0, 0, ARRIVAL));
                 layers.add(new Burst(Bursts.lightDust(), 0, ARRIVAL));
                 layers.add(new Shake(BRONZE_SHAKE * 0.6f, ARRIVAL, 0.15));
+                layers.add(new Decal(DecalKind.DUST_RING, 1.2f, ARRIVAL, 2.0));
             }
             case RESURRECT -> {
+                layers.add(new Ribbon(RibbonKind.TRAIL, GHOST, 0.14f, 0, 0, ARRIVAL));
                 layers.add(new Track(SurfaceKind.MATERIALIZE, GHOST, 1, 0, ARRIVAL));
                 layers.add(new Burst(Bursts.motes(GHOST, 20, Range.of(0.5f, 0.9f)), 0.02f, ARRIVAL));
             }
             case MOVE -> layers.add(new Burst(Bursts.lightDust(), 0, ARRIVAL));
+            case SEIZE -> {
+                layers.add(new Ribbon(RibbonKind.TRAIL, flavor.spark(), 0.14f, 0, 0, ARRIVAL));
+                // Design system 6.2: "board light flicker".
+                layers.add(new Light(flavor.glow().times(0.6f), 2.2f, 0.4f, 0, ARRIVAL));
+                layers.add(new Burst(Bursts.lightDust(), 0, ARRIVAL));
+            }
             case ORDER -> {
                 layers.add(new Burst(Bursts.ring(flavor.spark(), 48), 0.01f, 0));
                 layers.add(new Track(SurfaceKind.GLOW, flavor.glow(), 1, 0, 0.25));
+                layers.add(new Light(flavor.glow().times(0.6f), 1.3f, 0.2f, 0, 0.3));
             }
             case TRANSFORM -> {
                 layers.add(new Track(SurfaceKind.FLASH, WHITE, 1, 0, 0.25));
                 layers.add(new Track(SurfaceKind.GLOW, WHITE, 1, 0, 0.25));
+                layers.add(new Light(WHITE.times(0.4f), 1.3f, 0.3f, 0, 0.3));
             }
         }
         return new Effect(kind, flavor, List.copyOf(layers));
