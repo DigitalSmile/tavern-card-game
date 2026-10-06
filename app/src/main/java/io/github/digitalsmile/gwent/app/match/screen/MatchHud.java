@@ -8,23 +8,25 @@ import dev.goldberry.widgets.core.Row;
 import dev.goldberry.widgets.text.Text;
 import io.github.digitalsmile.gwent.app.board.HudPanel;
 import io.github.digitalsmile.gwent.app.match.hud.Command;
+import io.github.digitalsmile.gwent.app.match.hud.MatchResult;
 import io.github.digitalsmile.gwent.app.match.hud.MatchStatus;
-import io.github.digitalsmile.gwent.app.match.hud.SideStatus;
 import io.github.digitalsmile.gwent.rules.action.Action;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Consumer;
 
-/// The match screen's overlay (ADR 0043), each part placed by `match.css`:
+/// The match screen's widgets (ADR 0043, ADR 0046), each part placed by `match.css`. Scores, crowns,
+/// the coin, counts and plaques are drawn on the board by the overlay (`SignPainter`), not here.
 ///
-/// - top left, text that lets the pointer through: the round, the prompt, both sides' scores,
-///   round wins, passes and card counts;
-/// - top right, text: the latest log lines;
-/// - bottom left, text: the hovered card;
-/// - bottom right, a [HudPanel]: why the last click did nothing, the commands (Done, Pass, End turn,
-///   the leader ability) and the choice panel, one button per option;
-/// - over everything once the match is over, a panel with the result and a new match.
+/// - top left, text that lets the pointer through: the round and the prompt;
+/// - left edge, text: the latest log lines (the history strip's place, design system 9.2);
+/// - right side, text: the hovered card (the info panel's place);
+/// - right side, lower, a [HudPanel]: why the last click did nothing, the commands (Done, Pass,
+///   End turn, the leader ability) and the choice panel, one button per option;
+/// - once the match is over and its last action shown, a scrim over everything with the result
+///   banner: the verdict on the side's cloth, the rounds' scores, and a new match.
 public final class MatchHud {
 
     public static final String INFO = "match-info";
@@ -32,22 +34,20 @@ public final class MatchHud {
     public static final String CARD = "match-card";
     public static final String ACTIONS = "match-actions";
     public static final String RESULT = "match-result";
+    public static final String BANNER = "match-banner";
     public static final String NEW_MATCH = "match-new";
 
     private MatchHud() {
     }
 
     /// @param submit   what a command or option button does with its action
-    /// @param newMatch what the result panel's button does
-    public static List<Widget> of(MatchStatus status, Consumer<Action> submit, Runnable newMatch) {
+    /// @param newMatch what the result screen's button does
+    /// @param playing  whether an action is being shown: the result waits for it to end
+    public static List<Widget> of(MatchStatus status, Consumer<Action> submit, Runnable newMatch, boolean playing) {
         var widgets = new ArrayList<Widget>();
         widgets.add(new Column(List.of(
                 new Text("Round " + status.round(), Attributes.NONE.classes("match-title")),
-                new Text(status.prompt(), Attributes.NONE.classes("match-prompt")),
-                new Text(side("You", status.you())),
-                new Text(counts(status.you())),
-                new Text(side("Opponent", status.opponent())),
-                new Text(counts(status.opponent()))),
+                new Text(status.prompt(), Attributes.NONE.classes("match-prompt"))),
                 Attributes.NONE.id(INFO).classes("match-text")));
         widgets.add(new Column(status.log().stream().<Widget>map(Text::new).toList(),
                 Attributes.NONE.id(LOG).classes("match-text")));
@@ -70,22 +70,39 @@ public final class MatchHud {
         if (!panel.isEmpty()) {
             widgets.add(new HudPanel(panel, Attributes.NONE.id(ACTIONS)));
         }
-        status.result().ifPresent(result -> widgets.add(new HudPanel(List.of(
-                new Text(result, Attributes.NONE.classes("match-result-title")),
-                new Button("New match", newMatch).withAttributes(Attributes.NONE.id(NEW_MATCH))),
-                Attributes.NONE.id(RESULT))));
+        if (!playing) {
+            status.result().ifPresent(result -> widgets.add(result(result, newMatch)));
+        }
         return widgets;
     }
 
-    /// `You 34 · melee 20 · ranged 14 · rounds 1 · passed`.
-    static String side(String who, SideStatus side) {
-        return who + " " + side.total() + " · melee " + side.melee() + " · ranged " + side.ranged()
-                + " · rounds won " + side.roundWins() + (side.passed() ? " · passed" : "");
+    /// The result screen: a scrim that stops the pointer, and the banner on it.
+    static Widget result(MatchResult result, Runnable newMatch) {
+        var lines = new ArrayList<Widget>();
+        lines.add(new Text(result.verdict().title().toUpperCase(Locale.ROOT), Attributes.NONE.classes("match-result-title")));
+        lines.add(new Text(result.summary(), Attributes.NONE.classes("match-result-line")));
+        for (var round : result.rounds()) {
+            lines.add(new Text(round(round), Attributes.NONE.classes("match-result-line")));
+        }
+        lines.add(new Text("Rounds won " + result.playerWins() + " – " + result.opponentWins(),
+                Attributes.NONE.classes("match-result-line")));
+        lines.add(new Button("New match", newMatch).withAttributes(Attributes.NONE.id(NEW_MATCH)));
+        var banner = new Column(lines, Attributes.NONE.id(BANNER).classes(cloth(result.verdict())));
+        return new HudPanel(List.of(banner), Attributes.NONE.id(RESULT));
     }
 
-    /// `hand 7 · deck 12 · graveyard 4`.
-    static String counts(SideStatus side) {
-        return "  hand " + side.hand() + " · deck " + side.deck() + " · graveyard " + side.graveyard();
+    /// `Round 2   34 – 28`.
+    static String round(MatchResult.RoundScore round) {
+        return "Round " + round.round() + "   " + round.player() + " – " + round.opponent();
+    }
+
+    /// The banner's class: the victory cloth, the opponent's colour, or plain.
+    static String cloth(MatchResult.Verdict verdict) {
+        return switch (verdict) {
+            case VICTORY -> "result-victory";
+            case DEFEAT -> "result-defeat";
+            case DRAW -> "result-draw";
+        };
     }
 
     private static List<Widget> buttons(List<Command> commands, Consumer<Action> submit) {

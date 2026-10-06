@@ -32,7 +32,7 @@ export JAVA_HOME=~/.jdks/corretto-25.0.4.1
 | `:sim` | console match driver, AI-vs-AI batch runner, vanilla and scripted demo decks |
 | `:render` | the board scene on SDL_GPU, drawn in a Goldberry `canvas3d`: maths, camera, the instanced card mesh, board layout, picking, HLSL shaders ([ADR 0038](docs/adr/0038-spike-a-gpu-board-in-goldberry.md), [docs/render.md](docs/render.md)); the colour tokens (`render.token`, [ADR 0042](docs/adr/0042-palette-sampler-and-colour-tokens.md)) |
 | `:audio` | sound: for now the cue model and the hand-edited cue map the cue player will read ([ADR 0041](docs/adr/0041-cue-map-draft.md)) |
-| `:app` | the Goldberry shell: a match against the AI on the 3D board (`app.match`: session, projection, click input, HUD, the screen; [ADR 0043](docs/adr/0043-m3-slice-1-match-on-the-board.md)); M0 Spike A's demo board with `--spike` |
+| `:app` | the Goldberry shell: a match against the AI on the 3D board (`app.match`: session, projection, click and drag input, the presenter, the HUD and the board's signs, the screen; [ADR 0043](docs/adr/0043-m3-slice-1-match-on-the-board.md) to [ADR 0046](docs/adr/0046-m3-slice-4-the-full-hud.md)); M0 Spike A's demo board with `--spike` |
 | `:tools` | `gwent-tools grab` (asset grabber), `card-import` (report: what the dump holds, keyword histogram, coverage), `probe-media` (video survey through Goldberry), `premium` (bakes the premium videos into the game's streams, [ADR 0016](docs/adr/0016-premium-video-pipeline.md)), `atlas` (bakes the frame set into atlases with a measured layout, [ADR 0040](docs/adr/0040-frame-atlases.md)), `cues` (checks the cue map against the game and an audio pack, [ADR 0041](docs/adr/0041-cue-map-draft.md)) and `palette` (the palette sampler: measures colour tokens on reference pictures, [ADR 0042](docs/adr/0042-palette-sampler-and-colour-tokens.md)) |
 
 ## Collect the assets
@@ -86,7 +86,7 @@ See [docs/tools/palette.md](docs/tools/palette.md).
 ./gradlew -q run --args='--spike --frames=600 --stress=2000'  # measure: 600 frames with 2,000 more cards
 ```
 
-Every action is animated (ADR 0044); clicks wait while a blocking clip plays. Drag a hand card onto a row (or click it, then the row) to play it; marked cards are what a click can act on (mulligan swaps, playable cards, orders, targets). Choices off the table, Done, Pass, End turn and the leader ability are in the panel at the bottom right. Needs a GPU (Vulkan, Metal or Direct3D 12). See [docs/render.md](docs/render.md) for the options and for recompiling the shaders.
+Every action is animated (ADR 0044); clicks wait while a blocking clip plays. Drag a hand card onto a row (or click it, then the row) to play it; marked cards are what a click can act on (mulligan swaps, playable cards, orders, targets). Choices off the table, Done, Pass, End turn and the leader ability are in the panel at the right; your leader lies left of your rows and a click on it uses the ability. The board shows row totals, both totals, crowns, the turn coin, hand, deck and graveyard counts, "PASSED" plaques and banners for the coin, turns and rounds, and the match ends on a result banner (ADR 0046). Needs a GPU (Vulkan, Metal or Direct3D 12). See [docs/render.md](docs/render.md) for the options and for recompiling the shaders.
 
 The game and the tools log through Logback to stderr: the game's and Goldberry's loggers at INFO. `-Dgwent.log.level=DEBUG` raises them (pass it in `JAVA_TOOL_OPTIONS` with Gradle); the configuration is `app/src/main/resources/logback.xml` and `tools/src/main/resources/logback.xml`.
 

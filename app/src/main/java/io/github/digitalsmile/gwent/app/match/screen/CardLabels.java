@@ -21,8 +21,9 @@ import java.util.function.Supplier;
 
 /// The numbers of the visible cards, painted over the scene on a Goldberry `canvas` (ADR 0043):
 /// a unit's power at its badge (top left), in the boosted or damaged colour when it differs from
-/// the printed value, and its armor at the top right. A stand-in until the face cache draws the
-/// digits on the cards (design system, "only digits in 3D").
+/// the printed value, and its armor at the top right; the charges left of an Order or a leader
+/// ability, or its cooldown, at the bottom centre (the counter coin, ADR 0046). A stand-in until the
+/// face cache draws the digits on the cards (design system, "only digits in 3D").
 ///
 /// The canvas handles no pointer, so clicks on a number reach the scene behind it.
 public record CardLabels(Supplier<BoardScene> scene, Supplier<Map<Integer, CardView>> views, LabelInks inks)
@@ -31,6 +32,8 @@ public record CardLabels(Supplier<BoardScene> scene, Supplier<Map<Integer, CardV
     /// The badge's centre and the armor's in card space: 0.12 in from the face's top corners.
     static final Vec3 BADGE = new Vec3(-CardMesh.WIDTH / 2 + 0.12f, CardMesh.HEIGHT / 2 - 0.12f, CardMesh.THICKNESS / 2);
     static final Vec3 ARMOR = new Vec3(CardMesh.WIDTH / 2 - 0.12f, CardMesh.HEIGHT / 2 - 0.12f, CardMesh.THICKNESS / 2);
+    /// The counter's centre: the bottom middle of the face (design system 3, "Counter").
+    static final Vec3 COUNTER = new Vec3(0, -CardMesh.HEIGHT / 2 + 0.14f, CardMesh.THICKNESS / 2);
 
     public CardLabels {
         Objects.requireNonNull(scene, "scene");
@@ -58,13 +61,15 @@ public record CardLabels(Supplier<BoardScene> scene, Supplier<Map<Integer, CardV
         }
     }
 
-    /// The labels for a view of `aspect`: power for every visible unit, armor above zero.
+    /// The labels for a view of `aspect`: power for every visible unit, armor above zero, charges
+    /// above zero, else a cooldown above zero.
     public List<Label> labels(double aspect) {
         var scene = this.scene.get();
         var views = this.views.get();
         var out = new ArrayList<Label>();
         var badges = scene.anchors(BADGE, aspect);
         var armors = scene.anchors(ARMOR, aspect);
+        var counters = scene.anchors(COUNTER, aspect);
         for (int i = 0; i < badges.size(); i++) {
             var view = views.get(badges.get(i).key());
             if (view == null || view.hidden()) {
@@ -76,6 +81,11 @@ public record CardLabels(Supplier<BoardScene> scene, Supplier<Map<Integer, CardV
             }
             if (card.armor() > 0) {
                 out.add(label(armors.get(i), Integer.toString(card.armor()), inks.armor()));
+            }
+            if (card.charges() > 0) {
+                out.add(label(counters.get(i), Integer.toString(card.charges()), inks.counter()));
+            } else if (card.cooldown() > 0) {
+                out.add(label(counters.get(i), Integer.toString(card.cooldown()), inks.counter()));
             }
         }
         return out;

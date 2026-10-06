@@ -13,6 +13,7 @@ import io.github.digitalsmile.gwent.rules.action.Action.EndMulligan;
 import io.github.digitalsmile.gwent.rules.action.Action.Mulligan;
 import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
 import io.github.digitalsmile.gwent.rules.action.Action.PlaySpecial;
+import io.github.digitalsmile.gwent.rules.action.Action.UseLeader;
 import io.github.digitalsmile.gwent.rules.action.Action.UseOrder;
 import io.github.digitalsmile.gwent.rules.resolution.PendingChoice;
 import io.github.digitalsmile.gwent.rules.state.Row;
@@ -113,5 +114,18 @@ class BoardInputTest {
         assertEquals(new Submit(new UseOrder(card)),
                 BoardInput.click(session.state(), HUMAN, legal, NONE, new Target.OnCard(card)));
         assertTrue(BoardInput.marks(session.state(), HUMAN, legal, NONE).contains(card));
+    }
+
+    @Test
+    void theLeaderAbilityIsUsedByClickingTheLeader() {
+        var session = MatchFixture.starter(37);
+        assertTrue(MatchFixture.advance(session, legal -> legal.contains(new UseLeader()), 37));
+        var state = session.state();
+        var legal = session.legalActions();
+        int leader = state.leaderInstance(HUMAN);
+        assertEquals(new Submit(new UseLeader()), BoardInput.click(state, HUMAN, legal, NONE, new Target.OnCard(leader)));
+        assertTrue(BoardInput.marks(state, HUMAN, legal, NONE).contains(leader));
+        assertInstanceOf(Nothing.class, BoardInput.click(state, HUMAN, legal, NONE,
+                new Target.OnCard(state.leaderInstance(MatchSession.AI))), "the opponent's leader does nothing");
     }
 }

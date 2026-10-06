@@ -15,5 +15,6 @@ class LabelInksTest {
         assertEquals(0xFFF71412, inks.power(-1), "damage");
         assertEquals(0xFFF0DDBD, inks.armor());
         assertEquals(0xD00A0807, inks.disc(), "ink-900, translucent");
+        assertEquals(0xFFC4A85B, inks.counter(), "counter");
     }
 }

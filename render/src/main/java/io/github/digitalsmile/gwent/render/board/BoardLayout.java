@@ -42,6 +42,17 @@ public final class BoardLayout {
     public static final float OPPONENT_HAND_PITCH = 0.42f;
     /// The piles' distance from the centre line: beside the hands (design system 2.2).
     public static final float PILE_X = HAND_WIDTH / 2 + 0.9f;
+    /// How many cards one layer of a pile stands for, how many layers a pile shows at most, and how
+    /// far apart its layers lie (ADR 0046).
+    public static final int CARDS_PER_LAYER = 2;
+    public static final int MAX_LAYERS = 12;
+    public static final float LAYER_STEP = CardMesh.THICKNESS + 0.002f;
+    /// The leader slots' x: left of the rows, level with each side's ranged row (design system 2.2,
+    /// "Player leader area"; ADR 0046).
+    public static final float LEADER_X = -(ROW_HALF_WIDTH + 0.95f);
+    /// Where a row's total is shown: on the board, just past the right end of the row (design
+    /// system 2.2, "Row tiles"; ADR 0046).
+    public static final float ROW_TOTAL_X = ROW_HALF_WIDTH + 0.2f;
 
     /// A card's centre over the surface: half its thickness and a hair, so it never touches.
     public static final float REST_Y = CardMesh.THICKNESS / 2 + 0.002f;
@@ -120,6 +131,39 @@ public final class BoardLayout {
         float x = pile.isDeck() ? PILE_X : -PILE_X;
         float z = pile.isPlayers() ? HAND_Z : OPPONENT_HAND_Z;
         return CardPose.of(new Vec3(x, REST_Y, z), pile.isDeck() ? FACE_DOWN : FACE_UP);
+    }
+
+    /// How many layers a pile of `count` cards shows: one per [#CARDS_PER_LAYER] cards begun, at
+    /// most [#MAX_LAYERS]; none for an empty pile.
+    public static int layers(int count) {
+        return count <= 0 ? 0 : Math.min(MAX_LAYERS, (count + CARDS_PER_LAYER - 1) / CARDS_PER_LAYER);
+    }
+
+    /// Layer `layer` of a pile, 0 the bottom one, at [#pile].
+    public static CardPose pileLayer(Pile pile, int layer) {
+        var base = pile(pile);
+        return new CardPose(base.position().plus(new Vec3(0, layer * LAYER_STEP, 0)), base.pitch(), base.scale());
+    }
+
+    /// Just over the top of a pile of `count` cards: where a card arriving lands and a card leaving
+    /// starts from.
+    public static CardPose pileTop(Pile pile, int count) {
+        return pileLayer(pile, layers(count));
+    }
+
+    /// A side's leader slot, face up: the player's when `players`, else the opponent's.
+    public static CardPose leader(boolean players) {
+        return CardPose.of(new Vec3(LEADER_X, REST_Y, players ? RANGED_Z : -RANGED_Z), FACE_UP);
+    }
+
+    /// The point on the surface where `lane`'s total is shown.
+    ///
+    /// @throws IllegalArgumentException for a hand
+    public static Vec3 rowTotal(Lane lane) {
+        if (!lane.isRow()) {
+            throw new IllegalArgumentException(lane + " is not a row");
+        }
+        return new Vec3(ROW_TOTAL_X, 0, laneZ(lane));
     }
 
     /// The board row whose area holds `point`, a point on the surface (y = 0); empty off the rows,

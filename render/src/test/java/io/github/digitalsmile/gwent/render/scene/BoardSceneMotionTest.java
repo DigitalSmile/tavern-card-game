@@ -82,6 +82,39 @@ class BoardSceneMotionTest {
     }
 
     @Test
+    void cardsComeFromAndGoToTheTopOfTheirPile() {
+        scene.piles(Map.of(Pile.PLAYER_DECK, new PileStack(10, LOOK), Pile.PLAYER_GRAVEYARD, new PileStack(4, LOOK)));
+        scene.cards(List.of(card(1, Lane.PLAYER_HAND), card(2, Lane.PLAYER_MELEE)));
+        scene.cards(List.of(card(1, Lane.PLAYER_HAND), card(3, Lane.PLAYER_HAND)),
+                new Motion(TOKENS, Map.of(3, Pile.PLAYER_DECK), Map.of(2, Pile.PLAYER_GRAVEYARD), Map.of()));
+        assertTrue(centre(1).near(BoardLayout.pileTop(Pile.PLAYER_DECK, 10).position(), 1e-5f), "drawn off the top");
+        now = MOVE * 0.999;
+        var ghost = scene.instances().get(2).model().transformPoint(Vec3.ZERO);
+        var top = BoardLayout.pileTop(Pile.PLAYER_GRAVEYARD, 4).position();
+        assertTrue(ghost.near(top, 0.05f), "at the graveyard: " + ghost);
+        assertEquals(top.y(), ghost.y(), 0.005, "laid on its top, not into it");
+    }
+
+    @Test
+    void thePilesAreDrawnLayerByLayerAfterTheCardsAndNeverPicked() {
+        var back = new CardLook(0, false, 0);
+        scene.cards(List.of(card(1, Lane.PLAYER_HAND)));
+        long revision = scene.revision();
+        scene.piles(Map.of(Pile.OPPONENT_DECK, new PileStack(7, back), Pile.OPPONENT_GRAVEYARD, new PileStack(0, LOOK)));
+        assertTrue(scene.revision() > revision);
+        var instances = scene.instances();
+        assertEquals(1 + BoardLayout.layers(7), instances.size(), "an empty pile draws nothing");
+        assertEquals(back, instances.getLast().look());
+        var top = instances.getLast().model().transformPoint(Vec3.ZERO);
+        assertTrue(top.near(BoardLayout.pileLayer(Pile.OPPONENT_DECK, BoardLayout.layers(7) - 1).position(), 1e-5f));
+        var screen = scene.camera().screen(BoardLayout.pile(Pile.OPPONENT_DECK).position(), 16 / 9.0);
+        assertEquals(Optional.empty(), scene.pick(screen.x(), screen.y(), 16 / 9.0));
+        revision = scene.revision();
+        scene.piles(Map.of(Pile.OPPONENT_DECK, new PileStack(7, back), Pile.OPPONENT_GRAVEYARD, new PileStack(0, LOOK)));
+        assertEquals(revision, scene.revision(), "the same piles change nothing");
+    }
+
+    @Test
     void aStaggerDelaysTheStart() {
         scene.cards(List.of(card(1, Lane.PLAYER_HAND)));
         var start = centre(0);

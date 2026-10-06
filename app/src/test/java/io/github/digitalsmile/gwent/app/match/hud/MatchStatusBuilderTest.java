@@ -38,14 +38,12 @@ class MatchStatusBuilderTest {
     }
 
     @Test
-    void aTurnOffersPassAndCountsTheSides() {
+    void aTurnOffersPass() {
         var session = MatchFixture.vanilla(52);
         MatchFixture.advance(session, legal -> legal.stream().anyMatch(a -> a instanceof PlayCard), 52);
         var status = status(session);
         assertTrue(status.commands().contains(new Command("Pass", new Pass())));
         assertTrue(status.prompt().startsWith("Your turn"), status.prompt());
-        assertEquals(session.state().zoneSize(HUMAN, Zone.HAND), status.you().hand());
-        assertEquals(session.state().score(1), status.opponent().total());
         assertTrue(status.question().isEmpty());
     }
 
@@ -94,6 +92,14 @@ class MatchStatusBuilderTest {
     }
 
     @Test
+    void aLeaderShowsItsChargesAndCooldown() {
+        var def = TestCards.unit(6, 0);
+        var view = new CardView(40, HUMAN, Zone.COMMAND, Optional.of(new CardView.Known("Leader", def, 0, 0, List.of(),
+                "", 2, 1)));
+        assertTrue(MatchStatusBuilder.describe(view).get(1).contains("· charges 2 · cooldown 1"));
+    }
+
+    @Test
     void theLogKeepsTheLatestLinesAndTheEndHasAResult() {
         var session = MatchFixture.vanilla(55);
         MatchFixture.advance(session, _ -> false, 55);
@@ -105,8 +111,24 @@ class MatchStatusBuilderTest {
                 Optional.empty(), log, Optional.empty());
         assertEquals(MatchStatusBuilder.LOG_LINES, status.log().size());
         assertEquals("line 19", status.log().getLast());
-        assertTrue(status.result().isPresent());
         assertTrue(status.commands().isEmpty());
+        var state = session.state();
+        var result = status.result().orElseThrow();
+        assertEquals(state.round(), result.rounds().size(), "every round played");
+        assertEquals(new MatchResult.RoundScore(1, state.roundScore(1, HUMAN), state.roundScore(1, 1 - HUMAN)),
+                result.rounds().getFirst());
+        assertEquals(state.roundWins(HUMAN), result.playerWins());
+        var outcome = state.result().orElseThrow();
+        assertEquals(outcome.isDraw() ? MatchResult.Verdict.DRAW : outcome.winner() == HUMAN
+                ? MatchResult.Verdict.VICTORY : MatchResult.Verdict.DEFEAT, result.verdict());
+        assertEquals(EventLines.verdict(outcome, HUMAN, "the match"), result.summary());
+    }
+
+    @Test
+    void theVerdictsHaveTheirTitles() {
+        assertEquals("Victory", MatchResult.Verdict.VICTORY.title());
+        assertEquals("Defeat", MatchResult.Verdict.DEFEAT.title());
+        assertEquals("Draw", MatchResult.Verdict.DRAW.title());
     }
 
     private static MatchStatus status(MatchSession session) {

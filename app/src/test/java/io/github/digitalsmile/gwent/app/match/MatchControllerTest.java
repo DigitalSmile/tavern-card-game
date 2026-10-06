@@ -2,6 +2,7 @@ package io.github.digitalsmile.gwent.app.match;
 
 import io.github.digitalsmile.gwent.ai.agent.RandomAgent;
 import io.github.digitalsmile.gwent.app.match.input.Target;
+import io.github.digitalsmile.gwent.app.match.view.MatchProjection;
 import io.github.digitalsmile.gwent.render.board.Lane;
 import io.github.digitalsmile.gwent.rules.action.Action.EndMulligan;
 import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
@@ -132,6 +133,17 @@ class MatchControllerTest {
         assertEquals(Zone.MELEE, change.after().view(card).orElseThrow().zone());
         assertTrue(change.events().stream().anyMatch(e -> e instanceof Event.CardPlayed));
         assertTrue(controller.takeChange().isEmpty(), "once");
+    }
+
+    @Test
+    void theOpeningGoesFromAnEmptyTableToTheDealtOne() {
+        var controller = MatchFixture.controller(MatchFixture.vanilla(20));
+        var opening = controller.opening();
+        assertEquals(MatchProjection.Table.EMPTY, opening.before());
+        assertEquals(controller.table(), opening.after());
+        assertTrue(opening.events().stream().anyMatch(e -> e instanceof Event.CoinFlipped), "the coin is tossed");
+        assertTrue(opening.events().stream().anyMatch(e -> e instanceof Event.CardDrawn), "and the hands dealt");
+        assertTrue(controller.takeChange().isEmpty(), "the opening is not an action's change");
     }
 
     @Test

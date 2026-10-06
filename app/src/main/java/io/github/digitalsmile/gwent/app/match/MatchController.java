@@ -37,6 +37,7 @@ public final class MatchController {
     private Optional<String> message = Optional.empty();
     private OptionalLong aiPending = OptionalLong.empty();
     private Optional<Change> change = Optional.empty();
+    private final Change opening;
 
     /// What the last action changed: the table before and after it and its events, for the presenter.
     public record Change(MatchProjection.Table before, MatchProjection.Table after, List<Event> events) {
@@ -52,6 +53,13 @@ public final class MatchController {
         this.names = Objects.requireNonNull(names, "names");
         record(session.events());
         refresh();
+        opening = new Change(MatchProjection.Table.EMPTY, table, session.events());
+    }
+
+    /// How the match began, for the presenter (ADR 0046): from an empty table to the dealt one, with
+    /// the coin toss, the stratagem and the opening draws.
+    public Change opening() {
+        return opening;
     }
 
     public MatchSession session() {

@@ -46,6 +46,21 @@ class CardLabelsTest {
         assertTrue(labels.stream().allMatch(l -> l.fx() > 0 && l.fx() < 1 && l.fy() > 0 && l.fy() < 1));
     }
 
+    @Test
+    void aCardWithChargesShowsThemAtTheBottomElseItsCooldown() {
+        var scene = BoardScene.board();
+        scene.cards(List.of(new SceneCard(1, Placement.in(Lane.PLAYER_MELEE), LOOK),
+                new SceneCard(2, Placement.in(Lane.PLAYER_MELEE), LOOK)));
+        var def = TestCards.special(13);
+        var charged = new CardView(1, 0, Zone.MELEE, Optional.of(new CardView.Known("A", def, 0, 0, List.of(), "", 2, 0)));
+        var cooling = new CardView(2, 0, Zone.MELEE, Optional.of(new CardView.Known("B", def, 0, 0, List.of(), "", -1, 3)));
+        var labels = new CardLabels(() -> scene, () -> Map.of(1, charged, 2, cooling), INKS).labels(16 / 9.0);
+        assertEquals(List.of("2", "3"), labels.stream().map(CardLabels.Label::text).toList());
+        assertTrue(labels.stream().allMatch(l -> l.ink() == INKS.counter()));
+        var badge = scene.anchors(CardLabels.BADGE, 16 / 9.0).getFirst();
+        assertTrue(labels.getFirst().fy() > badge.fy(), "below the power badge, at the bottom of the face");
+    }
+
     private static CardView known(int id, CardDef def, int power, int armor, Zone zone) {
         return new CardView(id, 0, zone, Optional.of(new CardView.Known("Card " + def.id(), def, power, armor, List.of(), "")));
     }

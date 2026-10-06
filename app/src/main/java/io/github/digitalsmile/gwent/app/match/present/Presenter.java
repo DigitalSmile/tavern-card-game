@@ -2,6 +2,9 @@ package io.github.digitalsmile.gwent.app.match.present;
 
 import io.github.digitalsmile.gwent.app.match.view.CardView;
 import io.github.digitalsmile.gwent.app.match.view.MatchProjection;
+import io.github.digitalsmile.gwent.app.match.view.PileView;
+import io.github.digitalsmile.gwent.app.match.view.Scoreboard;
+import io.github.digitalsmile.gwent.app.match.view.Seat;
 import io.github.digitalsmile.gwent.render.board.Lane;
 import io.github.digitalsmile.gwent.render.board.Pile;
 import io.github.digitalsmile.gwent.render.motion.MotionTokens;
@@ -19,7 +22,9 @@ import io.github.digitalsmile.gwent.rules.event.Event.CardPutInDeck;
 import io.github.digitalsmile.gwent.rules.event.Event.CardSpawned;
 import io.github.digitalsmile.gwent.rules.event.Event.CardSummoned;
 import io.github.digitalsmile.gwent.rules.event.Event.CardTransformed;
+import io.github.digitalsmile.gwent.rules.event.Event.CoinFlipped;
 import io.github.digitalsmile.gwent.rules.event.Event.MulliganSwapped;
+import io.github.digitalsmile.gwent.rules.event.Event.OrderUsed;
 import io.github.digitalsmile.gwent.rules.event.Event.Passed;
 import io.github.digitalsmile.gwent.rules.event.Event.PowerChanged;
 import io.github.digitalsmile.gwent.rules.event.Event.RoundEnded;
@@ -30,6 +35,7 @@ import io.github.digitalsmile.gwent.rules.event.Event.StatusChanged;
 import io.github.digitalsmile.gwent.rules.event.Event.TurnStarted;
 import io.github.digitalsmile.gwent.rules.event.PowerChangeCause;
 import io.github.digitalsmile.gwent.rules.state.GameState;
+import io.github.digitalsmile.gwent.rules.state.Outcome;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 
 import java.util.ArrayList;
@@ -55,7 +61,12 @@ import java.util.TreeSet;
 /// tokens): a draw `move`, the next draw a `stagger` later; a play by the human `move`, by the
 /// opponent `base + slow + move` (flip, hold, travel); damage `slow - fast`, a boost `slow / 2`; a
 /// destroy `fast + move`; the end of a round `slow + epic`, then the sweep to the graveyards 30 ms
-/// apart; a turn change `base + fast`; a pass `2 fast`. Events the view does not show make no beat.
+/// apart; a turn change `base + fast`; a pass `2 fast`; the coin toss `epic + base + fast`; an Order
+/// `base`. Events the view does not show make no beat.
+///
+/// The coin, turns, passes and rounds are [Cue]s (ADR 0046): each keyframe carries the
+/// [Scoreboard] as the cues so far left it, and the piles as the cards still on their way left them
+/// (a deck counts down as its cards are drawn). The last keyframe's board is the state's.
 ///
 /// A card's place changes at the first beat that moves it, or, when it leaves the table, at the
 /// last; its numbers at the last beat that changes them. Changes no event explains happen at once.
@@ -95,14 +106,24 @@ public final class Presenter {
             var shown = beats.stream().filter(beat -> beat.shown().contains(key)).map(Beat::at).reduce((a, b) -> b);
             showAt.put(key, Math.max(placeAt.get(key), shown.orElse(0.0)));
         }
+        var cued = beats.stream().filter(beat -> beat.cue().isPresent()).toList();
         var times = new TreeSet<Double>();
         times.add(0.0);
         times.addAll(placeAt.values());
         times.addAll(showAt.values());
+        cued.forEach(beat -> times.add(beat.at()));
         var origins = origins(events, viewer);
+        var exits = new HashMap<Integer, Pile>();
+        for (int key : keys) {
+            if (after.view(key).isEmpty()) {
+                pile(state.zoneOf(key), state.sideOf(key), viewer).ifPresent(pile -> exits.put(key, pile));
+            }
+        }
         var keyframes = new ArrayList<Keyframe>();
         for (double at : times) {
-            keyframes.add(keyframe(at, before, after, keys, placeAt, showAt, origins, state, viewer));
+            var cues = cued.stream().filter(beat -> beat.at() == at).map(beat -> beat.cue().orElseThrow()).toList();
+            var board = at == times.last() ? after.board() : board(at, before, after, cued, placeAt, origins, exits);
+            keyframes.add(keyframe(at, before, after, keys, placeAt, showAt, origins, exits, board, cues));
         }
         double blocking = beats.stream().mapToDouble(Beat::end).max().orElse(0);
         return new Timeline(keyframes, Math.max(blocking, times.last()));
@@ -132,7 +153,7 @@ public final class Presenter {
                 case OTHER -> 0;
             };
             double start = s.kind() == lastKind && chain > 0 ? lastStart + chain : cursor;
-            beats.add(new Beat(start, s.duration(), s.placed(), s.shown()));
+            beats.add(new Beat(start, s.duration(), s.placed(), s.shown(), s.cue()));
             cursor = Math.max(cursor, start + s.duration());
             lastStart = start;
             lastKind = s.kind();
@@ -140,22 +161,26 @@ public final class Presenter {
         return beats;
     }
 
-    private record Step(Kind kind, double duration, Set<Integer> placed, Set<Integer> shown) {
+    private record Step(Kind kind, double duration, Set<Integer> placed, Set<Integer> shown, Optional<Cue> cue) {
 
         static Optional<Step> place(Kind kind, double duration, int... keys) {
             var set = new TreeSet<Integer>();
             for (int key : keys) {
                 set.add(key);
             }
-            return Optional.of(new Step(kind, duration, set, Set.of()));
+            return Optional.of(new Step(kind, duration, set, Set.of(), Optional.empty()));
         }
 
         static Optional<Step> show(double duration, int key) {
-            return Optional.of(new Step(Kind.OTHER, duration, Set.of(), Set.of(key)));
+            return Optional.of(new Step(Kind.OTHER, duration, Set.of(), Set.of(key), Optional.empty()));
         }
 
         static Optional<Step> pause(double duration) {
-            return Optional.of(new Step(Kind.OTHER, duration, Set.of(), Set.of()));
+            return Optional.of(new Step(Kind.OTHER, duration, Set.of(), Set.of(), Optional.empty()));
+        }
+
+        static Optional<Step> announce(double duration, Cue cue) {
+            return Optional.of(new Step(Kind.OTHER, duration, Set.of(), Set.of(), Optional.of(cue)));
         }
     }
 
@@ -188,11 +213,85 @@ public final class Presenter {
             case ArmorChanged(int id, int before, int after, var _) when before != after -> Step.show(base, id);
             case StatusChanged(int id, var _, boolean _) -> Step.show(base, id);
             case CardTransformed(int id, int _, int _) -> Step.show(base, id);
-            case TurnStarted _ -> Step.pause(base + fast);
-            case Passed _ -> Step.pause(2 * fast);
-            case RoundEnded _ -> Step.pause(slow + epic);
-            case RoundStarted _ -> Step.pause(base);
+            case OrderUsed(int _, int id, int _) -> Step.show(base, id);
+            case CoinFlipped(int first) -> Step.announce(epic + base + fast, new Cue.Coin(Seat.of(first, viewer)));
+            case TurnStarted(int player) -> Step.announce(base + fast, new Cue.Turn(Seat.of(player, viewer)));
+            case Passed(int player, boolean _) -> Step.announce(2 * fast, new Cue.Pass(Seat.of(player, viewer)));
+            case RoundEnded(int round, int score0, int score1, var outcome, int wins0, int wins1) ->
+                    Step.announce(slow + epic, roundOver(round, score0, score1, outcome, wins0, wins1, viewer));
+            case RoundStarted(int round, int _) -> Step.announce(base, new Cue.RoundStart(round));
             default -> Optional.empty();
+        };
+    }
+
+    private static Cue.RoundOver roundOver(int round, int score0, int score1, Outcome outcome, int wins0, int wins1,
+                                           int viewer) {
+        var winner = switch (outcome) {
+            case PLAYER_0_WINS -> Optional.of(Seat.of(0, viewer));
+            case PLAYER_1_WINS -> Optional.of(Seat.of(1, viewer));
+            case DRAW -> Optional.<Seat>empty();
+        };
+        return viewer == 0
+                ? new Cue.RoundOver(round, score0, score1, winner, wins0, wins1)
+                : new Cue.RoundOver(round, score1, score0, winner, wins1, wins0);
+    }
+
+    /// The scoreboard at `at`: the one before the action, changed by every cue so far, with the
+    /// piles the cards still on their way leave (the state's piles, the cards yet to leave a pile
+    /// still in it, the cards yet to arrive not yet).
+    private static Scoreboard board(double at, MatchProjection.Table before, MatchProjection.Table after, List<Beat> cued,
+                                    Map<Integer, Double> placeAt, Map<Integer, Pile> origins, Map<Integer, Pile> exits) {
+        var board = before.board();
+        for (var beat : cued) {
+            if (beat.at() <= at) {
+                board = cue(board, beat.cue().orElseThrow());
+            }
+        }
+        for (var seat : Seat.values()) {
+            var side = board.side(seat);
+            var deck = pending(seat == Seat.PLAYER ? Pile.PLAYER_DECK : Pile.OPPONENT_DECK, at, placeAt, origins, exits);
+            var graveyard = pending(seat == Seat.PLAYER ? Pile.PLAYER_GRAVEYARD : Pile.OPPONENT_GRAVEYARD, at, placeAt,
+                    origins, exits);
+            var was = before.board().side(seat);
+            var is = after.board().side(seat);
+            board = board.with(seat, side.withPiles(
+                    is.deck().withCount(Math.max(0, is.deck().count() + deck)),
+                    new PileView(Math.max(0, is.graveyard().count() + graveyard),
+                            graveyard != 0 ? was.graveyard().top() : is.graveyard().top())));
+        }
+        return board;
+    }
+
+    /// How many more cards `pile` holds at `at` than in the end: the ones still to leave it, less
+    /// the ones still to arrive.
+    private static int pending(Pile pile, double at, Map<Integer, Double> placeAt, Map<Integer, Pile> origins,
+                               Map<Integer, Pile> exits) {
+        int out = 0;
+        for (var entry : origins.entrySet()) {
+            if (entry.getValue() == pile && placeAt.getOrDefault(entry.getKey(), 0.0) > at) {
+                out++;
+            }
+        }
+        for (var entry : exits.entrySet()) {
+            if (entry.getValue() == pile && placeAt.getOrDefault(entry.getKey(), 0.0) > at) {
+                out--;
+            }
+        }
+        return out;
+    }
+
+    /// What `cue` changes on the board.
+    static Scoreboard cue(Scoreboard board, Cue cue) {
+        return switch (cue) {
+            case Cue.Coin(var first) -> board.withTurn(Optional.of(first));
+            case Cue.Turn(var seat) -> board.withTurn(Optional.of(seat));
+            case Cue.Pass(var seat) -> board.with(seat, board.side(seat).withPassed(true));
+            case Cue.RoundOver(int _, int _, int _, var _, int playerWins, int opponentWins) -> board
+                    .with(Seat.PLAYER, board.player().withRoundWins(playerWins))
+                    .with(Seat.OPPONENT, board.opponent().withRoundWins(opponentWins));
+            case Cue.RoundStart(int round) -> board.withRound(round)
+                    .with(Seat.PLAYER, board.player().withPassed(false))
+                    .with(Seat.OPPONENT, board.opponent().withPassed(false));
         };
     }
 
@@ -244,7 +343,7 @@ public final class Presenter {
 
     private static Keyframe keyframe(double at, MatchProjection.Table before, MatchProjection.Table after, Set<Integer> keys,
                                      Map<Integer, Double> placeAt, Map<Integer, Double> showAt, Map<Integer, Pile> origins,
-                                     GameState state, int viewer) {
+                                     Map<Integer, Pile> leaving, Scoreboard board, List<Cue> cues) {
         var shown = new ArrayList<Slot>();
         var entrances = new HashMap<Integer, Pile>();
         var exits = new HashMap<Integer, Pile>();
@@ -264,8 +363,8 @@ public final class Presenter {
             }
             if (before.view(key).isEmpty()) {
                 Optional.ofNullable(origins.get(key)).ifPresent(pile -> entrances.put(key, pile));
-            } else if (after.view(key).isEmpty()) {
-                pile(state.zoneOf(key), state.sideOf(key), viewer).ifPresent(pile -> exits.put(key, pile));
+            } else if (leaving.containsKey(key)) {
+                exits.put(key, leaving.get(key));
             }
         }
         var cards = ordered(shown, after);
@@ -275,7 +374,7 @@ public final class Presenter {
             var view = showAt.get(key) <= at ? after.view(key).or(() -> before.view(key)) : before.view(key).or(() -> after.view(key));
             view.ifPresent(v -> views.put(key, v));
         }
-        return new Keyframe(at, cards, views, entrances, exits);
+        return new Keyframe(at, cards, views, entrances, exits, board, cues);
     }
 
     /// A card shown at a keyframe: its scene card and its index in its lane, before or after.

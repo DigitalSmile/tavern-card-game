@@ -13,8 +13,11 @@ import dev.goldberry.widgets.Controls;
 import io.github.digitalsmile.gwent.app.match.AiTurn;
 import io.github.digitalsmile.gwent.app.match.MatchFixture;
 import io.github.digitalsmile.gwent.app.match.MatchSession;
+import io.github.digitalsmile.gwent.app.match.overlay.OverlayInks;
+import io.github.digitalsmile.gwent.app.match.view.Seat;
 import io.github.digitalsmile.gwent.render.board.BoardLayout;
 import io.github.digitalsmile.gwent.render.board.Lane;
+import io.github.digitalsmile.gwent.render.board.Pile;
 import io.github.digitalsmile.gwent.render.math.Vec3;
 import io.github.digitalsmile.gwent.render.motion.MotionTokens;
 import io.github.digitalsmile.gwent.render.token.ColorTokens;
@@ -65,10 +68,15 @@ class MatchScreenTest {
         AiRunner queued = (turn, answer) -> pending.add(new Pending(turn, answer));
         session = Offscreen.of(WIDTH, HEIGHT).stylesheets(sheets).session(new MatchScreen(
                 () -> MatchFixture.controller(MatchFixture.vanilla(61)), queued, LabelInks.of(ColorTokens.bundled()),
-                MotionTokens.bundled(), Optional.empty()));
+                OverlayInks.of(ColorTokens.bundled()), MotionTokens.bundled(), Optional.empty()));
         session.frame();
         var root = session.byId(MatchScreen.ROOT).orElseThrow();
         state = (MatchScreen.ScreenState) ((Element) root.parent()).state().orElseThrow();
+        assertTrue(state.scene().cards().isEmpty(), "the first build schedules the opening");
+        // A short step first: a longer one fires the opening's timer only at its end (GB-014).
+        session.advance(Duration.ofMillis(5));
+        assertTrue(state.busy(), "the opening is being shown");
+        settle();
     }
 
     @AfterEach
@@ -78,13 +86,57 @@ class MatchScreenTest {
 
     @Test
     void theSceneAndTheNumbersFillTheWindow() {
-        for (var id : List.of(MatchScreen.ROOT, MatchScreen.CANVAS, MatchScreen.LABELS)) {
+        for (var id : List.of(MatchScreen.ROOT, MatchScreen.CANVAS, MatchScreen.LABELS, MatchScreen.SIGNS)) {
             var region = region(id);
             assertEquals(WIDTH, region.width(), id);
             assertEquals(HEIGHT, region.height(), id);
         }
         assertTrue(session.byId(MatchHud.INFO).isPresent());
         assertEquals(state.controller().table().cards().size(), state.scene().cards().size());
+    }
+
+    @Test
+    void theOpeningDealsFromTheDecksAndLeavesTheBoardOfTheState() {
+        var match = state.controller().session().state();
+        assertEquals(state.controller().table().board(), state.board());
+        var piles = state.scene().piles();
+        assertEquals(4, piles.size());
+        assertEquals(match.zoneSize(MatchSession.HUMAN, Zone.DECK), piles.get(Pile.PLAYER_DECK).count());
+        assertEquals(match.zoneSize(MatchSession.AI, Zone.DECK), piles.get(Pile.OPPONENT_DECK).count());
+        assertEquals(Optional.of(Seat.of(match.activePlayer(), MatchSession.HUMAN)), state.board().turn());
+        assertTrue(state.scene().cards().stream().anyMatch(card -> card.key() == match.leaderInstance(MatchSession.HUMAN)),
+                "the leaders are on the board");
+    }
+
+    @Test
+    void theResultScreenWaitsForTheLastActionAndOffersANewMatch() {
+        var match = state.controller().session();
+        for (int i = 0; i < 60 && !match.isOver(); i++) {
+            answerTheAi();
+            if (match.isOver() || !match.humanToAct()) {
+                continue;
+            }
+            session.click(button(match.state().phase() == Phase.MULLIGAN ? "Done" : "Pass"));
+            if (match.isOver()) {
+                session.frame();
+                assertTrue(state.busy(), "the last pass is being shown");
+                assertTrue(session.byId(MatchHud.RESULT).isEmpty(), "the result waits for it");
+            }
+            settle();
+        }
+        answerTheAi();
+        assertTrue(match.isOver());
+        settle();
+        assertTrue(session.byId(MatchHud.RESULT).isPresent());
+        assertTrue(session.byId(MatchHud.BANNER).isPresent());
+        var crowns = state.board().player().roundWins() + state.board().opponent().roundWins();
+        assertEquals(match.state().roundWins(0) + match.state().roundWins(1), crowns, "every crown lit");
+        session.click(session.byId(MatchHud.NEW_MATCH).orElseThrow());
+        session.advance(Duration.ofMillis(5));
+        assertTrue(state.busy(), "the new match opens with its deal");
+        settle();
+        assertFalse(state.controller().session().isOver());
+        assertTrue(session.byId(MatchHud.RESULT).isEmpty());
     }
 
     @Test

@@ -18,6 +18,8 @@ Version in use: `dev.goldberry:*:2026.2-20261004.195802-6` (build 6 of `2026.2-S
 | GB-010 | goldberry-gpu | No mip levels: a texture has one, and uploads fill level 0 | board and card textures (M3) | Medium | Open |
 | GB-011 | goldberry-gpu | An application cannot render a `canvas3d` offscreen, or capture a composited window | GPU golden tests of the board (M3), the reference captures (M0) | Medium | Open |
 | GB-012 | goldberry-natives | The missing-natives error names an artifact that does not exist | first run of `:app` | Low | Open |
+| GB-013 | goldberry | A `State` cannot reach its `Host` before its first `build` | the match's opening animation (M3 slice 4) | Low | Open |
+| GB-014 | goldberry (offscreen) | `Session.advance` fires a timer set during the first build only at the end of the advance | `MatchScreenTest` (M3 slice 4) | Low | Open |
 
 ## GB-001: `MediaProbe` reports no frame rate or frame count
 
@@ -150,3 +152,23 @@ record Video(int width, int height, Optional<String> pixelFormat, OptionalInt pr
 **Expected.** The message names the classifier: "Add dev.goldberry:goldberry-natives with classifier linux-x64".
 
 **Repro.** Run any Goldberry application with `goldberry-gpu` and no natives classifier jar on the classpath.
+
+## GB-013: a `State` cannot reach its `Host` before its first `build`
+
+**What's missing.** `State` has `initState`, `didUpdateWidget` and `dispose`, and the `Host` comes only through `BuildContext.host()` in `build`. A state that wants to start something timed when it appears (`Host.after`, the host's `clock()`) has nowhere to do it before the first build, and a build should not schedule work.
+
+**Where gwent needs it.** `MatchScreen` plays a match's opening (the coin, the deal) on the host's timers as soon as the screen is up (ADR 0046). `initState` has no host, so the screen marks the opening as due and its first `build` schedules it with `host.after`.
+
+**Expected API.** `State.host()` usable from `initState` (the host is known when the element mounts), or a `didMount()` hook called once after the first build with the host available.
+
+**Repro.** A `Widget.Stateful` whose `initState` needs `Host.after`: there is no host to call it on until `build(BuildContext)` runs.
+
+## GB-014: `Session.advance` fires a timer set during the first build only at the end of the advance
+
+**What's wrong.** In an offscreen session, a state's first `build` (in `session.frame()`, clock at 0) schedules `host.after(Duration.ofMillis(1), …)`. `session.advance(Duration.ofSeconds(8))` then runs that action at 8,000 ms, not at 1 ms, so whatever it schedules does not run in that advance. Advancing 5 ms first fires it at 5 ms, and every timer after it fires on time. `advance` breaks out of its stepping loop for a timer due at or before the clock ("a chain that reschedules itself"), which looks like what catches it.
+
+**Where gwent needs it.** `MatchScreenTest`: the match screen schedules its opening from the first build (GB-013). The test steps 5 ms before running the clock on.
+
+**Expected.** A timer pending when `advance` starts is stepped to, in order, like any other, unless it really is a chain re-armed by the last settle.
+
+**Repro.** In gwent's `MatchScreenTest.open`, replace the 5 ms step with the 8 s `settle()`: after it, the scene shows only the opening's first keyframe and the screen is still busy; a second `settle()` finishes it.

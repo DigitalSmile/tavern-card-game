@@ -1,0 +1,77 @@
+package io.github.digitalsmile.gwent.app.match.overlay;
+
+import io.github.digitalsmile.gwent.app.match.present.Cue;
+import io.github.digitalsmile.gwent.app.match.view.Seat;
+
+import java.util.Objects;
+import java.util.Optional;
+
+/// A banner across the board (ADR 0046; design system 7): what it says, its cloth, and how long it
+/// fades in, holds and fades out, in seconds at speed ×1.
+///
+/// | Cue | Says | In, hold, out |
+/// |---|---|---|
+/// | the coin toss | who goes first | 0.2, 0.9, 0.3 |
+/// | a turn | whose turn | 0.2, 0.5, 0.2 (design system 7, "Turn change") |
+/// | a round scored | won, lost or drawn, with the scores | 0.2, 1.5, 0.3 ("Round end") |
+/// | a round begins | its number | 0.2, 0.6, 0.2 |
+///
+/// A pass has no banner: its plaque is stamped instead.
+///
+/// @param title    the large line, upper case when drawn
+/// @param subtitle the small line under it; empty for none
+public record Banner(String title, String subtitle, Cloth cloth, double in, double hold, double out) {
+
+    /// What a banner is made of: a side's colour, the victory cloth, or plain.
+    public enum Cloth {
+        PLAYER,
+        OPPONENT,
+        WON,
+        PLAIN
+    }
+
+    public Banner {
+        Objects.requireNonNull(title, "title");
+        Objects.requireNonNull(subtitle, "subtitle");
+        Objects.requireNonNull(cloth, "cloth");
+    }
+
+    /// The banner `cue` raises, if any.
+    public static Optional<Banner> of(Cue cue) {
+        return switch (cue) {
+            case Cue.Coin(var first) -> Optional.of(new Banner(first == Seat.PLAYER ? "You go first" : "Opponent goes first",
+                    "", cloth(first), 0.2, 0.9, 0.3));
+            case Cue.Turn(var seat) -> Optional.of(new Banner(seat == Seat.PLAYER ? "Your turn" : "Opponent's turn", "",
+                    cloth(seat), 0.2, 0.5, 0.2));
+            case Cue.Pass _ -> Optional.empty();
+            case Cue.RoundOver(int round, int player, int opponent, var winner, int _, int _) -> Optional.of(new Banner(
+                    winner.map(seat -> seat == Seat.PLAYER ? "Round won" : "Round lost").orElse("Round drawn"),
+                    "Round " + round + " · " + player + " – " + opponent,
+                    winner.map(seat -> seat == Seat.PLAYER ? Cloth.WON : Cloth.OPPONENT).orElse(Cloth.PLAIN), 0.2, 1.5, 0.3));
+            case Cue.RoundStart(int round) -> Optional.of(new Banner("Round " + round, "", Cloth.PLAIN, 0.2, 0.6, 0.2));
+        };
+    }
+
+    private static Cloth cloth(Seat seat) {
+        return seat == Seat.PLAYER ? Cloth.PLAYER : Cloth.OPPONENT;
+    }
+
+    /// Seconds from its start to gone, at speed ×1.
+    public double duration() {
+        return in + hold + out;
+    }
+
+    /// How opaque it is `t` seconds (at speed ×1) after its start: rising, held, falling, then 0.
+    public double alpha(double t) {
+        if (t < 0 || t >= duration()) {
+            return 0;
+        }
+        if (t < in) {
+            return t / in;
+        }
+        if (t < in + hold) {
+            return 1;
+        }
+        return 1 - (t - in - hold) / out;
+    }
+}

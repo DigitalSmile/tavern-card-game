@@ -23,10 +23,18 @@ public record CardView(int instanceId, int side, Zone zone, Optional<Known> card
     /// @param armor    current armor
     /// @param statuses current statuses, lower case (`shield`, `lock`)
     /// @param ability  ability text, plain
-    public record Known(String name, CardDef def, int power, int armor, List<String> statuses, String ability) {
+    /// @param charges  uses of its Order or leader ability left: -1 unlimited, 0 none (ADR 0046)
+    /// @param cooldown turns until its Order or leader ability can be used again, 0 when it can
+    public record Known(String name, CardDef def, int power, int armor, List<String> statuses, String ability,
+                        int charges, int cooldown) {
 
         public Known {
             statuses = List.copyOf(statuses);
+        }
+
+        /// A card with no Order to count.
+        public Known(String name, CardDef def, int power, int armor, List<String> statuses, String ability) {
+            this(name, def, power, armor, statuses, ability, 0, 0);
         }
 
         /// Power above the printed value (boosted) is positive, below (damaged) negative.

@@ -1,0 +1,41 @@
+package io.github.digitalsmile.gwent.app.match.hud;
+
+import java.util.List;
+import java.util.Objects;
+
+/// The result screen's content (ADR 0046): the verdict as the banner says it, the line under it, and
+/// every round's scores.
+///
+/// @param verdict      won, lost or drawn, from the viewer's seat
+/// @param summary      `You win the match`, `The match is a draw`
+/// @param rounds       the rounds played, in order
+/// @param playerWins   rounds the viewer won
+/// @param opponentWins rounds the other side won
+public record MatchResult(Verdict verdict, String summary, List<RoundScore> rounds, int playerWins, int opponentWins) {
+
+    /// The match from the viewer's seat.
+    public enum Verdict {
+        VICTORY,
+        DEFEAT,
+        DRAW;
+
+        /// The banner's word.
+        public String title() {
+            return switch (this) {
+                case VICTORY -> "Victory";
+                case DEFEAT -> "Defeat";
+                case DRAW -> "Draw";
+            };
+        }
+    }
+
+    /// One round's final scores.
+    public record RoundScore(int round, int player, int opponent) {
+    }
+
+    public MatchResult {
+        Objects.requireNonNull(verdict, "verdict");
+        Objects.requireNonNull(summary, "summary");
+        rounds = List.copyOf(rounds);
+    }
+}

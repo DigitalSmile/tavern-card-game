@@ -1,6 +1,7 @@
 package io.github.digitalsmile.gwent.app.match.view;
 
 import io.github.digitalsmile.gwent.app.card.CardLooks;
+import io.github.digitalsmile.gwent.render.board.BoardLayout;
 import io.github.digitalsmile.gwent.render.board.Lane;
 import io.github.digitalsmile.gwent.render.card.CardLook;
 import io.github.digitalsmile.gwent.render.scene.Placement;
@@ -14,6 +15,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.function.IntFunction;
 
@@ -21,8 +23,9 @@ import java.util.function.IntFunction;
 /// from `viewer`'s seat, as scene cards keyed by instance id, with what the view may show of each.
 ///
 /// The viewer's rows and hand are the near lanes, the other side's the far ones. The other side's
-/// hand lies face down and is [CardView#hidden()]. Decks, graveyards and the command zone are not
-/// on the table in this slice; the HUD counts them.
+/// hand lies face down and is [CardView#hidden()]. Each side's leader lies in its leader slot, after
+/// the lanes' cards (ADR 0046). Decks and graveyards are piles of the [Scoreboard]: counted, with
+/// the look of their top card, never keyed.
 public final class MatchProjection {
 
     /// The look of a card whose face the viewer cannot see: only its back is drawn.
@@ -31,12 +34,21 @@ public final class MatchProjection {
     private MatchProjection() {
     }
 
-    /// The scene cards and their views.
-    public record Table(List<SceneCard> cards, Map<Integer, CardView> views) {
+    /// The scene cards, their views and the board's numbers.
+    public record Table(List<SceneCard> cards, Map<Integer, CardView> views, Scoreboard board) {
+
+        /// Nothing on the table: before the deal.
+        public static final Table EMPTY = new Table(List.of(), Map.of(), Scoreboard.EMPTY);
 
         public Table {
             cards = List.copyOf(cards);
             views = Map.copyOf(views);
+            Objects.requireNonNull(board, "board");
+        }
+
+        /// Cards without a scoreboard.
+        public Table(List<SceneCard> cards, Map<Integer, CardView> views) {
+            this(cards, views, Scoreboard.EMPTY);
         }
 
         public Optional<CardView> view(int key) {
@@ -57,7 +69,44 @@ public final class MatchProjection {
         lane(state, viewer, Zone.MELEE, Lane.PLAYER_MELEE, true, looks, names, ability, cards, views);
         lane(state, viewer, Zone.RANGED, Lane.PLAYER_RANGED, true, looks, names, ability, cards, views);
         lane(state, viewer, Zone.HAND, Lane.PLAYER_HAND, true, looks, names, ability, cards, views);
-        return new Table(cards, views);
+        leader(state, viewer, viewer, looks, names, ability, cards, views);
+        leader(state, other, viewer, looks, names, ability, cards, views);
+        return new Table(cards, views, scoreboard(state, viewer, looks));
+    }
+
+    /// The board's numbers of `state`, seen from `viewer`.
+    public static Scoreboard scoreboard(GameState state, int viewer, CardLooks looks) {
+        var turn = state.isOver() || state.firstPlayer() < 0
+                ? Optional.<Seat>empty() : Optional.of(Seat.of(state.activePlayer(), viewer));
+        return new Scoreboard(state.round(), turn, side(state, viewer, looks), side(state, 1 - viewer, looks));
+    }
+
+    private static SideBoard side(GameState state, int side, CardLooks looks) {
+        var graveyard = state.cards(side, Zone.GRAVEYARD);
+        var top = graveyard.length == 0 ? HIDDEN : look(state, graveyard[graveyard.length - 1], looks);
+        return new SideBoard(state.roundWins(side), state.hasPassed(side),
+                new PileView(state.zoneSize(side, Zone.DECK), HIDDEN), new PileView(graveyard.length, top));
+    }
+
+    private static CardLook look(GameState state, int id, CardLooks looks) {
+        var def = state.def(id);
+        return looks.look(def, id * 7919 + def.id());
+    }
+
+    private static void leader(GameState state, int side, int viewer, CardLooks looks, IntFunction<String> names,
+                               IntFunction<String> ability, List<SceneCard> cards, Map<Integer, CardView> views) {
+        int id = state.leaderInstance(side);
+        if (id < 0 || state.zoneOf(id) != Zone.COMMAND) {
+            return;
+        }
+        cards.add(new SceneCard(id, Placement.at(BoardLayout.leader(side == viewer)), look(state, id, looks)));
+        views.put(id, new CardView(id, side, Zone.COMMAND, Optional.of(known(state, id, names, ability))));
+    }
+
+    private static CardView.Known known(GameState state, int id, IntFunction<String> names, IntFunction<String> ability) {
+        var def = state.def(id);
+        return new CardView.Known(names.apply(def.id()), def, state.power(id), state.armor(id), statuses(state, id),
+                ability.apply(def.id()), state.charges(id), state.cooldown(id));
     }
 
     /// The lane of `zone` on `side`, seen from `viewer`; empty for a zone that is not on the table.
@@ -91,13 +140,8 @@ public final class MatchProjection {
                              IntFunction<String> names, IntFunction<String> ability, List<SceneCard> cards,
                              Map<Integer, CardView> views) {
         for (int id : state.cards(side, zone)) {
-            var def = state.def(id);
-            var look = visible ? looks.look(def, id * 7919 + def.id()) : HIDDEN;
-            cards.add(new SceneCard(id, Placement.in(lane), look));
-            Optional<CardView.Known> known = visible
-                    ? Optional.of(new CardView.Known(names.apply(def.id()), def, state.power(id), state.armor(id),
-                    statuses(state, id), ability.apply(def.id())))
-                    : Optional.empty();
+            cards.add(new SceneCard(id, Placement.in(lane), visible ? look(state, id, looks) : HIDDEN));
+            var known = visible ? Optional.of(known(state, id, names, ability)) : Optional.<CardView.Known>empty();
             views.put(id, new CardView(id, side, zone, known));
         }
     }

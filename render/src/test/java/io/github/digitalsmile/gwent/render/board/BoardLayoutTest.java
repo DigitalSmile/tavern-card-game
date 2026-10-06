@@ -144,10 +144,61 @@ class BoardLayoutTest {
         assertEquals(pile.isDeck() ? -1 : 1, normal.y(), 1e-5, "a deck face down, a graveyard face up");
     }
 
+    @Test
+    void aPileShowsALayerPerTwoCardsUpToTwelve() {
+        assertEquals(0, BoardLayout.layers(0));
+        assertEquals(1, BoardLayout.layers(1));
+        assertEquals(1, BoardLayout.layers(2));
+        assertEquals(2, BoardLayout.layers(3));
+        assertEquals(BoardLayout.MAX_LAYERS, BoardLayout.layers(25));
+        var bottom = BoardLayout.pileLayer(Pile.PLAYER_DECK, 0);
+        assertTrue(bottom.matrix().near(BoardLayout.pile(Pile.PLAYER_DECK).matrix(), 1e-6f));
+        var top = BoardLayout.pileTop(Pile.PLAYER_DECK, 25).position();
+        assertEquals(BoardLayout.REST_Y + BoardLayout.MAX_LAYERS * BoardLayout.LAYER_STEP, top.y(), 1e-6);
+        assertTrue(BoardLayout.LAYER_STEP > CardMesh.THICKNESS, "layers do not touch");
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void theLeaderSlotsLieLeftOfTheRowsFaceUpAndInView(boolean players) {
+        var pose = BoardLayout.leader(players);
+        assertTrue(pose.position().x() + CardMesh.WIDTH / 2 < -BoardLayout.ROW_HALF_WIDTH, "clear of the rows");
+        assertEquals(players ? BoardLayout.RANGED_Z : -BoardLayout.RANGED_Z, pose.position().z(), 1e-6);
+        assertTrue(pose.matrix().transformDirection(FACE).near(Vec3.UP, 1e-6f));
+        for (var corner : corners(pose.matrix())) {
+            var screen = BoardLayout.camera().screen(corner, 16 / 9.0);
+            assertTrue(screen.x() > 0 && screen.x() < 1 && screen.y() > 0 && screen.y() < 1, corner + " at " + screen);
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = Lane.class, names = {"OPPONENT_RANGED", "OPPONENT_MELEE", "PLAYER_MELEE", "PLAYER_RANGED"})
+    void aRowsTotalLiesOnTheBoardPastItsRightEnd(Lane lane) {
+        var point = BoardLayout.rowTotal(lane);
+        assertEquals(BoardLayout.laneZ(lane), point.z(), 1e-6);
+        assertTrue(point.x() > BoardLayout.ROW_HALF_WIDTH && point.x() < BoardLayout.HALF_WIDTH);
+        assertEquals(Optional.empty(), BoardLayout.laneAt(point), "a click there is not on the row");
+    }
+
+    @Test
+    void aHandHasNoTotal() {
+        assertThrows(IllegalArgumentException.class, () -> BoardLayout.rowTotal(Lane.PLAYER_HAND));
+    }
+
     @ParameterizedTest
     @EnumSource(Lane.class)
     void theCardPoseIsThePose(Lane lane) {
         assertTrue(BoardLayout.pose(lane, 0, 2, 0.1f).near(BoardLayout.cardPose(lane, 0, 2, 0.1f).matrix(), 1e-6f));
+    }
+
+    private static List<Vec3> corners(Mat4 pose) {
+        var out = new ArrayList<Vec3>();
+        for (var x : new float[] {-CardMesh.WIDTH / 2, CardMesh.WIDTH / 2}) {
+            for (var y : new float[] {-CardMesh.HEIGHT / 2, CardMesh.HEIGHT / 2}) {
+                out.add(pose.transformPoint(new Vec3(x, y, 0)));
+            }
+        }
+        return out;
     }
 
     private static List<Vec3> fullBoardCorners() {

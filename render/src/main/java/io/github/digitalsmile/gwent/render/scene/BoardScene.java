@@ -5,6 +5,7 @@ import io.github.digitalsmile.gwent.render.anim.Spring;
 import io.github.digitalsmile.gwent.render.anim.Tween;
 import io.github.digitalsmile.gwent.render.board.BoardLayout;
 import io.github.digitalsmile.gwent.render.board.Lane;
+import io.github.digitalsmile.gwent.render.board.Pile;
 import io.github.digitalsmile.gwent.render.camera.Camera;
 import io.github.digitalsmile.gwent.render.card.CardInstance;
 import io.github.digitalsmile.gwent.render.card.CardMesh;
@@ -37,6 +38,9 @@ import java.util.function.DoubleSupplier;
 /// Between those moves every card follows its target on a spring (ADR 0045, `spring-ui`): a hover
 /// lift, the hand spreading around the hovered card, a row reflowing, a gap opening for a drop, a
 /// card dragged under the pointer.
+///
+/// Beside the hands lie the piles (ADR 0046): stacks drawn from [#piles(Map)], never picked. Cards
+/// leave for and come from the top of their pile.
 public final class BoardScene {
 
     /// How high a played card arcs between the hand and its slot: 0.6 card widths (design system 7).
@@ -73,6 +77,7 @@ public final class BoardScene {
     private OptionalInt hovered = OptionalInt.empty();
     private OptionalInt selected = OptionalInt.empty();
     private Set<Integer> marked = Set.of();
+    private Map<Pile, PileStack> piles = Map.of();
     private long revision;
 
     /// A card gone from the scene, on its way out.
@@ -146,6 +151,25 @@ public final class BoardScene {
         return camera;
     }
 
+    /// The piles beside the hands; a pile not in the map is not drawn.
+    public Map<Pile, PileStack> piles() {
+        return piles;
+    }
+
+    public void piles(Map<Pile, PileStack> value) {
+        var copy = Map.copyOf(value);
+        if (!copy.equals(piles)) {
+            piles = copy;
+            revision++;
+        }
+    }
+
+    /// Just over the top of `pile` as it lies now.
+    private CardPose pileTop(Pile pile) {
+        var stack = piles.get(pile);
+        return BoardLayout.pileTop(pile, stack == null ? 0 : stack.count());
+    }
+
     public List<SceneCard> cards() {
         return cards;
     }
@@ -186,7 +210,7 @@ public final class BoardScene {
                             : new Tween(shown.get(key), start, tokens.seconds(tokens.move()), tokens.travel(), 0));
                 }
             } else if (motion.entrances().containsKey(key)) {
-                tweens.put(key, new Tween(BoardLayout.pile(motion.entrances().get(key)), start,
+                tweens.put(key, new Tween(pileTop(motion.entrances().get(key)), start,
                         tokens.seconds(tokens.move()), tokens.arrive(), PILE_ARC));
             } else {
                 tweens.put(key, new Tween(target.scaled(POP_SCALE), start, tokens.seconds(tokens.base()), tokens.pop(), 0));
@@ -205,7 +229,7 @@ public final class BoardScene {
             ghosts.add(pile == null
                     ? new Ghost(gone, new Tween(from, start, tokens.seconds(tokens.fast()), tokens.leave(), 0), from.scaled(GONE_SCALE))
                     : new Ghost(gone, new Tween(from, start, tokens.seconds(tokens.move()), tokens.leave(), PILE_ARC),
-                    BoardLayout.pile(pile)));
+                    pileTop(pile)));
         }
         revision++;
     }
@@ -331,13 +355,19 @@ public final class BoardScene {
     }
 
     /// One instance per card, in [#cards()] order, lifted and lit by hover and selection, where it is
-    /// at the scene's time; then one per ghost.
+    /// at the scene's time; then one per ghost; then the piles' layers, bottom up.
     public List<CardInstance> instances() {
         double now = now();
         var out = new ArrayList<>(live(now));
         ghosts.removeIf(ghost -> ghost.tween().done(now));
         for (var ghost : ghosts) {
             out.add(new CardInstance(ghost.tween().at(now, ghost.to()).matrix(), ghost.card().look(), 0, 0, 0));
+        }
+        for (var pile : Pile.values()) {
+            var stack = piles.get(pile);
+            for (int layer = 0; stack != null && layer < stack.layers(); layer++) {
+                out.add(new CardInstance(BoardLayout.pileLayer(pile, layer).matrix(), stack.look(), 0, 0, 0));
+            }
         }
         return out;
     }

@@ -10,11 +10,12 @@ import io.github.digitalsmile.gwent.render.token.ColorTokens;
 /// @param damaged power below it (`damage`)
 /// @param armor   armor (`armor`)
 /// @param disc    the disc behind a number (`ink-900`, translucent)
-public record LabelInks(int power, int boosted, int damaged, int armor, int disc) {
+/// @param counter charges and cooldowns (`counter`, ADR 0046)
+public record LabelInks(int power, int boosted, int damaged, int armor, int disc, int counter) {
 
     public static LabelInks of(ColorTokens tokens) {
         return new LabelInks(opaque(tokens, "digit"), opaque(tokens, "boost"), opaque(tokens, "damage"),
-                opaque(tokens, "armor"), 0xD0000000 | rgb(tokens, "ink-900"));
+                opaque(tokens, "armor"), 0xD0000000 | rgb(tokens, "ink-900"), opaque(tokens, "counter"));
     }
 
     /// The ink of a power `delta` above (positive) or below (negative) the printed value.

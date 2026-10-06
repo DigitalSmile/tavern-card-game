@@ -14,7 +14,6 @@ import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Phase;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.RowRef;
-import io.github.digitalsmile.gwent.rules.state.Zone;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -58,10 +57,23 @@ public final class MatchStatusBuilder {
             }
             question = state.pendingChoice().map(choice -> question(state, choice, names));
         }
-        var result = state.result().map(outcome -> EventLines.verdict(outcome, viewer, "the match"));
-        return new MatchStatus(state.round(), prompt(state, viewer, legal, names, selected, question), side(state, viewer),
-                side(state, 1 - viewer), commands, question, options, hovered.map(MatchStatusBuilder::describe).orElse(List.of()),
+        var result = result(state, viewer);
+        return new MatchStatus(state.round(), prompt(state, viewer, legal, names, selected, question), commands, question, options, hovered.map(MatchStatusBuilder::describe).orElse(List.of()),
                 log.subList(Math.max(0, log.size() - LOG_LINES), log.size()), message, result);
+    }
+
+    /// The result screen of a finished match; empty while it goes on.
+    static Optional<MatchResult> result(GameState state, int viewer) {
+        return state.result().map(outcome -> {
+            var verdict = outcome.isDraw() ? MatchResult.Verdict.DRAW
+                    : outcome.winner() == viewer ? MatchResult.Verdict.VICTORY : MatchResult.Verdict.DEFEAT;
+            var rounds = new ArrayList<MatchResult.RoundScore>();
+            for (int round = 1; round <= state.round(); round++) {
+                rounds.add(new MatchResult.RoundScore(round, state.roundScore(round, viewer), state.roundScore(round, 1 - viewer)));
+            }
+            return new MatchResult(verdict, EventLines.verdict(outcome, viewer, "the match"), rounds,
+                    state.roundWins(viewer), state.roundWins(1 - viewer));
+        });
     }
 
     static String prompt(GameState state, int viewer, List<Action> legal, CardNames names, OptionalInt selected,
@@ -147,6 +159,12 @@ public final class MatchStatusBuilder {
         if (card.armor() > 0) {
             stats.append(" · armor ").append(card.armor());
         }
+        if (card.charges() > 0) {
+            stats.append(" · charges ").append(card.charges());
+        }
+        if (card.cooldown() > 0) {
+            stats.append(" · cooldown ").append(card.cooldown());
+        }
         stats.append(" · provision ").append(def.provision());
         lines.add(stats.toString());
         if (!card.statuses().isEmpty()) {
@@ -156,12 +174,6 @@ public final class MatchStatusBuilder {
             lines.add(card.ability());
         }
         return lines;
-    }
-
-    static SideStatus side(GameState state, int side) {
-        return new SideStatus(state.score(side), state.rowScore(side, Row.MELEE), state.rowScore(side, Row.RANGED),
-                state.roundWins(side), state.hasPassed(side), state.zoneSize(side, Zone.HAND),
-                state.zoneSize(side, Zone.DECK), state.zoneSize(side, Zone.GRAVEYARD));
     }
 
     private static String leaderName(GameState state, int viewer, CardNames names) {

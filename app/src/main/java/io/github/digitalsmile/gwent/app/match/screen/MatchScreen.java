@@ -18,11 +18,17 @@ import io.github.digitalsmile.gwent.app.match.MatchController;
 import io.github.digitalsmile.gwent.app.match.MatchSession;
 import io.github.digitalsmile.gwent.app.match.hud.MatchStatus;
 import io.github.digitalsmile.gwent.app.match.input.Target;
+import io.github.digitalsmile.gwent.app.match.overlay.Announcements;
+import io.github.digitalsmile.gwent.app.match.overlay.OverlayInks;
+import io.github.digitalsmile.gwent.app.match.overlay.SignPainter;
 import io.github.digitalsmile.gwent.app.match.present.Keyframe;
 import io.github.digitalsmile.gwent.app.match.present.Presenter;
 import io.github.digitalsmile.gwent.app.match.view.CardView;
+import io.github.digitalsmile.gwent.app.match.view.PileView;
+import io.github.digitalsmile.gwent.app.match.view.Scoreboard;
 import io.github.digitalsmile.gwent.render.board.BoardLayout;
 import io.github.digitalsmile.gwent.render.board.Lane;
+import io.github.digitalsmile.gwent.render.board.Pile;
 import io.github.digitalsmile.gwent.render.gpu.BoardRenderer;
 import io.github.digitalsmile.gwent.render.gpu.FrameCapture;
 import io.github.digitalsmile.gwent.render.math.Vec3;
@@ -30,11 +36,13 @@ import io.github.digitalsmile.gwent.render.motion.MotionTokens;
 import io.github.digitalsmile.gwent.render.scene.BoardScene;
 import io.github.digitalsmile.gwent.render.scene.Gap;
 import io.github.digitalsmile.gwent.render.scene.Motion;
+import io.github.digitalsmile.gwent.render.scene.PileStack;
 import io.github.digitalsmile.gwent.render.scene.Placement;
 import io.github.digitalsmile.gwent.rules.action.Action;
 
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -43,15 +51,18 @@ import java.util.OptionalInt;
 import java.util.Set;
 import java.util.function.Supplier;
 
-/// The match on the board (M3 slices 1 to 3, ADR 0043, ADR 0044, ADR 0045): the [BoardScene] of the
-/// [MatchController]'s table in a continuous `canvas3d`, the card numbers ([CardLabels]) and the HUD
+/// The match on the board (M3 slices 1 to 4, ADR 0043 to ADR 0046): the [BoardScene] of the
+/// [MatchController]'s table in a continuous `canvas3d`, the card numbers ([CardLabels]), the board's
+/// signs ([SignPainter]: scores, crowns, the coin, counts, plaques, banners) and the HUD
 /// ([MatchHud]) over it, and a [SceneInput] around all of them that turns the pointer the widgets
 /// leave alone into clicks on cards and rows.
 ///
 /// Every action is played as its [Presenter] timeline: each keyframe at its time (the host's
 /// timers, on the UI thread), the input locked until the timeline's blocking time, the HUD and the
 /// marks of the new state shown when it ends. The AI may think during the human's animation; its
-/// answer waits for the animation to end.
+/// answer waits for the animation to end. A match begins with its opening played the same way: the
+/// coin, the deal (ADR 0046). Each keyframe sets the piles and the scoreboard and fires its cues; the
+/// result screen waits for the last action to be shown.
 ///
 /// A playable hand card can also be dragged (ADR 0045): pressed and moved [#DRAG_THRESHOLD] pixels
 /// it is picked up and floats under the pointer, the row under it opens a gap where it would land,
@@ -61,15 +72,17 @@ import java.util.function.Supplier;
 /// @param newMatch makes a fresh controller: at start and from the result panel
 /// @param ai       works out the opponent's moves
 /// @param inks     the colours of the card numbers
+/// @param signs    the colours of the board's signs
 /// @param motion   the motion tokens, at the speed setting
 /// @param capture  a picture of the scene to take, if any
-public record MatchScreen(Supplier<MatchController> newMatch, AiRunner ai, LabelInks inks, MotionTokens motion,
-                          Optional<FrameCapture> capture) implements Widget.Stateful {
+public record MatchScreen(Supplier<MatchController> newMatch, AiRunner ai, LabelInks inks, OverlayInks signs,
+                          MotionTokens motion, Optional<FrameCapture> capture) implements Widget.Stateful {
 
     public static final String ROOT = "match";
     public static final String STAGE = "match-stage";
     public static final String CANVAS = "match-canvas";
     public static final String LABELS = "match-labels";
+    public static final String SIGNS = "match-signs";
     /// How far a press must move, in pixels, before it is a drag rather than a click.
     public static final float DRAG_THRESHOLD = 6;
     /// How far in front of the hand a special must be let go to count as dropped on the board.
@@ -79,6 +92,7 @@ public record MatchScreen(Supplier<MatchController> newMatch, AiRunner ai, Label
         Objects.requireNonNull(newMatch, "newMatch");
         Objects.requireNonNull(ai, "ai");
         Objects.requireNonNull(inks, "inks");
+        Objects.requireNonNull(signs, "signs");
         Objects.requireNonNull(motion, "motion");
         Objects.requireNonNull(capture, "capture");
     }
@@ -95,6 +109,9 @@ public record MatchScreen(Supplier<MatchController> newMatch, AiRunner ai, Label
         private BoardRenderer renderer;
         private Host host;
         private Map<Integer, CardView> views = Map.of();
+        private Scoreboard board = Scoreboard.EMPTY;
+        private Announcements announcements;
+        private boolean openingDue;
         private MatchStatus status;
         private double busyUntil = Double.NEGATIVE_INFINITY;
         private final List<EventLoop.Timer> timers = new ArrayList<>();
@@ -111,6 +128,7 @@ public record MatchScreen(Supplier<MatchController> newMatch, AiRunner ai, Label
         protected void initState() {
             scene = BoardScene.board(this::seconds);
             scene.tokens(widget().motion());
+            announcements = new Announcements(widget().motion());
             renderer = new BoardRenderer(scene, _ -> {
             }, widget().capture().orElse(null));
             start(widget().newMatch().get());
@@ -119,6 +137,17 @@ public record MatchScreen(Supplier<MatchController> newMatch, AiRunner ai, Label
         @Override
         public Widget build(BuildContext context) {
             context.host().ifPresent(value -> host = value);
+            // The opening needs the host's timers, which a state reaches only from its first build
+            // (GB-013): that build schedules it.
+            if (openingDue && host != null) {
+                openingDue = false;
+                var current = controller;
+                host.after(Duration.ofMillis(1), () -> {
+                    if (isMounted() && controller == current) {
+                        setState(() -> play(current.opening()));
+                    }
+                });
+            }
             var layers = new ArrayList<Widget>();
             layers.add(new Canvas3d(renderer)
                     .continuous(true)
@@ -126,7 +155,10 @@ public record MatchScreen(Supplier<MatchController> newMatch, AiRunner ai, Label
                     .withAttributes(Attributes.NONE.id(CANVAS)));
             var labels = new CardLabels(() -> scene, () -> views, widget().inks());
             layers.add(new Canvas(labels, null, Attributes.NONE.id(LABELS), _ -> true));
-            layers.addAll(MatchHud.of(status, this::command, this::restart));
+            var signs = new SignPainter(() -> scene, () -> views, () -> board, () -> announcements.at(seconds()),
+                    widget().signs(), MatchSession.HUMAN);
+            layers.add(new Canvas(signs, null, Attributes.NONE.id(SIGNS), _ -> true));
+            layers.addAll(MatchHud.of(status, this::command, this::restart, busy()));
             return new SceneInput(new Stack(layers, Attributes.NONE.id(STAGE)), this, Attributes.NONE.id(ROOT));
         }
 
@@ -141,6 +173,14 @@ public record MatchScreen(Supplier<MatchController> newMatch, AiRunner ai, Label
 
         BoardScene scene() {
             return scene;
+        }
+
+        Scoreboard board() {
+            return board;
+        }
+
+        Announcements announcements() {
+            return announcements;
         }
 
         /// Whether an action is being played: input waits for it.
@@ -315,9 +355,17 @@ public record MatchScreen(Supplier<MatchController> newMatch, AiRunner ai, Label
             dragging = false;
             scene.drop();
             scene.gap(Optional.empty());
-            scene.cards(controller.table().cards());
-            views = controller.table().views();
-            settle();
+            announcements.clear();
+            scene.cards(List.of());
+            scene.piles(Map.of());
+            views = Map.of();
+            board = Scoreboard.EMPTY;
+            status = controller.status();
+            if (host != null) {
+                play(controller.opening());
+            } else {
+                openingDue = true;
+            }
         }
 
         /// After the controller acted: plays its change, or shows what it says now.
@@ -327,7 +375,12 @@ public record MatchScreen(Supplier<MatchController> newMatch, AiRunner ai, Label
                 settle();
                 return;
             }
-            var timeline = Presenter.present(change.get().before(), change.get().after(), change.get().events(),
+            play(change.get());
+        }
+
+        /// Plays `change` as its timeline.
+        private void play(MatchController.Change change) {
+            var timeline = Presenter.present(change.before(), change.after(), change.events(),
                     controller.session().state(), MatchSession.HUMAN, widget().motion());
             double start = seconds();
             busyUntil = start + timeline.blocking();
@@ -351,10 +404,28 @@ public record MatchScreen(Supplier<MatchController> newMatch, AiRunner ai, Label
             driveAi();
         }
 
-        /// The keyframe's table in the scene, its cards on their way.
+        /// The keyframe's table in the scene, its cards on their way, its piles and scoreboard; its
+        /// cues fired.
         private void show(Keyframe keyframe) {
+            board = keyframe.board();
+            scene.piles(piles(board));
             scene.cards(keyframe.cards(), new Motion(widget().motion(), keyframe.entrances(), keyframe.exits(), Map.of()));
             views = keyframe.views();
+            announcements.fire(keyframe.cues(), seconds());
+        }
+
+        /// The scene's piles of `board`.
+        static Map<Pile, PileStack> piles(Scoreboard board) {
+            var out = new EnumMap<Pile, PileStack>(Pile.class);
+            out.put(Pile.PLAYER_DECK, stack(board.player().deck()));
+            out.put(Pile.PLAYER_GRAVEYARD, stack(board.player().graveyard()));
+            out.put(Pile.OPPONENT_DECK, stack(board.opponent().deck()));
+            out.put(Pile.OPPONENT_GRAVEYARD, stack(board.opponent().graveyard()));
+            return out;
+        }
+
+        private static PileStack stack(PileView pile) {
+            return new PileStack(pile.count(), pile.top());
         }
 
         /// No animation playing: the state's table, marks, selection and HUD; the AI's waiting answer,
@@ -368,6 +439,8 @@ public record MatchScreen(Supplier<MatchController> newMatch, AiRunner ai, Label
                 scene.cards(table.cards(), Motion.of(widget().motion()));
             }
             views = table.views();
+            board = table.board();
+            scene.piles(piles(board));
             scene.marked(controller.marks());
             if (!scene.selected().equals(controller.selected())) {
                 scene.clearSelection();

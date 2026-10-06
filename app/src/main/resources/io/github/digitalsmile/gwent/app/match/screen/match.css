@@ -1,10 +1,13 @@
-/* The match screen (M3 slice 1, ADR 0043): the canvas and the number overlay fill the window, the
-   HUD sits in its corners. Colours are the colour tokens' (colors.json, ADR 0042). */
+/* The match screen (M3 slice 1, ADR 0043; the full HUD, ADR 0046): the canvas and the two overlays
+   (card numbers, board signs) fill the window; the widgets keep clear of the right column, the
+   piles and the leader slots the signs and the scene use. Colours are the colour tokens'
+   (colors.json, ADR 0042). */
 
 #match,
 #match-stage,
 #match-canvas,
-#match-labels {
+#match-labels,
+#match-signs {
   width: 100%;
   height: 100%;
   flex-grow: 1;
@@ -14,7 +17,8 @@
   position: relative;
 }
 
-#match-labels {
+#match-labels,
+#match-signs {
   position: absolute;
   top: 0;
   left: 0;
@@ -42,21 +46,20 @@
 #match-info {
   top: 16px;
   left: 16px;
-  max-width: 560px;
+  max-width: 290px;
 }
 
 #match-log {
-  top: 16px;
-  right: 16px;
-  align-items: flex-end;
-  max-width: 460px;
+  top: 340px;
+  left: 16px;
+  max-width: 220px;
   color: #C7C7C7;
 }
 
 #match-card {
-  left: 16px;
-  bottom: 16px;
-  max-width: 420px;
+  right: 110px;
+  top: 190px;
+  max-width: 250px;
   padding: 10px;
   background-color: rgba(10, 8, 7, 0.78);
   border-radius: 6px;
@@ -64,9 +67,9 @@
 
 #match-actions {
   position: absolute;
-  right: 16px;
-  bottom: 16px;
-  max-width: 420px;
+  right: 110px;
+  bottom: 180px;
+  max-width: 250px;
   padding: 12px;
   gap: 8px;
   background-color: rgba(24, 17, 13, 0.9);
@@ -84,16 +87,42 @@
 
 #match-result {
   position: absolute;
-  top: 40%;
-  left: 40%;
-  padding: 24px;
-  gap: 16px;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
   align-items: center;
-  background-color: rgba(33, 46, 81, 0.95);
+  justify-content: center;
+  background-color: rgba(10, 8, 7, 0.6);
+}
+
+#match-banner {
+  padding: 28px 56px;
+  gap: 10px;
+  align-items: center;
+  border: 3px solid #D6B86C;
   border-radius: 10px;
+  color: #F2F4F6;
+}
+
+.result-victory {
+  background-color: rgba(33, 46, 81, 0.96);
+}
+
+.result-defeat {
+  background-color: rgba(135, 6, 3, 0.96);
+}
+
+.result-draw {
+  background-color: rgba(31, 28, 24, 0.96);
 }
 
 .match-result-title {
+  font-size: 44px;
   font-weight: bold;
   color: #F7D761;
+}
+
+.match-result-line {
+  color: #F2F4F6;
 }

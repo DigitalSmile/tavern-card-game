@@ -13,6 +13,7 @@ import io.github.digitalsmile.gwent.app.match.MatchConfig;
 import io.github.digitalsmile.gwent.app.match.MatchController;
 import io.github.digitalsmile.gwent.app.match.MatchSession;
 import io.github.digitalsmile.gwent.app.match.hud.CardNames;
+import io.github.digitalsmile.gwent.app.match.overlay.OverlayInks;
 import io.github.digitalsmile.gwent.app.match.screen.AiRunner;
 import io.github.digitalsmile.gwent.app.match.screen.LabelInks;
 import io.github.digitalsmile.gwent.app.match.screen.MatchScreen;
@@ -74,8 +75,9 @@ public final class GwentApp implements Application {
             PngFile.write(file, picture);
             LOG.info("wrote {} ({}x{})", file.toAbsolutePath(), picture.width(), picture.height());
         }));
-        return new MatchScreen(this::newMatch, AiRunner.background(options.aiPace()), LabelInks.of(ColorTokens.bundled()),
-                MotionTokens.bundled().withSpeed(options.speed()), capture);
+        var tokens = ColorTokens.bundled();
+        return new MatchScreen(this::newMatch, AiRunner.background(options.aiPace()), LabelInks.of(tokens),
+                OverlayInks.of(tokens), MotionTokens.bundled().withSpeed(options.speed()), capture);
     }
 
     @Override

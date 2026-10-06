@@ -3,6 +3,7 @@ package io.github.digitalsmile.gwent.app.match.view;
 import io.github.digitalsmile.gwent.app.card.CardLooks;
 import io.github.digitalsmile.gwent.app.match.MatchFixture;
 import io.github.digitalsmile.gwent.app.match.MatchSession;
+import io.github.digitalsmile.gwent.render.board.BoardLayout;
 import io.github.digitalsmile.gwent.render.board.Lane;
 import io.github.digitalsmile.gwent.render.scene.Placement;
 import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
@@ -41,7 +42,51 @@ class MatchProjectionTest {
                 }
             }
         }
-        assertEquals(cards, table.cards().size(), "decks and graveyards are not on the table");
+        assertEquals(cards + 2, table.cards().size(), "and the two leaders; decks and graveyards are piles");
+    }
+
+    @Test
+    void eachLeaderLiesInItsSideSlotAfterTheLanesWithItsCharges() {
+        var session = MatchFixture.vanilla(23);
+        var state = session.state();
+        var table = table(session, MatchSession.HUMAN);
+        int mine = state.leaderInstance(MatchSession.HUMAN);
+        int theirs = state.leaderInstance(MatchSession.AI);
+        var cards = table.cards();
+        assertEquals(mine, cards.get(cards.size() - 2).key());
+        assertEquals(theirs, cards.getLast().key());
+        assertEquals(Placement.at(BoardLayout.leader(true)), cards.get(cards.size() - 2).placement());
+        assertEquals(Placement.at(BoardLayout.leader(false)), cards.getLast().placement());
+        var view = table.view(theirs).orElseThrow();
+        assertEquals(Zone.COMMAND, view.zone());
+        assertFalse(view.hidden(), "a leader is public");
+        assertEquals(state.charges(theirs), view.card().orElseThrow().charges());
+    }
+
+    @Test
+    void theScoreboardCountsThePilesAndShowsTheGraveyardsTopCard() {
+        var session = MatchFixture.vanilla(24);
+        var state = session.state();
+        int buried = state.cards(MatchSession.AI, Zone.HAND)[0];
+        state.moveCard(buried, MatchSession.AI, Zone.GRAVEYARD);
+        var board = table(session, MatchSession.HUMAN).board();
+        assertEquals(state.round(), board.round());
+        assertEquals(Optional.of(Seat.of(state.activePlayer(), MatchSession.HUMAN)), board.turn());
+        assertEquals(state.zoneSize(MatchSession.HUMAN, Zone.DECK), board.player().deck().count());
+        assertEquals(MatchProjection.HIDDEN, board.player().deck().top(), "a deck shows its back");
+        assertEquals(0, board.player().graveyard().count());
+        assertEquals(1, board.opponent().graveyard().count());
+        assertEquals(CardLooks.standard().look(state.def(buried), buried * 7919 + state.def(buried).id()),
+                board.opponent().graveyard().top());
+        assertFalse(board.player().passed());
+    }
+
+    @Test
+    void theSeatsAreSeenFromTheViewer() {
+        assertEquals(Seat.PLAYER, Seat.of(1, 1));
+        assertEquals(Seat.OPPONENT, Seat.of(0, 1));
+        assertEquals(0, Seat.OPPONENT.side(1));
+        assertEquals(Seat.PLAYER, Seat.OPPONENT.other());
     }
 
     @Test

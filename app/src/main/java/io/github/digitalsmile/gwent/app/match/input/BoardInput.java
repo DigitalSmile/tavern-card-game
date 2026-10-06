@@ -13,6 +13,7 @@ import io.github.digitalsmile.gwent.rules.action.Action.Choose;
 import io.github.digitalsmile.gwent.rules.action.Action.Mulligan;
 import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
 import io.github.digitalsmile.gwent.rules.action.Action.PlaySpecial;
+import io.github.digitalsmile.gwent.rules.action.Action.UseLeader;
 import io.github.digitalsmile.gwent.rules.action.Action.UseOrder;
 import io.github.digitalsmile.gwent.rules.resolution.ChoiceKind;
 import io.github.digitalsmile.gwent.rules.state.GameState;
@@ -34,8 +35,9 @@ import java.util.Set;
 ///   or graveyard, rows, Create offers, yes/no) are answered from the HUD's choice panel.
 /// - A turn: a playable hand card is picked up; a click on a row (its free surface or a card on
 ///   it) plays a picked-up unit there, at the nearest legal slot; a picked-up special is played by
-///   clicking it again or the board; a card whose Order can be used is used. A click elsewhere
-///   puts the card back.
+///   clicking it again or the board; a card whose Order can be used is used, and so is the leader
+///   ability when the human's leader card is clicked (ADR 0046). A click elsewhere puts the card
+///   back.
 ///
 /// The side a unit lands on is the rules' (a Spying unit goes to the opponent); a click on either
 /// side's row of the same kind plays it there.
@@ -80,6 +82,8 @@ public final class BoardInput {
                 case PlayCard(int id, Row _, int _) when selected.isEmpty() -> marks.add(id);
                 case PlaySpecial(int id) when selected.isEmpty() -> marks.add(id);
                 case UseOrder(int id) when selected.isEmpty() -> marks.add(id);
+                case UseLeader() when selected.isEmpty() && state.leaderInstance(viewer) >= 0 ->
+                        marks.add(state.leaderInstance(viewer));
                 default -> {
                 }
             }
@@ -141,6 +145,8 @@ public final class BoardInput {
         }
         return switch (target) {
             case OnCard(int key) when legal.contains(new UseOrder(key)) -> new Submit(new UseOrder(key));
+            case OnCard(int key) when key == state.leaderInstance(viewer) && legal.contains(new UseLeader()) ->
+                    new Submit(new UseLeader());
             case OnCard(int key) when state.zoneOf(key) == Zone.HAND && state.sideOf(key) == viewer ->
                     pickUp(legal, key);
             case OnCard _ -> new Nothing("that card has nothing to do now");
