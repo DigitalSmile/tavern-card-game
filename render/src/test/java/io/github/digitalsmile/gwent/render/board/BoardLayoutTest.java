@@ -133,6 +133,23 @@ class BoardLayoutTest {
         assertEquals(3, BoardLayout.insertionIndex(lane, 5, 3), "past the right end");
     }
 
+    @ParameterizedTest
+    @EnumSource(Pile.class)
+    void thePilesLieBesideTheHandsInView(Pile pile) {
+        var pose = BoardLayout.pile(pile);
+        assertEquals(pile.isDeck() ? BoardLayout.PILE_X : -BoardLayout.PILE_X, pose.position().x(), 1e-6);
+        var screen = BoardLayout.camera().screen(pose.position(), 16 / 9.0);
+        assertTrue(screen.x() > 0 && screen.x() < 1 && screen.y() > 0 && screen.y() < 1, pile + " at " + screen);
+        var normal = pose.matrix().transformDirection(FACE);
+        assertEquals(pile.isDeck() ? -1 : 1, normal.y(), 1e-5, "a deck face down, a graveyard face up");
+    }
+
+    @ParameterizedTest
+    @EnumSource(Lane.class)
+    void theCardPoseIsThePose(Lane lane) {
+        assertTrue(BoardLayout.pose(lane, 0, 2, 0.1f).near(BoardLayout.cardPose(lane, 0, 2, 0.1f).matrix(), 1e-6f));
+    }
+
     private static List<Vec3> fullBoardCorners() {
         var corners = new ArrayList<Vec3>();
         for (var lane : Lane.values()) {

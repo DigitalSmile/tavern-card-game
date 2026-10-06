@@ -1,13 +1,20 @@
 package io.github.digitalsmile.gwent.app.match;
 
+import io.github.digitalsmile.gwent.ai.agent.RandomAgent;
 import io.github.digitalsmile.gwent.app.match.input.Target;
 import io.github.digitalsmile.gwent.render.board.Lane;
 import io.github.digitalsmile.gwent.rules.action.Action.EndMulligan;
 import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
+import io.github.digitalsmile.gwent.rules.engine.Engine;
+import io.github.digitalsmile.gwent.rules.engine.MatchSetup;
+import io.github.digitalsmile.gwent.rules.event.Event;
+import io.github.digitalsmile.gwent.rules.fixture.TestCards;
+import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.OptionalInt;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -110,6 +117,29 @@ class MatchControllerTest {
         assertTrue(controller.marks().containsAll(hand), "playable hand cards are marked");
         controller.click(new Target.OnCard(hand.getFirst()));
         assertTrue(controller.marks().isEmpty(), "with a card picked up, the rows take the click");
+    }
+
+    @Test
+    void anActionsChangeIsHandedOutOnce() {
+        var controller = humanTurn(19);
+        assertTrue(controller.takeChange().isEmpty(), "nothing happened yet");
+        int card = controller.session().state().cards(MatchSession.HUMAN, Zone.HAND)[0];
+        controller.click(new Target.OnCard(card));
+        assertTrue(controller.takeChange().isEmpty(), "picking up changes nothing");
+        controller.click(new Target.OnLane(Lane.PLAYER_MELEE, 0));
+        var change = controller.takeChange().orElseThrow();
+        assertTrue(change.before().view(card).isPresent());
+        assertEquals(Zone.MELEE, change.after().view(card).orElseThrow().zone());
+        assertTrue(change.events().stream().anyMatch(e -> e instanceof Event.CardPlayed));
+        assertTrue(controller.takeChange().isEmpty(), "once");
+    }
+
+    @Test
+    void aStandInsTurnShowsNoMarks() {
+        var engine = new Engine();
+        var setup = new MatchSetup(RuleSet.STANDARD, 20, TestCards.standardDeck0(), TestCards.standardDeck1());
+        var session = new MatchSession(engine, setup, new RandomAgent(1), Optional.of(new RandomAgent(2)));
+        assertTrue(MatchFixture.controller(session).marks().isEmpty());
     }
 
     @Test

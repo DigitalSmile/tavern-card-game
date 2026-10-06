@@ -20,6 +20,7 @@ import io.github.digitalsmile.gwent.app.spike.PngFile;
 import io.github.digitalsmile.gwent.app.spike.SpikeA;
 import io.github.digitalsmile.gwent.cards.data.CardData;
 import io.github.digitalsmile.gwent.render.gpu.FrameCapture;
+import io.github.digitalsmile.gwent.render.motion.MotionTokens;
 import io.github.digitalsmile.gwent.render.token.ColorTokens;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -74,7 +75,7 @@ public final class GwentApp implements Application {
             LOG.info("wrote {} ({}x{})", file.toAbsolutePath(), picture.width(), picture.height());
         }));
         return new MatchScreen(this::newMatch, AiRunner.background(options.aiPace()), LabelInks.of(ColorTokens.bundled()),
-                capture);
+                MotionTokens.bundled().withSpeed(options.speed()), capture);
     }
 
     @Override

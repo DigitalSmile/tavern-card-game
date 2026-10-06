@@ -14,18 +14,21 @@ import java.util.OptionalLong;
 /// @param spike  run M0 Spike A's demo board instead of a match (`--spike`)
 /// @param seed   the first match's seed (`--seed=N`); a fresh one per run without it
 /// @param tier   the opponent (`--ai=lookahead|1|random|0`), tier 1 by default
-/// @param aiPace how long an opponent's move takes at least (`--ai-pace=MS`), so it can be followed
+/// @param aiPace how long an opponent's search takes at least (`--ai-pace=MS`); none by default, the
+///               timeline shows the move (ADR 0044)
+/// @param speed  the animation speed setting (`--speed=1|1.5|2`, design system 1.3)
 /// @param autoplay an agent plays the human's seat too (`--autoplay`): a match that plays itself
 /// @param capture  where to write a PNG of the scene (`--capture=<file>`)
 /// @param captureFrame which frame of the renderer's to capture (`--capture-frame=N`, from 1)
-public record GameOptions(boolean spike, OptionalLong seed, Tier tier, Duration aiPace, boolean autoplay,
+public record GameOptions(boolean spike, OptionalLong seed, Tier tier, Duration aiPace, double speed, boolean autoplay,
                           Optional<Path> capture, long captureFrame) {
 
     static final String SPIKE = "--spike";
     static final String SEED = "--seed=";
     static final String AI = "--ai=";
     static final String AI_PACE = "--ai-pace=";
-    static final Duration DEFAULT_AI_PACE = Duration.ofMillis(700);
+    static final Duration DEFAULT_AI_PACE = Duration.ZERO;
+    static final String SPEED = "--speed=";
     static final String AUTOPLAY = "--autoplay";
     static final String CAPTURE = "--capture=";
     static final String CAPTURE_FRAME = "--capture-frame=";
@@ -37,6 +40,9 @@ public record GameOptions(boolean spike, OptionalLong seed, Tier tier, Duration 
         Objects.requireNonNull(capture, "capture");
         if (captureFrame < 1) {
             throw new IllegalArgumentException("--capture-frame counts from 1, not " + captureFrame);
+        }
+        if (!(speed >= 1 && speed <= 2)) {
+            throw new IllegalArgumentException("--speed is between 1 and 2, not " + speed);
         }
         if (aiPace.isNegative()) {
             throw new IllegalArgumentException("--ai-pace takes milliseconds, not " + aiPace.toMillis());
@@ -52,11 +58,18 @@ public record GameOptions(boolean spike, OptionalLong seed, Tier tier, Duration 
         var tier = Tier.LOOKAHEAD;
         var pace = DEFAULT_AI_PACE;
         var autoplay = false;
+        var speed = 1.0;
         Optional<Path> capture = Optional.empty();
         var captureFrame = DEFAULT_CAPTURE_FRAME;
         for (var arg : args) {
             if (arg.equals(SPIKE)) {
                 spike = true;
+            } else if (arg.startsWith(SPEED)) {
+                try {
+                    speed = Double.parseDouble(arg.substring(SPEED.length()));
+                } catch (NumberFormatException e) {
+                    throw new IllegalArgumentException(SPEED + " takes a number: " + arg, e);
+                }
             } else if (arg.equals(AUTOPLAY)) {
                 autoplay = true;
             } else if (arg.startsWith(CAPTURE_FRAME)) {
@@ -71,7 +84,7 @@ public record GameOptions(boolean spike, OptionalLong seed, Tier tier, Duration 
                 tier = Tier.parse(arg.substring(AI.length()));
             }
         }
-        return new GameOptions(spike, seed, tier, pace, autoplay, capture, captureFrame);
+        return new GameOptions(spike, seed, tier, pace, speed, autoplay, capture, captureFrame);
     }
 
     private static long number(String arg, String prefix) {

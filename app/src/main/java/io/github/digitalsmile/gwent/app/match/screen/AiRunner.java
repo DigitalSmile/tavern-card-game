@@ -15,8 +15,8 @@ public interface AiRunner {
     /// Runs `turn`'s search and calls `answer` with its action on the UI thread.
     void run(AiTurn turn, Consumer<Action> answer);
 
-    /// The search on a virtual thread, taking at least `pace` so the human can follow the
-    /// opponent's moves until the timeline animates them; the answer comes back on the UI thread.
+    /// The search on a virtual thread, taking at least `pace` (an artificial thinking time; the
+    /// timeline shows the move itself, ADR 0044); the answer comes back on the UI thread.
     static AiRunner background(Duration pace) {
         Logger log = LoggerFactory.getLogger(AiRunner.class);
         return (turn, answer) -> Goldberry.async(() -> {

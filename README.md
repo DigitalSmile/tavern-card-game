@@ -80,13 +80,13 @@ See [docs/tools/palette.md](docs/tools/palette.md).
 
 ```bash
 ./gradlew -q run                                              # a match against the tier 1 AI on the 3D board (ADR 0043)
-./gradlew -q run --args='--seed=42 --ai=random'               # a fixed seed, the random AI
-./gradlew -q run --args='--autoplay --ai-pace=100'            # a match that plays itself
+./gradlew -q run --args='--seed=42 --ai=random --speed=1.5'  # a fixed seed, the random AI, faster animation
+./gradlew -q run --args='--autoplay --speed=2'                # a match that plays itself
 ./gradlew -q run --args='--spike'                             # M0 Spike A's demo board
 ./gradlew -q run --args='--spike --frames=600 --stress=2000'  # measure: 600 frames with 2,000 more cards
 ```
 
-Click a hand card to pick it up, then a row to play it; marked cards are what a click can act on (mulligan swaps, playable cards, orders, targets). Choices off the table, Done, Pass, End turn and the leader ability are in the panel at the bottom right. Needs a GPU (Vulkan, Metal or Direct3D 12). See [docs/render.md](docs/render.md) for the options and for recompiling the shaders.
+Every action is animated (ADR 0044); clicks wait while a blocking clip plays. Click a hand card to pick it up, then a row to play it; marked cards are what a click can act on (mulligan swaps, playable cards, orders, targets). Choices off the table, Done, Pass, End turn and the leader ability are in the panel at the bottom right. Needs a GPU (Vulkan, Metal or Direct3D 12). See [docs/render.md](docs/render.md) for the options and for recompiling the shaders.
 
 The game and the tools log through Logback to stderr: the game's and Goldberry's loggers at INFO. `-Dgwent.log.level=DEBUG` raises them (pass it in `JAVA_TOOL_OPTIONS` with Gradle); the configuration is `app/src/main/resources/logback.xml` and `tools/src/main/resources/logback.xml`.
 

@@ -2,10 +2,11 @@ package io.github.digitalsmile.gwent.app.demo;
 
 import io.github.digitalsmile.gwent.cards.data.CardData;
 import io.github.digitalsmile.gwent.cards.starter.StarterDecks;
+import io.github.digitalsmile.gwent.render.anim.CardPose;
 import io.github.digitalsmile.gwent.render.board.BoardLayout;
 import io.github.digitalsmile.gwent.render.board.Lane;
 import io.github.digitalsmile.gwent.render.card.CardMesh;
-import io.github.digitalsmile.gwent.render.math.Mat4;
+import io.github.digitalsmile.gwent.render.math.Vec3;
 import io.github.digitalsmile.gwent.render.scene.Placement;
 import io.github.digitalsmile.gwent.render.scene.SceneCard;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
@@ -86,7 +87,7 @@ public record DemoBoard(List<SceneCard> cards, Map<Integer, CardLabel> labels) {
             var source = sources.get(i % sources.size());
             var x = (i % columns - (columns - 1) / 2f) * CardMesh.WIDTH * 1.1f * scale;
             var z = (i / columns - (rows - 1) / 2f) * CardMesh.HEIGHT * 1.1f * scale;
-            var pose = Mat4.translation(x, 0.6f, z).times(Mat4.rotationX(-Math.PI / 2)).times(Mat4.scaling(scale));
+            var pose = new CardPose(new Vec3(x, 0.6f, z), -Math.PI / 2, scale);
             all.add(new SceneCard(key, Placement.at(pose), FactionTints.look(source.def(), key)));
             allLabels.put(key, new CardLabel(key, source.name(), source.def()));
         }

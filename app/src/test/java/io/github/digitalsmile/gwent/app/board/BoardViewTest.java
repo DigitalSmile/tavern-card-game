@@ -11,8 +11,8 @@ import dev.goldberry.offscreen.Session;
 import dev.goldberry.widget.Element;
 import dev.goldberry.widgets.Controls;
 import io.github.digitalsmile.gwent.app.demo.DemoBoardFixture;
+import io.github.digitalsmile.gwent.render.anim.CardPose;
 import io.github.digitalsmile.gwent.render.card.CardLook;
-import io.github.digitalsmile.gwent.render.math.Mat4;
 import io.github.digitalsmile.gwent.render.math.Vec3;
 import io.github.digitalsmile.gwent.render.scene.Placement;
 import io.github.digitalsmile.gwent.render.scene.SceneCard;
@@ -166,9 +166,7 @@ class BoardViewTest {
         var at = fraction(id);
         var ray = state.scene().camera().ray(at[0], at[1], ASPECT);
         var onSurface = ray.at(-ray.origin().y() / ray.direction().y());
-        var pose = Mat4.translation(onSurface.plus(new Vec3(0, 0.01f, 0)))
-                .times(Mat4.rotationX(-Math.PI / 2))
-                .times(Mat4.scaling(2));
+        var pose = new CardPose(onSurface.plus(new Vec3(0, 0.01f, 0)), -Math.PI / 2, 2);
         return new SceneCard(key, Placement.at(pose), new CardLook(0x808080, false, key));
     }
 

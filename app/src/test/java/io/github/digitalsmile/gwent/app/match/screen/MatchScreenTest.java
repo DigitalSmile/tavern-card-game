@@ -15,6 +15,7 @@ import io.github.digitalsmile.gwent.app.match.MatchSession;
 import io.github.digitalsmile.gwent.render.board.BoardLayout;
 import io.github.digitalsmile.gwent.render.board.Lane;
 import io.github.digitalsmile.gwent.render.math.Vec3;
+import io.github.digitalsmile.gwent.render.motion.MotionTokens;
 import io.github.digitalsmile.gwent.render.token.ColorTokens;
 import io.github.digitalsmile.gwent.rules.action.Action;
 import io.github.digitalsmile.gwent.rules.state.Phase;
@@ -26,6 +27,7 @@ import org.junit.jupiter.api.Test;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -35,11 +37,13 @@ import java.util.OptionalInt;
 import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/// The match screen in a Goldberry offscreen session (ADR 0043): the real widget tree, the pointer
-/// routed as in a window. No GPU here, so the 3D canvas paints Goldberry's notice; the overlay and
-/// the routing are what is tested. The AI's moves wait in a queue until the test answers them.
+/// The match screen in a Goldberry offscreen session (ADR 0043, ADR 0044): the real widget tree, the
+/// pointer routed as in a window, the session's virtual clock driving the timelines. No GPU here, so
+/// the 3D canvas paints Goldberry's notice; the overlay, the routing and the playback are what is
+/// tested. The AI's moves wait in a queue until the test answers them.
 class MatchScreenTest {
 
     private static final int WIDTH = 1600;
@@ -60,7 +64,7 @@ class MatchScreenTest {
         AiRunner queued = (turn, answer) -> pending.add(new Pending(turn, answer));
         session = Offscreen.of(WIDTH, HEIGHT).stylesheets(sheets).session(new MatchScreen(
                 () -> MatchFixture.controller(MatchFixture.vanilla(61)), queued, LabelInks.of(ColorTokens.bundled()),
-                Optional.empty()));
+                MotionTokens.bundled(), Optional.empty()));
         session.frame();
         var root = session.byId(MatchScreen.ROOT).orElseThrow();
         state = (MatchScreen.ScreenState) ((Element) root.parent()).state().orElseThrow();
@@ -89,6 +93,7 @@ class MatchScreenTest {
         assertTrue(match.humanToAct());
         assertEquals(Phase.MULLIGAN, match.state().phase());
         session.click(button("Done"));
+        settle();
         answerTheAi();
         assertEquals(Phase.PLAYING, match.state().phase());
 
@@ -97,21 +102,35 @@ class MatchScreenTest {
         assertEquals(OptionalInt.of(card), state.scene().selected(), "picked up");
         clickOnLane(Lane.PLAYER_MELEE);
         assertEquals(Zone.MELEE, match.state().zoneOf(card), "played where it was dropped");
+        assertTrue(state.busy(), "the play is being shown");
+        assertTrue(state.scene().animating(), "the card is on its way");
+        int other = match.state().cards(MatchSession.HUMAN, Zone.HAND)[0];
+        clickOnCard(other);
+        assertTrue(state.scene().selected().isEmpty(), "input waits for the animation");
+        settle();
+        assertFalse(state.busy());
         writeFrame("match-screen-turn.png");
 
         answerTheAi();
         session.click(button("Pass"));
+        settle();
         answerTheAi();
         assertTrue(match.state().round() >= 2 || match.isOver() || match.state().hasPassed(MatchSession.HUMAN));
     }
 
-    /// Answers the AI's queued moves until it is the human's turn.
+    /// Answers the AI's queued moves, each played to its end, until it is the human's turn.
     private void answerTheAi() {
         for (int i = 0; i < 100 && !pending.isEmpty(); i++) {
             var next = pending.poll();
             next.answer().accept(next.turn().search().get());
-            session.frame();
+            settle();
         }
+    }
+
+    /// Runs the clock past any timeline playing.
+    private void settle() {
+        session.advance(Duration.ofSeconds(8));
+        session.frame();
     }
 
     private Element button(String label) {

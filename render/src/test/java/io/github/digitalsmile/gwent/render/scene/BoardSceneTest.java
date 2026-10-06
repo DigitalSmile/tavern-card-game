@@ -1,9 +1,9 @@
 package io.github.digitalsmile.gwent.render.scene;
 
+import io.github.digitalsmile.gwent.render.anim.CardPose;
 import io.github.digitalsmile.gwent.render.board.BoardLayout;
 import io.github.digitalsmile.gwent.render.board.Lane;
 import io.github.digitalsmile.gwent.render.card.CardLook;
-import io.github.digitalsmile.gwent.render.math.Mat4;
 import io.github.digitalsmile.gwent.render.math.Vec3;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -85,12 +85,12 @@ class BoardSceneTest {
     @Test
     void instancesFollowTheCardsInOrder() {
         var scene = BoardScene.board();
-        var free = Mat4.translation(9, 9, 9);
+        var free = CardPose.of(new Vec3(9, 9, 9), 0);
         scene.cards(List.of(new SceneCard(5, Placement.at(free), LOOK),
                 new SceneCard(6, Placement.in(Lane.PLAYER_MELEE), LOOK)));
         var instances = scene.instances();
         assertEquals(2, instances.size());
-        assertEquals(free, instances.get(0).model());
+        assertEquals(free.matrix(), instances.get(0).model());
         assertEquals(0, instances.get(1).model().transformPoint(Vec3.ZERO).x(), 1e-6);
     }
 

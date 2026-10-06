@@ -36,6 +36,15 @@ public final class MatchController {
     private OptionalInt hovered = OptionalInt.empty();
     private Optional<String> message = Optional.empty();
     private OptionalLong aiPending = OptionalLong.empty();
+    private Optional<Change> change = Optional.empty();
+
+    /// What the last action changed: the table before and after it and its events, for the presenter.
+    public record Change(MatchProjection.Table before, MatchProjection.Table after, List<Event> events) {
+
+        public Change {
+            events = List.copyOf(events);
+        }
+    }
 
     public MatchController(MatchSession session, CardLooks looks, CardNames names) {
         this.session = Objects.requireNonNull(session, "session");
@@ -58,8 +67,11 @@ public final class MatchController {
         return selected;
     }
 
-    /// The cards a click can act on now.
+    /// The cards a click can act on now; none unless the human is to act (not with a stand-in).
     public Set<Integer> marks() {
+        if (!session.humanToAct()) {
+            return Set.of();
+        }
         return BoardInput.marks(session.state(), MatchSession.HUMAN, legal, selected);
     }
 
@@ -146,8 +158,18 @@ public final class MatchController {
     }
 
     private void apply(Action action) {
-        record(session.play(action));
+        var before = table;
+        var events = session.play(action);
+        record(events);
         refresh();
+        change = Optional.of(new Change(before, table, events));
+    }
+
+    /// The change of the last action, once: the screen presents it.
+    public Optional<Change> takeChange() {
+        var taken = change;
+        change = Optional.empty();
+        return taken;
     }
 
     private void record(List<Event> events) {

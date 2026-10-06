@@ -1,7 +1,7 @@
 package io.github.digitalsmile.gwent.render.scene;
 
+import io.github.digitalsmile.gwent.render.anim.CardPose;
 import io.github.digitalsmile.gwent.render.board.Lane;
-import io.github.digitalsmile.gwent.render.math.Mat4;
 
 import java.util.Objects;
 
@@ -15,7 +15,7 @@ public sealed interface Placement {
         }
     }
 
-    record Free(Mat4 pose) implements Placement {
+    record Free(CardPose pose) implements Placement {
         public Free {
             Objects.requireNonNull(pose, "pose");
         }
@@ -25,7 +25,7 @@ public sealed interface Placement {
         return new InLane(lane);
     }
 
-    static Placement at(Mat4 pose) {
+    static Placement at(CardPose pose) {
         return new Free(pose);
     }
 }

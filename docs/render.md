@@ -7,7 +7,7 @@ The board is an SDL_GPU scene drawn into a Goldberry `canvas3d`, with Goldberry 
 ```bash
 export JAVA_HOME=~/.jdks/corretto-25.0.4.1
 ./gradlew -q run                                                         # a match against the tier 1 AI (ADR 0043)
-./gradlew -q run --args='--seed=42 --ai=random --ai-pace=300'            # a fixed seed, the random AI, faster moves
+./gradlew -q run --args='--seed=42 --ai=random --speed=1.5'              # a fixed seed, the random AI, faster animation
 ./gradlew -q run --args='--autoplay --frames=900 --capture=match.png --capture-frame=400'   # a match that plays itself, photographed
 ```
 
@@ -15,12 +15,13 @@ export JAVA_HOME=~/.jdks/corretto-25.0.4.1
 |---|---|
 | `--seed=N` | the first match's seed (a fresh one per run without it; "New match" takes a fresh one) |
 | `--ai=lookahead\|1\|random\|0` | the opponent's tier (default tier 1) |
-| `--ai-pace=MS` | an opponent's move takes at least this long, so it can be followed (default 700) |
+| `--speed=1..2` | the animation speed setting (design system 1.3), scaling every clip (default 1) |
+| `--ai-pace=MS` | an artificial thinking time for the opponent (default 0: the timeline shows its moves) |
 | `--autoplay` | an agent of the same tier plays your seat too |
 | `--capture=<file>`, `--capture-frame=N` | the scene of one frame as a PNG (the 3D scene only, GB-011) |
 | `--spike` | M0 Spike A instead (below) |
 
-Click a hand card to pick it up and a row to play it (a special: click the board). Marked cards (pulsing green rim) are what a click can act on: cards to swap in the mulligan, playable cards, cards whose Order can be used, legal targets. The bottom-right panel has Done, Pass or End turn, the leader ability, and one button per option of a choice, also for options that are not on the table (deck, graveyard, rows, Create offers, yes/no). The text top left is the round, the prompt and both sides' numbers; top right the log; bottom left the hovered card.
+Every action is animated by the presenter's timeline (ADR 0044): draws come from the deck, plays arc and slam onto the row, the opponent's cards turn over on the way, destroyed cards fly to the graveyard, numbers change on their beat; clicks wait while a blocking clip plays. Click a hand card to pick it up and a row to play it (a special: click the board). Marked cards (pulsing green rim) are what a click can act on: cards to swap in the mulligan, playable cards, cards whose Order can be used, legal targets. The bottom-right panel has Done, Pass or End turn, the leader ability, and one button per option of a choice, also for options that are not on the table (deck, graveyard, rows, Create offers, yes/no). The text top left is the round, the prompt and both sides' numbers; top right the log; bottom left the hovered card.
 
 ## Run the spike
 

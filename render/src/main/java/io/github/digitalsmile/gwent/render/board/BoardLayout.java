@@ -1,5 +1,6 @@
 package io.github.digitalsmile.gwent.render.board;
 
+import io.github.digitalsmile.gwent.render.anim.CardPose;
 import io.github.digitalsmile.gwent.render.camera.Camera;
 import io.github.digitalsmile.gwent.render.card.CardMesh;
 import io.github.digitalsmile.gwent.render.math.Mat4;
@@ -39,6 +40,8 @@ public final class BoardLayout {
 
     public static final float OPPONENT_HAND_Z = -3.05f;
     public static final float OPPONENT_HAND_PITCH = 0.42f;
+    /// The piles' distance from the centre line: beside the hands (design system 2.2).
+    public static final float PILE_X = HAND_WIDTH / 2 + 0.9f;
 
     /// A card's centre over the surface: half its thickness and a hair, so it never touches.
     public static final float REST_Y = CardMesh.THICKNESS / 2 + 0.002f;
@@ -95,21 +98,28 @@ public final class BoardLayout {
     /// @throws IllegalArgumentException when the lane holds fewer than `count` cards, or `index` is
     ///                                  not one of them
     public static Mat4 pose(Lane lane, int index, int count, float lift) {
+        return cardPose(lane, index, count, lift).matrix();
+    }
+
+    /// [#pose] as a [CardPose], which the scene's tweens interpolate.
+    public static CardPose cardPose(Lane lane, int index, int count, float lift) {
         var x = slotX(lane, index, count);
         var z = laneZ(lane);
         return switch (lane) {
-            case PLAYER_HAND -> {
-                // Tilted towards the camera; the lift moves the card along its own normal.
-                var tilt = FACE_UP + HAND_TILT;
-                var normal = Vec3.of(0, Math.cos(HAND_TILT), Math.sin(HAND_TILT));
-                var centre = new Vec3(x, HAND_Y, z).plus(normal.times(lift + index * STACK_STEP));
-                yield Mat4.translation(centre).times(Mat4.rotationX(tilt));
-            }
-            case OPPONENT_HAND -> Mat4.translation(x, REST_Y + index * STACK_STEP + lift, z)
-                    .times(Mat4.rotationX(FACE_DOWN));
+            // Tilted towards the camera; the lift moves the card along its own normal.
+            case PLAYER_HAND -> CardPose.of(new Vec3(x, HAND_Y, z), FACE_UP + HAND_TILT).lifted(lift + index * STACK_STEP);
+            // Face down, so its face normal points into the surface: the lift goes straight up.
+            case OPPONENT_HAND -> CardPose.of(new Vec3(x, REST_Y + index * STACK_STEP + lift, z), FACE_DOWN);
             case OPPONENT_RANGED, OPPONENT_MELEE, PLAYER_MELEE, PLAYER_RANGED ->
-                    Mat4.translation(x, REST_Y + lift, z).times(Mat4.rotationX(FACE_UP));
+                    CardPose.of(new Vec3(x, REST_Y, z), FACE_UP).lifted(lift);
         };
+    }
+
+    /// Where a pile lies: beside its side's hand, a deck face down, a graveyard face up.
+    public static CardPose pile(Pile pile) {
+        float x = pile.isDeck() ? PILE_X : -PILE_X;
+        float z = pile.isPlayers() ? HAND_Z : OPPONENT_HAND_Z;
+        return CardPose.of(new Vec3(x, REST_Y, z), pile.isDeck() ? FACE_DOWN : FACE_UP);
     }
 
     /// The board row whose area holds `point`, a point on the surface (y = 0); empty off the rows,

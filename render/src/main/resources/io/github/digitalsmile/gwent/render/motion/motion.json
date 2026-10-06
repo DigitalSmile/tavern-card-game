@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "duration": {
+    "instant": 80,
+    "fast": 150,
+    "base": 250,
+    "move": 380,
+    "slow": 600,
+    "epic": 1200,
+    "stagger": 70
+  },
+  "ease": {
+    "arrive": "cubic-out",
+    "leave": "cubic-in",
+    "move": "cubic-in-out",
+    "pop": "back-out",
+    "slam": "slam"
+  },
+  "spring": {
+    "ui": {"stiffness": 220, "damping": 22}
+  }
+}

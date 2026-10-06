@@ -1,7 +1,10 @@
 package io.github.digitalsmile.gwent.app.match.screen;
 
+import dev.goldberry.Host;
 import dev.goldberry.gpu.view.Canvas3d;
 import dev.goldberry.input.event.PointerEvent;
+import dev.goldberry.motion.Clock;
+import dev.goldberry.render.event.EventLoop;
 import dev.goldberry.widget.BuildContext;
 import dev.goldberry.widget.State;
 import dev.goldberry.widget.Widget;
@@ -12,31 +15,48 @@ import io.github.digitalsmile.gwent.app.board.SceneInput;
 import io.github.digitalsmile.gwent.app.board.ScenePoint;
 import io.github.digitalsmile.gwent.app.board.ScenePointer;
 import io.github.digitalsmile.gwent.app.match.MatchController;
+import io.github.digitalsmile.gwent.app.match.MatchSession;
+import io.github.digitalsmile.gwent.app.match.hud.MatchStatus;
 import io.github.digitalsmile.gwent.app.match.input.Target;
+import io.github.digitalsmile.gwent.app.match.present.Keyframe;
+import io.github.digitalsmile.gwent.app.match.present.Presenter;
+import io.github.digitalsmile.gwent.app.match.view.CardView;
 import io.github.digitalsmile.gwent.render.board.BoardLayout;
 import io.github.digitalsmile.gwent.render.board.Lane;
 import io.github.digitalsmile.gwent.render.gpu.BoardRenderer;
 import io.github.digitalsmile.gwent.render.gpu.FrameCapture;
+import io.github.digitalsmile.gwent.render.motion.MotionTokens;
 import io.github.digitalsmile.gwent.render.scene.BoardScene;
+import io.github.digitalsmile.gwent.render.scene.Motion;
 import io.github.digitalsmile.gwent.render.scene.Placement;
 import io.github.digitalsmile.gwent.rules.action.Action;
 
+import java.time.Duration;
 import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.Set;
 import java.util.function.Supplier;
 
-/// The match on the board (M3 slice 1, ADR 0043): the [BoardScene] of the [MatchController]'s
-/// table in a continuous `canvas3d`, the card numbers ([CardLabels]) and the HUD ([MatchHud]) over
-/// it, and a [SceneInput] around all of them that turns the pointer the widgets leave alone into
-/// clicks on cards and rows.
+/// The match on the board (M3 slices 1 and 2, ADR 0043, ADR 0044): the [BoardScene] of the
+/// [MatchController]'s table in a continuous `canvas3d`, the card numbers ([CardLabels]) and the HUD
+/// ([MatchHud]) over it, and a [SceneInput] around all of them that turns the pointer the widgets
+/// leave alone into clicks on cards and rows.
+///
+/// Every action is played as its [Presenter] timeline: each keyframe at its time (the host's
+/// timers, on the UI thread), the input locked until the timeline's blocking time, the HUD and the
+/// marks of the new state shown when it ends. The AI may think during the human's animation; its
+/// answer waits for the animation to end.
 ///
 /// @param newMatch makes a fresh controller: at start and from the result panel
 /// @param ai       works out the opponent's moves
 /// @param inks     the colours of the card numbers
+/// @param motion   the motion tokens, at the speed setting
 /// @param capture  a picture of the scene to take, if any
-public record MatchScreen(Supplier<MatchController> newMatch, AiRunner ai, LabelInks inks,
+public record MatchScreen(Supplier<MatchController> newMatch, AiRunner ai, LabelInks inks, MotionTokens motion,
                           Optional<FrameCapture> capture) implements Widget.Stateful {
 
     public static final String ROOT = "match";
@@ -48,6 +68,7 @@ public record MatchScreen(Supplier<MatchController> newMatch, AiRunner ai, Label
         Objects.requireNonNull(newMatch, "newMatch");
         Objects.requireNonNull(ai, "ai");
         Objects.requireNonNull(inks, "inks");
+        Objects.requireNonNull(motion, "motion");
         Objects.requireNonNull(capture, "capture");
     }
 
@@ -61,27 +82,42 @@ public record MatchScreen(Supplier<MatchController> newMatch, AiRunner ai, Label
         private MatchController controller;
         private BoardScene scene;
         private BoardRenderer renderer;
+        private Host host;
+        private Map<Integer, CardView> views = Map.of();
+        private MatchStatus status;
+        private double busyUntil = Double.NEGATIVE_INFINITY;
+        private final List<EventLoop.Timer> timers = new ArrayList<>();
+        private Optional<Answer> answer = Optional.empty();
+
+        /// The AI's move, kept until the animation playing ends.
+        private record Answer(MatchController controller, long revision, Action action) {
+        }
 
         @Override
         protected void initState() {
-            scene = BoardScene.board();
+            scene = BoardScene.board(this::seconds);
             renderer = new BoardRenderer(scene, _ -> {
             }, widget().capture().orElse(null));
-            controller = widget().newMatch().get();
-            sync();
+            start(widget().newMatch().get());
         }
 
         @Override
         public Widget build(BuildContext context) {
+            context.host().ifPresent(value -> host = value);
             var layers = new ArrayList<Widget>();
             layers.add(new Canvas3d(renderer)
                     .continuous(true)
                     .depth(BoardRenderer.DEPTH)
                     .withAttributes(Attributes.NONE.id(CANVAS)));
-            var labels = new CardLabels(() -> scene, () -> controller.table().views(), widget().inks());
+            var labels = new CardLabels(() -> scene, () -> views, widget().inks());
             layers.add(new Canvas(labels, null, Attributes.NONE.id(LABELS), _ -> true));
-            layers.addAll(MatchHud.of(controller.status(), this::command, this::restart));
+            layers.addAll(MatchHud.of(status, this::command, this::restart));
             return new SceneInput(new Stack(layers, Attributes.NONE.id(STAGE)), this, Attributes.NONE.id(ROOT));
+        }
+
+        @Override
+        protected void dispose() {
+            cancelTimers();
         }
 
         MatchController controller() {
@@ -92,29 +128,43 @@ public record MatchScreen(Supplier<MatchController> newMatch, AiRunner ai, Label
             return scene;
         }
 
+        /// Whether an action is being played: input waits for it.
+        boolean busy() {
+            return seconds() < busyUntil;
+        }
+
         @Override
         public void moved(ScenePoint point) {
             var key = scene.pick(point.fx(), point.fy(), point.aspect())
                     .map(card -> OptionalInt.of(card.key()))
                     .orElse(OptionalInt.empty());
             if (controller.hover(key)) {
-                setState(() -> scene.hover(key));
+                setState(() -> {
+                    scene.hover(key);
+                    status = controller.status();
+                });
             }
         }
 
         @Override
         public void left() {
             if (controller.hover(OptionalInt.empty())) {
-                setState(() -> scene.hover(OptionalInt.empty()));
+                setState(() -> {
+                    scene.hover(OptionalInt.empty());
+                    status = controller.status();
+                });
             }
         }
 
         @Override
         public void clicked(PointerEvent.Button button, ScenePoint point) {
+            if (busy()) {
+                return;
+            }
             var target = button == PointerEvent.Button.PRIMARY ? target(point) : new Target.Elsewhere();
             setState(() -> {
                 controller.click(target);
-                sync();
+                advance();
             });
         }
 
@@ -142,36 +192,128 @@ public record MatchScreen(Supplier<MatchController> newMatch, AiRunner ai, Label
         }
 
         private void command(Action action) {
+            if (busy()) {
+                return;
+            }
             setState(() -> {
                 controller.command(action);
-                sync();
+                advance();
             });
         }
 
         private void restart() {
-            setState(() -> {
-                controller = widget().newMatch().get();
-                sync();
-            });
+            setState(() -> start(widget().newMatch().get()));
         }
 
-        /// Puts the controller's table into the scene and starts the AI's move when it is due.
-        private void sync() {
+        private void start(MatchController next) {
+            cancelTimers();
+            controller = next;
+            answer = Optional.empty();
+            busyUntil = Double.NEGATIVE_INFINITY;
             scene.cards(controller.table().cards());
+            views = controller.table().views();
+            settle();
+        }
+
+        /// After the controller acted: plays its change, or shows what it says now.
+        private void advance() {
+            var change = controller.takeChange();
+            if (change.isEmpty()) {
+                settle();
+                return;
+            }
+            var timeline = Presenter.present(change.get().before(), change.get().after(), change.get().events(),
+                    controller.session().state(), MatchSession.HUMAN, widget().motion());
+            double start = seconds();
+            busyUntil = start + timeline.blocking();
+            scene.marked(Set.of());
+            scene.clearSelection();
+            status = controller.status();
+            show(timeline.keyframes().getFirst());
+            var current = controller;
+            for (var keyframe : timeline.keyframes().subList(1, timeline.keyframes().size())) {
+                later(keyframe.at(), () -> {
+                    if (controller == current) {
+                        show(keyframe);
+                    }
+                });
+            }
+            later(timeline.blocking(), () -> {
+                if (controller == current) {
+                    settle();
+                }
+            });
+            driveAi();
+        }
+
+        /// The keyframe's table in the scene, its cards on their way.
+        private void show(Keyframe keyframe) {
+            scene.cards(keyframe.cards(), new Motion(widget().motion(), keyframe.entrances(), keyframe.exits(), Map.of()));
+            views = keyframe.views();
+        }
+
+        /// No animation playing: the state's table, marks, selection and HUD; the AI's waiting answer,
+        /// or its next turn.
+        private void settle() {
+            if (busy()) {
+                return;
+            }
+            var table = controller.table();
+            if (!table.cards().equals(scene.cards())) {
+                scene.cards(table.cards(), Motion.of(widget().motion()));
+            }
+            views = table.views();
             scene.marked(controller.marks());
             if (!scene.selected().equals(controller.selected())) {
                 scene.clearSelection();
                 controller.selected().ifPresent(scene::toggleSelected);
             }
+            status = controller.status();
+            if (answer.isPresent() && answer.get().controller() == controller) {
+                var waiting = answer.get();
+                answer = Optional.empty();
+                controller.aiAnswered(waiting.revision(), waiting.action());
+                advance();
+                return;
+            }
+            driveAi();
+        }
+
+        private void driveAi() {
             var current = controller;
             current.aiTurnIfDue().ifPresent(turn -> widget().ai().run(turn, action -> {
                 if (isMounted() && controller == current) {
                     setState(() -> {
-                        current.aiAnswered(turn.revision(), action);
-                        sync();
+                        answer = Optional.of(new Answer(current, turn.revision(), action));
+                        settle();
                     });
                 }
             }));
+        }
+
+        /// Runs `action` `delay` seconds from now on the UI thread, as a state change; at once
+        /// without a host (before the first build).
+        private void later(double delay, Runnable action) {
+            if (host == null) {
+                action.run();
+                return;
+            }
+            var millis = Math.max(1, Math.round(delay * 1000));
+            timers.add(host.after(Duration.ofMillis(millis), () -> {
+                if (isMounted()) {
+                    setState(action);
+                }
+            }));
+        }
+
+        private void cancelTimers() {
+            timers.forEach(EventLoop.Timer::cancel);
+            timers.clear();
+        }
+
+        /// The scene's time: the host's clock once there is a host.
+        private double seconds() {
+            return (host != null ? host.clock() : Clock.system()).nowMillis() / 1000.0;
         }
     }
 }

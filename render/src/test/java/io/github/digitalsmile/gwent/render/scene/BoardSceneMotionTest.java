@@ -1,0 +1,100 @@
+package io.github.digitalsmile.gwent.render.scene;
+
+import io.github.digitalsmile.gwent.render.board.BoardLayout;
+import io.github.digitalsmile.gwent.render.board.Lane;
+import io.github.digitalsmile.gwent.render.board.Pile;
+import io.github.digitalsmile.gwent.render.card.CardLook;
+import io.github.digitalsmile.gwent.render.math.Vec3;
+import io.github.digitalsmile.gwent.render.motion.MotionTokens;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/// The scene's motion (ADR 0044) on a clock the test sets.
+class BoardSceneMotionTest {
+
+    private static final CardLook LOOK = new CardLook(0x354A66, false, 1);
+    private static final MotionTokens TOKENS = MotionTokens.bundled();
+    private static final double MOVE = TOKENS.seconds(TOKENS.move());
+
+    private double now;
+    private final BoardScene scene = BoardScene.board(() -> now);
+
+    private static SceneCard card(int key, Lane lane) {
+        return new SceneCard(key, Placement.in(lane), LOOK);
+    }
+
+    private Vec3 centre(int index) {
+        return scene.instances().get(index).model().transformPoint(Vec3.ZERO);
+    }
+
+    @Test
+    void aPlayedCardTravelsFromTheHandAndLandsOnItsSlot() {
+        scene.cards(List.of(card(1, Lane.PLAYER_HAND)));
+        var inHand = centre(0);
+        scene.cards(List.of(card(1, Lane.PLAYER_MELEE)), Motion.of(TOKENS));
+        assertTrue(centre(0).near(inHand, 1e-5f), "it starts where it was drawn");
+        assertTrue(scene.animating());
+        now = MOVE / 2;
+        var halfWay = centre(0);
+        assertTrue(halfWay.y() > BoardLayout.REST_Y + 0.1f, "it arcs: " + halfWay);
+        now = MOVE;
+        assertFalse(scene.animating());
+        var slot = BoardLayout.cardPose(Lane.PLAYER_MELEE, 0, 1, 0).position();
+        assertTrue(centre(0).near(slot, 1e-5f));
+    }
+
+    @Test
+    void aDrawnCardComesFromItsDeck() {
+        scene.cards(List.of(card(1, Lane.PLAYER_HAND)), new Motion(TOKENS, Map.of(1, Pile.PLAYER_DECK), Map.of(), Map.of()));
+        assertTrue(centre(0).near(BoardLayout.pile(Pile.PLAYER_DECK).position(), 1e-5f));
+        now = MOVE + 0.01;
+        assertTrue(centre(0).near(BoardLayout.cardPose(Lane.PLAYER_HAND, 0, 1, 0).position(), 1e-5f));
+    }
+
+    @Test
+    void aSpawnedCardPopsInAtItsPlace() {
+        scene.cards(List.of(card(1, Lane.OPPONENT_MELEE)), Motion.of(TOKENS));
+        var start = scene.instances().getFirst().model();
+        assertTrue(Math.abs(start.get(0, 0)) < 0.7f, "it starts small");
+        now = 1;
+        assertEquals(1f, Math.abs(scene.instances().getFirst().model().get(0, 0)), 1e-5);
+    }
+
+    @Test
+    void aDestroyedCardFliesToTheGraveyardAsAGhostThatCannotBePicked() {
+        scene.cards(List.of(card(1, Lane.OPPONENT_MELEE), card(2, Lane.OPPONENT_MELEE)));
+        var gone = BoardLayout.cardPose(Lane.OPPONENT_MELEE, 0, 2, 0).position();
+        scene.cards(List.of(card(2, Lane.OPPONENT_MELEE)),
+                new Motion(TOKENS, Map.of(), Map.of(1, Pile.OPPONENT_GRAVEYARD), Map.of()));
+        assertEquals(2, scene.instances().size(), "the card and the ghost");
+        var screen = scene.camera().screen(gone, 16 / 9.0);
+        assertTrue(scene.pick(screen.x(), screen.y(), 16 / 9.0).map(c -> c.key() != 1).orElse(true), "the ghost is not picked");
+        now = MOVE + 0.01;
+        assertEquals(1, scene.instances().size(), "the ghost has arrived and gone");
+    }
+
+    @Test
+    void aStaggerDelaysTheStart() {
+        scene.cards(List.of(card(1, Lane.PLAYER_HAND)));
+        var start = centre(0);
+        scene.cards(List.of(card(1, Lane.PLAYER_RANGED)), new Motion(TOKENS, Map.of(), Map.of(), Map.of(1, 0.5)));
+        now = 0.4;
+        assertTrue(centre(0).near(start, 1e-5f), "still waiting");
+        assertEquals(0.5 + MOVE, scene.settledAt(), 1e-9);
+    }
+
+    @Test
+    void placingAtOnceStopsEverything() {
+        scene.cards(List.of(card(1, Lane.PLAYER_HAND)));
+        scene.cards(List.of(card(1, Lane.PLAYER_MELEE)), Motion.of(TOKENS));
+        scene.cards(List.of(card(1, Lane.PLAYER_RANGED)));
+        assertFalse(scene.animating());
+        assertTrue(centre(0).near(BoardLayout.cardPose(Lane.PLAYER_RANGED, 0, 1, 0).position(), 1e-5f));
+    }
+}
