@@ -1,0 +1,103 @@
+#pragma clang diagnostic ignored "-Wmissing-prototypes"
+
+#include <metal_stdlib>
+#include <simd/simd.h>
+
+using namespace metal;
+
+template <typename T>
+static inline depth2d<T> spvDepthCast(texture2d<T> t)
+{
+    return reinterpret_cast<thread const depth2d<T> &>(t);
+}
+
+template <typename T>
+static inline depth2d_array<T> spvDepthCast(texture2d_array<T> t)
+{
+    return reinterpret_cast<thread const depth2d_array<T> &>(t);
+}
+
+template <typename T>
+static inline depthcube<T> spvDepthCast(texturecube<T> t)
+{
+    return reinterpret_cast<thread const depthcube<T> &>(t);
+}
+
+template <typename T>
+static inline depthcube_array<T> spvDepthCast(texturecube_array<T> t)
+{
+    return reinterpret_cast<thread const depthcube_array<T> &>(t);
+}
+
+struct Rig
+{
+    float4 toKey;
+    float4 key;
+    float4 sky;
+    float4 ground;
+    float4 toRim;
+    float4 rim;
+    float4 eye;
+    float4x4 lightViewProjection;
+    float4 shadow;
+};
+
+struct type_Light
+{
+    Rig rig;
+};
+
+struct main0_out
+{
+    float4 out_var_SV_Target0 [[color(0)]];
+};
+
+struct main0_in
+{
+    float3 in_var_TEXCOORD0 [[user(locn0)]];
+    float3 in_var_TEXCOORD1 [[user(locn1)]];
+    float4 in_var_TEXCOORD2 [[user(locn2), flat]];
+};
+
+fragment main0_out main0(main0_in in [[stage_in]], constant type_Light& Light [[buffer(0)]], texture2d<float> shadowMap [[texture(0)]], sampler shadowMapSmplr [[sampler(0)]])
+{
+    main0_out out = {};
+    float3 _67 = fast::normalize(in.in_var_TEXCOORD1);
+    float3 _72 = fast::normalize(Light.rig.eye.xyz - in.in_var_TEXCOORD0);
+    float _174;
+    do
+    {
+        float4 _96 = float4(in.in_var_TEXCOORD0, 1.0) * Light.rig.lightViewProjection;
+        float3 _100 = _96.xyz / float3(_96.w);
+        float2 _107 = float2((_100.x * 0.5) + 0.5, 0.5 - (_100.y * 0.5));
+        bool _115;
+        if (!any(_107 < float2(0.0)))
+        {
+            _115 = any(_107 > float2(1.0));
+        }
+        else
+        {
+            _115 = true;
+        }
+        bool _121;
+        if (!_115)
+        {
+            _121 = _100.z > 1.0;
+        }
+        else
+        {
+            _121 = true;
+        }
+        if (_121)
+        {
+            _174 = 1.0;
+            break;
+        }
+        float _126 = _100.z - Light.rig.shadow.y;
+        _174 = mix(1.0 - Light.rig.shadow.z, 1.0, ((((((((spvDepthCast(shadowMap).sample_compare(shadowMapSmplr, (_107 + (float2(-1.0) * Light.rig.shadow.x)), _126, level(0.0)) + spvDepthCast(shadowMap).sample_compare(shadowMapSmplr, (_107 + (float2(0.0, -1.0) * Light.rig.shadow.x)), _126, level(0.0))) + spvDepthCast(shadowMap).sample_compare(shadowMapSmplr, (_107 + (float2(1.0, -1.0) * Light.rig.shadow.x)), _126, level(0.0))) + spvDepthCast(shadowMap).sample_compare(shadowMapSmplr, (_107 + (float2(-1.0, 0.0) * Light.rig.shadow.x)), _126, level(0.0))) + spvDepthCast(shadowMap).sample_compare(shadowMapSmplr, _107, _126, level(0.0))) + spvDepthCast(shadowMap).sample_compare(shadowMapSmplr, (_107 + (float2(1.0, 0.0) * Light.rig.shadow.x)), _126, level(0.0))) + spvDepthCast(shadowMap).sample_compare(shadowMapSmplr, (_107 + (float2(-1.0, 1.0) * Light.rig.shadow.x)), _126, level(0.0))) + spvDepthCast(shadowMap).sample_compare(shadowMapSmplr, (_107 + (float2(0.0, 1.0) * Light.rig.shadow.x)), _126, level(0.0))) + spvDepthCast(shadowMap).sample_compare(shadowMapSmplr, (_107 + (float2(1.0) * Light.rig.shadow.x)), _126, level(0.0))) * 0.111111111938953399658203125);
+        break;
+    } while(false);
+    out.out_var_SV_Target0 = float4(fast::clamp((((in.in_var_TEXCOORD2.xyz * (mix(Light.rig.ground.xyz, Light.rig.sky.xyz, float3((_67.y * 0.5) + 0.5)) + (Light.rig.key.xyz * (fast::clamp(dot(_67, Light.rig.toKey.xyz), 0.0, 1.0) * _174)))) + (Light.rig.key.xyz * ((powr(fast::clamp(dot(_67, fast::normalize(Light.rig.toKey.xyz + _72)), 0.0, 1.0), 48.0) * 0.3499999940395355224609375) * _174))) + (Light.rig.rim.xyz * (powr(1.0 - fast::clamp(dot(_67, _72), 0.0, 1.0), 4.0) * fast::clamp(dot(_67, Light.rig.toRim.xyz), 0.0, 1.0)))) + (in.in_var_TEXCOORD2.xyz * in.in_var_TEXCOORD2.w), float3(0.0), float3(1.0)), 1.0);
+    return out;
+}
+

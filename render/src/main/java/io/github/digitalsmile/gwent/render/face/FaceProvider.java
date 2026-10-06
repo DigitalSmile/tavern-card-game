@@ -20,4 +20,10 @@ public interface FaceProvider {
     default Optional<NumberSheet> numbers() {
         return Optional.empty();
     }
+
+    /// The digits the board's signs write their counts in (ADR 0056), if there are any; their layer
+    /// is asked for with [#take] like a face.
+    default Optional<DigitSheet> digits() {
+        return Optional.empty();
+    }
 }

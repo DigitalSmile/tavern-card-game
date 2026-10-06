@@ -26,11 +26,12 @@ class FaceKeyTest {
                 codes.add(back.code());
             }
         }
-        for (var sheet : new FaceKey[]{FaceKey.powerDigits(), FaceKey.armorDigits(), FaceKey.armorIcon()}) {
+        for (var sheet : new FaceKey[]{FaceKey.powerDigits(), FaceKey.armorDigits(), FaceKey.armorIcon(),
+                FaceKey.scoreDigits()}) {
             assertEquals(sheet, FaceKey.of(sheet.code()));
             codes.add(sheet.code());
         }
-        assertEquals(2 + 2 * Faction.values().length + 3, codes.size(), "no two keys share a code");
+        assertEquals(2 + 2 * Faction.values().length + 4, codes.size(), "no two keys share a code");
     }
 
     @Test

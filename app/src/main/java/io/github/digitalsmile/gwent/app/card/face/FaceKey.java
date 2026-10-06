@@ -23,7 +23,9 @@ public record FaceKey(Kind kind, int id, CardStyle style) {
         /// gwent.one's armor digits, 0 to 20.
         ARMOR_DIGITS,
         /// The armor's shield icon.
-        ARMOR_ICON
+        ARMOR_ICON,
+        /// The digits the board's signs write their counts in (ADR 0056).
+        SCORE_DIGITS
     }
 
     private static final long MARK = 1L << 62;
@@ -57,6 +59,11 @@ public record FaceKey(Kind kind, int id, CardStyle style) {
     /// The icon layer of the number sheet.
     public static FaceKey armorIcon() {
         return new FaceKey(Kind.ARMOR_ICON, 0, CardStyle.ARTWORK);
+    }
+
+    /// The digit sheet of the board's signs.
+    public static FaceKey scoreDigits() {
+        return new FaceKey(Kind.SCORE_DIGITS, 0, CardStyle.ARTWORK);
     }
 
     /// The key as a look carries it.

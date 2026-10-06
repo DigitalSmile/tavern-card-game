@@ -39,12 +39,17 @@ import io.github.digitalsmile.gwent.render.light.LightRig;
 import io.github.digitalsmile.gwent.render.light.ShadowFrustum;
 import io.github.digitalsmile.gwent.render.math.Vec3;
 import io.github.digitalsmile.gwent.render.scene.BoardScene;
+import io.github.digitalsmile.gwent.render.sign.SignArrangement;
+import io.github.digitalsmile.gwent.render.sign.SignPalette;
+import io.github.digitalsmile.gwent.render.sign.TableSigns;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 /// Draws a [BoardScene] into a Goldberry `canvas3d` (Spike A, ADR 0038): the play surface and the
 /// blockout board's frame ([BlockoutMesh]), then every card in one instanced draw of [CardMesh], the
@@ -84,6 +89,7 @@ public final class BoardRenderer implements Canvas3dRenderer {
     static final TextureFormat DEPTH_FORMAT = TextureFormat.D32_FLOAT;
     private static final float[] BACKGROUND = {0.035f, 0.03f, 0.025f};
     private static final int MINIMUM_INSTANCES = 64;
+    private static final SignArrangement.Signs NO_SIGNS = new SignArrangement.Signs(List.of(), List.of());
     /// The card shader's numbers uniform without a number sheet: layer -1, the overlay paints them.
     static final float[] NO_NUMBERS = {-1, -1, 1, -1, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1};
 
@@ -94,6 +100,9 @@ public final class BoardRenderer implements Canvas3dRenderer {
     private final LightRig rig;
     private final float[] lightViewProjection;
     private final List<GpuResource> resources = new ArrayList<>();
+    private final SignPalette palette = SignPalette.bundled();
+    private Supplier<Optional<TableSigns>> signs = Optional::empty;
+    private SignPass signPass;
 
     private GpuDevice device;
     private GraphicsPipeline boardPipeline;
@@ -149,6 +158,12 @@ public final class BoardRenderer implements Canvas3dRenderer {
 
     public int samples() {
         return samples;
+    }
+
+    /// Where the board's signs come from (ADR 0056): asked every frame on the UI thread; empty for
+    /// none, the default.
+    public void signs(Supplier<Optional<TableSigns>> value) {
+        signs = Objects.requireNonNull(value, "value");
     }
 
     /// The depth target the canvas should have: none when this renderer brings its own multisampled
@@ -212,6 +227,7 @@ public final class BoardRenderer implements Canvas3dRenderer {
         shadowMap = keep(device.createTexture(TextureSpec.sampledDepth(DEPTH_FORMAT, SHADOW_SIZE, SHADOW_SIZE)));
         shadowSampler = keep(device.createSampler(SamplerSpec.linear().withCompare(CompareOp.LESS_OR_EQUAL)));
         faces = new FaceTextures(device);
+        signPass = new SignPass(device, this::shader, depthFragment, DEPTH_FORMAT, COLOUR, samples);
         meshUploaded = false;
         instanceCapacity = 0;
         instanceBuffer = null;
@@ -242,6 +258,11 @@ public final class BoardRenderer implements Canvas3dRenderer {
             wanted.add(numbers.armorKey());
             wanted.add(numbers.iconKey());
         });
+        var digits = faceProvider.digits();
+        digits.ifPresent(found -> wanted.add(found.key()));
+        var shown = signs.get().map(table -> SignArrangement.of(table, scene.camera(), aspect, target.seconds(), palette,
+                digits)).orElse(NO_SIGNS);
+        signPass.prepare(shown);
         for (var instance : instances) {
             wanted.add(instance.look().face());
             wanted.add(instance.look().back());
@@ -251,8 +272,9 @@ public final class BoardRenderer implements Canvas3dRenderer {
                 faces.layerOf(found.iconKey()))).orElse(NO_NUMBERS);
         var data = CardInstance.pack(instances, faces::layerOf);
         var buffer = instancesFor(instances.size());
-        if (!meshUploaded || data.hasRemaining()) {
+        if (!meshUploaded || data.hasRemaining() || signPass.hasUpload()) {
             frame.copyPass(copy -> {
+                signPass.upload(copy);
                 if (!meshUploaded) {
                     copy.upload(mesh, 0, CardMesh.vertices());
                     copy.upload(props, 0, BlockoutMesh.vertices());
@@ -269,6 +291,7 @@ public final class BoardRenderer implements Canvas3dRenderer {
             pass.pushVertexUniforms(0, lightViewProjection);
             pass.bindVertexBuffer(0, props);
             pass.draw(BlockoutMesh.vertexCount());
+            signPass.shadows(pass, lightViewProjection);
             if (!instances.isEmpty()) {
                 pass.bindPipeline(cardShadowPipeline);
                 pass.pushVertexUniforms(0, lightViewProjection);
@@ -296,6 +319,7 @@ public final class BoardRenderer implements Canvas3dRenderer {
                     BoardLayout.HALF_WIDTH, BoardLayout.HALF_DEPTH, 0, 0));
             pass.bindFragmentSamplers(shadowSampler, shadowMap);
             pass.draw(6);
+            signPass.props(pass, viewProjection, light, shadowSampler, shadowMap);
             if (!instances.isEmpty()) {
                 pass.bindPipeline(cardPipeline);
                 pass.bindVertexBuffer(0, mesh);
@@ -305,6 +329,8 @@ public final class BoardRenderer implements Canvas3dRenderer {
                 pass.pushFragmentUniforms(0, concat(light, numbers));
                 pass.draw(CardMesh.VERTICES, instances.size(), 0, 0);
             }
+            digits.ifPresent(found -> signPass.digits(pass, viewProjection, faces.sampler(), faces.texture(),
+                    faces.layerOf(found.key())));
         };
         if (samples > 1) {
             frame.renderPass(multisampledColour, clear, target.colour().level(0), DepthTarget.clear(multisampledDepth),
@@ -320,6 +346,10 @@ public final class BoardRenderer implements Canvas3dRenderer {
     @Override
     public void dispose() {
         closeTargets();
+        if (signPass != null) {
+            signPass.close();
+            signPass = null;
+        }
         if (faces != null) {
             faces.close();
             faces = null;

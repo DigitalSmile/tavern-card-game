@@ -15,6 +15,10 @@ public enum Shaders {
     BOARD_FRAGMENT("board.frag", ShaderStage.FRAGMENT, 1, 1),
     PROP_VERTEX("prop.vert", ShaderStage.VERTEX, 0, 1),
     PROP_FRAGMENT("prop.frag", ShaderStage.FRAGMENT, 1, 1),
+    SIGN_VERTEX("sign.vert", ShaderStage.VERTEX, 0, 1),
+    SIGN_FRAGMENT("sign.frag", ShaderStage.FRAGMENT, 1, 1),
+    LABEL_VERTEX("label.vert", ShaderStage.VERTEX, 0, 1),
+    LABEL_FRAGMENT("label.frag", ShaderStage.FRAGMENT, 1, 1),
     DEPTH_FRAGMENT("depth.frag", ShaderStage.FRAGMENT, 0, 0);
 
     /// The resource directory the compiled shaders live in.

@@ -64,6 +64,7 @@ class FaceCacheTest {
         assertEquals(new FaceRequest.PowerDigits(), requests.apply(FaceKey.powerDigits()).orElseThrow());
         assertEquals(new FaceRequest.ArmorDigits(), requests.apply(FaceKey.armorDigits()).orElseThrow());
         assertEquals(new FaceRequest.ArmorIcon(), requests.apply(FaceKey.armorIcon()).orElseThrow());
+        assertEquals(new FaceRequest.ScoreDigits(), requests.apply(FaceKey.scoreDigits()).orElseThrow());
     }
 
     @Test

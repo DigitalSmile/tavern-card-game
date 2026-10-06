@@ -1,5 +1,6 @@
 package io.github.digitalsmile.gwent.app.card.face;
 
+import dev.goldberry.assets.BundledFont;
 import dev.goldberry.image.Image;
 import dev.goldberry.paint.Frame;
 import dev.goldberry.render.PixelBuffer;
@@ -7,15 +8,22 @@ import dev.goldberry.render.model.DisplayScale;
 import dev.goldberry.render.model.PhysicalRect;
 import dev.goldberry.render.model.PhysicalSize;
 import dev.goldberry.render.model.PixelFormat;
+import dev.goldberry.text.font.Font;
 import io.github.digitalsmile.gwent.faces.atlas.BakedSprite;
 import io.github.digitalsmile.gwent.faces.geom.Rect;
 import io.github.digitalsmile.gwent.faces.layout.FaceSample;
 import io.github.digitalsmile.gwent.faces.layout.FrameKeys;
+import io.github.digitalsmile.gwent.render.face.DigitSheet;
 import io.github.digitalsmile.gwent.render.face.FaceImage;
 import io.github.digitalsmile.gwent.render.face.NumberSheet;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.card.CardType;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -32,7 +40,10 @@ import java.util.Optional;
 /// - [CardStyle#ARTWORK] back: the faction's card back;
 /// - the number sheet (ADR 0053): gwent.one's power digits 0 to 20 on one layer, the armor digits
 ///   on another, the armor's shield icon on a third; each digit in a cell that holds what lands in
-///   its box on a face, inside a gutter as wide as the layer allows.
+///   its box on a face, inside a gutter as wide as the layer allows;
+/// - the digit sheet of the board's signs (ADR 0056): 0 to 9 in gwent's number font (`gnum.ttf`
+///   from the dump, else Goldberry's Inter SemiBold), white, three to a row. Its font is made for
+///   each use, on the thread that composes or measures, since a font belongs to its thread.
 ///
 /// A simple face is the card shader's own: nothing is composed for it, and names are not on faces
 /// (ADR 0053: they show over the hovered card). Without the dump's art a front shows a dark field;
@@ -40,14 +51,27 @@ import java.util.Optional;
 public final class FaceComposer {
 
     static final int NO_ART = 0xFF2A231D;
+    /// The digit sheet's grid: three digits to a row, four rows, and the room kept around each glyph.
+    static final int DIGIT_COLUMNS = 3;
+    static final int DIGIT_ROWS = 4;
+    static final int DIGIT_GUTTER = 10;
+
+    private static final Logger LOG = LoggerFactory.getLogger(FaceComposer.class);
 
     private final Optional<FaceAssets> assets;
     private final Optional<FrameAtlas> atlas;
+    private final Optional<byte[]> numberFont;
 
     /// A composer over `assets`, or one that draws next to nothing when there are none.
     public FaceComposer(Optional<FaceAssets> assets) {
         this.assets = Objects.requireNonNull(assets, "assets");
         this.atlas = assets.flatMap(FaceAssets::frameAtlas);
+        this.numberFont = assets.flatMap(FaceAssets::numberFont).flatMap(FaceComposer::read);
+    }
+
+    /// Whether the digits are in gwent's number font rather than the fallback.
+    public boolean hasNumberFont() {
+        return numberFont.isPresent();
     }
 
     /// Whether the art and the frame set are there, so [CardStyle#ARTWORK] shows them.
@@ -76,6 +100,7 @@ public final class FaceComposer {
                 case FaceRequest.ArmorDigits _ -> digits(frame, "armor.", width, height);
                 case FaceRequest.ArmorIcon _ -> numberSheet(width, height).ifPresent(sheet ->
                         place(frame, "armor_icon", sheet.icon(), sheet.iconCell(), width, height));
+                case FaceRequest.ScoreDigits _ -> scoreDigits(frame, width, height);
             }
         } finally {
             frame.end();
@@ -301,5 +326,116 @@ public final class FaceComposer {
     /// The face cache's size, for callers that only need the sheet's geometry.
     public Optional<NumberSheet> numberSheet() {
         return numberSheet(FaceImage.WIDTH, FaceImage.HEIGHT);
+    }
+
+    /// Where the digit sheet's glyphs lie on a layer of the face cache's size.
+    public DigitSheet digitSheet() {
+        return digitSheet(FaceImage.WIDTH, FaceImage.HEIGHT);
+    }
+
+    /// Where the digit sheet's glyphs lie on a `width` × `height` layer: each digit centred in its
+    /// cell of the [#DIGIT_COLUMNS] × [#DIGIT_ROWS] grid, from its pen position to its advance across
+    /// and from the top of the digits' ink to its bottom down, the font as large as the cells allow
+    /// inside their gutters.
+    public DigitSheet digitSheet(int width, int height) {
+        var cells = digitCells(width, height);
+        var glyphs = new ArrayList<DigitSheet.Glyph>(10);
+        for (var cell : cells) {
+            glyphs.add(new DigitSheet.Glyph(new NumberSheet.Box((float) (cell.left() / width),
+                    (float) (cell.top() / height), (float) ((cell.left() + cell.advance()) / width),
+                    (float) ((cell.top() + cell.inkHeight()) / height)), (float) (cell.advance() / cell.inkHeight())));
+        }
+        return new DigitSheet(FaceKey.scoreDigits().code(), glyphs);
+    }
+
+    /// One digit's place on the sheet, in pixels, and the font size that puts it there.
+    private record DigitCell(double left, double top, double advance, double inkHeight, double baseline, double size) {
+    }
+
+    /// How far the digits' ink reaches above and below the baseline, in pixels.
+    record Ink(double above, double below) {
+
+        double height() {
+            return above + below;
+        }
+    }
+
+    private List<DigitCell> digitCells(int width, int height) {
+        double strideX = width / (double) DIGIT_COLUMNS;
+        double strideY = height / (double) DIGIT_ROWS;
+        double size;
+        try (var probe = font(100)) {
+            double widest = 0;
+            for (int digit = 0; digit <= 9; digit++) {
+                widest = Math.max(widest, probe.widthOf(Integer.toString(digit)));
+            }
+            size = 100 * Math.min((strideY - 2 * DIGIT_GUTTER) / ink(probe).height(), (strideX - 2 * DIGIT_GUTTER) / widest);
+        }
+        var cells = new ArrayList<DigitCell>(10);
+        try (var font = font(size)) {
+            var ink = ink(font);
+            for (int digit = 0; digit <= 9; digit++) {
+                double advance = font.widthOf(Integer.toString(digit));
+                double left = (digit % DIGIT_COLUMNS) * strideX + (strideX - advance) / 2;
+                double top = (digit / DIGIT_COLUMNS) * strideY + (strideY - ink.height()) / 2;
+                cells.add(new DigitCell(left, top, advance, ink.height(), top + ink.above(), size));
+            }
+        }
+        return cells;
+    }
+
+    /// The digits' ink in `font`: all ten drawn on a scratch layer, its rows with any ink found.
+    static Ink ink(Font font) {
+        int width = (int) Math.ceil(font.widthOf("0123456789") + 4);
+        int height = (int) Math.ceil(2.5 * font.size());
+        double baseline = 1.5 * font.size();
+        var buffer = PixelBuffer.allocate(new PhysicalSize(width, height), PixelFormat.BGRA32_PREMULTIPLIED);
+        var frame = Frame.over(buffer, DisplayScale.ONE, 0);
+        try {
+            frame.fill(0);
+            font.draw(frame, 2, baseline, "0123456789", 0xFFFFFFFF);
+        } finally {
+            frame.end();
+        }
+        int top = -1;
+        int bottom = -1;
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                if ((buffer.pixels().get(y * buffer.stride() + x * 4 + 3) & 0xFF) > 0) {
+                    top = top < 0 ? y : top;
+                    bottom = y;
+                    break;
+                }
+            }
+        }
+        if (top < 0) {
+            return new Ink(font.ascent(), font.descent());
+        }
+        return new Ink(baseline - top, bottom + 1 - baseline);
+    }
+
+    /// The digits 0 to 9, white, each in its cell.
+    private void scoreDigits(Frame frame, int width, int height) {
+        var cells = digitCells(width, height);
+        try (var font = font(cells.getFirst().size())) {
+            for (int digit = 0; digit <= 9; digit++) {
+                var cell = cells.get(digit);
+                font.draw(frame, cell.left(), cell.baseline(), Integer.toString(digit), 0xFFFFFFFF);
+            }
+        }
+    }
+
+    /// The number font at `size`, made for this thread.
+    private Font font(double size) {
+        return numberFont.map(bytes -> Font.of(bytes, size)).orElseGet(() -> Font.bundled(BundledFont.UI_STRONG, size));
+    }
+
+    private static Optional<byte[]> read(Path file) {
+        try {
+            return Optional.of(Files.readAllBytes(file));
+        } catch (IOException e) {
+            LOG.warn("cannot read the number font {}: {}; the signs' digits use Inter", file, e.getMessage());
+            return Optional.empty();
+        }
     }
 }

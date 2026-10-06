@@ -133,6 +133,45 @@ class FaceComposerTest {
     }
 
     @Test
+    void theDigitSheetPutsEachDigitInItsOwnCellWithoutTheDump() {
+        var composer = new FaceComposer(Optional.empty());
+        assertTrue(!composer.hasNumberFont(), "Inter stands in for gwent's number font");
+        var sheet = composer.digitSheet();
+        assertEquals(FaceKey.scoreDigits().code(), sheet.key());
+        var layer = composer.compose(new FaceRequest.ScoreDigits(), W, H);
+        for (int digit = 0; digit <= 9; digit++) {
+            var box = sheet.glyph(digit).box();
+            assertTrue(box.u0() >= 0 && box.u1() <= 1 && box.v0() >= 0 && box.v1() <= 1, digit + " on the layer");
+            int column = digit % FaceComposer.DIGIT_COLUMNS;
+            int row = digit / FaceComposer.DIGIT_COLUMNS;
+            assertTrue(box.u0() * FaceComposer.DIGIT_COLUMNS >= column && box.u1() * FaceComposer.DIGIT_COLUMNS <= column + 1,
+                    digit + " inside its column");
+            assertTrue(box.v0() * FaceComposer.DIGIT_ROWS >= row && box.v1() * FaceComposer.DIGIT_ROWS <= row + 1,
+                    digit + " inside its row");
+            assertEquals(box.width() * W / (box.height() * H), sheet.glyph(digit).aspect(), 1e-3);
+            assertTrue(inkIn(layer, box), "the glyph of " + digit + " is drawn in its box");
+        }
+        assertEquals(0, argb(layer, 1, 1) >>> 24, "the gutters are clear");
+        assertEquals(sheet.glyph(1).aspect() + sheet.glyph(9).aspect(), sheet.width(19), 1e-6);
+    }
+
+    @Test
+    void theDigitsInkFillsItsBoxTopToBottom() {
+        var composer = new FaceComposer(Optional.empty());
+        var sheet = composer.digitSheet();
+        var layer = composer.compose(new FaceRequest.ScoreDigits(), W, H);
+        var box = sheet.glyph(8).box();
+        int x = (int) ((box.u0() + box.u1()) / 2 * W);
+        boolean top = false;
+        boolean bottom = false;
+        for (int dx = -6; dx <= 6; dx++) {
+            top |= argb(layer, x + dx, (int) Math.ceil(box.v0() * H) + 1) >>> 24 > 0;
+            bottom |= argb(layer, x + dx, (int) Math.floor(box.v1() * H) - 2) >>> 24 > 0;
+        }
+        assertTrue(top && bottom, "an 8 reaches the top and the bottom of its box");
+    }
+
+    @Test
     void theRealGrabComposesCiriAndTheNumberSheet() throws IOException {
         var assets = FaceAssets.locate();
         assumeTrue(assets.isPresent() && assets.get().art(1007).isPresent() && assets.get().atlas().isPresent(),
@@ -152,6 +191,8 @@ class FaceComposerTest {
         Files.write(out.resolve("power-digits.png"), Image.of(composer.compose(new FaceRequest.PowerDigits(), W, H)).encodePng());
         Files.write(out.resolve("armor-digits.png"), Image.of(composer.compose(new FaceRequest.ArmorDigits(), W, H)).encodePng());
         Files.write(out.resolve("armor-icon.png"), Image.of(composer.compose(new FaceRequest.ArmorIcon(), W, H)).encodePng());
+        assertTrue(composer.hasNumberFont(), "gwent's number font from the grab");
+        Files.write(out.resolve("score-digits.png"), Image.of(composer.compose(new FaceRequest.ScoreDigits(), W, H)).encodePng());
     }
 
     /// A dump with art 7 (red), a frame page whose `border.bronze` is green over the top left quarter
@@ -189,6 +230,18 @@ class FaceComposerTest {
         var pixels = new int[width * height];
         Arrays.fill(pixels, argb);
         return Image.ofArgb(width, height, pixels);
+    }
+
+    /// Whether any pixel inside `box` has ink.
+    private static boolean inkIn(PixelBuffer layer, NumberSheet.Box box) {
+        for (int y = (int) Math.ceil(box.v0() * H); y < (int) (box.v1() * H); y++) {
+            for (int x = (int) Math.ceil(box.u0() * W); x < (int) (box.u1() * W); x++) {
+                if (argb(layer, x, y) >>> 24 > 0) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /// The unpremultiplied `0xAARRGGBB` at `x, y`.

@@ -46,4 +46,8 @@ public sealed interface FaceRequest {
     /// The icon layer of the number sheet.
     record ArmorIcon() implements FaceRequest {
     }
+
+    /// The digit sheet of the board's signs (ADR 0056).
+    record ScoreDigits() implements FaceRequest {
+    }
 }

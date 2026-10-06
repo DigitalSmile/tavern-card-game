@@ -13,9 +13,13 @@ import java.util.Objects;
 /// @param projection the light's view space to clip space (depth 0..1 across the box)
 public record ShadowFrustum(Mat4 view, Mat4 projection) {
 
-    /// The box the board's shadows fall in, from below the frame's slab to above a dragged card.
-    public static final Vec3 BOARD_MIN = new Vec3(-(BoardLayout.PILE_X + 0.8f), -0.4f, BoardLayout.OPPONENT_HAND_Z - 0.9f);
-    public static final Vec3 BOARD_MAX = new Vec3(BoardLayout.PILE_X + 0.8f, 1.8f, BoardLayout.HAND_Z + 0.9f);
+    /// How far across the shadows reach: past the right column's signs at 16:9.
+    static final float SIGNS_X = 6.8f;
+
+    /// The box the board's shadows fall in, from below the frame's slab to above a dragged card, and
+    /// across to the signs' column at 16:9 (ADR 0056).
+    public static final Vec3 BOARD_MIN = new Vec3(-SIGNS_X, -0.4f, BoardLayout.OPPONENT_HAND_Z - 0.9f);
+    public static final Vec3 BOARD_MAX = new Vec3(SIGNS_X, 1.8f, BoardLayout.HAND_Z + 0.9f);
 
     public ShadowFrustum {
         Objects.requireNonNull(view, "view");

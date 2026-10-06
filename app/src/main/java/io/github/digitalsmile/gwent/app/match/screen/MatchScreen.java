@@ -29,6 +29,7 @@ import io.github.digitalsmile.gwent.app.match.input.Target;
 import io.github.digitalsmile.gwent.app.match.menu.MatchMenu;
 import io.github.digitalsmile.gwent.app.match.overlay.Announcements;
 import io.github.digitalsmile.gwent.app.match.overlay.OverlayInks;
+import io.github.digitalsmile.gwent.app.match.overlay.SignModel;
 import io.github.digitalsmile.gwent.app.match.overlay.SignPainter;
 import io.github.digitalsmile.gwent.app.match.present.Keyframe;
 import io.github.digitalsmile.gwent.app.match.present.Presenter;
@@ -36,6 +37,7 @@ import io.github.digitalsmile.gwent.app.match.view.CardView;
 import io.github.digitalsmile.gwent.app.match.view.Marking;
 import io.github.digitalsmile.gwent.app.match.view.PileView;
 import io.github.digitalsmile.gwent.app.match.view.Scoreboard;
+import io.github.digitalsmile.gwent.app.match.view.Tally;
 import io.github.digitalsmile.gwent.app.settings.Settings;
 import io.github.digitalsmile.gwent.app.settings.SettingsStore;
 import io.github.digitalsmile.gwent.render.board.BoardLayout;
@@ -169,6 +171,8 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
             announcements = new Announcements(widget().motion());
             renderer = new BoardRenderer(scene, _ -> {
             }, widget().faces(), widget().samples());
+            renderer.signs(() -> Optional.of(SignModel.of(board, Tally.of(views, MatchSession.HUMAN),
+                    announcements.at(seconds()))));
             settings = widget().settings().load();
             start(widget().newMatch().apply(settings));
         }
@@ -194,7 +198,7 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
                     .withAttributes(Attributes.NONE.id(CANVAS)));
             var labels = new CardLabels(() -> scene, () -> views, widget().inks(), this::numbers);
             layers.add(new Canvas(labels, null, Attributes.NONE.id(LABELS), _ -> true));
-            var signs = new SignPainter(() -> scene, () -> views, () -> board, () -> announcements.at(seconds()),
+            var signs = new SignPainter(() -> views, () -> board, () -> announcements.at(seconds()),
                     widget().signs(), MatchSession.HUMAN, this::texts);
             layers.add(new Canvas(signs, null, Attributes.NONE.id(SIGNS), _ -> true));
             layers.addAll(MatchHud.of(status, texts(), this::command, this::restart, busy()));

@@ -46,6 +46,9 @@ public final class BoardLayout {
     public static final float OPPONENT_HAND_PITCH = 0.42f;
     /// The piles' distance from the centre line: beside the hands (design system 2.2).
     public static final float PILE_X = 4.6f;
+    /// Half the table the board lies on: past the screen's edges at 16:9, so the right column of
+    /// signs stands on it (ADR 0056).
+    public static final float TABLE_HALF_WIDTH = 7.0f;
     /// How many cards one layer of a pile stands for, how many layers a pile shows at most, and how
     /// far apart its layers lie (ADR 0046).
     public static final int CARDS_PER_LAYER = 2;

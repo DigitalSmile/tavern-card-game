@@ -8,9 +8,9 @@ import java.util.List;
 import java.util.Objects;
 
 /// The blockout board's frame (ADR 0052; design system 2.4, "a blockout board for the vertical
-/// slice"): a table slab under the play surface, wide enough for the piles and the hands, and four
-/// rails around the surface. Boxes of flat colour that catch the light and the shadows, standing in
-/// for the faction boards that come later.
+/// slice"): a table slab under the play surface, wide enough for the piles, the hands and the signs'
+/// column (ADR 0056), and four rails around the surface. Boxes of flat colour that catch the light
+/// and the shadows, standing in for the faction boards that come later.
 ///
 /// Each vertex is a position, a normal and a colour, three floats each ([#STRIDE] bytes); every box
 /// is six faces less its bottom, two triangles each, counter-clockwise seen from outside.
@@ -23,7 +23,7 @@ public final class BlockoutMesh {
     /// The table's top, just under the play surface so the two never fight for depth.
     public static final float TABLE_TOP = -0.004f;
     static final float TABLE_BOTTOM = -0.35f;
-    static final float TABLE_HALF_WIDTH = BoardLayout.PILE_X + 0.7f;
+    static final float TABLE_HALF_WIDTH = BoardLayout.TABLE_HALF_WIDTH;
     static final float TABLE_HALF_DEPTH = BoardLayout.HAND_Z + 0.65f;
     static final float RAIL = 0.22f;
     static final float RAIL_TOP = 0.09f;

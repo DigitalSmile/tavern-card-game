@@ -65,6 +65,12 @@ public record FaceAssets(Path root) {
         });
     }
 
+    /// gwent's number font from the site's stylesheet assets, if it was grabbed (ADR 0056).
+    public Optional<Path> numberFont() {
+        var file = root.resolve("ui").resolve("ss").resolve("font").resolve("gnum.ttf");
+        return Files.isRegularFile(file) ? Optional.of(file) : Optional.empty();
+    }
+
     /// The baked frame set's directory, if it was baked.
     public Optional<Path> atlas() {
         var dir = root.resolve("atlas");

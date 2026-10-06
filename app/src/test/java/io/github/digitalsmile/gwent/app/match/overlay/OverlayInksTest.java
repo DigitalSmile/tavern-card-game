@@ -13,9 +13,7 @@ class OverlayInksTest {
         var inks = OverlayInks.of(ColorTokens.bundled());
         assertEquals(0xFF0E5D94, inks.side(Seat.PLAYER), "side-player");
         assertEquals(0xFF870603, inks.side(Seat.OPPONENT), "side-opponent");
-        assertEquals(0xFF8DE3A0, inks.turn(), "turn-active");
-        assertEquals(0xFFF7D761, inks.crown());
-        assertEquals(0xFFDDE7E0, inks.trailing(), "score-trailing");
+        assertEquals(0xFFFFFFFF, inks.text(), "text-100");
         assertEquals(0xD0, inks.disc() >>> 24, "translucent");
     }
 

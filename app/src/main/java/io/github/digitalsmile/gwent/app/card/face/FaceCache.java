@@ -2,6 +2,7 @@ package io.github.digitalsmile.gwent.app.card.face;
 
 import dev.goldberry.Goldberry;
 import dev.goldberry.image.Image;
+import io.github.digitalsmile.gwent.render.face.DigitSheet;
 import io.github.digitalsmile.gwent.render.face.FaceImage;
 import io.github.digitalsmile.gwent.render.face.NumberSheet;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
@@ -38,6 +39,7 @@ public final class FaceCache implements CardFaces, AutoCloseable {
     private final Set<Long> pending = ConcurrentHashMap.newKeySet();
     private final Set<Long> failed = ConcurrentHashMap.newKeySet();
     private final Optional<NumberSheet> sheet;
+    private final DigitSheet digits;
 
     /// @param requests what a key draws; empty for a key that names nothing
     /// @param worker   where faces are composed, one at a time
@@ -46,6 +48,7 @@ public final class FaceCache implements CardFaces, AutoCloseable {
         this.requests = Objects.requireNonNull(requests, "requests");
         this.worker = Objects.requireNonNull(worker, "worker");
         this.sheet = composer.numberSheet();
+        this.digits = composer.digitSheet();
     }
 
     /// A cache over `defs`, composing on one virtual thread.
@@ -62,6 +65,7 @@ public final class FaceCache implements CardFaces, AutoCloseable {
             case POWER_DIGITS -> Optional.of(new FaceRequest.PowerDigits());
             case ARMOR_DIGITS -> Optional.of(new FaceRequest.ArmorDigits());
             case ARMOR_ICON -> Optional.of(new FaceRequest.ArmorIcon());
+            case SCORE_DIGITS -> Optional.of(new FaceRequest.ScoreDigits());
         };
     }
 
@@ -88,6 +92,11 @@ public final class FaceCache implements CardFaces, AutoCloseable {
     @Override
     public Optional<NumberSheet> numbers() {
         return sheet;
+    }
+
+    @Override
+    public Optional<DigitSheet> digits() {
+        return Optional.of(digits);
     }
 
     @Override
