@@ -26,8 +26,8 @@ public final class SignModel {
             var side = board.side(pile.isPlayers() ? Seat.PLAYER : Seat.OPPONENT);
             piles.put(pile, pile.isDeck() ? side.deck().count() : side.graveyard().count());
         }
-        return new TableSigns(side(board.player(), tally.total(Seat.PLAYER), moment.ignite(Seat.PLAYER)),
-                side(board.opponent(), tally.total(Seat.OPPONENT), moment.ignite(Seat.OPPONENT)),
+        return new TableSigns(side(board.player(), tally.total(Seat.PLAYER), moment, Seat.PLAYER),
+                side(board.opponent(), tally.total(Seat.OPPONENT), moment, Seat.OPPONENT),
                 board.turn().map(SignModel::side), moment.coin(), tally.rows(), piles);
     }
 
@@ -36,7 +36,7 @@ public final class SignModel {
         return seat == Seat.PLAYER ? Side.NEAR : Side.FAR;
     }
 
-    private static SideSigns side(SideBoard side, int total, double ignite) {
-        return new SideSigns(total, side.roundWins(), ignite);
+    private static SideSigns side(SideBoard side, int total, Moment moment, Seat seat) {
+        return new SideSigns(total, side.roundWins(), moment.ignite(seat), moment.compare(seat));
     }
 }

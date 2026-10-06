@@ -60,9 +60,10 @@ import java.util.TreeSet;
 /// Beats follow the events in order, with the design system's timings (section 7, in motion
 /// tokens): a draw `move`, the next draw a `stagger` later; a play by the human `move`, by the
 /// opponent `base + slow + move` (flip, hold, travel); damage `slow - fast`, a boost `slow / 2`; a
-/// destroy `fast + move`; the end of a round `slow + epic`, then the sweep to the graveyards 30 ms
-/// apart; a turn change `base + fast`; a pass `2 fast`; the coin toss `epic + base + fast`; an Order
-/// `base`. Events the view does not show make no beat.
+/// destroy `fast + move`; the end of a round the compare `slow`, the result 1.5 s and the crowns
+/// 0.7 s (ADR 0059), then the sweep to the graveyards 30 ms apart; a turn change `base + fast`; a
+/// pass `2 fast`; the coin toss `epic + base + fast`; an Order `base`. Events the view does not
+/// show make no beat.
 ///
 /// The coin, turns, passes and rounds are [Cue]s (ADR 0046): each keyframe carries the
 /// [Scoreboard] as the cues so far left it, and the piles as the cards still on their way left them
@@ -76,6 +77,10 @@ public final class Presenter {
 
     /// Between the cards swept off the board at the end of a round.
     static final double SWEEP_STAGGER = 0.03;
+    /// The end of a round at speed ×1 (design system 7: "score compare, result banner, crown ignites,
+    /// board sweep: 600 + 1500 + 700 + 400 ms"; ADR 0059): the compare is `slow`.
+    static final double ROUND_RESULT = 1.5;
+    static final double ROUND_CROWNS = 0.7;
 
     private enum Kind { DRAW, SWEEP, OTHER }
 
@@ -88,7 +93,7 @@ public final class Presenter {
     /// @param viewer the seat the table is seen from
     public static Timeline present(MatchProjection.Table before, MatchProjection.Table after, List<Event> events,
                                    GameState state, int viewer, MotionTokens tokens) {
-        var beats = beats(events, viewer, tokens);
+        var beats = beats(events, viewer, tokens, before.board());
         var keys = new TreeSet<Integer>();
         keys.addAll(before.views().keySet());
         keys.addAll(after.views().keySet());
@@ -129,36 +134,59 @@ public final class Presenter {
         return new Timeline(keyframes, Math.max(blocking, times.last()));
     }
 
-    /// The beats of `events`, in order.
-    static List<Beat> beats(List<Event> events, int viewer, MotionTokens tokens) {
+    /// The beats of `events`, in order, from the table's scoreboard `before` them (the rounds won
+    /// so far tell whose crowns a round's end lights).
+    static List<Beat> beats(List<Event> events, int viewer, MotionTokens tokens, Scoreboard before) {
         var beats = new ArrayList<Beat>();
         double cursor = 0;
         double lastStart = 0;
         Kind lastKind = null;
         boolean roundOver = false;
+        int[] wins = {before.player().roundWins(), before.opponent().roundWins()};
         for (var event : events) {
             if (event instanceof RoundEnded) {
                 roundOver = true;
             } else if (event instanceof RoundStarted) {
                 roundOver = false;
             }
-            var step = step(event, viewer, tokens, roundOver);
-            if (step.isEmpty()) {
-                continue;
+            for (var s : steps(event, viewer, tokens, roundOver, wins)) {
+                double chain = switch (s.kind()) {
+                    case DRAW -> tokens.seconds(tokens.stagger());
+                    case SWEEP -> SWEEP_STAGGER / tokens.speed();
+                    case OTHER -> 0;
+                };
+                double start = s.kind() == lastKind && chain > 0 ? lastStart + chain : cursor;
+                beats.add(new Beat(start, s.duration(), s.placed(), s.shown(), s.cue()));
+                cursor = Math.max(cursor, start + s.duration());
+                lastStart = start;
+                lastKind = s.kind();
             }
-            var s = step.get();
-            double chain = switch (s.kind()) {
-                case DRAW -> tokens.seconds(tokens.stagger());
-                case SWEEP -> SWEEP_STAGGER / tokens.speed();
-                case OTHER -> 0;
-            };
-            double start = s.kind() == lastKind && chain > 0 ? lastStart + chain : cursor;
-            beats.add(new Beat(start, s.duration(), s.placed(), s.shown(), s.cue()));
-            cursor = Math.max(cursor, start + s.duration());
-            lastStart = start;
-            lastKind = s.kind();
         }
         return beats;
+    }
+
+    /// The steps of one event: one for most, three for the end of a round (the compare, the
+    /// result, the crowns), none for one the view does not show. `wins` (the viewer's side first)
+    /// is updated by the end of a round.
+    private static List<Step> steps(Event event, int viewer, MotionTokens tokens, boolean roundOver, int[] wins) {
+        if (event instanceof RoundEnded(int round, int score0, int score1, var outcome, int wins0, int wins1)) {
+            var over = roundOver(round, score0, score1, outcome, wins0, wins1, viewer);
+            var lit = new ArrayList<Seat>();
+            if (over.playerWins() > wins[0]) {
+                lit.add(Seat.PLAYER);
+            }
+            if (over.opponentWins() > wins[1]) {
+                lit.add(Seat.OPPONENT);
+            }
+            wins[0] = over.playerWins();
+            wins[1] = over.opponentWins();
+            return List.of(
+                    Step.announce(tokens.seconds(tokens.slow()), new Cue.ScoreCompare(over.winner())).orElseThrow(),
+                    Step.announce(ROUND_RESULT / tokens.speed(), over).orElseThrow(),
+                    Step.announce(ROUND_CROWNS / tokens.speed(), new Cue.Crowns(lit, over.playerWins(), over.opponentWins()))
+                            .orElseThrow());
+        }
+        return step(event, viewer, tokens, roundOver).stream().toList();
     }
 
     private record Step(Kind kind, double duration, Set<Integer> placed, Set<Integer> shown, Optional<Cue> cue) {
@@ -200,7 +228,8 @@ public final class Presenter {
                     Step.place(Kind.OTHER, player == viewer ? base + move : base + slow + move, id);
             case CardMoved(int id, int _, var _, int _, var to, int _) ->
                     Step.place(to == Zone.GRAVEYARD ? away : Kind.OTHER, move, id);
-            case CardDestroyed(int id, int _, var _) -> Step.place(away, fast + move, id);
+            // Swept at a round's end, a card goes in `move` (design system 7: "board sweep, 400 ms").
+            case CardDestroyed(int id, int _, var _) -> Step.place(away, roundOver ? move : fast + move, id);
             case CardBanished(int id, int _, var _) -> Step.place(away, fast + base, id);
             case CardSpawned(int id, int _, int _, var _, int _) -> Step.place(Kind.OTHER, base + fast, id);
             case CardSummoned(int id, int _, int _, var _, int _) -> Step.place(Kind.OTHER, move, id);
@@ -217,8 +246,6 @@ public final class Presenter {
             case CoinFlipped(int first) -> Step.announce(epic + base + fast, new Cue.Coin(Seat.of(first, viewer)));
             case TurnStarted(int player) -> Step.announce(base + fast, new Cue.Turn(Seat.of(player, viewer)));
             case Passed(int player, boolean _) -> Step.announce(2 * fast, new Cue.Pass(Seat.of(player, viewer)));
-            case RoundEnded(int round, int score0, int score1, var outcome, int wins0, int wins1) ->
-                    Step.announce(slow + epic, roundOver(round, score0, score1, outcome, wins0, wins1, viewer));
             case RoundStarted(int round, int _) -> Step.announce(base, new Cue.RoundStart(round));
             default -> Optional.empty();
         };
@@ -286,7 +313,8 @@ public final class Presenter {
             case Cue.Coin(var first) -> board.withTurn(Optional.of(first));
             case Cue.Turn(var seat) -> board.withTurn(Optional.of(seat));
             case Cue.Pass(var seat) -> board.with(seat, board.side(seat).withPassed(true));
-            case Cue.RoundOver(int _, int _, int _, var _, int playerWins, int opponentWins) -> board
+            case Cue.ScoreCompare _, Cue.RoundOver _ -> board;
+            case Cue.Crowns(var _, int playerWins, int opponentWins) -> board
                     .with(Seat.PLAYER, board.player().withRoundWins(playerWins))
                     .with(Seat.OPPONENT, board.opponent().withRoundWins(opponentWins));
             case Cue.RoundStart(int round) -> board.withRound(round)

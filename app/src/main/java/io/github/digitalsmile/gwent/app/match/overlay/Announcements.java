@@ -22,11 +22,14 @@ public final class Announcements {
     static final double STAMP = 0.3;
     static final double COIN = 0.4;
     static final double IGNITE = 0.7;
+    /// The round's score compare (design system 7: "score compare, 600 ms"; ADR 0059).
+    static final double COMPARE = 0.6;
 
     private final MotionTokens tokens;
     private Optional<Fired> banner = Optional.empty();
     private final Map<Seat, Double> stamps = new EnumMap<>(Seat.class);
     private final Map<Seat, Double> ignites = new EnumMap<>(Seat.class);
+    private final Map<Seat, Double> compares = new EnumMap<>(Seat.class);
     private double coin = Double.NEGATIVE_INFINITY;
 
     private record Fired(Banner banner, double at) {
@@ -43,9 +46,9 @@ public final class Announcements {
             switch (cue) {
                 case Cue.Pass(var seat) -> stamps.put(seat, now);
                 case Cue.Turn _, Cue.Coin _ -> coin = now;
-                case Cue.RoundOver(int _, int _, int _, var winner, int _, int _) ->
-                        winner.ifPresent(seat -> ignites.put(seat, now));
-                case Cue.RoundStart _ -> {
+                case Cue.ScoreCompare(var winner) -> winner.ifPresent(seat -> compares.put(seat, now));
+                case Cue.Crowns(var lit, int _, int _) -> lit.forEach(seat -> ignites.put(seat, now));
+                case Cue.RoundOver _, Cue.RoundStart _ -> {
                 }
             }
         }
@@ -56,6 +59,7 @@ public final class Announcements {
         banner = Optional.empty();
         stamps.clear();
         ignites.clear();
+        compares.clear();
         coin = Double.NEGATIVE_INFINITY;
     }
 
@@ -70,7 +74,9 @@ public final class Announcements {
         stamps.forEach((seat, at) -> stamping.put(seat, progress(now, at, STAMP)));
         var lighting = new EnumMap<Seat, Double>(Seat.class);
         ignites.forEach((seat, at) -> lighting.put(seat, progress(now, at, IGNITE)));
-        return new Moment(shown, stamping, progress(now, coin, COIN), lighting);
+        var comparing = new EnumMap<Seat, Double>(Seat.class);
+        compares.forEach((seat, at) -> comparing.put(seat, progress(now, at, COMPARE)));
+        return new Moment(shown, stamping, progress(now, coin, COIN), lighting, comparing);
     }
 
     private double progress(double now, double at, double seconds) {

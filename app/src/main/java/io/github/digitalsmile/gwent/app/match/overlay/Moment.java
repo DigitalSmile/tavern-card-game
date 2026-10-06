@@ -13,7 +13,9 @@ import java.util.Optional;
 /// @param stamps per seat, its pass plaque being stamped
 /// @param coin   the coin turning over to a new turn
 /// @param ignite per seat, its newest crown lighting up
-public record Moment(Optional<Shown> banner, Map<Seat, Double> stamps, double coin, Map<Seat, Double> ignite) {
+/// @param compare per seat, its medallion swelling as the round's winner (ADR 0059)
+public record Moment(Optional<Shown> banner, Map<Seat, Double> stamps, double coin, Map<Seat, Double> ignite,
+                     Map<Seat, Double> compare) {
 
     /// Nothing announced: every clip done.
     public static final Moment QUIET = new Moment(Optional.empty(), Map.of(), 1, Map.of());
@@ -29,6 +31,16 @@ public record Moment(Optional<Shown> banner, Map<Seat, Double> stamps, double co
         Objects.requireNonNull(banner, "banner");
         stamps = Map.copyOf(stamps);
         ignite = Map.copyOf(ignite);
+        compare = Map.copyOf(compare);
+    }
+
+    /// A moment with no medallion swelling.
+    public Moment(Optional<Shown> banner, Map<Seat, Double> stamps, double coin, Map<Seat, Double> ignite) {
+        this(banner, stamps, coin, ignite, Map.of());
+    }
+
+    public double compare(Seat seat) {
+        return compare.getOrDefault(seat, 1.0);
     }
 
     public double stamp(Seat seat) {

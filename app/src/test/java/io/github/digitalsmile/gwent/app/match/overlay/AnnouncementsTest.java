@@ -38,9 +38,14 @@ class AnnouncementsTest {
         assertEquals(0.5, moment.stamp(Seat.OPPONENT), 1e-9, "half way through 300 ms");
         assertEquals(1, moment.stamp(Seat.PLAYER), "the player did not pass");
         assertEquals(0.375, moment.coin(), 1e-9, "turning for 400 ms");
-        announcements.fire(List.of(new Cue.RoundOver(1, 5, 3, Optional.of(Seat.PLAYER), 1, 0)), 3, Texts.english());
-        assertEquals(0.5, announcements.at(3.35).ignite(Seat.PLAYER), 1e-9);
-        assertEquals(1, announcements.at(3.35).ignite(Seat.OPPONENT));
+        announcements.fire(List.of(new Cue.ScoreCompare(Optional.of(Seat.PLAYER))), 3, Texts.english());
+        assertEquals(0.5, announcements.at(3.3).compare(Seat.PLAYER), 1e-9, "the winner's medallion, 600 ms");
+        assertEquals(1, announcements.at(3.3).compare(Seat.OPPONENT));
+        announcements.fire(List.of(new Cue.RoundOver(1, 5, 3, Optional.of(Seat.PLAYER), 1, 0)), 3.6, Texts.english());
+        assertEquals(1, announcements.at(3.95).ignite(Seat.PLAYER), "the banner lights no crown");
+        announcements.fire(List.of(new Cue.Crowns(List.of(Seat.PLAYER), 1, 0)), 5.1, Texts.english());
+        assertEquals(0.5, announcements.at(5.45).ignite(Seat.PLAYER), 1e-9);
+        assertEquals(1, announcements.at(5.45).ignite(Seat.OPPONENT));
         assertEquals(1, announcements.at(9).stamp(Seat.OPPONENT));
     }
 

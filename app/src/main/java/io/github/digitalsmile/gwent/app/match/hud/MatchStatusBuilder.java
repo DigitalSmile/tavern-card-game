@@ -54,8 +54,9 @@ public final class MatchStatusBuilder {
                     case EndTurn _ -> commands.add(new Command(lexicon.get(Msg.COMMAND_END_TURN), action));
                     case UseLeader _ -> commands.add(new Command(
                             lexicon.get(Msg.COMMAND_LEADER, leaderName(state, viewer, lexicon)), action));
-                    case Choose(var selection) -> options.add(new Command(
-                            option(state, viewer, state.pendingChoice().orElseThrow(), selection.getFirst(), lexicon), action));
+                    case Choose(var selection) when panelled(state.pendingChoice().orElseThrow(), selection.getFirst()) ->
+                            options.add(new Command(option(state, viewer, state.pendingChoice().orElseThrow(),
+                                    selection.getFirst(), lexicon), action));
                     default -> {
                     }
                 }
@@ -118,6 +119,16 @@ public final class MatchStatusBuilder {
         return choice.source() >= 0 && choice.source() < state.instanceCount()
                 ? lexicon.get(Msg.QUESTION_FROM, lexicon.name(state.def(choice.source()).id()), what)
                 : lexicon.get(Msg.QUESTION, what);
+    }
+
+    /// Whether `option` of `choice` is a button of the action panel (ADR 0059): rows and yes/no
+    /// always, and Skip. A target is clicked where it lies on the table, and cards off the table and
+    /// a Create effect's offers are pressed on the card picker (ADR 0057).
+    static boolean panelled(PendingChoice choice, int option) {
+        return switch (choice.kind()) {
+            case ROW, OPTION -> true;
+            case TARGET, CARD -> option == PendingChoice.DECLINE;
+        };
     }
 
     /// The label of one option of `choice`.

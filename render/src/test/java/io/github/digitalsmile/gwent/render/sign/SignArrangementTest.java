@@ -73,6 +73,20 @@ class SignArrangementTest {
     }
 
     @Test
+    void theRoundsWinnerSwellsAndGlowsAsTheScoresAreCompared() {
+        var comparing = new TableSigns(new SideSigns(20, 1, 1, 0.5), new SideSigns(13, 0, 1), Optional.empty(), 1,
+                Map.of(), Map.of());
+        var plates = props(arrange(comparing), SignShape.PLATE);
+        var near = plates.stream().filter(prop -> centre(prop).z() > 0).toList();
+        float scale = near.getLast().model().transformDirection(new Vec3(1, 0, 0)).length();
+        assertEquals(SignArrangement.MEDALLION * (1 + SignArrangement.COMPARE_SWELL), scale, 1e-5, "at the height");
+        assertTrue(near.getLast().a().glow() > 0, "the plate glows");
+        var settled = props(arrange(SIGNS), SignShape.PLATE).stream().filter(prop -> centre(prop).z() > 0).toList();
+        assertEquals(SignArrangement.MEDALLION, settled.getLast().model().transformDirection(new Vec3(1, 0, 0)).length(),
+                1e-5, "and settles");
+    }
+
+    @Test
     void crownsAreLitForRoundsWonAndTheNewestGrowsAsItLights() {
         var crowns = props(arrange(SIGNS), SignShape.CROWN);
         assertEquals(4, crowns.size(), "two each");

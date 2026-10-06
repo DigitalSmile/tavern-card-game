@@ -47,7 +47,7 @@ public record Banner(String title, String subtitle, Cloth cloth, double in, doub
             case Cue.Turn(var seat) -> Optional.of(new Banner(
                     texts.get(seat == Seat.PLAYER ? Msg.BANNER_YOUR_TURN : Msg.BANNER_OPPONENT_TURN), "",
                     cloth(seat), 0.2, 0.5, 0.2));
-            case Cue.Pass _ -> Optional.empty();
+            case Cue.Pass _, Cue.ScoreCompare _, Cue.Crowns _ -> Optional.empty();
             case Cue.RoundOver(int round, int player, int opponent, var winner, int _, int _) -> Optional.of(new Banner(
                     texts.get(winner.map(seat -> seat == Seat.PLAYER ? Msg.BANNER_ROUND_WON : Msg.BANNER_ROUND_LOST)
                             .orElse(Msg.BANNER_ROUND_DRAWN)),

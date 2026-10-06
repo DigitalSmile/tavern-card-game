@@ -8,6 +8,8 @@ import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.match.MatchFixture;
 import io.github.digitalsmile.gwent.app.match.MatchSession;
 import io.github.digitalsmile.gwent.app.match.view.CardView;
+import io.github.digitalsmile.gwent.rules.action.Action;
+import io.github.digitalsmile.gwent.rules.action.Action.Choose;
 import io.github.digitalsmile.gwent.rules.action.Action.EndMulligan;
 import io.github.digitalsmile.gwent.rules.action.Action.Pass;
 import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
@@ -21,6 +23,7 @@ import io.github.digitalsmile.gwent.rules.status.Status;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -84,6 +87,32 @@ class MatchStatusBuilderTest {
         assertEquals("Yes", MatchStatusBuilder.option(state, HUMAN, ask, 1, NAMES));
         assertEquals("No", MatchStatusBuilder.option(state, HUMAN, ask, 0, NAMES));
         assertEquals("Card " + cardId + ": choose a target.", MatchStatusBuilder.question(state, target, NAMES));
+    }
+
+    @Test
+    void targetsAndOffersAreNotPanelButtonsButRowsQuestionsAndSkipAre() {
+        var session = MatchFixture.vanilla(55);
+        MatchFixture.advance(session, legal -> legal.stream().anyMatch(a -> a instanceof PlayCard), 55);
+        var state = session.state().copy();
+        int card = state.cards(HUMAN, Zone.HAND)[0];
+        state.setPendingChoice(new PendingChoice(HUMAN, List.of(card, PendingChoice.DECLINE), card, 0, Zone.HAND, HUMAN));
+        var target = MatchStatusBuilder.of(state, HUMAN, choices(card, PendingChoice.DECLINE), NAMES, OptionalInt.empty(),
+                Optional.empty(), List.of(), Optional.empty());
+        assertEquals(List.of("Skip"), target.options().stream().map(Command::label).toList(),
+                "the target is clicked on the board");
+        assertTrue(target.question().isPresent());
+        state.setPendingChoice(new PendingChoice(HUMAN, List.of(77, 78), card, 0, Zone.HAND, HUMAN, 1, List.of(),
+                ChoiceKind.CARD));
+        assertTrue(MatchStatusBuilder.of(state, HUMAN, choices(77, 78), NAMES, OptionalInt.empty(), Optional.empty(),
+                List.of(), Optional.empty()).options().isEmpty(), "offers are pressed on the picker");
+        state.setPendingChoice(new PendingChoice(HUMAN, List.of(0, 1), card, 0, Zone.HAND, HUMAN, 1, List.of(),
+                ChoiceKind.OPTION));
+        assertEquals(List.of("No", "Yes"), MatchStatusBuilder.of(state, HUMAN, choices(0, 1), NAMES, OptionalInt.empty(),
+                Optional.empty(), List.of(), Optional.empty()).options().stream().map(Command::label).toList());
+    }
+
+    private static List<Action> choices(int... options) {
+        return Arrays.stream(options).<Action>mapToObj(option -> new Choose(List.of(option))).toList();
     }
 
     @Test

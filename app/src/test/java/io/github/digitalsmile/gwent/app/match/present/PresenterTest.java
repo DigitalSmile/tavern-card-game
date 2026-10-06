@@ -50,7 +50,7 @@ class PresenterTest {
     @Test
     void drawsAreStaggeredAndTheNextBeatWaitsForTheLast() {
         var beats = Presenter.beats(List.of(new CardDrawn(0, 1, 11), new CardDrawn(0, 2, 12),
-                new CardPlayed(0, 3, 13, Row.MELEE, 0)), 0, TOKENS);
+                new CardPlayed(0, 3, 13, Row.MELEE, 0)), 0, TOKENS, Scoreboard.EMPTY);
         assertEquals(List.of(0.0, 0.07, 0.07 + MOVE), beats.stream().map(Beat::at).toList());
         assertEquals(MOVE, beats.getLast().duration(), 1e-9, "a play by the human");
     }
@@ -59,7 +59,7 @@ class PresenterTest {
     void theOpponentsPlayIsHeldLongerAndValuesHaveTheirOwnBeats() {
         var beats = Presenter.beats(List.of(new CardPlayed(1, 3, 13, Row.MELEE, 0),
                 new PowerChanged(4, 5, 2, PowerChangeCause.DAMAGE), new PowerChanged(4, 2, 4, PowerChangeCause.BOOST),
-                new TurnStarted(0)), 0, TOKENS);
+                new TurnStarted(0)), 0, TOKENS, Scoreboard.EMPTY);
         assertEquals(0.25 + 0.6 + MOVE, beats.get(0).duration(), 1e-9, "flip, hold, travel");
         assertEquals(0.45, beats.get(1).duration(), 1e-9, "damage");
         assertEquals(0.3, beats.get(2).duration(), 1e-9, "boost");
@@ -70,7 +70,7 @@ class PresenterTest {
 
     @Test
     void theSpeedSettingShortensTheBeats() {
-        var beats = Presenter.beats(List.of(new CardDrawn(0, 1, 11), new CardDrawn(0, 2, 12)), 0, TOKENS.withSpeed(2));
+        var beats = Presenter.beats(List.of(new CardDrawn(0, 1, 11), new CardDrawn(0, 2, 12)), 0, TOKENS.withSpeed(2), Scoreboard.EMPTY);
         assertEquals(0.035, beats.get(1).at(), 1e-9);
     }
 
@@ -145,7 +145,7 @@ class PresenterTest {
 
     @Test
     void theCoinTossOpensTheMatchAndAnOrderHasItsBeat() {
-        var beats = Presenter.beats(List.of(new CoinFlipped(1), new OrderUsed(0, 5, 1)), 0, TOKENS);
+        var beats = Presenter.beats(List.of(new CoinFlipped(1), new OrderUsed(0, 5, 1)), 0, TOKENS, Scoreboard.EMPTY);
         assertEquals(1.2 + 0.25 + 0.15, beats.get(0).duration(), 1e-9, "toss, landing, banner");
         assertEquals(Optional.of(new Cue.Coin(Seat.OPPONENT)), beats.get(0).cue());
         assertEquals(0.25, beats.get(1).duration(), 1e-9);
@@ -154,10 +154,30 @@ class PresenterTest {
 
     @Test
     void aRoundIsScoredFromTheViewersSeat() {
-        var beats = Presenter.beats(List.of(new RoundEnded(2, 10, 12, Outcome.PLAYER_1_WINS, 1, 1)), 1, TOKENS);
-        assertEquals(Optional.of(new Cue.RoundOver(2, 12, 10, Optional.of(Seat.PLAYER), 1, 1)), beats.getFirst().cue());
-        var draw = Presenter.beats(List.of(new RoundEnded(1, 9, 9, Outcome.DRAW, 1, 1)), 0, TOKENS);
-        assertEquals(Optional.of(new Cue.RoundOver(1, 9, 9, Optional.empty(), 1, 1)), draw.getFirst().cue());
+        var before = new Scoreboard(2, Optional.empty(), SideBoard.EMPTY, SideBoard.EMPTY.withRoundWins(1));
+        var beats = Presenter.beats(List.of(new RoundEnded(2, 10, 12, Outcome.PLAYER_1_WINS, 1, 1)), 1, TOKENS, before);
+        assertEquals(Optional.of(new Cue.ScoreCompare(Optional.of(Seat.PLAYER))), beats.get(0).cue());
+        assertEquals(Optional.of(new Cue.RoundOver(2, 12, 10, Optional.of(Seat.PLAYER), 1, 1)), beats.get(1).cue());
+        assertEquals(Optional.of(new Cue.Crowns(List.of(Seat.PLAYER), 1, 1)), beats.get(2).cue(),
+                "the viewer, player 1, won their first round");
+        var draw = Presenter.beats(List.of(new RoundEnded(1, 9, 9, Outcome.DRAW, 1, 1)), 0, TOKENS, Scoreboard.EMPTY);
+        assertEquals(Optional.of(new Cue.RoundOver(1, 9, 9, Optional.empty(), 1, 1)), draw.get(1).cue());
+        assertEquals(Optional.of(new Cue.Crowns(List.of(Seat.PLAYER, Seat.OPPONENT), 1, 1)), draw.get(2).cue(),
+                "a draw that counts for both lights both");
+        var none = Presenter.beats(List.of(new RoundEnded(1, 9, 9, Outcome.DRAW, 0, 0)), 0, TOKENS, Scoreboard.EMPTY);
+        assertEquals(Optional.of(new Cue.Crowns(List.of(), 0, 0)), none.get(2).cue(), "one that counts for neither");
+    }
+
+    @Test
+    void theEndOfARoundComparesShowsTheResultLightsTheCrownsThenSweeps() {
+        var beats = Presenter.beats(List.of(new RoundEnded(1, 10, 8, Outcome.PLAYER_0_WINS, 1, 0),
+                new CardDestroyed(4, 0, Zone.MELEE), new CardDestroyed(5, 1, Zone.MELEE)), 0, TOKENS, Scoreboard.EMPTY);
+        assertEquals(List.of(0.0, 0.6, 2.1), beats.subList(0, 3).stream().map(Beat::at).toList(),
+                "compare 600 ms, result 1500 ms, crowns 700 ms");
+        assertEquals(2.8, beats.get(3).at(), 1e-9, "then the sweep");
+        assertEquals(2.8 + Presenter.SWEEP_STAGGER, beats.get(4).at(), 1e-9, "30 ms apart");
+        assertEquals(3.2 + Presenter.SWEEP_STAGGER, beats.stream().mapToDouble(Beat::end).max().orElseThrow(), 0.05,
+                "about 3200 ms in all");
     }
 
     @Test
@@ -169,21 +189,22 @@ class PresenterTest {
                 new Passed(1, false), new RoundEnded(1, 10, 8, Outcome.PLAYER_0_WINS, 1, 0), new RoundStarted(2, 0),
                 new TurnStarted(0)), state, 0, TOKENS);
         var frames = timeline.keyframes();
-        var times = List.of(0.0, 0.3, 2.1, 2.35);
+        var times = List.of(0.0, 0.3, 0.9, 2.4, 3.1, 3.35);
         assertEquals(times.size(), frames.size());
         for (int i = 0; i < times.size(); i++) {
-            assertEquals(times.get(i), frames.get(i).at(), 1e-9, "pass, round over, round start, turn");
+            assertEquals(times.get(i), frames.get(i).at(), 1e-9, "pass, compare, result, crowns, round start, turn");
         }
         assertEquals(List.of(new Cue.Pass(Seat.OPPONENT)), frames.get(0).cues());
         assertTrue(frames.get(0).board().opponent().passed(), "the plaque is stamped at once");
         assertEquals(0, frames.get(0).board().player().roundWins());
-        assertEquals(1, frames.get(1).board().player().roundWins(), "the crown lights when the round is scored");
-        assertTrue(frames.get(1).board().opponent().passed(), "the plaque stays until the next round");
-        assertEquals(1, frames.get(1).board().round());
-        assertFalse(frames.get(2).board().opponent().passed());
-        assertEquals(2, frames.get(2).board().round());
-        assertEquals(Optional.of(Seat.OPPONENT), frames.get(2).board().turn(), "still the coin of before");
-        assertEquals(List.of(new Cue.Turn(Seat.PLAYER)), frames.get(3).cues());
+        assertEquals(0, frames.get(2).board().player().roundWins(), "not yet with the result banner");
+        assertEquals(1, frames.get(3).board().player().roundWins(), "the crown lights after it");
+        assertTrue(frames.get(3).board().opponent().passed(), "the plaque stays until the next round");
+        assertEquals(1, frames.get(3).board().round());
+        assertFalse(frames.get(4).board().opponent().passed());
+        assertEquals(2, frames.get(4).board().round());
+        assertEquals(Optional.of(Seat.OPPONENT), frames.get(4).board().turn(), "still the coin of before");
+        assertEquals(List.of(new Cue.Turn(Seat.PLAYER)), frames.get(5).cues());
         assertEquals(end, timeline.last().board(), "the last keyframe shows the state's board");
     }
 

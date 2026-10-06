@@ -55,6 +55,9 @@ public final class SignArrangement {
     /// The glow of the leading medallion's trim, and of a crown as it lights up.
     static final float LEADING_GLOW = 0.45f;
     static final float IGNITE_GLOW = 1.6f;
+    /// How much the round winner's medallion swells and glows at the height of the compare.
+    static final float COMPARE_SWELL = 0.35f;
+    static final float COMPARE_GLOW = 1.2f;
     /// How many crowns each side has: a match takes two rounds.
     static final int CROWNS = 2;
 
@@ -117,18 +120,23 @@ public final class SignArrangement {
     }
 
     /// A side's total on its medallion: a plate in the side's colour over a trim, gold and glowing
-    /// while it leads.
+    /// while it leads. As the round's winner is decided (ADR 0059) it swells and glows, and settles.
     private static void medallion(TableSigns signs, Side side, Vec3 at, SignPalette palette, Optional<DigitSheet> digits,
                                   List<SignProp> props, List<DigitQuad> quads) {
         boolean leading = signs.leading(side);
-        var trim = leading ? new Paint(palette.leading(), LEADING_GLOW) : Paint.of(palette.edge());
-        props.add(new SignProp(SignShape.PLATE, place(at, 0, MEDALLION * TRIM), trim, trim, trim));
-        float raised = MEDALLION * TRIM * SignMesh.PLATE_THICKNESS * 0.6f;
-        var plate = Paint.of(palette.side(side));
-        props.add(new SignProp(SignShape.PLATE, place(at, raised, MEDALLION), plate, trim, trim));
-        var digitsPaint = leading ? new Paint(palette.leading(), LEADING_GLOW) : Paint.of(palette.trailing());
-        var on = at.plus(new Vec3(0, raised + MEDALLION * SignMesh.top(SignShape.PLATE) + OVER, 0));
-        digits.ifPresent(sheet -> number(quads, sheet, signs.side(side).total(), on, MEDALLION_DIGITS, digitsPaint));
+        double compare = signs.side(side).compare();
+        float swell = compare < 1 ? (float) Math.sin(Math.PI * compare) : 0;
+        float size = MEDALLION * (1 + COMPARE_SWELL * swell);
+        float glow = LEADING_GLOW + COMPARE_GLOW * swell;
+        var trim = leading || swell > 0 ? new Paint(palette.leading(), glow) : Paint.of(palette.edge());
+        props.add(new SignProp(SignShape.PLATE, place(at, 0, size * TRIM), trim, trim, trim));
+        float raised = size * TRIM * SignMesh.PLATE_THICKNESS * 0.6f;
+        var plate = new Paint(palette.side(side), COMPARE_GLOW * swell / 2);
+        props.add(new SignProp(SignShape.PLATE, place(at, raised, size), plate, trim, trim));
+        var digitsPaint = leading || swell > 0 ? new Paint(palette.leading(), glow) : Paint.of(palette.trailing());
+        var on = at.plus(new Vec3(0, raised + size * SignMesh.top(SignShape.PLATE) + OVER, 0));
+        digits.ifPresent(sheet -> number(quads, sheet, signs.side(side).total(), on,
+                MEDALLION_DIGITS * size / MEDALLION, digitsPaint));
     }
 
     /// Two crowns side by side, lit in gold with the gem once won; the newest one won grows and glows
