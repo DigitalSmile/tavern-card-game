@@ -34,5 +34,8 @@ public enum EffectClass {
     /// A pulse ring from the card whose Order is used.
     ORDER,
     /// A card becomes another: a flash.
-    TRANSFORM
+    TRANSFORM,
+    /// A leader's ability (ADR 0067): a flare from the leader's slot, the screen's vignette pulsing
+    /// and its colours split for a moment.
+    LEADER
 }

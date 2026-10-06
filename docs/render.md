@@ -20,7 +20,7 @@ export JAVA_HOME=~/.jdks/corretto-25.0.4.1
 | `--autoplay` | an agent of the same tier plays your seat too |
 | `--lang=en\|ru` | this run's language, over the menu's stored choice (ADR 0048) |
 | `--cards=simple\|artwork` | this run's card style, over the menu's stored choice (ADR 0049) |
-| `--quality=low\|medium\|high` | the render features' tier (default Medium; ADR 0060): Low has no MSAA, a 1024² shadow map, no bloom and no effect lights; High a 4096² shadow map and shockwave distortion (ADR 0064) |
+| `--quality=low\|medium\|high` | the render features' tier (default Medium; ADR 0060): Low has no MSAA, a 1024² shadow map, no bloom, no effect lights and no blur behind the panels (it only dims); High a 4096² shadow map, shockwave distortion (ADR 0064) and chromatic impulses (ADR 0067) |
 | `--msaa=1\|2\|4\|8` | the board's samples per pixel, over the tier's (Medium's 4: 4× MSAA, ADR 0051); a count the device lacks falls to the most it has (ADR 0062) |
 | `--frames=N`, `--capture=<file>` | Goldberry's launcher: stop after N frames and write the last one as a PNG, as the screen showed it, widgets and all (ADR 0047) |
 | `--spike` | M0 Spike A instead (below) |
@@ -40,6 +40,10 @@ The scene is drawn in HDR (ADR 0060): into a half-float texture, through a multi
 3. A subtle vignette, and grain of 1.5 eight-bit steps.
 
 The scene stays display-referred: below the knee the colours are what the lit shaders computed. The settings are `PostParameters`, and the quality tier (`Quality`) switches the samples, the shadow map's size and the bloom.
+
+Since ADR 0067:
+- **Depth of field:** while the picker, a browsed graveyard or the inspect view covers the board, `BoardScene.focus` eases it out of focus over 0.3 s. `dof_blur.frag` blurs the scene at half size (across and down, twice) after the bloom, and the final pass blends to it and dims the board by 45%; the panels' scrims are light. On Low the board only dims.
+- **Screen impulses:** effects can carry a vignette pulse or a chromatic impulse (`Layer.Impulse`). A leader's ability does both; a gold card's landing splits the colours a little. The chromatic split is High's.
 
 ## Particles
 
@@ -95,7 +99,7 @@ Goldberry's switches apply as well. Pass them through `JAVA_TOOL_OPTIONS`: `-Dgo
 
 ## Shaders
 
-The HLSL sources are in `render/src/main/shaders` (`card.vert`, `card.frag`, `board.vert`, `board.frag`, the props' and signs', and the post chain's `post.vert`, `bloom_down.frag`, `bloom_up.frag`, `post_final.frag`, the particles' `particle_sim.comp`, `particle.vert`, `particle.frag`, the cards' shadow `card_shadow.frag` with `dissolve.hlsli`, and the effects' `ribbon.vert/frag`, `decal.vert/frag` and `distort.frag` with `noise.hlsli`). A source is `<name>.vert.hlsl`, `<name>.frag.hlsl` or `<name>.comp.hlsl`. The compiled SPIR-V, DXIL and MSL are committed under `render/src/main/resources/io/github/digitalsmile/gwent/render/shaders`, with `shaders.properties` holding each source's SHA-256. After editing a shader:
+The HLSL sources are in `render/src/main/shaders` (`card.vert`, `card.frag`, `board.vert`, `board.frag`, the props' and signs', and the post chain's `post.vert`, `bloom_down.frag`, `bloom_up.frag`, `post_final.frag`, the particles' `particle_sim.comp`, `particle.vert`, `particle.frag`, the cards' shadow `card_shadow.frag` with `dissolve.hlsli`, and the effects' `ribbon.vert/frag`, `decal.vert/frag` and `distort.frag` with `noise.hlsli`, and the depth of field's `dof_blur.frag`). A source is `<name>.vert.hlsl`, `<name>.frag.hlsl` or `<name>.comp.hlsl`. The compiled SPIR-V, DXIL and MSL are committed under `render/src/main/resources/io/github/digitalsmile/gwent/render/shaders`, with `shaders.properties` holding each source's SHA-256. After editing a shader:
 
 ```bash
 ./gradlew :render:compileShaders -Pgwent.dxc=/path/to/dxc -Pgwent.spirvCross=/path/to/spirv-cross

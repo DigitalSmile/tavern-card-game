@@ -31,6 +31,13 @@ class QualityTest {
         assertTrue(high.distortion());
         assertTrue(Quality.standard().withDistortion(true).distortion());
         assertFalse(Quality.standard().withLights(false).lights());
+        assertFalse(low.depthOfField(), "Low dims the board without blurring it");
+        assertTrue(medium.depthOfField());
+        assertTrue(high.depthOfField());
+        assertFalse(medium.chromatic(), "chromatic impulses are High's");
+        assertTrue(high.chromatic());
+        assertTrue(Quality.of(Tier.LOW).withDepthOfField(true).depthOfField());
+        assertTrue(Quality.standard().withChromatic(true).chromatic());
     }
 
     @Test
@@ -57,8 +64,8 @@ class QualityTest {
     @Test
     void badFeaturesAreRefused() {
         assertThrows(IllegalArgumentException.class, () -> Quality.standard().withSamples(3));
-        assertThrows(IllegalArgumentException.class, () -> new Quality(Tier.LOW, 1, 1000, false, 1024, false, false));
-        assertThrows(IllegalArgumentException.class, () -> new Quality(Tier.LOW, 1, 128, false, 1024, false, false));
-        assertThrows(IllegalArgumentException.class, () -> new Quality(Tier.LOW, 1, 1024, false, 10, false, false));
+        assertThrows(IllegalArgumentException.class, () -> new Quality(Tier.LOW, 1, 1000, false, 1024, false, false, false, false));
+        assertThrows(IllegalArgumentException.class, () -> new Quality(Tier.LOW, 1, 128, false, 1024, false, false, false, false));
+        assertThrows(IllegalArgumentException.class, () -> new Quality(Tier.LOW, 1, 1024, false, 10, false, false, false, false));
     }
 }

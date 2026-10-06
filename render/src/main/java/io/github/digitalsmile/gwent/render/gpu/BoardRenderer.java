@@ -77,8 +77,10 @@ import java.util.function.Supplier;
 /// the bloom, the particle budget, the point lights and the distortion. The scene's bursts are
 /// simulated and drawn by the [ParticlePass] (ADR 0061), after the cards; its effects' marks on the
 /// table by the [DecalPass] after the board, their ribbons by the [RibbonPass] last, their point
-/// lights through the rig, and their shockwaves by the [PostChain] (ADR 0064). The scene is drawn in HDR into the [PostChain]'s scene texture, which brings it into
-/// the canvas's colour target through the bloom and the tone curve. With more than one sample (ADR
+/// lights through the rig, and their shockwaves by the [PostChain] (ADR 0064). The scene is drawn in
+/// HDR into the [PostChain]'s scene texture, which brings it into the canvas's colour target through
+/// the bloom and the tone curve; behind a panel it blurs and dims there, and the effects' screen
+/// impulses deepen its vignette and split its colours (ADR 0067). With more than one sample (ADR
 /// 0051, 4 on Medium) it draws into multisampled colour and depth targets of its own, made at each
 /// size, and resolves them into the scene texture: the cards' edges are smoothed. With one it draws
 /// into the scene texture with a depth target of its own. Either way the canvas needs no depth
@@ -257,7 +259,8 @@ public final class BoardRenderer implements Canvas3dRenderer {
         shadowSampler = keep(device.createSampler(SamplerSpec.linear().withCompare(CompareOp.LESS_OR_EQUAL)));
         faces = new FaceTextures(device);
         signPass = new SignPass(device, this::shader, depthFragment, DEPTH_FORMAT, COLOUR, samples);
-        postChain = new PostChain(device, this::shader, CANVAS, quality.bloom(), quality.distortion(), post);
+        postChain = new PostChain(device, this::shader, CANVAS, quality.bloom(), quality.distortion(),
+                quality.depthOfField(), post);
         ribbonPass = new RibbonPass(device, this::shader, COLOUR, DEPTH_FORMAT, samples);
         decalPass = new DecalPass(device, this::shader, COLOUR, DEPTH_FORMAT, samples);
         particlePass = new ParticlePass(device, this::shader, COLOUR, DEPTH_FORMAT, samples, quality.particles(),
@@ -385,8 +388,10 @@ public final class BoardRenderer implements Canvas3dRenderer {
         } else {
             frame.renderPass(postChain.scene(), clear, DepthTarget.clear(sceneDepth), draw);
         }
+        var impulse = scene.impulse();
         postChain.render(frame, target.colour(), target.seconds(),
-                quality.distortion() ? Distortion.uniforms(waves, view, aspect) : new float[0]);
+                quality.distortion() ? Distortion.uniforms(waves, view, aspect) : new float[0], scene.focus(),
+                quality.chromatic() ? impulse : impulse.withoutChromatic());
         frames++;
         listener.accept(new RenderSample(frames, instances.size(), System.nanoTime() - start, target.size(),
                 device.driver()));

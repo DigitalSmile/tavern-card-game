@@ -1,5 +1,6 @@
 package io.github.digitalsmile.gwent.render.post;
 
+import io.github.digitalsmile.gwent.render.vfx.ScreenImpulse;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
@@ -48,17 +49,36 @@ class PostParametersTest {
         assertArrayEquals(new float[]{1 / 320f, 1 / 180f, 1.0f, 0.2f, 1, 0, 0, 0}, STANDARD.down(320, 180, true));
         assertArrayEquals(new float[]{1 / 40f, 1 / 22f, 1.0f, 0.2f, 0, 0, 0, 0}, STANDARD.down(40, 22, false));
         assertArrayEquals(new float[]{1 / 20f, 1 / 11f, 1.0f, 0}, STANDARD.up(20, 11));
-        assertArrayEquals(new float[]{1.0f, 0.85f, 0.18f, 1.5f / 255, 16 / 9f, 2.5f, 0, 0},
+        assertArrayEquals(new float[]{1.0f, 0.85f, 0.18f, 1.5f / 255, 16 / 9f, 2.5f, 0, 0, 0, 0.45f, 0, 0},
                 STANDARD.last(true, 16 / 9.0, 2.5), 1e-6f);
         assertEquals(0, STANDARD.last(false, 1, 0)[0], "no bloom added without it");
+        assertArrayEquals(new float[]{1.0f, 0.85f, 0.18f, 1.5f / 255, 1, 0, 0, 0, 0.5f, 0.45f, 0.3f, 0.004f},
+                STANDARD.last(true, 1, 0, 0.5f, new ScreenImpulse(0.3f, 0.004f)), 1e-6f, "focus and impulse last");
+        assertEquals(1, STANDARD.last(true, 1, 0, 3, ScreenImpulse.NONE)[8], "the focus stops at 1");
+    }
+
+    @Test
+    void theBlurSpreadsAlongItsDirectionAndTwiceAsFarInItsSecondRound() {
+        assertArrayEquals(new float[]{1.5f / 320, 0, 0, 0}, STANDARD.blur(320, 180, 1, 0, 0), 1e-7f);
+        assertArrayEquals(new float[]{0, 3f / 180, 0, 0}, STANDARD.blur(320, 180, 0, 1, 1), 1e-7f);
+    }
+
+    @Test
+    void thePlainSettingsHaveNoVignetteNorGrain() {
+        var plain = STANDARD.plain();
+        assertEquals(0, plain.vignette());
+        assertEquals(0, plain.grain());
+        assertEquals(STANDARD.toneKnee(), plain.toneKnee());
     }
 
     @Test
     void badSettingsAreRefused() {
-        assertThrows(IllegalArgumentException.class, () -> new PostParameters(0, 0, 1, 1, 0.8f, 0, 0));
-        assertThrows(IllegalArgumentException.class, () -> new PostParameters(1, 2, 1, 1, 0.8f, 0, 0));
-        assertThrows(IllegalArgumentException.class, () -> new PostParameters(1, 0.2f, -1, 1, 0.8f, 0, 0));
-        assertThrows(IllegalArgumentException.class, () -> new PostParameters(1, 0.2f, 1, 1, 1, 0, 0));
-        assertThrows(IllegalArgumentException.class, () -> new PostParameters(1, 0.2f, 1, 1, 0.8f, 1.5f, 0));
+        assertThrows(IllegalArgumentException.class, () -> new PostParameters(0, 0, 1, 1, 0.8f, 0, 0, 0.5f, 1));
+        assertThrows(IllegalArgumentException.class, () -> new PostParameters(1, 2, 1, 1, 0.8f, 0, 0, 0.5f, 1));
+        assertThrows(IllegalArgumentException.class, () -> new PostParameters(1, 0.2f, -1, 1, 0.8f, 0, 0, 0.5f, 1));
+        assertThrows(IllegalArgumentException.class, () -> new PostParameters(1, 0.2f, 1, 1, 1, 0, 0, 0.5f, 1));
+        assertThrows(IllegalArgumentException.class, () -> new PostParameters(1, 0.2f, 1, 1, 0.8f, 1.5f, 0, 0.5f, 1));
+        assertThrows(IllegalArgumentException.class, () -> new PostParameters(1, 0.2f, 1, 1, 0.8f, 0, 0, 1.2f, 1));
+        assertThrows(IllegalArgumentException.class, () -> new PostParameters(1, 0.2f, 1, 1, 0.8f, 0, 0, 0.5f, 0));
     }
 }

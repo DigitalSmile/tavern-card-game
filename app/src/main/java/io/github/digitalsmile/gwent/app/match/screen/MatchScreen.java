@@ -92,6 +92,9 @@ import java.util.function.Function;
 /// inspect view, ADR 0050): its artwork face at twice the board's size, made off the UI thread, and
 /// its texts and effects; the view follows the card until it leaves the table or is closed.
 ///
+/// While the picker, the browser or the inspect view covers the board, the board goes out of focus
+/// behind it: blurred and dimmed by the post chain, its card labels left out (ADR 0067).
+///
 /// The menu (ADR 0048) switches the language at once: the HUD, the log, the banners and the cards'
 /// names follow; the choice is kept by the [SettingsStore]. It also switches the card style (ADR 0049):
 /// the cards' composed faces come from [CardFaces], made ahead for the whole match when it starts.
@@ -165,6 +168,9 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
         /// comes) and whether the player hid it to look at the board.
         private boolean pickUp;
         private boolean pickHidden;
+        /// Whether a panel covers the board (the picker, the browser, the inspect view): the board is
+        /// out of focus behind it and its card labels are left out (ADR 0067).
+        private boolean covered;
         /// The graveyard being browsed and its filter (ADR 0058).
         private Optional<Seat> browsing = Optional.empty();
         private CardFilter browseFilter = CardFilter.ALL;
@@ -198,16 +204,6 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
 
         @Override
         public Widget build(BuildContext context) {
-            var layers = new ArrayList<Widget>();
-            layers.add(new Canvas3d(renderer)
-                    .continuous(true)
-                    .depth(renderer.canvasDepth())
-                    .withAttributes(Attributes.NONE.id(CANVAS)));
-            var labels = new CardLabels(() -> scene, () -> views, widget().inks(), this::numbers);
-            layers.add(new Canvas(labels, null, Attributes.NONE.id(LABELS), _ -> true));
-            var signs = new SignPainter(() -> views, () -> board, () -> announcements.at(seconds()),
-                    widget().signs(), MatchSession.HUMAN, this::texts);
-            layers.add(new Canvas(signs, null, Attributes.NONE.id(SIGNS), _ -> true));
             var pick = controller.pick();
             if (pick.isEmpty()) {
                 pickUp = false;
@@ -215,6 +211,18 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
             } else if (!busy()) {
                 pickUp = true;
             }
+            covered = pickUp && !pickHidden || browsing.isPresent() || controller.inspection().isPresent();
+            scene.focus(covered);
+            var layers = new ArrayList<Widget>();
+            layers.add(new Canvas3d(renderer)
+                    .continuous(true)
+                    .depth(renderer.canvasDepth())
+                    .withAttributes(Attributes.NONE.id(CANVAS)));
+            var labels = new CardLabels(() -> scene, () -> covered ? Map.of() : views, widget().inks(), this::numbers);
+            layers.add(new Canvas(labels, null, Attributes.NONE.id(LABELS), _ -> true));
+            var signs = new SignPainter(() -> views, () -> board, () -> announcements.at(seconds()),
+                    widget().signs(), MatchSession.HUMAN, this::texts);
+            layers.add(new Canvas(signs, null, Attributes.NONE.id(SIGNS), _ -> true));
             layers.addAll(MatchHud.of(status, texts(), this::command, this::restart, busy(), pickUp && !pickHidden));
             var shown = new ArrayList<PickCard>();
             var history = controller.history();

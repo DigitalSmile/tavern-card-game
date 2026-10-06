@@ -321,6 +321,19 @@ class MatchScreenTest {
     }
 
     @Test
+    void theBoardGoesOutOfFocusBehindThePickerAndComesBackWhenItIsHidden() {
+        answerTheAi();
+        session.advance(Duration.ofMillis(400));
+        session.frame();
+        assertEquals(1, state.scene().focus(), 1e-6, "blurred and dimmed behind the picker");
+        session.click(session.byId(PickView.HIDE).orElseThrow());
+        session.frame();
+        session.advance(Duration.ofMillis(400));
+        session.frame();
+        assertEquals(0, state.scene().focus(), 1e-6, "sharp again with the picker hidden");
+    }
+
+    @Test
     void aClickOnAGraveyardOpensItsBrowserUntilClosed() {
         answerTheAi();
         session.click(session.byId(PickView.HIDE).orElseThrow());

@@ -38,6 +38,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
+import java.util.function.DoubleSupplier;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -435,8 +436,8 @@ class BoardRendererGpuTest {
         var faded = new BoardRenderer(empty, _ -> {
         }, FaceProvider.NONE, Quality.standard());
         var flat = new BoardRenderer(empty, _ -> {
-        }, FaceProvider.NONE, Quality.standard(), LightRig.blockout(), new PostParameters(1.0f, 0.2f, 1.0f, 1.0f,
-                0.85f, 0, 0));
+        }, FaceProvider.NONE, Quality.standard(), LightRig.blockout(),
+                PostParameters.standard().plain());
         var withVignette = Offscreen.of(WIDTH, HEIGHT).gpu(gpu.surface()).render(new Canvas3d(faded));
         var without = Offscreen.of(WIDTH, HEIGHT).gpu(gpu.surface()).render(new Canvas3d(flat));
         int corner = luminance(withVignette.argb(4, HEIGHT - 4));
@@ -446,9 +447,79 @@ class BoardRendererGpuTest {
         assertTrue(Math.abs(middle - luminance(without.argb(WIDTH / 2, HEIGHT / 2))) <= 3, "the middle stays");
     }
 
+    @Test
+    void theBoardBehindAPanelBlursAndDimsOnMediumAndOnlyDimsOnLow() {
+        assumeTrue(gpu != null, "no GPU device");
+        double[] now = {0};
+        var scene = scene(() -> now[0]);
+        var medium = Quality.standard();
+        var low = Quality.of(Tier.LOW);
+        var sharp = render(scene, medium, FaceProvider.NONE);
+        var sharpLow = render(scene, low, FaceProvider.NONE);
+        scene.focus(true);
+        now[0] = 1;
+        var covered = render(scene, medium, FaceProvider.NONE);
+        var coveredLow = render(scene, low, FaceProvider.NONE);
+        assertTrue(meanLuminance(covered) < meanLuminance(sharp) * 0.7, "dimmed: " + meanLuminance(covered)
+                + " against " + meanLuminance(sharp));
+        assertTrue(meanLuminance(coveredLow) < meanLuminance(sharpLow) * 0.7, "dimmed on Low too");
+        double blurred = contrast(covered) / contrast(sharp);
+        double dimmed = contrast(coveredLow) / contrast(sharpLow);
+        assertTrue(blurred < 0.6, "the edges soften on Medium: " + blurred);
+        assertTrue(dimmed > 0.85, "but not on Low: " + dimmed);
+        scene.focus(false);
+        now[0] = 2;
+        assertTrue(Golden.differing(sharp, render(scene, medium, FaceProvider.NONE)) < 50, "sharp again");
+    }
+
+    @Test
+    void aLeadersAbilityDeepensTheVignetteAndSplitsTheColoursOnHigh() {
+        assumeTrue(gpu != null, "no GPU device");
+        double[] now = {0};
+        var scene = scene(() -> now[0]);
+        var high = Quality.of(Tier.HIGH);
+        var still = render(scene, high, FaceProvider.NONE);
+        scene.play(new VfxCue(EffectClass.LEADER, Flavor.ARCANE, 0));
+        now[0] = 0.12;
+        var split = render(scene, high, FaceProvider.NONE);
+        var whole = render(scene, high.withChromatic(false), FaceProvider.NONE);
+        assertTrue(Golden.differing(whole, split) > 500, "red and blue pulled apart: " + Golden.differing(whole, split));
+        int corner = luminance(whole.argb(4, HEIGHT - 4));
+        int before = luminance(still.argb(4, HEIGHT - 4));
+        assertTrue(corner < before, "the corner, darker in the pulse: " + corner + " against " + before);
+    }
+
+    /// The mean luminance of `picture`.
+    private static double meanLuminance(Image picture) {
+        long sum = 0;
+        for (int y = 0; y < picture.height(); y++) {
+            for (int x = 0; x < picture.width(); x++) {
+                sum += luminance(picture.argb(x, y));
+            }
+        }
+        return sum / (double) (picture.width() * picture.height());
+    }
+
+    /// How much neighbouring pixels of `picture` differ, against its mean: lower when blurred, the
+    /// same when only dimmed.
+    private static double contrast(Image picture) {
+        long sum = 0;
+        for (int y = 0; y < picture.height(); y += 2) {
+            for (int x = 1; x < picture.width(); x++) {
+                sum += Math.abs(luminance(picture.argb(x, y)) - luminance(picture.argb(x - 1, y)));
+            }
+        }
+        return sum / meanLuminance(picture);
+    }
+
     /// Two rows of cards on each side, still.
     private static BoardScene scene() {
-        var scene = BoardScene.board(() -> 0);
+        return scene(() -> 0);
+    }
+
+    /// Two rows of cards on each side, still, on `clock`.
+    private static BoardScene scene(DoubleSupplier clock) {
+        var scene = BoardScene.board(clock);
         var cards = new ArrayList<SceneCard>();
         int key = 0;
         for (var lane : List.of(Lane.PLAYER_MELEE, Lane.PLAYER_RANGED, Lane.OPPONENT_MELEE, Lane.OPPONENT_RANGED)) {

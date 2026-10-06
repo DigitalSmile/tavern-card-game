@@ -6,8 +6,9 @@ import io.github.digitalsmile.gwent.render.particle.Emitter;
 import java.util.Objects;
 
 /// One layer of an [Effect] (design system 6: "a composition of emitters, ribbons, decals, lights,
-/// distortion, card-surface parameter tracks, camera shake and a sound cue"; ADR 0063, ADR 0064),
-/// starting `at` seconds into the effect at speed ×1, on the cue's target unless it says otherwise.
+/// distortion, card-surface parameter tracks, camera shake and a sound cue"; ADR 0063, ADR 0064,
+/// ADR 0067), starting `at` seconds into the effect at speed ×1, on the cue's target unless it says
+/// otherwise.
 public sealed interface Layer {
 
     /// When it starts, in seconds from the effect's start.
@@ -149,6 +150,24 @@ public sealed interface Layer {
         public Ripple {
             if (at < 0 || !(duration > 0) || !(radius > 0) || strength < 0) {
                 throw new IllegalArgumentException("a ripple of " + strength + " to " + radius + " at " + at);
+            }
+        }
+
+        @Override
+        public double end() {
+            return at + duration;
+        }
+    }
+
+    /// A screen impulse (ADR 0067; design system 6.2, a leader ability's "vignette pulse, chromatic
+    /// impulse"): the whole picture changed by `strength` at its peak, rising quickly and dying away
+    /// over `duration`. Not on a card.
+    record Impulse(ImpulseKind kind, float strength, double at, double duration) implements Layer {
+
+        public Impulse {
+            Objects.requireNonNull(kind, "kind");
+            if (at < 0 || !(duration > 0) || !(strength >= 0)) {
+                throw new IllegalArgumentException(kind + " impulse of " + strength + " at " + at + " for " + duration);
             }
         }
 

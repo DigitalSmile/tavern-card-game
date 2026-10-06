@@ -12,6 +12,7 @@ import io.github.digitalsmile.gwent.render.card.CardMesh;
 import io.github.digitalsmile.gwent.render.math.Vec3;
 import io.github.digitalsmile.gwent.render.motion.MotionTokens;
 import io.github.digitalsmile.gwent.render.particle.Emission;
+import io.github.digitalsmile.gwent.render.post.FocusFade;
 import io.github.digitalsmile.gwent.render.particle.Emitter;
 import io.github.digitalsmile.gwent.render.vfx.Anchor;
 import io.github.digitalsmile.gwent.render.vfx.CameraShake;
@@ -22,6 +23,7 @@ import io.github.digitalsmile.gwent.render.vfx.Effect;
 import io.github.digitalsmile.gwent.render.vfx.EffectClass;
 import io.github.digitalsmile.gwent.render.vfx.EffectLibrary;
 import io.github.digitalsmile.gwent.render.vfx.Flavor;
+import io.github.digitalsmile.gwent.render.vfx.Impulses;
 import io.github.digitalsmile.gwent.render.vfx.Layer;
 import io.github.digitalsmile.gwent.render.vfx.PointLight;
 import io.github.digitalsmile.gwent.render.vfx.PointLights;
@@ -29,6 +31,7 @@ import io.github.digitalsmile.gwent.render.vfx.Positions;
 import io.github.digitalsmile.gwent.render.vfx.RibbonPath;
 import io.github.digitalsmile.gwent.render.vfx.Ribbons;
 import io.github.digitalsmile.gwent.render.vfx.Ripples;
+import io.github.digitalsmile.gwent.render.vfx.ScreenImpulse;
 import io.github.digitalsmile.gwent.render.vfx.SurfaceTracks;
 import io.github.digitalsmile.gwent.render.vfx.VfxCue;
 import io.github.digitalsmile.gwent.render.vfx.Wave;
@@ -67,7 +70,9 @@ import java.util.function.DoubleSupplier;
 /// renderer when they are [#due] (ADR 0061). Effects are played on cards ([#play], ADR 0063): their
 /// bursts follow the card, their surface tracks show on it ([#instances()]), their shakes move the
 /// camera the board is drawn through ([#view()]), never the one it is picked through. A card
-/// played from a hand onto a row plays the deploy impact where and when it lands.
+/// played from a hand onto a row plays the deploy impact where and when it lands. Their screen
+/// impulses ([#impulse()]) and whether a panel has put the board out of focus ([#focus()]) go to the
+/// post chain (ADR 0067).
 public final class BoardScene {
 
     /// How high a played card arcs between the hand and its slot: 0.6 card widths (design system 7).
@@ -116,6 +121,8 @@ public final class BoardScene {
     private final Ribbons ribbons = new Ribbons();
     private final Decals decals = new Decals();
     private final Ripples ripples = new Ripples();
+    private final Impulses impulses = new Impulses();
+    private final FocusFade focus = new FocusFade();
     private long bursts;
     private long revision;
 
@@ -234,6 +241,7 @@ public final class BoardScene {
         ribbons.clear();
         decals.clear();
         ripples.clear();
+        impulses.clear();
     }
 
     /// Replaces the cards and sends them on their way as `motion` says (see the class comment).
@@ -322,6 +330,7 @@ public final class BoardScene {
                 case Layer.Ribbon ribbon -> ribbons.add(source, key, ribbon, at, scale);
                 case Layer.Decal decal -> decals.add(key, decal, at, scale);
                 case Layer.Ripple ripple -> ripples.add(key, ripple, at, scale);
+                case Layer.Impulse impulse -> impulses.add(impulse, at, scale);
             }
         }
         revision++;
@@ -355,6 +364,24 @@ public final class BoardScene {
     /// The shockwaves at the scene's time.
     public List<Wave> waves() {
         return ripples.at(now(), positions(now()));
+    }
+
+    /// What the screen impulses playing add up to at the scene's time (ADR 0067).
+    public ScreenImpulse impulse() {
+        return impulses.at(now());
+    }
+
+    /// Whether a panel (the picker, the inspect view, the browser) covers the board from now on: the
+    /// board goes out of focus behind it, and back when it closes (ADR 0067).
+    public void focus(boolean covered) {
+        if (focus.set(covered, now())) {
+            revision++;
+        }
+    }
+
+    /// How far out of focus the board is at the scene's time, 0..1.
+    public float focus() {
+        return focus.amount(now());
     }
 
     /// Where the cards and ghosts are drawn (ADR 0064): at a time their clip covers, on the clip;

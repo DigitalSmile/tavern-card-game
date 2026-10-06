@@ -192,7 +192,7 @@
   height: 100%;
   align-items: center;
   justify-content: center;
-  background-color: rgba(10, 8, 7, 0.72);
+  background-color: rgba(10, 8, 7, 0.4);
 }
 
 #inspect-panel {
@@ -269,7 +269,9 @@
 }
 
 /* The card picker (ADR 0057; design system 9.2): the mulligan and choices of cards off the table,
-   on a scrim over the dimmed board; hidden, a button by the menu brings it back. */
+   on a scrim over the dimmed board; hidden, a button by the menu brings it back. The board behind
+   the picker, the browser and the inspect view is blurred and dimmed by the post chain (ADR 0067),
+   so their scrims are light. */
 
 #pick-scrim {
   position: absolute;
@@ -279,7 +281,7 @@
   height: 100%;
   align-items: center;
   justify-content: center;
-  background-color: rgba(10, 8, 7, 0.7);
+  background-color: rgba(10, 8, 7, 0.35);
 }
 
 #pick-panel {
@@ -352,7 +354,7 @@
   height: 100%;
   align-items: center;
   justify-content: center;
-  background-color: rgba(10, 8, 7, 0.7);
+  background-color: rgba(10, 8, 7, 0.35);
 }
 
 #browse-panel {

@@ -68,15 +68,16 @@ import java.util.function.IntPredicate;
 /// opponent `base + slow + move` (flip, hold, travel); damage `slow - fast`, a boost `slow / 2`; a
 /// destroy `fast + move`; the end of a round the compare `slow`, the result 1.5 s and the crowns
 /// 0.7 s (ADR 0059), then the sweep to the graveyards 30 ms apart; a turn change `base + fast`; a
-/// pass `2 fast`; the coin toss `epic + base + fast`; an Order `base`. Events the view does not
-/// show make no beat.
+/// pass `2 fast`; the coin toss `epic + base + fast`; an Order `base`, a leader's ability 1 s (ADR
+/// 0067). Events the view does not show make no beat.
 ///
 /// A beat may play effects on its cards (ADR 0063), [VfxCue]s carried by the keyframe at its start: a
 /// hit's sparks and flash, a boost's motes and sweep, a destroy's dissolve, a spawn forming out of
-/// light, a summon's landing, an Order's ring, in the flavor of the card that caused them. A card
-/// played onto a row plays its deploy impact in the scene itself, where its slam lands. A damage
-/// whose source is on the board flies from it as a projectile (ADR 0064), and the beat's numbers
-/// change at its impact ([EffectLibrary#impactAt]) rather than at its start.
+/// light, a summon's landing, an Order's ring, a leader ability's flare and screen impulses, in the
+/// flavor of the card that caused them. A card played onto a row plays its deploy impact in the
+/// scene itself, where its slam lands. A damage whose source is on the board flies from it as a
+/// projectile (ADR 0064), and the beat's numbers change at its impact ([EffectLibrary#impactAt])
+/// rather than at its start.
 ///
 /// The coin, turns, passes and rounds are [Cue]s (ADR 0046): each keyframe carries the
 /// [Scoreboard] as the cues so far left it, and the piles as the cards still on their way left them
@@ -94,6 +95,9 @@ public final class Presenter {
     /// board sweep: 600 + 1500 + 700 + 400 ms"; ADR 0059): the compare is `slow`.
     static final double ROUND_RESULT = 1.5;
     static final double ROUND_CROWNS = 0.7;
+    /// A leader's ability at speed ×1 (design system 7: "flare, vignette, stinger, then its effect",
+    /// blocking 1000 ms; ADR 0067).
+    static final double LEADER_HOLD = 1.0;
 
     private enum Kind { DRAW, SWEEP, OTHER }
 
@@ -106,8 +110,9 @@ public final class Presenter {
     /// @param viewer the seat the table is seen from
     public static Timeline present(MatchProjection.Table before, MatchProjection.Table after, List<Event> events,
                                    GameState state, int viewer, MotionTokens tokens) {
-        var beats = beats(events, viewer, tokens, before.board(), id -> Flavors.of(state.def(id).faction()),
-                key -> onRow(before, key) || onRow(after, key));
+        var beats = beats(events, viewer, tokens, before.board(), new CardFacts(id -> Flavors.of(state.def(id).faction()),
+                key -> onRow(before, key) || onRow(after, key),
+                id -> id == state.leaderInstance(0) || id == state.leaderInstance(1)));
         var keys = new TreeSet<Integer>();
         keys.addAll(before.views().keySet());
         keys.addAll(after.views().keySet());
@@ -153,13 +158,19 @@ public final class Presenter {
     /// The beats of `events`, in order, from the table's scoreboard `before` them (the rounds won
     /// so far tell whose crowns a round's end lights).
     static List<Beat> beats(List<Event> events, int viewer, MotionTokens tokens, Scoreboard before) {
-        return beats(events, viewer, tokens, before, _ -> Flavor.PHYSICAL, _ -> false);
+        return beats(events, viewer, tokens, before, CardFacts.NONE);
     }
 
     /// The beats of `events`, their effects in the flavor `flavors` gives a card instance, a source
-    /// flying to its target when `onBoard` says it is on a row.
+    /// flying to its target when `onBoard` says it is on a row; no leaders.
     static List<Beat> beats(List<Event> events, int viewer, MotionTokens tokens, Scoreboard before,
                             IntFunction<Flavor> flavors, IntPredicate onBoard) {
+        return beats(events, viewer, tokens, before, new CardFacts(flavors, onBoard));
+    }
+
+    /// The beats of `events`, their effects as `facts` say: the cards' flavors, which sources fly
+    /// from the board, which Orders are a leader's ability.
+    static List<Beat> beats(List<Event> events, int viewer, MotionTokens tokens, Scoreboard before, CardFacts facts) {
         var beats = new ArrayList<Beat>();
         double cursor = 0;
         double lastStart = 0;
@@ -172,7 +183,7 @@ public final class Presenter {
             } else if (event instanceof RoundStarted) {
                 roundOver = false;
             }
-            for (var s : steps(event, viewer, tokens, roundOver, wins, flavors, onBoard)) {
+            for (var s : steps(event, viewer, tokens, roundOver, wins, facts)) {
                 double chain = switch (s.kind()) {
                     case DRAW -> tokens.seconds(tokens.stagger());
                     case SWEEP -> SWEEP_STAGGER / tokens.speed();
@@ -192,7 +203,7 @@ public final class Presenter {
     /// result, the crowns), none for one the view does not show. `wins` (the viewer's side first)
     /// is updated by the end of a round.
     private static List<Step> steps(Event event, int viewer, MotionTokens tokens, boolean roundOver, int[] wins,
-                                    IntFunction<Flavor> flavors, IntPredicate onBoard) {
+                                    CardFacts facts) {
         if (event instanceof RoundEnded(int round, int score0, int score1, var outcome, int wins0, int wins1)) {
             var over = roundOver(round, score0, score1, outcome, wins0, wins1, viewer);
             var lit = new ArrayList<Seat>();
@@ -210,21 +221,23 @@ public final class Presenter {
                     Step.announce(ROUND_CROWNS / tokens.speed(), new Cue.Crowns(lit, over.playerWins(), over.opponentWins()))
                             .orElseThrow());
         }
-        var effects = effects(event, roundOver, flavors, onBoard);
+        var effects = effects(event, roundOver, facts);
         double reveal = effects.stream().mapToDouble(cue -> EffectLibrary.impactAt(cue.effect(), cue.sourced()))
                 .max().orElse(0) / tokens.speed();
-        return step(event, viewer, tokens, roundOver).map(s -> s.with(effects, reveal)).stream().toList();
+        return step(event, viewer, tokens, roundOver, facts.leader()).map(s -> s.with(effects, reveal)).stream().toList();
     }
 
-    /// [#effects(Event, boolean, IntFunction, IntPredicate)] with no source on the board.
+    /// The effects of `event` with no source on the board and no leaders.
     static List<VfxCue> effects(Event event, boolean roundOver, IntFunction<Flavor> flavors) {
-        return effects(event, roundOver, flavors, _ -> false);
+        return effects(event, roundOver, new CardFacts(flavors, _ -> false));
     }
 
     /// The effects `event` plays on its card (design system 6.2): none for a card swept off the board
     /// at a round's end, nor for what the scene plays itself (a deploy). A damage names its source
-    /// when `onBoard` says the source is on a row.
-    static List<VfxCue> effects(Event event, boolean roundOver, IntFunction<Flavor> flavors, IntPredicate onBoard) {
+    /// when `facts` say the source is on a row; a leader's Order is its ability (ADR 0067).
+    static List<VfxCue> effects(Event event, boolean roundOver, CardFacts facts) {
+        var flavors = facts.flavor();
+        var onBoard = facts.onBoard();
         return switch (event) {
             case PowerChanged(int id, int before, int after, var cause, int source) when before != after -> switch (cause) {
                 case DAMAGE -> List.of(new VfxCue(EffectClass.DAMAGE, source >= 0 ? flavors.apply(source) : Flavor.PHYSICAL,
@@ -248,7 +261,8 @@ public final class Presenter {
                     when from.isRow() && to.isRow() && fromSide != toSide -> cue(EffectClass.SEIZE, Flavor.ARCANE, id);
             case CardMoved(int id, int _, var from, int _, var to, int _) when from.isRow() && to.isRow() ->
                     cue(EffectClass.MOVE, Flavor.PHYSICAL, id);
-            case OrderUsed(int _, int id, int _) -> cue(EffectClass.ORDER, flavors.apply(id), id);
+            case OrderUsed(int _, int id, int _) ->
+                    cue(facts.leader().test(id) ? EffectClass.LEADER : EffectClass.ORDER, flavors.apply(id), id);
             case CardTransformed(int id, int _, int _) -> cue(EffectClass.TRANSFORM, flavors.apply(id), id);
             default -> List.of();
         };
@@ -290,7 +304,7 @@ public final class Presenter {
         }
     }
 
-    private static Optional<Step> step(Event event, int viewer, MotionTokens t, boolean roundOver) {
+    private static Optional<Step> step(Event event, int viewer, MotionTokens t, boolean roundOver, IntPredicate leader) {
         double fast = t.seconds(t.fast());
         double base = t.seconds(t.base());
         double move = t.seconds(t.move());
@@ -320,7 +334,7 @@ public final class Presenter {
             case ArmorChanged(int id, int before, int after, var _) when before != after -> Step.show(base, id);
             case StatusChanged(int id, var _, boolean _) -> Step.show(base, id);
             case CardTransformed(int id, int _, int _) -> Step.show(base, id);
-            case OrderUsed(int _, int id, int _) -> Step.show(base, id);
+            case OrderUsed(int _, int id, int _) -> Step.show(leader.test(id) ? LEADER_HOLD / t.speed() : base, id);
             case CoinFlipped(int first) -> Step.announce(epic + base + fast, new Cue.Coin(Seat.of(first, viewer)));
             case TurnStarted(int player) -> Step.announce(base + fast, new Cue.Turn(Seat.of(player, viewer)));
             case Passed(int player, boolean _) -> Step.announce(2 * fast, new Cue.Pass(Seat.of(player, viewer)));

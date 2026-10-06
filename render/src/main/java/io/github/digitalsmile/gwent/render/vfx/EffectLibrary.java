@@ -5,6 +5,7 @@ import io.github.digitalsmile.gwent.render.particle.Bursts;
 import io.github.digitalsmile.gwent.render.particle.Range;
 import io.github.digitalsmile.gwent.render.vfx.Layer.Burst;
 import io.github.digitalsmile.gwent.render.vfx.Layer.Decal;
+import io.github.digitalsmile.gwent.render.vfx.Layer.Impulse;
 import io.github.digitalsmile.gwent.render.vfx.Layer.Light;
 import io.github.digitalsmile.gwent.render.vfx.Layer.Ribbon;
 import io.github.digitalsmile.gwent.render.vfx.Layer.Ripple;
@@ -14,8 +15,8 @@ import io.github.digitalsmile.gwent.render.vfx.Layer.Track;
 import java.util.ArrayList;
 import java.util.List;
 
-/// The class effects of design system 6.2 (ADR 0063, ADR 0064), built from [Bursts], card-surface
-/// tracks, shakes, lights, ribbons, decals and ripples, in a [Flavor]. Times are seconds at speed ×1,
+/// The class effects of design system 6.2 (ADR 0063, ADR 0064, ADR 0067), built from [Bursts],
+/// card-surface tracks, shakes, lights, ribbons, decals, ripples and screen impulses, in a [Flavor]. Times are seconds at speed ×1,
 /// from the start of the beat that plays them; a card that travels in its beat (a summon, a move) is
 /// met where it arrives, `dur-move` in. An effect keeps to design system 6.5's budget: at most two
 /// lights and one distortion layer.
@@ -44,6 +45,15 @@ public final class EffectLibrary {
     /// The table's shake when a card lands (design system 6.2: bronze 0.01 wu, gold 0.025 wu).
     static final float BRONZE_SHAKE = 0.01f;
     static final float GOLD_SHAKE = 0.025f;
+    /// A leader's ability (design system 7: "flare, vignette, stinger, then its effect", `dur-epic`):
+    /// how long its flare burns, how far its vignette deepens, how far its colours split at the edge
+    /// (screen heights) and for how long.
+    static final double FLARE = 1.0;
+    static final float LEADER_VIGNETTE = 0.35f;
+    static final float LEADER_CHROMATIC = 0.006f;
+    static final double LEADER_SPLIT = 0.45;
+    /// A gold card's landing splits the colours a little too: a heavy impact (design system 4).
+    static final float GOLD_CHROMATIC = 0.0025f;
 
     private EffectLibrary() {
     }
@@ -73,6 +83,7 @@ public final class EffectLibrary {
                 if (gold) {
                     layers.add(new Track(SurfaceKind.SWEEP, GOLD, 1, 0.05, 0.4));
                     layers.add(new Ripple(0.012f, 1.5f, 0, 0.45));
+                    layers.add(new Impulse(ImpulseKind.CHROMATIC, GOLD_CHROMATIC, 0, 0.25));
                 }
             }
             case DAMAGE -> {
@@ -153,6 +164,16 @@ public final class EffectLibrary {
                 layers.add(new Track(SurfaceKind.FLASH, WHITE, 1, 0, 0.25));
                 layers.add(new Track(SurfaceKind.GLOW, WHITE, 1, 0, 0.25));
                 layers.add(new Light(WHITE.times(0.4f), 1.3f, 0.3f, 0, 0.3));
+            }
+            case LEADER -> {
+                // Design system 6.2: "flare from the leader slot, vignette pulse, chromatic impulse".
+                layers.add(new Track(SurfaceKind.FLASH, GOLD, 1, 0, 0.2));
+                layers.add(new Track(SurfaceKind.GLOW, flavor.glow(), 1, 0, FLARE));
+                layers.add(new Light(GOLD.times(0.9f), 3.0f, 0.5f, 0, FLARE));
+                layers.add(new Burst(Bursts.ring(flavor.spark(), 72), 0.02f, 0));
+                layers.add(new Burst(Bursts.motes(flavor.spark(), 40, Range.of(0.7f, 1.0f)), 0.05f, 0.1));
+                layers.add(new Impulse(ImpulseKind.VIGNETTE, LEADER_VIGNETTE, 0, FLARE));
+                layers.add(new Impulse(ImpulseKind.CHROMATIC, LEADER_CHROMATIC, 0.05, LEADER_SPLIT));
             }
         }
         return new Effect(kind, flavor, List.copyOf(layers));

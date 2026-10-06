@@ -235,6 +235,21 @@ class PresenterTest {
         assertEquals(Optional.of(new Cue.Coin(Seat.OPPONENT)), beats.get(0).cue());
         assertEquals(0.25, beats.get(1).duration(), 1e-9);
         assertTrue(beats.get(1).shown().contains(5));
+        assertEquals(EffectClass.ORDER, beats.get(1).effects().getFirst().effect());
+    }
+
+    @Test
+    void aLeadersOrderIsItsAbilityWithAFlareAndALongerHold() {
+        var facts = new CardFacts(_ -> Flavor.ARCANE, _ -> false, id -> id == 7);
+        var beats = Presenter.beats(List.of(new OrderUsed(0, 7, 0), new OrderUsed(0, 5, 1)), 0, TOKENS,
+                Scoreboard.EMPTY, facts);
+        assertEquals(Presenter.LEADER_HOLD, beats.get(0).duration(), 1e-9, "design system 7: blocking 1000 ms");
+        assertEquals(EffectClass.LEADER, beats.get(0).effects().getFirst().effect());
+        assertEquals(Flavor.ARCANE, beats.get(0).effects().getFirst().flavor());
+        assertEquals(Presenter.LEADER_HOLD, beats.get(1).at(), 1e-9, "the ability's effect follows its flare");
+        assertEquals(EffectClass.ORDER, beats.get(1).effects().getFirst().effect(), "a unit's Order");
+        var fast = Presenter.beats(List.of(new OrderUsed(0, 7, 0)), 0, TOKENS.withSpeed(2), Scoreboard.EMPTY, facts);
+        assertEquals(Presenter.LEADER_HOLD / 2, fast.getFirst().duration(), 1e-9);
     }
 
     @Test

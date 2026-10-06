@@ -66,4 +66,21 @@ class EffectLibraryTest {
         var summon = EffectLibrary.of(EffectClass.SUMMON, Flavor.PHYSICAL, false);
         assertEquals(EffectLibrary.ARRIVAL, layers(summon, Burst.class).getFirst().at(), 1e-9, "met where it lands");
     }
+
+    @Test
+    void aLeadersAbilityFlaresPulsesTheVignetteAndSplitsTheColours() {
+        var leader = EffectLibrary.of(EffectClass.LEADER, Flavor.ARCANE, false);
+        assertTrue(has(leader, SurfaceKind.GLOW), "the leader card glows");
+        assertEquals(1, layers(leader, Layer.Light.class).size(), "the flare's light");
+        var impulses = layers(leader, Layer.Impulse.class);
+        assertTrue(impulses.stream().anyMatch(impulse -> impulse.kind() == ImpulseKind.VIGNETTE), "the vignette pulse");
+        assertTrue(impulses.stream().anyMatch(impulse -> impulse.kind() == ImpulseKind.CHROMATIC), "the chromatic impulse");
+        assertTrue(leader.end() <= 1.2, "within dur-epic: " + leader.end());
+    }
+
+    @Test
+    void onlyAGoldLandingSplitsTheColours() {
+        assertEquals(1, layers(EffectLibrary.of(EffectClass.DEPLOY, Flavor.PHYSICAL, true), Layer.Impulse.class).size());
+        assertTrue(layers(EffectLibrary.of(EffectClass.DEPLOY, Flavor.PHYSICAL, false), Layer.Impulse.class).isEmpty());
+    }
 }

@@ -14,8 +14,12 @@ import java.util.Objects;
 /// @param lights     whether the effects' point lights shine (ADR 0064; design system 4: Medium and
 ///                   High)
 /// @param distortion whether the effects' shockwaves bend the picture (ADR 0064; High)
+/// @param depthOfField whether the board blurs behind the picker, the inspect view and the browser
+///                     (ADR 0067; design system 4: Medium and High, "dim only on Low")
+/// @param chromatic  whether heavy impacts and a leader's ability split the picture's colours
+///                   (ADR 0067; High)
 public record Quality(Tier tier, int samples, int shadowSize, boolean bloom, int particles, boolean lights,
-                      boolean distortion) {
+                      boolean distortion, boolean depthOfField, boolean chromatic) {
 
     /// The shadow map's side on Medium (design system 4).
     public static final int SHADOW_SIZE = 2048;
@@ -37,13 +41,13 @@ public record Quality(Tier tier, int samples, int shadowSize, boolean bloom, int
     }
 
     /// What `tier` switches on: design system 10, without the features still to come (FXAA and blob
-    /// shadows on Low, chromatic impulses on High). Low's particles are a quarter, and it has no
-    /// point lights; only High bends the picture.
+    /// shadows on Low). Low's particles are a quarter, it has no point lights and dims the board
+    /// without blurring it; only High bends the picture and splits its colours.
     public static Quality of(Tier tier) {
         return switch (tier) {
-            case LOW -> new Quality(tier, 1, 1024, false, PARTICLES / 4, false, false);
-            case MEDIUM -> new Quality(tier, 4, SHADOW_SIZE, true, PARTICLES, true, false);
-            case HIGH -> new Quality(tier, 4, 4096, true, PARTICLES, true, true);
+            case LOW -> new Quality(tier, 1, 1024, false, PARTICLES / 4, false, false, false, false);
+            case MEDIUM -> new Quality(tier, 4, SHADOW_SIZE, true, PARTICLES, true, false, true, false);
+            case HIGH -> new Quality(tier, 4, 4096, true, PARTICLES, true, true, true, true);
         };
     }
 
@@ -66,21 +70,31 @@ public record Quality(Tier tier, int samples, int shadowSize, boolean bloom, int
 
     /// These features with `count` samples per pixel.
     public Quality withSamples(int count) {
-        return new Quality(tier, count, shadowSize, bloom, particles, lights, distortion);
+        return new Quality(tier, count, shadowSize, bloom, particles, lights, distortion, depthOfField, chromatic);
     }
 
     /// These features with bloom on or off.
     public Quality withBloom(boolean on) {
-        return new Quality(tier, samples, shadowSize, on, particles, lights, distortion);
+        return new Quality(tier, samples, shadowSize, on, particles, lights, distortion, depthOfField, chromatic);
     }
 
     /// These features with the shockwaves on or off.
     public Quality withDistortion(boolean on) {
-        return new Quality(tier, samples, shadowSize, bloom, particles, lights, on);
+        return new Quality(tier, samples, shadowSize, bloom, particles, lights, on, depthOfField, chromatic);
     }
 
     /// These features with the point lights on or off.
     public Quality withLights(boolean on) {
-        return new Quality(tier, samples, shadowSize, bloom, particles, on, distortion);
+        return new Quality(tier, samples, shadowSize, bloom, particles, on, distortion, depthOfField, chromatic);
+    }
+
+    /// These features with the board's blur behind the panels on or off.
+    public Quality withDepthOfField(boolean on) {
+        return new Quality(tier, samples, shadowSize, bloom, particles, lights, distortion, on, chromatic);
+    }
+
+    /// These features with the chromatic impulses on or off.
+    public Quality withChromatic(boolean on) {
+        return new Quality(tier, samples, shadowSize, bloom, particles, lights, distortion, depthOfField, on);
     }
 }
