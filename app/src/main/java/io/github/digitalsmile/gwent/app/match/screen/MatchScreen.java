@@ -17,6 +17,7 @@ import io.github.digitalsmile.gwent.app.board.ScenePoint;
 import io.github.digitalsmile.gwent.app.board.ScenePointer;
 import io.github.digitalsmile.gwent.app.card.face.CardFaces;
 import io.github.digitalsmile.gwent.app.card.face.CardStyle;
+import io.github.digitalsmile.gwent.app.card.face.PortraitMarks;
 import io.github.digitalsmile.gwent.app.i18n.CardNames;
 import io.github.digitalsmile.gwent.app.i18n.Language;
 import io.github.digitalsmile.gwent.app.i18n.Lexicon;
@@ -153,8 +154,8 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
         private Optional<Image> portrait = Optional.empty();
         private Optional<Portrayed> portrayed = Optional.empty();
 
-        /// Whose portrait is asked for or shown.
-        private record Portrayed(int cardId) {
+        /// Whose portrait is asked for or shown, with which numbers.
+        private record Portrayed(int cardId, PortraitMarks marks) {
         }
 
         /// The AI's move, kept until the animation playing ends.
@@ -420,19 +421,20 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
             });
         }
 
-        /// Asks for the portrait of the card shown whole, unless it is the one asked for already.
+        /// Asks for the portrait of the card shown whole, with its numbers now, unless it is the one
+        /// asked for already.
         private void portray() {
             var details = controller.inspection();
             if (details.isEmpty()) {
                 return;
             }
-            var wanted = new Portrayed(details.get().cardId());
+            var wanted = new Portrayed(details.get().cardId(), InspectView.marks(details.get().stats(), widget().inks()));
             if (portrayed.equals(Optional.of(wanted))) {
                 return;
             }
             portrayed = Optional.of(wanted);
             portrait = Optional.empty();
-            widget().faces().portrait(wanted.cardId(), image -> {
+            widget().faces().portrait(wanted.cardId(), wanted.marks(), image -> {
                 if (isMounted() && portrayed.equals(Optional.of(wanted))) {
                     setState(() -> portrait = image);
                 }
@@ -529,6 +531,7 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
             scene.marked(Set.of());
             scene.clearSelection();
             status = controller.status();
+            portray();
             show(timeline.keyframes().getFirst());
             var current = controller;
             for (var keyframe : timeline.keyframes().subList(1, timeline.keyframes().size())) {

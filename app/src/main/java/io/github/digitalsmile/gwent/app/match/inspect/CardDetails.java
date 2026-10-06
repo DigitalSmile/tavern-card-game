@@ -20,10 +20,12 @@ public record CardDetails(int instanceId, int cardId, String name, String kind, 
                           Stats stats, String ability, List<Explained> keywords, List<Explained> effects,
                           String flavor) {
 
-    /// The numbers on the face: a unit's power against its base, armor, the provision cost.
+    /// The numbers on the face: a unit's power against its base, armor, the provision cost, and
+    /// whether the Shield status is on it (ADR 0055).
     ///
-    /// @param unit whether it has power at all
-    public record Stats(boolean unit, int power, int basePower, int armor, int provision) {
+    /// @param unit     whether it has power at all
+    /// @param shielded whether it is shielded
+    public record Stats(boolean unit, int power, int basePower, int armor, int provision, boolean shielded) {
 
         /// Above the printed value is positive (boosted), below negative (damaged).
         public int powerDelta() {

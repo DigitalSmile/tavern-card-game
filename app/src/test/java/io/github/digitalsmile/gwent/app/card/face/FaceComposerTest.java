@@ -26,6 +26,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.TreeMap;
 
@@ -39,6 +40,11 @@ class FaceComposerTest {
 
     private static final int W = FaceImage.WIDTH;
     private static final int H = FaceImage.HEIGHT;
+    /// The middle of the synthetic power and armor digits' boxes on a face.
+    private static final int POWER_X = 180 * W / 992;
+    private static final int POWER_Y = 180 * H / 1424;
+    private static final int ARMOR_X = 820 * W / 992;
+    private static final int ARMOR_Y = 160 * H / 1424;
     static final CardDef UNIT = new CardDef(5, Faction.NORTHERN_REALMS, CardType.UNIT, CardColor.BRONZE,
             Rarity.COMMON, 4, 0, 6, List.of(), Set.of(), 7, false, true);
 
@@ -106,6 +112,27 @@ class FaceComposerTest {
     }
 
     @Test
+    void aPortraitShowsThePowerAndTheArmorItHasNow(@TempDir Path dump) throws IOException {
+        var composer = new FaceComposer(Optional.of(synthetic(dump)));
+        var printed = composer.compose(new FaceRequest.Portrait(UNIT, PortraitMarks.PRINTED), W, H);
+        assertColour(0xFF00FF00, argb(printed, POWER_X, POWER_Y), "no power: the border sprite");
+        assertColour(0xFFFF0000, argb(printed, ARMOR_X, ARMOR_Y), "no armor: the art");
+        var marked = composer.compose(new FaceRequest.Portrait(UNIT, new PortraitMarks(7, OptionalInt.empty(), 3)), W, H);
+        assertColour(0xFFFFFFFF, argb(marked, POWER_X, POWER_Y), "the power's digit");
+        assertColour(0xFFFFFFFF, argb(marked, ARMOR_X, ARMOR_Y), "the armor's digit over its icon");
+        assertEquals(List.of("border.bronze", "armor_icon", "armor.3", "provision_icon", "provision_plate.northern_realms",
+                "provision.6", "banner.northern_realms", "power.7", "rarity.common"),
+                composer.sprites(UNIT, new PortraitMarks(7, OptionalInt.empty(), 3)), "in gwent.one's layer order");
+        var boosted = composer.compose(new FaceRequest.Portrait(UNIT, new PortraitMarks(9, OptionalInt.of(0xFF0000FF), 0)),
+                W, H);
+        assertColour(0xFF0000FF, argb(boosted, POWER_X, POWER_Y), "a tinted power takes its colour");
+        assertColour(0xFFFF0000, argb(boosted, ARMOR_X, ARMOR_Y), "no armor");
+        var special = new CardDef(6, Faction.NORTHERN_REALMS, CardType.SPECIAL, CardColor.BRONZE, Rarity.COMMON, 0, 0,
+                5, List.of(), Set.of(), 7, false, true);
+        assertTrue(composer.sprites(special, PortraitMarks.PRINTED).stream().noneMatch(key -> key.startsWith("power.")));
+    }
+
+    @Test
     void theRealGrabComposesCiriAndTheNumberSheet() throws IOException {
         var assets = FaceAssets.locate();
         assumeTrue(assets.isPresent() && assets.get().art(1007).isPresent() && assets.get().atlas().isPresent(),
@@ -118,6 +145,9 @@ class FaceComposerTest {
         var out = Path.of("build", "reports", "faces");
         Files.createDirectories(out);
         Files.write(out.resolve("ciri.png"), Image.of(face).encodePng());
+        var portrait = composer.compose(new FaceRequest.Portrait(ciri, new PortraitMarks(8, OptionalInt.of(0xFF4FCB5A), 2)),
+                CardFaces.PORTRAIT_WIDTH, CardFaces.PORTRAIT_HEIGHT);
+        Files.write(out.resolve("ciri-portrait.png"), Image.of(portrait).encodePng());
         assertTrue(composer.numberSheet().isPresent(), "the bake has every digit");
         Files.write(out.resolve("power-digits.png"), Image.of(composer.compose(new FaceRequest.PowerDigits(), W, H)).encodePng());
         Files.write(out.resolve("armor-digits.png"), Image.of(composer.compose(new FaceRequest.ArmorDigits(), W, H)).encodePng());

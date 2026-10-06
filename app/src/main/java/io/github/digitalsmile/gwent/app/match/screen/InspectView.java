@@ -5,6 +5,7 @@ import dev.goldberry.paint.CanvasStyle;
 import dev.goldberry.paint.Frame;
 import dev.goldberry.paint.Path;
 import dev.goldberry.paint.StyledPainter;
+import dev.goldberry.paint.stroke.Stroke;
 import dev.goldberry.render.model.LogicalSize;
 import dev.goldberry.text.font.Font;
 import dev.goldberry.widget.Widget;
@@ -15,19 +16,23 @@ import dev.goldberry.widgets.core.Row;
 import dev.goldberry.widgets.core.canvas.Canvas;
 import dev.goldberry.widgets.text.Text;
 import io.github.digitalsmile.gwent.app.board.HudPanel;
+import io.github.digitalsmile.gwent.app.card.face.PortraitMarks;
 import io.github.digitalsmile.gwent.app.i18n.Msg;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.match.inspect.CardDetails;
 import io.github.digitalsmile.gwent.faces.layout.FrameKeys;
+import io.github.digitalsmile.gwent.render.face.NumberSheet;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalInt;
 
 /// The inspect view (ADR 0050): the card whole on a scrim that stops the pointer. At the left its
 /// artwork face at twice the board's resolution, with its current power (in the boosted or damaged
-/// colour) and armor on the badges; at the right its name, kind, categories and place, its ability,
+/// colour) and armor in gwent.one's digits, composed on the portrait (ADR 0055), and the Shield's
+/// golden ward when it is shielded; at the right its name, kind, categories and place, its ability,
 /// what its keywords mean, what is on it now, and its flavour. Placed by `match.css`.
 public final class InspectView {
 
@@ -75,6 +80,14 @@ public final class InspectView {
         return new HudPanel(List.of(panel), Attributes.NONE.id(SCRIM));
     }
 
+    /// The numbers the portrait of a card with `stats` shows: its power, tinted when it is not the
+    /// printed one, and its armor.
+    public static PortraitMarks marks(CardDetails.Stats stats, LabelInks inks) {
+        var tint = stats.powerDelta() == 0 ? OptionalInt.empty() : OptionalInt.of(inks.power(stats.powerDelta()));
+        return new PortraitMarks(stats.unit() ? Math.max(0, stats.power()) : PortraitMarks.NONE, tint,
+                Math.max(0, stats.armor()));
+    }
+
     /// `Title: text`, the title strong; either alone when the other is empty.
     static Widget explained(CardDetails.Explained explained) {
         var text = explained.title().isEmpty() ? explained.text()
@@ -82,8 +95,15 @@ public final class InspectView {
         return new Text(text, Attributes.NONE.classes(explained.text().isEmpty() ? "inspect-effect" : "inspect-line"));
     }
 
-    /// The face, fitted into the canvas, with the numbers that change in play on its badges.
+    /// The face, fitted into the canvas, and the Shield's ward around it. The numbers that change in
+    /// play are on the composed face; one it has no digits for (above 20), or every one while there
+    /// is no face, goes on a badge.
     record Portrait(Optional<Image> image, CardDetails.Stats stats, LabelInks inks) implements StyledPainter {
+
+        /// How many strokes make the ward's glow, and how far it reaches into the face, in fractions
+        /// of the face's width.
+        static final int WARD_STEPS = 6;
+        static final double WARD_REACH = 0.06;
 
         Portrait {
             Objects.requireNonNull(image, "image");
@@ -101,18 +121,40 @@ public final class InspectView {
             double w = h * aspect;
             double x = (size.width() - w) / 2;
             double y = (size.height() - h) / 2;
-            if (image.isEmpty()) {
+            if (image.isPresent()) {
+                frame.drawImage(image.get(), x, y, w, h);
+            } else {
                 frame.fillPath(Path.roundRect(x, y, w, h, w * 0.045), 0xFF2A231D);
-                return;
             }
-            frame.drawImage(image.get(), x, y, w, h);
+            if (stats.shielded()) {
+                ward(frame, x, y, w, h);
+            }
             var font = Font.on(style.font().face(), w * 0.1);
-            if (stats.unit()) {
+            if (stats.unit() && !onFace(stats.power())) {
                 badge(frame, font, x + BADGE_X * w, y + BADGE_Y * h, Integer.toString(stats.power()),
                         inks.power(stats.powerDelta()));
             }
-            if (stats.armor() > 0) {
+            if (stats.armor() > 0 && !onFace(stats.armor())) {
                 badge(frame, font, x + (1 - BADGE_X) * w, y + BADGE_Y * h, Integer.toString(stats.armor()), inks.armor());
+            }
+        }
+
+        /// Whether the composed face shows `number` in gwent.one's digits.
+        boolean onFace(int number) {
+            return image.isPresent() && number <= NumberSheet.LARGEST;
+        }
+
+        /// The Shield's ward, as the card shader draws it on the board (ADR 0053): a golden glow along
+        /// the face's edge, strongest at the edge, and a faint warm wash over the face.
+        private void ward(Frame frame, double x, double y, double w, double h) {
+            int rgb = inks.shield() & 0xFFFFFF;
+            frame.fillPath(Path.roundRect(x, y, w, h, w * 0.045), 0x18000000 | rgb);
+            double step = w * WARD_REACH / WARD_STEPS;
+            for (int i = 0; i < WARD_STEPS; i++) {
+                double inset = (i + 0.5) * step;
+                int alpha = (int) Math.round(0xC0 * (1 - i / (double) WARD_STEPS));
+                frame.strokePath(Path.roundRect(x + inset, y + inset, w - 2 * inset, h - 2 * inset,
+                        Math.max(0, w * 0.045 - inset)), Stroke.of(step), alpha << 24 | rgb);
             }
         }
 

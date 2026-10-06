@@ -29,7 +29,7 @@ public interface CardFaces extends FaceProvider {
         }
 
         @Override
-        public void portrait(int cardId, Consumer<Optional<Image>> onUi) {
+        public void portrait(int cardId, PortraitMarks marks, Consumer<Optional<Image>> onUi) {
             onUi.accept(Optional.empty());
         }
     };
@@ -40,9 +40,10 @@ public interface CardFaces extends FaceProvider {
     /// Whether the art and the frame set were found, so [CardStyle#ARTWORK] shows them.
     boolean hasArtwork();
 
-    /// The artwork front of `cardId` at the inspect view's size ([#PORTRAIT_WIDTH] ×
-    /// [#PORTRAIT_HEIGHT], ADR 0050), handed to `onUi` on the UI thread; empty without the art.
-    void portrait(int cardId, Consumer<Optional<Image>> onUi);
+    /// The artwork front of `cardId` with `marks`, its numbers now (ADR 0055), at the inspect view's
+    /// size ([#PORTRAIT_WIDTH] × [#PORTRAIT_HEIGHT], ADR 0050), handed to `onUi` on the UI thread;
+    /// empty without the art.
+    void portrait(int cardId, PortraitMarks marks, Consumer<Optional<Image>> onUi);
 
     /// The inspect view's face: twice the face cache's.
     int PORTRAIT_WIDTH = 2 * FaceImage.WIDTH;

@@ -18,6 +18,8 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class InspectorTest {
 
@@ -43,7 +45,7 @@ class InspectorTest {
         assertEquals(List.of(new Explained("Deploy", "Trigger this ability when played.")), details.keywords());
         assertEquals(List.of(), details.effects(), "a fresh card has none");
         assertEquals("For Temeria!", details.flavor());
-        assertEquals(new CardDetails.Stats(true, def.power(), def.power(), 0, def.provision()), details.stats());
+        assertEquals(new CardDetails.Stats(true, def.power(), def.power(), 0, def.provision(), false), details.stats());
     }
 
     @Test
@@ -61,6 +63,7 @@ class InspectorTest {
                 "vitality", new Keyword("Vitality", "Boost by 1 on turn start."),
                 "armor", new Keyword("Armor", "Absorbs damage."));
         var effects = Inspector.of(state, id, MatchSession.HUMAN, lexicon(Language.ENGLISH, glossary)).effects();
+        assertFalse(Inspector.of(state, id, MatchSession.HUMAN, lexicon(Language.ENGLISH, glossary)).stats().shielded());
         assertEquals(List.of(new Explained("Lock", "Disables the abilities of a card."),
                 new Explained("Resilience", ""),
                 new Explained("Vitality, 2 turns", "Boost by 1 on turn start."),
@@ -75,6 +78,17 @@ class InspectorTest {
         assertEquals("у вас: рука", russian.where());
         assertEquals(new Explained("Кровотечение, ходов: 3", "Урон 1 в начале хода."), russian.effects().get(2));
         assertEquals(new Explained("Получила урон 1 (базовая сила " + base + ")", ""), russian.effects().get(3));
+    }
+
+    @Test
+    void aShieldedCardSaysSoInItsStats() {
+        var state = MatchFixture.vanilla(73).state().copy();
+        int id = state.cards(MatchSession.HUMAN, Zone.HAND)[0];
+        state.addStatus(id, Status.SHIELD);
+        state.setArmor(id, 4);
+        var stats = Inspector.of(state, id, MatchSession.HUMAN, lexicon(Language.ENGLISH, Map.of())).stats();
+        assertTrue(stats.shielded());
+        assertEquals(4, stats.armor());
     }
 
     @Test

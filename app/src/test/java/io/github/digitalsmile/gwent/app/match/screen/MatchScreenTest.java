@@ -14,6 +14,7 @@ import dev.goldberry.widgets.Controls;
 import io.github.digitalsmile.gwent.app.card.face.CardFaces;
 import io.github.digitalsmile.gwent.app.card.face.CardStyle;
 import io.github.digitalsmile.gwent.app.card.face.FaceKey;
+import io.github.digitalsmile.gwent.app.card.face.PortraitMarks;
 import io.github.digitalsmile.gwent.app.i18n.Language;
 import io.github.digitalsmile.gwent.app.match.AiTurn;
 import io.github.digitalsmile.gwent.app.match.MatchFixture;
@@ -85,12 +86,14 @@ class MatchScreenTest {
         }
 
         @Override
-        public void portrait(int cardId, Consumer<Optional<Image>> onUi) {
+        public void portrait(int cardId, PortraitMarks marks, Consumer<Optional<Image>> onUi) {
             portraits.add(cardId);
+            portraitMarks.add(marks);
             onUi.accept(Optional.empty());
         }
     };
     private final List<Integer> portraits = new ArrayList<>();
+    private final List<PortraitMarks> portraitMarks = new ArrayList<>();
     private Session session;
     private MatchScreen.ScreenState state;
 
@@ -301,6 +304,8 @@ class MatchScreenTest {
         assertTrue(session.byId(InspectView.SCRIM).isPresent(), "shown whole");
         assertEquals(card, state.controller().inspection().orElseThrow().instanceId());
         assertEquals(List.of(match.state().def(card).id()), portraits, "its portrait asked for once");
+        assertEquals(List.of(new PortraitMarks(match.state().power(card), OptionalInt.empty(), 0)), portraitMarks,
+                "with its power now");
         assertEquals(Phase.MULLIGAN, match.state().phase(), "and nothing played");
         session.click(session.byId(InspectView.CLOSE).orElseThrow());
         session.frame();

@@ -35,13 +35,17 @@ public final class BoardLayout {
     public static final float HAND_Z = 3.10f;
     public static final float HAND_Y = 0.30f;
     public static final double HAND_TILT = Math.toRadians(15);
-    public static final float HAND_PITCH = 0.74f;
-    public static final float HAND_WIDTH = 7.4f;
+    /// How much larger than a row card a hand card is (ADR 0055): the hand is read, the rows glanced at.
+    public static final float HAND_SCALE = 1.3f;
+    /// Centre to centre of two hand cards while they fit side by side, and the width a full hand
+    /// overlaps into.
+    public static final float HAND_PITCH = 0.74f * HAND_SCALE;
+    public static final float HAND_WIDTH = 8.4f;
 
     public static final float OPPONENT_HAND_Z = -3.05f;
     public static final float OPPONENT_HAND_PITCH = 0.42f;
     /// The piles' distance from the centre line: beside the hands (design system 2.2).
-    public static final float PILE_X = HAND_WIDTH / 2 + 0.9f;
+    public static final float PILE_X = 4.6f;
     /// How many cards one layer of a pile stands for, how many layers a pile shows at most, and how
     /// far apart its layers lie (ADR 0046).
     public static final int CARDS_PER_LAYER = 2;
@@ -118,7 +122,8 @@ public final class BoardLayout {
         var z = laneZ(lane);
         return switch (lane) {
             // Tilted towards the camera; the lift moves the card along its own normal.
-            case PLAYER_HAND -> CardPose.of(new Vec3(x, HAND_Y, z), FACE_UP + HAND_TILT).lifted(lift + index * STACK_STEP);
+            case PLAYER_HAND -> new CardPose(new Vec3(x, HAND_Y, z), FACE_UP + HAND_TILT, HAND_SCALE)
+                    .lifted(lift + index * STACK_STEP);
             // Face down, so its face normal points into the surface: the lift goes straight up.
             case OPPONENT_HAND -> CardPose.of(new Vec3(x, REST_Y + index * STACK_STEP + lift, z), FACE_DOWN);
             case OPPONENT_RANGED, OPPONENT_MELEE, PLAYER_MELEE, PLAYER_RANGED ->
@@ -126,14 +131,14 @@ public final class BoardLayout {
         };
     }
 
-    /// How much larger the hovered hand card is drawn (ADR 0053; design system 2.2: "Hover: 42% of
-    /// screen height, upright, fully visible").
+    /// How large the hovered hand card is drawn, in row cards (ADR 0053, ADR 0055; design system 2.2:
+    /// "Hover: 42% of screen height, upright, fully visible").
     public static final float HAND_ZOOM = 2.0f;
     /// How far the zoomed hand card comes towards the camera, and rises on the screen to stay whole.
     static final float HAND_ZOOM_TOWARDS = 1.2f;
     static final float HAND_ZOOM_RISE = 0.55f;
 
-    /// The hovered hand card's pose (ADR 0053): `base` [#HAND_ZOOM] times larger, turned to face
+    /// The hovered hand card's pose (ADR 0053): `base` grown to [#HAND_ZOOM], turned to face
     /// `camera`, brought towards it and raised on the screen so its bottom stays in view.
     public static CardPose handZoom(CardPose base, Camera camera) {
         var towards = camera.eye().minus(base.position()).normalized();
@@ -143,7 +148,7 @@ public final class BoardLayout {
             up = up.times(-1);
         }
         var position = base.position().plus(towards.times(HAND_ZOOM_TOWARDS)).plus(up.times(HAND_ZOOM_RISE));
-        return new CardPose(position, -PITCH, base.scale() * HAND_ZOOM);
+        return new CardPose(position, -PITCH, HAND_ZOOM);
     }
 
     /// Where a pile lies: beside its side's hand, a deck face down, a graveyard face up.

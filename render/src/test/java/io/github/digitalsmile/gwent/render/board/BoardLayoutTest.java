@@ -69,8 +69,21 @@ class BoardLayoutTest {
     void aLiftRaisesAlongTheFace() {
         var resting = BoardLayout.pose(Lane.PLAYER_HAND, 2, 5, 0).transformPoint(Vec3.ZERO);
         var lifted = BoardLayout.pose(Lane.PLAYER_HAND, 2, 5, 0.2f).transformPoint(Vec3.ZERO);
-        var normal = BoardLayout.pose(Lane.PLAYER_HAND, 2, 5, 0).transformDirection(FACE);
+        var normal = BoardLayout.pose(Lane.PLAYER_HAND, 2, 5, 0).transformDirection(FACE).normalized();
         assertTrue(lifted.minus(resting).near(normal.times(0.2f), 1e-5f));
+    }
+
+    @Test
+    void handCardsAreLargerThanRowCardsAndAFullHandStaysClearOfThePiles() {
+        var hand = BoardLayout.pose(Lane.PLAYER_HAND, 0, 1, 0);
+        assertEquals(BoardLayout.HAND_SCALE, hand.transformDirection(new Vec3(1, 0, 0)).length(), 1e-5);
+        assertEquals(1, BoardLayout.pose(Lane.PLAYER_MELEE, 0, 1, 0).transformDirection(new Vec3(1, 0, 0)).length(), 1e-5);
+        float width = CardMesh.WIDTH * BoardLayout.HAND_SCALE;
+        assertTrue(BoardLayout.pitch(Lane.PLAYER_HAND, 5) >= width, "a short hand side by side");
+        int full = Lane.PLAYER_HAND.capacity();
+        float edge = BoardLayout.slotX(Lane.PLAYER_HAND, full - 1, full) + width / 2;
+        assertTrue(edge < BoardLayout.PILE_X - CardMesh.WIDTH / 2, "a full hand ends before the deck: " + edge);
+        assertTrue(BoardLayout.pitch(Lane.PLAYER_HAND, full) > 0.85f * width, "and overlaps only a little");
     }
 
     @Test

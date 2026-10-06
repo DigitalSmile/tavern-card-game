@@ -174,7 +174,7 @@ class BoardSceneTest {
         }
         var zoomed = scene.instances().get(0).model();
         float scale = zoomed.transformDirection(new Vec3(1, 0, 0)).length();
-        assertEquals(BoardLayout.HAND_ZOOM, scale, 0.02, "twice as large");
+        assertEquals(BoardLayout.HAND_ZOOM, scale, 0.02, "twice a row card's size");
         var top = scene.camera().screen(zoomed.transformPoint(new Vec3(0, CardMesh.HEIGHT / 2, 0)), 16 / 9.0);
         var bottom = scene.camera().screen(zoomed.transformPoint(new Vec3(0, -CardMesh.HEIGHT / 2, 0)), 16 / 9.0);
         assertTrue(bottom.y() < 1 && top.y() > 0, "the whole card on the screen: " + top + " to " + bottom);
@@ -188,8 +188,8 @@ class BoardSceneTest {
         }
         assertEquals(BoardScene.BOARD_ZOOM, scene.instances().get(2).model().transformDirection(new Vec3(1, 0, 0)).length(),
                 0.02);
-        assertEquals(1f, scene.instances().get(0).model().transformDirection(new Vec3(1, 0, 0)).length(), 0.02,
-                "back to its size when the pointer leaves");
+        assertEquals(BoardLayout.HAND_SCALE, scene.instances().get(0).model().transformDirection(new Vec3(1, 0, 0)).length(),
+                0.02, "back to its size when the pointer leaves");
         assertFalse(scene.animating());
     }
 }

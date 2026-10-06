@@ -91,17 +91,19 @@ public final class FaceCache implements CardFaces, AutoCloseable {
     }
 
     @Override
-    public void portrait(int cardId, Consumer<Optional<Image>> onUi) {
-        portrait(cardId, onUi, Goldberry.ui());
+    public void portrait(int cardId, PortraitMarks marks, Consumer<Optional<Image>> onUi) {
+        portrait(cardId, marks, onUi, Goldberry.ui());
     }
 
-    /// [#portrait(int, Consumer)], `onUi` run by `ui`.
-    void portrait(int cardId, Consumer<Optional<Image>> onUi, Executor ui) {
+    /// [#portrait(int, PortraitMarks, Consumer)], `onUi` run by `ui`.
+    void portrait(int cardId, PortraitMarks marks, Consumer<Optional<Image>> onUi, Executor ui) {
         if (!composer.hasArtwork()) {
             ui.execute(() -> onUi.accept(Optional.empty()));
             return;
         }
-        var request = requests.apply(FaceKey.front(cardId, CardStyle.ARTWORK));
+        var request = requests.apply(FaceKey.front(cardId, CardStyle.ARTWORK))
+                .flatMap(found -> found instanceof FaceRequest.Front(var def, _)
+                        ? Optional.of(new FaceRequest.Portrait(def, marks)) : Optional.empty());
         CompletableFuture.supplyAsync(() -> request.map(found ->
                         Image.of(composer.compose(found, PORTRAIT_WIDTH, PORTRAIT_HEIGHT))), worker)
                 .thenAcceptAsync(onUi, ui)

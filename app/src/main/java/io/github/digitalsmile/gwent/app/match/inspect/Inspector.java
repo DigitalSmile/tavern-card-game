@@ -29,7 +29,8 @@ public final class Inspector {
         var def = state.def(id);
         var strings = lexicon.cards().strings().apply(def.id());
         var unit = def.type() == CardType.UNIT;
-        var stats = new CardDetails.Stats(unit, unit ? state.power(id) : 0, def.power(), state.armor(id), def.provision());
+        var stats = new CardDetails.Stats(unit, unit ? state.power(id) : 0, def.power(), state.armor(id), def.provision(),
+                state.hasStatus(id, Status.SHIELD));
         var keywords = KeywordGlossary.parse(strings.keywordHtml()).stream()
                 .map(keyword -> new Explained(keyword.title(), keyword.text()))
                 .toList();

@@ -1,5 +1,6 @@
 package io.github.digitalsmile.gwent.app.card.face;
 
+import dev.goldberry.image.Image;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.fixture.TestCards;
 import org.junit.jupiter.api.Test;
@@ -10,6 +11,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.concurrent.AbstractExecutorService;
 import java.util.concurrent.TimeUnit;
 
@@ -83,12 +85,14 @@ class FaceCacheTest {
         var withArt = new FaceCache(new FaceComposer(Optional.of(FaceComposerTest.synthetic(dump))),
                 FaceCache.requests(_ -> Optional.of(FaceComposerTest.UNIT)), worker);
         var delivered = new ArrayList<Thread>();
-        var portraits = new ArrayList<Boolean>();
-        withArt.portrait(5, image -> {
+        var portraits = new ArrayList<Image>();
+        withArt.portrait(5, new PortraitMarks(7, OptionalInt.empty(), 0), image -> {
             delivered.add(Thread.currentThread());
-            portraits.add(image.isPresent());
+            portraits.add(image.orElseThrow());
         }, Runnable::run);
-        assertEquals(List.of(true), portraits);
+        assertEquals(1, portraits.size());
+        assertEquals(0xFFFFFFFF, portraits.getFirst().argb(180 * CardFaces.PORTRAIT_WIDTH / 992,
+                180 * CardFaces.PORTRAIT_HEIGHT / 1424), "the power it has now, in the frame set's digits");
         assertEquals(1, threads.size(), "composed on the worker");
         assertEquals(1, delivered.size(), "handed on once, by the given executor");
     }

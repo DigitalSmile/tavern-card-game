@@ -17,6 +17,15 @@ public sealed interface FaceRequest {
         }
     }
 
+    /// A card's front for the inspect view (ADR 0055): the artwork with `marks`, its numbers now.
+    record Portrait(CardDef def, PortraitMarks marks) implements FaceRequest {
+
+        public Portrait {
+            Objects.requireNonNull(def, "def");
+            Objects.requireNonNull(marks, "marks");
+        }
+    }
+
     /// A faction's card back.
     record Back(Faction faction, CardStyle style) implements FaceRequest {
 

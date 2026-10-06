@@ -26,6 +26,9 @@ import java.util.Optional;
 ///
 /// - [CardStyle#ARTWORK] front: the art and the frame sprites (border, banner, provision, trinket,
 ///   rarity); not the power and armor, which change in play and come from the number sheet;
+/// - the inspect view's portrait (ADR 0055): the artwork front with its power and armor now, in
+///   gwent.one's digits where gwent.one stacks them, the power tinted above or below its printed
+///   value;
 /// - [CardStyle#ARTWORK] back: the faction's card back;
 /// - the number sheet (ADR 0053): gwent.one's power digits 0 to 20 on one layer, the armor digits
 ///   on another, the armor's shield icon on a third; each digit in a cell that holds what lands in
@@ -64,6 +67,7 @@ public final class FaceComposer {
                 case FaceRequest.Front front when front.style() == CardStyle.ARTWORK -> artwork(frame, front.def(), width, height);
                 case FaceRequest.Front _ -> {
                 }
+                case FaceRequest.Portrait portrait -> portrait(frame, portrait, width, height);
                 case FaceRequest.Back back when back.style() == CardStyle.ARTWORK ->
                         sprite(frame, "back." + FrameKeys.key(back.faction()), sx, sy, 0, 0);
                 case FaceRequest.Back _ -> {
@@ -110,12 +114,7 @@ public final class FaceComposer {
     }
 
     private void artwork(Frame frame, CardDef def, int width, int height) {
-        var art = assets.flatMap(found -> found.art(def.artId()));
-        if (art.isPresent()) {
-            frame.drawImage(Image.decode(art.get()).scaled(width, height), 0, 0);
-        } else {
-            frame.fillRect(0, 0, width, height, NO_ART);
-        }
+        art(frame, def, width, height);
         double sx = width / (double) FrameKeys.CARD_WIDTH;
         double sy = height / (double) FrameKeys.CARD_HEIGHT;
         for (var key : sprites(def)) {
@@ -123,16 +122,62 @@ public final class FaceComposer {
         }
     }
 
+    /// The artwork front with the numbers it has now; a number gwent.one has no digits for (above
+    /// 20) is left out, for the view to paint.
+    private void portrait(Frame frame, FaceRequest.Portrait portrait, int width, int height) {
+        art(frame, portrait.def(), width, height);
+        double sx = width / (double) FrameKeys.CARD_WIDTH;
+        double sy = height / (double) FrameKeys.CARD_HEIGHT;
+        var marks = portrait.marks();
+        for (var key : sprites(portrait.def(), marks)) {
+            if (key.startsWith("power.") && marks.tint().isPresent()) {
+                tinted(frame, key, marks.tint().getAsInt(), width, height);
+            } else {
+                sprite(frame, key, sx, sy, 0, 0);
+            }
+        }
+    }
+
+    private void art(Frame frame, CardDef def, int width, int height) {
+        var art = assets.flatMap(found -> found.art(def.artId()));
+        if (art.isPresent()) {
+            frame.drawImage(Image.decode(art.get()).scaled(width, height), 0, 0);
+        } else {
+            frame.fillRect(0, 0, width, height, NO_ART);
+        }
+    }
+
+    /// The sprite `key` recoloured by `argb` ([DigitTint]): drawn on a layer of its own, tinted
+    /// there, and laid over `frame`.
+    private void tinted(Frame frame, String key, int argb, int width, int height) {
+        var layer = PixelBuffer.allocate(new PhysicalSize(width, height), PixelFormat.BGRA32_PREMULTIPLIED);
+        var over = Frame.over(layer, DisplayScale.ONE, 0);
+        try {
+            over.fill(0);
+            sprite(over, key, width / (double) FrameKeys.CARD_WIDTH, height / (double) FrameKeys.CARD_HEIGHT, 0, 0);
+        } finally {
+            over.end();
+        }
+        DigitTint.apply(layer, argb);
+        frame.drawImage(Image.of(layer), 0, 0);
+    }
+
     /// The frame sprites of `def`'s face, bottom to top, without the numbers that change in play.
     List<String> sprites(CardDef def) {
+        return sprites(def, PortraitMarks.PRINTED);
+    }
+
+    /// The frame sprites of `def`'s face with `marks`' power and armor, bottom to top in gwent.one's
+    /// layer order.
+    List<String> sprites(CardDef def, PortraitMarks marks) {
         var leader = def.type() == CardType.LEADER_ABILITY;
         var icon = leader && atlas.flatMap(found -> found.sprite("ability_icon." + def.id())).isPresent()
                 ? Optional.of(Integer.toString(def.id())) : Optional.<String>empty();
-        var sample = new FaceSample(def.faction(), def.type(), def.color(), def.rarity(), def.power(), 0,
-                def.provision(), icon);
+        var sample = new FaceSample(def.faction(), def.type(), def.color(), def.rarity(), Math.max(0, marks.power()),
+                marks.armor(), def.provision(), icon);
         var keys = new ArrayList<String>();
         for (var key : sample.sprites()) {
-            if (!key.startsWith("power.")) {
+            if (!key.startsWith("power.") || marks.power() != PortraitMarks.NONE) {
                 keys.add(key);
             }
         }
