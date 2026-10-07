@@ -27,6 +27,7 @@ Version in use: `dev.goldberry:*:2026.2-20261006.124047-8` (build 8 of `2026.2-S
 | GB-019 | goldberry-gpu | `VideoLayer` draws into a whole texture only, not a layer of an array | premium cards' video slots on the board (M6, ADR 0072) | Low | Open |
 | GB-020 | goldberry-media | No public way to turn a decoded `Picture` into the GPU's `VideoImage` | premium cards on the board (M6, ADR 0072) | Low | Open |
 | GB-021 | goldberry-widgets | `Text` has one style: no styled runs (spans) inside a paragraph | the inspect view's card text, keywords in gold mid-sentence (ADR 0079) | Medium | Open |
+| GB-022 | goldberry-core | Accelerators fire on key auto-repeat, and a binding cannot tell or refuse it | the game's keys: Esc toggles the match menu, G a graveyard (ADR 0087) | Low | Open |
 
 ## GB-001: `MediaProbe` reports no frame rate or frame count
 
@@ -280,3 +281,12 @@ Re-checked in `2026.2-20261006.061841-7` (GB-013, GB-014): `State` and the offsc
 
 **Repro.** Put `new Row(List.of(new Text("Give it "), new Text("Bleeding", classes("keyword")), new Text(" equal to the amount of boost it lost, then …")))` in a 300 px column: the three parts wrap in three columns instead of one paragraph.
 
+## GB-022: accelerators fire on key auto-repeat, and a binding cannot tell
+
+**What's missing.** `PointerRouter.keyPressed(key, modifiers, repeat)` runs the bound accelerator for every press the platform reports, auto-repeats included. The `Runnable` it runs is not told whether the press is a repeat, and there is no way to bind an accelerator that ignores repeats. A widget's `onKey` sees `KeyEvent.isRepeat()`, but only on the focused chain.
+
+**Where gwent needs it.** The game's keys (ADR 0087) are window accelerators, bound once in `app.keys.KeyBindings`, because no widget of the match screen holds the focus. Esc opens and closes the match menu and G opens and closes the graveyard browser. Holding either key down flips the panel at the platform's repeat rate. The game does not filter repeats itself (house rule).
+
+**Expected.** Either an option on the binding, e.g. `host.shortcut(shortcut, action, owner, Repeat.IGNORE)`, or a consumer that receives the press, e.g. `host.shortcut(shortcut, (KeyEvent event) -> …)`, so that a toggle can ignore `event.isRepeat()`. A default of ignoring repeats for accelerators, as most desktop toolkits do for menu accelerators other than editing ones, would also do.
+
+**Repro.** `host.shortcut(Shortcut.of(Key.ESCAPE), () -> count++)`; hold Esc for a second in a window: `count` rises with every auto-repeat (about 30 a second on GNOME). In an offscreen session, `router.keyPressed(Key.ESCAPE, Modifiers.NONE, true)` runs the action too.

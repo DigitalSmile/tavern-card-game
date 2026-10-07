@@ -23,9 +23,12 @@ import io.github.digitalsmile.gwent.app.i18n.CardNames;
 import io.github.digitalsmile.gwent.app.i18n.Language;
 import io.github.digitalsmile.gwent.app.i18n.Lexicon;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
+import io.github.digitalsmile.gwent.app.keys.Control;
+import io.github.digitalsmile.gwent.app.keys.KeyBindings;
 import io.github.digitalsmile.gwent.app.match.MatchController;
 import io.github.digitalsmile.gwent.app.match.MatchSession;
 import io.github.digitalsmile.gwent.app.match.browse.CardFilter;
+import io.github.digitalsmile.gwent.app.match.hud.Command;
 import io.github.digitalsmile.gwent.app.match.hud.MatchStatus;
 import io.github.digitalsmile.gwent.app.match.input.Target;
 import io.github.digitalsmile.gwent.app.match.menu.MatchMenu;
@@ -61,6 +64,10 @@ import io.github.digitalsmile.gwent.render.scene.PileStack;
 import io.github.digitalsmile.gwent.render.scene.Placement;
 import io.github.digitalsmile.gwent.render.video.VideoProvider;
 import io.github.digitalsmile.gwent.rules.action.Action;
+import io.github.digitalsmile.gwent.rules.action.Action.EndMulligan;
+import io.github.digitalsmile.gwent.rules.action.Action.EndTurn;
+import io.github.digitalsmile.gwent.rules.action.Action.Pass;
+import io.github.digitalsmile.gwent.rules.action.Action.UseLeader;
 
 import java.time.Duration;
 import java.util.ArrayList;
@@ -74,6 +81,7 @@ import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.function.Predicate;
 
 /// The match on the board (M3 slices 1 to 4, ADR 0043 to ADR 0046): the [BoardScene] of the
 /// [MatchController]'s table in a continuous `canvas3d`, the card numbers ([CardLabels]), the board's
@@ -177,6 +185,8 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
         private BoardScene scene;
         private BoardRenderer renderer;
         private Host host;
+        /// This screen's answer to the keys while it is mounted (ADR 0087).
+        private Optional<KeyBindings.Binding> keys = Optional.empty();
         private Map<Integer, CardView> views = Map.of();
         private Scoreboard board = Scoreboard.EMPTY;
         private Announcements announcements;
@@ -237,6 +247,7 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
             renderer.videos(widget().premium());
             // The host's timers play the opening; a state reaches them from initState on.
             host = context().host().orElse(null);
+            keys = context().host().map(found -> KeyBindings.of(found).push(this::key));
             start(widget().newMatch().apply(settings));
         }
 
@@ -299,6 +310,7 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
 
         @Override
         protected void dispose() {
+            keys.ifPresent(KeyBindings.Binding::close);
             cancelTimers();
             widget().premium().stop();
             widget().premium().endInspect();
@@ -376,6 +388,87 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
 
         private void toggleMenu() {
             setState(() -> menuOpen = !menuOpen);
+        }
+
+        /// What a key does in the match (ADR 0087). With the menu open only Esc does anything; behind
+        /// the inspect view or the graveyard browser, nothing is played.
+        boolean key(Control control) {
+            if (menuOpen && control != Control.BACK) {
+                return false;
+            }
+            boolean panel = controller.inspection().isPresent() || browsing.isPresent();
+            return switch (control) {
+                case BACK -> back();
+                case CONFIRM -> !panel && confirm();
+                case PASS -> !panel && submitCommand(Pass.class::isInstance);
+                case LEADER -> !panel && submitCommand(UseLeader.class::isInstance);
+                case HIDE_PICKER -> !panel && togglePicker();
+                case YOUR_GRAVEYARD -> toggleBrowsing(Seat.PLAYER);
+                case ENEMY_GRAVEYARD -> toggleBrowsing(Seat.OPPONENT);
+            };
+        }
+
+        /// Esc: closes the topmost of the menu, the inspect view and the browser; else puts back the
+        /// card picked up; else opens the menu.
+        private boolean back() {
+            if (menuOpen) {
+                toggleMenu();
+            } else if (controller.inspection().isPresent()) {
+                closeInspection();
+            } else if (browsing.isPresent()) {
+                setState(() -> browsing = Optional.empty());
+            } else if (controller.selected().isPresent() && !dragging) {
+                setState(() -> {
+                    controller.putBack();
+                    settle();
+                });
+            } else {
+                toggleMenu();
+            }
+            return true;
+        }
+
+        /// Enter: a new match on the result screen; else Done or End turn, whichever is offered.
+        private boolean confirm() {
+            if (!busy() && status.result().isPresent()) {
+                restart();
+                return true;
+            }
+            return submitCommand(action -> action instanceof EndMulligan || action instanceof EndTurn);
+        }
+
+        /// Submits the first command offered now, the picker's first, whose action `wanted` accepts;
+        /// returns whether there was one.
+        private boolean submitCommand(Predicate<Action> wanted) {
+            var offered = new ArrayList<Command>();
+            if (pickUp && !pickHidden) {
+                controller.pick().ifPresent(pick -> offered.addAll(pick.commands()));
+            }
+            offered.addAll(status.commands());
+            var found = offered.stream().map(Command::action).filter(wanted).findFirst();
+            found.ifPresent(this::command);
+            return found.isPresent();
+        }
+
+        /// H: hides the picker, or brings it back, while it is up.
+        private boolean togglePicker() {
+            if (!pickUp) {
+                return false;
+            }
+            setState(() -> pickHidden = !pickHidden);
+            return true;
+        }
+
+        /// G and Shift+G: opens `seat`'s graveyard, or closes it when it is the one open.
+        private boolean toggleBrowsing(Seat seat) {
+            if (busy() || controller.inspection().isPresent()) {
+                return false;
+            }
+            setState(() -> {
+                browsing = browsing.equals(Optional.of(seat)) ? Optional.empty() : Optional.of(seat);
+                browseFilter = CardFilter.ALL;
+            });
+            return true;
         }
 
         /// Speaks `language` from now on, and keeps the choice.

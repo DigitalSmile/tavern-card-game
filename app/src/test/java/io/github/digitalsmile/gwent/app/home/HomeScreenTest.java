@@ -1,5 +1,6 @@
 package io.github.digitalsmile.gwent.app.home;
 
+import dev.goldberry.input.key.Key;
 import dev.goldberry.offscreen.Offscreen;
 import dev.goldberry.offscreen.Session;
 import dev.goldberry.widget.Element;
@@ -292,6 +293,42 @@ class HomeScreenTest {
         assertEquals(StarterDecks.NORTHERN_REALMS.name(), start.decks().opponentName());
         assertEquals(Optional.of(Tier.RANDOM), start.tier());
         assertEquals(OptionalLong.of(42), start.seed(), "a key that is not a digit is refused");
+    }
+
+    @Test
+    void escapeGoesBackAPageButNotOutOfTheBuilderOrTheMatch() {
+        var profiles = ProfileStore.inMemory();
+        profiles.save(Profile.starting(StarterDecks.NILFGAARD));
+        open(profiles);
+        for (var page : List.of(HomeScreen.DECKS, HomeScreen.COLLECTION, HomeScreen.FREE_PLAY)) {
+            click(page);
+            assertTrue(session.byId(HomeScreen.PLAY).isEmpty(), page);
+            session.key(Key.ESCAPE).frame();
+            assertTrue(session.byId(HomeScreen.PLAY).isPresent(), "Esc from " + page + ": the main menu");
+        }
+        session.key(Key.ESCAPE).frame();
+        assertTrue(session.byId(HomeScreen.PLAY).isPresent(), "the main menu stays");
+        assertEquals(0, exits.get(), "and Esc never quits");
+
+        click(HomeScreen.DECKS);
+        click(HomeScreen.NEW_DECK);
+        session.key(Key.ESCAPE).frame();
+        assertTrue(session.byId(HomeScreen.deckId(0, "edit")).isPresent(), "Esc from a new deck: the deck list");
+        click(HomeScreen.deckId(0, "rename"));
+        assertTrue(session.byId(HomeScreen.deckId(0, "name")).isPresent());
+        session.key(Key.ESCAPE).frame();
+        assertTrue(session.byId(HomeScreen.deckId(0, "name")).isEmpty(), "Esc ends the renaming");
+        assertTrue(session.byId(HomeScreen.deckId(0, "edit")).isPresent(), "on the deck list");
+
+        click(HomeScreen.deckId(0, "edit"));
+        session.key(Key.ESCAPE).frame();
+        assertTrue(session.byId(DeckBuilderView.VALIDATION).isPresent(), "Esc does not lose the builder's changes");
+        click(DeckBuilderView.DISCARD);
+        click(HomeScreen.BACK);
+
+        click(HomeScreen.PLAY);
+        session.key(Key.ESCAPE).frame();
+        assertTrue(session.byId(MATCH).isPresent(), "the match takes the keys while it is on");
     }
 
     @Test

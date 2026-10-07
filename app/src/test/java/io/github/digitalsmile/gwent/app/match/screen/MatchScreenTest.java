@@ -7,6 +7,9 @@ import dev.goldberry.gpu.video.VideoImage;
 import dev.goldberry.image.Image;
 import dev.goldberry.input.event.PointerEvent;
 import dev.goldberry.input.hit.HitTest;
+import dev.goldberry.input.key.Key;
+import dev.goldberry.input.key.Mod;
+import dev.goldberry.input.key.Modifiers;
 import dev.goldberry.media.MediaPlayer;
 import dev.goldberry.media.audio.SilentAudioSink;
 import dev.goldberry.offscreen.Offscreen;
@@ -512,6 +515,60 @@ class MatchScreenTest {
         session.click(session.byId(InspectView.CLOSE).orElseThrow());
         session.frame();
         assertTrue(session.byId(InspectView.SCRIM).isEmpty());
+    }
+
+    @Test
+    void escapeOpensAndClosesTheMenuAndClosesTheTopmostPanel() {
+        answerTheAi();
+        session.key(Key.H).frame();
+        assertTrue(session.byId(PickView.SHOW).isPresent(), "H hides the picker");
+        session.key(Key.ESCAPE).frame();
+        assertTrue(state.menuOpen(), "Esc with nothing open: the menu");
+        session.key(Key.SPACE).key(Key.G).frame();
+        assertTrue(session.byId(BrowseView.SCRIM).isEmpty(), "behind the menu the other keys do nothing");
+        session.key(Key.ESCAPE).frame();
+        assertFalse(state.menuOpen(), "and Esc closes it");
+
+        var match = state.controller().session();
+        int card = match.state().cards(MatchSession.HUMAN, Zone.HAND)[0];
+        var at = cardScreen(card);
+        session.router().pointerPressed(at[0], at[1], PointerEvent.Button.SECONDARY, 1);
+        session.router().pointerReleased(at[0], at[1], PointerEvent.Button.SECONDARY, 1);
+        session.frame();
+        assertTrue(session.byId(InspectView.SCRIM).isPresent());
+        session.key(Key.G).frame();
+        assertTrue(session.byId(BrowseView.SCRIM).isEmpty(), "no browser over the inspect view");
+        session.key(Key.ESCAPE).frame();
+        assertTrue(session.byId(InspectView.SCRIM).isEmpty(), "Esc closes the inspect view");
+        assertFalse(state.menuOpen(), "and only that");
+
+        session.key(Key.G).frame();
+        assertTrue(session.byId(BrowseView.SCRIM).isPresent(), "G: your graveyard");
+        session.key(Key.ESCAPE).frame();
+        assertTrue(session.byId(BrowseView.SCRIM).isEmpty(), "Esc closes the browser");
+        assertFalse(state.menuOpen());
+        session.key(Key.G, Modifiers.of(Mod.SHIFT)).frame();
+        assertTrue(session.byId(BrowseView.SCRIM).isPresent(), "Shift+G: the opponent's");
+        session.key(Key.G, Modifiers.of(Mod.SHIFT)).frame();
+        assertTrue(session.byId(BrowseView.SCRIM).isEmpty(), "and again closes it");
+        session.key(Key.H).frame();
+        assertTrue(session.byId(PickView.PANEL).isPresent(), "H brings the picker back");
+    }
+
+    @Test
+    void enterEndsTheMulliganAndSpacePasses() {
+        var match = state.controller().session();
+        answerTheAi();
+        assertEquals(Phase.MULLIGAN, match.state().phase());
+        session.key(Key.ENTER);
+        settle();
+        answerTheAi();
+        assertEquals(Phase.PLAYING, match.state().phase(), "Enter: Done");
+        assertTrue(match.humanToAct());
+        assertFalse(match.state().hasPassed(MatchSession.HUMAN));
+        session.key(Key.SPACE);
+        settle();
+        assertTrue(match.state().hasPassed(MatchSession.HUMAN) || match.state().round() > 1, "Space: pass");
     }
 
     @Test

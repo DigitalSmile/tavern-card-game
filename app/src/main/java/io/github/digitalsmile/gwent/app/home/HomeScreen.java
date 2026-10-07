@@ -26,6 +26,8 @@ import io.github.digitalsmile.gwent.app.i18n.CardNames;
 import io.github.digitalsmile.gwent.app.i18n.Language;
 import io.github.digitalsmile.gwent.app.i18n.Msg;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
+import io.github.digitalsmile.gwent.app.keys.Control;
+import io.github.digitalsmile.gwent.app.keys.KeyBindings;
 import io.github.digitalsmile.gwent.app.match.inspect.Inspector;
 import io.github.digitalsmile.gwent.app.match.screen.InspectView;
 import io.github.digitalsmile.gwent.app.match.screen.LabelInks;
@@ -194,12 +196,46 @@ public record HomeScreen(Supplier<HomeController> controller, SettingsStore sett
         private int theirs = -1;
         private Tier tier = Tier.LOOKAHEAD;
         private String seed = "";
+        /// This screen's answer to the keys while it is mounted (ADR 0087).
+        private Optional<KeyBindings.Binding> keys = Optional.empty();
 
         @Override
         protected void initState() {
             home = widget().controller().get();
             settings = widget().settings().load();
             page = home.open();
+            keys = context().host().map(host -> KeyBindings.of(host).push(this::key));
+        }
+
+        @Override
+        protected void dispose() {
+            keys.ifPresent(KeyBindings.Binding::close);
+        }
+
+        /// What a key does in the menus (ADR 0087): Esc goes back. A match on answers its keys first.
+        boolean key(Control control) {
+            return control == Control.BACK && back();
+        }
+
+        /// Back a page, as the page's Back button does, or out of renaming a deck; returns whether there
+        /// was somewhere to go back to. Not out of the deck builder, whose Cancel loses the deck's
+        /// changes, and not out of the main menu.
+        boolean back() {
+            if (renaming.isPresent()) {
+                setState(() -> renaming = OptionalInt.empty());
+                return true;
+            }
+            var to = switch (page) {
+                case Page.Decks _, Page.FreePlay _, Page.Collection _ -> Optional.<Page>of(new Page.Main());
+                case Page.NewDeck(var kind) -> Optional.of(back(kind));
+                case Page.Main _, Page.Starter _, Page.Unreadable _, Page.Building _, Page.Playing _ ->
+                        Optional.<Page>empty();
+            };
+            to.ifPresent(next -> setState(() -> {
+                browsing = Optional.empty();
+                page = next;
+            }));
+            return to.isPresent();
         }
 
         @Override
