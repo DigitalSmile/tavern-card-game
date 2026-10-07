@@ -1,0 +1,134 @@
+package io.github.digitalsmile.gwent.roster.character;
+
+import io.github.digitalsmile.gwent.ai.character.Mask;
+import io.github.digitalsmile.gwent.ai.character.Values;
+import io.github.digitalsmile.gwent.ai.character.rule.HoldBestGoldUntil;
+import io.github.digitalsmile.gwent.ai.character.rule.NeverDryPass;
+import io.github.digitalsmile.gwent.ai.character.rule.NeverPassFirst;
+import io.github.digitalsmile.gwent.ai.character.rule.NoConcedeAfterGold;
+import io.github.digitalsmile.gwent.ai.character.rule.NoGoldIn;
+import io.github.digitalsmile.gwent.ai.character.rule.NoLeaderBefore;
+import io.github.digitalsmile.gwent.ai.character.rule.NoLeaderBeforeTheirGold;
+import io.github.digitalsmile.gwent.ai.character.rule.NoLossOnEvenCards;
+import io.github.digitalsmile.gwent.ai.character.rule.NotStrongestFirst;
+import io.github.digitalsmile.gwent.ai.character.rule.OpenWithStrongest;
+import io.github.digitalsmile.gwent.ai.character.rule.PassAtLead;
+import io.github.digitalsmile.gwent.ai.character.rule.PassWhenAheadAfterTheirPass;
+import io.github.digitalsmile.gwent.ai.character.rule.RisingProvision;
+import io.github.digitalsmile.gwent.ai.character.rule.SignatureRule;
+import io.github.digitalsmile.gwent.ai.character.rule.StopAtCardParity;
+import io.github.digitalsmile.gwent.json.JsonException;
+import io.github.digitalsmile.gwent.json.JsonObject;
+import io.github.digitalsmile.gwent.json.JsonValue;
+import io.github.digitalsmile.gwent.roster.deck.DeckPool;
+
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+
+/// A Character file of the roster (ADR 0099):
+///
+/// ```json
+/// {
+///   "id": "zyvik", "origin": "W2", "tier": "T2", "deck": "nr-siege",
+///   "name": {"en": "Zyvik", "ru": "Зивик"},
+///   "title": {"en": "Kaedweni sergeant", "ru": "каэдвенский сержант"},
+///   "values": {"tempo": 1.4, "cards": 0.6, "risk": 0.5},
+///   "signature": [{"text": {"en": "Never passes first in Round 1", "ru": "…"},
+///                  "rule": "never-pass-first", "round": 1}],
+///   "flaws": [{"text": {"en": "Tilt: every gold he loses raises risk", "ru": "…"}}],
+///   "memory": ["pass-point"]
+/// }
+/// ```
+///
+/// A Value left out is neutral. A Signature rule without `rule`, and a Flaw without `mask`, wait for
+/// M10. The rules' words and their parameters:
+///
+/// | `rule` | Parameters |
+/// |---|---|
+/// | `pass-when-ahead-after-their-pass`, `open-with-strongest`, `never-dry-pass`, `no-concede-after-gold`, `no-leader-before-their-gold`, `stop-at-card-parity`, `rising-provision`, `not-strongest-first` | — |
+/// | `no-leader-before` | `round`, `unless-losing` (default false) |
+/// | `never-pass-first`, `no-gold-in`, `no-loss-on-even-cards`, `hold-best-gold-until` | `round` |
+/// | `pass-at-lead` | `round`, `lead` |
+public final class CharacterFile {
+
+    private CharacterFile() {
+    }
+
+    /// The Character in `json`, playing a deck of `decks`.
+    ///
+    /// @throws JsonException when it is not a Character file, or its deck is not in the pool
+    public static CharacterProfile read(JsonValue json, DeckPool decks) {
+        var root = json.asObject();
+        try {
+            var id = root.string("id");
+            var deck = decks.find(root.string("deck"))
+                    .orElseThrow(() -> new JsonException(id + " plays the unknown deck " + root.string("deck")));
+            var signature = root.has("signature") ? root.array("signature").map(entry -> signature(entry.asObject()))
+                    : List.<Signature>of();
+            var flaws = root.array("flaws").map(entry -> flaw(entry.asObject()));
+            var memory = root.has("memory") ? root.array("memory").map(key -> MemoryKey.parse(key.asText()))
+                    : List.<MemoryKey>of();
+            return new CharacterProfile(id, text(root.object("name")), text(root.object("title")),
+                    Origin.parse(root.string("origin")), StrengthTier.parse(root.string("tier")), deck,
+                    values(root.has("values") ? root.object("values") : JsonObject.builder().build()), signature, flaws,
+                    memory);
+        } catch (IllegalArgumentException e) {
+            throw new JsonException("not a Character file: " + e.getMessage(), e);
+        }
+    }
+
+    private static Localized text(JsonObject object) {
+        var texts = new LinkedHashMap<String, String>();
+        object.members().forEach((code, text) -> texts.put(code, text.asText()));
+        return new Localized(texts);
+    }
+
+    private static Values values(JsonObject values) {
+        for (var key : values.members().keySet()) {
+            if (!List.of("tempo", "cards", "engine", "answers", "finisher", "risk").contains(key)) {
+                throw new JsonException("no Value " + key);
+            }
+        }
+        var neutral = Values.NEUTRAL;
+        return new Values(number(values, "tempo", neutral.tempo()), number(values, "cards", neutral.cards()),
+                number(values, "engine", neutral.engine()), number(values, "answers", neutral.answers()),
+                number(values, "finisher", neutral.finisher()), number(values, "risk", neutral.risk()));
+    }
+
+    private static double number(JsonObject object, String key, double fallback) {
+        return object.find(key).map(value -> Double.parseDouble(value.asText())).orElse(fallback);
+    }
+
+    private static Signature signature(JsonObject entry) {
+        var text = text(entry.object("text"));
+        return new Signature(text, entry.has("rule") ? Optional.of(rule(entry)) : Optional.empty());
+    }
+
+    private static SignatureRule rule(JsonObject entry) {
+        var word = entry.string("rule");
+        return switch (word) {
+            case "pass-when-ahead-after-their-pass" -> new PassWhenAheadAfterTheirPass();
+            case "no-leader-before" -> new NoLeaderBefore(entry.integer("round"), entry.bool("unless-losing", false));
+            case "never-pass-first" -> new NeverPassFirst(entry.integer("round"));
+            case "open-with-strongest" -> new OpenWithStrongest();
+            case "never-dry-pass" -> new NeverDryPass();
+            case "no-concede-after-gold" -> new NoConcedeAfterGold();
+            case "no-leader-before-their-gold" -> new NoLeaderBeforeTheirGold();
+            case "stop-at-card-parity" -> new StopAtCardParity();
+            case "no-gold-in" -> new NoGoldIn(entry.integer("round"));
+            case "rising-provision" -> new RisingProvision();
+            case "not-strongest-first" -> new NotStrongestFirst();
+            case "hold-best-gold-until" -> new HoldBestGoldUntil(entry.integer("round"));
+            case "pass-at-lead" -> new PassAtLead(entry.integer("round"), entry.integer("lead"));
+            case "no-loss-on-even-cards" -> new NoLossOnEvenCards(entry.integer("round"));
+            default -> throw new JsonException("no Signature rule " + word);
+        };
+    }
+
+    private static Flaw flaw(JsonObject entry) {
+        var masked = entry.has("mask") ? entry.array("mask").map(word -> Mask.parse(word.asText())) : List.<Mask>of();
+        return new Flaw(text(entry.object("text")), Set.copyOf(masked));
+    }
+}

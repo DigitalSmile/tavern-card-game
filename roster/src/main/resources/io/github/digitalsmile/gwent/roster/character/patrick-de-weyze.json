@@ -1,0 +1,36 @@
+{
+  "id": "patrick-de-weyze",
+  "origin": "W1",
+  "tier": "T3",
+  "deck": "nr-knights",
+  "name": {
+    "en": "Patrick de Weyze",
+    "ru": "Патрик де Вейзе"
+  },
+  "title": {
+    "en": "knight",
+    "ru": "рыцарь"
+  },
+  "values": {
+    "engine": 1.4
+  },
+  "signature": [
+    {
+      "text": {
+        "en": "With a Grace unit on the board, his boost comes before any other play",
+        "ru": "Когда на поле отряд с Милостью, сначала усиливает, потом всё остальное"
+      }
+    }
+  ],
+  "flaws": [
+    {
+      "text": {
+        "en": "One tall boosted unit feeds tall-unit removal",
+        "ru": "Один высокий усиленный отряд — лёгкая добыча для убийства сильнейшего"
+      }
+    }
+  ],
+  "memory": [
+    "answer-kept"
+  ]
+}

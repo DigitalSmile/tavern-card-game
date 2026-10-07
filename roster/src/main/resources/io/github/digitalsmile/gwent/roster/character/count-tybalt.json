@@ -1,0 +1,40 @@
+{
+  "id": "count-tybalt",
+  "origin": "W3",
+  "tier": "T4",
+  "deck": "ng-status",
+  "name": {
+    "en": "Count Tybalt",
+    "ru": "Граф Тибальт"
+  },
+  "title": {
+    "en": "tournament finalist",
+    "ru": "финалист турнира"
+  },
+  "values": {
+    "tempo": 1.4,
+    "answers": 1.4
+  },
+  "signature": [
+    {
+      "text": {
+        "en": "Never loses Round 1 on even cards",
+        "ru": "Никогда не проигрывает первый раунд при равенстве карт"
+      },
+      "rule": "no-loss-on-even-cards",
+      "round": 1
+    }
+  ],
+  "flaws": [
+    {
+      "text": {
+        "en": "An answer-heavy hand has low raw points; wide low-value boards leave nothing to lock",
+        "ru": "Рука из ответов даёт мало очков; на широком дешёвом столе ему нечего блокировать"
+      }
+    }
+  ],
+  "memory": [
+    "engine-list",
+    "decklist"
+  ]
+}

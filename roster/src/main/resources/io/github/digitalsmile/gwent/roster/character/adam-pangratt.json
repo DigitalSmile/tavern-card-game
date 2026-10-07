@@ -1,0 +1,37 @@
+{
+  "id": "adam-pangratt",
+  "origin": "W2",
+  "tier": "T3",
+  "deck": "nr-orders",
+  "name": {
+    "en": "Adam Pangratt",
+    "ru": "Адам Панграт"
+  },
+  "title": {
+    "en": "mercenary captain",
+    "ru": "капитан наёмников"
+  },
+  "values": {
+    "tempo": 1.4,
+    "answers": 0.6
+  },
+  "signature": [
+    {
+      "text": {
+        "en": "Answers an engine on his next turn if he holds removal",
+        "ru": "Отвечает на движок следующим же ходом, если ему есть чем его убрать"
+      }
+    }
+  ],
+  "flaws": [
+    {
+      "text": {
+        "en": "Over-removal; a decoy engine draws it",
+        "ru": "Убирает всё подряд; приманка-движок вытягивает его ответ"
+      }
+    }
+  ],
+  "memory": [
+    "engine-list"
+  ]
+}

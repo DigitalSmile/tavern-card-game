@@ -1,0 +1,38 @@
+{
+  "id": "filibert-fourfingers",
+  "origin": "B&W",
+  "tier": "T3",
+  "deck": "ng-tactics",
+  "name": {
+    "en": "Filibert Fourfingers",
+    "ru": "Филиберт Четырёхпалый"
+  },
+  "title": {
+    "en": "bandit chief",
+    "ru": "атаман разбойников"
+  },
+  "values": {
+    "tempo": 1.4,
+    "risk": 0.5
+  },
+  "signature": [
+    {
+      "text": {
+        "en": "His first play of a Round is never his strongest available",
+        "ru": "Первый ход раунда никогда не делает сильнейшей картой"
+      },
+      "rule": "not-strongest-first"
+    }
+  ],
+  "flaws": [
+    {
+      "text": {
+        "en": "Slow openings; an early pass by the player punishes them",
+        "ru": "Медленные начала; ранний пас игрока их наказывает"
+      }
+    }
+  ],
+  "memory": [
+    "pass-point"
+  ]
+}

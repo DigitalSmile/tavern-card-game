@@ -1,0 +1,38 @@
+{
+  "id": "irina-renarde",
+  "origin": "W3",
+  "tier": "T2",
+  "deck": "ng-tactics",
+  "name": {
+    "en": "Irina Renarde",
+    "ru": "Ирина Ренар"
+  },
+  "title": {
+    "en": "theatre director",
+    "ru": "директор театра"
+  },
+  "values": {
+    "cards": 1.4,
+    "answers": 1.4
+  },
+  "signature": [
+    {
+      "text": {
+        "en": "No leader ability before she has seen one of the player's golds",
+        "ru": "Не применяет способность лидера, пока не увидит золотую карту игрока"
+      },
+      "rule": "no-leader-before-their-gold"
+    }
+  ],
+  "flaws": [
+    {
+      "text": {
+        "en": "Greed: waits for a better seize target, may never fire",
+        "ru": "Жадность: ждёт цели получше и может так и не выстрелить"
+      }
+    }
+  ],
+  "memory": [
+    "engine-list"
+  ]
+}

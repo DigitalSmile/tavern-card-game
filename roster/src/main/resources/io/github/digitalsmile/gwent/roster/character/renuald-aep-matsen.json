@@ -1,0 +1,40 @@
+{
+  "id": "renuald-aep-matsen",
+  "origin": "W2",
+  "tier": "T3",
+  "deck": "ng-soldiers",
+  "name": {
+    "en": "Renuald aep Matsen",
+    "ru": "Ренуальд аэп Матсен"
+  },
+  "title": {
+    "en": "officer",
+    "ru": "офицер"
+  },
+  "values": {
+    "tempo": 1.4,
+    "risk": 0.5
+  },
+  "signature": [
+    {
+      "text": {
+        "en": "Passes Round 1 the moment his lead passes his threshold (starts at 10)",
+        "ru": "Пасует в первом раунде, как только перевес превысит его порог (сначала 10)"
+      },
+      "rule": "pass-at-lead",
+      "round": 1,
+      "lead": 10
+    }
+  ],
+  "flaws": [
+    {
+      "text": {
+        "en": "The gamble loses to burst",
+        "ru": "Его ставка проигрывает резкому рывку"
+      }
+    }
+  ],
+  "memory": [
+    "max-burst"
+  ]
+}

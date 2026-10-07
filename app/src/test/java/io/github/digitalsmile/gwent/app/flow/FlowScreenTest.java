@@ -12,6 +12,7 @@ import io.github.digitalsmile.gwent.app.card.face.CardFaces;
 import io.github.digitalsmile.gwent.app.deck.DeckBuilderView;
 import io.github.digitalsmile.gwent.app.i18n.CardNames;
 import io.github.digitalsmile.gwent.app.i18n.Language;
+import io.github.digitalsmile.gwent.app.match.Opponent;
 import io.github.digitalsmile.gwent.app.match.screen.LabelInks;
 import io.github.digitalsmile.gwent.app.settings.AnimationSpeed;
 import io.github.digitalsmile.gwent.app.settings.AudioBus;
@@ -28,6 +29,7 @@ import io.github.digitalsmile.gwent.profile.deck.SavedDeck;
 import io.github.digitalsmile.gwent.profile.store.FileProfileStore;
 import io.github.digitalsmile.gwent.profile.store.Loaded.Found;
 import io.github.digitalsmile.gwent.profile.store.ProfileStore;
+import io.github.digitalsmile.gwent.roster.character.Roster;
 import io.github.digitalsmile.gwent.roster.deck.DeckPool;
 import io.github.digitalsmile.gwent.render.token.ColorTokens;
 import io.github.digitalsmile.gwent.rules.card.Faction;
@@ -86,6 +88,10 @@ class FlowScreenTest {
 
     private String text(String id) {
         return ((Text) element(id).widget()).content();
+    }
+
+    private String label(String id) {
+        return ((Button) element(id).widget()).label();
     }
 
     private boolean disabled(String id) {
@@ -207,10 +213,58 @@ class FlowScreenTest {
         click(FlowScreen.FREE_START);
         var start = started.getFirst();
         assertEquals(StarterDecks.NORTHERN_REALMS.name(), start.decks().opponentName());
-        assertEquals(Optional.of(Tier.RANDOM), start.tier());
+        assertEquals(Optional.of(Opponent.of(Tier.RANDOM)), start.opponent());
         assertEquals(OptionalLong.of(42), start.seed(), "a key that is not a digit is refused");
         click(MATCH);
         assertTrue(session.byId(FlowScreen.FREE_START).isPresent(), "the match's way back leads to free play");
+    }
+
+    @Test
+    void freePlaySeatsACharacterWithItsDeck() {
+        open(ProfileStore.inMemory());
+        click(FlowScreen.NEW_GAME);
+        click(FlowScreen.FREE_PLAY);
+        assertTrue(disabled(FlowScreen.tierId(Tier.LOOKAHEAD)), "tier 1 until a Character is seated");
+        assertEquals("Aldert Geert", label(FlowScreen.FREE_CHARACTER_SEAT), "the roster's first is shown");
+        assertTrue(session.byId(FlowScreen.FREE_CHARACTER).isEmpty(), "but not seated");
+        // when: two steps along the roster seat Zyvik
+        click(FlowScreen.FREE_CHARACTER_NEXT);
+        click(FlowScreen.FREE_CHARACTER_NEXT);
+        // then: he plays his own deck, and the page says who he is
+        assertEquals("Zyvik", label(FlowScreen.FREE_CHARACTER_SEAT));
+        assertTrue(disabled(FlowScreen.FREE_CHARACTER_SEAT));
+        assertFalse(disabled(FlowScreen.tierId(Tier.LOOKAHEAD)));
+        int siege = DeckPool.standard().all().indexOf(DeckPool.standard().find("nr-siege").orElseThrow());
+        assertTrue(disabled(FlowScreen.choiceId("theirs", siege)), "Kaedweni Siege is the opponent's deck");
+        assertEquals("Zyvik, Kaedweni sergeant · T2 · plays Kaedweni Siege", text(FlowScreen.FREE_CHARACTER));
+        assertEquals(List.of(), session.overruns().stream().filter(overrun -> overrun.toString().contains("free-character")
+                || overrun.toString().contains("free-ai")).toList());
+        click(FlowScreen.FREE_START);
+        var zyvik = Roster.standard().find("zyvik").orElseThrow();
+        assertEquals(Optional.of(Opponent.of(zyvik)), started.getFirst().opponent());
+        assertEquals("Kaedweni Siege", started.getFirst().decks().opponentName());
+        // and a tier takes the Seat back, the Character staying shown
+        click(MATCH);
+        click(FlowScreen.tierId(Tier.RANDOM));
+        assertTrue(session.byId(FlowScreen.FREE_CHARACTER).isEmpty());
+        assertFalse(disabled(FlowScreen.FREE_CHARACTER_SEAT));
+        click(FlowScreen.FREE_CHARACTER_SEAT);
+        assertTrue(disabled(FlowScreen.FREE_CHARACTER_SEAT), "pressing the name seats him again");
+    }
+
+    @Test
+    void theStepperGoesRoundTheRosterAndSpeaksRussian() {
+        settings.save(Settings.DEFAULT.withLanguage(Language.RUSSIAN));
+        open(ProfileStore.inMemory());
+        click(FlowScreen.NEW_GAME);
+        click(FlowScreen.FREE_PLAY);
+        click(FlowScreen.FREE_CHARACTER_PREVIOUS);
+        assertEquals("Граф Тибальт", label(FlowScreen.FREE_CHARACTER_SEAT), "back from the first is the last");
+        for (int i = 0; i < 9; i++) {
+            click(FlowScreen.FREE_CHARACTER_PREVIOUS);
+        }
+        assertEquals("Ирина Ренар", label(FlowScreen.FREE_CHARACTER_SEAT));
+        assertEquals("Ирина Ренар, директор театра · T2 · колода «Работорговцы»", text(FlowScreen.FREE_CHARACTER));
     }
 
     @Test

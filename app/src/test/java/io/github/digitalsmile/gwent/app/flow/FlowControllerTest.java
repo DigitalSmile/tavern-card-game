@@ -123,6 +123,20 @@ class FlowControllerTest {
     }
 
     @Test
+    void everyCharacterFindsItsDeckAmongTheChoices() {
+        var flow = new FlowController(ProfileStore.inMemory(), CardData.standard().pool(), RuleSet.STANDARD);
+        flow.open();
+        var choices = flow.freePlayChoices("en");
+        assertEquals(24, flow.characters().size());
+        for (var character : flow.characters()) {
+            int index = FlowController.deckOf(choices, character).orElseThrow();
+            assertEquals(Optional.of(character.deck().id()), choices.get(index).poolId(), character.id());
+            assertEquals(character.deck().name("en"), choices.get(index).name());
+        }
+        assertEquals(OptionalInt.empty(), FlowController.deckOf(choices.subList(0, 1), flow.characters().getLast()));
+    }
+
+    @Test
     void theOpponentIsTheFirstChoiceOfAnotherFaction() {
         var flow = controller(store);
         flow.open();

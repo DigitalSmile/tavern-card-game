@@ -1,0 +1,38 @@
+{
+  "id": "aryan-la-valette",
+  "origin": "W2",
+  "tier": "T3",
+  "deck": "nr-siege",
+  "name": {
+    "en": "Aryan La Valette",
+    "ru": "Арьян Ла Валетт"
+  },
+  "title": {
+    "en": "baron's heir",
+    "ru": "наследник барона"
+  },
+  "values": {
+    "engine": 1.4,
+    "risk": 0.5
+  },
+  "signature": [
+    {
+      "text": {
+        "en": "Never concedes a Round he has put a gold into",
+        "ru": "Никогда не сдаёт раунд, в который вложил золотую карту"
+      },
+      "rule": "no-concede-after-gold"
+    }
+  ],
+  "flaws": [
+    {
+      "text": {
+        "en": "Pride; overcommits to a lost Round",
+        "ru": "Гордыня; вкладывается в проигранный раунд"
+      }
+    }
+  ],
+  "memory": [
+    "max-burst"
+  ]
+}

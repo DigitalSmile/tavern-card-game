@@ -5,6 +5,7 @@ import io.github.digitalsmile.gwent.ai.agent.Tier;
 import io.github.digitalsmile.gwent.cards.data.CardData;
 import io.github.digitalsmile.gwent.cards.starter.StarterDecks;
 import io.github.digitalsmile.gwent.host.view.View;
+import io.github.digitalsmile.gwent.roster.character.Roster;
 import io.github.digitalsmile.gwent.rules.action.Action.EndTurn;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
 import io.github.digitalsmile.gwent.rules.engine.IllegalActionException;
@@ -161,5 +162,20 @@ class MatchSessionTest {
         assertEquals(5, session.replay().seed());
         assertEquals(DeckList.of(human), session.replay().deck0());
         assertEquals(DeckList.of(opponent), session.replay().deck1());
+    }
+
+    @Test
+    void aCharacterPlaysItsDeckAgainstAStandInToTheEnd() {
+        var data = CardData.standard();
+        var liam = Roster.standard().find("liam-de-coronata").orElseThrow();
+        var human = StarterDecks.NORTHERN_REALMS.deck(data.pool());
+        var session = MatchSession.of(data, human, liam.deck().deck(data.pool()),
+                MatchConfig.tier1(11).withOpponent(Opponent.of(liam)).withAutoplay(true));
+        for (int i = 0; i < 1000 && !session.isOver(); i++) {
+            var turn = session.aiTurn();
+            session.answer(turn.revision(), turn.search().get());
+        }
+        assertTrue(session.isOver(), "Liam and his stand-in finish the match");
+        assertEquals(DeckList.of(liam.deck().deck(data.pool())), session.replay().deck1());
     }
 }

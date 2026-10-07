@@ -1,0 +1,37 @@
+{
+  "id": "joachim-von-gratz",
+  "origin": "W3",
+  "tier": "T2",
+  "deck": "nr-shields",
+  "name": {
+    "en": "Joachim von Gratz",
+    "ru": "Иоахим фон Гратц"
+  },
+  "title": {
+    "en": "surgeon",
+    "ru": "хирург"
+  },
+  "values": {
+    "engine": 1.4,
+    "risk": -0.5
+  },
+  "signature": [
+    {
+      "text": {
+        "en": "Heals or shields a damaged ally before any other play",
+        "ru": "Лечит или защищает раненого союзника прежде любого другого хода"
+      }
+    }
+  ],
+  "flaws": [
+    {
+      "text": {
+        "en": "Protects everything; spends shields on low-value units",
+        "ru": "Защищает всё подряд; тратит щиты на слабые отряды"
+      }
+    }
+  ],
+  "memory": [
+    "max-burst"
+  ]
+}

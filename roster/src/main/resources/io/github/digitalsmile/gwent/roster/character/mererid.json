@@ -1,0 +1,37 @@
+{
+  "id": "mererid",
+  "origin": "W3",
+  "tier": "T3",
+  "deck": "ng-lockup",
+  "name": {
+    "en": "Mererid",
+    "ru": "Мерерид"
+  },
+  "title": {
+    "en": "chamberlain",
+    "ru": "камергер"
+  },
+  "values": {
+    "answers": 1.4,
+    "risk": -0.5
+  },
+  "signature": [
+    {
+      "text": {
+        "en": "Locks the first engine the player plays each Round",
+        "ru": "Блокирует первый движок, сыгранный игроком в каждом раунде"
+      }
+    }
+  ],
+  "flaws": [
+    {
+      "text": {
+        "en": "Protocol is predictable; a decoy played first takes the lock",
+        "ru": "Протокол предсказуем; приманка, сыгранная первой, забирает блокировку"
+      }
+    }
+  ],
+  "memory": [
+    "engine-list"
+  ]
+}

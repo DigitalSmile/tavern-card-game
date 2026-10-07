@@ -1,6 +1,7 @@
 package io.github.digitalsmile.gwent.ai.search;
 
 import io.github.digitalsmile.gwent.ai.eval.Evaluator;
+import io.github.digitalsmile.gwent.ai.policy.ActionFilter;
 import io.github.digitalsmile.gwent.rules.action.Action;
 import io.github.digitalsmile.gwent.rules.action.Action.Pass;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
@@ -31,6 +32,9 @@ import static io.github.digitalsmile.gwent.rules.state.GameState.opponent;
 /// separately; deciding between the two is the pass policy's job. `budget` caps the number of
 /// actions applied per search: past it, positions are evaluated as they stand instead of being
 /// expanded, but every action of the searched state is still tried once.
+///
+/// An [ActionFilter] (a Character's Signature rules, ADR 0099) limits the searching player's own
+/// actions at every position, so a line never holds a play the player would refuse to make.
 public final class TurnSearch {
 
     /// Default number of actions applied per search.
@@ -39,14 +43,20 @@ public final class TurnSearch {
     private final Engine engine;
     private final Evaluator evaluator;
     private final int budget;
+    private final ActionFilter filter;
 
-    public TurnSearch(Engine engine, Evaluator evaluator, int budget) {
+    public TurnSearch(Engine engine, Evaluator evaluator, int budget, ActionFilter filter) {
         this.engine = Objects.requireNonNull(engine, "engine");
         this.evaluator = Objects.requireNonNull(evaluator, "evaluator");
         if (budget < 1) {
             throw new IllegalArgumentException("budget must be positive: " + budget);
         }
         this.budget = budget;
+        this.filter = Objects.requireNonNull(filter, "filter");
+    }
+
+    public TurnSearch(Engine engine, Evaluator evaluator, int budget) {
+        this(engine, evaluator, budget, ActionFilter.NONE);
     }
 
     /// Outcome of a search.
@@ -127,7 +137,11 @@ public final class TurnSearch {
             boolean complete = true;
             Line play = null;
             Line pass = null;
-            List<Action> actions = Branching.prune(state, engine.legalActions(state));
+            var legal = engine.legalActions(state);
+            if (maximise) {
+                legal = filter.apply(state, me, legal);
+            }
+            List<Action> actions = Branching.prune(state, legal);
             for (var action : actions) {
                 var child = state.copy();
                 engine.apply(child, action);

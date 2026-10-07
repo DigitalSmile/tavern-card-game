@@ -1,0 +1,41 @@
+{
+  "id": "thirteen",
+  "origin": "W2",
+  "tier": "T2",
+  "deck": "nr-commandos",
+  "name": {
+    "en": "Thirteen",
+    "ru": "Тринадцатый"
+  },
+  "title": {
+    "en": "Blue Stripes commando",
+    "ru": "боец Синих Полосок"
+  },
+  "values": {
+    "tempo": 1.4,
+    "risk": 0.5
+  },
+  "signature": [
+    {
+      "text": {
+        "en": "Opens every Round with his highest-tempo card",
+        "ru": "Открывает каждый раунд самой сильной картой"
+      },
+      "rule": "open-with-strongest"
+    }
+  ],
+  "flaws": [
+    {
+      "text": {
+        "en": "Blind to engines; never sets up",
+        "ru": "Не видит ценности движков; никогда не готовит позицию"
+      },
+      "mask": [
+        "engine"
+      ]
+    }
+  ],
+  "memory": [
+    "bleed-rate"
+  ]
+}

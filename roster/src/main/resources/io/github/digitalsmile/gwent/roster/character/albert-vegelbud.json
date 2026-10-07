@@ -1,0 +1,39 @@
+{
+  "id": "albert-vegelbud",
+  "origin": "W3",
+  "tier": "T3",
+  "deck": "ng-status",
+  "name": {
+    "en": "Albert Vegelbud",
+    "ru": "Альберт Вегельбуд"
+  },
+  "title": {
+    "en": "masked alchemist",
+    "ru": "алхимик в маске"
+  },
+  "values": {
+    "engine": 1.4,
+    "answers": 1.4
+  },
+  "signature": [
+    {
+      "text": {
+        "en": "Never shows his win condition before Round 3",
+        "ru": "Не раскрывает свою главную карту до третьего раунда"
+      },
+      "rule": "hold-best-gold-until",
+      "round": 3
+    }
+  ],
+  "flaws": [
+    {
+      "text": {
+        "en": "Grudge: targets the player card that beat him last time, even when a better target exists",
+        "ru": "Злопамятность: бьёт по карте, что обыграла его в прошлый раз, даже если есть цель получше"
+      }
+    }
+  ],
+  "memory": [
+    "engine-list"
+  ]
+}

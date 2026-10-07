@@ -1,6 +1,7 @@
 package io.github.digitalsmile.gwent.ai.search;
 
 import io.github.digitalsmile.gwent.ai.eval.Evaluator;
+import io.github.digitalsmile.gwent.ai.policy.ActionFilter;
 import io.github.digitalsmile.gwent.rules.action.Action.Choose;
 import io.github.digitalsmile.gwent.rules.action.Action.Pass;
 import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
@@ -39,6 +40,24 @@ class TurnSearchTest {
         assertEquals(List.of(new Pass()), pass.actions());
         assertEquals(1.0, pass.value() - play.value(), 1e-9, "a kept card (8) is worth more than a 7 this turn");
         assertEquals(play, result.best());
+    }
+
+    @Test
+    void aFilterHoldsAtEveryOwnDecisionOfTheLine() {
+        // given: a Ballista (id 0) with its charge, a 2 (id 1) and a 7 (id 2) in hand, an enemy 1 (id 3);
+        // the filter bars the 7 and the order
+        var state = Given.state().melee(0, TestScripts.BALLISTA).hand(0, unit(1, 2), unit(2, 7))
+                .melee(1, unit(3, 1)).hand(1, unit(9, 1)).build();
+        state.setCharges(0, 1);
+        ActionFilter filter = (position, me, legal) -> legal.stream()
+                .filter(action -> !(action instanceof UseOrder) && !(action instanceof PlayCard(int id, var _, int _)
+                        && id == 2)).toList();
+        var filtered = new TurnSearch(engine, new Evaluator(), TurnSearch.DEFAULT_BUDGET, filter);
+        // when
+        var line = filtered.search(state, 0).play().orElseThrow();
+        // then
+        assertEquals(1, ((PlayCard) line.first()).instanceId());
+        assertTrue(line.actions().stream().noneMatch(action -> action instanceof UseOrder), line.actions().toString());
     }
 
     @Test

@@ -1,0 +1,37 @@
+{
+  "id": "tobias-hoffman",
+  "origin": "W1",
+  "tier": "T2",
+  "deck": "nr-uprising",
+  "name": {
+    "en": "Tobias Hoffman",
+    "ru": "Тобиас Гофман"
+  },
+  "title": {
+    "en": "village elder",
+    "ru": "деревенский староста"
+  },
+  "values": {
+    "tempo": 1.4
+  },
+  "signature": [
+    {
+      "text": {
+        "en": "Never dry-passes; contests every Round 1",
+        "ru": "Никогда не пасует, не сыграв карту; бьётся за каждый первый раунд"
+      },
+      "rule": "never-dry-pass"
+    }
+  ],
+  "flaws": [
+    {
+      "text": {
+        "en": "Blind to row hazards; his wide rows invite area damage",
+        "ru": "Не видит угроз на рядах; его широкие ряды напрашиваются на урон по площади"
+      },
+      "mask": [
+        "hazard"
+      ]
+    }
+  ]
+}

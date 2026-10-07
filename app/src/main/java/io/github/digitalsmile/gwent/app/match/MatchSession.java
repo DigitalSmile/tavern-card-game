@@ -82,19 +82,20 @@ public final class MatchSession {
         settle();
     }
 
-    /// A match of the starter decks with every scripted card, against `config`'s tier.
+    /// A match of the starter decks with every scripted card, against `config`'s opponent.
     public static MatchSession starter(CardData data, MatchConfig config) {
         var pool = data.pool();
         return of(data, StarterDecks.NORTHERN_REALMS.deck(pool), StarterDecks.NILFGAARD.deck(pool), config);
     }
 
     /// A match of `human`'s deck against `opponent`'s with every scripted card, against `config`'s
-    /// tier (ADR 0076: the profile's selected deck).
+    /// opponent: a tier or a Character (ADR 0076: the profile's selected deck; ADR 0099).
     public static MatchSession of(CardData data, Deck human, Deck opponent, MatchConfig config) {
         var engine = new Engine(ScriptRegistry.standard(), data.pool());
         var setup = new MatchSetup(RuleSet.STANDARD, config.matchSeed(), human, opponent);
-        var standIn = config.autoplay() ? Optional.of(config.tier().create(engine, ~config.agentSeed())) : Optional.<Agent>empty();
-        return new MatchSession(engine, setup, config.tier().create(engine, config.agentSeed()), standIn,
+        var agents = config.opponent().agents();
+        var standIn = config.autoplay() ? Optional.of(agents.create(engine, ~config.agentSeed())) : Optional.<Agent>empty();
+        return new MatchSession(engine, setup, agents.create(engine, config.agentSeed()), standIn,
                 new SecureRandom().nextLong());
     }
 

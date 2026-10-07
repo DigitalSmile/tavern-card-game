@@ -1,0 +1,37 @@
+{
+  "id": "barnabas-basil-foulty",
+  "origin": "B&W",
+  "tier": "T3",
+  "deck": "ng-control",
+  "name": {
+    "en": "Barnabas-Basil Foulty",
+    "ru": "Варнава-Базиль Фулли"
+  },
+  "title": {
+    "en": "majordomo",
+    "ru": "мажордом"
+  },
+  "values": {
+    "cards": 1.4,
+    "risk": -0.5
+  },
+  "signature": [
+    {
+      "text": {
+        "en": "Between two lines within two points, takes the one with the better worst case",
+        "ru": "Из двух ходов с разницей до двух очков выбирает тот, что лучше в худшем случае"
+      }
+    }
+  ],
+  "flaws": [
+    {
+      "text": {
+        "en": "By the book: in Modern his belief ignores Off-faction cards",
+        "ru": "По уставу: в Modern его догадки не учитывают карты чужих фракций"
+      }
+    }
+  ],
+  "memory": [
+    "pass-point"
+  ]
+}

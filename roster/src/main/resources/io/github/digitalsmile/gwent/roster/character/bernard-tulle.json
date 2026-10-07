@@ -1,0 +1,35 @@
+{
+  "id": "bernard-tulle",
+  "origin": "W3",
+  "tier": "T1",
+  "deck": "ng-starter",
+  "name": {
+    "en": "Bernard Tulle",
+    "ru": "Бернард Тулле"
+  },
+  "title": {
+    "en": "card player",
+    "ru": "картёжник"
+  },
+  "values": {
+    "finisher": 1.8
+  },
+  "signature": [
+    {
+      "text": {
+        "en": "Never plays a gold in Round 1",
+        "ru": "Никогда не играет золотые карты в первом раунде"
+      },
+      "rule": "no-gold-in",
+      "round": 1
+    }
+  ],
+  "flaws": [
+    {
+      "text": {
+        "en": "Hoards; ends short Matches with value in hand",
+        "ru": "Копит; заканчивает короткие матчи с сильными картами в руке"
+      }
+    }
+  ]
+}

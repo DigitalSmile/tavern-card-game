@@ -1,5 +1,10 @@
 package io.github.digitalsmile.gwent.ai.agent;
 
+import io.github.digitalsmile.gwent.ai.eval.Weights;
+import io.github.digitalsmile.gwent.ai.policy.ActionFilter;
+import io.github.digitalsmile.gwent.ai.policy.MulliganPolicy;
+import io.github.digitalsmile.gwent.ai.policy.PassPolicy;
+import io.github.digitalsmile.gwent.ai.search.TurnSearch;
 import io.github.digitalsmile.gwent.rules.action.Action.Choose;
 import io.github.digitalsmile.gwent.rules.action.Action.EndMulligan;
 import io.github.digitalsmile.gwent.rules.action.Action.Mulligan;
@@ -117,6 +122,30 @@ class LookaheadAgentTest {
         var state = Given.state().melee(0, unit(1, 3)).hand(0, unit(2, 5)).melee(1, unit(3, 6)).passed(1).build();
         var action = new LookaheadAgent(engine, 1).choose(state, engine.legalActions(state));
         assertEquals(1, ((PlayCard) action).instanceId());
+    }
+
+    @Test
+    void aFilterThatLeavesOnlyThePassPasses() {
+        var state = Given.state().melee(0, unit(1, 3)).hand(0, unit(2, 5)).melee(1, unit(3, 6)).passed(1).build();
+        var settings = new LookaheadAgent.Settings(Weights.DEFAULT, PassPolicy.DEFAULT, MulliganPolicy.DEFAULT,
+                TurnSearch.DEFAULT_BUDGET, true, (position, me, legal) -> List.of(new Pass()));
+        assertInstanceOf(Pass.class, new LookaheadAgent(engine, 1, settings).choose(state, engine.legalActions(state)));
+    }
+
+    @Test
+    void aFilterWithoutThePassKeepsPlayingAndKeepsToIt() {
+        // given: ahead of a passed opponent, which passes without a filter; the 9 (id 1) is barred
+        var state = Given.state().hand(0, unit(1, 2), unit(2, 9)).melee(0, unit(3, 9)).melee(1, unit(4, 4))
+                .passed(1).build();
+        ActionFilter noPassNo9 = (position, me, legal) -> legal.stream()
+                .filter(action -> !(action instanceof Pass) && !(action instanceof PlayCard(int id, var _, int _)
+                        && id == 1)).toList();
+        var settings = new LookaheadAgent.Settings(Weights.DEFAULT, PassPolicy.DEFAULT, MulliganPolicy.DEFAULT,
+                TurnSearch.DEFAULT_BUDGET, true, noPassNo9);
+        // when
+        var action = new LookaheadAgent(engine, 1, settings).choose(state, engine.legalActions(state));
+        // then
+        assertEquals(0, ((PlayCard) action).instanceId());
     }
 
     @Test

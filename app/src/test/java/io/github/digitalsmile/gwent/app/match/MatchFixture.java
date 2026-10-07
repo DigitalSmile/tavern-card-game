@@ -36,7 +36,7 @@ public final class MatchFixture {
 
     /// The starter decks with every script, against a random agent: orders, specials and choices.
     public static MatchSession starter(long seed) {
-        return MatchSession.starter(CardData.standard(), new MatchConfig(seed, seed, Tier.RANDOM, false));
+        return MatchSession.starter(CardData.standard(), new MatchConfig(seed, seed, Opponent.of(Tier.RANDOM), false));
     }
 
     /// The state of a new vanilla match as [#vanilla(long)] starts it, to set up by hand; the screen's

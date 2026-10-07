@@ -1,0 +1,37 @@
+{
+  "id": "happen",
+  "origin": "W3",
+  "tier": "T2",
+  "deck": "ng-control",
+  "name": {
+    "en": "Happen",
+    "ru": "Хаппен"
+  },
+  "title": {
+    "en": "bathhouse steward",
+    "ru": "управляющий баней"
+  },
+  "values": {
+    "cards": 1.4,
+    "risk": -0.5
+  },
+  "signature": [
+    {
+      "text": {
+        "en": "Plays every draw and hand-fixing effect before scoring",
+        "ru": "Разыгрывает всё, что тянет и правит руку, прежде чем набирать очки"
+      }
+    }
+  ],
+  "flaws": [
+    {
+      "text": {
+        "en": "Slow starts lose Round 1 on tempo",
+        "ru": "Медленный старт отдаёт первый раунд по темпу"
+      }
+    }
+  ],
+  "memory": [
+    "mulligan-pattern"
+  ]
+}

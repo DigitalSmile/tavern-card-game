@@ -1,0 +1,37 @@
+{
+  "id": "matilda-vermentino",
+  "origin": "B&W",
+  "tier": "T2",
+  "deck": "ng-knights",
+  "name": {
+    "en": "Matilda Vermentino",
+    "ru": "Матильда Верментино"
+  },
+  "title": {
+    "en": "vintner",
+    "ru": "винодел"
+  },
+  "values": {
+    "tempo": 1.4,
+    "risk": 0.5
+  },
+  "signature": [
+    {
+      "text": {
+        "en": "Riposte: when the player takes the tallest unit, her next play retakes it if any card can",
+        "ru": "Ответный удар: когда у игрока появляется сильнейший отряд, её следующий ход отбирает первенство, если это под силу хоть одной карте"
+      }
+    }
+  ],
+  "flaws": [
+    {
+      "text": {
+        "en": "Pride; can be baited into overcommitting a Round",
+        "ru": "Гордыня; её можно втянуть в лишние вложения в раунд"
+      }
+    }
+  ],
+  "memory": [
+    "max-burst"
+  ]
+}

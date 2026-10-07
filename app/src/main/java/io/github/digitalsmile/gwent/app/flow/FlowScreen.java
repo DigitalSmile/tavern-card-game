@@ -25,6 +25,7 @@ import io.github.digitalsmile.gwent.app.i18n.Msg;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.keys.Control;
 import io.github.digitalsmile.gwent.app.keys.KeyBindings;
+import io.github.digitalsmile.gwent.app.match.Opponent;
 import io.github.digitalsmile.gwent.app.match.inspect.Inspector;
 import io.github.digitalsmile.gwent.app.match.screen.InspectView;
 import io.github.digitalsmile.gwent.app.match.screen.LabelInks;
@@ -34,6 +35,7 @@ import io.github.digitalsmile.gwent.app.settings.Settings;
 import io.github.digitalsmile.gwent.app.settings.SettingsStore;
 import io.github.digitalsmile.gwent.app.settings.SettingsView;
 import io.github.digitalsmile.gwent.profile.store.ProfileStoreException;
+import io.github.digitalsmile.gwent.roster.character.CharacterProfile;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 
@@ -97,6 +99,12 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
     public static final String FREE_NEW_DECK = "free-new-deck";
     public static final String FREE_SEED = "free-seed";
     public static final String FREE_START = "free-start";
+    /// The line that says who the seated Character is (ADR 0099).
+    public static final String FREE_CHARACTER = "free-character";
+    /// The button with the Character shown, which seats it.
+    public static final String FREE_CHARACTER_SEAT = "free-character-seat";
+    public static final String FREE_CHARACTER_PREVIOUS = "free-character-previous";
+    public static final String FREE_CHARACTER_NEXT = "free-character-next";
     /// Portraits kept for the builder's grid: a few pages' worth.
     static final int PORTRAITS = 4 * CardGrid.PAGE;
 
@@ -113,15 +121,16 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
 
     /// A match to show, and how to come back from it.
     ///
-    /// @param decks the decks it is played with
-    /// @param leave goes back to the menus
-    /// @param tier  the AI free play chose (ADR 0078); the game's own otherwise
-    /// @param seed  the first match's seed free play chose; a new one otherwise
-    public record MatchStart(MatchDecks decks, Runnable leave, Optional<Tier> tier, OptionalLong seed) {
+    /// @param decks    the decks it is played with
+    /// @param leave    goes back to the menus
+    /// @param opponent the AI or the Character free play chose (ADR 0078, ADR 0099); the game's own
+    ///                 otherwise
+    /// @param seed     the first match's seed free play chose; a new one otherwise
+    public record MatchStart(MatchDecks decks, Runnable leave, Optional<Opponent> opponent, OptionalLong seed) {
         public MatchStart {
             Objects.requireNonNull(decks, "decks");
             Objects.requireNonNull(leave, "leave");
-            Objects.requireNonNull(tier, "tier");
+            Objects.requireNonNull(opponent, "opponent");
             Objects.requireNonNull(seed, "seed");
         }
     }
@@ -145,6 +154,7 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
     public static String tierId(Tier tier) {
         return "free-ai-" + tier.name().toLowerCase(Locale.ROOT);
     }
+
 
     /// The id of `action`'s control on the free-play deck at `index`.
     public static String freeDeckId(int index, String action) {
@@ -177,10 +187,12 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
         };
         private final Set<Integer> asked = new HashSet<>();
         /// Free play's choices: the decks by their place in [FlowController#freePlayChoices], the
-        /// AI, and the seed as typed.
+        /// opponent, and the seed as typed.
         private int yours;
         private int theirs = -1;
-        private Tier tier = Tier.LOOKAHEAD;
+        private Opponent opponent = Opponent.of(Tier.LOOKAHEAD);
+        /// The Character the stepper shows, by its place in the roster.
+        private int browsed;
         private String seed = "";
         /// This screen's answer to the keys while it is mounted (ADR 0087).
         private Optional<KeyBindings.Binding> keys = Optional.empty();
@@ -426,8 +438,8 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
             nameProblem = false;
         }
 
-        /// Free play (ADR 0078): both decks, the AI and the seed, Play; the free-play decks with New,
-        /// Edit and Delete.
+        /// Free play (ADR 0078): both decks, the AI or a Character (ADR 0099) and the seed, Play; the
+        /// free-play decks with New, Edit and Delete.
         private List<Widget> freePlay() {
             var lines = new ArrayList<Widget>();
             lines.add(title(Msg.FREE_TITLE));
@@ -444,14 +456,16 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
             lines.add(factionRow("theirs", choices, theirs, index -> theirs = index));
             lines.add(choiceRow("theirs", choices, theirs, index -> theirs = index));
             lines.add(new Text(texts().get(Msg.FREE_AI), Attributes.NONE.classes("home-label")));
-            var tiers = new ArrayList<Widget>();
+            var opponents = new ArrayList<Widget>();
             for (var option : Tier.values()) {
-                boolean on = option == tier;
-                tiers.add(new Button(texts().get(option == Tier.RANDOM ? Msg.FREE_AI_RANDOM : Msg.FREE_AI_LOOKAHEAD),
-                        () -> setState(() -> tier = option)).disabled(on)
+                boolean on = opponent.equals(Opponent.of(option));
+                opponents.add(new Button(texts().get(option == Tier.RANDOM ? Msg.FREE_AI_RANDOM : Msg.FREE_AI_LOOKAHEAD),
+                        () -> setState(() -> opponent = Opponent.of(option))).disabled(on)
                         .withAttributes(Attributes.NONE.id(tierId(option)).classes(on ? "primary" : "outlined")));
             }
-            lines.add(new Row(tiers, Attributes.NONE.classes("home-row")));
+            opponents.addAll(characterStepper(choices));
+            lines.add(new Row(opponents, Attributes.NONE.classes("home-row")));
+            characterNote().ifPresent(lines::add);
             lines.add(new Row(List.of(
                     new Text(texts().get(Msg.FREE_SEED), Attributes.NONE.classes("home-label")),
                     new TextInput(seed, typed -> seed = typed).filter(TextFilter.DIGITS).maxLength(18)
@@ -476,6 +490,46 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
                     Attributes.NONE.classes("home-row")));
             problem().ifPresent(lines::add);
             return lines;
+        }
+
+        /// The Character free play may seat (ADR 0099), stepped through the roster with ◀ ▶: pressing
+        /// the name, or stepping, seats it and puts its deck on the opponent's side.
+        private List<Widget> characterStepper(List<DeckChoice> choices) {
+            var characters = flow.characters();
+            browsed = Math.floorMod(browsed, characters.size());
+            var shown = characters.get(browsed);
+            boolean seated = opponent.equals(Opponent.of(shown));
+            return List.of(
+                    new Button("◀", () -> setState(() -> step(choices, -1)))
+                            .withAttributes(Attributes.NONE.id(FREE_CHARACTER_PREVIOUS).classes("outlined")),
+                    new Button(shown.name().in(settings.language().code()), () -> setState(() -> seat(choices, shown)))
+                            .disabled(seated).withAttributes(Attributes.NONE.id(FREE_CHARACTER_SEAT)
+                                    .classes(seated ? "primary" : "outlined")),
+                    new Button("▶", () -> setState(() -> step(choices, 1)))
+                            .withAttributes(Attributes.NONE.id(FREE_CHARACTER_NEXT).classes("outlined")));
+        }
+
+        /// Who the seated Character is, if one is.
+        private Optional<Widget> characterNote() {
+            var code = settings.language().code();
+            return opponent instanceof Opponent.OfCharacter(var character)
+                    ? Optional.of(new Text(texts().get(Msg.FREE_CHARACTER_NOTE, character.name().in(code),
+                    character.title().in(code), character.tier().number(), character.deck().name(code)),
+                    Attributes.NONE.id(FREE_CHARACTER).classes("home-note")))
+                    : Optional.empty();
+        }
+
+        /// Seats the Character `by` steps along the roster.
+        private void step(List<DeckChoice> choices, int by) {
+            var characters = flow.characters();
+            browsed = Math.floorMod(browsed + by, characters.size());
+            seat(choices, characters.get(browsed));
+        }
+
+        /// Seats `character` and puts its deck on the opponent's side.
+        private void seat(List<DeckChoice> choices, CharacterProfile character) {
+            opponent = Opponent.of(character);
+            FlowController.deckOf(choices, character).ifPresent(index -> theirs = index);
         }
 
         /// The factions with decks for `side`; pressing one puts its first deck on that side.
@@ -532,14 +586,15 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
                     Attributes.NONE.id(freeDeckId(index, "row")).classes("home-deck"));
         }
 
-        /// Starts free play's match with the chosen decks, AI and seed.
+        /// Starts free play's match with the chosen decks, opponent and seed.
         private void freePlay(List<DeckChoice> choices) {
             var mine = choices.get(yours);
             var other = choices.get(theirs);
             var decks = new MatchDecks(mine.deck(), mine.name(), other.deck(), other.name());
             var chosen = seed.isBlank() ? OptionalLong.empty() : OptionalLong.of(Long.parseLong(seed.strip()));
             page = new Flow.Playing(decks);
-            playing = Optional.of(widget().match().apply(new MatchStart(decks, this::leave, Optional.of(tier), chosen)));
+            playing = Optional.of(widget().match().apply(new MatchStart(decks, this::leave, Optional.of(opponent),
+                    chosen)));
         }
 
         /// The portrait of `card` with its printed numbers, asked for the first time it is shown.

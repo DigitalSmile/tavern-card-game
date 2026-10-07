@@ -1,0 +1,39 @@
+{
+  "id": "velerad",
+  "origin": "W1",
+  "tier": "T4",
+  "deck": "nr-orders",
+  "name": {
+    "en": "Velerad",
+    "ru": "Велерад"
+  },
+  "title": {
+    "en": "burgomeister",
+    "ru": "бургомистр"
+  },
+  "values": {
+    "tempo": 1.4,
+    "cards": 1.4
+  },
+  "signature": [
+    {
+      "text": {
+        "en": "Never bleeds past card parity",
+        "ru": "Никогда не тянет раунд дальше равенства карт"
+      },
+      "rule": "stop-at-card-parity"
+    }
+  ],
+  "flaws": [
+    {
+      "text": {
+        "en": "Bureaucrat: changes Plan at most once per Match",
+        "ru": "Бюрократ: меняет план не больше одного раза за матч"
+      }
+    }
+  ],
+  "memory": [
+    "engine-list",
+    "decklist"
+  ]
+}

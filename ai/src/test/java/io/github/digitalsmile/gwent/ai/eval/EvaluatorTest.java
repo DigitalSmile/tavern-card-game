@@ -89,8 +89,36 @@ class EvaluatorTest {
     }
 
     @Test
+    void tempoScalesTheBoardAndHazardTheRowEffects() {
+        var state = Given.state().melee(0, unit(1, 5)).melee(1, unit(2, 2)).build();
+        state.setRowEffect(0, Row.MELEE, Optional.of(RowEffect.FROST), 2);
+        var weights = new Weights(8, 60, 0.5, 3, 1, 0.5, 2, 0, 0);
+        assertEquals(2 * 3, new Evaluator(weights).evaluate(state, state, 0), "Frost's 4 is not counted");
+        assertEquals(3 - 4, evaluator.evaluate(state, state, 0));
+    }
+
+    @Test
+    void holdCountsTheOwnHandsProvisionsWhileALaterRoundCanUseThem() {
+        // given: player 0 holds two 4-provision cards, player 1 one
+        var given = Given.state().hand(0, unit(1, 1), unit(2, 1)).hand(1, unit(3, 1));
+        var holding = new Evaluator(new Weights(8, 60, 0.5, 3, 1, 0.5, 1, 1, 0.5));
+        var first = given.build();
+        assertEquals(8 + 0.5 * 8, holding.evaluate(first, first, 0));
+        assertEquals(-8 + 0.5 * 4, holding.evaluate(first, first, 1), "the evaluating side holds only its own hand");
+        // then: up a round it still holds; when losing the round loses the match, or in the last, not
+        var up = given.round(2, 0).roundWins(1, 0).build();
+        assertEquals(8 + 0.5 * 8, holding.evaluate(up, up, 0));
+        var down = given.round(2, 0).roundWins(0, 1).build();
+        assertEquals(8, holding.evaluate(down, down, 0));
+        var last = given.round(3, 0).roundWins(1, 1).build();
+        assertEquals(8, holding.evaluate(last, last, 0));
+    }
+
+    @Test
     void weightsMustNotBeNegative() {
         assertThrows(IllegalArgumentException.class, () -> new Weights(-1, 60, 0.5, 3, 1, 0.5));
+        assertThrows(IllegalArgumentException.class, () -> new Weights(8, 60, 0.5, 3, 1, 0.5, 1, 1, -1));
+        assertEquals(new Weights(8, 60, 0.5, 3, 1, 0.5, 1, 1, 0), Weights.DEFAULT);
         assertEquals(Weights.DEFAULT, new Evaluator().weights());
     }
 }

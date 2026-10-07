@@ -321,6 +321,7 @@ public enum Msg {
     FREE_AI,
     FREE_AI_RANDOM,
     FREE_AI_LOOKAHEAD,
+    FREE_CHARACTER_NOTE,
     FREE_SEED,
     FREE_SEED_HINT,
     FREE_DECKS,

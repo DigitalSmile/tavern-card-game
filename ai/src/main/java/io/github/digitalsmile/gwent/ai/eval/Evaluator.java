@@ -18,9 +18,11 @@ import static io.github.digitalsmile.gwent.rules.state.GameState.opponent;
 /// - Otherwise: score difference, card advantage and engine value (armor, Shield,
 ///   Vitality/Bleeding, unused Order and leader charges; a cooldown order counts as one charge,
 ///   minus the damage the row effects on the side's rows are still expected to deal) of each side.
+/// - With a [Weights#hold], the provisions of the cards in `me`'s own hand while a later round can
+///   still use them (ADR 0099: a Character's `finisher`).
 ///
-/// Only public information is read (board, hand and deck sizes, round wins), so the evaluation
-/// is the same on a sampled copy and on the real state.
+/// Only public information and `me`'s own hand are read (board, hand and deck sizes, round wins),
+/// so the evaluation is the same on a sampled copy and on the real state.
 public final class Evaluator {
 
     /// Value of winning the match; beyond any reachable board value.
@@ -47,12 +49,30 @@ public final class Evaluator {
             int winner = leaf.result().get().winner();
             return winner < 0 ? 0 : winner == me ? WIN : -WIN;
         }
-        double value = weights.card() * (leaf.zoneSize(me, Zone.HAND) - leaf.zoneSize(opp, Zone.HAND));
+        double value = weights.card() * (leaf.zoneSize(me, Zone.HAND) - leaf.zoneSize(opp, Zone.HAND))
+                + held(leaf, me);
         if (leaf.round() != root.round()) {
             int gained = (leaf.roundWins(me) - root.roundWins(me)) - (leaf.roundWins(opp) - root.roundWins(opp));
             return value + weights.roundWin() * gained;
         }
-        return value + leaf.score(me) - leaf.score(opp) + engine(leaf, me) - engine(leaf, opp);
+        return value + weights.tempo() * (leaf.score(me) - leaf.score(opp)) + engine(leaf, me) - engine(leaf, opp);
+    }
+
+    /// What `me`'s hand is worth kept for a later round: [Weights#hold] per provision point, unless
+    /// the round is the last or losing it loses the match.
+    double held(GameState state, int me) {
+        if (weights.hold() == 0) {
+            return 0;
+        }
+        var rules = state.rules();
+        if (state.round() >= rules.maxRounds() || state.roundWins(opponent(me)) >= rules.roundsToWin() - 1) {
+            return 0;
+        }
+        int provisions = 0;
+        for (int id : state.cards(me, Zone.HAND)) {
+            provisions += state.def(id).provision();
+        }
+        return weights.hold() * provisions;
     }
 
     /// Points a side is expected to gain later from what is on its board and in its command zone.
@@ -79,7 +99,8 @@ public final class Evaluator {
         for (var row : Row.values()) {
             var effect = state.rowEffect(side, row);
             if (effect.isPresent()) {
-                value -= effect.get().expectedDamage(Board.row(state, side, row).size(), state.rowEffectTurns(side, row));
+                value -= weights.hazard() * effect.get().expectedDamage(Board.row(state, side, row).size(),
+                        state.rowEffectTurns(side, row));
             }
         }
         return value;

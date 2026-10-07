@@ -1,0 +1,49 @@
+{
+  "id": "raymond-maarloeve",
+  "origin": "W1",
+  "tier": "T4",
+  "deck": "nr-control",
+  "name": {
+    "en": "Raymond Maarloeve",
+    "ru": "Раймонд Маарлоэве"
+  },
+  "title": {
+    "en": "detective",
+    "ru": "сыщик"
+  },
+  "values": {
+    "cards": 1.4,
+    "answers": 1.4
+  },
+  "signature": [
+    {
+      "text": {
+        "en": "Holds the leader ability until Round 3 unless the Match would be lost",
+        "ru": "Бережёт способность лидера до третьего раунда, если только матч не под угрозой"
+      },
+      "rule": "no-leader-before",
+      "round": 3,
+      "unless-losing": true
+    },
+    {
+      "text": {
+        "en": "Passes when his belief puts the player's winning reply under 20%",
+        "ru": "Пасует, когда шанс игрока на победный ответ, по его оценке, ниже 20%"
+      }
+    }
+  ],
+  "flaws": [
+    {
+      "text": {
+        "en": "His belief assumes a consistent list; an off-archetype tech card beats it once",
+        "ru": "Ждёт от колоды последовательности; неожиданная техкарта обманывает его один раз"
+      }
+    }
+  ],
+  "memory": [
+    "decklist",
+    "pass-point",
+    "mulligan-pattern",
+    "bleed-rate"
+  ]
+}

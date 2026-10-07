@@ -14,6 +14,8 @@ import io.github.digitalsmile.gwent.profile.store.Loaded.Missing;
 import io.github.digitalsmile.gwent.profile.store.Loaded.Unreadable;
 import io.github.digitalsmile.gwent.profile.store.ProfileStore;
 import io.github.digitalsmile.gwent.profile.store.ProfileStoreException;
+import io.github.digitalsmile.gwent.roster.character.CharacterProfile;
+import io.github.digitalsmile.gwent.roster.character.Roster;
 import io.github.digitalsmile.gwent.roster.deck.DeckPool;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.card.Faction;
@@ -145,7 +147,8 @@ public final class FlowController {
     public List<DeckChoice> freePlayChoices(String code) {
         var choices = new ArrayList<DeckChoice>();
         for (var deck : DeckPool.standard().all()) {
-            choices.add(new DeckChoice(deck.name(code), deck.faction(), deck.deck(pool), DeckChoice.Origin.PREDEFINED));
+            choices.add(new DeckChoice(deck.name(code), deck.faction(), deck.deck(pool), DeckChoice.Origin.PREDEFINED,
+                    Optional.of(deck.id())));
         }
         for (var row : decks()) {
             if (row.playable()) {
@@ -160,6 +163,22 @@ public final class FlowController {
                             DeckChoice.Origin.COLLECTION)));
         }
         return choices;
+    }
+
+    /// The Characters free play may seat (ADR 0099), in the roster's order.
+    public List<CharacterProfile> characters() {
+        return Roster.standard().all();
+    }
+
+    /// The place among `choices` of the deck `character` plays, if it is there.
+    public static OptionalInt deckOf(List<DeckChoice> choices, CharacterProfile character) {
+        var id = Optional.of(character.deck().id());
+        for (int i = 0; i < choices.size(); i++) {
+            if (choices.get(i).poolId().equals(id)) {
+                return OptionalInt.of(i);
+            }
+        }
+        return OptionalInt.empty();
     }
 
     /// Free play's opponent for `choices.get(yours)`: the first choice of another faction, else the

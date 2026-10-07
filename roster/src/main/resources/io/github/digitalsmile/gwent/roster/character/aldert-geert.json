@@ -1,0 +1,41 @@
+{
+  "id": "aldert-geert",
+  "origin": "W3",
+  "tier": "T1",
+  "deck": "nr-starter",
+  "name": {
+    "en": "Aldert Geert",
+    "ru": "Альдерт Геерт"
+  },
+  "title": {
+    "en": "scholar",
+    "ru": "учёный"
+  },
+  "values": {
+    "tempo": 1.4,
+    "cards": 0.2,
+    "engine": 0.2,
+    "answers": 0.2,
+    "finisher": 0.2
+  },
+  "signature": [
+    {
+      "text": {
+        "en": "Passes as soon as he leads after the player has passed",
+        "ru": "Пасует, как только выходит вперёд после паса игрока"
+      },
+      "rule": "pass-when-ahead-after-their-pass"
+    }
+  ],
+  "flaws": [
+    {
+      "text": {
+        "en": "No Round planning; ignores card advantage",
+        "ru": "Не планирует раунды; не считает карты в руке"
+      },
+      "mask": [
+        "cards"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "id": "stjepan",
+  "origin": "W3",
+  "tier": "T1",
+  "deck": "nr-starter",
+  "name": {
+    "en": "Stjepan",
+    "ru": "Стьепан"
+  },
+  "title": {
+    "en": "innkeeper",
+    "ru": "трактирщик"
+  },
+  "values": {
+    "finisher": 1.4
+  },
+  "signature": [
+    {
+      "text": {
+        "en": "Never uses the leader ability before Round 3",
+        "ru": "Не применяет способность лидера до третьего раунда"
+      },
+      "rule": "no-leader-before",
+      "round": 3
+    }
+  ],
+  "flaws": [
+    {
+      "text": {
+        "en": "Does not count cards: his belief ignores cards already seen",
+        "ru": "Не считает карты: его догадки не учитывают уже сыгранные"
+      }
+    }
+  ]
+}

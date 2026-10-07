@@ -1,0 +1,40 @@
+{
+  "id": "zyvik",
+  "origin": "W2",
+  "tier": "T2",
+  "deck": "nr-siege",
+  "name": {
+    "en": "Zyvik",
+    "ru": "Зивик"
+  },
+  "title": {
+    "en": "Kaedweni sergeant",
+    "ru": "каэдвенский сержант"
+  },
+  "values": {
+    "tempo": 1.4,
+    "cards": 0.6,
+    "risk": 0.5
+  },
+  "signature": [
+    {
+      "text": {
+        "en": "Never passes first in Round 1",
+        "ru": "Никогда не пасует первым в первом раунде"
+      },
+      "rule": "never-pass-first",
+      "round": 1
+    }
+  ],
+  "flaws": [
+    {
+      "text": {
+        "en": "Tilt: every gold he loses raises his risk",
+        "ru": "Азарт: каждая потерянная золотая карта поднимает его риск"
+      }
+    }
+  ],
+  "memory": [
+    "pass-point"
+  ]
+}

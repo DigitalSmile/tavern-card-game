@@ -5,13 +5,14 @@ import io.github.digitalsmile.gwent.rules.engine.Engine;
 import java.util.Locale;
 
 /// AI tiers of plan section 7 that exist so far.
-public enum Tier {
+public enum Tier implements AgentFactory {
     /// Random legal actions ([RandomAgent]).
     RANDOM,
     /// One-turn lookahead with rule-based pass and mulligan ([LookaheadAgent]).
     LOOKAHEAD;
 
     /// A new agent of this tier for a match run by `engine`.
+    @Override
     public Agent create(Engine engine, long seed) {
         return switch (this) {
             case RANDOM -> new RandomAgent(seed);

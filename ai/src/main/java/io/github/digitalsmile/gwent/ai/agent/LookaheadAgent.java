@@ -2,6 +2,7 @@ package io.github.digitalsmile.gwent.ai.agent;
 
 import io.github.digitalsmile.gwent.ai.eval.Evaluator;
 import io.github.digitalsmile.gwent.ai.eval.Weights;
+import io.github.digitalsmile.gwent.ai.policy.ActionFilter;
 import io.github.digitalsmile.gwent.ai.policy.MulliganPolicy;
 import io.github.digitalsmile.gwent.ai.policy.PassPolicy;
 import io.github.digitalsmile.gwent.ai.sampling.Determinizer;
@@ -36,6 +37,10 @@ import java.util.OptionalInt;
 /// previous search has already seen. Without it, every decision draws a new sample.
 ///
 /// The agent's own [Pcg32] drives the sampling, so a seed reproduces its play.
+///
+/// A Character (ADR 0099) plays as this agent with its [Settings#filter]: outside the mulligan the
+/// legal actions are filtered first, and the search keeps to the filter on every own decision. A
+/// filter that leaves one action decides alone; one that leaves out [Pass] keeps the agent playing.
 public final class LookaheadAgent implements Agent {
 
     /// Tunables of tier 1.
@@ -45,7 +50,9 @@ public final class LookaheadAgent implements Agent {
     /// @param mulligan mulligan rules
     /// @param budget   actions the search may apply per decision
     /// @param turnPlan one sample and one search memory per turn instead of per decision
-    public record Settings(Weights weights, PassPolicy pass, MulliganPolicy mulligan, int budget, boolean turnPlan) {
+    /// @param filter   hard rules on the agent's own actions
+    public record Settings(Weights weights, PassPolicy pass, MulliganPolicy mulligan, int budget, boolean turnPlan,
+                           ActionFilter filter) {
 
         public static final Settings DEFAULT = new Settings(Weights.DEFAULT, PassPolicy.DEFAULT, MulliganPolicy.DEFAULT,
                 TurnSearch.DEFAULT_BUDGET, true);
@@ -54,6 +61,12 @@ public final class LookaheadAgent implements Agent {
             Objects.requireNonNull(weights, "weights");
             Objects.requireNonNull(pass, "pass");
             Objects.requireNonNull(mulligan, "mulligan");
+            Objects.requireNonNull(filter, "filter");
+        }
+
+        /// Settings without hard rules.
+        public Settings(Weights weights, PassPolicy pass, MulliganPolicy mulligan, int budget, boolean turnPlan) {
+            this(weights, pass, mulligan, budget, turnPlan, ActionFilter.NONE);
         }
     }
 
@@ -68,7 +81,7 @@ public final class LookaheadAgent implements Agent {
     /// @param seed   seed of the agent's own PRNG
     public LookaheadAgent(Engine engine, long seed, Settings settings) {
         this.settings = Objects.requireNonNull(settings, "settings");
-        this.search = new TurnSearch(engine, new Evaluator(settings.weights()), settings.budget());
+        this.search = new TurnSearch(engine, new Evaluator(settings.weights()), settings.budget(), settings.filter());
         this.rng = Pcg32.seeded(seed);
     }
 
@@ -88,9 +101,13 @@ public final class LookaheadAgent implements Agent {
         if (state.phase() == Phase.MULLIGAN) {
             return mulligan(state, me, legalActions);
         }
+        var allowed = settings.filter().apply(state, me, legalActions);
+        if (allowed.size() == 1) {
+            return allowed.getFirst();
+        }
         var result = settings.turnPlan() ? searchWithTurnPlan(state, me)
                 : search.search(Determinizer.sample(state, me, rng), me);
-        if (!legalActions.contains(new Pass())) {
+        if (!allowed.contains(new Pass())) {
             return result.best().first();
         }
         var projected = result.play().map(line -> OptionalInt.of(line.margin())).orElse(OptionalInt.empty());
