@@ -97,6 +97,37 @@ text-input {
               0 12px 32px rgba(0, 0, 0, 0.65);
 }
 
+/* The cross that closes a panel (ADR 0088): in the panel's upper right corner, over its edge
+   line, a small square plate with the gold edge of the buttons. The panels that have one are
+   positioned for it. */
+#menu-panel,
+#inspect-panel,
+#browse-panel,
+#home-panel,
+#collection {
+  position: relative;
+}
+
+button.panel-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  padding: 0;
+  font-size: 20px;
+  line-height: 20px;
+  background: rgba(20, 14, 10, 0.75);
+  border: 1px solid var(--gw-gold-faint);
+  color: #D8C078;
+}
+
+button.panel-close:hover {
+  border-color: var(--gw-gold);
+  color: var(--gw-gold-bright);
+}
+
 #match-card {
   background: linear-gradient(180deg, rgba(36, 26, 18, 0.88) 0%, rgba(14, 10, 7, 0.88) 100%);
   border: 1px solid var(--gw-gold-faint);

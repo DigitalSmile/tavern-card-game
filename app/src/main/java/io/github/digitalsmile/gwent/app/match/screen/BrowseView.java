@@ -17,6 +17,7 @@ import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.match.browse.Browse;
 import io.github.digitalsmile.gwent.app.match.browse.CardFilter;
 import io.github.digitalsmile.gwent.app.match.pick.PickCard;
+import io.github.digitalsmile.gwent.app.panel.CloseCross;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -78,7 +79,8 @@ public final class BrowseView {
             lines.add(new Scroll(List.of(new Column(rows, Attributes.NONE.classes("browse-rows"))), ScrollAxis.VERTICAL,
                     Attributes.NONE.classes("browse-scroll")));
         }
-        lines.add(new Button(texts.get(Msg.MENU_CLOSE), close).withAttributes(Attributes.NONE.id(CLOSE)));
+        // Last, so that it is drawn over the panel's own lines (ADR 0088).
+        lines.add(CloseCross.of(CLOSE, close));
         return new HudPanel(List.of(new Column(lines, Attributes.NONE.id(PANEL))), Attributes.NONE.id(SCRIM));
     }
 

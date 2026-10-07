@@ -332,6 +332,30 @@ class HomeScreenTest {
     }
 
     @Test
+    void theCrossClosesTheDeckListTheCollectionAndFreePlay() {
+        var profiles = ProfileStore.inMemory();
+        profiles.save(Profile.starting(StarterDecks.NILFGAARD));
+        open(profiles);
+        assertTrue(session.byId(HomeScreen.CLOSE).isEmpty(), "nothing to close on the main menu");
+        for (var page : List.of(HomeScreen.DECKS, HomeScreen.FREE_PLAY)) {
+            click(page);
+            click(HomeScreen.CLOSE);
+            assertTrue(session.byId(HomeScreen.PLAY).isPresent(), "the cross of " + page + ": the main menu");
+        }
+        click(HomeScreen.DECKS);
+        click(HomeScreen.NEW_DECK);
+        click(HomeScreen.CLOSE);
+        assertTrue(session.byId(HomeScreen.deckId(0, "edit")).isPresent(), "a new deck's cross: the deck list");
+        click(HomeScreen.BACK);
+        click(HomeScreen.COLLECTION);
+        click(CollectionView.CLOSE);
+        assertTrue(session.byId(HomeScreen.PLAY).isPresent(), "the collection's cross: the main menu");
+        click(HomeScreen.DECKS);
+        click(HomeScreen.deckId(0, "edit"));
+        assertTrue(session.byId(HomeScreen.CLOSE).isEmpty(), "no cross on the builder, whose Cancel loses changes");
+    }
+
+    @Test
     void exitQuitsFromTheMainMenu() {
         var profiles = ProfileStore.inMemory();
         profiles.save(Profile.starting(StarterDecks.NORTHERN_REALMS));

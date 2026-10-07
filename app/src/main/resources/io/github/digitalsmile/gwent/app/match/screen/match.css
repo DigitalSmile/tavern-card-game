@@ -257,12 +257,6 @@
   bottom: 14px;
 }
 
-#inspect-close {
-  align-self: flex-start;
-  min-width: 140px;
-  margin-top: 8px;
-}
-
 /* The card picker (ADR 0057; design system 9.2): the mulligan and choices of cards off the table,
    on a scrim over the dimmed board; hidden, a button by the menu brings it back. The board behind
    the picker, the browser and the inspect view is blurred and dimmed by the post chain (ADR 0067),

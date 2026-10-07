@@ -1,8 +1,8 @@
 package io.github.digitalsmile.gwent.app.match.screen;
 
-import dev.goldberry.css.Stylesheet;
-import dev.goldberry.css.Theme;
-import dev.goldberry.css.cascade.CascadeLayer;
+
+
+
 import dev.goldberry.gpu.video.VideoImage;
 import dev.goldberry.image.Image;
 import dev.goldberry.input.event.PointerEvent;
@@ -16,7 +16,8 @@ import dev.goldberry.offscreen.Offscreen;
 import dev.goldberry.offscreen.Session;
 import dev.goldberry.widget.Element;
 import dev.goldberry.widget.semantics.Role;
-import dev.goldberry.widgets.Controls;
+
+import io.github.digitalsmile.gwent.app.theme.GwentStyle;
 import io.github.digitalsmile.gwent.app.card.face.CardFaces;
 import io.github.digitalsmile.gwent.app.card.face.CardStyle;
 import io.github.digitalsmile.gwent.app.card.face.FaceKey;
@@ -169,8 +170,8 @@ class MatchScreenTest {
 
     @BeforeEach
     void open() {
-        var sheets = new ArrayList<Stylesheet>(Controls.stylesheets(Theme.NORD_DARK));
-        sheets.add(Stylesheet.resource(CascadeLayer.APPLICATION, MatchScreen.class, "match.css"));
+        // The game's own cascade, its theme included (ADR 0088).
+        var sheets = GwentStyle.stylesheets();
         AiRunner queued = (turn, answer) -> pending.add(new Pending(turn, answer));
         session = Offscreen.of(WIDTH, HEIGHT).stylesheets(sheets).session(new MatchScreen(
                 _ -> MatchFixture.controller(MatchFixture.vanilla(61)), queued, LabelInks.of(ColorTokens.bundled()),
@@ -553,6 +554,48 @@ class MatchScreenTest {
         assertTrue(session.byId(BrowseView.SCRIM).isEmpty(), "and again closes it");
         session.key(Key.H).frame();
         assertTrue(session.byId(PickView.PANEL).isPresent(), "H brings the picker back");
+    }
+
+    @Test
+    void theMenuTheBrowserAndTheInspectViewCloseByTheCrossInTheirUpperRightCorner() {
+        answerTheAi();
+        session.click(session.byId(PickView.HIDE).orElseThrow());
+        session.frame();
+        session.click(session.byId(MatchMenu.BUTTON).orElseThrow());
+        session.frame();
+        assertInTheUpperRightCorner(MatchMenu.CLOSE, MatchMenu.PANEL);
+        session.click(session.byId(MatchMenu.CLOSE).orElseThrow());
+        session.frame();
+        assertFalse(state.menuOpen());
+
+        session.key(Key.G).frame();
+        assertInTheUpperRightCorner(BrowseView.CLOSE, BrowseView.PANEL);
+        session.click(session.byId(BrowseView.CLOSE).orElseThrow());
+        session.frame();
+        assertTrue(session.byId(BrowseView.SCRIM).isEmpty());
+
+        var match = state.controller().session();
+        var at = cardScreen(match.state().cards(MatchSession.HUMAN, Zone.HAND)[0]);
+        session.router().pointerPressed(at[0], at[1], PointerEvent.Button.SECONDARY, 1);
+        session.router().pointerReleased(at[0], at[1], PointerEvent.Button.SECONDARY, 1);
+        session.frame();
+        assertInTheUpperRightCorner(InspectView.CLOSE, InspectView.PANEL);
+        session.click(session.byId(InspectView.CLOSE).orElseThrow());
+        session.frame();
+        assertTrue(session.byId(InspectView.SCRIM).isEmpty());
+    }
+
+    /// The cross `cross` lies in the upper right corner of `panel`, inside it (ADR 0088). Within the
+    /// panel's padding and a little more: GB-023 measures its 10 px from inside the padding (up to
+    /// 32 px), the documented rule from the panel's edge.
+    private void assertInTheUpperRightCorner(String cross, String panel) {
+        var at = region(cross);
+        var in = region(panel);
+        assertTrue(at.left() >= in.left() && at.top() >= in.top() && at.left() + at.width() <= in.left() + in.width()
+                && at.top() + at.height() <= in.top() + in.height(), cross + " " + at + " inside " + panel + " " + in);
+        assertTrue(in.left() + in.width() - (at.left() + at.width()) <= 48, cross + " at the right: " + at + " in " + in);
+        assertTrue(at.top() - in.top() <= 48, cross + " at the top: " + at + " in " + in);
+        assertTrue(at.width() <= 40 && at.height() <= 40, cross + " small: " + at);
     }
 
     @Test

@@ -1,10 +1,11 @@
 package io.github.digitalsmile.gwent.app.match.screen;
 
-import dev.goldberry.css.Stylesheet;
-import dev.goldberry.css.Theme;
-import dev.goldberry.css.cascade.CascadeLayer;
+
+
+
 import dev.goldberry.offscreen.Offscreen;
-import dev.goldberry.widgets.Controls;
+
+import io.github.digitalsmile.gwent.app.theme.GwentStyle;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.match.browse.Browse;
 import io.github.digitalsmile.gwent.app.match.browse.CardFilter;
@@ -34,8 +35,8 @@ class BrowseViewTest {
     private static final CardDetails.Stats STATS = new CardDetails.Stats(true, 5, 4, 0, 6, false);
 
     private static Offscreen screen() {
-        var sheets = new ArrayList<Stylesheet>(Controls.stylesheets(Theme.NORD_DARK));
-        sheets.add(Stylesheet.resource(CascadeLayer.APPLICATION, MatchScreen.class, "match.css"));
+        // The game's own cascade, its theme included (ADR 0088).
+        var sheets = GwentStyle.stylesheets();
         return Offscreen.of(1600, 900).stylesheets(sheets);
     }
 

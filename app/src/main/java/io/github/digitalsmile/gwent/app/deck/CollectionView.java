@@ -15,6 +15,7 @@ import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.match.inspect.Inspector;
 import io.github.digitalsmile.gwent.app.match.screen.InspectView;
 import io.github.digitalsmile.gwent.app.match.screen.LabelInks;
+import io.github.digitalsmile.gwent.app.panel.CloseCross;
 import io.github.digitalsmile.gwent.profile.browse.CardQuery;
 import io.github.digitalsmile.gwent.profile.browse.CollectionCard;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
@@ -38,6 +39,7 @@ public final class CollectionView {
     public static final String ROOT = "collection";
     public static final String OWNED = "collection-owned";
     public static final String BACK = "collection-back";
+    public static final String CLOSE = "collection-close";
 
     private CollectionView() {
     }
@@ -107,6 +109,7 @@ public final class CollectionView {
         lines.add(new Column(rows, Attributes.NONE.classes("builder-cards")));
         lines.add(DeckBuilderView.pager(browser.page(), browser.pages(names), texts, actions.page()));
         lines.add(new Button(texts.get(Msg.DECKS_BACK), actions.back()).withAttributes(Attributes.NONE.id(BACK)));
+        lines.add(CloseCross.of(CLOSE, actions.back()));
         return new Column(lines, Attributes.NONE.id(ROOT));
     }
 

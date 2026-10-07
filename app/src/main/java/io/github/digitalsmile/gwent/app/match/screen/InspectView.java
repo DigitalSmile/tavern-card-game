@@ -12,7 +12,6 @@ import dev.goldberry.render.model.LogicalSize;
 import dev.goldberry.text.font.Font;
 import dev.goldberry.widget.Widget;
 import dev.goldberry.widget.attr.Attributes;
-import dev.goldberry.widgets.controls.button.Button;
 import dev.goldberry.widgets.core.Column;
 import dev.goldberry.widgets.core.Row;
 import dev.goldberry.widgets.core.Stack;
@@ -25,6 +24,7 @@ import io.github.digitalsmile.gwent.app.i18n.Msg;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.match.inspect.AbilityText;
 import io.github.digitalsmile.gwent.app.match.inspect.CardDetails;
+import io.github.digitalsmile.gwent.app.panel.CloseCross;
 import io.github.digitalsmile.gwent.faces.layout.FrameKeys;
 import io.github.digitalsmile.gwent.render.face.NumberSheet;
 
@@ -99,14 +99,14 @@ public final class InspectView {
         if (!details.flavor().isEmpty()) {
             lines.add(new Text(details.flavor(), Attributes.NONE.classes("inspect-flavor")));
         }
-        lines.add(new Button(texts.get(Msg.MENU_CLOSE), close).withAttributes(Attributes.NONE.id(CLOSE)));
         var face = moving.<Widget>map(found -> new Stack(List.of(
                         new VideoView(found.player(), Fit.FILL, Attributes.NONE.id(VIDEO)),
                         new Canvas(new Portrait(Optional.of(found.overlay()), details.stats(), inks), null,
                                 Attributes.NONE.classes("inspect-overlay"))),
                         Attributes.NONE.id(FACE)))
                 .orElseGet(() -> new Canvas(new Portrait(portrait, details.stats(), inks), null, Attributes.NONE.id(FACE)));
-        var panel = new Row(List.of(face, new Column(lines, Attributes.NONE.id(TEXT))), Attributes.NONE.id(PANEL));
+        var panel = new Row(List.of(face, new Column(lines, Attributes.NONE.id(TEXT)), CloseCross.of(CLOSE, close)),
+                Attributes.NONE.id(PANEL));
         return new HudPanel(List.of(panel), Attributes.NONE.id(SCRIM));
     }
 

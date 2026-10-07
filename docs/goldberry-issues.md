@@ -28,6 +28,7 @@ Version in use: `dev.goldberry:*:2026.2-20261006.124047-8` (build 8 of `2026.2-S
 | GB-020 | goldberry-media | No public way to turn a decoded `Picture` into the GPU's `VideoImage` | premium cards on the board (M6, ADR 0072) | Low | Open |
 | GB-021 | goldberry-widgets | `Text` has one style: no styled runs (spans) inside a paragraph | the inspect view's card text, keywords in gold mid-sentence (ADR 0079) | Medium | Open |
 | GB-022 | goldberry-core | Accelerators fire on key auto-repeat, and a binding cannot tell or refuse it | the game's keys: Esc toggles the match menu, G a graveyard (ADR 0087) | Low | Open |
+| GB-023 | goldberry-core | An absolute child is placed against its containing block's content box, not its padding box as documented | the close cross in a panel's upper right corner (ADR 0088) | Low | Open |
 
 ## GB-001: `MediaProbe` reports no frame rate or frame count
 
@@ -290,3 +291,20 @@ Re-checked in `2026.2-20261006.061841-7` (GB-013, GB-014): `State` and the offsc
 **Expected.** Either an option on the binding, e.g. `host.shortcut(shortcut, action, owner, Repeat.IGNORE)`, or a consumer that receives the press, e.g. `host.shortcut(shortcut, (KeyEvent event) -> …)`, so that a toggle can ignore `event.isRepeat()`. A default of ignoring repeats for accelerators, as most desktop toolkits do for menu accelerators other than editing ones, would also do.
 
 **Repro.** `host.shortcut(Shortcut.of(Key.ESCAPE), () -> count++)`; hold Esc for a second in a window: `count` rises with every auto-repeat (about 30 a second on GNOME). In an offscreen session, `router.keyPressed(Key.ESCAPE, Modifiers.NONE, true)` runs the action too.
+
+## GB-023: an absolute child is placed against the content box, not the padding box
+
+**What's wrong.** `Position.ABSOLUTE` says the box is "placed against its containing block's **padding** box — which is CSS's rule" (and `paint.tree` says it applies that rule where Yoga lacks it, commit `bcc36b5a`). In build 8 an absolutely positioned child is placed against the content box instead: its insets are measured from inside the padding.
+
+**Where gwent needs it.** The cross that closes a panel (ADR 0088): `button.panel-close { position: absolute; top: 10px; right: 10px }` in a panel with `padding: 24px 32px` lands 34 px from the panel's top and 43 px from its right edge, inside the padding, instead of 10 px from the corner. The game keeps the CSS written for the documented rule (house rule), so the crosses move into the corner when this is fixed.
+
+**Expected.** The insets measured from the padding box, as CSS and the Javadoc say: with `top: 0; right: 0` the child's corner on the containing block's padding edge (inside the border).
+
+**Repro.** In an offscreen session:
+
+```css
+#box { position: relative; padding: 20px 40px; border: 2px solid red; width: 300px; height: 200px; }
+#pin { position: absolute; top: 0; right: 0; width: 30px; height: 30px; }
+```
+
+`Column(#box) { Text("hello"), Button(#pin) }`: the session's regions give `#box` at (0, 0) 300 × 200 with content 220 × 160 at (40, 20), and `#pin` at (230, 20): the content box's corner. Expected: (268, 2), or (270, 0) if the border is not counted.

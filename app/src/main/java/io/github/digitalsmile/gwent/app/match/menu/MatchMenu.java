@@ -11,6 +11,7 @@ import io.github.digitalsmile.gwent.app.card.face.CardStyle;
 import io.github.digitalsmile.gwent.app.i18n.Language;
 import io.github.digitalsmile.gwent.app.i18n.Msg;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
+import io.github.digitalsmile.gwent.app.panel.CloseCross;
 import io.github.digitalsmile.gwent.app.premium.PremiumPolicy;
 import io.github.digitalsmile.gwent.app.settings.Settings;
 
@@ -146,8 +147,9 @@ public final class MatchMenu {
                 new Button(texts.get(Msg.MENU_LEAVE), leave).withAttributes(Attributes.NONE.id(LEAVE))));
         actions.exit().ifPresent(exit -> buttons.add(
                 new Button(texts.get(Msg.MENU_EXIT), exit).withAttributes(Attributes.NONE.id(EXIT))));
-        buttons.add(new Button(texts.get(Msg.MENU_CLOSE), actions.toggle()).withAttributes(Attributes.NONE.id(CLOSE)));
         lines.add(new Row(buttons, Attributes.NONE.classes("menu-buttons")));
+        // Last, so that it is drawn over the panel's own lines (ADR 0088).
+        lines.add(CloseCross.of(CLOSE, actions.toggle()));
         var panel = new Column(lines, Attributes.NONE.id(PANEL));
         return new HudPanel(List.of(panel), Attributes.NONE.id(SCRIM));
     }

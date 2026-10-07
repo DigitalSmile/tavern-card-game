@@ -31,6 +31,7 @@ import io.github.digitalsmile.gwent.app.keys.KeyBindings;
 import io.github.digitalsmile.gwent.app.match.inspect.Inspector;
 import io.github.digitalsmile.gwent.app.match.screen.InspectView;
 import io.github.digitalsmile.gwent.app.match.screen.LabelInks;
+import io.github.digitalsmile.gwent.app.panel.CloseCross;
 import io.github.digitalsmile.gwent.app.settings.Settings;
 import io.github.digitalsmile.gwent.app.settings.SettingsStore;
 import io.github.digitalsmile.gwent.cards.starter.StarterDeck;
@@ -85,6 +86,8 @@ public record HomeScreen(Supplier<HomeController> controller, SettingsStore sett
     public static final String NOTE = "home-note";
     public static final String NEW_PROFILE = "home-new-profile";
     public static final String BACK = "decks-back";
+    /// The cross of a page that can go back (ADR 0088).
+    public static final String CLOSE = "home-close";
     public static final String NEW_DECK = "decks-new";
     public static final String COLLECTION = "home-collection";
     public static final String FREE_PLAY = "home-free-play";
@@ -257,6 +260,9 @@ public record HomeScreen(Supplier<HomeController> controller, SettingsStore sett
                 case Page.NewDeck(var kind) -> newDeck(kind);
                 case Page.FreePlay _ -> freePlay();
             };
+            if (page instanceof Page.Decks || page instanceof Page.NewDeck || page instanceof Page.FreePlay) {
+                lines.add(CloseCross.of(CLOSE, this::back));
+            }
             var panel = new Column(lines, Attributes.NONE.id(PANEL));
             return new Column(List.of(panel), Attributes.NONE.id(ROOT));
         }

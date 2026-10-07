@@ -1,12 +1,13 @@
 package io.github.digitalsmile.gwent.app.match.menu;
 
-import dev.goldberry.css.Stylesheet;
-import dev.goldberry.css.Theme;
-import dev.goldberry.css.cascade.CascadeLayer;
+
+
+
 import dev.goldberry.offscreen.Offscreen;
 import dev.goldberry.offscreen.Session;
 import dev.goldberry.widget.Widget;
-import dev.goldberry.widgets.Controls;
+
+import io.github.digitalsmile.gwent.app.theme.GwentStyle;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.match.screen.MatchScreen;
 import io.github.digitalsmile.gwent.app.settings.Settings;
@@ -33,8 +34,8 @@ class MatchMenuTest {
     }
 
     private void show(Widget panel) {
-        var sheets = new ArrayList<Stylesheet>(Controls.stylesheets(Theme.NORD_DARK));
-        sheets.add(Stylesheet.resource(CascadeLayer.APPLICATION, MatchScreen.class, "match.css"));
+        // The game's own cascade, its theme included (ADR 0088).
+        var sheets = GwentStyle.stylesheets();
         session = Offscreen.of(1280, 720).stylesheets(sheets).session(panel);
         session.frame();
     }
