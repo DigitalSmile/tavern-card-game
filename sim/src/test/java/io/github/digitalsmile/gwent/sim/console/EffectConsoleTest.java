@@ -153,7 +153,7 @@ class EffectConsoleTest {
     @Test
     void createOffersAreNamedByCardId() {
         var lines = narrator.narrate(List.of(new CreateRequested(0, 1, List.of(122301, 122214)),
-                new CardCreated(3, 122301, 1), new CardCreated(0, ALZURS_THUNDER, 1)), state);
+                new CardCreated(3, 122301, 1, Zone.BANISHED), new CardCreated(0, ALZURS_THUNDER, 1, Zone.HAND)), state);
         assertEquals(List.of(
                 "Ballista creates a card; pick one with 'choose <n>': 1) Ballista, 2) Kaedweni Sergeant.",
                 "The opponent creates Ballista.", "The opponent creates a card."), lines);

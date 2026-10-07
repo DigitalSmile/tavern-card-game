@@ -54,6 +54,17 @@ class RandomAgentTest {
     }
 
     @Test
+    void pickChoosesAsChooseWithoutAState() {
+        var withState = new RandomAgent(4);
+        var without = new RandomAgent(4);
+        var state = newMatch();
+        for (int i = 0; i < 50; i++) {
+            assertEquals(withState.choose(state, TURN), without.pick(TURN));
+        }
+        assertThrows(IllegalArgumentException.class, () -> without.pick(List.of()));
+    }
+
+    @Test
     void stopChanceControlsPassing() {
         var state = newMatch();
         var never = new RandomAgent(1, 0.0);

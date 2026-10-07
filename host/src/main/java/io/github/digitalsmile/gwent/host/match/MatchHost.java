@@ -1,0 +1,251 @@
+package io.github.digitalsmile.gwent.host.match;
+
+import io.github.digitalsmile.gwent.host.match.Verdict.Applied;
+import io.github.digitalsmile.gwent.host.match.Verdict.Rejected;
+import io.github.digitalsmile.gwent.host.seat.CharacterOccupant;
+import io.github.digitalsmile.gwent.host.seat.Occupant;
+import io.github.digitalsmile.gwent.host.seat.PlayerOccupant;
+import io.github.digitalsmile.gwent.host.seat.Prompt;
+import io.github.digitalsmile.gwent.host.seat.Seat;
+import io.github.digitalsmile.gwent.host.view.Redactor;
+import io.github.digitalsmile.gwent.host.view.View;
+import io.github.digitalsmile.gwent.host.view.Viewer;
+import io.github.digitalsmile.gwent.rules.action.Action;
+import io.github.digitalsmile.gwent.rules.engine.Engine;
+import io.github.digitalsmile.gwent.rules.engine.IllegalActionException;
+import io.github.digitalsmile.gwent.rules.engine.MatchSetup;
+import io.github.digitalsmile.gwent.rules.event.Event;
+import io.github.digitalsmile.gwent.rules.replay.Replay;
+import io.github.digitalsmile.gwent.rules.replay.ReplayRecorder;
+import io.github.digitalsmile.gwent.rules.resolution.ChoiceKind;
+import io.github.digitalsmile.gwent.rules.resolution.PendingChoice;
+import io.github.digitalsmile.gwent.rules.state.GameState;
+import io.github.digitalsmile.gwent.rules.state.Outcome;
+
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.function.Consumer;
+
+/// One match behind the Intent / View boundary (game-flow section 8, ADR 0093): it owns the state,
+/// applies a Seat's [Intent] when it is legal and rejects it otherwise, answers both Seats and the
+/// spectators with their [View] of every step, and records the replay.
+///
+/// Character Seats are run by the host itself ([#step()]); a [PlayerOccupant] is prompted and
+/// answers at once or later through [#submit(Intent)]. In-process and single-threaded for now: the
+/// owner calls it from one thread.
+public final class MatchHost {
+
+    private final Engine engine;
+    private final Map<Seat, Occupant> occupants;
+    private final Map<Viewer, List<Consumer<View>>> watchers;
+    private final Audit audit;
+    private final boolean verifyViews;
+    private final Redactor redactor;
+    private final ReplayRecorder recorder;
+    private final GameState state;
+    private int sequence;
+    private boolean prompted;
+
+    private MatchHost(Builder builder) {
+        engine = builder.engine;
+        occupants = new EnumMap<>(builder.occupants);
+        watchers = new EnumMap<>(Viewer.class);
+        builder.watchers.forEach((viewer, list) -> watchers.put(viewer, List.copyOf(list)));
+        audit = builder.audit;
+        verifyViews = builder.verifyViews;
+        redactor = new Redactor(builder.setup, builder.viewSeed);
+        recorder = new ReplayRecorder(builder.setup);
+        var opening = engine.newMatch(builder.setup);
+        state = opening.state();
+        audit.check(state);
+        publish(redactor.open(opening.events()));
+    }
+
+    /// A host for `setup` run by `engine`; both Seats must be filled before [Builder#start()].
+    public static Builder builder(Engine engine, MatchSetup setup) {
+        return new Builder(engine, setup);
+    }
+
+    /// Applies `intent` if its Seat is to act and its action is legal; otherwise the match does not
+    /// change.
+    public Verdict submit(Intent intent) {
+        Objects.requireNonNull(intent, "intent");
+        if (over()) {
+            return new Rejected("the match is over");
+        }
+        if (intent.seat() != toAct()) {
+            return new Rejected(intent.seat() + " is not to act");
+        }
+        var real = redactor.toReal(intent.action(), pending());
+        if (real.isEmpty()) {
+            return new Rejected("no card has the alias in " + intent.action());
+        }
+        try {
+            apply(real.get());
+        } catch (IllegalActionException e) {
+            return new Rejected(e.reason());
+        }
+        return new Applied(sequence - 1);
+    }
+
+    /// Lets the Seat to act decide if it can now: a Character always, a player when its prompt is
+    /// answered at once. Returns whether an action was applied; false when the match is over or a
+    /// player was prompted and answers later.
+    public boolean step() {
+        if (over()) {
+            return false;
+        }
+        var seat = toAct();
+        return switch (occupants.get(seat)) {
+            case CharacterOccupant(var agent) -> {
+                apply(agent.choose(state.copy(), engine.legalActions(state)));
+                yield true;
+            }
+            case PlayerOccupant player -> {
+                if (prompted) {
+                    yield false;
+                }
+                prompted = true;
+                var legal = engine.legalActions(state).stream().map(action -> redactor.toView(action, pending())).toList();
+                yield player.act(new Prompt(seat, sequence - 1, legal))
+                        .map(action -> submit(new Intent(seat, action)) instanceof Applied)
+                        .orElse(false);
+            }
+        };
+    }
+
+    /// Steps until the match is over, a player answers later, or `limit` actions were applied in
+    /// this call. Returns the number applied.
+    public int run(int limit) {
+        int applied = 0;
+        while (applied < limit && step()) {
+            applied++;
+        }
+        return applied;
+    }
+
+    /// The Seat to act; meaningless once the match is over.
+    public Seat toAct() {
+        return Seat.of(state.activePlayer());
+    }
+
+    public boolean over() {
+        return state.isOver();
+    }
+
+    /// The result once the match is over.
+    public Optional<Outcome> result() {
+        return state.result();
+    }
+
+    /// The round being played (the last one once over).
+    public int round() {
+        return state.round();
+    }
+
+    /// Number of applied Intents.
+    public int applied() {
+        return recorder.size();
+    }
+
+    /// The stable hash of the real state, to compare a replay with.
+    public long hash() {
+        return state.hash();
+    }
+
+    /// Seed, decks and every applied action so far, in real ids.
+    public Replay replay() {
+        return recorder.toReplay();
+    }
+
+    private Optional<ChoiceKind> pending() {
+        return state.pendingChoice().map(PendingChoice::kind);
+    }
+
+    private void apply(Action action) {
+        List<Event> events = engine.apply(state, action);
+        recorder.record(action);
+        prompted = false;
+        audit.check(state);
+        publish(redactor.redact(events));
+    }
+
+    private void publish(Map<Viewer, View> views) {
+        if (verifyViews) {
+            redactor.verify(state).ifPresent(difference -> {
+                throw new IllegalStateException("the views lost track of a card: " + difference);
+            });
+        }
+        sequence++;
+        for (var seat : Seat.values()) {
+            if (occupants.get(seat) instanceof PlayerOccupant player) {
+                player.see(views.get(seat.viewer()));
+            }
+        }
+        watchers.forEach((viewer, list) -> list.forEach(watcher -> watcher.accept(views.get(viewer))));
+    }
+
+    /// Fills the Seats and the watchers, then starts the match.
+    public static final class Builder {
+
+        private final Engine engine;
+        private final MatchSetup setup;
+        private final Map<Seat, Occupant> occupants = new EnumMap<>(Seat.class);
+        private final Map<Viewer, List<Consumer<View>>> watchers = new EnumMap<>(Viewer.class);
+        private Audit audit = _ -> {
+        };
+        private boolean verifyViews;
+        private long viewSeed;
+
+        private Builder(Engine engine, MatchSetup setup) {
+            this.engine = Objects.requireNonNull(engine, "engine");
+            this.setup = Objects.requireNonNull(setup, "setup");
+        }
+
+        /// Puts `occupant` at `seat`.
+        public Builder seat(Seat seat, Occupant occupant) {
+            occupants.put(Objects.requireNonNull(seat, "seat"), Objects.requireNonNull(occupant, "occupant"));
+            return this;
+        }
+
+        /// Also hands `viewer`'s View of every step to `watcher`: a spectator, a log, a test.
+        public Builder watch(Viewer viewer, Consumer<View> watcher) {
+            watchers.computeIfAbsent(Objects.requireNonNull(viewer, "viewer"), _ -> new ArrayList<>())
+                    .add(Objects.requireNonNull(watcher, "watcher"));
+            return this;
+        }
+
+        /// Seed of the View aliases. A real game draws it from a secure source; a test or the sim
+        /// fixes it to repeat a match's Views.
+        public Builder viewSeed(long seed) {
+            viewSeed = seed;
+            return this;
+        }
+
+        /// Runs `audit` on the real state after the start and after every applied Intent.
+        public Builder audit(Audit audit) {
+            this.audit = Objects.requireNonNull(audit, "audit");
+            return this;
+        }
+
+        /// Checks after every step that the redactor still follows every card (the sim's fuzzing).
+        public Builder verifyViews(boolean verify) {
+            verifyViews = verify;
+            return this;
+        }
+
+        /// Starts the match: its opening Views go out now; nobody is prompted before [#step()].
+        public MatchHost start() {
+            for (var seat : Seat.values()) {
+                if (!occupants.containsKey(seat)) {
+                    throw new IllegalStateException("nobody sits at " + seat);
+                }
+            }
+            return new MatchHost(this);
+        }
+    }
+}

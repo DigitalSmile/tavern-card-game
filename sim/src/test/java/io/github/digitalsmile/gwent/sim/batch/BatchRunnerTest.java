@@ -1,6 +1,7 @@
 package io.github.digitalsmile.gwent.sim.batch;
 
 import io.github.digitalsmile.gwent.ai.agent.Tier;
+import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
 import io.github.digitalsmile.gwent.sim.demo.DeckSet;
 import org.junit.jupiter.api.Test;
 
@@ -22,6 +23,19 @@ class BatchRunnerTest {
         assertTrue(summary.totalRounds() >= 2 * 500 && summary.totalRounds() <= 3 * 500);
         assertTrue(summary.player0Wins() > 0 && summary.player1Wins() > 0);
         assertTrue(summary.format().endsWith("OK"));
+    }
+
+    @Test
+    void playersFromViewsRunThroughTheHost() {
+        // when
+        for (var decks : List.of(DeckSet.SCRIPTED, DeckSet.UTILITY, DeckSet.LEADERS, DeckSet.LAST_CARDS)) {
+            var summary = new BatchRunner(decks, Contender.VIEW, Contender.RANDOM, RuleSet.STANDARD).run(150, 21);
+            // then
+            assertTrue(summary.ok(), summary::format);
+        }
+        var summary = new BatchRunner(DeckSet.STARTER, Contender.VIEW, Contender.VIEW, RuleSet.STANDARD).run(150, 22);
+        assertTrue(summary.ok(), summary::format);
+        assertTrue(summary.player0Wins() > 0 && summary.player1Wins() > 0);
     }
 
     @Test

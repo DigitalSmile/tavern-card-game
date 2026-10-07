@@ -39,6 +39,12 @@ public final class RandomAgent implements Agent {
 
     @Override
     public Action choose(GameState state, List<Action> legalActions) {
+        return pick(legalActions);
+    }
+
+    /// Chooses one element of `legalActions` (never empty) without looking at the state: a player
+    /// that sees only its View plays the same way (ADR 0093).
+    public Action pick(List<Action> legalActions) {
         if (legalActions.isEmpty()) {
             throw new IllegalArgumentException("no legal actions");
         }

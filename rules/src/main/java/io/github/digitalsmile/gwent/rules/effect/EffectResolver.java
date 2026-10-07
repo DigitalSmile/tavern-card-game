@@ -370,7 +370,7 @@ public final class EffectResolver {
                 case ShuffledIntoDeck(int id, int owner) -> listen(state, Reaction.DECK_CHANGED, owner, id, 0, out);
                 case CardPutInDeck(int id, int owner, Zone from, _) when from != Zone.DECK ->
                         listen(state, Reaction.DECK_CHANGED, owner, id, 0, out);
-                case CardCreated(int id, _, int player) when state.zoneOf(id) == Zone.DECK ->
+                case CardCreated(int id, _, int player, _) when state.zoneOf(id) == Zone.DECK ->
                         listen(state, Reaction.DECK_CHANGED, player, id, 0, out);
                 case CardMoved(int id, int fromSide, Zone from, int toSide, Zone to, _) when from != to
                         && (from == Zone.DECK || to == Zone.DECK) ->
@@ -922,7 +922,7 @@ public final class EffectResolver {
         if (position >= 0) {
             state.moveCard(id, player, Zone.DECK, position);
         }
-        events.add(new CardCreated(id, cardId, player));
+        events.add(new CardCreated(id, cardId, player, zone));
     }
 
     /// The instance becomes a base copy of `cardId`; on the board it enters anew where it stands. A
@@ -1049,7 +1049,7 @@ public final class EffectResolver {
         if (power >= 0) {
             state.setPower(id, power);
         }
-        events.add(new CardCreated(id, cardId, player));
+        events.add(new CardCreated(id, cardId, player, Zone.BANISHED));
         playOutsideHand(state, id, player, turnPlayer, produced, events);
         for (var status : Status.values()) {
             if (status.in(statuses)) {

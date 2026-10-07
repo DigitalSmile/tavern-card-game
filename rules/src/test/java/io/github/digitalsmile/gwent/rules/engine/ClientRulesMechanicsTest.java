@@ -190,7 +190,7 @@ class ClientRulesMechanicsTest {
         var state = Given.state().hand(0, SPAWNER, OTHER).hand(1, OTHER).build();
         var events = apply(state, new PlayCard(0, Row.MELEE, 0));
         int boost = indexOf(events, e -> e instanceof PowerChanged(int id, _, _, _, _) && id == 0);
-        int created = indexOf(events, e -> e instanceof CardCreated(_, int cardId, _) && cardId == HERALD.id());
+        int created = indexOf(events, e -> e instanceof CardCreated(_, int cardId, _, _) && cardId == HERALD.id());
         assertTrue(boost < created, "the boost after the Spawn and play resolves first");
         int herald = ((CardCreated) events.get(created)).instanceId();
         apply(state, new Choose(List.of(Row.RANGED.ordinal())));

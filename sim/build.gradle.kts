@@ -7,6 +7,7 @@ dependencies {
     implementation(project(":rules"))
     implementation(project(":cards"))
     implementation(project(":ai"))
+    implementation(project(":host"))
     testImplementation(testFixtures(project(":rules")))
 }
 

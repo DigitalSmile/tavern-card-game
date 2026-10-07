@@ -274,7 +274,7 @@ public final class Presenter {
                     vitality(before, after).map(kind -> cue(kind, flavor(kind), id)).orElse(List.of());
             case CardBanished(int id, int _, var _) -> cue(EffectClass.BANISH, Flavor.ARCANE, id);
             case CardSpawned(int id, int _, int _, var _, int _) -> cue(EffectClass.SPAWN, flavors.apply(id), id);
-            case CardCreated(int id, int _, int _) -> cue(EffectClass.SPAWN, flavors.apply(id), id);
+            case CardCreated(int id, int _, int _, _) -> cue(EffectClass.SPAWN, flavors.apply(id), id);
             case CardSummoned(int id, int _, int _, var _, int _) -> cue(EffectClass.SUMMON, flavors.apply(id), id);
             case CardMoved(int id, int _, var from, int _, var to, int _) when from == Zone.GRAVEYARD && to.isRow() ->
                     cue(EffectClass.RESURRECT, Flavor.NATURE, id);
@@ -447,7 +447,7 @@ public final class Presenter {
             case CardBanished(int id, int _, var _) -> Step.place(away, fast + base, id);
             case CardSpawned(int id, int _, int _, var _, int _) -> Step.place(Kind.OTHER, base + fast, id);
             case CardSummoned(int id, int _, int _, var _, int _) -> Step.place(Kind.OTHER, move, id);
-            case CardCreated(int id, int _, int _) -> Step.place(Kind.OTHER, base + fast, id);
+            case CardCreated(int id, int _, int _, _) -> Step.place(Kind.OTHER, base + fast, id);
             case CardPutInDeck(int id, int _, var _, boolean _) -> Step.place(Kind.OTHER, move, id);
             case ShuffledIntoDeck(int id, int _) -> Step.place(Kind.OTHER, move, id);
             case PowerChanged(int id, int before, int after, var cause, int _)
@@ -563,7 +563,7 @@ public final class Presenter {
                 case CardMoved(int id, int fromSide, var from, int _, var _, int _) ->
                         origin(origins, seen, id, pile(from, fromSide, viewer));
                 case CardSpawned(int id, int _, int _, var _, int _) -> origin(origins, seen, id, Optional.empty());
-                case CardCreated(int id, int _, int _) -> origin(origins, seen, id, Optional.empty());
+                case CardCreated(int id, int _, int _, _) -> origin(origins, seen, id, Optional.empty());
                 default -> {
                 }
             }

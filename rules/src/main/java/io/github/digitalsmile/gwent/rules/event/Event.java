@@ -221,8 +221,13 @@ public sealed interface Event {
         }
     }
 
-    /// A new instance of `cardId` was created for `player` (it is played next, or stays out of the game).
-    record CardCreated(int instanceId, int cardId, int player) implements Event {
+    /// A new instance of `cardId` was created for `player` in `zone` of their side: the hand or the
+    /// deck, or banished, from where it is played next or stays out of the game.
+    record CardCreated(int instanceId, int cardId, int player, Zone zone) implements Event {
+
+        public CardCreated {
+            Objects.requireNonNull(zone, "zone");
+        }
     }
 
     /// The cooldown of a board card's Order changed through an effect.

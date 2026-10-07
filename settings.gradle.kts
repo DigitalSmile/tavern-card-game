@@ -7,6 +7,7 @@ include(
     "profile",
     "faces",
     "ai",
+    "host",
     "sim",
     "tools",
     "render",

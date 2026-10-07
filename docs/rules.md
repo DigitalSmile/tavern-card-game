@@ -260,7 +260,7 @@ CardScript.builder()
 | `ChargesChanged(instanceId, oldCharges, newCharges)` | An effect added Order charges |
 | `RowChoiceRequested(player, source, rows)` | An ability waits for a row; options are `RowRef` codes |
 | `CreateRequested(player, source, cardIds)` | A Create effect offers these card ids |
-| `CardCreated(instanceId, cardId, player)` | A new instance was created for `player` (played next, or put into the hand or deck) |
+| `CardCreated(instanceId, cardId, player, zone)` | A new instance was created for `player` in `zone`: the hand or the deck, or banished, to be played next (ADR 0093) |
 | `CooldownChanged(instanceId, oldCooldown, newCooldown)` | An effect changed an Order's cooldown |
 | `CardTransformed(instanceId, oldCardId, newCardId)` | An instance became another card |
 | `RowEffectSpawned(side, row, effect, turns)` | A row effect was put on a row |

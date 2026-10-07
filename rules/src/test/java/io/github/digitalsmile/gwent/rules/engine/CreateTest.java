@@ -61,7 +61,7 @@ class CreateTest {
         int picked = choice.options().get(1);
         events = apply(state, new Choose(List.of(picked)));
         int created = state.instanceCount() - 1;
-        assertTrue(events.contains(new CardCreated(created, picked, 0)));
+        assertTrue(events.contains(new CardCreated(created, picked, 0, Zone.BANISHED)));
         assertTrue(state.pendingChoice().orElseThrow().placement());
         apply(state, new Choose(List.of(Row.RANGED.ordinal())));
         assertEquals(Zone.RANGED, state.zoneOf(created));

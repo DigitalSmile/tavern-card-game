@@ -170,8 +170,9 @@ public final class EventNarrator {
             case CreateRequested(int player, int source, List<Integer> cardIds) -> player == viewer
                     ? name(state, source) + " creates a card; pick one with 'choose <n>': " + offers(cardIds) + "."
                     : "The opponent is creating a card.";
-            case CardCreated(int id, int cardId, int player) -> who(player) + " create" + (player == viewer ? "" : "s")
-                    + " " + (player != viewer && hidden(state.zoneOf(id)) ? "a card" : names.apply(cardId)) + ".";
+            case CardCreated(int _, int cardId, int player, Zone zone) -> who(player) + " create"
+                    + (player == viewer ? "" : "s") + " " + (player != viewer && hidden(zone) ? "a card" : names.apply(cardId))
+                    + ".";
             case PlacementRequested(int player, int id, List<Row> rows) -> player == viewer
                     ? "Choose a row for " + name(state, id) + ": " + rowOptions(rows) + "."
                     : "The opponent places a card from their deck.";

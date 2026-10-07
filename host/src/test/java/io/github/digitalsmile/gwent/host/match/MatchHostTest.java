@@ -1,0 +1,229 @@
+package io.github.digitalsmile.gwent.host.match;
+
+import io.github.digitalsmile.gwent.ai.agent.RandomAgent;
+import io.github.digitalsmile.gwent.host.match.Verdict.Applied;
+import io.github.digitalsmile.gwent.host.match.Verdict.Rejected;
+import io.github.digitalsmile.gwent.host.seat.CharacterOccupant;
+import io.github.digitalsmile.gwent.host.seat.RandomPlayer;
+import io.github.digitalsmile.gwent.host.seat.Seat;
+import io.github.digitalsmile.gwent.host.view.View;
+import io.github.digitalsmile.gwent.host.view.Viewer;
+import io.github.digitalsmile.gwent.rules.action.Action.EndMulligan;
+import io.github.digitalsmile.gwent.rules.action.Action.Mulligan;
+import io.github.digitalsmile.gwent.rules.action.Action.Pass;
+import io.github.digitalsmile.gwent.rules.engine.Engine;
+import io.github.digitalsmile.gwent.rules.engine.MatchSetup;
+import io.github.digitalsmile.gwent.rules.fixture.TestCards;
+import io.github.digitalsmile.gwent.rules.invariant.InvariantChecker;
+import io.github.digitalsmile.gwent.rules.replay.ReplayRunner;
+import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
+import io.github.digitalsmile.gwent.rules.state.Phase;
+import io.github.digitalsmile.gwent.rules.state.Zone;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.IntStream;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class MatchHostTest {
+
+    private final Engine engine = new Engine();
+    private final MatchSetup setup = new MatchSetup(RuleSet.STANDARD, 11, TestCards.standardDeck0(),
+            TestCards.standardDeck1());
+    private final WaitingPlayer first = new WaitingPlayer();
+    private final WaitingPlayer second = new WaitingPlayer();
+
+    private MatchHost waiting() {
+        return MatchHost.builder(engine, setup).seat(Seat.FIRST, first).seat(Seat.SECOND, second).viewSeed(3).start();
+    }
+
+    private WaitingPlayer toAct(MatchHost host) {
+        return host.toAct() == Seat.FIRST ? first : second;
+    }
+
+    @Test
+    void twoPlayersFromViewsFinishAMatchThatReplaysToTheSameHash() {
+        // given
+        var one = new RandomPlayer(1);
+        var two = new RandomPlayer(2);
+        var host = MatchHost.builder(engine, setup).seat(Seat.FIRST, one).seat(Seat.SECOND, two).viewSeed(9)
+                .audit(InvariantChecker::requireValid).verifyViews(true).start();
+        // when
+        host.run(10_000);
+        // then
+        assertTrue(host.over());
+        assertTrue(host.result().isPresent());
+        var replayed = new ReplayRunner(engine, RuleSet.STANDARD, TestCards.standardCatalog()).run(host.replay());
+        assertEquals(host.hash(), replayed.hash());
+        assertEquals(host.applied() + 1, one.views().size());
+        assertEquals(host.applied() + 1, two.views().size());
+        assertEquals(IntStream.rangeClosed(0, host.applied()).boxed().toList(),
+                one.views().stream().map(View::sequence).toList());
+    }
+
+    @Test
+    void theOpeningGoesOutBeforeAnybodyIsPrompted() {
+        // when
+        var host = waiting();
+        // then
+        assertEquals(1, first.views.size());
+        assertEquals(Viewer.FIRST, first.views.getFirst().viewer());
+        assertEquals(Viewer.SECOND, second.views.getFirst().viewer());
+        assertTrue(first.prompts.isEmpty() && second.prompts.isEmpty());
+        assertEquals(0, host.applied());
+    }
+
+    @Test
+    void aPlayerIsPromptedOnceAndMayAnswerLater() {
+        // given
+        var host = waiting();
+        var player = toAct(host);
+        // when
+        assertFalse(host.step());
+        assertFalse(host.step());
+        // then
+        assertEquals(1, player.prompts.size());
+        var prompt = player.prompts.getFirst();
+        assertEquals(host.toAct(), prompt.seat());
+        assertEquals(0, prompt.sequence());
+        assertTrue(prompt.legalActions().contains(new EndMulligan()));
+        // when
+        var verdict = host.submit(new Intent(prompt.seat(), prompt.legalActions().getFirst()));
+        // then
+        assertEquals(new Applied(1), verdict);
+        assertEquals(2, first.views.size());
+        assertEquals(2, second.views.size());
+    }
+
+    @Test
+    void theMulliganOffersTheHandByItsAliases() {
+        // given
+        var hands = new ArrayList<List<Integer>>();
+        var host = MatchHost.builder(engine, setup).seat(Seat.FIRST, first).seat(Seat.SECOND, second)
+                .audit(state -> hands.add(IntStream.of(state.cards(state.activePlayer(), Zone.HAND)).boxed().toList()))
+                .start();
+        var player = toAct(host);
+        host.step();
+        // when
+        var offered = player.prompts.getFirst().legalActions().stream()
+                .filter(Mulligan.class::isInstance).map(action -> ((Mulligan) action).instanceId()).toList();
+        // then
+        assertEquals(hands.getFirst().size(), offered.size());
+        assertTrue(offered.stream().noneMatch(hands.getFirst()::contains), "aliases, not instance ids: " + offered);
+        assertInstanceOf(Applied.class, host.submit(new Intent(host.toAct(), new Mulligan(offered.getFirst()))));
+    }
+
+    @Test
+    void anIntentOfTheSeatNotToActIsRejectedAndChangesNothing() {
+        // given
+        var host = waiting();
+        long hash = host.hash();
+        // when
+        var verdict = host.submit(new Intent(host.toAct().other(), new EndMulligan()));
+        // then
+        assertInstanceOf(Rejected.class, verdict);
+        assertEquals(hash, host.hash());
+        assertEquals(0, host.applied());
+        assertEquals(1, first.views.size());
+    }
+
+    @Test
+    void anIllegalIntentIsRejectedWithTheEnginesReason() {
+        // given
+        var host = waiting();
+        long hash = host.hash();
+        // when
+        var verdict = host.submit(new Intent(host.toAct(), new Pass()));
+        // then
+        assertEquals(new Rejected("only allowed in phase " + Phase.PLAYING + ", current phase is " + Phase.MULLIGAN),
+                verdict);
+        assertEquals(hash, host.hash());
+    }
+
+    @Test
+    void anIntentNamingNoCardIsRejected() {
+        // given
+        var host = waiting();
+        // when
+        var verdict = host.submit(new Intent(host.toAct(), new Mulligan(1 << 21)));
+        // then
+        assertInstanceOf(Rejected.class, verdict);
+        assertEquals(0, host.applied());
+    }
+
+    @Test
+    void anIntentAfterTheEndIsRejected() {
+        // given
+        var host = MatchHost.builder(engine, setup).seat(Seat.FIRST, new RandomPlayer(4))
+                .seat(Seat.SECOND, new RandomPlayer(5)).start();
+        host.run(10_000);
+        // when
+        var verdict = host.submit(new Intent(Seat.FIRST, new Pass()));
+        // then
+        assertEquals(new Rejected("the match is over"), verdict);
+        assertFalse(host.step());
+    }
+
+    @Test
+    void theHostRunsACharacterUntilAPlayerIsToAct() {
+        // given
+        var player = new WaitingPlayer();
+        var host = MatchHost.builder(engine, setup).seat(Seat.FIRST, new CharacterOccupant(new RandomAgent(8)))
+                .seat(Seat.SECOND, player).start();
+        // when
+        int applied = 0;
+        while (!host.over() && player.prompts.size() < 3) {
+            applied += host.run(1_000);
+            if (host.toAct() == Seat.SECOND && !host.over()) {
+                var prompt = player.prompts.getLast();
+                host.submit(new Intent(Seat.SECOND, prompt.legalActions().getLast()));
+                applied++;
+            }
+        }
+        // then
+        assertEquals(applied, host.applied());
+        assertEquals(host.applied() + 1, player.views.size());
+        assertTrue(player.prompts.stream().allMatch(prompt -> prompt.seat() == Seat.SECOND));
+    }
+
+    @Test
+    void watchersGetTheirViewerOfEveryStepAndTheAuditTheRealState() {
+        // given
+        var spectator = new ArrayList<View>();
+        var audits = new ArrayList<Integer>();
+        var host = MatchHost.builder(engine, setup).seat(Seat.FIRST, new RandomPlayer(6))
+                .seat(Seat.SECOND, new RandomPlayer(7)).watch(Viewer.SPECTATOR, spectator::add)
+                .audit(state -> audits.add(state.turn())).start();
+        // when
+        host.run(10_000);
+        // then
+        assertEquals(host.applied() + 1, spectator.size());
+        assertTrue(spectator.stream().allMatch(view -> view.viewer() == Viewer.SPECTATOR));
+        assertEquals(host.applied() + 1, audits.size());
+    }
+
+    @Test
+    void bothSeatsMustBeFilled() {
+        var builder = MatchHost.builder(engine, setup).seat(Seat.FIRST, first);
+        assertThrows(IllegalStateException.class, builder::start);
+    }
+
+    @Test
+    void theSameSeedsGiveTheSameViews() {
+        assertEquals(views(9), views(9));
+        assertFalse(views(9).equals(views(10)));
+    }
+
+    private List<View> views(long viewSeed) {
+        var player = new RandomPlayer(1);
+        MatchHost.builder(engine, setup).seat(Seat.FIRST, player).seat(Seat.SECOND, new RandomPlayer(2))
+                .viewSeed(viewSeed).start().run(10_000);
+        return player.views();
+    }
+}
