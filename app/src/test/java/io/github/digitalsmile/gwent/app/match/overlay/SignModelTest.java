@@ -2,7 +2,7 @@ package io.github.digitalsmile.gwent.app.match.overlay;
 
 import io.github.digitalsmile.gwent.app.match.view.PileView;
 import io.github.digitalsmile.gwent.app.match.view.Scoreboard;
-import io.github.digitalsmile.gwent.app.match.view.Seat;
+import io.github.digitalsmile.gwent.app.match.view.TableSide;
 import io.github.digitalsmile.gwent.app.match.view.SideBoard;
 import io.github.digitalsmile.gwent.app.match.view.Tally;
 import io.github.digitalsmile.gwent.render.board.Lane;
@@ -23,13 +23,13 @@ class SignModelTest {
     private static final Tally TALLY = new Tally(
             Map.of(Lane.OPPONENT_RANGED, 4, Lane.OPPONENT_MELEE, 9, Lane.PLAYER_MELEE, 14, Lane.PLAYER_RANGED, 6),
             Map.of(Lane.PLAYER_HAND, 7, Lane.OPPONENT_HAND, 8));
-    private static final Scoreboard BOARD = new Scoreboard(2, Optional.of(Seat.OPPONENT),
+    private static final Scoreboard BOARD = new Scoreboard(2, Optional.of(TableSide.OPPONENT),
             new SideBoard(1, false, new PileView(12, PileView.EMPTY.top()), new PileView(5, PileView.EMPTY.top())),
             new SideBoard(0, true, new PileView(10, PileView.EMPTY.top()), new PileView(0, PileView.EMPTY.top())));
 
     @Test
     void theViewerIsNearAndEveryNumberComesFromTheTable() {
-        var moment = new Moment(Optional.empty(), Map.of(), 0.25, Map.of(Seat.PLAYER, 0.5));
+        var moment = new Moment(Optional.empty(), Map.of(), 0.25, Map.of(TableSide.PLAYER, 0.5));
         var signs = SignModel.of(BOARD, TALLY, moment);
         assertEquals(20, signs.near().total());
         assertEquals(13, signs.far().total());

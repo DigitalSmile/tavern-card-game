@@ -44,14 +44,14 @@ public record Tally(Map<Lane, Integer> rows, Map<Lane, Integer> hands) {
     }
 
     /// A seat's score: the power of both its rows.
-    public int total(Seat seat) {
-        return seat == Seat.PLAYER
+    public int total(TableSide seat) {
+        return seat == TableSide.PLAYER
                 ? row(Lane.PLAYER_MELEE) + row(Lane.PLAYER_RANGED)
                 : row(Lane.OPPONENT_MELEE) + row(Lane.OPPONENT_RANGED);
     }
 
     /// A seat's hand size.
-    public int hand(Seat seat) {
-        return hands.getOrDefault(seat == Seat.PLAYER ? Lane.PLAYER_HAND : Lane.OPPONENT_HAND, 0);
+    public int hand(TableSide seat) {
+        return hands.getOrDefault(seat == TableSide.PLAYER ? Lane.PLAYER_HAND : Lane.OPPONENT_HAND, 0);
     }
 }

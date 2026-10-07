@@ -1,12 +1,12 @@
 package io.github.digitalsmile.gwent.app.match.view;
 
 /// A side of the table as the viewer sees it (ADR 0046): theirs, near, or the other one, far.
-public enum Seat {
+public enum TableSide {
     PLAYER,
     OPPONENT;
 
     /// The seat of the rules' side `side` seen from `viewer`.
-    public static Seat of(int side, int viewer) {
+    public static TableSide of(int side, int viewer) {
         return side == viewer ? PLAYER : OPPONENT;
     }
 
@@ -15,7 +15,7 @@ public enum Seat {
         return this == PLAYER ? viewer : 1 - viewer;
     }
 
-    public Seat other() {
+    public TableSide other() {
         return this == PLAYER ? OPPONENT : PLAYER;
     }
 }

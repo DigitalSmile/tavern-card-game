@@ -25,6 +25,7 @@ import io.github.digitalsmile.gwent.rules.fixture.TestCards;
 import io.github.digitalsmile.gwent.rules.resolution.ChoiceKind;
 import io.github.digitalsmile.gwent.rules.resolution.PendingChoice;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
+import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
@@ -33,6 +34,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.IntStream;
 
 import static io.github.digitalsmile.gwent.host.view.View.HIDDEN;
@@ -50,6 +52,16 @@ class RedactorTest {
     private final Deck deck0 = TestCards.standardDeck0();
     private final Deck deck1 = TestCards.standardDeck1();
     private final Redactor redactor = new Redactor(new MatchSetup(RuleSet.STANDARD, 7, deck0, deck1), 42);
+    /// The state the snapshots are made of; the events here are made up, so it does not follow them.
+    private final GameState state = GameState.create(RuleSet.STANDARD, 7, deck0, deck1);
+
+    private Map<Viewer, View> open(List<Event> events) {
+        return redactor.open(events, state);
+    }
+
+    private Map<Viewer, View> redact(List<Event> events) {
+        return redactor.redact(events, state);
+    }
 
     private int card(int id) {
         return id < 25 ? deck0.cards().get(id).id() : deck1.cards().get(id - 25).id();
@@ -66,7 +78,7 @@ class RedactorTest {
     @Test
     void theOpeningIdentifiesTheLeadersAndStratagemsForEveryone() {
         // when
-        var views = redactor.open(List.of());
+        var views = open(List.of());
         // then
         for (var viewer : Viewer.values()) {
             var view = views.get(viewer);
@@ -79,7 +91,7 @@ class RedactorTest {
     @Test
     void aDrawIsShownToItsHolderOnly() {
         // when
-        var views = redactor.open(List.of(new CardDrawn(1, THEIRS, card(THEIRS))));
+        var views = open(List.of(new CardDrawn(1, THEIRS, card(THEIRS))));
         // then
         var holder = views.get(Viewer.SECOND);
         var drawn = (CardDrawn) events(holder).getFirst();
@@ -97,7 +109,7 @@ class RedactorTest {
     void theAliasesOfDrawnCardsSayNothingAboutTheDeckList() {
         // when
         var draws = IntStream.range(0, 10).<Event>mapToObj(id -> new CardDrawn(0, id, card(id))).toList();
-        var view = redactor.open(draws).get(Viewer.SECOND);
+        var view = open(draws).get(Viewer.SECOND);
         // then
         var aliases = events(view).stream().map(event -> ((CardDrawn) event).instanceId()).toList();
         assertNotEquals(aliases.stream().sorted().toList(), aliases);
@@ -107,10 +119,10 @@ class RedactorTest {
     @Test
     void aCardGoingIntoADeckLosesItsPositionAndGetsANewAlias() {
         // given
-        var opening = redactor.open(List.of(new CardDrawn(0, MINE, card(MINE)))).get(Viewer.FIRST);
+        var opening = open(List.of(new CardDrawn(0, MINE, card(MINE)))).get(Viewer.FIRST);
         int before = ((CardDrawn) events(opening).getFirst()).instanceId();
         // when
-        var view = redactor.redact(List.of(new CardMoved(MINE, 0, Zone.HAND, 0, Zone.DECK, 7),
+        var view = redact(List.of(new CardMoved(MINE, 0, Zone.HAND, 0, Zone.DECK, 7),
                 new CardDrawn(0, MINE, card(MINE)))).get(Viewer.FIRST);
         // then
         var moved = (CardMoved) events(view).getFirst();
@@ -123,10 +135,10 @@ class RedactorTest {
     @Test
     void aShuffledDeckGetsNewAliases() {
         // given
-        var opening = redactor.open(List.of(new CardRevealed(THEIRS, card(THEIRS), 1))).get(Viewer.FIRST);
+        var opening = open(List.of(new CardRevealed(THEIRS, card(THEIRS), 1))).get(Viewer.FIRST);
         int revealed = ((CardRevealed) events(opening).getFirst()).instanceId();
         // when
-        var view = redactor.redact(List.of(new DeckShuffled(1), new CardDrawn(1, THEIRS, card(THEIRS))))
+        var view = redact(List.of(new DeckShuffled(1), new CardDrawn(1, THEIRS, card(THEIRS))))
                 .get(Viewer.FIRST);
         // then
         var drawn = (CardDrawn) events(view).getLast();
@@ -137,9 +149,9 @@ class RedactorTest {
     @Test
     void aHiddenCardsNumbersAndStatusesAreLeftOut() {
         // given
-        redactor.open(List.of(new CardDrawn(1, THEIRS, card(THEIRS))));
+        open(List.of(new CardDrawn(1, THEIRS, card(THEIRS))));
         // when
-        var views = redactor.redact(List.of(new PowerChanged(THEIRS, 5, 7, PowerChangeCause.BOOST),
+        var views = redact(List.of(new PowerChanged(THEIRS, 5, 7, PowerChangeCause.BOOST),
                 new StatusChanged(THEIRS, Status.LOCK, true), new CardTransformed(THEIRS, card(THEIRS), 4242)));
         // then
         var holder = events(views.get(Viewer.SECOND));
@@ -155,11 +167,11 @@ class RedactorTest {
     @Test
     void aRevealedCardIsSeenUntilItMoves() {
         // given
-        redactor.open(List.of(new CardDrawn(1, THEIRS, card(THEIRS))));
+        open(List.of(new CardDrawn(1, THEIRS, card(THEIRS))));
         // when
-        var revealed = redactor.redact(List.of(new CardRevealed(THEIRS, card(THEIRS), 1),
+        var revealed = redact(List.of(new CardRevealed(THEIRS, card(THEIRS), 1),
                 new PowerChanged(THEIRS, 5, 6, PowerChangeCause.BOOST))).get(Viewer.FIRST);
-        var moved = redactor.redact(List.of(new CardMoved(THEIRS, 1, Zone.HAND, 1, Zone.DECK, 0),
+        var moved = redact(List.of(new CardMoved(THEIRS, 1, Zone.HAND, 1, Zone.DECK, 0),
                 new CardDrawn(1, THEIRS, card(THEIRS)))).get(Viewer.FIRST);
         // then
         assertEquals(2, events(revealed).size());
@@ -171,9 +183,9 @@ class RedactorTest {
     @Test
     void aCardPlayedFromTheOtherHandIsIdentifiedBeforeItLands() {
         // given
-        redactor.open(List.of(new CardDrawn(1, THEIRS, card(THEIRS))));
+        open(List.of(new CardDrawn(1, THEIRS, card(THEIRS))));
         // when
-        var view = redactor.redact(List.of(new CardPlayed(1, THEIRS, card(THEIRS), Row.MELEE, 0))).get(Viewer.FIRST);
+        var view = redact(List.of(new CardPlayed(1, THEIRS, card(THEIRS), Row.MELEE, 0))).get(Viewer.FIRST);
         // then
         assertTrue(view.facts().getFirst() instanceof Identified(int alias, int cardId)
                 && cardId == card(THEIRS) && view.facts().getLast() instanceof Happened(CardPlayed played)
@@ -183,9 +195,9 @@ class RedactorTest {
     @Test
     void theChooserAloneSeesHiddenOptionsAndOffers() {
         // given
-        redactor.open(List.of());
+        open(List.of());
         // when
-        var views = redactor.redact(List.of(new ChoiceRequested(0, 50, List.of(1, 2, PendingChoice.DECLINE)),
+        var views = redact(List.of(new ChoiceRequested(0, 50, List.of(1, 2, PendingChoice.DECLINE)),
                 new CreateRequested(0, 50, List.of(4001, 4002))));
         // then
         var chooser = views.get(Viewer.FIRST);
@@ -204,9 +216,9 @@ class RedactorTest {
     @Test
     void aCardCreatedIntoAHandIsShownToItsHolderOnly() {
         // given
-        redactor.open(List.of());
+        open(List.of());
         // when
-        var views = redactor.redact(List.of(new CardCreated(54, 4001, 1, Zone.HAND)));
+        var views = redact(List.of(new CardCreated(54, 4001, 1, Zone.HAND)));
         // then
         assertEquals(4001, ((CardCreated) events(views.get(Viewer.SECOND)).getFirst()).cardId());
         assertEquals(HIDDEN, ((CardCreated) events(views.get(Viewer.FIRST)).getFirst()).cardId());
@@ -215,7 +227,7 @@ class RedactorTest {
     @Test
     void actionsTranslateBothWays() {
         // given
-        var opening = redactor.open(List.of(new CardDrawn(0, MINE, card(MINE)))).get(Viewer.FIRST);
+        var opening = open(List.of(new CardDrawn(0, MINE, card(MINE)))).get(Viewer.FIRST);
         int alias = ((CardDrawn) events(opening).getFirst()).instanceId();
         // then
         assertEquals(new Mulligan(alias), redactor.toView(new Mulligan(MINE), Optional.empty()));
@@ -232,10 +244,12 @@ class RedactorTest {
     @Test
     void theRedactorMustBeOpenedFirstAndOnce() {
         var events = List.<Event>of();
-        assertThrows(IllegalStateException.class, () -> redactor.redact(events));
-        Map<Viewer, View> opened = redactor.open(events);
+        assertThrows(IllegalStateException.class, () -> redact(events));
+        Map<Viewer, View> opened = open(events);
         assertEquals(3, opened.size());
-        assertThrows(IllegalStateException.class, () -> redactor.open(events));
-        assertEquals(1, redactor.redact(events).get(Viewer.SPECTATOR).sequence());
+        var served = new Redactor(new MatchSetup(RuleSet.STANDARD, 7, deck0, deck1), 42, Set.of(Viewer.SECOND));
+        assertEquals(Set.of(Viewer.SECOND), served.open(events, state).keySet());
+        assertThrows(IllegalStateException.class, () -> open(events));
+        assertEquals(1, redact(events).get(Viewer.SPECTATOR).sequence());
     }
 }

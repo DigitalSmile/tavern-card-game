@@ -4,8 +4,8 @@ import io.github.digitalsmile.gwent.app.i18n.Lexicon;
 import io.github.digitalsmile.gwent.app.i18n.Msg;
 import io.github.digitalsmile.gwent.app.match.inspect.Inspector;
 import io.github.digitalsmile.gwent.app.match.pick.PickCard;
-import io.github.digitalsmile.gwent.app.match.view.Seat;
-import io.github.digitalsmile.gwent.rules.state.GameState;
+import io.github.digitalsmile.gwent.app.match.view.TableSide;
+import io.github.digitalsmile.gwent.host.view.Snapshot;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 
 import java.util.ArrayList;
@@ -20,7 +20,7 @@ public final class Browser {
     }
 
     /// `seat`'s graveyard seen from `viewer`, through `filter`.
-    public static Browse graveyard(GameState state, int viewer, Seat seat, CardFilter filter, Lexicon lexicon) {
+    public static Browse graveyard(Snapshot state, int viewer, TableSide seat, CardFilter filter, Lexicon lexicon) {
         int side = seat.side(viewer);
         var all = state.cards(side, Zone.GRAVEYARD);
         var filters = new ArrayList<String>();
@@ -36,7 +36,7 @@ public final class Browser {
                 cards.add(new PickCard(id, def.id(), lexicon.name(def.id()), Inspector.stats(state, id), Optional.empty()));
             }
         }
-        var title = lexicon.get(seat == Seat.PLAYER ? Msg.BROWSE_YOUR_GRAVEYARD : Msg.BROWSE_ENEMY_GRAVEYARD, all.length);
+        var title = lexicon.get(seat == TableSide.PLAYER ? Msg.BROWSE_YOUR_GRAVEYARD : Msg.BROWSE_ENEMY_GRAVEYARD, all.length);
         return new Browse(seat, title, filters, filter, cards);
     }
 }

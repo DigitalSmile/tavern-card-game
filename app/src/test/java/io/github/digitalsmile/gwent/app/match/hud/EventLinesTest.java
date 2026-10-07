@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class EventLinesTest {
 
     private static List<String> lines(Event... events) {
-        return EventLines.of(List.of(events), MatchFixture.vanilla(41).state(), 0).stream()
+        return EventLines.of(List.of(events), MatchFixture.seen(MatchFixture.vanillaState(41)), 0).stream()
                 .map(line -> Texts.english().say(line, id -> "Card " + id)).toList();
     }
 
@@ -49,10 +49,10 @@ class EventLinesTest {
 
     @Test
     void aLineKeepsCardIdsAndIsSaidInAnyLanguage() {
-        var state = MatchFixture.vanilla(41).state();
-        var line = EventLines.line(new Passed(1, false), state, 0).orElseThrow();
+        var state = MatchFixture.vanillaState(41);
+        var line = EventLines.line(new Passed(1, false), MatchFixture.seen(state), 0).orElseThrow();
         assertEquals("Противник пасует.", Texts.of(Language.RUSSIAN).say(line, id -> "?"));
-        var played = EventLines.of(List.of(new RoundEnded(2, 10, 12, Outcome.PLAYER_1_WINS, 0, 1)), state, 0).getFirst();
+        var played = EventLines.of(List.of(new RoundEnded(2, 10, 12, Outcome.PLAYER_1_WINS, 0, 1)), MatchFixture.seen(state), 0).getFirst();
         assertEquals("Раунд 2: вы 10, противник 12 — Противник выиграл раунд.",
                 Texts.of(Language.RUSSIAN).say(played, id -> "?"));
     }

@@ -28,7 +28,7 @@ import io.github.digitalsmile.gwent.app.match.MatchFixture;
 import io.github.digitalsmile.gwent.app.match.MatchSession;
 import io.github.digitalsmile.gwent.app.match.menu.MatchMenu;
 import io.github.digitalsmile.gwent.app.match.overlay.OverlayInks;
-import io.github.digitalsmile.gwent.app.match.view.Seat;
+import io.github.digitalsmile.gwent.app.match.view.TableSide;
 import io.github.digitalsmile.gwent.app.premium.PremiumCards;
 import io.github.digitalsmile.gwent.app.premium.PremiumPolicy;
 import io.github.digitalsmile.gwent.app.settings.Settings;
@@ -209,13 +209,13 @@ class MatchScreenTest {
 
     @Test
     void theOpeningDealsFromTheDecksAndLeavesTheBoardOfTheState() {
-        var match = state.controller().session().state();
+        var match = state.controller().session().snapshot();
         assertEquals(state.controller().table().board(), state.board());
         var piles = state.scene().piles();
         assertEquals(4, piles.size());
         assertEquals(match.zoneSize(MatchSession.HUMAN, Zone.DECK), piles.get(Pile.PLAYER_DECK).count());
         assertEquals(match.zoneSize(MatchSession.AI, Zone.DECK), piles.get(Pile.OPPONENT_DECK).count());
-        assertEquals(Optional.of(Seat.of(match.activePlayer(), MatchSession.HUMAN)), state.board().turn());
+        assertEquals(Optional.of(TableSide.of(match.activePlayer(), MatchSession.HUMAN)), state.board().turn());
         assertTrue(state.scene().cards().stream().anyMatch(card -> card.key() == match.leaderInstance(MatchSession.HUMAN)),
                 "the leaders are on the board");
     }
@@ -228,7 +228,7 @@ class MatchScreenTest {
             if (match.isOver() || !match.humanToAct()) {
                 continue;
             }
-            session.click(button(match.state().phase() == Phase.MULLIGAN ? "Done" : "Pass"));
+            session.click(button(match.snapshot().phase() == Phase.MULLIGAN ? "Done" : "Pass"));
             if (match.isOver()) {
                 session.frame();
                 assertTrue(state.busy(), "the last pass is being shown");
@@ -242,7 +242,7 @@ class MatchScreenTest {
         assertTrue(session.byId(MatchHud.RESULT).isPresent());
         assertTrue(session.byId(MatchHud.BANNER).isPresent());
         var crowns = state.board().player().roundWins() + state.board().opponent().roundWins();
-        assertEquals(match.state().roundWins(0) + match.state().roundWins(1), crowns, "every crown lit");
+        assertEquals(match.snapshot().roundWins(0) + match.snapshot().roundWins(1), crowns, "every crown lit");
         session.click(session.byId(MatchHud.NEW_MATCH).orElseThrow());
         session.advance(Duration.ofMillis(5));
         assertTrue(state.busy(), "the new match opens with its deal");
@@ -258,7 +258,7 @@ class MatchScreenTest {
         session.click(button("Done"));
         settle();
         answerTheAi();
-        var hand = match.state().cards(MatchSession.HUMAN, Zone.HAND);
+        var hand = match.snapshot().cards(MatchSession.HUMAN, Zone.HAND);
         int card = hand[hand.length / 2];
         var at = cardScreen(card);
         var router = session.router();
@@ -285,7 +285,7 @@ class MatchScreenTest {
         session.click(button("Done"));
         settle();
         answerTheAi();
-        var hand = match.state().cards(MatchSession.HUMAN, Zone.HAND);
+        var hand = match.snapshot().cards(MatchSession.HUMAN, Zone.HAND);
         int card = hand[hand.length / 2];
         var at = cardScreen(card);
         var router = session.router();
@@ -311,20 +311,20 @@ class MatchScreenTest {
         var match = state.controller().session();
         answerTheAi();
         assertTrue(match.humanToAct());
-        assertEquals(Phase.MULLIGAN, match.state().phase());
+        assertEquals(Phase.MULLIGAN, match.snapshot().phase());
         session.click(button("Done"));
         settle();
         answerTheAi();
-        assertEquals(Phase.PLAYING, match.state().phase());
+        assertEquals(Phase.PLAYING, match.snapshot().phase());
 
-        int card = match.state().cards(MatchSession.HUMAN, Zone.HAND)[0];
+        int card = match.snapshot().cards(MatchSession.HUMAN, Zone.HAND)[0];
         clickOnCard(card);
         assertEquals(OptionalInt.of(card), state.scene().selected(), "picked up");
         clickOnLane(Lane.PLAYER_MELEE);
-        assertEquals(Zone.MELEE, match.state().zoneOf(card), "played where it was dropped");
+        assertEquals(Zone.MELEE, match.snapshot().zoneOf(card), "played where it was dropped");
         assertTrue(state.busy(), "the play is being shown");
         assertTrue(state.scene().animating(), "the card is on its way");
-        int other = match.state().cards(MatchSession.HUMAN, Zone.HAND)[0];
+        int other = match.snapshot().cards(MatchSession.HUMAN, Zone.HAND)[0];
         clickOnCard(other);
         assertTrue(state.scene().selected().isEmpty(), "input waits for the animation");
         settle();
@@ -335,7 +335,7 @@ class MatchScreenTest {
         session.click(button("Pass"));
         settle();
         answerTheAi();
-        assertTrue(match.state().round() >= 2 || match.isOver() || match.state().hasPassed(MatchSession.HUMAN));
+        assertTrue(match.snapshot().round() >= 2 || match.isOver() || match.snapshot().hasPassed(MatchSession.HUMAN));
     }
 
     @Test
@@ -346,7 +346,7 @@ class MatchScreenTest {
         settle();
         answerTheAi();
         var router = session.router();
-        int first = match.state().cards(MatchSession.HUMAN, Zone.HAND)[0];
+        int first = match.snapshot().cards(MatchSession.HUMAN, Zone.HAND)[0];
         var from = cardScreen(first);
         var melee = laneScreen(Lane.PLAYER_MELEE);
 
@@ -357,19 +357,19 @@ class MatchScreenTest {
         assertTrue(state.scene().gap().isPresent(), "the row opens where it would land");
         assertEquals(OptionalInt.of(first), state.controller().selected());
         router.pointerReleased(melee[0], melee[1], PointerEvent.Button.PRIMARY, 1);
-        assertEquals(Zone.MELEE, match.state().zoneOf(first), "dropped on the row: played");
+        assertEquals(Zone.MELEE, match.snapshot().zoneOf(first), "dropped on the row: played");
         assertTrue(state.scene().dragged().isEmpty());
         assertTrue(state.scene().gap().isEmpty());
         settle();
         answerTheAi();
 
-        int second = match.state().cards(MatchSession.HUMAN, Zone.HAND)[0];
+        int second = match.snapshot().cards(MatchSession.HUMAN, Zone.HAND)[0];
         var at = cardScreen(second);
         router.pointerPressed(at[0], at[1], PointerEvent.Button.PRIMARY, 1);
         router.pointerMoved(at[0] + 40, at[1] - 20);
         assertEquals(OptionalInt.of(second), state.scene().dragged());
         router.pointerReleased(at[0] + 40, at[1] - 20, PointerEvent.Button.PRIMARY, 1);
-        assertEquals(Zone.HAND, match.state().zoneOf(second), "let go over the hand: put back");
+        assertEquals(Zone.HAND, match.snapshot().zoneOf(second), "let go over the hand: put back");
         assertTrue(state.controller().selected().isEmpty(), "and the click that ended the drag did nothing");
     }
 
@@ -407,7 +407,7 @@ class MatchScreenTest {
         assertEquals(CardStyle.SIMPLE, state.settings().cards());
         assertEquals(CardStyle.SIMPLE, settings.load().cards(), "kept for the next run");
         assertEquals(Optional.of(CardStyle.SIMPLE), state.controller().looks().style());
-        var hand = state.controller().session().state().cards(MatchSession.HUMAN, Zone.HAND)[0];
+        var hand = state.controller().session().snapshot().cards(MatchSession.HUMAN, Zone.HAND)[0];
         var look = state.scene().cards().stream().filter(card -> card.key() == hand).findFirst().orElseThrow().look();
         assertEquals(CardLook.NO_FACE, look.face(), "a simple face is the shader's own");
         session.click(session.byId(MatchMenu.styleId(CardStyle.ARTWORK)).orElseThrow());
@@ -442,14 +442,14 @@ class MatchScreenTest {
     void theMulliganIsPlayedOnTheCardPicker() throws IOException {
         answerTheAi();
         var match = state.controller().session();
-        assertEquals(Phase.MULLIGAN, match.state().phase());
+        assertEquals(Phase.MULLIGAN, match.snapshot().phase());
         assertTrue(session.byId(PickView.SCRIM).isPresent(), "the picker is up");
-        var hand = match.state().cards(MatchSession.HUMAN, Zone.HAND);
+        var hand = match.snapshot().cards(MatchSession.HUMAN, Zone.HAND);
         assertTrue(session.byId(PickView.cardId(hand.length - 1)).isPresent(), "the whole hand");
         writeFrame("pick-mulligan.png");
-        int swapsLeft = match.state().mulligansLeft(MatchSession.HUMAN);
+        int swapsLeft = match.snapshot().mulligansLeft(MatchSession.HUMAN);
         session.click(session.byId(PickView.cardId(0)).orElseThrow());
-        assertEquals(swapsLeft - 1, match.state().mulligansLeft(MatchSession.HUMAN), "the first card swapped");
+        assertEquals(swapsLeft - 1, match.snapshot().mulligansLeft(MatchSession.HUMAN), "the first card swapped");
         assertTrue(state.controller().pick().isPresent(), "still the mulligan");
         settle();
         session.click(session.byId(PickView.HIDE).orElseThrow());
@@ -461,7 +461,7 @@ class MatchScreenTest {
         session.click(button("Done"));
         settle();
         answerTheAi();
-        assertEquals(Phase.PLAYING, match.state().phase());
+        assertEquals(Phase.PLAYING, match.snapshot().phase());
         assertTrue(session.byId(PickView.SCRIM).isEmpty() && session.byId(PickView.SHOW).isEmpty(), "gone");
     }
 
@@ -502,17 +502,17 @@ class MatchScreenTest {
         portraits.clear();
         portraitMarks.clear();
         var match = state.controller().session();
-        int card = match.state().cards(MatchSession.HUMAN, Zone.HAND)[0];
+        int card = match.snapshot().cards(MatchSession.HUMAN, Zone.HAND)[0];
         var at = cardScreen(card);
         session.router().pointerPressed(at[0], at[1], PointerEvent.Button.SECONDARY, 1);
         session.router().pointerReleased(at[0], at[1], PointerEvent.Button.SECONDARY, 1);
         session.frame();
         assertTrue(session.byId(InspectView.SCRIM).isPresent(), "shown whole");
         assertEquals(card, state.controller().inspection().orElseThrow().instanceId());
-        assertEquals(List.of(match.state().def(card).id()), portraits, "its portrait asked for once");
-        assertEquals(List.of(new PortraitMarks(match.state().power(card), OptionalInt.empty(), 0)), portraitMarks,
+        assertEquals(List.of(match.snapshot().def(card).id()), portraits, "its portrait asked for once");
+        assertEquals(List.of(new PortraitMarks(match.snapshot().power(card), OptionalInt.empty(), 0)), portraitMarks,
                 "with its power now");
-        assertEquals(Phase.MULLIGAN, match.state().phase(), "and nothing played");
+        assertEquals(Phase.MULLIGAN, match.snapshot().phase(), "and nothing played");
         session.click(session.byId(InspectView.CLOSE).orElseThrow());
         session.frame();
         assertTrue(session.byId(InspectView.SCRIM).isEmpty());
@@ -531,7 +531,7 @@ class MatchScreenTest {
         assertFalse(state.menuOpen(), "and Esc closes it");
 
         var match = state.controller().session();
-        int card = match.state().cards(MatchSession.HUMAN, Zone.HAND)[0];
+        int card = match.snapshot().cards(MatchSession.HUMAN, Zone.HAND)[0];
         var at = cardScreen(card);
         session.router().pointerPressed(at[0], at[1], PointerEvent.Button.SECONDARY, 1);
         session.router().pointerReleased(at[0], at[1], PointerEvent.Button.SECONDARY, 1);
@@ -575,7 +575,7 @@ class MatchScreenTest {
         assertTrue(session.byId(BrowseView.SCRIM).isEmpty());
 
         var match = state.controller().session();
-        var at = cardScreen(match.state().cards(MatchSession.HUMAN, Zone.HAND)[0]);
+        var at = cardScreen(match.snapshot().cards(MatchSession.HUMAN, Zone.HAND)[0]);
         session.router().pointerPressed(at[0], at[1], PointerEvent.Button.SECONDARY, 1);
         session.router().pointerReleased(at[0], at[1], PointerEvent.Button.SECONDARY, 1);
         session.frame();
@@ -602,17 +602,17 @@ class MatchScreenTest {
     void enterEndsTheMulliganAndSpaceHeldForASecondPasses() {
         var match = state.controller().session();
         answerTheAi();
-        assertEquals(Phase.MULLIGAN, match.state().phase());
+        assertEquals(Phase.MULLIGAN, match.snapshot().phase());
         session.key(Key.ENTER);
         settle();
         answerTheAi();
-        assertEquals(Phase.PLAYING, match.state().phase(), "Enter: Done");
+        assertEquals(Phase.PLAYING, match.snapshot().phase(), "Enter: Done");
         assertTrue(match.humanToAct());
         var router = session.router();
 
         session.key(Key.SPACE);
         settle();
-        assertFalse(match.state().hasPassed(MatchSession.HUMAN), "a tap of Space does not pass");
+        assertFalse(match.snapshot().hasPassed(MatchSession.HUMAN), "a tap of Space does not pass");
         assertTrue(session.byId(PassRing.RING).isEmpty());
 
         router.keyPressed(Key.SPACE, Modifiers.NONE, false);
@@ -623,7 +623,7 @@ class MatchScreenTest {
         router.keyReleased(Key.SPACE, Modifiers.NONE);
         session.advance(Duration.ofMillis(1000));
         session.frame();
-        assertFalse(match.state().hasPassed(MatchSession.HUMAN), "let go after half a second: no pass");
+        assertFalse(match.snapshot().hasPassed(MatchSession.HUMAN), "let go after half a second: no pass");
         assertTrue(session.byId(PassRing.RING).isEmpty(), "and the ring goes");
 
         // Over a focused button too: the scene hears Space before the button would press itself.
@@ -632,7 +632,7 @@ class MatchScreenTest {
         session.advance(Duration.ofMillis(1100));
         session.frame();
         assertFalse(state.menuOpen(), "the focused Menu button was not pressed");
-        assertTrue(match.state().hasPassed(MatchSession.HUMAN) || match.state().round() > 1, "held a second: pass");
+        assertTrue(match.snapshot().hasPassed(MatchSession.HUMAN) || match.snapshot().round() > 1, "held a second: pass");
         router.keyReleased(Key.SPACE, Modifiers.NONE);
         session.frame();
         assertTrue(session.byId(PassRing.RING).isEmpty());
@@ -644,13 +644,13 @@ class MatchScreenTest {
         session.click(session.byId(PickView.HIDE).orElseThrow());
         session.frame();
         var match = state.controller().session();
-        int card = match.state().cards(MatchSession.HUMAN, Zone.HAND)[0];
+        int card = match.snapshot().cards(MatchSession.HUMAN, Zone.HAND)[0];
         var at = cardScreen(card);
         session.router().pointerPressed(at[0], at[1], PointerEvent.Button.SECONDARY, 1);
         session.router().pointerReleased(at[0], at[1], PointerEvent.Button.SECONDARY, 1);
         stops = 0;
         session.frame();
-        assertEquals(List.of(match.state().def(card).id()), inspected, "its inspect stream, once");
+        assertEquals(List.of(match.snapshot().def(card).id()), inspected, "its inspect stream, once");
         assertTrue(state.inspectPlaying());
         assertTrue(session.byId(InspectView.VIDEO).isPresent(), "the video under the portrait's frame");
         assertTrue(stops > 0, "the table's videos rest behind the panel");

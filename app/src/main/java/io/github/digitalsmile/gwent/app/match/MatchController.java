@@ -14,14 +14,14 @@ import io.github.digitalsmile.gwent.app.match.hud.EventLines;
 import io.github.digitalsmile.gwent.app.match.hud.MatchStatus;
 import io.github.digitalsmile.gwent.app.match.hud.MatchStatusBuilder;
 import io.github.digitalsmile.gwent.app.match.input.BoardInput;
-import io.github.digitalsmile.gwent.app.match.input.Intent;
+import io.github.digitalsmile.gwent.app.match.input.ClickMeaning;
 import io.github.digitalsmile.gwent.app.match.input.Target;
 import io.github.digitalsmile.gwent.app.match.inspect.CardDetails;
 import io.github.digitalsmile.gwent.app.match.inspect.Inspector;
 import io.github.digitalsmile.gwent.app.match.pick.Pick;
 import io.github.digitalsmile.gwent.app.match.pick.Picks;
 import io.github.digitalsmile.gwent.app.match.view.MatchProjection;
-import io.github.digitalsmile.gwent.app.match.view.Seat;
+import io.github.digitalsmile.gwent.app.match.view.TableSide;
 import io.github.digitalsmile.gwent.render.card.CardLook;
 import io.github.digitalsmile.gwent.rules.action.Action;
 import io.github.digitalsmile.gwent.rules.engine.IllegalActionException;
@@ -107,9 +107,10 @@ public final class MatchController {
     }
 
     /// The composed faces this match can show, the soonest needed first: both sides' backs, the
-    /// human's hand, then every other card of the match (ADR 0049).
+    /// human's hand, then their deck and every other card they can see (ADR 0049); the opponent's
+    /// other cards are made when they show (ADR 0094).
     public Set<Long> faceKeys() {
-        var state = session.state();
+        var state = session.snapshot();
         var keys = new LinkedHashSet<Long>();
         for (int side = 0; side < 2; side++) {
             keys.add(looks.back(MatchProjection.faction(state, side)).back());
@@ -117,8 +118,11 @@ public final class MatchController {
         for (int id : state.cards(MatchSession.HUMAN, Zone.HAND)) {
             keys.add(looks.look(state.def(id), 0).face());
         }
-        for (int id = 0; id < state.instanceCount(); id++) {
-            keys.add(looks.look(state.def(id), 0).face());
+        for (var def : session.deck().cards()) {
+            keys.add(looks.look(def, 0).face());
+        }
+        for (int id : state.instances()) {
+            state.find(id).ifPresent(def -> keys.add(looks.look(def, 0).face()));
         }
         keys.remove(CardLook.NO_FACE);
         return keys;
@@ -138,11 +142,11 @@ public final class MatchController {
         if (!session.humanToAct()) {
             return Set.of();
         }
-        return BoardInput.marks(session.state(), MatchSession.HUMAN, legal, selected);
+        return BoardInput.marks(session.snapshot(), MatchSession.HUMAN, legal, selected);
     }
 
     public MatchStatus status() {
-        return MatchStatusBuilder.of(session.state(), MatchSession.HUMAN, legal, lexicon, selected,
+        return MatchStatusBuilder.of(session.snapshot(), MatchSession.HUMAN, legal, lexicon, selected,
                 hovered.isPresent() ? table.view(hovered.getAsInt()) : Optional.empty(), log, message);
     }
 
@@ -152,13 +156,13 @@ public final class MatchController {
     }
 
     /// `seat`'s graveyard in the browser (ADR 0058), through `filter`.
-    public Browse graveyard(Seat seat, CardFilter filter) {
-        return Browser.graveyard(session.state(), MatchSession.HUMAN, seat, filter, lexicon);
+    public Browse graveyard(TableSide seat, CardFilter filter) {
+        return Browser.graveyard(session.snapshot(), MatchSession.HUMAN, seat, filter, lexicon);
     }
 
     /// The card picker, while the human has a mulligan or a choice of cards off the table (ADR 0057).
     public Optional<Pick> pick() {
-        return session.humanToAct() ? Picks.of(session.state(), MatchSession.HUMAN, legal, lexicon, session.catalog())
+        return session.humanToAct() ? Picks.of(session.snapshot(), MatchSession.HUMAN, legal, lexicon, session.catalog())
                 : Optional.empty();
     }
 
@@ -180,21 +184,21 @@ public final class MatchController {
             }
             return;
         }
-        var intent = BoardInput.click(session.state(), MatchSession.HUMAN, legal, selected, target);
-        if (intent instanceof Intent.Nothing && target instanceof Target.OnCard(int key) && inspect(key)) {
+        var meaning = BoardInput.click(session.snapshot(), MatchSession.HUMAN, legal, selected, target);
+        if (meaning instanceof ClickMeaning.Nothing && target instanceof Target.OnCard(int key) && inspect(key)) {
             return;
         }
-        switch (intent) {
-            case Intent.Submit(var action) -> submit(action);
-            case Intent.Select(int key) -> {
+        switch (meaning) {
+            case ClickMeaning.Submit(var action) -> submit(action);
+            case ClickMeaning.Select(int key) -> {
                 selected = OptionalInt.of(key);
                 message = Optional.empty();
             }
-            case Intent.Clear() -> {
+            case ClickMeaning.Clear() -> {
                 selected = OptionalInt.empty();
                 message = Optional.empty();
             }
-            case Intent.Nothing(var reason) -> message = Optional.of(Phrase.of(reason));
+            case ClickMeaning.Nothing(var reason) -> message = Optional.of(Phrase.of(reason));
         }
     }
 
@@ -215,8 +219,8 @@ public final class MatchController {
         if (view.isPresent()) {
             return !view.get().hidden();
         }
-        var state = session.state();
-        return key >= 0 && key < state.instanceCount() && state.zoneOf(key) == Zone.GRAVEYARD;
+        var state = session.snapshot();
+        return state.has(key) && state.zoneOf(key) == Zone.GRAVEYARD;
     }
 
     /// Closes the inspect view.
@@ -227,7 +231,7 @@ public final class MatchController {
     /// The card shown whole, in the current language.
     public Optional<CardDetails> inspection() {
         return inspected.isPresent()
-                ? Optional.of(Inspector.of(session.state(), inspected.getAsInt(), MatchSession.HUMAN, lexicon))
+                ? Optional.of(Inspector.of(session.snapshot(), inspected.getAsInt(), MatchSession.HUMAN, lexicon))
                 : Optional.empty();
     }
 
@@ -236,8 +240,8 @@ public final class MatchController {
         if (!session.humanToAct()) {
             return false;
         }
-        var intent = BoardInput.click(session.state(), MatchSession.HUMAN, legal, OptionalInt.empty(), new Target.OnCard(key));
-        if (intent instanceof Intent.Select(int picked) && picked == key) {
+        var meaning = BoardInput.click(session.snapshot(), MatchSession.HUMAN, legal, OptionalInt.empty(), new Target.OnCard(key));
+        if (meaning instanceof ClickMeaning.Select(int picked) && picked == key) {
             selected = OptionalInt.of(key);
             message = Optional.empty();
             return true;
@@ -255,8 +259,8 @@ public final class MatchController {
         if (!session.humanToAct() || selected.isEmpty()) {
             return OptionalInt.empty();
         }
-        return switch (BoardInput.click(session.state(), MatchSession.HUMAN, legal, selected, target)) {
-            case Intent.Submit(Action.PlayCard(int _, var _, int index)) -> OptionalInt.of(index);
+        return switch (BoardInput.click(session.snapshot(), MatchSession.HUMAN, legal, selected, target)) {
+            case ClickMeaning.Submit(Action.PlayCard(int _, var _, int index)) -> OptionalInt.of(index);
             default -> OptionalInt.empty();
         };
     }
@@ -290,7 +294,8 @@ public final class MatchController {
             return;
         }
         aiPending = OptionalLong.empty();
-        apply(action);
+        var before = table;
+        changed(before, session.answer(revision, action));
     }
 
     /// Whether the AI's answer is awaited.
@@ -316,7 +321,10 @@ public final class MatchController {
 
     private void apply(Action action) {
         var before = table;
-        var events = session.play(action);
+        changed(before, session.play(action));
+    }
+
+    private void changed(MatchProjection.Table before, List<Event> events) {
         record(events);
         refresh();
         change = Optional.of(new Change(before, table, events));
@@ -330,13 +338,13 @@ public final class MatchController {
     }
 
     private void record(List<Event> events) {
-        log.addAll(EventLines.of(events, session.state(), MatchSession.HUMAN));
-        played.addAll(PlayHistory.of(events, session.state()));
+        log.addAll(EventLines.of(events, session.snapshot(), MatchSession.HUMAN));
+        played.addAll(PlayHistory.of(events, session.snapshot(), session.catalog()));
     }
 
     private void refresh() {
         legal = session.legalActions();
-        table = MatchProjection.of(session.state(), MatchSession.HUMAN, looks, lexicon.cards().name(),
+        table = MatchProjection.of(session.snapshot(), MatchSession.HUMAN, looks, lexicon.cards().name(),
                 lexicon.cards().ability());
         if (selected.isPresent() && table.view(selected.getAsInt()).isEmpty()) {
             selected = OptionalInt.empty();

@@ -24,6 +24,7 @@ import io.github.digitalsmile.gwent.rules.state.Outcome;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -34,9 +35,11 @@ import java.util.function.Consumer;
 /// applies a Seat's [Intent] when it is legal and rejects it otherwise, answers both Seats and the
 /// spectators with their [View] of every step, and records the replay.
 ///
-/// Character Seats are run by the host itself ([#step()]); a [PlayerOccupant] is prompted and
-/// answers at once or later through [#submit(Intent)]. In-process and single-threaded for now: the
-/// owner calls it from one thread.
+/// Character Seats are run by the host itself ([#step()]), or worked out elsewhere through
+/// [#deliberation()] and [#decide] (a screen keeps its thread free, ADR 0094); a [PlayerOccupant] is
+/// prompted and answers at once or later through [#submit(Intent)]. Views are made only for the
+/// viewers someone takes them for: a player at a Seat or a watcher. In-process and single-threaded:
+/// the owner calls it from one thread.
 public final class MatchHost {
 
     private final Engine engine;
@@ -57,12 +60,19 @@ public final class MatchHost {
         builder.watchers.forEach((viewer, list) -> watchers.put(viewer, List.copyOf(list)));
         audit = builder.audit;
         verifyViews = builder.verifyViews;
-        redactor = new Redactor(builder.setup, builder.viewSeed);
+        var served = EnumSet.noneOf(Viewer.class);
+        served.addAll(watchers.keySet());
+        occupants.forEach((seat, occupant) -> {
+            if (occupant instanceof PlayerOccupant) {
+                served.add(seat.viewer());
+            }
+        });
+        redactor = new Redactor(builder.setup, builder.viewSeed, served);
         recorder = new ReplayRecorder(builder.setup);
         var opening = engine.newMatch(builder.setup);
         state = opening.state();
         audit.check(state);
-        publish(redactor.open(opening.events()));
+        publish(redactor.open(opening.events(), state));
     }
 
     /// A host for `setup` run by `engine`; both Seats must be filled before [Builder#start()].
@@ -92,6 +102,33 @@ public final class MatchHost {
         return new Applied(sequence - 1);
     }
 
+    /// The decision of the Character to act, to be worked out anywhere; empty when the match is over
+    /// or a player is to act.
+    public Optional<Deliberation> deliberation() {
+        if (over() || !(occupants.get(toAct()) instanceof CharacterOccupant(var agent))) {
+            return Optional.empty();
+        }
+        var copy = state.copy();
+        var legal = engine.legalActions(state);
+        return Optional.of(new Deliberation(toAct(), sequence - 1, () -> agent.choose(copy, legal)));
+    }
+
+    /// Applies the answer to `deliberation`: `action` names the real cards, as the Character saw them.
+    /// Rejected when a step was applied since, or when the action is not legal.
+    public Verdict decide(Deliberation deliberation, Action action) {
+        Objects.requireNonNull(action, "action");
+        if (over() || deliberation.sequence() != sequence - 1 || deliberation.seat() != toAct()
+                || !(occupants.get(deliberation.seat()) instanceof CharacterOccupant)) {
+            return new Rejected("the deliberation is stale");
+        }
+        try {
+            apply(action);
+        } catch (IllegalActionException e) {
+            return new Rejected(e.reason());
+        }
+        return new Applied(sequence - 1);
+    }
+
     /// Lets the Seat to act decide if it can now: a Character always, a player when its prompt is
     /// answered at once. Returns whether an action was applied; false when the match is over or a
     /// player was prompted and answers later.
@@ -101,8 +138,9 @@ public final class MatchHost {
         }
         var seat = toAct();
         return switch (occupants.get(seat)) {
-            case CharacterOccupant(var agent) -> {
-                apply(agent.choose(state.copy(), engine.legalActions(state)));
+            case CharacterOccupant _ -> {
+                var deliberation = deliberation().orElseThrow();
+                apply(deliberation.search().get());
                 yield true;
             }
             case PlayerOccupant player -> {
@@ -171,7 +209,7 @@ public final class MatchHost {
         recorder.record(action);
         prompted = false;
         audit.check(state);
-        publish(redactor.redact(events));
+        publish(redactor.redact(events, state));
     }
 
     private void publish(Map<Viewer, View> views) {

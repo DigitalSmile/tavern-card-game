@@ -10,6 +10,8 @@ import io.github.digitalsmile.gwent.app.match.inspect.CardDetails.Explained;
 import io.github.digitalsmile.gwent.cards.strings.CardStrings;
 import io.github.digitalsmile.gwent.cards.strings.KeywordGlossary;
 import io.github.digitalsmile.gwent.cards.strings.KeywordGlossary.Keyword;
+import io.github.digitalsmile.gwent.host.view.Snapshot;
+import io.github.digitalsmile.gwent.host.view.Viewer;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
 import org.junit.jupiter.api.Test;
@@ -33,10 +35,10 @@ class InspectorTest {
 
     @Test
     void aCardIsToldWholeWithItsKeywordsAndFlavour() {
-        var state = MatchFixture.vanilla(71).state().copy();
+        var state = MatchFixture.vanillaState(71);
         int id = state.cards(MatchSession.HUMAN, Zone.HAND)[0];
         var def = state.def(id);
-        var details = Inspector.of(state, id, MatchSession.HUMAN, lexicon(Language.ENGLISH, Map.of()));
+        var details = Inspector.of(Snapshot.of(state, Viewer.FIRST), id, MatchSession.HUMAN, lexicon(Language.ENGLISH, Map.of()));
         assertEquals("Card " + def.id(), details.name());
         assertEquals("Unit · Bronze · Northern Realms · common", details.kind());
         assertEquals("Soldier", details.categories());
@@ -50,7 +52,7 @@ class InspectorTest {
 
     @Test
     void effectsAreExplainedByTheGlossaryInTheCurrentLanguage() {
-        var state = MatchFixture.vanilla(72).state().copy();
+        var state = MatchFixture.vanillaState(72);
         int id = state.cards(MatchSession.HUMAN, Zone.HAND)[0];
         int base = state.def(id).power();
         state.setPower(id, base + 2);
@@ -62,8 +64,8 @@ class InspectorTest {
         var glossary = Map.of("lock", new Keyword("Lock", "Disables the abilities of a card."),
                 "vitality", new Keyword("Vitality", "Boost by 1 on turn start."),
                 "armor", new Keyword("Armor", "Absorbs damage."));
-        var effects = Inspector.of(state, id, MatchSession.HUMAN, lexicon(Language.ENGLISH, glossary)).effects();
-        assertFalse(Inspector.of(state, id, MatchSession.HUMAN, lexicon(Language.ENGLISH, glossary)).stats().shielded());
+        var effects = Inspector.of(Snapshot.of(state, Viewer.FIRST), id, MatchSession.HUMAN, lexicon(Language.ENGLISH, glossary)).effects();
+        assertFalse(Inspector.of(Snapshot.of(state, Viewer.FIRST), id, MatchSession.HUMAN, lexicon(Language.ENGLISH, glossary)).stats().shielded());
         assertEquals(List.of(new Explained("Lock", "Disables the abilities of a card."),
                 new Explained("Resilience", ""),
                 new Explained("Vitality, 2 turns", "Boost by 1 on turn start."),
@@ -72,7 +74,7 @@ class InspectorTest {
                 new Explained("Counter at 1", "")), effects);
         state.setVitality(id, -3);
         state.setPower(id, base - 1);
-        var russian = Inspector.of(state, id, MatchSession.HUMAN, lexicon(Language.RUSSIAN,
+        var russian = Inspector.of(Snapshot.of(state, Viewer.FIRST), id, MatchSession.HUMAN, lexicon(Language.RUSSIAN,
                 Map.of("bleeding", new Keyword("Кровотечение", "Урон 1 в начале хода."))));
         assertEquals("Отряд · Бронза · Королевства Севера · обычная", russian.kind());
         assertEquals("у вас: рука", russian.where());
@@ -82,11 +84,11 @@ class InspectorTest {
 
     @Test
     void aShieldedCardSaysSoInItsStats() {
-        var state = MatchFixture.vanilla(73).state().copy();
+        var state = MatchFixture.vanillaState(73);
         int id = state.cards(MatchSession.HUMAN, Zone.HAND)[0];
         state.addStatus(id, Status.SHIELD);
         state.setArmor(id, 4);
-        var stats = Inspector.of(state, id, MatchSession.HUMAN, lexicon(Language.ENGLISH, Map.of())).stats();
+        var stats = Inspector.of(Snapshot.of(state, Viewer.FIRST), id, MatchSession.HUMAN, lexicon(Language.ENGLISH, Map.of())).stats();
         assertTrue(stats.shielded());
         assertEquals(4, stats.armor());
     }

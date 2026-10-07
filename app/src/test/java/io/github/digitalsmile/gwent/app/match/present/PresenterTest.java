@@ -5,7 +5,7 @@ import io.github.digitalsmile.gwent.app.match.view.CardView;
 import io.github.digitalsmile.gwent.app.match.view.MatchProjection;
 import io.github.digitalsmile.gwent.app.match.view.PileView;
 import io.github.digitalsmile.gwent.app.match.view.Scoreboard;
-import io.github.digitalsmile.gwent.app.match.view.Seat;
+import io.github.digitalsmile.gwent.app.match.view.TableSide;
 import io.github.digitalsmile.gwent.app.match.view.SideBoard;
 import io.github.digitalsmile.gwent.render.board.Lane;
 import io.github.digitalsmile.gwent.render.board.Pile;
@@ -116,12 +116,12 @@ class PresenterTest {
 
     @Test
     void theKeyframeAtABeatsStartCarriesItsEffects() {
-        var state = MatchFixture.vanilla(73).state();
+        var state = MatchFixture.vanillaState(73);
         int unit = state.cards(0, Zone.HAND)[0];
         var before = table(Map.of(unit, Lane.PLAYER_MELEE), 7);
         var after = table(Map.of(unit, Lane.PLAYER_MELEE), 4);
         var timeline = Presenter.present(before, after, List.<Event>of(new TurnStarted(0),
-                new PowerChanged(unit, 7, 4, PowerChangeCause.DAMAGE, unit)), state, 0, TOKENS);
+                new PowerChanged(unit, 7, 4, PowerChangeCause.DAMAGE, unit)), MatchFixture.seen(state), 0, TOKENS);
         var hit = timeline.keyframes().stream().filter(k -> !k.effects().isEmpty()).findFirst().orElseThrow();
         assertEquals(0.4, hit.at(), 1e-9, "after the turn change, with the number");
         assertEquals(EffectClass.DAMAGE, hit.effects().getFirst().effect());
@@ -152,13 +152,13 @@ class PresenterTest {
 
     @Test
     void theNumbersOfASourcedHitChangeAtItsImpactInTheTimeline() {
-        var state = MatchFixture.vanilla(74).state();
+        var state = MatchFixture.vanillaState(74);
         int target = state.cards(0, Zone.HAND)[0];
         int source = state.cards(1, Zone.HAND)[0];
         var before = table(Map.of(target, Lane.PLAYER_MELEE, source, Lane.OPPONENT_MELEE), 7);
         var after = table(Map.of(target, Lane.PLAYER_MELEE, source, Lane.OPPONENT_MELEE), 4);
         var timeline = Presenter.present(before, after, List.<Event>of(
-                new PowerChanged(target, 7, 4, PowerChangeCause.DAMAGE, source)), state, 0, TOKENS);
+                new PowerChanged(target, 7, 4, PowerChangeCause.DAMAGE, source)), MatchFixture.seen(state), 0, TOKENS);
         var first = timeline.keyframes().getFirst();
         assertEquals(source, first.effects().getFirst().source(), "the effect starts the beat, from its source");
         assertEquals(7, power(first, target), "the old number through the flight");
@@ -174,14 +174,14 @@ class PresenterTest {
 
     @Test
     void aDrawnCardEntersFromItsDeckAndADestroyedOneLeavesForItsGraveyard() {
-        var state = MatchFixture.vanilla(71).state();
+        var state = MatchFixture.vanillaState(71);
         int drawn = state.cards(0, Zone.HAND)[0];
         int doomed = state.cards(1, Zone.HAND)[0];
         state.moveCard(doomed, 1, Zone.GRAVEYARD);
         var before = table(Map.of(doomed, Lane.OPPONENT_MELEE));
         var after = table(Map.of(drawn, Lane.PLAYER_HAND));
         var timeline = Presenter.present(before, after, List.<Event>of(new CardDrawn(0, drawn, 11),
-                new PowerChanged(doomed, 3, 0, PowerChangeCause.DAMAGE), new CardDestroyed(doomed, 1, Zone.MELEE)), state, 0, TOKENS);
+                new PowerChanged(doomed, 3, 0, PowerChangeCause.DAMAGE), new CardDestroyed(doomed, 1, Zone.MELEE)), MatchFixture.seen(state), 0, TOKENS);
 
         var first = timeline.keyframes().getFirst();
         assertEquals(Map.of(drawn, Pile.PLAYER_DECK), first.entrances());
@@ -196,12 +196,12 @@ class PresenterTest {
 
     @Test
     void unchangedCardsAndUnexplainedChangesShowAtOnce() {
-        var state = MatchFixture.vanilla(72).state();
+        var state = MatchFixture.vanillaState(72);
         int stays = state.cards(0, Zone.HAND)[0];
         int moves = state.cards(0, Zone.HAND)[1];
         var before = table(Map.of(stays, Lane.PLAYER_MELEE, moves, Lane.PLAYER_HAND));
         var after = table(Map.of(stays, Lane.PLAYER_MELEE, moves, Lane.PLAYER_RANGED));
-        var timeline = Presenter.present(before, after, List.of(), state, 0, TOKENS);
+        var timeline = Presenter.present(before, after, List.of(), MatchFixture.seen(state), 0, TOKENS);
         assertEquals(1, timeline.keyframes().size());
         assertEquals(0, timeline.blocking());
         assertEquals(after.cards(), timeline.last().cards());
@@ -209,12 +209,12 @@ class PresenterTest {
 
     @Test
     void numbersChangeOnTheirBeat() {
-        var state = MatchFixture.vanilla(73).state();
+        var state = MatchFixture.vanillaState(73);
         int unit = state.cards(0, Zone.HAND)[0];
         var before = table(Map.of(unit, Lane.PLAYER_MELEE), 4);
         var after = table(Map.of(unit, Lane.PLAYER_MELEE), 7);
         var timeline = Presenter.present(before, after, List.<Event>of(new TurnStarted(0),
-                new PowerChanged(unit, 4, 7, PowerChangeCause.BOOST)), state, 0, TOKENS);
+                new PowerChanged(unit, 4, 7, PowerChangeCause.BOOST)), MatchFixture.seen(state), 0, TOKENS);
         assertEquals(4, power(timeline.keyframes().getFirst(), unit));
         assertEquals(7, power(timeline.last(), unit));
         assertEquals(0.4, timeline.last().at(), 1e-9, "after the turn change");
@@ -222,7 +222,7 @@ class PresenterTest {
 
     @Test
     void aLaneTheMixWouldOverfillShowsItsNewCards() {
-        var state = MatchFixture.vanilla(74).state();
+        var state = MatchFixture.vanillaState(74);
         int[] hand = state.cards(0, Zone.HAND);
         var beforeLanes = new HashMap<Integer, Lane>();
         for (int i = 0; i < 10; i++) {
@@ -234,7 +234,7 @@ class PresenterTest {
         afterLanes.put(played, Lane.PLAYER_MELEE);
         afterLanes.put(drawn, Lane.PLAYER_HAND);
         var timeline = Presenter.present(table(beforeLanes), table(afterLanes), List.<Event>of(new CardDrawn(0, drawn, 1),
-                new CardPlayed(0, played, 2, Row.MELEE, 0)), state, 0, TOKENS);
+                new CardPlayed(0, played, 2, Row.MELEE, 0)), MatchFixture.seen(state), 0, TOKENS);
         for (var keyframe : timeline.keyframes()) {
             long inHand = keyframe.cards().stream().filter(c -> c.placement().equals(Placement.in(Lane.PLAYER_HAND))).count();
             assertTrue(inHand <= Lane.PLAYER_HAND.capacity(), "at " + keyframe.at());
@@ -245,7 +245,7 @@ class PresenterTest {
     void theCoinTossOpensTheMatchAndAnOrderHasItsBeat() {
         var beats = Presenter.beats(List.of(new CoinFlipped(1), new OrderUsed(0, 5, 1)), 0, TOKENS, Scoreboard.EMPTY);
         assertEquals(1.2 + 0.25 + 0.15, beats.get(0).duration(), 1e-9, "toss, landing, banner");
-        assertEquals(Optional.of(new Cue.Coin(Seat.OPPONENT)), beats.get(0).cue());
+        assertEquals(Optional.of(new Cue.Coin(TableSide.OPPONENT)), beats.get(0).cue());
         assertEquals(0.25, beats.get(1).duration(), 1e-9);
         assertTrue(beats.get(1).shown().contains(5));
         assertEquals(EffectClass.ORDER, beats.get(1).effects().getFirst().effect());
@@ -269,13 +269,13 @@ class PresenterTest {
     void aRoundIsScoredFromTheViewersSeat() {
         var before = new Scoreboard(2, Optional.empty(), SideBoard.EMPTY, SideBoard.EMPTY.withRoundWins(1));
         var beats = Presenter.beats(List.of(new RoundEnded(2, 10, 12, Outcome.PLAYER_1_WINS, 1, 1)), 1, TOKENS, before);
-        assertEquals(Optional.of(new Cue.ScoreCompare(Optional.of(Seat.PLAYER))), beats.get(0).cue());
-        assertEquals(Optional.of(new Cue.RoundOver(2, 12, 10, Optional.of(Seat.PLAYER), 1, 1)), beats.get(1).cue());
-        assertEquals(Optional.of(new Cue.Crowns(List.of(Seat.PLAYER), 1, 1)), beats.get(2).cue(),
+        assertEquals(Optional.of(new Cue.ScoreCompare(Optional.of(TableSide.PLAYER))), beats.get(0).cue());
+        assertEquals(Optional.of(new Cue.RoundOver(2, 12, 10, Optional.of(TableSide.PLAYER), 1, 1)), beats.get(1).cue());
+        assertEquals(Optional.of(new Cue.Crowns(List.of(TableSide.PLAYER), 1, 1)), beats.get(2).cue(),
                 "the viewer, player 1, won their first round");
         var draw = Presenter.beats(List.of(new RoundEnded(1, 9, 9, Outcome.DRAW, 1, 1)), 0, TOKENS, Scoreboard.EMPTY);
         assertEquals(Optional.of(new Cue.RoundOver(1, 9, 9, Optional.empty(), 1, 1)), draw.get(1).cue());
-        assertEquals(Optional.of(new Cue.Crowns(List.of(Seat.PLAYER, Seat.OPPONENT), 1, 1)), draw.get(2).cue(),
+        assertEquals(Optional.of(new Cue.Crowns(List.of(TableSide.PLAYER, TableSide.OPPONENT), 1, 1)), draw.get(2).cue(),
                 "a draw that counts for both lights both");
         var none = Presenter.beats(List.of(new RoundEnded(1, 9, 9, Outcome.DRAW, 0, 0)), 0, TOKENS, Scoreboard.EMPTY);
         assertEquals(Optional.of(new Cue.Crowns(List.of(), 0, 0)), none.get(2).cue(), "one that counts for neither");
@@ -295,19 +295,19 @@ class PresenterTest {
 
     @Test
     void theBoardFollowsTheCuesOnTheirBeats() {
-        var state = MatchFixture.vanilla(75).state();
-        var start = new Scoreboard(1, Optional.of(Seat.OPPONENT), SideBoard.EMPTY, SideBoard.EMPTY);
-        var end = new Scoreboard(2, Optional.of(Seat.PLAYER), SideBoard.EMPTY.withRoundWins(1), SideBoard.EMPTY);
+        var state = MatchFixture.vanillaState(75);
+        var start = new Scoreboard(1, Optional.of(TableSide.OPPONENT), SideBoard.EMPTY, SideBoard.EMPTY);
+        var end = new Scoreboard(2, Optional.of(TableSide.PLAYER), SideBoard.EMPTY.withRoundWins(1), SideBoard.EMPTY);
         var timeline = Presenter.present(board(table(Map.of()), start), board(table(Map.of()), end), List.<Event>of(
                 new Passed(1, false), new RoundEnded(1, 10, 8, Outcome.PLAYER_0_WINS, 1, 0), new RoundStarted(2, 0),
-                new TurnStarted(0)), state, 0, TOKENS);
+                new TurnStarted(0)), MatchFixture.seen(state), 0, TOKENS);
         var frames = timeline.keyframes();
         var times = List.of(0.0, 0.3, 0.9, 2.4, 3.1, 3.35);
         assertEquals(times.size(), frames.size());
         for (int i = 0; i < times.size(); i++) {
             assertEquals(times.get(i), frames.get(i).at(), 1e-9, "pass, compare, result, crowns, round start, turn");
         }
-        assertEquals(List.of(new Cue.Pass(Seat.OPPONENT)), frames.get(0).cues());
+        assertEquals(List.of(new Cue.Pass(TableSide.OPPONENT)), frames.get(0).cues());
         assertTrue(frames.get(0).board().opponent().passed(), "the plaque is stamped at once");
         assertEquals(0, frames.get(0).board().player().roundWins());
         assertEquals(0, frames.get(2).board().player().roundWins(), "not yet with the result banner");
@@ -316,19 +316,19 @@ class PresenterTest {
         assertEquals(1, frames.get(3).board().round());
         assertFalse(frames.get(4).board().opponent().passed());
         assertEquals(2, frames.get(4).board().round());
-        assertEquals(Optional.of(Seat.OPPONENT), frames.get(4).board().turn(), "still the coin of before");
-        assertEquals(List.of(new Cue.Turn(Seat.PLAYER)), frames.get(5).cues());
+        assertEquals(Optional.of(TableSide.OPPONENT), frames.get(4).board().turn(), "still the coin of before");
+        assertEquals(List.of(new Cue.Turn(TableSide.PLAYER)), frames.get(5).cues());
         assertEquals(end, timeline.last().board(), "the last keyframe shows the state's board");
     }
 
     @Test
     void theDeckCountsDownAsItsCardsAreDrawn() {
-        var state = MatchFixture.vanilla(76).state();
+        var state = MatchFixture.vanillaState(76);
         int[] deck = state.cards(0, Zone.DECK);
         var before = board(table(Map.of()), deck(10));
         var after = board(table(Map.of(deck[0], Lane.PLAYER_HAND, deck[1], Lane.PLAYER_HAND)), deck(8));
         var timeline = Presenter.present(before, after, List.<Event>of(new CardDrawn(0, deck[0], 1),
-                new CardDrawn(0, deck[1], 2), new TurnStarted(0)), state, 0, TOKENS);
+                new CardDrawn(0, deck[1], 2), new TurnStarted(0)), MatchFixture.seen(state), 0, TOKENS);
         var counts = timeline.keyframes().stream().map(k -> k.board().player().deck().count()).toList();
         assertEquals(9, counts.getFirst(), "the first card is on its way, the second still on the deck");
         assertEquals(8, counts.get(1));
@@ -337,15 +337,15 @@ class PresenterTest {
 
     @Test
     void theGraveyardKeepsItsTopUntilTheCardArrives() {
-        var state = MatchFixture.vanilla(77).state();
+        var state = MatchFixture.vanillaState(77);
         int doomed = state.cards(1, Zone.HAND)[0];
         state.moveCard(doomed, 1, Zone.GRAVEYARD);
         var top = new CardLook(0x403D38, true, 9);
         var before = board(table(Map.of(doomed, Lane.OPPONENT_MELEE)), Scoreboard.EMPTY);
-        var after = board(table(Map.of()), Scoreboard.EMPTY.with(Seat.OPPONENT,
+        var after = board(table(Map.of()), Scoreboard.EMPTY.with(TableSide.OPPONENT,
                 SideBoard.EMPTY.withPiles(PileView.EMPTY, new PileView(1, top))));
         var timeline = Presenter.present(before, after, List.<Event>of(new PowerChanged(doomed, 3, 0, PowerChangeCause.DAMAGE),
-                new CardDestroyed(doomed, 1, Zone.MELEE), new TurnStarted(0)), state, 0, TOKENS);
+                new CardDestroyed(doomed, 1, Zone.MELEE), new TurnStarted(0)), MatchFixture.seen(state), 0, TOKENS);
         var first = timeline.keyframes().getFirst().board().opponent().graveyard();
         assertEquals(new PileView(0, MatchProjection.Table.EMPTY.board().opponent().graveyard().top()), first);
         var gone = timeline.keyframes().stream().filter(k -> k.exits().containsKey(doomed)).findFirst().orElseThrow();
@@ -473,7 +473,7 @@ class PresenterTest {
     }
 
     private static Scoreboard deck(int count) {
-        return Scoreboard.EMPTY.with(Seat.PLAYER, SideBoard.EMPTY.withPiles(PileView.EMPTY.withCount(count), PileView.EMPTY));
+        return Scoreboard.EMPTY.with(TableSide.PLAYER, SideBoard.EMPTY.withPiles(PileView.EMPTY.withCount(count), PileView.EMPTY));
     }
 
     private static MatchProjection.Table board(MatchProjection.Table table, Scoreboard board) {

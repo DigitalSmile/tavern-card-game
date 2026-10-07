@@ -1,7 +1,7 @@
 package io.github.digitalsmile.gwent.app.match.overlay;
 
 import io.github.digitalsmile.gwent.app.match.view.Scoreboard;
-import io.github.digitalsmile.gwent.app.match.view.Seat;
+import io.github.digitalsmile.gwent.app.match.view.TableSide;
 import io.github.digitalsmile.gwent.app.match.view.SideBoard;
 import io.github.digitalsmile.gwent.app.match.view.Tally;
 import io.github.digitalsmile.gwent.render.board.Pile;
@@ -23,20 +23,20 @@ public final class SignModel {
     public static TableSigns of(Scoreboard board, Tally tally, Moment moment) {
         var piles = new EnumMap<Pile, Integer>(Pile.class);
         for (var pile : Pile.values()) {
-            var side = board.side(pile.isPlayers() ? Seat.PLAYER : Seat.OPPONENT);
+            var side = board.side(pile.isPlayers() ? TableSide.PLAYER : TableSide.OPPONENT);
             piles.put(pile, pile.isDeck() ? side.deck().count() : side.graveyard().count());
         }
-        return new TableSigns(side(board.player(), tally.total(Seat.PLAYER), moment, Seat.PLAYER),
-                side(board.opponent(), tally.total(Seat.OPPONENT), moment, Seat.OPPONENT),
+        return new TableSigns(side(board.player(), tally.total(TableSide.PLAYER), moment, TableSide.PLAYER),
+                side(board.opponent(), tally.total(TableSide.OPPONENT), moment, TableSide.OPPONENT),
                 board.turn().map(SignModel::side), moment.coin(), tally.rows(), piles);
     }
 
     /// The scene's side of `seat`: the viewer's is the near one.
-    public static Side side(Seat seat) {
-        return seat == Seat.PLAYER ? Side.NEAR : Side.FAR;
+    public static Side side(TableSide seat) {
+        return seat == TableSide.PLAYER ? Side.NEAR : Side.FAR;
     }
 
-    private static SideSigns side(SideBoard side, int total, Moment moment, Seat seat) {
+    private static SideSigns side(SideBoard side, int total, Moment moment, TableSide seat) {
         return new SideSigns(total, side.roundWins(), moment.ignite(seat), moment.compare(seat));
     }
 }

@@ -5,6 +5,8 @@ import io.github.digitalsmile.gwent.app.i18n.Language;
 import io.github.digitalsmile.gwent.app.i18n.Lexicon;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.match.inspect.CardDetails;
+import io.github.digitalsmile.gwent.host.view.Snapshot;
+import io.github.digitalsmile.gwent.host.view.Viewer;
 import io.github.digitalsmile.gwent.rules.action.Action;
 import io.github.digitalsmile.gwent.rules.action.Action.Choose;
 import io.github.digitalsmile.gwent.rules.action.Action.EndMulligan;
@@ -40,7 +42,7 @@ class PicksTest {
                 .deck(0, TestCards.unit(12, 1), TestCards.unit(13, 2)).hand(1, TestCards.unit(14, 1))
                 .mulliganOf(VIEWER, 2).build();
         var legal = new Engine().legalActions(state);
-        var pick = Picks.of(state, VIEWER, legal, LEXICON, CATALOG).orElseThrow();
+        var pick = Picks.of(Snapshot.of(state, Viewer.FIRST), VIEWER, legal, LEXICON, CATALOG).orElseThrow();
         assertEquals(Pick.Kind.MULLIGAN, pick.kind());
         assertEquals("Mulligan", pick.title());
         assertTrue(pick.prompt().contains("2 left"), pick.prompt());
@@ -58,7 +60,7 @@ class PicksTest {
         var state = Given.state().hand(0, TestCards.unit(10, 3), TestCards.unit(11, 5))
                 .deck(0, TestCards.unit(12, 1)).hand(1, TestCards.unit(14, 1)).mulliganOf(VIEWER, 0).build();
         var legal = new Engine().legalActions(state);
-        var pick = Picks.of(state, VIEWER, legal, LEXICON, CATALOG).orElseThrow();
+        var pick = Picks.of(Snapshot.of(state, Viewer.FIRST), VIEWER, legal, LEXICON, CATALOG).orElseThrow();
         assertTrue(pick.cards().stream().allMatch(card -> card.action().isEmpty()), "no swaps left");
         assertEquals(1, pick.commands().size(), "Done still");
     }
@@ -67,8 +69,8 @@ class PicksTest {
     void theOpponentsMovesHaveNoPicker() {
         var state = Given.state().hand(0, TestCards.unit(10, 3)).hand(1, TestCards.unit(14, 1)).deck(1, TestCards.unit(12, 1))
                 .mulliganOf(1, 2).build();
-        assertTrue(Picks.of(state, VIEWER, new Engine().legalActions(state), LEXICON, CATALOG).isEmpty());
-        assertTrue(Picks.of(state, VIEWER, List.of(), LEXICON, CATALOG).isEmpty(), "nothing legal");
+        assertTrue(Picks.of(Snapshot.of(state, Viewer.FIRST), VIEWER, new Engine().legalActions(state), LEXICON, CATALOG).isEmpty());
+        assertTrue(Picks.of(Snapshot.of(state, Viewer.FIRST), VIEWER, List.of(), LEXICON, CATALOG).isEmpty(), "nothing legal");
     }
 
     @Test
@@ -121,6 +123,6 @@ class PicksTest {
     private static Optional<Pick> pick(GameState state) {
         List<Action> legal = state.pendingChoice().orElseThrow().options().stream()
                 .<Action>map(option -> new Choose(List.of(option))).toList();
-        return Picks.of(state, VIEWER, legal, LEXICON, CATALOG);
+        return Picks.of(Snapshot.of(state, Viewer.FIRST), VIEWER, legal, LEXICON, CATALOG);
     }
 }

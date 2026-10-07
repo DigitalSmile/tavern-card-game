@@ -2,6 +2,8 @@ package io.github.digitalsmile.gwent.app.match.view;
 
 import io.github.digitalsmile.gwent.app.card.CardLooks;
 import io.github.digitalsmile.gwent.app.match.MatchFixture;
+import io.github.digitalsmile.gwent.host.view.Snapshot;
+import io.github.digitalsmile.gwent.host.view.Viewer;
 import io.github.digitalsmile.gwent.render.board.Lane;
 import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
 import io.github.digitalsmile.gwent.rules.state.Row;
@@ -17,26 +19,25 @@ class TallyTest {
 
     @Test
     void theTallyOfTheViewsIsTheRulesScore() {
-        var session = MatchFixture.vanilla(31);
-        assertTrue(MatchFixture.advance(session, legal -> legal.stream().anyMatch(a -> a instanceof PlayCard)
-                && session.state().score(0) > 0 && session.state().score(1) > 0, 31));
-        var state = session.state();
+        var state = MatchFixture.playedState(31, (played, legal) -> legal.stream().anyMatch(a -> a instanceof PlayCard)
+                && played.score(0) > 0 && played.score(1) > 0);
         for (int viewer : new int[]{0, 1}) {
-            var table = MatchProjection.of(state, viewer, CardLooks.standard(), id -> "Card " + id, _ -> "");
+            var table = MatchProjection.of(Snapshot.of(state, Viewer.of(viewer)), viewer, CardLooks.standard(),
+                    id -> "Card " + id, _ -> "");
             var tally = Tally.of(table.views(), viewer);
-            assertEquals(state.score(viewer), tally.total(Seat.PLAYER));
-            assertEquals(state.score(1 - viewer), tally.total(Seat.OPPONENT));
+            assertEquals(state.score(viewer), tally.total(TableSide.PLAYER));
+            assertEquals(state.score(1 - viewer), tally.total(TableSide.OPPONENT));
             assertEquals(state.rowScore(viewer, Row.MELEE), tally.row(Lane.PLAYER_MELEE));
             assertEquals(state.rowScore(1 - viewer, Row.RANGED), tally.row(Lane.OPPONENT_RANGED));
-            assertEquals(state.zoneSize(viewer, Zone.HAND), tally.hand(Seat.PLAYER));
+            assertEquals(state.zoneSize(viewer, Zone.HAND), tally.hand(TableSide.PLAYER));
         }
     }
 
     @Test
     void anEmptyTableTalliesNothing() {
         var tally = Tally.of(Map.of(), 0);
-        assertEquals(0, tally.total(Seat.PLAYER));
-        assertEquals(0, tally.hand(Seat.OPPONENT));
+        assertEquals(0, tally.total(TableSide.PLAYER));
+        assertEquals(0, tally.hand(TableSide.OPPONENT));
         assertEquals(0, tally.row(Lane.OPPONENT_MELEE));
     }
 }

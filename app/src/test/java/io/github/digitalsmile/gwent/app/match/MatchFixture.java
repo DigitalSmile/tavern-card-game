@@ -7,13 +7,17 @@ import io.github.digitalsmile.gwent.app.i18n.CardNames;
 import io.github.digitalsmile.gwent.app.i18n.Lexicon;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.cards.data.CardData;
+import io.github.digitalsmile.gwent.host.view.Snapshot;
+import io.github.digitalsmile.gwent.host.view.Viewer;
 import io.github.digitalsmile.gwent.rules.action.Action;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
 import io.github.digitalsmile.gwent.rules.engine.MatchSetup;
 import io.github.digitalsmile.gwent.rules.fixture.TestCards;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
+import io.github.digitalsmile.gwent.rules.state.GameState;
 
 import java.util.List;
+import java.util.function.BiPredicate;
 import java.util.function.Predicate;
 
 /// Matches for the match screen's tests: vanilla decks of synthetic cards (no dump needed) against a
@@ -33,6 +37,35 @@ public final class MatchFixture {
     /// The starter decks with every script, against a random agent: orders, specials and choices.
     public static MatchSession starter(long seed) {
         return MatchSession.starter(CardData.standard(), new MatchConfig(seed, seed, Tier.RANDOM, false));
+    }
+
+    /// The state of a new vanilla match as [#vanilla(long)] starts it, to set up by hand; the screen's
+    /// functions read it through `Snapshot.of`.
+    public static GameState vanillaState(long seed) {
+        var setup = new MatchSetup(RuleSet.STANDARD, seed, TestCards.standardDeck0(), TestCards.standardDeck1());
+        return new Engine().newMatch(setup).state();
+    }
+
+    /// The real state of a vanilla match played at random, as [#advance] plays it, until the first
+    /// player is to act and `until` holds for the state and their legal actions.
+    public static GameState playedState(long seed, BiPredicate<GameState, List<Action>> until) {
+        var engine = new Engine();
+        var state = vanillaState(seed);
+        var human = new RandomAgent(seed ^ 0x5DEECE66DL);
+        var ai = new RandomAgent(seed);
+        for (int step = 0; step < 2000 && !state.isOver(); step++) {
+            var legal = engine.legalActions(state);
+            if (state.activePlayer() == 0 && until.test(state, legal)) {
+                return state;
+            }
+            engine.apply(state, (state.activePlayer() == 0 ? human : ai).choose(state, legal));
+        }
+        throw new IllegalStateException("the match of seed " + seed + " never got there");
+    }
+
+    /// The first Seat's snapshot of `state`, its instance ids as aliases.
+    public static Snapshot seen(GameState state) {
+        return Snapshot.of(state, Viewer.FIRST);
     }
 
     /// `Card <id>` and no ability, for synthetic cards.
@@ -59,9 +92,10 @@ public final class MatchFixture {
                 if (until.test(legal)) {
                     return true;
                 }
-                session.play(human.choose(session.state().copy(), legal));
+                session.play(human.pick(legal));
             } else {
-                session.play(session.aiTurn().search().get());
+                var turn = session.aiTurn();
+                session.answer(turn.revision(), turn.search().get());
             }
         }
         return false;

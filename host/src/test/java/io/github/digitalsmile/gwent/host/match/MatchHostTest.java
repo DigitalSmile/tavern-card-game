@@ -209,6 +209,47 @@ class MatchHostTest {
     }
 
     @Test
+    void aCharactersDecisionIsWorkedOutElsewhereAndAStaleAnswerDropped() {
+        // given
+        var seen = new ArrayList<View>();
+        var host = MatchHost.builder(engine, setup).seat(Seat.FIRST, new CharacterOccupant(new RandomAgent(1)))
+                .seat(Seat.SECOND, new CharacterOccupant(new RandomAgent(2))).watch(Viewer.FIRST, seen::add).start();
+        var deliberation = host.deliberation().orElseThrow();
+        // when
+        var action = deliberation.search().get();
+        var verdict = host.decide(deliberation, action);
+        // then
+        assertEquals(new Applied(1), verdict);
+        assertEquals(List.of(action), host.replay().actions());
+        assertEquals(2, seen.size());
+        assertEquals(new Rejected("the deliberation is stale"), host.decide(deliberation, action));
+        assertEquals(1, host.applied());
+    }
+
+    @Test
+    void thereIsNothingToDeliberateWhileAPlayerIsToAct() {
+        var host = waiting();
+        assertTrue(host.deliberation().isEmpty());
+    }
+
+    @Test
+    void aViewEndsWithTheTableAsItsViewerSeesIt() {
+        // given
+        var host = waiting();
+        // when
+        var mine = first.views.getFirst().snapshot();
+        var theirs = second.views.getFirst().snapshot();
+        // then
+        assertEquals(mine.cards(0, Zone.HAND).length, theirs.cards(0, Zone.HAND).length);
+        for (int alias : mine.cards(0, Zone.HAND)) {
+            assertTrue(mine.knows(alias));
+            assertFalse(theirs.knows(alias));
+        }
+        assertEquals(host.toAct().player(), mine.activePlayer());
+        assertEquals(mine.leaderInstance(1), theirs.leaderInstance(1));
+    }
+
+    @Test
     void bothSeatsMustBeFilled() {
         var builder = MatchHost.builder(engine, setup).seat(Seat.FIRST, first);
         assertThrows(IllegalStateException.class, builder::start);

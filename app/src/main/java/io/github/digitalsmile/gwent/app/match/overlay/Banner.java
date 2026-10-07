@@ -3,7 +3,7 @@ package io.github.digitalsmile.gwent.app.match.overlay;
 import io.github.digitalsmile.gwent.app.i18n.Msg;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.match.present.Cue;
-import io.github.digitalsmile.gwent.app.match.view.Seat;
+import io.github.digitalsmile.gwent.app.match.view.TableSide;
 
 import java.util.Objects;
 import java.util.Optional;
@@ -42,24 +42,24 @@ public record Banner(String title, String subtitle, Cloth cloth, double in, doub
     public static Optional<Banner> of(Cue cue, Texts texts) {
         return switch (cue) {
             case Cue.Coin(var first) -> Optional.of(new Banner(
-                    texts.get(first == Seat.PLAYER ? Msg.BANNER_YOU_FIRST : Msg.BANNER_OPPONENT_FIRST),
+                    texts.get(first == TableSide.PLAYER ? Msg.BANNER_YOU_FIRST : Msg.BANNER_OPPONENT_FIRST),
                     "", cloth(first), 0.2, 0.9, 0.3));
             case Cue.Turn(var seat) -> Optional.of(new Banner(
-                    texts.get(seat == Seat.PLAYER ? Msg.BANNER_YOUR_TURN : Msg.BANNER_OPPONENT_TURN), "",
+                    texts.get(seat == TableSide.PLAYER ? Msg.BANNER_YOUR_TURN : Msg.BANNER_OPPONENT_TURN), "",
                     cloth(seat), 0.2, 0.5, 0.2));
             case Cue.Pass _, Cue.ScoreCompare _, Cue.Crowns _, Cue.Sky _, Cue.Strike _ -> Optional.empty();
             case Cue.RoundOver(int round, int player, int opponent, var winner, int _, int _) -> Optional.of(new Banner(
-                    texts.get(winner.map(seat -> seat == Seat.PLAYER ? Msg.BANNER_ROUND_WON : Msg.BANNER_ROUND_LOST)
+                    texts.get(winner.map(seat -> seat == TableSide.PLAYER ? Msg.BANNER_ROUND_WON : Msg.BANNER_ROUND_LOST)
                             .orElse(Msg.BANNER_ROUND_DRAWN)),
                     texts.get(Msg.BANNER_ROUND_SCORE, round, player, opponent),
-                    winner.map(seat -> seat == Seat.PLAYER ? Cloth.WON : Cloth.OPPONENT).orElse(Cloth.PLAIN), 0.2, 1.5, 0.3));
+                    winner.map(seat -> seat == TableSide.PLAYER ? Cloth.WON : Cloth.OPPONENT).orElse(Cloth.PLAIN), 0.2, 1.5, 0.3));
             case Cue.RoundStart(int round) -> Optional.of(new Banner(texts.get(Msg.ROUND, round), "", Cloth.PLAIN,
                     0.2, 0.6, 0.2));
         };
     }
 
-    private static Cloth cloth(Seat seat) {
-        return seat == Seat.PLAYER ? Cloth.PLAYER : Cloth.OPPONENT;
+    private static Cloth cloth(TableSide seat) {
+        return seat == TableSide.PLAYER ? Cloth.PLAYER : Cloth.OPPONENT;
     }
 
     /// Seconds from its start to gone, at speed ×1.

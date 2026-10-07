@@ -1,13 +1,13 @@
 package io.github.digitalsmile.gwent.app.match.view;
 
 import io.github.digitalsmile.gwent.app.card.CardLooks;
+import io.github.digitalsmile.gwent.host.view.Snapshot;
 import io.github.digitalsmile.gwent.render.board.BoardLayout;
 import io.github.digitalsmile.gwent.render.board.Lane;
 import io.github.digitalsmile.gwent.render.card.CardLook;
 import io.github.digitalsmile.gwent.render.scene.Placement;
 import io.github.digitalsmile.gwent.render.scene.SceneCard;
 import io.github.digitalsmile.gwent.rules.card.Faction;
-import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
 
@@ -59,7 +59,7 @@ public final class MatchProjection {
 
     /// @param names   display name of a card id
     /// @param ability ability text of a card id
-    public static Table of(GameState state, int viewer, CardLooks looks, IntFunction<String> names,
+    public static Table of(Snapshot state, int viewer, CardLooks looks, IntFunction<String> names,
                            IntFunction<String> ability) {
         var cards = new ArrayList<SceneCard>();
         var views = new LinkedHashMap<Integer, CardView>();
@@ -76,14 +76,14 @@ public final class MatchProjection {
     }
 
     /// The board's numbers of `state`, seen from `viewer`, and its rows' weather (ADR 0069).
-    public static Scoreboard scoreboard(GameState state, int viewer, CardLooks looks) {
+    public static Scoreboard scoreboard(Snapshot state, int viewer, CardLooks looks) {
         var turn = state.isOver() || state.firstPlayer() < 0
-                ? Optional.<Seat>empty() : Optional.of(Seat.of(state.activePlayer(), viewer));
+                ? Optional.<TableSide>empty() : Optional.of(TableSide.of(state.activePlayer(), viewer));
         return new Scoreboard(state.round(), turn, side(state, viewer, looks), side(state, 1 - viewer, looks),
                 RowWeather.of(state, viewer));
     }
 
-    private static SideBoard side(GameState state, int side, CardLooks looks) {
+    private static SideBoard side(Snapshot state, int side, CardLooks looks) {
         var graveyard = state.cards(side, Zone.GRAVEYARD);
         var back = looks.back(faction(state, side));
         var top = graveyard.length == 0 ? back : look(state, graveyard[graveyard.length - 1], looks);
@@ -92,17 +92,17 @@ public final class MatchProjection {
     }
 
     /// The faction of `side`'s deck: its leader's, Neutral without one.
-    public static Faction faction(GameState state, int side) {
+    public static Faction faction(Snapshot state, int side) {
         int leader = state.leaderInstance(side);
         return leader < 0 ? Faction.NEUTRAL : state.def(leader).faction();
     }
 
-    private static CardLook look(GameState state, int id, CardLooks looks) {
+    private static CardLook look(Snapshot state, int id, CardLooks looks) {
         var def = state.def(id);
         return looks.look(def, id * 7919 + def.id());
     }
 
-    private static void leader(GameState state, int side, int viewer, CardLooks looks, IntFunction<String> names,
+    private static void leader(Snapshot state, int side, int viewer, CardLooks looks, IntFunction<String> names,
                                IntFunction<String> ability, List<SceneCard> cards, Map<Integer, CardView> views) {
         int id = state.leaderInstance(side);
         if (id < 0 || state.zoneOf(id) != Zone.COMMAND) {
@@ -113,7 +113,7 @@ public final class MatchProjection {
         views.put(id, new CardView(id, side, Zone.COMMAND, Optional.of(known(state, id, names, ability))));
     }
 
-    private static CardView.Known known(GameState state, int id, IntFunction<String> names, IntFunction<String> ability) {
+    private static CardView.Known known(Snapshot state, int id, IntFunction<String> names, IntFunction<String> ability) {
         var def = state.def(id);
         return new CardView.Known(names.apply(def.id()), def, state.power(id), state.armor(id), statuses(state, id),
                 ability.apply(def.id()), state.charges(id), state.cooldown(id));
@@ -146,7 +146,7 @@ public final class MatchProjection {
     public record Place(int side, Zone zone) {
     }
 
-    private static void lane(GameState state, int side, Zone zone, Lane lane, boolean visible, CardLooks looks,
+    private static void lane(Snapshot state, int side, Zone zone, Lane lane, boolean visible, CardLooks looks,
                              IntFunction<String> names, IntFunction<String> ability, List<SceneCard> cards,
                              Map<Integer, CardView> views) {
         for (int id : state.cards(side, zone)) {
@@ -157,7 +157,7 @@ public final class MatchProjection {
         }
     }
 
-    private static List<Status> statuses(GameState state, int id) {
+    private static List<Status> statuses(Snapshot state, int id) {
         var out = new ArrayList<Status>();
         for (var status : Status.values()) {
             if (state.hasStatus(id, status)) {

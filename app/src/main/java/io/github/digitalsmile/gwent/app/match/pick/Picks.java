@@ -5,6 +5,8 @@ import io.github.digitalsmile.gwent.app.i18n.Msg;
 import io.github.digitalsmile.gwent.app.match.hud.Command;
 import io.github.digitalsmile.gwent.app.match.hud.MatchStatusBuilder;
 import io.github.digitalsmile.gwent.app.match.inspect.Inspector;
+import io.github.digitalsmile.gwent.host.view.Question;
+import io.github.digitalsmile.gwent.host.view.Snapshot;
 import io.github.digitalsmile.gwent.rules.action.Action;
 import io.github.digitalsmile.gwent.rules.action.Action.Choose;
 import io.github.digitalsmile.gwent.rules.action.Action.EndMulligan;
@@ -12,7 +14,6 @@ import io.github.digitalsmile.gwent.rules.action.Action.Mulligan;
 import io.github.digitalsmile.gwent.rules.deck.CardCatalog;
 import io.github.digitalsmile.gwent.rules.resolution.ChoiceKind;
 import io.github.digitalsmile.gwent.rules.resolution.PendingChoice;
-import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Phase;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 
@@ -35,7 +36,7 @@ public final class Picks {
     }
 
     /// The picker for the viewer now, if it is up.
-    public static Optional<Pick> of(GameState state, int viewer, List<Action> legal, Lexicon lexicon,
+    public static Optional<Pick> of(Snapshot state, int viewer, List<Action> legal, Lexicon lexicon,
                                     CardCatalog catalog) {
         if (state.isOver() || legal.isEmpty() || state.activePlayer() != viewer) {
             return Optional.empty();
@@ -47,7 +48,7 @@ public final class Picks {
                 .map(choice -> choice(state, choice, legal, lexicon, catalog));
     }
 
-    private static Pick mulligan(GameState state, int viewer, List<Action> legal, Lexicon lexicon) {
+    private static Pick mulligan(Snapshot state, int viewer, List<Action> legal, Lexicon lexicon) {
         var cards = new ArrayList<PickCard>();
         for (int id : state.cards(viewer, Zone.HAND)) {
             var swap = new Mulligan(id);
@@ -60,7 +61,7 @@ public final class Picks {
                 lexicon.get(Msg.PICK_MULLIGAN_PROMPT, state.mulligansLeft(viewer)), cards, commands);
     }
 
-    private static Pick choice(GameState state, PendingChoice choice, List<Action> legal, Lexicon lexicon,
+    private static Pick choice(Snapshot state, Question choice, List<Action> legal, Lexicon lexicon,
                                CardCatalog catalog) {
         var cards = new ArrayList<PickCard>();
         var commands = new ArrayList<Command>();
@@ -87,11 +88,11 @@ public final class Picks {
 
     /// Whether `choice` asks about cards the table does not let the viewer click: any Create offer,
     /// or a target that is neither on a row nor in the viewer's hand.
-    static boolean offTable(GameState state, int viewer, PendingChoice choice) {
+    static boolean offTable(Snapshot state, int viewer, Question choice) {
         return switch (choice.kind()) {
             case CARD -> true;
             case TARGET -> choice.options().stream().anyMatch(option -> option != PendingChoice.DECLINE
-                    && option >= 0 && option < state.instanceCount() && !(state.zoneOf(option).isRow()
+                    && state.has(option) && !(state.zoneOf(option).isRow()
                     || state.zoneOf(option) == Zone.HAND && state.sideOf(option) == viewer));
             case ROW, OPTION -> false;
         };

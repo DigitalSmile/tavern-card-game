@@ -17,7 +17,7 @@ import java.util.Optional;
 /// @param player   the viewer's side
 /// @param opponent the other side
 /// @param weather  the rows with a row effect, and which
-public record Scoreboard(int round, Optional<Seat> turn, SideBoard player, SideBoard opponent,
+public record Scoreboard(int round, Optional<TableSide> turn, SideBoard player, SideBoard opponent,
                          Map<Lane, Weather> weather) {
 
     /// Before anything is dealt.
@@ -31,17 +31,17 @@ public record Scoreboard(int round, Optional<Seat> turn, SideBoard player, SideB
     }
 
     /// A board with no weather.
-    public Scoreboard(int round, Optional<Seat> turn, SideBoard player, SideBoard opponent) {
+    public Scoreboard(int round, Optional<TableSide> turn, SideBoard player, SideBoard opponent) {
         this(round, turn, player, opponent, Map.of());
     }
 
-    public SideBoard side(Seat seat) {
-        return seat == Seat.PLAYER ? player : opponent;
+    public SideBoard side(TableSide seat) {
+        return seat == TableSide.PLAYER ? player : opponent;
     }
 
     /// The same board with `seat`'s side replaced.
-    public Scoreboard with(Seat seat, SideBoard value) {
-        return seat == Seat.PLAYER ? new Scoreboard(round, turn, value, opponent, weather)
+    public Scoreboard with(TableSide seat, SideBoard value) {
+        return seat == TableSide.PLAYER ? new Scoreboard(round, turn, value, opponent, weather)
                 : new Scoreboard(round, turn, player, value, weather);
     }
 
@@ -49,7 +49,7 @@ public record Scoreboard(int round, Optional<Seat> turn, SideBoard player, SideB
         return new Scoreboard(value, turn, player, opponent, weather);
     }
 
-    public Scoreboard withTurn(Optional<Seat> value) {
+    public Scoreboard withTurn(Optional<TableSide> value) {
         return new Scoreboard(round, value, player, opponent, weather);
     }
 

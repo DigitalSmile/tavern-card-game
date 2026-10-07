@@ -5,6 +5,8 @@ import io.github.digitalsmile.gwent.app.i18n.Msg;
 import io.github.digitalsmile.gwent.app.i18n.Phrase;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.match.view.CardView;
+import io.github.digitalsmile.gwent.host.view.Question;
+import io.github.digitalsmile.gwent.host.view.Snapshot;
 import io.github.digitalsmile.gwent.rules.action.Action.Choose;
 import io.github.digitalsmile.gwent.rules.action.Action.EndMulligan;
 import io.github.digitalsmile.gwent.rules.action.Action.EndTurn;
@@ -14,7 +16,6 @@ import io.github.digitalsmile.gwent.rules.action.Action;
 import io.github.digitalsmile.gwent.rules.card.CardType;
 import io.github.digitalsmile.gwent.rules.resolution.ChoiceKind;
 import io.github.digitalsmile.gwent.rules.resolution.PendingChoice;
-import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Phase;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.RowRef;
@@ -39,7 +40,7 @@ public final class MatchStatusBuilder {
     /// @param hovered  the hovered card's view, if any
     /// @param log      every log line so far
     /// @param message  why the last click did nothing
-    public static MatchStatus of(GameState state, int viewer, List<Action> legal, Lexicon lexicon,
+    public static MatchStatus of(Snapshot state, int viewer, List<Action> legal, Lexicon lexicon,
                                  OptionalInt selected, Optional<CardView> hovered, List<Phrase> log,
                                  Optional<Phrase> message) {
         boolean mine = !state.isOver() && state.activePlayer() == viewer;
@@ -71,7 +72,7 @@ public final class MatchStatusBuilder {
     }
 
     /// The result screen of a finished match; empty while it goes on.
-    static Optional<MatchResult> result(GameState state, int viewer, Lexicon lexicon) {
+    static Optional<MatchResult> result(Snapshot state, int viewer, Lexicon lexicon) {
         return state.result().map(outcome -> {
             var verdict = outcome.isDraw() ? MatchResult.Verdict.DRAW
                     : outcome.winner() == viewer ? MatchResult.Verdict.VICTORY : MatchResult.Verdict.DEFEAT;
@@ -84,7 +85,7 @@ public final class MatchStatusBuilder {
         });
     }
 
-    static String prompt(GameState state, int viewer, List<Action> legal, Lexicon lexicon, OptionalInt selected,
+    static String prompt(Snapshot state, int viewer, List<Action> legal, Lexicon lexicon, OptionalInt selected,
                          Optional<String> question) {
         if (state.isOver()) {
             return state.result()
@@ -109,22 +110,22 @@ public final class MatchStatusBuilder {
     }
 
     /// What `choice` asks, in words: `Shupe: choose a card to create`.
-    public static String question(GameState state, PendingChoice choice, Lexicon lexicon) {
+    public static String question(Snapshot state, Question choice, Lexicon lexicon) {
         var what = switch (choice.kind()) {
             case TARGET -> choice.remaining() > 1 ? lexicon.get(Msg.CHOOSE_TARGETS, choice.remaining()) : lexicon.get(Msg.CHOOSE_TARGET);
             case ROW -> lexicon.get(Msg.CHOOSE_ROW);
             case CARD -> lexicon.get(Msg.CHOOSE_CARD);
             case OPTION -> lexicon.get(Msg.CHOOSE_YES_NO);
         };
-        return choice.source() >= 0 && choice.source() < state.instanceCount()
-                ? lexicon.get(Msg.QUESTION_FROM, lexicon.name(state.def(choice.source()).id()), what)
-                : lexicon.get(Msg.QUESTION, what);
+        return state.find(choice.source())
+                .map(source -> lexicon.get(Msg.QUESTION_FROM, lexicon.name(source.id()), what))
+                .orElseGet(() -> lexicon.get(Msg.QUESTION, what));
     }
 
     /// Whether `option` of `choice` is a button of the action panel (ADR 0059): rows and yes/no
     /// always, and Skip. A target is clicked where it lies on the table, and cards off the table and
     /// a Create effect's offers are pressed on the card picker (ADR 0057).
-    static boolean panelled(PendingChoice choice, int option) {
+    static boolean panelled(Question choice, int option) {
         return switch (choice.kind()) {
             case ROW, OPTION -> true;
             case TARGET, CARD -> option == PendingChoice.DECLINE;
@@ -132,7 +133,7 @@ public final class MatchStatusBuilder {
     }
 
     /// The label of one option of `choice`.
-    static String option(GameState state, int viewer, PendingChoice choice, int option, Lexicon lexicon) {
+    static String option(Snapshot state, int viewer, Question choice, int option, Lexicon lexicon) {
         if (option == PendingChoice.DECLINE && choice.kind() == ChoiceKind.TARGET) {
             return lexicon.get(Msg.OPTION_SKIP);
         }
@@ -144,7 +145,7 @@ public final class MatchStatusBuilder {
         };
     }
 
-    static String where(GameState state, int viewer, int id, Lexicon lexicon) {
+    static String where(Snapshot state, int viewer, int id, Lexicon lexicon) {
         return lexicon.get(state.sideOf(id) == viewer ? Msg.WHERE_YOURS : Msg.WHERE_ENEMY,
                 lexicon.get(Texts.zone(state.zoneOf(id))));
     }
@@ -184,7 +185,7 @@ public final class MatchStatusBuilder {
         return lines;
     }
 
-    private static String leaderName(GameState state, int viewer, Lexicon lexicon) {
+    private static String leaderName(Snapshot state, int viewer, Lexicon lexicon) {
         int leader = state.leaderInstance(viewer);
         return leader < 0 ? lexicon.get(Msg.LEADER_ABILITY) : lexicon.name(state.def(leader).id());
     }

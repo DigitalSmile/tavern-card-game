@@ -2,10 +2,10 @@ package io.github.digitalsmile.gwent.app.match.input;
 
 import io.github.digitalsmile.gwent.app.match.MatchFixture;
 import io.github.digitalsmile.gwent.app.match.MatchSession;
-import io.github.digitalsmile.gwent.app.match.input.Intent.Clear;
-import io.github.digitalsmile.gwent.app.match.input.Intent.Nothing;
-import io.github.digitalsmile.gwent.app.match.input.Intent.Select;
-import io.github.digitalsmile.gwent.app.match.input.Intent.Submit;
+import io.github.digitalsmile.gwent.app.match.input.ClickMeaning.Clear;
+import io.github.digitalsmile.gwent.app.match.input.ClickMeaning.Nothing;
+import io.github.digitalsmile.gwent.app.match.input.ClickMeaning.Select;
+import io.github.digitalsmile.gwent.app.match.input.ClickMeaning.Submit;
 import io.github.digitalsmile.gwent.render.board.Lane;
 import io.github.digitalsmile.gwent.rules.action.Action;
 import io.github.digitalsmile.gwent.rules.action.Action.Choose;
@@ -38,18 +38,18 @@ class BoardInputTest {
         var session = MatchFixture.vanilla(31);
         MatchFixture.advance(session, legal -> legal.contains(new EndMulligan()), 31);
         var legal = session.legalActions();
-        int card = session.state().cards(HUMAN, Zone.HAND)[0];
+        int card = session.snapshot().cards(HUMAN, Zone.HAND)[0];
         assertEquals(new Submit(new Mulligan(card)),
-                BoardInput.click(session.state(), HUMAN, legal, NONE, new Target.OnCard(card)));
-        assertInstanceOf(Nothing.class, BoardInput.click(session.state(), HUMAN, legal, NONE, new Target.Elsewhere()));
-        assertTrue(BoardInput.marks(session.state(), HUMAN, legal, NONE).contains(card));
+                BoardInput.click(session.snapshot(), HUMAN, legal, NONE, new Target.OnCard(card)));
+        assertInstanceOf(Nothing.class, BoardInput.click(session.snapshot(), HUMAN, legal, NONE, new Target.Elsewhere()));
+        assertTrue(BoardInput.marks(session.snapshot(), HUMAN, legal, NONE).contains(card));
     }
 
     @Test
     void aUnitIsPickedUpAndPlayedAtTheNearestLegalSlot() {
         var session = MatchFixture.vanilla(32);
         MatchFixture.advance(session, legal -> legal.stream().anyMatch(a -> a instanceof PlayCard), 32);
-        var state = session.state();
+        var state = session.snapshot();
         var legal = session.legalActions();
         int card = state.cards(HUMAN, Zone.HAND)[0];
         assertEquals(new Select(card), BoardInput.click(state, HUMAN, legal, NONE, new Target.OnCard(card)));
@@ -70,18 +70,17 @@ class BoardInputTest {
             session.play(session.legalActions().getLast());
         }
         var legal = session.legalActions();
-        assertInstanceOf(Nothing.class, BoardInput.click(session.state(), HUMAN, legal, NONE, new Target.Elsewhere()));
-        assertTrue(BoardInput.marks(session.state(), HUMAN, legal, NONE).isEmpty());
+        assertInstanceOf(Nothing.class, BoardInput.click(session.snapshot(), HUMAN, legal, NONE, new Target.Elsewhere()));
+        assertTrue(BoardInput.marks(session.snapshot(), HUMAN, legal, NONE).isEmpty());
     }
 
     @Test
     void aTargetOnTheTableIsChosenByClickingIt() {
-        var session = MatchFixture.vanilla(34);
-        MatchFixture.advance(session, legal -> legal.stream().anyMatch(a -> a instanceof PlayCard), 34);
-        var state = session.state();
-        int target = state.cards(HUMAN, Zone.HAND)[1];
-        int other = state.cards(HUMAN, Zone.HAND)[2];
-        state.setPendingChoice(new PendingChoice(HUMAN, List.of(target, PendingChoice.DECLINE), target, 0, Zone.HAND, HUMAN));
+        var real = MatchFixture.playedState(34, (_, legal) -> legal.stream().anyMatch(a -> a instanceof PlayCard));
+        int target = real.cards(HUMAN, Zone.HAND)[1];
+        int other = real.cards(HUMAN, Zone.HAND)[2];
+        real.setPendingChoice(new PendingChoice(HUMAN, List.of(target, PendingChoice.DECLINE), target, 0, Zone.HAND, HUMAN));
+        var state = MatchFixture.seen(real);
         List<Action> legal = List.of(new Choose(List.of(target)), new Choose(List.of(PendingChoice.DECLINE)));
         assertEquals(new Submit(new Choose(List.of(target))),
                 BoardInput.click(state, HUMAN, legal, NONE, new Target.OnCard(target)));
@@ -96,7 +95,7 @@ class BoardInputTest {
         var legal = session.legalActions();
         int special = legal.stream().filter(a -> a instanceof PlaySpecial).map(a -> ((PlaySpecial) a).instanceId())
                 .findFirst().orElseThrow();
-        var state = session.state();
+        var state = session.snapshot();
         assertEquals(new Select(special), BoardInput.click(state, HUMAN, legal, NONE, new Target.OnCard(special)));
         var picked = OptionalInt.of(special);
         assertEquals(new Submit(new PlaySpecial(special)), BoardInput.click(state, HUMAN, legal, picked, new Target.Elsewhere()));
@@ -107,20 +106,20 @@ class BoardInputTest {
     void anOrderIsUsedByClickingItsCard() {
         var session = MatchFixture.starter(36);
         assertTrue(MatchFixture.advance(session, legal -> legal.stream().anyMatch(a -> a instanceof UseOrder u
-                && session.state().zoneOf(u.instanceId()).isRow()), 36));
+                && session.snapshot().zoneOf(u.instanceId()).isRow()), 36));
         var legal = session.legalActions();
-        int card = legal.stream().filter(a -> a instanceof UseOrder u && session.state().zoneOf(u.instanceId()).isRow())
+        int card = legal.stream().filter(a -> a instanceof UseOrder u && session.snapshot().zoneOf(u.instanceId()).isRow())
                 .map(a -> ((UseOrder) a).instanceId()).findFirst().orElseThrow();
         assertEquals(new Submit(new UseOrder(card)),
-                BoardInput.click(session.state(), HUMAN, legal, NONE, new Target.OnCard(card)));
-        assertTrue(BoardInput.marks(session.state(), HUMAN, legal, NONE).contains(card));
+                BoardInput.click(session.snapshot(), HUMAN, legal, NONE, new Target.OnCard(card)));
+        assertTrue(BoardInput.marks(session.snapshot(), HUMAN, legal, NONE).contains(card));
     }
 
     @Test
     void theLeaderAbilityIsUsedByClickingTheLeader() {
         var session = MatchFixture.starter(37);
         assertTrue(MatchFixture.advance(session, legal -> legal.contains(new UseLeader()), 37));
-        var state = session.state();
+        var state = session.snapshot();
         var legal = session.legalActions();
         int leader = state.leaderInstance(HUMAN);
         assertEquals(new Submit(new UseLeader()), BoardInput.click(state, HUMAN, legal, NONE, new Target.OnCard(leader)));

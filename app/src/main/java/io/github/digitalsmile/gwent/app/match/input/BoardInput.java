@@ -1,14 +1,15 @@
 package io.github.digitalsmile.gwent.app.match.input;
 
 import io.github.digitalsmile.gwent.app.i18n.Msg;
-import io.github.digitalsmile.gwent.app.match.input.Intent.Clear;
-import io.github.digitalsmile.gwent.app.match.input.Intent.Nothing;
-import io.github.digitalsmile.gwent.app.match.input.Intent.Select;
-import io.github.digitalsmile.gwent.app.match.input.Intent.Submit;
+import io.github.digitalsmile.gwent.app.match.input.ClickMeaning.Clear;
+import io.github.digitalsmile.gwent.app.match.input.ClickMeaning.Nothing;
+import io.github.digitalsmile.gwent.app.match.input.ClickMeaning.Select;
+import io.github.digitalsmile.gwent.app.match.input.ClickMeaning.Submit;
 import io.github.digitalsmile.gwent.app.match.input.Target.Elsewhere;
 import io.github.digitalsmile.gwent.app.match.input.Target.OnCard;
 import io.github.digitalsmile.gwent.app.match.input.Target.OnLane;
 import io.github.digitalsmile.gwent.app.match.view.MatchProjection;
+import io.github.digitalsmile.gwent.host.view.Snapshot;
 import io.github.digitalsmile.gwent.rules.action.Action.Choose;
 import io.github.digitalsmile.gwent.rules.action.Action.Mulligan;
 import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
@@ -17,7 +18,6 @@ import io.github.digitalsmile.gwent.rules.action.Action.UseLeader;
 import io.github.digitalsmile.gwent.rules.action.Action.UseOrder;
 import io.github.digitalsmile.gwent.rules.action.Action;
 import io.github.digitalsmile.gwent.rules.resolution.ChoiceKind;
-import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Phase;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
@@ -29,7 +29,7 @@ import java.util.OptionalInt;
 import java.util.Set;
 
 /// Turns clicks on the board into the human's actions (ADR 0043). Pure: it reads the state and the
-/// legal actions and answers with an [Intent]; it never applies anything.
+/// legal actions and answers with an [ClickMeaning]; it never applies anything.
 ///
 /// - Mulligan: a hand card that may be swapped is swapped.
 /// - A target question: an option on the table is chosen. Options off the table (cards in a deck
@@ -48,7 +48,7 @@ public final class BoardInput {
     }
 
     /// What a click on `target` means, with `selected` picked up.
-    public static Intent click(GameState state, int viewer, List<Action> legal, OptionalInt selected, Target target) {
+    public static ClickMeaning click(Snapshot state, int viewer, List<Action> legal, OptionalInt selected, Target target) {
         if (legal.isEmpty() || state.activePlayer() != viewer) {
             return new Nothing(Msg.NOT_YOUR_MOVE);
         }
@@ -62,7 +62,7 @@ public final class BoardInput {
     }
 
     /// The cards to mark: what a click on the table can act on now.
-    public static Set<Integer> marks(GameState state, int viewer, List<Action> legal, OptionalInt selected) {
+    public static Set<Integer> marks(Snapshot state, int viewer, List<Action> legal, OptionalInt selected) {
         var marks = new HashSet<Integer>();
         if (legal.isEmpty() || state.activePlayer() != viewer) {
             return marks;
@@ -92,14 +92,14 @@ public final class BoardInput {
         return marks;
     }
 
-    private static Intent mulligan(List<Action> legal, Target target) {
+    private static ClickMeaning mulligan(List<Action> legal, Target target) {
         if (target instanceof OnCard(int key) && legal.contains(new Mulligan(key))) {
             return new Submit(new Mulligan(key));
         }
         return new Nothing(Msg.PICK_A_CARD_TO_SWAP);
     }
 
-    private static Intent choose(GameState state, int viewer, List<Action> legal, Target target) {
+    private static ClickMeaning choose(Snapshot state, int viewer, List<Action> legal, Target target) {
         var choice = state.pendingChoice().orElseThrow();
         switch (target) {
             case OnCard(int key) when choice.kind() == ChoiceKind.TARGET && legal.contains(choice(key)) -> {
@@ -117,7 +117,7 @@ public final class BoardInput {
         return new Nothing(Msg.CHOOSE_MARKED);
     }
 
-    private static Intent turn(GameState state, int viewer, List<Action> legal, OptionalInt selected, Target target) {
+    private static ClickMeaning turn(Snapshot state, int viewer, List<Action> legal, OptionalInt selected, Target target) {
         if (selected.isPresent()) {
             int card = selected.getAsInt();
             if (legal.contains(new PlaySpecial(card))) {
@@ -155,7 +155,7 @@ public final class BoardInput {
         };
     }
 
-    private static Intent pickUp(List<Action> legal, int key) {
+    private static ClickMeaning pickUp(List<Action> legal, int key) {
         boolean playable = legal.stream().anyMatch(action -> switch (action) {
             case PlayCard(int id, Row _, int _) -> id == key;
             case PlaySpecial(int id) -> id == key;
@@ -165,7 +165,7 @@ public final class BoardInput {
     }
 
     /// The legal play of `card` onto the row of `zone` nearest to `index`.
-    private static Intent play(List<Action> legal, int card, Zone zone, int index) {
+    private static ClickMeaning play(List<Action> legal, int card, Zone zone, int index) {
         var row = zone.row();
         if (row.isEmpty()) {
             return new Nothing(Msg.DROP_ON_A_ROW);
@@ -174,7 +174,7 @@ public final class BoardInput {
                 .filter(action -> action instanceof PlayCard(int id, Row r, int _) && id == card && r == row.get())
                 .map(PlayCard.class::cast)
                 .min(Comparator.comparingInt(play -> Math.abs(play.index() - index)))
-                .<Intent>map(Submit::new)
+                .<ClickMeaning>map(Submit::new)
                 .orElseGet(() -> new Nothing(Msg.NOT_THAT_ROW));
     }
 
@@ -183,8 +183,8 @@ public final class BoardInput {
     }
 
     /// Whether an option is an instance the human can click: on a row, or in their own hand.
-    private static boolean onTable(GameState state, int viewer, int option) {
-        return option >= 0 && option < state.instanceCount()
+    private static boolean onTable(Snapshot state, int viewer, int option) {
+        return state.has(option)
                 && (state.zoneOf(option).isRow() || (state.zoneOf(option) == Zone.HAND && state.sideOf(option) == viewer));
     }
 }

@@ -4,6 +4,19 @@ import io.github.digitalsmile.gwent.ai.agent.Agent;
 import io.github.digitalsmile.gwent.cards.data.CardData;
 import io.github.digitalsmile.gwent.cards.script.ScriptRegistry;
 import io.github.digitalsmile.gwent.cards.starter.StarterDecks;
+import io.github.digitalsmile.gwent.host.match.Deliberation;
+import io.github.digitalsmile.gwent.host.match.Intent;
+import io.github.digitalsmile.gwent.host.match.MatchHost;
+import io.github.digitalsmile.gwent.host.match.Verdict.Applied;
+import io.github.digitalsmile.gwent.host.match.Verdict.Rejected;
+import io.github.digitalsmile.gwent.host.seat.CharacterOccupant;
+import io.github.digitalsmile.gwent.host.seat.Occupant;
+import io.github.digitalsmile.gwent.host.seat.PlayerOccupant;
+import io.github.digitalsmile.gwent.host.seat.Prompt;
+import io.github.digitalsmile.gwent.host.seat.Seat;
+import io.github.digitalsmile.gwent.host.view.Snapshot;
+import io.github.digitalsmile.gwent.host.view.View;
+import io.github.digitalsmile.gwent.host.view.Viewer;
 import io.github.digitalsmile.gwent.rules.action.Action;
 import io.github.digitalsmile.gwent.rules.deck.CardCatalog;
 import io.github.digitalsmile.gwent.rules.deck.Deck;
@@ -12,45 +25,61 @@ import io.github.digitalsmile.gwent.rules.engine.IllegalActionException;
 import io.github.digitalsmile.gwent.rules.engine.MatchSetup;
 import io.github.digitalsmile.gwent.rules.event.Event;
 import io.github.digitalsmile.gwent.rules.replay.Replay;
-import io.github.digitalsmile.gwent.rules.replay.ReplayRecorder;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
-import io.github.digitalsmile.gwent.rules.state.GameState;
 
+import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
-/// One match on the board (ADR 0043): the engine, the live state, the AI opponent and the replay
-/// of every action. The human sits at [#HUMAN], the AI at [#AI]. With a stand-in, an agent plays
-/// the human's seat too (`--autoplay`).
+/// One match on the board (ADR 0043), behind the Match Host since ADR 0094: the human sits at the
+/// first Seat and sees only that Seat's Views; the AI is a Character at the second. With a
+/// stand-in, a Character plays the human's Seat too (`--autoplay`), and the screen still sees only
+/// the first Seat's View.
 ///
-/// Confined to one thread (the UI thread). The AI's search runs elsewhere on a copy: [#aiTurn()]
-/// takes the copy here, the search answers with an action, and [#play] applies it here again.
+/// Confined to one thread (the UI thread). A Character's search runs elsewhere: [#aiTurn()] takes
+/// the host's deliberation here, the search answers with an action, and [#answer] hands it back
+/// here again.
 public final class MatchSession {
 
     public static final int HUMAN = 0;
     public static final int AI = 1;
 
-    private final Engine engine;
-    private final GameState state;
-    private final Agent[] agents;
-    private final ReplayRecorder recorder;
+    private final MatchHost host;
+    private final CardCatalog catalog;
+    private final Deck deck;
+    private final boolean standIn;
     private final List<Event> events = new ArrayList<>();
-    private long revision;
+    private View latest;
+    private Optional<Prompt> prompt = Optional.empty();
+    private Optional<Deliberation> deliberation = Optional.empty();
 
+    /// A match against `opponent` with View aliases drawn from a secure source.
     public MatchSession(Engine engine, MatchSetup setup, Agent opponent) {
-        this(engine, setup, opponent, Optional.empty());
+        this(engine, setup, opponent, Optional.empty(), new SecureRandom().nextLong());
     }
 
-    /// @param standIn an agent playing the human's seat, if any
+    /// A match against `opponent`, `standIn` playing the human's Seat if present.
     public MatchSession(Engine engine, MatchSetup setup, Agent opponent, Optional<Agent> standIn) {
-        this.engine = Objects.requireNonNull(engine, "engine");
-        this.agents = new Agent[]{standIn.orElse(null), Objects.requireNonNull(opponent, "opponent")};
-        this.recorder = new ReplayRecorder(setup);
-        var match = engine.newMatch(setup);
-        this.state = match.state();
-        events.addAll(match.events());
+        this(engine, setup, opponent, standIn, new SecureRandom().nextLong());
+    }
+
+    /// @param standIn  an agent playing the human's Seat, if any
+    /// @param viewSeed the seed of the View aliases
+    public MatchSession(Engine engine, MatchSetup setup, Agent opponent, Optional<Agent> standIn, long viewSeed) {
+        Objects.requireNonNull(opponent, "opponent");
+        this.catalog = engine.catalog();
+        this.deck = setup.deck0();
+        this.standIn = standIn.isPresent();
+        Occupant human = standIn.<Occupant>map(CharacterOccupant::new).orElseGet(Local::new);
+        host = MatchHost.builder(engine, setup)
+                .seat(Seat.FIRST, human)
+                .seat(Seat.SECOND, new CharacterOccupant(opponent))
+                .watch(Viewer.FIRST, this::see)
+                .viewSeed(viewSeed)
+                .start();
+        settle();
     }
 
     /// A match of the starter decks with every scripted card, against `config`'s tier.
@@ -65,74 +94,126 @@ public final class MatchSession {
         var engine = new Engine(ScriptRegistry.standard(), data.pool());
         var setup = new MatchSetup(RuleSet.STANDARD, config.matchSeed(), human, opponent);
         var standIn = config.autoplay() ? Optional.of(config.tier().create(engine, ~config.agentSeed())) : Optional.<Agent>empty();
-        return new MatchSession(engine, setup, config.tier().create(engine, config.agentSeed()), standIn);
+        return new MatchSession(engine, setup, config.tier().create(engine, config.agentSeed()), standIn,
+                new SecureRandom().nextLong());
     }
 
     /// The card definitions of the match: the offers of a Create effect are card ids (ADR 0057).
     public CardCatalog catalog() {
-        return engine.catalog();
+        return catalog;
     }
 
-    /// The live state. Read it; never change it.
-    public GameState state() {
-        return state;
+    /// The human's own deck list, which they know (the faces to make ahead).
+    public Deck deck() {
+        return deck;
     }
 
-    /// Legal actions of the player to act; empty once the match is over.
+    /// The table as the human's Seat sees it now.
+    public Snapshot snapshot() {
+        return latest.snapshot();
+    }
+
+    /// The human's legal actions, in their aliases; empty unless they are to act.
     public List<Action> legalActions() {
-        return engine.legalActions(state);
+        return prompt.map(Prompt::legalActions).orElse(List.of());
     }
 
     public boolean isOver() {
-        return state.isOver();
+        return host.over();
     }
 
     /// Whether the human is to act (and no stand-in plays for them).
     public boolean humanToAct() {
-        return !state.isOver() && agents[state.activePlayer()] == null;
+        return prompt.isPresent();
     }
 
-    /// Whether an agent is to act: the AI, or the human's stand-in.
+    /// Whether a Character is to act: the AI, or the human's stand-in.
     public boolean aiToAct() {
-        return !state.isOver() && agents[state.activePlayer()] != null;
+        return !host.over() && (host.toAct() == Seat.SECOND || standIn);
     }
 
-    /// Applies `action` of the player to act and returns its events.
+    /// Applies the human's `action` and returns its events as their Seat sees them.
     ///
-    /// @throws IllegalActionException when it is not legal; nothing changes then
+    /// @throws IllegalActionException when the host rejects it; nothing changes then
     public List<Event> play(Action action) {
-        var produced = engine.apply(state, action);
-        recorder.record(action);
-        events.addAll(produced);
-        revision++;
-        return produced;
+        if (prompt.isEmpty()) {
+            throw new IllegalActionException(action, "the opponent is to act");
+        }
+        return switch (host.submit(new Intent(Seat.FIRST, action))) {
+            case Applied _ -> settle();
+            case Rejected(String reason) -> throw new IllegalActionException(action, reason);
+        };
     }
 
-    /// The AI's next move to work out: a copy of the state and the legal actions, taken now, and
-    /// the search over them, which may run on another thread. The answer goes to [#play] if the
-    /// session's [#revision()] is still the one the turn was taken at.
+    /// The Character's next move to work out: the host's deliberation, taken now; its search may
+    /// run on another thread. The answer goes to [#answer] with the same revision.
     public AiTurn aiTurn() {
         if (!aiToAct()) {
-            throw new IllegalStateException("no agent is to act");
+            throw new IllegalStateException("no Character is to act");
         }
-        var snapshot = state.copy();
-        var legal = engine.legalActions(state);
-        var agent = agents[state.activePlayer()];
-        return new AiTurn(revision, () -> agent.choose(snapshot, legal));
+        var taken = host.deliberation().orElseThrow();
+        deliberation = Optional.of(taken);
+        return new AiTurn(taken.sequence(), taken.search());
     }
 
-    /// Goes up with every action: an answer computed for an older revision is stale.
+    /// Applies a Character's answer to the turn taken at `revision`; nothing for a stale one.
+    public List<Event> answer(long revision, Action action) {
+        if (deliberation.isEmpty() || deliberation.get().sequence() != revision) {
+            return List.of();
+        }
+        var taken = deliberation.get();
+        deliberation = Optional.empty();
+        return switch (host.decide(taken, action)) {
+            case Applied _ -> settle();
+            case Rejected(String reason) -> throw new IllegalActionException(action, reason);
+        };
+    }
+
+    /// The sequence of the human's latest View: an answer worked out for an older one is stale.
     public long revision() {
-        return revision;
+        return latest.sequence();
     }
 
-    /// Every event since the match started, in order.
+    /// Every event the human's Seat has seen since the match started, in order.
     public List<Event> events() {
         return List.copyOf(events);
     }
 
     /// The replay so far: the setup and every action applied.
     public Replay replay() {
-        return recorder.toReplay();
+        return host.replay();
+    }
+
+    /// The hash of the host's state, to compare the replay with (tests).
+    public long hash() {
+        return host.hash();
+    }
+
+    private void see(View view) {
+        latest = view;
+        events.addAll(view.events());
+    }
+
+    /// After a step: prompts the human if they are to act, and returns the step's events.
+    private List<Event> settle() {
+        prompt = Optional.empty();
+        if (!standIn && !host.over() && host.toAct() == Seat.FIRST) {
+            host.step();
+        }
+        return latest.events();
+    }
+
+    /// The human at the first Seat: keeps the host's prompt until they answer with a click.
+    private final class Local implements PlayerOccupant {
+
+        @Override
+        public void see(View view) {
+        }
+
+        @Override
+        public Optional<Action> act(Prompt asked) {
+            prompt = Optional.of(asked);
+            return Optional.empty();
+        }
     }
 }

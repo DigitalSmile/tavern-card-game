@@ -3,6 +3,7 @@ package io.github.digitalsmile.gwent.app.match.hud;
 import io.github.digitalsmile.gwent.app.i18n.Msg;
 import io.github.digitalsmile.gwent.app.i18n.Phrase;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
+import io.github.digitalsmile.gwent.host.view.Snapshot;
 import io.github.digitalsmile.gwent.rules.event.Event.CardBanished;
 import io.github.digitalsmile.gwent.rules.event.Event.CardDestroyed;
 import io.github.digitalsmile.gwent.rules.event.Event.CardPlayed;
@@ -19,7 +20,6 @@ import io.github.digitalsmile.gwent.rules.event.Event.RoundStarted;
 import io.github.digitalsmile.gwent.rules.event.Event.SpecialPlayed;
 import io.github.digitalsmile.gwent.rules.event.Event.StatusChanged;
 import io.github.digitalsmile.gwent.rules.event.Event;
-import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Outcome;
 import io.github.digitalsmile.gwent.rules.state.Row;
 
@@ -37,7 +37,7 @@ public final class EventLines {
     }
 
     /// The lines of `events`, in order, read against `state` after them.
-    public static List<Phrase> of(List<Event> events, GameState state, int viewer) {
+    public static List<Phrase> of(List<Event> events, Snapshot state, int viewer) {
         var lines = new ArrayList<Phrase>();
         for (var event : events) {
             line(event, state, viewer).ifPresent(lines::add);
@@ -45,7 +45,7 @@ public final class EventLines {
         return lines;
     }
 
-    static Optional<Phrase> line(Event event, GameState state, int viewer) {
+    static Optional<Phrase> line(Event event, Snapshot state, int viewer) {
         return Optional.ofNullable(switch (event) {
             case CoinFlipped(int first) -> Phrase.of(first == viewer ? Msg.LOG_YOU_FIRST : Msg.LOG_OPPONENT_FIRST);
             case RoundStarted(int round, int _) -> Phrase.of(Msg.LOG_ROUND, round);
@@ -93,7 +93,7 @@ public final class EventLines {
     }
 
     /// The name of the card instance `id`, as an argument.
-    private static Object name(GameState state, int id) {
-        return id >= 0 && id < state.instanceCount() ? Phrase.card(state.def(id).id()) : Phrase.of(Msg.A_CARD);
+    private static Object name(Snapshot state, int id) {
+        return state.find(id).<Object>map(def -> Phrase.card(def.id())).orElseGet(() -> Phrase.of(Msg.A_CARD));
     }
 }

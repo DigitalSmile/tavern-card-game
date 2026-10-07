@@ -3,7 +3,7 @@ package io.github.digitalsmile.gwent.app.match.overlay;
 import io.github.digitalsmile.gwent.app.match.overlay.Sign.Label;
 import io.github.digitalsmile.gwent.app.match.overlay.Sign.Plate;
 import io.github.digitalsmile.gwent.app.match.view.Scoreboard;
-import io.github.digitalsmile.gwent.app.match.view.Seat;
+import io.github.digitalsmile.gwent.app.match.view.TableSide;
 import io.github.digitalsmile.gwent.app.match.view.Tally;
 
 import java.util.ArrayList;
@@ -47,10 +47,10 @@ public final class SignLayout {
             return out;
         }
         var frame = new Frame(width, height);
-        for (var seat : Seat.values()) {
+        for (var seat : TableSide.values()) {
             hand(frame, seat, tally.hand(seat), inks, out);
         }
-        for (var seat : Seat.values()) {
+        for (var seat : TableSide.values()) {
             if (board.side(seat).passed()) {
                 plaque(frame, seat, moment.stamp(seat), inks, passed, out);
             }
@@ -80,17 +80,17 @@ public final class SignLayout {
         }
     }
 
-    private static void hand(Frame frame, Seat seat, int count, OverlayInks inks, List<Sign> out) {
-        out.add(new Label(frame.right(COLUMN_X), frame.y(seat == Seat.PLAYER ? HAND_Y_PLAYER : HAND_Y_OPPONENT),
+    private static void hand(Frame frame, TableSide seat, int count, OverlayInks inks, List<Sign> out) {
+        out.add(new Label(frame.right(COLUMN_X), frame.y(seat == TableSide.PLAYER ? HAND_Y_PLAYER : HAND_Y_OPPONENT),
                 frame.size(20), count + "/" + HAND_LIMIT, inks.text()));
     }
 
 
     /// A seat's "passed" plaque, stamped down: from 1.6 times its size and transparent to rest.
-    private static void plaque(Frame frame, Seat seat, double stamp, OverlayInks inks, String passed, List<Sign> out) {
+    private static void plaque(Frame frame, TableSide seat, double stamp, OverlayInks inks, String passed, List<Sign> out) {
         double grow = 1 + 0.6 * (1 - stamp) * (1 - stamp);
         double x = frame.width() / 2;
-        double y = seat == Seat.OPPONENT ? frame.y(PLAQUE_Y) : frame.height() - frame.y(PLAQUE_Y);
+        double y = seat == TableSide.OPPONENT ? frame.y(PLAQUE_Y) : frame.height() - frame.y(PLAQUE_Y);
         out.add(new Plate(x, y, frame.size(157) * grow, frame.size(43) * grow, frame.size(6),
                 OverlayInks.fade(inks.disc(), stamp), OverlayInks.fade(inks.edge(), stamp), frame.size(2)));
         out.add(new Label(x, y, frame.size(24) * grow, passed, OverlayInks.fade(inks.text(), stamp)));

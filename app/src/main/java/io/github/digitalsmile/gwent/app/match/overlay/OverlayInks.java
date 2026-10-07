@@ -1,6 +1,6 @@
 package io.github.digitalsmile.gwent.app.match.overlay;
 
-import io.github.digitalsmile.gwent.app.match.view.Seat;
+import io.github.digitalsmile.gwent.app.match.view.TableSide;
 import io.github.digitalsmile.gwent.render.token.ColorTokens;
 
 /// The colours of the board's flat signs (ADR 0046, ADR 0056: the scores, crowns and coin are the
@@ -26,8 +26,8 @@ public record OverlayInks(int player, int opponent, int edge, int text, int disc
     }
 
     /// The side colour of `seat`.
-    public int side(Seat seat) {
-        return seat == Seat.PLAYER ? player : opponent;
+    public int side(TableSide seat) {
+        return seat == TableSide.PLAYER ? player : opponent;
     }
 
     /// `argb` with its alpha multiplied by `alpha` (0..1).

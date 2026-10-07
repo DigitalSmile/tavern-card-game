@@ -1,6 +1,6 @@
 package io.github.digitalsmile.gwent.app.match.overlay;
 
-import io.github.digitalsmile.gwent.app.match.view.Seat;
+import io.github.digitalsmile.gwent.app.match.view.TableSide;
 
 import java.util.Map;
 import java.util.Objects;
@@ -14,8 +14,8 @@ import java.util.Optional;
 /// @param coin   the coin turning over to a new turn
 /// @param ignite per seat, its newest crown lighting up
 /// @param compare per seat, its medallion swelling as the round's winner (ADR 0059)
-public record Moment(Optional<Shown> banner, Map<Seat, Double> stamps, double coin, Map<Seat, Double> ignite,
-                     Map<Seat, Double> compare) {
+public record Moment(Optional<Shown> banner, Map<TableSide, Double> stamps, double coin, Map<TableSide, Double> ignite,
+                     Map<TableSide, Double> compare) {
 
     /// Nothing announced: every clip done.
     public static final Moment QUIET = new Moment(Optional.empty(), Map.of(), 1, Map.of());
@@ -35,19 +35,19 @@ public record Moment(Optional<Shown> banner, Map<Seat, Double> stamps, double co
     }
 
     /// A moment with no medallion swelling.
-    public Moment(Optional<Shown> banner, Map<Seat, Double> stamps, double coin, Map<Seat, Double> ignite) {
+    public Moment(Optional<Shown> banner, Map<TableSide, Double> stamps, double coin, Map<TableSide, Double> ignite) {
         this(banner, stamps, coin, ignite, Map.of());
     }
 
-    public double compare(Seat seat) {
+    public double compare(TableSide seat) {
         return compare.getOrDefault(seat, 1.0);
     }
 
-    public double stamp(Seat seat) {
+    public double stamp(TableSide seat) {
         return stamps.getOrDefault(seat, 1.0);
     }
 
-    public double ignite(Seat seat) {
+    public double ignite(TableSide seat) {
         return ignite.getOrDefault(seat, 1.0);
     }
 }

@@ -13,7 +13,7 @@ import io.github.digitalsmile.gwent.app.i18n.Msg;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.match.history.HistoryCard;
 import io.github.digitalsmile.gwent.app.match.pick.PickCard;
-import io.github.digitalsmile.gwent.app.match.view.Seat;
+import io.github.digitalsmile.gwent.app.match.view.TableSide;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -57,7 +57,7 @@ public final class HistoryView {
                         Attributes.NONE.classes("history-face"));
                 var thumbnail = new Pressable(card.name(), () -> inspect.accept(card.instance()), false, List.of(face),
                         Attributes.NONE.id(cardId(index)).classes("history-card",
-                                entry.seat() == Seat.PLAYER ? "history-mine" : "history-theirs"));
+                                entry.seat() == TableSide.PLAYER ? "history-mine" : "history-theirs"));
                 row.add(new HudPanel(List.of(thumbnail), Attributes.NONE.classes("history-slot")));
             }
             lines.add(new Row(row, Attributes.NONE.classes("history-row")));

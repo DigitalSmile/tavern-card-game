@@ -5,12 +5,12 @@ import io.github.digitalsmile.gwent.app.i18n.Msg;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.match.inspect.CardDetails.Explained;
 import io.github.digitalsmile.gwent.cards.strings.KeywordGlossary;
+import io.github.digitalsmile.gwent.host.view.Snapshot;
 import io.github.digitalsmile.gwent.rules.card.CardColor;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.card.CardType;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.card.Rarity;
-import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.status.Status;
 
 import java.util.ArrayList;
@@ -26,7 +26,7 @@ public final class Inspector {
     }
 
     /// The details of card instance `id`, seen from `viewer`.
-    public static CardDetails of(GameState state, int id, int viewer, Lexicon lexicon) {
+    public static CardDetails of(Snapshot state, int id, int viewer, Lexicon lexicon) {
         var def = state.def(id);
         var strings = lexicon.cards().strings().apply(def.id());
         var stats = stats(state, id);
@@ -40,7 +40,7 @@ public final class Inspector {
     }
 
     /// The numbers on card instance `id`'s face now.
-    public static CardDetails.Stats stats(GameState state, int id) {
+    public static CardDetails.Stats stats(Snapshot state, int id) {
         var def = state.def(id);
         var unit = def.type() == CardType.UNIT;
         return new CardDetails.Stats(unit, unit ? state.power(id) : 0, def.power(), state.armor(id), def.provision(),
@@ -66,13 +66,13 @@ public final class Inspector {
     }
 
     /// `your melee`, `enemy graveyard`.
-    static String where(GameState state, int id, int viewer, Lexicon lexicon) {
+    static String where(Snapshot state, int id, int viewer, Lexicon lexicon) {
         return lexicon.get(state.sideOf(id) == viewer ? Msg.WHERE_YOURS : Msg.WHERE_ENEMY,
                 lexicon.get(Texts.zone(state.zoneOf(id))));
     }
 
     /// What is on the card now, each with what it means where the glossary knows.
-    static List<Explained> effects(GameState state, int id, Lexicon lexicon) {
+    static List<Explained> effects(Snapshot state, int id, Lexicon lexicon) {
         var glossary = lexicon.cards().glossary();
         var out = new ArrayList<Explained>();
         for (var status : Status.values()) {

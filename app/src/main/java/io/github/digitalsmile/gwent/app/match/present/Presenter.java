@@ -5,7 +5,8 @@ import io.github.digitalsmile.gwent.app.match.view.MatchProjection;
 import io.github.digitalsmile.gwent.app.match.view.PileView;
 import io.github.digitalsmile.gwent.app.match.view.RowWeather;
 import io.github.digitalsmile.gwent.app.match.view.Scoreboard;
-import io.github.digitalsmile.gwent.app.match.view.Seat;
+import io.github.digitalsmile.gwent.app.match.view.TableSide;
+import io.github.digitalsmile.gwent.host.view.Snapshot;
 import io.github.digitalsmile.gwent.render.board.Lane;
 import io.github.digitalsmile.gwent.render.board.Pile;
 import io.github.digitalsmile.gwent.render.motion.MotionTokens;
@@ -15,6 +16,7 @@ import io.github.digitalsmile.gwent.render.vfx.EffectClass;
 import io.github.digitalsmile.gwent.render.vfx.EffectLibrary;
 import io.github.digitalsmile.gwent.render.vfx.Flavor;
 import io.github.digitalsmile.gwent.render.vfx.VfxCue;
+import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.event.Event;
 import io.github.digitalsmile.gwent.rules.effect.Trigger;
 import io.github.digitalsmile.gwent.rules.event.Event.AbilityTriggered;
@@ -46,7 +48,6 @@ import io.github.digitalsmile.gwent.rules.event.Event.TurnStarted;
 import io.github.digitalsmile.gwent.rules.event.Event.VitalityChanged;
 import io.github.digitalsmile.gwent.rules.event.PowerChangeCause;
 import io.github.digitalsmile.gwent.rules.roweffect.RowEffect;
-import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Outcome;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
@@ -116,16 +117,18 @@ public final class Presenter {
 
     /// @param before the table before the action
     /// @param after  the table after it
-    /// @param state  the state after it: where the cards that left the table went
+    /// @param state  the viewer's snapshot after it: which cards they know, where the cards that left
+    ///               the table went when no event says
     /// @param viewer the seat the table is seen from
     public static Timeline present(MatchProjection.Table before, MatchProjection.Table after, List<Event> events,
-                                   GameState state, int viewer, MotionTokens tokens) {
+                                   Snapshot state, int viewer, MotionTokens tokens) {
         var poisonDeaths = poisonDeaths(events, before);
         var deathwishes = deathwishes(events);
-        var beats = beats(events, viewer, tokens, before.board(), new CardFacts(id -> Flavors.of(state.def(id).faction()),
+        var beats = beats(events, viewer, tokens, before.board(), new CardFacts(
+                id -> state.find(id).map(def -> Flavors.of(def.faction())).orElse(Flavor.PHYSICAL),
                 key -> onRow(before, key) || onRow(after, key),
                 id -> id == state.leaderInstance(0) || id == state.leaderInstance(1), poisonDeaths::contains,
-                deathwishes::contains, id -> state.def(id).id()));
+                deathwishes::contains, id -> state.find(id).map(CardDef::id).orElse(VfxCue.NO_CARD)));
         var keys = new TreeSet<Integer>();
         keys.addAll(before.views().keySet());
         keys.addAll(after.views().keySet());
@@ -154,7 +157,8 @@ public final class Presenter {
         var exits = new HashMap<Integer, Pile>();
         for (int key : keys) {
             if (after.view(key).isEmpty()) {
-                pile(state.zoneOf(key), state.sideOf(key), viewer).ifPresent(pile -> exits.put(key, pile));
+                exit(events, key, viewer).or(() -> state.has(key) ? pile(state.zoneOf(key), state.sideOf(key), viewer)
+                        : Optional.empty()).ifPresent(pile -> exits.put(key, pile));
             }
         }
         var keyframes = new ArrayList<Keyframe>();
@@ -219,12 +223,12 @@ public final class Presenter {
                                     CardFacts facts) {
         if (event instanceof RoundEnded(int round, int score0, int score1, var outcome, int wins0, int wins1)) {
             var over = roundOver(round, score0, score1, outcome, wins0, wins1, viewer);
-            var lit = new ArrayList<Seat>();
+            var lit = new ArrayList<TableSide>();
             if (over.playerWins() > wins[0]) {
-                lit.add(Seat.PLAYER);
+                lit.add(TableSide.PLAYER);
             }
             if (over.opponentWins() > wins[1]) {
-                lit.add(Seat.OPPONENT);
+                lit.add(TableSide.OPPONENT);
             }
             wins[0] = over.playerWins();
             wins[1] = over.opponentWins();
@@ -460,9 +464,9 @@ public final class Presenter {
             case CardTransformed(int id, int _, int _) -> Step.show(base, id);
             case OrderUsed(int _, int id, int _) -> Step.show(leader.test(id) ? LEADER_HOLD / t.speed() : base, id);
             case AbilityTriggered(int id, var trigger) when !roundOver && tick(trigger).isPresent() -> Step.show(fast, id);
-            case CoinFlipped(int first) -> Step.announce(epic + base + fast, new Cue.Coin(Seat.of(first, viewer)));
-            case TurnStarted(int player) -> Step.announce(base + fast, new Cue.Turn(Seat.of(player, viewer)));
-            case Passed(int player, boolean _) -> Step.announce(2 * fast, new Cue.Pass(Seat.of(player, viewer)));
+            case CoinFlipped(int first) -> Step.announce(epic + base + fast, new Cue.Coin(TableSide.of(first, viewer)));
+            case TurnStarted(int player) -> Step.announce(base + fast, new Cue.Turn(TableSide.of(player, viewer)));
+            case Passed(int player, boolean _) -> Step.announce(2 * fast, new Cue.Pass(TableSide.of(player, viewer)));
             case RoundStarted(int round, int _) -> Step.announce(base, new Cue.RoundStart(round));
             case RowEffectSpawned(int side, var row, var effect, int _) -> Step.announce(base,
                     new Cue.Sky(RowWeather.lane(side, row, viewer), Optional.of(RowWeather.of(effect))));
@@ -478,9 +482,9 @@ public final class Presenter {
     private static Cue.RoundOver roundOver(int round, int score0, int score1, Outcome outcome, int wins0, int wins1,
                                            int viewer) {
         var winner = switch (outcome) {
-            case PLAYER_0_WINS -> Optional.of(Seat.of(0, viewer));
-            case PLAYER_1_WINS -> Optional.of(Seat.of(1, viewer));
-            case DRAW -> Optional.<Seat>empty();
+            case PLAYER_0_WINS -> Optional.of(TableSide.of(0, viewer));
+            case PLAYER_1_WINS -> Optional.of(TableSide.of(1, viewer));
+            case DRAW -> Optional.<TableSide>empty();
         };
         return viewer == 0
                 ? new Cue.RoundOver(round, score0, score1, winner, wins0, wins1)
@@ -498,10 +502,10 @@ public final class Presenter {
                 board = cue(board, beat.cue().orElseThrow());
             }
         }
-        for (var seat : Seat.values()) {
+        for (var seat : TableSide.values()) {
             var side = board.side(seat);
-            var deck = pending(seat == Seat.PLAYER ? Pile.PLAYER_DECK : Pile.OPPONENT_DECK, at, placeAt, origins, exits);
-            var graveyard = pending(seat == Seat.PLAYER ? Pile.PLAYER_GRAVEYARD : Pile.OPPONENT_GRAVEYARD, at, placeAt,
+            var deck = pending(seat == TableSide.PLAYER ? Pile.PLAYER_DECK : Pile.OPPONENT_DECK, at, placeAt, origins, exits);
+            var graveyard = pending(seat == TableSide.PLAYER ? Pile.PLAYER_GRAVEYARD : Pile.OPPONENT_GRAVEYARD, at, placeAt,
                     origins, exits);
             var was = before.board().side(seat);
             var is = after.board().side(seat);
@@ -539,11 +543,11 @@ public final class Presenter {
             case Cue.Pass(var seat) -> board.with(seat, board.side(seat).withPassed(true));
             case Cue.ScoreCompare _, Cue.RoundOver _ -> board;
             case Cue.Crowns(var _, int playerWins, int opponentWins) -> board
-                    .with(Seat.PLAYER, board.player().withRoundWins(playerWins))
-                    .with(Seat.OPPONENT, board.opponent().withRoundWins(opponentWins));
+                    .with(TableSide.PLAYER, board.player().withRoundWins(playerWins))
+                    .with(TableSide.OPPONENT, board.opponent().withRoundWins(opponentWins));
             case Cue.RoundStart(int round) -> board.withRound(round)
-                    .with(Seat.PLAYER, board.player().withPassed(false))
-                    .with(Seat.OPPONENT, board.opponent().withPassed(false));
+                    .with(TableSide.PLAYER, board.player().withPassed(false))
+                    .with(TableSide.OPPONENT, board.opponent().withPassed(false));
             case Cue.Sky(var lane, var weather) -> board.withWeather(lane, weather);
             case Cue.Strike _ -> board;
         };
@@ -584,6 +588,35 @@ public final class Presenter {
             case DECK -> Optional.of(near ? Pile.PLAYER_DECK : Pile.OPPONENT_DECK);
             case GRAVEYARD -> Optional.of(near ? Pile.PLAYER_GRAVEYARD : Pile.OPPONENT_GRAVEYARD);
             case HAND, MELEE, RANGED, BANISHED, COMMAND -> Optional.empty();
+        };
+    }
+
+    /// The pile the last of `events` that moves `key` puts it on: a card that went into a deck is
+    /// not in the viewer's snapshot any more (its alias is renewed, ADR 0093).
+    static Optional<Pile> exit(List<Event> events, int key, int viewer) {
+        for (var event : events.reversed()) {
+            var pile = switch (event) {
+                case CardMoved(int id, int _, var _, int side, var zone, int _) when id == key -> pile(zone, side, viewer);
+                case ShuffledIntoDeck(int id, int owner) when id == key -> Optional.of(deck(owner, viewer));
+                case CardPutInDeck(int id, int owner, var _, boolean _) when id == key -> Optional.of(deck(owner, viewer));
+                case MulliganSwapped(int player, int returned, int _, int _, int _) when returned == key ->
+                        Optional.of(deck(player, viewer));
+                default -> Optional.<Pile>empty();
+            };
+            if (pile.isPresent() || moves(event, key)) {
+                return pile;
+            }
+        }
+        return Optional.empty();
+    }
+
+    /// Whether `event` moves `key` somewhere that is not a pile.
+    private static boolean moves(Event event, int key) {
+        return switch (event) {
+            case CardMoved(int id, int _, var _, int _, var _, int _) -> id == key;
+            case CardDrawn(int _, int id, int _) -> id == key;
+            case CardPlayed(int _, int id, int _, var _, int _) -> id == key;
+            default -> false;
         };
     }
 

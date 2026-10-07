@@ -1,6 +1,6 @@
 package io.github.digitalsmile.gwent.app.match.overlay;
 
-import io.github.digitalsmile.gwent.app.match.view.Seat;
+import io.github.digitalsmile.gwent.app.match.view.TableSide;
 import io.github.digitalsmile.gwent.render.token.ColorTokens;
 import org.junit.jupiter.api.Test;
 
@@ -11,8 +11,8 @@ class OverlayInksTest {
     @Test
     void theInksAreTheTokens() {
         var inks = OverlayInks.of(ColorTokens.bundled());
-        assertEquals(0xFF0E5D94, inks.side(Seat.PLAYER), "side-player");
-        assertEquals(0xFF870603, inks.side(Seat.OPPONENT), "side-opponent");
+        assertEquals(0xFF0E5D94, inks.side(TableSide.PLAYER), "side-player");
+        assertEquals(0xFF870603, inks.side(TableSide.OPPONENT), "side-opponent");
         assertEquals(0xFFFFFFFF, inks.text(), "text-100");
         assertEquals(0xD0, inks.disc() >>> 24, "translucent");
     }

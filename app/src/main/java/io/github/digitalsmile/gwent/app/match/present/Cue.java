@@ -1,7 +1,7 @@
 package io.github.digitalsmile.gwent.app.match.present;
 
 import io.github.digitalsmile.gwent.app.match.view.Scoreboard;
-import io.github.digitalsmile.gwent.app.match.view.Seat;
+import io.github.digitalsmile.gwent.app.match.view.TableSide;
 import io.github.digitalsmile.gwent.render.board.Lane;
 import io.github.digitalsmile.gwent.render.weather.Weather;
 
@@ -14,21 +14,21 @@ import java.util.Optional;
 public sealed interface Cue {
 
     /// The coin was tossed: `first` begins (design system 7, "Match start").
-    record Coin(Seat first) implements Cue {
+    record Coin(TableSide first) implements Cue {
         public Coin {
             Objects.requireNonNull(first, "first");
         }
     }
 
     /// `seat`'s turn begins: the coin turns, the turn banner shows.
-    record Turn(Seat seat) implements Cue {
+    record Turn(TableSide seat) implements Cue {
         public Turn {
             Objects.requireNonNull(seat, "seat");
         }
     }
 
     /// `seat` passed: its plaque is stamped.
-    record Pass(Seat seat) implements Cue {
+    record Pass(TableSide seat) implements Cue {
         public Pass {
             Objects.requireNonNull(seat, "seat");
         }
@@ -38,7 +38,7 @@ public sealed interface Cue {
     /// ms"): the winner's medallion swells and glows.
     ///
     /// @param winner empty for a draw
-    record ScoreCompare(Optional<Seat> winner) implements Cue {
+    record ScoreCompare(Optional<TableSide> winner) implements Cue {
         public ScoreCompare {
             Objects.requireNonNull(winner, "winner");
         }
@@ -49,7 +49,7 @@ public sealed interface Cue {
     /// @param winner empty for a draw
     /// @param playerWins   the viewer's rounds won after it
     /// @param opponentWins the other side's rounds won after it
-    record RoundOver(int round, int playerScore, int opponentScore, Optional<Seat> winner, int playerWins,
+    record RoundOver(int round, int playerScore, int opponentScore, Optional<TableSide> winner, int playerWins,
                      int opponentWins) implements Cue {
         public RoundOver {
             Objects.requireNonNull(winner, "winner");
@@ -61,7 +61,7 @@ public sealed interface Cue {
     ///
     /// @param lit the sides whose wins went up: the winner, both for a draw that counts for both,
     ///            none for one that counts for neither
-    record Crowns(List<Seat> lit, int playerWins, int opponentWins) implements Cue {
+    record Crowns(List<TableSide> lit, int playerWins, int opponentWins) implements Cue {
         public Crowns {
             lit = List.copyOf(lit);
         }

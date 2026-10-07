@@ -12,7 +12,7 @@ import io.github.digitalsmile.gwent.app.match.browse.CardFilter;
 import io.github.digitalsmile.gwent.app.match.history.HistoryCard;
 import io.github.digitalsmile.gwent.app.match.inspect.CardDetails;
 import io.github.digitalsmile.gwent.app.match.pick.PickCard;
-import io.github.digitalsmile.gwent.app.match.view.Seat;
+import io.github.digitalsmile.gwent.app.match.view.TableSide;
 import io.github.digitalsmile.gwent.render.token.ColorTokens;
 import org.junit.jupiter.api.Test;
 
@@ -53,7 +53,7 @@ class BrowseViewTest {
         var filters = new ArrayList<CardFilter>();
         var inspected = new ArrayList<Integer>();
         var closed = new AtomicBoolean();
-        var browse = new Browse(Seat.PLAYER, "Your graveyard (14)", List.of("All (14)", "Units (10)", "Specials (4)",
+        var browse = new Browse(TableSide.PLAYER, "Your graveyard (14)", List.of("All (14)", "Units (10)", "Specials (4)",
                 "Artifacts (0)"), CardFilter.ALL, cards(14));
         try (var session = screen().session(BrowseView.of(browse, _ -> Optional.empty(), Texts.english(), INKS,
                 filters::add, inspected::add, () -> closed.set(true)))) {
@@ -73,7 +73,7 @@ class BrowseViewTest {
 
     @Test
     void anEmptyFilterSaysSo() {
-        var browse = new Browse(Seat.OPPONENT, "Enemy graveyard (0)", List.of("All (0)", "Units (0)", "Specials (0)",
+        var browse = new Browse(TableSide.OPPONENT, "Enemy graveyard (0)", List.of("All (0)", "Units (0)", "Specials (0)",
                 "Artifacts (0)"), CardFilter.ALL, List.of());
         try (var session = screen().session(BrowseView.of(browse, _ -> Optional.empty(), Texts.english(), INKS, _ -> {
         }, _ -> {
@@ -90,7 +90,7 @@ class BrowseViewTest {
         assertTrue(HistoryView.of(List.of(), _ -> Optional.empty(), Texts.english(), INKS, _ -> {
         }).isEmpty(), "nothing before the first play");
         var inspected = new ArrayList<Integer>();
-        var history = cards(6).stream().map(card -> new HistoryCard(card, card.instance() % 2 == 0 ? Seat.PLAYER : Seat.OPPONENT))
+        var history = cards(6).stream().map(card -> new HistoryCard(card, card.instance() % 2 == 0 ? TableSide.PLAYER : TableSide.OPPONENT))
                 .toList();
         var strip = HistoryView.of(history, _ -> Optional.empty(), Texts.english(), INKS, inspected::add).orElseThrow();
         try (var session = screen().session(strip)) {

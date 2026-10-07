@@ -128,7 +128,7 @@ class MatchScreenGpuTest {
     void theFramesShowTheBoardAndAPlayedCardLandsOnItsRow() {
         var match = state.controller().session();
         answerTheAi();
-        assertEquals(Phase.MULLIGAN, match.state().phase());
+        assertEquals(Phase.MULLIGAN, match.snapshot().phase());
         session.click(button("Done"));
         settle();
         answerTheAi();
@@ -136,12 +136,12 @@ class MatchScreenGpuTest {
         var before = pixel(session.frame(), slot);
         assertTrue(red(before) > blue(before), "the board's wood, drawn by the GPU: " + Integer.toHexString(before));
 
-        int card = match.state().cards(MatchSession.HUMAN, Zone.HAND)[0];
+        int card = match.snapshot().cards(MatchSession.HUMAN, Zone.HAND)[0];
         clickOnCard(card);
         var lane = new Vec3(BoardLayout.ROW_HALF_WIDTH - 0.2f, 0, BoardLayout.laneZ(Lane.PLAYER_MELEE));
         var screen = state.scene().camera().screen(lane, ASPECT);
         session.click(screen.x() * WIDTH, screen.y() * HEIGHT);
-        assertEquals(Zone.MELEE, match.state().zoneOf(card));
+        assertEquals(Zone.MELEE, match.snapshot().zoneOf(card));
         settle();
         var after = pixel(session.frame(), slot);
         assertTrue(after != before, "the card lies where the surface was: " + Integer.toHexString(after) + " against "

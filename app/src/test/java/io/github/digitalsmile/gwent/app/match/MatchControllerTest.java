@@ -5,9 +5,10 @@ import io.github.digitalsmile.gwent.app.match.browse.CardFilter;
 import io.github.digitalsmile.gwent.app.match.history.PlayHistory;
 import io.github.digitalsmile.gwent.app.match.input.Target;
 import io.github.digitalsmile.gwent.app.match.view.MatchProjection;
-import io.github.digitalsmile.gwent.app.match.view.Seat;
+import io.github.digitalsmile.gwent.app.match.view.TableSide;
 import io.github.digitalsmile.gwent.render.board.Lane;
 import io.github.digitalsmile.gwent.rules.action.Action.EndMulligan;
+import io.github.digitalsmile.gwent.rules.action.Action.Pass;
 import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
 import io.github.digitalsmile.gwent.rules.engine.MatchSetup;
@@ -71,22 +72,23 @@ class MatchControllerTest {
         var controller = MatchFixture.controller(session);
         assertTrue(controller.status().commands().stream().anyMatch(c -> c.label().equals("Done")));
         controller.command(new EndMulligan());
-        assertTrue(session.state().mulliganDone(MatchSession.HUMAN));
+        assertEquals(0, session.snapshot().mulligansLeft(MatchSession.HUMAN), "the mulligan is over");
         assertTrue(controller.log().stream().noneMatch(String::isBlank));
     }
 
     @Test
     void aPickedUpCardIsPlayedOnTheClickedRow() {
         var controller = humanTurn(14);
-        var state = controller.session().state();
+        var state = controller.session().snapshot();
         int card = state.cards(MatchSession.HUMAN, Zone.HAND)[0];
         int before = state.zoneSize(MatchSession.HUMAN, Zone.RANGED);
         controller.click(new Target.OnCard(card));
         assertEquals(OptionalInt.of(card), controller.selected());
         assertTrue(controller.status().prompt().startsWith("Click a row to play"), controller.status().prompt());
         controller.click(new Target.OnLane(Lane.PLAYER_RANGED, 0));
-        assertEquals(Zone.RANGED, state.zoneOf(card));
-        assertEquals(before + 1, state.zoneSize(MatchSession.HUMAN, Zone.RANGED));
+        var after = controller.session().snapshot();
+        assertEquals(Zone.RANGED, after.zoneOf(card));
+        assertEquals(before + 1, after.zoneSize(MatchSession.HUMAN, Zone.RANGED));
         assertTrue(controller.selected().isEmpty());
         assertTrue(controller.log().stream().anyMatch(line -> line.startsWith("You play Card")), controller.log().toString());
     }
@@ -103,7 +105,7 @@ class MatchControllerTest {
     @Test
     void aClickOnACardThatWouldDoNothingShowsItWhole() {
         var controller = humanTurn(17);
-        var state = controller.session().state();
+        var state = controller.session().snapshot();
         int mine = state.leaderInstance(MatchSession.AI);
         controller.click(new Target.OnCard(mine));
         var shown = controller.inspection().orElseThrow();
@@ -127,7 +129,8 @@ class MatchControllerTest {
         var controller = MatchFixture.controller(session);
         long revision = session.revision();
         controller.click(new Target.Elsewhere());
-        controller.command(session.legalActions().getFirst());
+        assertTrue(session.legalActions().isEmpty(), "the human has nothing to do");
+        controller.command(new Pass());
         assertEquals(revision, session.revision());
         assertEquals("Wait for the opponent.", controller.status().message().orElseThrow());
     }
@@ -135,7 +138,7 @@ class MatchControllerTest {
     @Test
     void marksFollowTheSelection() {
         var controller = humanTurn(17);
-        var hand = List.of(controller.session().state().cards(MatchSession.HUMAN, Zone.HAND)[0]);
+        var hand = List.of(controller.session().snapshot().cards(MatchSession.HUMAN, Zone.HAND)[0]);
         assertTrue(controller.marks().containsAll(hand), "playable hand cards are marked");
         controller.click(new Target.OnCard(hand.getFirst()));
         assertTrue(controller.marks().isEmpty(), "with a card picked up, the rows take the click");
@@ -145,7 +148,7 @@ class MatchControllerTest {
     void anActionsChangeIsHandedOutOnce() {
         var controller = humanTurn(19);
         assertTrue(controller.takeChange().isEmpty(), "nothing happened yet");
-        int card = controller.session().state().cards(MatchSession.HUMAN, Zone.HAND)[0];
+        int card = controller.session().snapshot().cards(MatchSession.HUMAN, Zone.HAND)[0];
         controller.click(new Target.OnCard(card));
         assertTrue(controller.takeChange().isEmpty(), "picking up changes nothing");
         controller.click(new Target.OnLane(Lane.PLAYER_MELEE, 0));
@@ -170,7 +173,7 @@ class MatchControllerTest {
     @Test
     void aDragPicksUpAndSaysWhereTheCardWouldLand() {
         var controller = humanTurn(21);
-        var state = controller.session().state();
+        var state = controller.session().snapshot();
         int card = state.cards(MatchSession.HUMAN, Zone.HAND)[0];
         assertTrue(controller.pickUp(card));
         assertEquals(OptionalInt.of(card), controller.selected());
@@ -196,10 +199,10 @@ class MatchControllerTest {
     @Test
     void hoverReportsChangesOnly() {
         var controller = humanTurn(18);
-        int card = controller.session().state().cards(MatchSession.HUMAN, Zone.HAND)[0];
+        int card = controller.session().snapshot().cards(MatchSession.HUMAN, Zone.HAND)[0];
         assertTrue(controller.hover(OptionalInt.of(card)));
         assertFalse(controller.hover(OptionalInt.of(card)));
-        assertEquals("Card " + controller.session().state().def(card).id(), controller.status().hovered().getFirst());
+        assertEquals("Card " + controller.session().snapshot().def(card).id(), controller.status().hovered().getFirst());
         assertTrue(controller.hover(OptionalInt.empty()));
     }
 
@@ -214,11 +217,13 @@ class MatchControllerTest {
         var history = controller.history();
         assertEquals(Math.min(PlayHistory.SHOWN, before + 1), history.size(), "the card played joins the strip");
         assertEquals(((PlayCard) play).instanceId(), history.getLast().card().instance());
-        assertEquals(Seat.PLAYER, history.getLast().seat());
-        var state = session.state();
-        state.moveCard(((PlayCard) play).instanceId(), MatchSession.HUMAN, Zone.GRAVEYARD, 0);
-        assertTrue(controller.inspect(((PlayCard) play).instanceId()), "graveyards are open to both players");
-        var browse = controller.graveyard(Seat.PLAYER, CardFilter.ALL);
-        assertTrue(browse.cards().stream().anyMatch(card -> card.instance() == ((PlayCard) play).instanceId()));
+        assertEquals(TableSide.PLAYER, history.getLast().seat());
+        int played = ((PlayCard) play).instanceId();
+        MatchFixture.advance(session, _ -> session.snapshot().has(played)
+                && session.snapshot().zoneOf(played) == Zone.GRAVEYARD, 31);
+        assertEquals(Zone.GRAVEYARD, session.snapshot().zoneOf(played), "swept off at the round's end");
+        assertTrue(controller.inspect(played), "graveyards are open to both players");
+        var browse = controller.graveyard(TableSide.PLAYER, CardFilter.ALL);
+        assertTrue(browse.cards().stream().anyMatch(card -> card.instance() == played));
     }
 }

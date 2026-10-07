@@ -2,7 +2,7 @@ package io.github.digitalsmile.gwent.app.match.overlay;
 
 import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.match.present.Cue;
-import io.github.digitalsmile.gwent.app.match.view.Seat;
+import io.github.digitalsmile.gwent.app.match.view.TableSide;
 import io.github.digitalsmile.gwent.render.motion.MotionTokens;
 
 import java.util.EnumMap;
@@ -27,9 +27,9 @@ public final class Announcements {
 
     private final MotionTokens tokens;
     private Optional<Fired> banner = Optional.empty();
-    private final Map<Seat, Double> stamps = new EnumMap<>(Seat.class);
-    private final Map<Seat, Double> ignites = new EnumMap<>(Seat.class);
-    private final Map<Seat, Double> compares = new EnumMap<>(Seat.class);
+    private final Map<TableSide, Double> stamps = new EnumMap<>(TableSide.class);
+    private final Map<TableSide, Double> ignites = new EnumMap<>(TableSide.class);
+    private final Map<TableSide, Double> compares = new EnumMap<>(TableSide.class);
     private double coin = Double.NEGATIVE_INFINITY;
 
     private record Fired(Banner banner, double at) {
@@ -70,11 +70,11 @@ public final class Announcements {
             double alpha = fired.banner().alpha((now - fired.at()) * speed);
             return alpha > 0 ? Optional.of(new Moment.Shown(fired.banner(), alpha)) : Optional.empty();
         });
-        var stamping = new EnumMap<Seat, Double>(Seat.class);
+        var stamping = new EnumMap<TableSide, Double>(TableSide.class);
         stamps.forEach((seat, at) -> stamping.put(seat, progress(now, at, STAMP)));
-        var lighting = new EnumMap<Seat, Double>(Seat.class);
+        var lighting = new EnumMap<TableSide, Double>(TableSide.class);
         ignites.forEach((seat, at) -> lighting.put(seat, progress(now, at, IGNITE)));
-        var comparing = new EnumMap<Seat, Double>(Seat.class);
+        var comparing = new EnumMap<TableSide, Double>(TableSide.class);
         compares.forEach((seat, at) -> comparing.put(seat, progress(now, at, COMPARE)));
         return new Moment(shown, stamping, progress(now, coin, COIN), lighting, comparing);
     }

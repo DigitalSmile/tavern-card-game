@@ -6,7 +6,7 @@ import io.github.digitalsmile.gwent.app.match.overlay.Sign.Plate;
 import io.github.digitalsmile.gwent.app.match.present.Cue;
 import io.github.digitalsmile.gwent.app.match.view.PileView;
 import io.github.digitalsmile.gwent.app.match.view.Scoreboard;
-import io.github.digitalsmile.gwent.app.match.view.Seat;
+import io.github.digitalsmile.gwent.app.match.view.TableSide;
 import io.github.digitalsmile.gwent.app.match.view.SideBoard;
 import io.github.digitalsmile.gwent.app.match.view.Tally;
 import io.github.digitalsmile.gwent.render.board.Lane;
@@ -29,7 +29,7 @@ class SignLayoutTest {
     private static final Tally TALLY = new Tally(
             Map.of(Lane.OPPONENT_RANGED, 4, Lane.OPPONENT_MELEE, 9, Lane.PLAYER_MELEE, 14, Lane.PLAYER_RANGED, 6),
             Map.of(Lane.PLAYER_HAND, 7, Lane.OPPONENT_HAND, 8));
-    private static final Scoreboard BOARD = new Scoreboard(2, Optional.of(Seat.PLAYER),
+    private static final Scoreboard BOARD = new Scoreboard(2, Optional.of(TableSide.PLAYER),
             new SideBoard(1, false, new PileView(12, PileView.EMPTY.top()), new PileView(5, PileView.EMPTY.top())),
             new SideBoard(0, true, new PileView(10, PileView.EMPTY.top()), new PileView(0, PileView.EMPTY.top())));
 
@@ -57,7 +57,7 @@ class SignLayoutTest {
                 .filter(s -> s instanceof Label l && l.text().equals("PASSED")).toList();
         assertEquals(1, plaques.size(), "only the opponent passed");
         assertEquals(73, plaques.getFirst().y(), 1e-9, "at the top centre");
-        var stamping = signs(BOARD, new Moment(Optional.empty(), Map.of(Seat.OPPONENT, 0.0), 1, Map.of()));
+        var stamping = signs(BOARD, new Moment(Optional.empty(), Map.of(TableSide.OPPONENT, 0.0), 1, Map.of()));
         var plate = stamping.stream().filter(s -> s instanceof Plate p && p.y() == 73).map(Plate.class::cast)
                 .findFirst().orElseThrow();
         assertEquals(157 * 1.6, plate.width(), 1e-9, "it starts large");

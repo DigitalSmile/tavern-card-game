@@ -29,8 +29,8 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// M8's exit test (ADR 0093): no View leaks the other Seat's hand or deck order. A Seat's Views,
-/// and a spectator's, must come out the same whatever the cards the other Seat keeps hidden: the
-/// other deck in another order, or other cards altogether. The other Seat passes every round, so
+/// and a spectator's, facts and snapshots (ADR 0094), must come out the same whatever the cards the
+/// other Seat keeps hidden: the other deck in another order, or other cards altogether. The other Seat passes every round, so
 /// none of its cards becomes public.
 class ViewLeakTest {
 
@@ -102,6 +102,7 @@ class ViewLeakTest {
                 assertEquals(one.get(f), two.get(f), message + ", view " + i + ", fact " + f);
             }
             assertEquals(one.size(), two.size(), message + ", facts of view " + i);
+            assertEquals(expected.get(i).snapshot(), actual.get(i).snapshot(), message + ", snapshot of view " + i);
         }
         assertEquals(expected.size(), actual.size(), message + ", views");
     }

@@ -5,7 +5,10 @@ import io.github.digitalsmile.gwent.app.i18n.Language;
 import io.github.digitalsmile.gwent.app.i18n.Lexicon;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.match.inspect.CardDetails;
-import io.github.digitalsmile.gwent.app.match.view.Seat;
+import io.github.digitalsmile.gwent.app.match.view.TableSide;
+import io.github.digitalsmile.gwent.host.view.Snapshot;
+import io.github.digitalsmile.gwent.host.view.Viewer;
+import io.github.digitalsmile.gwent.rules.deck.CardCatalog;
 import io.github.digitalsmile.gwent.rules.event.Event;
 import io.github.digitalsmile.gwent.rules.event.Event.CardPlayed;
 import io.github.digitalsmile.gwent.rules.event.Event.CardSpawned;
@@ -36,7 +39,7 @@ class PlayHistoryTest {
         int special = state.cards(1, Zone.GRAVEYARD)[0];
         List<Event> events = List.of(new TurnStarted(0), new CardPlayed(0, unit, 10, Row.MELEE, 0),
                 new CardSpawned(9, 30, 0, Row.MELEE, 1), new SpecialPlayed(1, special, 11));
-        var played = PlayHistory.of(events, state);
+        var played = PlayHistory.of(events, Snapshot.of(state, Viewer.FIRST), CardCatalog.of(List.of()));
         assertEquals(List.of(unit, special), played.stream().map(Played::instance).toList());
         assertEquals(List.of(0, 1), played.stream().map(Played::side).toList());
         assertEquals(4, played.getFirst().printed().power());
@@ -55,8 +58,8 @@ class PlayHistoryTest {
         assertEquals(PlayHistory.SHOWN, strip.size());
         assertEquals(2, strip.getFirst().card().instance(), "the oldest of the newest eight first");
         assertEquals(9, strip.getLast().card().instance());
-        assertEquals(Seat.PLAYER, strip.getFirst().seat());
-        assertEquals(Seat.OPPONENT, strip.getLast().seat());
+        assertEquals(TableSide.PLAYER, strip.getFirst().seat());
+        assertEquals(TableSide.OPPONENT, strip.getLast().seat());
         assertEquals(4, strip.getFirst().card().stats().power(), "as printed");
         assertEquals("Card 10", strip.getFirst().card().name());
     }

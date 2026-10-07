@@ -13,7 +13,8 @@ import java.util.Objects;
 /// @param viewer    who it is made for
 /// @param sequence  0 for the opening, `n` for the step of the `n`th applied Intent
 /// @param facts     what happened, in order
-public record View(Viewer viewer, int sequence, List<Fact> facts) {
+/// @param snapshot  the table after it (ADR 0094)
+public record View(Viewer viewer, int sequence, List<Fact> facts, Snapshot snapshot) {
 
     /// A card id or deck position the viewer may not know.
     public static final int HIDDEN = -1;
@@ -24,6 +25,7 @@ public record View(Viewer viewer, int sequence, List<Fact> facts) {
             throw new IllegalArgumentException("sequence " + sequence);
         }
         facts = List.copyOf(facts);
+        Objects.requireNonNull(snapshot, "snapshot");
     }
 
     /// The events of [#facts()], without the identities.

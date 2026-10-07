@@ -78,11 +78,13 @@ import io.github.digitalsmile.gwent.rules.state.Zone;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.Set;
 
 import static io.github.digitalsmile.gwent.host.view.View.HIDDEN;
 
@@ -98,18 +100,27 @@ import static io.github.digitalsmile.gwent.host.view.View.HIDDEN;
 /// - tells the viewer which card an alias is ([Identified]) the moment they may know it.
 ///
 /// It follows the cards with a [Tracker] built from the match's setup, so it needs every event of
-/// the match from the start, in order. It also translates actions between real ids and aliases.
-/// Not thread-safe: the host calls it from one thread.
+/// the match from the start, in order. Each View ends with the [Snapshot] of the state after its
+/// events (ADR 0094). It also translates actions between real ids and aliases. It makes Views only
+/// for the viewers it serves. Not thread-safe: the host calls it from one thread.
 public final class Redactor {
 
     private final Aliases aliases;
     private final Tracker tracker;
+    private final Set<Viewer> served;
     private final List<Map<Integer, Integer>> known = new ArrayList<>();
     private int sequence;
 
+    /// A redactor serving every viewer.
+    public Redactor(MatchSetup setup, long seed) {
+        this(setup, seed, EnumSet.allOf(Viewer.class));
+    }
+
     /// @param setup  the match: the tracker starts from the state `GameState.create` makes of it
     /// @param seed   seed of the aliases; secret, not derived from the match seed in a real game
-    public Redactor(MatchSetup setup, long seed) {
+    /// @param served the viewers to make Views for
+    public Redactor(MatchSetup setup, long seed, Set<Viewer> served) {
+        this.served = Set.copyOf(served);
         var initial = GameState.create(setup.rules(), setup.seed(), setup.deck0(), setup.deck1());
         tracker = new Tracker(initial);
         aliases = new Aliases(Pcg32.seeded(seed), initial.instanceCount());
@@ -119,28 +130,28 @@ public final class Redactor {
     }
 
     /// The opening Views: the identities of the cards public from the start (leaders, stratagems)
-    /// and the events of the match's start.
-    public Map<Viewer, View> open(List<Event> events) {
+    /// and the events of the match's start; `state` is the state after them.
+    public Map<Viewer, View> open(List<Event> events, GameState state) {
         if (sequence != 0) {
             throw new IllegalStateException("the match is open already");
         }
         var facts = facts();
-        for (var viewer : Viewer.values()) {
+        for (var viewer : served) {
             for (int id = 0; id < tracker.count(); id++) {
                 if (tracker.visible(viewer, id)) {
                     identify(viewer, id, facts.get(viewer));
                 }
             }
         }
-        return views(facts, events);
+        return views(facts, events, state);
     }
 
-    /// The Views of the events of one applied action.
-    public Map<Viewer, View> redact(List<Event> events) {
+    /// The Views of the events of one applied action; `state` is the state after them.
+    public Map<Viewer, View> redact(List<Event> events, GameState state) {
         if (sequence == 0) {
             throw new IllegalStateException("the match is not open yet");
         }
-        return views(facts(), events);
+        return views(facts(), events, state);
     }
 
     /// Whether the followed cards agree with `state`; the first difference otherwise.
@@ -191,18 +202,18 @@ public final class Redactor {
         return id.isPresent() ? Optional.of(id.getAsInt()) : Optional.empty();
     }
 
-    private static Map<Viewer, List<Fact>> facts() {
+    private Map<Viewer, List<Fact>> facts() {
         var facts = new EnumMap<Viewer, List<Fact>>(Viewer.class);
-        for (var viewer : Viewer.values()) {
+        for (var viewer : served) {
             facts.put(viewer, new ArrayList<>());
         }
         return facts;
     }
 
-    private Map<Viewer, View> views(Map<Viewer, List<Fact>> facts, List<Event> events) {
+    private Map<Viewer, View> views(Map<Viewer, List<Fact>> facts, List<Event> events, GameState state) {
         for (var event : events) {
             var renewed = tracker.apply(event);
-            for (var viewer : Viewer.values()) {
+            for (var viewer : served) {
                 var out = facts.get(viewer);
                 for (int id : touched(event)) {
                     if (id >= 0 && tracker.visible(viewer, id)) {
@@ -225,8 +236,9 @@ public final class Redactor {
             }
         }
         var views = new EnumMap<Viewer, View>(Viewer.class);
-        for (var viewer : Viewer.values()) {
-            views.put(viewer, new View(viewer, sequence, facts.get(viewer)));
+        for (var viewer : served) {
+            var snapshot = Snapshots.of(state, viewer, aliases::of, id -> tracker.visible(viewer, id));
+            views.put(viewer, new View(viewer, sequence, facts.get(viewer), snapshot));
         }
         sequence++;
         return views;

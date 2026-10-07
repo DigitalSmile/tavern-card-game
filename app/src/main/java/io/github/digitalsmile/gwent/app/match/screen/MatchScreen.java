@@ -48,7 +48,7 @@ import io.github.digitalsmile.gwent.app.match.view.CardView;
 import io.github.digitalsmile.gwent.app.match.view.Marking;
 import io.github.digitalsmile.gwent.app.match.view.PileView;
 import io.github.digitalsmile.gwent.app.match.view.Scoreboard;
-import io.github.digitalsmile.gwent.app.match.view.Seat;
+import io.github.digitalsmile.gwent.app.match.view.TableSide;
 import io.github.digitalsmile.gwent.app.match.view.Tally;
 import io.github.digitalsmile.gwent.app.premium.PremiumCards;
 import io.github.digitalsmile.gwent.app.premium.PremiumPolicy;
@@ -225,7 +225,7 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
         /// out of focus behind it and its card labels are left out (ADR 0067).
         private boolean covered;
         /// The graveyard being browsed and its filter (ADR 0058).
-        private Optional<Seat> browsing = Optional.empty();
+        private Optional<TableSide> browsing = Optional.empty();
         private CardFilter browseFilter = CardFilter.ALL;
         /// The faces of the cards the picker, the browser and the history strip show, and those asked
         /// for.
@@ -414,8 +414,8 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
                 case CONFIRM -> !panel && confirm();
                 case LEADER -> !panel && submitCommand(UseLeader.class::isInstance);
                 case HIDE_PICKER -> !panel && togglePicker();
-                case YOUR_GRAVEYARD -> toggleBrowsing(Seat.PLAYER);
-                case ENEMY_GRAVEYARD -> toggleBrowsing(Seat.OPPONENT);
+                case YOUR_GRAVEYARD -> toggleBrowsing(TableSide.PLAYER);
+                case ENEMY_GRAVEYARD -> toggleBrowsing(TableSide.OPPONENT);
             };
         }
 
@@ -541,7 +541,7 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
         }
 
         /// G and Shift+G: opens `seat`'s graveyard, or closes it when it is the one open.
-        private boolean toggleBrowsing(Seat seat) {
+        private boolean toggleBrowsing(TableSide seat) {
             if (busy() || controller.inspection().isPresent()) {
                 return false;
             }
@@ -732,7 +732,7 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
             if (busy()) {
                 return;
             }
-            var graveyard = button == PointerEvent.Button.PRIMARY ? graveyardAt(point) : Optional.<Seat>empty();
+            var graveyard = button == PointerEvent.Button.PRIMARY ? graveyardAt(point) : Optional.<TableSide>empty();
             if (graveyard.isPresent()) {
                 setState(() -> {
                     browsing = graveyard;
@@ -844,13 +844,13 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
         }
 
         /// The seat whose graveyard lies under `point`, when no card does (ADR 0058).
-        Optional<Seat> graveyardAt(ScenePoint point) {
+        Optional<TableSide> graveyardAt(ScenePoint point) {
             if (scene.pick(point.fx(), point.fy(), point.aspect()).isPresent()) {
                 return Optional.empty();
             }
             return scene.surface(point.fx(), point.fy(), point.aspect()).flatMap(BoardLayout::pileAt)
                     .filter(pile -> !pile.isDeck())
-                    .map(pile -> pile.isPlayers() ? Seat.PLAYER : Seat.OPPONENT);
+                    .map(pile -> pile.isPlayers() ? TableSide.PLAYER : TableSide.OPPONENT);
         }
 
         private int count(Lane lane) {
@@ -909,7 +909,7 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
         /// Plays `change` as its timeline.
         private void play(MatchController.Change change) {
             var timeline = Presenter.present(change.before(), change.after(), change.events(),
-                    controller.session().state(), MatchSession.HUMAN, widget().motion());
+                    controller.session().snapshot(), MatchSession.HUMAN, widget().motion());
             double start = seconds();
             busyUntil = start + timeline.blocking();
             scene.marked(Set.of());

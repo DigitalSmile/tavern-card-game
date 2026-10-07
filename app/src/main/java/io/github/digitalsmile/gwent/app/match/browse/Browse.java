@@ -1,7 +1,7 @@
 package io.github.digitalsmile.gwent.app.match.browse;
 
 import io.github.digitalsmile.gwent.app.match.pick.PickCard;
-import io.github.digitalsmile.gwent.app.match.view.Seat;
+import io.github.digitalsmile.gwent.app.match.view.TableSide;
 
 import java.util.List;
 import java.util.Objects;
@@ -12,7 +12,7 @@ import java.util.Objects;
 ///
 /// @param title   `Your graveyard (12)`
 /// @param filters every filter's button text, in [CardFilter] order
-public record Browse(Seat seat, String title, List<String> filters, CardFilter filter, List<PickCard> cards) {
+public record Browse(TableSide seat, String title, List<String> filters, CardFilter filter, List<PickCard> cards) {
 
     public Browse {
         Objects.requireNonNull(seat, "seat");

@@ -3,6 +3,8 @@ package io.github.digitalsmile.gwent.app.match.view;
 import io.github.digitalsmile.gwent.app.card.CardLooks;
 import io.github.digitalsmile.gwent.app.match.MatchFixture;
 import io.github.digitalsmile.gwent.app.match.MatchSession;
+import io.github.digitalsmile.gwent.host.view.Snapshot;
+import io.github.digitalsmile.gwent.host.view.Viewer;
 import io.github.digitalsmile.gwent.render.board.BoardLayout;
 import io.github.digitalsmile.gwent.render.board.Lane;
 import io.github.digitalsmile.gwent.render.scene.Placement;
@@ -10,6 +12,7 @@ import io.github.digitalsmile.gwent.render.scene.SceneCard;
 import io.github.digitalsmile.gwent.render.weather.Weather;
 import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
 import io.github.digitalsmile.gwent.rules.roweffect.RowEffect;
+import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -25,17 +28,17 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class MatchProjectionTest {
 
-    private static MatchProjection.Table table(MatchSession session, int viewer) {
-        return MatchProjection.of(session.state(), viewer, CardLooks.standard(), id -> "Card " + id, _ -> "text");
+    /// The table of `state` seen from `viewer`'s Seat.
+    private static MatchProjection.Table table(GameState state, int viewer) {
+        return MatchProjection.of(Snapshot.of(state, Viewer.of(viewer)), viewer, CardLooks.standard(),
+                id -> "Card " + id, _ -> "text");
     }
 
     @Test
     void handsAndRowsLieInTheirLanesSeenFromTheViewer() {
-        var session = MatchFixture.vanilla(21);
-        MatchFixture.advance(session, legal -> legal.stream().anyMatch(a -> a instanceof PlayCard)
-                && session.state().zoneSize(1, Zone.MELEE) + session.state().zoneSize(1, Zone.RANGED) > 0, 21);
-        var state = session.state();
-        var table = table(session, MatchSession.HUMAN);
+        var state = MatchFixture.playedState(21, (played, legal) -> legal.stream().anyMatch(a -> a instanceof PlayCard)
+                && played.zoneSize(1, Zone.MELEE) + played.zoneSize(1, Zone.RANGED) > 0);
+        var table = table(state, MatchSession.HUMAN);
         int cards = 0;
         for (var side : new int[]{0, 1}) {
             for (var zone : new Zone[]{Zone.HAND, Zone.MELEE, Zone.RANGED}) {
@@ -52,9 +55,8 @@ class MatchProjectionTest {
 
     @Test
     void eachLeaderLiesInItsSideSlotAfterTheLanesWithItsCharges() {
-        var session = MatchFixture.vanilla(23);
-        var state = session.state();
-        var table = table(session, MatchSession.HUMAN);
+        var state = MatchFixture.vanillaState(23);
+        var table = table(state, MatchSession.HUMAN);
         int mine = state.leaderInstance(MatchSession.HUMAN);
         int theirs = state.leaderInstance(MatchSession.AI);
         var cards = table.cards();
@@ -70,13 +72,12 @@ class MatchProjectionTest {
 
     @Test
     void theScoreboardCountsThePilesAndShowsTheGraveyardsTopCard() {
-        var session = MatchFixture.vanilla(24);
-        var state = session.state();
+        var state = MatchFixture.vanillaState(24);
         int buried = state.cards(MatchSession.AI, Zone.HAND)[0];
         state.moveCard(buried, MatchSession.AI, Zone.GRAVEYARD);
-        var board = table(session, MatchSession.HUMAN).board();
+        var board = table(state, MatchSession.HUMAN).board();
         assertEquals(state.round(), board.round());
-        assertEquals(Optional.of(Seat.of(state.activePlayer(), MatchSession.HUMAN)), board.turn());
+        assertEquals(Optional.of(TableSide.of(state.activePlayer(), MatchSession.HUMAN)), board.turn());
         assertEquals(state.zoneSize(MatchSession.HUMAN, Zone.DECK), board.player().deck().count());
         assertEquals(MatchProjection.HIDDEN, board.player().deck().top(), "a deck shows its back");
         assertEquals(0, board.player().graveyard().count());
@@ -88,14 +89,13 @@ class MatchProjectionTest {
 
     @Test
     void theScoreboardShowsTheRowsWeatherFromTheViewersSeat() {
-        var session = MatchFixture.vanilla(25);
-        var state = session.state();
+        var state = MatchFixture.vanillaState(25);
         state.setRowEffect(MatchSession.AI, Row.RANGED, Optional.of(RowEffect.FOG), 3);
         state.setRowEffect(MatchSession.HUMAN, Row.MELEE, Optional.of(RowEffect.CATACLYSM), 2);
         assertEquals(Map.of(Lane.OPPONENT_RANGED, Weather.FOG, Lane.PLAYER_MELEE, Weather.CATACLYSM),
-                table(session, MatchSession.HUMAN).board().weather());
+                table(state, MatchSession.HUMAN).board().weather());
         assertEquals(Map.of(Lane.PLAYER_RANGED, Weather.FOG, Lane.OPPONENT_MELEE, Weather.CATACLYSM),
-                table(session, MatchSession.AI).board().weather(), "the other seat's view");
+                table(state, MatchSession.AI).board().weather(), "the other seat's view");
         for (var effect : RowEffect.values()) {
             assertEquals(effect.name(), RowWeather.of(effect).name(), "each row effect has its look");
         }
@@ -103,9 +103,8 @@ class MatchProjectionTest {
 
     @Test
     void visibleCardsNameTheirCardAndHiddenOnesDoNot() {
-        var session = MatchFixture.vanilla(26);
-        var state = session.state();
-        var table = table(session, MatchSession.HUMAN);
+        var state = MatchFixture.vanillaState(26);
+        var table = table(state, MatchSession.HUMAN);
         for (var card : table.cards()) {
             boolean hidden = table.view(card.key()).orElseThrow().hidden();
             assertEquals(hidden ? SceneCard.NO_CARD : state.def(card.key()).id(), card.card(),
@@ -116,27 +115,27 @@ class MatchProjectionTest {
 
     @Test
     void theSeatsAreSeenFromTheViewer() {
-        assertEquals(Seat.PLAYER, Seat.of(1, 1));
-        assertEquals(Seat.OPPONENT, Seat.of(0, 1));
-        assertEquals(0, Seat.OPPONENT.side(1));
-        assertEquals(Seat.PLAYER, Seat.OPPONENT.other());
+        assertEquals(TableSide.PLAYER, TableSide.of(1, 1));
+        assertEquals(TableSide.OPPONENT, TableSide.of(0, 1));
+        assertEquals(0, TableSide.OPPONENT.side(1));
+        assertEquals(TableSide.PLAYER, TableSide.OPPONENT.other());
     }
 
     @Test
     void theOpponentsHandIsHiddenAndOwnCardsAreKnown() {
-        var session = MatchFixture.vanilla(22);
-        var table = table(session, MatchSession.HUMAN);
-        int theirs = session.state().cards(MatchSession.AI, Zone.HAND)[0];
-        int mine = session.state().cards(MatchSession.HUMAN, Zone.HAND)[0];
+        var state = MatchFixture.vanillaState(22);
+        var table = table(state, MatchSession.HUMAN);
+        int theirs = state.cards(MatchSession.AI, Zone.HAND)[0];
+        int mine = state.cards(MatchSession.HUMAN, Zone.HAND)[0];
         var hidden = table.view(theirs).orElseThrow();
         assertTrue(hidden.hidden());
         assertEquals(MatchProjection.HIDDEN, table.cards().stream().filter(c -> c.key() == theirs).findFirst().orElseThrow().look());
         var known = table.view(mine).orElseThrow().card().orElseThrow();
-        assertEquals("Card " + session.state().def(mine).id(), known.name());
+        assertEquals("Card " + state.def(mine).id(), known.name());
         assertEquals("text", known.ability());
-        assertEquals(session.state().power(mine), known.power());
+        assertEquals(state.power(mine), known.power());
         assertEquals(0, known.powerDelta());
-        assertFalse(table(session, MatchSession.AI).view(theirs).orElseThrow().hidden(), "the AI's own seat sees it");
+        assertFalse(table(state, MatchSession.AI).view(theirs).orElseThrow().hidden(), "the AI's own seat sees it");
     }
 
     @ParameterizedTest
