@@ -14,9 +14,9 @@ import io.github.digitalsmile.gwent.app.card.face.CardStyle;
 import io.github.digitalsmile.gwent.app.card.face.FaceAssets;
 import io.github.digitalsmile.gwent.app.card.face.FaceCache;
 import io.github.digitalsmile.gwent.app.card.face.FaceComposer;
-import io.github.digitalsmile.gwent.app.home.HomeController;
-import io.github.digitalsmile.gwent.app.home.HomeScreen;
-import io.github.digitalsmile.gwent.app.home.MatchDecks;
+import io.github.digitalsmile.gwent.app.flow.FlowController;
+import io.github.digitalsmile.gwent.app.flow.FlowScreen;
+import io.github.digitalsmile.gwent.app.flow.MatchDecks;
 import io.github.digitalsmile.gwent.app.i18n.CardNames;
 import io.github.digitalsmile.gwent.app.i18n.Language;
 import io.github.digitalsmile.gwent.app.i18n.Lexicon;
@@ -187,7 +187,7 @@ public final class GwentApp implements Application {
         var profiles = FileProfileStore.user();
         LOG.info("profile {}", profiles.file());
         var inks = LabelInks.of(ColorTokens.bundled());
-        Supplier<Widget> home = () -> new HomeScreen(() -> new HomeController(profiles, data.pool(), RuleSet.STANDARD),
+        Supplier<Widget> home = () -> new FlowScreen(() -> new FlowController(profiles, data.pool(), RuleSet.STANDARD),
                 settings(), this::cardNames, start -> matchScreen(match(start), faces, Optional.of(start.leave())), faces,
                 inks, this::exit);
         var stored = settings().load();
@@ -196,7 +196,7 @@ public final class GwentApp implements Application {
         }
         // The cards the menu and its first match show, made before the menu (ADR 0092).
         var looks = CardLooks.standard().faces(CardStyle.ARTWORK).premium(videos::has);
-        var plan = PreloadPlan.forMenu(new HomeController(profiles, data.pool(), RuleSet.STANDARD),
+        var plan = PreloadPlan.forMenu(new FlowController(profiles, data.pool(), RuleSet.STANDARD),
                 id -> data.pool().find(id), looks, def -> InspectView.marks(Inspector.printed(def), inks));
         LOG.info("preloading {} faces and {} portraits", plan.faces().size(), plan.portraits().size());
         Supplier<Preload> preload = () -> {
@@ -210,7 +210,7 @@ public final class GwentApp implements Application {
     }
 
     /// The matches of `start`: its seed for the first one (free play, ADR 0078), its AI or the game's.
-    private Function<Settings, MatchController> match(HomeScreen.MatchStart start) {
+    private Function<Settings, MatchController> match(FlowScreen.MatchStart start) {
         var first = new AtomicBoolean(true);
         var tier = start.tier().orElse(options.tier());
         return settings -> newMatch(settings, start.decks(), first.getAndSet(false) ? start.seed() : OptionalLong.empty(),

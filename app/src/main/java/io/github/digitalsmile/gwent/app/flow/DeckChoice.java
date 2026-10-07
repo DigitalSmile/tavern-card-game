@@ -1,4 +1,4 @@
-package io.github.digitalsmile.gwent.app.home;
+package io.github.digitalsmile.gwent.app.flow;
 
 import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.deck.Deck;

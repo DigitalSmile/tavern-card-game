@@ -13,6 +13,7 @@ import io.github.digitalsmile.gwent.rules.replay.DeckList;
 
 import java.util.ArrayList;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.TreeMap;
 
 /// The profile file's format (ADR 0075), schema 1:
@@ -20,7 +21,7 @@ import java.util.TreeMap;
 /// ```json
 /// {
 ///   "schema": 1,
-///   "starter": "northern-realms",
+///   "starter": "northern-realms",           (absent for a profile that began empty, ADR 0096)
 ///   "collection": [{"card": 122101, "copies": 2}],
 ///   "decks": {"selected": 0, "list": [{"name": "Siege Engineers", "leader": 202181, "stratagem": 202140, "cards": [122101]}]},
 ///   "freePlay": {"selected": 0, "list": []}
@@ -40,10 +41,9 @@ public final class ProfileCodec {
         var collection = new ArrayList<JsonValue>();
         profile.collection().copies().forEach((card, copies) ->
                 collection.add(JsonObject.builder().put("card", card).put("copies", copies).build()));
-        return JsonObject.builder()
-                .put("schema", SCHEMA)
-                .put("starter", word(profile.starter()))
-                .put("collection", new JsonArray(collection))
+        var root = JsonObject.builder().put("schema", SCHEMA);
+        profile.starter().ifPresent(starter -> root.put("starter", word(starter)));
+        return root.put("collection", new JsonArray(collection))
                 .put("decks", decks(profile.decks()))
                 .put("freePlay", decks(profile.freePlay()))
                 .build();
@@ -66,7 +66,8 @@ public final class ProfileCodec {
             }
         }
         try {
-            return new Profile(faction(root.string("starter")), CardCollection.of(copies), decks(root.object("decks")),
+            var starter = root.has("starter") ? Optional.of(faction(root.string("starter"))) : Optional.<Faction>empty();
+            return new Profile(starter, CardCollection.of(copies), decks(root.object("decks")),
                     decks(root.object("freePlay")));
         } catch (IllegalArgumentException | IndexOutOfBoundsException e) {
             throw new JsonException("not a profile: " + e.getMessage(), e);

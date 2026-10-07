@@ -4,7 +4,7 @@ import dev.goldberry.css.Stylesheet;
 import dev.goldberry.css.Theme;
 import dev.goldberry.css.cascade.CascadeLayer;
 import dev.goldberry.widgets.Controls;
-import io.github.digitalsmile.gwent.app.home.HomeScreen;
+import io.github.digitalsmile.gwent.app.flow.FlowScreen;
 import io.github.digitalsmile.gwent.app.lab.LabScreen;
 import io.github.digitalsmile.gwent.app.match.screen.MatchScreen;
 
@@ -23,7 +23,7 @@ public final class GwentStyle {
         var sheets = new ArrayList<>(Controls.stylesheets(Theme.NORD_DARK));
         sheets.add(Stylesheet.resource(CascadeLayer.APPLICATION, MatchScreen.class, "match.css"));
         sheets.add(Stylesheet.resource(CascadeLayer.APPLICATION, LabScreen.class, "lab.css"));
-        sheets.add(Stylesheet.resource(CascadeLayer.APPLICATION, HomeScreen.class, "home.css"));
+        sheets.add(Stylesheet.resource(CascadeLayer.APPLICATION, FlowScreen.class, "flow.css"));
         sheets.add(Stylesheet.resource(CascadeLayer.APPLICATION, GwentStyle.class, "gwent.css"));
         return List.copyOf(sheets);
     }

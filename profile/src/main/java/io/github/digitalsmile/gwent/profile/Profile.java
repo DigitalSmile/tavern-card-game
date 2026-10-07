@@ -6,15 +6,21 @@ import io.github.digitalsmile.gwent.profile.deck.SavedDeck;
 import io.github.digitalsmile.gwent.profile.deck.SavedDecks;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 
+import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 /// The player's profile (plan section 6, ADR 0075).
 ///
-/// @param starter    the faction of the starter deck the profile began with
+/// Since the shell of ADR 0096 a profile begins [#empty()]: the game no longer asks for a starter
+/// deck before the menu, and decks outside free play arrive with Runs. A profile of ADR 0075 keeps
+/// its starter, collection and decks; free play still offers them.
+///
+/// @param starter    the faction of the starter deck the profile began with, if it began with one
 /// @param collection the cards owned
-/// @param decks      the decks built from the collection; the selected one is played
+/// @param decks      the decks built from the collection
 /// @param freePlay   the free-play decks, built from every implemented card
-public record Profile(Faction starter, CardCollection collection, SavedDecks decks, SavedDecks freePlay) {
+public record Profile(Optional<Faction> starter, CardCollection collection, SavedDecks decks, SavedDecks freePlay) {
 
     public Profile {
         Objects.requireNonNull(starter, "starter");
@@ -26,10 +32,15 @@ public record Profile(Faction starter, CardCollection collection, SavedDecks dec
         }
     }
 
+    /// A new profile without cards or decks.
+    public static Profile empty() {
+        return new Profile(Optional.empty(), CardCollection.counting(List.of()), SavedDecks.EMPTY, SavedDecks.EMPTY);
+    }
+
     /// A new profile with `starter`: its main cards make the collection, and it is the one deck.
     public static Profile starting(StarterDeck starter) {
         var list = starter.list();
-        return new Profile(starter.faction(), CardCollection.counting(list.cardIds()),
+        return new Profile(Optional.of(starter.faction()), CardCollection.counting(list.cardIds()),
                 SavedDecks.of(new SavedDeck(starter.name(), list)), SavedDecks.EMPTY);
     }
 

@@ -4,10 +4,9 @@ import io.github.digitalsmile.gwent.app.card.CardLooks;
 import io.github.digitalsmile.gwent.app.card.face.CardStyle;
 import io.github.digitalsmile.gwent.app.card.face.FaceKey;
 import io.github.digitalsmile.gwent.app.card.face.PortraitMarks;
-import io.github.digitalsmile.gwent.app.home.HomeController;
+import io.github.digitalsmile.gwent.app.flow.FlowController;
 import io.github.digitalsmile.gwent.cards.data.CardData;
 import io.github.digitalsmile.gwent.cards.starter.StarterDecks;
-import io.github.digitalsmile.gwent.profile.Profile;
 import io.github.digitalsmile.gwent.profile.store.ProfileStore;
 import io.github.digitalsmile.gwent.rules.card.CardColor;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
@@ -85,23 +84,18 @@ class PreloadPlanTest {
     }
 
     @Test
-    void aFirstRunMakesBothStartersAndAPlayerTheirDeckAndItsOpponent() {
+    void theMenusMakeFreePlaysFirstTwoDecks() {
         var data = CardData.standard();
         var looks = CardLooks.standard().faces(CardStyle.ARTWORK);
         var store = ProfileStore.inMemory();
-        var first = PreloadPlan.forMenu(new HomeController(store, data.pool(), RuleSet.STANDARD),
+        var first = PreloadPlan.forMenu(new FlowController(store, data.pool(), RuleSet.STANDARD),
                 id -> data.pool().find(id), looks, PreloadPlanTest::marks);
         for (var starter : List.of(StarterDecks.NORTHERN_REALMS, StarterDecks.NILFGAARD)) {
             long leader = FaceKey.front(starter.list().leaderId(), CardStyle.ARTWORK).code();
-            assertTrue(first.faces().contains(leader), "no profile: both starters, " + starter.name());
+            assertTrue(first.faces().contains(leader), "free play's first decks: both starters, " + starter.name());
         }
-        store.save(Profile.starting(StarterDecks.NILFGAARD));
-        var playing = PreloadPlan.forMenu(new HomeController(store, data.pool(), RuleSet.STANDARD),
-                id -> data.pool().find(id), looks, PreloadPlanTest::marks);
-        assertTrue(playing.faces().contains(FaceKey.front(StarterDecks.NILFGAARD.list().leaderId(), CardStyle.ARTWORK).code()));
-        assertTrue(playing.faces().contains(FaceKey.back(Faction.NORTHERN_REALMS, CardStyle.ARTWORK).code()),
-                "the opponent's side too");
-        assertTrue(playing.portraits().stream().anyMatch(p -> p.cardId() == StarterDecks.NILFGAARD.list().cardIds().getFirst()),
-                "the collection's portraits");
+        assertTrue(first.faces().contains(FaceKey.back(Faction.NORTHERN_REALMS, CardStyle.ARTWORK).code()));
+        assertTrue(first.portraits().stream().anyMatch(p -> p.cardId() == StarterDecks.NILFGAARD.list().cardIds().getFirst()),
+                "the decks' portraits");
     }
 }

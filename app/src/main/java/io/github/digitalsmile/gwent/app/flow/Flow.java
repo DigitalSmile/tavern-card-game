@@ -1,0 +1,72 @@
+package io.github.digitalsmile.gwent.app.flow;
+
+import java.util.Objects;
+import java.util.Optional;
+
+/// Where the game is on game-flow's screen map (7.1; ADR 0096), outside a match's own panels.
+///
+/// ```
+/// Main menu ─┬─ New game ─┬─ Random game  (M9)
+///            │            ├─ Tournament   (M11)
+///            │            ├─ Multiplayer  (M13)
+///            │            └─ Free play ── a deck in the builder
+///            ├─ Load       (saves from M9)
+///            ├─ Settings
+///            └─ Quit
+/// ```
+public sealed interface Flow {
+
+    /// The profile cannot be read; it may be set aside for a new one.
+    record Unreadable(String reason) implements Flow {
+        public Unreadable {
+            Objects.requireNonNull(reason, "reason");
+        }
+    }
+
+    /// The main menu: New game, Load, Settings, Quit.
+    record Main() implements Flow {
+    }
+
+    /// What kind of game to start.
+    record NewGame() implements Flow {
+    }
+
+    /// Free play's setup and its decks (ADR 0078): the sandbox under New game.
+    record FreePlay() implements Flow {
+    }
+
+    /// A new free-play deck: its leader is chosen first (ADR 0077).
+    record NewDeck() implements Flow {
+    }
+
+    /// The deck builder (ADR 0077).
+    record Building() implements Flow {
+    }
+
+    /// Saved games and records.
+    record Load() implements Flow {
+    }
+
+    /// The game's settings.
+    record Settings() implements Flow {
+    }
+
+    /// A match is on.
+    record Playing(MatchDecks decks) implements Flow {
+        public Playing {
+            Objects.requireNonNull(decks, "decks");
+        }
+    }
+
+    /// Where Esc and a page's cross go from `flow`, if anywhere: one step up the map. Not out of the
+    /// deck builder, whose Cancel loses its changes, out of a match, which has its own menu, or out
+    /// of the main menu.
+    static Optional<Flow> up(Flow flow) {
+        return switch (flow) {
+            case NewGame _, Load _, Settings _ -> Optional.of(new Main());
+            case FreePlay _ -> Optional.of(new NewGame());
+            case NewDeck _ -> Optional.of(new FreePlay());
+            case Main _, Unreadable _, Building _, Playing _ -> Optional.empty();
+        };
+    }
+}

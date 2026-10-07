@@ -14,8 +14,10 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class ProfileCodecTest {
@@ -37,6 +39,13 @@ class ProfileCodecTest {
         assertEquals(profile, roundTrip(profile));
     }
 
+    @Test
+    void anEmptyProfileHasNoStarterInItsFile() {
+        var profile = Profile.empty();
+        assertEquals(profile, roundTrip(profile));
+        assertFalse(JsonWriter.pretty(ProfileCodec.write(profile)).contains("starter"));
+    }
+
     @ParameterizedTest
     @EnumSource(Faction.class)
     void everyFactionHasAWord(Faction faction) {
@@ -55,7 +64,7 @@ class ProfileCodecTest {
                 }
                 """;
         var profile = ProfileCodec.read(JsonReader.parse(json));
-        assertEquals(Faction.NORTHERN_REALMS, profile.starter());
+        assertEquals(Optional.of(Faction.NORTHERN_REALMS), profile.starter());
         assertEquals(2, profile.collection().copies(122101));
         assertEquals(new DeckList(202181, 202140, List.of(122101)), profile.decks().get(0).list());
         assertEquals(0, profile.freePlay().size());

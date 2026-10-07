@@ -1,10 +1,10 @@
-package io.github.digitalsmile.gwent.app.home;
+package io.github.digitalsmile.gwent.app.flow;
 
 import io.github.digitalsmile.gwent.rules.deck.Deck;
 
 import java.util.Objects;
 
-/// The decks of a match started from the main menu (ADR 0076).
+/// The decks of a match started from the menus (ADR 0076, ADR 0096).
 ///
 /// @param human        the player's deck
 /// @param humanName    its name

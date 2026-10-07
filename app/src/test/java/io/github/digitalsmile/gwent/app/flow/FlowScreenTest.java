@@ -1,0 +1,281 @@
+package io.github.digitalsmile.gwent.app.flow;
+
+import dev.goldberry.input.key.Key;
+import dev.goldberry.offscreen.Offscreen;
+import dev.goldberry.offscreen.Session;
+import dev.goldberry.widget.Element;
+import dev.goldberry.widget.attr.Attributes;
+import dev.goldberry.widgets.controls.button.Button;
+import dev.goldberry.widgets.text.Text;
+import io.github.digitalsmile.gwent.ai.agent.Tier;
+import io.github.digitalsmile.gwent.app.card.face.CardFaces;
+import io.github.digitalsmile.gwent.app.deck.DeckBuilderView;
+import io.github.digitalsmile.gwent.app.i18n.CardNames;
+import io.github.digitalsmile.gwent.app.i18n.Language;
+import io.github.digitalsmile.gwent.app.match.screen.LabelInks;
+import io.github.digitalsmile.gwent.app.settings.Settings;
+import io.github.digitalsmile.gwent.app.settings.SettingsStore;
+import io.github.digitalsmile.gwent.app.theme.GwentStyle;
+import io.github.digitalsmile.gwent.cards.data.CardData;
+import io.github.digitalsmile.gwent.cards.starter.StarterDecks;
+import io.github.digitalsmile.gwent.profile.Profile;
+import io.github.digitalsmile.gwent.profile.deck.SavedDeck;
+import io.github.digitalsmile.gwent.profile.store.FileProfileStore;
+import io.github.digitalsmile.gwent.profile.store.Loaded.Found;
+import io.github.digitalsmile.gwent.profile.store.ProfileStore;
+import io.github.digitalsmile.gwent.render.token.ColorTokens;
+import io.github.digitalsmile.gwent.rules.card.Faction;
+import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.OptionalLong;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/// The flow outside a match offscreen, on the real dump (ADR 0096).
+class FlowScreenTest {
+
+    private static final String MATCH = "stub-match";
+
+    private final SettingsStore settings = SettingsStore.inMemory(Settings.DEFAULT);
+    private final List<FlowScreen.MatchStart> started = new ArrayList<>();
+    private final AtomicInteger exits = new AtomicInteger();
+    private Session session;
+
+    @AfterEach
+    void close() {
+        if (session != null) {
+            session.close();
+        }
+    }
+
+    private void open(ProfileStore profiles) {
+        var sheets = GwentStyle.stylesheets();
+        var data = CardData.standard();
+        session = Offscreen.of(1280, 720).stylesheets(sheets).session(new FlowScreen(
+                () -> new FlowController(profiles, data.pool(), RuleSet.STANDARD), settings,
+                language -> CardNames.of(data, language), start -> {
+                    started.add(start);
+                    return new Button("Leave", start.leave()).withAttributes(Attributes.NONE.id(MATCH));
+                }, CardFaces.NONE, LabelInks.of(ColorTokens.bundled()), exits::incrementAndGet));
+        session.frame();
+    }
+
+    private Element element(String id) {
+        return session.byId(id).orElseThrow(() -> new AssertionError("no " + id));
+    }
+
+    private String text(String id) {
+        return ((Text) element(id).widget()).content();
+    }
+
+    private boolean disabled(String id) {
+        return ((Button) element(id).widget()).disabled();
+    }
+
+    private void click(String id) {
+        session.click(element(id));
+        session.frame();
+    }
+
+    @Test
+    void theMainMenuOffersNewGameLoadSettingsAndQuit() {
+        open(ProfileStore.inMemory());
+        for (var id : List.of(FlowScreen.NEW_GAME, FlowScreen.LOAD, FlowScreen.SETTINGS, FlowScreen.EXIT)) {
+            assertTrue(session.byId(id).isPresent(), id);
+        }
+        assertTrue(session.byId(FlowScreen.CLOSE).isEmpty(), "nothing to close on the main menu");
+        click(FlowScreen.EXIT);
+        assertEquals(1, exits.get(), "Quit");
+    }
+
+    @Test
+    void newGameShowsWhatIsToComeAndOpensFreePlay() {
+        open(ProfileStore.inMemory());
+        click(FlowScreen.NEW_GAME);
+        for (var id : List.of(FlowScreen.RANDOM_GAME, FlowScreen.TOURNAMENT, FlowScreen.MULTIPLAYER)) {
+            assertTrue(disabled(id), id + " is not there yet");
+        }
+        assertEquals("Random game · not yet", ((Button) element(FlowScreen.RANDOM_GAME).widget()).label());
+        assertFalse(disabled(FlowScreen.FREE_PLAY));
+        click(FlowScreen.FREE_PLAY);
+        assertTrue(disabled(FlowScreen.choiceId("yours", 0)), "the first starter deck is yours");
+        assertTrue(disabled(FlowScreen.choiceId("theirs", 1)), "against the other faction's");
+    }
+
+    @Test
+    void loadSaysNothingIsKeptYet() {
+        open(ProfileStore.inMemory());
+        click(FlowScreen.LOAD);
+        assertEquals("No saved games yet.", text(FlowScreen.SAVES));
+        assertEquals("No records yet.", text(FlowScreen.RECORDS));
+        click(FlowScreen.BACK);
+        assertTrue(session.byId(FlowScreen.NEW_GAME).isPresent());
+    }
+
+    @Test
+    void theLanguageSwitchesInSettingsAtOnceAndIsKept() {
+        open(ProfileStore.inMemory());
+        click(FlowScreen.SETTINGS);
+        click(FlowScreen.languageId(Language.RUSSIAN));
+        assertEquals(Language.RUSSIAN, settings.load().language());
+        assertTrue(disabled(FlowScreen.languageId(Language.RUSSIAN)));
+        click(FlowScreen.BACK);
+        assertEquals("Новая игра", ((Button) element(FlowScreen.NEW_GAME).widget()).label());
+    }
+
+    @Test
+    void anUnreadableProfileIsSetAsideOnRequest(@TempDir Path dir) throws IOException {
+        var file = dir.resolve("profile.json");
+        Files.writeString(file, "{");
+        open(new FileProfileStore(file));
+        assertTrue(text(FlowScreen.NOTE).contains("could not be read"), text(FlowScreen.NOTE));
+        click(FlowScreen.NEW_PROFILE);
+        assertTrue(text(FlowScreen.NOTE).contains("profile.json.unreadable-"), text(FlowScreen.NOTE));
+        assertTrue(session.byId(FlowScreen.NEW_GAME).isPresent(), "on the main menu");
+    }
+
+    @Test
+    void freePlayBuildsFromEveryCardAndPlaysTheChosenDecksAiAndSeed() {
+        var profiles = ProfileStore.inMemory();
+        open(profiles);
+        click(FlowScreen.NEW_GAME);
+        click(FlowScreen.FREE_PLAY);
+        click(FlowScreen.FREE_NEW_DECK);
+        var flow = new FlowController(profiles, CardData.standard().pool(), RuleSet.STANDARD);
+        flow.open();
+        var first = flow.builder().leaders(Faction.NILFGAARD).getFirst();
+        click(FlowScreen.leaderId(first.id()));
+        var pages = text(DeckBuilderView.PAGE);
+        assertTrue(Integer.parseInt(pages.substring(pages.lastIndexOf(' ') + 1)) > 10, "every implemented card: " + pages);
+        click(DeckBuilderView.SAVE);
+        assertEquals("New Nilfgaard deck", text(FlowScreen.freeDeckId(0, "title")), "back on free play");
+        assertEquals(1, assertInstanceOf(Found.class, profiles.load()).profile().freePlay().size());
+
+        click(FlowScreen.choiceId("theirs", 0));
+        click(FlowScreen.tierId(Tier.RANDOM));
+        assertTrue(session.focus(FlowScreen.FREE_SEED));
+        for (var key : List.of("4", "x", "2")) {
+            session.type(key);
+        }
+        session.frame();
+        click(FlowScreen.FREE_START);
+        var start = started.getFirst();
+        assertEquals(StarterDecks.NORTHERN_REALMS.name(), start.decks().opponentName());
+        assertEquals(Optional.of(Tier.RANDOM), start.tier());
+        assertEquals(OptionalLong.of(42), start.seed(), "a key that is not a digit is refused");
+        click(MATCH);
+        assertTrue(session.byId(FlowScreen.FREE_START).isPresent(), "the match's way back leads to free play");
+    }
+
+    @Test
+    void editingAFreePlayDeckTakesCardsOutAndCancelKeepsIt() {
+        var profiles = ProfileStore.inMemory();
+        var empty = Profile.empty();
+        profiles.save(empty.withFreePlay(empty.freePlay().add(new SavedDeck("Formation", StarterDecks.NILFGAARD.list()))));
+        open(profiles);
+        click(FlowScreen.NEW_GAME);
+        click(FlowScreen.FREE_PLAY);
+        click(FlowScreen.freeDeckId(0, "edit"));
+        assertEquals("Ready to play", text(DeckBuilderView.VALIDATION));
+        var first = StarterDecks.NILFGAARD.list().cardIds().getFirst();
+        click(DeckBuilderView.entryId(first));
+        click(DeckBuilderView.entryId(first));
+        assertEquals("23 of at least 25 cards", text(DeckBuilderView.VALIDATION));
+        click(DeckBuilderView.DISCARD);
+        assertEquals("Ready to play", text(FlowScreen.freeDeckId(0, "status")), "cancel keeps the deck");
+
+        click(FlowScreen.freeDeckId(0, "edit"));
+        click(DeckBuilderView.entryId(first));
+        click(DeckBuilderView.SAVE);
+        assertEquals("24 of at least 25 cards", text(FlowScreen.freeDeckId(0, "status")));
+        assertTrue(session.byId(FlowScreen.choiceId("yours", 2)).isEmpty(), "an illegal deck is not offered");
+        click(FlowScreen.freeDeckId(0, "delete"));
+        assertTrue(session.byId(FlowScreen.freeDeckId(0, "row")).isEmpty());
+    }
+
+    @Test
+    void pressingACardThatCannotBeAddedSaysWhy() {
+        var profiles = ProfileStore.inMemory();
+        var empty = Profile.empty();
+        profiles.save(empty.withFreePlay(empty.freePlay().add(new SavedDeck("Siege", StarterDecks.NORTHERN_REALMS.list()))));
+        open(profiles);
+        click(FlowScreen.NEW_GAME);
+        click(FlowScreen.FREE_PLAY);
+        click(FlowScreen.freeDeckId(0, "edit"));
+        assertTrue(session.byId(DeckBuilderView.REFUSAL).isEmpty());
+        click(DeckBuilderView.cardId(0));
+        click(DeckBuilderView.cardId(0));
+        click(DeckBuilderView.cardId(0));
+        assertTrue(session.byId(DeckBuilderView.REFUSAL).isPresent(), "a third copy, or a full deck, is refused");
+    }
+
+    @Test
+    void escapeGoesUpTheMapButNotOutOfTheBuilderOrTheMatch() {
+        open(ProfileStore.inMemory());
+        for (var page : List.of(FlowScreen.LOAD, FlowScreen.SETTINGS, FlowScreen.NEW_GAME)) {
+            click(page);
+            session.key(Key.ESCAPE).frame();
+            assertTrue(session.byId(FlowScreen.LOAD).isPresent(), "Esc from " + page + ": the main menu");
+        }
+        session.key(Key.ESCAPE).frame();
+        assertTrue(session.byId(FlowScreen.LOAD).isPresent(), "the main menu stays");
+        assertEquals(0, exits.get(), "and Esc never quits");
+
+        click(FlowScreen.NEW_GAME);
+        click(FlowScreen.FREE_PLAY);
+        click(FlowScreen.FREE_NEW_DECK);
+        session.key(Key.ESCAPE).frame();
+        assertTrue(session.byId(FlowScreen.FREE_START).isPresent(), "Esc from a new deck: free play");
+        session.key(Key.ESCAPE).frame();
+        assertTrue(session.byId(FlowScreen.FREE_PLAY).isPresent(), "Esc from free play: New game");
+
+        click(FlowScreen.FREE_PLAY);
+        click(FlowScreen.FREE_NEW_DECK);
+        var flow = new FlowController(ProfileStore.inMemory(), CardData.standard().pool(), RuleSet.STANDARD);
+        flow.open();
+        click(FlowScreen.leaderId(flow.builder().leaders(Faction.NORTHERN_REALMS).getFirst().id()));
+        session.key(Key.ESCAPE).frame();
+        assertTrue(session.byId(DeckBuilderView.VALIDATION).isPresent(), "Esc does not lose the builder's changes");
+        assertTrue(session.byId(FlowScreen.CLOSE).isEmpty(), "no cross on the builder, whose Cancel loses changes");
+        click(DeckBuilderView.DISCARD);
+
+        click(FlowScreen.FREE_START);
+        session.key(Key.ESCAPE).frame();
+        assertTrue(session.byId(MATCH).isPresent(), "the match takes the keys while it is on");
+    }
+
+    @Test
+    void theCrossGoesUpTheMap() {
+        open(ProfileStore.inMemory());
+        click(FlowScreen.NEW_GAME);
+        click(FlowScreen.FREE_PLAY);
+        click(FlowScreen.CLOSE);
+        assertTrue(session.byId(FlowScreen.FREE_PLAY).isPresent(), "free play's cross: New game");
+        click(FlowScreen.CLOSE);
+        assertTrue(session.byId(FlowScreen.LOAD).isPresent(), "New game's cross: the main menu");
+    }
+
+    @Test
+    void theScreenMapGoesOneStepUp() {
+        assertEquals(Optional.of(new Flow.Main()), Flow.up(new Flow.NewGame()));
+        assertEquals(Optional.of(new Flow.NewGame()), Flow.up(new Flow.FreePlay()));
+        assertEquals(Optional.of(new Flow.FreePlay()), Flow.up(new Flow.NewDeck()));
+        assertEquals(Optional.of(new Flow.Main()), Flow.up(new Flow.Load()));
+        assertEquals(Optional.of(new Flow.Main()), Flow.up(new Flow.Settings()));
+        assertEquals(Optional.empty(), Flow.up(new Flow.Main()));
+        assertEquals(Optional.empty(), Flow.up(new Flow.Building()));
+    }
+}

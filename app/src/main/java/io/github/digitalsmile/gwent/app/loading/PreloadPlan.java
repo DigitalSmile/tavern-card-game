@@ -3,7 +3,7 @@ package io.github.digitalsmile.gwent.app.loading;
 import io.github.digitalsmile.gwent.app.card.CardLooks;
 import io.github.digitalsmile.gwent.app.card.face.FaceKey;
 import io.github.digitalsmile.gwent.app.card.face.PortraitMarks;
-import io.github.digitalsmile.gwent.app.home.HomeController;
+import io.github.digitalsmile.gwent.app.flow.FlowController;
 import io.github.digitalsmile.gwent.cards.starter.StarterDeck;
 import io.github.digitalsmile.gwent.render.card.CardLook;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
@@ -83,16 +83,16 @@ public record PreloadPlan(List<Long> faces, List<Portrait> portraits) {
         return new PreloadPlan(List.copyOf(faces), portraits);
     }
 
-    /// The plan for the main menu `home` opens on: the decks its Play would start (both starters on a
-    /// first run), and the profile's collection.
-    public static PreloadPlan forMenu(HomeController home, IntFunction<Optional<CardDef>> defs, CardLooks looks,
+    /// The plan for the menus `flow` opens on (ADR 0096): the two decks free play offers first, or the
+    /// starters when the profile cannot be read.
+    public static PreloadPlan forMenu(FlowController flow, IntFunction<Optional<CardDef>> defs, CardLooks looks,
                                       Function<CardDef, PortraitMarks> marks) {
-        home.open();
-        // No profile yet (a first run, or one that cannot be read): the starters to choose from.
-        var decks = home.profile().flatMap(_ -> home.play())
-                .map(play -> List.of(DeckList.of(play.human()), DeckList.of(play.opponent())))
-                .orElseGet(() -> home.starters().stream().map(StarterDeck::list).toList());
-        Set<Integer> owned = home.profile().map(profile -> profile.collection().copies().keySet()).orElse(Set.of());
-        return of(decks, owned, defs, looks, marks);
+        flow.open();
+        var decks = flow.profile().map(_ -> {
+            var choices = flow.freePlayChoices();
+            var opponent = choices.get(FlowController.opponent(choices, 0));
+            return List.of(DeckList.of(choices.getFirst().deck()), DeckList.of(opponent.deck()));
+        }).orElseGet(() -> flow.starters().stream().map(StarterDeck::list).toList());
+        return of(decks, Set.of(), defs, looks, marks);
     }
 }

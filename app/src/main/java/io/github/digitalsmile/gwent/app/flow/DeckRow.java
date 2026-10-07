@@ -1,4 +1,4 @@
-package io.github.digitalsmile.gwent.app.home;
+package io.github.digitalsmile.gwent.app.flow;
 
 import io.github.digitalsmile.gwent.profile.deck.DeckSummary;
 import io.github.digitalsmile.gwent.profile.deck.Opened;
@@ -8,14 +8,15 @@ import io.github.digitalsmile.gwent.rules.card.Faction;
 import java.util.Objects;
 import java.util.Optional;
 
-/// One deck of the deck list (ADR 0076): the saved deck and what opening it in the builder says.
+/// One free-play deck (ADR 0078; the deck list's row of ADR 0076): the saved deck and what opening it
+/// in the builder says.
 ///
 /// @param index    its place in the profile's list
 /// @param deck     the saved deck
 /// @param faction  its leader's faction, if the pool still knows the leader
 /// @param opened   the deck as the builder opens it; empty when its leader can no longer lead
 /// @param summary  the opened deck's counters and validation line
-/// @param selected whether Play uses it
+/// @param selected whether its list marks it selected
 public record DeckRow(int index, SavedDeck deck, Optional<Faction> faction, Optional<Opened> opened,
                       Optional<DeckSummary> summary, boolean selected) {
 

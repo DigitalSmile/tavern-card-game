@@ -13,12 +13,22 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ProfileTest {
+
+    @Test
+    void anEmptyProfileOwnsNothing() {
+        var profile = Profile.empty();
+        assertEquals(Optional.empty(), profile.starter());
+        assertEquals(0, profile.decks().size());
+        assertEquals(0, profile.freePlay().size());
+        assertEquals(0, profile.collection().copies(122101));
+    }
 
     static List<StarterDeck> starters() {
         return StarterDecks.all();
@@ -28,7 +38,7 @@ class ProfileTest {
     @MethodSource("starters")
     void aNewProfileOwnsItsStarterDeckAndPlaysIt(StarterDeck starter) {
         var profile = Profile.starting(starter);
-        assertEquals(starter.faction(), profile.starter());
+        assertEquals(Optional.of(starter.faction()), profile.starter());
         assertEquals(CardCollection.counting(starter.list().cardIds()), profile.collection());
         assertEquals(starter.list(), profile.decks().selectedDeck().orElseThrow().list());
         assertEquals(starter.name(), profile.decks().selectedDeck().orElseThrow().name());

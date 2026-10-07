@@ -33,25 +33,15 @@ public final class DeckEditor {
     }
 
     private final DeckBuilder builder;
-    private final DeckKind kind;
     private final OptionalInt index;
     private final DeckDraft initial;
     private DeckDraft draft;
     private final CardGrid grid = new CardGrid(CardQuery.ALL);
     private Optional<Rejection> rejected = Optional.empty();
 
-    /// A deck of the collection.
-    ///
-    /// @param index the saved deck's place in the profile's list; empty for a new deck
+    /// @param index the saved deck's place in its list; empty for a new deck
     public DeckEditor(DeckBuilder builder, DeckDraft draft, OptionalInt index) {
-        this(builder, DeckKind.COLLECTION, draft, index);
-    }
-
-    /// @param kind  which of the profile's lists the deck goes to
-    /// @param index the saved deck's place in that list; empty for a new deck
-    public DeckEditor(DeckBuilder builder, DeckKind kind, DeckDraft draft, OptionalInt index) {
         this.builder = Objects.requireNonNull(builder, "builder");
-        this.kind = Objects.requireNonNull(kind, "kind");
         this.draft = Objects.requireNonNull(draft, "draft");
         this.initial = draft;
         this.index = Objects.requireNonNull(index, "index");
@@ -59,10 +49,6 @@ public final class DeckEditor {
 
     public DeckBuilder builder() {
         return builder;
-    }
-
-    public DeckKind kind() {
-        return kind;
     }
 
     /// Where the deck goes when kept: in place of the saved deck at the index, or added.

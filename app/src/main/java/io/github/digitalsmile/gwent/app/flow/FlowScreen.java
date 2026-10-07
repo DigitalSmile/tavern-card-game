@@ -1,4 +1,4 @@
-package io.github.digitalsmile.gwent.app.home;
+package io.github.digitalsmile.gwent.app.flow;
 
 import dev.goldberry.image.Image;
 import dev.goldberry.widget.BuildContext;
@@ -16,11 +16,8 @@ import dev.goldberry.widgets.text.Text;
 import io.github.digitalsmile.gwent.ai.agent.Tier;
 import io.github.digitalsmile.gwent.app.card.face.CardFaces;
 import io.github.digitalsmile.gwent.app.deck.CardGrid;
-import io.github.digitalsmile.gwent.app.deck.CollectionBrowser;
-import io.github.digitalsmile.gwent.app.deck.CollectionView;
 import io.github.digitalsmile.gwent.app.deck.DeckBuilderView;
 import io.github.digitalsmile.gwent.app.deck.DeckEditor;
-import io.github.digitalsmile.gwent.app.deck.DeckKind;
 import io.github.digitalsmile.gwent.app.deck.DeckTexts;
 import io.github.digitalsmile.gwent.app.i18n.CardNames;
 import io.github.digitalsmile.gwent.app.i18n.Language;
@@ -34,8 +31,6 @@ import io.github.digitalsmile.gwent.app.match.screen.LabelInks;
 import io.github.digitalsmile.gwent.app.panel.CloseCross;
 import io.github.digitalsmile.gwent.app.settings.Settings;
 import io.github.digitalsmile.gwent.app.settings.SettingsStore;
-import io.github.digitalsmile.gwent.cards.starter.StarterDeck;
-import io.github.digitalsmile.gwent.profile.deck.SavedDeck;
 import io.github.digitalsmile.gwent.profile.store.ProfileStoreException;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.card.Faction;
@@ -48,7 +43,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.OptionalInt;
 import java.util.OptionalLong;
 import java.util.Set;
 import java.util.function.Function;
@@ -56,49 +50,52 @@ import java.util.function.IntConsumer;
 import java.util.function.IntFunction;
 import java.util.function.Supplier;
 
-/// The main menu (M7 slice 2, ADR 0076): where the game opens. A new player chooses a starter deck
-/// first; then the menu shows the selected deck, whether it can be played and against whom, Play,
-/// the deck list, the languages and Exit (ADR 0082). The deck list selects, renames, copies and deletes decks, and
-/// opens the deck builder ([DeckBuilderView], ADR 0077) on a deck or on a new one, whose leader is
-/// chosen first. Play replaces the menu with the match, whose own menu leads back here.
+/// The game outside a match (ADR 0096; the main menu of ADR 0076 before it), along game-flow's screen
+/// map ([Flow]): the main menu with New game, Load, Settings and Quit; New game's kinds of game, of
+/// which free play, the sandbox, is the one there is so far; free play's setup, its decks and the
+/// deck builder ([DeckBuilderView], ADR 0077) on a deck or on a new one, whose leader is chosen
+/// first; Load, empty until saves arrive; and Settings. A match replaces the menus, and its own
+/// menu leads back here.
 ///
 /// An unreadable profile gets its own page: it is set aside, never overwritten, before a new one
 /// begins.
 ///
-/// @param controller makes the menu's model, once
+/// @param controller makes the flow's model, once
 /// @param settings   the language, shared with the match's menu
 /// @param cardNames  the cards' names in a language, for the validation line
 /// @param match      the match screen for a start
 /// @param faces      the cards' portraits for the deck builder's grid (ADR 0077)
 /// @param inks       the colours of the portraits' numbers
 /// @param exit       quits the game (ADR 0082)
-public record HomeScreen(Supplier<HomeController> controller, SettingsStore settings,
+public record FlowScreen(Supplier<FlowController> controller, SettingsStore settings,
                          Function<Language, CardNames> cardNames, Function<MatchStart, Widget> match, CardFaces faces,
                          LabelInks inks, Runnable exit)
         implements Widget.Stateful {
 
     public static final String ROOT = "home";
     public static final String PANEL = "home-panel";
-    public static final String PLAY = "home-play";
-    public static final String DECKS = "home-decks";
-    public static final String DECK = "home-deck";
-    public static final String STATUS = "home-status";
     public static final String NOTE = "home-note";
     public static final String NEW_PROFILE = "home-new-profile";
-    public static final String BACK = "decks-back";
+    public static final String NEW_GAME = "home-new-game";
+    public static final String LOAD = "home-load";
+    public static final String SETTINGS = "home-settings";
+    public static final String EXIT = "home-exit";
+    public static final String BACK = "flow-back";
     /// The cross of a page that can go back (ADR 0088).
     public static final String CLOSE = "home-close";
-    public static final String NEW_DECK = "decks-new";
-    public static final String COLLECTION = "home-collection";
-    public static final String FREE_PLAY = "home-free-play";
-    public static final String EXIT = "home-exit";
+    public static final String RANDOM_GAME = "new-random-game";
+    public static final String TOURNAMENT = "new-tournament";
+    public static final String MULTIPLAYER = "new-multiplayer";
+    public static final String FREE_PLAY = "new-free-play";
+    public static final String SAVES = "load-saves";
+    public static final String RECORDS = "load-records";
     public static final String FREE_NEW_DECK = "free-new-deck";
     public static final String FREE_SEED = "free-seed";
     public static final String FREE_START = "free-start";
     /// Portraits kept for the builder's grid: a few pages' worth.
     static final int PORTRAITS = 4 * CardGrid.PAGE;
 
-    public HomeScreen {
+    public FlowScreen {
         Objects.requireNonNull(controller, "controller");
         Objects.requireNonNull(settings, "settings");
         Objects.requireNonNull(cardNames, "cardNames");
@@ -111,7 +108,7 @@ public record HomeScreen(Supplier<HomeController> controller, SettingsStore sett
     /// A match to show, and how to come back from it.
     ///
     /// @param decks the decks it is played with
-    /// @param leave goes back to the main menu
+    /// @param leave goes back to the menus
     /// @param tier  the AI free play chose (ADR 0078); the game's own otherwise
     /// @param seed  the first match's seed free play chose; a new one otherwise
     public record MatchStart(MatchDecks decks, Runnable leave, Optional<Tier> tier, OptionalLong seed) {
@@ -121,21 +118,11 @@ public record HomeScreen(Supplier<HomeController> controller, SettingsStore sett
             Objects.requireNonNull(tier, "tier");
             Objects.requireNonNull(seed, "seed");
         }
-
-        /// A match of the main menu's Play: the game's AI, a new seed.
-        public MatchStart(MatchDecks decks, Runnable leave) {
-            this(decks, leave, Optional.empty(), OptionalLong.empty());
-        }
-    }
-
-    /// The id of the button that begins a profile with `starter`.
-    public static String starterId(StarterDeck starter) {
-        return "starter-" + starter.faction().name().toLowerCase(Locale.ROOT).replace('_', '-');
     }
 
     /// The id of the button that switches to `language`.
     public static String languageId(Language language) {
-        return "home-language-" + language.code();
+        return "settings-language-" + language.code();
     }
 
     /// The id of the button that starts a new deck led by `cardId`.
@@ -158,28 +145,20 @@ public record HomeScreen(Supplier<HomeController> controller, SettingsStore sett
         return "free-deck-" + index + "-" + action;
     }
 
-    /// The id of `action`'s button on the deck at `index` of the list.
-    public static String deckId(int index, String action) {
-        return "deck-" + index + "-" + action;
-    }
-
     @Override
     public State<?> createState() {
-        return new HomeState();
+        return new FlowState();
     }
 
-    static final class HomeState extends State<HomeScreen> {
+    static final class FlowState extends State<FlowScreen> {
 
-        private HomeController home;
-        private Page page;
+        private FlowController flow;
+        private Flow page;
         private Settings settings;
-        /// The match on, made once per Play so that its state lasts.
+        /// The match on, made once per start so that its state lasts.
         private Optional<Widget> playing = Optional.empty();
         /// Said once on the next page: where an unreadable profile went, or why it could not.
         private Optional<String> note = Optional.empty();
-        /// The deck being renamed, and the name typed so far.
-        private OptionalInt renaming = OptionalInt.empty();
-        private String typed = "";
         /// The deck in the builder, and whether its last save was refused for the name.
         private Optional<DeckEditor> editor = Optional.empty();
         private boolean nameProblem;
@@ -191,9 +170,7 @@ public record HomeScreen(Supplier<HomeController> controller, SettingsStore sett
             }
         };
         private final Set<Integer> asked = new HashSet<>();
-        /// The collection being browsed.
-        private Optional<CollectionBrowser> browsing = Optional.empty();
-        /// Free play's choices: the decks by their place in [HomeController#freePlayChoices], the
+        /// Free play's choices: the decks by their place in [FlowController#freePlayChoices], the
         /// AI, and the seed as typed.
         private int yours;
         private int theirs = -1;
@@ -204,9 +181,9 @@ public record HomeScreen(Supplier<HomeController> controller, SettingsStore sett
 
         @Override
         protected void initState() {
-            home = widget().controller().get();
+            flow = widget().controller().get();
             settings = widget().settings().load();
-            page = home.open();
+            page = flow.open();
             keys = context().host().map(host -> KeyBindings.of(host).push(this::key));
         }
 
@@ -220,59 +197,44 @@ public record HomeScreen(Supplier<HomeController> controller, SettingsStore sett
             return control == Control.BACK && back();
         }
 
-        /// Back a page, as the page's Back button does, or out of renaming a deck; returns whether there
-        /// was somewhere to go back to. Not out of the deck builder, whose Cancel loses the deck's
-        /// changes, and not out of the main menu.
+        /// One step up the screen map, as the page's Back button does; returns whether there was
+        /// somewhere to go ([Flow#up]).
         boolean back() {
-            if (renaming.isPresent()) {
-                setState(() -> renaming = OptionalInt.empty());
-                return true;
-            }
-            var to = switch (page) {
-                case Page.Decks _, Page.FreePlay _, Page.Collection _ -> Optional.<Page>of(new Page.Main());
-                case Page.NewDeck(var kind) -> Optional.of(back(kind));
-                case Page.Main _, Page.Starter _, Page.Unreadable _, Page.Building _, Page.Playing _ ->
-                        Optional.<Page>empty();
-            };
-            to.ifPresent(next -> setState(() -> {
-                browsing = Optional.empty();
-                page = next;
-            }));
+            var to = Flow.up(page);
+            to.ifPresent(next -> setState(() -> page = next));
             return to.isPresent();
         }
 
         @Override
         public Widget build(BuildContext context) {
-            if (page instanceof Page.Playing && playing.isPresent()) {
+            if (page instanceof Flow.Playing && playing.isPresent()) {
                 return playing.get();
             }
-            if (page instanceof Page.Building && editor.isPresent()) {
+            if (page instanceof Flow.Building && editor.isPresent()) {
                 return new Column(List.of(builder(editor.get())), Attributes.NONE.id(ROOT).classes("home-building"));
             }
-            if (page instanceof Page.Collection && browsing.isPresent()) {
-                return new Column(List.of(collection(browsing.get())), Attributes.NONE.id(ROOT).classes("home-building"));
-            }
             var lines = switch (page) {
-                case Page.Unreadable(var reason) -> unreadable(reason);
-                case Page.Starter _ -> starter();
-                case Page.Main _, Page.Playing _, Page.Building _, Page.Collection _ -> main();
-                case Page.Decks _ -> decks();
-                case Page.NewDeck(var kind) -> newDeck(kind);
-                case Page.FreePlay _ -> freePlay();
+                case Flow.Unreadable(var reason) -> unreadable(reason);
+                case Flow.Main _, Flow.Playing _, Flow.Building _ -> main();
+                case Flow.NewGame _ -> newGame();
+                case Flow.FreePlay _ -> freePlay();
+                case Flow.NewDeck _ -> newDeck();
+                case Flow.Load _ -> load();
+                case Flow.Settings _ -> settingsPage();
             };
-            if (page instanceof Page.Decks || page instanceof Page.NewDeck || page instanceof Page.FreePlay) {
+            if (Flow.up(page).isPresent()) {
                 lines.add(CloseCross.of(CLOSE, this::back));
             }
             var panel = new Column(lines, Attributes.NONE.id(PANEL));
             return new Column(List.of(panel), Attributes.NONE.id(ROOT));
         }
 
-        Page page() {
+        Flow page() {
             return page;
         }
 
-        HomeController home() {
-            return home;
+        FlowController flow() {
+            return flow;
         }
 
         Optional<DeckEditor> editor() {
@@ -291,6 +253,10 @@ public record HomeScreen(Supplier<HomeController> controller, SettingsStore sett
             return texts().get(Texts.faction(faction));
         }
 
+        private void go(Flow next) {
+            setState(() -> page = next);
+        }
+
         private List<Widget> unreadable(String reason) {
             var lines = new ArrayList<Widget>();
             lines.add(title(Msg.HOME_TITLE));
@@ -302,63 +268,68 @@ public record HomeScreen(Supplier<HomeController> controller, SettingsStore sett
 
         private void newProfile() {
             try {
-                var aside = home.setAside();
+                var aside = flow.setAside();
                 note = aside.isEmpty() ? Optional.empty() : Optional.of(texts().get(Msg.PROFILE_SET_ASIDE, aside));
-                page = new Page.Starter();
+                page = new Flow.Main();
             } catch (ProfileStoreException e) {
                 note = Optional.of(texts().get(Msg.PROFILE_NOT_SAVED, e.getMessage()));
             }
         }
 
-        private List<Widget> starter() {
-            var lines = new ArrayList<Widget>();
-            lines.add(title(Msg.STARTER_TITLE));
-            lines.add(new Text(texts().get(Msg.STARTER_PROMPT), Attributes.NONE.classes("home-label")));
-            var choices = new ArrayList<Widget>();
-            for (var starter : home.starters()) {
-                choices.add(new Button(texts().get(Msg.STARTER_DECK, faction(starter.faction()), starter.name()),
-                        () -> setState(() -> {
-                            home.begin(starter);
-                            page = new Page.Main();
-                        })).withAttributes(Attributes.NONE.id(starterId(starter)).classes("home-starter")));
-            }
-            lines.add(new Column(choices, Attributes.NONE.classes("home-choices")));
-            noteLine().ifPresent(lines::add);
-            return lines;
-        }
-
         private List<Widget> main() {
             var lines = new ArrayList<Widget>();
             lines.add(title(Msg.HOME_TITLE));
-            var selected = home.selected();
-            var play = home.play();
-            if (selected.isEmpty()) {
-                lines.add(new Text(texts().get(Msg.HOME_NO_DECK), Attributes.NONE.id(DECK).classes("home-label")));
-            } else {
-                var row = selected.get();
-                lines.add(new Text(texts().get(Msg.HOME_DECK, row.deck().name(),
-                        row.faction().map(this::faction).orElse("?")), Attributes.NONE.id(DECK).classes("home-label")));
-                if (!row.playable()) {
-                    lines.add(new Text(texts().get(Msg.HOME_UNPLAYABLE, status(row)),
-                            Attributes.NONE.id(STATUS).classes("home-warning")));
-                }
-            }
-            play.ifPresent(decks -> lines.add(new Text(texts().get(Msg.HOME_OPPONENT, decks.opponentName(),
-                    faction(decks.opponent().leader().faction())), Attributes.NONE.classes("home-label"))));
             lines.add(new Column(List.of(
-                    new Button(texts().get(Msg.HOME_PLAY), () -> setState(this::play))
-                            .disabled(play.isEmpty())
-                            .withAttributes(Attributes.NONE.id(PLAY).classes("primary", "home-wide")),
-                    new Button(texts().get(Msg.HOME_DECKS), () -> setState(() -> page = new Page.Decks()))
-                            .withAttributes(Attributes.NONE.id(DECKS).classes("home-wide")),
-                    new Button(texts().get(Msg.HOME_COLLECTION), () -> setState(() -> {
-                        browsing = Optional.of(new CollectionBrowser(home.catalogue(),
-                                home.profile().orElseThrow().collection()));
-                        page = new Page.Collection();
-                    })).withAttributes(Attributes.NONE.id(COLLECTION).classes("home-wide")),
-                    new Button(texts().get(Msg.HOME_FREE_PLAY), () -> setState(() -> page = new Page.FreePlay()))
-                            .withAttributes(Attributes.NONE.id(FREE_PLAY).classes("home-wide"))),
+                    wide(Msg.HOME_NEW_GAME, NEW_GAME, () -> go(new Flow.NewGame()), true),
+                    wide(Msg.HOME_LOAD, LOAD, () -> go(new Flow.Load()), false),
+                    wide(Msg.MENU_SETTINGS, SETTINGS, () -> go(new Flow.Settings()), false)),
                     Attributes.NONE.classes("home-choices")));
+            lines.add(new Button(texts().get(Msg.MENU_EXIT), widget().exit())
+                    .withAttributes(Attributes.NONE.id(EXIT).classes("home-wide", "home-exit")));
+            noteLine().ifPresent(lines::add);
+            problem().ifPresent(lines::add);
+            return lines;
+        }
+
+        /// The kinds of game: the ones still to come say so and cannot be pressed.
+        private List<Widget> newGame() {
+            var lines = new ArrayList<Widget>();
+            lines.add(title(Msg.HOME_NEW_GAME));
+            lines.add(kind(Msg.NEW_GAME_RANDOM, Msg.NEW_GAME_RANDOM_TEXT, RANDOM_GAME, Optional.empty()));
+            lines.add(kind(Msg.NEW_GAME_TOURNAMENT, Msg.NEW_GAME_TOURNAMENT_TEXT, TOURNAMENT, Optional.empty()));
+            lines.add(kind(Msg.NEW_GAME_MULTIPLAYER, Msg.NEW_GAME_MULTIPLAYER_TEXT, MULTIPLAYER, Optional.empty()));
+            lines.add(kind(Msg.HOME_FREE_PLAY, Msg.NEW_GAME_FREE_PLAY_TEXT, FREE_PLAY,
+                    Optional.of(() -> go(new Flow.FreePlay()))));
+            lines.add(backButton());
+            return lines;
+        }
+
+        private Widget kind(Msg name, Msg text, String id, Optional<Runnable> start) {
+            var label = start.isPresent() ? texts().get(name) : texts().get(Msg.NEW_GAME_LOCKED, texts().get(name));
+            return new Column(List.of(
+                    new Button(label, start.orElse(() -> {
+                    })).disabled(start.isEmpty())
+                            .withAttributes(Attributes.NONE.id(id).classes(start.isPresent() ? "primary" : "outlined",
+                                    "home-wide")),
+                    new Text(texts().get(text), Attributes.NONE.classes("home-label"))),
+                    Attributes.NONE.classes("home-kind"));
+        }
+
+        /// Saved games and records: nothing is kept yet.
+        private List<Widget> load() {
+            var lines = new ArrayList<Widget>();
+            lines.add(title(Msg.HOME_LOAD));
+            lines.add(new Text(texts().get(Msg.LOAD_SAVES), Attributes.NONE.classes("home-label")));
+            lines.add(new Text(texts().get(Msg.LOAD_NO_SAVES), Attributes.NONE.id(SAVES).classes("home-note")));
+            lines.add(new Text(texts().get(Msg.LOAD_RECORDS), Attributes.NONE.classes("home-label")));
+            lines.add(new Text(texts().get(Msg.LOAD_NO_RECORDS), Attributes.NONE.id(RECORDS).classes("home-note")));
+            lines.add(backButton());
+            return lines;
+        }
+
+        private List<Widget> settingsPage() {
+            var lines = new ArrayList<Widget>();
+            lines.add(title(Msg.MENU_SETTINGS));
             lines.add(new Text(texts().get(Msg.MENU_LANGUAGE), Attributes.NONE.classes("home-label")));
             var languages = new ArrayList<Widget>();
             for (var language : Language.values()) {
@@ -368,22 +339,13 @@ public record HomeScreen(Supplier<HomeController> controller, SettingsStore sett
                         .withAttributes(Attributes.NONE.id(languageId(language)).classes(current ? "primary" : "outlined")));
             }
             lines.add(new Row(languages, Attributes.NONE.classes("home-row")));
-            lines.add(new Button(texts().get(Msg.MENU_EXIT), widget().exit())
-                    .withAttributes(Attributes.NONE.id(EXIT).classes("home-wide", "home-exit")));
-            problem().ifPresent(lines::add);
+            lines.add(backButton());
             return lines;
         }
 
         private void language(Language language) {
             settings = settings.withLanguage(language);
             widget().settings().save(settings);
-        }
-
-        private void play() {
-            home.play().ifPresent(decks -> {
-                page = new Page.Playing(decks);
-                playing = Optional.of(widget().match().apply(new MatchStart(decks, this::leave)));
-            });
         }
 
         /// Back from the match: its menu may have changed the language.
@@ -393,109 +355,29 @@ public record HomeScreen(Supplier<HomeController> controller, SettingsStore sett
             }
             setState(() -> {
                 playing = Optional.empty();
-                page = new Page.Main();
+                page = new Flow.FreePlay();
                 settings = widget().settings().load();
             });
         }
 
-        private List<Widget> decks() {
-            var lines = new ArrayList<Widget>();
-            lines.add(title(Msg.DECKS_TITLE));
-            var rows = new ArrayList<Widget>();
-            for (var row : home.decks()) {
-                rows.add(deckRow(row));
-            }
-            lines.add(new Scroll(rows, ScrollAxis.VERTICAL, Attributes.NONE.classes("home-decks")));
-            lines.add(new Row(List.of(
-                    new Button(texts().get(Msg.DECKS_NEW), () -> setState(() -> {
-                        renaming = OptionalInt.empty();
-                        page = new Page.NewDeck(DeckKind.COLLECTION);
-                    })).withAttributes(Attributes.NONE.id(NEW_DECK).classes("primary")),
-                    new Button(texts().get(Msg.DECKS_BACK), () -> setState(() -> {
-                        renaming = OptionalInt.empty();
-                        page = new Page.Main();
-                    })).withAttributes(Attributes.NONE.id(BACK))),
-                    Attributes.NONE.classes("home-row")));
-            problem().ifPresent(lines::add);
-            return lines;
-        }
-
-        private Widget deckRow(DeckRow row) {
-            int index = row.index();
-            var parts = new ArrayList<Widget>();
-            if (renaming.equals(OptionalInt.of(index))) {
-                parts.add(new Row(List.of(
-                        new TextInput(typed, value -> typed = value).maxLength(SavedDeck.MAX_NAME)
-                                .withAttributes(Attributes.NONE.id(deckId(index, "name")).classes("home-name-input")),
-                        new Button(texts().get(Msg.DECKS_SAVE), () -> setState(() -> {
-                            if (home.rename(index, typed)) {
-                                renaming = OptionalInt.empty();
-                            }
-                        })).withAttributes(Attributes.NONE.id(deckId(index, "save")).classes("primary")),
-                        new Button(texts().get(Msg.DECKS_CANCEL), () -> setState(() -> renaming = OptionalInt.empty()))
-                                .withAttributes(Attributes.NONE.id(deckId(index, "cancel")))),
-                        Attributes.NONE.classes("home-row")));
-            } else {
-                parts.add(new Text(row.deck().name(), Attributes.NONE.id(deckId(index, "title")).classes("home-deck-name")));
-            }
-            row.summary().ifPresent(summary -> parts.add(new Text(texts().get(Msg.DECKS_SUMMARY,
-                    row.faction().map(this::faction).orElse("?"), summary.cards(), summary.provisions(), summary.limit()),
-                    Attributes.NONE.classes("home-label"))));
-            parts.add(new Text(status(row), Attributes.NONE.id(deckId(index, "status"))
-                    .classes(row.playable() ? "home-good" : "home-warning")));
-            parts.add(new Row(List.of(
-                    new Button(texts().get(row.selected() ? Msg.DECKS_SELECTED : Msg.DECKS_SELECT),
-                            () -> setState(() -> home.select(index)))
-                            .disabled(row.selected())
-                            .withAttributes(Attributes.NONE.id(deckId(index, "select"))
-                                    .classes(row.selected() ? "primary" : "outlined")),
-                    new Button(texts().get(Msg.DECKS_EDIT), () -> setState(() -> open(home.edit(index))))
-                            .disabled(row.opened().isEmpty())
-                            .withAttributes(Attributes.NONE.id(deckId(index, "edit")).classes("outlined")),
-                    new Button(texts().get(Msg.DECKS_RENAME), () -> setState(() -> {
-                        renaming = OptionalInt.of(index);
-                        typed = row.deck().name();
-                    })).withAttributes(Attributes.NONE.id(deckId(index, "rename")).classes("outlined")),
-                    new Button(texts().get(Msg.DECKS_COPY), () -> setState(() ->
-                            home.copy(index, texts().get(Msg.DECK_COPY_NAME, row.deck().name()))))
-                            .withAttributes(Attributes.NONE.id(deckId(index, "copy")).classes("outlined")),
-                    new Button(texts().get(Msg.DECKS_DELETE), () -> setState(() -> {
-                        renaming = OptionalInt.empty();
-                        home.delete(index);
-                    })).disabled(!home.deletable())
-                            .withAttributes(Attributes.NONE.id(deckId(index, "delete")).classes("outlined"))),
-                    Attributes.NONE.classes("home-row")));
-            return new Column(parts, Attributes.NONE.id(deckId(index, "row"))
-                    .classes(row.selected() ? "home-deck-selected" : "home-deck"));
-        }
-
-        /// The leaders of every faction a deck of `kind` can be built for; choosing one opens the
+        /// The leaders of every faction a free-play deck can be built for; choosing one opens the
         /// builder.
-        private List<Widget> newDeck(DeckKind kind) {
+        private List<Widget> newDeck() {
             var lines = new ArrayList<Widget>();
             lines.add(title(Msg.BUILDER_CHOOSE_LEADER));
-            var builder = home.builder(kind);
+            var builder = flow.builder();
             for (var faction : builder.factions()) {
                 lines.add(new Text(faction(faction), Attributes.NONE.classes("home-label")));
                 var leaders = new ArrayList<Widget>();
                 for (var leader : builder.leaders(faction)) {
                     leaders.add(new Button(name(leader.id()), () -> setState(() -> open(Optional.of(
-                            home.create(kind, texts().get(Msg.DECK_NEW_NAME, faction(faction)), leader)))))
+                            flow.create(texts().get(Msg.DECK_NEW_NAME, faction(faction)), leader)))))
                             .withAttributes(Attributes.NONE.id(leaderId(leader.id())).classes("outlined")));
                 }
                 lines.add(new Row(leaders, Attributes.NONE.classes("home-leaders")));
             }
-            lines.add(new Button(texts().get(Msg.DECKS_BACK), () -> setState(() -> page = back(kind)))
-                    .withAttributes(Attributes.NONE.id(BACK)));
+            lines.add(backButton());
             return lines;
-        }
-
-        /// The page a deck of `kind` was chosen from.
-        private static Page back(DeckKind kind) {
-            return switch (kind) {
-                case COLLECTION -> new Page.Decks();
-                case FREE_PLAY -> new Page.FreePlay();
-            };
         }
 
         /// Opens `found` in the builder.
@@ -503,7 +385,7 @@ public record HomeScreen(Supplier<HomeController> controller, SettingsStore sett
             found.ifPresent(opened -> {
                 editor = Optional.of(opened);
                 nameProblem = false;
-                page = new Page.Building();
+                page = new Flow.Building();
             });
         }
 
@@ -519,7 +401,7 @@ public record HomeScreen(Supplier<HomeController> controller, SettingsStore sett
                     step -> setState(() -> opened.cycleStratagem(step)),
                     typed -> setState(() -> opened.rename(typed)),
                     () -> setState(() -> {
-                        if (home.keep(opened)) {
+                        if (flow.keep(opened)) {
                             closeBuilder();
                         } else {
                             nameProblem = true;
@@ -530,22 +412,9 @@ public record HomeScreen(Supplier<HomeController> controller, SettingsStore sett
         }
 
         private void closeBuilder() {
-            page = back(editor.map(DeckEditor::kind).orElse(DeckKind.COLLECTION));
+            page = new Flow.FreePlay();
             editor = Optional.empty();
             nameProblem = false;
-        }
-
-        private Widget collection(CollectionBrowser browser) {
-            IntFunction<String> names = this::name;
-            var actions = new CollectionView.Actions(
-                    query -> setState(() -> browser.query(query)),
-                    typed -> setState(() -> browser.search(typed)),
-                    index -> setState(() -> browser.page(index, names)),
-                    () -> setState(() -> {
-                        browsing = Optional.empty();
-                        page = new Page.Main();
-                    }));
-            return CollectionView.of(browser, texts(), names, this::portrait, widget().inks(), actions);
         }
 
         /// Free play (ADR 0078): both decks, the AI and the seed, Play; the free-play decks with New,
@@ -554,10 +423,10 @@ public record HomeScreen(Supplier<HomeController> controller, SettingsStore sett
             var lines = new ArrayList<Widget>();
             lines.add(title(Msg.FREE_TITLE));
             lines.add(new Text(texts().get(Msg.FREE_PROMPT), Attributes.NONE.classes("home-label")));
-            var choices = home.freePlayChoices();
+            var choices = flow.freePlayChoices();
             yours = Math.clamp(yours, 0, choices.size() - 1);
             if (theirs < 0 || theirs >= choices.size()) {
-                theirs = defaultOpponent(choices, choices.get(yours).faction());
+                theirs = FlowController.opponent(choices, yours);
             }
             lines.add(new Text(texts().get(Msg.FREE_YOURS), Attributes.NONE.classes("home-label")));
             lines.add(choiceRow("yours", choices, yours, index -> yours = index));
@@ -582,7 +451,7 @@ public record HomeScreen(Supplier<HomeController> controller, SettingsStore sett
                     .withAttributes(Attributes.NONE.id(FREE_START).classes("primary", "home-wide")));
             lines.add(new Text(texts().get(Msg.FREE_DECKS), Attributes.NONE.classes("home-label")));
             var rows = new ArrayList<Widget>();
-            for (var row : home.decks(DeckKind.FREE_PLAY)) {
+            for (var row : flow.decks()) {
                 rows.add(freePlayRow(row));
             }
             if (rows.isEmpty()) {
@@ -590,24 +459,12 @@ public record HomeScreen(Supplier<HomeController> controller, SettingsStore sett
             }
             lines.add(new Scroll(rows, ScrollAxis.VERTICAL, Attributes.NONE.classes("home-free-decks")));
             lines.add(new Row(List.of(
-                    new Button(texts().get(Msg.FREE_NEW_DECK), () -> setState(() ->
-                            page = new Page.NewDeck(DeckKind.FREE_PLAY)))
+                    new Button(texts().get(Msg.FREE_NEW_DECK), () -> go(new Flow.NewDeck()))
                             .withAttributes(Attributes.NONE.id(FREE_NEW_DECK)),
-                    new Button(texts().get(Msg.DECKS_BACK), () -> setState(() -> page = new Page.Main()))
-                            .withAttributes(Attributes.NONE.id(BACK))),
+                    backButton()),
                     Attributes.NONE.classes("home-row")));
             problem().ifPresent(lines::add);
             return lines;
-        }
-
-        /// The first choice of another faction than `faction`, else the first.
-        private static int defaultOpponent(List<DeckChoice> choices, Faction faction) {
-            for (int i = 0; i < choices.size(); i++) {
-                if (choices.get(i).faction() != faction) {
-                    return i;
-                }
-            }
-            return 0;
         }
 
         private Widget choiceRow(String side, List<DeckChoice> choices, int chosen, IntConsumer choose) {
@@ -635,12 +492,11 @@ public record HomeScreen(Supplier<HomeController> controller, SettingsStore sett
                     new Text(status(row), Attributes.NONE.id(freeDeckId(index, "status"))
                             .classes(row.playable() ? "home-good" : "home-warning")),
                     new Row(List.of(
-                            new Button(texts().get(Msg.DECKS_EDIT), () -> setState(() ->
-                                    open(home.edit(DeckKind.FREE_PLAY, index))))
+                            new Button(texts().get(Msg.DECKS_EDIT), () -> setState(() -> open(flow.edit(index))))
                                     .disabled(row.opened().isEmpty())
                                     .withAttributes(Attributes.NONE.id(freeDeckId(index, "edit")).classes("outlined")),
                             new Button(texts().get(Msg.DECKS_DELETE), () -> setState(() -> {
-                                home.delete(DeckKind.FREE_PLAY, index);
+                                flow.delete(index);
                                 theirs = -1;
                             })).withAttributes(Attributes.NONE.id(freeDeckId(index, "delete")).classes("outlined"))),
                             Attributes.NONE.classes("home-row"))),
@@ -653,7 +509,7 @@ public record HomeScreen(Supplier<HomeController> controller, SettingsStore sett
             var other = choices.get(theirs);
             var decks = new MatchDecks(mine.deck(), mine.name(), other.deck(), other.name());
             var chosen = seed.isBlank() ? OptionalLong.empty() : OptionalLong.of(Long.parseLong(seed.strip()));
-            page = new Page.Playing(decks);
+            page = new Flow.Playing(decks);
             playing = Optional.of(widget().match().apply(new MatchStart(decks, this::leave, Optional.of(tier), chosen)));
         }
 
@@ -688,6 +544,15 @@ public record HomeScreen(Supplier<HomeController> controller, SettingsStore sett
             return dropped == 0 ? line : line + " · " + texts().get(Msg.DECK_DROPPED, dropped);
         }
 
+        private Widget wide(Msg label, String id, Runnable action, boolean primary) {
+            return new Button(texts().get(label), action)
+                    .withAttributes(Attributes.NONE.id(id).classes(primary ? "primary" : "outlined", "home-wide"));
+        }
+
+        private Widget backButton() {
+            return new Button(texts().get(Msg.DECKS_BACK), this::back).withAttributes(Attributes.NONE.id(BACK));
+        }
+
         private Widget title(Msg key) {
             return new Text(texts().get(key), Attributes.NONE.classes("home-title"));
         }
@@ -697,7 +562,7 @@ public record HomeScreen(Supplier<HomeController> controller, SettingsStore sett
         }
 
         private Optional<Widget> problem() {
-            return home.problem().map(reason -> new Text(texts().get(Msg.PROFILE_NOT_SAVED, reason),
+            return flow.problem().map(reason -> new Text(texts().get(Msg.PROFILE_NOT_SAVED, reason),
                     Attributes.NONE.id(NOTE).classes("home-warning")));
         }
     }

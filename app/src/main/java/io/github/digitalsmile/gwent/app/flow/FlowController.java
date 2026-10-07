@@ -1,0 +1,190 @@
+package io.github.digitalsmile.gwent.app.flow;
+
+import io.github.digitalsmile.gwent.app.deck.DeckEditor;
+import io.github.digitalsmile.gwent.cards.pool.CardPool;
+import io.github.digitalsmile.gwent.cards.starter.StarterDeck;
+import io.github.digitalsmile.gwent.cards.starter.StarterDecks;
+import io.github.digitalsmile.gwent.profile.Profile;
+import io.github.digitalsmile.gwent.profile.collection.CardCollection;
+import io.github.digitalsmile.gwent.profile.deck.DeckBuilder;
+import io.github.digitalsmile.gwent.profile.deck.Opened;
+import io.github.digitalsmile.gwent.profile.deck.SavedDecks;
+import io.github.digitalsmile.gwent.profile.store.Loaded.Found;
+import io.github.digitalsmile.gwent.profile.store.Loaded.Missing;
+import io.github.digitalsmile.gwent.profile.store.Loaded.Unreadable;
+import io.github.digitalsmile.gwent.profile.store.ProfileStore;
+import io.github.digitalsmile.gwent.profile.store.ProfileStoreException;
+import io.github.digitalsmile.gwent.rules.card.CardDef;
+import io.github.digitalsmile.gwent.rules.card.Faction;
+import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.OptionalInt;
+
+/// The game's flow outside a match (ADR 0096; ADR 0076 before it), without widgets: the profile
+/// loaded from its store, and free play, the sandbox under New game: its decks (ADR 0078) and what
+/// it can pit against each other. A missing profile is an [Profile#empty()] one, written with the
+/// first change. Every change is saved at once; a save that fails keeps the change for this run and
+/// says why in [#problem].
+public final class FlowController {
+
+    private static final Logger LOG = LoggerFactory.getLogger(FlowController.class);
+
+    private final ProfileStore store;
+    private final CardPool pool;
+    private final RuleSet rules;
+    private Optional<Profile> profile = Optional.empty();
+    private Optional<String> problem = Optional.empty();
+
+    public FlowController(ProfileStore store, CardPool pool, RuleSet rules) {
+        this.store = Objects.requireNonNull(store, "store");
+        this.pool = Objects.requireNonNull(pool, "pool");
+        this.rules = Objects.requireNonNull(rules, "rules");
+    }
+
+    /// Reads the profile and says where the game opens: the main menu, or the unreadable profile's
+    /// page.
+    public Flow open() {
+        return switch (store.load()) {
+            case Missing _ -> {
+                profile = Optional.of(Profile.empty());
+                yield new Flow.Main();
+            }
+            case Found(var found) -> {
+                profile = Optional.of(found);
+                yield new Flow.Main();
+            }
+            case Unreadable(var reason) -> new Flow.Unreadable(reason);
+        };
+    }
+
+    /// Moves the unreadable profile aside and begins an empty one.
+    ///
+    /// @return where the old profile went, for the player
+    public String setAside() {
+        var aside = store.setAside();
+        profile = Optional.of(Profile.empty());
+        return aside;
+    }
+
+    /// The starter decks, which free play offers first.
+    public List<StarterDeck> starters() {
+        return StarterDecks.all();
+    }
+
+    public Optional<Profile> profile() {
+        return profile;
+    }
+
+    /// Why the last change could not be saved, if it could not.
+    public Optional<String> problem() {
+        return problem;
+    }
+
+    /// The builder of free-play decks: every implemented card.
+    public DeckBuilder builder() {
+        return new DeckBuilder(rules, pool, CardCollection.EVERYTHING);
+    }
+
+    /// The free-play decks, opened in the builder.
+    public List<DeckRow> decks() {
+        var decks = required().freePlay();
+        var builder = builder();
+        var rows = new ArrayList<DeckRow>(decks.size());
+        for (int i = 0; i < decks.size(); i++) {
+            var deck = decks.get(i);
+            var opened = builder.open(deck);
+            var faction = pool.find(deck.list().leaderId()).map(CardDef::faction);
+            rows.add(new DeckRow(i, deck, faction, opened, opened.map(o -> builder.summary(o.draft())),
+                    i == decks.selected()));
+        }
+        return rows;
+    }
+
+    /// Deletes the free-play deck at `index`.
+    public void delete(int index) {
+        changeDecks(required().freePlay().remove(index));
+    }
+
+    /// A new free-play deck called `name` led by `leader`, in the builder.
+    public DeckEditor create(String name, CardDef leader) {
+        var builder = builder();
+        return new DeckEditor(builder, builder.start(name, leader), OptionalInt.empty());
+    }
+
+    /// The free-play deck at `index` in the builder; empty when its leader can no longer lead a deck.
+    public Optional<DeckEditor> edit(int index) {
+        var builder = builder();
+        return builder.open(required().freePlay().get(index))
+                .map(opened -> new DeckEditor(builder, opened.draft(), OptionalInt.of(index)));
+    }
+
+    /// Keeps the editor's deck among the free-play decks: in place of the deck it opened, or added.
+    ///
+    /// @return false, keeping nothing, when its name is not a deck name
+    public boolean keep(DeckEditor editor) {
+        var saved = editor.saved();
+        if (saved.isEmpty()) {
+            return false;
+        }
+        var decks = required().freePlay();
+        var index = editor.index();
+        changeDecks(index.isPresent() ? decks.replace(index.getAsInt(), saved.get()) : decks.add(saved.get()));
+        return true;
+    }
+
+    /// What free play may pit against each other (ADR 0078): the starter decks, then the playable
+    /// free-play decks, then the playable decks a profile of ADR 0075 built from its collection.
+    public List<DeckChoice> freePlayChoices() {
+        var choices = new ArrayList<DeckChoice>();
+        for (var starter : starters()) {
+            choices.add(new DeckChoice(starter.name(), starter.faction(), starter.deck(pool), DeckChoice.Origin.STARTER));
+        }
+        for (var row : decks()) {
+            if (row.playable()) {
+                var draft = row.opened().orElseThrow().draft();
+                choices.add(new DeckChoice(draft.name(), draft.faction(), draft.deck(), DeckChoice.Origin.FREE_PLAY));
+            }
+        }
+        var collected = new DeckBuilder(rules, pool, required().collection());
+        for (var deck : required().decks().decks()) {
+            collected.open(deck).map(Opened::draft).filter(draft -> collected.summary(draft).legal())
+                    .ifPresent(draft -> choices.add(new DeckChoice(draft.name(), draft.faction(), draft.deck(),
+                            DeckChoice.Origin.COLLECTION)));
+        }
+        return choices;
+    }
+
+    /// Free play's opponent for `choices.get(yours)`: the first choice of another faction, else the
+    /// first.
+    public static int opponent(List<DeckChoice> choices, int yours) {
+        Faction faction = choices.get(yours).faction();
+        for (int i = 0; i < choices.size(); i++) {
+            if (choices.get(i).faction() != faction) {
+                return i;
+            }
+        }
+        return 0;
+    }
+
+    private Profile required() {
+        return profile.orElseThrow(() -> new IllegalStateException("no profile yet"));
+    }
+
+    private void changeDecks(SavedDecks decks) {
+        var next = required().withFreePlay(decks);
+        profile = Optional.of(next);
+        try {
+            store.save(next);
+            problem = Optional.empty();
+        } catch (ProfileStoreException e) {
+            LOG.warn("cannot save the profile: {}", e.getMessage());
+            problem = Optional.of(e.getMessage());
+        }
+    }
+}
