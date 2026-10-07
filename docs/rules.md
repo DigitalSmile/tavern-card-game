@@ -2,6 +2,18 @@
 
 How the headless rules core in `:rules` works, what actions and events it has, and which rule details still need checking against the original client. Design rationale: [ADR 0004](adr/0004-rules-core.md) (core), [ADR 0006](adr/0006-effect-engine.md) (effects, scripts, orders, choices) [ADR 0007](adr/0007-turn-end-counters-and-placement.md) (turn end, Vitality/Bleeding, timers, Disloyal, Summon, multi-target choices) and [ADR 0008](adr/0008-command-zone-reactions-and-deck-plays.md) (leaders, stratagems, reactions, plays from the deck). Card values come from the dump (14.4.0), as decided on 2026-10-03. The [client research](#client-research-sweep-of-2026-10-05) section compares the engine with what patch notes and tooltips say about the client; [ADR 0035](adr/0035-client-rules-from-patch-notes.md) adopted the officially backed differences (D1–D9), and [ADR 0036](adr/0036-rule-variants.md) put the others (D10–D18) behind rule variants. Rule constants: plan section 3 and `ruleset.RuleSet`.
 
+## Planned rule changes (game-flow)
+
+Not done yet. [game-flow.md](game-flow.md) changes these rules; [ADR 0086](adr/0086-game-flow-adopted-milestones-replanned.md) plans them for M12 (Modern) and M13 (multiplayer).
+
+| Rule | Today | Planned | Milestone |
+|---|---|---|---|
+| "Your faction" | The leader's faction | The Home faction, the faction of the deck's leader ability; it matters once a deck mixes factions | M12 |
+| Devotion | Fails with any Neutral card in the starting deck | Fails with any Neutral or Off-faction card | M12 |
+| `off-faction` | `ForeignFaction`: one faction plus Neutral | A rule setting: `free` (default, any card), `limited` (at most 6 Off-faction cards, +1 provision each), `none` (today's rule) | M12 |
+| Provision limit | 150 + the leader's provision value for every deck | Per entrant: its Provision allowance + the leader bonus; 150 outside a Run | M12 |
+| Timers | None | In multiplayer: turn timer (off, 60 s or 90 s), mulligan timer 45 s, deck-building timer | M13 |
+
 ## Packages
 
 | Package (`io.github.digitalsmile.gwent.rules.…`) | Contents |

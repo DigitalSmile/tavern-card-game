@@ -1,12 +1,14 @@
 # Gwent clone — design system
 
-Draft v0.6 · 2026-10-03 · companion to `gwent-clone-plan.md` v0.8
+Draft v0.7 · 2026-10-07 · companion to `gwent-clone-plan.md` v1.0 and `game-flow.md` v0.5.1
+
+Changes in v0.7: the screens follow game-flow's screen map (9.3), the match menu is the pause menu (9.2), Settings use game-flow's groups Audio, Video and Gameplay (10), and a won card replaces the old reward (3.1, 7, 8.2).
 
 ## 0. Fidelity target and method
 
 Target: the standalone client in look, motion and sound (last content update 11.10; gwent.one reports game version 14.9.0 today).
 
-- **Reference set.** 60 fps captures and 1920×1080 screenshots of the original for every screen in section 9 and every clip in section 7.
+- **Reference set.** 60 fps captures and 1920×1080 screenshots of the original for every screen in section 9 that the original has and every clip in section 7.
 - **Measured values (M).** Two sources. (1) The 1080p constants and image crops of a public automation bot for the PC client (`vadash/gwent-daily-demo`, client of 2019–2020): PC layout rectangles and UI gold. (2) Five Google Play screenshots of the mobile build (Russian locale, 2208×1242 and 1136×640): colors, card anatomy, camera and the element inventory. Mobile frames the board closer than PC, so the PC rectangles stay the layout target and the mobile numbers are a cross-check.
 - **Estimated values (E).** Everything else is a starting point from observation. Colors are corrected with `palette-sampler` on reference screenshots, durations by counting frames, card layout by overlaying a reference card.
 - **Everything is a token.** Values live in data files (`tokens`, `layout`, `motion`, `vfx`, `audio`), hot-reloadable in a dev build. Shaders and clips take parameters, no literals in code.
@@ -196,7 +198,7 @@ Measured on the screenshots. Normalized card coordinates, u right, v down.
 | Counter | Bottom, center ≈ (0.46, 0.91), diameter ≈ 0.26 of the width | Gold ring coin with charges, cooldown or timer |
 | Status | Bottom left, center ≈ (0.22, 0.93), diameter ≈ 0.20 | Dark disc with a `status-icon` glyph; several stack to the right |
 
-**Full size** (inspect, deck builder, reward):
+**Full size** (inspect, deck builder, won card):
 
 | Layer | Placement | Content |
 |---|---|---|
@@ -378,7 +380,7 @@ Blocking time is how long input stays locked. Everything runs on the virtual clo
 | Turn change | Coin flip, turn banner (in 200, hold 500, out 200), optional camera shift to the active side | 400 + 900 ms | 400 ms |
 | Pass | "Passed" plaque stamps on that side | 300 ms | 300 ms |
 | Round end | Score compare, result banner, crown ignites, board sweep to graveyards (30 ms stagger) | 600 + 1500 + 700 + 400 ms | ~3200 ms |
-| Match end | Result screen reveal, then reward flip with rarity light | 2000 + 900 ms | Until dismissed |
+| Match end | Result screen reveal; after a Series that moves a card (a Stake, or a Pot pick), its flip with rarity light | 2000 + 900 ms | Until dismissed |
 | Inspect | Zoom to inspect size, DoF on | 220 ms | — |
 
 ## 8. Audio
@@ -408,7 +410,7 @@ Source: the own audio pack. A hand-edited cue map assigns pack files to the cue 
 | Order / leader | `order`, `leader.<faction>` | Click-pulse / faction stinger | 1 |
 | Coin, turn, pass | `coin.toss`, `turn.yours`, `turn.theirs`, `pass` | Metal spin, horn-like cue, stamp | 1 |
 | Round and match result | `round.win/lose/draw`, `match.win/lose` | Stingers | 1 |
-| Reward | `reward.<rarity>` | Reveal scaled by rarity | 1 |
+| Reward | `reward.<rarity>` | Reveal of a won card (Stake or Pot), scaled by rarity | 1 |
 | UI | `ui.click`, `ui.back`, `ui.tab`, `ui.error`, `deck.add`, `deck.remove` | Short wooden and metallic ticks | 1–2 |
 | Card voice line | `voice.<lineId>.<locale>` | On deploy, one of the card's lines, no immediate repeat | 1–7 per card |
 | Music | `music.menu`, `music.<faction>`, `music.final-round` | Battle theme follows the opponent's faction; final round raises intensity | — |
@@ -441,13 +443,27 @@ One game theme file maps `--gw-*` tokens from section 1 onto Goldberry's alias t
 | Choice popup | Cards in 390, 220, 1120×640; title at the top center | M | Up to 10 cards at hand scale, confirm/skip |
 | Input hint | Bottom right, around 1716, 997 | M | Mouse and key prompts in `hint` |
 | Graveyard and deck browser | Overlay grid | E | Filter by type |
-| Menu | Top right | E | Settings, concede |
+| Menu | Top right | E | The pause menu: Resume, Settings, Save and exit (single-player), Concede |
 
 Scores, crowns, deck counts and the coin with its label are 3D objects in the scene, not widgets.
 
 ### 9.3 Screens
 
-Main menu · profile · opponent roster (portraits from character art, faction color strip, tier, reward silhouette) · deck list · deck builder (collection grid left, deck list right, provision meter, unit count, validation line) · collection · free play setup · result and reward · settings · replay viewer.
+The screen map is `game-flow.md` 7.1.
+
+- **Main menu:** New game (Tournament, Random game, Multiplayer, Free play), Load, Settings, Quit.
+- **Game setup:** Mode, Cup preset or custom, Modern rules, seed; the Random game's filters; the host's options for multiplayer.
+- **Deck:** in Classic a faction and a Predefined deck per Lineup slot, with the deck's strength rating; in Modern the deck builder (card grid left, deck list right, provision meter against the Provision allowance, unit count, validation line, flagged cards).
+- **Run hub:** the Bracket or league table, the next opponent (portrait, faction color strip, Tier, Dossier, last known deck), the Collection and deck builder, the Stake choice, Save and exit.
+- **Series:** the Stake, both cards shown before the coin toss; the Ban of one deck from the opposing Lineup; each Match's result.
+- **Cup result:** standings, Pot payout with picks in order, Cup bonus; next Cup or end of Run.
+- **Random game roll:** the opponent (portrait, faction color strip, Tier) and the rolled deck, reroll and adjust.
+- **Lobby:** code or address, every entrant (person or Character) with a ready state.
+- **Load:** Saves and Records tabs.
+- **Dossier:** what one Character has recorded about the player, with reset.
+- **Settings** (section 10).
+- **Replay viewer:** the Match view with pause and step.
+- **Free play:** any two decks, the AI and the seed.
 
 ### 9.4 English and Russian
 
@@ -458,9 +474,15 @@ Main menu · profile · opponent roster (portraits from character art, faction c
 
 ## 10. Settings
 
+Three groups, as in `game-flow.md` 7.2. Stored in the Record and reachable from the main menu and the pause menu.
+
+- **Audio:** master, music, effects and voice volume (effects drives the SFX, UI and Ambience buses of 8.1); mute when the window loses focus; subtitles for voice lines; voice locale.
+- **Video:** display mode, resolution, v-sync or frame cap, render scale, anti-aliasing, board and card detail (the quality tiers below), card faces (artwork or simple), premium playback policy.
+- **Gameplay:** language, difficulty, animation speed, AI think-time cap, confirm before pass, automatic end of turn, tooltip detail, show the opponent's deck after a Match, Dossier reset; the comfort options below.
+
 **Quality tiers:** Low (FXAA, blob shadows, CPU particles, no distortion/bloom/DoF, premium hover-only), Medium (MSAA, shadows, GPU particles, bloom, DoF), High (4096² shadows, distortion, chromatic impulses, full premium policy). Each feature is also an individual toggle.
 
-**Comfort:** animation speed, reduced camera shake, reduced flashes, signed deltas always on, optional shape marks next to boost/damage digits, subtitles for voice lines, separate volume per bus.
+**Comfort:** animation speed, reduced camera shake, reduced flashes, signed deltas always on, optional shape marks next to boost/damage digits, subtitles for voice lines.
 
 ## 11. Asset manifest
 
