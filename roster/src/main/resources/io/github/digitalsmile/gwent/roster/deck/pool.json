@@ -1,0 +1,20 @@
+{
+  "decks": [
+    "nr-starter",
+    "nr-siege",
+    "nr-commandos",
+    "nr-orders",
+    "nr-shields",
+    "nr-control",
+    "nr-knights",
+    "nr-uprising",
+    "ng-starter",
+    "ng-tactics",
+    "ng-soldiers",
+    "ng-status",
+    "ng-lockup",
+    "ng-assimilate",
+    "ng-control",
+    "ng-knights"
+  ]
+}

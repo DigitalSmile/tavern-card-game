@@ -1,0 +1,113 @@
+{
+  "id": "nr-knights",
+  "faction": "northern-realms",
+  "name": {
+    "en": "Knights of Grace",
+    "ru": "Рыцари милости"
+  },
+  "plan": "r1-cheap-long-r3",
+  "habits": [
+    "Grace units first",
+    "Royal Inspiration on a Grace trigger"
+  ],
+  "leader": {
+    "card": 202116,
+    "name": "Royal Inspiration"
+  },
+  "stratagem": {
+    "card": 202140,
+    "name": "Tactical Advantage"
+  },
+  "cards": [
+    {
+      "card": 122308,
+      "copies": 2,
+      "name": "Redanian Knight"
+    },
+    {
+      "card": 202259,
+      "copies": 2,
+      "name": "Cintrian Knight"
+    },
+    {
+      "card": 201622,
+      "copies": 2,
+      "name": "Kaedweni Knight"
+    },
+    {
+      "card": 203079,
+      "copies": 2,
+      "name": "Squire"
+    },
+    {
+      "card": 203078,
+      "copies": 2,
+      "name": "Knight-Errant"
+    },
+    {
+      "card": 201625,
+      "copies": 2,
+      "name": "Cursed Knight"
+    },
+    {
+      "card": 122312,
+      "copies": 2,
+      "name": "Field Medic"
+    },
+    {
+      "card": 202420,
+      "copies": 1,
+      "name": "Mad Charge"
+    },
+    {
+      "card": 202112,
+      "copies": 1,
+      "name": "Reynard Odo"
+    },
+    {
+      "card": 202254,
+      "copies": 1,
+      "name": "Windhalm of Attre"
+    },
+    {
+      "card": 201620,
+      "copies": 1,
+      "name": "Vandergrift"
+    },
+    {
+      "card": 203076,
+      "copies": 1,
+      "name": "The Maiden's Shield"
+    },
+    {
+      "card": 202251,
+      "copies": 1,
+      "name": "Prince Anséis"
+    },
+    {
+      "card": 201618,
+      "copies": 1,
+      "name": "Seltkirk of Gulet"
+    },
+    {
+      "card": 202253,
+      "copies": 1,
+      "name": "Coodcoodak"
+    },
+    {
+      "card": 202418,
+      "copies": 1,
+      "name": "Donimir of Troy"
+    },
+    {
+      "card": 203075,
+      "copies": 1,
+      "name": "Damsel in Distress"
+    },
+    {
+      "card": 202262,
+      "copies": 1,
+      "name": "Knighthood"
+    }
+  ]
+}

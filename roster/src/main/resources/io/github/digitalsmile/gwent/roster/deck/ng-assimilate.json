@@ -1,0 +1,108 @@
+{
+  "id": "ng-assimilate",
+  "faction": "nilfgaard",
+  "name": {
+    "en": "Double Cross",
+    "ru": "Двойная игра"
+  },
+  "plan": "adaptive",
+  "habits": [
+    "Create and steal effects first",
+    "Double Cross after scouting the hand"
+  ],
+  "leader": {
+    "card": 202186,
+    "name": "Double Cross"
+  },
+  "stratagem": {
+    "card": 202140,
+    "name": "Tactical Advantage"
+  },
+  "cards": [
+    {
+      "card": 202246,
+      "copies": 2,
+      "name": "Imperial Diviner"
+    },
+    {
+      "card": 202664,
+      "copies": 2,
+      "name": "Mage Torturer"
+    },
+    {
+      "card": 203039,
+      "copies": 2,
+      "name": "Imperial Practitioner"
+    },
+    {
+      "card": 203040,
+      "copies": 2,
+      "name": "Illusionist"
+    },
+    {
+      "card": 202248,
+      "copies": 2,
+      "name": "Duchess' Informant"
+    },
+    {
+      "card": 203212,
+      "copies": 2,
+      "name": "Contaminator"
+    },
+    {
+      "card": 162304,
+      "copies": 2,
+      "name": "Experimental Remedy"
+    },
+    {
+      "card": 162315,
+      "copies": 2,
+      "name": "Imperial Diplomacy"
+    },
+    {
+      "card": 202449,
+      "copies": 1,
+      "name": "Glynnis aep Loernach"
+    },
+    {
+      "card": 202239,
+      "copies": 1,
+      "name": "Artorius Vigo"
+    },
+    {
+      "card": 202658,
+      "copies": 1,
+      "name": "Braathens"
+    },
+    {
+      "card": 203038,
+      "copies": 1,
+      "name": "Lydia van Bredevoort"
+    },
+    {
+      "card": 203276,
+      "copies": 1,
+      "name": "Rosa and Edna var Attre"
+    },
+    {
+      "card": 203275,
+      "copies": 1,
+      "name": "Henry var Attre"
+    },
+    {
+      "card": 163201,
+      "copies": 1,
+      "name": "Bribery"
+    },
+    {
+      "card": 202943,
+      "copies": 1,
+      "name": "Artaud Terranova"
+    },
+    {
+      "card": 162210,
+      "copies": 1,
+      "name": "Cantarella"
+    }
+  ]
+}

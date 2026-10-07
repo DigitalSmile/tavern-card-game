@@ -1,0 +1,108 @@
+{
+  "id": "ng-control",
+  "faction": "nilfgaard",
+  "name": {
+    "en": "Tactical Decision",
+    "ru": "Тактическое решение"
+  },
+  "plan": "cards-first",
+  "habits": [
+    "Sculpt the hand before the key Round",
+    "Golds last"
+  ],
+  "leader": {
+    "card": 200164,
+    "name": "Tactical Decision"
+  },
+  "stratagem": {
+    "card": 202140,
+    "name": "Tactical Advantage"
+  },
+  "cards": [
+    {
+      "card": 122403,
+      "copies": 2,
+      "name": "Vicovaro Novice"
+    },
+    {
+      "card": 200044,
+      "copies": 2,
+      "name": "Magne Division"
+    },
+    {
+      "card": 200296,
+      "copies": 2,
+      "name": "Alba Armored Cavalry"
+    },
+    {
+      "card": 162318,
+      "copies": 2,
+      "name": "Nilfgaardian Knight"
+    },
+    {
+      "card": 200518,
+      "copies": 2,
+      "name": "Venendal Elite"
+    },
+    {
+      "card": 201617,
+      "copies": 2,
+      "name": "Recruit"
+    },
+    {
+      "card": 162303,
+      "copies": 2,
+      "name": "Spotter"
+    },
+    {
+      "card": 202454,
+      "copies": 2,
+      "name": "Battle Preparation"
+    },
+    {
+      "card": 200115,
+      "copies": 1,
+      "name": "Assassination"
+    },
+    {
+      "card": 162108,
+      "copies": 1,
+      "name": "Xarthisius"
+    },
+    {
+      "card": 202108,
+      "copies": 1,
+      "name": "Isbel of Hagge"
+    },
+    {
+      "card": 203094,
+      "copies": 1,
+      "name": "Ardal aep Dahy"
+    },
+    {
+      "card": 203092,
+      "copies": 1,
+      "name": "Jan Calveit"
+    },
+    {
+      "card": 200071,
+      "copies": 1,
+      "name": "Shilard Fitz-Oesterlen"
+    },
+    {
+      "card": 200031,
+      "copies": 1,
+      "name": "Leo Bonhart"
+    },
+    {
+      "card": 162205,
+      "copies": 1,
+      "name": "Fringilla Vigo"
+    },
+    {
+      "card": 203242,
+      "copies": 1,
+      "name": "Battle Stations!"
+    }
+  ]
+}

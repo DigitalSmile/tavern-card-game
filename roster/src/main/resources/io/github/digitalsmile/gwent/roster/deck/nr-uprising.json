@@ -1,0 +1,118 @@
+{
+  "id": "nr-uprising",
+  "faction": "northern-realms",
+  "name": {
+    "en": "Lyrian Uprising",
+    "ru": "Лирийское восстание"
+  },
+  "plan": "r1-all-in",
+  "habits": [
+    "Go wide on one row",
+    "Spread boosts before the Scytheman"
+  ],
+  "leader": {
+    "card": 202574,
+    "name": "Uprising"
+  },
+  "stratagem": {
+    "card": 202140,
+    "name": "Tactical Advantage"
+  },
+  "cards": [
+    {
+      "card": 202161,
+      "copies": 2,
+      "name": "Lyrian Scytheman"
+    },
+    {
+      "card": 200234,
+      "copies": 2,
+      "name": "Poor Fucking Infantry"
+    },
+    {
+      "card": 122214,
+      "copies": 2,
+      "name": "Kaedweni Sergeant"
+    },
+    {
+      "card": 200299,
+      "copies": 2,
+      "name": "Temerian Drummer"
+    },
+    {
+      "card": 201753,
+      "copies": 2,
+      "name": "Peasant Militia"
+    },
+    {
+      "card": 122312,
+      "copies": 2,
+      "name": "Field Medic"
+    },
+    {
+      "card": 202421,
+      "copies": 2,
+      "name": "Radovid's Royal Guards"
+    },
+    {
+      "card": 202649,
+      "copies": 2,
+      "name": "Smoke Them Out!"
+    },
+    {
+      "card": 201749,
+      "copies": 1,
+      "name": "Golden Froth"
+    },
+    {
+      "card": 202152,
+      "copies": 1,
+      "name": "Anna Strenger"
+    },
+    {
+      "card": 122208,
+      "copies": 1,
+      "name": "Prince Stennis"
+    },
+    {
+      "card": 202887,
+      "copies": 1,
+      "name": "Queen Meve"
+    },
+    {
+      "card": 202647,
+      "copies": 1,
+      "name": "King Belohun"
+    },
+    {
+      "card": 202150,
+      "copies": 1,
+      "name": "Vysogota of Corvo"
+    },
+    {
+      "card": 122212,
+      "copies": 1,
+      "name": "Nenneke"
+    },
+    {
+      "card": 113207,
+      "copies": 1,
+      "name": "Commander's Horn"
+    },
+    {
+      "card": 122201,
+      "copies": 1,
+      "name": "Dandelion"
+    },
+    {
+      "card": 123201,
+      "copies": 1,
+      "name": "Reinforcements"
+    },
+    {
+      "card": 202886,
+      "copies": 1,
+      "name": "King Foltest"
+    }
+  ]
+}

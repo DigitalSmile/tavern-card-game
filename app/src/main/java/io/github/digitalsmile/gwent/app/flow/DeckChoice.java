@@ -5,7 +5,7 @@ import io.github.digitalsmile.gwent.rules.deck.Deck;
 
 import java.util.Objects;
 
-/// A deck free play can put on either side (ADR 0078).
+/// A deck free play can put on either side (ADR 0078, ADR 0098).
 ///
 /// @param name    its name
 /// @param faction its leader's faction
@@ -15,7 +15,8 @@ public record DeckChoice(String name, Faction faction, Deck deck, Origin origin)
 
     /// Where a choice comes from: names may repeat between them (a copy of a starter deck).
     public enum Origin {
-        STARTER,
+        /// Game-flow's deck pool: a starter or an archetype deck (ADR 0098).
+        PREDEFINED,
         FREE_PLAY,
         COLLECTION
     }

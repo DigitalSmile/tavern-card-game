@@ -1,0 +1,113 @@
+{
+  "id": "ng-knights",
+  "faction": "nilfgaard",
+  "name": {
+    "en": "Toussaint Tourney",
+    "ru": "Турнир в Туссенте"
+  },
+  "plan": "r1-tempo-bleed",
+  "habits": [
+    "Boost an enemy to trigger own payoffs",
+    "Knights as bodies"
+  ],
+  "leader": {
+    "card": 201580,
+    "name": "Toussaintois Hospitality"
+  },
+  "stratagem": {
+    "card": 202140,
+    "name": "Tactical Advantage"
+  },
+  "cards": [
+    {
+      "card": 202243,
+      "copies": 2,
+      "name": "Toussaintois Knight-Errant"
+    },
+    {
+      "card": 203144,
+      "copies": 2,
+      "name": "Knight Challenger"
+    },
+    {
+      "card": 162318,
+      "copies": 2,
+      "name": "Nilfgaardian Knight"
+    },
+    {
+      "card": 200294,
+      "copies": 2,
+      "name": "Standard Bearer"
+    },
+    {
+      "card": 202244,
+      "copies": 2,
+      "name": "Ducal Guard"
+    },
+    {
+      "card": 200296,
+      "copies": 2,
+      "name": "Alba Armored Cavalry"
+    },
+    {
+      "card": 202451,
+      "copies": 2,
+      "name": "Ard Feainn Tortoise"
+    },
+    {
+      "card": 203143,
+      "copies": 2,
+      "name": "Buhurt"
+    },
+    {
+      "card": 202242,
+      "copies": 1,
+      "name": "Tourney Joust"
+    },
+    {
+      "card": 162104,
+      "copies": 1,
+      "name": "Cahir Dyffryn"
+    },
+    {
+      "card": 202238,
+      "copies": 1,
+      "name": "Milton de Peyrac-Peyran"
+    },
+    {
+      "card": 203142,
+      "copies": 1,
+      "name": "Guillaume de Launfal"
+    },
+    {
+      "card": 202237,
+      "copies": 1,
+      "name": "Palmerin de Launfal"
+    },
+    {
+      "card": 202236,
+      "copies": 1,
+      "name": "Damien de la Tour"
+    },
+    {
+      "card": 200032,
+      "copies": 1,
+      "name": "Rainfarn of Attre"
+    },
+    {
+      "card": 203141,
+      "copies": 1,
+      "name": "Beauclair"
+    },
+    {
+      "card": 202241,
+      "copies": 1,
+      "name": "Tourney Shaelmaar"
+    },
+    {
+      "card": 162206,
+      "copies": 1,
+      "name": "Sweers"
+    }
+  ]
+}

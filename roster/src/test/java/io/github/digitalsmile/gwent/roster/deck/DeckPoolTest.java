@@ -1,0 +1,112 @@
+package io.github.digitalsmile.gwent.roster.deck;
+
+import io.github.digitalsmile.gwent.cards.data.CardData;
+import io.github.digitalsmile.gwent.json.io.JsonReader;
+import io.github.digitalsmile.gwent.rules.card.Faction;
+import io.github.digitalsmile.gwent.rules.deck.DeckValidator;
+import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
+import org.junit.jupiter.api.Test;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/// The deck pool of the first release (game-flow 5, ADR 0098) on the real dump.
+class DeckPoolTest {
+
+    /// Game-flow's table: deck → leader ability and Plan.
+    private static final Map<String, String> LEADERS = Map.ofEntries(
+            Map.entry("nr-siege", "Stockpile"), Map.entry("nr-commandos", "Mobilization"),
+            Map.entry("nr-orders", "Inspired Zeal"), Map.entry("nr-shields", "Shieldwall"),
+            Map.entry("nr-control", "Pincer Maneuver"), Map.entry("nr-knights", "Royal Inspiration"),
+            Map.entry("nr-uprising", "Uprising"), Map.entry("ng-tactics", "Enslave"),
+            Map.entry("ng-soldiers", "Imperial Formation"), Map.entry("ng-status", "Imposter"),
+            Map.entry("ng-lockup", "Imprisonment"), Map.entry("ng-assimilate", "Double Cross"),
+            Map.entry("ng-control", "Tactical Decision"), Map.entry("ng-knights", "Toussaintois Hospitality"));
+    private static final Map<String, Plan> PLANS = Map.ofEntries(
+            Map.entry("nr-siege", Plan.R1_ALL_IN), Map.entry("nr-commandos", Plan.R1_TEMPO_BLEED),
+            Map.entry("nr-orders", Plan.R1_TEMPO_BLEED), Map.entry("nr-shields", Plan.R1_CHEAP_LONG_R3),
+            Map.entry("nr-control", Plan.ADAPTIVE), Map.entry("nr-knights", Plan.R1_CHEAP_LONG_R3),
+            Map.entry("nr-uprising", Plan.R1_ALL_IN), Map.entry("ng-tactics", Plan.CARDS_FIRST),
+            Map.entry("ng-soldiers", Plan.R1_TEMPO_BLEED), Map.entry("ng-status", Plan.R1_CHEAP_LONG_R3),
+            Map.entry("ng-lockup", Plan.CARDS_FIRST), Map.entry("ng-assimilate", Plan.ADAPTIVE),
+            Map.entry("ng-control", Plan.CARDS_FIRST), Map.entry("ng-knights", Plan.R1_TEMPO_BLEED));
+
+    private final DeckPool pool = DeckPool.standard();
+    private final CardData data = CardData.standard();
+
+    @Test
+    void theFirstReleaseHasSixteenDecksEightPerFactionStarterFirst() {
+        assertEquals(16, pool.all().size());
+        assertEquals(List.of(Faction.NORTHERN_REALMS, Faction.NILFGAARD), pool.factions());
+        for (var faction : pool.factions()) {
+            var decks = pool.of(faction);
+            assertEquals(8, decks.size(), faction.toString());
+            assertTrue(decks.getFirst().starter(), faction + "'s starter first");
+            assertEquals(1, decks.stream().filter(PredefinedDeck::starter).count());
+        }
+        assertEquals(Optional.empty(), pool.find("mo-thrive"), "not released");
+    }
+
+    @Test
+    void everyArchetypeLeadsWithGameFlowsLeaderAbilityAndPlan() {
+        for (var deck : pool.all()) {
+            if (deck.starter()) {
+                continue;
+            }
+            assertEquals(LEADERS.get(deck.id()), data.name(deck.list().leaderId()), deck.id());
+            assertEquals(Optional.of(PLANS.get(deck.id())), deck.plan(), deck.id());
+            assertEquals(deck.faction(), data.pool().require(deck.list().leaderId()).faction(), deck.id());
+            assertTrue(!deck.habits().isEmpty(), deck.id());
+        }
+        assertEquals(LEADERS.keySet().size(), pool.all().stream().filter(deck -> !deck.starter()).count());
+    }
+
+    @Test
+    void everyDeckIsLegal() {
+        var validator = new DeckValidator(RuleSet.STANDARD);
+        for (var deck : pool.all()) {
+            assertEquals(List.of(), validator.validate(deck.deck(data.pool())), deck.id());
+        }
+    }
+
+    @Test
+    void everyDeckHasAnEnglishAndARussianName() {
+        for (var deck : pool.all()) {
+            assertTrue(!deck.name("en").isBlank() && !deck.name("ru").isBlank(), deck.id());
+            assertEquals(deck.name("en"), deck.name("de"), "English when a language has none");
+        }
+    }
+
+    @Test
+    void theNamesInTheFilesAreTheDumps() throws IOException {
+        var wrong = new ArrayList<String>();
+        for (var deck : pool.all()) {
+            if (deck.starter()) {
+                continue;
+            }
+            try (var in = DeckPool.class.getResourceAsStream("/io/github/digitalsmile/gwent/roster/deck/" + deck.id() + ".json")) {
+                var root = JsonReader.parse(new String(in.readAllBytes(), StandardCharsets.UTF_8)).asObject();
+                for (var slot : List.of("leader", "stratagem")) {
+                    var entry = root.object(slot);
+                    if (!data.name(entry.integer("card")).equals(entry.string("name"))) {
+                        wrong.add(deck.id() + " " + slot + " " + entry.string("name"));
+                    }
+                }
+                for (var entry : root.array("cards").values()) {
+                    var card = entry.asObject();
+                    if (!data.name(card.integer("card")).equals(card.string("name"))) {
+                        wrong.add(deck.id() + " " + card.integer("card") + " " + card.string("name"));
+                    }
+                }
+            }
+        }
+        assertEquals(List.of(), wrong);
+    }
+}

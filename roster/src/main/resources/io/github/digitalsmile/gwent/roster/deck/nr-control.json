@@ -1,0 +1,118 @@
+{
+  "id": "nr-control",
+  "faction": "northern-realms",
+  "name": {
+    "en": "Ban Ard Circle",
+    "ru": "Круг Бан Арда"
+  },
+  "plan": "adaptive",
+  "habits": [
+    "Tutor the answer needed",
+    "Mages and spells as answers"
+  ],
+  "leader": {
+    "card": 202187,
+    "name": "Pincer Maneuver"
+  },
+  "stratagem": {
+    "card": 202140,
+    "name": "Tactical Advantage"
+  },
+  "cards": [
+    {
+      "card": 200048,
+      "copies": 2,
+      "name": "Ban Ard Tutor"
+    },
+    {
+      "card": 202256,
+      "copies": 2,
+      "name": "Cintrian Spellweaver"
+    },
+    {
+      "card": 202920,
+      "copies": 2,
+      "name": "Ban Ard Student"
+    },
+    {
+      "card": 202992,
+      "copies": 2,
+      "name": "Aretuza Student"
+    },
+    {
+      "card": 200033,
+      "copies": 2,
+      "name": "Aretuza Adept"
+    },
+    {
+      "card": 203051,
+      "copies": 2,
+      "name": "Alumni"
+    },
+    {
+      "card": 203052,
+      "copies": 2,
+      "name": "Meditating Mage"
+    },
+    {
+      "card": 113301,
+      "copies": 2,
+      "name": "Alzur's Thunder"
+    },
+    {
+      "card": 201628,
+      "copies": 1,
+      "name": "Forbidden Magic"
+    },
+    {
+      "card": 122205,
+      "copies": 1,
+      "name": "Síle de Tansarville"
+    },
+    {
+      "card": 122211,
+      "copies": 1,
+      "name": "Margarita Laux-Antille"
+    },
+    {
+      "card": 202417,
+      "copies": 1,
+      "name": "Philippa: Blind Fury"
+    },
+    {
+      "card": 122108,
+      "copies": 1,
+      "name": "Keira Metz"
+    },
+    {
+      "card": 122207,
+      "copies": 1,
+      "name": "Dethmold"
+    },
+    {
+      "card": 202989,
+      "copies": 1,
+      "name": "Tissaia de Vries"
+    },
+    {
+      "card": 202918,
+      "copies": 1,
+      "name": "Istredd"
+    },
+    {
+      "card": 202990,
+      "copies": 1,
+      "name": "Leticia Charbonneau"
+    },
+    {
+      "card": 201650,
+      "copies": 1,
+      "name": "Sabrina's Inferno"
+    },
+    {
+      "card": 113202,
+      "copies": 1,
+      "name": "Merigold's Hailstorm"
+    }
+  ]
+}

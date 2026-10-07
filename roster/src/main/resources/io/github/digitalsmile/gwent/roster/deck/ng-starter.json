@@ -1,0 +1,12 @@
+{
+  "id": "ng-starter",
+  "faction": "nilfgaard",
+  "name": {
+    "en": "Imperial Formation",
+    "ru": "Имперский строй"
+  },
+  "starter": "nilfgaard",
+  "habits": [
+    "Highest points per provision first"
+  ]
+}

@@ -1,0 +1,113 @@
+{
+  "id": "nr-shields",
+  "faction": "northern-realms",
+  "name": {
+    "en": "Shield Wall",
+    "ru": "Стена щитов"
+  },
+  "plan": "r1-cheap-long-r3",
+  "habits": [
+    "Shield an engine before it acts",
+    "Heal before boost"
+  ],
+  "leader": {
+    "card": 201595,
+    "name": "Shieldwall"
+  },
+  "stratagem": {
+    "card": 202502,
+    "name": "Engineering Solution"
+  },
+  "cards": [
+    {
+      "card": 122314,
+      "copies": 2,
+      "name": "Kaedweni Cavalry"
+    },
+    {
+      "card": 202258,
+      "copies": 2,
+      "name": "Cintrian Artificer"
+    },
+    {
+      "card": 201661,
+      "copies": 2,
+      "name": "Watchman"
+    },
+    {
+      "card": 202509,
+      "copies": 2,
+      "name": "Immortal Cavalry"
+    },
+    {
+      "card": 202257,
+      "copies": 2,
+      "name": "Cintrian Enchantress"
+    },
+    {
+      "card": 122312,
+      "copies": 2,
+      "name": "Field Medic"
+    },
+    {
+      "card": 203078,
+      "copies": 2,
+      "name": "Knight-Errant"
+    },
+    {
+      "card": 133301,
+      "copies": 2,
+      "name": "Wyvern Scale Shield"
+    },
+    {
+      "card": 202420,
+      "copies": 1,
+      "name": "Mad Charge"
+    },
+    {
+      "card": 202506,
+      "copies": 1,
+      "name": "Immortals"
+    },
+    {
+      "card": 202254,
+      "copies": 1,
+      "name": "Windhalm of Attre"
+    },
+    {
+      "card": 202418,
+      "copies": 1,
+      "name": "Donimir of Troy"
+    },
+    {
+      "card": 201620,
+      "copies": 1,
+      "name": "Vandergrift"
+    },
+    {
+      "card": 122202,
+      "copies": 1,
+      "name": "Priscilla"
+    },
+    {
+      "card": 202250,
+      "copies": 1,
+      "name": "Queen Adalia"
+    },
+    {
+      "card": 203076,
+      "copies": 1,
+      "name": "The Maiden's Shield"
+    },
+    {
+      "card": 122208,
+      "copies": 1,
+      "name": "Prince Stennis"
+    },
+    {
+      "card": 122212,
+      "copies": 1,
+      "name": "Nenneke"
+    }
+  ]
+}

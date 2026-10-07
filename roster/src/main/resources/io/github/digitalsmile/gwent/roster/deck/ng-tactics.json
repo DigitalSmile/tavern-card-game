@@ -1,0 +1,123 @@
+{
+  "id": "ng-tactics",
+  "faction": "nilfgaard",
+  "name": {
+    "en": "Enslavers",
+    "ru": "Работорговцы"
+  },
+  "plan": "cards-first",
+  "habits": [
+    "Spies once the opponent has committed",
+    "Seize the best engine in reach"
+  ],
+  "leader": {
+    "card": 202118,
+    "name": "Enslave"
+  },
+  "stratagem": {
+    "card": 202140,
+    "name": "Tactical Advantage"
+  },
+  "cards": [
+    {
+      "card": 200044,
+      "copies": 2,
+      "name": "Magne Division"
+    },
+    {
+      "card": 200518,
+      "copies": 2,
+      "name": "Venendal Elite"
+    },
+    {
+      "card": 162306,
+      "copies": 2,
+      "name": "Fire Scorpion"
+    },
+    {
+      "card": 162314,
+      "copies": 2,
+      "name": "Emissary"
+    },
+    {
+      "card": 202664,
+      "copies": 2,
+      "name": "Mage Torturer"
+    },
+    {
+      "card": 162307,
+      "copies": 2,
+      "name": "Impera Brigade"
+    },
+    {
+      "card": 200296,
+      "copies": 2,
+      "name": "Alba Armored Cavalry"
+    },
+    {
+      "card": 201619,
+      "copies": 1,
+      "name": "Ointment"
+    },
+    {
+      "card": 202454,
+      "copies": 1,
+      "name": "Battle Preparation"
+    },
+    {
+      "card": 200115,
+      "copies": 1,
+      "name": "Assassination"
+    },
+    {
+      "card": 202663,
+      "copies": 1,
+      "name": "Amnesty"
+    },
+    {
+      "card": 162102,
+      "copies": 1,
+      "name": "Menno Coehoorn"
+    },
+    {
+      "card": 162103,
+      "copies": 1,
+      "name": "Vattier de Rideaux"
+    },
+    {
+      "card": 162211,
+      "copies": 1,
+      "name": "Joachim de Wett"
+    },
+    {
+      "card": 162210,
+      "copies": 1,
+      "name": "Cantarella"
+    },
+    {
+      "card": 200041,
+      "copies": 1,
+      "name": "Hefty Helge"
+    },
+    {
+      "card": 163101,
+      "copies": 1,
+      "name": "Treason"
+    },
+    {
+      "card": 163201,
+      "copies": 1,
+      "name": "Bribery"
+    },
+    {
+      "card": 162206,
+      "copies": 1,
+      "name": "Sweers"
+    },
+    {
+      "card": 162106,
+      "copies": 1,
+      "name": "Stefan Skellen"
+    }
+  ]
+}

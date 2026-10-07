@@ -1,0 +1,118 @@
+{
+  "id": "ng-soldiers",
+  "faction": "nilfgaard",
+  "name": {
+    "en": "Daerlan Legion",
+    "ru": "Даэрланский легион"
+  },
+  "plan": "r1-tempo-bleed",
+  "habits": [
+    "Soldiers first",
+    "Formation boost on adjacent engines"
+  ],
+  "leader": {
+    "card": 200163,
+    "name": "Imperial Formation"
+  },
+  "stratagem": {
+    "card": 202140,
+    "name": "Tactical Advantage"
+  },
+  "cards": [
+    {
+      "card": 162301,
+      "copies": 2,
+      "name": "Daerlan Soldier"
+    },
+    {
+      "card": 162311,
+      "copies": 2,
+      "name": "Alba Pikeman"
+    },
+    {
+      "card": 202244,
+      "copies": 2,
+      "name": "Ducal Guard"
+    },
+    {
+      "card": 162318,
+      "copies": 2,
+      "name": "Nilfgaardian Knight"
+    },
+    {
+      "card": 201617,
+      "copies": 2,
+      "name": "Recruit"
+    },
+    {
+      "card": 201609,
+      "copies": 2,
+      "name": "Slave Hunter"
+    },
+    {
+      "card": 202453,
+      "copies": 2,
+      "name": "Ard Feainn Heavy Cavalry"
+    },
+    {
+      "card": 201619,
+      "copies": 2,
+      "name": "Ointment"
+    },
+    {
+      "card": 202454,
+      "copies": 1,
+      "name": "Battle Preparation"
+    },
+    {
+      "card": 201664,
+      "copies": 1,
+      "name": "Vrygheff"
+    },
+    {
+      "card": 200050,
+      "copies": 1,
+      "name": "Vreemde"
+    },
+    {
+      "card": 202445,
+      "copies": 1,
+      "name": "Affan Hillergrand"
+    },
+    {
+      "card": 202446,
+      "copies": 1,
+      "name": "Ramon Tyrconnel"
+    },
+    {
+      "card": 202448,
+      "copies": 1,
+      "name": "Ffion var Gaernel"
+    },
+    {
+      "card": 202449,
+      "copies": 1,
+      "name": "Glynnis aep Loernach"
+    },
+    {
+      "card": 162104,
+      "copies": 1,
+      "name": "Cahir Dyffryn"
+    },
+    {
+      "card": 162204,
+      "copies": 1,
+      "name": "Peter Saar Gwynleve"
+    },
+    {
+      "card": 162107,
+      "copies": 1,
+      "name": "Tibor Eggebracht"
+    },
+    {
+      "card": 202881,
+      "copies": 1,
+      "name": "Emhyr var Emreis"
+    }
+  ]
+}

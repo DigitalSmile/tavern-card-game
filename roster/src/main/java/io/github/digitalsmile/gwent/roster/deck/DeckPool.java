@@ -1,0 +1,96 @@
+package io.github.digitalsmile.gwent.roster.deck;
+
+import io.github.digitalsmile.gwent.json.JsonException;
+import io.github.digitalsmile.gwent.json.JsonValue;
+import io.github.digitalsmile.gwent.json.io.JsonReader;
+import io.github.digitalsmile.gwent.rules.card.Faction;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+/// Game-flow's deck pool (section 5, ADR 0098): the Predefined decks of the released factions, in the
+/// order a picker shows them, each faction's starter first. Read from this module's resources: the
+/// index `deck/pool.json` and one file per deck ([DeckFile]).
+public final class DeckPool {
+
+    private static final String INDEX = "deck/pool.json";
+
+    private final Map<String, PredefinedDeck> decks;
+
+    private DeckPool(List<PredefinedDeck> decks) {
+        var byId = new LinkedHashMap<String, PredefinedDeck>();
+        for (var deck : decks) {
+            if (byId.put(deck.id(), deck) != null) {
+                throw new IllegalArgumentException("two decks " + deck.id());
+            }
+        }
+        this.decks = byId;
+    }
+
+    /// The pool of the game's resources, read once.
+    ///
+    /// @throws JsonException when a file is missing or not a deck
+    public static DeckPool standard() {
+        return Standard.POOL;
+    }
+
+    /// Reads the game's resources: the index and every deck file.
+    static DeckPool read() {
+        var index = resource(INDEX).asObject().array("decks").map(JsonValue::asText);
+        var decks = new ArrayList<PredefinedDeck>();
+        for (var id : index) {
+            var deck = DeckFile.read(resource("deck/" + id + ".json"));
+            if (!deck.id().equals(id)) {
+                throw new JsonException("deck/" + id + ".json holds " + deck.id());
+            }
+            decks.add(deck);
+        }
+        return new DeckPool(decks);
+    }
+
+    /// The pool read on first use.
+    private static final class Standard {
+        static final DeckPool POOL = read();
+    }
+
+    /// A pool of `decks`, in their order.
+    public static DeckPool of(List<PredefinedDeck> decks) {
+        return new DeckPool(decks);
+    }
+
+    /// Every deck, in the picker's order.
+    public List<PredefinedDeck> all() {
+        return List.copyOf(decks.values());
+    }
+
+    public Optional<PredefinedDeck> find(String id) {
+        return Optional.ofNullable(decks.get(id));
+    }
+
+    /// The decks of `faction`, its starter first.
+    public List<PredefinedDeck> of(Faction faction) {
+        return decks.values().stream().filter(deck -> deck.faction() == faction).toList();
+    }
+
+    /// The factions with decks, in the picker's order.
+    public List<Faction> factions() {
+        return decks.values().stream().map(PredefinedDeck::faction).distinct().toList();
+    }
+
+    private static JsonValue resource(String name) {
+        try (var in = DeckPool.class.getResourceAsStream("/io/github/digitalsmile/gwent/roster/" + name)) {
+            if (in == null) {
+                throw new JsonException("no resource " + name);
+            }
+            return JsonReader.parse(new String(in.readAllBytes(), StandardCharsets.UTF_8));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+}

@@ -14,6 +14,7 @@ import io.github.digitalsmile.gwent.profile.store.Loaded.Missing;
 import io.github.digitalsmile.gwent.profile.store.Loaded.Unreadable;
 import io.github.digitalsmile.gwent.profile.store.ProfileStore;
 import io.github.digitalsmile.gwent.profile.store.ProfileStoreException;
+import io.github.digitalsmile.gwent.roster.deck.DeckPool;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
@@ -138,12 +139,13 @@ public final class FlowController {
         return true;
     }
 
-    /// What free play may pit against each other (ADR 0078): the starter decks, then the playable
-    /// free-play decks, then the playable decks a profile of ADR 0075 built from its collection.
-    public List<DeckChoice> freePlayChoices() {
+    /// What free play may pit against each other (ADR 0078, ADR 0098): the Predefined decks named in
+    /// the language `code`, then the playable free-play decks, then the playable decks a profile of
+    /// ADR 0075 built from its collection.
+    public List<DeckChoice> freePlayChoices(String code) {
         var choices = new ArrayList<DeckChoice>();
-        for (var starter : starters()) {
-            choices.add(new DeckChoice(starter.name(), starter.faction(), starter.deck(pool), DeckChoice.Origin.STARTER));
+        for (var deck : DeckPool.standard().all()) {
+            choices.add(new DeckChoice(deck.name(code), deck.faction(), deck.deck(pool), DeckChoice.Origin.PREDEFINED));
         }
         for (var row : decks()) {
             if (row.playable()) {

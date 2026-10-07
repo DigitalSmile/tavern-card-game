@@ -1,0 +1,113 @@
+{
+  "id": "nr-siege",
+  "faction": "northern-realms",
+  "name": {
+    "en": "Kaedweni Siege",
+    "ru": "Каэдвенская осада"
+  },
+  "plan": "r1-all-in",
+  "habits": [
+    "Cooldown engines on one row",
+    "Stockpile on that row"
+  ],
+  "leader": {
+    "card": 202148,
+    "name": "Stockpile"
+  },
+  "stratagem": {
+    "card": 202140,
+    "name": "Tactical Advantage"
+  },
+  "cards": [
+    {
+      "card": 122301,
+      "copies": 2,
+      "name": "Ballista"
+    },
+    {
+      "card": 122304,
+      "copies": 2,
+      "name": "Siege Tower"
+    },
+    {
+      "card": 122309,
+      "copies": 2,
+      "name": "Siege Support"
+    },
+    {
+      "card": 122302,
+      "copies": 2,
+      "name": "Reinforced Ballista"
+    },
+    {
+      "card": 122318,
+      "copies": 2,
+      "name": "Siege Master"
+    },
+    {
+      "card": 200049,
+      "copies": 2,
+      "name": "Battering Ram"
+    },
+    {
+      "card": 202510,
+      "copies": 2,
+      "name": "Carroballista"
+    },
+    {
+      "card": 202650,
+      "copies": 2,
+      "name": "Kerack Frigate"
+    },
+    {
+      "card": 201748,
+      "copies": 1,
+      "name": "Foltest's Pride"
+    },
+    {
+      "card": 203098,
+      "copies": 1,
+      "name": "King Henselt"
+    },
+    {
+      "card": 203050,
+      "copies": 1,
+      "name": "Raffard’s Vengeance"
+    },
+    {
+      "card": 122213,
+      "copies": 1,
+      "name": "Odrin"
+    },
+    {
+      "card": 122204,
+      "copies": 1,
+      "name": "Ves"
+    },
+    {
+      "card": 122202,
+      "copies": 1,
+      "name": "Priscilla"
+    },
+    {
+      "card": 202504,
+      "copies": 1,
+      "name": "Siege"
+    },
+    {
+      "card": 202503,
+      "copies": 1,
+      "name": "War Elephant"
+    },
+    {
+      "card": 122303,
+      "copies": 1,
+      "name": "Bombardment"
+    },
+    {
+      "card": 201659,
+      "copies": 1,
+      "name": "Winch"
+    }
+  ]
+}

@@ -1,0 +1,118 @@
+{
+  "id": "ng-status",
+  "faction": "nilfgaard",
+  "name": {
+    "en": "Masquerade",
+    "ru": "Маскарад"
+  },
+  "plan": "r1-cheap-long-r3",
+  "habits": [
+    "Statuses on one enemy row",
+    "Imposter on the best locked target"
+  ],
+  "leader": {
+    "card": 202573,
+    "name": "Imposter"
+  },
+  "stratagem": {
+    "card": 202140,
+    "name": "Tactical Advantage"
+  },
+  "cards": [
+    {
+      "card": 162305,
+      "copies": 2,
+      "name": "Deithwen Arbalest"
+    },
+    {
+      "card": 162312,
+      "copies": 2,
+      "name": "Alba Spearman"
+    },
+    {
+      "card": 202547,
+      "copies": 2,
+      "name": "Van Moorlehem Hunter"
+    },
+    {
+      "card": 202549,
+      "copies": 2,
+      "name": "Hunting Pack"
+    },
+    {
+      "card": 202551,
+      "copies": 2,
+      "name": "Thirsty Dame"
+    },
+    {
+      "card": 201616,
+      "copies": 2,
+      "name": "Master of Disguise"
+    },
+    {
+      "card": 202245,
+      "copies": 2,
+      "name": "Menagerie Keeper"
+    },
+    {
+      "card": 202227,
+      "copies": 1,
+      "name": "Undying Thirst"
+    },
+    {
+      "card": 113319,
+      "copies": 1,
+      "name": "Dimeritium Shackles"
+    },
+    {
+      "card": 202545,
+      "copies": 1,
+      "name": "Philippe van Moorlehem"
+    },
+    {
+      "card": 202543,
+      "copies": 1,
+      "name": "Vincent van Moorlehem"
+    },
+    {
+      "card": 202544,
+      "copies": 1,
+      "name": "Masquerade Ball"
+    },
+    {
+      "card": 202546,
+      "copies": 1,
+      "name": "Van Moorlehem's Cupbearer"
+    },
+    {
+      "card": 202235,
+      "copies": 1,
+      "name": "Vivienne de Tabris"
+    },
+    {
+      "card": 203240,
+      "copies": 1,
+      "name": "Admiral Rompally"
+    },
+    {
+      "card": 201662,
+      "copies": 1,
+      "name": "Cadaverine"
+    },
+    {
+      "card": 162208,
+      "copies": 1,
+      "name": "Auckes"
+    },
+    {
+      "card": 202660,
+      "copies": 1,
+      "name": "Fergus var Emreis"
+    },
+    {
+      "card": 162207,
+      "copies": 1,
+      "name": "Vanhemar"
+    }
+  ]
+}

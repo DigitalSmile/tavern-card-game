@@ -1,0 +1,12 @@
+{
+  "id": "nr-starter",
+  "faction": "northern-realms",
+  "name": {
+    "en": "Siege Engineers",
+    "ru": "Осадные инженеры"
+  },
+  "starter": "northern-realms",
+  "habits": [
+    "Highest points per provision first"
+  ]
+}

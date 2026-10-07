@@ -1,0 +1,113 @@
+{
+  "id": "nr-commandos",
+  "faction": "northern-realms",
+  "name": {
+    "en": "Blue Stripes",
+    "ru": "Синие Полоски"
+  },
+  "plan": "r1-tempo-bleed",
+  "habits": [
+    "Bronze Soldier engines first",
+    "Mobilization on the best one"
+  ],
+  "leader": {
+    "card": 200170,
+    "name": "Mobilization"
+  },
+  "stratagem": {
+    "card": 202140,
+    "name": "Tactical Advantage"
+  },
+  "cards": [
+    {
+      "card": 122311,
+      "copies": 2,
+      "name": "Blue Stripes Commando"
+    },
+    {
+      "card": 122310,
+      "copies": 2,
+      "name": "Blue Stripes Scout"
+    },
+    {
+      "card": 122313,
+      "copies": 2,
+      "name": "Dun Banner"
+    },
+    {
+      "card": 122214,
+      "copies": 2,
+      "name": "Kaedweni Sergeant"
+    },
+    {
+      "card": 200299,
+      "copies": 2,
+      "name": "Temerian Drummer"
+    },
+    {
+      "card": 200171,
+      "copies": 2,
+      "name": "Tridam Infantry"
+    },
+    {
+      "card": 203157,
+      "copies": 2,
+      "name": "Reaver Scout"
+    },
+    {
+      "card": 201777,
+      "copies": 1,
+      "name": "Roche: Merciless"
+    },
+    {
+      "card": 122102,
+      "copies": 1,
+      "name": "Vernon Roche"
+    },
+    {
+      "card": 200529,
+      "copies": 1,
+      "name": "Ronvid the Incessant"
+    },
+    {
+      "card": 203154,
+      "copies": 1,
+      "name": "Boholt"
+    },
+    {
+      "card": 203155,
+      "copies": 1,
+      "name": "Kennet and Gar"
+    },
+    {
+      "card": 122101,
+      "copies": 1,
+      "name": "Bloody Baron"
+    },
+    {
+      "card": 202250,
+      "copies": 1,
+      "name": "Queen Adalia"
+    },
+    {
+      "card": 123201,
+      "copies": 1,
+      "name": "Reinforcements"
+    },
+    {
+      "card": 202151,
+      "copies": 1,
+      "name": "Falibor"
+    },
+    {
+      "card": 113207,
+      "copies": 1,
+      "name": "Commander's Horn"
+    },
+    {
+      "card": 202420,
+      "copies": 1,
+      "name": "Mad Charge"
+    }
+  ]
+}

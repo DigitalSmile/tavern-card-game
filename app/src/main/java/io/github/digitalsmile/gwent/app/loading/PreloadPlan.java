@@ -6,6 +6,7 @@ import io.github.digitalsmile.gwent.app.card.face.PortraitMarks;
 import io.github.digitalsmile.gwent.app.flow.FlowController;
 import io.github.digitalsmile.gwent.cards.starter.StarterDeck;
 import io.github.digitalsmile.gwent.render.card.CardLook;
+import io.github.digitalsmile.gwent.roster.deck.PredefinedDeck;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.replay.DeckList;
 
@@ -89,7 +90,7 @@ public record PreloadPlan(List<Long> faces, List<Portrait> portraits) {
                                       Function<CardDef, PortraitMarks> marks) {
         flow.open();
         var decks = flow.profile().map(_ -> {
-            var choices = flow.freePlayChoices();
+            var choices = flow.freePlayChoices(PredefinedDeck.ENGLISH);
             var opponent = choices.get(FlowController.opponent(choices, 0));
             return List.of(DeckList.of(choices.getFirst().deck()), DeckList.of(opponent.deck()));
         }).orElseGet(() -> flow.starters().stream().map(StarterDeck::list).toList());

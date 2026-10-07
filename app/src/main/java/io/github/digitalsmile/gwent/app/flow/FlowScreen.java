@@ -136,6 +136,11 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
         return "free-" + side + "-" + index;
     }
 
+    /// The id of free play's button that shows `faction`'s decks for `side`.
+    public static String factionId(String side, Faction faction) {
+        return "free-" + side + "-faction-" + faction.name().toLowerCase(Locale.ROOT).replace('_', '-');
+    }
+
     /// The id of free play's button that picks `tier`.
     public static String tierId(Tier tier) {
         return "free-ai-" + tier.name().toLowerCase(Locale.ROOT);
@@ -427,14 +432,16 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
             var lines = new ArrayList<Widget>();
             lines.add(title(Msg.FREE_TITLE));
             lines.add(new Text(texts().get(Msg.FREE_PROMPT), Attributes.NONE.classes("home-label")));
-            var choices = flow.freePlayChoices();
+            var choices = flow.freePlayChoices(settings.language().code());
             yours = Math.clamp(yours, 0, choices.size() - 1);
             if (theirs < 0 || theirs >= choices.size()) {
                 theirs = FlowController.opponent(choices, yours);
             }
             lines.add(new Text(texts().get(Msg.FREE_YOURS), Attributes.NONE.classes("home-label")));
+            lines.add(factionRow("yours", choices, yours, index -> yours = index));
             lines.add(choiceRow("yours", choices, yours, index -> yours = index));
             lines.add(new Text(texts().get(Msg.FREE_OPPONENT), Attributes.NONE.classes("home-label")));
+            lines.add(factionRow("theirs", choices, theirs, index -> theirs = index));
             lines.add(choiceRow("theirs", choices, theirs, index -> theirs = index));
             lines.add(new Text(texts().get(Msg.FREE_AI), Attributes.NONE.classes("home-label")));
             var tiers = new ArrayList<Widget>();
@@ -471,19 +478,37 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
             return lines;
         }
 
+        /// The factions with decks for `side`; pressing one puts its first deck on that side.
+        private Widget factionRow(String side, List<DeckChoice> choices, int chosen, IntConsumer choose) {
+            var buttons = new ArrayList<Widget>();
+            var current = choices.get(chosen).faction();
+            for (var faction : choices.stream().map(DeckChoice::faction).distinct().toList()) {
+                boolean on = faction == current;
+                int first = choices.stream().map(DeckChoice::faction).toList().indexOf(faction);
+                buttons.add(new Button(faction(faction), () -> setState(() -> choose.accept(first))).disabled(on)
+                        .withAttributes(Attributes.NONE.id(factionId(side, faction)).classes(on ? "primary" : "outlined")));
+            }
+            return new Row(buttons, Attributes.NONE.classes("home-row"));
+        }
+
+        /// The decks of the chosen deck's faction for `side`: a Predefined deck by its name, a deck
+        /// of the player's with where it comes from.
         private Widget choiceRow(String side, List<DeckChoice> choices, int chosen, IntConsumer choose) {
             var buttons = new ArrayList<Widget>();
+            var faction = choices.get(chosen).faction();
             for (int i = 0; i < choices.size(); i++) {
                 int index = i;
                 var choice = choices.get(i);
+                if (choice.faction() != faction) {
+                    continue;
+                }
                 boolean on = i == chosen;
-                buttons.add(new Button(texts().get(Msg.FREE_CHOICE, choice.name(), faction(choice.faction()),
-                        texts().get(switch (choice.origin()) {
-                            case STARTER -> Msg.FREE_FROM_STARTER;
-                            case FREE_PLAY -> Msg.FREE_FROM_FREE_PLAY;
-                            case COLLECTION -> Msg.FREE_FROM_COLLECTION;
-                        })),
-                        () -> setState(() -> choose.accept(index))).disabled(on)
+                var label = switch (choice.origin()) {
+                    case PREDEFINED -> choice.name();
+                    case FREE_PLAY -> texts().get(Msg.FREE_CHOICE, choice.name(), texts().get(Msg.FREE_FROM_FREE_PLAY));
+                    case COLLECTION -> texts().get(Msg.FREE_CHOICE, choice.name(), texts().get(Msg.FREE_FROM_COLLECTION));
+                };
+                buttons.add(new Button(label, () -> setState(() -> choose.accept(index))).disabled(on)
                         .withAttributes(Attributes.NONE.id(choiceId(side, i)).classes(on ? "primary" : "outlined")));
             }
             return new Row(buttons, Attributes.NONE.classes("home-leaders"));

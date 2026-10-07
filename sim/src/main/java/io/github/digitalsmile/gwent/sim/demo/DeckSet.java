@@ -2,6 +2,8 @@ package io.github.digitalsmile.gwent.sim.demo;
 
 import io.github.digitalsmile.gwent.cards.data.CardData;
 import io.github.digitalsmile.gwent.cards.starter.StarterDecks;
+import io.github.digitalsmile.gwent.roster.deck.DeckPool;
+import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.deck.CardCatalog;
 import io.github.digitalsmile.gwent.rules.deck.Deck;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
@@ -53,7 +55,10 @@ public enum DeckSet {
     /// M2 slice 21: the Master Mirror and Merchants of Ofir sets (ADR 0033).
     MIRROR_AND_OFIR,
     /// M2 slice 22: the last in-scope cards (ADR 0034).
-    LAST_CARDS;
+    LAST_CARDS,
+    /// M9: game-flow's deck pool (ADR 0098), a Northern Realms deck against a Nilfgaard one, the pair
+    /// rotating with the match seed ([#deck0(long)]).
+    ROSTER;
 
     public Deck deck0() {
         requireCardData();
@@ -79,18 +84,33 @@ public enum DeckSet {
             case THRONEBREAKER -> ThronebreakerDecks.northernRealms();
             case MIRROR_AND_OFIR -> MirrorAndOfirDecks.northernRealms();
             case LAST_CARDS -> LastCardsDecks.northernRealms();
+            case ROSTER -> roster(Faction.NORTHERN_REALMS, 0);
         };
     }
 
     /// Player 0's deck for the match with `matchSeed`: [#deck0()], except for a set whose leader
-    /// abilities rotate.
+    /// abilities or decks rotate.
     public Deck deck0(long matchSeed) {
-        return this == LEADERS ? LeaderDecks.northernRealms(matchSeed) : deck0();
+        return switch (this) {
+            case LEADERS -> LeaderDecks.northernRealms(matchSeed);
+            case ROSTER -> roster(Faction.NORTHERN_REALMS, matchSeed);
+            default -> deck0();
+        };
     }
 
     /// Player 1's deck for the match with `matchSeed` (see [#deck0(long)]).
     public Deck deck1(long matchSeed) {
-        return this == LEADERS ? LeaderDecks.nilfgaard(matchSeed) : deck1();
+        return switch (this) {
+            case LEADERS -> LeaderDecks.nilfgaard(matchSeed);
+            case ROSTER -> roster(Faction.NILFGAARD, matchSeed / 8);
+            default -> deck1();
+        };
+    }
+
+    /// The pool's deck of `faction` that `seed` picks.
+    private static Deck roster(Faction faction, long seed) {
+        var decks = DeckPool.standard().of(faction);
+        return decks.get(Math.floorMod(seed, decks.size())).deck(ScriptedDecks.catalog());
     }
 
     public Deck deck1() {
@@ -117,6 +137,7 @@ public enum DeckSet {
             case THRONEBREAKER -> ThronebreakerDecks.nilfgaard();
             case MIRROR_AND_OFIR -> MirrorAndOfirDecks.nilfgaard();
             case LAST_CARDS -> LastCardsDecks.nilfgaard();
+            case ROSTER -> roster(Faction.NILFGAARD, 0);
         };
     }
 
@@ -149,7 +170,7 @@ public enum DeckSet {
 
     /// `vanilla`, `scripted`, `keywords`, `standard`, `utility`, `starter`, `progress`, `infused`,
     /// `leaders`, `base-set`, `shupe`, `faction-base`, `crimson-curse`, `way-of-the-witcher`, `iron-judgment`,
-    /// `price-of-power`, `uroboros`, `cursed-toad`, `thronebreaker`, `mirror-and-ofir` or `last-cards`,
+    /// `price-of-power`, `uroboros`, `cursed-toad`, `thronebreaker`, `mirror-and-ofir`, `last-cards` or `roster`,
     /// case-insensitive.
     public static DeckSet parse(String text) {
         return valueOf(text.strip().toUpperCase(Locale.ROOT).replace('-', '_'));

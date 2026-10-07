@@ -1,0 +1,118 @@
+{
+  "id": "nr-orders",
+  "faction": "northern-realms",
+  "name": {
+    "en": "Zealous Orders",
+    "ru": "Рьяные приказы"
+  },
+  "plan": "r1-tempo-bleed",
+  "habits": [
+    "Order units get Zeal the turn they land",
+    "Removal on engines"
+  ],
+  "leader": {
+    "card": 200168,
+    "name": "Inspired Zeal"
+  },
+  "stratagem": {
+    "card": 202140,
+    "name": "Tactical Advantage"
+  },
+  "cards": [
+    {
+      "card": 200540,
+      "copies": 2,
+      "name": "Aedirnian Mauler"
+    },
+    {
+      "card": 202153,
+      "copies": 2,
+      "name": "Lyrian Cavalry"
+    },
+    {
+      "card": 202652,
+      "copies": 2,
+      "name": "Kerack Marine"
+    },
+    {
+      "card": 202421,
+      "copies": 2,
+      "name": "Radovid's Royal Guards"
+    },
+    {
+      "card": 202155,
+      "copies": 2,
+      "name": "Lyrian Arbalest"
+    },
+    {
+      "card": 202156,
+      "copies": 2,
+      "name": "Lyrian Landsknecht"
+    },
+    {
+      "card": 202154,
+      "copies": 2,
+      "name": "Rivian Pikeman"
+    },
+    {
+      "card": 203262,
+      "copies": 1,
+      "name": "Onager"
+    },
+    {
+      "card": 202919,
+      "copies": 1,
+      "name": "Casting Contest"
+    },
+    {
+      "card": 202645,
+      "copies": 1,
+      "name": "Ildiko"
+    },
+    {
+      "card": 202113,
+      "copies": 1,
+      "name": "Black Rayla"
+    },
+    {
+      "card": 202648,
+      "copies": 1,
+      "name": "Egmund"
+    },
+    {
+      "card": 122209,
+      "copies": 1,
+      "name": "Trollololo"
+    },
+    {
+      "card": 202252,
+      "copies": 1,
+      "name": "Vissegerd"
+    },
+    {
+      "card": 122204,
+      "copies": 1,
+      "name": "Ves"
+    },
+    {
+      "card": 203091,
+      "copies": 1,
+      "name": "King Radovid V"
+    },
+    {
+      "card": 203282,
+      "copies": 1,
+      "name": "Radovid: Judgment"
+    },
+    {
+      "card": 122211,
+      "copies": 1,
+      "name": "Margarita Laux-Antille"
+    },
+    {
+      "card": 122205,
+      "copies": 1,
+      "name": "Síle de Tansarville"
+    }
+  ]
+}

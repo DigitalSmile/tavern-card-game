@@ -5,6 +5,7 @@ include(
     "rules",
     "cards",
     "profile",
+    "roster",
     "faces",
     "ai",
     "host",

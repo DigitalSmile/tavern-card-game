@@ -10,6 +10,7 @@ import io.github.digitalsmile.gwent.profile.store.Loaded;
 import io.github.digitalsmile.gwent.profile.store.Loaded.Found;
 import io.github.digitalsmile.gwent.profile.store.ProfileStore;
 import io.github.digitalsmile.gwent.profile.store.ProfileStoreException;
+import io.github.digitalsmile.gwent.roster.deck.DeckPool;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.replay.DeckList;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
@@ -108,12 +109,16 @@ class FlowControllerTest {
         store.save(old.withFreePlay(old.freePlay().add(thin).add(legal)));
         var flow = controller(store);
         flow.open();
-        var choices = flow.freePlayChoices();
-        assertEquals(List.of(StarterDecks.NORTHERN_REALMS.name(), StarterDecks.NILFGAARD.name(), "Legal",
-                StarterDecks.NORTHERN_REALMS.name()), choices.stream().map(DeckChoice::name).toList(),
-                "the starters, the playable free-play deck, the old collection's deck");
-        assertEquals(List.of(DeckChoice.Origin.STARTER, DeckChoice.Origin.STARTER, DeckChoice.Origin.FREE_PLAY,
-                DeckChoice.Origin.COLLECTION), choices.stream().map(DeckChoice::origin).toList());
+        var choices = flow.freePlayChoices("en");
+        var pool = DeckPool.standard().all();
+        assertEquals(pool.size() + 2, choices.size(), "the pool, the playable free-play deck, the old collection's deck");
+        assertEquals(pool.stream().map(deck -> deck.name("en")).toList(),
+                choices.subList(0, pool.size()).stream().map(DeckChoice::name).toList());
+        assertEquals(List.of("Legal", StarterDecks.NORTHERN_REALMS.name()),
+                choices.subList(pool.size(), choices.size()).stream().map(DeckChoice::name).toList());
+        assertEquals(List.of(DeckChoice.Origin.FREE_PLAY, DeckChoice.Origin.COLLECTION),
+                choices.subList(pool.size(), choices.size()).stream().map(DeckChoice::origin).toList());
+        assertEquals("Каэдвенская осада", flow.freePlayChoices("ru").get(1).name(), "named in the language asked");
         assertFalse(flow.decks().getFirst().playable());
     }
 
@@ -121,9 +126,9 @@ class FlowControllerTest {
     void theOpponentIsTheFirstChoiceOfAnotherFaction() {
         var flow = controller(store);
         flow.open();
-        var choices = flow.freePlayChoices();
-        assertEquals(1, FlowController.opponent(choices, 0));
-        assertEquals(0, FlowController.opponent(choices, 1));
+        var choices = flow.freePlayChoices("en");
+        assertEquals(8, FlowController.opponent(choices, 0), "the Nilfgaard starter against the Northern Realms one");
+        assertEquals(0, FlowController.opponent(choices, 8));
         var alone = List.of(choices.getFirst());
         assertEquals(0, FlowController.opponent(alone, 0), "nobody else: the same");
     }

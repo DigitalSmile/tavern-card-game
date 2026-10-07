@@ -1,0 +1,118 @@
+{
+  "id": "ng-lockup",
+  "faction": "nilfgaard",
+  "name": {
+    "en": "Imperial Prison",
+    "ru": "Имперская тюрьма"
+  },
+  "plan": "cards-first",
+  "habits": [
+    "Lock engines",
+    "Punish locked units"
+  ],
+  "leader": {
+    "card": 200162,
+    "name": "Imprisonment"
+  },
+  "stratagem": {
+    "card": 202542,
+    "name": "Collar"
+  },
+  "cards": [
+    {
+      "card": 200296,
+      "copies": 2,
+      "name": "Alba Armored Cavalry"
+    },
+    {
+      "card": 201616,
+      "copies": 2,
+      "name": "Master of Disguise"
+    },
+    {
+      "card": 201609,
+      "copies": 2,
+      "name": "Slave Hunter"
+    },
+    {
+      "card": 202547,
+      "copies": 2,
+      "name": "Van Moorlehem Hunter"
+    },
+    {
+      "card": 162305,
+      "copies": 2,
+      "name": "Deithwen Arbalest"
+    },
+    {
+      "card": 162308,
+      "copies": 2,
+      "name": "Impera Enforcers"
+    },
+    {
+      "card": 162318,
+      "copies": 2,
+      "name": "Nilfgaardian Knight"
+    },
+    {
+      "card": 113319,
+      "copies": 2,
+      "name": "Dimeritium Shackles"
+    },
+    {
+      "card": 162207,
+      "copies": 1,
+      "name": "Vanhemar"
+    },
+    {
+      "card": 162208,
+      "copies": 1,
+      "name": "Auckes"
+    },
+    {
+      "card": 162101,
+      "copies": 1,
+      "name": "Letho of Gulet"
+    },
+    {
+      "card": 162209,
+      "copies": 1,
+      "name": "Serrit"
+    },
+    {
+      "card": 162103,
+      "copies": 1,
+      "name": "Vattier de Rideaux"
+    },
+    {
+      "card": 203111,
+      "copies": 1,
+      "name": "Prophet"
+    },
+    {
+      "card": 200053,
+      "copies": 1,
+      "name": "Artefact Compression"
+    },
+    {
+      "card": 200087,
+      "copies": 1,
+      "name": "Dorregaray of Vole"
+    },
+    {
+      "card": 200031,
+      "copies": 1,
+      "name": "Leo Bonhart"
+    },
+    {
+      "card": 162105,
+      "copies": 1,
+      "name": "Vilgefortz"
+    },
+    {
+      "card": 162104,
+      "copies": 1,
+      "name": "Cahir Dyffryn"
+    }
+  ]
+}

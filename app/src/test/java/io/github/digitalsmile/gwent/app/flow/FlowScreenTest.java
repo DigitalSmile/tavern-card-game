@@ -28,6 +28,7 @@ import io.github.digitalsmile.gwent.profile.deck.SavedDeck;
 import io.github.digitalsmile.gwent.profile.store.FileProfileStore;
 import io.github.digitalsmile.gwent.profile.store.Loaded.Found;
 import io.github.digitalsmile.gwent.profile.store.ProfileStore;
+import io.github.digitalsmile.gwent.roster.deck.DeckPool;
 import io.github.digitalsmile.gwent.render.token.ColorTokens;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
@@ -118,7 +119,12 @@ class FlowScreenTest {
         assertFalse(disabled(FlowScreen.FREE_PLAY));
         click(FlowScreen.FREE_PLAY);
         assertTrue(disabled(FlowScreen.choiceId("yours", 0)), "the first starter deck is yours");
-        assertTrue(disabled(FlowScreen.choiceId("theirs", 1)), "against the other faction's");
+        assertTrue(disabled(FlowScreen.choiceId("theirs", 8)), "against the other faction's");
+        assertTrue(session.byId(FlowScreen.choiceId("yours", 8)).isEmpty(), "only the chosen faction's decks show");
+        click(FlowScreen.factionId("yours", Faction.NILFGAARD));
+        assertTrue(disabled(FlowScreen.choiceId("yours", 8)), "a faction puts its first deck on the side");
+        click(FlowScreen.choiceId("yours", 9));
+        assertTrue(disabled(FlowScreen.choiceId("yours", 9)));
     }
 
     @Test
@@ -191,7 +197,7 @@ class FlowScreenTest {
         assertEquals("New Nilfgaard deck", text(FlowScreen.freeDeckId(0, "title")), "back on free play");
         assertEquals(1, assertInstanceOf(Found.class, profiles.load()).profile().freePlay().size());
 
-        click(FlowScreen.choiceId("theirs", 0));
+        click(FlowScreen.factionId("theirs", Faction.NORTHERN_REALMS));
         click(FlowScreen.tierId(Tier.RANDOM));
         assertTrue(session.focus(FlowScreen.FREE_SEED));
         for (var key : List.of("4", "x", "2")) {
@@ -228,7 +234,9 @@ class FlowScreenTest {
         click(DeckBuilderView.entryId(first));
         click(DeckBuilderView.SAVE);
         assertEquals("24 of at least 25 cards", text(FlowScreen.freeDeckId(0, "status")));
-        assertTrue(session.byId(FlowScreen.choiceId("yours", 2)).isEmpty(), "an illegal deck is not offered");
+        var flow = new FlowController(profiles, CardData.standard().pool(), RuleSet.STANDARD);
+        flow.open();
+        assertEquals(DeckPool.standard().all().size(), flow.freePlayChoices("en").size(), "an illegal deck is not offered");
         click(FlowScreen.freeDeckId(0, "delete"));
         assertTrue(session.byId(FlowScreen.freeDeckId(0, "row")).isEmpty());
     }
