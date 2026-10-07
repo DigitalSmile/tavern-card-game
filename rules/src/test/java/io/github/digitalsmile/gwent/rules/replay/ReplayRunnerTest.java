@@ -53,7 +53,7 @@ class ReplayRunnerTest {
     private static final String GOLDEN_HASH = "92c69990d3de1ae5";
 
     private final Engine engine = new Engine();
-    private final ReplayRunner runner = new ReplayRunner(engine, RuleSet.STANDARD, TestCards.standardCatalog());
+    private final ReplayRunner runner = new ReplayRunner(engine, TestCards.standardCatalog());
 
     @Test
     void goldenReplayReachesTheRecordedHash() throws IOException {

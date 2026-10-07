@@ -145,6 +145,17 @@ public final class MatchSession {
         };
     }
 
+    /// The human gives the match up (ADR 0095) and returns the step's events as their Seat sees them.
+    ///
+    /// @throws IllegalStateException once the match is over
+    public List<Event> concede() {
+        deliberation = Optional.empty();
+        return switch (host.concede(Seat.FIRST)) {
+            case Applied _ -> settle();
+            case Rejected(String reason) -> throw new IllegalStateException(reason);
+        };
+    }
+
     /// The Character's next move to work out: the host's deliberation, taken now; its search may
     /// run on another thread. The answer goes to [#answer] with the same revision.
     public AiTurn aiTurn() {

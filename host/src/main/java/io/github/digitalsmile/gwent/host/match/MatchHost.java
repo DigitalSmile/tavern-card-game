@@ -102,6 +102,21 @@ public final class MatchHost {
         return new Applied(sequence - 1);
     }
 
+    /// `seat` gives the match up (ADR 0095): any Seat, whoever is to act; the other wins, and the
+    /// replay ends with the concession.
+    public Verdict concede(Seat seat) {
+        Objects.requireNonNull(seat, "seat");
+        if (over()) {
+            return new Rejected("the match is over");
+        }
+        var events = engine.concede(state, seat.player());
+        recorder.concede(seat.player());
+        prompted = false;
+        audit.check(state);
+        publish(redactor.redact(events, state));
+        return new Applied(sequence - 1);
+    }
+
     /// The decision of the Character to act, to be worked out anywhere; empty when the match is over
     /// or a player is to act.
     public Optional<Deliberation> deliberation() {

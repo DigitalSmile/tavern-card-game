@@ -34,6 +34,7 @@ import io.github.digitalsmile.gwent.rules.event.Event.ChargesChanged;
 import io.github.digitalsmile.gwent.rules.event.Event.ChoiceRequested;
 import io.github.digitalsmile.gwent.rules.event.Event.Chosen;
 import io.github.digitalsmile.gwent.rules.event.Event.CoinFlipped;
+import io.github.digitalsmile.gwent.rules.event.Event.Conceded;
 import io.github.digitalsmile.gwent.rules.event.Event.CooldownChanged;
 import io.github.digitalsmile.gwent.rules.event.Event.CooldownTicked;
 import io.github.digitalsmile.gwent.rules.event.Event.CounterChanged;
@@ -301,7 +302,8 @@ public final class Redactor {
             case OptionRequested(_, int source, _) -> List.of(source);
             case CoinFlipped _, RoundStarted _, DrawSkipped _, MulliganStarted _, MulliganEnded _, TurnStarted _,
                  DeckSorted _, DeckShuffled _, Passed _, TurnEnding _, TurnEnded _, RowEffectSpawned _,
-                 RowEffectTriggered _, RowEffectEnded _, RowEffectChanged _, RoundEnded _, MatchEnded _ -> List.of();
+                 RowEffectTriggered _, RowEffectEnded _, RowEffectChanged _, RoundEnded _, Conceded _,
+                 MatchEnded _ -> List.of();
         };
     }
 
@@ -392,7 +394,8 @@ public final class Redactor {
                     new OptionRequested(player, a(source), options);
             case CoinFlipped _, RoundStarted _, DrawSkipped _, MulliganStarted _, MulliganEnded _, TurnStarted _,
                  DeckSorted _, DeckShuffled _, Passed _, TurnEnding _, TurnEnded _, RowEffectSpawned _,
-                 RowEffectTriggered _, RowEffectEnded _, RowEffectChanged _, RoundEnded _, MatchEnded _ -> event;
+                 RowEffectTriggered _, RowEffectEnded _, RowEffectChanged _, RoundEnded _, Conceded _,
+                 MatchEnded _ -> event;
         };
     }
 

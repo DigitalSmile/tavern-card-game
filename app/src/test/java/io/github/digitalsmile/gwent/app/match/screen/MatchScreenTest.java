@@ -17,6 +17,7 @@ import dev.goldberry.offscreen.Session;
 import dev.goldberry.widget.Element;
 import dev.goldberry.widget.semantics.Role;
 
+import io.github.digitalsmile.gwent.app.match.hud.MatchResult;
 import io.github.digitalsmile.gwent.app.theme.GwentStyle;
 import io.github.digitalsmile.gwent.app.card.face.CardFaces;
 import io.github.digitalsmile.gwent.app.card.face.CardStyle;
@@ -249,6 +250,33 @@ class MatchScreenTest {
         settle();
         assertFalse(state.controller().session().isOver());
         assertTrue(session.byId(MatchHud.RESULT).isEmpty());
+    }
+
+    @Test
+    void aConcessionIsAskedOnceMoreThenShowsTheDefeat() {
+        var match = state.controller().session();
+        session.click(session.byId(MatchMenu.BUTTON).orElseThrow());
+        session.frame();
+        assertTrue(session.byId(MatchMenu.RESUME).isPresent());
+        session.click(session.byId(MatchMenu.CONCEDE).orElseThrow());
+        session.frame();
+        assertTrue(session.byId(MatchMenu.CONCEDE_QUESTION).isPresent(), "asked once more");
+        session.click(session.byId(MatchMenu.CONCEDE_CANCEL).orElseThrow());
+        session.frame();
+        assertFalse(match.isOver(), "taken back");
+        assertTrue(session.byId(MatchMenu.CONCEDE_QUESTION).isEmpty());
+        session.click(session.byId(MatchMenu.CONCEDE).orElseThrow());
+        session.frame();
+        session.click(session.byId(MatchMenu.CONCEDE_CONFIRM).orElseThrow());
+        session.frame();
+        assertTrue(match.isOver());
+        assertTrue(session.byId(MatchMenu.PANEL).isEmpty(), "the menu closes");
+        settle();
+        assertTrue(session.byId(MatchHud.RESULT).isPresent());
+        assertEquals(MatchResult.Verdict.DEFEAT, state.controller().status().result().orElseThrow().verdict());
+        session.click(session.byId(MatchMenu.BUTTON).orElseThrow());
+        session.frame();
+        assertTrue(session.byId(MatchMenu.CONCEDE).isEmpty(), "nothing to concede once it is over");
     }
 
     @Test

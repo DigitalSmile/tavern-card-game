@@ -28,6 +28,7 @@ import io.github.digitalsmile.gwent.rules.event.Event.CardMoved;
 import io.github.digitalsmile.gwent.rules.event.Event.Chosen;
 import io.github.digitalsmile.gwent.rules.event.Event.CardPlayed;
 import io.github.digitalsmile.gwent.rules.event.Event.CoinFlipped;
+import io.github.digitalsmile.gwent.rules.event.Event.Conceded;
 import io.github.digitalsmile.gwent.rules.event.Event.CooldownTicked;
 import io.github.digitalsmile.gwent.rules.event.Event.DrawSkipped;
 import io.github.digitalsmile.gwent.rules.event.Event.MatchEnded;
@@ -231,6 +232,24 @@ public final class Engine {
             case UseLeader _ -> useLeader(state, player, events);
         }
         return List.copyOf(events);
+    }
+
+    /// `player` gives up the match (ADR 0095): it ends now and the other player wins, whoever is
+    /// to act and whatever is pending. Not an [Action]: either player may concede at any time.
+    ///
+    /// @throws IllegalStateException once the match is over
+    public List<Event> concede(GameState state, int player) {
+        if (state.phase() == Phase.MATCH_OVER) {
+            throw new IllegalStateException("the match is over");
+        }
+        if (player != 0 && player != 1) {
+            throw new IllegalArgumentException("no player " + player);
+        }
+        var result = player == 0 ? Outcome.PLAYER_1_WINS : Outcome.PLAYER_0_WINS;
+        state.setPendingChoice(null);
+        state.setResult(result);
+        state.setPhase(Phase.MATCH_OVER);
+        return List.of(new Conceded(player), new MatchEnded(result, state.roundWins(0), state.roundWins(1)));
     }
 
     // ---------------------------------------------------------------- validation

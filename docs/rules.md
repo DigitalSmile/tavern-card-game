@@ -84,6 +84,7 @@ while (!state.isOver()) {
    After the card, its Deploy resolves. The turn ends by itself unless an order or the leader ability is still usable; then the player ends it with `EndTurn`. **Ending a turn** (also by passing or by the automatic pass) first counts down the Timers of the player's board units and fires those at 0 (patch 10.5: before every other turn-end effect). Then come the `TURN_ENDED` reactions and the turn-end effects of the units on the board at that point, a unit a Timer Summoned included, in board order: Vitality/Bleeding tick, Patience, "at the end of your turn" abilities. These may ask for a choice, which holds the turn half-ended (`state.endingTurn()`). Then `TurnEnded` follows, and the turn goes to the opponent, or back to the same player if the opponent has passed.
 6. **Round end** (both passed). Each side's score is the total power of the units on its two rows. The higher score wins the round. A tie gives both players a round win (`tieGivesBothRoundWin`). Then `RoundEnded(round, scores, outcome, round wins)` is emitted. All board cards go to their owner's graveyard (Doomed ones are banished; Resilient ones stay, see Effects): side 0 first, melee before ranged, left to right (`CardMoved`). This is no destruction, so no Deathwish. Power and armor reset to base (`PowerChanged` / `ArmorChanged` with cause `RESET`, only if they differ), and statuses, charges and cooldowns are cleared. Every row effect ends (`RowEffectEnded`).
 7. **Next round or match end.** The match ends (`MatchEnded(result)`, phase `MATCH_OVER`) when a player has `roundsToWin` (2) round wins or `maxRounds` (3) rounds have been played. The result compares round wins, so both players at 2 is a draw. Otherwise the round winner starts the next round. After a tied round, the player who did **not** start the tied round starts.
+8. **Concession** (ADR 0095). Either player may concede at any time, also on the other's turn or with a choice open (`Engine.concede`, not an action). The match ends at once, the other player wins, and the round wins stay as they are (`Conceded`, `MatchEnded`).
 
 ## Effects (M2)
 
@@ -282,6 +283,7 @@ CardScript.builder()
 | `Passed(player, automatic)` | Player passed; `automatic` when the hand was empty |
 | `TurnEnded(player)` | Turn over |
 | `RoundEnded(round, score0, score1, outcome, roundWins0, roundWins1)` | Round scored |
+| `Conceded(player)` | `player` gave the match up (`Engine.concede`, not an action: either player, at any time; ADR 0095); a `MatchEnded` for the other player follows |
 | `MatchEnded(result, roundWins0, roundWins1)` | Match over |
 
 Events include hidden information (drawn card ids). Hiding the opponent's cards is the view's job; the console's `EventNarrator` does it.
@@ -303,11 +305,12 @@ Events include hidden information (drawn card ids). Hiding the opponent's cards 
 
 ## Replays and invariants
 
-A replay is a seed, both decks as card ids, and the action list. The text format (`ReplayFormat`):
+A replay is the ruleset, a seed, both decks as card ids, the action list and a concession, if any (ADR 0095). The text format (`ReplayFormat`), version 2:
 
 ```
-gwent-replay 1
+gwent-replay 2
 seed 2026
+rules rounds-to-win 2 max-rounds 3 row-limit 9 hand-limit 10 initial-draw 10 round-draw 3 first-mulligans 3 second-mulligans 2 later-mulligans 2 extra-mulligans 1 tie-gives-both true min-deck-size 25 min-units 13 base-provisions 150 bronze-copies 2 gold-copies 1 stratagems 1 variants none
 deck 0 leader 100 stratagem 101 cards 1000 1000 1001 …
 deck 1 leader 200 stratagem 101 cards 2000 2000 2001 …
 action mulligan 4
@@ -318,10 +321,11 @@ action order 12
 action special 7
 action end-turn
 action pass
+concede 1
 end
 ```
 
-`ReplayRunner.run(replay)` re-applies the replay and returns the final hash; replays of scripted matches need an engine with the same scripts. The golden replay `rules/src/test/resources/golden/m1-vanilla.replay` must reach the hash in `ReplayRunnerTest.GOLDEN_HASH` (changed twice on 2026-10-03 when the hash gained the turn counter, board data, timers, Vitality/Bleeding and the turn-ending flag; and a third time when leaders and stratagems became instances and the coin flip winner's stratagem started taking a melee slot).
+The `rules` line names every number of the `RuleSet` and its variants (`none`, or labels separated by commas). A `concede <player>` line may follow the last action. Version 1 had neither; it reads as the standard ruleset. `ReplayRunner.run(replay)` re-applies the replay under its own ruleset, then the concession, and returns the final hash; replays of scripted matches need an engine with the same scripts. The golden replay `rules/src/test/resources/golden/m1-vanilla.replay` must reach the hash in `ReplayRunnerTest.GOLDEN_HASH` (changed twice on 2026-10-03 when the hash gained the turn counter, board data, timers, Vitality/Bleeding and the turn-ending flag; and a third time when leaders and stratagems became instances and the coin flip winner's stratagem started taking a melee slot).
 
 `InvariantChecker.check(state)` verifies:
 

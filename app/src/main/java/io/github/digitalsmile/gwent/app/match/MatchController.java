@@ -277,6 +277,19 @@ public final class MatchController {
         }
     }
 
+    /// The human gives the match up (ADR 0095): the change ends it, and an answer the AI is still
+    /// working out is dropped.
+    public void concede() {
+        if (session.isOver()) {
+            return;
+        }
+        selected = OptionalInt.empty();
+        message = Optional.empty();
+        aiPending = OptionalLong.empty();
+        var before = table;
+        changed(before, session.concede());
+    }
+
     /// The AI's turn to work out, when it is due and not being worked out already. The answer goes
     /// to [#aiAnswered].
     public Optional<AiTurn> aiTurnIfDue() {

@@ -10,10 +10,13 @@ import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
 import io.github.digitalsmile.gwent.rules.action.Action.PlaySpecial;
 import io.github.digitalsmile.gwent.rules.action.Action.UseLeader;
 import io.github.digitalsmile.gwent.rules.action.Action.UseOrder;
+import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
+import io.github.digitalsmile.gwent.rules.ruleset.RuleVariant;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.OptionalInt;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -38,8 +41,12 @@ class ReplayFormatTest {
         var text = ReplayFormat.write(new Replay(42, new DeckList(100, 101, List.of(1, 2)),
                 new DeckList(200, 201, List.of(3)), List.of(new PlayCard(12, Row.MELEE, 0), new Pass())));
         assertEquals("""
-                gwent-replay 1
+                gwent-replay 2
                 seed 42
+                rules rounds-to-win 2 max-rounds 3 row-limit 9 hand-limit 10 initial-draw 10 round-draw 3 \
+                first-mulligans 3 second-mulligans 2 later-mulligans 2 extra-mulligans 1 tie-gives-both true \
+                min-deck-size 25 min-units 13 base-provisions 150 bronze-copies 2 gold-copies 1 stratagems 1 \
+                variants none
                 deck 0 leader 100 stratagem 101 cards 1 2
                 deck 1 leader 200 stratagem 201 cards 3
                 action play 12 melee 0
@@ -64,11 +71,40 @@ class ReplayFormatTest {
     }
 
     @Test
+    void theRulesAndAConcessionRoundTrip() {
+        var rules = RuleSet.STANDARD.with(RuleVariant.values());
+        var replay = new Replay(rules, 7, new DeckList(100, 101, List.of(1)), new DeckList(200, 201, List.of(2)),
+                List.of(new EndMulligan()), OptionalInt.of(1));
+        var text = ReplayFormat.write(replay);
+        assertTrue(text.contains("\nconcede 1\nend\n"), text);
+        assertEquals(replay, ReplayFormat.parse(text));
+        assertEquals(RuleSet.STANDARD, ReplayFormat.parse(ReplayFormat.write(sample())).rules());
+    }
+
+    @Test
+    void aVersionOneReplayReadsAsTheStandardRules() {
+        var text = """
+                gwent-replay 1
+                seed 42
+                deck 0 leader 100 stratagem 101 cards 1 2
+                deck 1 leader 200 stratagem 201 cards 3
+                action pass
+                end
+                """;
+        var replay = ReplayFormat.parse(text);
+        assertEquals(RuleSet.STANDARD, replay.rules());
+        assertEquals(List.of(new Pass()), replay.actions());
+        assertTrue(replay.conceded().isEmpty());
+        assertThrows(ReplayFormatException.class, () -> ReplayFormat.parse(text.replace("end\n", "concede 0\nend\n")),
+                "version 1 has no concessions");
+    }
+
+    @Test
     void reportsTheLineOfAnError() {
         var lines = ReplayFormat.write(sample()).split("\n");
-        lines[4] = "action dance 3";
+        lines[5] = "action dance 3";
         var error = assertThrows(ReplayFormatException.class, () -> ReplayFormat.parse(String.join("\n", lines)));
-        assertEquals(5, error.line());
+        assertEquals(6, error.line());
         assertTrue(error.getMessage().contains("dance"));
     }
 
@@ -76,7 +112,15 @@ class ReplayFormatTest {
     void rejectsMalformedInput() {
         var valid = ReplayFormat.write(sample());
         List<String> broken = List.of(
-                valid.replace("gwent-replay 1", "gwent-replay 2"),
+                valid.replace("gwent-replay 2", "gwent-replay 3"),
+                valid.replace("max-rounds 3", "max-rounds x"),
+                valid.replace("max-rounds 3", "max-turns 3"),
+                valid.replace("max-rounds 3", "max-rounds 1"),
+                valid.replace("tie-gives-both true", "tie-gives-both maybe"),
+                valid.replace("variants none", "variants nonsense"),
+                valid.replace("end\n", "concede 2\nend\n"),
+                valid.replace("end\n", "concede 0\naction pass\nend\n"),
+                valid.replace("gwent-replay 2", "gwent-replay 1"),
                 valid.replace("seed -42", "seed x"),
                 valid.replace("deck 1 ", "deck 0 "),
                 valid.replace("stratagem 101 cards 1 1 2", "cards 1 1 2"),

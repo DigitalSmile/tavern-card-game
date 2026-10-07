@@ -10,6 +10,7 @@ import io.github.digitalsmile.gwent.rules.event.Event.CardPlayed;
 import io.github.digitalsmile.gwent.rules.event.Event.CardSpawned;
 import io.github.digitalsmile.gwent.rules.event.Event.CardSummoned;
 import io.github.digitalsmile.gwent.rules.event.Event.CoinFlipped;
+import io.github.digitalsmile.gwent.rules.event.Event.Conceded;
 import io.github.digitalsmile.gwent.rules.event.Event.MatchEnded;
 import io.github.digitalsmile.gwent.rules.event.Event.MulliganSwapped;
 import io.github.digitalsmile.gwent.rules.event.Event.OrderUsed;
@@ -68,6 +69,7 @@ public final class EventLines {
             case CardSummoned(int _, int cardId, int side, var _, int _) ->
                     Phrase.of(side == viewer ? Msg.LOG_SUMMONED_YOURS : Msg.LOG_SUMMONED_THEIRS, Phrase.card(cardId));
             case Passed(int player, boolean _) -> Phrase.of(player == viewer ? Msg.LOG_YOU_PASS : Msg.LOG_OPPONENT_PASSES);
+            case Conceded(int player) -> Phrase.of(player == viewer ? Msg.LOG_YOU_CONCEDE : Msg.LOG_OPPONENT_CONCEDES);
             case RoundEnded(int round, int score0, int score1, var outcome, int _, int _) ->
                     Phrase.of(Msg.LOG_ROUND_ENDED, round, viewer == 0 ? score0 : score1, viewer == 0 ? score1 : score0,
                             Phrase.of(roundVerdict(outcome, viewer)));

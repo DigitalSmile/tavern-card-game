@@ -3,6 +3,7 @@ package io.github.digitalsmile.gwent.app.match;
 import io.github.digitalsmile.gwent.ai.agent.RandomAgent;
 import io.github.digitalsmile.gwent.app.match.browse.CardFilter;
 import io.github.digitalsmile.gwent.app.match.history.PlayHistory;
+import io.github.digitalsmile.gwent.app.match.hud.MatchResult;
 import io.github.digitalsmile.gwent.app.match.input.Target;
 import io.github.digitalsmile.gwent.app.match.view.MatchProjection;
 import io.github.digitalsmile.gwent.app.match.view.TableSide;
@@ -12,6 +13,7 @@ import io.github.digitalsmile.gwent.rules.action.Action.Pass;
 import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
 import io.github.digitalsmile.gwent.rules.engine.MatchSetup;
+import io.github.digitalsmile.gwent.rules.event.Event.Conceded;
 import io.github.digitalsmile.gwent.rules.event.Event;
 import io.github.digitalsmile.gwent.rules.fixture.TestCards;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
@@ -186,6 +188,23 @@ class MatchControllerTest {
         assertTrue(controller.dropIndex(new Target.OnLane(Lane.PLAYER_MELEE, 0)).isEmpty(), "nothing held");
         int theirs = state.cards(MatchSession.AI, Zone.HAND)[0];
         assertFalse(controller.pickUp(theirs), "not the opponent's cards");
+    }
+
+    @Test
+    void aConcessionEndsTheMatchAsADefeat() {
+        var controller = humanTurn(19);
+        var session = controller.session();
+        controller.concede();
+        assertTrue(session.isOver());
+        var result = controller.status().result().orElseThrow();
+        assertEquals(MatchResult.Verdict.DEFEAT, result.verdict());
+        assertTrue(controller.log().contains("You concede the match."), controller.log().toString());
+        var change = controller.takeChange().orElseThrow();
+        assertTrue(change.events().contains(new Conceded(MatchSession.HUMAN)));
+        int lines = controller.log().size();
+        controller.concede();
+        assertEquals(lines, controller.log().size(), "once is enough");
+        assertTrue(session.replay().conceded().isPresent());
     }
 
     @Test

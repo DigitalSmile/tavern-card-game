@@ -21,6 +21,7 @@ import io.github.digitalsmile.gwent.rules.event.Event.ChargesChanged;
 import io.github.digitalsmile.gwent.rules.event.Event.ChoiceRequested;
 import io.github.digitalsmile.gwent.rules.event.Event.Chosen;
 import io.github.digitalsmile.gwent.rules.event.Event.CoinFlipped;
+import io.github.digitalsmile.gwent.rules.event.Event.Conceded;
 import io.github.digitalsmile.gwent.rules.event.Event.CooldownChanged;
 import io.github.digitalsmile.gwent.rules.event.Event.CooldownTicked;
 import io.github.digitalsmile.gwent.rules.event.Event.CounterChanged;
@@ -241,6 +242,7 @@ public final class EventNarrator {
                             + (viewer == 0 ? score1 : score0) + ". " + roundVerdict(outcome)
                             + " Rounds won: you " + (viewer == 0 ? wins0 : wins1)
                             + ", opponent " + (viewer == 0 ? wins1 : wins0) + ".";
+            case Conceded(int player) -> player == viewer ? "You concede the match." : "The opponent concedes the match.";
             case MatchEnded(Outcome result, _, _) -> "*** Match over: " + matchVerdict(result) + " ***";
         };
     }

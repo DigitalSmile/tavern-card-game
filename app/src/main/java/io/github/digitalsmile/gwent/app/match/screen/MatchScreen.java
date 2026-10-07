@@ -206,6 +206,7 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
         private boolean afterDrag;
         private Settings settings;
         private boolean menuOpen;
+        private boolean conceding;
         private Optional<Image> portrait = Optional.empty();
         private Optional<Portrayed> portrayed = Optional.empty();
         /// A premium card shown whole (ADR 0073): the card whose inspect stream plays, its player,
@@ -304,8 +305,11 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
                         () -> setState(() -> browsing = Optional.empty())));
             });
             portrayCards(shown);
+            var concession = controller.session().isOver() ? Optional.<MatchMenu.Concession>empty()
+                    : Optional.of(new MatchMenu.Concession(() -> setState(() -> conceding = true), this::concede,
+                    () -> setState(() -> conceding = false), conceding));
             var menu = new MatchMenu.Actions(this::toggleMenu, this::language, this::cards, this::premium,
-                    this::restart, widget().leave(), widget().exit());
+                    this::restart, widget().leave(), widget().exit(), concession);
             layers.add(MatchMenu.button(texts(), menu));
             controller.inspection().ifPresent(details -> layers.add(
                     InspectView.of(details, portrait, moving(), texts(), widget().inks(), this::closeInspection)));
@@ -399,7 +403,21 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
         }
 
         private void toggleMenu() {
-            setState(() -> menuOpen = !menuOpen);
+            setState(() -> {
+                menuOpen = !menuOpen;
+                conceding = false;
+            });
+        }
+
+        /// The human gives the match up (ADR 0095): the menu closes and the result follows.
+        private void concede() {
+            setState(() -> {
+                menuOpen = false;
+                conceding = false;
+                letGoOfPass();
+                controller.concede();
+                advance();
+            });
         }
 
         /// What a key does in the match (ADR 0087). With the menu open only Esc does anything; behind

@@ -21,10 +21,12 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Consumer;
 
-/// The match's menu (ADR 0048, ADR 0049): a button in the HUD's corner and, while open, the settings
-/// panel on a scrim that stops the pointer. The panel offers the languages (each named in itself, the
-/// current one pressed), the card styles, which premium cards play (ADR 0072), a new match, the way
-/// back to the main menu (ADR 0076), quitting the game (ADR 0082), and closing it. Placed by `match.css`.
+/// The match's pause menu (ADR 0048, ADR 0049, ADR 0095): a button in the HUD's corner and, while
+/// open, the panel on a scrim that stops the pointer. The panel offers Resume and, while the match
+/// goes on, Concede (asked once more before it counts); then the settings: the languages (each named
+/// in itself, the current one pressed), the card styles, which premium cards play (ADR 0072); then a
+/// new match, the way back to the main menu (ADR 0076), quitting the game (ADR 0082), and closing
+/// it. Placed by `match.css`.
 public final class MatchMenu {
 
     public static final String BUTTON = "menu-button";
@@ -36,6 +38,11 @@ public final class MatchMenu {
     public static final String EXIT = "menu-exit";
     public static final String NOTE = "menu-note";
     public static final String PREMIUM_NOTE = "menu-premium-note";
+    public static final String RESUME = "menu-resume";
+    public static final String CONCEDE = "menu-concede";
+    public static final String CONCEDE_QUESTION = "menu-concede-question";
+    public static final String CONCEDE_CONFIRM = "menu-concede-confirm";
+    public static final String CONCEDE_CANCEL = "menu-concede-cancel";
 
     private MatchMenu() {
     }
@@ -49,9 +56,10 @@ public final class MatchMenu {
     /// @param newMatch starts a new match
     /// @param leave    leaves the match for the main menu (ADR 0076), when there is one
     /// @param exit     quits the game (ADR 0082), when the game can
+    /// @param concede  gives the match up (ADR 0095), while it goes on
     public record Actions(Runnable toggle, Consumer<Language> language, Consumer<CardStyle> cards,
                           Consumer<PremiumPolicy> premium, Runnable newMatch, Optional<Runnable> leave,
-                          Optional<Runnable> exit) {
+                          Optional<Runnable> exit, Optional<Concession> concede) {
 
         public Actions {
             Objects.requireNonNull(toggle, "toggle");
@@ -61,6 +69,14 @@ public final class MatchMenu {
             Objects.requireNonNull(newMatch, "newMatch");
             Objects.requireNonNull(leave, "leave");
             Objects.requireNonNull(exit, "exit");
+            Objects.requireNonNull(concede, "concede");
+        }
+
+        /// The actions of a match that cannot be conceded.
+        public Actions(Runnable toggle, Consumer<Language> language, Consumer<CardStyle> cards,
+                       Consumer<PremiumPolicy> premium, Runnable newMatch, Optional<Runnable> leave,
+                       Optional<Runnable> exit) {
+            this(toggle, language, cards, premium, newMatch, leave, exit, Optional.empty());
         }
 
         /// The actions of a match that cannot quit the game.
@@ -73,6 +89,21 @@ public final class MatchMenu {
         public Actions(Runnable toggle, Consumer<Language> language, Consumer<CardStyle> cards,
                        Consumer<PremiumPolicy> premium, Runnable newMatch) {
             this(toggle, language, cards, premium, newMatch, Optional.empty(), Optional.empty());
+        }
+    }
+
+    /// Concede and its question (ADR 0095).
+    ///
+    /// @param ask     asks whether the match is to be given up
+    /// @param confirm gives it up
+    /// @param cancel  takes the question back
+    /// @param asking  whether the question is up
+    public record Concession(Runnable ask, Runnable confirm, Runnable cancel, boolean asking) {
+
+        public Concession {
+            Objects.requireNonNull(ask, "ask");
+            Objects.requireNonNull(confirm, "confirm");
+            Objects.requireNonNull(cancel, "cancel");
         }
     }
 
@@ -103,6 +134,22 @@ public final class MatchMenu {
     public static Widget panel(Settings settings, Texts texts, Actions actions, boolean artwork, boolean premium) {
         var lines = new ArrayList<Widget>();
         lines.add(new Text(texts.get(Msg.MENU_TITLE), Attributes.NONE.classes("menu-title")));
+        var pause = new ArrayList<Widget>();
+        pause.add(new Button(texts.get(Msg.MENU_RESUME), actions.toggle())
+                .withAttributes(Attributes.NONE.id(RESUME).classes("primary")));
+        actions.concede().filter(concession -> !concession.asking()).ifPresent(concession -> pause.add(
+                new Button(texts.get(Msg.MENU_CONCEDE), concession.ask()).withAttributes(Attributes.NONE.id(CONCEDE))));
+        lines.add(new Row(pause, Attributes.NONE.classes("menu-buttons")));
+        actions.concede().filter(Concession::asking).ifPresent(concession -> {
+            lines.add(new Text(texts.get(Msg.CONCEDE_QUESTION), Attributes.NONE.id(CONCEDE_QUESTION).classes("menu-note")));
+            lines.add(new Row(List.of(
+                    new Button(texts.get(Msg.MENU_CONCEDE), concession.confirm())
+                            .withAttributes(Attributes.NONE.id(CONCEDE_CONFIRM)),
+                    new Button(texts.get(Msg.CONCEDE_CANCEL), concession.cancel())
+                            .withAttributes(Attributes.NONE.id(CONCEDE_CANCEL).classes("outlined"))),
+                    Attributes.NONE.classes("menu-buttons")));
+        });
+        lines.add(new Text(texts.get(Msg.MENU_SETTINGS), Attributes.NONE.classes("menu-title")));
         lines.add(new Text(texts.get(Msg.MENU_LANGUAGE), Attributes.NONE.classes("menu-label")));
         var languages = new ArrayList<Widget>();
         for (var language : Language.values()) {

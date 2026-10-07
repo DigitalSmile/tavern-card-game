@@ -27,6 +27,9 @@ public enum Msg {
     LOG_SUMMONED_THEIRS,
     LOG_YOU_PASS,
     LOG_OPPONENT_PASSES,
+    // A concession (ADR 0095).
+    LOG_YOU_CONCEDE,
+    LOG_OPPONENT_CONCEDES,
     LOG_ROUND_ENDED,
     LOG_MATCH_ENDED,
     A_CARD,
@@ -168,6 +171,12 @@ public enum Msg {
     MENU_LEAVE,
     // Quitting the game (ADR 0082).
     MENU_EXIT,
+    // The pause menu (ADR 0095).
+    MENU_SETTINGS,
+    MENU_RESUME,
+    MENU_CONCEDE,
+    CONCEDE_QUESTION,
+    CONCEDE_CANCEL,
 
     // The card picker (ADR 0057).
     PICK_MULLIGAN,

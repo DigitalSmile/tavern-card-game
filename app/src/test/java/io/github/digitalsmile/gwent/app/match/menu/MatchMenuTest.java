@@ -6,6 +6,7 @@ package io.github.digitalsmile.gwent.app.match.menu;
 import dev.goldberry.offscreen.Offscreen;
 import dev.goldberry.offscreen.Session;
 import dev.goldberry.widget.Widget;
+import dev.goldberry.widgets.text.Text;
 
 import io.github.digitalsmile.gwent.app.theme.GwentStyle;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
@@ -55,6 +56,42 @@ class MatchMenuTest {
         assertEquals(1, left.get());
         session.click(session.byId(MatchMenu.EXIT).orElseThrow());
         assertEquals(1, exited.get(), "Exit quits the game");
+    }
+
+    @Test
+    void resumeClosesAndConcedeAsksOnceMore() {
+        var toggled = new AtomicInteger();
+        var asked = new AtomicInteger();
+        var conceded = new AtomicInteger();
+        var cancelled = new AtomicInteger();
+        var concession = new MatchMenu.Concession(asked::incrementAndGet, conceded::incrementAndGet,
+                cancelled::incrementAndGet, false);
+        var actions = new MatchMenu.Actions(toggled::incrementAndGet, _ -> {
+        }, _ -> {
+        }, _ -> {
+        }, () -> {
+        }, Optional.empty(), Optional.empty(), Optional.of(concession));
+        show(MatchMenu.panel(Settings.DEFAULT, Texts.english(), actions, true, true));
+        session.click(session.byId(MatchMenu.RESUME).orElseThrow());
+        assertEquals(1, toggled.get(), "Resume closes the menu");
+        session.click(session.byId(MatchMenu.CONCEDE).orElseThrow());
+        assertEquals(1, asked.get());
+        assertEquals(0, conceded.get(), "not before the question");
+        assertTrue(session.byId(MatchMenu.CONCEDE_QUESTION).isEmpty());
+        session.close();
+        var asking = new MatchMenu.Actions(toggled::incrementAndGet, _ -> {
+        }, _ -> {
+        }, _ -> {
+        }, () -> {
+        }, Optional.empty(), Optional.empty(), Optional.of(new MatchMenu.Concession(asked::incrementAndGet,
+                conceded::incrementAndGet, cancelled::incrementAndGet, true)));
+        show(MatchMenu.panel(Settings.DEFAULT, Texts.english(), asking, true, true));
+        assertTrue(session.byId(MatchMenu.CONCEDE).isEmpty());
+        assertEquals("Concede the match? It counts as a defeat.", ((Text) session.byId(MatchMenu.CONCEDE_QUESTION).orElseThrow().widget()).content());
+        session.click(session.byId(MatchMenu.CONCEDE_CANCEL).orElseThrow());
+        assertEquals(1, cancelled.get());
+        session.click(session.byId(MatchMenu.CONCEDE_CONFIRM).orElseThrow());
+        assertEquals(1, conceded.get());
     }
 
     @Test

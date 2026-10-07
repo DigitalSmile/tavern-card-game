@@ -13,16 +13,21 @@ import io.github.digitalsmile.gwent.rules.action.Action.Mulligan;
 import io.github.digitalsmile.gwent.rules.action.Action.Pass;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
 import io.github.digitalsmile.gwent.rules.engine.MatchSetup;
+import io.github.digitalsmile.gwent.rules.event.Event.Conceded;
+import io.github.digitalsmile.gwent.rules.event.Event.MatchEnded;
 import io.github.digitalsmile.gwent.rules.fixture.TestCards;
 import io.github.digitalsmile.gwent.rules.invariant.InvariantChecker;
 import io.github.digitalsmile.gwent.rules.replay.ReplayRunner;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
+import io.github.digitalsmile.gwent.rules.state.Outcome;
 import io.github.digitalsmile.gwent.rules.state.Phase;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -59,7 +64,7 @@ class MatchHostTest {
         // then
         assertTrue(host.over());
         assertTrue(host.result().isPresent());
-        var replayed = new ReplayRunner(engine, RuleSet.STANDARD, TestCards.standardCatalog()).run(host.replay());
+        var replayed = new ReplayRunner(engine, TestCards.standardCatalog()).run(host.replay());
         assertEquals(host.hash(), replayed.hash());
         assertEquals(host.applied() + 1, one.views().size());
         assertEquals(host.applied() + 1, two.views().size());
@@ -247,6 +252,37 @@ class MatchHostTest {
         }
         assertEquals(host.toAct().player(), mine.activePlayer());
         assertEquals(mine.leaderInstance(1), theirs.leaderInstance(1));
+    }
+
+    @Test
+    void aSeatConcedesOutOfTurnAndTheOtherWins() {
+        // given
+        var host = waiting();
+        var other = host.toAct().other();
+        // when
+        var verdict = host.concede(other);
+        // then
+        assertEquals(new Applied(1), verdict);
+        assertTrue(host.over());
+        assertEquals(Optional.of(other == Seat.FIRST ? Outcome.PLAYER_1_WINS : Outcome.PLAYER_0_WINS), host.result());
+        var last = first.views.getLast();
+        assertEquals(List.of(new Conceded(other.player()), new MatchEnded(host.result().orElseThrow(), 0, 0)),
+                last.events());
+        assertTrue(last.snapshot().isOver());
+        assertEquals(OptionalInt.of(other.player()), host.replay().conceded());
+        assertEquals(new Rejected("the match is over"), host.concede(other.other()));
+        assertFalse(host.step());
+    }
+
+    @Test
+    void aConcessionMakesADeliberationStale() {
+        var host = MatchHost.builder(engine, setup).seat(Seat.FIRST, new CharacterOccupant(new RandomAgent(1)))
+                .seat(Seat.SECOND, new CharacterOccupant(new RandomAgent(2))).start();
+        var deliberation = host.deliberation().orElseThrow();
+        host.concede(Seat.SECOND);
+        assertEquals(new Rejected("the deliberation is stale"), host.decide(deliberation, deliberation.search().get()));
+        var replayed = new ReplayRunner(engine, TestCards.standardCatalog()).run(host.replay(), true);
+        assertEquals(host.hash(), replayed.hash());
     }
 
     @Test

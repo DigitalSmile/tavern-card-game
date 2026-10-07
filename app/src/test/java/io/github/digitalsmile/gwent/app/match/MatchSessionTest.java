@@ -10,6 +10,7 @@ import io.github.digitalsmile.gwent.rules.engine.Engine;
 import io.github.digitalsmile.gwent.rules.engine.IllegalActionException;
 import io.github.digitalsmile.gwent.rules.engine.MatchSetup;
 import io.github.digitalsmile.gwent.rules.event.Event.CardDrawn;
+import io.github.digitalsmile.gwent.rules.event.Event.Conceded;
 import io.github.digitalsmile.gwent.rules.fixture.TestCards;
 import io.github.digitalsmile.gwent.rules.replay.DeckList;
 import io.github.digitalsmile.gwent.rules.replay.ReplayRunner;
@@ -80,7 +81,7 @@ class MatchSessionTest {
         MatchFixture.advance(session, _ -> false, 5);
         assertTrue(session.isOver());
         assertTrue(session.snapshot().result().isPresent());
-        var replayed = new ReplayRunner(new Engine(), RuleSet.STANDARD, TestCards.standardCatalog()).run(session.replay());
+        var replayed = new ReplayRunner(new Engine(), TestCards.standardCatalog()).run(session.replay());
         assertEquals(session.hash(), replayed.hash());
     }
 
@@ -120,6 +121,23 @@ class MatchSessionTest {
         }
         assertTrue(session.events().stream().noneMatch(event -> event instanceof CardDrawn(int player, int _, int card)
                 && player == MatchSession.AI && card != View.HIDDEN), "the AI's draws are hidden");
+    }
+
+    @Test
+    void theHumanConcedesEvenOnTheAisTurnAndTheReplayKeepsIt() {
+        var session = MatchFixture.vanilla(9);
+        while (!session.aiToAct()) {
+            session.play(session.legalActions().getLast());
+        }
+        var turn = session.aiTurn();
+        var events = session.concede();
+        assertEquals(new Conceded(MatchSession.HUMAN), events.get(events.size() - 2));
+        assertTrue(session.isOver());
+        assertTrue(session.snapshot().isOver());
+        assertEquals(List.of(), session.answer(turn.revision(), turn.search().get()), "the AI's answer comes too late");
+        assertThrows(IllegalStateException.class, session::concede);
+        var replayed = new ReplayRunner(new Engine(), TestCards.standardCatalog()).run(session.replay());
+        assertEquals(session.hash(), replayed.hash());
     }
 
     @Test

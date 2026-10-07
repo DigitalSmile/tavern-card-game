@@ -93,7 +93,7 @@ public final class BatchRunner {
         this.rules = Objects.requireNonNull(rules, "rules");
         this.deck0 = Objects.requireNonNull(deck0, "deck0");
         this.deck1 = Objects.requireNonNull(deck1, "deck1");
-        this.replayRunner = new ReplayRunner(engine, rules, catalog);
+        this.replayRunner = new ReplayRunner(engine, catalog);
         this.seat0 = Objects.requireNonNull(seat0, "seat0");
         this.seat1 = Objects.requireNonNull(seat1, "seat1");
     }

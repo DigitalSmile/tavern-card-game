@@ -385,6 +385,11 @@ public sealed interface Event {
         }
     }
 
+    /// `player` conceded the match (ADR 0095): it ends at once, a [MatchEnded] for the other player
+    /// follows.
+    record Conceded(int player) implements Event {
+    }
+
     /// The match is over.
     record MatchEnded(Outcome result, int roundWins0, int roundWins1) implements Event {
 

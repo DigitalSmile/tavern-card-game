@@ -59,7 +59,7 @@ class ConsoleMatchTest {
         assertTrue(run.output().contains("Final state hash: "));
         // and the replay, through its text form, reproduces the final state
         var replay = ReplayFormat.parse(ReplayFormat.write(run.session().replay()));
-        var result = new ReplayRunner(DeckSet.VANILLA.engine(), RuleSet.STANDARD, DeckSet.VANILLA.catalog())
+        var result = new ReplayRunner(DeckSet.VANILLA.engine(), DeckSet.VANILLA.catalog())
                 .run(replay, true);
         assertEquals(run.session().finalHash(), result.hash());
     }
@@ -84,7 +84,7 @@ class ConsoleMatchTest {
         assertTrue(run.output().contains("Choose a target with 'choose <n>'"), run.output());
         assertTrue(run.output().contains(" targets "), run.output());
         var replay = ReplayFormat.parse(ReplayFormat.write(run.session().replay()));
-        var result = new ReplayRunner(DeckSet.SCRIPTED.engine(), RuleSet.STANDARD, DeckSet.SCRIPTED.catalog())
+        var result = new ReplayRunner(DeckSet.SCRIPTED.engine(), DeckSet.SCRIPTED.catalog())
                 .run(replay, true);
         assertEquals(run.session().finalHash(), result.hash());
     }
