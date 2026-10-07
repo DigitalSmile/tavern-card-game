@@ -18,6 +18,40 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class BoardLayoutTest {
 
+    @Test
+    void theOpponentsHandLiesOverTheFramesRailsAndStaysOnTheScreen() {
+        var camera = BoardLayout.camera();
+        var rails = BlockoutMesh.boxes().subList(1, BlockoutMesh.boxes().size());
+        int count = Lane.OPPONENT_HAND.capacity();
+        int overRail = 0;
+        for (int index = 0; index < count; index++) {
+            var model = BoardLayout.pose(Lane.OPPONENT_HAND, index, count, 0);
+            var corners = new ArrayList<Vec3>();
+            for (float x : new float[]{-CardMesh.WIDTH / 2, CardMesh.WIDTH / 2}) {
+                for (float y : new float[]{-CardMesh.HEIGHT / 2, CardMesh.HEIGHT / 2}) {
+                    for (float z : new float[]{-CardMesh.THICKNESS / 2, CardMesh.THICKNESS / 2}) {
+                        corners.add(model.transformPoint(new Vec3(x, y, z)));
+                    }
+                }
+            }
+            float low = (float) corners.stream().mapToDouble(Vec3::y).min().orElseThrow();
+            for (var rail : rails) {
+                boolean over = corners.stream().anyMatch(c -> c.x() > rail.min().x() && c.x() < rail.max().x())
+                        && corners.stream().mapToDouble(Vec3::z).min().orElseThrow() < rail.max().z()
+                        && corners.stream().mapToDouble(Vec3::z).max().orElseThrow() > rail.min().z();
+                if (over) {
+                    overRail++;
+                    assertTrue(low > rail.max().y(), "card " + index + " lies over the rail, not under it: " + low);
+                }
+            }
+            for (var corner : corners) {
+                var at = camera.screen(corner, BoardLayout.FIT_ASPECT);
+                assertTrue(at.y() >= 0, "card " + index + " stays on the screen: " + at);
+            }
+        }
+        assertTrue(overRail > 0, "the far rail does run under the hand, as the case needs");
+    }
+
     private static final Vec3 FACE = new Vec3(0, 0, 1);
     private static final Vec3 TOP = new Vec3(0, 1, 0);
 

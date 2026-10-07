@@ -44,12 +44,14 @@ public final class BoardLayout {
     public static final float HAND_PITCH = 0.74f * HAND_SCALE;
     public static final float HAND_WIDTH = 7.75f;
 
-    public static final float OPPONENT_HAND_Z = -2.90f;
+    /// A little nearer than the far edge allows (ADR 0090): lying over the rail, a hair higher, it keeps in view.
+    public static final float OPPONENT_HAND_Z = -2.80f;
     public static final float OPPONENT_HAND_PITCH = 0.42f;
     /// The piles' distance from the centre line: beside the hands (design system 2.2).
     public static final float PILE_X = 4.3f;
-    /// The width of the board frame's rails, around the play surface.
+    /// The width of the board frame's rails, around the play surface, and the height of their tops.
     public static final float FRAME_RAIL = 0.22f;
+    public static final float FRAME_RAIL_TOP = 0.09f;
     /// The right column of signs (ADR 0066): its x, just outside the frame's right rail, and the z of
     /// each side's medallion and crowns, the coin on the centre line. The medallions stand level
     /// between each side's two rows.
@@ -73,6 +75,9 @@ public final class BoardLayout {
 
     /// A card's centre over the surface: half its thickness and a hair, so it never touches.
     public static final float REST_Y = CardMesh.THICKNESS / 2 + 0.002f;
+    /// The opponent's hand's height: lying over the frame's far rail, which runs under its cards, so
+    /// the rail never hides them (ADR 0090; on the table the rail covered their lower half).
+    public static final float OPPONENT_HAND_Y = FRAME_RAIL_TOP + REST_Y;
     /// How far each later card of an overlapping lane is raised over the one before it.
     public static final float STACK_STEP = 0.004f;
 
@@ -143,7 +148,7 @@ public final class BoardLayout {
             case PLAYER_HAND -> new CardPose(new Vec3(x, HAND_Y, z), FACE_UP + HAND_TILT, HAND_SCALE)
                     .lifted(lift + index * STACK_STEP);
             // Face down, so its face normal points into the surface: the lift goes straight up.
-            case OPPONENT_HAND -> CardPose.of(new Vec3(x, REST_Y + index * STACK_STEP + lift, z), FACE_DOWN);
+            case OPPONENT_HAND -> CardPose.of(new Vec3(x, OPPONENT_HAND_Y + index * STACK_STEP + lift, z), FACE_DOWN);
             case OPPONENT_RANGED, OPPONENT_MELEE, PLAYER_MELEE, PLAYER_RANGED ->
                     CardPose.of(new Vec3(x, REST_Y, z), FACE_UP).lifted(lift);
         };

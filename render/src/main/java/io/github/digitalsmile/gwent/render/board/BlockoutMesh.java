@@ -26,7 +26,7 @@ public final class BlockoutMesh {
     static final float TABLE_HALF_WIDTH = BoardLayout.TABLE_HALF_WIDTH;
     static final float TABLE_HALF_DEPTH = BoardLayout.HAND_Z + 0.65f;
     static final float RAIL = BoardLayout.FRAME_RAIL;
-    static final float RAIL_TOP = 0.09f;
+    static final float RAIL_TOP = BoardLayout.FRAME_RAIL_TOP;
     static final Vec3 TABLE = new Vec3(0.17f, 0.12f, 0.08f);
     static final Vec3 WOOD = new Vec3(0.38f, 0.26f, 0.15f);
 
