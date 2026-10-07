@@ -3,9 +3,12 @@ package io.github.digitalsmile.gwent.render.scene;
 import io.github.digitalsmile.gwent.render.anim.CardPose;
 import io.github.digitalsmile.gwent.render.board.BoardLayout;
 import io.github.digitalsmile.gwent.render.board.Lane;
+import io.github.digitalsmile.gwent.render.card.CardInstance;
 import io.github.digitalsmile.gwent.render.card.CardLook;
 import io.github.digitalsmile.gwent.render.card.CardMesh;
+import io.github.digitalsmile.gwent.render.math.Mat4;
 import io.github.digitalsmile.gwent.render.math.Vec3;
+import io.github.digitalsmile.gwent.render.pick.Picker;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -195,6 +198,44 @@ class BoardSceneTest {
         var t = scene.camera().screen(m.transformPoint(new Vec3(0, CardMesh.HEIGHT / 2, 0)), 16 / 9.0);
         var b = scene.camera().screen(m.transformPoint(new Vec3(0, -CardMesh.HEIGHT / 2, 0)), 16 / 9.0);
         return b.y() - t.y();
+    }
+
+    @Test
+    void theHoveredHandCardKeepsTheHoverWhereItsZoomCoversANeighboursSlot() {
+        double[] now = {0};
+        var scene = BoardScene.board(() -> now[0]);
+        var hand = new ArrayList<SceneCard>();
+        for (int key = 1; key <= 10; key++) {
+            hand.add(new SceneCard(key, Placement.in(Lane.PLAYER_HAND), LOOK));
+        }
+        scene.cards(hand);
+        var restingNeighbour = scene.instances().get(5).model();
+        scene.hover(OptionalInt.of(5));
+        for (int step = 1; step <= 60; step++) {
+            now[0] = step / 60.0;
+            scene.instances();
+        }
+        var zoomed = scene.instances().get(4).model();
+        // Points across the zoomed card's lower half, from its centre to its right edge: some lie on
+        // the right neighbour's slot at rest.
+        int onNeighbourSlot = 0;
+        for (int i = 0; i <= 10; i++) {
+            var local = new Vec3(CardMesh.WIDTH / 2 * 0.95f * i / 10, -CardMesh.HEIGHT * 0.25f, 0);
+            var at = scene.camera().screen(zoomed.transformPoint(local), 16 / 9.0);
+            if (overSlot(scene, restingNeighbour, at)) {
+                onNeighbourSlot++;
+            }
+            assertEquals(5, scene.pick(at.x(), at.y(), 16 / 9.0).orElseThrow().key(), "on the zoomed card, step " + i);
+        }
+        assertTrue(onNeighbourSlot > 0, "the zoom reaches over the neighbour's slot, as the case needs");
+        var beyond = scene.camera().screen(restingNeighbour.transformPoint(new Vec3(CardMesh.WIDTH * 0.3f, 0, 0)), 16 / 9.0);
+        assertEquals(6, scene.pick(beyond.x(), beyond.y(), 16 / 9.0).orElseThrow().key(), "off it, the neighbour");
+    }
+
+    /// Whether the screen point `at` falls on the card drawn with `model`.
+    private static boolean overSlot(BoardScene scene, Mat4 model, Vec3 at) {
+        var ray = scene.camera().ray(at.x(), at.y(), 16 / 9.0);
+        return Picker.pick(ray, List.of(new CardInstance(model, LOOK, 0, 0))).isPresent();
     }
 
     @Test

@@ -628,16 +628,26 @@ public final class BoardScene {
     /// The card under the screen position `(fx, fy)` of a view of `aspect`, or empty. Ghosts are
     /// never picked.
     ///
-    /// The player's hand is picked by its slots at rest, as if nothing were hovered (ADR 0079): the
-    /// hovered card is the one whose slot is under the pointer, so it follows the pointer card by
-    /// card, and neither the zoomed card nor its spread neighbours, all on their way, decide it. Off
-    /// the slots, the zoomed card keeps the hover while the pointer is on it; everything else is
-    /// picked where it is drawn.
+    /// The player's hand is picked by its slots at rest, as if nothing were hovered (ADR 0079): a card
+    /// is hovered when the pointer comes onto its slot, so the hover follows the pointer card by card,
+    /// and neither the zoomed card nor its spread neighbours, all on their way, decide it. The hovered
+    /// hand card keeps the hover while the pointer is on it as drawn, zoomed, or on its own slot
+    /// (ADR 0083): its zoom reaches over its neighbours' slots, and a pointer moving on it must not hand
+    /// the hover to a neighbour and back. Everything else is picked where it is drawn.
     public Optional<SceneCard> pick(double fx, double fy, double aspect) {
         var ray = camera.ray(fx, fy, aspect);
         double now = now();
         var live = live(now);
         var rest = targets(OptionalInt.empty());
+        for (int i = 0; i < cards.size(); i++) {
+            var card = cards.get(i);
+            if (hovered.equals(OptionalInt.of(card.key())) && atRestInHand(card, now)) {
+                var own = List.of(live.get(i), new CardInstance(rest.get(card.key()).matrix(), card.look(), 0, 0));
+                if (Picker.pick(ray, own).isPresent()) {
+                    return Optional.of(card);
+                }
+            }
+        }
         var slots = new ArrayList<CardInstance>();
         var slotCards = new ArrayList<Integer>();
         var drawn = new ArrayList<CardInstance>();
