@@ -189,6 +189,14 @@ class BoardSceneTest {
                 "above the slots, the zoomed card keeps the hover");
     }
 
+    /// The height on the screen of the scene's third card, on a row.
+    private static double rowHeight(BoardScene scene) {
+        var m = scene.instances().get(2).model();
+        var t = scene.camera().screen(m.transformPoint(new Vec3(0, CardMesh.HEIGHT / 2, 0)), 16 / 9.0);
+        var b = scene.camera().screen(m.transformPoint(new Vec3(0, -CardMesh.HEIGHT / 2, 0)), 16 / 9.0);
+        return b.y() - t.y();
+    }
+
     @Test
     void aHoveredHandCardZoomsToFaceTheCameraAndARowCardGrows() {
         double[] now = {0};
@@ -204,13 +212,15 @@ class BoardSceneTest {
         }
         var zoomed = scene.instances().get(0).model();
         float scale = zoomed.transformDirection(new Vec3(1, 0, 0)).length();
-        assertEquals(BoardLayout.HAND_ZOOM, scale, 0.02, "twice a row card's size");
+        assertEquals(BoardLayout.HAND_ZOOM, scale, 0.02, "a row card's size, nearer the eye");
         var top = scene.camera().screen(zoomed.transformPoint(new Vec3(0, CardMesh.HEIGHT / 2, 0)), 16 / 9.0);
         var bottom = scene.camera().screen(zoomed.transformPoint(new Vec3(0, -CardMesh.HEIGHT / 2, 0)), 16 / 9.0);
         assertTrue(bottom.y() < 1 && top.y() > 0, "the whole card on the screen: " + top + " to " + bottom);
         var centre = scene.camera().screen(zoomed.transformPoint(Vec3.ZERO), 16 / 9.0);
         assertTrue(centre.y() < before.y(), "raised");
-        assertTrue(bottom.y() - top.y() > 0.3, "a third of the screen high: " + (bottom.y() - top.y()));
+        double high = bottom.y() - top.y();
+        assertTrue(high > 0.2 && high < 0.25, "a fifth to a quarter of the screen high (ADR 0082): " + high);
+        assertTrue(high > 1.4 * rowHeight(scene), "well larger than a row card on the screen");
         scene.hover(OptionalInt.of(3));
         for (int step = 121; step <= 240; step++) {
             now[0] = step / 60.0;

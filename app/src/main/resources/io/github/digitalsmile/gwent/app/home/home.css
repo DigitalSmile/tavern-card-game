@@ -247,3 +247,8 @@
   gap: 8px;
   max-height: 260px;
 }
+
+/* Exit, set apart under the languages (ADR 0082). */
+.home-exit {
+  margin-top: 8px;
+}

@@ -89,8 +89,9 @@ public final class BoardScene {
     /// The scale a spawned card pops in from, and a banished one shrinks to.
     static final float POP_SCALE = 0.6f;
     static final float GONE_SCALE = 0.05f;
-    /// How far the hand's other cards move aside from the hovered one, which is zoomed (ADR 0053).
-    static final float HAND_SPREAD = 0.5f;
+    /// How far the hand's other cards move aside from the hovered one, which is zoomed (ADR 0053;
+    /// halved with the zoom, ADR 0082).
+    static final float HAND_SPREAD = 0.25f;
     /// How much larger a hovered card on a row or in a leader slot is drawn (ADR 0053).
     static final float BOARD_ZOOM = 1.3f;
     /// How high a dragged card floats over the point of the surface under the pointer.

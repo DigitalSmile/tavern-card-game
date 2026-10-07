@@ -38,6 +38,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalLong;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -52,6 +53,7 @@ class HomeScreenTest {
 
     private final SettingsStore settings = SettingsStore.inMemory(Settings.DEFAULT);
     private final List<HomeScreen.MatchStart> started = new ArrayList<>();
+    private final AtomicInteger exits = new AtomicInteger();
     private Session session;
 
     @AfterEach
@@ -69,7 +71,7 @@ class HomeScreenTest {
                 language -> CardNames.of(data, language), start -> {
                     started.add(start);
                     return new Button("Leave", start.leave()).withAttributes(Attributes.NONE.id(MATCH));
-                }, CardFaces.NONE, LabelInks.of(ColorTokens.bundled())));
+                }, CardFaces.NONE, LabelInks.of(ColorTokens.bundled()), exits::incrementAndGet));
         session.frame();
     }
 
@@ -290,5 +292,14 @@ class HomeScreenTest {
         assertEquals(StarterDecks.NORTHERN_REALMS.name(), start.decks().opponentName());
         assertEquals(Optional.of(Tier.RANDOM), start.tier());
         assertEquals(OptionalLong.of(42), start.seed(), "a key that is not a digit is refused");
+    }
+
+    @Test
+    void exitQuitsFromTheMainMenu() {
+        var profiles = ProfileStore.inMemory();
+        profiles.save(Profile.starting(StarterDecks.NORTHERN_REALMS));
+        open(profiles);
+        click(HomeScreen.EXIT);
+        assertEquals(1, exits.get());
     }
 }

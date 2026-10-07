@@ -75,11 +75,11 @@ static const float3 FROST_RIME = float3(0.85, 0.93, 1.05);
 static const float GLOW_HOVER = 1.0;
 static const float GLOW_SHIELD = 1.4;
 static const float GLOW_MARK = 1.6;
-// The mark's band: its solid width and the soft fade inside it, in card heights, a third of ADR 0080's
-// (ADR 0081); and its green. Its brightest channel goes past the bloom's threshold by about half what
+// The mark's band: its solid width and the soft fade inside it, in card heights, thinner again after
+// ADR 0080 (ADR 0081, ADR 0082); and its green. Its brightest channel goes past the bloom's threshold by about half what
 // it once did (GLOW_MARK was 3.0), so it glows softly around a thin edge (ADR 0080).
-static const float MARK_BAND = 0.018;
-static const float MARK_SOFT = 0.01;
+static const float MARK_BAND = 0.012;
+static const float MARK_SOFT = 0.007;
 static const float3 MARK_GREEN = float3(0.42, 1.0, 0.5);
 // Cells per kind of number on the sheet: 0 to 20.
 static const float CELLS = 21.0;

@@ -634,7 +634,7 @@ class BoardRendererGpuTest {
         var bloomed = render(scene, Quality.standard(), FaceProvider.NONE);
         var plain = render(scene, Quality.standard().withBloom(false), FaceProvider.NONE);
         // In the band, a little inside the left edge; outside it, on the board; well inside, on the face.
-        int band = pixel(bloomed, scene, model.transformPoint(new Vec3(-CardMesh.WIDTH / 2 + 0.008f * CardMesh.HEIGHT, 0, 0)));
+        int band = pixel(bloomed, scene, model.transformPoint(new Vec3(-CardMesh.WIDTH / 2 + 0.005f * CardMesh.HEIGHT, 0, 0)));
         var beside = model.transformPoint(new Vec3(-CardMesh.WIDTH / 2 - 0.04f, 0, 0));
         int glow = (pixel(bloomed, scene, beside) >>> 8 & 0xFF) - (pixel(plain, scene, beside) >>> 8 & 0xFF);
         int face = pixel(bloomed, scene, model.transformPoint(new Vec3(-CardMesh.WIDTH / 2 + 0.06f * CardMesh.HEIGHT, 0, 0)));

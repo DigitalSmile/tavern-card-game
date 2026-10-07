@@ -40,17 +40,20 @@ class MatchMenuTest {
     }
 
     @Test
-    void theMainMenuIsOfferedWhenThereIsOne() {
+    void theMainMenuAndExitAreOfferedWhenThereAreSuch() {
         var left = new AtomicInteger();
+        var exited = new AtomicInteger();
         var actions = new MatchMenu.Actions(() -> {
         }, _ -> {
         }, _ -> {
         }, _ -> {
         }, () -> {
-        }, Optional.of(left::incrementAndGet));
+        }, Optional.of(left::incrementAndGet), Optional.of(exited::incrementAndGet));
         show(MatchMenu.panel(Settings.DEFAULT, Texts.english(), actions, true, true));
         session.click(session.byId(MatchMenu.LEAVE).orElseThrow());
         assertEquals(1, left.get());
+        session.click(session.byId(MatchMenu.EXIT).orElseThrow());
+        assertEquals(1, exited.get(), "Exit quits the game");
     }
 
     @Test
@@ -63,6 +66,7 @@ class MatchMenuTest {
         });
         show(MatchMenu.panel(Settings.DEFAULT, Texts.english(), actions, true, true));
         assertTrue(session.byId(MatchMenu.LEAVE).isEmpty());
+        assertTrue(session.byId(MatchMenu.EXIT).isEmpty());
         assertTrue(session.byId(MatchMenu.NEW_MATCH).isPresent());
     }
 }

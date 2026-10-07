@@ -167,6 +167,8 @@ public enum Msg {
     PREMIUM_MISSING,
     // Back to the main menu (ADR 0076).
     MENU_LEAVE,
+    // Quitting the game (ADR 0082).
+    MENU_EXIT,
 
     // The card picker (ADR 0057).
     PICK_MULLIGAN,

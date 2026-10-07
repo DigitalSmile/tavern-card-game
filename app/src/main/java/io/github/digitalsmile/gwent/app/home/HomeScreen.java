@@ -55,7 +55,7 @@ import java.util.function.Supplier;
 
 /// The main menu (M7 slice 2, ADR 0076): where the game opens. A new player chooses a starter deck
 /// first; then the menu shows the selected deck, whether it can be played and against whom, Play,
-/// the deck list and the languages. The deck list selects, renames, copies and deletes decks, and
+/// the deck list, the languages and Exit (ADR 0082). The deck list selects, renames, copies and deletes decks, and
 /// opens the deck builder ([DeckBuilderView], ADR 0077) on a deck or on a new one, whose leader is
 /// chosen first. Play replaces the menu with the match, whose own menu leads back here.
 ///
@@ -68,9 +68,10 @@ import java.util.function.Supplier;
 /// @param match      the match screen for a start
 /// @param faces      the cards' portraits for the deck builder's grid (ADR 0077)
 /// @param inks       the colours of the portraits' numbers
+/// @param exit       quits the game (ADR 0082)
 public record HomeScreen(Supplier<HomeController> controller, SettingsStore settings,
                          Function<Language, CardNames> cardNames, Function<MatchStart, Widget> match, CardFaces faces,
-                         LabelInks inks)
+                         LabelInks inks, Runnable exit)
         implements Widget.Stateful {
 
     public static final String ROOT = "home";
@@ -85,6 +86,7 @@ public record HomeScreen(Supplier<HomeController> controller, SettingsStore sett
     public static final String NEW_DECK = "decks-new";
     public static final String COLLECTION = "home-collection";
     public static final String FREE_PLAY = "home-free-play";
+    public static final String EXIT = "home-exit";
     public static final String FREE_NEW_DECK = "free-new-deck";
     public static final String FREE_SEED = "free-seed";
     public static final String FREE_START = "free-start";
@@ -98,6 +100,7 @@ public record HomeScreen(Supplier<HomeController> controller, SettingsStore sett
         Objects.requireNonNull(match, "match");
         Objects.requireNonNull(faces, "faces");
         Objects.requireNonNull(inks, "inks");
+        Objects.requireNonNull(exit, "exit");
     }
 
     /// A match to show, and how to come back from it.
@@ -323,6 +326,8 @@ public record HomeScreen(Supplier<HomeController> controller, SettingsStore sett
                         .withAttributes(Attributes.NONE.id(languageId(language)).classes(current ? "primary" : "outlined")));
             }
             lines.add(new Row(languages, Attributes.NONE.classes("home-row")));
+            lines.add(new Button(texts().get(Msg.MENU_EXIT), widget().exit())
+                    .withAttributes(Attributes.NONE.id(EXIT).classes("home-wide", "home-exit")));
             problem().ifPresent(lines::add);
             return lines;
         }

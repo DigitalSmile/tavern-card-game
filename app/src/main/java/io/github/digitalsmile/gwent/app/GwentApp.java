@@ -81,6 +81,8 @@ public final class GwentApp implements Application {
     /// The premium bake in it (ADR 0072).
     private final PremiumAssets premium = assets.map(found -> PremiumAssets.in(found.root())).orElse(PremiumAssets.NONE);
     private PremiumCards videos = PremiumCards.NONE;
+    /// The window's host, from [#start] on: what Exit closes.
+    private Optional<Host> host = Optional.empty();
     /// Logs the window going in and out of fullscreen.
     private Subscription fullscreen = () -> {
     };
@@ -176,7 +178,7 @@ public final class GwentApp implements Application {
         LOG.info("profile {}", profiles.file());
         return new HomeScreen(() -> new HomeController(profiles, data.pool(), RuleSet.STANDARD), settings(),
                 this::cardNames, start -> matchScreen(match(start), faces, Optional.of(start.leave())), faces,
-                LabelInks.of(ColorTokens.bundled()));
+                LabelInks.of(ColorTokens.bundled()), this::exit);
     }
 
     /// The matches of `start`: its seed for the first one (free play, ADR 0078), its AI or the game's.
@@ -193,7 +195,7 @@ public final class GwentApp implements Application {
         var tokens = ColorTokens.bundled();
         return new MatchScreen(newMatch, AiRunner.background(options.aiPace()), LabelInks.of(tokens),
                 OverlayInks.of(tokens), MotionTokens.bundled().withSpeed(options.speed()), settings(), this::cardNames,
-                faces, options.quality(), videos, leave);
+                faces, options.quality(), videos, leave, Optional.of(this::exit));
     }
 
     @Override
@@ -216,6 +218,7 @@ public final class GwentApp implements Application {
     /// Opens fullscreen unless windowed (ADR 0081); F11 goes in and out of it.
     @Override
     public void start(Host host) {
+        this.host = Optional.of(host);
         host.shortcut(FULLSCREEN_KEY, () -> host.setFullscreen(!host.isFullscreen()));
         fullscreen = host.onFullscreenChanged(on -> LOG.info("{}", on ? "fullscreen (" + FULLSCREEN_KEY + " for a window)"
                 : "windowed (" + FULLSCREEN_KEY + " for fullscreen)"));
@@ -224,6 +227,11 @@ public final class GwentApp implements Application {
         } else if (!options.windowed()) {
             LOG.info("this platform's window cannot go fullscreen: maximized");
         }
+    }
+
+    /// Quits the game (ADR 0082): closes the window, which ends Goldberry's event loop.
+    void exit() {
+        host.ifPresent(found -> found.window().close());
     }
 
     @Override

@@ -149,12 +149,13 @@ public final class BoardLayout {
         };
     }
 
-    /// How large the hovered hand card is drawn, in row cards (ADR 0053, ADR 0055; design system 2.2:
-    /// "Hover: 42% of screen height, upright, fully visible").
-    public static final float HAND_ZOOM = 2.0f;
+    /// How large the hovered hand card is drawn, in row cards (ADR 0053, ADR 0055). Half the design
+    /// system's "Hover: 42% of screen height" at the owner's request (ADR 0082): about 23%, upright,
+    /// fully visible.
+    public static final float HAND_ZOOM = 1.0f;
     /// How far the zoomed hand card comes towards the camera, and rises on the screen to stay whole.
     static final float HAND_ZOOM_TOWARDS = 1.2f;
-    static final float HAND_ZOOM_RISE = 0.55f;
+    static final float HAND_ZOOM_RISE = 0.3f;
 
     /// The hovered hand card's pose (ADR 0053): `base` grown to [#HAND_ZOOM], turned to face
     /// `camera`, brought towards it and raised on the screen so its bottom stays in view.
