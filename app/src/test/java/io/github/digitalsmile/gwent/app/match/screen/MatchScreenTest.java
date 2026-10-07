@@ -7,6 +7,8 @@ import dev.goldberry.gpu.video.VideoImage;
 import dev.goldberry.image.Image;
 import dev.goldberry.input.event.PointerEvent;
 import dev.goldberry.input.hit.HitTest;
+import dev.goldberry.media.MediaPlayer;
+import dev.goldberry.media.audio.SilentAudioSink;
 import dev.goldberry.offscreen.Offscreen;
 import dev.goldberry.offscreen.Session;
 import dev.goldberry.widget.Element;
@@ -76,9 +78,13 @@ class MatchScreenTest {
     private final Deque<Pending> pending = new ArrayDeque<>();
     private final SettingsStore settings = SettingsStore.inMemory(Settings.DEFAULT);
     private final List<Long> prefetched = new ArrayList<>();
-    /// The policies the screen set, and whether it stopped the videos.
+    /// The policies the screen set, how often it stopped the table's videos, the cards it played whole
+    /// and how often it ended that.
     private final List<PremiumPolicy> policies = new ArrayList<>();
-    private boolean videosStopped;
+    private int stops;
+    private final List<Integer> inspected = new ArrayList<>();
+    private int inspectsEnded;
+    private MediaPlayer player;
     private final PremiumCards premium = new PremiumCards() {
         @Override
         public Map<Long, VideoImage> pictures(List<VideoWish> wishes, int slots, double seconds) {
@@ -102,7 +108,22 @@ class MatchScreenTest {
 
         @Override
         public void stop() {
-            videosStopped = true;
+            stops++;
+        }
+
+        @Override
+        public Optional<MediaPlayer> inspect(int cardId, Runnable onPlaying) {
+            inspected.add(cardId);
+            if (player == null) {
+                player = MediaPlayer.builder().sink(SilentAudioSink::new).build();
+            }
+            onPlaying.run();
+            return Optional.of(player);
+        }
+
+        @Override
+        public void endInspect() {
+            inspectsEnded++;
         }
     };
     private final CardFaces faces = new CardFaces() {
@@ -126,6 +147,11 @@ class MatchScreenTest {
             portraits.add(cardId);
             portraitMarks.add(marks);
             onUi.accept(Optional.empty());
+        }
+
+        @Override
+        public void portraitOverlay(int cardId, PortraitMarks marks, Consumer<Optional<Image>> onUi) {
+            onUi.accept(Optional.of(Image.ofArgb(1, 1, new int[]{0})));
         }
     };
     private final List<Integer> portraits = new ArrayList<>();
@@ -158,6 +184,9 @@ class MatchScreenTest {
     void close() {
         if (session != null) {
             session.close();
+        }
+        if (player != null) {
+            player.close();
         }
     }
 
@@ -341,10 +370,10 @@ class MatchScreenTest {
         assertEquals(PremiumPolicy.FOCUSED, state.settings().premium());
         assertEquals(PremiumPolicy.FOCUSED, settings.load().premium(), "kept for the next run");
         assertEquals(PremiumPolicy.FOCUSED, policies.getLast());
-        assertFalse(videosStopped);
+        stops = 0;
         session.close();
         session = null;
-        assertTrue(videosStopped, "leaving the screen stops the videos");
+        assertTrue(stops > 0, "leaving the screen stops the videos");
     }
 
     @Test
@@ -425,6 +454,29 @@ class MatchScreenTest {
         session.click(session.byId(InspectView.CLOSE).orElseThrow());
         session.frame();
         assertTrue(session.byId(InspectView.SCRIM).isEmpty());
+    }
+
+    @Test
+    void aPremiumCardShownWholePlaysItsStreamUnderItsFrameAndTheTableRests() {
+        answerTheAi();
+        session.click(session.byId(PickView.HIDE).orElseThrow());
+        session.frame();
+        var match = state.controller().session();
+        int card = match.state().cards(MatchSession.HUMAN, Zone.HAND)[0];
+        var at = cardScreen(card);
+        session.router().pointerPressed(at[0], at[1], PointerEvent.Button.SECONDARY, 1);
+        session.router().pointerReleased(at[0], at[1], PointerEvent.Button.SECONDARY, 1);
+        stops = 0;
+        session.frame();
+        assertEquals(List.of(match.state().def(card).id()), inspected, "its inspect stream, once");
+        assertTrue(state.inspectPlaying());
+        assertTrue(session.byId(InspectView.VIDEO).isPresent(), "the video under the portrait's frame");
+        assertTrue(stops > 0, "the table's videos rest behind the panel");
+        session.click(session.byId(InspectView.CLOSE).orElseThrow());
+        session.frame();
+        assertEquals(1, inspectsEnded, "closing it stops the stream");
+        assertFalse(state.inspectPlaying());
+        assertTrue(session.byId(InspectView.VIDEO).isEmpty());
     }
 
     /// Answers the AI's queued moves, each played to its end, until it is the human's turn.

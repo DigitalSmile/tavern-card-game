@@ -80,6 +80,8 @@ Premium cards play their animated art on the table (ADR 0072). The videos come f
 
 - **Which play.** The menu's "Animated cards" row, or `--premium=` for one run: *Off*; *In focus*, the hovered card and the cards an effect plays on (a card just played, a target hit), each for 4 s after; *All*, every face-up card, focused ones first, then those already playing, then the nearest. At most 2 at once on Low (in focus only), 8 on Medium, 12 on High.
 - **How.** A pool of Goldberry `MediaPlayer`s decodes them, looping and silent, as Y'CbCr planes. Each video has a slot, a 270 × 388 texture with its mip chain, into which Goldberry's `VideoLayer` converts each new picture. The card shader draws the slot under the card's overlay (its artwork front without the art), faded in over the still in 0.35 s, and out again when it stops.
+- **The inspect view.** A premium card shown whole plays its 558 × 800 AV1 inspect stream with its sound, under the portrait's frame and numbers, once the stream plays; the still portrait shows until then (ADR 0073). While a panel covers the board, the board's videos rest.
+- **Foil.** A premium card's border carries a pastel sheen that slides with its angle to the eye and a band of light running round it (design system 3.2, ADR 0073).
 - **Stills.** A card's still is its static art. The 36 cards whose art on gwent.one is a card back take their still from their video's poster (ADR 0025, ADR 0037).
 
 ## The VFX lab

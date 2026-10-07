@@ -70,6 +70,18 @@ class FaceComposerTest {
     }
 
     @Test
+    void aPortraitOverlayIsThePortraitWithoutTheArt(@TempDir Path dump) throws IOException {
+        var composer = new FaceComposer(Optional.of(synthetic(dump)));
+        var marks = new PortraitMarks(7, OptionalInt.empty(), 0);
+        var portrait = composer.compose(new FaceRequest.Portrait(UNIT, marks), W, H);
+        var overlay = composer.compose(new FaceRequest.PortraitOverlay(UNIT, marks), W, H);
+        assertColour(0xFFFF0000, argb(portrait, W * 3 / 4, H / 2), "the portrait's art");
+        assertEquals(0, argb(overlay, W * 3 / 4, H / 2) >>> 24, "the overlay is clear there: the stream shows");
+        assertEquals(argb(portrait, POWER_X, POWER_Y), argb(overlay, POWER_X, POWER_Y), "the same power");
+        assertColour(0xFF00FF00, argb(overlay, W / 3, H / 3), "the same frame");
+    }
+
+    @Test
     void aPlaceholderArtGivesWayToItsStill(@TempDir Path dump) throws IOException {
         var still = Files.write(dump.resolve("still.png"), solid(31, 44, 0xFF0000FF).encodePng());
         var composer = new FaceComposer(Optional.of(synthetic(dump)),

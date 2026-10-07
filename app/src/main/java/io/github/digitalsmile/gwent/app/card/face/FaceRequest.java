@@ -34,6 +34,16 @@ public sealed interface FaceRequest {
         }
     }
 
+    /// A premium card's portrait without its art (ADR 0073): the frame and `marks` over the inspect
+    /// stream.
+    record PortraitOverlay(CardDef def, PortraitMarks marks) implements FaceRequest {
+
+        public PortraitOverlay {
+            Objects.requireNonNull(def, "def");
+            Objects.requireNonNull(marks, "marks");
+        }
+    }
+
     /// A faction's card back.
     record Back(Faction faction, CardStyle style) implements FaceRequest {
 

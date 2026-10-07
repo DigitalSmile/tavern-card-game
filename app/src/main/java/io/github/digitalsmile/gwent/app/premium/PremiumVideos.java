@@ -1,6 +1,8 @@
 package io.github.digitalsmile.gwent.app.premium;
 
+import dev.goldberry.Goldberry;
 import dev.goldberry.gpu.video.VideoImage;
+import dev.goldberry.media.MediaPlayer;
 import io.github.digitalsmile.gwent.render.quality.Quality;
 import io.github.digitalsmile.gwent.render.quality.Tier;
 import io.github.digitalsmile.gwent.render.video.VideoWish;
@@ -24,7 +26,8 @@ import java.util.function.LongFunction;
 /// - [PremiumPolicy#ALL]: every face-up card.
 ///
 /// Focused ones go first, then those already playing (a card that moves a little does not swap
-/// places with its neighbour), then the nearest. Confined to the UI thread.
+/// places with its neighbour), then the nearest. A card shown whole plays its inspect stream with its
+/// sound unless the policy is off (ADR 0073). Confined to the UI thread.
 public final class PremiumVideos implements PremiumCards, AutoCloseable {
 
     /// Seconds a card keeps playing after it was last focused.
@@ -32,6 +35,7 @@ public final class PremiumVideos implements PremiumCards, AutoCloseable {
 
     private final LongFunction<Optional<Path>> streams;
     private final StreamPool pool;
+    private final InspectVideo inspect;
     private final Tier tier;
     private final boolean anyBaked;
     /// Each video's stream, looked up once.
@@ -44,21 +48,26 @@ public final class PremiumVideos implements PremiumCards, AutoCloseable {
     /// @param streams  each video key's stream, empty for one not baked
     /// @param anyBaked whether any card is baked
     /// @param pool     the decoders
+    /// @param inspect  the inspect view's player
     /// @param tier    the quality tier, which may hold the policy back ([PremiumPolicy#under])
     /// @param policy  which cards play
-    public PremiumVideos(LongFunction<Optional<Path>> streams, boolean anyBaked, StreamPool pool, Tier tier,
-                         PremiumPolicy policy) {
+    public PremiumVideos(LongFunction<Optional<Path>> streams, boolean anyBaked, StreamPool pool, InspectVideo inspect,
+                         Tier tier, PremiumPolicy policy) {
         this.streams = Objects.requireNonNull(streams, "streams");
         this.anyBaked = anyBaked;
         this.pool = Objects.requireNonNull(pool, "pool");
+        this.inspect = Objects.requireNonNull(inspect, "inspect");
         this.tier = Objects.requireNonNull(tier, "tier");
         policy(policy);
     }
 
-    /// The board streams of `assets` on Goldberry's players, as many at once as `quality` shows.
+    /// The board streams of `assets` on Goldberry's players, as many at once as `quality` shows, and
+    /// the inspect streams on a player with sound.
     public static PremiumVideos of(PremiumAssets assets, Quality quality, PremiumPolicy policy) {
         return new PremiumVideos(key -> assets.board(VideoKey.cardId(key)), assets.present(),
-                StreamPool.players(quality.videos()), quality.tier(), policy);
+                StreamPool.players(quality.videos()),
+                new InspectVideo(assets::inspect, () -> MediaPlayer.builder().build(), Goldberry.ui()),
+                quality.tier(), policy);
     }
 
     /// The policy in force: the one set, as the tier allows it.
@@ -69,6 +78,23 @@ public final class PremiumVideos implements PremiumCards, AutoCloseable {
     @Override
     public void policy(PremiumPolicy value) {
         policy = Objects.requireNonNull(value, "value").under(tier);
+        if (policy == PremiumPolicy.OFF) {
+            inspect.stop();
+        }
+    }
+
+    @Override
+    public Optional<MediaPlayer> inspect(int cardId, Runnable onPlaying) {
+        if (policy == PremiumPolicy.OFF) {
+            inspect.stop();
+            return Optional.empty();
+        }
+        return inspect.play(cardId, onPlaying);
+    }
+
+    @Override
+    public void endInspect() {
+        inspect.stop();
     }
 
     @Override
@@ -123,5 +149,6 @@ public final class PremiumVideos implements PremiumCards, AutoCloseable {
     @Override
     public void close() {
         pool.close();
+        inspect.close();
     }
 }

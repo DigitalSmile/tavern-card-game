@@ -210,6 +210,13 @@
   flex-shrink: 0;
 }
 
+/* A premium card's inspect stream under the portrait's frame (ADR 0073), each filling the face. */
+#inspect-video,
+.inspect-overlay {
+  width: 100%;
+  height: 100%;
+}
+
 #inspect-text {
   width: 520px;
   gap: 8px;

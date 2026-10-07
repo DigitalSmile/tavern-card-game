@@ -45,6 +45,12 @@ public interface CardFaces extends FaceProvider {
     /// empty without the art.
     void portrait(int cardId, PortraitMarks marks, Consumer<Optional<Image>> onUi);
 
+    /// The portrait of `cardId` without its art (ADR 0073): what the inspect view lays over a premium
+    /// card's video; handed to `onUi` on the UI thread, empty without the frame set. None by default.
+    default void portraitOverlay(int cardId, PortraitMarks marks, Consumer<Optional<Image>> onUi) {
+        onUi.accept(Optional.empty());
+    }
+
     /// The inspect view's face: twice the face cache's.
     int PORTRAIT_WIDTH = 2 * FaceImage.WIDTH;
     int PORTRAIT_HEIGHT = 2 * FaceImage.HEIGHT;

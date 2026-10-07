@@ -129,11 +129,11 @@ class CardInstanceTest {
         };
         var card = new CardInstance(Mat4.identity(), look, 0, 0);
 
-        assertEquals(List.of(7f, 3f, 0.5f, 0f), premium(CardInstance.pack(List.of(card), key -> (int) key - 36, videos)));
-        assertEquals(List.of(-1f, -1f, 0f, 0f), premium(CardInstance.pack(List.of(card), key -> key == 43 ? -1 : 0, videos)),
-                "no overlay layer yet: the still");
-        assertEquals(List.of(-1f, -1f, 0f, 0f), premium(CardInstance.pack(List.of(card), key -> 5, CardInstance.Videos.NONE)),
-                "no slot: the still");
+        assertEquals(List.of(7f, 3f, 0.5f, 1f), premium(CardInstance.pack(List.of(card), key -> (int) key - 36, videos)));
+        assertEquals(List.of(-1f, -1f, 0f, 1f), premium(CardInstance.pack(List.of(card), key -> key == 43 ? -1 : 0, videos)),
+                "no overlay layer yet: the still, its border foil");
+        assertEquals(List.of(-1f, -1f, 0f, 1f), premium(CardInstance.pack(List.of(card), key -> 5, CardInstance.Videos.NONE)),
+                "no slot: the still, its border foil");
         var plain = new CardInstance(Mat4.identity(), new CardLook(0x102030, true, 1, 41, 0), 0, 0);
         assertEquals(List.of(-1f, -1f, 0f, 0f), premium(CardInstance.pack(List.of(plain), key -> 5, videos)));
     }

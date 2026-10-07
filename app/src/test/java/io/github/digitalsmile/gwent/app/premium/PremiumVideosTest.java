@@ -27,7 +27,10 @@ class PremiumVideosTest {
             return decoder;
         }, Pictures::image, cap);
         return new PremiumVideos(key -> VideoKey.cardId(key) == 99 ? Optional.empty()
-                : Optional.of(Path.of(VideoKey.cardId(key) + ".webm")), true, pool, tier, policy);
+                : Optional.of(Path.of(VideoKey.cardId(key) + ".webm")), true, pool,
+                new InspectVideo(_ -> Optional.empty(), () -> {
+                    throw new AssertionError("no inspect stream, no player");
+                }, Runnable::run), tier, policy);
     }
 
     /// The streams the decoders were told to play and are playing.

@@ -8,7 +8,7 @@
 // Opaque, so premultiplied too. Cards cast the key light's shadows and receive them (ADR 0062): the
 // faces are read trilinearly and the shadow map through a comparison sampler, each slot its own.
 // A premium card's moving art (ADR 0072): its video's slot under the overlay (the face without its
-// art), faded in over the still.
+// art), faded in over the still; its border is foil (ADR 0073).
 //
 // SDL_GPU's bindings: a fragment shader's textures and samplers are (t[n], space2) and (s[n], space2),
 // combined in SPIR-V, and its uniform buffers (b[n], space3).
@@ -93,7 +93,8 @@ struct Input
     // The effects on its surface (ADR 0063): light and flash; dissolve, sweep and glow.
     nointerpolation float4 fxLight : TEXCOORD6;
     nointerpolation float4 fxShape : TEXCOORD7;
-    // The overlay's layer, the video's slot (-1 for none), how far it has faded in (ADR 0072).
+    // The overlay's layer, the video's slot (-1 for none), how far it has faded in (ADR 0072); 1 in w
+    // for a premium card (ADR 0073).
     nointerpolation float4 premium : TEXCOORD8;
 };
 
@@ -277,6 +278,33 @@ float3 numbers(float3 albedo, float2 uv, float4 marks, Gradients g)
     return albedo;
 }
 
+// How wide the border is, in card units (gwent.one's frame: about 35 of 1,424 pixels), and how far
+// the foil fades in from there.
+static const float FOIL_BAND = 0.026;
+static const float FOIL_FADE = 0.016;
+static const float FOIL_STRENGTH = 0.2;
+// How much of the rainbow shows over a white sheen.
+static const float FOIL_COLOUR = 0.55;
+
+// A premium card's foil border (design system 3.2, "foil response on the border"; ADR 0073): a
+// rainbow sheen on the border whose colours slide as the card turns to the eye and as a slow band
+// of light runs round it.
+float3 foil(float2 p, float faceEdge, float3 n, float3 v, float time)
+{
+    float band = 1.0 - smoothstep(FOIL_BAND, FOIL_BAND + FOIL_FADE, faceEdge);
+    if (band <= 0.0)
+    {
+        return 0.0;
+    }
+    float facing = dot(n, v);
+    float hue = frac(facing * 1.6 + (p.x + p.y) * 0.9 + time * 0.05);
+    float3 rainbow = lerp(1.0, saturate(abs(hue * 6.0 - float3(3.0, 2.0, 4.0)) * float3(1.0, -1.0, -1.0)
+                                        + float3(-1.0, 2.0, 2.0)), FOIL_COLOUR);
+    float sweep = frac((p.x - p.y) * 0.6 - time * 0.12);
+    float glint = exp(-pow((sweep - 0.5) / 0.06, 2.0));
+    return rainbow * band * FOIL_STRENGTH * (0.55 + 0.45 * pow(1.0 - saturate(facing), 2.0) + glint);
+}
+
 float3 backFace(float2 uv)
 {
     float2 p = float2(uv.x * ASPECT, uv.y);
@@ -329,6 +357,10 @@ float4 main(Input input) : SV_Target0
     colour += STATUS_ICON * glyph * 0.6;
     float time = rig.eye.w;
     float faceEdge = edgeDistance(p);
+    if (front && input.premium.w > 0.5)
+    {
+        colour += foil(p, faceEdge, n, v, time);
+    }
     if ((statuses & STATUS_POISON) != 0u)
     {
         colour = poisoned(colour, p, time, input.params.w);

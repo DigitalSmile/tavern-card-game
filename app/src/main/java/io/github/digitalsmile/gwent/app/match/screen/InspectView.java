@@ -1,6 +1,8 @@
 package io.github.digitalsmile.gwent.app.match.screen;
 
 import dev.goldberry.image.Image;
+import dev.goldberry.media.MediaPlayer;
+import dev.goldberry.media.view.VideoView;
 import dev.goldberry.paint.CanvasStyle;
 import dev.goldberry.paint.Frame;
 import dev.goldberry.paint.Path;
@@ -13,7 +15,9 @@ import dev.goldberry.widget.attr.Attributes;
 import dev.goldberry.widgets.controls.button.Button;
 import dev.goldberry.widgets.core.Column;
 import dev.goldberry.widgets.core.Row;
+import dev.goldberry.widgets.core.Stack;
 import dev.goldberry.widgets.core.canvas.Canvas;
+import dev.goldberry.widgets.core.image.Fit;
 import dev.goldberry.widgets.text.Text;
 import io.github.digitalsmile.gwent.app.board.HudPanel;
 import io.github.digitalsmile.gwent.app.card.face.PortraitMarks;
@@ -33,7 +37,9 @@ import java.util.OptionalInt;
 /// artwork face at twice the board's resolution, with its current power (in the boosted or damaged
 /// colour) and armor in gwent.one's digits, composed on the portrait (ADR 0055), and the Shield's
 /// golden ward when it is shielded; at the right its name, kind, categories and place, its ability,
-/// what its keywords mean, what is on it now, and its flavour. Placed by `match.css`.
+/// what its keywords mean, what is on it now, and its flavour. Placed by `match.css`. A premium card
+/// plays its inspect stream, with its sound, under the portrait's frame once the stream plays
+/// (ADR 0073); until then, and for any other card, the face is the still portrait.
 public final class InspectView {
 
     public static final String SCRIM = "inspect-scrim";
@@ -41,6 +47,7 @@ public final class InspectView {
     public static final String FACE = "inspect-face";
     public static final String TEXT = "inspect-text";
     public static final String CLOSE = "inspect-close";
+    public static final String VIDEO = "inspect-video";
 
     /// Where the power and armor badges are on a face, in fractions of it: 171 card-space pixels in
     /// from the top corners (`CardLabels`' badge, 0.12 card units).
@@ -50,8 +57,24 @@ public final class InspectView {
     private InspectView() {
     }
 
+    /// A premium card's moving face: its inspect stream's player, and the portrait without the art to
+    /// lay over it.
+    public record Moving(MediaPlayer player, Image overlay) {
+
+        public Moving {
+            Objects.requireNonNull(player, "player");
+            Objects.requireNonNull(overlay, "overlay");
+        }
+    }
+
     /// The view of `details`, its face once `portrait` has arrived.
     public static Widget of(CardDetails details, Optional<Image> portrait, Texts texts, LabelInks inks, Runnable close) {
+        return of(details, portrait, Optional.empty(), texts, inks, close);
+    }
+
+    /// The view of `details`, its face once `portrait` has arrived, or `moving` while it plays.
+    public static Widget of(CardDetails details, Optional<Image> portrait, Optional<Moving> moving, Texts texts,
+                            LabelInks inks, Runnable close) {
         var lines = new ArrayList<Widget>();
         lines.add(new Text(details.name(), Attributes.NONE.classes("inspect-name")));
         lines.add(new Text(details.kind(), Attributes.NONE.classes("inspect-kind")));
@@ -75,7 +98,12 @@ public final class InspectView {
             lines.add(new Text(details.flavor(), Attributes.NONE.classes("inspect-flavor")));
         }
         lines.add(new Button(texts.get(Msg.MENU_CLOSE), close).withAttributes(Attributes.NONE.id(CLOSE)));
-        var face = new Canvas(new Portrait(portrait, details.stats(), inks), null, Attributes.NONE.id(FACE));
+        var face = moving.<Widget>map(found -> new Stack(List.of(
+                        new VideoView(found.player(), Fit.FILL, Attributes.NONE.id(VIDEO)),
+                        new Canvas(new Portrait(Optional.of(found.overlay()), details.stats(), inks), null,
+                                Attributes.NONE.classes("inspect-overlay"))),
+                        Attributes.NONE.id(FACE)))
+                .orElseGet(() -> new Canvas(new Portrait(portrait, details.stats(), inks), null, Attributes.NONE.id(FACE)));
         var panel = new Row(List.of(face, new Column(lines, Attributes.NONE.id(TEXT))), Attributes.NONE.id(PANEL));
         return new HudPanel(List.of(panel), Attributes.NONE.id(SCRIM));
     }

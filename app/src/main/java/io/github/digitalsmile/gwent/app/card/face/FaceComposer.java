@@ -40,6 +40,8 @@ import java.util.function.IntFunction;
 ///   value;
 /// - a premium card's overlay (ADR 0072): the artwork front's frame sprites without the art, which
 ///   its video plays under;
+/// - a premium card's portrait overlay (ADR 0073): the portrait without the art, over the inspect
+///   stream;
 /// - [CardStyle#ARTWORK] back: the faction's card back;
 /// - the number sheet (ADR 0053): gwent.one's power digits 0 to 20 on one layer, the armor digits
 ///   on another, the armor's shield icon on a third; each digit in a cell that holds what lands in
@@ -106,7 +108,12 @@ public final class FaceComposer {
                 case FaceRequest.Front _ -> {
                 }
                 case FaceRequest.Overlay overlay -> frameOf(frame, overlay.def(), width, height);
-                case FaceRequest.Portrait portrait -> portrait(frame, portrait, width, height);
+                case FaceRequest.Portrait portrait -> {
+                    art(frame, portrait.def(), width, height);
+                    portraitFrame(frame, portrait.def(), portrait.marks(), width, height);
+                }
+                case FaceRequest.PortraitOverlay overlay ->
+                        portraitFrame(frame, overlay.def(), overlay.marks(), width, height);
                 case FaceRequest.Back back when back.style() == CardStyle.ARTWORK ->
                         sprite(frame, "back." + FrameKeys.key(back.faction()), sx, sy, 0, 0);
                 case FaceRequest.Back _ -> {
@@ -167,14 +174,12 @@ public final class FaceComposer {
         }
     }
 
-    /// The artwork front with the numbers it has now; a number gwent.one has no digits for (above
-    /// 20) is left out, for the view to paint.
-    private void portrait(Frame frame, FaceRequest.Portrait portrait, int width, int height) {
-        art(frame, portrait.def(), width, height);
+    /// The artwork front's frame with the numbers it has now, over whatever `frame` holds; a number
+    /// gwent.one has no digits for (above 20) is left out, for the view to paint.
+    private void portraitFrame(Frame frame, CardDef def, PortraitMarks marks, int width, int height) {
         double sx = width / (double) FrameKeys.CARD_WIDTH;
         double sy = height / (double) FrameKeys.CARD_HEIGHT;
-        var marks = portrait.marks();
-        for (var key : sprites(portrait.def(), marks)) {
+        for (var key : sprites(def, marks)) {
             if (key.startsWith("power.") && marks.tint().isPresent()) {
                 tinted(frame, key, marks.tint().getAsInt(), width, height);
             } else {

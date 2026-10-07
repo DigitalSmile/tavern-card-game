@@ -17,7 +17,7 @@ import java.util.function.LongToIntFunction;
 /// (`-1` for none; ADR 0049) with the card's marks (power and tone, armor and shield; ADR 0053),
 /// what the effects playing do to its surface (ADR 0063), and its moving art (ADR 0072): the layer of
 /// the overlay its video plays under, the video's slot and how far it has faded in (`-1, -1, 0` for
-/// none).
+/// none), and 1 for a premium card, whose border is foil (ADR 0073).
 ///
 /// @param model    card space to world space: rigid or uniformly scaled, so it also turns the normals
 /// @param hover    0..1, the hover glow
@@ -87,7 +87,7 @@ public record CardInstance(Mat4 model, CardLook look, float hover, float selecte
         float overlay = premium.present() ? layer(premium.overlay(), layers) : -1;
         int slot = premium.present() && overlay >= 0 ? videos.slot(premium.video()) : -1;
         float amount = slot >= 0 ? videos.amount(premium.video()) : 0;
-        out.putFloat(slot >= 0 ? overlay : -1).putFloat(slot).putFloat(amount).putFloat(0);
+        out.putFloat(slot >= 0 ? overlay : -1).putFloat(slot).putFloat(amount).putFloat(premium.present() ? 1 : 0);
     }
 
     /// `instances` packed in order, in native byte order, flipped for reading; no composed faces.

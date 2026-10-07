@@ -105,15 +105,31 @@ public final class FaceCache implements CardFaces, AutoCloseable {
         portrait(cardId, marks, onUi, Goldberry.ui());
     }
 
+    @Override
+    public void portraitOverlay(int cardId, PortraitMarks marks, Consumer<Optional<Image>> onUi) {
+        portraitOverlay(cardId, marks, onUi, Goldberry.ui());
+    }
+
     /// [#portrait(int, PortraitMarks, Consumer)], `onUi` run by `ui`.
     void portrait(int cardId, PortraitMarks marks, Consumer<Optional<Image>> onUi, Executor ui) {
+        portrait(cardId, def -> new FaceRequest.Portrait(def, marks), onUi, ui);
+    }
+
+    /// [#portraitOverlay(int, PortraitMarks, Consumer)], `onUi` run by `ui`.
+    void portraitOverlay(int cardId, PortraitMarks marks, Consumer<Optional<Image>> onUi, Executor ui) {
+        portrait(cardId, def -> new FaceRequest.PortraitOverlay(def, marks), onUi, ui);
+    }
+
+    /// What `drawn` asks of `cardId`'s definition, composed at the portrait's size on the worker.
+    private void portrait(int cardId, Function<CardDef, FaceRequest> drawn, Consumer<Optional<Image>> onUi,
+                          Executor ui) {
         if (!composer.hasArtwork()) {
             ui.execute(() -> onUi.accept(Optional.empty()));
             return;
         }
         var request = requests.apply(FaceKey.front(cardId, CardStyle.ARTWORK))
                 .flatMap(found -> found instanceof FaceRequest.Front(var def, _)
-                        ? Optional.of(new FaceRequest.Portrait(def, marks)) : Optional.empty());
+                        ? Optional.of(drawn.apply(def)) : Optional.empty());
         CompletableFuture.supplyAsync(() -> request.map(found ->
                         Image.of(composer.compose(found, PORTRAIT_WIDTH, PORTRAIT_HEIGHT))), worker)
                 .thenAcceptAsync(onUi, ui)

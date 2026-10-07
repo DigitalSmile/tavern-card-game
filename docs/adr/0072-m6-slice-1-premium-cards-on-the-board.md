@@ -29,7 +29,7 @@ What Goldberry build 8 offers:
 | Slice | ADR | What |
 |---|---|---|
 | 1 | this | Premium cards on the board: the decoder pool, the playback policies and their setting, the video under the card's frame, the stills of placeholder art |
-| 2 | next | The inspect view plays the inspect stream with its sound; the premium border's foil response (design system: "Video art, foil response on the border") |
+| 2 | [0073](0073-m6-slice-2-inspect-stream-and-foil-border.md) | The inspect view plays the inspect stream with its sound; the premium border's foil response (design system: "Video art, foil response on the border") |
 
 ### The render side (`render.video`, `render.card`)
 

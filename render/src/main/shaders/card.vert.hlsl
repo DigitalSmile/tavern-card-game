@@ -34,7 +34,7 @@ struct Input
     [[vk::location(9)]] float4 fxLight : TEXCOORD9;
     [[vk::location(10)]] float4 fxShape : TEXCOORD10;
     // The moving art (ADR 0072): the overlay's layer, the video's slot (-1 for none) and how far
-    // it has faded in.
+    // it has faded in; w is 1 for a premium card, whose border is foil (ADR 0073).
     [[vk::location(11)]] float4 premium : TEXCOORD11;
 };
 

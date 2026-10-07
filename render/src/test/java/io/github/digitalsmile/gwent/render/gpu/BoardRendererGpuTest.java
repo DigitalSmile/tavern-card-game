@@ -159,6 +159,26 @@ class BoardRendererGpuTest {
         assertEquals(Quality.standard().videos(), asked.getFirst());
     }
 
+    @Test
+    void aPremiumCardsBorderIsFoilAndItsArtIsNot() {
+        assumeTrue(gpu != null, "no GPU device");
+        var plainLook = new CardLook(0x203040, false, 1, RED_FACE, CardLook.NO_FACE);
+        var plain = BoardScene.board(() -> 0);
+        plain.cards(List.of(new SceneCard(1, Placement.in(Lane.PLAYER_MELEE), plainLook)));
+        var premium = BoardScene.board(() -> 0);
+        premium.cards(List.of(new SceneCard(1, Placement.in(Lane.PLAYER_MELEE),
+                plainLook.premium(new CardPremium(0x4000_0000_0000_0002L, 77)))));
+        FaceProvider faces = key -> key == RED_FACE ? Optional.of(FaceImage.filled(0xFFFF0000)) : Optional.empty();
+        var still = render(plain, 4, faces);
+        var foil = render(premium, 4, faces);
+        var centre = plain.camera().screen(plain.instances().getFirst().model().transformPoint(Vec3.ZERO),
+                WIDTH / (double) HEIGHT);
+        int x = (int) (centre.x() * WIDTH);
+        int y = (int) (centre.y() * HEIGHT);
+        assertEquals(still.argb(x, y), foil.argb(x, y), "the art is untouched");
+        assertTrue(Golden.differing(still, foil) > 0, "the border shines");
+    }
+
     /// A flat blue I420 picture, BT.601 limited range.
     private static VideoImage blueI420() {
         int width = 16;
