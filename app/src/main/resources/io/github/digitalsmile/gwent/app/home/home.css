@@ -158,6 +158,9 @@
 
 .builder-card-name {
   max-width: 148px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
   font-size: 12px;
   color: #F0E2B6;
 }
@@ -225,4 +228,31 @@
 .builder-divider {
   margin: 0 6px;
   color: #6E5E44;
+}
+
+/* The collection browser and free play (ADR 0078). */
+
+#collection {
+  width: 100%;
+  height: 100%;
+  padding: 16px 20px;
+  gap: 10px;
+  border: 2px solid #D6B86C;
+  border-radius: 10px;
+  background-color: rgba(24, 17, 13, 0.96);
+  color: #E0E0E0;
+}
+
+.collection-head {
+  gap: 18px;
+  align-items: center;
+}
+
+.home-seed {
+  width: 220px;
+}
+
+.home-free-decks {
+  gap: 8px;
+  max-height: 260px;
 }

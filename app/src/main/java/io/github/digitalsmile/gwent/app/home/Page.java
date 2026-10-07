@@ -1,5 +1,7 @@
 package io.github.digitalsmile.gwent.app.home;
 
+import io.github.digitalsmile.gwent.app.deck.DeckKind;
+
 import java.util.Objects;
 
 /// Where the main menu is (ADR 0076).
@@ -24,8 +26,19 @@ public sealed interface Page {
     record Decks() implements Page {
     }
 
-    /// A new deck: its leader is chosen first (ADR 0077).
-    record NewDeck() implements Page {
+    /// A new deck of `kind`: its leader is chosen first (ADR 0077).
+    record NewDeck(DeckKind kind) implements Page {
+        public NewDeck {
+            Objects.requireNonNull(kind, "kind");
+        }
+    }
+
+    /// The collection browser (ADR 0078).
+    record Collection() implements Page {
+    }
+
+    /// Free play's setup and its decks (ADR 0078).
+    record FreePlay() implements Page {
     }
 
     /// The deck builder (ADR 0077).

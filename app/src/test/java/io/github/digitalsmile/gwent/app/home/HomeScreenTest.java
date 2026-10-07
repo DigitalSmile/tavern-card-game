@@ -10,7 +10,9 @@ import dev.goldberry.widget.attr.Attributes;
 import dev.goldberry.widgets.Controls;
 import dev.goldberry.widgets.controls.button.Button;
 import dev.goldberry.widgets.text.Text;
+import io.github.digitalsmile.gwent.ai.agent.Tier;
 import io.github.digitalsmile.gwent.app.card.face.CardFaces;
+import io.github.digitalsmile.gwent.app.deck.CollectionView;
 import io.github.digitalsmile.gwent.app.deck.DeckBuilderView;
 import io.github.digitalsmile.gwent.app.i18n.CardNames;
 import io.github.digitalsmile.gwent.app.i18n.Language;
@@ -37,6 +39,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import java.util.OptionalLong;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -50,7 +54,7 @@ class HomeScreenTest {
     private static final String MATCH = "stub-match";
 
     private final SettingsStore settings = SettingsStore.inMemory(Settings.DEFAULT);
-    private final List<MatchDecks> started = new ArrayList<>();
+    private final List<HomeScreen.MatchStart> started = new ArrayList<>();
     private Session session;
 
     @AfterEach
@@ -67,7 +71,7 @@ class HomeScreenTest {
         session = Offscreen.of(1280, 720).stylesheets(sheets).session(new HomeScreen(
                 () -> new HomeController(profiles, data.pool(), RuleSet.STANDARD), settings,
                 language -> CardNames.of(data, language), start -> {
-                    started.add(start.decks());
+                    started.add(start);
                     return new Button("Leave", start.leave()).withAttributes(Attributes.NONE.id(MATCH));
                 }, CardFaces.NONE, LabelInks.of(ColorTokens.bundled())));
         session.frame();
@@ -102,8 +106,8 @@ class HomeScreenTest {
 
         click(HomeScreen.PLAY);
         assertTrue(session.byId(HomeScreen.ROOT).isEmpty(), "the match takes the window");
-        assertEquals(StarterDecks.NILFGAARD.name(), started.getFirst().humanName());
-        assertEquals(StarterDecks.NORTHERN_REALMS.name(), started.getFirst().opponentName());
+        assertEquals(StarterDecks.NILFGAARD.name(), started.getFirst().decks().humanName());
+        assertEquals(StarterDecks.NORTHERN_REALMS.name(), started.getFirst().decks().opponentName());
 
         click(MATCH);
         assertTrue(session.byId(MATCH).isEmpty());
@@ -241,5 +245,54 @@ class HomeScreenTest {
         assertTrue(session.byId(DeckBuilderView.REFUSAL).isEmpty());
         click(DeckBuilderView.cardId(2));
         assertTrue(text(DeckBuilderView.REFUSAL).startsWith("Every copy of"), "the first press already");
+    }
+
+    @Test
+    void theCollectionShowsEveryCardAndWhatIsOwned() {
+        var profiles = ProfileStore.inMemory();
+        profiles.save(Profile.starting(StarterDecks.NORTHERN_REALMS));
+        open(profiles);
+        click(HomeScreen.COLLECTION);
+        var owned = StarterDecks.NORTHERN_REALMS.list().cardIds().stream().distinct().count();
+        assertTrue(text(CollectionView.OWNED).startsWith("You own " + owned + " of "), text(CollectionView.OWNED));
+        click(DeckBuilderView.filterId("owned", 0));
+        assertTrue(text(DeckBuilderView.PAGE).endsWith("of 2"), "19 owned cards make two pages: " + text(DeckBuilderView.PAGE));
+        click(CollectionView.BACK);
+        assertTrue(session.byId(HomeScreen.PLAY).isPresent());
+    }
+
+    @Test
+    void freePlayBuildsFromEveryCardAndPlaysTheChosenDecksAiAndSeed() {
+        var profiles = ProfileStore.inMemory();
+        profiles.save(Profile.starting(StarterDecks.NORTHERN_REALMS));
+        open(profiles);
+        click(HomeScreen.FREE_PLAY);
+        assertTrue(disabled(HomeScreen.choiceId("yours", 0)), "the first starter deck is yours");
+        assertTrue(disabled(HomeScreen.choiceId("theirs", 1)), "against the other faction's");
+
+        click(HomeScreen.FREE_NEW_DECK);
+        var leader = new HomeController(profiles, CardData.standard().pool(), RuleSet.STANDARD);
+        leader.open();
+        var first = leader.builder().leaders(Faction.NILFGAARD).getFirst();
+        click(HomeScreen.leaderId(first.id()));
+        var pages = text(DeckBuilderView.PAGE);
+        assertTrue(Integer.parseInt(pages.substring(pages.lastIndexOf(' ') + 1)) > 10,
+                "every implemented card, not the collection's: " + pages);
+        click(DeckBuilderView.SAVE);
+        assertEquals("New Nilfgaard deck", text(HomeScreen.freeDeckId(0, "title")), "back on free play");
+        assertEquals(1, assertInstanceOf(Found.class, profiles.load()).profile().freePlay().size());
+
+        click(HomeScreen.choiceId("theirs", 0));
+        click(HomeScreen.tierId(Tier.RANDOM));
+        assertTrue(session.focus(HomeScreen.FREE_SEED));
+        for (var key : List.of("4", "x", "2")) {
+            session.type(key);
+        }
+        session.frame();
+        click(HomeScreen.FREE_START);
+        var start = started.getFirst();
+        assertEquals(StarterDecks.NORTHERN_REALMS.name(), start.decks().opponentName());
+        assertEquals(Optional.of(Tier.RANDOM), start.tier());
+        assertEquals(OptionalLong.of(42), start.seed(), "a key that is not a digit is refused");
     }
 }

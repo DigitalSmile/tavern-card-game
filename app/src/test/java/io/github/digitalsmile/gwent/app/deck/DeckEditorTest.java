@@ -46,8 +46,8 @@ class DeckEditorTest {
     void theGridIsPagedAndFiltered() {
         var editor = freePlay();
         int all = editor.shelf(names).size();
-        assertEquals((all + DeckEditor.PAGE - 1) / DeckEditor.PAGE, editor.pages(names));
-        assertEquals(DeckEditor.PAGE, editor.pageCards(names).size());
+        assertEquals((all + CardGrid.PAGE - 1) / CardGrid.PAGE, editor.pages(names));
+        assertEquals(CardGrid.PAGE, editor.pageCards(names).size());
         editor.page(1, names);
         assertNotEquals(editor.shelf(names).getFirst(), editor.pageCards(names).getFirst());
         editor.page(10_000, names);

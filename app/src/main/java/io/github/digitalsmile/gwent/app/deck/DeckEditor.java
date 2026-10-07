@@ -18,15 +18,11 @@ import java.util.OptionalInt;
 import java.util.function.IntFunction;
 
 /// The deck builder screen's model (M7 slice 3, ADR 0077), without widgets: one draft being edited
-/// with the [DeckBuilder]'s rules, the grid's filters and page, and what the last refused card was.
+/// with the [DeckBuilder]'s rules, the grid's filters and page ([CardGrid]), and what the last
+/// refused card was.
 ///
 /// @see DeckBuilderView
 public final class DeckEditor {
-
-    /// Cards to a row of the grid.
-    public static final int PER_ROW = 6;
-    /// Cards on a page of the grid: three rows.
-    public static final int PAGE = 3 * PER_ROW;
 
     /// A card the builder would not take, and why.
     public record Rejection(CardDef card, Refusal reason) {
@@ -37,18 +33,25 @@ public final class DeckEditor {
     }
 
     private final DeckBuilder builder;
+    private final DeckKind kind;
     private final OptionalInt index;
     private final DeckDraft initial;
     private DeckDraft draft;
-    private CardQuery query = CardQuery.ALL;
-    /// The search as typed: the query keeps it stripped, the field must get back what it holds.
-    private String search = "";
-    private int page;
+    private final CardGrid grid = new CardGrid(CardQuery.ALL);
     private Optional<Rejection> rejected = Optional.empty();
 
+    /// A deck of the collection.
+    ///
     /// @param index the saved deck's place in the profile's list; empty for a new deck
     public DeckEditor(DeckBuilder builder, DeckDraft draft, OptionalInt index) {
+        this(builder, DeckKind.COLLECTION, draft, index);
+    }
+
+    /// @param kind  which of the profile's lists the deck goes to
+    /// @param index the saved deck's place in that list; empty for a new deck
+    public DeckEditor(DeckBuilder builder, DeckKind kind, DeckDraft draft, OptionalInt index) {
         this.builder = Objects.requireNonNull(builder, "builder");
+        this.kind = Objects.requireNonNull(kind, "kind");
         this.draft = Objects.requireNonNull(draft, "draft");
         this.initial = draft;
         this.index = Objects.requireNonNull(index, "index");
@@ -56,6 +59,10 @@ public final class DeckEditor {
 
     public DeckBuilder builder() {
         return builder;
+    }
+
+    public DeckKind kind() {
+        return kind;
     }
 
     /// Where the deck goes when kept: in place of the saved deck at the index, or added.
@@ -77,52 +84,47 @@ public final class DeckEditor {
     }
 
     public CardQuery query() {
-        return query;
+        return grid.query();
     }
 
     /// Filters the grid by `value`, from its first page.
     public void query(CardQuery value) {
-        query = Objects.requireNonNull(value, "value");
-        page = 0;
+        grid.query(value);
     }
 
     /// The search as typed.
     public String search() {
-        return search;
+        return grid.search();
     }
 
     /// Searches names and categories for `typed`, from the grid's first page.
     public void search(String typed) {
-        search = Objects.requireNonNull(typed, "typed");
-        query(query.withText(typed));
+        grid.search(typed);
     }
 
     /// The whole grid: the owned cards the deck may take that pass the filters, dearest first.
     public List<ShelfCard> shelf(IntFunction<String> names) {
-        return builder.shelf(draft, query, names);
+        return builder.shelf(draft, grid.query(), names);
     }
 
     /// Pages of the grid, at least one.
     public int pages(IntFunction<String> names) {
-        return Math.max(1, (shelf(names).size() + PAGE - 1) / PAGE);
+        return CardGrid.pages(shelf(names).size());
     }
 
     /// The page shown, from 0.
     public int page() {
-        return page;
+        return grid.page();
     }
 
     /// Shows page `value`, kept within the grid.
     public void page(int value, IntFunction<String> names) {
-        page = Math.clamp(value, 0, pages(names) - 1);
+        grid.page(value, shelf(names).size());
     }
 
     /// The cards of the page shown.
     public List<ShelfCard> pageCards(IntFunction<String> names) {
-        var all = shelf(names);
-        page = Math.clamp(page, 0, Math.max(0, (all.size() - 1) / PAGE));
-        int from = page * PAGE;
-        return all.subList(Math.min(from, all.size()), Math.min(from + PAGE, all.size()));
+        return grid.slice(shelf(names));
     }
 
     /// The last card refused, until the next edit.

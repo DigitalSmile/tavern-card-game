@@ -8,6 +8,7 @@ import dev.goldberry.css.cascade.CascadeLayer;
 import dev.goldberry.render.model.LogicalSize;
 import dev.goldberry.widget.Widget;
 import dev.goldberry.widgets.Controls;
+import io.github.digitalsmile.gwent.ai.agent.Tier;
 import io.github.digitalsmile.gwent.app.card.CardLooks;
 import io.github.digitalsmile.gwent.app.card.face.CardFaces;
 import io.github.digitalsmile.gwent.app.card.face.FaceAssets;
@@ -52,6 +53,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalLong;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Function;
 import java.util.random.RandomGenerator;
 
@@ -97,16 +100,18 @@ public final class GwentApp implements Application {
     MatchController newMatch(Settings settings) {
         var pool = data.pool();
         return newMatch(settings, new MatchDecks(StarterDecks.NORTHERN_REALMS.deck(pool), StarterDecks.NORTHERN_REALMS.name(),
-                StarterDecks.NILFGAARD.deck(pool), StarterDecks.NILFGAARD.name()));
+                StarterDecks.NILFGAARD.deck(pool), StarterDecks.NILFGAARD.name()), OptionalLong.empty(), options.tier());
     }
 
-    /// A fresh match of `decks` with `settings`: the `--seed` one first, then a new seed each time.
-    MatchController newMatch(Settings settings, MatchDecks decks) {
-        long seed = matches++ == 0 && options.seed().isPresent() ? options.seed().getAsLong() : seeds.nextLong();
+    /// A fresh match of `decks` against `tier` with `settings`: the `seed` given, else the `--seed`
+    /// one first, else a new seed each time.
+    MatchController newMatch(Settings settings, MatchDecks decks, OptionalLong given, Tier tier) {
+        long seed = given.isPresent() ? given.getAsLong()
+                : matches++ == 0 && options.seed().isPresent() ? options.seed().getAsLong() : seeds.nextLong();
         LOG.info("new match, seed {}, {} against {}, opponent tier {}", seed, decks.humanName(), decks.opponentName(),
-                options.tier().number());
+                tier.number());
         var session = MatchSession.of(data, decks.human(), decks.opponent(), MatchConfig.tier1(seed)
-                .withTier(options.tier()).withAutoplay(options.autoplay()));
+                .withTier(tier).withAutoplay(options.autoplay()));
         var language = settings.language();
         return new MatchController(session, CardLooks.standard().faces(settings.cards()).premium(videos::has),
                 new Lexicon(Texts.of(language), cardNames(language)));
@@ -165,8 +170,16 @@ public final class GwentApp implements Application {
         var profiles = FileProfileStore.user();
         LOG.info("profile {}", profiles.file());
         return new HomeScreen(() -> new HomeController(profiles, data.pool(), RuleSet.STANDARD), settings(),
-                this::cardNames, start -> matchScreen(settings -> newMatch(settings, start.decks()), faces,
-                Optional.of(start.leave())), faces, LabelInks.of(ColorTokens.bundled()));
+                this::cardNames, start -> matchScreen(match(start), faces, Optional.of(start.leave())), faces,
+                LabelInks.of(ColorTokens.bundled()));
+    }
+
+    /// The matches of `start`: its seed for the first one (free play, ADR 0078), its AI or the game's.
+    private Function<Settings, MatchController> match(HomeScreen.MatchStart start) {
+        var first = new AtomicBoolean(true);
+        var tier = start.tier().orElse(options.tier());
+        return settings -> newMatch(settings, start.decks(), first.getAndSet(false) ? start.seed() : OptionalLong.empty(),
+                tier);
     }
 
     /// The board with a match from `newMatch`; `leave`, when present, goes back to the main menu.

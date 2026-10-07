@@ -1,8 +1,10 @@
 package io.github.digitalsmile.gwent.app.home;
 
+import io.github.digitalsmile.gwent.app.deck.DeckKind;
 import io.github.digitalsmile.gwent.cards.data.CardData;
 import io.github.digitalsmile.gwent.cards.starter.StarterDecks;
 import io.github.digitalsmile.gwent.profile.Profile;
+import io.github.digitalsmile.gwent.profile.collection.CardCollection;
 import io.github.digitalsmile.gwent.profile.deck.SavedDeck;
 import io.github.digitalsmile.gwent.profile.store.FileProfileStore;
 import io.github.digitalsmile.gwent.profile.store.Loaded;
@@ -182,5 +184,27 @@ class HomeControllerTest {
         unnamed.rename(" ");
         assertFalse(home.keep(unnamed));
         assertEquals("Fresh", stored().decks().get(1).name());
+    }
+
+    @Test
+    void freePlayDecksAreBuiltFromEveryCardAndKeptApart() {
+        var home = begun();
+        assertEquals(CardCollection.EVERYTHING, home.builder(DeckKind.FREE_PLAY).collection());
+        var leader = home.builder(DeckKind.FREE_PLAY).leaders(Faction.NILFGAARD).getFirst();
+        var editor = home.create(DeckKind.FREE_PLAY, "Free", leader);
+        assertEquals(DeckKind.FREE_PLAY, editor.kind());
+        assertTrue(home.keep(editor));
+        assertEquals(1, stored().decks().size(), "the collection's decks are untouched");
+        assertEquals("Free", stored().freePlay().get(0).name());
+        assertTrue(home.deletable(DeckKind.FREE_PLAY), "free play may lose its last deck");
+        assertEquals(DeckKind.FREE_PLAY, home.edit(DeckKind.FREE_PLAY, 0).orElseThrow().kind());
+
+        var choices = home.freePlayChoices();
+        assertEquals(List.of(StarterDecks.NORTHERN_REALMS.name(), StarterDecks.NILFGAARD.name(),
+                StarterDecks.NORTHERN_REALMS.name()), choices.stream().map(DeckChoice::name).toList(),
+                "the starters, no unplayable free-play deck, the collection's playable deck");
+
+        home.delete(DeckKind.FREE_PLAY, 0);
+        assertTrue(stored().freePlay().isEmpty());
     }
 }

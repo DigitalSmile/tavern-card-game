@@ -42,7 +42,7 @@ import java.util.function.IntFunction;
 /// The deck builder screen (M7 slice 3, ADR 0077; design system 9.3): the collection grid at the
 /// left, the deck at the right.
 ///
-/// - The grid shows a page of [DeckEditor#PAGE] cards the deck may take, each its portrait with its
+/// - The grid shows a page of [CardGrid#PAGE] cards the deck may take, each its portrait with its
 ///   printed numbers, its name, and its copies in the deck of those that may be used; a card that
 ///   cannot be added now is dimmed, and pressing it says why. Above it the filters: the type (one of
 ///   all, units, specials, artifacts), the color and the cost (each pressed again to let every card
@@ -142,44 +142,20 @@ public final class DeckBuilderView {
                                      Function<CardDef, Optional<Image>> portraits, LabelInks inks, Actions actions) {
         var lines = new ArrayList<Widget>();
         var query = editor.query();
-        var first = new ArrayList<Widget>(List.of(
-                filter("type", 0, texts.get(Msg.BUILDER_ALL), query.types().isEmpty(),
-                        () -> actions.query().accept(query.withTypes(Set.of()))),
-                filter("type", 1, texts.get(Msg.BUILDER_UNITS_ONLY), query.types().equals(Set.of(CardType.UNIT)),
-                        () -> actions.query().accept(query.withTypes(Set.of(CardType.UNIT)))),
-                filter("type", 2, texts.get(Msg.BUILDER_SPECIALS_ONLY), query.types().equals(Set.of(CardType.SPECIAL)),
-                        () -> actions.query().accept(query.withTypes(Set.of(CardType.SPECIAL)))),
-                filter("type", 3, texts.get(Msg.BUILDER_ARTIFACTS_ONLY), query.types().equals(Set.of(CardType.ARTIFACT)),
-                        () -> actions.query().accept(query.withTypes(Set.of(CardType.ARTIFACT)))),
-                new Text("·", Attributes.NONE.classes("builder-divider")),
-                filter("color", 1, texts.get(Msg.COLOR_GOLD), query.colors().equals(Set.of(CardColor.GOLD)),
-                        () -> actions.query().accept(query.withColors(query.colors().equals(Set.of(CardColor.GOLD))
-                                ? Set.of() : Set.of(CardColor.GOLD)))),
-                filter("color", 2, texts.get(Msg.COLOR_BRONZE), query.colors().equals(Set.of(CardColor.BRONZE)),
-                        () -> actions.query().accept(query.withColors(query.colors().equals(Set.of(CardColor.BRONZE))
-                                ? Set.of() : Set.of(CardColor.BRONZE))))));
-        lines.add(new Row(first, Attributes.NONE.classes("builder-filters")));
+        lines.add(new Row(typeAndColor(query, texts, actions.query()), Attributes.NONE.classes("builder-filters")));
         var second = new ArrayList<Widget>();
         second.add(new TextInput(editor.search(), actions.search()).placeholder(texts.get(Msg.BUILDER_SEARCH))
                 .withAttributes(Attributes.NONE.id(SEARCH).classes("builder-search")));
-        second.add(new Text("·", Attributes.NONE.classes("builder-divider")));
-        for (int i = 1; i < COSTS.size(); i++) {
-            var range = COSTS.get(i);
-            boolean on = query.minProvision() == range[0] && query.maxProvision() == range[1];
-            var label = range[1] == Integer.MAX_VALUE ? range[0] + "+" : range[0] + "–" + range[1];
-            var all = COSTS.getFirst();
-            second.add(filter("cost", i, label, on, () -> actions.query().accept(on
-                    ? query.withProvisions(all[0], all[1]) : query.withProvisions(range[0], range[1]))));
-        }
+        second.addAll(costs(query, actions.query()));
         lines.add(new Row(second, Attributes.NONE.classes("builder-filters")));
         var cards = editor.pageCards(names);
         if (cards.isEmpty()) {
             lines.add(new Text(texts.get(Msg.BUILDER_EMPTY), Attributes.NONE.classes("builder-note")));
         }
         var rows = new ArrayList<Widget>();
-        for (int from = 0; from < cards.size(); from += DeckEditor.PER_ROW) {
+        for (int from = 0; from < cards.size(); from += CardGrid.PER_ROW) {
             var row = new ArrayList<Widget>();
-            for (int index = from; index < Math.min(cards.size(), from + DeckEditor.PER_ROW); index++) {
+            for (int index = from; index < Math.min(cards.size(), from + CardGrid.PER_ROW); index++) {
                 row.add(card(cards.get(index), names, portraits, inks, actions, cardId(index)));
             }
             rows.add(new Row(row, Attributes.NONE.classes("builder-row")));
@@ -187,20 +163,64 @@ public final class DeckBuilderView {
         lines.add(new Column(rows, Attributes.NONE.classes("builder-cards")));
         editor.rejected().ifPresent(rejected -> lines.add(new Text(refusal(rejected, editor, texts, names),
                 Attributes.NONE.id(REFUSAL).classes("builder-warning"))));
-        int pages = editor.pages(names);
-        lines.add(new Row(List.of(
-                new Button("◀", () -> actions.page().accept(editor.page() - 1)).disabled(editor.page() == 0)
-                        .withAttributes(Attributes.NONE.id(PREVIOUS)),
-                new Text(texts.get(Msg.BUILDER_PAGE, editor.page() + 1, pages), Attributes.NONE.id(PAGE)),
-                new Button("▶", () -> actions.page().accept(editor.page() + 1)).disabled(editor.page() + 1 >= pages)
-                        .withAttributes(Attributes.NONE.id(NEXT))),
-                Attributes.NONE.classes("builder-pager")));
+        lines.add(pager(editor.page(), editor.pages(names), texts, actions.page()));
         return lines;
     }
 
-    private static Widget filter(String filter, int option, String label, boolean on, Runnable press) {
+    /// A filter's button, pressed while `on`.
+    static Widget filter(String filter, int option, String label, boolean on, Runnable press) {
         return new Button(label, press).withAttributes(Attributes.NONE.id(filterId(filter, option))
                 .classes(on ? "primary" : "outlined"));
+    }
+
+    /// The type filters (one of all, units, specials, artifacts) and, after a divider, the color
+    /// filters, each pressed again to let every color through.
+    static List<Widget> typeAndColor(CardQuery query, Texts texts, Consumer<CardQuery> filter) {
+        var buttons = new ArrayList<Widget>();
+        var types = List.<Set<CardType>>of(Set.of(), Set.of(CardType.UNIT), Set.of(CardType.SPECIAL),
+                Set.of(CardType.ARTIFACT));
+        var labels = List.of(Msg.BUILDER_ALL, Msg.BUILDER_UNITS_ONLY, Msg.BUILDER_SPECIALS_ONLY,
+                Msg.BUILDER_ARTIFACTS_ONLY);
+        for (int i = 0; i < types.size(); i++) {
+            var type = types.get(i);
+            buttons.add(filter("type", i, texts.get(labels.get(i)), query.types().equals(type),
+                    () -> filter.accept(query.withTypes(type))));
+        }
+        buttons.add(new Text("·", Attributes.NONE.classes("builder-divider")));
+        var colors = List.of(CardColor.GOLD, CardColor.BRONZE);
+        for (int i = 0; i < colors.size(); i++) {
+            var color = Set.of(colors.get(i));
+            boolean on = query.colors().equals(color);
+            buttons.add(filter("color", i + 1, texts.get(Texts.color(colors.get(i))), on,
+                    () -> filter.accept(query.withColors(on ? Set.of() : color))));
+        }
+        return buttons;
+    }
+
+    /// A divider and the cost filters, each pressed again to let every cost through.
+    static List<Widget> costs(CardQuery query, Consumer<CardQuery> filter) {
+        var buttons = new ArrayList<Widget>();
+        buttons.add(new Text("·", Attributes.NONE.classes("builder-divider")));
+        var any = COSTS.getFirst();
+        for (int i = 1; i < COSTS.size(); i++) {
+            var range = COSTS.get(i);
+            boolean on = query.minProvision() == range[0] && query.maxProvision() == range[1];
+            var label = range[1] == Integer.MAX_VALUE ? range[0] + "+" : range[0] + "–" + range[1];
+            buttons.add(filter("cost", i, label, on, () -> filter.accept(on
+                    ? query.withProvisions(any[0], any[1]) : query.withProvisions(range[0], range[1]))));
+        }
+        return buttons;
+    }
+
+    /// ◀ "Page 1 of 2" ▶.
+    static Widget pager(int page, int pages, Texts texts, IntConsumer turn) {
+        return new Row(List.of(
+                new Button("◀", () -> turn.accept(page - 1)).disabled(page == 0)
+                        .withAttributes(Attributes.NONE.id(PREVIOUS)),
+                new Text(texts.get(Msg.BUILDER_PAGE, page + 1, pages), Attributes.NONE.id(PAGE)),
+                new Button("▶", () -> turn.accept(page + 1)).disabled(page + 1 >= pages)
+                        .withAttributes(Attributes.NONE.id(NEXT))),
+                Attributes.NONE.classes("builder-pager"));
     }
 
     private static Widget card(ShelfCard card, IntFunction<String> names, Function<CardDef, Optional<Image>> portraits,
