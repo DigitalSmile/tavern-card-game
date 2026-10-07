@@ -25,6 +25,7 @@ dependencies {
     implementation(project(":render"))
     implementation(project(":rules"))
     implementation(project(":cards"))
+    implementation(project(":profile"))
     implementation(project(":faces"))
     implementation(project(":ai"))
     implementation(platform("dev.goldberry:goldberry-bom:$goldberryVersion"))

@@ -116,9 +116,10 @@ import java.util.function.Function;
 /// @param quality   the board's render features (ADR 0060): samples per pixel (ADR 0051), the
 ///                  shadow map, the bloom
 /// @param premium   the premium cards' videos (ADR 0072), played by the menu's policy
+/// @param leave     goes back to the main menu (ADR 0076); the menu offers it when present
 public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner ai, LabelInks inks, OverlayInks signs,
                           MotionTokens motion, SettingsStore settings, Function<Language, CardNames> cardNames,
-                          CardFaces faces, Quality quality, PremiumCards premium)
+                          CardFaces faces, Quality quality, PremiumCards premium, Optional<Runnable> leave)
         implements Widget.Stateful {
 
     public static final String ROOT = "match";
@@ -144,6 +145,14 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
         Objects.requireNonNull(faces, "faces");
         Objects.requireNonNull(quality, "quality");
         Objects.requireNonNull(premium, "premium");
+        Objects.requireNonNull(leave, "leave");
+    }
+
+    /// A screen with no main menu to go back to.
+    public MatchScreen(Function<Settings, MatchController> newMatch, AiRunner ai, LabelInks inks, OverlayInks signs,
+                       MotionTokens motion, SettingsStore settings, Function<Language, CardNames> cardNames,
+                       CardFaces faces, Quality quality, PremiumCards premium) {
+        this(newMatch, ai, inks, signs, motion, settings, cardNames, faces, quality, premium, Optional.empty());
     }
 
     /// A screen without premium videos.
@@ -270,7 +279,7 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
             });
             portrayCards(shown);
             var menu = new MatchMenu.Actions(this::toggleMenu, this::language, this::cards, this::premium,
-                    this::restart);
+                    this::restart, widget().leave());
             layers.add(MatchMenu.button(texts(), menu));
             controller.inspection().ifPresent(details -> layers.add(
                     InspectView.of(details, portrait, moving(), texts(), widget().inks(), this::closeInspection)));

@@ -3,11 +3,13 @@ package io.github.digitalsmile.gwent.app.match;
 import io.github.digitalsmile.gwent.ai.agent.RandomAgent;
 import io.github.digitalsmile.gwent.ai.agent.Tier;
 import io.github.digitalsmile.gwent.cards.data.CardData;
+import io.github.digitalsmile.gwent.cards.starter.StarterDecks;
 import io.github.digitalsmile.gwent.rules.action.Action.EndTurn;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
 import io.github.digitalsmile.gwent.rules.engine.IllegalActionException;
 import io.github.digitalsmile.gwent.rules.engine.MatchSetup;
 import io.github.digitalsmile.gwent.rules.fixture.TestCards;
+import io.github.digitalsmile.gwent.rules.replay.DeckList;
 import io.github.digitalsmile.gwent.rules.replay.ReplayRunner;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
 import io.github.digitalsmile.gwent.rules.state.Phase;
@@ -96,5 +98,18 @@ class MatchSessionTest {
         assertEquals(10, state.zoneSize(MatchSession.HUMAN, Zone.HAND));
         assertEquals(10, state.zoneSize(MatchSession.AI, Zone.HAND));
         assertTrue(state.leaderInstance(MatchSession.HUMAN) >= 0);
+    }
+
+    @Test
+    void aMatchOfTwoChosenDecksDealsThem() {
+        var data = CardData.standard();
+        var human = StarterDecks.NILFGAARD.deck(data.pool());
+        var opponent = StarterDecks.NORTHERN_REALMS.deck(data.pool());
+        var session = MatchSession.of(data, human, opponent, MatchConfig.tier1(5));
+        assertEquals(human.leader(), session.state().leader(MatchSession.HUMAN));
+        assertEquals(opponent.leader(), session.state().leader(MatchSession.AI));
+        assertEquals(5, session.replay().seed());
+        assertEquals(DeckList.of(human), session.replay().deck0());
+        assertEquals(DeckList.of(opponent), session.replay().deck1());
     }
 }

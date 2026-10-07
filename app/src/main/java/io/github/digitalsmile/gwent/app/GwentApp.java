@@ -13,6 +13,9 @@ import io.github.digitalsmile.gwent.app.card.face.CardFaces;
 import io.github.digitalsmile.gwent.app.card.face.FaceAssets;
 import io.github.digitalsmile.gwent.app.card.face.FaceCache;
 import io.github.digitalsmile.gwent.app.card.face.FaceComposer;
+import io.github.digitalsmile.gwent.app.home.HomeController;
+import io.github.digitalsmile.gwent.app.home.HomeScreen;
+import io.github.digitalsmile.gwent.app.home.MatchDecks;
 import io.github.digitalsmile.gwent.app.i18n.CardNames;
 import io.github.digitalsmile.gwent.app.i18n.Language;
 import io.github.digitalsmile.gwent.app.i18n.Lexicon;
@@ -34,8 +37,11 @@ import io.github.digitalsmile.gwent.app.settings.Settings;
 import io.github.digitalsmile.gwent.app.settings.SettingsStore;
 import io.github.digitalsmile.gwent.app.spike.SpikeA;
 import io.github.digitalsmile.gwent.cards.data.CardData;
+import io.github.digitalsmile.gwent.cards.starter.StarterDecks;
+import io.github.digitalsmile.gwent.profile.store.FileProfileStore;
 import io.github.digitalsmile.gwent.render.motion.MotionTokens;
 import io.github.digitalsmile.gwent.render.token.ColorTokens;
+import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -46,9 +52,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Function;
 import java.util.random.RandomGenerator;
 
-/// The game (M3, ADR 0043): a match of the starter decks against a tier 1 opponent on the 3D board.
+/// The game (M3, ADR 0043): a match against a tier 1 opponent on the 3D board. It opens on the main
+/// menu (ADR 0076): a first run chooses a starter deck, Play plays the profile's selected deck.
 ///
 /// `./gradlew run`, or with arguments: `--args='--seed=42 --ai=random'` ([GameOptions]);
 /// `--args=--spike` runs M0 Spike A's demo board instead, `--args=--lab` the VFX lab (ADR 0071);
@@ -85,12 +93,20 @@ public final class GwentApp implements Application {
         Goldberry.launch(new GwentApp(CardData.standard(), options, RandomGenerator.getDefault()), args);
     }
 
-    /// A fresh match with `settings`: the `--seed` one first, then a new seed each time.
+    /// A fresh match of the starter decks with `settings`: the `--autoplay` runs.
     MatchController newMatch(Settings settings) {
+        var pool = data.pool();
+        return newMatch(settings, new MatchDecks(StarterDecks.NORTHERN_REALMS.deck(pool), StarterDecks.NORTHERN_REALMS.name(),
+                StarterDecks.NILFGAARD.deck(pool), StarterDecks.NILFGAARD.name()));
+    }
+
+    /// A fresh match of `decks` with `settings`: the `--seed` one first, then a new seed each time.
+    MatchController newMatch(Settings settings, MatchDecks decks) {
         long seed = matches++ == 0 && options.seed().isPresent() ? options.seed().getAsLong() : seeds.nextLong();
-        LOG.info("new match, seed {}, opponent tier {}", seed, options.tier().number());
-        var session = MatchSession.starter(data, MatchConfig.tier1(seed).withTier(options.tier())
-                .withAutoplay(options.autoplay()));
+        LOG.info("new match, seed {}, {} against {}, opponent tier {}", seed, decks.humanName(), decks.opponentName(),
+                options.tier().number());
+        var session = MatchSession.of(data, decks.human(), decks.opponent(), MatchConfig.tier1(seed)
+                .withTier(options.tier()).withAutoplay(options.autoplay()));
         var language = settings.language();
         return new MatchController(session, CardLooks.standard().faces(settings.cards()).premium(videos::has),
                 new Lexicon(Texts.of(language), cardNames(language)));
@@ -140,11 +156,26 @@ public final class GwentApp implements Application {
             LOG.info("VFX lab, entries {}", entries.directory().map(Object::toString).orElse("bundled"));
             return new LabScreen(entries, id -> data.pool().find(id), data::name, faces(), options.quality(), lab.card());
         }
-        var tokens = ColorTokens.bundled();
         videos = videos();
-        return new MatchScreen(this::newMatch, AiRunner.background(options.aiPace()), LabelInks.of(tokens),
+        var faces = faces();
+        if (options.autoplay()) {
+            // A match that plays itself (captures, ADR 0047) starts at once and never touches the profile.
+            return matchScreen(this::newMatch, faces, Optional.empty());
+        }
+        var profiles = FileProfileStore.user();
+        LOG.info("profile {}", profiles.file());
+        return new HomeScreen(() -> new HomeController(profiles, data.pool(), RuleSet.STANDARD), settings(),
+                this::cardNames, start -> matchScreen(settings -> newMatch(settings, start.decks()), faces,
+                Optional.of(start.leave())));
+    }
+
+    /// The board with a match from `newMatch`; `leave`, when present, goes back to the main menu.
+    private MatchScreen matchScreen(Function<Settings, MatchController> newMatch, CardFaces faces,
+                                    Optional<Runnable> leave) {
+        var tokens = ColorTokens.bundled();
+        return new MatchScreen(newMatch, AiRunner.background(options.aiPace()), LabelInks.of(tokens),
                 OverlayInks.of(tokens), MotionTokens.bundled().withSpeed(options.speed()), settings(), this::cardNames,
-                faces(), options.quality(), videos);
+                faces, options.quality(), videos, leave);
     }
 
     @Override
@@ -162,6 +193,7 @@ public final class GwentApp implements Application {
         var sheets = new ArrayList<>(Controls.stylesheets(Theme.NORD_DARK));
         sheets.add(Stylesheet.resource(CascadeLayer.APPLICATION, MatchScreen.class, "match.css"));
         sheets.add(Stylesheet.resource(CascadeLayer.APPLICATION, LabScreen.class, "lab.css"));
+        sheets.add(Stylesheet.resource(CascadeLayer.APPLICATION, HomeScreen.class, "home.css"));
         return sheets;
     }
 }

@@ -1,0 +1,159 @@
+package io.github.digitalsmile.gwent.app.home;
+
+import dev.goldberry.css.Stylesheet;
+import dev.goldberry.css.Theme;
+import dev.goldberry.css.cascade.CascadeLayer;
+import dev.goldberry.offscreen.Offscreen;
+import dev.goldberry.offscreen.Session;
+import dev.goldberry.widget.Element;
+import dev.goldberry.widget.attr.Attributes;
+import dev.goldberry.widgets.Controls;
+import dev.goldberry.widgets.controls.button.Button;
+import dev.goldberry.widgets.text.Text;
+import io.github.digitalsmile.gwent.app.i18n.CardNames;
+import io.github.digitalsmile.gwent.app.i18n.Language;
+import io.github.digitalsmile.gwent.app.settings.Settings;
+import io.github.digitalsmile.gwent.app.settings.SettingsStore;
+import io.github.digitalsmile.gwent.cards.data.CardData;
+import io.github.digitalsmile.gwent.cards.starter.StarterDecks;
+import io.github.digitalsmile.gwent.profile.Profile;
+import io.github.digitalsmile.gwent.profile.store.FileProfileStore;
+import io.github.digitalsmile.gwent.profile.store.Loaded.Found;
+import io.github.digitalsmile.gwent.profile.store.ProfileStore;
+import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/// The main menu offscreen, on the real dump (ADR 0076).
+class HomeScreenTest {
+
+    private static final String MATCH = "stub-match";
+
+    private final SettingsStore settings = SettingsStore.inMemory(Settings.DEFAULT);
+    private final List<MatchDecks> started = new ArrayList<>();
+    private Session session;
+
+    @AfterEach
+    void close() {
+        if (session != null) {
+            session.close();
+        }
+    }
+
+    private void open(ProfileStore profiles) {
+        var sheets = new ArrayList<Stylesheet>(Controls.stylesheets(Theme.NORD_DARK));
+        sheets.add(Stylesheet.resource(CascadeLayer.APPLICATION, HomeScreen.class, "home.css"));
+        var data = CardData.standard();
+        session = Offscreen.of(1280, 720).stylesheets(sheets).session(new HomeScreen(
+                () -> new HomeController(profiles, data.pool(), RuleSet.STANDARD), settings,
+                language -> CardNames.of(data, language), start -> {
+                    started.add(start.decks());
+                    return new Button("Leave", start.leave()).withAttributes(Attributes.NONE.id(MATCH));
+                }));
+        session.frame();
+    }
+
+    private Element element(String id) {
+        return session.byId(id).orElseThrow(() -> new AssertionError("no " + id));
+    }
+
+    private String text(String id) {
+        return ((Text) element(id).widget()).content();
+    }
+
+    private boolean disabled(String id) {
+        return ((Button) element(id).widget()).disabled();
+    }
+
+    private void click(String id) {
+        session.click(element(id));
+        session.frame();
+    }
+
+    @Test
+    void aFirstRunChoosesAStarterDeckThenPlaysIt() {
+        var profiles = ProfileStore.inMemory();
+        open(profiles);
+        assertTrue(session.byId(HomeScreen.PLAY).isEmpty(), "the starter choice comes first");
+        click(HomeScreen.starterId(StarterDecks.NILFGAARD));
+        assertTrue(text(HomeScreen.DECK).contains(StarterDecks.NILFGAARD.name()), text(HomeScreen.DECK));
+        assertFalse(disabled(HomeScreen.PLAY));
+        assertInstanceOf(Found.class, profiles.load());
+
+        click(HomeScreen.PLAY);
+        assertTrue(session.byId(HomeScreen.ROOT).isEmpty(), "the match takes the window");
+        assertEquals(StarterDecks.NILFGAARD.name(), started.getFirst().humanName());
+        assertEquals(StarterDecks.NORTHERN_REALMS.name(), started.getFirst().opponentName());
+
+        click(MATCH);
+        assertTrue(session.byId(MATCH).isEmpty());
+        assertTrue(session.byId(HomeScreen.PLAY).isPresent(), "back on the main menu");
+    }
+
+    @Test
+    void theDeckListCopiesRenamesAndDeletes() {
+        var profiles = ProfileStore.inMemory();
+        open(profiles);
+        click(HomeScreen.starterId(StarterDecks.NORTHERN_REALMS));
+        click(HomeScreen.DECKS);
+        assertEquals(StarterDecks.NORTHERN_REALMS.name(), text(HomeScreen.deckId(0, "title")));
+        assertTrue(disabled(HomeScreen.deckId(0, "delete")), "the last deck stays");
+        assertTrue(disabled(HomeScreen.deckId(0, "select")), "it is the selected one");
+        assertEquals("Ready to play", text(HomeScreen.deckId(0, "status")));
+
+        click(HomeScreen.deckId(0, "copy"));
+        assertEquals(StarterDecks.NORTHERN_REALMS.name() + " (copy)", text(HomeScreen.deckId(1, "title")));
+        assertFalse(disabled(HomeScreen.deckId(0, "delete")));
+
+        click(HomeScreen.deckId(1, "rename"));
+        assertTrue(session.focus(HomeScreen.deckId(1, "name")), "the name field takes the keys");
+        session.key("ctrl+a");
+        session.type("Mine");
+        session.frame();
+        click(HomeScreen.deckId(1, "save"));
+        assertEquals("Mine", text(HomeScreen.deckId(1, "title")));
+        assertEquals("Mine", assertInstanceOf(Found.class, profiles.load()).profile().decks().get(1).name());
+
+        click(HomeScreen.deckId(0, "delete"));
+        assertEquals("Mine", text(HomeScreen.deckId(0, "title")));
+        assertTrue(session.byId(HomeScreen.deckId(1, "row")).isEmpty());
+        click(HomeScreen.BACK);
+        assertTrue(text(HomeScreen.DECK).contains("Mine"));
+    }
+
+    @Test
+    void theLanguageSwitchesAtOnceAndIsKept() {
+        var profiles = ProfileStore.inMemory();
+        profiles.save(Profile.starting(StarterDecks.NORTHERN_REALMS));
+        open(profiles);
+        assertTrue(text(HomeScreen.DECK).startsWith("Your deck"));
+        click(HomeScreen.languageId(Language.RUSSIAN));
+        assertTrue(text(HomeScreen.DECK).startsWith("Ваша колода"), text(HomeScreen.DECK));
+        assertEquals(Language.RUSSIAN, settings.load().language());
+    }
+
+    @Test
+    void anUnreadableProfileIsSetAsideOnRequest(@TempDir Path dir) throws IOException {
+        var file = dir.resolve("profile.json");
+        Files.writeString(file, "{");
+        open(new FileProfileStore(file));
+        assertTrue(text(HomeScreen.NOTE).contains("could not be read"), text(HomeScreen.NOTE));
+        click(HomeScreen.NEW_PROFILE);
+        assertTrue(text(HomeScreen.NOTE).contains("profile.json.unreadable-"), text(HomeScreen.NOTE));
+        click(HomeScreen.starterId(StarterDecks.NORTHERN_REALMS));
+        assertTrue(Files.exists(file));
+        assertFalse(disabled(HomeScreen.PLAY));
+    }
+}

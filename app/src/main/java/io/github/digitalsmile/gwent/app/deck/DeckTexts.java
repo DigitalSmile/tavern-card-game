@@ -1,0 +1,37 @@
+package io.github.digitalsmile.gwent.app.deck;
+
+import io.github.digitalsmile.gwent.app.i18n.Msg;
+import io.github.digitalsmile.gwent.app.i18n.Texts;
+import io.github.digitalsmile.gwent.rules.deck.DeckViolation;
+import io.github.digitalsmile.gwent.rules.deck.DeckViolation.ForeignFaction;
+import io.github.digitalsmile.gwent.rules.deck.DeckViolation.NeutralLeader;
+import io.github.digitalsmile.gwent.rules.deck.DeckViolation.NotImplemented;
+import io.github.digitalsmile.gwent.rules.deck.DeckViolation.ProvisionsExceeded;
+import io.github.digitalsmile.gwent.rules.deck.DeckViolation.TooFewCards;
+import io.github.digitalsmile.gwent.rules.deck.DeckViolation.TooFewUnits;
+import io.github.digitalsmile.gwent.rules.deck.DeckViolation.TooManyCopies;
+import io.github.digitalsmile.gwent.rules.deck.DeckViolation.WrongCardType;
+
+import java.util.function.IntFunction;
+
+/// A deck's validation line in the player's language (ADR 0076): what keeps it from being played,
+/// one violation at a time, cards by name.
+public final class DeckTexts {
+
+    private DeckTexts() {
+    }
+
+    /// `violation` said in `texts`, with the cards named by `names`.
+    public static String violation(DeckViolation violation, Texts texts, IntFunction<String> names) {
+        return switch (violation) {
+            case WrongCardType(_, int card, _) -> texts.get(Msg.VIOLATION_WRONG_SLOT, names.apply(card));
+            case NeutralLeader _ -> texts.get(Msg.VIOLATION_NEUTRAL_LEADER);
+            case ForeignFaction(int card, _, _) -> texts.get(Msg.VIOLATION_FOREIGN, names.apply(card));
+            case TooFewCards(int count, int minimum) -> texts.get(Msg.VIOLATION_TOO_FEW_CARDS, count, minimum);
+            case TooFewUnits(int count, int minimum) -> texts.get(Msg.VIOLATION_TOO_FEW_UNITS, count, minimum);
+            case ProvisionsExceeded(int total, int limit) -> texts.get(Msg.VIOLATION_PROVISIONS, total, limit);
+            case TooManyCopies(int card, _, _, _) -> texts.get(Msg.VIOLATION_COPIES, names.apply(card));
+            case NotImplemented(int card) -> texts.get(Msg.VIOLATION_NOT_IMPLEMENTED, names.apply(card));
+        };
+    }
+}

@@ -1,0 +1,82 @@
+/* The main menu and the deck list (ADR 0076): one panel in the middle of a dark table, in the
+   match menu's colours. */
+
+#home {
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  background-color: #120D0A;
+}
+
+#home-panel {
+  padding: 28px 40px;
+  gap: 14px;
+  min-width: 420px;
+  max-width: 760px;
+  max-height: 92%;
+  border: 2px solid #D6B86C;
+  border-radius: 10px;
+  background-color: rgba(24, 17, 13, 0.96);
+  color: #E0E0E0;
+}
+
+.home-title {
+  font-size: 30px;
+  font-weight: bold;
+  color: #F7D761;
+}
+
+.home-label {
+  color: #D8C078;
+}
+
+.home-note {
+  max-width: 640px;
+  color: #C7C7C7;
+}
+
+.home-warning {
+  max-width: 640px;
+  color: #E58A6E;
+}
+
+.home-good {
+  color: #9CCB7A;
+}
+
+.home-choices {
+  gap: 10px;
+}
+
+.home-row {
+  gap: 8px;
+  align-items: center;
+}
+
+.home-decks {
+  gap: 10px;
+  max-height: 520px;
+}
+
+.home-deck,
+.home-deck-selected {
+  gap: 6px;
+  padding: 10px 14px;
+  border: 1px solid #5A4A30;
+  border-radius: 8px;
+}
+
+.home-deck-selected {
+  border-color: #D6B86C;
+}
+
+.home-deck-name {
+  font-size: 18px;
+  font-weight: bold;
+  color: #F0E2B6;
+}
+
+.home-name-input {
+  min-width: 260px;
+}

@@ -17,12 +17,13 @@ import io.github.digitalsmile.gwent.app.settings.Settings;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.function.Consumer;
 
 /// The match's menu (ADR 0048, ADR 0049): a button in the HUD's corner and, while open, the settings
 /// panel on a scrim that stops the pointer. The panel offers the languages (each named in itself, the
-/// current one pressed), the card styles, which premium cards play (ADR 0072), a new match, and
-/// closing it. Placed by `match.css`.
+/// current one pressed), the card styles, which premium cards play (ADR 0072), a new match, the way
+/// back to the main menu (ADR 0076), and closing it. Placed by `match.css`.
 public final class MatchMenu {
 
     public static final String BUTTON = "menu-button";
@@ -30,6 +31,7 @@ public final class MatchMenu {
     public static final String PANEL = "menu-panel";
     public static final String CLOSE = "menu-close";
     public static final String NEW_MATCH = "menu-new-match";
+    public static final String LEAVE = "menu-leave";
     public static final String NOTE = "menu-note";
     public static final String PREMIUM_NOTE = "menu-premium-note";
 
@@ -43,8 +45,9 @@ public final class MatchMenu {
     /// @param cards    switches the card style
     /// @param premium  switches which premium cards play
     /// @param newMatch starts a new match
+    /// @param leave    leaves the match for the main menu (ADR 0076), when there is one
     public record Actions(Runnable toggle, Consumer<Language> language, Consumer<CardStyle> cards,
-                          Consumer<PremiumPolicy> premium, Runnable newMatch) {
+                          Consumer<PremiumPolicy> premium, Runnable newMatch, Optional<Runnable> leave) {
 
         public Actions {
             Objects.requireNonNull(toggle, "toggle");
@@ -52,6 +55,13 @@ public final class MatchMenu {
             Objects.requireNonNull(cards, "cards");
             Objects.requireNonNull(premium, "premium");
             Objects.requireNonNull(newMatch, "newMatch");
+            Objects.requireNonNull(leave, "leave");
+        }
+
+        /// The actions of a match with no menu to go back to.
+        public Actions(Runnable toggle, Consumer<Language> language, Consumer<CardStyle> cards,
+                       Consumer<PremiumPolicy> premium, Runnable newMatch) {
+            this(toggle, language, cards, premium, newMatch, Optional.empty());
         }
     }
 
@@ -120,10 +130,12 @@ public final class MatchMenu {
         if (!premium) {
             lines.add(new Text(texts.get(Msg.PREMIUM_MISSING), Attributes.NONE.id(PREMIUM_NOTE).classes("menu-note")));
         }
-        lines.add(new Row(List.of(
-                new Button(texts.get(Msg.NEW_MATCH), actions.newMatch()).withAttributes(Attributes.NONE.id(NEW_MATCH)),
-                new Button(texts.get(Msg.MENU_CLOSE), actions.toggle()).withAttributes(Attributes.NONE.id(CLOSE))),
-                Attributes.NONE.classes("menu-buttons")));
+        var buttons = new ArrayList<Widget>();
+        buttons.add(new Button(texts.get(Msg.NEW_MATCH), actions.newMatch()).withAttributes(Attributes.NONE.id(NEW_MATCH)));
+        actions.leave().ifPresent(leave -> buttons.add(
+                new Button(texts.get(Msg.MENU_LEAVE), leave).withAttributes(Attributes.NONE.id(LEAVE))));
+        buttons.add(new Button(texts.get(Msg.MENU_CLOSE), actions.toggle()).withAttributes(Attributes.NONE.id(CLOSE)));
+        lines.add(new Row(buttons, Attributes.NONE.classes("menu-buttons")));
         var panel = new Column(lines, Attributes.NONE.id(PANEL));
         return new HudPanel(List.of(panel), Attributes.NONE.id(SCRIM));
     }
