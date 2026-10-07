@@ -252,3 +252,18 @@
 .home-exit {
   margin-top: 8px;
 }
+
+/* The loading screen (ADR 0092): the title over a turning gold arc, the bar and the count. */
+#loading {
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  background-color: #120D0A;
+}
+
+#loading-mark {
+  width: 420px;
+  height: 220px;
+}

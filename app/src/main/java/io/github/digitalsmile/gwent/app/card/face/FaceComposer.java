@@ -96,7 +96,7 @@ public final class FaceComposer {
     }
 
     /// The face `request` asks for, `width` × `height` pixels, premultiplied BGRA, tightly packed.
-    public synchronized PixelBuffer compose(FaceRequest request, int width, int height) {
+    public PixelBuffer compose(FaceRequest request, int width, int height) {
         var buffer = PixelBuffer.allocate(new PhysicalSize(width, height), PixelFormat.BGRA32_PREMULTIPLIED);
         var frame = Frame.over(buffer, DisplayScale.ONE, 0);
         try {

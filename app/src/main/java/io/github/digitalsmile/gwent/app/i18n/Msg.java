@@ -216,6 +216,7 @@ public enum Msg {
 
     // The main menu and the profile (ADR 0076).
     HOME_TITLE,
+    LOADING,
     HOME_PLAY,
     HOME_DECKS,
     HOME_DECK,

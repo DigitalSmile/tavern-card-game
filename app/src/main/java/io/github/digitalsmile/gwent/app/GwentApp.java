@@ -10,6 +10,7 @@ import dev.goldberry.widget.Widget;
 import io.github.digitalsmile.gwent.ai.agent.Tier;
 import io.github.digitalsmile.gwent.app.card.CardLooks;
 import io.github.digitalsmile.gwent.app.card.face.CardFaces;
+import io.github.digitalsmile.gwent.app.card.face.CardStyle;
 import io.github.digitalsmile.gwent.app.card.face.FaceAssets;
 import io.github.digitalsmile.gwent.app.card.face.FaceCache;
 import io.github.digitalsmile.gwent.app.card.face.FaceComposer;
@@ -22,11 +23,16 @@ import io.github.digitalsmile.gwent.app.i18n.Lexicon;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.lab.LabEntries;
 import io.github.digitalsmile.gwent.app.lab.LabScreen;
+import io.github.digitalsmile.gwent.app.loading.LoadingScreen;
+import io.github.digitalsmile.gwent.app.loading.Preload;
+import io.github.digitalsmile.gwent.app.loading.PreloadPlan;
 import io.github.digitalsmile.gwent.app.match.MatchConfig;
 import io.github.digitalsmile.gwent.app.match.MatchController;
 import io.github.digitalsmile.gwent.app.match.MatchSession;
+import io.github.digitalsmile.gwent.app.match.inspect.Inspector;
 import io.github.digitalsmile.gwent.app.match.overlay.OverlayInks;
 import io.github.digitalsmile.gwent.app.match.screen.AiRunner;
+import io.github.digitalsmile.gwent.app.match.screen.InspectView;
 import io.github.digitalsmile.gwent.app.match.screen.LabelInks;
 import io.github.digitalsmile.gwent.app.match.screen.MatchScreen;
 import io.github.digitalsmile.gwent.app.premium.PremiumAssets;
@@ -47,6 +53,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -55,6 +62,7 @@ import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import java.util.random.RandomGenerator;
 
 /// The game (M3, ADR 0043): a match against a tier 1 opponent on the 3D board. It opens on the main
@@ -87,6 +95,8 @@ public final class GwentApp implements Application {
     private Subscription fullscreen = () -> {
     };
     private int matches;
+    /// The longest the loading screen waits before the main menu shows anyway (ADR 0092).
+    static final Duration PRELOAD_LIMIT = Duration.ofSeconds(20);
 
     public GwentApp(CardData data, GameOptions options, RandomGenerator seeds) {
         this.data = Objects.requireNonNull(data, "data");
@@ -176,9 +186,27 @@ public final class GwentApp implements Application {
         }
         var profiles = FileProfileStore.user();
         LOG.info("profile {}", profiles.file());
-        return new HomeScreen(() -> new HomeController(profiles, data.pool(), RuleSet.STANDARD), settings(),
-                this::cardNames, start -> matchScreen(match(start), faces, Optional.of(start.leave())), faces,
-                LabelInks.of(ColorTokens.bundled()), this::exit);
+        var inks = LabelInks.of(ColorTokens.bundled());
+        Supplier<Widget> home = () -> new HomeScreen(() -> new HomeController(profiles, data.pool(), RuleSet.STANDARD),
+                settings(), this::cardNames, start -> matchScreen(match(start), faces, Optional.of(start.leave())), faces,
+                inks, this::exit);
+        var stored = settings().load();
+        if (!faces.hasArtwork() || stored.cards() != CardStyle.ARTWORK) {
+            return home.get();
+        }
+        // The cards the menu and its first match show, made before the menu (ADR 0092).
+        var looks = CardLooks.standard().faces(CardStyle.ARTWORK).premium(videos::has);
+        var plan = PreloadPlan.forMenu(new HomeController(profiles, data.pool(), RuleSet.STANDARD),
+                id -> data.pool().find(id), looks, def -> InspectView.marks(Inspector.printed(def), inks));
+        LOG.info("preloading {} faces and {} portraits", plan.faces().size(), plan.portraits().size());
+        Supplier<Preload> preload = () -> {
+            long began = System.nanoTime();
+            var started = Preload.start(faces, plan);
+            started.finished().thenRun(() -> LOG.info("preloaded {} faces and portraits in {} ms", plan.size(),
+                    (System.nanoTime() - began) / 1_000_000));
+            return started;
+        };
+        return new LoadingScreen(preload, home, Texts.of(stored.language()), PRELOAD_LIMIT, Goldberry.ui());
     }
 
     /// The matches of `start`: its seed for the first one (free play, ADR 0078), its AI or the game's.

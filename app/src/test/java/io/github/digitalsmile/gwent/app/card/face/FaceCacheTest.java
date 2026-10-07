@@ -98,6 +98,54 @@ class FaceCacheTest {
         assertEquals(1, delivered.size(), "handed on once, by the given executor");
     }
 
+    @Test
+    void aLoadIsDoneOnceItsFacesAreMadeOrCannotBe() {
+        long front = FaceKey.front(5, CardStyle.ARTWORK).code();
+        long unknown = FaceKey.front(99, CardStyle.ARTWORK).code();
+        var queued = new ArrayList<Runnable>();
+        var later = new Direct() {
+            @Override
+            public void execute(Runnable command) {
+                queued.add(command);
+            }
+        };
+        var cache = new FaceCache(new FaceComposer(Optional.empty()),
+                FaceCache.requests(id -> id == 5 ? Optional.of(TestCards.unit(5, 4)) : Optional.empty()), later);
+        var load = cache.load(List.of(front, unknown, 0L));
+        assertFalse(load.isDone(), "both on their way");
+        assertTrue(cache.load(List.of(front)) != load && queued.size() == 2, "asked again: not made twice");
+        queued.forEach(Runnable::run);
+        assertTrue(load.isDone(), "made, and failed");
+        assertTrue(cache.isReady(front));
+        assertTrue(cache.hasFailed(unknown));
+        assertTrue(cache.load(List.of(front, unknown)).isDone(), "known already: done at once");
+    }
+
+    @Test
+    void aPortraitMadeAheadIsHandedOverWithoutComposingItAgain(@TempDir Path dump) throws IOException {
+        var composed = new ArrayList<Runnable>();
+        var counting = new Direct() {
+            @Override
+            public void execute(Runnable command) {
+                composed.add(command);
+                command.run();
+            }
+        };
+        var withArt = new FaceCache(new FaceComposer(Optional.of(FaceComposerTest.synthetic(dump))),
+                FaceCache.requests(_ -> Optional.of(FaceComposerTest.UNIT)), counting);
+        var marks = new PortraitMarks(7, OptionalInt.empty(), 0);
+        assertTrue(withArt.loadPortrait(5, marks).isDone());
+        assertEquals(1, composed.size());
+        var portraits = new ArrayList<Image>();
+        withArt.portrait(5, marks, image -> portraits.add(image.orElseThrow()), Runnable::run);
+        withArt.portrait(5, marks, image -> portraits.add(image.orElseThrow()), Runnable::run);
+        assertEquals(2, portraits.size());
+        assertEquals(1, composed.size(), "kept: composed once");
+        withArt.portrait(5, new PortraitMarks(8, OptionalInt.empty(), 0), _ -> { }, Runnable::run);
+        withArt.portraitOverlay(5, marks, _ -> { }, Runnable::run);
+        assertEquals(3, composed.size(), "other numbers, and the overlay, are portraits of their own");
+    }
+
     /// Runs every task at once, on the caller's thread.
     private static class Direct extends AbstractExecutorService {
 

@@ -1,0 +1,101 @@
+package io.github.digitalsmile.gwent.app.loading;
+
+import dev.goldberry.Host;
+import dev.goldberry.motion.Clock;
+import dev.goldberry.widget.BuildContext;
+import dev.goldberry.widget.State;
+import dev.goldberry.widget.Widget;
+import dev.goldberry.widget.attr.Attributes;
+import dev.goldberry.widgets.core.Column;
+import dev.goldberry.widgets.core.canvas.Canvas;
+import dev.goldberry.widgets.text.Text;
+import io.github.digitalsmile.gwent.app.i18n.Msg;
+import io.github.digitalsmile.gwent.app.i18n.Texts;
+
+import java.time.Duration;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.concurrent.Executor;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
+
+/// What the game shows while it makes the cards ahead (ADR 0092): the title, a turning gold arc, a
+/// bar and the count; then `next`, the main menu. A preload that takes longer than `limit` is left
+/// to go on behind the menu.
+///
+/// @param start starts the preload, once, when the screen is mounted
+/// @param next  the screen after it, made once the preload is done
+/// @param texts the language's texts
+/// @param limit the longest it waits
+/// @param ui    where the end of the preload is told (Goldberry's UI thread)
+public record LoadingScreen(Supplier<Preload> start, Supplier<Widget> next, Texts texts, Duration limit, Executor ui)
+        implements Widget.Stateful {
+
+    public static final String ROOT = "loading";
+    public static final String MARK = "loading-mark";
+
+    public LoadingScreen {
+        Objects.requireNonNull(start, "start");
+        Objects.requireNonNull(next, "next");
+        Objects.requireNonNull(texts, "texts");
+        Objects.requireNonNull(limit, "limit");
+        Objects.requireNonNull(ui, "ui");
+    }
+
+    @Override
+    public State<?> createState() {
+        return new LoadingState();
+    }
+
+    static final class LoadingState extends State<LoadingScreen> {
+
+        private Preload preload;
+        private Optional<Host> host = Optional.empty();
+        private boolean ready;
+        private Widget shown;
+
+        @Override
+        protected void initState() {
+            host = context().host();
+            preload = widget().start().get();
+            ready = preload.finished().isDone();
+            preload.finished().copy()
+                    .completeOnTimeout(null, widget().limit().toMillis(), TimeUnit.MILLISECONDS)
+                    .thenRunAsync(() -> {
+                        if (isMounted() && !ready) {
+                            setState(() -> ready = true);
+                        }
+                    }, widget().ui());
+        }
+
+        @Override
+        public Widget build(BuildContext context) {
+            if (ready) {
+                if (shown == null) {
+                    shown = widget().next().get();
+                }
+                return shown;
+            }
+            var texts = widget().texts();
+            var mark = new LoadingMark(this::seconds, preload::fraction,
+                    () -> texts.get(Msg.LOADING, preload.done(), preload.total()));
+            return new Column(List.of(
+                    new Text(texts.get(Msg.HOME_TITLE), Attributes.NONE.classes("home-title", "loading-title")),
+                    new Canvas(mark, null, Attributes.NONE.id(MARK), _ -> true)),
+                    Attributes.NONE.id(ROOT));
+        }
+
+        boolean ready() {
+            return ready;
+        }
+
+        Preload preload() {
+            return preload;
+        }
+
+        private double seconds() {
+            return host.map(Host::clock).orElseGet(Clock::system).nowMillis() / 1000.0;
+        }
+    }
+}

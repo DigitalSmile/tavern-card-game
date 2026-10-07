@@ -6,6 +6,7 @@ import io.github.digitalsmile.gwent.render.face.FaceProvider;
 
 import java.util.Collection;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 
 /// The game's [FaceProvider] (ADR 0049): faces the renderer asks for, and faces the match will need
@@ -36,6 +37,19 @@ public interface CardFaces extends FaceProvider {
 
     /// Starts making the faces of `keys` that are neither made nor being made.
     void prefetch(Collection<Long> keys);
+
+    /// [#prefetch], done once every face of `keys` is made or cannot be (ADR 0092). Done at once by
+    /// default.
+    default CompletableFuture<Void> load(Collection<Long> keys) {
+        prefetch(keys);
+        return CompletableFuture.completedFuture(null);
+    }
+
+    /// Makes the portrait of `cardId` with `marks` ahead, so that [#portrait] hands it over at once
+    /// (ADR 0092); done once it is made or cannot be. Done at once by default.
+    default CompletableFuture<Void> loadPortrait(int cardId, PortraitMarks marks) {
+        return CompletableFuture.completedFuture(null);
+    }
 
     /// Whether the art and the frame set were found, so [CardStyle#ARTWORK] shows them.
     boolean hasArtwork();
