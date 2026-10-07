@@ -599,7 +599,7 @@ class MatchScreenTest {
     }
 
     @Test
-    void enterEndsTheMulliganAndSpacePasses() {
+    void enterEndsTheMulliganAndSpaceHeldForASecondPasses() {
         var match = state.controller().session();
         answerTheAi();
         assertEquals(Phase.MULLIGAN, match.state().phase());
@@ -608,10 +608,34 @@ class MatchScreenTest {
         answerTheAi();
         assertEquals(Phase.PLAYING, match.state().phase(), "Enter: Done");
         assertTrue(match.humanToAct());
-        assertFalse(match.state().hasPassed(MatchSession.HUMAN));
+        var router = session.router();
+
         session.key(Key.SPACE);
         settle();
-        assertTrue(match.state().hasPassed(MatchSession.HUMAN) || match.state().round() > 1, "Space: pass");
+        assertFalse(match.state().hasPassed(MatchSession.HUMAN), "a tap of Space does not pass");
+        assertTrue(session.byId(PassRing.RING).isEmpty());
+
+        router.keyPressed(Key.SPACE, Modifiers.NONE, false);
+        session.advance(Duration.ofMillis(500));
+        session.frame();
+        assertTrue(session.byId(PassRing.RING).isPresent(), "the ring fills while it is held");
+        router.keyPressed(Key.SPACE, Modifiers.NONE, true);
+        router.keyReleased(Key.SPACE, Modifiers.NONE);
+        session.advance(Duration.ofMillis(1000));
+        session.frame();
+        assertFalse(match.state().hasPassed(MatchSession.HUMAN), "let go after half a second: no pass");
+        assertTrue(session.byId(PassRing.RING).isEmpty(), "and the ring goes");
+
+        // Over a focused button too: the scene hears Space before the button would press itself.
+        session.focus(MatchMenu.BUTTON);
+        router.keyPressed(Key.SPACE, Modifiers.NONE, false);
+        session.advance(Duration.ofMillis(1100));
+        session.frame();
+        assertFalse(state.menuOpen(), "the focused Menu button was not pressed");
+        assertTrue(match.state().hasPassed(MatchSession.HUMAN) || match.state().round() > 1, "held a second: pass");
+        router.keyReleased(Key.SPACE, Modifiers.NONE);
+        session.frame();
+        assertTrue(session.byId(PassRing.RING).isEmpty());
     }
 
     @Test

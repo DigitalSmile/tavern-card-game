@@ -1,6 +1,7 @@
 package io.github.digitalsmile.gwent.app.board;
 
 import dev.goldberry.css.ComputedStyle;
+import dev.goldberry.input.event.KeyEvent;
 import dev.goldberry.input.event.PointerEvent;
 import dev.goldberry.input.handler.Handles;
 import dev.goldberry.paint.Box;
@@ -28,6 +29,10 @@ import java.util.Set;
 /// the scene keeps reaching it here, over the widgets too ([ScenePointer#dragged], ADR 0045).
 ///
 /// It must be the same size as the canvas, since positions are fractions of its own box.
+///
+/// It also takes the keyboard (ADR 0091): it can be focused, and as the ancestor of every widget of
+/// the screen it hears each key, down and up, in the capture phase, before a focused button would.
+/// Window accelerators hear presses only (GB-022); a key held, such as Space to pass, needs both.
 public record SceneInput(Widget content, ScenePointer pointer, Attributes attributes)
         implements Widget.Leaf, Styled, Paints, Handles {
 
@@ -90,6 +95,23 @@ public record SceneInput(Widget content, ScenePointer pointer, Attributes attrib
             case WHEEL -> {
             }
         }
+    }
+
+    @Override
+    public boolean isFocusable() {
+        return true;
+    }
+
+    @Override
+    public void onKeyCapture(KeyEvent event) {
+        if (pointer.key(event)) {
+            event.consume();
+        }
+    }
+
+    @Override
+    public void onFocusWithin(boolean within, boolean fromKeyboard) {
+        pointer.focusWithin(within);
     }
 
     @Override

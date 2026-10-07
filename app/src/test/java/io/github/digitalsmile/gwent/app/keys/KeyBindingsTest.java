@@ -36,10 +36,10 @@ class KeyBindingsTest {
     void theNewestScreenAnswersFirstAndTheOneUnderItGetsWhatItLeaves() {
         var heard = new ArrayList<String>();
         keys.push(control -> heard.add("menu " + control) && control == Control.BACK);
-        keys.push(control -> heard.add("match " + control) && control == Control.PASS);
-        window.get(Shortcut.of(Key.SPACE)).run();
+        keys.push(control -> heard.add("match " + control) && control == Control.LEADER);
+        window.get(Shortcut.of(Key.L)).run();
         window.get(Shortcut.of(Key.ESCAPE)).run();
-        assertEquals(List.of("match PASS", "match BACK", "menu BACK"), heard);
+        assertEquals(List.of("match LEADER", "match BACK", "menu BACK"), heard);
     }
 
     @Test

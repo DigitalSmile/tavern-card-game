@@ -7,15 +7,14 @@ import dev.goldberry.input.key.Shortcut;
 import java.util.Objects;
 
 /// What a key asks for (ADR 0087), whichever screen answers it. F11, the window's fullscreen, is
-/// the application's and not here (ADR 0081).
+/// the application's and not here (ADR 0081); Space, held to pass, is the match's scene input's, which
+/// hears it go up as well as down (ADR 0091).
 public enum Control {
 
     /// Esc: closes the topmost panel or goes back a page; in a match with nothing open, the menu.
     BACK(Shortcut.of(Key.ESCAPE)),
     /// Enter: the turn's or the picker's affirmative command (Done, End turn).
     CONFIRM(Shortcut.of(Key.ENTER)),
-    /// Space: pass the round.
-    PASS(Shortcut.of(Key.SPACE)),
     /// L: the leader ability.
     LEADER(Shortcut.of(Key.L)),
     /// H: hides the card picker to look at the board, and brings it back.

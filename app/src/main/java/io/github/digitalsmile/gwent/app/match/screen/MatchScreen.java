@@ -4,7 +4,9 @@ import dev.goldberry.Host;
 import dev.goldberry.gpu.view.Canvas3d;
 import dev.goldberry.media.MediaPlayer;
 import dev.goldberry.image.Image;
+import dev.goldberry.input.event.KeyEvent;
 import dev.goldberry.input.event.PointerEvent;
+import dev.goldberry.input.key.Key;
 import dev.goldberry.motion.Clock;
 import dev.goldberry.render.event.EventLoop;
 import dev.goldberry.widget.BuildContext;
@@ -22,12 +24,14 @@ import io.github.digitalsmile.gwent.app.card.face.PortraitMarks;
 import io.github.digitalsmile.gwent.app.i18n.CardNames;
 import io.github.digitalsmile.gwent.app.i18n.Language;
 import io.github.digitalsmile.gwent.app.i18n.Lexicon;
+import io.github.digitalsmile.gwent.app.i18n.Msg;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.keys.Control;
 import io.github.digitalsmile.gwent.app.keys.KeyBindings;
 import io.github.digitalsmile.gwent.app.match.MatchController;
 import io.github.digitalsmile.gwent.app.match.MatchSession;
 import io.github.digitalsmile.gwent.app.match.browse.CardFilter;
+import io.github.digitalsmile.gwent.app.match.hold.PassHold;
 import io.github.digitalsmile.gwent.app.match.hud.Command;
 import io.github.digitalsmile.gwent.app.match.hud.MatchStatus;
 import io.github.digitalsmile.gwent.app.match.input.Target;
@@ -187,6 +191,9 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
         private Host host;
         /// This screen's answer to the keys while it is mounted (ADR 0087).
         private Optional<KeyBindings.Binding> keys = Optional.empty();
+        /// Space held to pass (ADR 0091), and the timer that passes when it has been held long enough.
+        private final PassHold hold = new PassHold();
+        private Optional<EventLoop.Timer> holdTimer = Optional.empty();
         private Map<Integer, CardView> views = Map.of();
         private Scoreboard board = Scoreboard.EMPTY;
         private Announcements announcements;
@@ -248,6 +255,7 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
             // The host's timers play the opening; a state reaches them from initState on.
             host = context().host().orElse(null);
             keys = context().host().map(found -> KeyBindings.of(found).push(this::key));
+            focusSoon();
             start(widget().newMatch().apply(settings));
         }
 
@@ -301,6 +309,9 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
             layers.add(MatchMenu.button(texts(), menu));
             controller.inspection().ifPresent(details -> layers.add(
                     InspectView.of(details, portrait, moving(), texts(), widget().inks(), this::closeInspection)));
+            if (hold.holding()) {
+                layers.add(PassRing.of(() -> hold.progress(seconds()), texts().get(Msg.COMMAND_PASS)));
+            }
             if (menuOpen) {
                 layers.add(MatchMenu.panel(settings, texts(), menu, widget().faces().hasArtwork(),
                         widget().premium().baked()));
@@ -311,6 +322,7 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
         @Override
         protected void dispose() {
             keys.ifPresent(KeyBindings.Binding::close);
+            holdTimer.ifPresent(EventLoop.Timer::cancel);
             cancelTimers();
             widget().premium().stop();
             widget().premium().endInspect();
@@ -400,12 +412,81 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
             return switch (control) {
                 case BACK -> back();
                 case CONFIRM -> !panel && confirm();
-                case PASS -> !panel && submitCommand(Pass.class::isInstance);
                 case LEADER -> !panel && submitCommand(UseLeader.class::isInstance);
                 case HIDE_PICKER -> !panel && togglePicker();
                 case YOUR_GRAVEYARD -> toggleBrowsing(Seat.PLAYER);
                 case ENEMY_GRAVEYARD -> toggleBrowsing(Seat.OPPONENT);
             };
+        }
+
+        /// The keyboard goes to the scene's input as soon as it is mounted, and back to it whenever it
+        /// leaves the screen (a focused button that went away takes it nowhere): it hears Space held
+        /// (ADR 0091).
+        private void focusSoon() {
+            if (host != null) {
+                host.after(Duration.ofMillis(1), () -> {
+                    if (isMounted()) {
+                        host.focus(ROOT, false);
+                    }
+                });
+            }
+        }
+
+        @Override
+        public void focusWithin(boolean within) {
+            if (!within) {
+                focusSoon();
+            }
+        }
+
+        /// Space, down and up, before any widget hears it (ADR 0091): held for [PassHold#SECONDS] it
+        /// passes, and the ring fills meanwhile. Taken whether or not a pass is offered, so a focused
+        /// button never takes it for a press.
+        @Override
+        public boolean key(KeyEvent event) {
+            if (event.key() != Key.SPACE || !event.modifiers().none()) {
+                return false;
+            }
+            if (event.kind() == KeyEvent.Kind.PRESSED && !event.isRepeat()) {
+                holdPass();
+            } else if (event.kind() == KeyEvent.Kind.RELEASED) {
+                letGoOfPass();
+            }
+            return true;
+        }
+
+        /// Starts the hold, when a pass is offered and nothing covers the board.
+        private void holdPass() {
+            boolean offered = status.commands().stream().anyMatch(command -> command.action() instanceof Pass);
+            if (host == null || hold.holding() || menuOpen || busy() || !offered
+                    || controller.inspection().isPresent() || browsing.isPresent()) {
+                return;
+            }
+            setState(() -> hold.press(seconds()));
+            holdTimer = Optional.of(host.after(Duration.ofMillis(Math.round(PassHold.SECONDS * 1000)), this::passWhenHeld));
+        }
+
+        /// The hold has lasted: the pass, unless the key went up meanwhile.
+        private void passWhenHeld() {
+            if (!isMounted() || !hold.holding()) {
+                return;
+            }
+            if (!hold.due(seconds())) {
+                holdTimer = Optional.of(host.after(Duration.ofMillis(5), this::passWhenHeld));
+                return;
+            }
+            holdTimer = Optional.empty();
+            setState(hold::release);
+            submitCommand(Pass.class::isInstance);
+        }
+
+        /// Space came up: no pass, the ring goes.
+        private void letGoOfPass() {
+            holdTimer.ifPresent(EventLoop.Timer::cancel);
+            holdTimer = Optional.empty();
+            if (hold.holding()) {
+                setState(hold::release);
+            }
         }
 
         /// Esc: closes the topmost of the menu, the inspect view and the browser; else puts back the
@@ -797,6 +878,7 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
 
         private void start(MatchController next) {
             cancelTimers();
+            letGoOfPass();
             controller = next;
             widget().faces().prefetch(controller.faceKeys());
             answer = Optional.empty();

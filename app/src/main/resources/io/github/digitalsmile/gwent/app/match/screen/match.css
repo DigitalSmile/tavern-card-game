@@ -415,3 +415,17 @@
 .history-card:hover {
   border-color: #F7D761;
 }
+
+/* The ring that fills while Space is held to pass (ADR 0091): over the middle of the hand. */
+#pass-hold {
+  position: absolute;
+  left: 0;
+  bottom: 240px;
+  width: 100%;
+  justify-content: center;
+}
+
+#pass-ring {
+  width: 112px;
+  height: 112px;
+}
