@@ -27,7 +27,7 @@ class VideoWishesTest {
 
         var wishes = VideoWishes.of(List.of(far, plain, near, other), Vec3.ZERO);
 
-        assertEquals(List.of(new VideoWish(9, true, 4), new VideoWish(11, false, 3)), wishes);
+        assertEquals(List.of(new VideoWish(9, true, false, 4), new VideoWish(11, false, false, 3)), wishes);
     }
 
     @Test
@@ -43,8 +43,8 @@ class VideoWishesTest {
 
     @Test
     void aWishNamesAVideoAndMergesOnlyItsOwn() {
-        assertThrows(IllegalArgumentException.class, () -> new VideoWish(0, false, 1));
-        assertThrows(IllegalArgumentException.class, () -> new VideoWish(9, false, -1));
-        assertThrows(IllegalArgumentException.class, () -> new VideoWish(9, false, 1).merge(new VideoWish(11, false, 1)));
+        assertThrows(IllegalArgumentException.class, () -> new VideoWish(0, false, false, 1));
+        assertThrows(IllegalArgumentException.class, () -> new VideoWish(9, false, false, -1));
+        assertThrows(IllegalArgumentException.class, () -> new VideoWish(9, false, false, 1).merge(new VideoWish(11, false, false, 1)));
     }
 }

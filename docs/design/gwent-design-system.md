@@ -99,7 +99,7 @@ Card name and ability text are never on the card. They appear in the info panel 
 | `ease-move` | cubic in-out | Travel |
 | `ease-pop` | back out, overshoot 1.3 | Number punch, badge appear |
 | `ease-slam` | quart in on the last 25% of travel | Landing on the board |
-| `spring-ui` | stiffness 220, damping 22 | Hover lift, hand reflow, drag follow |
+| `spring-ui` | stiffness 300, damping 35 (critically damped: no overshoot; ADR 0079) | Hover lift and zoom, hand reflow, drag follow |
 
 A global speed setting (×1, ×1.5, ×2) scales every clip duration, not hover or drag.
 

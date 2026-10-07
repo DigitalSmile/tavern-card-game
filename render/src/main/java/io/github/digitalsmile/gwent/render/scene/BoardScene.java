@@ -626,8 +626,47 @@ public final class BoardScene {
 
     /// The card under the screen position `(fx, fy)` of a view of `aspect`, or empty. Ghosts are
     /// never picked.
+    ///
+    /// The player's hand is picked by its slots at rest, as if nothing were hovered (ADR 0079): the
+    /// hovered card is the one whose slot is under the pointer, so it follows the pointer card by
+    /// card, and neither the zoomed card nor its spread neighbours, all on their way, decide it. Off
+    /// the slots, the zoomed card keeps the hover while the pointer is on it; everything else is
+    /// picked where it is drawn.
     public Optional<SceneCard> pick(double fx, double fy, double aspect) {
-        return Picker.pick(camera.ray(fx, fy, aspect), live(now())).map(hit -> cards.get(hit.index()));
+        var ray = camera.ray(fx, fy, aspect);
+        double now = now();
+        var live = live(now);
+        var rest = targets(OptionalInt.empty());
+        var slots = new ArrayList<CardInstance>();
+        var slotCards = new ArrayList<Integer>();
+        var drawn = new ArrayList<CardInstance>();
+        var drawnCards = new ArrayList<Integer>();
+        for (int i = 0; i < cards.size(); i++) {
+            var card = cards.get(i);
+            int key = card.key();
+            if (atRestInHand(card, now)) {
+                slots.add(new CardInstance(rest.get(key).matrix(), card.look(), 0, 0));
+                slotCards.add(i);
+                if (!hovered.equals(OptionalInt.of(key))) {
+                    continue;
+                }
+            }
+            drawn.add(live.get(i));
+            drawnCards.add(i);
+        }
+        var slot = Picker.pick(ray, slots);
+        if (slot.isPresent()) {
+            return Optional.of(cards.get(slotCards.get(slot.get().index())));
+        }
+        return Picker.pick(ray, drawn).map(hit -> cards.get(drawnCards.get(hit.index())));
+    }
+
+    /// Whether `card` is in the player's hand and not on a clip or dragged: picked by its slot.
+    private boolean atRestInHand(SceneCard card, double now) {
+        int key = card.key();
+        var tween = tweens.get(key);
+        return card.placement().equals(Placement.in(Lane.PLAYER_HAND)) && !dragged.equals(OptionalInt.of(key))
+                && (tween == null || tween.done(now));
     }
 
     /// Where the screen position `(fx, fy)` of a view of `aspect` meets the play surface (y = 0), or
@@ -738,6 +777,11 @@ public final class BoardScene {
     /// gap, spread around the hovered hand card), lifted by hover and selection; a dragged card over
     /// the pointer.
     private Map<Integer, CardPose> targets() {
+        return targets(hovered);
+    }
+
+    /// [#targets()] as if `hovered` were the hovered card.
+    private Map<Integer, CardPose> targets(OptionalInt hovered) {
         Map<Lane, Integer> counts = new EnumMap<>(Lane.class);
         for (var card : cards) {
             if (card.placement() instanceof Placement.InLane(var lane) && !dragged.equals(OptionalInt.of(card.key()))) {

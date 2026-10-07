@@ -17,6 +17,6 @@
     "slam": "slam"
   },
   "spring": {
-    "ui": {"stiffness": 220, "damping": 22}
+    "ui": {"stiffness": 300, "damping": 35}
   }
 }

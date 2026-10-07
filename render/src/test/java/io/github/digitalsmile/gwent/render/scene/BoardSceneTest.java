@@ -160,6 +160,36 @@ class BoardSceneTest {
     }
 
     @Test
+    void theHandIsPickedByItsSlotsAtRestWhateverTheZoomCovers() {
+        double[] now = {0};
+        var scene = BoardScene.board(() -> now[0]);
+        var hand = new ArrayList<SceneCard>();
+        for (int key = 1; key <= 6; key++) {
+            hand.add(new SceneCard(key, Placement.in(Lane.PLAYER_HAND), LOOK));
+        }
+        scene.cards(hand);
+        // Each card's slot centre at rest, before anything is hovered.
+        var slots = new ArrayList<Vec3>();
+        for (var instance : scene.instances()) {
+            slots.add(scene.camera().screen(instance.model().transformPoint(Vec3.ZERO), 16 / 9.0));
+        }
+        scene.hover(OptionalInt.of(3));
+        for (int step = 1; step <= 60; step++) {
+            now[0] = step / 60.0;
+            scene.instances();
+        }
+        for (int index = 0; index < slots.size(); index++) {
+            var slot = slots.get(index);
+            assertEquals(index + 1, scene.pick(slot.x(), slot.y(), 16 / 9.0).orElseThrow().key(),
+                    "slot " + index + " picks its own card, the zoomed card 3 over it or not");
+        }
+        var zoomed = scene.instances().get(2).model();
+        var top = scene.camera().screen(zoomed.transformPoint(new Vec3(0, CardMesh.HEIGHT * 0.4f, 0)), 16 / 9.0);
+        assertEquals(3, scene.pick(top.x(), top.y(), 16 / 9.0).orElseThrow().key(),
+                "above the slots, the zoomed card keeps the hover");
+    }
+
+    @Test
     void aHoveredHandCardZoomsToFaceTheCameraAndARowCardGrows() {
         double[] now = {0};
         var scene = BoardScene.board(() -> now[0]);

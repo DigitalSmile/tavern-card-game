@@ -1,0 +1,189 @@
+/* The game's look over Goldberry's controls (ADR 0079): dark leather and worn gold, after the
+   original's menus. Loaded after the toolkit's theme and the screens' sheets, so it restyles every
+   button, field and panel in one place. The screens' sheets keep their layout. */
+
+:root {
+  /* The palette (design system 1.1: ui-gold #D6B86C, highlight #F7D761). */
+  --gw-leather-top: #2C1F15;
+  --gw-leather-bottom: #140E0A;
+  --gw-gold: #D6B86C;
+  --gw-gold-bright: #F7D761;
+  --gw-gold-dim: #8A6D3B;
+  --gw-gold-faint: #5A4A30;
+  --gw-cream: #ECDCB0;
+
+  --gb-text: #E8DCC0;
+  --gb-text-muted: #B8AA8A;
+  --gb-accent: var(--gw-gold);
+  --gb-accent-fill: var(--gw-gold);
+  --gb-focus: var(--gw-gold-bright);
+  --gb-border: var(--gw-gold-faint);
+  --gb-border-strong: var(--gw-gold-dim);
+  --gb-selection: #D6B86C55;
+  --gb-text-placeholder: rgba(232, 220, 192, 0.45);
+
+  --gb-button-bg: linear-gradient(180deg, #3B2A1C 0%, #21170F 100%);
+  --gb-button-bg-hover: linear-gradient(180deg, #4C3622 0%, #2A1D13 100%);
+  --gb-button-bg-active: linear-gradient(180deg, #1C130C 0%, #2A1D13 100%);
+  --gb-button-text: var(--gw-cream);
+  --gb-button-primary-bg: linear-gradient(180deg, #EBD089 0%, #B08B42 100%);
+  --gb-button-primary-bg-hover: linear-gradient(180deg, #F7DE98 0%, #C29C4E 100%);
+  --gb-button-primary-bg-active: linear-gradient(180deg, #A9853F 0%, #D9BC72 100%);
+  --gb-button-primary-text: #1B120B;
+}
+
+/* Buttons: a leather plate with a gold edge; the edge and the ink brighten under the pointer. */
+button {
+  border: 1px solid var(--gw-gold-dim);
+  border-radius: 3px;
+  font-weight: bold;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.55);
+}
+
+button:hover {
+  border-color: var(--gw-gold);
+  color: #FFF2C8;
+  box-shadow: 0 0 10px rgba(214, 184, 108, 0.35);
+}
+
+button.primary {
+  border: 1px solid #F2D98C;
+}
+
+button.primary:hover {
+  color: #120C07;
+  box-shadow: 0 0 14px rgba(247, 215, 97, 0.45);
+}
+
+button.outlined {
+  background: rgba(20, 14, 10, 0.55);
+  border: 1px solid var(--gw-gold-faint);
+  color: #D8C078;
+}
+
+button.outlined:hover {
+  background: rgba(60, 44, 28, 0.75);
+  border-color: var(--gw-gold);
+  color: var(--gw-gold-bright);
+}
+
+button:disabled {
+  box-shadow: none;
+}
+
+/* Fields: sunk into the leather, a gold edge when they have the keys. */
+text-input {
+  background: rgba(8, 6, 4, 0.6);
+  border: 1px solid var(--gw-gold-faint);
+  border-radius: 3px;
+  color: var(--gw-cream);
+}
+
+/* Panels: a leather plate, a gold double edge (the border and an inset line) and a deep shadow. */
+#menu-panel,
+#inspect-panel,
+#pick-panel,
+#browse-panel,
+#home-panel,
+#builder-grid,
+#builder-deck,
+#collection,
+#match-actions,
+#match-banner {
+  background: linear-gradient(180deg, rgba(44, 31, 21, 0.97) 0%, rgba(20, 14, 10, 0.97) 100%);
+  border: 2px solid var(--gw-gold);
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 4px rgba(20, 14, 10, 0.9), inset 0 0 0 5px rgba(214, 184, 108, 0.35),
+              0 12px 32px rgba(0, 0, 0, 0.65);
+}
+
+#match-card {
+  background: linear-gradient(180deg, rgba(36, 26, 18, 0.88) 0%, rgba(14, 10, 7, 0.88) 100%);
+  border: 1px solid var(--gw-gold-faint);
+  border-radius: 4px;
+}
+
+/* The result banners keep their colour under the leather's edge. */
+#match-banner.result-victory {
+  background: linear-gradient(180deg, rgba(44, 60, 104, 0.97) 0%, rgba(20, 28, 54, 0.97) 100%);
+}
+
+#match-banner.result-defeat {
+  background: linear-gradient(180deg, rgba(150, 18, 12, 0.97) 0%, rgba(80, 6, 3, 0.97) 100%);
+}
+
+/* Titles in the display gold with a shadow, as the original's headers. */
+.menu-title,
+.home-title,
+.pick-title,
+.inspect-name,
+.match-result-title {
+  color: var(--gw-gold-bright);
+}
+
+/* The card text (ADR 0079): the ability on a darker plate, keywords as gold labels. */
+.inspect-ability {
+  gap: 6px;
+  padding: 10px 12px;
+  margin-top: 6px;
+  background: rgba(8, 6, 4, 0.45);
+  border: 1px solid var(--gw-gold-faint);
+  border-radius: 4px;
+}
+
+.inspect-ability-line,
+.inspect-explained {
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.inspect-keyword {
+  flex-shrink: 0;
+  font-weight: bold;
+  color: var(--gw-gold-bright);
+}
+
+.inspect-keyword-alone {
+  padding: 1px 8px;
+  border: 1px solid var(--gw-gold-dim);
+  border-radius: 3px;
+  background: rgba(214, 184, 108, 0.12);
+  align-self: flex-start;
+}
+
+.inspect-ability-text {
+  flex-shrink: 1;
+  min-width: 0;
+  color: #F2EAD6;
+}
+
+.inspect-pause {
+  height: 4px;
+}
+
+.inspect-term {
+  flex-shrink: 0;
+  font-weight: bold;
+  color: #D8C078;
+}
+
+.inspect-kind {
+  font-weight: bold;
+  color: #C9AE6A;
+}
+
+.inspect-categories {
+  font-style: italic;
+  color: #C7B796;
+}
+
+.inspect-heading {
+  padding-top: 6px;
+  border-top: 1px solid var(--gw-gold-faint);
+  color: var(--gw-gold);
+}
+
+.inspect-flavor {
+  padding-top: 8px;
+  border-top: 1px solid rgba(214, 184, 108, 0.18);
+}

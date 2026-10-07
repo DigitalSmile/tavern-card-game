@@ -4,9 +4,10 @@ package io.github.digitalsmile.gwent.render.video;
 /// a playback policy weighs: whether the player is looking at it and how near it is.
 ///
 /// @param key      the video's key ([io.github.digitalsmile.gwent.render.card.CardPremium#video])
-/// @param focused  hovered, or an effect is playing on it (a card just played, a target hit)
+/// @param hovered  the pointer is on it
+/// @param effect   an effect is playing on it (a card just played, a target hit)
 /// @param distance from the eye, in world units: nearer cards are bigger on the screen
-public record VideoWish(long key, boolean focused, float distance) {
+public record VideoWish(long key, boolean hovered, boolean effect, float distance) {
 
     public VideoWish {
         if (key == 0) {
@@ -22,6 +23,11 @@ public record VideoWish(long key, boolean focused, float distance) {
         if (other.key != key) {
             throw new IllegalArgumentException("two videos: " + key + ", " + other.key);
         }
-        return new VideoWish(key, focused || other.focused, Math.min(distance, other.distance));
+        return new VideoWish(key, hovered || other.hovered, effect || other.effect, Math.min(distance, other.distance));
+    }
+
+    /// Whether the player is looking at it: hovered, or an effect plays on it.
+    public boolean focused() {
+        return hovered || effect;
     }
 }

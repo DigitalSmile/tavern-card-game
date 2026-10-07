@@ -6,12 +6,15 @@ import java.util.Collection;
 /// Which video is in which slot of [VideoSlots], and how far each has faded in (ADR 0072): the GPU-free
 /// half of the slots. A video keeps its slot while it is given pictures. A new one takes a free slot,
 /// else the slot of the video that has been fading out longest; with none, it waits. A video that is
-/// no longer given pictures fades out over [#FADE] on its last picture and then frees its slot; one
-/// that comes back while fading fades in again from where it was.
+/// no longer given pictures fades out over [#FADE_OUT] on its last picture and then frees its slot; one
+/// that comes back while fading fades in again from where it was. Both fades are eased (ADR 0079).
 public final class SlotTable {
 
-    /// Seconds a video takes to fade in over its still, and out again.
+    /// Seconds a video takes to fade in over its still.
     public static final double FADE = 0.35;
+    /// Seconds a video takes to fade out to its still once it stops (ADR 0079): a little longer than
+    /// the fade in, eased, so a card the pointer leaves settles rather than snaps.
+    public static final double FADE_OUT = 0.5;
     /// A slot without a video.
     public static final int NONE = -1;
 
@@ -48,13 +51,13 @@ public final class SlotTable {
             }
             if (live.contains(key)) {
                 if (!Double.isNaN(until[slot])) {
-                    since[slot] = now - FADE * amount(slot, now);
+                    since[slot] = now - FADE * uneased(amount(slot, now));
                     until[slot] = Double.NaN;
                 }
             } else if (Double.isNaN(until[slot])) {
                 level[slot] = fadeIn(slot, now);
                 until[slot] = now;
-            } else if (now - until[slot] >= FADE) {
+            } else if (now - until[slot] >= FADE_OUT) {
                 keys[slot] = 0;
                 until[slot] = Double.NaN;
             }
@@ -98,9 +101,19 @@ public final class SlotTable {
     }
 
     private float amount(int slot, double now) {
-        double shown = Double.isNaN(until[slot]) ? fadeIn(slot, now)
-                : level[slot] * (1 - (now - until[slot]) / FADE);
+        double shown = Double.isNaN(until[slot]) ? ease(fadeIn(slot, now))
+                : ease(level[slot]) * (1 - ease(Math.clamp((now - until[slot]) / FADE_OUT, 0, 1)));
         return (float) Math.clamp(shown, 0, 1);
+    }
+
+    /// Smoothstep: slow out of rest, slow into it.
+    static double ease(double t) {
+        return t * t * (3 - 2 * t);
+    }
+
+    /// The `t` [#ease] takes to `y`, 0..1.
+    static double uneased(double y) {
+        return 0.5 - Math.sin(Math.asin(1 - 2 * Math.clamp(y, 0, 1)) / 3);
     }
 
     private double fadeIn(int slot, double now) {

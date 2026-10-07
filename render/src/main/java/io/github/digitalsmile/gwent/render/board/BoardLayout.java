@@ -35,8 +35,10 @@ public final class BoardLayout {
     public static final float HAND_Z = 3.00f;
     public static final float HAND_Y = 0.30f;
     public static final double HAND_TILT = Math.toRadians(15);
-    /// How much larger than a row card a hand card is (ADR 0055): the hand is read, the rows glanced at.
-    public static final float HAND_SCALE = 1.3f;
+    /// How much larger than a row card a hand card is: at rest it looks a row card's size on the
+    /// screen, as the design system has it, being nearer the camera (ADR 0079; ADR 0055 had made it
+    /// 1.3); [#HAND_ZOOM] on hover.
+    public static final float HAND_SCALE = 0.85f;
     /// Centre to centre of two hand cards while they fit side by side, and the width a full hand
     /// overlaps into.
     public static final float HAND_PITCH = 0.74f * HAND_SCALE;

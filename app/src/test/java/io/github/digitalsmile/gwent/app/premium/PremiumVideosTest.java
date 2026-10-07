@@ -76,11 +76,19 @@ class PremiumVideosTest {
     }
 
     @Test
-    void focusedPlaysTheHoveredAndJustPlayedForAWhile() {
+    void focusedPlaysAHoveredCardOnlyWhileItIsHovered() {
         var videos = videos(4, Tier.HIGH, PremiumPolicy.FOCUSED);
         videos.pictures(List.of(wish(1, true, 9), wish(2, false, 3)), 4, 10);
         assertEquals(Set.of("1.webm"), playing());
+        videos.pictures(List.of(wish(1, false, 9), wish(2, false, 3)), 4, 10.05);
+        assertEquals(Set.of(), playing(), "the pointer left: it stops at once");
+    }
 
+    @Test
+    void focusedPlaysACardAnEffectPlayedOnForAWhile() {
+        var videos = videos(4, Tier.HIGH, PremiumPolicy.FOCUSED);
+        videos.pictures(List.of(effect(1, 9), wish(2, false, 3)), 4, 10);
+        assertEquals(Set.of("1.webm"), playing());
         videos.pictures(List.of(wish(1, false, 9), wish(2, false, 3)), 4, 10 + PremiumVideos.LINGER - 0.1);
         assertEquals(Set.of("1.webm"), playing(), "still lingering");
         videos.pictures(List.of(wish(1, false, 9), wish(2, false, 3)), 4, 10 + PremiumVideos.LINGER + 0.1);
@@ -105,7 +113,11 @@ class PremiumVideosTest {
         assertFalse(videos.has(99), "99 has no stream");
     }
 
-    private static VideoWish wish(int cardId, boolean focused, float distance) {
-        return new VideoWish(VideoKey.board(cardId), focused, distance);
+    private static VideoWish wish(int cardId, boolean hovered, float distance) {
+        return new VideoWish(VideoKey.board(cardId), hovered, false, distance);
+    }
+
+    private static VideoWish effect(int cardId, float distance) {
+        return new VideoWish(VideoKey.board(cardId), false, true, distance);
     }
 }

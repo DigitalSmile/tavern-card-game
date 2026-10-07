@@ -21,8 +21,9 @@ import java.util.function.LongFunction;
 /// picks the table's videos to play, at most the renderer's slots and the pool's cap:
 ///
 /// - [PremiumPolicy#OFF]: none;
-/// - [PremiumPolicy#FOCUSED]: the hovered cards and those an effect plays on, each for [#LINGER]
-///   seconds after it was last focused, so a card just played keeps moving a while;
+/// - [PremiumPolicy#FOCUSED]: the hovered cards while they are hovered (a card the pointer leaves
+///   stops at once and fades back to its still, ADR 0079), and those an effect plays on for
+///   [#LINGER] seconds after it last did, so a card just played keeps moving a while;
 /// - [PremiumPolicy#ALL]: every face-up card.
 ///
 /// Focused ones go first, then those already playing (a card that moves a little does not swap
@@ -30,7 +31,7 @@ import java.util.function.LongFunction;
 /// with its sound, whatever the policy (ADR 0073, ADR 0074). Confined to the UI thread.
 public final class PremiumVideos implements PremiumCards, AutoCloseable {
 
-    /// Seconds a card keeps playing after it was last focused.
+    /// Seconds a card keeps playing after an effect last played on it.
     public static final double LINGER = 4.0;
 
     private final LongFunction<Optional<Path>> streams;
@@ -40,7 +41,8 @@ public final class PremiumVideos implements PremiumCards, AutoCloseable {
     private final boolean anyBaked;
     /// Each video's stream, looked up once.
     private final Map<Long, Optional<Path>> found = new HashMap<>();
-    private final Map<Long, Double> focusedAt = new HashMap<>();
+    /// When an effect last played on each video's card.
+    private final Map<Long, Double> effectAt = new HashMap<>();
     /// The videos asked of the pool in the last frame.
     private Map<Long, Path> last = Map.of();
     private PremiumPolicy policy;
@@ -103,26 +105,31 @@ public final class PremiumVideos implements PremiumCards, AutoCloseable {
     @Override
     public Map<Long, VideoImage> pictures(List<VideoWish> wishes, int slots, double seconds) {
         for (var wish : wishes) {
-            if (wish.focused()) {
-                focusedAt.put(wish.key(), seconds);
+            if (wish.effect()) {
+                effectAt.put(wish.key(), seconds);
             }
         }
-        focusedAt.values().removeIf(at -> seconds - at > LINGER);
+        effectAt.values().removeIf(at -> seconds - at > LINGER);
         var eligible = switch (policy) {
             case OFF -> List.<VideoWish>of();
-            case FOCUSED -> wishes.stream().filter(wish -> focusedAt.containsKey(wish.key())).toList();
+            case FOCUSED -> wishes.stream().filter(this::focused).toList();
             case ALL -> wishes;
         };
         var wanted = new LinkedHashMap<Long, Path>();
         eligible.stream()
                 .filter(wish -> stream(wish.key()).isPresent())
-                .sorted(Comparator.comparing((VideoWish wish) -> !focusedAt.containsKey(wish.key()))
+                .sorted(Comparator.comparing((VideoWish wish) -> !focused(wish))
                         .thenComparing(wish -> !playing(wish.key()))
                         .thenComparingDouble(VideoWish::distance))
                 .limit(slots)
                 .forEach(wish -> wanted.put(wish.key(), stream(wish.key()).orElseThrow()));
         last = Map.copyOf(wanted);
         return pool.play(wanted);
+    }
+
+    /// Hovered now, or an effect played on it less than [#LINGER] ago.
+    private boolean focused(VideoWish wish) {
+        return wish.hovered() || effectAt.containsKey(wish.key());
     }
 
     private Optional<Path> stream(long key) {

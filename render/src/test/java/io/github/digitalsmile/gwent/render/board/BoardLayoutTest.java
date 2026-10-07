@@ -60,7 +60,7 @@ class BoardLayoutTest {
         var camera = BoardLayout.camera();
         var hand = BoardLayout.pose(Lane.PLAYER_HAND, 0, 1, 0);
         var towardsEye = camera.eye().minus(hand.transformPoint(Vec3.ZERO)).normalized();
-        assertTrue(hand.transformDirection(FACE).dot(towardsEye) > 0.9, "nearly square to the eye");
+        assertTrue(hand.transformDirection(FACE).normalized().dot(towardsEye) > 0.9, "nearly square to the eye");
         var opponent = BoardLayout.pose(Lane.OPPONENT_HAND, 0, 1, 0);
         assertTrue(opponent.transformDirection(FACE).near(new Vec3(0, -1, 0), 1e-6f));
     }

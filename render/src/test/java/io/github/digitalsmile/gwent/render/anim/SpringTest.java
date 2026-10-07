@@ -26,6 +26,17 @@ class SpringTest {
     }
 
     @Test
+    void theGameSpringIsCriticallyDampedAndNeverOvershoots() {
+        var spring = new Spring(Vec3.ZERO, 300, 35);
+        float peak = 0;
+        for (int frame = 0; frame < 60; frame++) {
+            peak = Math.max(peak, spring.step(TARGET, 1 / 120.0).x());
+        }
+        assertTrue(peak <= 1.0005, "no overshoot: " + peak);
+        assertEquals(1, spring.position().x(), 0.01, "settled after half a second");
+    }
+
+    @Test
     void aLongStallStaysStable() {
         var spring = new Spring(Vec3.ZERO, 220, 22);
         spring.step(TARGET, 5);

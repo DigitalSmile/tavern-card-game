@@ -625,20 +625,31 @@ class BoardRendererGpuTest {
     }
 
     @Test
-    void aMarkedCardsRimBloomsOntoTheBoardAroundIt() {
+    void aMarkedCardsRimIsASolidGreenBandThatDoesNotBloom() {
         assumeTrue(gpu != null, "no GPU device");
         var scene = BoardScene.board(() -> 0);
         scene.cards(List.of(new SceneCard(1, Placement.in(Lane.PLAYER_MELEE), new CardLook(0x203040, false, 1))));
         scene.marked(Set.of(1));
-        // Just outside the card's left edge, on the board.
-        var point = scene.instances().getFirst().model().transformPoint(new Vec3(-CardMesh.WIDTH / 2 - 0.04f, 0, 0));
+        var model = scene.instances().getFirst().model();
+        var bloomed = render(scene, Quality.standard(), FaceProvider.NONE);
+        var plain = render(scene, Quality.standard().withBloom(false), FaceProvider.NONE);
+        // In the band, just inside the left edge; outside it, on the board; well inside, on the face.
+        int band = pixel(bloomed, scene, model.transformPoint(new Vec3(-CardMesh.WIDTH / 2 + 0.02f * CardMesh.HEIGHT, 0, 0)));
+        int outside = pixel(bloomed, scene, model.transformPoint(new Vec3(-CardMesh.WIDTH / 2 - 0.04f, 0, 0)));
+        int outsidePlain = pixel(plain, scene, model.transformPoint(new Vec3(-CardMesh.WIDTH / 2 - 0.04f, 0, 0)));
+        int face = pixel(bloomed, scene, model.transformPoint(new Vec3(-CardMesh.WIDTH / 2 + 0.15f * CardMesh.HEIGHT, 0, 0)));
+        int r = band >>> 16 & 0xFF;
+        int g = band >>> 8 & 0xFF;
+        int b = band & 0xFF;
+        assertTrue(g > r + 40 && g > b + 40, "the band is green: " + Integer.toHexString(band));
+        assertTrue((face >>> 8 & 0xFF) < g / 2, "the face inside is not: " + Integer.toHexString(face));
+        assertTrue(Math.abs((outside >>> 8 & 0xFF) - (outsidePlain >>> 8 & 0xFF)) <= 4,
+                "no green light spills over: " + Integer.toHexString(outside) + " against " + Integer.toHexString(outsidePlain));
+    }
+
+    private static int pixel(Image image, BoardScene scene, Vec3 point) {
         var at = scene.camera().screen(point, WIDTH / (double) HEIGHT);
-        int x = (int) (at.x() * WIDTH);
-        int y = (int) (at.y() * HEIGHT);
-        int bloomed = render(scene, Quality.standard(), FaceProvider.NONE).argb(x, y);
-        int plain = render(scene, Quality.standard().withBloom(false), FaceProvider.NONE).argb(x, y);
-        assertTrue((bloomed >>> 8 & 0xFF) > (plain >>> 8 & 0xFF) + 4, "the rim's green light spills over: "
-                + Integer.toHexString(bloomed) + " against " + Integer.toHexString(plain));
+        return image.argb((int) (at.x() * WIDTH), (int) (at.y() * HEIGHT));
     }
 
     @Test

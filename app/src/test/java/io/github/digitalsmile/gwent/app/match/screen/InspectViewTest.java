@@ -1,8 +1,5 @@
 package io.github.digitalsmile.gwent.app.match.screen;
 
-import dev.goldberry.css.Stylesheet;
-import dev.goldberry.css.Theme;
-import dev.goldberry.css.cascade.CascadeLayer;
 import dev.goldberry.image.Image;
 import dev.goldberry.offscreen.Offscreen;
 import dev.goldberry.paint.CanvasStyle;
@@ -12,7 +9,8 @@ import dev.goldberry.render.model.DisplayScale;
 import dev.goldberry.render.model.LogicalSize;
 import dev.goldberry.render.model.PhysicalSize;
 import dev.goldberry.render.model.PixelFormat;
-import dev.goldberry.widgets.Controls;
+import dev.goldberry.widget.Element;
+import dev.goldberry.widgets.text.Text;
 import io.github.digitalsmile.gwent.app.card.face.CardFaces;
 import io.github.digitalsmile.gwent.app.card.face.CardStyle;
 import io.github.digitalsmile.gwent.app.card.face.FaceAssets;
@@ -22,6 +20,7 @@ import io.github.digitalsmile.gwent.app.card.face.PortraitMarks;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.match.inspect.CardDetails.Explained;
 import io.github.digitalsmile.gwent.app.match.inspect.CardDetails;
+import io.github.digitalsmile.gwent.app.theme.GwentStyle;
 import io.github.digitalsmile.gwent.render.token.ColorTokens;
 import io.github.digitalsmile.gwent.rules.card.CardColor;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
@@ -63,10 +62,34 @@ class InspectViewTest {
             "I go wherever I please, whenever I please.");
 
     @Test
+    void theAbilitysKeywordsAreLabelsBesideTheirText() {
+        var sheets = GwentStyle.stylesheets();
+        var view = InspectView.of(CIRI, Optional.empty(), Texts.english(), INKS, () -> {
+        });
+        try (var session = Offscreen.of(1600, 900).stylesheets(sheets).session(view)) {
+            session.frame();
+            var keywords = new ArrayList<String>();
+            var texts = new ArrayList<String>();
+            collect(session.byId(InspectView.ABILITY).orElseThrow(), keywords, texts);
+            assertEquals(List.of("Deploy"), keywords);
+            assertEquals(List.of("Damage 3 enemy units by 1.", "When you lose a round, move self back to your hand."),
+                    texts);
+        }
+    }
+
+    private static void collect(Element element, List<String> keywords, List<String> texts) {
+        if (element.widget() instanceof Text text) {
+            (element.classes().contains("inspect-keyword") ? keywords : texts).add(text.content());
+        }
+        for (var child : element.children()) {
+            collect(child, keywords, texts);
+        }
+    }
+
+    @Test
     void theCardIsShownWholeAndClosedWithItsButton() throws IOException {
         var closed = new AtomicBoolean();
-        var sheets = new ArrayList<Stylesheet>(Controls.stylesheets(Theme.NORD_DARK));
-        sheets.add(Stylesheet.resource(CascadeLayer.APPLICATION, MatchScreen.class, "match.css"));
+        var sheets = GwentStyle.stylesheets();
         var view = InspectView.of(CIRI, portrait(), Texts.english(), INKS, () -> closed.set(true));
         try (var session = Offscreen.of(1600, 900).stylesheets(sheets).session(view)) {
             session.frame();

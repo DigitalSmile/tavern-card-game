@@ -26,9 +26,10 @@ public final class VideoWishes {
             if (!premium.present()) {
                 continue;
             }
-            boolean focused = instance.hover() > HOVERED || !instance.surface().withFrost(0).equals(CardSurface.NONE);
+            boolean hovered = instance.hover() > HOVERED;
+            boolean effect = !instance.surface().withFrost(0).equals(CardSurface.NONE);
             float distance = instance.model().transformPoint(Vec3.ZERO).minus(eye).length();
-            wishes.merge(premium.video(), new VideoWish(premium.video(), focused, distance), VideoWish::merge);
+            wishes.merge(premium.video(), new VideoWish(premium.video(), hovered, effect, distance), VideoWish::merge);
         }
         return List.copyOf(wishes.values());
     }

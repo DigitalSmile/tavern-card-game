@@ -1,13 +1,9 @@
 package io.github.digitalsmile.gwent.app.home;
 
-import dev.goldberry.css.Stylesheet;
-import dev.goldberry.css.Theme;
-import dev.goldberry.css.cascade.CascadeLayer;
 import dev.goldberry.offscreen.Offscreen;
 import dev.goldberry.offscreen.Session;
 import dev.goldberry.widget.Element;
 import dev.goldberry.widget.attr.Attributes;
-import dev.goldberry.widgets.Controls;
 import dev.goldberry.widgets.controls.button.Button;
 import dev.goldberry.widgets.text.Text;
 import io.github.digitalsmile.gwent.ai.agent.Tier;
@@ -19,6 +15,7 @@ import io.github.digitalsmile.gwent.app.i18n.Language;
 import io.github.digitalsmile.gwent.app.match.screen.LabelInks;
 import io.github.digitalsmile.gwent.app.settings.Settings;
 import io.github.digitalsmile.gwent.app.settings.SettingsStore;
+import io.github.digitalsmile.gwent.app.theme.GwentStyle;
 import io.github.digitalsmile.gwent.cards.data.CardData;
 import io.github.digitalsmile.gwent.cards.starter.StarterDecks;
 import io.github.digitalsmile.gwent.profile.Profile;
@@ -65,8 +62,7 @@ class HomeScreenTest {
     }
 
     private void open(ProfileStore profiles) {
-        var sheets = new ArrayList<Stylesheet>(Controls.stylesheets(Theme.NORD_DARK));
-        sheets.add(Stylesheet.resource(CascadeLayer.APPLICATION, HomeScreen.class, "home.css"));
+        var sheets = GwentStyle.stylesheets();
         var data = CardData.standard();
         session = Offscreen.of(1280, 720).stylesheets(sheets).session(new HomeScreen(
                 () -> new HomeController(profiles, data.pool(), RuleSet.STANDARD), settings,

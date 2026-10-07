@@ -3,11 +3,8 @@ package io.github.digitalsmile.gwent.app;
 import dev.goldberry.Application;
 import dev.goldberry.Goldberry;
 import dev.goldberry.css.Stylesheet;
-import dev.goldberry.css.Theme;
-import dev.goldberry.css.cascade.CascadeLayer;
 import dev.goldberry.render.model.LogicalSize;
 import dev.goldberry.widget.Widget;
-import dev.goldberry.widgets.Controls;
 import io.github.digitalsmile.gwent.ai.agent.Tier;
 import io.github.digitalsmile.gwent.app.card.CardLooks;
 import io.github.digitalsmile.gwent.app.card.face.CardFaces;
@@ -37,6 +34,7 @@ import io.github.digitalsmile.gwent.app.settings.PreferencesStore;
 import io.github.digitalsmile.gwent.app.settings.Settings;
 import io.github.digitalsmile.gwent.app.settings.SettingsStore;
 import io.github.digitalsmile.gwent.app.spike.SpikeA;
+import io.github.digitalsmile.gwent.app.theme.GwentStyle;
 import io.github.digitalsmile.gwent.cards.data.CardData;
 import io.github.digitalsmile.gwent.cards.starter.StarterDecks;
 import io.github.digitalsmile.gwent.profile.store.FileProfileStore;
@@ -47,7 +45,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -203,10 +200,6 @@ public final class GwentApp implements Application {
 
     @Override
     public List<Stylesheet> stylesheets() {
-        var sheets = new ArrayList<>(Controls.stylesheets(Theme.NORD_DARK));
-        sheets.add(Stylesheet.resource(CascadeLayer.APPLICATION, MatchScreen.class, "match.css"));
-        sheets.add(Stylesheet.resource(CascadeLayer.APPLICATION, LabScreen.class, "lab.css"));
-        sheets.add(Stylesheet.resource(CascadeLayer.APPLICATION, HomeScreen.class, "home.css"));
-        return sheets;
+        return GwentStyle.stylesheets();
     }
 }

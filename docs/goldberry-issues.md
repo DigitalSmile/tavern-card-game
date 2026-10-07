@@ -26,6 +26,7 @@ Version in use: `dev.goldberry:*:2026.2-20261006.124047-8` (build 8 of `2026.2-S
 | GB-018 | goldberry-gpu | A pass binds one sampler for all of a shader's textures | cards receiving shadows: the face array (trilinear) and the shadow map (comparison) in one shader (M3, ADR 0052) | Medium | Fixed in `2026.2-20261006.124047-8` |
 | GB-019 | goldberry-gpu | `VideoLayer` draws into a whole texture only, not a layer of an array | premium cards' video slots on the board (M6, ADR 0072) | Low | Open |
 | GB-020 | goldberry-media | No public way to turn a decoded `Picture` into the GPU's `VideoImage` | premium cards on the board (M6, ADR 0072) | Low | Open |
+| GB-021 | goldberry-widgets | `Text` has one style: no styled runs (spans) inside a paragraph | the inspect view's card text, keywords in gold mid-sentence (ADR 0079) | Medium | Open |
 
 ## GB-001: `MediaProbe` reports no frame rate or frame count
 
@@ -268,4 +269,14 @@ Re-checked in `2026.2-20261006.061841-7` (GB-013, GB-014): `State` and the offsc
 **Expected.** A public `VideoImage image(Picture)` somewhere both modules reach, e.g. `dev.goldberry.media.view.gpu.GpuVideo.image(Picture)`, with the same borrowing rule as `Picture`.
 
 **Repro.** `GpuVideoPresenter.image(picture)` from outside `dev.goldberry.media.view.gpu` does not compile.
+
+## GB-021: `Text` has one style: no styled runs inside a paragraph
+
+**What's missing.** A `Text` paints its whole content in one computed style. There is no way to give part of a paragraph another colour or weight (a keyword in gold and bold in the middle of a sentence) and keep it one wrapped paragraph. A `Row` of `Text`s does not do it: each `Text` wraps inside its own box, so a sentence broken across two widgets wraps as two columns. `dev.goldberry.text.itemize.TextRun` exists inside the text engine, but no widget takes runs.
+
+**Where gwent needs it.** The inspect view's ability text (ADR 0079). The dump's `ability_html` marks every keyword (`<span class="keyword order">Order</span>`, `<span class="keyword bleeding">Bleeding</span>`), and the original shows them in gold, bold, wherever they stand. The game styles what one style per widget allows: a paragraph's opening keyword as a gold label beside the rest (`AbilityText`). A keyword in the middle of a sentence ("give it Bleeding equal to…") keeps the sentence's style. With runs it would take its own, and the power and armor numbers could be tinted too.
+
+**Expected.** A paragraph of styled runs, wrapping as one text, e.g. `RichText(List<Run> runs, Attributes)` with `Run(String text, Set<String> classes)`. Each run is styled by the cascade like a child node (`rich-text > run.keyword { color: … }`), the line breaking runs over the whole paragraph, and the accessible name is the plain concatenation. Markup that inflates from KDL (`rich-text { run "Order" class="keyword"; run ": Reset the power of a unit." }`) would let the game map the dump's spans one to one.
+
+**Repro.** Put `new Row(List.of(new Text("Give it "), new Text("Bleeding", classes("keyword")), new Text(" equal to the amount of boost it lost, then …")))` in a 300 px column: the three parts wrap in three columns instead of one paragraph.
 

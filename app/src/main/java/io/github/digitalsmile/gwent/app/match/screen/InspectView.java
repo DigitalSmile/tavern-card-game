@@ -23,6 +23,7 @@ import io.github.digitalsmile.gwent.app.board.HudPanel;
 import io.github.digitalsmile.gwent.app.card.face.PortraitMarks;
 import io.github.digitalsmile.gwent.app.i18n.Msg;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
+import io.github.digitalsmile.gwent.app.match.inspect.AbilityText;
 import io.github.digitalsmile.gwent.app.match.inspect.CardDetails;
 import io.github.digitalsmile.gwent.faces.layout.FrameKeys;
 import io.github.digitalsmile.gwent.render.face.NumberSheet;
@@ -48,6 +49,7 @@ public final class InspectView {
     public static final String TEXT = "inspect-text";
     public static final String CLOSE = "inspect-close";
     public static final String VIDEO = "inspect-video";
+    public static final String ABILITY = "inspect-ability";
 
     /// Where the power and armor badges are on a face, in fractions of it: 171 card-space pixels in
     /// from the top corners (`CardLabels`' badge, 0.12 card units).
@@ -83,7 +85,7 @@ public final class InspectView {
         }
         lines.add(new Text(details.where(), Attributes.NONE.classes("inspect-where")));
         if (!details.ability().isEmpty()) {
-            lines.add(new Text(details.ability(), Attributes.NONE.classes("inspect-ability")));
+            lines.add(ability(details.ability()));
         }
         if (!details.keywords().isEmpty()) {
             lines.add(new Text(texts.get(Msg.INSPECT_KEYWORDS), Attributes.NONE.classes("inspect-heading")));
@@ -116,11 +118,37 @@ public final class InspectView {
                 Math.max(0, stats.armor()));
     }
 
-    /// `Title: text`, the title strong; either alone when the other is empty.
+    /// The ability text in its parts (ADR 0079): a paragraph that opens with a keyword shows the
+    /// keyword as a gold label beside the rest, a lone keyword as the label alone, a plain paragraph
+    /// as text, a pause as a gap. Goldberry has no styled runs inside one text (GB-021), so a keyword
+    /// in the middle of a sentence keeps the sentence's style.
+    static Widget ability(String text) {
+        var parts = new ArrayList<Widget>();
+        for (var part : AbilityText.parse(text)) {
+            parts.add(switch (part) {
+                case AbilityText.Keyword(var keyword, var rest) when rest.isEmpty() ->
+                        new Text(keyword, Attributes.NONE.classes("inspect-keyword", "inspect-keyword-alone"));
+                case AbilityText.Keyword(var keyword, var rest) -> new Row(List.of(
+                        new Text(keyword, Attributes.NONE.classes("inspect-keyword")),
+                        new Text(rest, Attributes.NONE.classes("inspect-ability-text"))),
+                        Attributes.NONE.classes("inspect-ability-line"));
+                case AbilityText.Plain(var plain) -> new Text(plain, Attributes.NONE.classes("inspect-ability-text"));
+                case AbilityText.Pause _ -> new Column(List.of(), Attributes.NONE.classes("inspect-pause"));
+            });
+        }
+        return new Column(parts, Attributes.NONE.id(ABILITY).classes("inspect-ability"));
+    }
+
+    /// `Title` in gold beside its text; either alone when the other is empty.
     static Widget explained(CardDetails.Explained explained) {
-        var text = explained.title().isEmpty() ? explained.text()
-                : explained.text().isEmpty() ? explained.title() : explained.title() + ": " + explained.text();
-        return new Text(text, Attributes.NONE.classes(explained.text().isEmpty() ? "inspect-effect" : "inspect-line"));
+        if (explained.title().isEmpty() || explained.text().isEmpty()) {
+            var text = explained.title().isEmpty() ? explained.text() : explained.title();
+            return new Text(text, Attributes.NONE.classes(explained.text().isEmpty() ? "inspect-effect" : "inspect-line"));
+        }
+        return new Row(List.of(
+                new Text(explained.title(), Attributes.NONE.classes("inspect-term")),
+                new Text(explained.text(), Attributes.NONE.classes("inspect-line"))),
+                Attributes.NONE.classes("inspect-explained"));
     }
 
     /// The face, fitted into the canvas, and the Shield's ward around it. The numbers that change in
