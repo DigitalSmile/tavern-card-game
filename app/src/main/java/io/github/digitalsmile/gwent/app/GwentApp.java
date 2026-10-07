@@ -2,6 +2,8 @@ package io.github.digitalsmile.gwent.app;
 
 import dev.goldberry.Application;
 import dev.goldberry.Goldberry;
+import dev.goldberry.Host;
+import dev.goldberry.bind.Subscription;
 import dev.goldberry.css.Stylesheet;
 import dev.goldberry.render.model.LogicalSize;
 import dev.goldberry.widget.Widget;
@@ -60,12 +62,15 @@ import java.util.random.RandomGenerator;
 ///
 /// `./gradlew run`, or with arguments: `--args='--seed=42 --ai=random'` ([GameOptions]);
 /// `--args=--spike` runs M0 Spike A's demo board instead, `--args=--lab` the VFX lab (ADR 0071);
-/// `--autoplay --frames=N --capture=<png>`
+/// The game opens fullscreen over a maximized window, F11 toggling it; `--windowed` opens a
+/// 1600 × 900 window (ADR 0081). `--autoplay --frames=N --capture=<png>`
 /// lets a match play itself and photographs its last frame, widgets and all (Goldberry's launcher,
 /// ADR 0047).
 public final class GwentApp implements Application {
 
     private static final Logger LOG = LoggerFactory.getLogger(GwentApp.class);
+    /// The key that goes in and out of fullscreen.
+    static final String FULLSCREEN_KEY = "F11";
 
     private final CardData data;
     private final GameOptions options;
@@ -76,6 +81,9 @@ public final class GwentApp implements Application {
     /// The premium bake in it (ADR 0072).
     private final PremiumAssets premium = assets.map(found -> PremiumAssets.in(found.root())).orElse(PremiumAssets.NONE);
     private PremiumCards videos = PremiumCards.NONE;
+    /// Logs the window going in and out of fullscreen.
+    private Subscription fullscreen = () -> {
+    };
     private int matches;
 
     public GwentApp(CardData data, GameOptions options, RandomGenerator seeds) {
@@ -196,6 +204,31 @@ public final class GwentApp implements Application {
     @Override
     public LogicalSize size() {
         return LogicalSize.of(1600, 900);
+    }
+
+    /// A maximized window under the fullscreen, so leaving fullscreen leaves the whole work area
+    /// (ADR 0081); `--windowed` and the launcher's captures keep [#size()].
+    @Override
+    public boolean maximized() {
+        return !options.windowed();
+    }
+
+    /// Opens fullscreen unless windowed (ADR 0081); F11 goes in and out of it.
+    @Override
+    public void start(Host host) {
+        host.shortcut(FULLSCREEN_KEY, () -> host.setFullscreen(!host.isFullscreen()));
+        fullscreen = host.onFullscreenChanged(on -> LOG.info("{}", on ? "fullscreen (" + FULLSCREEN_KEY + " for a window)"
+                : "windowed (" + FULLSCREEN_KEY + " for fullscreen)"));
+        if (!options.windowed() && host.canFullscreen()) {
+            host.setFullscreen(true);
+        } else if (!options.windowed()) {
+            LOG.info("this platform's window cannot go fullscreen: maximized");
+        }
+    }
+
+    @Override
+    public void stop() {
+        fullscreen.close();
     }
 
     @Override

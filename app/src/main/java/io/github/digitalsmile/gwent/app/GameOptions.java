@@ -8,6 +8,7 @@ import io.github.digitalsmile.gwent.render.quality.Quality;
 
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -35,9 +36,11 @@ import java.util.OptionalLong;
 /// @param lab      run the VFX lab instead of a match (`--lab`, ADR 0071), on a card
 ///                 (`--lab-card=ID`) and with the entries of a directory (`--lab-entries=DIR`); either
 ///                 of those implies `--lab`
+/// @param windowed open in a window (`--windowed`), not fullscreen (ADR 0081); also when Goldberry's
+///                 launcher is asked for frames, a capture or a size, so captures keep their size
 public record GameOptions(boolean spike, OptionalLong seed, Tier tier, Duration aiPace, double speed, boolean autoplay,
                           Optional<Language> language, Optional<CardStyle> cards, Optional<PremiumPolicy> premium,
-                          Quality quality, Optional<Lab> lab) {
+                          Quality quality, Optional<Lab> lab, boolean windowed) {
 
     /// The VFX lab's options (ADR 0071).
     ///
@@ -66,6 +69,9 @@ public record GameOptions(boolean spike, OptionalLong seed, Tier tier, Duration 
     static final String LAB = "--lab";
     static final String LAB_CARD = "--lab-card=";
     static final String LAB_ENTRIES = "--lab-entries=";
+    static final String WINDOWED = "--windowed";
+    /// Goldberry's launcher options that ask for a window of a known size.
+    static final List<String> LAUNCHER_SIZED = List.of("--frames=", "--capture=", "--size=");
 
     public GameOptions {
         Objects.requireNonNull(seed, "seed");
@@ -101,8 +107,11 @@ public record GameOptions(boolean spike, OptionalLong seed, Tier tier, Duration 
         var lab = false;
         var labCard = OptionalInt.empty();
         var labEntries = Optional.<Path>empty();
+        var windowed = false;
         for (var arg : args) {
-            if (arg.equals(SPIKE)) {
+            if (arg.equals(WINDOWED) || LAUNCHER_SIZED.stream().anyMatch(arg::startsWith)) {
+                windowed = true;
+            } else if (arg.equals(SPIKE)) {
                 spike = true;
             } else if (arg.equals(LAB)) {
                 lab = true;
@@ -145,7 +154,8 @@ public record GameOptions(boolean spike, OptionalLong seed, Tier tier, Duration 
         }
         var labOptions = lab || labCard.isPresent() || labEntries.isPresent()
                 ? Optional.of(new Lab(labCard, labEntries)) : Optional.<Lab>empty();
-        return new GameOptions(spike, seed, tier, pace, speed, autoplay, language, cards, premium, quality, labOptions);
+        return new GameOptions(spike, seed, tier, pace, speed, autoplay, language, cards, premium, quality, labOptions,
+                windowed);
     }
 
     private static long number(String arg, String prefix) {

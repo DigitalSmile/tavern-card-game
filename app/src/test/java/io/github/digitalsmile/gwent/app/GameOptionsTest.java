@@ -86,4 +86,13 @@ class GameOptionsTest {
         assertEquals(Optional.of(Path.of("/tmp/entries")), chosen.entries());
         assertThrows(IllegalArgumentException.class, () -> GameOptions.parse("--lab-card=x"));
     }
+
+    @Test
+    void theGameIsFullscreenUnlessWindowedOrCaptured() {
+        assertFalse(GameOptions.parse().windowed(), "fullscreen by default");
+        assertTrue(GameOptions.parse("--windowed").windowed());
+        assertTrue(GameOptions.parse("--frames=300").windowed(), "a capture keeps its window size");
+        assertTrue(GameOptions.parse("--capture=/tmp/a.png").windowed());
+        assertTrue(GameOptions.parse("--size=1280x720").windowed());
+    }
 }
