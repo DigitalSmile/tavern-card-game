@@ -10,8 +10,11 @@ import dev.goldberry.widget.attr.Attributes;
 import dev.goldberry.widgets.Controls;
 import dev.goldberry.widgets.controls.button.Button;
 import dev.goldberry.widgets.text.Text;
+import io.github.digitalsmile.gwent.app.card.face.CardFaces;
+import io.github.digitalsmile.gwent.app.deck.DeckBuilderView;
 import io.github.digitalsmile.gwent.app.i18n.CardNames;
 import io.github.digitalsmile.gwent.app.i18n.Language;
+import io.github.digitalsmile.gwent.app.match.screen.LabelInks;
 import io.github.digitalsmile.gwent.app.settings.Settings;
 import io.github.digitalsmile.gwent.app.settings.SettingsStore;
 import io.github.digitalsmile.gwent.cards.data.CardData;
@@ -20,6 +23,10 @@ import io.github.digitalsmile.gwent.profile.Profile;
 import io.github.digitalsmile.gwent.profile.store.FileProfileStore;
 import io.github.digitalsmile.gwent.profile.store.Loaded.Found;
 import io.github.digitalsmile.gwent.profile.store.ProfileStore;
+import io.github.digitalsmile.gwent.render.token.ColorTokens;
+import io.github.digitalsmile.gwent.rules.card.CardColor;
+import io.github.digitalsmile.gwent.rules.card.CardType;
+import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -30,6 +37,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -61,7 +69,7 @@ class HomeScreenTest {
                 language -> CardNames.of(data, language), start -> {
                     started.add(start.decks());
                     return new Button("Leave", start.leave()).withAttributes(Attributes.NONE.id(MATCH));
-                }));
+                }, CardFaces.NONE, LabelInks.of(ColorTokens.bundled())));
         session.frame();
     }
 
@@ -155,5 +163,83 @@ class HomeScreenTest {
         click(HomeScreen.starterId(StarterDecks.NORTHERN_REALMS));
         assertTrue(Files.exists(file));
         assertFalse(disabled(HomeScreen.PLAY));
+    }
+
+    @Test
+    void aNewDeckIsBuiltFromTheCollectionAndKept() {
+        var profiles = ProfileStore.inMemory();
+        open(profiles);
+        click(HomeScreen.starterId(StarterDecks.NORTHERN_REALMS));
+        click(HomeScreen.DECKS);
+        click(HomeScreen.NEW_DECK);
+        var builder = new HomeController(profiles, CardData.standard().pool(), RuleSet.STANDARD);
+        builder.open();
+        var leader = builder.builder().leaders(Faction.NORTHERN_REALMS).getFirst();
+        click(HomeScreen.leaderId(leader.id()));
+        assertTrue(session.byId(DeckBuilderView.GRID).isPresent(), "the builder takes the window");
+        assertEquals("Provisions 0 / " + (150 + leader.provision()), text(DeckBuilderView.PROVISIONS));
+        assertEquals("0 of at least 25 cards", text(DeckBuilderView.VALIDATION));
+
+        click(DeckBuilderView.cardId(0));
+        click(DeckBuilderView.cardId(0));
+        assertTrue(text(DeckBuilderView.CARDS).startsWith("Cards 1 /"), "a gold goes in once");
+        assertTrue(text(DeckBuilderView.REFUSAL).contains("Every copy"), text(DeckBuilderView.REFUSAL));
+
+        click(DeckBuilderView.filterId("color", 2));
+        click(DeckBuilderView.cardId(0));
+        click(DeckBuilderView.cardId(0));
+        assertTrue(text(DeckBuilderView.CARDS).startsWith("Cards 3 /"), "a bronze goes in twice");
+        assertTrue(session.byId(DeckBuilderView.REFUSAL).isEmpty());
+
+        var state = (HomeScreen.HomeState) ((Element) element(HomeScreen.ROOT).parent()).state().orElseThrow();
+        var editor = state.editor().orElseThrow();
+        assertEquals(Set.of(CardColor.BRONZE), editor.query().colors());
+        click(DeckBuilderView.filterId("color", 2));
+        assertEquals(Set.of(), editor.query().colors(), "pressed again, every color");
+        click(DeckBuilderView.filterId("cost", 3));
+        assertTrue(editor.shelf(state::name).stream().allMatch(card -> card.card().provision() >= 9));
+        click(DeckBuilderView.filterId("type", 2));
+        assertEquals(Set.of(CardType.SPECIAL), editor.query().types());
+        click(DeckBuilderView.SAVE);
+        var decks = assertInstanceOf(Found.class, profiles.load()).profile().decks();
+        assertEquals(2, decks.size());
+        assertEquals(3, decks.get(1).list().cardIds().size());
+        assertEquals("New Northern Realms deck", decks.get(1).name());
+        assertTrue(session.byId(HomeScreen.deckId(1, "row")).isPresent(), "back on the deck list");
+    }
+
+    @Test
+    void editingADeckTakesCardsOutAndCancelKeepsIt() {
+        var profiles = ProfileStore.inMemory();
+        profiles.save(Profile.starting(StarterDecks.NILFGAARD));
+        open(profiles);
+        click(HomeScreen.DECKS);
+        click(HomeScreen.deckId(0, "edit"));
+        assertEquals("Ready to play", text(DeckBuilderView.VALIDATION));
+        var first = StarterDecks.NILFGAARD.list().cardIds().getFirst();
+        click(DeckBuilderView.entryId(first));
+        click(DeckBuilderView.entryId(first));
+        assertEquals("23 of at least 25 cards", text(DeckBuilderView.VALIDATION));
+        click(DeckBuilderView.DISCARD);
+        assertEquals("Ready to play", text(HomeScreen.deckId(0, "status")), "cancel keeps the deck");
+
+        click(HomeScreen.deckId(0, "edit"));
+        click(DeckBuilderView.entryId(first));
+        click(DeckBuilderView.SAVE);
+        assertEquals("24 of at least 25 cards", text(HomeScreen.deckId(0, "status")));
+        click(HomeScreen.BACK);
+        assertTrue(disabled(HomeScreen.PLAY), "an illegal deck is not played");
+    }
+
+    @Test
+    void pressingACardThatCannotBeAddedSaysWhy() {
+        var profiles = ProfileStore.inMemory();
+        profiles.save(Profile.starting(StarterDecks.NORTHERN_REALMS));
+        open(profiles);
+        click(HomeScreen.DECKS);
+        click(HomeScreen.deckId(0, "edit"));
+        assertTrue(session.byId(DeckBuilderView.REFUSAL).isEmpty());
+        click(DeckBuilderView.cardId(2));
+        assertTrue(text(DeckBuilderView.REFUSAL).startsWith("Every copy of"), "the first press already");
     }
 }

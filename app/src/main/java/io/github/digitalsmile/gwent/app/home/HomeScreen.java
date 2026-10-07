@@ -1,5 +1,6 @@
 package io.github.digitalsmile.gwent.app.home;
 
+import dev.goldberry.image.Image;
 import dev.goldberry.widget.BuildContext;
 import dev.goldberry.widget.State;
 import dev.goldberry.widget.Widget;
@@ -11,31 +12,44 @@ import dev.goldberry.widgets.core.scroll.Scroll;
 import dev.goldberry.widgets.core.scroll.ScrollAxis;
 import dev.goldberry.widgets.form.textinput.TextInput;
 import dev.goldberry.widgets.text.Text;
+import io.github.digitalsmile.gwent.app.card.face.CardFaces;
+import io.github.digitalsmile.gwent.app.deck.DeckBuilderView;
+import io.github.digitalsmile.gwent.app.deck.DeckEditor;
 import io.github.digitalsmile.gwent.app.deck.DeckTexts;
 import io.github.digitalsmile.gwent.app.i18n.CardNames;
 import io.github.digitalsmile.gwent.app.i18n.Language;
 import io.github.digitalsmile.gwent.app.i18n.Msg;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
+import io.github.digitalsmile.gwent.app.match.inspect.Inspector;
+import io.github.digitalsmile.gwent.app.match.screen.InspectView;
+import io.github.digitalsmile.gwent.app.match.screen.LabelInks;
 import io.github.digitalsmile.gwent.app.settings.Settings;
 import io.github.digitalsmile.gwent.app.settings.SettingsStore;
 import io.github.digitalsmile.gwent.cards.starter.StarterDeck;
 import io.github.digitalsmile.gwent.profile.deck.SavedDeck;
 import io.github.digitalsmile.gwent.profile.store.ProfileStoreException;
+import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.Set;
 import java.util.function.Function;
+import java.util.function.IntFunction;
 import java.util.function.Supplier;
 
 /// The main menu (M7 slice 2, ADR 0076): where the game opens. A new player chooses a starter deck
 /// first; then the menu shows the selected deck, whether it can be played and against whom, Play,
-/// the deck list and the languages. The deck list selects, renames, copies and deletes decks. Play
-/// replaces the menu with the match, whose own menu leads back here.
+/// the deck list and the languages. The deck list selects, renames, copies and deletes decks, and
+/// opens the deck builder ([DeckBuilderView], ADR 0077) on a deck or on a new one, whose leader is
+/// chosen first. Play replaces the menu with the match, whose own menu leads back here.
 ///
 /// An unreadable profile gets its own page: it is set aside, never overwritten, before a new one
 /// begins.
@@ -44,8 +58,11 @@ import java.util.function.Supplier;
 /// @param settings   the language, shared with the match's menu
 /// @param cardNames  the cards' names in a language, for the validation line
 /// @param match      the match screen for a start
+/// @param faces      the cards' portraits for the deck builder's grid (ADR 0077)
+/// @param inks       the colours of the portraits' numbers
 public record HomeScreen(Supplier<HomeController> controller, SettingsStore settings,
-                         Function<Language, CardNames> cardNames, Function<MatchStart, Widget> match)
+                         Function<Language, CardNames> cardNames, Function<MatchStart, Widget> match, CardFaces faces,
+                         LabelInks inks)
         implements Widget.Stateful {
 
     public static final String ROOT = "home";
@@ -57,12 +74,17 @@ public record HomeScreen(Supplier<HomeController> controller, SettingsStore sett
     public static final String NOTE = "home-note";
     public static final String NEW_PROFILE = "home-new-profile";
     public static final String BACK = "decks-back";
+    public static final String NEW_DECK = "decks-new";
+    /// Portraits kept for the builder's grid: a few pages' worth.
+    static final int PORTRAITS = 4 * DeckEditor.PAGE;
 
     public HomeScreen {
         Objects.requireNonNull(controller, "controller");
         Objects.requireNonNull(settings, "settings");
         Objects.requireNonNull(cardNames, "cardNames");
         Objects.requireNonNull(match, "match");
+        Objects.requireNonNull(faces, "faces");
+        Objects.requireNonNull(inks, "inks");
     }
 
     /// A match to show, and how to come back from it.
@@ -84,6 +106,11 @@ public record HomeScreen(Supplier<HomeController> controller, SettingsStore sett
     /// The id of the button that switches to `language`.
     public static String languageId(Language language) {
         return "home-language-" + language.code();
+    }
+
+    /// The id of the button that starts a new deck led by `cardId`.
+    public static String leaderId(int cardId) {
+        return "leader-" + cardId;
     }
 
     /// The id of `action`'s button on the deck at `index` of the list.
@@ -108,6 +135,17 @@ public record HomeScreen(Supplier<HomeController> controller, SettingsStore sett
         /// The deck being renamed, and the name typed so far.
         private OptionalInt renaming = OptionalInt.empty();
         private String typed = "";
+        /// The deck in the builder, and whether its last save was refused for the name.
+        private Optional<DeckEditor> editor = Optional.empty();
+        private boolean nameProblem;
+        /// The grid's portraits, the least recently shown dropped first, and those asked for.
+        private final Map<Integer, Image> portraits = new LinkedHashMap<>(16, 0.75f, true) {
+            @Override
+            protected boolean removeEldestEntry(Map.Entry<Integer, Image> eldest) {
+                return size() > PORTRAITS;
+            }
+        };
+        private final Set<Integer> asked = new HashSet<>();
 
         @Override
         protected void initState() {
@@ -121,12 +159,15 @@ public record HomeScreen(Supplier<HomeController> controller, SettingsStore sett
             if (page instanceof Page.Playing && playing.isPresent()) {
                 return playing.get();
             }
+            if (page instanceof Page.Building && editor.isPresent()) {
+                return new Column(List.of(builder(editor.get())), Attributes.NONE.id(ROOT).classes("home-building"));
+            }
             var lines = switch (page) {
                 case Page.Unreadable(var reason) -> unreadable(reason);
                 case Page.Starter _ -> starter();
-                case Page.Main _ -> main();
+                case Page.Main _, Page.Playing _, Page.Building _ -> main();
                 case Page.Decks _ -> decks();
-                case Page.Playing _ -> main();
+                case Page.NewDeck _ -> newDeck();
             };
             var panel = new Column(lines, Attributes.NONE.id(PANEL));
             return new Column(List.of(panel), Attributes.NONE.id(ROOT));
@@ -140,11 +181,15 @@ public record HomeScreen(Supplier<HomeController> controller, SettingsStore sett
             return home;
         }
 
+        Optional<DeckEditor> editor() {
+            return editor;
+        }
+
         private Texts texts() {
             return Texts.of(settings.language());
         }
 
-        private String name(int cardId) {
+        String name(int cardId) {
             return widget().cardNames().apply(settings.language()).name().apply(cardId);
         }
 
@@ -258,10 +303,16 @@ public record HomeScreen(Supplier<HomeController> controller, SettingsStore sett
                 rows.add(deckRow(row));
             }
             lines.add(new Scroll(rows, ScrollAxis.VERTICAL, Attributes.NONE.classes("home-decks")));
-            lines.add(new Button(texts().get(Msg.DECKS_BACK), () -> setState(() -> {
-                renaming = OptionalInt.empty();
-                page = new Page.Main();
-            })).withAttributes(Attributes.NONE.id(BACK)));
+            lines.add(new Row(List.of(
+                    new Button(texts().get(Msg.DECKS_NEW), () -> setState(() -> {
+                        renaming = OptionalInt.empty();
+                        page = new Page.NewDeck();
+                    })).withAttributes(Attributes.NONE.id(NEW_DECK).classes("primary")),
+                    new Button(texts().get(Msg.DECKS_BACK), () -> setState(() -> {
+                        renaming = OptionalInt.empty();
+                        page = new Page.Main();
+                    })).withAttributes(Attributes.NONE.id(BACK))),
+                    Attributes.NONE.classes("home-row")));
             problem().ifPresent(lines::add);
             return lines;
         }
@@ -295,6 +346,9 @@ public record HomeScreen(Supplier<HomeController> controller, SettingsStore sett
                             .disabled(row.selected())
                             .withAttributes(Attributes.NONE.id(deckId(index, "select"))
                                     .classes(row.selected() ? "primary" : "outlined")),
+                    new Button(texts().get(Msg.DECKS_EDIT), () -> setState(() -> open(home.edit(index))))
+                            .disabled(row.opened().isEmpty())
+                            .withAttributes(Attributes.NONE.id(deckId(index, "edit")).classes("outlined")),
                     new Button(texts().get(Msg.DECKS_RENAME), () -> setState(() -> {
                         renaming = OptionalInt.of(index);
                         typed = row.deck().name();
@@ -310,6 +364,81 @@ public record HomeScreen(Supplier<HomeController> controller, SettingsStore sett
                     Attributes.NONE.classes("home-row")));
             return new Column(parts, Attributes.NONE.id(deckId(index, "row"))
                     .classes(row.selected() ? "home-deck-selected" : "home-deck"));
+        }
+
+        /// The leaders of every faction a deck can be built for; choosing one opens the builder.
+        private List<Widget> newDeck() {
+            var lines = new ArrayList<Widget>();
+            lines.add(title(Msg.BUILDER_CHOOSE_LEADER));
+            var builder = home.builder();
+            for (var faction : builder.factions()) {
+                lines.add(new Text(faction(faction), Attributes.NONE.classes("home-label")));
+                var leaders = new ArrayList<Widget>();
+                for (var leader : builder.leaders(faction)) {
+                    leaders.add(new Button(name(leader.id()), () -> setState(() -> open(Optional.of(
+                            home.create(texts().get(Msg.DECK_NEW_NAME, faction(faction)), leader)))))
+                            .withAttributes(Attributes.NONE.id(leaderId(leader.id())).classes("outlined")));
+                }
+                lines.add(new Row(leaders, Attributes.NONE.classes("home-leaders")));
+            }
+            lines.add(new Button(texts().get(Msg.DECKS_BACK), () -> setState(() -> page = new Page.Decks()))
+                    .withAttributes(Attributes.NONE.id(BACK)));
+            return lines;
+        }
+
+        /// Opens `found` in the builder.
+        private void open(Optional<DeckEditor> found) {
+            found.ifPresent(opened -> {
+                editor = Optional.of(opened);
+                nameProblem = false;
+                page = new Page.Building();
+            });
+        }
+
+        private Widget builder(DeckEditor opened) {
+            IntFunction<String> names = this::name;
+            var actions = new DeckBuilderView.Actions(
+                    card -> setState(() -> opened.add(card)),
+                    id -> setState(() -> opened.remove(id)),
+                    index -> setState(() -> opened.page(index, names)),
+                    query -> setState(() -> opened.query(query)),
+                    typed -> setState(() -> opened.search(typed)),
+                    step -> setState(() -> opened.cycleLeader(step)),
+                    step -> setState(() -> opened.cycleStratagem(step)),
+                    typed -> setState(() -> opened.rename(typed)),
+                    () -> setState(() -> {
+                        if (home.keep(opened)) {
+                            closeBuilder();
+                        } else {
+                            nameProblem = true;
+                        }
+                    }),
+                    () -> setState(this::closeBuilder));
+            return DeckBuilderView.of(opened, texts(), names, this::portrait, widget().inks(), actions, nameProblem);
+        }
+
+        private void closeBuilder() {
+            editor = Optional.empty();
+            nameProblem = false;
+            page = new Page.Decks();
+        }
+
+        /// The portrait of `card` with its printed numbers, asked for the first time it is shown.
+        private Optional<Image> portrait(CardDef card) {
+            int id = card.id();
+            var found = portraits.get(id);
+            if (found != null) {
+                return Optional.of(found);
+            }
+            if (asked.add(id)) {
+                widget().faces().portrait(id, InspectView.marks(Inspector.printed(card), widget().inks()), image -> {
+                    asked.remove(id);
+                    if (isMounted() && image.isPresent()) {
+                        setState(() -> portraits.put(id, image.get()));
+                    }
+                });
+            }
+            return Optional.empty();
         }
 
         /// The deck's validation line: ready, the first thing in the way, or a leader that is gone;

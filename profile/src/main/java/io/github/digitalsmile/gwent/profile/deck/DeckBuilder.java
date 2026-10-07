@@ -55,6 +55,11 @@ public final class DeckBuilder {
         return collection;
     }
 
+    /// The rules decks are built and checked by.
+    public RuleSet rules() {
+        return rules;
+    }
+
     /// The factions a deck can be built for: those with an implemented leader ability, in order.
     public List<Faction> factions() {
         return usable().filter(card -> card.type() == CardType.LEADER_ABILITY && card.faction() != Faction.NEUTRAL)

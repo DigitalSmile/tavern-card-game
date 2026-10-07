@@ -1,5 +1,6 @@
 package io.github.digitalsmile.gwent.app.home;
 
+import io.github.digitalsmile.gwent.app.deck.DeckEditor;
 import io.github.digitalsmile.gwent.cards.pool.CardPool;
 import io.github.digitalsmile.gwent.cards.starter.StarterDeck;
 import io.github.digitalsmile.gwent.cards.starter.StarterDecks;
@@ -23,6 +24,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalInt;
 
 /// The main menu's model (ADR 0076), without widgets: the profile loaded from its store, the first
 /// run's starter deck, the deck list's edits and the deck a match is played with. Every change is
@@ -133,8 +135,7 @@ public final class HomeController {
         changeDecks(decks.add(decks.get(index).withName(cut)));
     }
 
-    /// Whether the deck at `index` may be deleted: not the last one, so that there is always a deck
-    /// to play until the builder can make a new one.
+    /// Whether a deck may be deleted: not the last one, so that the main menu always has a deck.
     public boolean deletable() {
         return required().decks().size() > 1;
     }
@@ -144,6 +145,32 @@ public final class HomeController {
         if (deletable()) {
             changeDecks(required().decks().remove(index));
         }
+    }
+
+    /// A new deck called `name` led by `leader`, in the builder.
+    public DeckEditor create(String name, CardDef leader) {
+        return new DeckEditor(builder(), builder().start(name, leader), OptionalInt.empty());
+    }
+
+    /// The deck at `index` in the builder; empty when its leader can no longer lead a deck.
+    public Optional<DeckEditor> edit(int index) {
+        var builder = builder();
+        return builder.open(required().decks().get(index))
+                .map(opened -> new DeckEditor(builder, opened.draft(), OptionalInt.of(index)));
+    }
+
+    /// Keeps the editor's deck: in place of the deck it opened, or added and selected.
+    ///
+    /// @return false, keeping nothing, when its name is not a deck name
+    public boolean keep(DeckEditor editor) {
+        var saved = editor.saved();
+        if (saved.isEmpty()) {
+            return false;
+        }
+        var decks = required().decks();
+        var index = editor.index();
+        changeDecks(index.isPresent() ? decks.replace(index.getAsInt(), saved.get()) : decks.add(saved.get()));
+        return true;
     }
 
     /// The selected deck against its opponent, when it can be played. Until the roster (M8) the

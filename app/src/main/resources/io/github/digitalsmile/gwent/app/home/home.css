@@ -80,3 +80,149 @@
 .home-name-input {
   min-width: 260px;
 }
+
+.home-leaders {
+  gap: 8px;
+  flex-wrap: wrap;
+  max-width: 680px;
+}
+
+/* The deck builder (ADR 0077): the grid at the left, the deck at the right, on the whole window. */
+
+.home-building {
+  padding: 18px;
+}
+
+#builder {
+  width: 100%;
+  height: 100%;
+  gap: 18px;
+}
+
+#builder-grid,
+#builder-deck {
+  padding: 16px 20px;
+  gap: 10px;
+  height: 100%;
+  border: 2px solid #D6B86C;
+  border-radius: 10px;
+  background-color: rgba(24, 17, 13, 0.96);
+  color: #E0E0E0;
+}
+
+#builder-grid {
+  flex-grow: 1;
+}
+
+#builder-deck {
+  width: 380px;
+}
+
+.builder-filters,
+.builder-pager,
+.builder-buttons,
+.builder-counts,
+.builder-stepper {
+  gap: 8px;
+  align-items: center;
+}
+
+.builder-search {
+  width: 360px;
+}
+
+.builder-cards {
+  gap: 10px;
+  flex-grow: 1;
+}
+
+.builder-row {
+  gap: 12px;
+}
+
+.builder-card,
+.builder-card-off {
+  width: 150px;
+  gap: 2px;
+  align-items: center;
+}
+
+.builder-card-off {
+  opacity: 0.45;
+}
+
+.builder-face {
+  width: 112px;
+  height: 160px;
+}
+
+.builder-card-name {
+  max-width: 148px;
+  font-size: 12px;
+  color: #F0E2B6;
+}
+
+.builder-card-count {
+  font-size: 12px;
+  color: #D8C078;
+}
+
+.builder-name {
+  min-width: 300px;
+}
+
+.builder-slot {
+  min-width: 250px;
+  color: #F0E2B6;
+}
+
+.builder-meter,
+.builder-count {
+  color: #D8C078;
+}
+
+.builder-good {
+  color: #9CCB7A;
+}
+
+.builder-warning {
+  max-width: 600px;
+  color: #E58A6E;
+}
+
+.builder-note {
+  color: #9E9486;
+}
+
+.builder-entries {
+  gap: 3px;
+  flex-grow: 1;
+}
+
+.builder-entry,
+.builder-entry-gold {
+  flex-direction: row;
+  gap: 10px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background-color: rgba(70, 56, 40, 0.55);
+}
+
+.builder-entry-gold {
+  background-color: rgba(120, 92, 36, 0.6);
+}
+
+.builder-entry-cost {
+  min-width: 22px;
+  font-weight: bold;
+  color: #F7D761;
+}
+
+.builder-entry-name {
+  color: #F0E2B6;
+}
+
+.builder-divider {
+  margin: 0 6px;
+  color: #6E5E44;
+}

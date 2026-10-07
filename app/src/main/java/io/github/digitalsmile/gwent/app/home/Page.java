@@ -24,6 +24,14 @@ public sealed interface Page {
     record Decks() implements Page {
     }
 
+    /// A new deck: its leader is chosen first (ADR 0077).
+    record NewDeck() implements Page {
+    }
+
+    /// The deck builder (ADR 0077).
+    record Building() implements Page {
+    }
+
     /// A match is on.
     record Playing(MatchDecks decks) implements Page {
         public Playing {

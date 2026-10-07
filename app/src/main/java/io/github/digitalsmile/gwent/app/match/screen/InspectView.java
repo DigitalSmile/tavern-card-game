@@ -126,14 +126,14 @@ public final class InspectView {
     /// The face, fitted into the canvas, and the Shield's ward around it. The numbers that change in
     /// play are on the composed face; one it has no digits for (above 20), or every one while there
     /// is no face, goes on a badge.
-    record Portrait(Optional<Image> image, CardDetails.Stats stats, LabelInks inks) implements StyledPainter {
+    public record Portrait(Optional<Image> image, CardDetails.Stats stats, LabelInks inks) implements StyledPainter {
 
         /// How many strokes make the ward's glow, and how far it reaches into the face, in fractions
         /// of the face's width.
         static final int WARD_STEPS = 6;
         static final double WARD_REACH = 0.06;
 
-        Portrait {
+        public Portrait {
             Objects.requireNonNull(image, "image");
             Objects.requireNonNull(stats, "stats");
             Objects.requireNonNull(inks, "inks");

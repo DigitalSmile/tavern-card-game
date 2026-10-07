@@ -21,6 +21,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalInt;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -155,5 +156,31 @@ class HomeControllerTest {
         assertEquals(Optional.of("disk full"), home.problem());
         assertTrue(home.profile().isPresent());
         assertTrue(home.play().isPresent());
+    }
+
+    @Test
+    void theBuilderMakesANewDeckOrChangesOne() {
+        var home = begun();
+        var leader = home.builder().leaders(Faction.NORTHERN_REALMS).getFirst();
+        var created = home.create("Fresh", leader);
+        assertEquals(OptionalInt.empty(), created.index());
+        assertTrue(home.keep(created));
+        var decks = stored().decks();
+        assertEquals(2, decks.size());
+        assertEquals("Fresh", decks.get(1).name());
+        assertEquals(1, decks.selected(), "a new deck is selected");
+
+        var edited = home.edit(0).orElseThrow();
+        edited.remove(edited.draft().cards().getFirst().id());
+        edited.rename("Thinner");
+        assertTrue(home.keep(edited));
+        assertEquals("Thinner", stored().decks().get(0).name());
+        assertEquals(24, stored().decks().get(0).list().cardIds().size());
+        assertEquals(1, stored().decks().selected(), "an edit keeps the selection");
+
+        var unnamed = home.edit(1).orElseThrow();
+        unnamed.rename(" ");
+        assertFalse(home.keep(unnamed));
+        assertEquals("Fresh", stored().decks().get(1).name());
     }
 }

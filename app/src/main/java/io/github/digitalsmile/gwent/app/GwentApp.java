@@ -166,7 +166,7 @@ public final class GwentApp implements Application {
         LOG.info("profile {}", profiles.file());
         return new HomeScreen(() -> new HomeController(profiles, data.pool(), RuleSet.STANDARD), settings(),
                 this::cardNames, start -> matchScreen(settings -> newMatch(settings, start.decks()), faces,
-                Optional.of(start.leave())));
+                Optional.of(start.leave())), faces, LabelInks.of(ColorTokens.bundled()));
     }
 
     /// The board with a match from `newMatch`; `leave`, when present, goes back to the main menu.
