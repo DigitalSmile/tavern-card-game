@@ -1,0 +1,61 @@
+package io.github.digitalsmile.gwent.profile;
+
+import io.github.digitalsmile.gwent.cards.data.CardData;
+import io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards;
+import io.github.digitalsmile.gwent.cards.starter.StarterDeck;
+import io.github.digitalsmile.gwent.cards.starter.StarterDecks;
+import io.github.digitalsmile.gwent.profile.collection.CardCollection;
+import io.github.digitalsmile.gwent.profile.deck.DeckBuilder;
+import io.github.digitalsmile.gwent.rules.card.Faction;
+import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class ProfileTest {
+
+    static List<StarterDeck> starters() {
+        return StarterDecks.all();
+    }
+
+    @ParameterizedTest
+    @MethodSource("starters")
+    void aNewProfileOwnsItsStarterDeckAndPlaysIt(StarterDeck starter) {
+        var profile = Profile.starting(starter);
+        assertEquals(starter.faction(), profile.starter());
+        assertEquals(CardCollection.counting(starter.list().cardIds()), profile.collection());
+        assertEquals(starter.list(), profile.decks().selectedDeck().orElseThrow().list());
+        assertEquals(starter.name(), profile.decks().selectedDeck().orElseThrow().name());
+        assertTrue(profile.freePlay().isEmpty());
+    }
+
+    /// With the dump: the starter deck opens whole from its own collection and is legal.
+    @ParameterizedTest
+    @MethodSource("starters")
+    void theStarterDeckOpensWholeAndLegalFromItsCollection(StarterDeck starter) {
+        var profile = Profile.starting(starter);
+        var builder = new DeckBuilder(RuleSet.STANDARD, CardData.standard().pool(), profile.collection());
+        var opened = builder.open(profile.decks().get(0)).orElseThrow();
+        assertEquals(List.of(), opened.dropped());
+        assertEquals(List.of(), builder.summary(opened.draft()).violations());
+        assertEquals(NeutralCards.TACTICAL_ADVANTAGE, builder.defaultStratagem(starter.faction()).id());
+    }
+
+    @Test
+    void theDumpOffersBothStarterFactions() {
+        var builder = new DeckBuilder(RuleSet.STANDARD, CardData.standard().pool(), CardCollection.EVERYTHING);
+        assertTrue(builder.factions().containsAll(List.of(Faction.NORTHERN_REALMS, Faction.NILFGAARD)));
+    }
+
+    @Test
+    void aProfileOwnsItsCardsOneByOne() {
+        var profile = Profile.starting(StarterDecks.NILFGAARD);
+        assertThrows(IllegalArgumentException.class, () -> profile.withCollection(CardCollection.EVERYTHING));
+    }
+}

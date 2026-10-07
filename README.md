@@ -28,6 +28,7 @@ export JAVA_HOME=~/.jdks/corretto-25.0.4.1
 | `:json` | dependency-free JSON reader and writer |
 | `:rules` | headless, deterministic rules core: state, actions, events, effect engine, replay ([docs/rules.md](docs/rules.md)) |
 | `:cards` | dump reader (`cards.dump`), card pool and string tables built from `data.json` at runtime (`cards.data.CardData`), coverage gate, card scripts by card id (`ScriptRegistry`), the starter decks (`StarterDecks`, [ADR 0013](docs/adr/0013-starter-decks-start-triggers-row-effects.md)) |
+| `:profile` | the player's profile (M7, [ADR 0075](docs/adr/0075-m7-plan-and-slice-1-profile-model.md)): the collection (`profile.collection`), saved decks, the deck draft and the deck builder's rules and validation line (`profile.deck`), filters and orders (`profile.browse`), the profile file (`profile.store`, `~/.local/share/gwent/profile.json` or `-Dgwent.profile`) |
 | `:ai` | the `Agent` API and AI tiers: 0 random, 1 one-turn lookahead with rule-based pass and mulligan ([ADR 0009](docs/adr/0009-ai-tier-1.md), one sample and search memory per turn: [ADR 0015](docs/adr/0015-turn-plan-search-memory.md)) |
 | `:sim` | console match driver, AI-vs-AI batch runner, vanilla and scripted demo decks |
 | `:faces` | the frame set's shared vocabulary: the atlas manifest, sprite keys, which sprites a face stacks (ADR 0040, [ADR 0049](docs/adr/0049-card-artwork-and-the-face-cache.md)); the premium bake's catalogue (`faces.premium`, [ADR 0072](docs/adr/0072-m6-slice-1-premium-cards-on-the-board.md)) |
