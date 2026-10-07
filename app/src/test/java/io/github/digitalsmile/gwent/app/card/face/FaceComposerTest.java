@@ -62,6 +62,23 @@ class FaceComposerTest {
     }
 
     @Test
+    void aPremiumOverlayIsTheFrameWithoutTheArt(@TempDir Path dump) throws IOException {
+        var composer = new FaceComposer(Optional.of(synthetic(dump)));
+        var overlay = composer.compose(new FaceRequest.Overlay(UNIT), W, H);
+        assertColour(0xFF00FF00, argb(overlay, W / 8, H / 8), "the border sprite");
+        assertEquals(0, argb(overlay, W * 3 / 4, H / 2) >>> 24, "transparent where the art was: the video shows");
+    }
+
+    @Test
+    void aPlaceholderArtGivesWayToItsStill(@TempDir Path dump) throws IOException {
+        var still = Files.write(dump.resolve("still.png"), solid(31, 44, 0xFF0000FF).encodePng());
+        var composer = new FaceComposer(Optional.of(synthetic(dump)),
+                id -> id == UNIT.id() ? Optional.of(still) : Optional.empty());
+        var face = composer.compose(new FaceRequest.Front(UNIT, CardStyle.ARTWORK), W, H);
+        assertColour(0xFF0000FF, argb(face, W * 3 / 4, H / 2), "the video's poster in place of the card back");
+    }
+
+    @Test
     void aSimpleFrontIsNotComposed() {
         var composer = new FaceComposer(Optional.empty());
         var face = composer.compose(new FaceRequest.Front(UNIT, CardStyle.SIMPLE), W, H);

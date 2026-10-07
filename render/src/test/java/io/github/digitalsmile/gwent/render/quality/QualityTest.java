@@ -38,6 +38,11 @@ class QualityTest {
         assertTrue(high.chromatic());
         assertTrue(Quality.of(Tier.LOW).withDepthOfField(true).depthOfField());
         assertTrue(Quality.standard().withChromatic(true).chromatic());
+        assertEquals(2, low.videos(), "premium on Low: the hovered card and one more");
+        assertEquals(8, medium.videos());
+        assertEquals(Quality.VIDEOS, high.videos());
+        assertEquals(3, Quality.standard().withVideos(3).videos());
+        assertThrows(IllegalArgumentException.class, () -> Quality.standard().withVideos(Quality.VIDEOS + 1));
     }
 
     @Test
@@ -64,8 +69,8 @@ class QualityTest {
     @Test
     void badFeaturesAreRefused() {
         assertThrows(IllegalArgumentException.class, () -> Quality.standard().withSamples(3));
-        assertThrows(IllegalArgumentException.class, () -> new Quality(Tier.LOW, 1, 1000, false, 1024, false, false, false, false));
-        assertThrows(IllegalArgumentException.class, () -> new Quality(Tier.LOW, 1, 128, false, 1024, false, false, false, false));
-        assertThrows(IllegalArgumentException.class, () -> new Quality(Tier.LOW, 1, 1024, false, 10, false, false, false, false));
+        assertThrows(IllegalArgumentException.class, () -> new Quality(Tier.LOW, 1, 1000, false, 1024, false, false, false, false, 2));
+        assertThrows(IllegalArgumentException.class, () -> new Quality(Tier.LOW, 1, 128, false, 1024, false, false, false, false, 2));
+        assertThrows(IllegalArgumentException.class, () -> new Quality(Tier.LOW, 1, 1024, false, 10, false, false, false, false, 2));
     }
 }

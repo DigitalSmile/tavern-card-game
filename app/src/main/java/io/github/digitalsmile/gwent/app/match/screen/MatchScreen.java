@@ -42,6 +42,8 @@ import io.github.digitalsmile.gwent.app.match.view.PileView;
 import io.github.digitalsmile.gwent.app.match.view.Scoreboard;
 import io.github.digitalsmile.gwent.app.match.view.Seat;
 import io.github.digitalsmile.gwent.app.match.view.Tally;
+import io.github.digitalsmile.gwent.app.premium.PremiumCards;
+import io.github.digitalsmile.gwent.app.premium.PremiumPolicy;
 import io.github.digitalsmile.gwent.app.settings.Settings;
 import io.github.digitalsmile.gwent.app.settings.SettingsStore;
 import io.github.digitalsmile.gwent.render.board.BoardLayout;
@@ -111,9 +113,10 @@ import java.util.function.Function;
 /// @param faces     the cards' composed faces
 /// @param quality   the board's render features (ADR 0060): samples per pixel (ADR 0051), the
 ///                  shadow map, the bloom
+/// @param premium   the premium cards' videos (ADR 0072), played by the menu's policy
 public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner ai, LabelInks inks, OverlayInks signs,
                           MotionTokens motion, SettingsStore settings, Function<Language, CardNames> cardNames,
-                          CardFaces faces, Quality quality)
+                          CardFaces faces, Quality quality, PremiumCards premium)
         implements Widget.Stateful {
 
     public static final String ROOT = "match";
@@ -138,6 +141,14 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
         Objects.requireNonNull(cardNames, "cardNames");
         Objects.requireNonNull(faces, "faces");
         Objects.requireNonNull(quality, "quality");
+        Objects.requireNonNull(premium, "premium");
+    }
+
+    /// A screen without premium videos.
+    public MatchScreen(Function<Settings, MatchController> newMatch, AiRunner ai, LabelInks inks, OverlayInks signs,
+                       MotionTokens motion, SettingsStore settings, Function<Language, CardNames> cardNames,
+                       CardFaces faces, Quality quality) {
+        this(newMatch, ai, inks, signs, motion, settings, cardNames, faces, quality, PremiumCards.NONE);
     }
 
     @Override
@@ -198,6 +209,8 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
             renderer.signs(() -> Optional.of(SignModel.of(board, Tally.of(views, MatchSession.HUMAN),
                     announcements.at(seconds()))));
             settings = widget().settings().load();
+            widget().premium().policy(settings.premium());
+            renderer.videos(widget().premium());
             // The host's timers play the opening; a state reaches them from initState on.
             host = context().host().orElse(null);
             start(widget().newMatch().apply(settings));
@@ -243,12 +256,14 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
                         () -> setState(() -> browsing = Optional.empty())));
             });
             portrayCards(shown);
-            var menu = new MatchMenu.Actions(this::toggleMenu, this::language, this::cards, this::restart);
+            var menu = new MatchMenu.Actions(this::toggleMenu, this::language, this::cards, this::premium,
+                    this::restart);
             layers.add(MatchMenu.button(texts(), menu));
             controller.inspection().ifPresent(details -> layers.add(
                     InspectView.of(details, portrait, texts(), widget().inks(), this::closeInspection)));
             if (menuOpen) {
-                layers.add(MatchMenu.panel(settings, texts(), menu, widget().faces().hasArtwork()));
+                layers.add(MatchMenu.panel(settings, texts(), menu, widget().faces().hasArtwork(),
+                        widget().premium().baked()));
             }
             return new SceneInput(new Stack(layers, Attributes.NONE.id(STAGE)), this, Attributes.NONE.id(ROOT));
         }
@@ -256,6 +271,7 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
         @Override
         protected void dispose() {
             cancelTimers();
+            widget().premium().stop();
         }
 
         MatchController controller() {
@@ -314,6 +330,15 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
                 settings = settings.withCards(style);
                 widget().settings().save(settings);
                 restyle();
+            });
+        }
+
+        /// Plays the premium cards by `policy` from now on, and keeps the choice (ADR 0072).
+        private void premium(PremiumPolicy policy) {
+            setState(() -> {
+                settings = settings.withPremium(policy);
+                widget().settings().save(settings);
+                widget().premium().policy(policy);
             });
         }
 

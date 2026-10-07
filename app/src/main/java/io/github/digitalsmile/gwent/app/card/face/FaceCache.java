@@ -61,6 +61,7 @@ public final class FaceCache implements CardFaces, AutoCloseable {
     public static Function<FaceKey, Optional<FaceRequest>> requests(IntFunction<Optional<CardDef>> defs) {
         return key -> switch (key.kind()) {
             case FRONT -> defs.apply(key.id()).map(def -> new FaceRequest.Front(def, key.style()));
+            case OVERLAY -> defs.apply(key.id()).map(FaceRequest.Overlay::new);
             case BACK -> Optional.of(new FaceRequest.Back(key.faction(), key.style()));
             case POWER_DIGITS -> Optional.of(new FaceRequest.PowerDigits());
             case ARMOR_DIGITS -> Optional.of(new FaceRequest.ArmorDigits());

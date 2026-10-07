@@ -2,6 +2,7 @@ package io.github.digitalsmile.gwent.render.gpu;
 
 import dev.goldberry.gpu.ShaderCode;
 import dev.goldberry.gpu.ShaderStage;
+import io.github.digitalsmile.gwent.render.video.VideoSlots;
 
 import java.io.InputStream;
 
@@ -10,7 +11,8 @@ import java.io.InputStream;
 public enum Shaders {
 
     CARD_VERTEX("card.vert", ShaderStage.VERTEX, 0, 1),
-    CARD_FRAGMENT("card.frag", ShaderStage.FRAGMENT, 2, 1),
+    /// The face array, the shadow map and the premium cards' video slots (ADR 0072).
+    CARD_FRAGMENT("card.frag", ShaderStage.FRAGMENT, 2 + VideoSlots.MAX, 1),
     BOARD_VERTEX("board.vert", ShaderStage.VERTEX, 0, 1),
     BOARD_FRAGMENT("board.frag", ShaderStage.FRAGMENT, 1, 1),
     PROP_VERTEX("prop.vert", ShaderStage.VERTEX, 0, 1),

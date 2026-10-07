@@ -159,6 +159,12 @@ public enum Msg {
     STYLE_SIMPLE,
     STYLE_ARTWORK,
     ARTWORK_MISSING,
+    // The premium cards' policy (ADR 0072).
+    MENU_PREMIUM,
+    PREMIUM_OFF,
+    PREMIUM_FOCUSED,
+    PREMIUM_ALL,
+    PREMIUM_MISSING,
 
     // The card picker (ADR 0057).
     PICK_MULLIGAN,

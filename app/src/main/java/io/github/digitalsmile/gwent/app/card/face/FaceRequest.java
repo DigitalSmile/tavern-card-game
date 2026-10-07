@@ -17,6 +17,14 @@ public sealed interface FaceRequest {
         }
     }
 
+    /// A premium card's front without its art (ADR 0072): the frame sprites its video plays under.
+    record Overlay(CardDef def) implements FaceRequest {
+
+        public Overlay {
+            Objects.requireNonNull(def, "def");
+        }
+    }
+
     /// A card's front for the inspect view (ADR 0055): the artwork with `marks`, its numbers now.
     record Portrait(CardDef def, PortraitMarks marks) implements FaceRequest {
 

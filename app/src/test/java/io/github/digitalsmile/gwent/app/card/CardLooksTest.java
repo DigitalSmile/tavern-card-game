@@ -2,7 +2,9 @@ package io.github.digitalsmile.gwent.app.card;
 
 import io.github.digitalsmile.gwent.app.card.face.CardStyle;
 import io.github.digitalsmile.gwent.app.card.face.FaceKey;
+import io.github.digitalsmile.gwent.app.premium.VideoKey;
 import io.github.digitalsmile.gwent.render.card.CardLook;
+import io.github.digitalsmile.gwent.render.card.CardPremium;
 import io.github.digitalsmile.gwent.render.token.ColorTokens;
 import io.github.digitalsmile.gwent.rules.card.CardColor;
 import io.github.digitalsmile.gwent.rules.card.Faction;
@@ -56,6 +58,19 @@ class CardLooksTest {
         var simple = CardLooks.standard().faces(CardStyle.SIMPLE);
         assertEquals(CardLook.NO_FACE, simple.look(TestCards.unit(7, 3), 1).face(), "a simple face is the shader's");
         assertEquals(CardLook.NO_FACE, simple.back(Faction.SKELLIGE).back(), "a simple back is procedural");
+    }
+
+    @Test
+    void aCardWithAVideoNamesItsOverlayAndVideoInTheArtworkStyleOnly() {
+        var art = CardLooks.standard().faces(CardStyle.ARTWORK).premium(id -> id == 7);
+        var premium = art.look(TestCards.unit(7, 3), 1).premium();
+        assertEquals(FaceKey.overlay(7), FaceKey.of(premium.overlay()));
+        assertEquals(VideoKey.board(7), premium.video());
+        assertEquals(CardPremium.NONE, art.look(TestCards.unit(8, 3), 1).premium(), "no video baked");
+        assertEquals(CardPremium.NONE, art.back(Faction.SKELLIGE).premium(), "a back never moves");
+        assertEquals(premium, art.faces(CardStyle.ARTWORK).look(TestCards.unit(7, 3), 1).premium(), "kept by a restyle");
+        var simple = art.faces(CardStyle.SIMPLE);
+        assertEquals(CardPremium.NONE, simple.look(TestCards.unit(7, 3), 1).premium(), "the simple style stays simple");
     }
 
     @Test

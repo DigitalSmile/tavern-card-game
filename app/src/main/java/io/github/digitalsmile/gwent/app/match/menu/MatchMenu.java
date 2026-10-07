@@ -11,6 +11,7 @@ import io.github.digitalsmile.gwent.app.card.face.CardStyle;
 import io.github.digitalsmile.gwent.app.i18n.Language;
 import io.github.digitalsmile.gwent.app.i18n.Msg;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
+import io.github.digitalsmile.gwent.app.premium.PremiumPolicy;
 import io.github.digitalsmile.gwent.app.settings.Settings;
 
 import java.util.ArrayList;
@@ -20,7 +21,8 @@ import java.util.function.Consumer;
 
 /// The match's menu (ADR 0048, ADR 0049): a button in the HUD's corner and, while open, the settings
 /// panel on a scrim that stops the pointer. The panel offers the languages (each named in itself, the
-/// current one pressed), the card styles, a new match, and closing it. Placed by `match.css`.
+/// current one pressed), the card styles, which premium cards play (ADR 0072), a new match, and
+/// closing it. Placed by `match.css`.
 public final class MatchMenu {
 
     public static final String BUTTON = "menu-button";
@@ -29,6 +31,7 @@ public final class MatchMenu {
     public static final String CLOSE = "menu-close";
     public static final String NEW_MATCH = "menu-new-match";
     public static final String NOTE = "menu-note";
+    public static final String PREMIUM_NOTE = "menu-premium-note";
 
     private MatchMenu() {
     }
@@ -38,13 +41,16 @@ public final class MatchMenu {
     /// @param toggle   opens or closes the panel
     /// @param language switches the language
     /// @param cards    switches the card style
+    /// @param premium  switches which premium cards play
     /// @param newMatch starts a new match
-    public record Actions(Runnable toggle, Consumer<Language> language, Consumer<CardStyle> cards, Runnable newMatch) {
+    public record Actions(Runnable toggle, Consumer<Language> language, Consumer<CardStyle> cards,
+                          Consumer<PremiumPolicy> premium, Runnable newMatch) {
 
         public Actions {
             Objects.requireNonNull(toggle, "toggle");
             Objects.requireNonNull(language, "language");
             Objects.requireNonNull(cards, "cards");
+            Objects.requireNonNull(premium, "premium");
             Objects.requireNonNull(newMatch, "newMatch");
         }
     }
@@ -59,6 +65,11 @@ public final class MatchMenu {
         return "menu-cards-" + style.word();
     }
 
+    /// The id of the button that picks `policy`.
+    public static String premiumId(PremiumPolicy policy) {
+        return "menu-premium-" + policy.word();
+    }
+
     /// The menu's button, which the HUD puts in its corner.
     public static Widget button(Texts texts, Actions actions) {
         return new Button(texts.get(Msg.MENU), actions.toggle()).withAttributes(Attributes.NONE.id(BUTTON));
@@ -67,7 +78,8 @@ public final class MatchMenu {
     /// The settings panel on its scrim.
     ///
     /// @param artwork whether the art was found: the panel says when it was not
-    public static Widget panel(Settings settings, Texts texts, Actions actions, boolean artwork) {
+    /// @param premium whether any premium card was baked: the panel says when none was
+    public static Widget panel(Settings settings, Texts texts, Actions actions, boolean artwork, boolean premium) {
         var lines = new ArrayList<Widget>();
         lines.add(new Text(texts.get(Msg.MENU_TITLE), Attributes.NONE.classes("menu-title")));
         lines.add(new Text(texts.get(Msg.MENU_LANGUAGE), Attributes.NONE.classes("menu-label")));
@@ -91,6 +103,22 @@ public final class MatchMenu {
         lines.add(new Row(styles, Attributes.NONE.classes("menu-choices")));
         if (!artwork) {
             lines.add(new Text(texts.get(Msg.ARTWORK_MISSING), Attributes.NONE.id(NOTE).classes("menu-note")));
+        }
+        lines.add(new Text(texts.get(Msg.MENU_PREMIUM), Attributes.NONE.classes("menu-label")));
+        var policies = new ArrayList<Widget>();
+        for (var policy : PremiumPolicy.values()) {
+            boolean current = policy == settings.premium();
+            policies.add(new Button(texts.get(switch (policy) {
+                case OFF -> Msg.PREMIUM_OFF;
+                case FOCUSED -> Msg.PREMIUM_FOCUSED;
+                case ALL -> Msg.PREMIUM_ALL;
+            }), () -> actions.premium().accept(policy))
+                    .disabled(current)
+                    .withAttributes(Attributes.NONE.id(premiumId(policy)).classes(current ? "primary" : "outlined")));
+        }
+        lines.add(new Row(policies, Attributes.NONE.classes("menu-choices")));
+        if (!premium) {
+            lines.add(new Text(texts.get(Msg.PREMIUM_MISSING), Attributes.NONE.id(PREMIUM_NOTE).classes("menu-note")));
         }
         lines.add(new Row(List.of(
                 new Button(texts.get(Msg.NEW_MATCH), actions.newMatch()).withAttributes(Attributes.NONE.id(NEW_MATCH)),

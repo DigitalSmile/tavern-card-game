@@ -33,6 +33,9 @@ struct Input
     // dissolve, the sweep (negative for none) and the glow.
     [[vk::location(9)]] float4 fxLight : TEXCOORD9;
     [[vk::location(10)]] float4 fxShape : TEXCOORD10;
+    // The moving art (ADR 0072): the overlay's layer, the video's slot (-1 for none) and how far
+    // it has faded in.
+    [[vk::location(11)]] float4 premium : TEXCOORD11;
 };
 
 struct Output
@@ -46,6 +49,7 @@ struct Output
     nointerpolation float4 faces : TEXCOORD5;
     nointerpolation float4 fxLight : TEXCOORD6;
     nointerpolation float4 fxShape : TEXCOORD7;
+    nointerpolation float4 premium : TEXCOORD8;
     float4 position : SV_Position;
 };
 
@@ -65,6 +69,7 @@ Output main(Input input)
     output.faces = input.faces;
     output.fxLight = input.fxLight;
     output.fxShape = input.fxShape;
+    output.premium = input.premium;
     output.position = mul(viewProjection, float4(world, 1.0));
     return output;
 }

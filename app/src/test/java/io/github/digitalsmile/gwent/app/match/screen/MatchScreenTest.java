@@ -3,6 +3,7 @@ package io.github.digitalsmile.gwent.app.match.screen;
 import dev.goldberry.css.Stylesheet;
 import dev.goldberry.css.Theme;
 import dev.goldberry.css.cascade.CascadeLayer;
+import dev.goldberry.gpu.video.VideoImage;
 import dev.goldberry.image.Image;
 import dev.goldberry.input.event.PointerEvent;
 import dev.goldberry.input.hit.HitTest;
@@ -22,6 +23,8 @@ import io.github.digitalsmile.gwent.app.match.MatchSession;
 import io.github.digitalsmile.gwent.app.match.menu.MatchMenu;
 import io.github.digitalsmile.gwent.app.match.overlay.OverlayInks;
 import io.github.digitalsmile.gwent.app.match.view.Seat;
+import io.github.digitalsmile.gwent.app.premium.PremiumCards;
+import io.github.digitalsmile.gwent.app.premium.PremiumPolicy;
 import io.github.digitalsmile.gwent.app.settings.Settings;
 import io.github.digitalsmile.gwent.app.settings.SettingsStore;
 import io.github.digitalsmile.gwent.render.board.BoardLayout;
@@ -34,9 +37,11 @@ import io.github.digitalsmile.gwent.render.motion.MotionTokens;
 import io.github.digitalsmile.gwent.render.quality.Quality;
 import io.github.digitalsmile.gwent.render.quality.Tier;
 import io.github.digitalsmile.gwent.render.token.ColorTokens;
+import io.github.digitalsmile.gwent.render.video.VideoWish;
 import io.github.digitalsmile.gwent.rules.action.Action;
 import io.github.digitalsmile.gwent.rules.state.Phase;
 import io.github.digitalsmile.gwent.rules.state.Zone;
+import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -71,6 +76,35 @@ class MatchScreenTest {
     private final Deque<Pending> pending = new ArrayDeque<>();
     private final SettingsStore settings = SettingsStore.inMemory(Settings.DEFAULT);
     private final List<Long> prefetched = new ArrayList<>();
+    /// The policies the screen set, and whether it stopped the videos.
+    private final List<PremiumPolicy> policies = new ArrayList<>();
+    private boolean videosStopped;
+    private final PremiumCards premium = new PremiumCards() {
+        @Override
+        public Map<Long, VideoImage> pictures(List<VideoWish> wishes, int slots, double seconds) {
+            return Map.of();
+        }
+
+        @Override
+        public boolean baked() {
+            return false;
+        }
+
+        @Override
+        public boolean has(int cardId) {
+            return false;
+        }
+
+        @Override
+        public void policy(PremiumPolicy value) {
+            policies.add(value);
+        }
+
+        @Override
+        public void stop() {
+            videosStopped = true;
+        }
+    };
     private final CardFaces faces = new CardFaces() {
         @Override
         public Optional<FaceImage> take(long key) {
@@ -110,7 +144,7 @@ class MatchScreenTest {
         session = Offscreen.of(WIDTH, HEIGHT).stylesheets(sheets).session(new MatchScreen(
                 _ -> MatchFixture.controller(MatchFixture.vanilla(61)), queued, LabelInks.of(ColorTokens.bundled()),
                 OverlayInks.of(ColorTokens.bundled()), MotionTokens.bundled(), settings, _ -> MatchFixture.names(),
-                faces, Quality.of(Tier.LOW)));
+                faces, Quality.of(Tier.LOW), premium));
         session.frame();
         var root = session.byId(MatchScreen.ROOT).orElseThrow();
         state = (MatchScreen.ScreenState) ((Element) root.parent()).state().orElseThrow();
@@ -122,7 +156,9 @@ class MatchScreenTest {
 
     @AfterEach
     void close() {
-        session.close();
+        if (session != null) {
+            session.close();
+        }
     }
 
     @Test
@@ -291,6 +327,24 @@ class MatchScreenTest {
         assertTrue(prefetched.contains(art.face()), "made ahead");
         assertTrue(state.scene().cards().stream().anyMatch(card -> card.look().back() != CardLook.NO_FACE),
                 "the opponent's hand shows its faction's back");
+    }
+
+    @Test
+    void theMenuSwitchesWhichPremiumCardsPlayAndKeepsTheChoice() {
+        answerTheAi();
+        assertEquals(List.of(Settings.DEFAULT.premium()), policies, "the stored policy, from the start");
+        session.click(session.byId(MatchMenu.BUTTON).orElseThrow());
+        session.frame();
+        assertTrue(session.byId(MatchMenu.PREMIUM_NOTE).isPresent(), "the panel says no card was baked");
+        session.click(session.byId(MatchMenu.premiumId(PremiumPolicy.FOCUSED)).orElseThrow());
+        session.frame();
+        assertEquals(PremiumPolicy.FOCUSED, state.settings().premium());
+        assertEquals(PremiumPolicy.FOCUSED, settings.load().premium(), "kept for the next run");
+        assertEquals(PremiumPolicy.FOCUSED, policies.getLast());
+        assertFalse(videosStopped);
+        session.close();
+        session = null;
+        assertTrue(videosStopped, "leaving the screen stops the videos");
     }
 
     @Test

@@ -1,5 +1,7 @@
 package io.github.digitalsmile.gwent.tools.premium.manifest;
 
+import io.github.digitalsmile.gwent.faces.premium.PremiumCatalog;
+import io.github.digitalsmile.gwent.faces.premium.PremiumStream;
 import io.github.digitalsmile.gwent.json.JsonNull;
 import io.github.digitalsmile.gwent.json.JsonNumber;
 import io.github.digitalsmile.gwent.tools.premium.align.Alignment;
@@ -60,6 +62,27 @@ class PremiumManifestTest {
         assertEquals(Optional.of(new Alignment(52, 88, 853, 1255, 0.444)), loaded.alignment(1), "the score as written");
         assertEquals(Optional.empty(), loaded.alignment(2));
         assertEquals(Optional.empty(), loaded.alignment(3));
+    }
+
+    @Test
+    void theGameReadsWhatTheBakeWrites(@TempDir Path dir) throws IOException {
+        var manifest = new PremiumManifest();
+        var card = baked(112101);
+        manifest.putAll(List.of(card, new BakedCard(122105, 5, card.sourceDuration(), card.streams(), Optional.empty(),
+                true, Optional.empty()), failed(200001)));
+        manifest.write(dir.resolve(PremiumCatalog.MANIFEST));
+
+        var catalog = PremiumCatalog.read(dir.resolve(PremiumCatalog.MANIFEST));
+
+        assertEquals(PremiumManifest.SCHEMA, PremiumCatalog.SCHEMA);
+        assertEquals(2, catalog.size(), "the failed card is left out");
+        var read = catalog.card(112101).orElseThrow();
+        assertEquals(new PremiumStream("112101-board.webm", 270, 388, false, Optional.of("posters/112101-board.jpg")),
+                read.board().orElseThrow());
+        assertEquals(Optional.empty(), read.inspect().orElseThrow().poster());
+        assertTrue(catalog.card(122105).orElseThrow().placeholderArt());
+        assertEquals(StreamProfile.BOARD.cliName(), PremiumCatalog.BOARD);
+        assertEquals(StreamProfile.INSPECT.cliName(), PremiumCatalog.INSPECT);
     }
 
     @Test

@@ -28,6 +28,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.IntFunction;
 
 /// Draws card faces into pixel buffers with Goldberry's painter (ADR 0049), the way gwent.one stacks
 /// a card (ADR 0040: the art, then the frame layers by the manifest's card-space rectangles):
@@ -37,6 +38,8 @@ import java.util.Optional;
 /// - the inspect view's portrait (ADR 0055): the artwork front with its power and armor now, in
 ///   gwent.one's digits where gwent.one stacks them, the power tinted above or below its printed
 ///   value;
+/// - a premium card's overlay (ADR 0072): the artwork front's frame sprites without the art, which
+///   its video plays under;
 /// - [CardStyle#ARTWORK] back: the faction's card back;
 /// - the number sheet (ADR 0053): gwent.one's power digits 0 to 20 on one layer, the armor digits
 ///   on another, the armor's shield icon on a third; each digit in a cell that holds what lands in
@@ -46,7 +49,9 @@ import java.util.Optional;
 ///   each use, on the thread that composes or measures, since a font belongs to its thread.
 ///
 /// A simple face is the card shader's own: nothing is composed for it, and names are not on faces
-/// (ADR 0053: they show over the hovered card). Without the dump's art a front shows a dark field;
+/// (ADR 0053: they show over the hovered card). A card whose art is a placeholder card back takes its
+/// still from its premium video's poster (ADR 0025, ADR 0072). Without the dump's art a front shows a
+/// dark field;
 /// without the baked frame set, no frame and no numbers. The buffers are premultiplied BGRA.
 public final class FaceComposer {
 
@@ -61,10 +66,19 @@ public final class FaceComposer {
     private final Optional<FaceAssets> assets;
     private final Optional<FrameAtlas> atlas;
     private final Optional<byte[]> numberFont;
+    private final IntFunction<Optional<Path>> stills;
 
     /// A composer over `assets`, or one that draws next to nothing when there are none.
     public FaceComposer(Optional<FaceAssets> assets) {
+        this(assets, _ -> Optional.empty());
+    }
+
+    /// A composer over `assets`, with the stills of the cards whose art is a placeholder.
+    ///
+    /// @param stills a card's still in place of its art, by card id; empty for the art
+    public FaceComposer(Optional<FaceAssets> assets, IntFunction<Optional<Path>> stills) {
         this.assets = Objects.requireNonNull(assets, "assets");
+        this.stills = Objects.requireNonNull(stills, "stills");
         this.atlas = assets.flatMap(FaceAssets::frameAtlas);
         this.numberFont = assets.flatMap(FaceAssets::numberFont).flatMap(FaceComposer::read);
     }
@@ -91,6 +105,7 @@ public final class FaceComposer {
                 case FaceRequest.Front front when front.style() == CardStyle.ARTWORK -> artwork(frame, front.def(), width, height);
                 case FaceRequest.Front _ -> {
                 }
+                case FaceRequest.Overlay overlay -> frameOf(frame, overlay.def(), width, height);
                 case FaceRequest.Portrait portrait -> portrait(frame, portrait, width, height);
                 case FaceRequest.Back back when back.style() == CardStyle.ARTWORK ->
                         sprite(frame, "back." + FrameKeys.key(back.faction()), sx, sy, 0, 0);
@@ -140,6 +155,11 @@ public final class FaceComposer {
 
     private void artwork(Frame frame, CardDef def, int width, int height) {
         art(frame, def, width, height);
+        frameOf(frame, def, width, height);
+    }
+
+    /// The frame sprites of `def`'s front, over whatever `frame` holds.
+    private void frameOf(Frame frame, CardDef def, int width, int height) {
         double sx = width / (double) FrameKeys.CARD_WIDTH;
         double sy = height / (double) FrameKeys.CARD_HEIGHT;
         for (var key : sprites(def)) {
@@ -164,7 +184,7 @@ public final class FaceComposer {
     }
 
     private void art(Frame frame, CardDef def, int width, int height) {
-        var art = assets.flatMap(found -> found.art(def.artId()));
+        var art = stills.apply(def.id()).or(() -> assets.flatMap(found -> found.art(def.artId())));
         if (art.isPresent()) {
             frame.drawImage(Image.decode(art.get()).scaled(width, height), 0, 0);
         } else {

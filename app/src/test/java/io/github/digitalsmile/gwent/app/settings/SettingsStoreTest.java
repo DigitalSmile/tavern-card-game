@@ -2,6 +2,7 @@ package io.github.digitalsmile.gwent.app.settings;
 
 import io.github.digitalsmile.gwent.app.card.face.CardStyle;
 import io.github.digitalsmile.gwent.app.i18n.Language;
+import io.github.digitalsmile.gwent.app.premium.PremiumPolicy;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -48,14 +49,16 @@ class SettingsStoreTest {
     @Test
     void preferencesKeepTheLanguageBetweenRuns() {
         assertEquals(Settings.DEFAULT, new PreferencesStore(node).load(), "nothing stored yet");
-        new PreferencesStore(node).save(new Settings(Language.RUSSIAN, CardStyle.SIMPLE));
-        assertEquals(new Settings(Language.RUSSIAN, CardStyle.SIMPLE), new PreferencesStore(node).load());
+        new PreferencesStore(node).save(new Settings(Language.RUSSIAN, CardStyle.SIMPLE, PremiumPolicy.FOCUSED));
+        assertEquals(new Settings(Language.RUSSIAN, CardStyle.SIMPLE, PremiumPolicy.FOCUSED),
+                new PreferencesStore(node).load());
     }
 
     @Test
     void anUnreadableValueFallsBackToTheDefault() {
         node.put(PreferencesStore.LANGUAGE, "klingon");
         node.put(PreferencesStore.CARDS, "holographic");
+        node.put(PreferencesStore.PREMIUM, "sometimes");
         assertEquals(Settings.DEFAULT, new PreferencesStore(node).load());
     }
 }

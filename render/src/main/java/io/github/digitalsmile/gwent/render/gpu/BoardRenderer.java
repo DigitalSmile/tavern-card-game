@@ -25,6 +25,7 @@ import dev.goldberry.gpu.TextureUsage;
 import dev.goldberry.gpu.VertexAttribute;
 import dev.goldberry.gpu.VertexBufferLayout;
 import dev.goldberry.gpu.VertexFormat;
+import dev.goldberry.gpu.video.VideoImage;
 import dev.goldberry.gpu.view.Canvas3d;
 import dev.goldberry.gpu.view.Canvas3dRenderer;
 import dev.goldberry.gpu.view.Canvas3dTarget;
@@ -48,10 +49,15 @@ import io.github.digitalsmile.gwent.render.sign.SignPalette;
 import io.github.digitalsmile.gwent.render.sign.TableSigns;
 import io.github.digitalsmile.gwent.render.vfx.PointLight;
 import io.github.digitalsmile.gwent.render.vfx.PointLights;
+import io.github.digitalsmile.gwent.render.video.SlotTable;
+import io.github.digitalsmile.gwent.render.video.VideoProvider;
+import io.github.digitalsmile.gwent.render.video.VideoSlots;
+import io.github.digitalsmile.gwent.render.video.VideoWishes;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Consumer;
@@ -82,7 +88,9 @@ import java.util.function.Supplier;
 /// the bloom and the tone curve; behind a panel it blurs and dims there, and the effects' screen
 /// impulses deepen its vignette and split its colours (ADR 0067). The rows' weather (ADR 0069) changes
 /// the board's ground, lays frost on cards, lights the rows, and is drawn as volumes by the
-/// [RowEffectPass] after the cards. With more than one sample (ADR
+/// [RowEffectPass] after the cards. Premium cards (ADR 0072) play their videos from a [VideoProvider]
+/// into the [VideoSlots], at most the quality's count at once, under the overlay their look names.
+/// With more than one sample (ADR
 /// 0051, 4 on Medium) it draws into multisampled colour and depth targets of its own, made at each
 /// size, and resolves them into the scene texture: the cards' edges are smoothed. With one it draws
 /// into the scene texture with a depth target of its own. Either way the canvas needs no depth
@@ -117,6 +125,8 @@ public final class BoardRenderer implements Canvas3dRenderer {
     private final List<GpuResource> resources = new ArrayList<>();
     private final SignPalette palette = SignPalette.bundled();
     private Supplier<Optional<TableSigns>> signs = Optional::empty;
+    private VideoProvider videoProvider = VideoProvider.NONE;
+    private VideoSlots videos;
     private SignPass signPass;
     private PostChain postChain;
     private ParticlePass particlePass;
@@ -195,6 +205,12 @@ public final class BoardRenderer implements Canvas3dRenderer {
         signs = Objects.requireNonNull(value, "value");
     }
 
+    /// Where the premium cards' pictures come from (ADR 0072): asked every frame on the UI thread;
+    /// none by default, so every premium card shows its still.
+    public void videos(VideoProvider value) {
+        videoProvider = Objects.requireNonNull(value, "value");
+    }
+
     /// The depth target the canvas should have: none, since this renderer draws the scene into
     /// targets of its own (ADR 0060).
     public Canvas3d.Depth canvasDepth() {
@@ -223,7 +239,8 @@ public final class BoardRenderer implements Canvas3dRenderer {
                 VertexAttribute.of(7, VertexFormat.FLOAT4, 64),
                 VertexAttribute.of(8, VertexFormat.FLOAT4, 80),
                 VertexAttribute.of(9, VertexFormat.FLOAT4, 96),
-                VertexAttribute.of(10, VertexFormat.FLOAT4, 112));
+                VertexAttribute.of(10, VertexFormat.FLOAT4, 112),
+                VertexAttribute.of(11, VertexFormat.FLOAT4, 128));
         var propMesh = VertexBufferLayout.perVertex(0, BlockoutMesh.STRIDE,
                 VertexAttribute.of(0, VertexFormat.FLOAT3, 0),
                 VertexAttribute.of(1, VertexFormat.FLOAT3, 12),
@@ -263,6 +280,7 @@ public final class BoardRenderer implements Canvas3dRenderer {
                 quality.shadowSize())));
         shadowSampler = keep(device.createSampler(SamplerSpec.linear().withCompare(CompareOp.LESS_OR_EQUAL)));
         faces = new FaceTextures(device);
+        videos = new VideoSlots(device, quality.videos());
         signPass = new SignPass(device, this::shader, depthFragment, DEPTH_FORMAT, COLOUR, samples);
         postChain = new PostChain(device, this::shader, CANVAS, quality.bloom(), quality.distortion(),
                 quality.depthOfField(), post);
@@ -310,14 +328,32 @@ public final class BoardRenderer implements Canvas3dRenderer {
         var shown = signs.get().map(table -> SignArrangement.of(table, target.seconds(), palette, digits))
                 .orElse(NO_SIGNS);
         signPass.prepare(shown);
+        var seconds = target.seconds();
+        var shownVideos = quality.videos() == 0 ? Map.<Long, VideoImage>of()
+                : videoProvider.pictures(VideoWishes.of(instances, view.eye()), quality.videos(), seconds);
+        videos.update(frame, shownVideos, seconds);
         for (var instance : instances) {
             wanted.add(instance.look().face());
             wanted.add(instance.look().back());
+            var premium = instance.look().premium();
+            if (premium.present() && videos.slotOf(premium.video()) != SlotTable.NONE) {
+                wanted.add(premium.overlay());
+            }
         }
         faces.update(frame, wanted, faceProvider);
         var numbers = sheet.map(found -> found.uniforms(faces.layerOf(found.powerKey()), faces.layerOf(found.armorKey()),
                 faces.layerOf(found.iconKey()))).orElse(NO_NUMBERS);
-        var data = CardInstance.pack(instances, faces::layerOf);
+        var data = CardInstance.pack(instances, faces::layerOf, new CardInstance.Videos() {
+            @Override
+            public int slot(long video) {
+                return videos.slotOf(video);
+            }
+
+            @Override
+            public float amount(long video) {
+                return videos.amount(video, seconds);
+            }
+        });
         var buffer = instancesFor(instances.size());
         ribbonPass.prepare(scene.ribbons(), view.eye());
         decalPass.prepare(scene.decals());
@@ -385,8 +421,11 @@ public final class BoardRenderer implements Canvas3dRenderer {
                 pass.bindPipeline(cardPipeline);
                 pass.bindVertexBuffer(0, mesh);
                 pass.bindVertexBuffer(1, buffer);
-                pass.bindFragmentSamplers(List.of(new SamplerBinding(faces.texture(), faces.sampler()),
-                        new SamplerBinding(shadowMap, shadowSampler)));
+                var bindings = new ArrayList<SamplerBinding>(2 + VideoSlots.MAX);
+                bindings.add(new SamplerBinding(faces.texture(), faces.sampler()));
+                bindings.add(new SamplerBinding(shadowMap, shadowSampler));
+                bindings.addAll(videos.bindings());
+                pass.bindFragmentSamplers(bindings);
                 pass.pushVertexUniforms(0, viewProjection);
                 pass.pushFragmentUniforms(0, concat(light, numbers));
                 pass.draw(CardMesh.VERTICES, instances.size(), 0, 0);
@@ -441,6 +480,10 @@ public final class BoardRenderer implements Canvas3dRenderer {
         if (faces != null) {
             faces.close();
             faces = null;
+        }
+        if (videos != null) {
+            videos.close();
+            videos = null;
         }
         for (var resource : resources.reversed()) {
             if (!resource.isClosed()) {

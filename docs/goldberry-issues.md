@@ -24,6 +24,8 @@ Version in use: `dev.goldberry:*:2026.2-20261006.124047-8` (build 8 of `2026.2-S
 | GB-016 | goldberry (layout) | In an absolutely positioned box sized by `max-width`, a wrapped `Text` keeps one line's height, so the next child is drawn over its second line | every HUD panel of the match screen (M3 slice 4) | Medium | Fixed in `2026.2-20261006.124047-8` |
 | GB-017 | goldberry-gpu | No way to ask which sample counts a format supports | 4× MSAA on the board (M3, ADR 0051), `--msaa` by hand meanwhile | Low | Fixed in `2026.2-20261006.124047-8` |
 | GB-018 | goldberry-gpu | A pass binds one sampler for all of a shader's textures | cards receiving shadows: the face array (trilinear) and the shadow map (comparison) in one shader (M3, ADR 0052) | Medium | Fixed in `2026.2-20261006.124047-8` |
+| GB-019 | goldberry-gpu | `VideoLayer` draws into a whole texture only, not a layer of an array | premium cards' video slots on the board (M6, ADR 0072) | Low | Open |
+| GB-020 | goldberry-media | No public way to turn a decoded `Picture` into the GPU's `VideoImage` | premium cards on the board (M6, ADR 0072) | Low | Open |
 
 ## GB-001: `MediaProbe` reports no frame rate or frame count
 
@@ -246,3 +248,24 @@ Re-checked in `2026.2-20261006.061841-7` (GB-013, GB-014): `State` and the offsc
 **Expected.** A per-slot binding, as SDL has, e.g. `bindFragmentSamplers(List<SamplerBinding>)` with `record SamplerBinding(GpuTexture texture, GpuSampler sampler)`, and the same for vertex samplers. The current one-sampler method can stay as the shorthand.
 
 **Repro.** A fragment shader declaring `Texture2DArray faces : register(t0, space2); SamplerState faceSampler : register(s0, space2); Texture2D<float> shadowMap : register(t1, space2); SamplerComparisonState shadowSampler : register(s1, space2);` (combined for SPIR-V) needs two samplers. `pass.bindFragmentSamplers(trilinear, faces, shadowMap)` reads the shadow map without the comparison, and there is no call that binds the comparison sampler to slot 1.
+
+## GB-019: `VideoLayer` draws into a whole texture only, not a layer of an array
+
+**What's missing.** `VideoLayer.render(GpuFrame, GpuTexture target)` draws over the whole of `target`, level 0 of layer 0. A render pass can target one level of one layer (`TextureView`, a `RenderTarget`), but the video layer cannot be told to.
+
+**Where gwent needs it.** Premium cards on the board (ADR 0072) play up to 12 board streams at once. The card shader samples each card's video by a per-instance slot. With one 2D texture per slot (`VideoSlots`), the shader binds 12 textures beside its other two, which is near SDL's 16 per stage, and it picks the slot with a `switch`. With the slots as layers of one `Texture2DArray`, it would bind one texture and index it, and the cap could follow the quality tier alone.
+
+**Expected.** `render(GpuFrame, RenderTarget target)` (a `GpuTexture` or a `TextureView`), drawing over the view's level and layer; the format check as now (BGRA).
+
+**Repro.** `new VideoLayer().render(frame, texture.view(0, 3))` does not compile: there is no overload for a `TextureView`.
+
+## GB-020: no public way to turn a decoded `Picture` into the GPU's `VideoImage`
+
+**What's missing.** `goldberry-media` hands out `Picture`s (`VideoPicture`, `VideoPlanes`); `goldberry-gpu`'s `VideoLayer` shows `VideoImage`s (`Planes`, `Bgra`). The mapping between them (pixel format → `PlaneLayout`, `VideoFrame.ColorMatrix` → `ColorMatrix`, planes and strides borrowed) is `GpuVideoPresenter.image(Picture)`, package-private in `dev.goldberry.media.view.gpu`.
+
+**Where gwent needs it.** Premium cards (ADR 0072) draw a `MediaPlayer`'s pictures into their own video slots through `VideoLayer`, outside a `video-view`. `app.premium.Pictures` repeats the mapping meanwhile; it is two exhaustive switches over Goldberry's enums, and `PicturesTest` checks every constant has its counterpart. It goes when this is public.
+
+**Expected.** A public `VideoImage image(Picture)` somewhere both modules reach, e.g. `dev.goldberry.media.view.gpu.GpuVideo.image(Picture)`, with the same borrowing rule as `Picture`.
+
+**Repro.** `GpuVideoPresenter.image(picture)` from outside `dev.goldberry.media.view.gpu` does not compile.
+

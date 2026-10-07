@@ -20,7 +20,8 @@ export JAVA_HOME=~/.jdks/corretto-25.0.4.1
 | `--autoplay` | an agent of the same tier plays your seat too |
 | `--lang=en\|ru` | this run's language, over the menu's stored choice (ADR 0048) |
 | `--cards=simple\|artwork` | this run's card style, over the menu's stored choice (ADR 0049) |
-| `--quality=low\|medium\|high` | the render features' tier (default Medium; ADR 0060): Low has no MSAA, a 1024² shadow map, no bloom, no effect lights and no blur behind the panels (it only dims); High a 4096² shadow map, shockwave distortion (ADR 0064) and chromatic impulses (ADR 0067) |
+| `--quality=low\|medium\|high` | the render features' tier (default Medium; ADR 0060): Low has no MSAA, a 1024² shadow map, no bloom, no effect lights and no blur behind the panels (it only dims); High a 4096² shadow map, shockwave distortion (ADR 0064) and chromatic impulses (ADR 0067). Premium videos at once: 2 on Low (in focus only), 8 on Medium, 12 on High (ADR 0072) |
+| `--premium=off\|focused\|all` | which premium cards play their video in this run, over the menu's stored choice (ADR 0072): none, the hovered and just-played ones, or every face-up card up to the tier's count |
 | `--msaa=1\|2\|4\|8` | the board's samples per pixel, over the tier's (Medium's 4: 4× MSAA, ADR 0051); a count the device lacks falls to the most it has (ADR 0062) |
 | `--frames=N`, `--capture=<file>` | Goldberry's launcher: stop after N frames and write the last one as a PNG, as the screen showed it, widgets and all (ADR 0047) |
 | `--spike` | M0 Spike A instead (below) |
@@ -72,6 +73,14 @@ The art comes from the asset dump: `-Dgwent.assets=<dir>`, else `GWENT_ASSETS`, 
 Faces are composed on a background thread with Goldberry's painter at 256 × 368, with mips made on the CPU. They are uploaded into one texture array of 96 layers, a few per frame, and evicted least recently drawn first. A match makes its faces ahead when it starts. A card shows its procedural face until its composed one arrives. The power and armor are drawn on artwork faces in gwent.one's digits, from a number sheet of two layers of the same array, green when boosted, red when damaged; a shielded card wears a golden ward; names show in a plate over the hovered card, and a hovered hand card is zoomed to twice a row card's size, facing the camera (ADR 0053). Hand cards are 1.3× a row card; the inspect view's portrait is composed with the card's power (tinted like the shader's), its armor and, around it, the Shield's ward (ADR 0055).
 
 A right click on a visible card, or a click on one that would do nothing, shows it whole (ADR 0050): its artwork face at 512 × 736 with its current power and armor, its ability, what its keywords mean, its effects now and its flavour.
+
+## Premium cards
+
+Premium cards play their animated art on the table (ADR 0072). The videos come from the premium bake, `gwent-tools premium`'s output in `<dump>/premium-baked` (ADR 0016): the 270 × 388 VP9 board stream of each card. Without a bake every card shows its still, and the menu says so.
+
+- **Which play.** The menu's "Animated cards" row, or `--premium=` for one run: *Off*; *In focus*, the hovered card and the cards an effect plays on (a card just played, a target hit), each for 4 s after; *All*, every face-up card, focused ones first, then those already playing, then the nearest. At most 2 at once on Low (in focus only), 8 on Medium, 12 on High.
+- **How.** A pool of Goldberry `MediaPlayer`s decodes them, looping and silent, as Y'CbCr planes. Each video has a slot, a 270 × 388 texture with its mip chain, into which Goldberry's `VideoLayer` converts each new picture. The card shader draws the slot under the card's overlay (its artwork front without the art), faded in over the still in 0.35 s, and out again when it stops.
+- **Stills.** A card's still is its static art. The 36 cards whose art on gwent.one is a card back take their still from their video's poster (ADR 0025, ADR 0037).
 
 ## The VFX lab
 

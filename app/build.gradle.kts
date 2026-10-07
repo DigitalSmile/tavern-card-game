@@ -27,7 +27,10 @@ dependencies {
     implementation(project(":cards"))
     implementation(project(":faces"))
     implementation(project(":ai"))
-    runtimeOnly(platform("dev.goldberry:goldberry-bom:$goldberryVersion"))
+    implementation(platform("dev.goldberry:goldberry-bom:$goldberryVersion"))
+    // Premium cards' videos (ADR 0072): the player, and FFmpeg for this target.
+    implementation("dev.goldberry:goldberry-media")
+    runtimeOnly("dev.goldberry:goldberry-media::ffmpeg-$nativesTarget")
     runtimeOnly("dev.goldberry:goldberry-natives::$nativesTarget")
     implementation("org.slf4j:slf4j-api:$slf4jVersion")
     runtimeOnly("ch.qos.logback:logback-classic:$logbackVersion")

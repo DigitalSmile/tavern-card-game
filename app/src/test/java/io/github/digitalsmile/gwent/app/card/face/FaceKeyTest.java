@@ -31,7 +31,10 @@ class FaceKeyTest {
             assertEquals(sheet, FaceKey.of(sheet.code()));
             codes.add(sheet.code());
         }
-        assertEquals(2 + 2 * Faction.values().length + 4, codes.size(), "no two keys share a code");
+        var overlay = FaceKey.overlay(202148);
+        assertEquals(overlay, FaceKey.of(overlay.code()));
+        codes.add(overlay.code());
+        assertEquals(2 + 2 * Faction.values().length + 4 + 1, codes.size(), "no two keys share a code");
     }
 
     @Test

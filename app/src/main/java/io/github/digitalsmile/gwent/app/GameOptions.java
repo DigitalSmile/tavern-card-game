@@ -3,6 +3,7 @@ package io.github.digitalsmile.gwent.app;
 import io.github.digitalsmile.gwent.ai.agent.Tier;
 import io.github.digitalsmile.gwent.app.card.face.CardStyle;
 import io.github.digitalsmile.gwent.app.i18n.Language;
+import io.github.digitalsmile.gwent.app.premium.PremiumPolicy;
 import io.github.digitalsmile.gwent.render.quality.Quality;
 
 import java.nio.file.Path;
@@ -26,6 +27,8 @@ import java.util.OptionalLong;
 /// @param language the language of this run (`--lang=en|ru`), over the stored setting (ADR 0048)
 /// @param cards    the card style of this run (`--cards=simple|artwork`), over the stored setting
 ///                 (ADR 0049)
+/// @param premium  which premium cards play in this run (`--premium=off|focused|all`), over the
+///                 stored setting (ADR 0072)
 /// @param quality  the board's render features: a tier (`--quality=low|medium|high`, Medium by
 ///                 default; ADR 0060), with the samples per pixel from `--msaa=1|2|4|8` when given
 ///                 (ADR 0051)
@@ -33,7 +36,8 @@ import java.util.OptionalLong;
 ///                 (`--lab-card=ID`) and with the entries of a directory (`--lab-entries=DIR`); either
 ///                 of those implies `--lab`
 public record GameOptions(boolean spike, OptionalLong seed, Tier tier, Duration aiPace, double speed, boolean autoplay,
-                          Optional<Language> language, Optional<CardStyle> cards, Quality quality, Optional<Lab> lab) {
+                          Optional<Language> language, Optional<CardStyle> cards, Optional<PremiumPolicy> premium,
+                          Quality quality, Optional<Lab> lab) {
 
     /// The VFX lab's options (ADR 0071).
     ///
@@ -56,6 +60,7 @@ public record GameOptions(boolean spike, OptionalLong seed, Tier tier, Duration 
     static final String AUTOPLAY = "--autoplay";
     static final String LANGUAGE = "--lang=";
     static final String CARDS = "--cards=";
+    static final String PREMIUM = "--premium=";
     static final String MSAA = "--msaa=";
     static final String QUALITY = "--quality=";
     static final String LAB = "--lab";
@@ -67,6 +72,7 @@ public record GameOptions(boolean spike, OptionalLong seed, Tier tier, Duration 
         Objects.requireNonNull(tier, "tier");
         Objects.requireNonNull(language, "language");
         Objects.requireNonNull(cards, "cards");
+        Objects.requireNonNull(premium, "premium");
         Objects.requireNonNull(quality, "quality");
         Objects.requireNonNull(lab, "lab");
         if (!(speed >= 1 && speed <= 2)) {
@@ -89,6 +95,7 @@ public record GameOptions(boolean spike, OptionalLong seed, Tier tier, Duration 
         var speed = 1.0;
         var language = Optional.<Language>empty();
         var cards = Optional.<CardStyle>empty();
+        var premium = Optional.<PremiumPolicy>empty();
         var quality = Quality.standard();
         var samples = OptionalInt.empty();
         var lab = false;
@@ -121,6 +128,8 @@ public record GameOptions(boolean spike, OptionalLong seed, Tier tier, Duration 
                 language = Optional.of(Language.parse(arg.substring(LANGUAGE.length())));
             } else if (arg.startsWith(CARDS)) {
                 cards = Optional.of(CardStyle.parse(arg.substring(CARDS.length())));
+            } else if (arg.startsWith(PREMIUM)) {
+                premium = Optional.of(PremiumPolicy.parse(arg.substring(PREMIUM.length())));
             } else if (arg.startsWith(MSAA)) {
                 samples = OptionalInt.of(Math.toIntExact(number(arg, MSAA)));
             } else if (arg.startsWith(QUALITY)) {
@@ -136,7 +145,7 @@ public record GameOptions(boolean spike, OptionalLong seed, Tier tier, Duration 
         }
         var labOptions = lab || labCard.isPresent() || labEntries.isPresent()
                 ? Optional.of(new Lab(labCard, labEntries)) : Optional.<Lab>empty();
-        return new GameOptions(spike, seed, tier, pace, speed, autoplay, language, cards, quality, labOptions);
+        return new GameOptions(spike, seed, tier, pace, speed, autoplay, language, cards, premium, quality, labOptions);
     }
 
     private static long number(String arg, String prefix) {

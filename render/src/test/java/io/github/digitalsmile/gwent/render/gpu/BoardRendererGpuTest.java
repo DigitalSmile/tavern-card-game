@@ -1,6 +1,9 @@
 package io.github.digitalsmile.gwent.render.gpu;
 
 import dev.goldberry.gpu.offscreen.OffscreenGpu;
+import dev.goldberry.gpu.video.ColorMatrix;
+import dev.goldberry.gpu.video.PlaneLayout;
+import dev.goldberry.gpu.video.VideoImage;
 import dev.goldberry.gpu.view.Canvas3d;
 import dev.goldberry.image.Image;
 import dev.goldberry.offscreen.Offscreen;
@@ -10,6 +13,7 @@ import io.github.digitalsmile.gwent.render.board.Lane;
 import io.github.digitalsmile.gwent.render.card.CardLook;
 import io.github.digitalsmile.gwent.render.card.CardMarks;
 import io.github.digitalsmile.gwent.render.card.CardMesh;
+import io.github.digitalsmile.gwent.render.card.CardPremium;
 import io.github.digitalsmile.gwent.render.card.CardStatus;
 import io.github.digitalsmile.gwent.render.face.FaceImage;
 import io.github.digitalsmile.gwent.render.face.FaceProvider;
@@ -27,6 +31,7 @@ import io.github.digitalsmile.gwent.render.scene.SceneCard;
 import io.github.digitalsmile.gwent.render.vfx.EffectClass;
 import io.github.digitalsmile.gwent.render.vfx.Flavor;
 import io.github.digitalsmile.gwent.render.vfx.VfxCue;
+import io.github.digitalsmile.gwent.render.video.VideoProvider;
 import io.github.digitalsmile.gwent.render.weather.Weather;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -34,6 +39,7 @@ import org.junit.jupiter.api.Test;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -114,6 +120,60 @@ class BoardRendererGpuTest {
         int red = argb >>> 16 & 0xFF;
         int blue = argb & 0xFF;
         assertTrue(red > 2 * blue && red > 80, "the red face, lit: " + Integer.toHexString(argb));
+    }
+
+    @Test
+    void aPremiumCardsVideoFadesInUnderItsOverlay() {
+        assumeTrue(gpu != null, "no GPU device");
+        long overlay = 0x4000_0000_0000_0002L;
+        long video = 77;
+        var scene = BoardScene.board(() -> 0);
+        scene.cards(List.of(new SceneCard(1, Placement.in(Lane.PLAYER_MELEE),
+                new CardLook(0x203040, false, 1, RED_FACE, CardLook.NO_FACE).premium(new CardPremium(overlay, video)))));
+        FaceProvider faces = key -> key == RED_FACE ? Optional.of(FaceImage.filled(0xFFFF0000))
+                : key == overlay ? Optional.of(FaceImage.filled(0)) : Optional.empty();
+        var blue = blueI420();
+        var asked = new ArrayList<Integer>();
+        VideoProvider videos = (wishes, slots, _) -> {
+            asked.add(slots);
+            return wishes.stream().anyMatch(wish -> wish.key() == video) ? Map.of(video, blue) : Map.of();
+        };
+        var renderer = new BoardRenderer(scene, _ -> {
+        }, faces, Quality.standard());
+        renderer.videos(videos);
+        var centre = scene.camera().screen(scene.instances().getFirst().model().transformPoint(Vec3.ZERO),
+                WIDTH / (double) HEIGHT);
+        int x = (int) (centre.x() * WIDTH);
+        int y = (int) (centre.y() * HEIGHT);
+        try (var session = Offscreen.of(WIDTH, HEIGHT).gpu(gpu.surface())
+                .session(new Canvas3d(renderer).continuous(true).depth(renderer.canvasDepth()))) {
+            int still = session.frame().argb(x, y);
+            assertTrue((still >>> 16 & 0xFF) > 2 * (still & 0xFF), "the still first: " + Integer.toHexString(still));
+            for (int frame = 0; frame < 4; frame++) {
+                session.advance(Duration.ofMillis(200));
+                session.frame();
+            }
+            int moving = session.frame().argb(x, y);
+            assertTrue((moving & 0xFF) > 2 * (moving >>> 16 & 0xFF), "the video, faded in: " + Integer.toHexString(moving));
+        }
+        assertEquals(Quality.standard().videos(), asked.getFirst());
+    }
+
+    /// A flat blue I420 picture, BT.601 limited range.
+    private static VideoImage blueI420() {
+        int width = 16;
+        int height = 16;
+        return new VideoImage.Planes(PlaneLayout.I420, width, height,
+                List.of(flat(width * height, 41), flat(width * height / 4, 240), flat(width * height / 4, 110)),
+                List.of(width, width / 2, width / 2), ColorMatrix.BT601, false);
+    }
+
+    private static ByteBuffer flat(int bytes, int value) {
+        var plane = ByteBuffer.allocateDirect(bytes);
+        while (plane.hasRemaining()) {
+            plane.put((byte) value);
+        }
+        return plane.flip();
     }
 
     @Test

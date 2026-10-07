@@ -26,6 +26,10 @@ import io.github.digitalsmile.gwent.app.match.overlay.OverlayInks;
 import io.github.digitalsmile.gwent.app.match.screen.AiRunner;
 import io.github.digitalsmile.gwent.app.match.screen.LabelInks;
 import io.github.digitalsmile.gwent.app.match.screen.MatchScreen;
+import io.github.digitalsmile.gwent.app.premium.PremiumAssets;
+import io.github.digitalsmile.gwent.app.premium.PremiumCards;
+import io.github.digitalsmile.gwent.app.premium.PremiumPolicy;
+import io.github.digitalsmile.gwent.app.premium.PremiumVideos;
 import io.github.digitalsmile.gwent.app.settings.PreferencesStore;
 import io.github.digitalsmile.gwent.app.settings.Settings;
 import io.github.digitalsmile.gwent.app.settings.SettingsStore;
@@ -42,6 +46,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.random.RandomGenerator;
 
 /// The game (M3, ADR 0043): a match of the starter decks against a tier 1 opponent on the 3D board.
@@ -59,6 +64,11 @@ public final class GwentApp implements Application {
     private final GameOptions options;
     private final RandomGenerator seeds;
     private final Map<Language, CardNames> names = new EnumMap<>(Language.class);
+    /// The dump, looked for once.
+    private final Optional<FaceAssets> assets = FaceAssets.locate();
+    /// The premium bake in it (ADR 0072).
+    private final PremiumAssets premium = assets.map(found -> PremiumAssets.in(found.root())).orElse(PremiumAssets.NONE);
+    private PremiumCards videos = PremiumCards.NONE;
     private int matches;
 
     public GwentApp(CardData data, GameOptions options, RandomGenerator seeds) {
@@ -83,7 +93,7 @@ public final class GwentApp implements Application {
         var session = MatchSession.starter(data, MatchConfig.tier1(seed).withTier(options.tier())
                 .withAutoplay(options.autoplay()));
         var language = settings.language();
-        return new MatchController(session, CardLooks.standard().faces(settings.cards()),
+        return new MatchController(session, CardLooks.standard().faces(settings.cards()).premium(videos::has),
                 new Lexicon(Texts.of(language), cardNames(language)));
     }
 
@@ -96,18 +106,31 @@ public final class GwentApp implements Application {
     SettingsStore settings() {
         return PreferencesStore.user().overriding(stored -> {
             var settings = options.language().map(stored::withLanguage).orElse(stored);
-            return options.cards().map(settings::withCards).orElse(settings);
+            settings = options.cards().map(settings::withCards).orElse(settings);
+            return options.premium().map(settings::withPremium).orElse(settings);
         });
     }
 
-    /// The cards' faces: art and frame from the asset dump when it is there (ADR 0049).
+    /// The cards' faces: art and frame from the asset dump when it is there (ADR 0049); a card whose
+    /// art is a placeholder takes its still from its premium video (ADR 0072).
     CardFaces faces() {
-        var assets = FaceAssets.locate();
         if (assets.isEmpty()) {
             LOG.info("no asset dump (-D{}, {} or ./dump): the cards' artwork shows names only",
                     FaceAssets.PROPERTY, FaceAssets.ENVIRONMENT);
         }
-        return FaceCache.of(new FaceComposer(assets), id -> data.pool().find(id));
+        return FaceCache.of(new FaceComposer(assets, premium::placeholderStill), id -> data.pool().find(id));
+    }
+
+    /// The premium cards' videos (ADR 0072): the bake's board streams, as many at once as the quality
+    /// shows.
+    PremiumCards videos() {
+        if (!premium.present()) {
+            LOG.info("no premium bake ({}/{}): every card shows its still", "<dump>", PremiumAssets.DIRECTORY);
+            return PremiumCards.NONE;
+        }
+        LOG.info("premium bake at {}: {} cards, {} videos at once", premium.directory(), premium.catalog().size(),
+                options.quality().videos());
+        return PremiumVideos.of(premium, options.quality(), PremiumPolicy.ALL);
     }
 
     @Override
@@ -119,9 +142,10 @@ public final class GwentApp implements Application {
             return new LabScreen(entries, id -> data.pool().find(id), data::name, faces(), options.quality(), lab.card());
         }
         var tokens = ColorTokens.bundled();
+        videos = videos();
         return new MatchScreen(this::newMatch, AiRunner.background(options.aiPace()), LabelInks.of(tokens),
                 OverlayInks.of(tokens), MotionTokens.bundled().withSpeed(options.speed()), settings(), this::cardNames,
-                faces(), options.quality());
+                faces(), options.quality(), videos);
     }
 
     @Override

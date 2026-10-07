@@ -5,7 +5,8 @@ import io.github.digitalsmile.gwent.rules.card.Faction;
 import java.util.Objects;
 
 /// What a composed layer of the face array shows, as the opaque key a card's look carries to the
-/// renderer (ADR 0049, ADR 0053): a card's front (its id, in a style), a faction's back (in a style),
+/// renderer (ADR 0049, ADR 0053): a card's front (its id, in a style), a premium card's overlay (the
+/// front without its art, which its video plays under; ADR 0072), a faction's back (in a style),
 /// or one of the number sheet's three layers. Faces carry no text, so no language. [#code] packs it
 /// into a `long` that is never 0, `CardLook.NO_FACE`.
 ///
@@ -25,7 +26,9 @@ public record FaceKey(Kind kind, int id, CardStyle style) {
         /// The armor's shield icon.
         ARMOR_ICON,
         /// The digits the board's signs write their counts in (ADR 0056).
-        SCORE_DIGITS
+        SCORE_DIGITS,
+        /// A premium card's front without its art (ADR 0072).
+        OVERLAY
     }
 
     private static final long MARK = 1L << 62;
@@ -40,6 +43,11 @@ public record FaceKey(Kind kind, int id, CardStyle style) {
 
     public static FaceKey front(int cardId, CardStyle style) {
         return new FaceKey(Kind.FRONT, cardId, style);
+    }
+
+    /// The overlay a premium card's video plays under: its artwork front without the art.
+    public static FaceKey overlay(int cardId) {
+        return new FaceKey(Kind.OVERLAY, cardId, CardStyle.ARTWORK);
     }
 
     public static FaceKey back(Faction faction, CardStyle style) {

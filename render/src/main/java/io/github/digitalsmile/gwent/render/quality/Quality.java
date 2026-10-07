@@ -18,14 +18,18 @@ import java.util.Objects;
 ///                     (ADR 0067; design system 4: Medium and High, "dim only on Low")
 /// @param chromatic  whether heavy impacts and a leader's ability split the picture's colours
 ///                   (ADR 0067; High)
+/// @param videos     how many premium cards play their video on the table at once (ADR 0072): the
+///                   decoders' cap, 0 to [#VIDEOS]
 public record Quality(Tier tier, int samples, int shadowSize, boolean bloom, int particles, boolean lights,
-                      boolean distortion, boolean depthOfField, boolean chromatic) {
+                      boolean distortion, boolean depthOfField, boolean chromatic, int videos) {
 
     /// The shadow map's side on Medium (design system 4).
     public static final int SHADOW_SIZE = 2048;
     /// The particles alive at once on Medium and High: four effects at the design's budget of 2,000
     /// (design system 6.5).
     public static final int PARTICLES = 8192;
+    /// The most premium videos on the table at once: the card shader's slots (ADR 0072).
+    public static final int VIDEOS = 12;
 
     public Quality {
         Objects.requireNonNull(tier, "tier");
@@ -38,16 +42,21 @@ public record Quality(Tier tier, int samples, int shadowSize, boolean bloom, int
         if (particles < 64) {
             throw new IllegalArgumentException(particles + " particles; at least 64");
         }
+        if (videos < 0 || videos > VIDEOS) {
+            throw new IllegalArgumentException(videos + " videos; 0 to " + VIDEOS);
+        }
     }
 
     /// What `tier` switches on: design system 10, without the features still to come (FXAA and blob
     /// shadows on Low). Low's particles are a quarter, it has no point lights and dims the board
-    /// without blurring it; only High bends the picture and splits its colours.
+    /// without blurring it; only High bends the picture and splits its colours. Premium videos
+    /// (ADR 0072): 2 on Low (design system 10: hover only), 8 on Medium, 12 on High (ADR 0016
+    /// measured 16 board streams at 121% of a core).
     public static Quality of(Tier tier) {
         return switch (tier) {
-            case LOW -> new Quality(tier, 1, 1024, false, PARTICLES / 4, false, false, false, false);
-            case MEDIUM -> new Quality(tier, 4, SHADOW_SIZE, true, PARTICLES, true, false, true, false);
-            case HIGH -> new Quality(tier, 4, 4096, true, PARTICLES, true, true, true, true);
+            case LOW -> new Quality(tier, 1, 1024, false, PARTICLES / 4, false, false, false, false, 2);
+            case MEDIUM -> new Quality(tier, 4, SHADOW_SIZE, true, PARTICLES, true, false, true, false, 8);
+            case HIGH -> new Quality(tier, 4, 4096, true, PARTICLES, true, true, true, true, VIDEOS);
         };
     }
 
@@ -70,31 +79,36 @@ public record Quality(Tier tier, int samples, int shadowSize, boolean bloom, int
 
     /// These features with `count` samples per pixel.
     public Quality withSamples(int count) {
-        return new Quality(tier, count, shadowSize, bloom, particles, lights, distortion, depthOfField, chromatic);
+        return new Quality(tier, count, shadowSize, bloom, particles, lights, distortion, depthOfField, chromatic, videos);
     }
 
     /// These features with bloom on or off.
     public Quality withBloom(boolean on) {
-        return new Quality(tier, samples, shadowSize, on, particles, lights, distortion, depthOfField, chromatic);
+        return new Quality(tier, samples, shadowSize, on, particles, lights, distortion, depthOfField, chromatic, videos);
     }
 
     /// These features with the shockwaves on or off.
     public Quality withDistortion(boolean on) {
-        return new Quality(tier, samples, shadowSize, bloom, particles, lights, on, depthOfField, chromatic);
+        return new Quality(tier, samples, shadowSize, bloom, particles, lights, on, depthOfField, chromatic, videos);
     }
 
     /// These features with the point lights on or off.
     public Quality withLights(boolean on) {
-        return new Quality(tier, samples, shadowSize, bloom, particles, on, distortion, depthOfField, chromatic);
+        return new Quality(tier, samples, shadowSize, bloom, particles, on, distortion, depthOfField, chromatic, videos);
     }
 
     /// These features with the board's blur behind the panels on or off.
     public Quality withDepthOfField(boolean on) {
-        return new Quality(tier, samples, shadowSize, bloom, particles, lights, distortion, on, chromatic);
+        return new Quality(tier, samples, shadowSize, bloom, particles, lights, distortion, on, chromatic, videos);
     }
 
     /// These features with the chromatic impulses on or off.
     public Quality withChromatic(boolean on) {
-        return new Quality(tier, samples, shadowSize, bloom, particles, lights, distortion, depthOfField, on);
+        return new Quality(tier, samples, shadowSize, bloom, particles, lights, distortion, depthOfField, on, videos);
+    }
+
+    /// These features with `count` premium videos at once.
+    public Quality withVideos(int count) {
+        return new Quality(tier, samples, shadowSize, bloom, particles, lights, distortion, depthOfField, chromatic, count);
     }
 }

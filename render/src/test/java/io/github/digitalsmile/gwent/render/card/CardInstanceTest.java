@@ -108,8 +108,46 @@ class CardInstanceTest {
         assertSame(surface, surface.withFrost(0.7f));
         var packed = CardInstance.pack(List.of(new CardInstance(Mat4.identity(), new CardLook(0x102030, false, 1), 0, 0, 0,
                 surface)));
-        packed.position(CardInstance.STRIDE - 4);
+        packed.position(128 - 4);
         assertEquals(0.7f, packed.getFloat());
         assertThrows(IllegalArgumentException.class, () -> CardSurface.NONE.withFrost(2));
+    }
+
+    @Test
+    void aPremiumCardsVideoIsPackedOnlyWithItsOverlayThere() {
+        var look = new CardLook(0x102030, true, 1, 41, 0).premium(new CardPremium(43, 9));
+        var videos = new CardInstance.Videos() {
+            @Override
+            public int slot(long video) {
+                return video == 9 ? 3 : -1;
+            }
+
+            @Override
+            public float amount(long video) {
+                return 0.5f;
+            }
+        };
+        var card = new CardInstance(Mat4.identity(), look, 0, 0);
+
+        assertEquals(List.of(7f, 3f, 0.5f, 0f), premium(CardInstance.pack(List.of(card), key -> (int) key - 36, videos)));
+        assertEquals(List.of(-1f, -1f, 0f, 0f), premium(CardInstance.pack(List.of(card), key -> key == 43 ? -1 : 0, videos)),
+                "no overlay layer yet: the still");
+        assertEquals(List.of(-1f, -1f, 0f, 0f), premium(CardInstance.pack(List.of(card), key -> 5, CardInstance.Videos.NONE)),
+                "no slot: the still");
+        var plain = new CardInstance(Mat4.identity(), new CardLook(0x102030, true, 1, 41, 0), 0, 0);
+        assertEquals(List.of(-1f, -1f, 0f, 0f), premium(CardInstance.pack(List.of(plain), key -> 5, videos)));
+    }
+
+    @Test
+    void anOverlayAndAVideoGoTogether() {
+        assertThrows(IllegalArgumentException.class, () -> new CardPremium(43, CardPremium.NO_VIDEO));
+        assertThrows(IllegalArgumentException.class, () -> new CardPremium(CardLook.NO_FACE, 9));
+        var look = new CardLook(0x102030, false, 1).premium(new CardPremium(43, 9));
+        assertEquals(look.premium(), look.marks(CardMarks.PLAIN).premium(), "marks keep the video");
+    }
+
+    private static List<Float> premium(ByteBuffer packed) {
+        packed.position(128);
+        return List.of(packed.getFloat(), packed.getFloat(), packed.getFloat(), packed.getFloat());
     }
 }

@@ -1,0 +1,127 @@
+package io.github.digitalsmile.gwent.app.premium;
+
+import dev.goldberry.gpu.video.VideoImage;
+import io.github.digitalsmile.gwent.render.quality.Quality;
+import io.github.digitalsmile.gwent.render.quality.Tier;
+import io.github.digitalsmile.gwent.render.video.VideoWish;
+
+import java.nio.file.Path;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.function.LongFunction;
+
+/// The game's [PremiumCards] (ADR 0072): the playback policy over the decoder pool. Each frame it
+/// picks the table's videos to play, at most the renderer's slots and the pool's cap:
+///
+/// - [PremiumPolicy#OFF]: none;
+/// - [PremiumPolicy#FOCUSED]: the hovered cards and those an effect plays on, each for [#LINGER]
+///   seconds after it was last focused, so a card just played keeps moving a while;
+/// - [PremiumPolicy#ALL]: every face-up card.
+///
+/// Focused ones go first, then those already playing (a card that moves a little does not swap
+/// places with its neighbour), then the nearest. Confined to the UI thread.
+public final class PremiumVideos implements PremiumCards, AutoCloseable {
+
+    /// Seconds a card keeps playing after it was last focused.
+    public static final double LINGER = 4.0;
+
+    private final LongFunction<Optional<Path>> streams;
+    private final StreamPool pool;
+    private final Tier tier;
+    private final boolean anyBaked;
+    /// Each video's stream, looked up once.
+    private final Map<Long, Optional<Path>> found = new HashMap<>();
+    private final Map<Long, Double> focusedAt = new HashMap<>();
+    /// The videos asked of the pool in the last frame.
+    private Map<Long, Path> last = Map.of();
+    private PremiumPolicy policy;
+
+    /// @param streams  each video key's stream, empty for one not baked
+    /// @param anyBaked whether any card is baked
+    /// @param pool     the decoders
+    /// @param tier    the quality tier, which may hold the policy back ([PremiumPolicy#under])
+    /// @param policy  which cards play
+    public PremiumVideos(LongFunction<Optional<Path>> streams, boolean anyBaked, StreamPool pool, Tier tier,
+                         PremiumPolicy policy) {
+        this.streams = Objects.requireNonNull(streams, "streams");
+        this.anyBaked = anyBaked;
+        this.pool = Objects.requireNonNull(pool, "pool");
+        this.tier = Objects.requireNonNull(tier, "tier");
+        policy(policy);
+    }
+
+    /// The board streams of `assets` on Goldberry's players, as many at once as `quality` shows.
+    public static PremiumVideos of(PremiumAssets assets, Quality quality, PremiumPolicy policy) {
+        return new PremiumVideos(key -> assets.board(VideoKey.cardId(key)), assets.present(),
+                StreamPool.players(quality.videos()), quality.tier(), policy);
+    }
+
+    /// The policy in force: the one set, as the tier allows it.
+    public PremiumPolicy policy() {
+        return policy;
+    }
+
+    @Override
+    public void policy(PremiumPolicy value) {
+        policy = Objects.requireNonNull(value, "value").under(tier);
+    }
+
+    @Override
+    public boolean baked() {
+        return anyBaked;
+    }
+
+    @Override
+    public boolean has(int cardId) {
+        return stream(VideoKey.board(cardId)).isPresent();
+    }
+
+    @Override
+    public Map<Long, VideoImage> pictures(List<VideoWish> wishes, int slots, double seconds) {
+        for (var wish : wishes) {
+            if (wish.focused()) {
+                focusedAt.put(wish.key(), seconds);
+            }
+        }
+        focusedAt.values().removeIf(at -> seconds - at > LINGER);
+        var eligible = switch (policy) {
+            case OFF -> List.<VideoWish>of();
+            case FOCUSED -> wishes.stream().filter(wish -> focusedAt.containsKey(wish.key())).toList();
+            case ALL -> wishes;
+        };
+        var wanted = new LinkedHashMap<Long, Path>();
+        eligible.stream()
+                .filter(wish -> stream(wish.key()).isPresent())
+                .sorted(Comparator.comparing((VideoWish wish) -> !focusedAt.containsKey(wish.key()))
+                        .thenComparing(wish -> !playing(wish.key()))
+                        .thenComparingDouble(VideoWish::distance))
+                .limit(slots)
+                .forEach(wish -> wanted.put(wish.key(), stream(wish.key()).orElseThrow()));
+        last = Map.copyOf(wanted);
+        return pool.play(wanted);
+    }
+
+    private Optional<Path> stream(long key) {
+        return found.computeIfAbsent(key, streams::apply);
+    }
+
+    private boolean playing(long key) {
+        return last.containsKey(key);
+    }
+
+    @Override
+    public void stop() {
+        last = Map.of();
+        pool.stop();
+    }
+
+    @Override
+    public void close() {
+        pool.close();
+    }
+}
