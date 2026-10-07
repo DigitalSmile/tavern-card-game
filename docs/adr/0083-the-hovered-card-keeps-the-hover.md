@@ -1,6 +1,6 @@
 # ADR 0083 — The hovered hand card keeps the hover while the pointer is on it
 
-Status: Accepted (2026-10-07). A fix to ADR 0079's hand picking, reported by the owner.
+Status: Accepted (2026-10-07). A fix to ADR 0079's hand picking, reported by the owner. Not enough on its own in the game: the match screen cleared the hover before picking, see [ADR 0084](0084-hover-survives-the-capture-phase-clear.md).
 
 ## Context
 

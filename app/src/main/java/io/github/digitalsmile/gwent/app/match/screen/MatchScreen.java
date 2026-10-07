@@ -200,6 +200,9 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
         /// The card picker (ADR 0057): whether it is up (it waits for the animation playing when it
         /// comes) and whether the player hid it to look at the board.
         private boolean pickUp;
+        /// The card hovered when the pointer last left the scene, which SceneInput does at the start of
+        /// every move: [#moved] keeps it while the pointer is still on it (ADR 0084).
+        private OptionalInt hoveredBeforeMove = OptionalInt.empty();
         private boolean pickHidden;
         /// Whether a panel covers the board (the picker, the browser, the inspect view): the board is
         /// out of focus behind it and its card labels are left out (ADR 0067).
@@ -427,7 +430,11 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
 
         @Override
         public void moved(ScenePoint point) {
-            var key = scene.pick(point.fx(), point.fy(), point.aspect())
+            // SceneInput clears the hover in the capture phase of every move, before this: the card
+            // hovered before that clear is the one the pick keeps (ADR 0084).
+            var kept = hoveredBeforeMove.isPresent() ? hoveredBeforeMove : scene.hovered();
+            hoveredBeforeMove = OptionalInt.empty();
+            var key = scene.pick(point.fx(), point.fy(), point.aspect(), kept)
                     .map(card -> OptionalInt.of(card.key()))
                     .orElse(OptionalInt.empty());
             if (controller.hover(key)) {
@@ -440,6 +447,9 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
 
         @Override
         public void left() {
+            if (scene.hovered().isPresent()) {
+                hoveredBeforeMove = scene.hovered();
+            }
             if (controller.hover(OptionalInt.empty())) {
                 setState(() -> {
                     scene.hover(OptionalInt.empty());

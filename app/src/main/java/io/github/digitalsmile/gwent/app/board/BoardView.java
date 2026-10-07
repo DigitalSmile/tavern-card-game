@@ -51,6 +51,8 @@ public record BoardView(DemoBoard board, Observable<String> presentation, Consum
         private BoardScene scene;
         private BoardRenderer renderer;
         private BoardStatus status = BoardStatus.INITIAL;
+        /// The card hovered before the last left(), which SceneInput sends at the start of every move.
+        private OptionalInt hoveredBeforeMove = OptionalInt.empty();
 
         @Override
         protected void initState() {
@@ -82,13 +84,19 @@ public record BoardView(DemoBoard board, Observable<String> presentation, Consum
 
         @Override
         public void moved(ScenePoint point) {
-            hover(scene.pick(point.fx(), point.fy(), point.aspect())
+            // The capture phase's left() cleared the hover; keep the card it cleared (ADR 0084).
+            var kept = hoveredBeforeMove.isPresent() ? hoveredBeforeMove : scene.hovered();
+            hoveredBeforeMove = OptionalInt.empty();
+            hover(scene.pick(point.fx(), point.fy(), point.aspect(), kept)
                     .map(card -> OptionalInt.of(card.key()))
                     .orElse(OptionalInt.empty()));
         }
 
         @Override
         public void left() {
+            if (scene.hovered().isPresent()) {
+                hoveredBeforeMove = scene.hovered();
+            }
             hover(OptionalInt.empty());
         }
 

@@ -30,6 +30,7 @@ import io.github.digitalsmile.gwent.app.premium.PremiumPolicy;
 import io.github.digitalsmile.gwent.app.settings.Settings;
 import io.github.digitalsmile.gwent.app.settings.SettingsStore;
 import io.github.digitalsmile.gwent.render.board.BoardLayout;
+import io.github.digitalsmile.gwent.render.card.CardMesh;
 import io.github.digitalsmile.gwent.render.board.Lane;
 import io.github.digitalsmile.gwent.render.board.Pile;
 import io.github.digitalsmile.gwent.render.card.CardLook;
@@ -243,6 +244,33 @@ class MatchScreenTest {
         settle();
         assertFalse(state.controller().session().isOver());
         assertTrue(session.byId(MatchHud.RESULT).isEmpty());
+    }
+
+    @Test
+    void aHoveredHandCardStaysZoomedWhileThePointerMovesOnIt() {
+        var match = state.controller().session();
+        answerTheAi();
+        session.click(button("Done"));
+        settle();
+        answerTheAi();
+        var hand = match.state().cards(MatchSession.HUMAN, Zone.HAND);
+        int card = hand[hand.length / 2];
+        var at = cardScreen(card);
+        var router = session.router();
+        router.pointerMoved(at[0], at[1]);
+        session.advance(Duration.ofMillis(800));
+        session.frame();
+        assertEquals(OptionalInt.of(card), state.scene().hovered());
+        // Every move goes through SceneInput's capture phase, which clears the hover first (ADR 0084).
+        // The pointer wanders over the zoomed card, up past the top of its slot at rest.
+        for (int step = 0; step < 240; step++) {
+            float dx = (float) (Math.sin(step / 9.0) * 45);
+            float dy = (float) (Math.cos(step / 7.0) * 60 - 20);
+            router.pointerMoved(at[0] + dx, at[1] + dy);
+            session.advance(Duration.ofMillis(16));
+            session.frame();
+            assertEquals(OptionalInt.of(card), state.scene().hovered(), "still hovered at step " + step);
+        }
     }
 
     @Test

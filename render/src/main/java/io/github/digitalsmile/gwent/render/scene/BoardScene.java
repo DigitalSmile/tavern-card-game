@@ -635,13 +635,19 @@ public final class BoardScene {
     /// (ADR 0083): its zoom reaches over its neighbours' slots, and a pointer moving on it must not hand
     /// the hover to a neighbour and back. Everything else is picked where it is drawn.
     public Optional<SceneCard> pick(double fx, double fy, double aspect) {
+        return pick(fx, fy, aspect, hovered);
+    }
+
+    /// [#pick(double, double, double)] keeping `kept` as the hovered card would be kept: for a caller
+    /// that cleared the hover before asking (ADR 0084), as the match's pointer does on every move.
+    public Optional<SceneCard> pick(double fx, double fy, double aspect, OptionalInt kept) {
         var ray = camera.ray(fx, fy, aspect);
         double now = now();
         var live = live(now);
         var rest = targets(OptionalInt.empty());
         for (int i = 0; i < cards.size(); i++) {
             var card = cards.get(i);
-            if (hovered.equals(OptionalInt.of(card.key())) && atRestInHand(card, now)) {
+            if (kept.equals(OptionalInt.of(card.key())) && atRestInHand(card, now)) {
                 var own = List.of(live.get(i), new CardInstance(rest.get(card.key()).matrix(), card.look(), 0, 0));
                 if (Picker.pick(ray, own).isPresent()) {
                     return Optional.of(card);
@@ -658,7 +664,7 @@ public final class BoardScene {
             if (atRestInHand(card, now)) {
                 slots.add(new CardInstance(rest.get(key).matrix(), card.look(), 0, 0));
                 slotCards.add(i);
-                if (!hovered.equals(OptionalInt.of(key))) {
+                if (!kept.equals(OptionalInt.of(key))) {
                     continue;
                 }
             }
