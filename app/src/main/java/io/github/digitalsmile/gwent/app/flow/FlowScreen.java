@@ -29,8 +29,10 @@ import io.github.digitalsmile.gwent.app.match.inspect.Inspector;
 import io.github.digitalsmile.gwent.app.match.screen.InspectView;
 import io.github.digitalsmile.gwent.app.match.screen.LabelInks;
 import io.github.digitalsmile.gwent.app.panel.CloseCross;
+import io.github.digitalsmile.gwent.app.settings.DisplayMode;
 import io.github.digitalsmile.gwent.app.settings.Settings;
 import io.github.digitalsmile.gwent.app.settings.SettingsStore;
+import io.github.digitalsmile.gwent.app.settings.SettingsView;
 import io.github.digitalsmile.gwent.profile.store.ProfileStoreException;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.card.Faction;
@@ -45,6 +47,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.IntConsumer;
 import java.util.function.IntFunction;
@@ -67,9 +70,10 @@ import java.util.function.Supplier;
 /// @param faces      the cards' portraits for the deck builder's grid (ADR 0077)
 /// @param inks       the colours of the portraits' numbers
 /// @param exit       quits the game (ADR 0082)
+/// @param display    puts the window in a display mode the Settings page chose (ADR 0097)
 public record FlowScreen(Supplier<FlowController> controller, SettingsStore settings,
                          Function<Language, CardNames> cardNames, Function<MatchStart, Widget> match, CardFaces faces,
-                         LabelInks inks, Runnable exit)
+                         LabelInks inks, Runnable exit, Consumer<DisplayMode> display)
         implements Widget.Stateful {
 
     public static final String ROOT = "home";
@@ -89,6 +93,7 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
     public static final String FREE_PLAY = "new-free-play";
     public static final String SAVES = "load-saves";
     public static final String RECORDS = "load-records";
+    public static final String SETTINGS_GROUPS = "settings-groups";
     public static final String FREE_NEW_DECK = "free-new-deck";
     public static final String FREE_SEED = "free-seed";
     public static final String FREE_START = "free-start";
@@ -103,6 +108,7 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
         Objects.requireNonNull(faces, "faces");
         Objects.requireNonNull(inks, "inks");
         Objects.requireNonNull(exit, "exit");
+        Objects.requireNonNull(display, "display");
     }
 
     /// A match to show, and how to come back from it.
@@ -118,11 +124,6 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
             Objects.requireNonNull(tier, "tier");
             Objects.requireNonNull(seed, "seed");
         }
-    }
-
-    /// The id of the button that switches to `language`.
-    public static String languageId(Language language) {
-        return "settings-language-" + language.code();
     }
 
     /// The id of the button that starts a new deck led by `cardId`.
@@ -225,7 +226,9 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
             if (Flow.up(page).isPresent()) {
                 lines.add(CloseCross.of(CLOSE, this::back));
             }
-            var panel = new Column(lines, Attributes.NONE.id(PANEL));
+            // Settings shows its three groups side by side (ADR 0097).
+            var panel = new Column(lines, page instanceof Flow.Settings
+                    ? Attributes.NONE.id(PANEL).classes("home-panel-wide") : Attributes.NONE.id(PANEL));
             return new Column(List.of(panel), Attributes.NONE.id(ROOT));
         }
 
@@ -327,25 +330,26 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
             return lines;
         }
 
+        /// Game-flow's three groups ([SettingsView]); a change is kept at once, and a display mode
+        /// is applied at once.
         private List<Widget> settingsPage() {
             var lines = new ArrayList<Widget>();
             lines.add(title(Msg.MENU_SETTINGS));
-            lines.add(new Text(texts().get(Msg.MENU_LANGUAGE), Attributes.NONE.classes("home-label")));
-            var languages = new ArrayList<Widget>();
-            for (var language : Language.values()) {
-                boolean current = language == settings.language();
-                languages.add(new Button(language.endonym(), () -> setState(() -> language(language)))
-                        .disabled(current)
-                        .withAttributes(Attributes.NONE.id(languageId(language)).classes(current ? "primary" : "outlined")));
-            }
-            lines.add(new Row(languages, Attributes.NONE.classes("home-row")));
+            lines.add(new Column(List.of(SettingsView.of(settings, texts(), this::change)),
+                    Attributes.NONE.id(SETTINGS_GROUPS)));
             lines.add(backButton());
             return lines;
         }
 
-        private void language(Language language) {
-            settings = settings.withLanguage(language);
-            widget().settings().save(settings);
+        private void change(Settings next) {
+            setState(() -> {
+                boolean display = next.display() != settings.display();
+                settings = next;
+                widget().settings().save(next);
+                if (display) {
+                    widget().display().accept(next.display());
+                }
+            });
         }
 
         /// Back from the match: its menu may have changed the language.

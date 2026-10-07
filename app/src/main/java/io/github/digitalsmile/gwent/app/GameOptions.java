@@ -4,6 +4,7 @@ import io.github.digitalsmile.gwent.ai.agent.Tier;
 import io.github.digitalsmile.gwent.app.card.face.CardStyle;
 import io.github.digitalsmile.gwent.app.i18n.Language;
 import io.github.digitalsmile.gwent.app.premium.PremiumPolicy;
+import io.github.digitalsmile.gwent.app.settings.Settings;
 import io.github.digitalsmile.gwent.render.quality.Quality;
 
 import java.nio.file.Path;
@@ -11,6 +12,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalDouble;
 import java.util.OptionalInt;
 import java.util.OptionalLong;
 
@@ -23,24 +25,27 @@ import java.util.OptionalLong;
 /// @param tier   the opponent (`--ai=lookahead|1|random|0`), tier 1 by default
 /// @param aiPace how long an opponent's search takes at least (`--ai-pace=MS`); none by default, the
 ///               timeline shows the move (ADR 0044)
-/// @param speed  the animation speed setting (`--speed=1|1.5|2`, design system 1.3)
+/// @param speed  the animation speed of this run (`--speed=1|1.5|2`, design system 1.3), over the
+///               stored setting (ADR 0097)
 /// @param autoplay an agent plays the human's seat too (`--autoplay`): a match that plays itself
 /// @param language the language of this run (`--lang=en|ru`), over the stored setting (ADR 0048)
 /// @param cards    the card style of this run (`--cards=simple|artwork`), over the stored setting
 ///                 (ADR 0049)
 /// @param premium  which premium cards play in this run (`--premium=off|focused|all`), over the
 ///                 stored setting (ADR 0072)
-/// @param quality  the board's render features: a tier (`--quality=low|medium|high`, Medium by
-///                 default; ADR 0060), with the samples per pixel from `--msaa=1|2|4|8` when given
-///                 (ADR 0051)
+/// @param quality  the board's render tier of this run (`--quality=low|medium|high`, ADR 0060), over
+///                 the stored setting (ADR 0097)
+/// @param samples  the samples per pixel of this run (`--msaa=1|2|4|8`, ADR 0051), over the tier's
 /// @param lab      run the VFX lab instead of a match (`--lab`, ADR 0071), on a card
 ///                 (`--lab-card=ID`) and with the entries of a directory (`--lab-entries=DIR`); either
 ///                 of those implies `--lab`
-/// @param windowed open in a window (`--windowed`), not fullscreen (ADR 0081); also when Goldberry's
-///                 launcher is asked for frames, a capture or a size, so captures keep their size
-public record GameOptions(boolean spike, OptionalLong seed, Tier tier, Duration aiPace, double speed, boolean autoplay,
-                          Optional<Language> language, Optional<CardStyle> cards, Optional<PremiumPolicy> premium,
-                          Quality quality, Optional<Lab> lab, boolean windowed) {
+/// @param windowed open in a window of the game's size (`--windowed`), not fullscreen nor maximized
+///                 (ADR 0081), whatever the stored display mode; also when Goldberry's launcher is asked
+///                 for frames, a capture or a size, so captures keep their size
+public record GameOptions(boolean spike, OptionalLong seed, Tier tier, Duration aiPace, OptionalDouble speed,
+                          boolean autoplay, Optional<Language> language, Optional<CardStyle> cards,
+                          Optional<PremiumPolicy> premium, Optional<Quality> quality, OptionalInt samples,
+                          Optional<Lab> lab, boolean windowed) {
 
     /// The VFX lab's options (ADR 0071).
     ///
@@ -80,13 +85,33 @@ public record GameOptions(boolean spike, OptionalLong seed, Tier tier, Duration 
         Objects.requireNonNull(cards, "cards");
         Objects.requireNonNull(premium, "premium");
         Objects.requireNonNull(quality, "quality");
+        Objects.requireNonNull(samples, "samples");
         Objects.requireNonNull(lab, "lab");
-        if (!(speed >= 1 && speed <= 2)) {
-            throw new IllegalArgumentException("--speed is between 1 and 2, not " + speed);
+        if (speed.isPresent() && !(speed.getAsDouble() >= 1 && speed.getAsDouble() <= 2)) {
+            throw new IllegalArgumentException("--speed is between 1 and 2, not " + speed.getAsDouble());
+        }
+        if (samples.isPresent()) {
+            try {
+                Quality.standard().withSamples(samples.getAsInt());
+            } catch (IllegalArgumentException e) {
+                throw new IllegalArgumentException("--msaa takes 1, 2, 4 or 8, not " + samples.getAsInt(), e);
+            }
         }
         if (aiPace.isNegative()) {
             throw new IllegalArgumentException("--ai-pace takes milliseconds, not " + aiPace.toMillis());
         }
+    }
+
+    /// The animation speed of this run: `--speed`, or the stored setting.
+    public double speed(Settings settings) {
+        return speed.orElse(settings.speed().factor());
+    }
+
+    /// The board's render features of this run: `--quality`'s tier or the stored one, with
+    /// `--msaa`'s samples when given.
+    public Quality quality(Settings settings) {
+        var chosen = quality.orElseGet(() -> Quality.of(settings.quality()));
+        return samples.isPresent() ? chosen.withSamples(samples.getAsInt()) : chosen;
     }
 
     /// The options in `args`; for each, the last one wins.
@@ -98,11 +123,11 @@ public record GameOptions(boolean spike, OptionalLong seed, Tier tier, Duration 
         var tier = Tier.LOOKAHEAD;
         var pace = DEFAULT_AI_PACE;
         var autoplay = false;
-        var speed = 1.0;
+        var speed = OptionalDouble.empty();
         var language = Optional.<Language>empty();
         var cards = Optional.<CardStyle>empty();
         var premium = Optional.<PremiumPolicy>empty();
-        var quality = Quality.standard();
+        var quality = Optional.<Quality>empty();
         var samples = OptionalInt.empty();
         var lab = false;
         var labCard = OptionalInt.empty();
@@ -121,7 +146,7 @@ public record GameOptions(boolean spike, OptionalLong seed, Tier tier, Duration 
                 labEntries = Optional.of(Path.of(arg.substring(LAB_ENTRIES.length())));
             } else if (arg.startsWith(SPEED)) {
                 try {
-                    speed = Double.parseDouble(arg.substring(SPEED.length()));
+                    speed = OptionalDouble.of(Double.parseDouble(arg.substring(SPEED.length())));
                 } catch (NumberFormatException e) {
                     throw new IllegalArgumentException(SPEED + " takes a number: " + arg, e);
                 }
@@ -142,20 +167,13 @@ public record GameOptions(boolean spike, OptionalLong seed, Tier tier, Duration 
             } else if (arg.startsWith(MSAA)) {
                 samples = OptionalInt.of(Math.toIntExact(number(arg, MSAA)));
             } else if (arg.startsWith(QUALITY)) {
-                quality = Quality.parse(arg.substring(QUALITY.length()));
-            }
-        }
-        if (samples.isPresent()) {
-            try {
-                quality = quality.withSamples(samples.getAsInt());
-            } catch (IllegalArgumentException e) {
-                throw new IllegalArgumentException("--msaa takes 1, 2, 4 or 8, not " + samples.getAsInt(), e);
+                quality = Optional.of(Quality.parse(arg.substring(QUALITY.length())));
             }
         }
         var labOptions = lab || labCard.isPresent() || labEntries.isPresent()
                 ? Optional.of(new Lab(labCard, labEntries)) : Optional.<Lab>empty();
-        return new GameOptions(spike, seed, tier, pace, speed, autoplay, language, cards, premium, quality, labOptions,
-                windowed);
+        return new GameOptions(spike, seed, tier, pace, speed, autoplay, language, cards, premium, quality, samples,
+                labOptions, windowed);
     }
 
     private static long number(String arg, String prefix) {

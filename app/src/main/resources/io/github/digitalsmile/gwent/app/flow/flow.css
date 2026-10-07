@@ -244,3 +244,45 @@
   width: 420px;
   height: 220px;
 }
+
+/* The Settings page (ADR 0097): game-flow's three groups side by side, on a wider panel. */
+#home-panel.home-panel-wide {
+  max-width: 1200px;
+}
+
+.settings-page {
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.settings-groups {
+  gap: 28px;
+  align-items: flex-start;
+}
+
+.settings-group-column {
+  gap: 8px;
+  width: 330px;
+}
+
+.settings-choices {
+  gap: 8px;
+  flex-wrap: wrap;
+  max-width: 330px;
+}
+
+.settings-group {
+  margin-top: 6px;
+  font-size: 20px;
+  font-weight: bold;
+  color: #D6B86C;
+}
+
+.settings-bus {
+  min-width: 110px;
+}
+
+.settings-level {
+  min-width: 36px;
+  text-align: center;
+}

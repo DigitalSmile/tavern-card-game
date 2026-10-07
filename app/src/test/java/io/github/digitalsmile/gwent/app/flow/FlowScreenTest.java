@@ -13,8 +13,13 @@ import io.github.digitalsmile.gwent.app.deck.DeckBuilderView;
 import io.github.digitalsmile.gwent.app.i18n.CardNames;
 import io.github.digitalsmile.gwent.app.i18n.Language;
 import io.github.digitalsmile.gwent.app.match.screen.LabelInks;
+import io.github.digitalsmile.gwent.app.settings.AnimationSpeed;
+import io.github.digitalsmile.gwent.app.settings.AudioBus;
+import io.github.digitalsmile.gwent.app.settings.AudioLevels;
+import io.github.digitalsmile.gwent.app.settings.DisplayMode;
 import io.github.digitalsmile.gwent.app.settings.Settings;
 import io.github.digitalsmile.gwent.app.settings.SettingsStore;
+import io.github.digitalsmile.gwent.app.settings.SettingsView;
 import io.github.digitalsmile.gwent.app.theme.GwentStyle;
 import io.github.digitalsmile.gwent.cards.data.CardData;
 import io.github.digitalsmile.gwent.cards.starter.StarterDecks;
@@ -52,6 +57,7 @@ class FlowScreenTest {
     private final SettingsStore settings = SettingsStore.inMemory(Settings.DEFAULT);
     private final List<FlowScreen.MatchStart> started = new ArrayList<>();
     private final AtomicInteger exits = new AtomicInteger();
+    private final List<DisplayMode> displays = new ArrayList<>();
     private Session session;
 
     @AfterEach
@@ -69,7 +75,7 @@ class FlowScreenTest {
                 language -> CardNames.of(data, language), start -> {
                     started.add(start);
                     return new Button("Leave", start.leave()).withAttributes(Attributes.NONE.id(MATCH));
-                }, CardFaces.NONE, LabelInks.of(ColorTokens.bundled()), exits::incrementAndGet));
+                }, CardFaces.NONE, LabelInks.of(ColorTokens.bundled()), exits::incrementAndGet, displays::add));
         session.frame();
     }
 
@@ -129,11 +135,32 @@ class FlowScreenTest {
     void theLanguageSwitchesInSettingsAtOnceAndIsKept() {
         open(ProfileStore.inMemory());
         click(FlowScreen.SETTINGS);
-        click(FlowScreen.languageId(Language.RUSSIAN));
+        click(SettingsView.choiceId("language", Language.RUSSIAN.code()));
         assertEquals(Language.RUSSIAN, settings.load().language());
-        assertTrue(disabled(FlowScreen.languageId(Language.RUSSIAN)));
+        assertTrue(disabled(SettingsView.choiceId("language", Language.RUSSIAN.code())));
+        assertEquals("Скорость и детализация меняются со следующего матча.", text(SettingsView.NEXT_MATCH), "at once");
         click(FlowScreen.BACK);
         assertEquals("Новая игра", ((Button) element(FlowScreen.NEW_GAME).widget()).label());
+    }
+
+    @Test
+    void settingsAreKeptAtOnceAndTheDisplayIsApplied() {
+        open(ProfileStore.inMemory());
+        click(FlowScreen.SETTINGS);
+        click(SettingsView.choiceId("display", "window"));
+        assertEquals(List.of(DisplayMode.WINDOW), displays, "applied at once");
+        click(SettingsView.choiceId("quality", "high"));
+        click(SettingsView.choiceId("speed", "fastest"));
+        click(SettingsView.volumeId(AudioBus.MUSIC) + "-down");
+        click(SettingsView.choiceId("mute", "off"));
+        var kept = settings.load();
+        assertEquals(DisplayMode.WINDOW, kept.display());
+        assertEquals("high", kept.quality().word());
+        assertEquals(AnimationSpeed.FASTEST, kept.speed());
+        assertEquals(AudioLevels.DEFAULT.level(AudioBus.MUSIC) - AudioLevels.STEP, kept.audio().level(AudioBus.MUSIC));
+        assertFalse(kept.audio().muteUnfocused());
+        assertEquals("50", text(SettingsView.volumeId(AudioBus.MUSIC)));
+        assertEquals(List.of(DisplayMode.WINDOW), displays, "only a display change moves the window");
     }
 
     @Test

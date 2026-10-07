@@ -4,12 +4,15 @@ import io.github.digitalsmile.gwent.ai.agent.Tier;
 import io.github.digitalsmile.gwent.app.card.face.CardStyle;
 import io.github.digitalsmile.gwent.app.i18n.Language;
 import io.github.digitalsmile.gwent.app.premium.PremiumPolicy;
+import io.github.digitalsmile.gwent.app.settings.AnimationSpeed;
+import io.github.digitalsmile.gwent.app.settings.Settings;
 import io.github.digitalsmile.gwent.render.quality.Quality;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Optional;
+import java.util.OptionalDouble;
 import java.util.OptionalInt;
 import java.util.OptionalLong;
 
@@ -27,12 +30,17 @@ class GameOptionsTest {
         assertEquals(OptionalLong.empty(), options.seed());
         assertEquals(Tier.LOOKAHEAD, options.tier());
         assertEquals(Duration.ZERO, options.aiPace(), "the timeline shows the AI's moves");
-        assertEquals(1, options.speed());
+        assertEquals(OptionalDouble.empty(), options.speed(), "the stored speed");
+        assertEquals(1, options.speed(Settings.DEFAULT));
         assertFalse(options.autoplay());
         assertEquals(Optional.empty(), options.language(), "the stored language");
         assertEquals(Optional.empty(), options.cards(), "the stored card style");
         assertEquals(Optional.empty(), options.premium(), "the stored premium policy");
-        assertEquals(Quality.standard(), options.quality(), "Medium: 4x MSAA, bloom");
+        assertEquals(Optional.empty(), options.quality(), "the stored tier");
+        assertEquals(Quality.standard(), options.quality(Settings.DEFAULT), "Medium: 4x MSAA, bloom");
+        var high = Quality.parse("high");
+        assertEquals(high, options.quality(Settings.DEFAULT.withQuality(high.tier())));
+        assertEquals(2, options.speed(Settings.DEFAULT.withSpeed(AnimationSpeed.FASTEST)));
     }
 
     @Test
@@ -43,20 +51,21 @@ class GameOptionsTest {
         assertEquals(OptionalLong.of(42), options.seed());
         assertEquals(Tier.RANDOM, options.tier());
         assertEquals(Duration.ofMillis(50), options.aiPace());
-        assertEquals(1.5, options.speed());
+        assertEquals(1.5, options.speed(Settings.DEFAULT.withSpeed(AnimationSpeed.FASTEST)), "over the stored one");
         assertTrue(options.autoplay(), "and Goldberry's --frames and --capture are left to its launcher");
         assertEquals(Optional.of(Language.RUSSIAN), options.language());
         assertEquals(Optional.of(CardStyle.SIMPLE), options.cards());
         assertEquals(Optional.of(PremiumPolicy.FOCUSED), options.premium());
-        assertEquals(1, options.quality().samples());
+        assertEquals(1, options.quality(Settings.DEFAULT.withQuality(Quality.parse("high").tier())).samples(),
+                "over the tier's");
     }
 
     @Test
     void theQualityTierSetsTheFeaturesAndMsaaOverridesItsSamples() {
-        var low = GameOptions.parse("--quality=low").quality();
+        var low = GameOptions.parse("--quality=low").quality(Settings.DEFAULT.withQuality(Quality.parse("high").tier()));
         assertEquals(1, low.samples());
         assertFalse(low.bloom());
-        var high = GameOptions.parse("--msaa=8", "--quality=high").quality();
+        var high = GameOptions.parse("--msaa=8", "--quality=high").quality(Settings.DEFAULT);
         assertEquals(8, high.samples(), "--msaa wins whatever the order");
         assertEquals(4096, high.shadowSize());
     }

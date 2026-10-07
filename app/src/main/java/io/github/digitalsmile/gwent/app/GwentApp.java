@@ -38,6 +38,7 @@ import io.github.digitalsmile.gwent.app.match.screen.MatchScreen;
 import io.github.digitalsmile.gwent.app.premium.PremiumAssets;
 import io.github.digitalsmile.gwent.app.premium.PremiumCards;
 import io.github.digitalsmile.gwent.app.premium.PremiumVideos;
+import io.github.digitalsmile.gwent.app.settings.DisplayMode;
 import io.github.digitalsmile.gwent.app.settings.PreferencesStore;
 import io.github.digitalsmile.gwent.app.settings.Settings;
 import io.github.digitalsmile.gwent.app.settings.SettingsStore;
@@ -47,6 +48,7 @@ import io.github.digitalsmile.gwent.cards.data.CardData;
 import io.github.digitalsmile.gwent.cards.starter.StarterDecks;
 import io.github.digitalsmile.gwent.profile.store.FileProfileStore;
 import io.github.digitalsmile.gwent.render.motion.MotionTokens;
+import io.github.digitalsmile.gwent.render.quality.Quality;
 import io.github.digitalsmile.gwent.render.token.ColorTokens;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
 import org.slf4j.Logger;
@@ -148,6 +150,11 @@ public final class GwentApp implements Application {
         });
     }
 
+    /// The board's render features: the command line's, or the stored tier (ADR 0097).
+    Quality quality() {
+        return options.quality(settings().load());
+    }
+
     /// The cards' faces: art and frame from the asset dump when it is there (ADR 0049); a card whose
     /// art is a placeholder takes its still from its premium video (ADR 0072).
     CardFaces faces() {
@@ -166,8 +173,8 @@ public final class GwentApp implements Application {
             return PremiumCards.NONE;
         }
         LOG.info("premium bake at {}: {} cards, {} videos at once", premium.directory(), premium.catalog().size(),
-                options.quality().videos());
-        return PremiumVideos.of(premium, options.quality(), Settings.DEFAULT.premium());
+                quality().videos());
+        return PremiumVideos.of(premium, quality(), Settings.DEFAULT.premium());
     }
 
     @Override
@@ -176,7 +183,7 @@ public final class GwentApp implements Application {
             var lab = options.lab().get();
             var entries = LabEntries.locate(lab.entries(), Path.of(""));
             LOG.info("VFX lab, entries {}", entries.directory().map(Object::toString).orElse("bundled"));
-            return new LabScreen(entries, id -> data.pool().find(id), data::name, faces(), options.quality(), lab.card());
+            return new LabScreen(entries, id -> data.pool().find(id), data::name, faces(), quality(), lab.card());
         }
         videos = videos();
         var faces = faces();
@@ -189,7 +196,7 @@ public final class GwentApp implements Application {
         var inks = LabelInks.of(ColorTokens.bundled());
         Supplier<Widget> home = () -> new FlowScreen(() -> new FlowController(profiles, data.pool(), RuleSet.STANDARD),
                 settings(), this::cardNames, start -> matchScreen(match(start), faces, Optional.of(start.leave())), faces,
-                inks, this::exit);
+                inks, this::exit, this::display);
         var stored = settings().load();
         if (!faces.hasArtwork() || stored.cards() != CardStyle.ARTWORK) {
             return home.get();
@@ -222,8 +229,8 @@ public final class GwentApp implements Application {
                                     Optional<Runnable> leave) {
         var tokens = ColorTokens.bundled();
         return new MatchScreen(newMatch, AiRunner.background(options.aiPace()), LabelInks.of(tokens),
-                OverlayInks.of(tokens), MotionTokens.bundled().withSpeed(options.speed()), settings(), this::cardNames,
-                faces, options.quality(), videos, leave, Optional.of(this::exit));
+                OverlayInks.of(tokens), MotionTokens.bundled().withSpeed(options.speed(settings().load())), settings(),
+                this::cardNames, faces, quality(), videos, leave, Optional.of(this::exit));
     }
 
     @Override
@@ -243,18 +250,34 @@ public final class GwentApp implements Application {
         return !options.windowed();
     }
 
-    /// Opens fullscreen unless windowed (ADR 0081); F11 goes in and out of it.
+    /// Opens fullscreen unless windowed (ADR 0081) or the stored display mode is a window (ADR 0097);
+    /// F11 goes in and out of it, and the display mode follows it.
     @Override
     public void start(Host host) {
         this.host = Optional.of(host);
         host.shortcut(FULLSCREEN_KEY, () -> host.setFullscreen(!host.isFullscreen()));
-        fullscreen = host.onFullscreenChanged(on -> LOG.info("{}", on ? "fullscreen (" + FULLSCREEN_KEY + " for a window)"
-                : "windowed (" + FULLSCREEN_KEY + " for fullscreen)"));
-        if (!options.windowed() && host.canFullscreen()) {
-            host.setFullscreen(true);
-        } else if (!options.windowed()) {
-            LOG.info("this platform's window cannot go fullscreen: maximized");
+        fullscreen = host.onFullscreenChanged(on -> {
+            LOG.info("{}", on ? "fullscreen (" + FULLSCREEN_KEY + " for a window)"
+                    : "windowed (" + FULLSCREEN_KEY + " for fullscreen)");
+            if (!options.windowed()) {
+                var stored = PreferencesStore.user();
+                stored.save(stored.load().withDisplay(on ? DisplayMode.FULLSCREEN : DisplayMode.WINDOW));
+            }
+        });
+        if (!options.windowed()) {
+            display(settings().load().display());
         }
+    }
+
+    /// Puts the window in `mode`: fullscreen where the platform can, the maximized window otherwise.
+    void display(DisplayMode mode) {
+        host.ifPresent(found -> {
+            if (mode == DisplayMode.FULLSCREEN && !found.canFullscreen()) {
+                LOG.info("this platform's window cannot go fullscreen: maximized");
+            } else if (found.isFullscreen() != (mode == DisplayMode.FULLSCREEN)) {
+                found.setFullscreen(mode == DisplayMode.FULLSCREEN);
+            }
+        });
     }
 
     /// Quits the game (ADR 0082): closes the window, which ends Goldberry's event loop.

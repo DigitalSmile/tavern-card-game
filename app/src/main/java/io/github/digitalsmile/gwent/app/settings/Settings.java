@@ -3,40 +3,68 @@ package io.github.digitalsmile.gwent.app.settings;
 import io.github.digitalsmile.gwent.app.card.face.CardStyle;
 import io.github.digitalsmile.gwent.app.i18n.Language;
 import io.github.digitalsmile.gwent.app.premium.PremiumPolicy;
+import io.github.digitalsmile.gwent.render.quality.Tier;
 
 import java.util.Objects;
 
-/// What the player chose in the menu (ADR 0048, ADR 0049, ADR 0072): kept between runs by a
-/// [SettingsStore].
+/// What the player chose in the menus (ADR 0048, ADR 0049, ADR 0072, ADR 0097): kept between runs by
+/// a [SettingsStore], until the Record keeps them (M9).
 ///
-/// @param language the HUD's and the cards' language
-/// @param cards    how the cards look
-/// @param premium  which premium cards play their video
-public record Settings(Language language, CardStyle cards, PremiumPolicy premium) {
+/// @param language the HUD's and the cards' language (Gameplay)
+/// @param cards    how the cards look (Video)
+/// @param premium  which premium cards play their video (Video)
+/// @param speed    how fast a match's clips play (Gameplay)
+/// @param display  fullscreen or a window (Video)
+/// @param quality  the board's render tier (Video, "board and card detail")
+/// @param audio    the volumes, kept for when there is sound (Audio)
+public record Settings(Language language, CardStyle cards, PremiumPolicy premium, AnimationSpeed speed,
+                       DisplayMode display, Tier quality, AudioLevels audio) {
 
-    /// English, the cards' artwork, the premium cards in focus playing (ADR 0074).
-    public static final Settings DEFAULT = new Settings(Language.ENGLISH, CardStyle.ARTWORK, PremiumPolicy.FOCUSED);
+    /// English, the cards' artwork, the premium cards in focus playing (ADR 0074), clips as designed,
+    /// fullscreen, Medium, the default volumes.
+    public static final Settings DEFAULT = new Settings(Language.ENGLISH, CardStyle.ARTWORK, PremiumPolicy.FOCUSED,
+            AnimationSpeed.NORMAL, DisplayMode.FULLSCREEN, Tier.MEDIUM, AudioLevels.DEFAULT);
 
     public Settings {
         Objects.requireNonNull(language, "language");
         Objects.requireNonNull(cards, "cards");
         Objects.requireNonNull(premium, "premium");
+        Objects.requireNonNull(speed, "speed");
+        Objects.requireNonNull(display, "display");
+        Objects.requireNonNull(quality, "quality");
+        Objects.requireNonNull(audio, "audio");
     }
 
-    /// The language and card style, the premium cards in focus playing.
+    /// The language and card style, everything else as by default.
     public Settings(Language language, CardStyle cards) {
-        this(language, cards, PremiumPolicy.FOCUSED);
+        this(language, cards, DEFAULT.premium, DEFAULT.speed, DEFAULT.display, DEFAULT.quality, DEFAULT.audio);
     }
 
     public Settings withLanguage(Language language) {
-        return new Settings(language, cards, premium);
+        return new Settings(language, cards, premium, speed, display, quality, audio);
     }
 
     public Settings withCards(CardStyle cards) {
-        return new Settings(language, cards, premium);
+        return new Settings(language, cards, premium, speed, display, quality, audio);
     }
 
     public Settings withPremium(PremiumPolicy premium) {
-        return new Settings(language, cards, premium);
+        return new Settings(language, cards, premium, speed, display, quality, audio);
+    }
+
+    public Settings withSpeed(AnimationSpeed speed) {
+        return new Settings(language, cards, premium, speed, display, quality, audio);
+    }
+
+    public Settings withDisplay(DisplayMode display) {
+        return new Settings(language, cards, premium, speed, display, quality, audio);
+    }
+
+    public Settings withQuality(Tier quality) {
+        return new Settings(language, cards, premium, speed, display, quality, audio);
+    }
+
+    public Settings withAudio(AudioLevels audio) {
+        return new Settings(language, cards, premium, speed, display, quality, audio);
     }
 }
