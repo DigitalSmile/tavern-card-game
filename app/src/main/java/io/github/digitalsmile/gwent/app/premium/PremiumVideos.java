@@ -26,8 +26,8 @@ import java.util.function.LongFunction;
 /// - [PremiumPolicy#ALL]: every face-up card.
 ///
 /// Focused ones go first, then those already playing (a card that moves a little does not swap
-/// places with its neighbour), then the nearest. A card shown whole plays its inspect stream with its
-/// sound unless the policy is off (ADR 0073). Confined to the UI thread.
+/// places with its neighbour), then the nearest. A card shown whole always plays its inspect stream
+/// with its sound, whatever the policy (ADR 0073, ADR 0074). Confined to the UI thread.
 public final class PremiumVideos implements PremiumCards, AutoCloseable {
 
     /// Seconds a card keeps playing after it was last focused.
@@ -78,17 +78,10 @@ public final class PremiumVideos implements PremiumCards, AutoCloseable {
     @Override
     public void policy(PremiumPolicy value) {
         policy = Objects.requireNonNull(value, "value").under(tier);
-        if (policy == PremiumPolicy.OFF) {
-            inspect.stop();
-        }
     }
 
     @Override
     public Optional<MediaPlayer> inspect(int cardId, Runnable onPlaying) {
-        if (policy == PremiumPolicy.OFF) {
-            inspect.stop();
-            return Optional.empty();
-        }
         return inspect.play(cardId, onPlaying);
     }
 

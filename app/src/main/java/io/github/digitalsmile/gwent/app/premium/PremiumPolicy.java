@@ -5,7 +5,8 @@ import io.github.digitalsmile.gwent.render.quality.Tier;
 import java.util.Locale;
 
 /// Which premium cards play their video on the table (ADR 0072; plan section 8: "off,
-/// hovered/inspected/just-played only, or all visible up to the cap"), chosen in the menu.
+/// hovered/inspected/just-played only, or all visible up to the cap"), chosen in the menu; in focus
+/// by default (ADR 0074). A card shown whole plays whatever the policy.
 public enum PremiumPolicy {
 
     /// Every card shows its still.

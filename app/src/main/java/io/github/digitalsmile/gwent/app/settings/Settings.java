@@ -14,8 +14,8 @@ import java.util.Objects;
 /// @param premium  which premium cards play their video
 public record Settings(Language language, CardStyle cards, PremiumPolicy premium) {
 
-    /// English, the cards' artwork, every premium card playing.
-    public static final Settings DEFAULT = new Settings(Language.ENGLISH, CardStyle.ARTWORK, PremiumPolicy.ALL);
+    /// English, the cards' artwork, the premium cards in focus playing (ADR 0074).
+    public static final Settings DEFAULT = new Settings(Language.ENGLISH, CardStyle.ARTWORK, PremiumPolicy.FOCUSED);
 
     public Settings {
         Objects.requireNonNull(language, "language");
@@ -23,9 +23,9 @@ public record Settings(Language language, CardStyle cards, PremiumPolicy premium
         Objects.requireNonNull(premium, "premium");
     }
 
-    /// The language and card style, every premium card playing.
+    /// The language and card style, the premium cards in focus playing.
     public Settings(Language language, CardStyle cards) {
-        this(language, cards, PremiumPolicy.ALL);
+        this(language, cards, PremiumPolicy.FOCUSED);
     }
 
     public Settings withLanguage(Language language) {

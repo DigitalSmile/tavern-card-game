@@ -19,6 +19,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class PremiumVideosTest {
 
     private final List<FakeDecoder> made = new ArrayList<>();
+    /// The cards whose inspect stream was asked for.
+    private final List<Integer> inspected = new ArrayList<>();
 
     private PremiumVideos videos(int cap, Tier tier, PremiumPolicy policy) {
         var pool = new StreamPool(() -> {
@@ -28,7 +30,10 @@ class PremiumVideosTest {
         }, Pictures::image, cap);
         return new PremiumVideos(key -> VideoKey.cardId(key) == 99 ? Optional.empty()
                 : Optional.of(Path.of(VideoKey.cardId(key) + ".webm")), true, pool,
-                new InspectVideo(_ -> Optional.empty(), () -> {
+                new InspectVideo(cardId -> {
+                    inspected.add(cardId);
+                    return Optional.empty();
+                }, () -> {
                     throw new AssertionError("no inspect stream, no player");
                 }, Runnable::run), tier, policy);
     }
@@ -39,6 +44,16 @@ class PremiumVideosTest {
         made.stream().filter(decoder -> !decoder.paused && !decoder.opened.isEmpty())
                 .forEach(decoder -> out.add(decoder.opened.getLast().toString()));
         return out;
+    }
+
+    @Test
+    void aCardShownWholeAsksForItsStreamWhateverThePolicy() {
+        for (var policy : PremiumPolicy.values()) {
+            inspected.clear();
+            videos(4, Tier.HIGH, policy).inspect(7, () -> {
+            });
+            assertEquals(List.of(7), inspected, policy.word());
+        }
     }
 
     @Test

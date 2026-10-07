@@ -28,7 +28,6 @@ import io.github.digitalsmile.gwent.app.match.screen.LabelInks;
 import io.github.digitalsmile.gwent.app.match.screen.MatchScreen;
 import io.github.digitalsmile.gwent.app.premium.PremiumAssets;
 import io.github.digitalsmile.gwent.app.premium.PremiumCards;
-import io.github.digitalsmile.gwent.app.premium.PremiumPolicy;
 import io.github.digitalsmile.gwent.app.premium.PremiumVideos;
 import io.github.digitalsmile.gwent.app.settings.PreferencesStore;
 import io.github.digitalsmile.gwent.app.settings.Settings;
@@ -130,7 +129,7 @@ public final class GwentApp implements Application {
         }
         LOG.info("premium bake at {}: {} cards, {} videos at once", premium.directory(), premium.catalog().size(),
                 options.quality().videos());
-        return PremiumVideos.of(premium, options.quality(), PremiumPolicy.ALL);
+        return PremiumVideos.of(premium, options.quality(), Settings.DEFAULT.premium());
     }
 
     @Override

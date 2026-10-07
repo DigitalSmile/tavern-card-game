@@ -21,7 +21,7 @@ Goldberry has `video-view` (`VideoView`), a widget that shows a `MediaPlayer`'s 
    - There is one `MediaPlayer`, made on the first premium card shown whole. It loops at volume 0.6 through the default audio device.
    - `play(cardId, onPlaying)` opens the card's inspect stream and runs `onPlaying` on the UI thread once, when the player reports `PLAYING`. A later `play` or a `stop` makes an earlier showing's report stale.
    - `stop()` pauses. A card without an inspect stream plays nothing and makes no player.
-3. **`PremiumCards.inspect` / `endInspect`.** `PremiumVideos` plays the inspect stream unless the policy is off. Turning the policy off stops it. "In focus" counts a card shown whole as focused, as the plan's "hovered/inspected/just-played" says.
+3. **`PremiumCards.inspect` / `endInspect`.** `PremiumVideos` plays the inspect stream unless the policy is off. Turning the policy off stops it. (Since ADR 0074 it plays whatever the policy.) "In focus" counts a card shown whole as focused, as the plan's "hovered/inspected/just-played" says.
 4. **The inspect view** (`InspectView.Moving(player, overlay)`):
    - While a premium card's stream plays and its overlay is composed, the face is a `Stack` of a `VideoView` (`Fit.FILL`; the stream has the art's aspect, which is the box's) and the overlay portrait.
    - Until then, and for every other card, the face is the still portrait as before, so the face never goes black waiting for the first picture.

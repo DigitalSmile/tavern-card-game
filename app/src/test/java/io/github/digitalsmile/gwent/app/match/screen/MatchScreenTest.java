@@ -365,11 +365,12 @@ class MatchScreenTest {
         session.click(session.byId(MatchMenu.BUTTON).orElseThrow());
         session.frame();
         assertTrue(session.byId(MatchMenu.PREMIUM_NOTE).isPresent(), "the panel says no card was baked");
-        session.click(session.byId(MatchMenu.premiumId(PremiumPolicy.FOCUSED)).orElseThrow());
+        assertEquals(PremiumPolicy.FOCUSED, state.settings().premium(), "in focus by default");
+        session.click(session.byId(MatchMenu.premiumId(PremiumPolicy.ALL)).orElseThrow());
         session.frame();
-        assertEquals(PremiumPolicy.FOCUSED, state.settings().premium());
-        assertEquals(PremiumPolicy.FOCUSED, settings.load().premium(), "kept for the next run");
-        assertEquals(PremiumPolicy.FOCUSED, policies.getLast());
+        assertEquals(PremiumPolicy.ALL, state.settings().premium());
+        assertEquals(PremiumPolicy.ALL, settings.load().premium(), "kept for the next run");
+        assertEquals(PremiumPolicy.ALL, policies.getLast());
         stops = 0;
         session.close();
         session = null;

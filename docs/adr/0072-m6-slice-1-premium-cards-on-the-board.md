@@ -74,7 +74,7 @@ What Goldberry build 8 offers:
    - `FaceComposer` takes a still per card. A placeholder art gives way to its premium poster on the board and in the inspect view.
    - `CardLooks.premium(IntPredicate)` puts a `CardPremium` on a card with a board video in the artwork style only. The simple style stays simple.
 8. **The setting.**
-   - `Settings.premium` is stored with the language and the style, `ALL` by default.
+   - `Settings.premium` is stored with the language and the style, `ALL` by default (`FOCUSED` since ADR 0074).
    - `--premium=off|focused|all` overrides it for one run.
    - The menu has an "Animated cards" row (Off, In focus, All) and says when no bake was found.
    - The screen sets the policy at start and on a change, and stops the videos when it is left.

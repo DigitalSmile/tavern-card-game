@@ -52,8 +52,8 @@ public interface PremiumCards extends VideoProvider {
     /// Stops the table's videos (a panel covers the board, or the screen is left).
     void stop();
 
-    /// Plays `cardId`'s inspect stream for the inspect view, in place of any other, as the policy
-    /// allows; `onPlaying` runs on the UI thread once it plays. Empty for none.
+    /// Plays `cardId`'s inspect stream for the inspect view, in place of any other, whatever the
+    /// policy (ADR 0074); `onPlaying` runs on the UI thread once it plays. Empty for none.
     default Optional<MediaPlayer> inspect(int cardId, Runnable onPlaying) {
         return Optional.empty();
     }
