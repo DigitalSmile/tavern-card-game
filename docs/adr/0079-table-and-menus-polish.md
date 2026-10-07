@@ -26,6 +26,8 @@ What the code did before:
 
 ### 1. The mark: a solid band under the bloom
 
+*Superseded by [ADR 0080](0080-mark-glow-back-softer.md): the glow is back, softer, on a thicker band.*
+
 `card.frag` draws the mark as a solid band `MARK_BAND` = 0.04 card heights deep. Its inner edge fades over a further `MARK_SOFT` = 0.015, and it breathes by ±10% (it was ±35%). The colour is `MARK_GREEN` (0.22, 0.78, 0.30), lerped at 0.92, with `GLOW_MARK` = 1.0. Its brightest channel stays under the bloom's knee, so it reads as an outline, not a glow. The GPU test `aMarkedCardsRimBloomsOntoTheBoardAroundIt` asserted the old halo. It is now `aMarkedCardsRimIsASolidGreenBandThatDoesNotBloom`:
 
 - the band just inside the edge is green;

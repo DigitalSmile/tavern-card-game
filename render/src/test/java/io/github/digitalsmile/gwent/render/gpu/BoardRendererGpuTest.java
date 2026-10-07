@@ -625,7 +625,7 @@ class BoardRendererGpuTest {
     }
 
     @Test
-    void aMarkedCardsRimIsASolidGreenBandThatDoesNotBloom() {
+    void aMarkedCardsRimIsAThickGreenBandThatGlowsSoftly() {
         assumeTrue(gpu != null, "no GPU device");
         var scene = BoardScene.board(() -> 0);
         scene.cards(List.of(new SceneCard(1, Placement.in(Lane.PLAYER_MELEE), new CardLook(0x203040, false, 1))));
@@ -633,18 +633,17 @@ class BoardRendererGpuTest {
         var model = scene.instances().getFirst().model();
         var bloomed = render(scene, Quality.standard(), FaceProvider.NONE);
         var plain = render(scene, Quality.standard().withBloom(false), FaceProvider.NONE);
-        // In the band, just inside the left edge; outside it, on the board; well inside, on the face.
-        int band = pixel(bloomed, scene, model.transformPoint(new Vec3(-CardMesh.WIDTH / 2 + 0.02f * CardMesh.HEIGHT, 0, 0)));
-        int outside = pixel(bloomed, scene, model.transformPoint(new Vec3(-CardMesh.WIDTH / 2 - 0.04f, 0, 0)));
-        int outsidePlain = pixel(plain, scene, model.transformPoint(new Vec3(-CardMesh.WIDTH / 2 - 0.04f, 0, 0)));
-        int face = pixel(bloomed, scene, model.transformPoint(new Vec3(-CardMesh.WIDTH / 2 + 0.15f * CardMesh.HEIGHT, 0, 0)));
+        // In the band, a little inside the left edge; outside it, on the board; well inside, on the face.
+        int band = pixel(bloomed, scene, model.transformPoint(new Vec3(-CardMesh.WIDTH / 2 + 0.035f * CardMesh.HEIGHT, 0, 0)));
+        var beside = model.transformPoint(new Vec3(-CardMesh.WIDTH / 2 - 0.04f, 0, 0));
+        int glow = (pixel(bloomed, scene, beside) >>> 8 & 0xFF) - (pixel(plain, scene, beside) >>> 8 & 0xFF);
+        int face = pixel(bloomed, scene, model.transformPoint(new Vec3(-CardMesh.WIDTH / 2 + 0.2f * CardMesh.HEIGHT, 0, 0)));
         int r = band >>> 16 & 0xFF;
         int g = band >>> 8 & 0xFF;
         int b = band & 0xFF;
-        assertTrue(g > r + 40 && g > b + 40, "the band is green: " + Integer.toHexString(band));
+        assertTrue(g > r + 40 && g > b + 40, "the band is green, and thick: " + Integer.toHexString(band));
         assertTrue((face >>> 8 & 0xFF) < g / 2, "the face inside is not: " + Integer.toHexString(face));
-        assertTrue(Math.abs((outside >>> 8 & 0xFF) - (outsidePlain >>> 8 & 0xFF)) <= 4,
-                "no green light spills over: " + Integer.toHexString(outside) + " against " + Integer.toHexString(outsidePlain));
+        assertTrue(glow > 3 && glow < 40, "its green light spills over the board, softly: " + glow);
     }
 
     private static int pixel(Image image, BoardScene scene, Vec3 point) {

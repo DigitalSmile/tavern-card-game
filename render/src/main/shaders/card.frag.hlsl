@@ -74,12 +74,13 @@ static const float3 FROST_RIME = float3(0.85, 0.93, 1.05);
 // keep their hue through the tone curve and bloom.
 static const float GLOW_HOVER = 1.0;
 static const float GLOW_SHIELD = 1.4;
-static const float GLOW_MARK = 1.0;
-// The mark's band: its solid width and the soft fade inside it, in card heights; and its green, kept
-// under the bloom's threshold so it does not halo.
-static const float MARK_BAND = 0.04;
-static const float MARK_SOFT = 0.015;
-static const float3 MARK_GREEN = float3(0.22, 0.78, 0.30);
+static const float GLOW_MARK = 1.6;
+// The mark's band: its solid width and the soft fade inside it, in card heights; and its green. Its
+// brightest channel goes past the bloom's threshold by about half what it once did (GLOW_MARK was
+// 3.0), so it glows softly around a thick edge (ADR 0080).
+static const float MARK_BAND = 0.055;
+static const float MARK_SOFT = 0.03;
+static const float3 MARK_GREEN = float3(0.42, 1.0, 0.5);
 // Cells per kind of number on the sheet: 0 to 20.
 static const float CELLS = 21.0;
 // A layer's size in texels (FaceImage.WIDTH, HEIGHT).
@@ -390,12 +391,11 @@ float4 main(Input input) : SV_Target0
         colour = lerp(colour, SHIELD * GLOW_SHIELD, ward * 0.7) + SHIELD * 0.08;
         colour += SHIELD * GLOW_SHIELD * pow(1.0 - saturate(dot(n, v)), 4.0) * 0.6;
     }
-    // Mark: a solid green band along the face's edge (and the whole rim) with a crisp inner edge and a
-    // short soft fade inside it, breathing gently with the canvas's clock. Below the bloom's knee, so
-    // it reads as an outline, not a glow (owner's request after M7).
+    // Mark: a thick green band along the face's edge (and the whole rim) with a soft inner fade,
+    // breathing with the canvas's clock; bright enough to glow softly (ADR 0079, ADR 0080).
     float edge = abs(input.surface.z) > 0.5 ? edgeDistance(float2(input.surface.x * ASPECT, input.surface.y)) : 0.0;
     float band = 1.0 - smoothstep(MARK_BAND, MARK_BAND + MARK_SOFT, edge);
-    float rim = input.params.z * band * (0.9 + 0.1 * sin(rig.eye.w * 3.0));
+    float rim = input.params.z * band * (0.82 + 0.18 * sin(rig.eye.w * 3.0));
     colour = lerp(colour, MARK_GREEN * GLOW_MARK, rim * 0.92);
     // The effects (ADR 0063), in their light: the flash a rim and a wash, the glow the whole card, the
     // sweep a band rising from the bottom, the dissolve's edge burning.
