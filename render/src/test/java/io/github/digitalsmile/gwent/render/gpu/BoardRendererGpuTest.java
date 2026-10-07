@@ -643,7 +643,8 @@ class BoardRendererGpuTest {
         int b = band & 0xFF;
         assertTrue(g > r + 40 && g > b + 40, "the band is green: " + Integer.toHexString(band));
         assertTrue((face >>> 8 & 0xFF) < g / 2, "the face just inside it is not: " + Integer.toHexString(face));
-        assertTrue(glow >= 0 && glow <= 6, "its glow stays narrow: barely past the edge here: " + glow);
+        // A little brighter at the owner's request (ADR 0089): it shows past the edge, and stays narrow.
+        assertTrue(glow >= 4 && glow <= 12, "its glow shows and stays narrow, barely past the edge here: " + glow);
     }
 
     private static int pixel(Image image, BoardScene scene, Vec3 point) {

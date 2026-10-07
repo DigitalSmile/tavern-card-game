@@ -74,10 +74,11 @@ static const float3 FROST_RIME = float3(0.85, 0.93, 1.05);
 // keep their hue through the tone curve and bloom.
 static const float GLOW_HOVER = 1.0;
 static const float GLOW_SHIELD = 1.4;
-static const float GLOW_MARK = 1.6;
+static const float GLOW_MARK = 2.2;
 // The mark's band: its solid width and the soft fade inside it, in card heights, thinner again after
-// ADR 0080 (ADR 0081, ADR 0082); and its green. Its brightest channel goes past the bloom's threshold by about half what
-// it once did (GLOW_MARK was 3.0), so it glows softly around a thin edge (ADR 0080).
+// ADR 0080 (ADR 0081, ADR 0082); and its green. Its brightest channel goes past the bloom's threshold by 1.2, a little
+// more than ADR 0080's 0.6 at the owner's request (ADR 0089) and still well short of the 2.0 that made a halo
+// (GLOW_MARK was 3.0), so it glows around a thin edge.
 static const float MARK_BAND = 0.012;
 static const float MARK_SOFT = 0.007;
 static const float3 MARK_GREEN = float3(0.42, 1.0, 0.5);
