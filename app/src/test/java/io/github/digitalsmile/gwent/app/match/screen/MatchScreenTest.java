@@ -34,6 +34,7 @@ import io.github.digitalsmile.gwent.render.card.CardMesh;
 import io.github.digitalsmile.gwent.render.board.Lane;
 import io.github.digitalsmile.gwent.render.board.Pile;
 import io.github.digitalsmile.gwent.render.card.CardLook;
+import io.github.digitalsmile.gwent.render.math.Mat4;
 import io.github.digitalsmile.gwent.render.face.FaceImage;
 import io.github.digitalsmile.gwent.render.math.Vec3;
 import io.github.digitalsmile.gwent.render.motion.MotionTokens;
@@ -259,7 +260,7 @@ class MatchScreenTest {
         var router = session.router();
         router.pointerMoved(at[0], at[1]);
         session.advance(Duration.ofMillis(800));
-        session.frame();
+        draw();
         assertEquals(OptionalInt.of(card), state.scene().hovered());
         // Every move goes through SceneInput's capture phase, which clears the hover first (ADR 0084).
         // The pointer wanders over the zoomed card, up past the top of its slot at rest.
@@ -268,8 +269,36 @@ class MatchScreenTest {
             float dy = (float) (Math.cos(step / 7.0) * 60 - 20);
             router.pointerMoved(at[0] + dx, at[1] + dy);
             session.advance(Duration.ofMillis(16));
-            session.frame();
+            draw();
             assertEquals(OptionalInt.of(card), state.scene().hovered(), "still hovered at step " + step);
+        }
+    }
+
+    @Test
+    void aZoomedHandCardStaysStillWhileAFastPointerMovesOnIt() {
+        var match = state.controller().session();
+        answerTheAi();
+        session.click(button("Done"));
+        settle();
+        answerTheAi();
+        var hand = match.state().cards(MatchSession.HUMAN, Zone.HAND);
+        int card = hand[hand.length / 2];
+        var at = cardScreen(card);
+        var router = session.router();
+        router.pointerMoved(at[0], at[1]);
+        session.advance(Duration.ofMillis(1500));
+        var zoomed = drawn(card);
+        // A mouse reports far more often than frames come (here 8 moves a frame, 2 ms apart), and every
+        // move clears the hover in SceneInput's capture phase before picking (ADR 0084). Picking must
+        // not move the cards: the zoomed card stays where it is drawn, zoomed (ADR 0085).
+        for (int frame = 0; frame < 30; frame++) {
+            for (int move = 0; move < 8; move++) {
+                int step = frame * 8 + move;
+                router.pointerMoved(at[0] + (float) Math.sin(step / 9.0) * 30, at[1] + (float) Math.cos(step / 7.0) * 30);
+                session.advance(Duration.ofMillis(2));
+            }
+            assertEquals(OptionalInt.of(card), state.scene().hovered());
+            assertTrue(drawn(card).near(zoomed, 1e-3f), "still zoomed at frame " + frame + ": " + drawn(card));
         }
     }
 
@@ -533,6 +562,19 @@ class MatchScreenTest {
         var centre = state.scene().instances().get(index).model().transformPoint(Vec3.ZERO);
         var screen = state.scene().camera().screen(centre, ASPECT);
         return new float[]{screen.x() * WIDTH, screen.y() * HEIGHT};
+    }
+
+    /// A frame as the game draws it: the widgets, then the scene as the renderer asks for it, which is
+    /// what moves the cards' springs (ADR 0085). There is no GPU here to do the second part.
+    private void draw() {
+        session.frame();
+        state.scene().instances();
+    }
+
+    /// Where `key` is drawn now, as a frame draws it.
+    private Mat4 drawn(int key) {
+        var index = state.scene().cards().stream().map(c -> c.key()).toList().indexOf(key);
+        return state.scene().instances().get(index).model();
     }
 
     private float[] laneScreen(Lane lane) {

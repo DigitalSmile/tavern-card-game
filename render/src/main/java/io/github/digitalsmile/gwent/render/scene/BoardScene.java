@@ -643,7 +643,9 @@ public final class BoardScene {
     public Optional<SceneCard> pick(double fx, double fy, double aspect, OptionalInt kept) {
         var ray = camera.ray(fx, fy, aspect);
         double now = now();
-        var live = live(now);
+        // Picking reads where the cards are drawn and never moves them: the caller may have cleared
+        // the hover just before (ADR 0084), and a step now would pull the zoomed card back (ADR 0085).
+        var live = live(now, false);
         var rest = targets(OptionalInt.empty());
         for (int i = 0; i < cards.size(); i++) {
             var card = cards.get(i);
@@ -699,7 +701,7 @@ public final class BoardScene {
     /// Where `local`, a point in card space (the mesh's: x across, y up the face, z out of it), lands
     /// on the screen for every card, in [#cards()] order.
     public List<ScreenAnchor> anchors(Vec3 local, double aspect) {
-        var instances = live(now());
+        var instances = live(now(), true);
         var out = new ArrayList<ScreenAnchor>(instances.size());
         for (int i = 0; i < instances.size(); i++) {
             var screen = camera.screen(instances.get(i).model().transformPoint(local), aspect);
@@ -712,7 +714,7 @@ public final class BoardScene {
     /// at the scene's time; then one per ghost; then the piles' layers, bottom up.
     public List<CardInstance> instances() {
         double now = now();
-        var out = new ArrayList<>(live(now));
+        var out = new ArrayList<>(live(now, true));
         ghosts.removeIf(ghost -> ghost.tween().done(now));
         var present = new HashSet<Integer>();
         cards.forEach(card -> present.add(card.key()));
@@ -733,9 +735,12 @@ public final class BoardScene {
         return out;
     }
 
-    /// The cards' instances at `now`, in [#cards()] order.
-    private List<CardInstance> live(double now) {
-        var poses = poses(now, true);
+    /// The cards' instances at `now`, in [#cards()] order. With `step`, the springs move by the time
+    /// since they last did: a frame steps them (its anchors and its instances), a pick never does, so a
+    /// pick between frames with the hover cleared for a moment (ADR 0084) leaves them where they are
+    /// (ADR 0085).
+    private List<CardInstance> live(double now, boolean step) {
+        var poses = poses(now, step);
         var out = new ArrayList<CardInstance>(cards.size());
         for (var card : cards) {
             int key = card.key();

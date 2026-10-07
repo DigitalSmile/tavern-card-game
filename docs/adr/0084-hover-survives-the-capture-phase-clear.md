@@ -1,6 +1,6 @@
 # ADR 0084 — The hover survives SceneInput's clear at the start of every move
 
-Status: Accepted (2026-10-07). Completes ADR 0083, which the owner found did not fix the game.
+Status: Accepted (2026-10-07). Completes ADR 0083, which the owner found did not fix the game. The card still animated under a fast mouse: picking stepped the springs, see [ADR 0085](0085-picking-never-moves-the-cards.md).
 
 ## Context
 

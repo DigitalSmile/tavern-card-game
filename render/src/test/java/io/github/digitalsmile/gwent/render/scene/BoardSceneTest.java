@@ -232,6 +232,33 @@ class BoardSceneTest {
         assertEquals(6, scene.pick(beyond.x(), beyond.y(), 16 / 9.0).orElseThrow().key(), "off it, the neighbour");
     }
 
+    @Test
+    void pickingBetweenFramesLeavesTheCardsWhereTheyAre() {
+        double[] now = {0};
+        var scene = BoardScene.board(() -> now[0]);
+        var hand = new ArrayList<SceneCard>();
+        for (int key = 1; key <= 5; key++) {
+            hand.add(new SceneCard(key, Placement.in(Lane.PLAYER_HAND), LOOK));
+        }
+        scene.cards(hand);
+        scene.hover(OptionalInt.of(3));
+        for (int step = 1; step <= 90; step++) {
+            now[0] = step / 60.0;
+            scene.instances();
+        }
+        var zoomed = scene.instances().get(2).model();
+        var at = scene.camera().screen(zoomed.transformPoint(Vec3.ZERO), 16 / 9.0);
+        // A pointer move with the hover cleared for a moment, as SceneInput does (ADR 0084), many
+        // times between two frames: none of it may pull the zoomed card back (ADR 0085).
+        for (int move = 1; move <= 8; move++) {
+            now[0] += 0.002;
+            scene.hover(OptionalInt.empty());
+            assertEquals(3, scene.pick(at.x(), at.y(), 16 / 9.0, OptionalInt.of(3)).orElseThrow().key());
+            scene.hover(OptionalInt.of(3));
+        }
+        assertTrue(scene.instances().get(2).model().near(zoomed, 1e-4f), "still zoomed");
+    }
+
     /// Whether the screen point `at` falls on the card drawn with `model`.
     private static boolean overSlot(BoardScene scene, Mat4 model, Vec3 at) {
         var ray = scene.camera().ray(at.x(), at.y(), 16 / 9.0);
