@@ -20,7 +20,8 @@
       "text": {
         "en": "Plays every draw and hand-fixing effect before scoring",
         "ru": "Разыгрывает всё, что тянет и правит руку, прежде чем набирать очки"
-      }
+      },
+      "rule": "draw-first"
     }
   ],
   "flaws": [

@@ -4,14 +4,21 @@ import io.github.digitalsmile.gwent.ai.agent.Agent;
 import io.github.digitalsmile.gwent.ai.belief.Archetype;
 import io.github.digitalsmile.gwent.ai.belief.Belief;
 import io.github.digitalsmile.gwent.ai.belief.BeliefFlaw;
+import io.github.digitalsmile.gwent.ai.card.CardClasses;
 import io.github.digitalsmile.gwent.ai.character.Mask;
 import io.github.digitalsmile.gwent.ai.character.Persona;
 import io.github.digitalsmile.gwent.ai.character.Values;
+import io.github.digitalsmile.gwent.ai.character.rule.FlawRule;
+import io.github.digitalsmile.gwent.ai.character.rule.Grudge;
 import io.github.digitalsmile.gwent.ai.character.rule.PassAtLead;
 import io.github.digitalsmile.gwent.ai.character.rule.SignatureRule;
+import io.github.digitalsmile.gwent.ai.eval.RoundPlan;
 import io.github.digitalsmile.gwent.ai.policy.ActionFilter;
 import io.github.digitalsmile.gwent.ai.tree.Budget;
+import io.github.digitalsmile.gwent.ai.tree.Conduct;
+import io.github.digitalsmile.gwent.roster.card.CardClassifier;
 import io.github.digitalsmile.gwent.roster.deck.DeckPool;
+import io.github.digitalsmile.gwent.roster.deck.Plan;
 import io.github.digitalsmile.gwent.roster.deck.PredefinedDeck;
 import io.github.digitalsmile.gwent.roster.dossier.Dossier;
 import io.github.digitalsmile.gwent.roster.dossier.MemoryKey;
@@ -19,10 +26,12 @@ import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.deck.CardCatalog;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
 
+import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.LongSupplier;
 
 /// A Character of the roster (game-flow section 6, ADR 0099): who they are and the Profile they play
@@ -88,11 +97,31 @@ public record CharacterProfile(String id, Localized name, Localized title, Origi
     /// one reads the Dossier: a [PassAtLead] whose Character remembers `max-burst` waits for a lead past
     /// the player's largest burst, never below its own threshold.
     public Persona persona(Dossier known) {
+        return persona(known, CardClasses.NONE);
+    }
+
+    /// How they play against the player `known` describes, knowing what the cards do (ADR 0105): the
+    /// Signature rules and Flaw rules that read card classes learn `classes`, a grudge holds against the
+    /// player's card that scored most (`engine-list`), the conducts of the rules and Flaws combine, and
+    /// the deck's Plan weighs the rounds.
+    public Persona persona(Dossier known, CardClasses classes) {
         var masked = EnumSet.noneOf(Mask.class);
         flaws.forEach(flaw -> masked.addAll(flaw.masked()));
-        List<ActionFilter> rules = signature.stream().map(Signature::rule).flatMap(Optional::stream)
-                .map(rule -> read(rule, known)).toList();
-        return new Persona(values, masked, rules, deck.prior(), Optional.of(budget), Belief.EXACT);
+        var rules = new ArrayList<ActionFilter>();
+        signature.stream().map(Signature::rule).flatMap(Optional::stream)
+                .forEach(rule -> rules.add(read(rule, known).knowing(classes)));
+        flaws.stream().map(Flaw::rule).flatMap(Optional::stream)
+                .forEach(rule -> rules.add(read(rule, known).knowing(classes)));
+        var conduct = Conduct.PLAIN;
+        for (var rule : signature) {
+            conduct = conduct.and(rule.conduct().orElse(Conduct.PLAIN));
+        }
+        for (var flaw : flaws) {
+            conduct = conduct.and(new Conduct(0, 0, flaw.tilt()));
+        }
+        var plan = deck.plan().map(Plan::roundPlan).orElse(RoundPlan.EVEN);
+        return new Persona(values, masked, rules, deck.prior(), Optional.of(budget), Belief.EXACT, classes, plan,
+                conduct);
     }
 
     /// What they believe the opponent's unknown cards are (game-flow 2.3, ADR 0104): their Tier's source
@@ -120,11 +149,18 @@ public record CharacterProfile(String id, Localized name, Localized title, Origi
     /// iterations (at least one), keeping to their time cap by `clock` (`null` for none).
     public Agent agent(Engine engine, long seed, Dossier known, double effort, LongSupplier clock) {
         var thinking = budget.withIterations(Math.max(1, (int) Math.round(budget.iterations() * effort)));
-        return persona(known).withBudget(thinking).withBelief(belief(engine.catalog(), known))
-                .agent(engine, seed, clock);
+        return persona(known, CardClassifier.standard()).withBudget(thinking)
+                .withBelief(belief(engine.catalog(), known)).agent(engine, seed, clock);
     }
 
-    private ActionFilter read(SignatureRule rule, Dossier known) {
+    private FlawRule read(FlawRule rule, Dossier known) {
+        if (rule instanceof Grudge && memory.contains(MemoryKey.ENGINE_LIST)) {
+            return new Grudge(Set.copyOf(known.engines(1)));
+        }
+        return rule;
+    }
+
+    private SignatureRule read(SignatureRule rule, Dossier known) {
         if (rule instanceof PassAtLead(int round, int lead) && memory.contains(MemoryKey.MAX_BURST)
                 && known.maxBurst().isPresent()) {
             return new PassAtLead(round, Math.max(lead, known.maxBurst().getAsInt()));

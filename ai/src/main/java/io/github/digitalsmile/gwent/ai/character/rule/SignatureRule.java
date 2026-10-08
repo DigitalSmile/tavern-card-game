@@ -1,12 +1,20 @@
 package io.github.digitalsmile.gwent.ai.character.rule;
 
+import io.github.digitalsmile.gwent.ai.card.CardClasses;
 import io.github.digitalsmile.gwent.ai.policy.ActionFilter;
 
-/// A Signature rule tier 1 can keep (game-flow 2.1, ADR 0099): a hard rule the Character never
-/// breaks, as a filter on its legal actions. Rules that need targets, card classes or the search's
-/// beliefs wait for M10 and have no record here.
+/// A Signature rule (game-flow 2.1, ADR 0099): a hard rule the Character never breaks, as a filter on
+/// its legal actions, kept at every own decision of the search. The rules that read card classes
+/// (ADR 0105) are read from a file without them and learn them with [#knowing]; the two rules that
+/// read the search's statistics are the search's `Conduct` instead.
 public sealed interface SignatureRule extends ActionFilter
-        permits HoldBestGoldUntil, NeverDryPass, NeverPassFirst, NoConcedeAfterGold, NoGoldIn, NoLeaderBefore,
-        NoLeaderBeforeTheirGold, NoLossOnEvenCards, NotStrongestFirst, OpenWithStrongest, PassAtLead,
-        PassWhenAheadAfterTheirPass, RisingProvision, StopAtCardParity {
+        permits AnswerEngines, BoostGraceFirst, DrawFirst, HoldBestGoldUntil, KeepAnswer, LockFirstEngine, NeverDryPass,
+        NeverPassFirst, NoConcedeAfterGold, NoGoldIn, NoLeaderBefore, NoLeaderBeforeTheirGold, NoLossOnEvenCards,
+        NotStrongestFirst, OpenWithStrongest, PassAtLead, PassWhenAheadAfterTheirPass, ProtectFirst, RisingProvision,
+        Riposte, StopAtCardParity {
+
+    /// This rule knowing what the cards do; the same rule if it needs no classes.
+    default SignatureRule knowing(CardClasses classes) {
+        return this;
+    }
 }

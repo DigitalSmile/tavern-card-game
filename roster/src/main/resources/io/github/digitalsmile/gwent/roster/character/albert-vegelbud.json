@@ -30,7 +30,8 @@
       "text": {
         "en": "Grudge: targets the player card that beat him last time, even when a better target exists",
         "ru": "Злопамятность: бьёт по карте, что обыграла его в прошлый раз, даже если есть цель получше"
-      }
+      },
+      "rule": "grudge"
     }
   ],
   "memory": [

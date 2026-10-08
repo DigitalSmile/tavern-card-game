@@ -1,7 +1,10 @@
 package io.github.digitalsmile.gwent.ai.agent;
 
 import io.github.digitalsmile.gwent.ai.belief.Belief;
+import io.github.digitalsmile.gwent.ai.card.CardClasses;
+import io.github.digitalsmile.gwent.ai.eval.RoundPlan;
 import io.github.digitalsmile.gwent.ai.tree.Budget;
+import io.github.digitalsmile.gwent.ai.tree.Conduct;
 import io.github.digitalsmile.gwent.rules.action.Action.EndMulligan;
 import io.github.digitalsmile.gwent.rules.action.Action.Mulligan;
 import io.github.digitalsmile.gwent.rules.action.Action.Pass;
@@ -94,8 +97,19 @@ class SearchAgentTest {
     void aFilterThatLeavesOnlyThePassPasses() {
         var state = Given.state().melee(0, unit(1, 3)).hand(0, unit(2, 5)).melee(1, unit(3, 6)).passed(1).build();
         var settings = new SearchAgent.Settings(SMALL.weights(), SMALL.pass(), SMALL.mulligan(),
-                (position, me, legal) -> List.of(new Pass()), SMALL.prior(), SMALL.budget(), 0, Belief.EXACT);
+                (position, me, legal) -> List.of(new Pass()), SMALL.prior(), SMALL.budget(), 0, Belief.EXACT, CardClasses.NONE, RoundPlan.EVEN, Conduct.PLAIN);
         assertInstanceOf(Pass.class, new SearchAgent(engine, 1, settings).choose(state, engine.legalActions(state)));
+    }
+
+    @Test
+    void everyGoldLostTiltsTheRisk() {
+        // given: two golds of player 0's in its graveyard, a bronze too
+        var gold = TestCards.unit(5, 9, Faction.NORTHERN_REALMS, CardColor.GOLD, 10);
+        var state = Given.state().graveyard(0, gold, gold, unit(6, 2)).hand(0, unit(1, 3)).build();
+        var tilted = new SearchAgent(engine, 1, SMALL.withConduct(new Conduct(0, 0, 0.25)));
+        // then
+        assertEquals(0.5, tilted.risk(state, 0), 1e-9);
+        assertEquals(0, new SearchAgent(engine, 1, SMALL).risk(state, 0), "no tilt");
     }
 
     @Test

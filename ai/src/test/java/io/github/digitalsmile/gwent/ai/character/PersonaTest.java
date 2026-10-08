@@ -5,7 +5,6 @@ import io.github.digitalsmile.gwent.ai.agent.LookaheadAgent;
 import io.github.digitalsmile.gwent.ai.agent.SearchAgent;
 import io.github.digitalsmile.gwent.ai.character.rule.NeverDryPass;
 import io.github.digitalsmile.gwent.ai.character.rule.NoGoldIn;
-import io.github.digitalsmile.gwent.ai.belief.Belief;
 import io.github.digitalsmile.gwent.ai.habit.CardTest;
 import io.github.digitalsmile.gwent.ai.habit.Habit;
 import io.github.digitalsmile.gwent.ai.habit.Lean;
@@ -62,7 +61,7 @@ class PersonaTest {
         var prior = Prior.of(List.of(new Habit("anything", List.of(new Lean(Move.PLAY, CardTest.ANY, 0.2)))));
         var budget = new Budget(120, 1, 0.8);
         var persona = new Persona(new Values(1.4, 1, 1, 1, 1, 0.5), Set.of(Mask.CARDS), List.of(new NeverDryPass()),
-                prior, Optional.of(budget), Belief.EXACT);
+                prior, Optional.of(budget));
         var settings = persona.search(SearchAgent.Settings.DEFAULT);
         assertEquals(0, settings.weights().card());
         assertEquals(1.4, settings.weights().tempo(), 1e-9);
@@ -80,7 +79,7 @@ class PersonaTest {
     @Test
     void aCharacterOnTheSearchPlaysWholeMatchesWithinItsRules() {
         var persona = new Persona(new Values(1, 1, 1, 1, 1, 0), Set.of(), List.of(new NeverDryPass()), Prior.NONE,
-                Optional.of(new Budget(60, 2, 0.5)), Belief.EXACT);
+                Optional.of(new Budget(60, 2, 0.5)));
         var rule = new NeverDryPass();
         Agent audited = (state, legal) -> {
             var action = persona.agent(engine, 5).choose(state, legal);

@@ -19,7 +19,8 @@
       "text": {
         "en": "With a Grace unit on the board, his boost comes before any other play",
         "ru": "Когда на поле отряд с Милостью, сначала усиливает, потом всё остальное"
-      }
+      },
+      "rule": "boost-grace-first"
     }
   ],
   "flaws": [

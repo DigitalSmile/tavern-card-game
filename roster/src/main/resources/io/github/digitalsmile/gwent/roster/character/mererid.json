@@ -20,7 +20,8 @@
       "text": {
         "en": "Locks the first engine the player plays each Round",
         "ru": "Блокирует первый движок, сыгранный игроком в каждом раунде"
-      }
+      },
+      "rule": "lock-first-engine"
     }
   ],
   "flaws": [

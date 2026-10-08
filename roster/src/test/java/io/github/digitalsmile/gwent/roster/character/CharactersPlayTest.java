@@ -8,6 +8,7 @@ import io.github.digitalsmile.gwent.cards.script.ScriptRegistry;
 import io.github.digitalsmile.gwent.host.match.MatchHost;
 import io.github.digitalsmile.gwent.host.seat.CharacterOccupant;
 import io.github.digitalsmile.gwent.host.seat.Seat;
+import io.github.digitalsmile.gwent.roster.card.CardClassifier;
 import io.github.digitalsmile.gwent.roster.deck.DeckPool;
 import io.github.digitalsmile.gwent.roster.dossier.Dossier;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
@@ -72,7 +73,7 @@ class CharactersPlayTest {
 
     /// `agent`, with every action it takes checked against `character`'s Signature rules.
     private static Agent audited(CharacterProfile character, Agent agent, List<String> failures, String label) {
-        var rules = ActionFilter.all(character.persona().filters());
+        var rules = ActionFilter.all(character.persona(Dossier.EMPTY, CardClassifier.standard()).filters());
         return (state, legal) -> {
             var action = agent.choose(state, legal);
             if (!rules.apply(state, state.activePlayer(), legal).contains(action)) {

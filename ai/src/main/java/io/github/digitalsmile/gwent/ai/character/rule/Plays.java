@@ -1,15 +1,18 @@
 package io.github.digitalsmile.gwent.ai.character.rule;
 
 import io.github.digitalsmile.gwent.rules.action.Action;
+import io.github.digitalsmile.gwent.rules.action.Action.Choose;
 import io.github.digitalsmile.gwent.rules.action.Action.Pass;
 import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
 import io.github.digitalsmile.gwent.rules.action.Action.PlaySpecial;
 import io.github.digitalsmile.gwent.rules.action.Action.UseLeader;
 import io.github.digitalsmile.gwent.rules.card.CardColor;
 import io.github.digitalsmile.gwent.rules.card.CardType;
+import io.github.digitalsmile.gwent.rules.resolution.ChoiceKind;
 import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.OptionalInt;
 import java.util.function.IntPredicate;
@@ -97,6 +100,57 @@ final class Plays {
             }
         }
         return false;
+    }
+
+    /// The units on `side`'s rows `test` holds for.
+    static List<Integer> units(GameState state, int side, IntPredicate test) {
+        var units = new ArrayList<Integer>();
+        for (var zone : List.of(Zone.MELEE, Zone.RANGED)) {
+            for (int id : state.cards(side, zone)) {
+                if (state.def(id).type() == CardType.UNIT && test.test(id)) {
+                    units.add(id);
+                }
+            }
+        }
+        return units;
+    }
+
+    /// Whether `legal` plays a hand card `test` holds for.
+    static boolean plays(List<Action> legal, IntPredicate test) {
+        return legal.stream().map(Plays::card).anyMatch(card -> card.isPresent() && test.test(card.getAsInt()));
+    }
+
+    /// `legal` with only the card plays `test` holds for, and without a pass: what a rule that puts
+    /// one kind of play first leaves (orders, the leader ability and the end of the turn stay).
+    static List<Action> onlyCards(List<Action> legal, IntPredicate test) {
+        return legal.stream().filter(action -> !isPass(action))
+                .filter(action -> card(action).stream().allMatch(test)).toList();
+    }
+
+    /// At a target question of `me`'s own card that `source` holds for, the answers that pick a card
+    /// `wanted` holds for, when there are any; `legal` otherwise.
+    static List<Action> targets(GameState state, int me, List<Action> legal, IntPredicate source, IntPredicate wanted) {
+        var choice = state.pendingChoice();
+        if (choice.isEmpty() || choice.get().player() != me || choice.get().kind() != ChoiceKind.TARGET
+                || choice.get().source() < 0 || !source.test(choice.get().source())) {
+            return legal;
+        }
+        var kept = legal.stream().filter(action -> action instanceof Choose(var picks)
+                && picks.stream().allMatch(id -> id >= 0 && id < state.instanceCount() && wanted.test(id))).toList();
+        return kept.isEmpty() ? legal : kept;
+    }
+
+    /// The highest power among `side`'s units; 0 without one.
+    static int tallest(GameState state, int side) {
+        return units(state, side, _ -> true).stream().mapToInt(state::power).max().orElse(0);
+    }
+
+    /// Whether the round being played is the last one the match may need: the third, or either player
+    /// one round from the match.
+    static boolean finalRound(GameState state) {
+        int toWin = state.rules().roundsToWin();
+        return state.round() >= state.rules().maxRounds() || state.roundWins(0) == toWin - 1
+                || state.roundWins(1) == toWin - 1;
     }
 
     /// Whether a gold unit of `me`'s stands on `me`'s rows.

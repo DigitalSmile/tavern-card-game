@@ -20,7 +20,9 @@
       "text": {
         "en": "Between two lines within two points, takes the one with the better worst case",
         "ru": "Из двух ходов с разницей до двух очков выбирает тот, что лучше в худшем случае"
-      }
+      },
+      "rule": "worst-case",
+      "points": 2
     }
   ],
   "flaws": [

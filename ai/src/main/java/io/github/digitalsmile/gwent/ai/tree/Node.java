@@ -13,6 +13,8 @@ final class Node {
     int available;
     double total;
     double squares;
+    double worst = 1;
+    int roundsWon;
 
     Node(double prior) {
         this.prior = prior;
@@ -32,9 +34,16 @@ final class Node {
         return Math.sqrt(Math.max(0, squares / visits - mean * mean));
     }
 
-    void add(double value) {
+    /// The share of visits whose line won the round.
+    double roundRate() {
+        return visits == 0 ? 0 : (double) roundsWon / visits;
+    }
+
+    void add(double value, boolean wonRound) {
         visits++;
         total += value;
         squares += value * value;
+        worst = Math.min(worst, value);
+        roundsWon += wonRound ? 1 : 0;
     }
 }

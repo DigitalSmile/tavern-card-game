@@ -29,7 +29,10 @@
       "text": {
         "en": "Greed: waits for a better seize target, may never fire",
         "ru": "Жадность: ждёт цели получше и может так и не выстрелить"
-      }
+      },
+      "rule": "wait-for-target",
+      "keyword": "seize",
+      "power": 7
     }
   ],
   "memory": [

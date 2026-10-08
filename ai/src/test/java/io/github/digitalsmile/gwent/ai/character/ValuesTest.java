@@ -35,6 +35,15 @@ class ValuesTest {
     }
 
     @Test
+    void answersWeighTheRemovalKeptInHand() {
+        assertEquals(0, Values.NEUTRAL.weights(Weights.DEFAULT, Set.of()).answer(), "neutral: no term");
+        assertEquals(1.6, new Values(1, 1, 1, 1.4, 1, 0).weights(Weights.DEFAULT, Set.of()).answer(), 1e-9);
+        assertEquals(-1.6, new Values(1, 1, 1, 0.6, 1, 0).weights(Weights.DEFAULT, Set.of()).answer(), 1e-9);
+        assertEquals(0, new Values(1, 1, 1, 0.2, 1, 0).weights(Weights.DEFAULT, Set.of(Mask.CARDS)).answer(), 1e-9,
+                "never below what a card is worth");
+    }
+
+    @Test
     void masksSetTermsToZero() {
         var weights = Values.NEUTRAL.weights(Weights.DEFAULT, Set.of(Mask.CARDS, Mask.ENGINE, Mask.HAZARD));
         assertEquals(new Weights(0, 60, 0, 0, 0, 0, 1, 0, 0), weights);

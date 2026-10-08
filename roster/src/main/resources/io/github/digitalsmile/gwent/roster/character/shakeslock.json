@@ -20,7 +20,8 @@
       "text": {
         "en": "Keeps one answer for the final Round",
         "ru": "Держит один ответ до последнего раунда"
-      }
+      },
+      "rule": "keep-answer"
     }
   ],
   "flaws": [

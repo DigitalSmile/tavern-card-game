@@ -20,7 +20,8 @@
       "text": {
         "en": "Answers an engine on his next turn if he holds removal",
         "ru": "Отвечает на движок следующим же ходом, если ему есть чем его убрать"
-      }
+      },
+      "rule": "answer-engine"
     }
   ],
   "flaws": [

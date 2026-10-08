@@ -1,5 +1,7 @@
 package io.github.digitalsmile.gwent.ai.eval;
 
+import io.github.digitalsmile.gwent.ai.card.CardClass;
+import io.github.digitalsmile.gwent.ai.card.CardClasses;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
 import io.github.digitalsmile.gwent.rules.roweffect.RowEffect;
 import io.github.digitalsmile.gwent.rules.state.Outcome;
@@ -8,7 +10,9 @@ import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.status.Status;
 import org.junit.jupiter.api.Test;
 
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 import static io.github.digitalsmile.gwent.rules.fixture.TestCards.unit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -112,6 +116,37 @@ class EvaluatorTest {
         assertEquals(8, holding.evaluate(down, down, 0));
         var last = given.round(3, 0).roundWins(1, 1).build();
         assertEquals(8, holding.evaluate(last, last, 0));
+    }
+
+    @Test
+    void answersCountTheRemovalInHand() {
+        // given: a removal card (id 0) and a plain one (id 1) in player 0's hand
+        var removal = unit(61, 3);
+        var state = Given.state().hand(0, removal, unit(62, 3)).hand(1, unit(63, 1), unit(64, 1)).build();
+        var classes = CardClasses.of(Map.of(61, Set.of(CardClass.REMOVAL)));
+        var keeps = new Evaluator(new Weights(8, 60, 0.5, 3, 1, 0.5, 1, 1, 0, 3), classes, RoundPlan.EVEN);
+        var spends = new Evaluator(new Weights(8, 60, 0.5, 3, 1, 0.5, 1, 1, 0, -2), classes, RoundPlan.EVEN);
+        // then
+        assertEquals(3, keeps.evaluate(state, state, 0), 1e-9);
+        assertEquals(-2, spends.evaluate(state, state, 0), 1e-9);
+        assertEquals(0, new Evaluator(new Weights(8, 60, 0.5, 3, 1, 0.5, 1, 1, 0, 3)).evaluate(state, state, 0), 1e-9,
+                "without classes nothing is removal");
+        assertThrows(IllegalArgumentException.class, () -> new Weights(8, 60, 0.5, 3, 1, 0.5, 1, 1, 0, -9));
+    }
+
+    @Test
+    void aPlanWeighsTheRoundItsLineStartsIn() {
+        // given: round 1 ends with player 0 winning it a card up
+        var root = Given.state().hand(0, unit(1, 1)).build();
+        var leaf = Given.state().hand(0, unit(1, 1)).round(2, 1).roundWins(1, 0).build();
+        var allIn = new RoundPlan(new double[]{1.5, 1, 1}, new double[]{0.5, 1, 1});
+        // then
+        assertEquals(60 + 8, evaluator.evaluate(root, leaf, 0), 1e-9);
+        assertEquals(90 + 4, new Evaluator(WEIGHTS, CardClasses.NONE, allIn).evaluate(root, leaf, 0), 1e-9);
+        assertEquals(1.5, allIn.roundWin(1));
+        assertEquals(1, allIn.cards(5), "later rounds as the third");
+        assertThrows(IllegalArgumentException.class, () -> new RoundPlan(new double[]{1, 1}, new double[]{1, 1, 1}));
+        assertEquals(RoundPlan.EVEN, new RoundPlan(new double[]{1, 1, 1}, new double[]{1, 1, 1}));
     }
 
     @Test

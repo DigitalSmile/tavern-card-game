@@ -5,11 +5,20 @@ import io.github.digitalsmile.gwent.ai.belief.BeliefFlaw;
 import io.github.digitalsmile.gwent.ai.belief.Source;
 import io.github.digitalsmile.gwent.ai.character.Mask;
 import io.github.digitalsmile.gwent.ai.character.Values;
+import io.github.digitalsmile.gwent.ai.character.rule.Grudge;
 import io.github.digitalsmile.gwent.ai.character.rule.NeverPassFirst;
 import io.github.digitalsmile.gwent.ai.character.rule.NoLeaderBefore;
+import io.github.digitalsmile.gwent.ai.character.rule.NoLeaderBeforeTheirGold;
 import io.github.digitalsmile.gwent.ai.character.rule.PassAtLead;
+import io.github.digitalsmile.gwent.ai.character.rule.ProtectFirst;
+import io.github.digitalsmile.gwent.ai.character.rule.ProtectLowest;
+import io.github.digitalsmile.gwent.ai.character.rule.WaitForTarget;
+import io.github.digitalsmile.gwent.ai.eval.RoundPlan;
+import io.github.digitalsmile.gwent.ai.tree.Conduct;
 import io.github.digitalsmile.gwent.cards.data.CardData;
+import io.github.digitalsmile.gwent.roster.card.CardClassifier;
 import io.github.digitalsmile.gwent.roster.deck.DeckPool;
+import io.github.digitalsmile.gwent.roster.deck.Plan;
 import io.github.digitalsmile.gwent.roster.dossier.Dossier;
 import io.github.digitalsmile.gwent.roster.dossier.Observation;
 import io.github.digitalsmile.gwent.roster.dossier.MemoryKey;
@@ -87,17 +96,42 @@ class RosterTest {
     }
 
     @Test
-    void sixteenSignatureRulesAndThreeFlawsPlayOnTierOne() {
-        var kept = roster.all().stream().flatMap(character -> character.signature().stream())
+    void everySignatureRuleIsPlayedAndThreeFlawsMask() {
+        var filters = roster.all().stream().flatMap(character -> character.signature().stream())
                 .filter(rule -> rule.rule().isPresent()).count();
-        var waiting = roster.all().stream().flatMap(character -> character.signature().stream())
-                .filter(rule -> rule.rule().isEmpty()).count();
-        assertEquals(16, kept);
-        assertEquals(9, waiting);
+        var conducts = roster.all().stream().flatMap(character -> character.signature().stream())
+                .filter(rule -> rule.conduct().isPresent()).count();
+        assertEquals(23, filters);
+        assertEquals(2, conducts);
+        assertTrue(roster.all().stream().flatMap(character -> character.signature().stream()).allMatch(Signature::played));
         var masked = roster.all().stream().filter(character -> character.flaws().stream().anyMatch(flaw -> !flaw.masked().isEmpty()))
                 .collect(Collectors.toMap(CharacterProfile::id, character -> character.persona().masked()));
         assertEquals(Map.of("aldert-geert", Set.of(Mask.CARDS), "thirteen", Set.of(Mask.ENGINE),
                 "tobias-hoffman", Set.of(Mask.HAZARD)), masked);
+    }
+
+    @Test
+    void theSearchsConductsAndTheFlawRules() {
+        var classes = CardClassifier.standard();
+        assertEquals(new Conduct(2, 0, 0), roster.find("barnabas-basil-foulty").orElseThrow().persona().conduct());
+        assertEquals(new Conduct(0, 0.8, 0), roster.find("raymond-maarloeve").orElseThrow().persona().conduct());
+        assertEquals(new Conduct(0, 0, 0.25), roster.find("zyvik").orElseThrow().persona().conduct());
+        var joachim = roster.find("joachim-von-gratz").orElseThrow().persona(Dossier.EMPTY, classes);
+        assertEquals(List.of(new ProtectFirst(classes), new ProtectLowest(classes)), joachim.filters());
+        assertEquals(List.of(new NoLeaderBeforeTheirGold(), new WaitForTarget("seize", 7)),
+                roster.find("irina-renarde").orElseThrow().persona().filters());
+        var albert = roster.find("albert-vegelbud").orElseThrow();
+        var met = Dossier.EMPTY.record(new Observation(new DeckList(1, 2, List.of()), Map.of(), OptionalInt.empty(), 0,
+                Map.of(), Map.of(122301, 9), List.of()), albert.memory());
+        assertEquals(new Grudge(Set.of(122301)), albert.persona(met).filters().getLast(), "the card that beat him");
+        assertEquals(new Grudge(Set.of()), albert.persona().filters().getLast());
+    }
+
+    @Test
+    void theDecksPlansWeighTheRounds() {
+        var aryan = roster.find("aryan-la-valette").orElseThrow();
+        assertEquals(Plan.R1_ALL_IN.roundPlan(), aryan.persona().plan(), "nr-siege goes all in");
+        assertEquals(RoundPlan.EVEN, roster.find("stjepan").orElseThrow().persona().plan(), "a starter has no Plan");
     }
 
     @Test
@@ -163,10 +197,11 @@ class RosterTest {
     }
 
     @Test
-    void raymondKeepsHisFirstRuleAndWaitsForTheSecond() {
+    void raymondKeepsHisFirstRuleAndConductsTheSecond() {
         var raymond = roster.find("raymond-maarloeve").orElseThrow();
         assertEquals(Optional.of(new NoLeaderBefore(3, true)), raymond.signature().getFirst().rule());
         assertFalse(raymond.signature().getLast().rule().isPresent());
+        assertEquals(Optional.of(new Conduct(0, 0.8, 0)), raymond.signature().getLast().conduct());
         assertEquals(List.of(MemoryKey.DECKLIST, MemoryKey.PASS_POINT, MemoryKey.MULLIGAN_PATTERN,
                 MemoryKey.BLEED_RATE), raymond.memory());
     }

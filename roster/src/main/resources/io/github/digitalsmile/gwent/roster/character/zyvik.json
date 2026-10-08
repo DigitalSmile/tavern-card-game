@@ -31,7 +31,8 @@
       "text": {
         "en": "Tilt: every gold he loses raises his risk",
         "ru": "Азарт: каждая потерянная золотая карта поднимает его риск"
-      }
+      },
+      "tilt": 0.25
     }
   ],
   "memory": [

@@ -9,6 +9,7 @@ import io.github.digitalsmile.gwent.ai.policy.PassPolicy;
 import io.github.digitalsmile.gwent.ai.sampling.Determinizer;
 import io.github.digitalsmile.gwent.ai.search.Branching;
 import io.github.digitalsmile.gwent.rules.action.Action;
+import io.github.digitalsmile.gwent.rules.action.Action.Pass;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
 import io.github.digitalsmile.gwent.rules.random.Pcg32;
 import io.github.digitalsmile.gwent.rules.resolution.PendingChoice;
@@ -47,7 +48,9 @@ import java.util.function.LongSupplier;
 /// `0..1` by `0.5 + 0.5 · tanh(v / SCALE)`.
 ///
 /// **Choice.** The root action of the most visits; with `risk`, among those within half of it the one
-/// of the best `Q + RISK · risk · spread`. A search without a clock is a function of its arguments.
+/// of the best `Q + RISK · risk · spread`. A [Conduct] may take the best worst case among lines of
+/// about the same value, or pass once the round looks won. A search without a clock is a function of
+/// its arguments.
 public final class TreeSearch {
 
     /// The exploration constant `c`.
@@ -68,6 +71,7 @@ public final class TreeSearch {
     private final Budget budget;
     private final double risk;
     private final Belief belief;
+    private final Conduct conduct;
     private final Playout playout;
 
     /// A search that deals what is really left of the opponent's cards ([Belief#EXACT]).
@@ -76,14 +80,15 @@ public final class TreeSearch {
     /// @param risk  the Character's appetite for variance, `-1` to `1`
     public TreeSearch(Engine engine, Evaluator evaluator, PassPolicy pass, ActionFilter filter, Prior prior,
                       Budget budget, double risk) {
-        this(engine, evaluator, pass, filter, prior, budget, risk, Belief.EXACT);
+        this(engine, evaluator, pass, filter, prior, budget, risk, Belief.EXACT, Conduct.PLAIN);
     }
 
-    /// @param pass   the pass rules of the playouts
-    /// @param risk   the Character's appetite for variance, `-1` to `1`
-    /// @param belief what it believes the opponent's unknown cards are
+    /// @param pass    the pass rules of the playouts
+    /// @param risk    the Character's appetite for variance, `-1` to `1`, unless a search is given its own
+    /// @param belief  what it believes the opponent's unknown cards are
+    /// @param conduct how it takes the answer
     public TreeSearch(Engine engine, Evaluator evaluator, PassPolicy pass, ActionFilter filter, Prior prior,
-                      Budget budget, double risk, Belief belief) {
+                      Budget budget, double risk, Belief belief, Conduct conduct) {
         this.engine = Objects.requireNonNull(engine, "engine");
         this.evaluator = Objects.requireNonNull(evaluator, "evaluator");
         this.filter = Objects.requireNonNull(filter, "filter");
@@ -94,6 +99,7 @@ public final class TreeSearch {
         }
         this.risk = risk;
         this.belief = Objects.requireNonNull(belief, "belief");
+        this.conduct = Objects.requireNonNull(conduct, "conduct");
         this.playout = new Playout(Objects.requireNonNull(pass, "pass"), filter);
     }
 
@@ -117,6 +123,15 @@ public final class TreeSearch {
     /// see it. `rng` drives the samples, the playouts and the noise; `clock` (nanoseconds, or `null`)
     /// enforces the [Budget#timeCap].
     public Result search(GameState state, int me, Pcg32 rng, LongSupplier clock) {
+        return search(state, me, rng, clock, risk);
+    }
+
+    /// Like [#search(GameState, int, Pcg32, LongSupplier)], with `risk` for this decision (a tilted
+    /// Character's, ADR 0105).
+    public Result search(GameState state, int me, Pcg32 rng, LongSupplier clock, double risk) {
+        if (!(risk >= -1 && risk <= 1)) {
+            throw new IllegalArgumentException("risk must be in [-1, 1]: " + risk);
+        }
         if (state.isOver() || state.activePlayer() != me || state.phase() != Phase.PLAYING) {
             throw new IllegalArgumentException("not a decision of player " + me + " in play");
         }
@@ -140,10 +155,11 @@ public final class TreeSearch {
                 break;
             }
         }
-        return result(root, real, legal, iterations);
+        return result(root, real, legal, iterations, risk);
     }
 
-    private Result result(Node root, LinkedHashMap<ActionKey, Action> real, List<Action> legal, int iterations) {
+    private Result result(Node root, LinkedHashMap<ActionKey, Action> real, List<Action> legal, int iterations,
+                          double risk) {
         var visits = new ArrayList<Visit>();
         var nodes = new ArrayList<Node>();
         real.forEach((key, action) -> {
@@ -156,6 +172,16 @@ public final class TreeSearch {
         if (visits.isEmpty()) {
             return new Result(legal.getFirst(), iterations, List.of());
         }
+        int pick = pick(visits, nodes, risk);
+        var chosen = visits.get(pick).action();
+        visits.sort((a, b) -> Integer.compare(b.visits(), a.visits()));
+        return new Result(chosen, iterations, List.copyOf(visits));
+    }
+
+    /// The index of the root action to take of `visits` (their nodes in `nodes`): the most visited, or
+    /// with `risk` the best `Q + RISK · risk · spread` within half of it, then the [Conduct]'s worst case
+    /// and safe pass.
+    int pick(List<Visit> visits, List<Node> nodes, double risk) {
         int most = visits.stream().mapToInt(Visit::visits).max().orElseThrow();
         int pick = -1;
         double best = Double.NEGATIVE_INFINITY;
@@ -170,9 +196,47 @@ public final class TreeSearch {
                 pick = i;
             }
         }
-        var chosen = visits.get(pick).action();
-        visits.sort((a, b) -> Integer.compare(b.visits(), a.visits()));
-        return new Result(chosen, iterations, List.copyOf(visits));
+        if (conduct.worstCase() > 0) {
+            pick = worstCase(visits, nodes, most);
+        }
+        if (conduct.safePass() > 0) {
+            for (int i = 0; i < visits.size(); i++) {
+                var node = nodes.get(i);
+                if (visits.get(i).action() instanceof Pass && 4 * node.visits >= most
+                        && node.roundRate() >= conduct.safePass()) {
+                    pick = i;
+                }
+            }
+        }
+        return pick;
+    }
+
+    /// Among the actions within half of the most visits whose mean is within [Conduct#worstCase] points
+    /// of the best mean, the one whose worst line is the best.
+    private int worstCase(List<Visit> visits, List<Node> nodes, int most) {
+        double best = Double.NEGATIVE_INFINITY;
+        for (int i = 0; i < visits.size(); i++) {
+            if (2 * visits.get(i).visits() >= most) {
+                best = Math.max(best, points(nodes.get(i).mean()));
+            }
+        }
+        int pick = -1;
+        double safest = Double.NEGATIVE_INFINITY;
+        for (int i = 0; i < visits.size(); i++) {
+            var node = nodes.get(i);
+            if (2 * visits.get(i).visits() >= most && points(node.mean()) >= best - conduct.worstCase()
+                    && node.worst > safest) {
+                safest = node.worst;
+                pick = i;
+            }
+        }
+        return pick;
+    }
+
+    /// A value back in points: the inverse of the squashing.
+    static double points(double value) {
+        double x = Math.clamp(2 * value - 1, -0.999_999, 0.999_999);
+        return SCALE * 0.5 * Math.log((1 + x) / (1 - x));
     }
 
     /// One search's iterations from one root.
@@ -221,8 +285,9 @@ public final class TreeSearch {
                 }
                 node = step.child();
             }
+            boolean won = wonRound(sample);
             for (var visited : path) {
-                visited.add(value);
+                visited.add(value, won);
             }
         }
 
@@ -281,6 +346,14 @@ public final class TreeSearch {
                 engine.apply(sample, playout.choose(sample, engine.legalActions(sample), me, rng));
             }
             return value(sample);
+        }
+
+        /// Whether the line ended the round won: a round gained, or the match.
+        private boolean wonRound(GameState leaf) {
+            if (leaf.result().isPresent()) {
+                return leaf.result().get().winner() == me;
+            }
+            return leaf.round() != root.round() && leaf.roundWins(me) > root.roundWins(me);
         }
 
         private boolean ended(GameState sample) {

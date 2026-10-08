@@ -20,7 +20,8 @@
       "text": {
         "en": "Heals or shields a damaged ally before any other play",
         "ru": "Лечит или защищает раненого союзника прежде любого другого хода"
-      }
+      },
+      "rule": "protect-first"
     }
   ],
   "flaws": [
@@ -28,7 +29,8 @@
       "text": {
         "en": "Protects everything; spends shields on low-value units",
         "ru": "Защищает всё подряд; тратит щиты на слабые отряды"
-      }
+      },
+      "rule": "protect-lowest"
     }
   ],
   "memory": [

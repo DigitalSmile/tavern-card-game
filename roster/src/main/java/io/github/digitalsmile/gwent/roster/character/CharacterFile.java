@@ -1,9 +1,17 @@
 package io.github.digitalsmile.gwent.roster.character;
 
 import io.github.digitalsmile.gwent.ai.belief.BeliefFlaw;
+import io.github.digitalsmile.gwent.ai.card.CardClasses;
 import io.github.digitalsmile.gwent.ai.character.Mask;
 import io.github.digitalsmile.gwent.ai.character.Values;
+import io.github.digitalsmile.gwent.ai.character.rule.AnswerEngines;
+import io.github.digitalsmile.gwent.ai.character.rule.BoostGraceFirst;
+import io.github.digitalsmile.gwent.ai.character.rule.DrawFirst;
+import io.github.digitalsmile.gwent.ai.character.rule.FlawRule;
+import io.github.digitalsmile.gwent.ai.character.rule.Grudge;
 import io.github.digitalsmile.gwent.ai.character.rule.HoldBestGoldUntil;
+import io.github.digitalsmile.gwent.ai.character.rule.KeepAnswer;
+import io.github.digitalsmile.gwent.ai.character.rule.LockFirstEngine;
 import io.github.digitalsmile.gwent.ai.character.rule.NeverDryPass;
 import io.github.digitalsmile.gwent.ai.character.rule.NeverPassFirst;
 import io.github.digitalsmile.gwent.ai.character.rule.NoConcedeAfterGold;
@@ -15,10 +23,15 @@ import io.github.digitalsmile.gwent.ai.character.rule.NotStrongestFirst;
 import io.github.digitalsmile.gwent.ai.character.rule.OpenWithStrongest;
 import io.github.digitalsmile.gwent.ai.character.rule.PassAtLead;
 import io.github.digitalsmile.gwent.ai.character.rule.PassWhenAheadAfterTheirPass;
+import io.github.digitalsmile.gwent.ai.character.rule.ProtectFirst;
+import io.github.digitalsmile.gwent.ai.character.rule.ProtectLowest;
+import io.github.digitalsmile.gwent.ai.character.rule.Riposte;
 import io.github.digitalsmile.gwent.ai.character.rule.RisingProvision;
 import io.github.digitalsmile.gwent.ai.character.rule.SignatureRule;
 import io.github.digitalsmile.gwent.ai.character.rule.StopAtCardParity;
+import io.github.digitalsmile.gwent.ai.character.rule.WaitForTarget;
 import io.github.digitalsmile.gwent.ai.tree.Budget;
+import io.github.digitalsmile.gwent.ai.tree.Conduct;
 import io.github.digitalsmile.gwent.json.JsonException;
 import io.github.digitalsmile.gwent.json.JsonObject;
 import io.github.digitalsmile.gwent.json.JsonValue;
@@ -46,8 +59,10 @@ import java.util.Set;
 /// }
 /// ```
 ///
-/// A Flaw's `mask` lists the terms it sets to zero (`tempo`, `cards`, `engine`, `hazard`, `finisher`)
-/// and its `belief` what it gets wrong (`no-counting`, `paranoid`, `consistent`, ADR 0104).
+/// A Flaw's `mask` lists the terms it sets to zero (`tempo`, `cards`, `engine`, `hazard`, `finisher`),
+/// its `belief` what it gets wrong (`no-counting`, `paranoid`, `consistent`, ADR 0104), its `rule` the
+/// actions it leaves out (`protect-lowest`, `wait-for-target` with `keyword` and `power`, `grudge`) and
+/// its `tilt` the risk gained per gold lost (ADR 0105).
 ///
 /// A Value left out is neutral. A Budget, or any of its `iterations`, `noise`, `prior` and `depth`,
 /// left out is the Tier's ([StrengthTier#budget]). A Signature rule without `rule`, and a Flaw with
@@ -59,6 +74,9 @@ import java.util.Set;
 /// | `no-leader-before` | `round`, `unless-losing` (default false) |
 /// | `never-pass-first`, `no-gold-in`, `no-loss-on-even-cards`, `hold-best-gold-until` | `round` |
 /// | `pass-at-lead` | `round`, `lead` |
+/// | `answer-engine`, `lock-first-engine`, `boost-grace-first`, `protect-first`, `draw-first`, `keep-answer`, `riposte` | — (the card classes, ADR 0105) |
+/// | `worst-case` | `points`: a conduct of the search, not a filter |
+/// | `pass-when-safe` | `chance`: a conduct of the search, not a filter |
 public final class CharacterFile {
 
     private CharacterFile() {
@@ -123,7 +141,16 @@ public final class CharacterFile {
 
     private static Signature signature(JsonObject entry) {
         var text = text(entry.object("text"));
-        return new Signature(text, entry.has("rule") ? Optional.of(rule(entry)) : Optional.empty());
+        if (!entry.has("rule")) {
+            return new Signature(text, Optional.empty());
+        }
+        return switch (entry.string("rule")) {
+            case "worst-case" -> new Signature(text, Optional.empty(),
+                    Optional.of(new Conduct(number(entry, "points", 0), 0, 0)));
+            case "pass-when-safe" -> new Signature(text, Optional.empty(),
+                    Optional.of(new Conduct(0, number(entry, "chance", 0), 0)));
+            default -> new Signature(text, Optional.of(rule(entry)));
+        };
     }
 
     private static SignatureRule rule(JsonObject entry) {
@@ -143,6 +170,13 @@ public final class CharacterFile {
             case "hold-best-gold-until" -> new HoldBestGoldUntil(entry.integer("round"));
             case "pass-at-lead" -> new PassAtLead(entry.integer("round"), entry.integer("lead"));
             case "no-loss-on-even-cards" -> new NoLossOnEvenCards(entry.integer("round"));
+            case "answer-engine" -> new AnswerEngines(CardClasses.NONE);
+            case "lock-first-engine" -> new LockFirstEngine(CardClasses.NONE);
+            case "boost-grace-first" -> new BoostGraceFirst(CardClasses.NONE);
+            case "protect-first" -> new ProtectFirst(CardClasses.NONE);
+            case "draw-first" -> new DrawFirst(CardClasses.NONE);
+            case "keep-answer" -> new KeepAnswer(CardClasses.NONE);
+            case "riposte" -> new Riposte();
             default -> throw new JsonException("no Signature rule " + word);
         };
     }
@@ -151,6 +185,13 @@ public final class CharacterFile {
         var masked = entry.has("mask") ? entry.array("mask").map(word -> Mask.parse(word.asText())) : List.<Mask>of();
         var belief = entry.has("belief") ? entry.array("belief").map(word -> BeliefFlaw.parse(word.asText()))
                 : List.<BeliefFlaw>of();
-        return new Flaw(text(entry.object("text")), Set.copyOf(masked), Set.copyOf(belief));
+        Optional<FlawRule> rule = entry.has("rule") ? Optional.of(switch (entry.string("rule")) {
+            case "protect-lowest" -> new ProtectLowest(CardClasses.NONE);
+            case "wait-for-target" -> new WaitForTarget(entry.string("keyword"), entry.integer("power"));
+            case "grudge" -> new Grudge(Set.of());
+            default -> throw new JsonException("no Flaw rule " + entry.string("rule"));
+        }) : Optional.empty();
+        return new Flaw(text(entry.object("text")), Set.copyOf(masked), Set.copyOf(belief), rule,
+                number(entry, "tilt", 0));
     }
 }

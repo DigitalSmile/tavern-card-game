@@ -4,9 +4,12 @@ import io.github.digitalsmile.gwent.ai.agent.Agent;
 import io.github.digitalsmile.gwent.ai.agent.LookaheadAgent;
 import io.github.digitalsmile.gwent.ai.agent.SearchAgent;
 import io.github.digitalsmile.gwent.ai.belief.Belief;
+import io.github.digitalsmile.gwent.ai.card.CardClasses;
+import io.github.digitalsmile.gwent.ai.eval.RoundPlan;
 import io.github.digitalsmile.gwent.ai.habit.Prior;
 import io.github.digitalsmile.gwent.ai.policy.ActionFilter;
 import io.github.digitalsmile.gwent.ai.tree.Budget;
+import io.github.digitalsmile.gwent.ai.tree.Conduct;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
 
 import java.util.EnumSet;
@@ -29,8 +32,11 @@ import java.util.function.LongSupplier;
 /// @param prior   its deck's Habits
 /// @param budget  how hard it thinks; empty for tier 1
 /// @param belief  what its search believes the opponent's unknown cards are (ADR 0104)
+/// @param classes what the cards do, for `answers` (ADR 0105)
+/// @param plan    its deck's Plan as round weights (ADR 0105)
+/// @param conduct how it takes the search's answer, and its tilt (ADR 0105)
 public record Persona(Values values, Set<Mask> masked, List<ActionFilter> filters, Prior prior,
-                      Optional<Budget> budget, Belief belief) {
+                      Optional<Budget> budget, Belief belief, CardClasses classes, RoundPlan plan, Conduct conduct) {
 
     /// Tier 1 itself.
     public static final Persona NEUTRAL = new Persona(Values.NEUTRAL, Set.of(), List.of());
@@ -42,21 +48,35 @@ public record Persona(Values values, Set<Mask> masked, List<ActionFilter> filter
         Objects.requireNonNull(prior, "prior");
         Objects.requireNonNull(budget, "budget");
         Objects.requireNonNull(belief, "belief");
+        Objects.requireNonNull(classes, "classes");
+        Objects.requireNonNull(plan, "plan");
+        Objects.requireNonNull(conduct, "conduct");
     }
 
     /// A Character on tier 1, without Habits.
     public Persona(Values values, Set<Mask> masked, List<ActionFilter> filters) {
-        this(values, masked, filters, Prior.NONE, Optional.empty(), Belief.EXACT);
+        this(values, masked, filters, Prior.NONE, Optional.empty());
+    }
+
+    /// A Character with Habits and perhaps a Budget, believing exactly, knowing no card classes, on an
+    /// even plan.
+    public Persona(Values values, Set<Mask> masked, List<ActionFilter> filters, Prior prior, Optional<Budget> budget) {
+        this(values, masked, filters, prior, budget, Belief.EXACT, CardClasses.NONE, RoundPlan.EVEN, Conduct.PLAIN);
     }
 
     /// This Persona thinking with `value`.
     public Persona withBudget(Budget value) {
-        return new Persona(values, masked, filters, prior, Optional.of(value), belief);
+        return new Persona(values, masked, filters, prior, Optional.of(value), belief, classes, plan, conduct);
     }
 
     /// This Persona believing `value`.
     public Persona withBelief(Belief value) {
-        return new Persona(values, masked, filters, prior, budget, value);
+        return new Persona(values, masked, filters, prior, budget, value, classes, plan, conduct);
+    }
+
+    /// This Persona knowing what the cards do.
+    public Persona withClasses(CardClasses value) {
+        return new Persona(values, masked, filters, prior, budget, belief, value, plan, conduct);
     }
 
     /// The lookahead's settings for this Character, from `base`.
@@ -68,7 +88,8 @@ public record Persona(Values values, Set<Mask> masked, List<ActionFilter> filter
     /// The search's settings for this Character, from `base`: its Budget, or `base`'s without one.
     public SearchAgent.Settings search(SearchAgent.Settings base) {
         return new SearchAgent.Settings(values.weights(base.weights(), masked), values.pass(base.pass()),
-                base.mulligan(), filter(base.filter()), prior, budget.orElse(base.budget()), values.risk(), belief);
+                base.mulligan(), filter(base.filter()), prior, budget.orElse(base.budget()), values.risk(), belief, classes,
+                plan, conduct);
     }
 
     /// A Character Seat's agent for a match run by `engine` that counts its iterations alone; `seed`

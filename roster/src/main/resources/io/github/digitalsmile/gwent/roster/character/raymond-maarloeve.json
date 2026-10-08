@@ -29,7 +29,9 @@
       "text": {
         "en": "Passes when his belief puts the player's winning reply under 20%",
         "ru": "Пасует, когда шанс игрока на победный ответ, по его оценке, ниже 20%"
-      }
+      },
+      "rule": "pass-when-safe",
+      "chance": 0.8
     }
   ],
   "flaws": [

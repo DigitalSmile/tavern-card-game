@@ -20,7 +20,8 @@
       "text": {
         "en": "Riposte: when the player takes the tallest unit, her next play retakes it if any card can",
         "ru": "Ответный удар: когда у игрока появляется сильнейший отряд, её следующий ход отбирает первенство, если это под силу хоть одной карте"
-      }
+      },
+      "rule": "riposte"
     }
   ],
   "flaws": [
