@@ -1,5 +1,10 @@
 package io.github.digitalsmile.gwent.ai.sampling;
 
+import io.github.digitalsmile.gwent.ai.belief.Archetype;
+import io.github.digitalsmile.gwent.ai.belief.Belief;
+import io.github.digitalsmile.gwent.ai.belief.Knowledge;
+import io.github.digitalsmile.gwent.ai.belief.Source;
+import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
 import io.github.digitalsmile.gwent.rules.random.Pcg32;
 import io.github.digitalsmile.gwent.rules.state.GameState;
@@ -8,7 +13,11 @@ import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 import static io.github.digitalsmile.gwent.rules.fixture.TestCards.unit;
@@ -85,6 +94,35 @@ class DeterminizerTest {
                 .mapToObj(seed -> set(Determinizer.sample(real, 0, Pcg32.seeded(seed)).cards(1, Zone.HAND)))
                 .distinct().count();
         assertTrue(distinct > 5, "only " + distinct + " different opponent hands");
+    }
+
+    @Test
+    void aBeliefDealsItsOwnCardsIntoTheHiddenPlaces() {
+        // given: a belief of eight cards of power 20 to 27, none of them the real ones
+        var real = state();
+        var pool = IntStream.range(0, 8).mapToObj(i -> unit(60 + i, 20 + i)).toList();
+        var dealer = new Belief(Source.FACTION, Knowledge.of(Map.of(Faction.NORTHERN_REALMS,
+                List.of(new Archetype(Faction.NORTHERN_REALMS, 1, pool)))), Optional.empty(), true, Set.of())
+                .prepare(real, 0);
+        // when
+        var sample = Determinizer.sample(real, 0, Pcg32.seeded(5), dealer);
+        // then: the opponent's hand and deck are the belief's cards at their own power
+        var dealt = new HashSet<Integer>();
+        for (int id : union(sample, 1)) {
+            dealt.add(sample.def(id).id());
+            assertEquals(sample.def(id).power(), sample.power(id));
+        }
+        assertEquals(IntStream.range(60, 68).boxed().collect(Collectors.toSet()), dealt);
+        assertEquals(2, sample.zoneSize(1, Zone.HAND));
+        assertEquals(6, sample.zoneSize(1, Zone.DECK));
+        // and the public zones and the own cards are the real ones
+        assertEquals(19, sample.def(16).id());
+        assertEquals(set(real.cards(0, Zone.DECK)), set(sample.cards(0, Zone.DECK)));
+        assertEquals(1, sample.def(0).id());
+        // and the sample depends on what player 0 may know alone
+        var other = state();
+        other.setDef(9, unit(77, 7));
+        assertEquals(sample.hash(), Determinizer.sample(other, 0, Pcg32.seeded(5), dealer).hash());
     }
 
     @Test

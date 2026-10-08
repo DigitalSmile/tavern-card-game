@@ -37,7 +37,10 @@
       "text": {
         "en": "His belief assumes a consistent list; an off-archetype tech card beats it once",
         "ru": "Ждёт от колоды последовательности; неожиданная техкарта обманывает его один раз"
-      }
+      },
+      "belief": [
+        "consistent"
+      ]
     }
   ],
   "memory": [

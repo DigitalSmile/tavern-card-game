@@ -1,5 +1,7 @@
 package io.github.digitalsmile.gwent.ai.tree;
 
+import io.github.digitalsmile.gwent.ai.belief.Belief;
+import io.github.digitalsmile.gwent.ai.belief.Dealer;
 import io.github.digitalsmile.gwent.ai.eval.Evaluator;
 import io.github.digitalsmile.gwent.ai.habit.Prior;
 import io.github.digitalsmile.gwent.ai.policy.ActionFilter;
@@ -22,7 +24,8 @@ import java.util.function.LongSupplier;
 
 /// The determinized tree search every Character runs (game-flow 2.1, ADR 0103).
 ///
-/// Each iteration deals the hidden cards anew ([Determinizer]) and walks the tree from the root.
+/// Each iteration deals the hidden cards anew ([Determinizer], from the Character's [Belief]) and
+/// walks the tree from the root.
 /// Edges are [ActionKey]s, so a node gathers every sample in which its action was possible; a child
 /// counts how often it was ([Node#available]). At a node whose actions all have children the actor
 /// picks
@@ -64,12 +67,23 @@ public final class TreeSearch {
     private final Prior prior;
     private final Budget budget;
     private final double risk;
+    private final Belief belief;
     private final Playout playout;
 
+    /// A search that deals what is really left of the opponent's cards ([Belief#EXACT]).
+    ///
     /// @param pass  the pass rules of the playouts
     /// @param risk  the Character's appetite for variance, `-1` to `1`
     public TreeSearch(Engine engine, Evaluator evaluator, PassPolicy pass, ActionFilter filter, Prior prior,
                       Budget budget, double risk) {
+        this(engine, evaluator, pass, filter, prior, budget, risk, Belief.EXACT);
+    }
+
+    /// @param pass   the pass rules of the playouts
+    /// @param risk   the Character's appetite for variance, `-1` to `1`
+    /// @param belief what it believes the opponent's unknown cards are
+    public TreeSearch(Engine engine, Evaluator evaluator, PassPolicy pass, ActionFilter filter, Prior prior,
+                      Budget budget, double risk, Belief belief) {
         this.engine = Objects.requireNonNull(engine, "engine");
         this.evaluator = Objects.requireNonNull(evaluator, "evaluator");
         this.filter = Objects.requireNonNull(filter, "filter");
@@ -79,6 +93,7 @@ public final class TreeSearch {
             throw new IllegalArgumentException("risk must be in [-1, 1]: " + risk);
         }
         this.risk = risk;
+        this.belief = Objects.requireNonNull(belief, "belief");
         this.playout = new Playout(Objects.requireNonNull(pass, "pass"), filter);
     }
 
@@ -169,17 +184,19 @@ public final class TreeSearch {
         /// The number of the searching player's turn the root belongs to, or the one before the
         /// opponent's turn it lies in; turns alternate while neither player has passed.
         private final int ownTurn;
+        private final Dealer dealer;
 
         Run(GameState root, int me, Pcg32 rng) {
             this.root = root;
             this.me = me;
             this.rng = rng;
+            this.dealer = belief.prepare(root, me);
             boolean mine = root.pendingChoice().map(PendingChoice::turnPlayer).orElse(root.activePlayer()) == me;
             this.ownTurn = mine ? root.turn() : root.turn() - 1;
         }
 
         void iterate(Node top) {
-            var sample = Determinizer.sample(root, me, rng);
+            var sample = Determinizer.sample(root, me, rng, dealer);
             var path = new ArrayList<Node>();
             path.add(top);
             var node = top;

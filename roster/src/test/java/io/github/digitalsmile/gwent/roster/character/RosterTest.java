@@ -1,10 +1,14 @@
 package io.github.digitalsmile.gwent.roster.character;
 
+import io.github.digitalsmile.gwent.ai.belief.Archetype;
+import io.github.digitalsmile.gwent.ai.belief.BeliefFlaw;
+import io.github.digitalsmile.gwent.ai.belief.Source;
 import io.github.digitalsmile.gwent.ai.character.Mask;
 import io.github.digitalsmile.gwent.ai.character.Values;
 import io.github.digitalsmile.gwent.ai.character.rule.NeverPassFirst;
 import io.github.digitalsmile.gwent.ai.character.rule.NoLeaderBefore;
 import io.github.digitalsmile.gwent.ai.character.rule.PassAtLead;
+import io.github.digitalsmile.gwent.cards.data.CardData;
 import io.github.digitalsmile.gwent.roster.deck.DeckPool;
 import io.github.digitalsmile.gwent.roster.dossier.Dossier;
 import io.github.digitalsmile.gwent.roster.dossier.Observation;
@@ -14,6 +18,7 @@ import io.github.digitalsmile.gwent.rules.replay.DeckList;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -30,6 +35,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class RosterTest {
 
     private final Roster roster = Roster.standard();
+    private final CardData data = CardData.standard();
 
     @Test
     void twelveCharactersPerFactionFromTheLowestTierUp() {
@@ -88,10 +94,46 @@ class RosterTest {
                 .filter(rule -> rule.rule().isEmpty()).count();
         assertEquals(16, kept);
         assertEquals(9, waiting);
-        var masked = roster.all().stream().filter(character -> character.flaws().stream().anyMatch(Flaw::onTierOne))
+        var masked = roster.all().stream().filter(character -> character.flaws().stream().anyMatch(flaw -> !flaw.masked().isEmpty()))
                 .collect(Collectors.toMap(CharacterProfile::id, character -> character.persona().masked()));
         assertEquals(Map.of("aldert-geert", Set.of(Mask.CARDS), "thirteen", Set.of(Mask.ENGINE),
                 "tobias-hoffman", Set.of(Mask.HAZARD)), masked);
+    }
+
+    @Test
+    void threeFlawsAreBeliefs() {
+        var flawed = roster.all().stream().filter(character -> character.flaws().stream().anyMatch(flaw -> !flaw.belief().isEmpty()))
+                .collect(Collectors.toMap(CharacterProfile::id, character -> character.belief(data.pool(), Dossier.EMPTY).flaws()));
+        assertEquals(Map.of("stjepan", Set.of(BeliefFlaw.NO_COUNTING), "shakeslock", Set.of(BeliefFlaw.PARANOID),
+                "raymond-maarloeve", Set.of(BeliefFlaw.CONSISTENT)), flawed);
+    }
+
+    @Test
+    void eachTierBelievesAsGameFlowSays() {
+        for (var character : roster.all()) {
+            var belief = character.belief(data.pool(), Dossier.EMPTY);
+            assertEquals(character.tier().source(), belief.source(), character.id());
+            assertEquals(character.tier() != StrengthTier.T2, belief.counting(), character.id());
+            assertEquals(8, belief.knowledge().decks(Faction.NORTHERN_REALMS).size());
+            assertEquals(8, belief.knowledge().decks(Faction.NILFGAARD).size());
+        }
+        assertEquals(List.of(Source.FACTION, Source.ARCHETYPE, Source.ARCHETYPE, Source.REMEMBERED, Source.EXACT),
+                Arrays.stream(StrengthTier.values()).map(StrengthTier::source).toList());
+    }
+
+    @Test
+    void aMasterReadsTheListTheDossierRemembers() {
+        var velerad = roster.find("velerad").orElseThrow();
+        var list = DeckPool.standard().find("ng-knights").orElseThrow().list();
+        var known = Dossier.EMPTY.record(new Observation(list, Map.of(), OptionalInt.empty(), 0, Map.of(), Map.of(),
+                List.of()), velerad.memory());
+        var belief = velerad.belief(data.pool(), known);
+        assertEquals(Optional.of(list.leaderId()), belief.remembered().map(Archetype::leader));
+        assertEquals(Optional.empty(), velerad.belief(data.pool(), Dossier.EMPTY).remembered());
+        var stjepan = roster.find("stjepan").orElseThrow();
+        assertEquals(Optional.empty(), stjepan.belief(data.pool(), Dossier.EMPTY.record(new Observation(list, Map.of(),
+                OptionalInt.empty(), 0, Map.of(), Map.of(), List.of()), velerad.memory())).remembered(),
+                "one who does not remember lists reads none");
     }
 
     @Test

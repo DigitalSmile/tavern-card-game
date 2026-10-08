@@ -1,6 +1,9 @@
 package io.github.digitalsmile.gwent.roster.character;
 
 import io.github.digitalsmile.gwent.ai.agent.Agent;
+import io.github.digitalsmile.gwent.ai.belief.Archetype;
+import io.github.digitalsmile.gwent.ai.belief.Belief;
+import io.github.digitalsmile.gwent.ai.belief.BeliefFlaw;
 import io.github.digitalsmile.gwent.ai.character.Mask;
 import io.github.digitalsmile.gwent.ai.character.Persona;
 import io.github.digitalsmile.gwent.ai.character.Values;
@@ -8,10 +11,12 @@ import io.github.digitalsmile.gwent.ai.character.rule.PassAtLead;
 import io.github.digitalsmile.gwent.ai.character.rule.SignatureRule;
 import io.github.digitalsmile.gwent.ai.policy.ActionFilter;
 import io.github.digitalsmile.gwent.ai.tree.Budget;
+import io.github.digitalsmile.gwent.roster.deck.DeckPool;
 import io.github.digitalsmile.gwent.roster.deck.PredefinedDeck;
 import io.github.digitalsmile.gwent.roster.dossier.Dossier;
 import io.github.digitalsmile.gwent.roster.dossier.MemoryKey;
 import io.github.digitalsmile.gwent.rules.card.Faction;
+import io.github.digitalsmile.gwent.rules.deck.CardCatalog;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
 
 import java.util.EnumSet;
@@ -73,7 +78,8 @@ public record CharacterProfile(String id, Localized name, Localized title, Origi
     }
 
     /// How they play against a player they know nothing of: their Values, the terms their Flaws mask,
-    /// the Signature rules kept as filters, their deck's Habits and their Budget.
+    /// the Signature rules kept as filters, their deck's Habits and their Budget. The belief is the
+    /// exact one until [#belief] gives theirs, as their Seat's agent does.
     public Persona persona() {
         return persona(Dossier.EMPTY);
     }
@@ -86,25 +92,36 @@ public record CharacterProfile(String id, Localized name, Localized title, Origi
         flaws.forEach(flaw -> masked.addAll(flaw.masked()));
         List<ActionFilter> rules = signature.stream().map(Signature::rule).flatMap(Optional::stream)
                 .map(rule -> read(rule, known)).toList();
-        return new Persona(values, masked, rules, deck.prior(), Optional.of(budget));
+        return new Persona(values, masked, rules, deck.prior(), Optional.of(budget), Belief.EXACT);
+    }
+
+    /// What they believe the opponent's unknown cards are (game-flow 2.3, ADR 0104): their Tier's source
+    /// over the deck pool's decks, the list `known` remembers if they read it, and their Flaws' mistakes.
+    public Belief belief(CardCatalog catalog, Dossier known) {
+        var flawed = EnumSet.noneOf(BeliefFlaw.class);
+        flaws.forEach(flaw -> flawed.addAll(flaw.belief()));
+        Optional<Archetype> remembered = memory.contains(MemoryKey.DECKLIST)
+                ? known.decklist().flatMap(list -> DeckPool.archetype(list, catalog)) : Optional.empty();
+        return new Belief(tier.source(), DeckPool.standard().knowledge(catalog), remembered, tier.counting(), flawed);
     }
 
     /// Their Seat's agent for a match run by `engine`, counting iterations alone; `seed` reproduces its
     /// play.
     public Agent agent(Engine engine, long seed) {
-        return persona().agent(engine, seed);
+        return agent(engine, seed, Dossier.EMPTY);
     }
 
     /// Their Seat's agent against the player `known` describes, counting iterations alone.
     public Agent agent(Engine engine, long seed, Dossier known) {
-        return persona(known).agent(engine, seed);
+        return agent(engine, seed, known, 1, null);
     }
 
     /// Their Seat's agent in the game: against the player `known` describes, with `effort` times their
-    /// iterations (at least one), keeping to their time cap by `clock`.
+    /// iterations (at least one), keeping to their time cap by `clock` (`null` for none).
     public Agent agent(Engine engine, long seed, Dossier known, double effort, LongSupplier clock) {
         var thinking = budget.withIterations(Math.max(1, (int) Math.round(budget.iterations() * effort)));
-        return persona(known).withBudget(thinking).agent(engine, seed, clock);
+        return persona(known).withBudget(thinking).withBelief(belief(engine.catalog(), known))
+                .agent(engine, seed, clock);
     }
 
     private ActionFilter read(SignatureRule rule, Dossier known) {

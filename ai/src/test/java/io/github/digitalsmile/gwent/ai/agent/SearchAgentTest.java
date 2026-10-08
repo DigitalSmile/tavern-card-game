@@ -1,5 +1,6 @@
 package io.github.digitalsmile.gwent.ai.agent;
 
+import io.github.digitalsmile.gwent.ai.belief.Belief;
 import io.github.digitalsmile.gwent.ai.tree.Budget;
 import io.github.digitalsmile.gwent.rules.action.Action.EndMulligan;
 import io.github.digitalsmile.gwent.rules.action.Action.Mulligan;
@@ -93,7 +94,7 @@ class SearchAgentTest {
     void aFilterThatLeavesOnlyThePassPasses() {
         var state = Given.state().melee(0, unit(1, 3)).hand(0, unit(2, 5)).melee(1, unit(3, 6)).passed(1).build();
         var settings = new SearchAgent.Settings(SMALL.weights(), SMALL.pass(), SMALL.mulligan(),
-                (position, me, legal) -> List.of(new Pass()), SMALL.prior(), SMALL.budget(), 0);
+                (position, me, legal) -> List.of(new Pass()), SMALL.prior(), SMALL.budget(), 0, Belief.EXACT);
         assertInstanceOf(Pass.class, new SearchAgent(engine, 1, settings).choose(state, engine.legalActions(state)));
     }
 

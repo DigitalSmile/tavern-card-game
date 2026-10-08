@@ -28,7 +28,10 @@
       "text": {
         "en": "Paranoia: his belief overweights cards the player does not hold, so he plays around nothing",
         "ru": "Мнительность: переоценивает карты, которых у игрока нет, и в итоге ни от чего не страхуется"
-      }
+      },
+      "belief": [
+        "paranoid"
+      ]
     }
   ],
   "memory": [

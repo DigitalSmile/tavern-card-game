@@ -1,14 +1,19 @@
 package io.github.digitalsmile.gwent.roster.deck;
 
+import io.github.digitalsmile.gwent.ai.belief.Archetype;
+import io.github.digitalsmile.gwent.ai.belief.Knowledge;
 import io.github.digitalsmile.gwent.json.JsonException;
 import io.github.digitalsmile.gwent.json.JsonValue;
 import io.github.digitalsmile.gwent.json.io.JsonReader;
 import io.github.digitalsmile.gwent.rules.card.Faction;
+import io.github.digitalsmile.gwent.rules.deck.CardCatalog;
+import io.github.digitalsmile.gwent.rules.replay.DeckList;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -81,6 +86,26 @@ public final class DeckPool {
     /// The factions with decks, in the picker's order.
     public List<Faction> factions() {
         return decks.values().stream().map(PredefinedDeck::faction).distinct().toList();
+    }
+
+    /// The decks a Character knows of (ADR 0104): every deck of the pool with `catalog`'s cards, by faction.
+    public Knowledge knowledge(CardCatalog catalog) {
+        var byFaction = new EnumMap<Faction, List<Archetype>>(Faction.class);
+        for (var deck : decks.values()) {
+            archetype(deck.list(), catalog).ifPresent(archetype ->
+                    byFaction.computeIfAbsent(deck.faction(), _ -> new ArrayList<>()).add(archetype));
+        }
+        return Knowledge.of(byFaction);
+    }
+
+    /// `list` as a deck a Character knows of; empty when `catalog` lacks one of its cards.
+    public static Optional<Archetype> archetype(DeckList list, CardCatalog catalog) {
+        try {
+            var deck = list.resolve(catalog);
+            return Optional.of(new Archetype(deck.leader().faction(), deck.leader().id(), deck.cards()));
+        } catch (IllegalArgumentException e) {
+            return Optional.empty();
+        }
     }
 
     private static JsonValue resource(String name) {

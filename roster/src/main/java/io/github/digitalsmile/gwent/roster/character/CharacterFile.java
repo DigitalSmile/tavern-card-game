@@ -1,5 +1,6 @@
 package io.github.digitalsmile.gwent.roster.character;
 
+import io.github.digitalsmile.gwent.ai.belief.BeliefFlaw;
 import io.github.digitalsmile.gwent.ai.character.Mask;
 import io.github.digitalsmile.gwent.ai.character.Values;
 import io.github.digitalsmile.gwent.ai.character.rule.HoldBestGoldUntil;
@@ -45,9 +46,12 @@ import java.util.Set;
 /// }
 /// ```
 ///
+/// A Flaw's `mask` lists the terms it sets to zero (`tempo`, `cards`, `engine`, `hazard`, `finisher`)
+/// and its `belief` what it gets wrong (`no-counting`, `paranoid`, `consistent`, ADR 0104).
+///
 /// A Value left out is neutral. A Budget, or any of its `iterations`, `noise`, `prior` and `depth`,
-/// left out is the Tier's ([StrengthTier#budget]). A Signature rule without `rule`, and a Flaw without `mask`, wait for
-/// M10. The rules' words and their parameters:
+/// left out is the Tier's ([StrengthTier#budget]). A Signature rule without `rule`, and a Flaw with
+/// neither `mask` nor `belief`, are kept as words. The rules' words and their parameters:
 ///
 /// | `rule` | Parameters |
 /// |---|---|
@@ -145,6 +149,8 @@ public final class CharacterFile {
 
     private static Flaw flaw(JsonObject entry) {
         var masked = entry.has("mask") ? entry.array("mask").map(word -> Mask.parse(word.asText())) : List.<Mask>of();
-        return new Flaw(text(entry.object("text")), Set.copyOf(masked));
+        var belief = entry.has("belief") ? entry.array("belief").map(word -> BeliefFlaw.parse(word.asText()))
+                : List.<BeliefFlaw>of();
+        return new Flaw(text(entry.object("text")), Set.copyOf(masked), Set.copyOf(belief));
     }
 }

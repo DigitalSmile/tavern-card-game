@@ -29,7 +29,10 @@
       "text": {
         "en": "Does not count cards: his belief ignores cards already seen",
         "ru": "Не считает карты: его догадки не учитывают уже сыгранные"
-      }
+      },
+      "belief": [
+        "no-counting"
+      ]
     }
   ]
 }

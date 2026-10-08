@@ -1,5 +1,6 @@
 package io.github.digitalsmile.gwent.roster.character;
 
+import io.github.digitalsmile.gwent.ai.belief.BeliefFlaw;
 import io.github.digitalsmile.gwent.ai.character.Mask;
 import io.github.digitalsmile.gwent.ai.character.Values;
 import io.github.digitalsmile.gwent.ai.character.rule.NoLeaderBefore;
@@ -30,7 +31,7 @@ class CharacterFileTest {
              "values": {"tempo": 1.4, "risk": -0.5},
              "signature": [{"text": {"en": "Banks a lead"}, "rule": "pass-at-lead", "round": 1, "lead": 12},
                            {"text": {"en": "Thinks ahead"}}],
-             "flaws": [{"text": {"en": "Sees no hazard"}, "mask": ["hazard", "cards"]}],
+             "flaws": [{"text": {"en": "Sees no hazard"}, "mask": ["hazard", "cards"], "belief": ["paranoid"]}],
              "memory": ["max-burst", "pass-point"], "budget": {"iterations": 600, "depth": 3}}
             """;
 
@@ -51,6 +52,7 @@ class CharacterFileTest {
         assertEquals(Optional.of(new PassAtLead(1, 12)), character.signature().getFirst().rule());
         assertEquals(Optional.empty(), character.signature().getLast().rule());
         assertEquals(Set.of(Mask.HAZARD, Mask.CARDS), character.flaws().getFirst().masked());
+        assertEquals(Set.of(BeliefFlaw.PARANOID), character.flaws().getFirst().belief());
         assertEquals(List.of(MemoryKey.MAX_BURST, MemoryKey.PASS_POINT), character.memory());
         assertEquals(List.of(new PassAtLead(1, 12)), character.persona().filters());
         var t3 = StrengthTier.T3.budget();
@@ -83,13 +85,15 @@ class CharacterFileTest {
                 FILE.replace("\"T3\"", "\"T9\""),
                 FILE.replace("\"B&W\"", "\"W4\""),
                 FILE.replace("\"hazard\", \"cards\"", "\"answers\""),
+                FILE.replace("\"paranoid\"", "\"gullible\""),
                 FILE.replace("\"max-burst\"", "\"pass-point\""),
                 FILE.replace("\"max-burst\"", "\"luck\""),
                 FILE.replace("\"depth\": 3", "\"depth\": 0"),
                 FILE.replace("\"depth\"", "\"width\""),
                 FILE.replace("{\"text\": {\"en\": \"Thinks ahead\"}}",
                         "{\"text\": {\"en\": \"A\"}}, {\"text\": {\"en\": \"B\"}}"),
-                FILE.replace("[{\"text\": {\"en\": \"Sees no hazard\"}, \"mask\": [\"hazard\", \"cards\"]}]", "[]"),
+                FILE.replace("[{\"text\": {\"en\": \"Sees no hazard\"}, \"mask\": [\"hazard\", \"cards\"], \"belief\": [\"paranoid\"]}]",
+                        "[]"),
                 FILE.replace("{\"en\": \"Tester\", \"ru\": \"Тестер\"}", "{\"ru\": \"Тестер\"}"))) {
             assertThrows(JsonException.class, () -> read(broken), broken);
         }

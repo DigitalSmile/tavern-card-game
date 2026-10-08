@@ -1,5 +1,6 @@
 package io.github.digitalsmile.gwent.ai.agent;
 
+import io.github.digitalsmile.gwent.ai.belief.Belief;
 import io.github.digitalsmile.gwent.ai.eval.Evaluator;
 import io.github.digitalsmile.gwent.ai.eval.Weights;
 import io.github.digitalsmile.gwent.ai.habit.Prior;
@@ -34,12 +35,14 @@ public final class SearchAgent implements Agent {
     /// @param prior    its deck's Habits
     /// @param budget   iterations, noise, prior strength, time cap
     /// @param risk     appetite for variance, `-1` to `1`
+    /// @param belief   what it believes the opponent's unknown cards are
     public record Settings(Weights weights, PassPolicy pass, MulliganPolicy mulligan, ActionFilter filter,
-                           Prior prior, Budget budget, double risk) {
+                           Prior prior, Budget budget, double risk, Belief belief) {
 
-        /// A plain search: tier 1's weights and rules, no Habits, [Budget#DEFAULT].
+        /// A plain search: tier 1's weights and rules, no Habits, [Budget#DEFAULT], what is really
+        /// left of the opponent's cards.
         public static final Settings DEFAULT = new Settings(Weights.DEFAULT, PassPolicy.DEFAULT,
-                MulliganPolicy.DEFAULT, ActionFilter.NONE, Prior.NONE, Budget.DEFAULT, 0);
+                MulliganPolicy.DEFAULT, ActionFilter.NONE, Prior.NONE, Budget.DEFAULT, 0, Belief.EXACT);
 
         public Settings {
             Objects.requireNonNull(weights, "weights");
@@ -48,11 +51,17 @@ public final class SearchAgent implements Agent {
             Objects.requireNonNull(filter, "filter");
             Objects.requireNonNull(prior, "prior");
             Objects.requireNonNull(budget, "budget");
+            Objects.requireNonNull(belief, "belief");
         }
 
         /// These settings with `value`.
         public Settings withBudget(Budget value) {
-            return new Settings(weights, pass, mulligan, filter, prior, value, risk);
+            return new Settings(weights, pass, mulligan, filter, prior, value, risk, belief);
+        }
+
+        /// These settings with `value`.
+        public Settings withBelief(Belief value) {
+            return new Settings(weights, pass, mulligan, filter, prior, budget, risk, value);
         }
     }
 
@@ -65,7 +74,7 @@ public final class SearchAgent implements Agent {
     public SearchAgent(Engine engine, long seed, Settings settings, LongSupplier clock) {
         this.settings = Objects.requireNonNull(settings, "settings");
         this.search = new TreeSearch(engine, new Evaluator(settings.weights()), settings.pass(), settings.filter(),
-                settings.prior(), settings.budget(), settings.risk());
+                settings.prior(), settings.budget(), settings.risk(), settings.belief());
         this.rng = Pcg32.seeded(seed);
         this.clock = clock;
     }

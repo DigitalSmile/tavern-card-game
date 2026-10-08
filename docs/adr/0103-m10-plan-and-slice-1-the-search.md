@@ -69,7 +69,7 @@ Game-flow 2.1 gives the selection rule, `score(a) = Q(a) + c · sqrt(ln N / n(a)
 
 ### Measurements
 
-The roster's decks, a Northern Realms deck against a Nilfgaard one rotating with the pair, both seats each (64 matches a line, so ±6 % is noise; a throwaway probe, not kept):
+The roster's decks, a Northern Realms deck against a Nilfgaard one rotating with the pair, both seats each (64 matches a line: one standard error is about 6 %, so only a difference of about 12 % is clear; a throwaway probe, not kept):
 
 | Search | Against | Score | Elo |
 |---|---|---|---|
