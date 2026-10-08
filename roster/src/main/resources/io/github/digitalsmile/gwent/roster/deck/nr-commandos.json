@@ -7,8 +7,28 @@
   },
   "plan": "r1-tempo-bleed",
   "habits": [
-    "Bronze Soldier engines first",
-    "Mobilization on the best one"
+    {
+      "text": "Bronze Soldier engines first",
+      "leans": [
+        {
+          "move": "play",
+          "category": [
+            "Soldier"
+          ],
+          "color": "bronze",
+          "weight": 0.3
+        }
+      ]
+    },
+    {
+      "text": "Mobilization on the best one",
+      "leans": [
+        {
+          "move": "leader",
+          "weight": 0.2
+        }
+      ]
+    }
   ],
   "leader": {
     "card": 200170,

@@ -17,6 +17,7 @@ import io.github.digitalsmile.gwent.ai.character.rule.PassWhenAheadAfterTheirPas
 import io.github.digitalsmile.gwent.ai.character.rule.RisingProvision;
 import io.github.digitalsmile.gwent.ai.character.rule.SignatureRule;
 import io.github.digitalsmile.gwent.ai.character.rule.StopAtCardParity;
+import io.github.digitalsmile.gwent.ai.tree.Budget;
 import io.github.digitalsmile.gwent.json.JsonException;
 import io.github.digitalsmile.gwent.json.JsonObject;
 import io.github.digitalsmile.gwent.json.JsonValue;
@@ -39,11 +40,13 @@ import java.util.Set;
 ///   "signature": [{"text": {"en": "Never passes first in Round 1", "ru": "…"},
 ///                  "rule": "never-pass-first", "round": 1}],
 ///   "flaws": [{"text": {"en": "Tilt: every gold he loses raises risk", "ru": "…"}}],
-///   "memory": ["pass-point"]
+///   "memory": ["pass-point"],
+///   "budget": {"iterations": 600, "noise": 2.0}
 /// }
 /// ```
 ///
-/// A Value left out is neutral. A Signature rule without `rule`, and a Flaw without `mask`, wait for
+/// A Value left out is neutral. A Budget, or any of its `iterations`, `noise`, `prior` and `depth`,
+/// left out is the Tier's ([StrengthTier#budget]). A Signature rule without `rule`, and a Flaw without `mask`, wait for
 /// M10. The rules' words and their parameters:
 ///
 /// | `rule` | Parameters |
@@ -71,10 +74,11 @@ public final class CharacterFile {
             var flaws = root.array("flaws").map(entry -> flaw(entry.asObject()));
             var memory = root.has("memory") ? root.array("memory").map(key -> MemoryKey.parse(key.asText()))
                     : List.<MemoryKey>of();
+            var tier = StrengthTier.parse(root.string("tier"));
             return new CharacterProfile(id, text(root.object("name")), text(root.object("title")),
-                    Origin.parse(root.string("origin")), StrengthTier.parse(root.string("tier")), deck,
+                    Origin.parse(root.string("origin")), tier, deck,
                     values(root.has("values") ? root.object("values") : JsonObject.builder().build()), signature, flaws,
-                    memory);
+                    memory, root.has("budget") ? budget(root.object("budget"), tier.budget()) : tier.budget());
         } catch (IllegalArgumentException e) {
             throw new JsonException("not a Character file: " + e.getMessage(), e);
         }
@@ -96,6 +100,17 @@ public final class CharacterFile {
         return new Values(number(values, "tempo", neutral.tempo()), number(values, "cards", neutral.cards()),
                 number(values, "engine", neutral.engine()), number(values, "answers", neutral.answers()),
                 number(values, "finisher", neutral.finisher()), number(values, "risk", neutral.risk()));
+    }
+
+    private static Budget budget(JsonObject budget, Budget base) {
+        for (var key : budget.members().keySet()) {
+            if (!List.of("iterations", "noise", "prior", "depth").contains(key)) {
+                throw new JsonException("no Budget field " + key);
+            }
+        }
+        return new Budget(budget.has("iterations") ? budget.integer("iterations") : base.iterations(),
+                number(budget, "noise", base.noise()), number(budget, "prior", base.prior()),
+                budget.has("depth") ? budget.integer("depth") : base.depth(), base.timeCap());
     }
 
     private static double number(JsonObject object, String key, double fallback) {

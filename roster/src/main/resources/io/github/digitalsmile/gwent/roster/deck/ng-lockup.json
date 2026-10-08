@@ -7,8 +7,41 @@
   },
   "plan": "cards-first",
   "habits": [
-    "Lock engines",
-    "Punish locked units"
+    {
+      "text": "Lock engines",
+      "leans": [
+        {
+          "move": "play",
+          "keyword": [
+            "lock"
+          ],
+          "weight": 0.2
+        },
+        {
+          "move": "target-enemy",
+          "keyword": [
+            "order",
+            "cooldown",
+            "zeal",
+            "charge"
+          ],
+          "weight": 0.3
+        }
+      ]
+    },
+    {
+      "text": "Punish locked units",
+      "leans": [
+        {
+          "move": "play",
+          "keyword": [
+            "deathblow",
+            "seize"
+          ],
+          "weight": 0.2
+        }
+      ]
+    }
   ],
   "leader": {
     "card": 200162,

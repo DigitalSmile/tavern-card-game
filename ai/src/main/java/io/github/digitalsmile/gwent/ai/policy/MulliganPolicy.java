@@ -1,9 +1,13 @@
 package io.github.digitalsmile.gwent.ai.policy;
 
+import io.github.digitalsmile.gwent.rules.action.Action;
+import io.github.digitalsmile.gwent.rules.action.Action.EndMulligan;
+import io.github.digitalsmile.gwent.rules.action.Action.Mulligan;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.OptionalInt;
 
@@ -23,6 +27,19 @@ import java.util.OptionalInt;
 public record MulliganPolicy(double powerWeight, double duplicatePenalty, double margin) {
 
     public static final MulliganPolicy DEFAULT = new MulliganPolicy(0.25, 2, 0.5);
+
+    /// The mulligan action of `me` among `legal`: a [Mulligan] of the card [#pick] chooses, or
+    /// [EndMulligan].
+    public Action choose(GameState state, int me, List<Action> legal) {
+        var allowed = new ArrayList<Integer>();
+        for (var action : legal) {
+            if (action instanceof Mulligan(int id)) {
+                allowed.add(id);
+            }
+        }
+        var pick = pick(state, me, allowed);
+        return pick.isPresent() ? new Mulligan(pick.getAsInt()) : new EndMulligan();
+    }
 
     /// The hand card to mulligan, or empty to end the mulligan. Only cards in `allowed` (the
     /// instances the rules let `me` mulligan now) are considered.

@@ -7,8 +7,34 @@
   },
   "plan": "r1-all-in",
   "habits": [
-    "Cooldown engines on one row",
-    "Stockpile on that row"
+    {
+      "text": "Cooldown engines on one row",
+      "leans": [
+        {
+          "move": "play",
+          "keyword": [
+            "cooldown"
+          ],
+          "weight": 0.3
+        },
+        {
+          "move": "order",
+          "keyword": [
+            "cooldown"
+          ],
+          "weight": 0.2
+        }
+      ]
+    },
+    {
+      "text": "Stockpile on that row",
+      "leans": [
+        {
+          "move": "leader",
+          "weight": 0.2
+        }
+      ]
+    }
   ],
   "leader": {
     "card": 202148,

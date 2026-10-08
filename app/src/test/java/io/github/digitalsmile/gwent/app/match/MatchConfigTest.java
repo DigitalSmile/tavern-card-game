@@ -1,11 +1,15 @@
 package io.github.digitalsmile.gwent.app.match;
 
+import io.github.digitalsmile.gwent.ai.agent.SearchAgent;
 import io.github.digitalsmile.gwent.ai.agent.Tier;
 import io.github.digitalsmile.gwent.roster.character.Roster;
 import io.github.digitalsmile.gwent.roster.dossier.Dossier;
+import io.github.digitalsmile.gwent.rules.engine.Engine;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -28,9 +32,18 @@ class MatchConfigTest {
     void aCharacterIsAnOpponent() {
         var zyvik = Roster.standard().find("zyvik").orElseThrow();
         var config = MatchConfig.tier1(42).withOpponent(Opponent.of(zyvik));
-        assertEquals(new Opponent.OfCharacter(zyvik, Dossier.EMPTY), config.opponent());
+        assertEquals(new Opponent.OfCharacter(zyvik, Dossier.EMPTY, 1), config.opponent());
         assertEquals("zyvik (T2)", config.opponent().describe());
         assertEquals("tier 1", Opponent.of(Tier.LOOKAHEAD).describe());
         assertEquals(Tier.RANDOM, Opponent.of(Tier.RANDOM).agents());
+    }
+
+    @Test
+    void aCharacterThinksAsHardAsItIsAsked() {
+        var zyvik = Roster.standard().find("zyvik").orElseThrow();
+        assertEquals(new Opponent.OfCharacter(zyvik, Dossier.EMPTY, 0.1), Opponent.of(zyvik).thinking(0.5).thinking(0.2));
+        assertEquals(Opponent.of(Tier.SEARCH), Opponent.of(Tier.SEARCH).thinking(0.1), "a tier thinks as it does");
+        assertInstanceOf(SearchAgent.class, Opponent.of(zyvik).agents().create(new Engine(), 1));
+        assertThrows(IllegalArgumentException.class, () -> Opponent.of(zyvik).thinking(0));
     }
 }

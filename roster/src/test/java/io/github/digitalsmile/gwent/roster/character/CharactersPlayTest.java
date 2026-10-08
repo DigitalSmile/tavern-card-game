@@ -9,6 +9,7 @@ import io.github.digitalsmile.gwent.host.match.MatchHost;
 import io.github.digitalsmile.gwent.host.seat.CharacterOccupant;
 import io.github.digitalsmile.gwent.host.seat.Seat;
 import io.github.digitalsmile.gwent.roster.deck.DeckPool;
+import io.github.digitalsmile.gwent.roster.dossier.Dossier;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
 import io.github.digitalsmile.gwent.rules.engine.MatchSetup;
 import io.github.digitalsmile.gwent.rules.invariant.InvariantChecker;
@@ -23,10 +24,14 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/// Every Character plays whole matches in a Character Seat on a Match Host (ADR 0099), from either
-/// Seat, against a random player on the other faction's starter: the match ends, its replay reaches
-/// the live hash, and every action the Character took is one its Signature rules allow.
+/// Every Character plays whole matches in a Character Seat on a Match Host (ADR 0099), with the search
+/// (ADR 0103), from either Seat, against a random player on the other faction's starter: the match
+/// ends, its replay reaches the live hash, and every action the Character took is one its Signature
+/// rules allow.
 class CharactersPlayTest {
+
+    /// The rules and the replays are checked, not the strength: a twentieth of each Budget.
+    private static final double EFFORT = 0.05;
 
     @Test
     void everyCharacterPlaysWithinItsRulesFromEitherSeat() {
@@ -43,7 +48,8 @@ class CharactersPlayTest {
                 seed++;
                 var label = character.id() + " in the " + seat + " Seat (seed " + seed + ")";
                 try {
-                    var audited = audited(character, character.agent(engine, seed), failures, label);
+                    var agent = character.agent(engine, seed, Dossier.EMPTY, EFFORT, null);
+                    var audited = audited(character, agent, failures, label);
                     var mine = character.deck().deck(data.pool());
                     var theirs = other.deck(data.pool());
                     var setup = seat == Seat.FIRST ? new MatchSetup(RuleSet.STANDARD, seed, mine, theirs)

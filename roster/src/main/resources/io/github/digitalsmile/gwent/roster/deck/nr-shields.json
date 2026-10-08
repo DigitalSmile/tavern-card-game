@@ -7,8 +7,31 @@
   },
   "plan": "r1-cheap-long-r3",
   "habits": [
-    "Shield an engine before it acts",
-    "Heal before boost"
+    {
+      "text": "Shield an engine before it acts",
+      "leans": [
+        {
+          "move": "play",
+          "keyword": [
+            "shield"
+          ],
+          "weight": 0.3
+        }
+      ]
+    },
+    {
+      "text": "Heal before boost",
+      "leans": [
+        {
+          "move": "play",
+          "keyword": [
+            "heal",
+            "vitality"
+          ],
+          "weight": 0.2
+        }
+      ]
+    }
   ],
   "leader": {
     "card": 201595,

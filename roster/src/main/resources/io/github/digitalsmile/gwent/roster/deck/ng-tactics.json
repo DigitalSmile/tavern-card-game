@@ -7,8 +7,46 @@
   },
   "plan": "cards-first",
   "habits": [
-    "Spies once the opponent has committed",
-    "Seize the best engine in reach"
+    {
+      "text": "Spies once the opponent has committed",
+      "leans": [
+        {
+          "move": "play",
+          "keyword": [
+            "spying",
+            "disloyal"
+          ],
+          "rounds": [
+            2,
+            3
+          ],
+          "weight": 0.3
+        },
+        {
+          "move": "play",
+          "keyword": [
+            "spying",
+            "disloyal"
+          ],
+          "rounds": [
+            1
+          ],
+          "weight": -0.2
+        }
+      ]
+    },
+    {
+      "text": "Seize the best engine in reach",
+      "leans": [
+        {
+          "move": "play",
+          "keyword": [
+            "seize"
+          ],
+          "weight": 0.3
+        }
+      ]
+    }
   ],
   "leader": {
     "card": 202118,

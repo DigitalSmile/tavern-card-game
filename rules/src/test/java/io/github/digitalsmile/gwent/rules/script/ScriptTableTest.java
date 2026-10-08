@@ -89,6 +89,20 @@ class ScriptTableTest {
     }
 
     @Test
+    void zoneMasksAnswerReactionsOffTheBoard() {
+        var table = ScriptTable.of(CardScripts.of(Map.of(1, DEPLOY, 2, REACTOR)));
+        assertTrue(table.reactsIn(2, Zone.HAND, Reaction.UNIT_PLAYED));
+        assertFalse(table.reactsIn(2, Zone.DECK, Reaction.UNIT_PLAYED), "only from the hand");
+        assertFalse(table.reactsIn(2, Zone.HAND, Reaction.BOOSTED), "a board reaction is not a hand reaction");
+        assertFalse(table.reactsIn(2, Zone.MELEE, Reaction.BOOSTED), "rows are reactsTo's");
+        assertFalse(table.reactsIn(1, Zone.HAND, Reaction.UNIT_PLAYED));
+        assertFalse(table.reactsIn(3, Zone.HAND, Reaction.UNIT_PLAYED), "no script, no reaction");
+        assertTrue(table.heardIn(Zone.HAND, Reaction.UNIT_PLAYED));
+        assertFalse(table.heardIn(Zone.HAND, Reaction.BOOSTED));
+        assertFalse(table.heardIn(Zone.GRAVEYARD, Reaction.UNIT_PLAYED));
+    }
+
+    @Test
     void anEmptyTableHasNoScripts() {
         var table = ScriptTable.of(CardScripts.NONE);
         assertEquals(0, table.size());

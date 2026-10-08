@@ -7,8 +7,29 @@
   },
   "plan": "adaptive",
   "habits": [
-    "Tutor the answer needed",
-    "Mages and spells as answers"
+    {
+      "text": "Tutor the answer needed",
+      "leans": [
+        {
+          "move": "play",
+          "type": "special",
+          "weight": 0.2
+        }
+      ]
+    },
+    {
+      "text": "Mages and spells as answers",
+      "leans": [
+        {
+          "move": "play",
+          "category": [
+            "Mage",
+            "Spell"
+          ],
+          "weight": 0.3
+        }
+      ]
+    }
   ],
   "leader": {
     "card": 202187,

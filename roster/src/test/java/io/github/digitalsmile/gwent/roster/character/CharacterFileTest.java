@@ -4,6 +4,7 @@ import io.github.digitalsmile.gwent.ai.character.Mask;
 import io.github.digitalsmile.gwent.ai.character.Values;
 import io.github.digitalsmile.gwent.ai.character.rule.NoLeaderBefore;
 import io.github.digitalsmile.gwent.ai.character.rule.PassAtLead;
+import io.github.digitalsmile.gwent.ai.tree.Budget;
 import io.github.digitalsmile.gwent.json.JsonException;
 import io.github.digitalsmile.gwent.json.io.JsonReader;
 import io.github.digitalsmile.gwent.roster.deck.DeckPool;
@@ -12,12 +13,14 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CharacterFileTest {
 
@@ -28,7 +31,7 @@ class CharacterFileTest {
              "signature": [{"text": {"en": "Banks a lead"}, "rule": "pass-at-lead", "round": 1, "lead": 12},
                            {"text": {"en": "Thinks ahead"}}],
              "flaws": [{"text": {"en": "Sees no hazard"}, "mask": ["hazard", "cards"]}],
-             "memory": ["max-burst", "pass-point"]}
+             "memory": ["max-burst", "pass-point"], "budget": {"iterations": 600, "depth": 3}}
             """;
 
     private static CharacterProfile read(String json) {
@@ -50,6 +53,17 @@ class CharacterFileTest {
         assertEquals(Set.of(Mask.HAZARD, Mask.CARDS), character.flaws().getFirst().masked());
         assertEquals(List.of(MemoryKey.MAX_BURST, MemoryKey.PASS_POINT), character.memory());
         assertEquals(List.of(new PassAtLead(1, 12)), character.persona().filters());
+        var t3 = StrengthTier.T3.budget();
+        assertEquals(new Budget(600, t3.noise(), t3.prior(), 3, t3.timeCap()), character.budget(),
+                "the rest is the Tier's");
+        assertEquals(Optional.of(character.budget()), character.persona().budget());
+        assertEquals(character.deck().prior(), character.persona().prior());
+    }
+
+    @Test
+    void withoutABudgetTheTiersIsTaken() {
+        assertEquals(StrengthTier.T3.budget(), read(FILE.replace(", \"budget\": {\"iterations\": 600, \"depth\": 3}", ""))
+                .budget());
     }
 
     @Test
@@ -71,6 +85,8 @@ class CharacterFileTest {
                 FILE.replace("\"hazard\", \"cards\"", "\"answers\""),
                 FILE.replace("\"max-burst\"", "\"pass-point\""),
                 FILE.replace("\"max-burst\"", "\"luck\""),
+                FILE.replace("\"depth\": 3", "\"depth\": 0"),
+                FILE.replace("\"depth\"", "\"width\""),
                 FILE.replace("{\"text\": {\"en\": \"Thinks ahead\"}}",
                         "{\"text\": {\"en\": \"A\"}}, {\"text\": {\"en\": \"B\"}}"),
                 FILE.replace("[{\"text\": {\"en\": \"Sees no hazard\"}, \"mask\": [\"hazard\", \"cards\"]}]", "[]"),
@@ -96,5 +112,23 @@ class CharacterFileTest {
     void aTierReadsBackFromItsName(StrengthTier tier) {
         assertEquals(tier, StrengthTier.parse(tier.name()));
         assertEquals(tier.ordinal() + 1, tier.number());
+    }
+
+    @Test
+    void theTiersThinkHarderUpTheLadder() {
+        // game-flow 2.3's starting values, each Tier above the one below
+        assertEquals(new Budget(150, 3.0, 0.9).capped(Duration.ofMillis(1500)), StrengthTier.T1.budget());
+        var tiers = StrengthTier.values();
+        for (int i = 1; i < tiers.length; i++) {
+            var lower = tiers[i - 1].budget();
+            var higher = tiers[i].budget();
+            assertTrue(higher.iterations() > lower.iterations(), tiers[i].name());
+            assertTrue(higher.noise() <= lower.noise() && higher.prior() <= lower.prior(), tiers[i].name());
+            assertTrue(higher.depth() >= lower.depth(), tiers[i].name());
+        }
+        assertEquals(Optional.of(Duration.ofMillis(1500)), StrengthTier.T3.budget().timeCap());
+        assertEquals(Optional.of(Duration.ofSeconds(3)), StrengthTier.T4.budget().timeCap());
+        assertEquals(150, StrengthTier.T1.budget().iterations());
+        assertEquals(15_000, StrengthTier.T4.budget().iterations());
     }
 }

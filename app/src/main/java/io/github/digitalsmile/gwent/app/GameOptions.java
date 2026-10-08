@@ -42,10 +42,12 @@ import java.util.OptionalLong;
 /// @param windowed open in a window of the game's size (`--windowed`), not fullscreen nor maximized
 ///                 (ADR 0081), whatever the stored display mode; also when Goldberry's launcher is asked
 ///                 for frames, a capture or a size, so captures keep their size
+/// @param think    the factor on every Character's iterations (`--think=0.05`, ADR 0103): tests and
+///                 captures that play whole matches against Characters think less; 1 by default
 public record GameOptions(boolean spike, OptionalLong seed, Tier tier, Duration aiPace, OptionalDouble speed,
                           boolean autoplay, Optional<Language> language, Optional<CardStyle> cards,
                           Optional<PremiumPolicy> premium, Optional<Quality> quality, OptionalInt samples,
-                          Optional<Lab> lab, boolean windowed) {
+                          Optional<Lab> lab, boolean windowed, double think) {
 
     /// The VFX lab's options (ADR 0071).
     ///
@@ -75,6 +77,7 @@ public record GameOptions(boolean spike, OptionalLong seed, Tier tier, Duration 
     static final String LAB_CARD = "--lab-card=";
     static final String LAB_ENTRIES = "--lab-entries=";
     static final String WINDOWED = "--windowed";
+    static final String THINK = "--think=";
     /// Goldberry's launcher options that ask for a window of a known size.
     static final List<String> LAUNCHER_SIZED = List.of("--frames=", "--capture=", "--size=");
 
@@ -96,6 +99,9 @@ public record GameOptions(boolean spike, OptionalLong seed, Tier tier, Duration 
             } catch (IllegalArgumentException e) {
                 throw new IllegalArgumentException("--msaa takes 1, 2, 4 or 8, not " + samples.getAsInt(), e);
             }
+        }
+        if (!(think > 0 && think <= 16)) {
+            throw new IllegalArgumentException("--think takes a factor above 0 and at most 16, not " + think);
         }
         if (aiPace.isNegative()) {
             throw new IllegalArgumentException("--ai-pace takes milliseconds, not " + aiPace.toMillis());
@@ -133,6 +139,7 @@ public record GameOptions(boolean spike, OptionalLong seed, Tier tier, Duration 
         var labCard = OptionalInt.empty();
         var labEntries = Optional.<Path>empty();
         var windowed = false;
+        var think = 1.0;
         for (var arg : args) {
             if (arg.equals(WINDOWED) || LAUNCHER_SIZED.stream().anyMatch(arg::startsWith)) {
                 windowed = true;
@@ -144,6 +151,12 @@ public record GameOptions(boolean spike, OptionalLong seed, Tier tier, Duration 
                 labCard = OptionalInt.of(Math.toIntExact(number(arg, LAB_CARD)));
             } else if (arg.startsWith(LAB_ENTRIES)) {
                 labEntries = Optional.of(Path.of(arg.substring(LAB_ENTRIES.length())));
+            } else if (arg.startsWith(THINK)) {
+                try {
+                    think = Double.parseDouble(arg.substring(THINK.length()));
+                } catch (NumberFormatException e) {
+                    throw new IllegalArgumentException(THINK + " takes a number: " + arg, e);
+                }
             } else if (arg.startsWith(SPEED)) {
                 try {
                     speed = OptionalDouble.of(Double.parseDouble(arg.substring(SPEED.length())));
@@ -173,7 +186,7 @@ public record GameOptions(boolean spike, OptionalLong seed, Tier tier, Duration 
         var labOptions = lab || labCard.isPresent() || labEntries.isPresent()
                 ? Optional.of(new Lab(labCard, labEntries)) : Optional.<Lab>empty();
         return new GameOptions(spike, seed, tier, pace, speed, autoplay, language, cards, premium, quality, samples,
-                labOptions, windowed);
+                labOptions, windowed, think);
     }
 
     private static long number(String arg, String prefix) {

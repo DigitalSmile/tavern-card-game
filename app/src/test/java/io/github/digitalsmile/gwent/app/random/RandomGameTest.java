@@ -48,7 +48,7 @@ class RandomGameTest {
         var zyvik = Roster.standard().find("zyvik").orElseThrow();
         var mine = DeckPool.standard().find("ng-soldiers").orElseThrow();
         var session = MatchSession.of(DATA, mine.deck(DATA.pool()), zyvik.deck().deck(DATA.pool()),
-                MatchConfig.tier1(seed).withOpponent(Opponent.of(zyvik)).withAutoplay(true));
+                MatchConfig.tier1(seed).withOpponent(Opponent.of(zyvik).thinking(0.05)).withAutoplay(true));
         for (int i = 0; i < 2000 && !session.isOver(); i++) {
             var turn = session.aiTurn();
             session.answer(turn.revision(), turn.search().get());

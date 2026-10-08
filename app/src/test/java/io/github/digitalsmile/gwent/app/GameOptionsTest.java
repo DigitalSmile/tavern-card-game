@@ -46,7 +46,8 @@ class GameOptionsTest {
     @Test
     void everyOptionParses() {
         var options = GameOptions.parse("--spike", "--seed=42", "--ai=random", "--ai-pace=50", "--speed=1.5", "--autoplay",
-                "--lang=ru", "--cards=simple", "--premium=focused", "--msaa=1", "--frames=400", "--capture=board.png");
+                "--lang=ru", "--cards=simple", "--premium=focused", "--msaa=1", "--frames=400", "--capture=board.png",
+                "--think=0.05");
         assertTrue(options.spike());
         assertEquals(OptionalLong.of(42), options.seed());
         assertEquals(Tier.RANDOM, options.tier());
@@ -58,6 +59,9 @@ class GameOptionsTest {
         assertEquals(Optional.of(PremiumPolicy.FOCUSED), options.premium());
         assertEquals(1, options.quality(Settings.DEFAULT.withQuality(Quality.parse("high").tier())).samples(),
                 "over the tier's");
+        assertEquals(0.05, options.think());
+        assertEquals(1, GameOptions.parse().think(), "the Characters think in full by default");
+        assertEquals(Tier.SEARCH, GameOptions.parse("--ai=2").tier());
     }
 
     @Test
@@ -73,7 +77,9 @@ class GameOptionsTest {
     @Test
     void badValuesAreRefused() {
         assertThrows(IllegalArgumentException.class, () -> GameOptions.parse("--seed=x"));
-        assertThrows(IllegalArgumentException.class, () -> GameOptions.parse("--ai=2"));
+        assertThrows(IllegalArgumentException.class, () -> GameOptions.parse("--ai=3"));
+        assertThrows(IllegalArgumentException.class, () -> GameOptions.parse("--think=0"));
+        assertThrows(IllegalArgumentException.class, () -> GameOptions.parse("--think=lots"));
         assertThrows(IllegalArgumentException.class, () -> GameOptions.parse("--ai-pace=-1"));
         assertThrows(IllegalArgumentException.class, () -> GameOptions.parse("--speed=3"));
         assertThrows(IllegalArgumentException.class, () -> GameOptions.parse("--speed=fast"));

@@ -227,7 +227,7 @@ class FlowScreenTest {
         var zyvik = Roster.standard().find("zyvik").orElseThrow();
         var mine = DeckPool.standard().find("nr-commandos").orElseThrow();
         var session = MatchSession.of(data, mine.deck(data.pool()), zyvik.deck().deck(data.pool()),
-                MatchConfig.tier1(8).withOpponent(Opponent.of(zyvik)).withAutoplay(true));
+                MatchConfig.tier1(8).withOpponent(Opponent.of(zyvik).thinking(0.05)).withAutoplay(true));
         for (int i = 0; i < actions; i++) {
             var turn = session.aiTurn();
             session.answer(turn.revision(), turn.search().get());

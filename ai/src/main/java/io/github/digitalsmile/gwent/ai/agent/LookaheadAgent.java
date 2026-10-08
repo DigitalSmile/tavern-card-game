@@ -8,15 +8,12 @@ import io.github.digitalsmile.gwent.ai.policy.PassPolicy;
 import io.github.digitalsmile.gwent.ai.sampling.Determinizer;
 import io.github.digitalsmile.gwent.ai.search.TurnSearch;
 import io.github.digitalsmile.gwent.rules.action.Action;
-import io.github.digitalsmile.gwent.rules.action.Action.EndMulligan;
-import io.github.digitalsmile.gwent.rules.action.Action.Mulligan;
 import io.github.digitalsmile.gwent.rules.action.Action.Pass;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
 import io.github.digitalsmile.gwent.rules.random.Pcg32;
 import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Phase;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.OptionalInt;
@@ -99,7 +96,7 @@ public final class LookaheadAgent implements Agent {
         }
         int me = state.activePlayer();
         if (state.phase() == Phase.MULLIGAN) {
-            return mulligan(state, me, legalActions);
+            return settings.mulligan().choose(state, me, legalActions);
         }
         var allowed = settings.filter().apply(state, me, legalActions);
         if (allowed.size() == 1) {
@@ -124,16 +121,5 @@ public final class LookaheadAgent implements Agent {
             memory = new TurnSearch.Memory();
         }
         return search.search(Determinizer.sample(state, me, Pcg32.seeded(turnSeed)), me, memory);
-    }
-
-    private Action mulligan(GameState state, int me, List<Action> legalActions) {
-        var allowed = new ArrayList<Integer>();
-        for (var action : legalActions) {
-            if (action instanceof Mulligan(int id)) {
-                allowed.add(id);
-            }
-        }
-        var pick = settings.mulligan().pick(state, me, allowed);
-        return pick.isPresent() ? new Mulligan(pick.getAsInt()) : new EndMulligan();
     }
 }

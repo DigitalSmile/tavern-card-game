@@ -7,8 +7,27 @@
   },
   "plan": "r1-cheap-long-r3",
   "habits": [
-    "Grace units first",
-    "Royal Inspiration on a Grace trigger"
+    {
+      "text": "Grace units first",
+      "leans": [
+        {
+          "move": "play",
+          "keyword": [
+            "grace"
+          ],
+          "weight": 0.4
+        }
+      ]
+    },
+    {
+      "text": "Royal Inspiration on a Grace trigger",
+      "leans": [
+        {
+          "move": "leader",
+          "weight": 0.1
+        }
+      ]
+    }
   ],
   "leader": {
     "card": 202116,

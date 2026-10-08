@@ -15,6 +15,8 @@ class TierTest {
         assertEquals(Tier.RANDOM, Tier.parse(" 0 "));
         assertEquals(Tier.LOOKAHEAD, Tier.parse("LookAhead"));
         assertEquals(Tier.LOOKAHEAD, Tier.parse("1"));
+        assertEquals(Tier.SEARCH, Tier.parse("Search"));
+        assertEquals(Tier.SEARCH, Tier.parse("2"));
         assertThrows(IllegalArgumentException.class, () -> Tier.parse("mcts"));
     }
 
@@ -23,6 +25,8 @@ class TierTest {
         var engine = new Engine();
         assertInstanceOf(RandomAgent.class, Tier.RANDOM.create(engine, 1));
         assertInstanceOf(LookaheadAgent.class, Tier.LOOKAHEAD.create(engine, 1));
+        assertInstanceOf(SearchAgent.class, Tier.SEARCH.create(engine, 1));
         assertEquals(1, Tier.LOOKAHEAD.number());
+        assertEquals(2, Tier.SEARCH.number());
     }
 }

@@ -7,8 +7,29 @@
   },
   "plan": "r1-cheap-long-r3",
   "habits": [
-    "Statuses on one enemy row",
-    "Imposter on the best locked target"
+    {
+      "text": "Statuses on one enemy row",
+      "leans": [
+        {
+          "move": "play",
+          "keyword": [
+            "bleeding",
+            "poison",
+            "lock"
+          ],
+          "weight": 0.3
+        }
+      ]
+    },
+    {
+      "text": "Imposter on the best locked target",
+      "leans": [
+        {
+          "move": "leader",
+          "weight": 0.2
+        }
+      ]
+    }
   ],
   "leader": {
     "card": 202573,

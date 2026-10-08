@@ -2,8 +2,16 @@ package io.github.digitalsmile.gwent.ai.character;
 
 import io.github.digitalsmile.gwent.ai.agent.Agent;
 import io.github.digitalsmile.gwent.ai.agent.LookaheadAgent;
+import io.github.digitalsmile.gwent.ai.agent.SearchAgent;
 import io.github.digitalsmile.gwent.ai.character.rule.NeverDryPass;
 import io.github.digitalsmile.gwent.ai.character.rule.NoGoldIn;
+import io.github.digitalsmile.gwent.ai.habit.CardTest;
+import io.github.digitalsmile.gwent.ai.habit.Habit;
+import io.github.digitalsmile.gwent.ai.habit.Lean;
+import io.github.digitalsmile.gwent.ai.habit.Move;
+import io.github.digitalsmile.gwent.ai.habit.Prior;
+import io.github.digitalsmile.gwent.ai.policy.PassPolicy;
+import io.github.digitalsmile.gwent.ai.tree.Budget;
 import io.github.digitalsmile.gwent.rules.action.Action.Pass;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
 import io.github.digitalsmile.gwent.rules.engine.MatchSetup;
@@ -14,11 +22,13 @@ import io.github.digitalsmile.gwent.rules.state.GameState;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 import static io.github.digitalsmile.gwent.rules.fixture.TestCards.unit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PersonaTest {
@@ -44,6 +54,39 @@ class PersonaTest {
         var persona = play(3, Persona.NEUTRAL.agent(engine, 1), new LookaheadAgent(engine, 2));
         var plain = play(3, new LookaheadAgent(engine, 1), new LookaheadAgent(engine, 2));
         assertEquals(plain.hash(), persona.hash());
+    }
+
+    @Test
+    void aBudgetSeatsTheSearch() {
+        var prior = Prior.of(List.of(new Habit("anything", List.of(new Lean(Move.PLAY, CardTest.ANY, 0.2)))));
+        var budget = new Budget(120, 1, 0.8);
+        var persona = new Persona(new Values(1.4, 1, 1, 1, 1, 0.5), Set.of(Mask.CARDS), List.of(new NeverDryPass()),
+                prior, Optional.of(budget));
+        var settings = persona.search(SearchAgent.Settings.DEFAULT);
+        assertEquals(0, settings.weights().card());
+        assertEquals(1.4, settings.weights().tempo(), 1e-9);
+        assertEquals(persona.values().pass(PassPolicy.DEFAULT), settings.pass());
+        assertEquals(prior, settings.prior());
+        assertEquals(budget, settings.budget());
+        assertEquals(0.5, settings.risk());
+        var state = Given.state().hand(0, unit(1, 3)).build();
+        assertFalse(settings.filter().apply(state, 0, engine.legalActions(state)).contains(new Pass()));
+        assertInstanceOf(SearchAgent.class, persona.agent(engine, 1));
+        assertInstanceOf(LookaheadAgent.class, Persona.NEUTRAL.agent(engine, 1), "no Budget: tier 1");
+        assertEquals(Optional.of(new Budget(10, 0, 0)), Persona.NEUTRAL.withBudget(new Budget(10, 0, 0)).budget());
+    }
+
+    @Test
+    void aCharacterOnTheSearchPlaysWholeMatchesWithinItsRules() {
+        var persona = new Persona(new Values(1, 1, 1, 1, 1, 0), Set.of(), List.of(new NeverDryPass()), Prior.NONE,
+                Optional.of(new Budget(60, 2, 0.5)));
+        var rule = new NeverDryPass();
+        Agent audited = (state, legal) -> {
+            var action = persona.agent(engine, 5).choose(state, legal);
+            assertTrue(rule.apply(state, state.activePlayer(), legal).contains(action), action::toString);
+            return action;
+        };
+        assertTrue(play(6, audited, new LookaheadAgent(engine, 2)).isOver());
     }
 
     @Test

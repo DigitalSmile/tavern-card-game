@@ -146,6 +146,7 @@ import io.github.digitalsmile.gwent.rules.status.Status;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
@@ -176,7 +177,9 @@ public final class EffectResolver {
             CardScripts.checkInfusion(id);
             infusions[id] = script;
         });
-        this.infusionZones = CardScripts.reactionZones(scripts.infusions().values());
+        // an EnumSet: `contains` runs for every zone after every event (ADR 0103)
+        this.infusionZones = EnumSet.noneOf(Zone.class);
+        infusionZones.addAll(CardScripts.reactionZones(scripts.infusions().values()));
     }
 
     /// The script of an instance's card, if it has one.
@@ -435,18 +438,19 @@ public final class EffectResolver {
         }
         for (int side = 0; side < GameState.PLAYERS; side++) {
             for (var zone : CardScript.REACTION_ZONES) {
-                if (!zones.contains(zone) && !infusionZones.contains(zone)) {
+                boolean scripted = scripts.heardIn(zone, reaction);
+                boolean infused = infusionZones.contains(zone);
+                if (!scripted && !infused) {
                     continue;
                 }
                 for (int index = 0, size = state.zoneSize(side, zone); index < size; index++) {
                     int id = state.cardAt(side, zone, index);
-                    var script = scriptOrNull(state, id);
                     boolean sees = id != subject || reaction == Reaction.DECK_CHANGED
                             || reaction == Reaction.BOOSTED_BY_OTHER;
-                    if (sees && script != null && script.reaction(zone, reaction).isPresent()) {
+                    if (scripted && sees && scripts.reactsIn(state.def(id).id(), zone, reaction)) {
                         out.add(new ReactInZone(id, zone, reaction, player, subject, amount));
                     }
-                    if (id != subject && state.infusions(id) != 0) {
+                    if (infused && id != subject && state.infusions(id) != 0) {
                         listenInfused(state, id, zone, reaction, player, subject, amount, out);
                     }
                 }

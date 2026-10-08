@@ -12,8 +12,9 @@ import java.util.Set;
 ///
 /// The engine looks a script up for every board card after every effect (Graces, reactions, turn
 /// end), so a lookup must neither box the id nor allocate: [#find] hands out one `Optional` per
-/// card, created with the table. [#has] and [#reactsTo] answer from bit masks computed here, without
-/// touching the script.
+/// card, created with the table. [#has], [#reactsTo] and [#reactsIn] answer from bit masks computed
+/// here, without touching the script, and [#heardIn] lets the engine skip a zone nobody listens from
+/// (ADR 0103: the hands and decks were walked through two map lookups per card after every event).
 ///
 /// Layout: card ids are six-digit numbers within a span of about 100,000, so the table is
 /// normally **dense**, an array indexed by `cardId - base`. Ids spread wider than
@@ -31,6 +32,8 @@ public final class ScriptTable {
     private final Optional<CardScript>[] found;
     private final int[] triggers;
     private final int[] reactions;
+    private final int[][] zoneReactions;
+    private final int[] heardIn;
     private final int size;
     private final Set<Zone> reactionZones;
     private final int heard;
@@ -49,6 +52,11 @@ public final class ScriptTable {
         found = emptyOptionals(capacity);
         triggers = new int[capacity];
         reactions = new int[capacity];
+        zoneReactions = new int[Zone.values().length][];
+        heardIn = new int[Zone.values().length];
+        for (var zone : CardScript.REACTION_ZONES) {
+            zoneReactions[zone.ordinal()] = new int[capacity];
+        }
         byId.forEach((cardId, script) -> {
             int slot = dense ? cardId - base : probe(cardId);
             if (!dense) {
@@ -58,6 +66,11 @@ public final class ScriptTable {
             found[slot] = Optional.of(script);
             triggers[slot] = triggerMask(script);
             reactions[slot] = reactionMask(script);
+            script.zoneReactions().forEach((zone, byReaction) -> {
+                int zoneMask = mask(byReaction.keySet());
+                zoneReactions[zone.ordinal()][slot] = zoneMask;
+                heardIn[zone.ordinal()] |= zoneMask;
+            });
         });
         size = byId.size();
         reactionZones = source.reactionZones();
@@ -98,6 +111,22 @@ public final class ScriptTable {
     public boolean reactsTo(int cardId, Reaction reaction) {
         int slot = slot(cardId);
         return slot >= 0 && (reactions[slot] & (1 << reaction.ordinal())) != 0;
+    }
+
+    /// Whether the card's script reacts to `reaction` from `zone`, one of [CardScript#REACTION_ZONES]
+    /// ([CardScript#zoneReactions]); false for a row.
+    public boolean reactsIn(int cardId, Zone zone, Reaction reaction) {
+        int[] masks = zoneReactions[zone.ordinal()];
+        if (masks == null) {
+            return false;
+        }
+        int slot = slot(cardId);
+        return slot >= 0 && (masks[slot] & (1 << reaction.ordinal())) != 0;
+    }
+
+    /// Whether any script reacts to `reaction` from `zone` (infusions not counted).
+    public boolean heardIn(Zone zone, Reaction reaction) {
+        return (heardIn[zone.ordinal()] & (1 << reaction.ordinal())) != 0;
     }
 
     /// Whether any script or infusion reacts to `reaction`, on the board or elsewhere; the engine
@@ -152,8 +181,12 @@ public final class ScriptTable {
     }
 
     private static int reactionMask(CardScript script) {
+        return mask(script.reactions().keySet());
+    }
+
+    private static int mask(Set<Reaction> reactions) {
         int mask = 0;
-        for (var reaction : script.reactions().keySet()) {
+        for (var reaction : reactions) {
             mask |= 1 << reaction.ordinal();
         }
         return mask;

@@ -7,8 +7,37 @@
   },
   "plan": "r1-tempo-bleed",
   "habits": [
-    "Order units get Zeal the turn they land",
-    "Removal on engines"
+    {
+      "text": "Order units get Zeal the turn they land",
+      "leans": [
+        {
+          "move": "play",
+          "keyword": [
+            "zeal"
+          ],
+          "weight": 0.3
+        },
+        {
+          "move": "order",
+          "weight": 0.2
+        }
+      ]
+    },
+    {
+      "text": "Removal on engines",
+      "leans": [
+        {
+          "move": "target-enemy",
+          "keyword": [
+            "order",
+            "cooldown",
+            "zeal",
+            "charge"
+          ],
+          "weight": 0.3
+        }
+      ]
+    }
   ],
   "leader": {
     "card": 200168,

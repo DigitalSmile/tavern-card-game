@@ -7,8 +7,32 @@
   },
   "plan": "adaptive",
   "habits": [
-    "Create and steal effects first",
-    "Double Cross after scouting the hand"
+    {
+      "text": "Create and steal effects first",
+      "leans": [
+        {
+          "move": "play",
+          "keyword": [
+            "create",
+            "assimilate",
+            "seize"
+          ],
+          "weight": 0.3
+        }
+      ]
+    },
+    {
+      "text": "Double Cross after scouting the hand",
+      "leans": [
+        {
+          "move": "leader",
+          "rounds": [
+            1
+          ],
+          "weight": -0.3
+        }
+      ]
+    }
   ],
   "leader": {
     "card": 202186,

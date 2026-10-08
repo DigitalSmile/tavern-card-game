@@ -1,5 +1,6 @@
 package io.github.digitalsmile.gwent.roster.deck;
 
+import io.github.digitalsmile.gwent.ai.habit.Habit;
 import io.github.digitalsmile.gwent.cards.starter.StarterDecks;
 import io.github.digitalsmile.gwent.json.JsonException;
 import io.github.digitalsmile.gwent.json.io.JsonReader;
@@ -32,7 +33,7 @@ class DeckFileTest {
         assertEquals(Faction.NORTHERN_REALMS, deck.faction());
         assertEquals("Тест", deck.name("ru"));
         assertEquals(Optional.of(Plan.R1_ALL_IN), deck.plan());
-        assertEquals(List.of("One"), deck.habits());
+        assertEquals(List.of(new Habit("One", List.of())), deck.habits(), "a Habit in words only");
         assertEquals(new DeckList(100, 101, List.of(1, 1, 2)), deck.list());
     }
 

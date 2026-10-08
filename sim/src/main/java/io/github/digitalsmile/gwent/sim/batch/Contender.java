@@ -15,6 +15,8 @@ public enum Contender {
     RANDOM,
     /// Tier 1 as a Character.
     LOOKAHEAD,
+    /// Tier 2, the search, as a Character.
+    SEARCH,
     /// Tier 0 played from the Seat's Views ([RandomPlayer]).
     VIEW;
 
@@ -23,6 +25,7 @@ public enum Contender {
         return switch (this) {
             case RANDOM -> new CharacterOccupant(Tier.RANDOM.create(engine, seed));
             case LOOKAHEAD -> new CharacterOccupant(Tier.LOOKAHEAD.create(engine, seed));
+            case SEARCH -> new CharacterOccupant(Tier.SEARCH.create(engine, seed));
             case VIEW -> new RandomPlayer(seed);
         };
     }
@@ -32,13 +35,14 @@ public enum Contender {
         return switch (tier) {
             case RANDOM -> RANDOM;
             case LOOKAHEAD -> LOOKAHEAD;
+            case SEARCH -> SEARCH;
         };
     }
 
     /// A label for the summary: `tier 0 (random)`, `tier 1 (lookahead)`, `tier 0 (from views)`.
     public String label() {
         return switch (this) {
-            case RANDOM, LOOKAHEAD -> {
+            case RANDOM, LOOKAHEAD, SEARCH -> {
                 var tier = Tier.valueOf(name());
                 yield "tier " + tier.number() + " (" + tier.name().toLowerCase(Locale.ROOT) + ")";
             }

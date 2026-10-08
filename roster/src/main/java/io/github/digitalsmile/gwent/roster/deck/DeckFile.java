@@ -1,5 +1,6 @@
 package io.github.digitalsmile.gwent.roster.deck;
 
+import io.github.digitalsmile.gwent.ai.habit.Habit;
 import io.github.digitalsmile.gwent.cards.starter.StarterDecks;
 import io.github.digitalsmile.gwent.json.JsonException;
 import io.github.digitalsmile.gwent.json.JsonObject;
@@ -19,7 +20,8 @@ import java.util.Optional;
 /// {
 ///   "id": "nr-siege", "faction": "northern-realms",
 ///   "name": {"en": "Kaedweni Siege", "ru": "Каэдвенская осада"},
-///   "plan": "r1-all-in", "habits": ["Cooldown engines on one row"],
+///   "plan": "r1-all-in",
+///   "habits": [{"text": "Cooldown engines on one row", "leans": [{"move": "play", "keyword": ["cooldown"], "weight": 0.3}]}],
 ///   "leader": {"card": 202148, "name": "Stockpile"},
 ///   "stratagem": {"card": 202140, "name": "Tactical Advantage"},
 ///   "cards": [{"card": 122301, "copies": 2, "name": "Ballista"}]
@@ -27,7 +29,8 @@ import java.util.Optional;
 /// ```
 ///
 /// A starter deck names its faction's frozen list instead (`"starter": "northern-realms"`) and has no
-/// Plan. The cards' English names are there for the reader; a test checks them against the dump.
+/// Plan. The cards' English names are there for the reader; a test checks them against the dump. The
+/// Habits are read by [HabitFile].
 public final class DeckFile {
 
     private DeckFile() {
@@ -43,7 +46,7 @@ public final class DeckFile {
             var faction = faction(root.string("faction"));
             var names = new LinkedHashMap<String, String>();
             root.object("name").members().forEach((code, name) -> names.put(code, name.asText()));
-            var habits = root.has("habits") ? root.array("habits").map(JsonValue::asText) : List.<String>of();
+            var habits = root.has("habits") ? root.array("habits").map(HabitFile::read) : List.<Habit>of();
             if (root.has("starter")) {
                 var starter = StarterDecks.all().stream()
                         .filter(deck -> deck.faction() == faction(root.string("starter"))).findFirst()

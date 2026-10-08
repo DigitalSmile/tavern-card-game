@@ -9,7 +9,9 @@ public enum Tier implements AgentFactory {
     /// Random legal actions ([RandomAgent]).
     RANDOM,
     /// One-turn lookahead with rule-based pass and mulligan ([LookaheadAgent]).
-    LOOKAHEAD;
+    LOOKAHEAD,
+    /// The determinized tree search with its default budget ([SearchAgent], ADR 0103).
+    SEARCH;
 
     /// A new agent of this tier for a match run by `engine`.
     @Override
@@ -17,20 +19,23 @@ public enum Tier implements AgentFactory {
         return switch (this) {
             case RANDOM -> new RandomAgent(seed);
             case LOOKAHEAD -> new LookaheadAgent(engine, seed);
+            case SEARCH -> new SearchAgent(engine, seed);
         };
     }
 
-    /// The plan's tier number: 0 or 1.
+    /// The plan's tier number: 0, 1 or 2.
     public int number() {
         return ordinal();
     }
 
-    /// `random`/`0` or `lookahead`/`1`, case-insensitive.
+    /// `random`/`0`, `lookahead`/`1` or `search`/`2`, case-insensitive.
     public static Tier parse(String text) {
         return switch (text.strip().toLowerCase(Locale.ROOT)) {
             case "0", "random" -> RANDOM;
             case "1", "lookahead" -> LOOKAHEAD;
-            default -> throw new IllegalArgumentException("unknown AI tier '" + text + "' (random|0, lookahead|1)");
+            case "2", "search" -> SEARCH;
+            default -> throw new IllegalArgumentException("unknown AI tier '" + text
+                    + "' (random|0, lookahead|1, search|2)");
         };
     }
 }

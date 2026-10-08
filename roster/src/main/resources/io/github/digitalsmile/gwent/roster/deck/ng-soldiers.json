@@ -7,8 +7,31 @@
   },
   "plan": "r1-tempo-bleed",
   "habits": [
-    "Soldiers first",
-    "Formation boost on adjacent engines"
+    {
+      "text": "Soldiers first",
+      "leans": [
+        {
+          "move": "play",
+          "category": [
+            "Soldier"
+          ],
+          "weight": 0.4
+        }
+      ]
+    },
+    {
+      "text": "Formation boost on adjacent engines",
+      "leans": [
+        {
+          "move": "play",
+          "keyword": [
+            "flanking",
+            "formation"
+          ],
+          "weight": 0.2
+        }
+      ]
+    }
   ],
   "leader": {
     "card": 200163,

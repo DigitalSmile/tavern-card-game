@@ -7,8 +7,29 @@
   },
   "plan": "r1-all-in",
   "habits": [
-    "Go wide on one row",
-    "Spread boosts before the Scytheman"
+    {
+      "text": "Go wide on one row",
+      "leans": [
+        {
+          "move": "play",
+          "color": "bronze",
+          "weight": 0.2
+        }
+      ]
+    },
+    {
+      "text": "Spread boosts before the Scytheman",
+      "leans": [
+        {
+          "move": "play",
+          "keyword": [
+            "inspired",
+            "formation"
+          ],
+          "weight": 0.2
+        }
+      ]
+    }
   ],
   "leader": {
     "card": 202574,

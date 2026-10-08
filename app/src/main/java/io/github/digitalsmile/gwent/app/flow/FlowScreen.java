@@ -621,7 +621,11 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
             var opponents = new ArrayList<Widget>();
             for (var option : Tier.values()) {
                 boolean on = opponent.equals(Opponent.of(option));
-                opponents.add(new Button(texts().get(option == Tier.RANDOM ? Msg.FREE_AI_RANDOM : Msg.FREE_AI_LOOKAHEAD),
+                opponents.add(new Button(texts().get(switch (option) {
+                    case RANDOM -> Msg.FREE_AI_RANDOM;
+                    case LOOKAHEAD -> Msg.FREE_AI_LOOKAHEAD;
+                    case SEARCH -> Msg.FREE_AI_SEARCH;
+                }),
                         () -> setState(() -> opponent = Opponent.of(option))).disabled(on)
                         .withAttributes(Attributes.NONE.id(tierId(option)).classes(on ? "primary" : "outlined")));
             }
@@ -674,7 +678,7 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
         /// Who the seated Character is, if one is.
         private Optional<Widget> characterNote() {
             var code = settings.language().code();
-            return opponent instanceof Opponent.OfCharacter(var character, var _)
+            return opponent instanceof Opponent.OfCharacter(var character, var _, var _)
                     ? Optional.of(new Text(texts().get(Msg.FREE_CHARACTER_NOTE, character.name().in(code),
                     character.title().in(code), character.tier().number(), character.deck().name(code)),
                     Attributes.NONE.id(FREE_CHARACTER).classes("home-note")))

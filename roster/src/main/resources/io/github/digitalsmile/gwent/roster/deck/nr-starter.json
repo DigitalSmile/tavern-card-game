@@ -7,6 +7,14 @@
   },
   "starter": "northern-realms",
   "habits": [
-    "Highest points per provision first"
+    {
+      "text": "Highest points per provision first",
+      "leans": [
+        {
+          "move": "efficient",
+          "weight": 0.5
+        }
+      ]
+    }
   ]
 }

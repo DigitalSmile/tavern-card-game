@@ -7,8 +7,36 @@
   },
   "plan": "cards-first",
   "habits": [
-    "Sculpt the hand before the key Round",
-    "Golds last"
+    {
+      "text": "Sculpt the hand before the key Round",
+      "leans": [
+        {
+          "move": "play",
+          "keyword": [
+            "spying",
+            "reveal"
+          ],
+          "rounds": [
+            1
+          ],
+          "weight": 0.2
+        }
+      ]
+    },
+    {
+      "text": "Golds last",
+      "leans": [
+        {
+          "move": "play",
+          "color": "gold",
+          "rounds": [
+            1,
+            2
+          ],
+          "weight": -0.3
+        }
+      ]
+    }
   ],
   "leader": {
     "card": 200164,

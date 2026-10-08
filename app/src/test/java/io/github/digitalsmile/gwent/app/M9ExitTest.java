@@ -53,7 +53,7 @@ class M9ExitTest {
         var file = dir.resolve("profile.json");
         System.setProperty(PROFILE, file.toString());
         var data = CardData.standard();
-        var app = new GwentApp(data, GameOptions.parse("--autoplay"), new SplittableRandom(9));
+        var app = new GwentApp(data, GameOptions.parse("--autoplay", "--think=0.01"), new SplittableRandom(9));
         var store = new FileProfileStore(file);
         var decks = DeckPool.standard().all();
         var failures = new ArrayList<String>();

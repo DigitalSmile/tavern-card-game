@@ -7,8 +7,31 @@
   },
   "plan": "r1-tempo-bleed",
   "habits": [
-    "Boost an enemy to trigger own payoffs",
-    "Knights as bodies"
+    {
+      "text": "Boost an enemy to trigger own payoffs",
+      "leans": [
+        {
+          "move": "play",
+          "keyword": [
+            "exposed",
+            "grace"
+          ],
+          "weight": 0.2
+        }
+      ]
+    },
+    {
+      "text": "Knights as bodies",
+      "leans": [
+        {
+          "move": "play",
+          "category": [
+            "Knight"
+          ],
+          "weight": 0.3
+        }
+      ]
+    }
   ],
   "leader": {
     "card": 201580,

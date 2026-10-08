@@ -39,7 +39,7 @@ class RandomGameMatchTest {
     void aRandomGameIsBookedWhenItEnds(@TempDir Path dir) {
         var file = dir.resolve("profile.json");
         System.setProperty(PROFILE, file.toString());
-        var app = new GwentApp(CardData.standard(), GameOptions.parse(new String[]{"--autoplay"}), new SplittableRandom(3));
+        var app = new GwentApp(CardData.standard(), GameOptions.parse("--autoplay", "--think=0.01"), new SplittableRandom(3));
         var zyvik = Roster.standard().find("zyvik").orElseThrow();
         var start = new RandomGameStart(new Roll(zyvik, DeckPool.standard().find("ng-soldiers").orElseThrow()),
                 RandomFilters.ANY);

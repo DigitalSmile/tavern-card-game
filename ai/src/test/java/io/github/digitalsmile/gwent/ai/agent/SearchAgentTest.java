@@ -1,0 +1,106 @@
+package io.github.digitalsmile.gwent.ai.agent;
+
+import io.github.digitalsmile.gwent.ai.tree.Budget;
+import io.github.digitalsmile.gwent.rules.action.Action.EndMulligan;
+import io.github.digitalsmile.gwent.rules.action.Action.Mulligan;
+import io.github.digitalsmile.gwent.rules.action.Action.Pass;
+import io.github.digitalsmile.gwent.rules.card.CardColor;
+import io.github.digitalsmile.gwent.rules.card.Faction;
+import io.github.digitalsmile.gwent.rules.engine.Engine;
+import io.github.digitalsmile.gwent.rules.engine.MatchSetup;
+import io.github.digitalsmile.gwent.rules.fixture.Given;
+import io.github.digitalsmile.gwent.rules.fixture.TestCards;
+import io.github.digitalsmile.gwent.rules.invariant.InvariantChecker;
+import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
+import io.github.digitalsmile.gwent.rules.state.GameState;
+import io.github.digitalsmile.gwent.rules.state.Outcome;
+import io.github.digitalsmile.gwent.rules.state.Zone;
+import org.junit.jupiter.api.Test;
+
+import java.time.Duration;
+import java.util.List;
+
+import static io.github.digitalsmile.gwent.rules.fixture.TestCards.unit;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class SearchAgentTest {
+
+    private static final SearchAgent.Settings SMALL = SearchAgent.Settings.DEFAULT.withBudget(new Budget(150, 0, 0.5));
+
+    private final Engine engine = new Engine();
+
+    /// Plays a vanilla match between two agents and returns the final state.
+    private GameState play(long seed, Agent agent0, Agent agent1) {
+        var state = engine.newMatch(new MatchSetup(RuleSet.STANDARD, seed, TestCards.standardDeck0(),
+                TestCards.standardDeck1())).state();
+        var agents = new Agent[]{agent0, agent1};
+        while (!state.isOver()) {
+            var legal = engine.legalActions(state);
+            var action = agents[state.activePlayer()].choose(state.copy(), legal);
+            assertTrue(legal.contains(action), action::toString);
+            engine.apply(state, action);
+            InvariantChecker.requireValid(state);
+        }
+        return state;
+    }
+
+    @Test
+    void beatsTheRandomAgentFromEitherSeat() {
+        int wins = 0;
+        for (int seed = 0; seed < 5; seed++) {
+            var first = play(seed, new SearchAgent(engine, seed, SMALL), new RandomAgent(seed));
+            var second = play(seed, new RandomAgent(seed), new SearchAgent(engine, seed, SMALL));
+            wins += first.result().orElseThrow() == Outcome.PLAYER_0_WINS ? 1 : 0;
+            wins += second.result().orElseThrow() == Outcome.PLAYER_1_WINS ? 1 : 0;
+        }
+        assertTrue(wins >= 9, "the search won only " + wins + " of 10");
+    }
+
+    @Test
+    void sameSeedSamePlay() {
+        var a = play(4, new SearchAgent(engine, 1, SMALL), new SearchAgent(engine, 2, SMALL));
+        var b = play(4, new SearchAgent(engine, 1, SMALL), new SearchAgent(engine, 2, SMALL));
+        assertEquals(a.hash(), b.hash());
+    }
+
+    @Test
+    void aClockKeepsTheMatchWithinTheRules() {
+        var capped = SMALL.withBudget(SMALL.budget().capped(Duration.ofMillis(5)));
+        var state = play(3, new SearchAgent(engine, 1, capped, System::nanoTime), new RandomAgent(2));
+        assertTrue(state.isOver());
+    }
+
+    @Test
+    void mulligansByTheMulliganRules() {
+        // given: a provision-4 card among strong ones, and a deck of provision-8 cards
+        var weak = TestCards.unit(1, 2, Faction.NILFGAARD, CardColor.BRONZE, 4);
+        var strong = TestCards.unit(2, 9, Faction.NILFGAARD, CardColor.GOLD, 11);
+        var deckCard = TestCards.unit(3, 5, Faction.NILFGAARD, CardColor.BRONZE, 8);
+        var state = Given.state().mulliganOf(0, 3).hand(0, weak, strong).deck(0, deckCard, deckCard).build();
+        var agent = new SearchAgent(engine, 1, SMALL);
+        // then
+        assertEquals(new Mulligan(0), agent.choose(state, engine.legalActions(state)));
+        state.blacklistForMulligan(0, 1);
+        state.moveCard(0, 0, Zone.DECK, 0);
+        state.moveCard(2, 0, Zone.HAND);
+        assertEquals(new EndMulligan(), agent.choose(state, engine.legalActions(state)));
+    }
+
+    @Test
+    void aFilterThatLeavesOnlyThePassPasses() {
+        var state = Given.state().melee(0, unit(1, 3)).hand(0, unit(2, 5)).melee(1, unit(3, 6)).passed(1).build();
+        var settings = new SearchAgent.Settings(SMALL.weights(), SMALL.pass(), SMALL.mulligan(),
+                (position, me, legal) -> List.of(new Pass()), SMALL.prior(), SMALL.budget(), 0);
+        assertInstanceOf(Pass.class, new SearchAgent(engine, 1, settings).choose(state, engine.legalActions(state)));
+    }
+
+    @Test
+    void needsALegalAction() {
+        var state = Given.state().hand(0, unit(1, 3)).build();
+        assertThrows(IllegalArgumentException.class, () -> new SearchAgent(engine, 1).choose(state, List.of()));
+        assertEquals(new Pass(), new SearchAgent(engine, 1).choose(state, List.of(new Pass())));
+    }
+}

@@ -8,7 +8,7 @@ import io.github.digitalsmile.gwent.roster.dossier.Dossier;
 import java.util.Objects;
 
 /// Who sits across the table from the player: an AI tier (ADR 0043), or a Character of the roster
-/// on tier 1 (ADR 0099).
+/// (ADR 0099) thinking with the search (ADR 0103).
 public sealed interface Opponent {
 
     /// The opponent's agents, one per match.
@@ -22,17 +22,23 @@ public sealed interface Opponent {
         return new OfTier(tier);
     }
 
+    /// This opponent thinking `effort` times as long (ADR 0103): a Character's iterations; a tier is
+    /// the same.
+    default Opponent thinking(double effort) {
+        return this;
+    }
+
     /// The Character `character`, knowing nothing of the player.
     static Opponent of(CharacterProfile character) {
-        return new OfCharacter(character, Dossier.EMPTY);
+        return new OfCharacter(character, Dossier.EMPTY, 1);
     }
 
     /// The Character `character`, knowing what its Dossier `known` holds (ADR 0101).
     static Opponent of(CharacterProfile character, Dossier known) {
-        return new OfCharacter(character, known);
+        return new OfCharacter(character, known, 1);
     }
 
-    /// A plain AI of `tier`: random moves, or tier 1's lookahead.
+    /// A plain AI of `tier`: random moves, tier 1's lookahead, or the plain search.
     record OfTier(Tier tier) implements Opponent {
 
         public OfTier {
@@ -50,17 +56,28 @@ public sealed interface Opponent {
         }
     }
 
-    /// A Character, playing by its Profile on tier 1 with what it knows of the player.
-    record OfCharacter(CharacterProfile character, Dossier known) implements Opponent {
+    /// A Character, playing by its Profile with what it knows of the player: its search keeps to its
+    /// time cap by the system clock.
+    ///
+    /// @param effort the factor on its iterations
+    record OfCharacter(CharacterProfile character, Dossier known, double effort) implements Opponent {
 
         public OfCharacter {
             Objects.requireNonNull(character, "character");
             Objects.requireNonNull(known, "known");
+            if (!(effort > 0)) {
+                throw new IllegalArgumentException("effort must be positive: " + effort);
+            }
         }
 
         @Override
         public AgentFactory agents() {
-            return (engine, seed) -> character.agent(engine, seed, known);
+            return (engine, seed) -> character.agent(engine, seed, known, effort, System::nanoTime);
+        }
+
+        @Override
+        public Opponent thinking(double factor) {
+            return new OfCharacter(character, known, effort * factor);
         }
 
         @Override

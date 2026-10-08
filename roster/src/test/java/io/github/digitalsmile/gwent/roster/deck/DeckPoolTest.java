@@ -1,5 +1,6 @@
 package io.github.digitalsmile.gwent.roster.deck;
 
+import io.github.digitalsmile.gwent.ai.habit.Move;
 import io.github.digitalsmile.gwent.cards.data.CardData;
 import io.github.digitalsmile.gwent.json.io.JsonReader;
 import io.github.digitalsmile.gwent.rules.card.Faction;
@@ -15,6 +16,7 @@ import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// The deck pool of the first release (game-flow 5, ADR 0098) on the real dump.
@@ -66,6 +68,22 @@ class DeckPoolTest {
             assertTrue(!deck.habits().isEmpty(), deck.id());
         }
         assertEquals(LEADERS.keySet().size(), pool.all().stream().filter(deck -> !deck.starter()).count());
+    }
+
+    @Test
+    void everyHabitLeansOnWhatItsDeckHolds() {
+        for (var deck : pool.all()) {
+            var cards = deck.deck(data.pool()).cards();
+            for (var habit : deck.habits()) {
+                assertFalse(habit.leans().isEmpty(), deck.id() + ": " + habit.text());
+                for (var lean : habit.leans()) {
+                    if (lean.move() == Move.PLAY || lean.move() == Move.ORDER) {
+                        assertTrue(cards.stream().anyMatch(lean.card()::matches),
+                                deck.id() + ": no card for " + habit.text());
+                    }
+                }
+            }
+        }
     }
 
     @Test

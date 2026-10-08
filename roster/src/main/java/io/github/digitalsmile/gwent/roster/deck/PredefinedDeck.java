@@ -1,5 +1,7 @@
 package io.github.digitalsmile.gwent.roster.deck;
 
+import io.github.digitalsmile.gwent.ai.habit.Habit;
+import io.github.digitalsmile.gwent.ai.habit.Prior;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.deck.CardCatalog;
 import io.github.digitalsmile.gwent.rules.deck.Deck;
@@ -17,11 +19,10 @@ import java.util.Optional;
 /// @param faction its leader ability's faction
 /// @param names   its name by language code (`en`, `ru`)
 /// @param plan    its Round strategy; none for a starter deck
-/// @param habits  what a Character playing it prefers, in words, until the search's prior (M10)
-///                gives them a structure
+/// @param habits  what a Character playing it prefers: the search's prior (ADR 0103)
 /// @param list    leader ability, stratagem and cards
 public record PredefinedDeck(String id, Faction faction, Map<String, String> names, Optional<Plan> plan,
-                             List<String> habits, DeckList list) {
+                             List<Habit> habits, DeckList list) {
 
     /// The language a name falls back to.
     public static final String ENGLISH = "en";
@@ -46,6 +47,11 @@ public record PredefinedDeck(String id, Faction faction, Map<String, String> nam
     /// Whether it is its faction's starter deck (ADR 0013).
     public boolean starter() {
         return plan.isEmpty();
+    }
+
+    /// The prior its Habits give the search.
+    public Prior prior() {
+        return Prior.of(habits);
     }
 
     /// The deck with `catalog`'s definitions.
