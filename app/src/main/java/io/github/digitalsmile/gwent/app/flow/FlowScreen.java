@@ -45,6 +45,9 @@ import io.github.digitalsmile.gwent.roster.deck.DeckPool;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.time.format.FormatStyle;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -102,6 +105,12 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
     public static final String FREE_PLAY = "new-free-play";
     public static final String SAVES = "load-saves";
     public static final String RECORDS = "load-records";
+    /// Resume and Delete of the saved game (ADR 0102).
+    public static final String RESUME = "load-resume";
+    public static final String DELETE_SAVE = "load-delete";
+    public static final String BROKEN_SAVE = "load-broken";
+    /// How the Saves tab says when a game was kept.
+    static final DateTimeFormatter SAVED = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT);
     /// The Records tab's line when no Character keeps a Dossier.
     public static final String DOSSIERS = "load-dossiers";
     public static final String SETTINGS_GROUPS = "settings-groups";
@@ -373,11 +382,39 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
             var lines = new ArrayList<Widget>();
             lines.add(title(Msg.HOME_LOAD));
             lines.add(new Text(texts().get(Msg.LOAD_SAVES), Attributes.NONE.classes("home-label")));
-            lines.add(new Text(texts().get(Msg.LOAD_NO_SAVES), Attributes.NONE.id(SAVES).classes("home-note")));
+            lines.addAll(saves());
             lines.add(new Text(texts().get(Msg.LOAD_RECORDS), Attributes.NONE.classes("home-label")));
             lines.addAll(records());
             lines.add(backButton());
             return lines;
+        }
+
+        /// The unfinished Random game, with Resume and Delete (ADR 0102); a note when there is none.
+        private List<Widget> saves() {
+            var save = flow.save();
+            if (save.isEmpty()) {
+                var lines = new ArrayList<Widget>();
+                lines.add(new Text(texts().get(Msg.LOAD_NO_SAVES), Attributes.NONE.id(SAVES).classes("home-note")));
+                flow.broken().ifPresent(reason -> lines.add(new Text(texts().get(Msg.LOAD_SAVE_BROKEN, reason),
+                        Attributes.NONE.id(BROKEN_SAVE).classes("home-warning"))));
+                return lines;
+            }
+            var game = save.get();
+            var code = settings.language().code();
+            var opponent = Roster.standard().find(game.opponent()).map(found -> found.name().in(code))
+                    .orElse(game.opponent());
+            var deck = DeckPool.standard().find(game.deck()).map(found -> found.name(code)).orElse(game.deck());
+            var when = SAVED.withLocale(settings.language().locale()).format(game.saved().atZone(ZoneId.systemDefault()));
+            return List.of(
+                    new Text(texts().get(Msg.LOAD_SAVE, opponent, deck, when), Attributes.NONE.id(SAVES)
+                            .classes("home-deck-name")),
+                    new Row(List.of(
+                            new Button(texts().get(Msg.LOAD_RESUME), () -> setState(() -> flow.resume()
+                                    .ifPresent(start -> startRandom(start, new Flow.Load()))))
+                                    .withAttributes(Attributes.NONE.id(RESUME).classes("primary")),
+                            new Button(texts().get(Msg.LOAD_DELETE), () -> setState(flow::deleteSave))
+                                    .withAttributes(Attributes.NONE.id(DELETE_SAVE).classes("outlined"))),
+                            Attributes.NONE.classes("home-row")));
         }
 
         /// The Record (ADR 0100): each Mode's ladder with its Rating, Classic per faction, and every
@@ -484,21 +521,22 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
                     faction -> setState(() -> setup.faction(faction)),
                     deck -> setState(() -> setup.adjust(deck)),
                     () -> setState(setup::reroll),
-                    () -> setState(() -> setup.start().ifPresent(this::playRandom)));
+                    () -> setState(() -> setup.start().ifPresent(start -> startRandom(start, new Flow.RandomGame()))));
             var lines = new ArrayList<>(RandomGameView.of(setup, Roster.standard(), DeckPool.standard(), texts(),
                     this::faction, actions));
             lines.add(backButton());
             return lines;
         }
 
-        /// Starts the Random game's match against the rolled Character, which knows its Dossier.
-        private void playRandom(RandomGameStart start) {
+        /// Starts the Random game's match against the rolled Character, which knows its Dossier; leaving
+        /// it goes back to `back`.
+        private void startRandom(RandomGameStart start, Flow back) {
             var code = settings.language().code();
             var roll = start.roll();
             var opponent = roll.opponent();
             var decks = new MatchDecks(flow.deck(roll.deck()), roll.deck().name(code), flow.deck(opponent.deck()),
                     opponent.deck().name(code));
-            from = new Flow.RandomGame();
+            from = back;
             page = new Flow.Playing(decks);
             playing = Optional.of(widget().match().apply(new MatchStart(decks, this::leave,
                     Optional.of(Opponent.of(opponent, flow.record().dossier(opponent.id()))), OptionalLong.empty(),

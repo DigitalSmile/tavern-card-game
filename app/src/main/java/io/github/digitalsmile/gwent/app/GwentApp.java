@@ -39,6 +39,7 @@ import io.github.digitalsmile.gwent.app.premium.PremiumAssets;
 import io.github.digitalsmile.gwent.app.premium.PremiumCards;
 import io.github.digitalsmile.gwent.app.premium.PremiumVideos;
 import io.github.digitalsmile.gwent.app.random.ClassicBooking;
+import io.github.digitalsmile.gwent.app.random.RandomGamePlay;
 import io.github.digitalsmile.gwent.app.random.RandomGameRun;
 import io.github.digitalsmile.gwent.app.random.RandomGameStart;
 import io.github.digitalsmile.gwent.app.settings.DisplayMode;
@@ -52,20 +53,25 @@ import io.github.digitalsmile.gwent.cards.data.CardData;
 import io.github.digitalsmile.gwent.cards.script.ScriptRegistry;
 import io.github.digitalsmile.gwent.cards.starter.StarterDecks;
 import io.github.digitalsmile.gwent.profile.random.Roller;
+import io.github.digitalsmile.gwent.profile.save.SavedGame;
 import io.github.digitalsmile.gwent.profile.store.FileProfileStore;
+import io.github.digitalsmile.gwent.profile.store.ProfileStoreException;
 import io.github.digitalsmile.gwent.render.motion.MotionTokens;
 import io.github.digitalsmile.gwent.render.quality.Quality;
 import io.github.digitalsmile.gwent.render.token.ColorTokens;
 import io.github.digitalsmile.gwent.roster.character.Roster;
 import io.github.digitalsmile.gwent.roster.deck.DeckPool;
 import io.github.digitalsmile.gwent.roster.dossier.MatchReader;
+import io.github.digitalsmile.gwent.rules.action.Action;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
+import io.github.digitalsmile.gwent.rules.replay.Replay;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.nio.file.Path;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -74,6 +80,7 @@ import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.random.RandomGenerator;
@@ -139,12 +146,19 @@ public final class GwentApp implements Application {
     /// A fresh match of `decks` against `opponent` with `settings`: the `seed` given, else the
     /// `--seed` one first, else a new seed each time.
     MatchController newMatch(Settings settings, MatchDecks decks, OptionalLong given, Opponent opponent) {
+        return newMatch(settings, decks, given, opponent, List.of());
+    }
+
+    /// Like [#newMatch(Settings, MatchDecks, OptionalLong, Opponent)], playing `resume`, a saved match's
+    /// actions, first (ADR 0102).
+    MatchController newMatch(Settings settings, MatchDecks decks, OptionalLong given, Opponent opponent,
+                             List<Action> resume) {
         long seed = given.isPresent() ? given.getAsLong()
                 : matches++ == 0 && options.seed().isPresent() ? options.seed().getAsLong() : seeds.nextLong();
         LOG.info("new match, seed {}, {} against {}, opponent {}", seed, decks.humanName(), decks.opponentName(),
                 opponent.describe());
         var session = MatchSession.of(data, decks.human(), decks.opponent(), MatchConfig.tier1(seed)
-                .withOpponent(opponent).withAutoplay(options.autoplay()));
+                .withOpponent(opponent).withAutoplay(options.autoplay()), resume);
         var language = settings.language();
         return new MatchController(session, CardLooks.standard().faces(settings.cards()).premium(videos::has),
                 new Lexicon(Texts.of(language), cardNames(language)));
@@ -221,7 +235,7 @@ public final class GwentApp implements Application {
         LOG.info("profile {}", profiles.file());
         var inks = LabelInks.of(ColorTokens.bundled());
         Supplier<Widget> home = () -> new FlowScreen(() -> new FlowController(profiles, data.pool(), RuleSet.STANDARD),
-                settings(), this::cardNames, start -> matchScreen(match(start), faces, Optional.of(start.leave())), faces,
+                settings(), this::cardNames, start -> matchScreen(start, faces), faces,
                 inks, this::exit, this::display);
         var stored = settings().load();
         if (!faces.hasArtwork() || stored.cards() != CardStyle.ARTWORK) {
@@ -242,44 +256,77 @@ public final class GwentApp implements Application {
         return new LoadingScreen(preload, home, Texts.of(stored.language()), PRELOAD_LIMIT, Goldberry.ui());
     }
 
-    /// The matches of `start`: a Random game's rolls, each booked when it ends (ADR 0101); otherwise its
-    /// seed for the first one (free play, ADR 0078), its opponent or the game's.
+    /// The matches of free play's `start`: its seed for the first one (ADR 0078), its opponent or the
+    /// game's.
     private Function<Settings, MatchController> match(FlowScreen.MatchStart start) {
-        if (start.random().isPresent()) {
-            return randomGame(start.random().get());
-        }
         var first = new AtomicBoolean(true);
         var opponent = start.opponent().orElseGet(() -> Opponent.of(options.tier()));
         return settings -> newMatch(settings, start.decks(), first.getAndSet(false) ? start.seed() : OptionalLong.empty(),
                 opponent);
     }
 
-    /// The matches of a Classic Random game: the Character knows its Dossier, and the end books the match
-    /// into the Record and says what it booked under the result.
-    Function<Settings, MatchController> randomGame(RandomGameStart start) {
+    /// The matches of a Classic Random game: the Character knows its Dossier, the end books the match into
+    /// the Record and says what it booked under the result, and a saved game's first match goes on from
+    /// its replay (ADR 0101, ADR 0102). Save and exit keeps the match being played in the profile.
+    RandomGamePlay randomGame(RandomGameStart start) {
         var pool = data.pool();
-        var booking = new ClassicBooking(profiles(), new MatchReader(new Engine(ScriptRegistry.standard(), pool), pool));
+        var profiles = profiles();
+        var booking = new ClassicBooking(profiles, new MatchReader(new Engine(ScriptRegistry.standard(), pool), pool));
         var run = new RandomGameRun(start, new Roller(Roster.standard(), DeckPool.standard()), booking, seeds);
-        return settings -> {
+        var resume = new AtomicReference<>(start.resume());
+        Function<Settings, MatchController> matches = settings -> {
             var roll = run.get();
             var code = settings.language().code();
             var opponent = roll.opponent();
-            var decks = new MatchDecks(roll.deck().deck(pool), roll.deck().name(code), opponent.deck().deck(pool),
-                    opponent.deck().name(code));
-            var known = booking.record().dossier(opponent.id());
-            return newMatch(settings, decks, OptionalLong.empty(), Opponent.of(opponent, known))
+            var known = Opponent.of(opponent, booking.record().dossier(opponent.id()));
+            var saved = resume.getAndSet(Optional.empty());
+            var decks = saved.map(replay -> new MatchDecks(replay.deck0().resolve(pool), roll.deck().name(code),
+                            replay.deck1().resolve(pool), opponent.deck().name(code)))
+                    .orElseGet(() -> new MatchDecks(roll.deck().deck(pool), roll.deck().name(code),
+                            opponent.deck().deck(pool), opponent.deck().name(code)));
+            var seed = saved.map(replay -> OptionalLong.of(replay.seed())).orElse(OptionalLong.empty());
+            var actions = saved.map(Replay::actions).orElse(List.of());
+            return newMatch(settings, decks, seed, known, actions)
                     .onEnd(replay -> booking.book(replay, opponent, roll.deck().faction())
                             .lines(Texts.of(settings.language()), opponent));
         };
+        Consumer<Replay> save = replay -> {
+            var roll = run.current();
+            var kept = new SavedGame(roll.opponent().id(), roll.deck().id(), run.filters(), replay, Instant.now());
+            try {
+                profiles.update(profile -> profile.withSave(Optional.of(kept)));
+                LOG.info("kept the Random game against {} after {} actions", roll.opponent().id(),
+                        replay.actions().size());
+            } catch (ProfileStoreException e) {
+                LOG.warn("cannot keep the Random game: {}", e.getMessage());
+            }
+        };
+        return new RandomGamePlay(matches, save);
     }
 
     /// The board with a match from `newMatch`; `leave`, when present, goes back to the main menu.
     private MatchScreen matchScreen(Function<Settings, MatchController> newMatch, CardFaces faces,
                                     Optional<Runnable> leave) {
+        return matchScreen(newMatch, faces, leave, Optional.empty());
+    }
+
+    /// The board for a match the menus start: a Random game's, which books and can be kept, or free
+    /// play's.
+    private MatchScreen matchScreen(FlowScreen.MatchStart start, CardFaces faces) {
+        var leave = Optional.of(start.leave());
+        if (start.random().isPresent()) {
+            var play = randomGame(start.random().get());
+            return matchScreen(play.matches(), faces, leave, Optional.of(play.save()));
+        }
+        return matchScreen(match(start), faces, leave);
+    }
+
+    private MatchScreen matchScreen(Function<Settings, MatchController> newMatch, CardFaces faces,
+                                    Optional<Runnable> leave, Optional<Consumer<Replay>> save) {
         var tokens = ColorTokens.bundled();
         return new MatchScreen(newMatch, AiRunner.background(options.aiPace()), LabelInks.of(tokens),
                 OverlayInks.of(tokens), MotionTokens.bundled().withSpeed(options.speed(settings().load())), settings(),
-                this::cardNames, faces, quality(), videos, leave, Optional.of(this::exit));
+                this::cardNames, faces, quality(), videos, leave, Optional.of(this::exit), save);
     }
 
     @Override

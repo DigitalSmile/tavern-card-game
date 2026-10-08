@@ -6,21 +6,29 @@ import io.github.digitalsmile.gwent.json.io.JsonReader;
 import io.github.digitalsmile.gwent.json.io.JsonWriter;
 import io.github.digitalsmile.gwent.profile.Profile;
 import io.github.digitalsmile.gwent.profile.deck.SavedDeck;
+import io.github.digitalsmile.gwent.profile.random.RandomFilters;
 import io.github.digitalsmile.gwent.profile.record.Ladders;
 import io.github.digitalsmile.gwent.profile.record.Mode;
 import io.github.digitalsmile.gwent.profile.record.Rating;
 import io.github.digitalsmile.gwent.profile.record.Record;
+import io.github.digitalsmile.gwent.profile.save.SavedGame;
+import io.github.digitalsmile.gwent.roster.character.StrengthTier;
 import io.github.digitalsmile.gwent.roster.dossier.Dossier;
 import io.github.digitalsmile.gwent.roster.dossier.MemoryKey;
 import io.github.digitalsmile.gwent.roster.dossier.Observation;
+import io.github.digitalsmile.gwent.rules.action.Action.EndMulligan;
+import io.github.digitalsmile.gwent.rules.action.Action.Pass;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.replay.DeckList;
+import io.github.digitalsmile.gwent.rules.replay.Replay;
+import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -72,6 +80,22 @@ class ProfileCodecTest {
         var profile = sample().withRecord(record);
         assertEquals(profile, roundTrip(profile));
         assertEquals(Record.EMPTY, roundTrip(Profile.empty()).record());
+    }
+
+    @Test
+    void aSavedGameComesBackAsItWasWritten() {
+        var replay = new Replay(42, new DeckList(1, 2, List.of(3)), new DeckList(4, 5, List.of(6)),
+                List.of(new EndMulligan(), new Pass()));
+        var filters = RandomFilters.ANY.withTier(Optional.of(StrengthTier.T2)).withFaction(Optional.of(Faction.NILFGAARD));
+        var save = new SavedGame("zyvik", "nr-commandos", filters, replay, Instant.parse("2026-10-08T09:30:00Z"));
+        var profile = sample().withSave(Optional.of(save));
+        assertEquals(profile, roundTrip(profile));
+        var bare = new SavedGame("zyvik", "nr-commandos", RandomFilters.ANY, replay, Instant.EPOCH);
+        assertEquals(Optional.of(bare), roundTrip(Profile.empty().withSave(Optional.of(bare))).save());
+        assertFalse(JsonWriter.pretty(ProfileCodec.write(Profile.empty())).contains("save"));
+        assertThrows(IllegalArgumentException.class, () -> new SavedGame("zyvik", "nr-commandos", RandomFilters.ANY,
+                new Replay(RuleSet.STANDARD, 1, replay.deck0(), replay.deck1(), List.of(), OptionalInt.of(0)),
+                Instant.EPOCH), "a conceded match is over");
     }
 
     @Test

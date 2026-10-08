@@ -73,6 +73,14 @@ public final class MatchHost {
         state = opening.state();
         audit.check(state);
         publish(redactor.open(opening.events(), state));
+        for (var action : builder.resume) {
+            try {
+                apply(action);
+            } catch (IllegalActionException e) {
+                throw new IllegalArgumentException("the saved match does not go on at action " + recorder.size()
+                        + ": " + e.reason(), e);
+            }
+        }
     }
 
     /// A host for `setup` run by `engine`; both Seats must be filled before [Builder#start()].
@@ -253,6 +261,7 @@ public final class MatchHost {
         };
         private boolean verifyViews;
         private long viewSeed;
+        private List<Action> resume = List.of();
 
         private Builder(Engine engine, MatchSetup setup) {
             this.engine = Objects.requireNonNull(engine, "engine");
@@ -288,6 +297,14 @@ public final class MatchHost {
         /// Checks after every step that the redactor still follows every card (the sim's fuzzing).
         public Builder verifyViews(boolean verify) {
             verifyViews = verify;
+            return this;
+        }
+
+        /// Plays `actions` (real ids, a saved match's replay) right after the opening, as the Seats
+        /// once chose them: every step's Views go out, nobody is asked, and the match goes on from
+        /// there (ADR 0102). An action that does not apply fails [#start()].
+        public Builder resume(List<Action> actions) {
+            resume = List.copyOf(actions);
             return this;
         }
 

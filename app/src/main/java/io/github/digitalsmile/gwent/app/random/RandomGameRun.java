@@ -1,5 +1,6 @@
 package io.github.digitalsmile.gwent.app.random;
 
+import io.github.digitalsmile.gwent.profile.random.RandomFilters;
 import io.github.digitalsmile.gwent.profile.random.Roll;
 import io.github.digitalsmile.gwent.profile.random.Roller;
 
@@ -25,6 +26,16 @@ public final class RandomGameRun implements Supplier<Roll> {
         this.booking = Objects.requireNonNull(booking, "booking");
         this.random = Objects.requireNonNull(random, "random");
         this.last = start.roll();
+    }
+
+    /// The roll of the match being played: the last one handed out.
+    public synchronized Roll current() {
+        return last;
+    }
+
+    /// The Random game's filters.
+    public RandomFilters filters() {
+        return start.filters();
     }
 
     /// The next match's roll.

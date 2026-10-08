@@ -72,6 +72,7 @@ import io.github.digitalsmile.gwent.rules.action.Action.EndMulligan;
 import io.github.digitalsmile.gwent.rules.action.Action.EndTurn;
 import io.github.digitalsmile.gwent.rules.action.Action.Pass;
 import io.github.digitalsmile.gwent.rules.action.Action.UseLeader;
+import io.github.digitalsmile.gwent.rules.replay.Replay;
 
 import java.time.Duration;
 import java.util.ArrayList;
@@ -84,6 +85,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
@@ -130,10 +132,12 @@ import java.util.function.Predicate;
 /// @param premium   the premium cards' videos (ADR 0072), played by the menu's policy
 /// @param leave     goes back to the main menu (ADR 0076); the menu offers it when present
 /// @param exit      quits the game (ADR 0082); the menu offers it when present
+/// @param save      keeps an unfinished match's replay (ADR 0102); the menu offers Save and exit while
+///                  the match goes on, which then leaves it
 public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner ai, LabelInks inks, OverlayInks signs,
                           MotionTokens motion, SettingsStore settings, Function<Language, CardNames> cardNames,
                           CardFaces faces, Quality quality, PremiumCards premium, Optional<Runnable> leave,
-                          Optional<Runnable> exit)
+                          Optional<Runnable> exit, Optional<Consumer<Replay>> save)
         implements Widget.Stateful {
 
     public static final String ROOT = "match";
@@ -161,6 +165,16 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
         Objects.requireNonNull(premium, "premium");
         Objects.requireNonNull(leave, "leave");
         Objects.requireNonNull(exit, "exit");
+        Objects.requireNonNull(save, "save");
+    }
+
+    /// A screen whose matches are not kept.
+    public MatchScreen(Function<Settings, MatchController> newMatch, AiRunner ai, LabelInks inks, OverlayInks signs,
+                       MotionTokens motion, SettingsStore settings, Function<Language, CardNames> cardNames,
+                       CardFaces faces, Quality quality, PremiumCards premium, Optional<Runnable> leave,
+                       Optional<Runnable> exit) {
+        this(newMatch, ai, inks, signs, motion, settings, cardNames, faces, quality, premium, leave, exit,
+                Optional.empty());
     }
 
     /// A screen with no main menu to go back to.
@@ -308,8 +322,10 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
             var concession = controller.session().isOver() ? Optional.<MatchMenu.Concession>empty()
                     : Optional.of(new MatchMenu.Concession(() -> setState(() -> conceding = true), this::concede,
                     () -> setState(() -> conceding = false), conceding));
+            var save = controller.session().isOver() ? Optional.<Runnable>empty()
+                    : widget().save().<Runnable>map(keep -> () -> saveAndLeave(keep));
             var menu = new MatchMenu.Actions(this::toggleMenu, this::language, this::cards, this::premium,
-                    this::restart, widget().leave(), widget().exit(), concession);
+                    this::restart, widget().leave(), widget().exit(), concession, save);
             layers.add(MatchMenu.button(texts(), menu));
             controller.inspection().ifPresent(details -> layers.add(
                     InspectView.of(details, portrait, moving(), texts(), widget().inks(), this::closeInspection)));
@@ -885,6 +901,15 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
                 controller.command(action);
                 advance();
             });
+        }
+
+        /// Keeps the match as it stands and goes back to the menus (ADR 0102).
+        private void saveAndLeave(Consumer<Replay> keep) {
+            setState(() -> {
+                menuOpen = false;
+                keep.accept(controller.session().replay());
+            });
+            widget().leave().ifPresent(Runnable::run);
         }
 
         private void restart() {

@@ -50,6 +50,7 @@ public final class MatchSession {
     private final CardCatalog catalog;
     private final Deck deck;
     private final boolean standIn;
+    private final boolean resumed;
     private final List<Event> events = new ArrayList<>();
     private View latest;
     private Optional<Prompt> prompt = Optional.empty();
@@ -68,18 +69,31 @@ public final class MatchSession {
     /// @param standIn  an agent playing the human's Seat, if any
     /// @param viewSeed the seed of the View aliases
     public MatchSession(Engine engine, MatchSetup setup, Agent opponent, Optional<Agent> standIn, long viewSeed) {
+        this(engine, setup, opponent, standIn, viewSeed, List.of());
+    }
+
+    /// @param resume the actions of a saved match to play first (ADR 0102); none for a new match
+    public MatchSession(Engine engine, MatchSetup setup, Agent opponent, Optional<Agent> standIn, long viewSeed,
+                        List<Action> resume) {
         Objects.requireNonNull(opponent, "opponent");
         this.catalog = engine.catalog();
         this.deck = setup.deck0();
         this.standIn = standIn.isPresent();
+        this.resumed = !resume.isEmpty();
         Occupant human = standIn.<Occupant>map(CharacterOccupant::new).orElseGet(Local::new);
         host = MatchHost.builder(engine, setup)
                 .seat(Seat.FIRST, human)
                 .seat(Seat.SECOND, new CharacterOccupant(opponent))
                 .watch(Viewer.FIRST, this::see)
                 .viewSeed(viewSeed)
+                .resume(resume)
                 .start();
         settle();
+    }
+
+    /// Whether it went on from a saved match: its history was played before it was shown.
+    public boolean resumed() {
+        return resumed;
     }
 
     /// A match of the starter decks with every scripted card, against `config`'s opponent.
@@ -91,12 +105,18 @@ public final class MatchSession {
     /// A match of `human`'s deck against `opponent`'s with every scripted card, against `config`'s
     /// opponent: a tier or a Character (ADR 0076: the profile's selected deck; ADR 0099).
     public static MatchSession of(CardData data, Deck human, Deck opponent, MatchConfig config) {
+        return of(data, human, opponent, config, List.of());
+    }
+
+    /// Like [#of(CardData, Deck, Deck, MatchConfig)], playing `resume`, a saved match's actions, first
+    /// (ADR 0102).
+    public static MatchSession of(CardData data, Deck human, Deck opponent, MatchConfig config, List<Action> resume) {
         var engine = new Engine(ScriptRegistry.standard(), data.pool());
         var setup = new MatchSetup(RuleSet.STANDARD, config.matchSeed(), human, opponent);
         var agents = config.opponent().agents();
         var standIn = config.autoplay() ? Optional.of(agents.create(engine, ~config.agentSeed())) : Optional.<Agent>empty();
         return new MatchSession(engine, setup, agents.create(engine, config.agentSeed()), standIn,
-                new SecureRandom().nextLong());
+                new SecureRandom().nextLong(), resume);
     }
 
     /// The card definitions of the match: the offers of a Create effect are card ids (ADR 0057).

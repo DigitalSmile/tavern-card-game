@@ -43,6 +43,8 @@ public final class MatchMenu {
     public static final String CONCEDE_QUESTION = "menu-concede-question";
     public static final String CONCEDE_CONFIRM = "menu-concede-confirm";
     public static final String CONCEDE_CANCEL = "menu-concede-cancel";
+    /// Save and exit (ADR 0102).
+    public static final String SAVE = "menu-save";
 
     private MatchMenu() {
     }
@@ -57,9 +59,10 @@ public final class MatchMenu {
     /// @param leave    leaves the match for the main menu (ADR 0076), when there is one
     /// @param exit     quits the game (ADR 0082), when the game can
     /// @param concede  gives the match up (ADR 0095), while it goes on
+    /// @param save     keeps the unfinished match and leaves it (ADR 0102), when it can be kept
     public record Actions(Runnable toggle, Consumer<Language> language, Consumer<CardStyle> cards,
                           Consumer<PremiumPolicy> premium, Runnable newMatch, Optional<Runnable> leave,
-                          Optional<Runnable> exit, Optional<Concession> concede) {
+                          Optional<Runnable> exit, Optional<Concession> concede, Optional<Runnable> save) {
 
         public Actions {
             Objects.requireNonNull(toggle, "toggle");
@@ -70,6 +73,14 @@ public final class MatchMenu {
             Objects.requireNonNull(leave, "leave");
             Objects.requireNonNull(exit, "exit");
             Objects.requireNonNull(concede, "concede");
+            Objects.requireNonNull(save, "save");
+        }
+
+        /// The actions of a match that cannot be kept.
+        public Actions(Runnable toggle, Consumer<Language> language, Consumer<CardStyle> cards,
+                       Consumer<PremiumPolicy> premium, Runnable newMatch, Optional<Runnable> leave,
+                       Optional<Runnable> exit, Optional<Concession> concede) {
+            this(toggle, language, cards, premium, newMatch, leave, exit, concede, Optional.empty());
         }
 
         /// The actions of a match that cannot be conceded.
@@ -139,6 +150,8 @@ public final class MatchMenu {
                 .withAttributes(Attributes.NONE.id(RESUME).classes("primary")));
         actions.concede().filter(concession -> !concession.asking()).ifPresent(concession -> pause.add(
                 new Button(texts.get(Msg.MENU_CONCEDE), concession.ask()).withAttributes(Attributes.NONE.id(CONCEDE))));
+        actions.save().ifPresent(save -> pause.add(
+                new Button(texts.get(Msg.MENU_SAVE_EXIT), save).withAttributes(Attributes.NONE.id(SAVE))));
         lines.add(new Row(pause, Attributes.NONE.classes("menu-buttons")));
         actions.concede().filter(Concession::asking).ifPresent(concession -> {
             lines.add(new Text(texts.get(Msg.CONCEDE_QUESTION), Attributes.NONE.id(CONCEDE_QUESTION).classes("menu-note")));

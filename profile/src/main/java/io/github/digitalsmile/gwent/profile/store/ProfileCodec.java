@@ -9,6 +9,7 @@ import io.github.digitalsmile.gwent.profile.collection.CardCollection;
 import io.github.digitalsmile.gwent.profile.deck.SavedDeck;
 import io.github.digitalsmile.gwent.profile.deck.SavedDecks;
 import io.github.digitalsmile.gwent.profile.record.Record;
+import io.github.digitalsmile.gwent.profile.save.SavedGame;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.replay.DeckList;
 
@@ -27,7 +28,8 @@ import java.util.TreeMap;
 ///   "collection": [{"card": 122101, "copies": 2}],
 ///   "decks": {"selected": 0, "list": [{"name": "Siege Engineers", "leader": 202181, "stratagem": 202140, "cards": [122101]}]},
 ///   "freePlay": {"selected": 0, "list": []},
-///   "record": {"ladders": {"modes": {}, "classic": {}, "ratings": {}}, "dossiers": {}}
+///   "record": {"ladders": {"modes": {}, "classic": {}, "ratings": {}}, "dossiers": {}},
+///   "save": {...}                           (an unfinished Random game, ADR 0102: [SaveCodec])
 /// }
 /// ```
 ///
@@ -46,11 +48,12 @@ public final class ProfileCodec {
                 collection.add(JsonObject.builder().put("card", card).put("copies", copies).build()));
         var root = JsonObject.builder().put("schema", SCHEMA);
         profile.starter().ifPresent(starter -> root.put("starter", word(starter)));
-        return root.put("collection", new JsonArray(collection))
+        root.put("collection", new JsonArray(collection))
                 .put("decks", decks(profile.decks()))
                 .put("freePlay", decks(profile.freePlay()))
-                .put("record", RecordCodec.write(profile.record()))
-                .build();
+                .put("record", RecordCodec.write(profile.record()));
+        profile.save().ifPresent(save -> root.put("save", SaveCodec.write(save)));
+        return root.build();
     }
 
     /// The profile in `json`.
@@ -72,8 +75,9 @@ public final class ProfileCodec {
         try {
             var starter = root.has("starter") ? Optional.of(faction(root.string("starter"))) : Optional.<Faction>empty();
             var record = schema >= 2 ? RecordCodec.read(root.object("record")) : Record.EMPTY;
+            var save = root.has("save") ? Optional.of(SaveCodec.read(root.object("save"))) : Optional.<SavedGame>empty();
             return new Profile(starter, CardCollection.of(copies), decks(root.object("decks")),
-                    decks(root.object("freePlay")), record);
+                    decks(root.object("freePlay")), record, save);
         } catch (IllegalArgumentException | IndexOutOfBoundsException e) {
             throw new JsonException("not a profile: " + e.getMessage(), e);
         }

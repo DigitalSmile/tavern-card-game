@@ -73,6 +73,34 @@ class MatchHostTest {
     }
 
     @Test
+    void aSavedMatchResumesWhereItStoppedAndEndsAsItWouldHave() {
+        // given: a whole match of two random players, cut after 30 actions
+        var whole = MatchHost.builder(engine, setup).seat(Seat.FIRST, new RandomPlayer(3))
+                .seat(Seat.SECOND, new RandomPlayer(4)).viewSeed(9).start();
+        whole.run(10_000);
+        var actions = whole.replay().actions();
+        // when: a new host plays the first 30 again
+        var one = new RandomPlayer(5);
+        var resumed = MatchHost.builder(engine, setup).seat(Seat.FIRST, one).seat(Seat.SECOND, new RandomPlayer(6))
+                .resume(actions.subList(0, 30)).audit(InvariantChecker::requireValid).verifyViews(true).start();
+        // then: nobody was asked, every step was seen, and the replay is the cut one
+        assertEquals(30, resumed.applied());
+        assertEquals(31, one.views().size());
+        assertEquals(actions.subList(0, 30), resumed.replay().actions());
+        // and the match goes on to its end and replays to its hash
+        resumed.run(10_000);
+        assertTrue(resumed.over());
+        assertEquals(resumed.hash(), new ReplayRunner(engine, TestCards.standardCatalog()).run(resumed.replay()).hash());
+    }
+
+    @Test
+    void aSavedMatchThatDoesNotGoOnIsRefused() {
+        var builder = MatchHost.builder(engine, setup).seat(Seat.FIRST, new RandomPlayer(1))
+                .seat(Seat.SECOND, new RandomPlayer(2)).resume(List.of(new Pass(), new Pass(), new Pass()));
+        assertThrows(IllegalArgumentException.class, builder::start);
+    }
+
+    @Test
     void theOpeningGoesOutBeforeAnybodyIsPrompted() {
         // when
         var host = waiting();

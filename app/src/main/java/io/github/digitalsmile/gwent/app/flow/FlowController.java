@@ -2,7 +2,9 @@ package io.github.digitalsmile.gwent.app.flow;
 
 import io.github.digitalsmile.gwent.app.deck.DeckEditor;
 import io.github.digitalsmile.gwent.app.random.RandomGameSetup;
+import io.github.digitalsmile.gwent.app.random.RandomGameStart;
 import io.github.digitalsmile.gwent.cards.pool.CardPool;
+import io.github.digitalsmile.gwent.cards.script.ScriptRegistry;
 import io.github.digitalsmile.gwent.cards.starter.StarterDeck;
 import io.github.digitalsmile.gwent.cards.starter.StarterDecks;
 import io.github.digitalsmile.gwent.profile.Profile;
@@ -10,8 +12,10 @@ import io.github.digitalsmile.gwent.profile.collection.CardCollection;
 import io.github.digitalsmile.gwent.profile.deck.DeckBuilder;
 import io.github.digitalsmile.gwent.profile.deck.Opened;
 import io.github.digitalsmile.gwent.profile.deck.SavedDecks;
+import io.github.digitalsmile.gwent.profile.random.Roll;
 import io.github.digitalsmile.gwent.profile.random.Roller;
 import io.github.digitalsmile.gwent.profile.record.Record;
+import io.github.digitalsmile.gwent.profile.save.SavedGame;
 import io.github.digitalsmile.gwent.profile.store.Loaded.Found;
 import io.github.digitalsmile.gwent.profile.store.Loaded.Missing;
 import io.github.digitalsmile.gwent.profile.store.Loaded.Unreadable;
@@ -24,6 +28,8 @@ import io.github.digitalsmile.gwent.roster.deck.PredefinedDeck;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.deck.Deck;
+import io.github.digitalsmile.gwent.rules.engine.Engine;
+import io.github.digitalsmile.gwent.rules.replay.ReplayRunner;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -50,6 +56,7 @@ public final class FlowController {
     private final RuleSet rules;
     private Optional<Profile> profile = Optional.empty();
     private Optional<String> problem = Optional.empty();
+    private Optional<String> broken = Optional.empty();
 
     public FlowController(ProfileStore store, CardPool pool, RuleSet rules) {
         this.store = Objects.requireNonNull(store, "store");
@@ -188,6 +195,49 @@ public final class FlowController {
     /// `deck` with the card pool's definitions.
     public Deck deck(PredefinedDeck deck) {
         return deck.deck(pool);
+    }
+
+    /// The unfinished Random game Save and exit kept, if any (ADR 0102).
+    public Optional<SavedGame> save() {
+        return required().save();
+    }
+
+    /// Why the last saved game could not go on, if it could not.
+    public Optional<String> broken() {
+        return broken;
+    }
+
+    /// Forgets the saved game.
+    public void deleteSave() {
+        change(current -> current.withSave(Optional.empty()));
+    }
+
+    /// Takes the saved game out of the profile to go on with it (ADR 0102): a saved game is played on
+    /// once. One whose Character or deck is gone, or whose match no longer replays under these rules,
+    /// is dropped, and [#broken] says why.
+    public Optional<RandomGameStart> resume() {
+        var saved = save();
+        if (saved.isEmpty()) {
+            return Optional.empty();
+        }
+        var game = saved.get();
+        broken = Optional.empty();
+        deleteSave();
+        var opponent = Roster.standard().find(game.opponent());
+        var deck = DeckPool.standard().find(game.deck());
+        if (opponent.isEmpty() || deck.isEmpty()) {
+            broken = Optional.of("no " + (opponent.isEmpty() ? "Character " + game.opponent() : "deck " + game.deck()));
+            return Optional.empty();
+        }
+        try {
+            new ReplayRunner(new Engine(ScriptRegistry.standard(), pool), pool).run(game.replay());
+        } catch (RuntimeException e) {
+            LOG.warn("the saved game does not replay: {}", e.getMessage());
+            broken = Optional.of(e.getMessage());
+            return Optional.empty();
+        }
+        return Optional.of(new RandomGameStart(new Roll(opponent.get(), deck.get()), game.filters(),
+                Optional.of(game.replay())));
     }
 
     /// The player's Record (ADR 0100): ladders, Ratings and Dossiers.

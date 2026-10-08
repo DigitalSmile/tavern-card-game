@@ -43,7 +43,7 @@ class RandomGameMatchTest {
         var zyvik = Roster.standard().find("zyvik").orElseThrow();
         var start = new RandomGameStart(new Roll(zyvik, DeckPool.standard().find("ng-soldiers").orElseThrow()),
                 RandomFilters.ANY);
-        var matches = app.randomGame(start);
+        var matches = app.randomGame(start).matches();
         var controller = matches.apply(Settings.DEFAULT);
         for (int i = 0; i < 2000 && !controller.session().isOver(); i++) {
             var turn = controller.aiTurnIfDue().orElseThrow();

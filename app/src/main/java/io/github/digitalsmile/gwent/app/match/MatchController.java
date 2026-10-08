@@ -76,7 +76,8 @@ public final class MatchController {
         this.lexicon = Objects.requireNonNull(lexicon, "lexicon");
         record(session.events());
         refresh();
-        opening = new Change(MatchProjection.Table.EMPTY, table, session.events());
+        // A resumed match shows its table as it stands, not its history (ADR 0102).
+        opening = new Change(MatchProjection.Table.EMPTY, table, session.resumed() ? List.of() : session.events());
     }
 
     /// How the match began, for the presenter (ADR 0046): from an empty table to the dealt one, with

@@ -12,6 +12,8 @@ import io.github.digitalsmile.gwent.app.card.face.CardFaces;
 import io.github.digitalsmile.gwent.app.deck.DeckBuilderView;
 import io.github.digitalsmile.gwent.app.i18n.CardNames;
 import io.github.digitalsmile.gwent.app.i18n.Language;
+import io.github.digitalsmile.gwent.app.match.MatchConfig;
+import io.github.digitalsmile.gwent.app.match.MatchSession;
 import io.github.digitalsmile.gwent.app.match.Opponent;
 import io.github.digitalsmile.gwent.app.match.screen.LabelInks;
 import io.github.digitalsmile.gwent.app.random.RandomGameView;
@@ -27,10 +29,12 @@ import io.github.digitalsmile.gwent.cards.data.CardData;
 import io.github.digitalsmile.gwent.cards.starter.StarterDecks;
 import io.github.digitalsmile.gwent.profile.Profile;
 import io.github.digitalsmile.gwent.profile.deck.SavedDeck;
+import io.github.digitalsmile.gwent.profile.random.RandomFilters;
 import io.github.digitalsmile.gwent.profile.record.Booking;
 import io.github.digitalsmile.gwent.profile.record.MatchReport;
 import io.github.digitalsmile.gwent.profile.record.Mode;
 import io.github.digitalsmile.gwent.profile.record.Record;
+import io.github.digitalsmile.gwent.profile.save.SavedGame;
 import io.github.digitalsmile.gwent.profile.store.FileProfileStore;
 import io.github.digitalsmile.gwent.profile.store.Loaded.Found;
 import io.github.digitalsmile.gwent.profile.store.ProfileStore;
@@ -40,7 +44,9 @@ import io.github.digitalsmile.gwent.roster.deck.DeckPool;
 import io.github.digitalsmile.gwent.render.token.ColorTokens;
 import io.github.digitalsmile.gwent.roster.dossier.MatchRead;
 import io.github.digitalsmile.gwent.roster.dossier.Observation;
+import io.github.digitalsmile.gwent.rules.action.Action.EndTurn;
 import io.github.digitalsmile.gwent.rules.card.Faction;
+import io.github.digitalsmile.gwent.rules.replay.Replay;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
 import io.github.digitalsmile.gwent.rules.state.Outcome;
 import org.junit.jupiter.api.AfterEach;
@@ -50,6 +56,7 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -212,6 +219,64 @@ class FlowScreenTest {
         var kept = assertInstanceOf(Found.class, profiles.load()).profile().record();
         assertEquals(Map.of(), kept.dossiers());
         assertEquals(booked.record().ladders(), kept.ladders(), "the ladders stay");
+    }
+
+    /// A Random game against Zyvik with Blue Stripes, kept after its first `actions` actions.
+    private static SavedGame kept(int actions) {
+        var data = CardData.standard();
+        var zyvik = Roster.standard().find("zyvik").orElseThrow();
+        var mine = DeckPool.standard().find("nr-commandos").orElseThrow();
+        var session = MatchSession.of(data, mine.deck(data.pool()), zyvik.deck().deck(data.pool()),
+                MatchConfig.tier1(8).withOpponent(Opponent.of(zyvik)).withAutoplay(true));
+        for (int i = 0; i < actions; i++) {
+            var turn = session.aiTurn();
+            session.answer(turn.revision(), turn.search().get());
+        }
+        return new SavedGame("zyvik", "nr-commandos", RandomFilters.ANY, session.replay(),
+                Instant.parse("2026-10-08T09:30:00Z"));
+    }
+
+    @Test
+    void theSavesTabResumesTheKeptGameOnce() {
+        var profiles = ProfileStore.inMemory();
+        var save = kept(12);
+        profiles.save(Profile.empty().withSave(Optional.of(save)));
+        open(profiles);
+        click(FlowScreen.LOAD);
+        assertTrue(text(FlowScreen.SAVES).startsWith("Random game against Zyvik · your deck Blue Stripes · "),
+                text(FlowScreen.SAVES));
+        click(FlowScreen.RESUME);
+        var start = started.getFirst().random().orElseThrow();
+        assertEquals(Optional.of(save.replay()), start.resume());
+        assertEquals("zyvik", start.roll().opponent().id());
+        assertEquals("nr-commandos", start.roll().deck().id());
+        assertEquals(Optional.empty(), assertInstanceOf(Found.class, profiles.load()).profile().save(),
+                "a saved game goes on once");
+        click(MATCH);
+        assertEquals("No saved games yet.", text(FlowScreen.SAVES), "back on Load");
+    }
+
+    @Test
+    void aSavedGameIsDeletedOrSetAsideWhenItNoLongerGoesOn() {
+        var profiles = ProfileStore.inMemory();
+        profiles.save(Profile.empty().withSave(Optional.of(kept(4))));
+        open(profiles);
+        click(FlowScreen.LOAD);
+        click(FlowScreen.DELETE_SAVE);
+        assertEquals("No saved games yet.", text(FlowScreen.SAVES));
+        assertEquals(Optional.empty(), assertInstanceOf(Found.class, profiles.load()).profile().save());
+
+        var good = kept(4);
+        var broken = new SavedGame(good.opponent(), good.deck(), good.filters(), new Replay(good.replay().seed(),
+                good.replay().deck0(), good.replay().deck1(), List.of(new EndTurn(), new EndTurn())), good.saved());
+        profiles.save(Profile.empty().withSave(Optional.of(broken)));
+        session.close();
+        open(profiles);
+        click(FlowScreen.LOAD);
+        click(FlowScreen.RESUME);
+        assertTrue(started.isEmpty());
+        assertTrue(text(FlowScreen.BROKEN_SAVE).startsWith("The saved game no longer goes on"),
+                text(FlowScreen.BROKEN_SAVE));
     }
 
     @Test
