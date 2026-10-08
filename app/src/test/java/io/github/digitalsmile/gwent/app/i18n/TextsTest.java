@@ -1,5 +1,6 @@
 package io.github.digitalsmile.gwent.app.i18n;
 
+import io.github.digitalsmile.gwent.roster.dossier.MemoryKey;
 import io.github.digitalsmile.gwent.rules.card.CardType;
 import io.github.digitalsmile.gwent.rules.event.PowerChangeCause;
 import io.github.digitalsmile.gwent.rules.state.Zone;
@@ -84,8 +85,11 @@ class TextsTest {
         for (var cause : PowerChangeCause.values()) {
             keys.add(Texts.cause(cause));
         }
+        for (var key : MemoryKey.values()) {
+            keys.add(Texts.memory(key));
+        }
         assertEquals(Status.values().length + CardType.values().length + Zone.values().length
-                + PowerChangeCause.values().length, keys.size(), "no two share a text");
+                + PowerChangeCause.values().length + MemoryKey.values().length, keys.size(), "no two share a text");
     }
 
     @Test

@@ -7,6 +7,7 @@ import io.github.digitalsmile.gwent.ai.character.rule.PassAtLead;
 import io.github.digitalsmile.gwent.json.JsonException;
 import io.github.digitalsmile.gwent.json.io.JsonReader;
 import io.github.digitalsmile.gwent.roster.deck.DeckPool;
+import io.github.digitalsmile.gwent.roster.dossier.MemoryKey;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;

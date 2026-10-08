@@ -34,6 +34,7 @@ import io.github.digitalsmile.gwent.app.settings.DisplayMode;
 import io.github.digitalsmile.gwent.app.settings.Settings;
 import io.github.digitalsmile.gwent.app.settings.SettingsStore;
 import io.github.digitalsmile.gwent.app.settings.SettingsView;
+import io.github.digitalsmile.gwent.profile.record.Mode;
 import io.github.digitalsmile.gwent.profile.store.ProfileStoreException;
 import io.github.digitalsmile.gwent.roster.character.CharacterProfile;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
@@ -59,8 +60,8 @@ import java.util.function.Supplier;
 /// map ([Flow]): the main menu with New game, Load, Settings and Quit; New game's kinds of game, of
 /// which free play, the sandbox, is the one there is so far; free play's setup, its decks and the
 /// deck builder ([DeckBuilderView], ADR 0077) on a deck or on a new one, whose leader is chosen
-/// first; Load, empty until saves arrive; and Settings. A match replaces the menus, and its own
-/// menu leads back here.
+/// first; Load, with the Record's ladders and Dossiers (ADR 0100) and no saves yet; and Settings. A
+/// match replaces the menus, and its own menu leads back here.
 ///
 /// An unreadable profile gets its own page: it is set aside, never overwritten, before a new one
 /// begins.
@@ -95,6 +96,8 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
     public static final String FREE_PLAY = "new-free-play";
     public static final String SAVES = "load-saves";
     public static final String RECORDS = "load-records";
+    /// The Records tab's line when no Character keeps a Dossier.
+    public static final String DOSSIERS = "load-dossiers";
     public static final String SETTINGS_GROUPS = "settings-groups";
     public static final String FREE_NEW_DECK = "free-new-deck";
     public static final String FREE_SEED = "free-seed";
@@ -148,6 +151,16 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
     /// The id of free play's button that shows `faction`'s decks for `side`.
     public static String factionId(String side, Faction faction) {
         return "free-" + side + "-faction-" + faction.name().toLowerCase(Locale.ROOT).replace('_', '-');
+    }
+
+    /// The id of the Records tab's line of `mode`'s ladder (ADR 0100).
+    public static String ladderId(Mode mode) {
+        return "records-" + mode.word();
+    }
+
+    /// The id of the Records tab's line of the Character `id`'s Dossier; its button adds `-forget`.
+    public static String dossierId(String id) {
+        return "records-dossier-" + id;
     }
 
     /// The id of free play's button that picks `tier`.
@@ -335,15 +348,70 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
                     Attributes.NONE.classes("home-kind"));
         }
 
-        /// Saved games and records: nothing is kept yet.
+        /// Saved games, none kept yet, and the Record.
         private List<Widget> load() {
             var lines = new ArrayList<Widget>();
             lines.add(title(Msg.HOME_LOAD));
             lines.add(new Text(texts().get(Msg.LOAD_SAVES), Attributes.NONE.classes("home-label")));
             lines.add(new Text(texts().get(Msg.LOAD_NO_SAVES), Attributes.NONE.id(SAVES).classes("home-note")));
             lines.add(new Text(texts().get(Msg.LOAD_RECORDS), Attributes.NONE.classes("home-label")));
-            lines.add(new Text(texts().get(Msg.LOAD_NO_RECORDS), Attributes.NONE.id(RECORDS).classes("home-note")));
+            lines.addAll(records());
             lines.add(backButton());
+            return lines;
+        }
+
+        /// The Record (ADR 0100): each Mode's ladder with its Rating, Classic per faction, and every
+        /// Character's Dossier with a button that forgets it.
+        private List<Widget> records() {
+            var record = flow.record();
+            var ladders = record.ladders();
+            var lines = new ArrayList<Widget>();
+            if (ladders.modes().isEmpty() && record.dossiers().isEmpty()) {
+                lines.add(new Text(texts().get(Msg.LOAD_NO_RECORDS), Attributes.NONE.id(RECORDS).classes("home-note")));
+                return lines;
+            }
+            for (var mode : Mode.values()) {
+                var standing = ladders.of(mode);
+                if (standing.matches() == 0) {
+                    continue;
+                }
+                var rating = ladders.rating(mode);
+                lines.add(new Text(texts().get(mode == Mode.CLASSIC ? Msg.RECORDS_CLASSIC : Msg.RECORDS_MODERN,
+                        standing.score(), standing.matches(), standing.wins(), rating.elo(), rating.band().number()),
+                        Attributes.NONE.id(ladderId(mode)).classes("home-deck-name")));
+                if (mode == Mode.CLASSIC) {
+                    ladders.classic().keySet().stream().sorted().forEach(faction -> {
+                        var mine = ladders.classic(faction);
+                        lines.add(new Text(texts().get(Msg.RECORDS_FACTION, faction(faction), mine.score(),
+                                mine.matches(), mine.wins()), Attributes.NONE.id(ladderId(mode) + "-" + faction.name()
+                                .toLowerCase(Locale.ROOT).replace('_', '-')).classes("home-label")));
+                    });
+                }
+            }
+            lines.add(new Text(texts().get(Msg.RECORDS_DOSSIERS), Attributes.NONE.classes("home-label")));
+            var dossiers = new ArrayList<Widget>();
+            var code = settings.language().code();
+            for (var character : flow.characters()) {
+                if (!record.dossiers().containsKey(character.id())) {
+                    continue;
+                }
+                var dossier = record.dossier(character.id());
+                var remembered = String.join(", ", character.memory().stream()
+                        .map(key -> texts().get(Texts.memory(key))).toList());
+                dossiers.add(new Row(List.of(
+                        new Text(texts().get(Msg.RECORDS_DOSSIER, character.name().in(code), dossier.matches(),
+                                remembered), Attributes.NONE.id(dossierId(character.id())).classes("home-note")),
+                        new Button(texts().get(Msg.RECORDS_FORGET), () -> setState(() -> flow.resetDossier(character.id())))
+                                .withAttributes(Attributes.NONE.id(dossierId(character.id()) + "-forget")
+                                        .classes("outlined"))),
+                        Attributes.NONE.classes("home-row")));
+            }
+            if (dossiers.isEmpty()) {
+                dossiers.add(new Text(texts().get(Msg.RECORDS_NO_DOSSIERS), Attributes.NONE.id(DOSSIERS)
+                        .classes("home-note")));
+            }
+            lines.add(new Scroll(dossiers, ScrollAxis.VERTICAL, Attributes.NONE.classes("home-free-decks")));
+            problem().ifPresent(lines::add);
             return lines;
         }
 

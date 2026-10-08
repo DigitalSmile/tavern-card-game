@@ -21,6 +21,7 @@ import io.github.digitalsmile.gwent.json.JsonException;
 import io.github.digitalsmile.gwent.json.JsonObject;
 import io.github.digitalsmile.gwent.json.JsonValue;
 import io.github.digitalsmile.gwent.roster.deck.DeckPool;
+import io.github.digitalsmile.gwent.roster.dossier.MemoryKey;
 
 import java.util.LinkedHashMap;
 import java.util.List;

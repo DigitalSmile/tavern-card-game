@@ -2,6 +2,9 @@ package io.github.digitalsmile.gwent.profile.store;
 
 import io.github.digitalsmile.gwent.cards.starter.StarterDecks;
 import io.github.digitalsmile.gwent.profile.Profile;
+import io.github.digitalsmile.gwent.profile.deck.SavedDeck;
+import io.github.digitalsmile.gwent.profile.deck.SavedDecks;
+import io.github.digitalsmile.gwent.profile.record.Record;
 import io.github.digitalsmile.gwent.profile.store.Loaded.Found;
 import io.github.digitalsmile.gwent.profile.store.Loaded.Missing;
 import io.github.digitalsmile.gwent.profile.store.Loaded.Unreadable;
@@ -14,6 +17,7 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -60,6 +64,21 @@ class FileProfileStoreTest {
         assertInstanceOf(Missing.class, store.load());
         store.save(profile);
         assertEquals(new Found(profile), store.load());
+    }
+
+    @Test
+    void anUpdateChangesWhatIsStoredOrAnEmptyProfile() throws IOException {
+        var store = store();
+        var started = store.update(profile -> profile.withRecord(profile.record().withSettings(Map.of("language", "ru"))));
+        assertEquals(Profile.empty().withRecord(Record.EMPTY.withSettings(Map.of("language", "ru"))), started);
+        var decks = SavedDecks.of(new SavedDeck("Mine", StarterDecks.NILFGAARD.list()));
+        var next = store.update(profile -> profile.withFreePlay(decks));
+        assertEquals(new Found(next), store.load());
+        assertEquals(Map.of("language", "ru"), next.record().settings().orElseThrow(), "the other part is kept");
+
+        Files.writeString(store.file(), "{ not json");
+        assertThrows(ProfileStoreException.class, () -> store.update(profile -> profile));
+        assertEquals("{ not json", Files.readString(store.file()));
     }
 
     @Test

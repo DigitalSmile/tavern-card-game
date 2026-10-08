@@ -4,8 +4,12 @@ import io.github.digitalsmile.gwent.ai.agent.Agent;
 import io.github.digitalsmile.gwent.ai.character.Mask;
 import io.github.digitalsmile.gwent.ai.character.Persona;
 import io.github.digitalsmile.gwent.ai.character.Values;
+import io.github.digitalsmile.gwent.ai.character.rule.PassAtLead;
+import io.github.digitalsmile.gwent.ai.character.rule.SignatureRule;
 import io.github.digitalsmile.gwent.ai.policy.ActionFilter;
 import io.github.digitalsmile.gwent.roster.deck.PredefinedDeck;
+import io.github.digitalsmile.gwent.roster.dossier.Dossier;
+import io.github.digitalsmile.gwent.roster.dossier.MemoryKey;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
 
@@ -64,18 +68,38 @@ public record CharacterProfile(String id, Localized name, Localized title, Origi
         return deck.faction();
     }
 
-    /// How they play on tier 1: their Values, the terms their Flaws mask, and the Signature rules tier
-    /// 1 keeps.
+    /// How they play on tier 1 against a player they know nothing of: their Values, the terms their
+    /// Flaws mask, and the Signature rules tier 1 keeps.
     public Persona persona() {
+        return persona(Dossier.EMPTY);
+    }
+
+    /// How they play on tier 1 against the player `known` describes (ADR 0100). Of the rules tier 1
+    /// keeps, one reads the Dossier: a [PassAtLead] whose Character remembers `max-burst` waits for a
+    /// lead past the player's largest burst, never below its own threshold.
+    public Persona persona(Dossier known) {
         var masked = EnumSet.noneOf(Mask.class);
         flaws.forEach(flaw -> masked.addAll(flaw.masked()));
         List<ActionFilter> rules = signature.stream().map(Signature::rule).flatMap(Optional::stream)
-                .map(ActionFilter.class::cast).toList();
+                .map(rule -> read(rule, known)).toList();
         return new Persona(values, masked, rules);
     }
 
     /// Their Seat's agent for a match run by `engine`; `seed` reproduces its play.
     public Agent agent(Engine engine, long seed) {
         return persona().agent(engine, seed);
+    }
+
+    /// Their Seat's agent against the player `known` describes.
+    public Agent agent(Engine engine, long seed, Dossier known) {
+        return persona(known).agent(engine, seed);
+    }
+
+    private ActionFilter read(SignatureRule rule, Dossier known) {
+        if (rule instanceof PassAtLead(int round, int lead) && memory.contains(MemoryKey.MAX_BURST)
+                && known.maxBurst().isPresent()) {
+            return new PassAtLead(round, Math.max(lead, known.maxBurst().getAsInt()));
+        }
+        return rule;
     }
 }

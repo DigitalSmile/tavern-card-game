@@ -1,0 +1,104 @@
+package io.github.digitalsmile.gwent.profile.store;
+
+import io.github.digitalsmile.gwent.json.JsonException;
+import io.github.digitalsmile.gwent.json.JsonObject;
+import io.github.digitalsmile.gwent.json.JsonValue;
+import io.github.digitalsmile.gwent.profile.record.Ladders;
+import io.github.digitalsmile.gwent.profile.record.Mode;
+import io.github.digitalsmile.gwent.profile.record.Rating;
+import io.github.digitalsmile.gwent.profile.record.Record;
+import io.github.digitalsmile.gwent.profile.record.Standing;
+import io.github.digitalsmile.gwent.roster.dossier.Dossier;
+import io.github.digitalsmile.gwent.roster.dossier.DossierCodec;
+import io.github.digitalsmile.gwent.rules.card.Faction;
+
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.TreeMap;
+
+/// The profile file's `record` (schema 2, ADR 0100):
+///
+/// ```json
+/// "record": {
+///   "ladders": {"modes": {"classic": {"score": 250, "matches": 2, "wins": 1}},
+///               "classic": {"northern-realms": {"score": 250, "matches": 2, "wins": 1}},
+///               "ratings": {"classic": 916}},
+///   "dossiers": {"zyvik": {"matches": 2, "passPoint": {"1": {"count": 2, "sum": 13}}}},
+///   "settings": {"language": "en", "cards": "artwork"}
+/// }
+/// ```
+///
+/// The Dossiers are [DossierCodec]'s; the settings are the game's names and values, which `:profile`
+/// keeps without reading them.
+final class RecordCodec {
+
+    private RecordCodec() {
+    }
+
+    static JsonValue write(Record record) {
+        var root = JsonObject.builder().put("ladders", ladders(record.ladders()));
+        var dossiers = JsonObject.builder();
+        new TreeMap<>(record.dossiers()).forEach((id, dossier) -> dossiers.put(id, DossierCodec.write(dossier)));
+        root.put("dossiers", dossiers.build());
+        record.settings().ifPresent(settings -> {
+            var object = JsonObject.builder();
+            new TreeMap<>(settings).forEach(object::put);
+            root.put("settings", object.build());
+        });
+        return root.build();
+    }
+
+    static Record read(JsonObject root) {
+        var dossiers = new HashMap<String, Dossier>();
+        root.object("dossiers").members().forEach((id, dossier) -> dossiers.put(id, DossierCodec.read(dossier)));
+        var settings = root.find("settings").map(JsonValue::asObject).map(object -> {
+            var values = new LinkedHashMap<String, String>();
+            object.members().forEach((name, value) -> values.put(name, value.asText()));
+            return (Map<String, String>) values;
+        });
+        return new Record(ladders(root.object("ladders")), dossiers, settings);
+    }
+
+    private static JsonValue ladders(Ladders ladders) {
+        var modes = JsonObject.builder();
+        new TreeMap<>(ladders.modes()).forEach((mode, standing) -> modes.put(mode.word(), standing(standing)));
+        var classic = JsonObject.builder();
+        new TreeMap<>(ladders.classic()).forEach((faction, standing) ->
+                classic.put(ProfileCodec.word(faction), standing(standing)));
+        var ratings = JsonObject.builder();
+        new TreeMap<>(ladders.ratings()).forEach((mode, rating) -> ratings.put(mode.word(), rating.elo()));
+        return JsonObject.builder().put("modes", modes.build()).put("classic", classic.build())
+                .put("ratings", ratings.build()).build();
+    }
+
+    private static Ladders ladders(JsonObject root) {
+        var modes = new EnumMap<Mode, Standing>(Mode.class);
+        root.object("modes").members().forEach((mode, standing) -> modes.put(mode(mode), standing(standing)));
+        var classic = new EnumMap<Faction, Standing>(Faction.class);
+        root.object("classic").members().forEach((faction, standing) ->
+                classic.put(ProfileCodec.faction(faction), standing(standing)));
+        var ratings = new EnumMap<Mode, Rating>(Mode.class);
+        root.object("ratings").members().forEach((mode, elo) -> ratings.put(mode(mode), new Rating(elo.asInt())));
+        return new Ladders(modes, classic, ratings);
+    }
+
+    private static JsonValue standing(Standing standing) {
+        return JsonObject.builder().put("score", standing.score()).put("matches", standing.matches())
+                .put("wins", standing.wins()).build();
+    }
+
+    private static Standing standing(JsonValue json) {
+        var object = json.asObject();
+        return new Standing(object.longInteger("score"), object.integer("matches"), object.integer("wins"));
+    }
+
+    private static Mode mode(String word) {
+        try {
+            return Mode.parse(word);
+        } catch (IllegalArgumentException e) {
+            throw new JsonException(e.getMessage(), e);
+        }
+    }
+}

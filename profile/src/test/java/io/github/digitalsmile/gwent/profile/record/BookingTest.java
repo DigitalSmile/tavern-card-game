@@ -1,0 +1,98 @@
+package io.github.digitalsmile.gwent.profile.record;
+
+import io.github.digitalsmile.gwent.roster.character.Roster;
+import io.github.digitalsmile.gwent.roster.dossier.MatchRead;
+import io.github.digitalsmile.gwent.roster.dossier.MemoryKey;
+import io.github.digitalsmile.gwent.roster.dossier.Observation;
+import io.github.digitalsmile.gwent.rules.card.Faction;
+import io.github.digitalsmile.gwent.rules.replay.DeckList;
+import io.github.digitalsmile.gwent.rules.state.Outcome;
+import io.github.digitalsmile.gwent.rules.state.Row;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.Map;
+import java.util.OptionalDouble;
+import java.util.OptionalInt;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class BookingTest {
+
+    private static final Observation SEEN = new Observation(new DeckList(202181, 202140, List.of(122101)),
+            Map.of(1, 6, 2, 3), OptionalInt.of(2), 17, Map.of(Row.MELEE, 4, Row.RANGED, 1), Map.of(122101, 9),
+            List.of(122101));
+
+    private static MatchRead won(int margin) {
+        return new MatchRead(0, Outcome.PLAYER_0_WINS, 2, 1, margin, SEEN);
+    }
+
+    @Test
+    void aClassicWinIsBookedOnItsLaddersAndTheRatingMoves() {
+        var zyvik = Roster.standard().find("zyvik").orElseThrow();
+        var booked = Booking.book(Record.EMPTY, MatchReport.classic(zyvik, Faction.NILFGAARD, won(12)));
+        assertEquals(new Score(zyvik.tier(), Result.WIN_2_1, Difficulty.NORMAL, false, 12), booked.score());
+        assertEquals(150 + 12, booked.score().points());
+        var ladders = booked.record().ladders();
+        assertEquals(new Standing(162, 1, 1), ladders.of(Mode.CLASSIC));
+        assertEquals(new Standing(162, 1, 1), ladders.classic(Faction.NILFGAARD));
+        assertEquals(Standing.EMPTY, ladders.classic(Faction.NORTHERN_REALMS));
+        assertEquals(Rating.START, booked.before());
+        assertEquals(Rating.START.after(1200, Result.WIN_2_1), booked.after());
+        assertEquals(booked.after(), ladders.rating(Mode.CLASSIC));
+        assertEquals(Rating.START, ladders.rating(Mode.MODERN));
+    }
+
+    @Test
+    void theCharacterRecordsOnlyWhatItRemembers() {
+        var zyvik = Roster.standard().find("zyvik").orElseThrow();
+        assertEquals(List.of(MemoryKey.PASS_POINT), zyvik.memory());
+        var record = Booking.book(Record.EMPTY, MatchReport.classic(zyvik, Faction.NILFGAARD, won(0))).record();
+        var dossier = record.dossier("zyvik");
+        assertEquals(1, dossier.matches());
+        assertEquals(OptionalDouble.of(6), dossier.passPoint(1));
+        assertEquals(OptionalDouble.of(3), dossier.passPoint(2));
+        assertFalse(dossier.maxBurst().isPresent(), "he does not remember bursts");
+        assertTrue(dossier.decklist().isEmpty());
+        // and a second match adds to the tally
+        var again = Booking.book(record, MatchReport.classic(zyvik, Faction.NILFGAARD, won(0))).record();
+        assertEquals(2, again.dossier("zyvik").matches());
+    }
+
+    @Test
+    void aCharacterWhoDoesNotAdaptKeepsNoDossier() {
+        var aldert = Roster.standard().find("aldert-geert").orElseThrow();
+        var record = Booking.book(Record.EMPTY, MatchReport.classic(aldert, Faction.NILFGAARD, won(5))).record();
+        assertEquals(Map.of(), record.dossiers());
+        assertEquals(1, record.ladders().of(Mode.CLASSIC).matches());
+    }
+
+    @Test
+    void aModernMatchLeavesTheClassicLaddersAlone() {
+        var raymond = Roster.standard().find("raymond-maarloeve").orElseThrow();
+        var report = new MatchReport(Mode.MODERN, raymond, Faction.NORTHERN_REALMS,
+                new MatchRead(0, Outcome.PLAYER_1_WINS, 0, 2, 0, SEEN), Difficulty.NORMAL, false);
+        var booked = Booking.book(Record.EMPTY, report);
+        assertEquals(new Standing(0, 1, 0), booked.record().ladders().of(Mode.MODERN));
+        assertEquals(Map.of(), booked.record().ladders().classic());
+        assertEquals(Rating.START, booked.record().ladders().rating(Mode.CLASSIC));
+        assertEquals(Rating.START, booked.after(), "a loss to a T4 costs a 900 nearly nothing");
+        var dossier = booked.record().dossier("raymond-maarloeve");
+        assertEquals(SEEN.decklist(), dossier.decklist().orElseThrow());
+        assertEquals(List.of(122101), List.copyOf(dossier.mulliganPattern().keySet()));
+    }
+
+    @Test
+    void dossiersAreForgottenOneOrAll() {
+        var zyvik = Roster.standard().find("zyvik").orElseThrow();
+        var velerad = Roster.standard().find("velerad").orElseThrow();
+        var record = Booking.book(Booking.book(Record.EMPTY, MatchReport.classic(zyvik, Faction.NILFGAARD, won(0)))
+                .record(), MatchReport.classic(velerad, Faction.NILFGAARD, won(0))).record();
+        assertEquals(2, record.dossiers().size());
+        assertEquals(List.of("velerad"), List.copyOf(record.withoutDossier("zyvik").dossiers().keySet()));
+        assertEquals(Map.of(), record.withoutDossiers().dossiers());
+        assertEquals(record.ladders(), record.withoutDossiers().ladders());
+    }
+}

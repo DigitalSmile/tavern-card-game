@@ -58,14 +58,14 @@ class SettingsStoreTest {
 
     @Test
     void anUnreadableValueFallsBackToTheDefault() {
-        node.put(PreferencesStore.LANGUAGE, "klingon");
-        node.put(PreferencesStore.CARDS, "holographic");
-        node.put(PreferencesStore.PREMIUM, "sometimes");
-        node.put(PreferencesStore.SPEED, "ludicrous");
-        node.put(PreferencesStore.DISPLAY, "hologram");
-        node.put(PreferencesStore.QUALITY, "ultra");
-        node.put(PreferencesStore.VOLUME + "music", "loud");
-        node.put(PreferencesStore.MUTE_UNFOCUSED, "maybe");
+        node.put(SettingsCodec.LANGUAGE, "klingon");
+        node.put(SettingsCodec.CARDS, "holographic");
+        node.put(SettingsCodec.PREMIUM, "sometimes");
+        node.put(SettingsCodec.SPEED, "ludicrous");
+        node.put(SettingsCodec.DISPLAY, "hologram");
+        node.put(SettingsCodec.QUALITY, "ultra");
+        node.put(SettingsCodec.VOLUME + "music", "loud");
+        node.put(SettingsCodec.MUTE_UNFOCUSED, "maybe");
         assertEquals(Settings.DEFAULT, new PreferencesStore(node).load());
     }
 }

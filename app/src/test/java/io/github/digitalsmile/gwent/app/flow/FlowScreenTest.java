@@ -26,14 +26,21 @@ import io.github.digitalsmile.gwent.cards.data.CardData;
 import io.github.digitalsmile.gwent.cards.starter.StarterDecks;
 import io.github.digitalsmile.gwent.profile.Profile;
 import io.github.digitalsmile.gwent.profile.deck.SavedDeck;
+import io.github.digitalsmile.gwent.profile.record.Booking;
+import io.github.digitalsmile.gwent.profile.record.MatchReport;
+import io.github.digitalsmile.gwent.profile.record.Mode;
+import io.github.digitalsmile.gwent.profile.record.Record;
 import io.github.digitalsmile.gwent.profile.store.FileProfileStore;
 import io.github.digitalsmile.gwent.profile.store.Loaded.Found;
 import io.github.digitalsmile.gwent.profile.store.ProfileStore;
 import io.github.digitalsmile.gwent.roster.character.Roster;
 import io.github.digitalsmile.gwent.roster.deck.DeckPool;
 import io.github.digitalsmile.gwent.render.token.ColorTokens;
+import io.github.digitalsmile.gwent.roster.dossier.MatchRead;
+import io.github.digitalsmile.gwent.roster.dossier.Observation;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
+import io.github.digitalsmile.gwent.rules.state.Outcome;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -43,7 +50,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.OptionalLong;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -131,6 +140,28 @@ class FlowScreenTest {
         assertTrue(disabled(FlowScreen.choiceId("yours", 8)), "a faction puts its first deck on the side");
         click(FlowScreen.choiceId("yours", 9));
         assertTrue(disabled(FlowScreen.choiceId("yours", 9)));
+    }
+
+    @Test
+    void theRecordsTabShowsTheLaddersAndForgetsADossier() {
+        var zyvik = Roster.standard().find("zyvik").orElseThrow();
+        var seen = new Observation(StarterDecks.NILFGAARD.list(), Map.of(1, 6), OptionalInt.empty(), 9, Map.of(),
+                Map.of(), List.of());
+        var booked = Booking.book(Record.EMPTY, MatchReport.classic(zyvik, Faction.NILFGAARD,
+                new MatchRead(0, Outcome.PLAYER_0_WINS, 2, 1, 12, seen)));
+        var profiles = ProfileStore.inMemory();
+        profiles.save(Profile.empty().withRecord(booked.record()));
+        open(profiles);
+        click(FlowScreen.LOAD);
+        assertEquals("Classic: 162 points · 1 matches, 1 won · Rating 927 (T1)", text(FlowScreen.ladderId(Mode.CLASSIC)));
+        assertEquals("Nilfgaard: 162 points · 1 matches, 1 won",
+                text(FlowScreen.ladderId(Mode.CLASSIC) + "-nilfgaard"));
+        assertEquals("Zyvik · 1 matches · remembers when you pass", text(FlowScreen.dossierId("zyvik")));
+        click(FlowScreen.dossierId("zyvik") + "-forget");
+        assertEquals("No Character has recorded anything about you yet.", text(FlowScreen.DOSSIERS));
+        var kept = assertInstanceOf(Found.class, profiles.load()).profile().record();
+        assertEquals(Map.of(), kept.dossiers());
+        assertEquals(booked.record().ladders(), kept.ladders(), "the ladders stay");
     }
 
     @Test

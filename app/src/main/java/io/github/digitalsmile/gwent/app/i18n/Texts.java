@@ -1,5 +1,6 @@
 package io.github.digitalsmile.gwent.app.i18n;
 
+import io.github.digitalsmile.gwent.roster.dossier.MemoryKey;
 import io.github.digitalsmile.gwent.rules.card.CardColor;
 import io.github.digitalsmile.gwent.rules.card.CardType;
 import io.github.digitalsmile.gwent.rules.card.Faction;
@@ -139,6 +140,21 @@ public final class Texts {
             case SKELLIGE -> Msg.FACTION_SKELLIGE;
             case SCOIATAEL -> Msg.FACTION_SCOIATAEL;
             case NEUTRAL -> Msg.FACTION_NEUTRAL;
+        };
+    }
+
+    /// What a Dossier key records, as a Character remembers it (ADR 0100).
+    public static Msg memory(MemoryKey key) {
+        return switch (key) {
+            case DECKLIST -> Msg.MEMORY_DECKLIST;
+            case PASS_POINT -> Msg.MEMORY_PASS_POINT;
+            case BLEED_RATE -> Msg.MEMORY_BLEED_RATE;
+            case MAX_BURST -> Msg.MEMORY_MAX_BURST;
+            case ROW_PREFERENCE -> Msg.MEMORY_ROW_PREFERENCE;
+            case ENGINE_LIST -> Msg.MEMORY_ENGINE_LIST;
+            case ANSWER_KEPT -> Msg.MEMORY_ANSWER_KEPT;
+            case MULLIGAN_PATTERN -> Msg.MEMORY_MULLIGAN_PATTERN;
+            case TRAP_TRIGGERS -> Msg.MEMORY_TRAP_TRIGGERS;
         };
     }
 

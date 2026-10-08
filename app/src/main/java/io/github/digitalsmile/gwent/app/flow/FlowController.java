@@ -9,6 +9,7 @@ import io.github.digitalsmile.gwent.profile.collection.CardCollection;
 import io.github.digitalsmile.gwent.profile.deck.DeckBuilder;
 import io.github.digitalsmile.gwent.profile.deck.Opened;
 import io.github.digitalsmile.gwent.profile.deck.SavedDecks;
+import io.github.digitalsmile.gwent.profile.record.Record;
 import io.github.digitalsmile.gwent.profile.store.Loaded.Found;
 import io.github.digitalsmile.gwent.profile.store.Loaded.Missing;
 import io.github.digitalsmile.gwent.profile.store.Loaded.Unreadable;
@@ -28,6 +29,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.function.UnaryOperator;
 
 /// The game's flow outside a match (ADR 0096; ADR 0076 before it), without widgets: the profile
 /// loaded from its store, and free play, the sandbox under New game: its decks (ADR 0078) and what
@@ -165,6 +167,16 @@ public final class FlowController {
         return choices;
     }
 
+    /// The player's Record (ADR 0100): ladders, Ratings and Dossiers.
+    public Record record() {
+        return required().record();
+    }
+
+    /// Forgets what the Character `id` has recorded about the player (game-flow 7.6).
+    public void resetDossier(String id) {
+        change(current -> current.withRecord(current.record().withoutDossier(id)));
+    }
+
     /// The Characters free play may seat (ADR 0099), in the roster's order.
     public List<CharacterProfile> characters() {
         return Roster.standard().all();
@@ -198,13 +210,19 @@ public final class FlowController {
     }
 
     private void changeDecks(SavedDecks decks) {
-        var next = required().withFreePlay(decks);
-        profile = Optional.of(next);
+        change(current -> current.withFreePlay(decks));
+    }
+
+    /// Applies `change` to the profile and keeps it: the store changes its own copy (ADR 0100), so a
+    /// part this controller does not hold (the settings) is never put back as it was. A change that
+    /// cannot be kept stays here and says why.
+    private void change(UnaryOperator<Profile> change) {
         try {
-            store.save(next);
+            profile = Optional.of(store.update(change));
             problem = Optional.empty();
         } catch (ProfileStoreException e) {
             LOG.warn("cannot save the profile: {}", e.getMessage());
+            profile = Optional.of(change.apply(required()));
             problem = Optional.of(e.getMessage());
         }
     }

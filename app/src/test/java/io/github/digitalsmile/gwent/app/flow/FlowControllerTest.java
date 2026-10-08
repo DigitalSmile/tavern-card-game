@@ -21,6 +21,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 
@@ -120,6 +121,19 @@ class FlowControllerTest {
                 choices.subList(pool.size(), choices.size()).stream().map(DeckChoice::origin).toList());
         assertEquals("Каэдвенская осада", flow.freePlayChoices("ru").get(1).name(), "named in the language asked");
         assertFalse(flow.decks().getFirst().playable());
+    }
+
+    @Test
+    void aDeckChangeKeepsSettingsKeptMeanwhile() {
+        var profiles = ProfileStore.inMemory();
+        var flow = new FlowController(profiles, CardData.standard().pool(), RuleSet.STANDARD);
+        flow.open();
+        profiles.update(profile -> profile.withRecord(profile.record().withSettings(Map.of("language", "ru"))));
+        var editor = flow.create("Mine", flow.builder().leaders(Faction.NILFGAARD).getFirst());
+        flow.keep(editor);
+        var kept = assertInstanceOf(Found.class, profiles.load()).profile();
+        assertEquals(1, kept.freePlay().size());
+        assertEquals(Optional.of(Map.of("language", "ru")), kept.record().settings(), "not put back as it was");
     }
 
     @Test

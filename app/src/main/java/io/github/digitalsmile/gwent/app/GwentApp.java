@@ -40,6 +40,7 @@ import io.github.digitalsmile.gwent.app.premium.PremiumCards;
 import io.github.digitalsmile.gwent.app.premium.PremiumVideos;
 import io.github.digitalsmile.gwent.app.settings.DisplayMode;
 import io.github.digitalsmile.gwent.app.settings.PreferencesStore;
+import io.github.digitalsmile.gwent.app.settings.RecordSettingsStore;
 import io.github.digitalsmile.gwent.app.settings.Settings;
 import io.github.digitalsmile.gwent.app.settings.SettingsStore;
 import io.github.digitalsmile.gwent.app.spike.SpikeA;
@@ -63,6 +64,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.random.RandomGenerator;
@@ -97,6 +99,8 @@ public final class GwentApp implements Application {
     private Subscription fullscreen = () -> {
     };
     private int matches;
+    private final AtomicReference<FileProfileStore> profiles = new AtomicReference<>();
+    private final AtomicReference<SettingsStore> settingsStore = new AtomicReference<>();
     /// The longest the loading screen waits before the main menu shows anyway (ADR 0092).
     static final Duration PRELOAD_LIMIT = Duration.ofSeconds(20);
 
@@ -142,9 +146,21 @@ public final class GwentApp implements Application {
         return names.computeIfAbsent(language, value -> CardNames.of(data, value));
     }
 
-    /// The user's stored settings, with this run's options over them.
+    /// The player's profile file, which holds the Record (ADR 0100).
+    private FileProfileStore profiles() {
+        return profiles.updateAndGet(found -> found != null ? found : FileProfileStore.user());
+    }
+
+    /// The settings in the Record, imported once from the Java preferences (ADR 0100); a run that plays
+    /// itself reads them and keeps nothing.
+    private SettingsStore stored() {
+        return settingsStore.updateAndGet(found -> found != null ? found
+                : new RecordSettingsStore(profiles(), PreferencesStore.user(), !options.autoplay()));
+    }
+
+    /// The player's stored settings, with this run's options over them.
     SettingsStore settings() {
-        return PreferencesStore.user().overriding(stored -> {
+        return stored().overriding(stored -> {
             var settings = options.language().map(stored::withLanguage).orElse(stored);
             settings = options.cards().map(settings::withCards).orElse(settings);
             return options.premium().map(settings::withPremium).orElse(settings);
@@ -192,7 +208,7 @@ public final class GwentApp implements Application {
             // A match that plays itself (captures, ADR 0047) starts at once and never touches the profile.
             return matchScreen(this::newMatch, faces, Optional.empty());
         }
-        var profiles = FileProfileStore.user();
+        var profiles = profiles();
         LOG.info("profile {}", profiles.file());
         var inks = LabelInks.of(ColorTokens.bundled());
         Supplier<Widget> home = () -> new FlowScreen(() -> new FlowController(profiles, data.pool(), RuleSet.STANDARD),
@@ -262,8 +278,8 @@ public final class GwentApp implements Application {
             LOG.info("{}", on ? "fullscreen (" + FULLSCREEN_KEY + " for a window)"
                     : "windowed (" + FULLSCREEN_KEY + " for fullscreen)");
             if (!options.windowed()) {
-                var stored = PreferencesStore.user();
-                stored.save(stored.load().withDisplay(on ? DisplayMode.FULLSCREEN : DisplayMode.WINDOW));
+                var kept = stored();
+                kept.save(kept.load().withDisplay(on ? DisplayMode.FULLSCREEN : DisplayMode.WINDOW));
             }
         });
         if (!options.windowed()) {

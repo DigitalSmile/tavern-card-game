@@ -4,8 +4,13 @@ import io.github.digitalsmile.gwent.ai.character.Mask;
 import io.github.digitalsmile.gwent.ai.character.Values;
 import io.github.digitalsmile.gwent.ai.character.rule.NeverPassFirst;
 import io.github.digitalsmile.gwent.ai.character.rule.NoLeaderBefore;
+import io.github.digitalsmile.gwent.ai.character.rule.PassAtLead;
 import io.github.digitalsmile.gwent.roster.deck.DeckPool;
+import io.github.digitalsmile.gwent.roster.dossier.Dossier;
+import io.github.digitalsmile.gwent.roster.dossier.Observation;
+import io.github.digitalsmile.gwent.roster.dossier.MemoryKey;
 import io.github.digitalsmile.gwent.rules.card.Faction;
+import io.github.digitalsmile.gwent.rules.replay.DeckList;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -13,6 +18,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -98,6 +104,20 @@ class RosterTest {
         assertEquals(new Values(1.4, 0.6, 1, 1, 1, 0.5), zyvik.values());
         assertEquals(List.of(new NeverPassFirst(1)), zyvik.persona().filters());
         assertEquals(List.of(MemoryKey.PASS_POINT), zyvik.memory());
+    }
+
+    @Test
+    void renualdsThresholdFollowsThePlayersLargestBurst() {
+        var renuald = roster.find("renuald-aep-matsen").orElseThrow();
+        assertEquals(List.of(new PassAtLead(1, 10)), renuald.persona().filters());
+        var burst = Dossier.EMPTY.record(new Observation(new DeckList(1, 2, List.of()), Map.of(), OptionalInt.empty(),
+                17, Map.of(), Map.of(), List.of()), renuald.memory());
+        assertEquals(List.of(new PassAtLead(1, 17)), renuald.persona(burst).filters());
+        var small = Dossier.EMPTY.record(new Observation(new DeckList(1, 2, List.of()), Map.of(), OptionalInt.empty(),
+                6, Map.of(), Map.of(), List.of()), renuald.memory());
+        assertEquals(List.of(new PassAtLead(1, 10)), renuald.persona(small).filters(), "never below his own");
+        var zyvik = roster.find("zyvik").orElseThrow();
+        assertEquals(zyvik.persona().filters(), zyvik.persona(burst).filters(), "the others read nothing yet");
     }
 
     @Test

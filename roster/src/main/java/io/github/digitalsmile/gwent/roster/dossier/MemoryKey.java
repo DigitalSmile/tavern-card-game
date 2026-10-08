@@ -1,10 +1,10 @@
-package io.github.digitalsmile.gwent.roster.character;
+package io.github.digitalsmile.gwent.roster.dossier;
 
 import java.util.Arrays;
 import java.util.Locale;
 
 /// What a Character records about a player after a Match and reads before the next (game-flow 2.4):
-/// the keys of its Dossier. Slice 3 records them (ADR 0098).
+/// the keys of its [Dossier] (ADR 0100).
 public enum MemoryKey {
     /// The player's deck list.
     DECKLIST,

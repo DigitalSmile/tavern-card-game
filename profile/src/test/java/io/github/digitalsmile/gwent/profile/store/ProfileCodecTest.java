@@ -6,15 +6,25 @@ import io.github.digitalsmile.gwent.json.io.JsonReader;
 import io.github.digitalsmile.gwent.json.io.JsonWriter;
 import io.github.digitalsmile.gwent.profile.Profile;
 import io.github.digitalsmile.gwent.profile.deck.SavedDeck;
+import io.github.digitalsmile.gwent.profile.record.Ladders;
+import io.github.digitalsmile.gwent.profile.record.Mode;
+import io.github.digitalsmile.gwent.profile.record.Rating;
+import io.github.digitalsmile.gwent.profile.record.Record;
+import io.github.digitalsmile.gwent.roster.dossier.Dossier;
+import io.github.digitalsmile.gwent.roster.dossier.MemoryKey;
+import io.github.digitalsmile.gwent.roster.dossier.Observation;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.replay.DeckList;
+import io.github.digitalsmile.gwent.rules.state.Row;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -53,6 +63,27 @@ class ProfileCodecTest {
     }
 
     @Test
+    void theRecordComesBackAsItWasWritten() {
+        var dossier = Dossier.EMPTY.record(new Observation(new DeckList(1, 2, List.of(3)), Map.of(1, 6), OptionalInt.of(2),
+                14, Map.of(Row.MELEE, 4), Map.of(3, 9), List.of(3)), List.of(MemoryKey.values()));
+        var ladders = Ladders.EMPTY.book(Mode.CLASSIC, Faction.NILFGAARD, 237, true, new Rating(916));
+        var record = Record.EMPTY.withLadders(ladders).withDossier("zyvik", dossier)
+                .withSettings(Map.of("language", "ru", "cards", "simple"));
+        var profile = sample().withRecord(record);
+        assertEquals(profile, roundTrip(profile));
+        assertEquals(Record.EMPTY, roundTrip(Profile.empty()).record());
+    }
+
+    @Test
+    void aProfileOfSchemaOneHasAnEmptyRecord() {
+        var json = """
+                {"schema": 1, "collection": [], "decks": {"selected": 0, "list": []}, "freePlay": {"selected": 0, "list": []}}
+                """;
+        assertEquals(Record.EMPTY, ProfileCodec.read(JsonReader.parse(json)).record());
+        assertEquals(2, ProfileCodec.SCHEMA);
+    }
+
+    @Test
     void theFileReadsAsDocumented() {
         var json = """
                 {
@@ -72,7 +103,10 @@ class ProfileCodecTest {
 
     @ParameterizedTest
     @ValueSource(strings = {
+            "{\"schema\": 3, \"starter\": \"nilfgaard\", \"collection\": [], \"decks\": {\"selected\": 0, \"list\": []}, \"freePlay\": {\"selected\": 0, \"list\": []}}",
             "{\"schema\": 2, \"starter\": \"nilfgaard\", \"collection\": [], \"decks\": {\"selected\": 0, \"list\": []}, \"freePlay\": {\"selected\": 0, \"list\": []}}",
+            "{\"schema\": 2, \"collection\": [], \"decks\": {\"selected\": 0, \"list\": []}, \"freePlay\": {\"selected\": 0, \"list\": []}, \"record\": {\"ladders\": {\"modes\": {\"chess\": {\"score\": 1, \"matches\": 1, \"wins\": 0}}, \"classic\": {}, \"ratings\": {}}, \"dossiers\": {}}}",
+            "{\"schema\": 2, \"collection\": [], \"decks\": {\"selected\": 0, \"list\": []}, \"freePlay\": {\"selected\": 0, \"list\": []}, \"record\": {\"ladders\": {\"modes\": {}, \"classic\": {}, \"ratings\": {}}, \"dossiers\": {\"zyvik\": {\"matches\": -1}}}}",
             "{\"schema\": 1, \"starter\": \"syndicate\", \"collection\": [], \"decks\": {\"selected\": 0, \"list\": []}, \"freePlay\": {\"selected\": 0, \"list\": []}}",
             "{\"schema\": 1, \"starter\": \"nilfgaard\", \"collection\": [{\"card\": 1, \"copies\": 1}, {\"card\": 1, \"copies\": 2}], \"decks\": {\"selected\": 0, \"list\": []}, \"freePlay\": {\"selected\": 0, \"list\": []}}",
             "{\"schema\": 1, \"starter\": \"nilfgaard\", \"collection\": [{\"card\": 1, \"copies\": 0}], \"decks\": {\"selected\": 0, \"list\": []}, \"freePlay\": {\"selected\": 0, \"list\": []}}",

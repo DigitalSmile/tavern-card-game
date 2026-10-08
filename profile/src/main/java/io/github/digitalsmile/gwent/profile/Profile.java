@@ -4,6 +4,7 @@ import io.github.digitalsmile.gwent.cards.starter.StarterDeck;
 import io.github.digitalsmile.gwent.profile.collection.CardCollection;
 import io.github.digitalsmile.gwent.profile.deck.SavedDeck;
 import io.github.digitalsmile.gwent.profile.deck.SavedDecks;
+import io.github.digitalsmile.gwent.profile.record.Record;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 
 import java.util.List;
@@ -20,13 +21,16 @@ import java.util.Optional;
 /// @param collection the cards owned
 /// @param decks      the decks built from the collection
 /// @param freePlay   the free-play decks, built from every implemented card
-public record Profile(Optional<Faction> starter, CardCollection collection, SavedDecks decks, SavedDecks freePlay) {
+/// @param record     game-flow's Record: ladders, Ratings, Dossiers and settings (ADR 0100)
+public record Profile(Optional<Faction> starter, CardCollection collection, SavedDecks decks, SavedDecks freePlay,
+                      Record record) {
 
     public Profile {
         Objects.requireNonNull(starter, "starter");
         Objects.requireNonNull(collection, "collection");
         Objects.requireNonNull(decks, "decks");
         Objects.requireNonNull(freePlay, "freePlay");
+        Objects.requireNonNull(record, "record");
         if (collection.everything()) {
             throw new IllegalArgumentException("a profile owns its cards one by one");
         }
@@ -34,25 +38,30 @@ public record Profile(Optional<Faction> starter, CardCollection collection, Save
 
     /// A new profile without cards or decks.
     public static Profile empty() {
-        return new Profile(Optional.empty(), CardCollection.counting(List.of()), SavedDecks.EMPTY, SavedDecks.EMPTY);
+        return new Profile(Optional.empty(), CardCollection.counting(List.of()), SavedDecks.EMPTY, SavedDecks.EMPTY,
+                Record.EMPTY);
     }
 
     /// A new profile with `starter`: its main cards make the collection, and it is the one deck.
     public static Profile starting(StarterDeck starter) {
         var list = starter.list();
         return new Profile(Optional.of(starter.faction()), CardCollection.counting(list.cardIds()),
-                SavedDecks.of(new SavedDeck(starter.name(), list)), SavedDecks.EMPTY);
+                SavedDecks.of(new SavedDeck(starter.name(), list)), SavedDecks.EMPTY, Record.EMPTY);
     }
 
     public Profile withCollection(CardCollection value) {
-        return new Profile(starter, value, decks, freePlay);
+        return new Profile(starter, value, decks, freePlay, record);
     }
 
     public Profile withDecks(SavedDecks value) {
-        return new Profile(starter, collection, value, freePlay);
+        return new Profile(starter, collection, value, freePlay, record);
     }
 
     public Profile withFreePlay(SavedDecks value) {
-        return new Profile(starter, collection, decks, value);
+        return new Profile(starter, collection, decks, value, record);
+    }
+
+    public Profile withRecord(Record value) {
+        return new Profile(starter, collection, decks, freePlay, value);
     }
 }
