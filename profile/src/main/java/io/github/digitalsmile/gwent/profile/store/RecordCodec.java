@@ -1,5 +1,6 @@
 package io.github.digitalsmile.gwent.profile.store;
 
+import io.github.digitalsmile.gwent.json.JsonArray;
 import io.github.digitalsmile.gwent.json.JsonException;
 import io.github.digitalsmile.gwent.json.JsonObject;
 import io.github.digitalsmile.gwent.json.JsonValue;
@@ -15,6 +16,7 @@ import io.github.digitalsmile.gwent.rules.card.Faction;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
@@ -26,7 +28,8 @@ import java.util.TreeMap;
 ///               "classic": {"northern-realms": {"score": 250, "matches": 2, "wins": 1}},
 ///               "ratings": {"classic": 916}},
 ///   "dossiers": {"zyvik": {"matches": 2, "passPoint": {"1": {"count": 2, "sum": 13}}}},
-///   "settings": {"language": "en", "cards": "artwork"}
+///   "settings": {"language": "en", "cards": "artwork"},
+///   "recent": ["zyvik", "velerad"]
 /// }
 /// ```
 ///
@@ -42,6 +45,9 @@ final class RecordCodec {
         var dossiers = JsonObject.builder();
         new TreeMap<>(record.dossiers()).forEach((id, dossier) -> dossiers.put(id, DossierCodec.write(dossier)));
         root.put("dossiers", dossiers.build());
+        if (!record.recent().isEmpty()) {
+            root.put("recent", JsonArray.ofStrings(record.recent()));
+        }
         record.settings().ifPresent(settings -> {
             var object = JsonObject.builder();
             new TreeMap<>(settings).forEach(object::put);
@@ -58,7 +64,8 @@ final class RecordCodec {
             object.members().forEach((name, value) -> values.put(name, value.asText()));
             return (Map<String, String>) values;
         });
-        return new Record(ladders(root.object("ladders")), dossiers, settings);
+        var recent = root.has("recent") ? root.array("recent").map(JsonValue::asText) : List.<String>of();
+        return new Record(ladders(root.object("ladders")), dossiers, settings, recent);
     }
 
     private static JsonValue ladders(Ladders ladders) {

@@ -38,6 +38,8 @@ public final class MatchHud {
     public static final String RESULT = "match-result";
     public static final String BANNER = "match-banner";
     public static final String NEW_MATCH = "match-new";
+    /// The result's booked lines, `-0`, `-1` … (ADR 0101).
+    public static final String NOTE = "match-result-note";
 
     private MatchHud() {
     }
@@ -94,6 +96,9 @@ public final class MatchHud {
         }
         lines.add(new Text(texts.get(Msg.RESULT_ROUNDS_WON, result.playerWins(), result.opponentWins()),
                 Attributes.NONE.classes("match-result-line")));
+        for (int i = 0; i < result.notes().size(); i++) {
+            lines.add(new Text(result.notes().get(i), Attributes.NONE.id(NOTE + "-" + i).classes("match-result-line")));
+        }
         lines.add(new Button(texts.get(Msg.NEW_MATCH), newMatch).withAttributes(Attributes.NONE.id(NEW_MATCH)));
         var banner = new Column(lines, Attributes.NONE.id(BANNER).classes(cloth(result.verdict())));
         return new HudPanel(List.of(banner), Attributes.NONE.id(RESULT));

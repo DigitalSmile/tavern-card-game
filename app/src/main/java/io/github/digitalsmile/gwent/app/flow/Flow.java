@@ -6,7 +6,7 @@ import java.util.Optional;
 /// Where the game is on game-flow's screen map (7.1; ADR 0096), outside a match's own panels.
 ///
 /// ```
-/// Main menu ─┬─ New game ─┬─ Random game  (M9)
+/// Main menu ─┬─ New game ─┬─ Random game  (Classic, ADR 0101)
 ///            │            ├─ Tournament   (M11)
 ///            │            ├─ Multiplayer  (M13)
 ///            │            └─ Free play ── a deck in the builder
@@ -33,6 +33,10 @@ public sealed interface Flow {
 
     /// Free play's setup and its decks (ADR 0078): the sandbox under New game.
     record FreePlay() implements Flow {
+    }
+
+    /// New game → Random game (game-flow 7.4, ADR 0101): the filters, the roll, the deck, Play.
+    record RandomGame() implements Flow {
     }
 
     /// A new free-play deck: its leader is chosen first (ADR 0077).
@@ -64,7 +68,7 @@ public sealed interface Flow {
     static Optional<Flow> up(Flow flow) {
         return switch (flow) {
             case NewGame _, Load _, Settings _ -> Optional.of(new Main());
-            case FreePlay _ -> Optional.of(new NewGame());
+            case FreePlay _, RandomGame _ -> Optional.of(new NewGame());
             case NewDeck _ -> Optional.of(new FreePlay());
             case Main _, Unreadable _, Building _, Playing _ -> Optional.empty();
         };

@@ -26,6 +26,7 @@ import io.github.digitalsmile.gwent.render.card.CardLook;
 import io.github.digitalsmile.gwent.rules.action.Action;
 import io.github.digitalsmile.gwent.rules.engine.IllegalActionException;
 import io.github.digitalsmile.gwent.rules.event.Event;
+import io.github.digitalsmile.gwent.rules.replay.Replay;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 
 import java.util.ArrayList;
@@ -36,6 +37,7 @@ import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.OptionalLong;
 import java.util.Set;
+import java.util.function.Function;
 
 /// The match screen's logic without a window (ADR 0043): the session, what the human has picked up
 /// and points at, the log, and the AI hand-off. The widget turns the pointer into [Target]s and
@@ -56,6 +58,9 @@ public final class MatchController {
     private OptionalLong aiPending = OptionalLong.empty();
     private Optional<Change> change = Optional.empty();
     private final Change opening;
+    /// What the match's end books, asked once when it is over (ADR 0101), and what it said.
+    private Optional<Function<Replay, List<String>>> ending = Optional.empty();
+    private Optional<List<String>> notes = Optional.empty();
 
     /// What the last action changed: the table before and after it and its events, for the presenter.
     public record Change(MatchProjection.Table before, MatchProjection.Table after, List<Event> events) {
@@ -146,8 +151,23 @@ public final class MatchController {
     }
 
     public MatchStatus status() {
-        return MatchStatusBuilder.of(session.snapshot(), MatchSession.HUMAN, legal, lexicon, selected,
+        var status = MatchStatusBuilder.of(session.snapshot(), MatchSession.HUMAN, legal, lexicon, selected,
                 hovered.isPresent() ? table.view(hovered.getAsInt()) : Optional.empty(), log, message);
+        return notes.map(status::withNotes).orElse(status);
+    }
+
+    /// Books the match when it ends (ADR 0101): `book` gets its replay once, and the lines it returns
+    /// go under the result. A match that is already over books at once.
+    public MatchController onEnd(Function<Replay, List<String>> book) {
+        ending = Optional.of(Objects.requireNonNull(book, "book"));
+        ended();
+        return this;
+    }
+
+    private void ended() {
+        if (session.isOver() && notes.isEmpty() && ending.isPresent()) {
+            notes = Optional.of(List.copyOf(ending.get().apply(session.replay())));
+        }
     }
 
     /// The history strip's cards (ADR 0058): the last ones played, oldest first.
@@ -340,6 +360,7 @@ public final class MatchController {
     private void changed(MatchProjection.Table before, List<Event> events) {
         record(events);
         refresh();
+        ended();
         change = Optional.of(new Change(before, table, events));
     }
 

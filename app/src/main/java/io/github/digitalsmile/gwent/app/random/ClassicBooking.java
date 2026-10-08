@@ -1,0 +1,89 @@
+package io.github.digitalsmile.gwent.app.random;
+
+import io.github.digitalsmile.gwent.app.i18n.Msg;
+import io.github.digitalsmile.gwent.app.i18n.Texts;
+import io.github.digitalsmile.gwent.profile.record.Booking;
+import io.github.digitalsmile.gwent.profile.record.Booking.Booked;
+import io.github.digitalsmile.gwent.profile.record.MatchReport;
+import io.github.digitalsmile.gwent.profile.record.Record;
+import io.github.digitalsmile.gwent.profile.store.Loaded.Found;
+import io.github.digitalsmile.gwent.profile.store.ProfileStore;
+import io.github.digitalsmile.gwent.profile.store.ProfileStoreException;
+import io.github.digitalsmile.gwent.roster.character.CharacterProfile;
+import io.github.digitalsmile.gwent.roster.dossier.MatchReader;
+import io.github.digitalsmile.gwent.rules.card.Faction;
+import io.github.digitalsmile.gwent.rules.replay.Replay;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.util.List;
+import java.util.Objects;
+import java.util.concurrent.atomic.AtomicReference;
+
+/// Books a finished Classic Random game into the player's Record (game-flow 7.4 step 5, ADR 0101):
+/// the match read from the player's Seat, [Booking]'s Score, Rating and Dossier, and the opponent
+/// among the recent ones, kept in one change of the profile. A profile that cannot be written books
+/// nothing: the player still sees the Score, against an empty Record, and why.
+public final class ClassicBooking {
+
+    private static final Logger LOG = LoggerFactory.getLogger(ClassicBooking.class);
+
+    /// The player's Seat.
+    static final int PLAYER = 0;
+
+    private final ProfileStore profiles;
+    private final MatchReader reader;
+
+    public ClassicBooking(ProfileStore profiles, MatchReader reader) {
+        this.profiles = Objects.requireNonNull(profiles, "profiles");
+        this.reader = Objects.requireNonNull(reader, "reader");
+    }
+
+    /// The player's Record now; an empty one when there is none to read.
+    public Record record() {
+        return profiles.load() instanceof Found(var profile) ? profile.record() : Record.EMPTY;
+    }
+
+    /// Books the match of `replay`, played with a deck of `faction` against `opponent`.
+    ///
+    /// @return what was booked, and whether it was kept
+    public Outcome book(Replay replay, CharacterProfile opponent, Faction faction) {
+        var report = MatchReport.classic(opponent, faction, reader.read(replay, PLAYER));
+        var booked = new AtomicReference<Booked>();
+        try {
+            profiles.update(profile -> {
+                var done = Booking.book(profile.record(), report);
+                booked.set(done);
+                return profile.withRecord(done.record().withRecent(opponent.id()));
+            });
+            LOG.info("booked {} points against {}, Classic rating {} -> {}", booked.get().score().points(),
+                    opponent.id(), booked.get().before().elo(), booked.get().after().elo());
+            return new Outcome(booked.get(), true);
+        } catch (ProfileStoreException e) {
+            LOG.warn("cannot book the match: {}", e.getMessage());
+            return new Outcome(Booking.book(Record.EMPTY, report), false);
+        }
+    }
+
+    /// What one booking did.
+    ///
+    /// @param booked the Score and the Rating's move
+    /// @param kept   whether the Record kept it
+    public record Outcome(Booked booked, boolean kept) {
+
+        public Outcome {
+            Objects.requireNonNull(booked, "booked");
+        }
+
+        /// The result banner's lines: the Score against whom, the Rating's move, and a profile that
+        /// could not keep them.
+        public List<String> lines(Texts texts, CharacterProfile opponent) {
+            var code = texts.language().code();
+            var score = texts.get(Msg.RESULT_SCORE, booked.score().points(), opponent.name().in(code),
+                    opponent.tier().number());
+            var rating = texts.get(Msg.RESULT_RATING, booked.before().elo(), booked.after().elo(),
+                    booked.after().band().number());
+            return kept ? List.of(score, rating) : List.of(score, rating, texts.get(Msg.RESULT_NOT_KEPT));
+        }
+    }
+}

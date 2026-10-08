@@ -38,6 +38,9 @@ import io.github.digitalsmile.gwent.app.match.screen.MatchScreen;
 import io.github.digitalsmile.gwent.app.premium.PremiumAssets;
 import io.github.digitalsmile.gwent.app.premium.PremiumCards;
 import io.github.digitalsmile.gwent.app.premium.PremiumVideos;
+import io.github.digitalsmile.gwent.app.random.ClassicBooking;
+import io.github.digitalsmile.gwent.app.random.RandomGameRun;
+import io.github.digitalsmile.gwent.app.random.RandomGameStart;
 import io.github.digitalsmile.gwent.app.settings.DisplayMode;
 import io.github.digitalsmile.gwent.app.settings.PreferencesStore;
 import io.github.digitalsmile.gwent.app.settings.RecordSettingsStore;
@@ -46,11 +49,17 @@ import io.github.digitalsmile.gwent.app.settings.SettingsStore;
 import io.github.digitalsmile.gwent.app.spike.SpikeA;
 import io.github.digitalsmile.gwent.app.theme.GwentStyle;
 import io.github.digitalsmile.gwent.cards.data.CardData;
+import io.github.digitalsmile.gwent.cards.script.ScriptRegistry;
 import io.github.digitalsmile.gwent.cards.starter.StarterDecks;
+import io.github.digitalsmile.gwent.profile.random.Roller;
 import io.github.digitalsmile.gwent.profile.store.FileProfileStore;
 import io.github.digitalsmile.gwent.render.motion.MotionTokens;
 import io.github.digitalsmile.gwent.render.quality.Quality;
 import io.github.digitalsmile.gwent.render.token.ColorTokens;
+import io.github.digitalsmile.gwent.roster.character.Roster;
+import io.github.digitalsmile.gwent.roster.deck.DeckPool;
+import io.github.digitalsmile.gwent.roster.dossier.MatchReader;
+import io.github.digitalsmile.gwent.rules.engine.Engine;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -233,13 +242,35 @@ public final class GwentApp implements Application {
         return new LoadingScreen(preload, home, Texts.of(stored.language()), PRELOAD_LIMIT, Goldberry.ui());
     }
 
-    /// The matches of `start`: its seed for the first one (free play, ADR 0078), its opponent or the
-    /// game's.
+    /// The matches of `start`: a Random game's rolls, each booked when it ends (ADR 0101); otherwise its
+    /// seed for the first one (free play, ADR 0078), its opponent or the game's.
     private Function<Settings, MatchController> match(FlowScreen.MatchStart start) {
+        if (start.random().isPresent()) {
+            return randomGame(start.random().get());
+        }
         var first = new AtomicBoolean(true);
         var opponent = start.opponent().orElseGet(() -> Opponent.of(options.tier()));
         return settings -> newMatch(settings, start.decks(), first.getAndSet(false) ? start.seed() : OptionalLong.empty(),
                 opponent);
+    }
+
+    /// The matches of a Classic Random game: the Character knows its Dossier, and the end books the match
+    /// into the Record and says what it booked under the result.
+    Function<Settings, MatchController> randomGame(RandomGameStart start) {
+        var pool = data.pool();
+        var booking = new ClassicBooking(profiles(), new MatchReader(new Engine(ScriptRegistry.standard(), pool), pool));
+        var run = new RandomGameRun(start, new Roller(Roster.standard(), DeckPool.standard()), booking, seeds);
+        return settings -> {
+            var roll = run.get();
+            var code = settings.language().code();
+            var opponent = roll.opponent();
+            var decks = new MatchDecks(roll.deck().deck(pool), roll.deck().name(code), opponent.deck().deck(pool),
+                    opponent.deck().name(code));
+            var known = booking.record().dossier(opponent.id());
+            return newMatch(settings, decks, OptionalLong.empty(), Opponent.of(opponent, known))
+                    .onEnd(replay -> booking.book(replay, opponent, roll.deck().faction())
+                            .lines(Texts.of(settings.language()), opponent));
+        };
     }
 
     /// The board with a match from `newMatch`; `leave`, when present, goes back to the main menu.

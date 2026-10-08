@@ -16,10 +16,12 @@ import io.github.digitalsmile.gwent.rules.engine.MatchSetup;
 import io.github.digitalsmile.gwent.rules.event.Event.Conceded;
 import io.github.digitalsmile.gwent.rules.event.Event;
 import io.github.digitalsmile.gwent.rules.fixture.TestCards;
+import io.github.digitalsmile.gwent.rules.replay.Replay;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -35,6 +37,33 @@ class MatchControllerTest {
         var session = MatchFixture.vanilla(seed);
         assertTrue(MatchFixture.advance(session, legal -> legal.stream().anyMatch(a -> a instanceof PlayCard), seed));
         return MatchFixture.controller(session);
+    }
+
+    @Test
+    void theEndBooksOnceAndItsLinesGoUnderTheResult() {
+        var session = MatchFixture.vanilla(12);
+        var booked = new ArrayList<Replay>();
+        var controller = MatchFixture.controller(session).onEnd(replay -> {
+            booked.add(replay);
+            return List.of("Score: 40", "Rating: 900 → 884");
+        });
+        assertTrue(controller.status().result().isEmpty());
+        assertEquals(List.of(), booked, "nothing before the end");
+        controller.concede();
+        assertEquals(List.of("Score: 40", "Rating: 900 → 884"), controller.status().result().orElseThrow().notes());
+        controller.status();
+        assertEquals(1, booked.size());
+        assertEquals(session.replay(), booked.getFirst());
+    }
+
+    @Test
+    void aMatchOverAlreadyBooksAtOnce() {
+        var session = MatchFixture.vanilla(13);
+        var controller = MatchFixture.controller(session);
+        controller.concede();
+        assertEquals(List.of(), controller.status().result().orElseThrow().notes(), "nothing to book without a hook");
+        controller.onEnd(replay -> List.of("booked"));
+        assertEquals(List.of("booked"), controller.status().result().orElseThrow().notes());
     }
 
     @Test

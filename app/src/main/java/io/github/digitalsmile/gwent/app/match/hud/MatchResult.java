@@ -13,7 +13,9 @@ import java.util.Objects;
 /// @param rounds       the rounds played, in order
 /// @param playerWins   rounds the viewer won
 /// @param opponentWins rounds the other side won
-public record MatchResult(Verdict verdict, String summary, List<RoundScore> rounds, int playerWins, int opponentWins) {
+/// @param notes        what the match booked, said under the rounds: Score and Rating (ADR 0101)
+public record MatchResult(Verdict verdict, String summary, List<RoundScore> rounds, int playerWins, int opponentWins,
+                          List<String> notes) {
 
     /// The match from the viewer's seat.
     public enum Verdict {
@@ -39,5 +41,15 @@ public record MatchResult(Verdict verdict, String summary, List<RoundScore> roun
         Objects.requireNonNull(verdict, "verdict");
         Objects.requireNonNull(summary, "summary");
         rounds = List.copyOf(rounds);
+        notes = List.copyOf(notes);
+    }
+
+    /// A result with nothing booked.
+    public MatchResult(Verdict verdict, String summary, List<RoundScore> rounds, int playerWins, int opponentWins) {
+        this(verdict, summary, rounds, playerWins, opponentWins, List.of());
+    }
+
+    public MatchResult withNotes(List<String> value) {
+        return new MatchResult(verdict, summary, rounds, playerWins, opponentWins, value);
     }
 }

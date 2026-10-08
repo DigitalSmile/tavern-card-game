@@ -3,6 +3,7 @@ package io.github.digitalsmile.gwent.app.match;
 import io.github.digitalsmile.gwent.ai.agent.AgentFactory;
 import io.github.digitalsmile.gwent.ai.agent.Tier;
 import io.github.digitalsmile.gwent.roster.character.CharacterProfile;
+import io.github.digitalsmile.gwent.roster.dossier.Dossier;
 
 import java.util.Objects;
 
@@ -21,9 +22,14 @@ public sealed interface Opponent {
         return new OfTier(tier);
     }
 
-    /// The Character `character`.
+    /// The Character `character`, knowing nothing of the player.
     static Opponent of(CharacterProfile character) {
-        return new OfCharacter(character);
+        return new OfCharacter(character, Dossier.EMPTY);
+    }
+
+    /// The Character `character`, knowing what its Dossier `known` holds (ADR 0101).
+    static Opponent of(CharacterProfile character, Dossier known) {
+        return new OfCharacter(character, known);
     }
 
     /// A plain AI of `tier`: random moves, or tier 1's lookahead.
@@ -44,16 +50,17 @@ public sealed interface Opponent {
         }
     }
 
-    /// A Character, playing by its Profile on tier 1.
-    record OfCharacter(CharacterProfile character) implements Opponent {
+    /// A Character, playing by its Profile on tier 1 with what it knows of the player.
+    record OfCharacter(CharacterProfile character, Dossier known) implements Opponent {
 
         public OfCharacter {
             Objects.requireNonNull(character, "character");
+            Objects.requireNonNull(known, "known");
         }
 
         @Override
         public AgentFactory agents() {
-            return character::agent;
+            return (engine, seed) -> character.agent(engine, seed, known);
         }
 
         @Override

@@ -16,6 +16,7 @@ import dev.goldberry.offscreen.Offscreen;
 import dev.goldberry.offscreen.Session;
 import dev.goldberry.widget.Element;
 import dev.goldberry.widget.semantics.Role;
+import dev.goldberry.widgets.text.Text;
 
 import io.github.digitalsmile.gwent.app.match.hud.MatchResult;
 import io.github.digitalsmile.gwent.app.theme.GwentStyle;
@@ -169,13 +170,16 @@ class MatchScreenTest {
     private record Pending(AiTurn turn, Consumer<Action> answer) {
     }
 
+    /// What the matches' end books, said on the result banner.
+    private static final String BOOKED = "Score: 40 points against Zyvik (T2)";
+
     @BeforeEach
     void open() {
         // The game's own cascade, its theme included (ADR 0088).
         var sheets = GwentStyle.stylesheets();
         AiRunner queued = (turn, answer) -> pending.add(new Pending(turn, answer));
         session = Offscreen.of(WIDTH, HEIGHT).stylesheets(sheets).session(new MatchScreen(
-                _ -> MatchFixture.controller(MatchFixture.vanilla(61)), queued, LabelInks.of(ColorTokens.bundled()),
+                _ -> MatchFixture.controller(MatchFixture.vanilla(61)).onEnd(_ -> List.of(BOOKED)), queued, LabelInks.of(ColorTokens.bundled()),
                 OverlayInks.of(ColorTokens.bundled()), MotionTokens.bundled(), settings, _ -> MatchFixture.names(),
                 faces, Quality.of(Tier.LOW), premium));
         session.frame();
@@ -274,6 +278,8 @@ class MatchScreenTest {
         settle();
         assertTrue(session.byId(MatchHud.RESULT).isPresent());
         assertEquals(MatchResult.Verdict.DEFEAT, state.controller().status().result().orElseThrow().verdict());
+        assertEquals(BOOKED, ((Text) session.byId(MatchHud.NOTE + "-0").orElseThrow().widget()).content(),
+                "what the end booked is said under the result (ADR 0101)");
         session.click(session.byId(MatchMenu.BUTTON).orElseThrow());
         session.frame();
         assertTrue(session.byId(MatchMenu.CONCEDE).isEmpty(), "nothing to concede once it is over");

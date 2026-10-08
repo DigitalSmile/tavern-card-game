@@ -1,0 +1,63 @@
+package io.github.digitalsmile.gwent.app;
+
+import io.github.digitalsmile.gwent.app.random.RandomGameStart;
+import io.github.digitalsmile.gwent.app.settings.Settings;
+import io.github.digitalsmile.gwent.cards.data.CardData;
+import io.github.digitalsmile.gwent.profile.random.RandomFilters;
+import io.github.digitalsmile.gwent.profile.random.Roll;
+import io.github.digitalsmile.gwent.profile.record.Mode;
+import io.github.digitalsmile.gwent.profile.store.FileProfileStore;
+import io.github.digitalsmile.gwent.profile.store.Loaded.Found;
+import io.github.digitalsmile.gwent.roster.character.Roster;
+import io.github.digitalsmile.gwent.roster.deck.DeckPool;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.nio.file.Path;
+import java.util.List;
+import java.util.SplittableRandom;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/// A Classic Random game as the game runs it (ADR 0101): the rolled match plays to its end (a stand-in
+/// in the player's Seat), is booked into the profile, and says so under the result; "again" starts the
+/// next roll's match.
+class RandomGameMatchTest {
+
+    private static final String PROFILE = "gwent.profile";
+
+    @AfterEach
+    void forget() {
+        System.clearProperty(PROFILE);
+    }
+
+    @Test
+    void aRandomGameIsBookedWhenItEnds(@TempDir Path dir) {
+        var file = dir.resolve("profile.json");
+        System.setProperty(PROFILE, file.toString());
+        var app = new GwentApp(CardData.standard(), GameOptions.parse(new String[]{"--autoplay"}), new SplittableRandom(3));
+        var zyvik = Roster.standard().find("zyvik").orElseThrow();
+        var start = new RandomGameStart(new Roll(zyvik, DeckPool.standard().find("ng-soldiers").orElseThrow()),
+                RandomFilters.ANY);
+        var matches = app.randomGame(start);
+        var controller = matches.apply(Settings.DEFAULT);
+        for (int i = 0; i < 2000 && !controller.session().isOver(); i++) {
+            var turn = controller.aiTurnIfDue().orElseThrow();
+            controller.aiAnswered(turn.revision(), turn.search().get());
+        }
+        assertTrue(controller.session().isOver());
+        var notes = controller.status().result().orElseThrow().notes();
+        assertEquals(2, notes.size(), notes.toString());
+        assertTrue(notes.getFirst().endsWith("against Zyvik (T2)"), notes.getFirst());
+        var record = assertInstanceOf(Found.class, new FileProfileStore(file).load()).profile().record();
+        assertEquals(1, record.ladders().of(Mode.CLASSIC).matches());
+        assertEquals(List.of("zyvik"), record.recent());
+        assertEquals(1, record.dossier("zyvik").matches());
+        // and "again" starts the next roll's match
+        assertFalse(matches.apply(Settings.DEFAULT).session().isOver());
+    }
+}

@@ -68,7 +68,7 @@ class ProfileCodecTest {
                 14, Map.of(Row.MELEE, 4), Map.of(3, 9), List.of(3)), List.of(MemoryKey.values()));
         var ladders = Ladders.EMPTY.book(Mode.CLASSIC, Faction.NILFGAARD, 237, true, new Rating(916));
         var record = Record.EMPTY.withLadders(ladders).withDossier("zyvik", dossier)
-                .withSettings(Map.of("language", "ru", "cards", "simple"));
+                .withSettings(Map.of("language", "ru", "cards", "simple")).withRecent("velerad").withRecent("zyvik");
         var profile = sample().withRecord(record);
         assertEquals(profile, roundTrip(profile));
         assertEquals(Record.EMPTY, roundTrip(Profile.empty()).record());

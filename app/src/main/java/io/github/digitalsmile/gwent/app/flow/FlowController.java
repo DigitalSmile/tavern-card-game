@@ -1,6 +1,7 @@
 package io.github.digitalsmile.gwent.app.flow;
 
 import io.github.digitalsmile.gwent.app.deck.DeckEditor;
+import io.github.digitalsmile.gwent.app.random.RandomGameSetup;
 import io.github.digitalsmile.gwent.cards.pool.CardPool;
 import io.github.digitalsmile.gwent.cards.starter.StarterDeck;
 import io.github.digitalsmile.gwent.cards.starter.StarterDecks;
@@ -9,6 +10,7 @@ import io.github.digitalsmile.gwent.profile.collection.CardCollection;
 import io.github.digitalsmile.gwent.profile.deck.DeckBuilder;
 import io.github.digitalsmile.gwent.profile.deck.Opened;
 import io.github.digitalsmile.gwent.profile.deck.SavedDecks;
+import io.github.digitalsmile.gwent.profile.random.Roller;
 import io.github.digitalsmile.gwent.profile.record.Record;
 import io.github.digitalsmile.gwent.profile.store.Loaded.Found;
 import io.github.digitalsmile.gwent.profile.store.Loaded.Missing;
@@ -18,8 +20,10 @@ import io.github.digitalsmile.gwent.profile.store.ProfileStoreException;
 import io.github.digitalsmile.gwent.roster.character.CharacterProfile;
 import io.github.digitalsmile.gwent.roster.character.Roster;
 import io.github.digitalsmile.gwent.roster.deck.DeckPool;
+import io.github.digitalsmile.gwent.roster.deck.PredefinedDeck;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.card.Faction;
+import io.github.digitalsmile.gwent.rules.deck.Deck;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -30,6 +34,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.function.UnaryOperator;
+import java.util.random.RandomGenerator;
 
 /// The game's flow outside a match (ADR 0096; ADR 0076 before it), without widgets: the profile
 /// loaded from its store, and free play, the sandbox under New game: its decks (ADR 0078) and what
@@ -165,6 +170,24 @@ public final class FlowController {
                             DeckChoice.Origin.COLLECTION)));
         }
         return choices;
+    }
+
+    /// Reads the profile again: a match booked into it meanwhile (ADR 0101). An unreadable one keeps
+    /// what was read before.
+    public void reload() {
+        if (store.load() instanceof Found(var found)) {
+            profile = Optional.of(found);
+        }
+    }
+
+    /// The Random game's page, rolled for the Record as it is (ADR 0101).
+    public RandomGameSetup randomGame(RandomGenerator random) {
+        return new RandomGameSetup(new Roller(Roster.standard(), DeckPool.standard()), this::record, random);
+    }
+
+    /// `deck` with the card pool's definitions.
+    public Deck deck(PredefinedDeck deck) {
+        return deck.deck(pool);
     }
 
     /// The player's Record (ADR 0100): ladders, Ratings and Dossiers.

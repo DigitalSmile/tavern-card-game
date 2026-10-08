@@ -30,6 +30,9 @@ import io.github.digitalsmile.gwent.app.match.inspect.Inspector;
 import io.github.digitalsmile.gwent.app.match.screen.InspectView;
 import io.github.digitalsmile.gwent.app.match.screen.LabelInks;
 import io.github.digitalsmile.gwent.app.panel.CloseCross;
+import io.github.digitalsmile.gwent.app.random.RandomGameSetup;
+import io.github.digitalsmile.gwent.app.random.RandomGameStart;
+import io.github.digitalsmile.gwent.app.random.RandomGameView;
 import io.github.digitalsmile.gwent.app.settings.DisplayMode;
 import io.github.digitalsmile.gwent.app.settings.Settings;
 import io.github.digitalsmile.gwent.app.settings.SettingsStore;
@@ -37,6 +40,8 @@ import io.github.digitalsmile.gwent.app.settings.SettingsView;
 import io.github.digitalsmile.gwent.profile.record.Mode;
 import io.github.digitalsmile.gwent.profile.store.ProfileStoreException;
 import io.github.digitalsmile.gwent.roster.character.CharacterProfile;
+import io.github.digitalsmile.gwent.roster.character.Roster;
+import io.github.digitalsmile.gwent.roster.deck.DeckPool;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 
@@ -55,6 +60,7 @@ import java.util.function.Function;
 import java.util.function.IntConsumer;
 import java.util.function.IntFunction;
 import java.util.function.Supplier;
+import java.util.random.RandomGenerator;
 
 /// The game outside a match (ADR 0096; the main menu of ADR 0076 before it), along game-flow's screen
 /// map ([Flow]): the main menu with New game, Load, Settings and Quit; New game's kinds of game, of
@@ -129,12 +135,20 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
     /// @param opponent the AI or the Character free play chose (ADR 0078, ADR 0099); the game's own
     ///                 otherwise
     /// @param seed     the first match's seed free play chose; a new one otherwise
-    public record MatchStart(MatchDecks decks, Runnable leave, Optional<Opponent> opponent, OptionalLong seed) {
+    /// @param random   the Classic Random game it begins, which books its matches (ADR 0101)
+    public record MatchStart(MatchDecks decks, Runnable leave, Optional<Opponent> opponent, OptionalLong seed,
+                             Optional<RandomGameStart> random) {
         public MatchStart {
             Objects.requireNonNull(decks, "decks");
             Objects.requireNonNull(leave, "leave");
             Objects.requireNonNull(opponent, "opponent");
             Objects.requireNonNull(seed, "seed");
+            Objects.requireNonNull(random, "random");
+        }
+
+        /// A match that books nothing: free play's.
+        public MatchStart(MatchDecks decks, Runnable leave, Optional<Opponent> opponent, OptionalLong seed) {
+            this(decks, leave, opponent, seed, Optional.empty());
         }
     }
 
@@ -206,6 +220,10 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
         private Opponent opponent = Opponent.of(Tier.LOOKAHEAD);
         /// The Character the stepper shows, by its place in the roster.
         private int browsed;
+        /// The Random game's page, once visited (ADR 0101).
+        private Optional<RandomGameSetup> random = Optional.empty();
+        /// The page a match was started from, where leaving it goes back to.
+        private Flow from = new Flow.FreePlay();
         private String seed = "";
         /// This screen's answer to the keys while it is mounted (ADR 0087).
         private Optional<KeyBindings.Binding> keys = Optional.empty();
@@ -249,6 +267,7 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
                 case Flow.Main _, Flow.Playing _, Flow.Building _ -> main();
                 case Flow.NewGame _ -> newGame();
                 case Flow.FreePlay _ -> freePlay();
+                case Flow.RandomGame _ -> randomGame();
                 case Flow.NewDeck _ -> newDeck();
                 case Flow.Load _ -> load();
                 case Flow.Settings _ -> settingsPage();
@@ -328,7 +347,8 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
         private List<Widget> newGame() {
             var lines = new ArrayList<Widget>();
             lines.add(title(Msg.HOME_NEW_GAME));
-            lines.add(kind(Msg.NEW_GAME_RANDOM, Msg.NEW_GAME_RANDOM_TEXT, RANDOM_GAME, Optional.empty()));
+            lines.add(kind(Msg.NEW_GAME_RANDOM, Msg.NEW_GAME_RANDOM_TEXT, RANDOM_GAME,
+                    Optional.of(() -> go(new Flow.RandomGame()))));
             lines.add(kind(Msg.NEW_GAME_TOURNAMENT, Msg.NEW_GAME_TOURNAMENT_TEXT, TOURNAMENT, Optional.empty()));
             lines.add(kind(Msg.NEW_GAME_MULTIPLAYER, Msg.NEW_GAME_MULTIPLAYER_TEXT, MULTIPLAYER, Optional.empty()));
             lines.add(kind(Msg.HOME_FREE_PLAY, Msg.NEW_GAME_FREE_PLAY_TEXT, FREE_PLAY,
@@ -437,16 +457,52 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
             });
         }
 
-        /// Back from the match: its menu may have changed the language.
+        /// Back from the match to the page it started from: its menu may have changed the language, and
+        /// a Random game booked into the Record, so the page rolls anew (ADR 0101).
         private void leave() {
             if (!isMounted()) {
                 return;
             }
             setState(() -> {
                 playing = Optional.empty();
-                page = new Flow.FreePlay();
+                page = from;
                 settings = widget().settings().load();
+                flow.reload();
+                random.ifPresent(RandomGameSetup::reroll);
             });
+        }
+
+        /// New game → Random game (ADR 0101): the setup rolled once on the first visit.
+        private List<Widget> randomGame() {
+            var setup = random.orElseGet(() -> {
+                var made = flow.randomGame(RandomGenerator.getDefault());
+                random = Optional.of(made);
+                return made;
+            });
+            var actions = new RandomGameView.Actions(
+                    tier -> setState(() -> setup.tier(tier)),
+                    faction -> setState(() -> setup.faction(faction)),
+                    deck -> setState(() -> setup.adjust(deck)),
+                    () -> setState(setup::reroll),
+                    () -> setState(() -> setup.start().ifPresent(this::playRandom)));
+            var lines = new ArrayList<>(RandomGameView.of(setup, Roster.standard(), DeckPool.standard(), texts(),
+                    this::faction, actions));
+            lines.add(backButton());
+            return lines;
+        }
+
+        /// Starts the Random game's match against the rolled Character, which knows its Dossier.
+        private void playRandom(RandomGameStart start) {
+            var code = settings.language().code();
+            var roll = start.roll();
+            var opponent = roll.opponent();
+            var decks = new MatchDecks(flow.deck(roll.deck()), roll.deck().name(code), flow.deck(opponent.deck()),
+                    opponent.deck().name(code));
+            from = new Flow.RandomGame();
+            page = new Flow.Playing(decks);
+            playing = Optional.of(widget().match().apply(new MatchStart(decks, this::leave,
+                    Optional.of(Opponent.of(opponent, flow.record().dossier(opponent.id()))), OptionalLong.empty(),
+                    Optional.of(start))));
         }
 
         /// The leaders of every faction a free-play deck can be built for; choosing one opens the
@@ -580,7 +636,7 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
         /// Who the seated Character is, if one is.
         private Optional<Widget> characterNote() {
             var code = settings.language().code();
-            return opponent instanceof Opponent.OfCharacter(var character)
+            return opponent instanceof Opponent.OfCharacter(var character, var _)
                     ? Optional.of(new Text(texts().get(Msg.FREE_CHARACTER_NOTE, character.name().in(code),
                     character.title().in(code), character.tier().number(), character.deck().name(code)),
                     Attributes.NONE.id(FREE_CHARACTER).classes("home-note")))
@@ -660,6 +716,7 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
             var other = choices.get(theirs);
             var decks = new MatchDecks(mine.deck(), mine.name(), other.deck(), other.name());
             var chosen = seed.isBlank() ? OptionalLong.empty() : OptionalLong.of(Long.parseLong(seed.strip()));
+            from = new Flow.FreePlay();
             page = new Flow.Playing(decks);
             playing = Optional.of(widget().match().apply(new MatchStart(decks, this::leave, Optional.of(opponent),
                     chosen)));

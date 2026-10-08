@@ -14,6 +14,7 @@ import io.github.digitalsmile.gwent.app.i18n.CardNames;
 import io.github.digitalsmile.gwent.app.i18n.Language;
 import io.github.digitalsmile.gwent.app.match.Opponent;
 import io.github.digitalsmile.gwent.app.match.screen.LabelInks;
+import io.github.digitalsmile.gwent.app.random.RandomGameView;
 import io.github.digitalsmile.gwent.app.settings.AnimationSpeed;
 import io.github.digitalsmile.gwent.app.settings.AudioBus;
 import io.github.digitalsmile.gwent.app.settings.AudioLevels;
@@ -34,6 +35,7 @@ import io.github.digitalsmile.gwent.profile.store.FileProfileStore;
 import io.github.digitalsmile.gwent.profile.store.Loaded.Found;
 import io.github.digitalsmile.gwent.profile.store.ProfileStore;
 import io.github.digitalsmile.gwent.roster.character.Roster;
+import io.github.digitalsmile.gwent.roster.character.StrengthTier;
 import io.github.digitalsmile.gwent.roster.deck.DeckPool;
 import io.github.digitalsmile.gwent.render.token.ColorTokens;
 import io.github.digitalsmile.gwent.roster.dossier.MatchRead;
@@ -127,10 +129,10 @@ class FlowScreenTest {
     void newGameShowsWhatIsToComeAndOpensFreePlay() {
         open(ProfileStore.inMemory());
         click(FlowScreen.NEW_GAME);
-        for (var id : List.of(FlowScreen.RANDOM_GAME, FlowScreen.TOURNAMENT, FlowScreen.MULTIPLAYER)) {
+        for (var id : List.of(FlowScreen.TOURNAMENT, FlowScreen.MULTIPLAYER)) {
             assertTrue(disabled(id), id + " is not there yet");
         }
-        assertEquals("Random game · not yet", ((Button) element(FlowScreen.RANDOM_GAME).widget()).label());
+        assertEquals("Random game", ((Button) element(FlowScreen.RANDOM_GAME).widget()).label());
         assertFalse(disabled(FlowScreen.FREE_PLAY));
         click(FlowScreen.FREE_PLAY);
         assertTrue(disabled(FlowScreen.choiceId("yours", 0)), "the first starter deck is yours");
@@ -140,6 +142,54 @@ class FlowScreenTest {
         assertTrue(disabled(FlowScreen.choiceId("yours", 8)), "a faction puts its first deck on the side");
         click(FlowScreen.choiceId("yours", 9));
         assertTrue(disabled(FlowScreen.choiceId("yours", 9)));
+    }
+
+    @Test
+    void aRandomGameRollsWithinTheFiltersAndStartsAgainstItsCharacter() {
+        var profiles = ProfileStore.inMemory();
+        open(profiles);
+        click(FlowScreen.NEW_GAME);
+        assertFalse(disabled(FlowScreen.RANDOM_GAME), "the Random game is here");
+        click(FlowScreen.RANDOM_GAME);
+        assertEquals("Your Classic rating: 900 (T1)", text(RandomGameView.RATING));
+        assertTrue(disabled(RandomGameView.MODE_CLASSIC));
+        assertTrue(disabled(RandomGameView.MODE_MODERN), "Modern comes later");
+        assertTrue(disabled(RandomGameView.tierId(Optional.empty())));
+        // when: the filters ask for a Nilfgaard T4
+        click(RandomGameView.tierId(Optional.of(StrengthTier.T4)));
+        click(RandomGameView.factionId(Optional.of(Faction.NILFGAARD)));
+        var opponent = text(RandomGameView.OPPONENT);
+        assertTrue(opponent.startsWith("Patricia Vegelbud") || opponent.startsWith("Count Tybalt"), opponent);
+        assertTrue(text(RandomGameView.traitId("signature", 0)).startsWith("Rule: "));
+        assertTrue(text(RandomGameView.traitId("flaw", 0)).startsWith("Weakness: "));
+        // and the player's deck is adjusted to Blue Stripes
+        click(RandomGameView.deckFactionId(Faction.NORTHERN_REALMS));
+        click(RandomGameView.deckId("nr-commandos"));
+        assertTrue(disabled(RandomGameView.deckId("nr-commandos")));
+        assertEquals(List.of(), session.overruns().stream().filter(overrun -> overrun.toString().contains("random"))
+                .toList());
+        click(RandomGameView.PLAY);
+        var start = started.getFirst();
+        assertEquals("Blue Stripes", start.decks().humanName());
+        var random = start.random().orElseThrow();
+        assertEquals("nr-commandos", random.roll().deck().id());
+        assertEquals(StrengthTier.T4, random.roll().opponent().tier());
+        assertEquals(Optional.of(Opponent.of(random.roll().opponent())), start.opponent(), "it knows nothing yet");
+        // and leaving the match goes back to the Random game, rolled anew
+        click(MATCH);
+        assertTrue(session.byId(RandomGameView.PLAY).isPresent());
+    }
+
+    @Test
+    void theTierFilterOffersTheTiersThereAre() {
+        open(ProfileStore.inMemory());
+        click(FlowScreen.NEW_GAME);
+        click(FlowScreen.RANDOM_GAME);
+        click(RandomGameView.tierId(Optional.of(StrengthTier.T1)));
+        assertTrue(text(RandomGameView.OPPONENT).contains("T1"));
+        assertTrue(session.byId(RandomGameView.tierId(Optional.of(StrengthTier.T5))).isEmpty(), "no T5 yet");
+        click(FlowScreen.BACK);
+        assertTrue(session.byId(FlowScreen.FREE_PLAY).isPresent(), "back to New game");
     }
 
     @Test

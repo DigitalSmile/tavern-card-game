@@ -27,4 +27,10 @@ public record MatchStatus(int round, String prompt, List<Command> commands,
         hovered = List.copyOf(hovered);
         log = List.copyOf(log);
     }
+
+    /// This status with `notes` under its result, when it has one.
+    public MatchStatus withNotes(List<String> notes) {
+        return new MatchStatus(round, prompt, commands, question, options, hovered, log, message,
+                result.map(found -> found.withNotes(notes)));
+    }
 }
