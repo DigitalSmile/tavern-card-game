@@ -1,5 +1,6 @@
 package io.github.digitalsmile.gwent.host.match;
 
+import io.github.digitalsmile.gwent.ai.agent.Agent;
 import io.github.digitalsmile.gwent.host.match.Verdict.Applied;
 import io.github.digitalsmile.gwent.host.match.Verdict.Rejected;
 import io.github.digitalsmile.gwent.host.seat.CharacterOccupant;
@@ -136,6 +137,32 @@ public final class MatchHost {
         return Optional.of(new Deliberation(toAct(), sequence - 1, () -> agent.choose(copy, legal)));
     }
 
+    /// A Character thinking ahead while a player is to act (ADR 0106); empty when the match is over, a
+    /// Character is to act, or no Character ponders.
+    public Optional<Pondering> pondering() {
+        if (over() || !(occupants.get(toAct()) instanceof PlayerOccupant)) {
+            return Optional.empty();
+        }
+        for (var seat : Seat.values()) {
+            if (occupants.get(seat) instanceof CharacterOccupant(var agent) && agent.watches()) {
+                var copy = state.copy();
+                return Optional.of(new Pondering(seat, sequence - 1, stop -> agent.ponder(copy, seat.player(), stop)));
+            }
+        }
+        return Optional.empty();
+    }
+
+    /// The Characters' agents that follow the match action by action.
+    private List<Agent> watching() {
+        var agents = new ArrayList<Agent>(2);
+        for (var occupant : occupants.values()) {
+            if (occupant instanceof CharacterOccupant(var agent) && agent.watches()) {
+                agents.add(agent);
+            }
+        }
+        return agents;
+    }
+
     /// Applies the answer to `deliberation`: `action` names the real cards, as the Character saw them.
     /// Rejected when a step was applied since, or when the action is not legal.
     public Verdict decide(Deliberation deliberation, Action action) {
@@ -228,7 +255,12 @@ public final class MatchHost {
     }
 
     private void apply(Action action) {
+        var watching = watching();
+        var before = watching.isEmpty() ? null : state.copy();
         List<Event> events = engine.apply(state, action);
+        for (var agent : watching) {
+            agent.observed(before, action, state);
+        }
         recorder.record(action);
         prompted = false;
         audit.check(state);

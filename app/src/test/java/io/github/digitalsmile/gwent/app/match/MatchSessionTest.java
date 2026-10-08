@@ -1,5 +1,6 @@
 package io.github.digitalsmile.gwent.app.match;
 
+import io.github.digitalsmile.gwent.ai.agent.Agent;
 import io.github.digitalsmile.gwent.ai.agent.RandomAgent;
 import io.github.digitalsmile.gwent.ai.agent.Tier;
 import io.github.digitalsmile.gwent.cards.data.CardData;
@@ -7,6 +8,7 @@ import io.github.digitalsmile.gwent.cards.starter.StarterDecks;
 import io.github.digitalsmile.gwent.host.view.View;
 import io.github.digitalsmile.gwent.roster.character.Roster;
 import io.github.digitalsmile.gwent.rules.action.Action.EndTurn;
+import io.github.digitalsmile.gwent.rules.action.Action;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
 import io.github.digitalsmile.gwent.rules.engine.IllegalActionException;
 import io.github.digitalsmile.gwent.rules.engine.MatchSetup;
@@ -16,12 +18,15 @@ import io.github.digitalsmile.gwent.rules.fixture.TestCards;
 import io.github.digitalsmile.gwent.rules.replay.DeckList;
 import io.github.digitalsmile.gwent.rules.replay.ReplayRunner;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
+import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Phase;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.BooleanSupplier;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -84,6 +89,53 @@ class MatchSessionTest {
         assertTrue(session.snapshot().result().isPresent());
         var replayed = new ReplayRunner(new Engine(), TestCards.standardCatalog()).run(session.replay());
         assertEquals(session.hash(), replayed.hash());
+    }
+
+    /// A random agent that ponders until it is stopped, counting the times.
+    private static final class Ponderer implements Agent {
+
+        private final RandomAgent agent = new RandomAgent(3);
+        final AtomicInteger stopped = new AtomicInteger();
+
+        @Override
+        public Action choose(GameState state, List<Action> legal) {
+            return agent.choose(state, legal);
+        }
+
+        @Override
+        public boolean watches() {
+            return true;
+        }
+
+        @Override
+        public void ponder(GameState state, int me, BooleanSupplier stop) {
+            while (!stop.getAsBoolean()) {
+                Thread.onSpinWait();
+            }
+            stopped.incrementAndGet();
+        }
+    }
+
+    @Test
+    void theCharacterPondersWhileTheHumanThinksAndStopsWhenTheyAct() {
+        // given
+        var ponderer = new Ponderer();
+        var setup = new MatchSetup(RuleSet.STANDARD, 6, TestCards.standardDeck0(), TestCards.standardDeck1());
+        var session = new MatchSession(new Engine(), setup, ponderer, Optional.empty(), 1);
+        while (!session.humanToAct()) {
+            var turn = session.aiTurn();
+            session.answer(turn.revision(), turn.search().get());
+        }
+        // then: it thinks while the human is to act
+        assertTrue(session.pondering());
+        // and stops before the human's action is applied
+        session.play(session.legalActions().getFirst());
+        assertTrue(ponderer.stopped.get() >= 1);
+        assertTrue(session.humanToAct() == session.pondering(), "again only while the human is to act");
+        if (session.pondering()) {
+            session.concede();
+        }
+        assertFalse(session.pondering());
     }
 
     @Test

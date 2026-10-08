@@ -10,6 +10,7 @@ import io.github.digitalsmile.gwent.ai.habit.Prior;
 import io.github.digitalsmile.gwent.ai.policy.ActionFilter;
 import io.github.digitalsmile.gwent.ai.tree.Budget;
 import io.github.digitalsmile.gwent.ai.tree.Conduct;
+import io.github.digitalsmile.gwent.ai.tree.Recall;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
 
 import java.util.EnumSet;
@@ -89,7 +90,7 @@ public record Persona(Values values, Set<Mask> masked, List<ActionFilter> filter
     public SearchAgent.Settings search(SearchAgent.Settings base) {
         return new SearchAgent.Settings(values.weights(base.weights(), masked), values.pass(base.pass()),
                 base.mulligan(), filter(base.filter()), prior, budget.orElse(base.budget()), values.risk(), belief, classes,
-                plan, conduct);
+                plan, conduct, base.recall());
     }
 
     /// A Character Seat's agent for a match run by `engine` that counts its iterations alone; `seed`
@@ -101,7 +102,13 @@ public record Persona(Values values, Set<Mask> masked, List<ActionFilter> filter
     /// A Character Seat's agent whose search keeps to its time cap by `clock` (nanoseconds; `null`
     /// for none).
     public Agent agent(Engine engine, long seed, LongSupplier clock) {
-        return budget.isPresent() ? new SearchAgent(engine, seed, search(SearchAgent.Settings.DEFAULT), clock)
+        return agent(engine, seed, clock, Recall.NONE);
+    }
+
+    /// Like [#agent(Engine, long, LongSupplier)], keeping what `recall` says between decisions (ADR 0106).
+    public Agent agent(Engine engine, long seed, LongSupplier clock, Recall recall) {
+        return budget.isPresent()
+                ? new SearchAgent(engine, seed, search(SearchAgent.Settings.DEFAULT).withRecall(recall), clock)
                 : new LookaheadAgent(engine, seed, settings(LookaheadAgent.Settings.DEFAULT));
     }
 

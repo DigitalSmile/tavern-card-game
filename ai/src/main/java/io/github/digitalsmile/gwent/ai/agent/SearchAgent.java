@@ -11,6 +11,7 @@ import io.github.digitalsmile.gwent.ai.policy.MulliganPolicy;
 import io.github.digitalsmile.gwent.ai.policy.PassPolicy;
 import io.github.digitalsmile.gwent.ai.tree.Budget;
 import io.github.digitalsmile.gwent.ai.tree.Conduct;
+import io.github.digitalsmile.gwent.ai.tree.Recall;
 import io.github.digitalsmile.gwent.ai.tree.TreeSearch;
 import io.github.digitalsmile.gwent.rules.action.Action;
 import io.github.digitalsmile.gwent.rules.card.CardColor;
@@ -23,6 +24,7 @@ import io.github.digitalsmile.gwent.rules.state.Zone;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.function.BooleanSupplier;
 import java.util.function.LongSupplier;
 
 /// The search (plan section 7, ADR 0103): every decision outside the mulligan is a [TreeSearch]; the
@@ -31,6 +33,10 @@ import java.util.function.LongSupplier;
 /// The agent's own [Pcg32] seeds each search, so without a clock a seed reproduces its play. With a
 /// clock the [Budget#timeCap] holds, and the play depends on the machine's speed: the game's way. A
 /// [Conduct#tilt] raises the risk of each decision by the golds the agent has lost.
+///
+/// With a [Recall] it keeps its tree between decisions (ADR 0106): the host tells it every action
+/// applied, the root steps down to what was played, and a pondering agent grows the tree while others
+/// are to act, up to [#PONDER_CAP] times its Budget's iterations.
 public final class SearchAgent implements Agent {
 
     /// What the search is told.
@@ -46,15 +52,16 @@ public final class SearchAgent implements Agent {
     /// @param classes  what the cards do, for the `answers` term
     /// @param plan     its deck's Plan
     /// @param conduct  how it takes the search's answer, and its tilt
+    /// @param recall   what it keeps between decisions
     public record Settings(Weights weights, PassPolicy pass, MulliganPolicy mulligan, ActionFilter filter,
                            Prior prior, Budget budget, double risk, Belief belief, CardClasses classes, RoundPlan plan,
-                           Conduct conduct) {
+                           Conduct conduct, Recall recall) {
 
         /// A plain search: tier 1's weights and rules, no Habits, [Budget#DEFAULT], what is really
         /// left of the opponent's cards, no card classes, an even plan.
         public static final Settings DEFAULT = new Settings(Weights.DEFAULT, PassPolicy.DEFAULT,
                 MulliganPolicy.DEFAULT, ActionFilter.NONE, Prior.NONE, Budget.DEFAULT, 0, Belief.EXACT, CardClasses.NONE,
-                RoundPlan.EVEN, Conduct.PLAIN);
+                RoundPlan.EVEN, Conduct.PLAIN, Recall.NONE);
 
         public Settings {
             Objects.requireNonNull(weights, "weights");
@@ -67,21 +74,29 @@ public final class SearchAgent implements Agent {
             Objects.requireNonNull(classes, "classes");
             Objects.requireNonNull(plan, "plan");
             Objects.requireNonNull(conduct, "conduct");
+            Objects.requireNonNull(recall, "recall");
         }
 
         /// These settings with `value`.
         public Settings withBudget(Budget value) {
-            return new Settings(weights, pass, mulligan, filter, prior, value, risk, belief, classes, plan, conduct);
+            return new Settings(weights, pass, mulligan, filter, prior, value, risk, belief, classes, plan, conduct, recall);
         }
 
         /// These settings with `value`.
         public Settings withConduct(Conduct value) {
-            return new Settings(weights, pass, mulligan, filter, prior, budget, risk, belief, classes, plan, value);
+            return new Settings(weights, pass, mulligan, filter, prior, budget, risk, belief, classes, plan, value, recall);
         }
 
         /// These settings with `value`.
         public Settings withBelief(Belief value) {
-            return new Settings(weights, pass, mulligan, filter, prior, budget, risk, value, classes, plan, conduct);
+            return new Settings(weights, pass, mulligan, filter, prior, budget, risk, value, classes, plan, conduct,
+                    recall);
+        }
+
+        /// These settings with `value`.
+        public Settings withRecall(Recall value) {
+            return new Settings(weights, pass, mulligan, filter, prior, budget, risk, belief, classes, plan, conduct,
+                    value);
         }
     }
 
@@ -89,6 +104,7 @@ public final class SearchAgent implements Agent {
     private final TreeSearch search;
     private final Pcg32 rng;
     private final LongSupplier clock;
+    private TreeSearch.Tree tree;
 
     /// @param clock nanoseconds for the time cap, or `null` to count iterations alone
     public SearchAgent(Engine engine, long seed, Settings settings, LongSupplier clock) {
@@ -109,8 +125,11 @@ public final class SearchAgent implements Agent {
         this(engine, seed, Settings.DEFAULT);
     }
 
+    /// The most iterations its tree's root gathers while pondering, as a multiple of the Budget's.
+    static final int PONDER_CAP = 4;
+
     @Override
-    public Action choose(GameState state, List<Action> legalActions) {
+    public synchronized Action choose(GameState state, List<Action> legalActions) {
         if (legalActions.isEmpty()) {
             throw new IllegalArgumentException("no legal actions");
         }
@@ -125,7 +144,37 @@ public final class SearchAgent implements Agent {
         if (allowed.size() == 1) {
             return allowed.getFirst();
         }
-        return search.search(state, me, Pcg32.seeded(rng.nextLong()), clock, risk(state, me)).action();
+        var kept = settings.recall() == Recall.NONE ? null : treeFor(state);
+        return search.search(state, me, Pcg32.seeded(rng.nextLong()), clock, risk(state, me), kept).action();
+    }
+
+    @Override
+    public boolean watches() {
+        return settings.recall() != Recall.NONE;
+    }
+
+    @Override
+    public synchronized void observed(GameState before, Action action, GameState after) {
+        if (tree != null && !search.advance(tree, before, action, after)) {
+            tree = null;
+        }
+    }
+
+    @Override
+    public synchronized void ponder(GameState state, int me, BooleanSupplier stop) {
+        if (settings.recall() != Recall.PONDER || state.isOver() || state.phase() != Phase.PLAYING) {
+            return;
+        }
+        long cap = (long) PONDER_CAP * settings.budget().iterations();
+        search.ponder(state, me, Pcg32.seeded(rng.nextLong()), stop, treeFor(state), (int) Math.min(cap, 1_000_000));
+    }
+
+    /// The tree it keeps, if it still stands for `state`; a new one otherwise.
+    private TreeSearch.Tree treeFor(GameState state) {
+        if (tree == null || !search.follows(tree, state)) {
+            tree = search.tree(state);
+        }
+        return tree;
     }
 
     /// The risk of this decision: the Values' own, raised by the tilt per gold of `me`'s lost.

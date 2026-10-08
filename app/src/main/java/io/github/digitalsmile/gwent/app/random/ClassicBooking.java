@@ -2,9 +2,11 @@ package io.github.digitalsmile.gwent.app.random;
 
 import io.github.digitalsmile.gwent.app.i18n.Msg;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
-import io.github.digitalsmile.gwent.profile.record.Booking;
 import io.github.digitalsmile.gwent.profile.record.Booking.Booked;
+import io.github.digitalsmile.gwent.profile.record.Booking;
+import io.github.digitalsmile.gwent.profile.record.Difficulty;
 import io.github.digitalsmile.gwent.profile.record.MatchReport;
+import io.github.digitalsmile.gwent.profile.record.Mode;
 import io.github.digitalsmile.gwent.profile.record.Record;
 import io.github.digitalsmile.gwent.profile.store.Loaded.Found;
 import io.github.digitalsmile.gwent.profile.store.ProfileStore;
@@ -44,11 +46,18 @@ public final class ClassicBooking {
         return profiles.load() instanceof Found(var profile) ? profile.record() : Record.EMPTY;
     }
 
-    /// Books the match of `replay`, played with a deck of `faction` against `opponent`.
+    /// Books the match of `replay`, played with a deck of `faction` against `opponent` at Normal.
     ///
     /// @return what was booked, and whether it was kept
     public Outcome book(Replay replay, CharacterProfile opponent, Faction faction) {
-        var report = MatchReport.classic(opponent, faction, reader.read(replay, PLAYER));
+        return book(replay, opponent, faction, Difficulty.NORMAL);
+    }
+
+    /// Books the match of `replay`, played at `difficulty` (ADR 0106: Score's `D`).
+    ///
+    /// @return what was booked, and whether it was kept
+    public Outcome book(Replay replay, CharacterProfile opponent, Faction faction, Difficulty difficulty) {
+        var report = new MatchReport(Mode.CLASSIC, opponent, faction, reader.read(replay, PLAYER), difficulty, false);
         var booked = new AtomicReference<Booked>();
         try {
             profiles.update(profile -> {

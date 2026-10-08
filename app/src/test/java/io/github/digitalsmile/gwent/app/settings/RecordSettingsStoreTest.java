@@ -6,6 +6,7 @@ import io.github.digitalsmile.gwent.cards.starter.StarterDecks;
 import io.github.digitalsmile.gwent.profile.Profile;
 import io.github.digitalsmile.gwent.profile.deck.SavedDeck;
 import io.github.digitalsmile.gwent.profile.deck.SavedDecks;
+import io.github.digitalsmile.gwent.profile.record.Difficulty;
 import io.github.digitalsmile.gwent.profile.store.FileProfileStore;
 import io.github.digitalsmile.gwent.profile.store.Loaded.Found;
 import io.github.digitalsmile.gwent.profile.store.Loaded.Missing;
@@ -95,6 +96,10 @@ class RecordSettingsStoreTest {
     @Test
     void namesAndValuesComeBackAsTheSettings() {
         assertEquals(RUSSIAN, SettingsCodec.read(SettingsCodec.write(RUSSIAN)));
+        var hard = RUSSIAN.withDifficulty(Difficulty.HARD);
+        assertEquals(hard, SettingsCodec.read(SettingsCodec.write(hard)));
+        assertEquals("hard", SettingsCodec.write(hard).get("difficulty"));
+        assertEquals(Difficulty.NORMAL, SettingsCodec.read(Map.of("difficulty", "nightmare")).difficulty());
         assertEquals(Settings.DEFAULT, SettingsCodec.read(Map.of("language", "klingon", "unknown", "x")));
     }
 }

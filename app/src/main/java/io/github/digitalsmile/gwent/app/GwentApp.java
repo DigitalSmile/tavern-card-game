@@ -158,7 +158,8 @@ public final class GwentApp implements Application {
         LOG.info("new match, seed {}, {} against {}, opponent {}", seed, decks.humanName(), decks.opponentName(),
                 opponent.describe());
         var session = MatchSession.of(data, decks.human(), decks.opponent(), MatchConfig.tier1(seed)
-                .withOpponent(opponent.thinking(options.think())).withAutoplay(options.autoplay()), resume);
+                .withOpponent(opponent.thinking(options.think() * settings.difficulty().iterations()))
+                .withAutoplay(options.autoplay()), resume);
         var language = settings.language();
         return new MatchController(session, CardLooks.standard().faces(settings.cards()).premium(videos::has),
                 new Lexicon(Texts.of(language), cardNames(language)));
@@ -287,7 +288,7 @@ public final class GwentApp implements Application {
             var seed = saved.map(replay -> OptionalLong.of(replay.seed())).orElse(OptionalLong.empty());
             var actions = saved.map(Replay::actions).orElse(List.of());
             return newMatch(settings, decks, seed, known, actions)
-                    .onEnd(replay -> booking.book(replay, opponent, roll.deck().faction())
+                    .onEnd(replay -> booking.book(replay, opponent, roll.deck().faction(), settings.difficulty())
                             .lines(Texts.of(settings.language()), opponent));
         };
         Consumer<Replay> save = replay -> {

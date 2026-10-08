@@ -11,6 +11,7 @@ import io.github.digitalsmile.gwent.profile.Profile;
 import io.github.digitalsmile.gwent.profile.random.RandomFilters;
 import io.github.digitalsmile.gwent.profile.random.Roll;
 import io.github.digitalsmile.gwent.profile.random.Roller;
+import io.github.digitalsmile.gwent.profile.record.Difficulty;
 import io.github.digitalsmile.gwent.profile.record.Mode;
 import io.github.digitalsmile.gwent.profile.record.Record;
 import io.github.digitalsmile.gwent.profile.store.FileProfileStore;
@@ -78,6 +79,15 @@ class RandomGameTest {
         assertEquals("Score: " + outcome.booked().score().points() + " points against Zyvik (T2)", lines.getFirst());
         assertTrue(lines.get(1).startsWith("Classic rating: 900 → "), lines.get(1));
         assertEquals(2, lines.size());
+    }
+
+    @Test
+    void theDifficultyIsBookedWithTheScore() {
+        var zyvik = Roster.standard().find("zyvik").orElseThrow();
+        var normal = booking(ProfileStore.inMemory()).book(finished(3), zyvik, Faction.NILFGAARD);
+        var hard = booking(ProfileStore.inMemory()).book(finished(3), zyvik, Faction.NILFGAARD, Difficulty.HARD);
+        assertEquals(Difficulty.HARD, hard.booked().score().difficulty());
+        assertTrue(hard.booked().score().points() >= normal.booked().score().points());
     }
 
     @Test

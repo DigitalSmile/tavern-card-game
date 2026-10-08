@@ -1,5 +1,6 @@
 package io.github.digitalsmile.gwent.host.match;
 
+import io.github.digitalsmile.gwent.ai.agent.Agent;
 import io.github.digitalsmile.gwent.ai.agent.RandomAgent;
 import io.github.digitalsmile.gwent.host.match.Verdict.Applied;
 import io.github.digitalsmile.gwent.host.match.Verdict.Rejected;
@@ -11,6 +12,7 @@ import io.github.digitalsmile.gwent.host.view.Viewer;
 import io.github.digitalsmile.gwent.rules.action.Action.EndMulligan;
 import io.github.digitalsmile.gwent.rules.action.Action.Mulligan;
 import io.github.digitalsmile.gwent.rules.action.Action.Pass;
+import io.github.digitalsmile.gwent.rules.action.Action;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
 import io.github.digitalsmile.gwent.rules.engine.MatchSetup;
 import io.github.digitalsmile.gwent.rules.event.Event.Conceded;
@@ -19,6 +21,7 @@ import io.github.digitalsmile.gwent.rules.fixture.TestCards;
 import io.github.digitalsmile.gwent.rules.invariant.InvariantChecker;
 import io.github.digitalsmile.gwent.rules.replay.ReplayRunner;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
+import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Outcome;
 import io.github.digitalsmile.gwent.rules.state.Phase;
 import io.github.digitalsmile.gwent.rules.state.Zone;
@@ -28,11 +31,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.function.BooleanSupplier;
 import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -257,6 +262,69 @@ class MatchHostTest {
         assertEquals(2, seen.size());
         assertEquals(new Rejected("the deliberation is stale"), host.decide(deliberation, action));
         assertEquals(1, host.applied());
+    }
+
+    /// A random agent that watches: it counts the actions it hears and the times it was asked to ponder.
+    private static final class Watching implements Agent {
+
+        private final RandomAgent agent = new RandomAgent(5);
+        final List<Action> heard = new ArrayList<>();
+        int pondered;
+        int seat = -1;
+
+        @Override
+        public Action choose(GameState state, List<Action> legal) {
+            return agent.choose(state, legal);
+        }
+
+        @Override
+        public boolean watches() {
+            return true;
+        }
+
+        @Override
+        public void observed(GameState before, Action action, GameState after) {
+            assertNotEquals(before.hash(), after.hash());
+            heard.add(action);
+        }
+
+        @Override
+        public void ponder(GameState state, int me, BooleanSupplier stop) {
+            pondered++;
+            seat = me;
+        }
+    }
+
+    @Test
+    void aWatchingCharacterHearsEveryActionAndPondersWhileAPlayerIsToAct() {
+        // given
+        var watching = new Watching();
+        var player = new WaitingPlayer();
+        var host = MatchHost.builder(engine, setup).seat(Seat.FIRST, player)
+                .seat(Seat.SECOND, new CharacterOccupant(watching)).start();
+        // when: the player is to act
+        host.run(1_000);
+        var pondering = host.pondering().orElseThrow();
+        pondering.think().accept(() -> true);
+        // then
+        assertEquals(Seat.SECOND, pondering.seat());
+        assertEquals(1, watching.pondered);
+        assertEquals(1, watching.seat);
+        // and every action applied, the player's and its own, is heard
+        while (!host.over()) {
+            host.submit(new Intent(Seat.FIRST, player.prompts.getLast().legalActions().getFirst()));
+            host.run(1_000);
+        }
+        assertEquals(host.replay().actions(), watching.heard);
+        assertTrue(host.deliberation().isEmpty() || host.pondering().isEmpty(), "never both");
+    }
+
+    @Test
+    void aCharacterThatDoesNotWatchNeitherHearsNorPonders() {
+        var host = MatchHost.builder(engine, setup).seat(Seat.FIRST, new WaitingPlayer())
+                .seat(Seat.SECOND, new CharacterOccupant(new RandomAgent(2))).start();
+        host.run(1_000);
+        assertTrue(host.pondering().isEmpty());
     }
 
     @Test

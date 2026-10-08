@@ -2,6 +2,7 @@ package io.github.digitalsmile.gwent.app.match;
 
 import io.github.digitalsmile.gwent.ai.agent.AgentFactory;
 import io.github.digitalsmile.gwent.ai.agent.Tier;
+import io.github.digitalsmile.gwent.ai.tree.Recall;
 import io.github.digitalsmile.gwent.roster.character.CharacterProfile;
 import io.github.digitalsmile.gwent.roster.dossier.Dossier;
 
@@ -57,7 +58,7 @@ public sealed interface Opponent {
     }
 
     /// A Character, playing by its Profile with what it knows of the player: its search keeps to its
-    /// time cap by the system clock.
+    /// time cap by the system clock, and ponders while the player thinks (ADR 0106).
     ///
     /// @param effort the factor on its iterations
     record OfCharacter(CharacterProfile character, Dossier known, double effort) implements Opponent {
@@ -72,7 +73,7 @@ public sealed interface Opponent {
 
         @Override
         public AgentFactory agents() {
-            return (engine, seed) -> character.agent(engine, seed, known, effort, System::nanoTime);
+            return (engine, seed) -> character.agent(engine, seed, known, effort, System::nanoTime, Recall.PONDER);
         }
 
         @Override

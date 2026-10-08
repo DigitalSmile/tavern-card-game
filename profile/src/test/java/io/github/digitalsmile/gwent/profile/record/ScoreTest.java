@@ -49,4 +49,15 @@ class ScoreTest {
         assertEquals(Result.LOSS_1_2, Result.of(read(Outcome.PLAYER_1_WINS, 1, 2, 4)));
         assertEquals(Result.LOSS_0_2, Result.of(read(Outcome.PLAYER_1_WINS, 0, 2, 0)));
     }
+
+    @Test
+    void theDifficultyScalesTheIterationsAndReadsFromItsWord() {
+        assertEquals(0.25, Difficulty.STORY.iterations());
+        assertEquals(1, Difficulty.NORMAL.iterations());
+        assertEquals(4, Difficulty.HARD.iterations());
+        for (var difficulty : Difficulty.values()) {
+            assertEquals(difficulty, Difficulty.parse(difficulty.word()));
+        }
+        assertThrows(IllegalArgumentException.class, () -> Difficulty.parse("nightmare"));
+    }
 }

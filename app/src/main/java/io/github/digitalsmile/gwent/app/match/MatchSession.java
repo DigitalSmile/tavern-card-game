@@ -32,6 +32,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /// One match on the board (ADR 0043), behind the Match Host since ADR 0094: the human sits at the
 /// first Seat and sees only that Seat's Views; the AI is a Character at the second. With a
@@ -40,7 +41,8 @@ import java.util.Optional;
 ///
 /// Confined to one thread (the UI thread). A Character's search runs elsewhere: [#aiTurn()] takes
 /// the host's deliberation here, the search answers with an action, and [#answer] hands it back
-/// here again.
+/// here again. While the human is to act, a pondering Character thinks ahead on a virtual thread,
+/// stopped before the human's action is submitted (ADR 0106).
 public final class MatchSession {
 
     public static final int HUMAN = 0;
@@ -55,6 +57,8 @@ public final class MatchSession {
     private View latest;
     private Optional<Prompt> prompt = Optional.empty();
     private Optional<Deliberation> deliberation = Optional.empty();
+    private AtomicBoolean stopPondering = new AtomicBoolean(true);
+    private Thread thinker;
 
     /// A match against `opponent` with View aliases drawn from a secure source.
     public MatchSession(Engine engine, MatchSetup setup, Agent opponent) {
@@ -160,6 +164,7 @@ public final class MatchSession {
         if (prompt.isEmpty()) {
             throw new IllegalActionException(action, "the opponent is to act");
         }
+        stopPondering();
         return switch (host.submit(new Intent(Seat.FIRST, action))) {
             case Applied _ -> settle();
             case Rejected(String reason) -> throw new IllegalActionException(action, reason);
@@ -171,6 +176,7 @@ public final class MatchSession {
     /// @throws IllegalStateException once the match is over
     public List<Event> concede() {
         deliberation = Optional.empty();
+        stopPondering();
         return switch (host.concede(Seat.FIRST)) {
             case Applied _ -> settle();
             case Rejected(String reason) -> throw new IllegalStateException(reason);
@@ -232,7 +238,38 @@ public final class MatchSession {
         if (!standIn && !host.over() && host.toAct() == Seat.FIRST) {
             host.step();
         }
+        if (prompt.isPresent()) {
+            ponder();
+        }
         return latest.events();
+    }
+
+    /// Whether the Character is thinking ahead while the human is to act (ADR 0106).
+    public boolean pondering() {
+        return thinker != null && thinker.isAlive();
+    }
+
+    /// Lets the Character think ahead on a virtual thread while the human is to act (ADR 0106).
+    private void ponder() {
+        stopPondering();
+        host.pondering().ifPresent(thinking -> {
+            var stop = new AtomicBoolean();
+            stopPondering = stop;
+            thinker = Thread.ofVirtual().name("ponder").start(() -> thinking.think().accept(stop::get));
+        });
+    }
+
+    /// Stops the Character's pondering and waits for it: it steps no further than one iteration.
+    void stopPondering() {
+        stopPondering.set(true);
+        if (thinker != null) {
+            try {
+                thinker.join();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            thinker = null;
+        }
     }
 
     /// The human at the first Seat: keeps the host's prompt until they answer with a click.

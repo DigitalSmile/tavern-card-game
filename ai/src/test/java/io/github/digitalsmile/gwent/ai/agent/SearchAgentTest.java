@@ -5,6 +5,7 @@ import io.github.digitalsmile.gwent.ai.card.CardClasses;
 import io.github.digitalsmile.gwent.ai.eval.RoundPlan;
 import io.github.digitalsmile.gwent.ai.tree.Budget;
 import io.github.digitalsmile.gwent.ai.tree.Conduct;
+import io.github.digitalsmile.gwent.ai.tree.Recall;
 import io.github.digitalsmile.gwent.rules.action.Action.EndMulligan;
 import io.github.digitalsmile.gwent.rules.action.Action.Mulligan;
 import io.github.digitalsmile.gwent.rules.action.Action.Pass;
@@ -26,6 +27,7 @@ import java.util.List;
 
 import static io.github.digitalsmile.gwent.rules.fixture.TestCards.unit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -97,7 +99,8 @@ class SearchAgentTest {
     void aFilterThatLeavesOnlyThePassPasses() {
         var state = Given.state().melee(0, unit(1, 3)).hand(0, unit(2, 5)).melee(1, unit(3, 6)).passed(1).build();
         var settings = new SearchAgent.Settings(SMALL.weights(), SMALL.pass(), SMALL.mulligan(),
-                (position, me, legal) -> List.of(new Pass()), SMALL.prior(), SMALL.budget(), 0, Belief.EXACT, CardClasses.NONE, RoundPlan.EVEN, Conduct.PLAIN);
+                (position, me, legal) -> List.of(new Pass()), SMALL.prior(), SMALL.budget(), 0, Belief.EXACT, CardClasses.NONE, RoundPlan.EVEN, Conduct.PLAIN,
+                Recall.NONE);
         assertInstanceOf(Pass.class, new SearchAgent(engine, 1, settings).choose(state, engine.legalActions(state)));
     }
 
@@ -110,6 +113,45 @@ class SearchAgentTest {
         // then
         assertEquals(0.5, tilted.risk(state, 0), 1e-9);
         assertEquals(0, new SearchAgent(engine, 1, SMALL).risk(state, 0), "no tilt");
+    }
+
+    @Test
+    void aRecallingAgentFollowsTheMatchAndStillPlaysTheSameMatchFromASeed() {
+        var keeping = SMALL.withRecall(Recall.TREE);
+        assertTrue(new SearchAgent(engine, 1, keeping).watches());
+        assertFalse(new SearchAgent(engine, 1, SMALL).watches(), "a batch's agent starts afresh");
+        var a = playWatched(4, new SearchAgent(engine, 1, keeping), new SearchAgent(engine, 2, SMALL));
+        var b = playWatched(4, new SearchAgent(engine, 1, keeping), new SearchAgent(engine, 2, SMALL));
+        assertEquals(a.hash(), b.hash());
+    }
+
+    @Test
+    void onlyAPonderingAgentThinksAhead() {
+        var state = Given.state().hand(0, unit(1, 3), unit(2, 5)).hand(1, unit(3, 4), unit(4, 2)).turnOf(1).build();
+        var looks = new int[1];
+        new SearchAgent(engine, 1, SMALL.withRecall(Recall.TREE)).ponder(state, 0, () -> looks[0]++ > 10);
+        assertEquals(0, looks[0], "keeping the tree is not pondering");
+        new SearchAgent(engine, 1, SMALL.withRecall(Recall.PONDER)).ponder(state, 0, () -> looks[0]++ > 10);
+        assertEquals(12, looks[0]);
+    }
+
+    /// Like [#play], telling every watching agent each action.
+    private GameState playWatched(long seed, Agent agent0, Agent agent1) {
+        var state = engine.newMatch(new MatchSetup(RuleSet.STANDARD, seed, TestCards.standardDeck0(),
+                TestCards.standardDeck1())).state();
+        var agents = new Agent[]{agent0, agent1};
+        while (!state.isOver()) {
+            var legal = engine.legalActions(state);
+            var action = agents[state.activePlayer()].choose(state.copy(), legal);
+            var before = state.copy();
+            engine.apply(state, action);
+            for (var agent : agents) {
+                if (agent.watches()) {
+                    agent.observed(before, action, state);
+                }
+            }
+        }
+        return state;
     }
 
     @Test

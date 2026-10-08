@@ -21,6 +21,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.BooleanSupplier;
 import java.util.function.LongSupplier;
 
 /// The determinized tree search every Character runs (game-flow 2.1, ADR 0103).
@@ -111,6 +112,51 @@ public final class TreeSearch {
     public record Visit(Action action, int visits, double mean) {
     }
 
+    /// A tree kept between the decisions of a match (ADR 0106): its root stands for one real state of a
+    /// round, and steps down the actions applied to it.
+    public static final class Tree {
+
+        private Node root = new Node(Prior.NEUTRAL);
+        private final int round;
+        private long key;
+
+        private Tree(GameState state) {
+            round = state.round();
+            key = state.searchKey();
+        }
+
+        /// The iterations its root has seen.
+        public int visits() {
+            return root.visits;
+        }
+    }
+
+    /// A new tree rooted at `state`.
+    public Tree tree(GameState state) {
+        return new Tree(state);
+    }
+
+    /// Whether `tree`'s root stands for `state`.
+    public boolean follows(Tree tree, GameState state) {
+        return tree.round == state.round() && tree.key == state.searchKey();
+    }
+
+    /// Steps `tree` down `action`, applied to `before` (its root's state) giving `after`. False when
+    /// the tree did not stand for `before`, never tried the action, or the round ended: the tree is
+    /// then of no more use.
+    public boolean advance(Tree tree, GameState before, Action action, GameState after) {
+        if (!follows(tree, before) || after.isOver() || after.round() != tree.round) {
+            return false;
+        }
+        var child = tree.root.children.get(ActionKey.of(before, before.activePlayer(), action));
+        if (child == null) {
+            return false;
+        }
+        tree.root = child;
+        tree.key = after.searchKey();
+        return true;
+    }
+
     /// Outcome of a search.
     ///
     /// @param action     the action chosen
@@ -129,6 +175,15 @@ public final class TreeSearch {
     /// Like [#search(GameState, int, Pcg32, LongSupplier)], with `risk` for this decision (a tilted
     /// Character's, ADR 0105).
     public Result search(GameState state, int me, Pcg32 rng, LongSupplier clock, double risk) {
+        return search(state, me, rng, clock, risk, null);
+    }
+
+    /// Like [#search(GameState, int, Pcg32, LongSupplier, double)], growing `tree` (which must stand
+    /// for `state`) instead of a new one; `null` for a new one.
+    public Result search(GameState state, int me, Pcg32 rng, LongSupplier clock, double risk, Tree tree) {
+        if (tree != null && !follows(tree, state)) {
+            throw new IllegalArgumentException("the tree stands for another position");
+        }
         if (!(risk >= -1 && risk <= 1)) {
             throw new IllegalArgumentException("risk must be in [-1, 1]: " + risk);
         }
@@ -145,7 +200,7 @@ public final class TreeSearch {
         }
         long deadline = clock == null || budget.timeCap().isEmpty() ? Long.MAX_VALUE
                 : clock.getAsLong() + budget.timeCap().get().toNanos();
-        var root = new Node(Prior.NEUTRAL);
+        var root = tree == null ? new Node(Prior.NEUTRAL) : tree.root;
         var run = new Run(state, me, rng);
         int iterations = 0;
         while (iterations < budget.iterations()) {
@@ -176,6 +231,24 @@ public final class TreeSearch {
         var chosen = visits.get(pick).action();
         visits.sort((a, b) -> Integer.compare(b.visits(), a.visits()));
         return new Result(chosen, iterations, List.copyOf(visits));
+    }
+
+    /// Grows `tree` (which must stand for `state`) as player `me` while someone else is to act: iterations
+    /// until `stop` says so or its root has seen `cap`. Returns the iterations run.
+    public int ponder(GameState state, int me, Pcg32 rng, BooleanSupplier stop, Tree tree, int cap) {
+        if (!follows(tree, state)) {
+            throw new IllegalArgumentException("the tree stands for another position");
+        }
+        if (state.isOver() || state.phase() != Phase.PLAYING) {
+            return 0;
+        }
+        var run = new Run(state, me, rng);
+        int iterations = 0;
+        while (tree.root.visits < cap && !stop.getAsBoolean()) {
+            run.iterate(tree.root);
+            iterations++;
+        }
+        return iterations;
     }
 
     /// The index of the root action to take of `visits` (their nodes in `nodes`): the most visited, or

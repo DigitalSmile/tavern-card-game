@@ -11,6 +11,7 @@ import io.github.digitalsmile.gwent.app.i18n.Language;
 import io.github.digitalsmile.gwent.app.i18n.Msg;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.premium.PremiumPolicy;
+import io.github.digitalsmile.gwent.profile.record.Difficulty;
 import io.github.digitalsmile.gwent.render.quality.Tier;
 
 import java.util.ArrayList;
@@ -21,7 +22,8 @@ import java.util.function.Function;
 /// The Settings page (ADR 0097; game-flow 7.2, design system 10): game-flow's three groups side by
 /// side:
 ///
-/// - **Gameplay:** the language, which applies at once, and the animation speed;
+/// - **Gameplay:** the language, which applies at once, the animation speed, and the difficulty (ADR
+///   0106), which the next match plays at;
 /// - **Video:** fullscreen or a window, which applies at once, the board's quality tier, the card
 ///   faces and which premium cards play;
 /// - **Audio:** the master, music, effects and voice volumes and the mute when unfocused, kept for
@@ -67,6 +69,13 @@ public final class SettingsView {
         lines.add(label(texts.get(Msg.SETTINGS_SPEED)));
         lines.add(choices("speed", List.of(AnimationSpeed.values()), settings.speed(), AnimationSpeed::word,
                 AnimationSpeed::label, speed -> change.accept(settings.withSpeed(speed))));
+        lines.add(label(texts.get(Msg.SETTINGS_DIFFICULTY)));
+        lines.add(choices("difficulty", List.of(Difficulty.values()), settings.difficulty(), Difficulty::word,
+                difficulty -> texts.get(switch (difficulty) {
+                    case STORY -> Msg.DIFFICULTY_STORY;
+                    case NORMAL -> Msg.DIFFICULTY_NORMAL;
+                    case HARD -> Msg.DIFFICULTY_HARD;
+                }), difficulty -> change.accept(settings.withDifficulty(difficulty))));
         return lines;
     }
 

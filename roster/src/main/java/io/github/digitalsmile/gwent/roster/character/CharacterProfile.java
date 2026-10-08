@@ -16,6 +16,7 @@ import io.github.digitalsmile.gwent.ai.eval.RoundPlan;
 import io.github.digitalsmile.gwent.ai.policy.ActionFilter;
 import io.github.digitalsmile.gwent.ai.tree.Budget;
 import io.github.digitalsmile.gwent.ai.tree.Conduct;
+import io.github.digitalsmile.gwent.ai.tree.Recall;
 import io.github.digitalsmile.gwent.roster.card.CardClassifier;
 import io.github.digitalsmile.gwent.roster.deck.DeckPool;
 import io.github.digitalsmile.gwent.roster.deck.Plan;
@@ -148,9 +149,15 @@ public record CharacterProfile(String id, Localized name, Localized title, Origi
     /// Their Seat's agent in the game: against the player `known` describes, with `effort` times their
     /// iterations (at least one), keeping to their time cap by `clock` (`null` for none).
     public Agent agent(Engine engine, long seed, Dossier known, double effort, LongSupplier clock) {
+        return agent(engine, seed, known, effort, clock, Recall.NONE);
+    }
+
+    /// Like [#agent(Engine, long, Dossier, double, LongSupplier)], keeping what `recall` says between
+    /// decisions: the game's Characters ponder (ADR 0106).
+    public Agent agent(Engine engine, long seed, Dossier known, double effort, LongSupplier clock, Recall recall) {
         var thinking = budget.withIterations(Math.max(1, (int) Math.round(budget.iterations() * effort)));
         return persona(known, CardClassifier.standard()).withBudget(thinking)
-                .withBelief(belief(engine.catalog(), known)).agent(engine, seed, clock);
+                .withBelief(belief(engine.catalog(), known)).agent(engine, seed, clock, recall);
     }
 
     private FlawRule read(FlawRule rule, Dossier known) {

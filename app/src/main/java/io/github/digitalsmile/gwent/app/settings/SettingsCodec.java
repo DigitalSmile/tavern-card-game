@@ -3,6 +3,7 @@ package io.github.digitalsmile.gwent.app.settings;
 import io.github.digitalsmile.gwent.app.card.face.CardStyle;
 import io.github.digitalsmile.gwent.app.i18n.Language;
 import io.github.digitalsmile.gwent.app.premium.PremiumPolicy;
+import io.github.digitalsmile.gwent.profile.record.Difficulty;
 import io.github.digitalsmile.gwent.render.quality.Tier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -24,6 +25,7 @@ public final class SettingsCodec {
     static final String SPEED = "speed";
     static final String DISPLAY = "display";
     static final String QUALITY = "quality";
+    static final String DIFFICULTY = "difficulty";
     static final String VOLUME = "volume-";
     static final String MUTE_UNFOCUSED = "mute-unfocused";
 
@@ -39,6 +41,7 @@ public final class SettingsCodec {
         values.put(SPEED, settings.speed().word());
         values.put(DISPLAY, settings.display().word());
         values.put(QUALITY, settings.quality().word());
+        values.put(DIFFICULTY, settings.difficulty().word());
         for (var bus : AudioBus.values()) {
             values.put(VOLUME + bus.word(), String.valueOf(settings.audio().level(bus)));
         }
@@ -55,6 +58,7 @@ public final class SettingsCodec {
         settings = settings.withSpeed(read(stored, SPEED, settings.speed(), AnimationSpeed::parse));
         settings = settings.withDisplay(read(stored, DISPLAY, settings.display(), DisplayMode::parse));
         settings = settings.withQuality(read(stored, QUALITY, settings.quality(), Tier::parse));
+        settings = settings.withDifficulty(read(stored, DIFFICULTY, settings.difficulty(), Difficulty::parse));
         var audio = settings.audio();
         for (var bus : AudioBus.values()) {
             audio = audio.with(bus, read(stored, VOLUME + bus.word(), audio.level(bus), Integer::parseInt));
