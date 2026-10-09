@@ -1,5 +1,8 @@
 package io.github.digitalsmile.gwent.tools.menu;
 
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 
 /// What moves in a painted backdrop (ADR 0129), found from its colours: the mask the menu's shader
@@ -10,7 +13,13 @@ import java.util.Objects;
 ///   (not moonlight, not a pale sky). Blurred a little, so a flame's edge sways softly.
 /// - **Green, the firelight.** The flames blurred wide and scaled so the brightest is 1: how much of
 ///   a pixel's light comes from a fire. It flickers there, and embers rise where it is strong.
-/// - Blue 0 and alpha opaque: unused.
+/// - **Blue, the hearth's share** (ADR 0131). How much of a pixel's firelight comes from a big fire
+///   (a hearth, a campfire, a brazier) rather than from candles and lanterns: the flames that make
+///   one patch of at least [#BIG_FIRE] of the picture, their light blurred as the green is, over all
+///   the light. A hearth's light breathes slower and deeper than a candle's.
+/// - Alpha opaque: unused (the decoder premultiplies, so an alpha channel would darken the others).
+///
+/// A picture's [StillAreas] are no flame, whatever their colours.
 ///
 /// Works on `0xAARRGGBB` pixels of the picture already scaled to the mask's size.
 public final class BackdropMask {
@@ -25,22 +34,38 @@ public final class BackdropMask {
     /// The blurs' standard deviations, as a share of the mask's width.
     static final double FLAME_BLUR = 0.0018;
     static final double LIGHT_BLUR = 0.04;
+    /// How much of a pixel must be flame to join a fire's patch, and the share of the picture a patch
+    /// must cover to be a big fire: a candle flame of the quarter-size pictures covers up to 0.0008 of it, the
+    /// smallest brazier 0.0012.
+    static final double PATCH = 0.25;
+    static final double BIG_FIRE = 0.001;
+    /// Below this much firelight a pixel's share is not told: 0.
+    static final double DARK = 1e-4;
 
     private BackdropMask() {
     }
 
     /// The mask of `argb`, a `width` × `height` picture, as `0xAARRGGBB` pixels of the same size.
     public static int[] of(int[] argb, int width, int height) {
+        return of(argb, width, height, List.of());
+    }
+
+    /// The mask of `argb` with nothing moving in the areas `still`.
+    public static int[] of(int[] argb, int width, int height, List<StillAreas.Area> still) {
         Objects.requireNonNull(argb, "argb");
+        Objects.requireNonNull(still, "still");
         if (argb.length != width * height) {
             throw new IllegalArgumentException(width + " × " + height + " needs " + width * height + " pixels");
         }
         var flame = new double[argb.length];
         for (int i = 0; i < argb.length; i++) {
-            flame[i] = flame(argb[i]);
+            double u = (i % width + 0.5) / width;
+            double v = (i / width + 0.5) / height;
+            flame[i] = still.stream().anyMatch(area -> area.contains(u, v)) ? 0 : flame(argb[i]);
         }
         var cores = blur(flame, width, height, Math.max(0.6, FLAME_BLUR * width));
         var light = blur(flame, width, height, LIGHT_BLUR * width);
+        var hearth = blur(bigFires(flame, width, height), width, height, LIGHT_BLUR * width);
         double brightest = 0;
         for (double value : light) {
             brightest = Math.max(brightest, value);
@@ -49,9 +74,45 @@ public final class BackdropMask {
         for (int i = 0; i < mask.length; i++) {
             int red = byteOf(Math.min(1, cores[i] * 1.6));
             int green = brightest > 0 ? byteOf(light[i] / brightest) : 0;
-            mask[i] = 0xFF000000 | red << 16 | green << 8;
+            int blue = light[i] > DARK ? byteOf(hearth[i] / light[i]) : 0;
+            mask[i] = 0xFF000000 | red << 16 | green << 8 | blue;
         }
         return mask;
+    }
+
+    /// `flame` kept only where it belongs to a big fire: a patch of pixels at least [#PATCH] flame,
+    /// touching side by side, that covers at least [#BIG_FIRE] of the picture.
+    static double[] bigFires(double[] flame, int width, int height) {
+        var big = new double[flame.length];
+        var seen = new boolean[flame.length];
+        int least = (int) Math.ceil(BIG_FIRE * flame.length);
+        var patch = new ArrayList<Integer>();
+        var queue = new ArrayDeque<Integer>();
+        for (int start = 0; start < flame.length; start++) {
+            if (seen[start] || flame[start] < PATCH) {
+                continue;
+            }
+            patch.clear();
+            seen[start] = true;
+            queue.add(start);
+            while (!queue.isEmpty()) {
+                int at = queue.poll();
+                patch.add(at);
+                int x = at % width;
+                int y = at / width;
+                for (int next : new int[]{x > 0 ? at - 1 : -1, x < width - 1 ? at + 1 : -1,
+                        y > 0 ? at - width : -1, y < height - 1 ? at + width : -1}) {
+                    if (next >= 0 && !seen[next] && flame[next] >= PATCH) {
+                        seen[next] = true;
+                        queue.add(next);
+                    }
+                }
+            }
+            if (patch.size() >= least) {
+                patch.forEach(at -> big[at] = flame[at]);
+            }
+        }
+        return big;
     }
 
     /// How much of the pixel `argb` is flame, 0 to 1.

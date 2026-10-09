@@ -20,7 +20,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /// The menus' backdrop drawn by the GPU (ADR 0130): dark until a picture is there, coming out of
-/// black, its flames moving while the rest holds nearly still, and the next room fading in.
+/// black, its flames moving while the rest holds nearly still, and the next room fading in; a big
+/// fire's light breathing otherwise than a candle's, and a still under reduced motion (ADR 0131).
 class MenuBackdropGpuTest {
 
     private static final int WIDTH = 320;
@@ -52,23 +53,28 @@ class MenuBackdropGpuTest {
     }
 
     private static BoardPicture picture(Path path) {
+        return picture(path, 0);
+    }
+
+    /// The pictures, the flame's light `hearth` a big fire's (255) or a candle's (0).
+    private static BoardPicture picture(Path path, int hearth) {
         return switch (path.getFileName().toString()) {
             case "warm.jpg" -> BoardPicture.filled(512, 288, 0xFF806040);
             case "cold.jpg" -> BoardPicture.filled(512, 288, 0xFF2040A0);
-            case "warm-mask.png" -> flameMask();
+            case "warm-mask.png" -> flameMask(hearth);
             default -> BoardPicture.filled(128, 72, 0xFF000000);
         };
     }
 
-    /// A mask with a flame and its light in the right half's middle.
-    private static BoardPicture flameMask() {
+    /// A mask with a flame and its light in the right half's middle, the light `hearth` a big fire's.
+    private static BoardPicture flameMask(int hearth) {
         var argb = new int[128 * 72];
         for (int y = 0; y < 72; y++) {
             for (int x = 0; x < 128; x++) {
                 double d = Math.hypot(x - 96, y - 36);
                 int flame = d < 10 ? 255 : 0;
                 int light = (int) Math.max(0, 255 - d * 6);
-                argb[y * 128 + x] = 0xFF000000 | flame << 16 | light << 8;
+                argb[y * 128 + x] = 0xFF000000 | flame << 16 | light << 8 | (light > 0 ? hearth : 0);
             }
         }
         var image = Image.ofArgb(128, 72, argb);
@@ -131,6 +137,35 @@ class MenuBackdropGpuTest {
         assertTrue(red(warm) > blue(warm) && blue(cold) > red(cold), "brown, then blue");
         assertTrue(red(mixed) < red(warm) && blue(mixed) > blue(warm) && blue(mixed) < blue(cold),
                 "halfway between: " + Integer.toHexString(mixed));
+    }
+
+    @Test
+    void aStillShowsTheFirstRoomAtOnceAndNothingMoves() {
+        assumeTrue(gpu != null, "no GPU device");
+        var backdrop = new MenuBackdrop(loader(MenuBackdropGpuTest::picture), true, true);
+        assertTrue(backdrop.still());
+        var shots = frames(backdrop, 0.05, 1.0, BackdropCycle.HOLD + 1);
+        int lit = luminance(shots.get(1).argb(WIDTH / 3, HEIGHT / 2));
+        assertTrue(luminance(shots.get(0).argb(WIDTH / 3, HEIGHT / 2)) >= lit - 2, "no fade out of black");
+        assertEquals(0, change(shots.get(1), shots.get(2), WIDTH * 3 / 4, HEIGHT / 2), 0.01, "the flame at rest");
+        int warm = shots.get(2).argb(WIDTH / 3, HEIGHT / 2);
+        assertTrue(red(warm) > blue(warm), "still the first room after a hold: " + Integer.toHexString(warm));
+    }
+
+    @Test
+    void aBigFiresLightBreathesOtherwiseThanACandles() {
+        assumeTrue(gpu != null, "no GPU device");
+        double[] times = {3.0, 3.25, 3.5, 3.75, 4.0, 4.25};
+        var candle = frames(new MenuBackdrop(loader(path -> picture(path, 0)), false), times);
+        var hearth = frames(new MenuBackdrop(loader(path -> picture(path, 255)), false), times);
+        // In the light beside the flame, not in it.
+        int x = WIDTH * 3 / 4 + 22;
+        int y = HEIGHT / 2;
+        double apart = 0;
+        for (int i = 0; i < times.length; i++) {
+            apart += Math.abs(luminance(candle.get(i).argb(x, y)) - luminance(hearth.get(i).argb(x, y)));
+        }
+        assertTrue(apart > 3, "the hearth's light keeps another rhythm: " + apart);
     }
 
     private static double change(Image a, Image b, int cx, int cy) {

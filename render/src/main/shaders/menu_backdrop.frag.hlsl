@@ -1,16 +1,18 @@
 // The menus' painted backdrop (ADR 0130; the backdrop plan, "a canvas3d backdrop"): one
 // full-screen pass over the canvas, drawn from the picture shown now and the one fading in, each
-// with its mask (ADR 0129: red the flames, green the firelight). Everything is a function of the
-// canvas's seconds, so there is no clip and no loop seam.
+// with its mask (ADR 0129: red the flames, green the firelight; ADR 0131: blue the big fires' share
+// of it). Everything is a function of the canvas's seconds, so there is no clip and no loop seam.
 //
 // - The picture covers the canvas: a narrower one keeps its right edge (the fire and the table are
 //   at the right), a wider one its bottom; it drifts, zooming in slowly round its right half.
 // - Flames lean and lick: the picture is read a little aside and from below where it is flame, and
 //   their cores brighten and pulse.
-// - The firelight flickers: candles and hearths breathe at a few unsteady rates, with a warm halo.
+// - The firelight flickers: candles breathe quick and shallow, hearths and campfires slower and
+//   deeper (ADR 0131), with a warm halo.
 // - Embers rise from where the fire is strongest, and on Medium and High motes drift in its light:
 //   procedural sparks, one per cell of a grid that rises with them, lit by the mask where they rose.
 // - A faint haze drifts over all of it; the corners darken (the menu panel reads over the middle).
+// - Under reduced motion (ADR 0131) the time stands still and no embers or motes are drawn: a still.
 //
 // The scene is display-referred as the board is (post_final): the pictures are read as stored.
 //
@@ -41,7 +43,8 @@ cbuffer Backdrop : register(b0, space3)
     float4 frame;
     // x, y: A's and B's zoom, from 1; z, w: their drift's direction, -1 or 1.
     float4 drift;
-    // x, y: A's and B's width over height; z: 1 when motes drift (Medium and High); w unused.
+    // x, y: A's and B's width over height; z: 1 when motes drift (Medium and High); w: 1 for a still
+    // (reduced motion): no embers, no motes.
     float4 options;
 };
 
@@ -94,19 +97,27 @@ float3 backdrop(float2 p, float t, float pictureAspect, Texture2D<float4> pictur
     float4 m = mask.SampleLevel(maskSampler, p, 0.0);
     float flame = m.r;
     float light = m.g;
+    float hearth = m.b;
     // A flame leans and licks: read a little aside, and from below, as far as it is flame.
     float2 sway = float2(noise(float2(p.y * 90.0 + t * 1.7, p.x * 40.0 + seed)) - 0.5,
                          0.6 * (noise(float2(p.x * 70.0 + seed, t * 2.3 + p.y * 50.0)) - 0.5) + 0.25);
     float3 colour = picture.Sample(pictureSampler, p + sway * float2(0.0035, 0.0045) * flame).rgb;
-    // Candles and hearths breathe at unsteady rates; the cores pulse brighter.
-    float flicker = 0.05 * sin(t * 7.3 + seed) + 0.035 * sin(t * 13.1 + 1.7 + seed)
+    // Candles breathe quick and shallow, big fires slower and deeper; the cores pulse brighter.
+    float candles = 0.05 * sin(t * 7.3 + seed) + 0.035 * sin(t * 13.1 + 1.7 + seed)
             + 0.09 * (noise(float2(t * 2.1, seed)) - 0.5);
+    float fires = 0.06 * sin(t * 3.9 + 0.8 + seed) + 0.025 * sin(t * 9.4 + seed)
+            + 0.16 * (noise(float2(t * 1.3, seed + 11.0)) - 0.5);
+    float flicker = lerp(candles, fires, hearth);
     float core = 0.7 + 0.3 * noise(float2(t * 4.7, p.x * 30.0 + seed));
     colour *= 1.0 + light * flicker + flame * 0.3 * core;
     colour += float3(1.0, 0.6, 0.25) * flame * 0.1 * core;
     colour += HALO * light * light * (0.2 + flicker);
     // A faint haze drifting across.
     colour *= 1.0 + 0.05 * (noise(p * float2(3.0, 7.0) + float2(t * 0.035, t * 0.01) + seed) - 0.5);
+    if (options.w > 0.5)
+    {
+        return colour;
+    }
     colour += sparks(p, t, pictureAspect, mask, maskSampler, float2(70.0, 8.0), 0.28, 0.0026, seed, 0.3, 0.75, EMBER);
     colour += sparks(p, t, pictureAspect, mask, maskSampler, float2(120.0, 14.0), 0.42, 0.0017, seed + 19.0, 0.4,
                      0.85, EMBER);

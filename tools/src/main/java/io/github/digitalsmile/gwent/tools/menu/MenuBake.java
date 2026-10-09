@@ -65,7 +65,7 @@ public final class MenuBake {
             Files.move(part, folder.resolve(picture), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
             var image = PngFiles.read(source);
             var mask = key + "-mask.png";
-            PngFiles.write(mask(image), folder.resolve(mask));
+            PngFiles.write(mask(image, StillAreas.of(key)), folder.resolve(mask));
             entries.add(JsonObject.builder()
                     .put("key", key)
                     .put("name", name)
@@ -83,7 +83,7 @@ public final class MenuBake {
                 .put("made", LocalDate.now().toString())
                 .put("note", "The menus' backdrops (ADR 0129), made by gwent-tools menu from assets-local/menu. Paths are "
                         + "relative to this folder. A mask is a quarter of its picture's size: red the flames, green "
-                        + "the firelight.")
+                        + "the firelight, blue the big fires' share of it (ADR 0131).")
                 .put("backdrops", new JsonArray(entries))
                 .build();
         JsonWriter.writeFile(folder.resolve(BackdropManifest.FILE), manifest);
@@ -109,8 +109,9 @@ public final class MenuBake {
         return bytes.length > 2 && (bytes[0] & 0xFF) == 0xFF && (bytes[1] & 0xFF) == 0xD8;
     }
 
-    /// The mask of `image`: its pixels averaged in [#MASK_SCALE] squares, then [BackdropMask].
-    static BufferedImage mask(BufferedImage image) {
+    /// The mask of `image`: its pixels averaged in [#MASK_SCALE] squares, then [BackdropMask], nothing
+    /// moving in the areas `still`.
+    static BufferedImage mask(BufferedImage image, List<StillAreas.Area> still) {
         int width = image.getWidth() / MASK_SCALE;
         int height = image.getHeight() / MASK_SCALE;
         var small = new int[width * height];
@@ -133,7 +134,7 @@ public final class MenuBake {
                 small[y * width + x] = 0xFF000000 | red / count << 16 | green / count << 8 | blue / count;
             }
         }
-        var mask = BackdropMask.of(small, width, height);
+        var mask = BackdropMask.of(small, width, height, still);
         var out = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
         out.setRGB(0, 0, width, height, mask, 0, width);
         return out;

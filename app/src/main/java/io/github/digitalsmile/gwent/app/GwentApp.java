@@ -227,7 +227,8 @@ public final class GwentApp implements Application {
     }
 
     /// The menus' animated backdrop (ADR 0130), when the art set has its rooms: one for the loading
-    /// screen and the menus, motes drifting where the quality has bloom.
+    /// screen and the menus, motes drifting where the quality has bloom; a still when the desktop asks
+    /// for less movement (ADR 0131).
     private Optional<Canvas3dRenderer> backdrop() {
         try {
             var manifest = BackdropManifest.locate();
@@ -236,11 +237,13 @@ public final class GwentApp implements Application {
                         BoardArtManifest.PROPERTY, BoardArtManifest.ENVIRONMENT);
                 return Optional.empty();
             }
-            LOG.info("menu backdrops: {}", manifest.get().backdrops().size());
+            boolean still = host.flatMap(Host::reducedMotion).orElse(false);
+            LOG.info("menu backdrops: {}{}", manifest.get().backdrops().size(),
+                    still ? ", a still (reduced motion)" : "");
             var loader = new BackdropLoader(manifest.get(), Executors.newFixedThreadPool(2,
                     Thread.ofPlatform().daemon().priority(Thread.NORM_PRIORITY - 1).name("backdrop-", 0).factory()),
                     failure -> LOG.warn("cannot read a menu backdrop: {}", failure.getMessage()));
-            return Optional.of(new MenuBackdrop(loader, quality().bloom()));
+            return Optional.of(new MenuBackdrop(loader, quality().bloom(), still));
         } catch (IOException | RuntimeException e) {
             LOG.warn("cannot read the menu backdrops' manifest: {}", e.getMessage());
             return Optional.empty();

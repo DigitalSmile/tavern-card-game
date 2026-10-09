@@ -33,9 +33,12 @@ import java.util.OptionalDouble;
 /// One instance serves the loading screen and the menus: it may be disposed and initialised again as
 /// the screens change, and its clock carries on where it was, so the rooms do not start over.
 ///
-/// @param loader the backdrops, decoded off the UI thread
-/// @param motes  whether motes drift in the firelight (Medium and High)
+/// Under reduced motion (ADR 0131) it is a still: the first room at [#STILL_AT] seconds, shown at
+/// once, no rooms in turn, its fire at rest and no embers or motes.
 public final class MenuBackdrop implements Canvas3dRenderer {
+
+    /// The moment of the first room a still shows: well inside its hold, before the next fades in.
+    static final double STILL_AT = 6;
 
     /// The pictures' format: read as stored, as the board's are (display-referred, ADR 0118).
     static final TextureFormat TEXELS = TextureFormat.B8G8R8A8_UNORM;
@@ -45,6 +48,7 @@ public final class MenuBackdrop implements Canvas3dRenderer {
 
     private final BackdropLoader loader;
     private final boolean motes;
+    private final boolean still;
     private final List<GpuResource> owned = new ArrayList<>();
     private final Map<Integer, Uploaded> uploaded = new HashMap<>();
     private GpuDevice device;
@@ -67,9 +71,26 @@ public final class MenuBackdrop implements Canvas3dRenderer {
         }
     }
 
+    /// A moving backdrop.
+    ///
+    /// @param loader the backdrops, decoded off the UI thread
+    /// @param motes  whether motes drift in the firelight (Medium and High)
     public MenuBackdrop(BackdropLoader loader, boolean motes) {
+        this(loader, motes, false);
+    }
+
+    /// @param loader the backdrops, decoded off the UI thread
+    /// @param motes  whether motes drift in the firelight (Medium and High)
+    /// @param still  whether it is a still: the desktop asks for less movement
+    public MenuBackdrop(BackdropLoader loader, boolean motes, boolean still) {
         this.loader = Objects.requireNonNull(loader, "loader");
         this.motes = motes;
+        this.still = still;
+    }
+
+    /// Whether it is a still.
+    public boolean still() {
+        return still;
     }
 
     @Override
@@ -87,7 +108,7 @@ public final class MenuBackdrop implements Canvas3dRenderer {
     public void render(GpuFrame frame, Canvas3dTarget target) {
         last = target.seconds();
         uploadNext(frame);
-        double seconds = carried + last;
+        double seconds = still ? STILL_AT : carried + last;
         var phase = BackdropCycle.at(seconds, loader.count());
         var current = shown(phase.current());
         if (current == null) {
@@ -102,11 +123,12 @@ public final class MenuBackdrop implements Canvas3dRenderer {
         float blend = following == null ? 0 : phase.blend();
         var next = following == null ? current : following;
         // Out of black once, the first time a room shows; a canvas made again later shows it at once.
-        float intro = (float) Math.clamp((seconds - firstShown.getAsDouble()) / BackdropCycle.INTRO, 0, 1);
+        float intro = still ? 1
+                : (float) Math.clamp((seconds - firstShown.getAsDouble()) / BackdropCycle.INTRO, 0, 1);
         var uniforms = new float[]{
                 (float) target.aspect(), (float) seconds, blend, intro,
                 phase.zoom(), phase.nextZoom(), phase.side(), -phase.side(),
-                current.aspect(), next.aspect(), motes ? 1 : 0, 0};
+                current.aspect(), next.aspect(), motes && !still ? 1 : 0, still ? 1 : 0};
         frame.renderPass(target.colour(), Load.dontCare(), pass -> {
             pass.bindPipeline(pipeline);
             pass.bindFragmentSamplers(List.of(new SamplerBinding(current.picture(), sampler),
