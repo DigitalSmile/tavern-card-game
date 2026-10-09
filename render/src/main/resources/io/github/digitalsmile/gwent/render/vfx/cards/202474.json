@@ -1,0 +1,8 @@
+{
+  "card": 202474,
+  "name": "Miner",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

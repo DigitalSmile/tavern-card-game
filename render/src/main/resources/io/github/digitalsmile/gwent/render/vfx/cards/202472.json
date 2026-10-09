@@ -1,0 +1,8 @@
+{
+  "card": 202472,
+  "name": "Dwarven Chariot",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

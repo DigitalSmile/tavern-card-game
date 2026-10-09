@@ -5,7 +5,8 @@ import java.util.regex.Pattern;
 
 /// Picks the [Motif] of an ability clause (ADR 0140): a hazard it names first, then the verb that
 /// comes first in it. Words that only describe a unit ("takes damage", "damaged", "boosted",
-/// "destroyed") are not verbs, so they do not count; a Move to or from a deck, a hand or a graveyard
+/// "destroyed") are not verbs, nor is the play a trigger waits for ("Whenever you play a Dwarf, …"),
+/// so they do not count; a Move to or from a deck, a hand or a graveyard
 /// moves a card, not a unit on the board, so it is a draw.
 public final class MotifReader {
 
@@ -38,7 +39,7 @@ public final class MotifReader {
             Cue.of("\\bpurify\\b|\\breset\\b", Motif.PURIFY),
             Cue.of("\\bshield\\b|\\barmor\\b|\\bresilience\\b", Motif.SHIELD),
             Cue.of("\\bheal\\b|\\bvitality\\b", Motif.HEAL),
-            Cue.of("\\bdamage\\b", Motif.STRIKE),
+            Cue.of("\\bdamages?\\b", Motif.STRIKE),
             Cue.of("\\bboost\\b|\\bstrengthen\\b", Motif.BOOST),
             Cue.of("\\bspawn\\b|\\bsummon\\b", Motif.SPAWN),
             Cue.of("\\btransform\\b", Motif.TRANSFORM),
@@ -49,7 +50,8 @@ public final class MotifReader {
 
     /// Phrases where a verb's word only describes a unit.
     private static final Pattern DESCRIPTIONS = Pattern.compile(
-            "(?i)\\b(takes?|took|dealt|deals?|taking) damage\\b|\\bdamage (it|they) (takes?|took)\\b|\\bby damage\\b");
+            "(?i)\\b(takes?|took|dealt|deals?|taking) damage\\b|\\bdamage (it|they) (takes?|took)\\b|\\bby damage\\b"
+                    + "|\\b(whenever|when|after|each time|if)\\b[^,.]*?\\bplays?\\b");
     /// What makes a damage hit many, said between "damage" and its amount: all, each, a row, split,
     /// random, several units or enemies.
     private static final Pattern MANY = Pattern.compile(

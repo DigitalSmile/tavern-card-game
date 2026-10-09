@@ -1,0 +1,8 @@
+{
+  "card": 203073,
+  "name": "Antherion",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

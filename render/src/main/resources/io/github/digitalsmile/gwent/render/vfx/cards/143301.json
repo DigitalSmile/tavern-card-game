@@ -1,0 +1,8 @@
+{
+  "card": 143301,
+  "name": "Incinerating Trap",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

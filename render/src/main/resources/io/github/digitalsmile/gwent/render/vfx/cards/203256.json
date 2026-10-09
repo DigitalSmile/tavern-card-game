@@ -1,0 +1,7 @@
+{
+  "card": 203256,
+  "name": "Trapmaker",
+  "moments": {
+    "deploy": {"coverage": "class"}
+  }
+}

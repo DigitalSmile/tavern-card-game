@@ -1,0 +1,8 @@
+{
+  "card": 202681,
+  "name": "Abandoned Girl",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

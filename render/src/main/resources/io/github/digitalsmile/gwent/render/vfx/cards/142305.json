@@ -1,0 +1,8 @@
+{
+  "card": 142305,
+  "name": "Dwarven Skirmisher",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

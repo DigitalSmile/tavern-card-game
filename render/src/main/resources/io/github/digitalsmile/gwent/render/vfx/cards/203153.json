@@ -1,0 +1,9 @@
+{
+  "card": 203153,
+  "name": "Frog",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"},
+    "tick": {"coverage": "class"}
+  }
+}

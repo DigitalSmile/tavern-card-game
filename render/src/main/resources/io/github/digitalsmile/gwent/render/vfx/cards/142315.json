@@ -1,0 +1,8 @@
+{
+  "card": 142315,
+  "name": "Hawker Smuggler",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "tick": {"coverage": "class"}
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "card": 202537,
+  "name": "Vernossiel's Commando",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "tick": {"coverage": "class"}
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "card": 200293,
+  "name": "Dwarven Agitator",
+  "moments": {
+    "deploy": {"coverage": "class"}
+  }
+}

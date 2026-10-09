@@ -1,0 +1,13 @@
+{
+  "card": 202810,
+  "name": "Making a Bomb",
+  "moments": {
+    "deploy": {
+      "coverage": "own",
+      "layers": [
+        {"type": "track", "kind": "sweep", "colour": [1.2, 2.3, 0.7], "strength": 1, "at": 0.05, "duration": 0.4},
+        {"type": "burst", "emitter": "motes", "colour": [1.2, 2.3, 0.7], "count": 16, "life": [0.5, 0.8], "lift": 0.05, "at": 0.05}
+      ]
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "card": 203152,
+  "name": "Naiad Fledgling",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

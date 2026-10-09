@@ -41,6 +41,10 @@ class MotifReaderTest {
         assertEquals(Motif.BOOST, MotifReader.read("Whenever an adjacent unit takes damage, boost self by 1."));
         assertEquals(Motif.BOOST, MotifReader.read("Melee: Whenever a unit is destroyed during your turn, boost self by 2."));
         assertEquals(Motif.PRESENCE, MotifReader.read("Immunity."), "no verb at all");
+        assertEquals(Motif.BOOST, MotifReader.read("Whenever you play an artifact, boost the lowest-power allied unit by 3."),
+                "the play a trigger waits for");
+        assertEquals(Motif.VOLLEY, MotifReader.read("Deploy (Melee): Each allied Elven Deadeye damages a random enemy unit by 2."),
+                "damages is the verb, its targets many");
     }
 
     @Test

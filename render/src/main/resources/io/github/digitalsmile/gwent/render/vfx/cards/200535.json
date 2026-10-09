@@ -1,0 +1,8 @@
+{
+  "card": 200535,
+  "name": "Elven Swordmaster",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

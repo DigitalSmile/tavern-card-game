@@ -1,0 +1,8 @@
+{
+  "card": 202272,
+  "name": "Forest Whisperer",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

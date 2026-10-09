@@ -1,0 +1,8 @@
+{
+  "card": 202915,
+  "name": "Sorceress of Dol Blathanna",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

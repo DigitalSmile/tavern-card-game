@@ -1,0 +1,14 @@
+{
+  "card": 203251,
+  "name": "Angus Bri Cri",
+  "moments": {
+    "deploy": {
+      "coverage": "own",
+      "layers": [
+        {"type": "burst", "emitter": "ring", "colour": [1, 2.2, 1], "count": 48, "lift": 0.01, "at": 0.1},
+        {"type": "track", "kind": "glow", "colour": [1, 2.2, 1], "strength": 0.6, "at": 0.1, "duration": 0.5},
+        {"type": "light", "colour": [1, 2.2, 1], "radius": 1.6, "lift": 0.4, "at": 0.1, "duration": 0.4}
+      ]
+    }
+  }
+}

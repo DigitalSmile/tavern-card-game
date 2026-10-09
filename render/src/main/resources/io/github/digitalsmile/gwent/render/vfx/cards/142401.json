@@ -1,0 +1,8 @@
+{
+  "card": 142401,
+  "name": "Scoia'tael Neophyte",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

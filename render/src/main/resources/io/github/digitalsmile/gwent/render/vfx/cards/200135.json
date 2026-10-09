@@ -1,0 +1,8 @@
+{
+  "card": 200135,
+  "name": "Pyrotechnician",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

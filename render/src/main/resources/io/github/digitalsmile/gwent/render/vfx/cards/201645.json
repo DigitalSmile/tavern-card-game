@@ -1,0 +1,9 @@
+{
+  "card": 201645,
+  "name": "Crushing Trap",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"},
+    "tick": {"coverage": "class"}
+  }
+}

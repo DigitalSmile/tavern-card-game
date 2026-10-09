@@ -1,0 +1,7 @@
+{
+  "card": 200138,
+  "name": "Elven Scribe",
+  "moments": {
+    "deploy": {"coverage": "class"}
+  }
+}

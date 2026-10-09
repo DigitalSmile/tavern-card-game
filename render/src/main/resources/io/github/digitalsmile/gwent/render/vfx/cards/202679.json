@@ -1,0 +1,8 @@
+{
+  "card": 202679,
+  "name": "Duén Canell Guardian",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}
