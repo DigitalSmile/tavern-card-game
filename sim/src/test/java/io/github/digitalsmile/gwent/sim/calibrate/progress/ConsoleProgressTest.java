@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -41,5 +42,27 @@ class ConsoleProgressTest {
         // then: 500 seconds, a line a minute after the start line
         assertEquals(1 + 8, lines.size(), String.join("\n", lines));
         assertEquals("1:02:03", ConsoleProgress.clock(Duration.ofSeconds(3723).toNanos()));
+    }
+
+    @Test
+    void aBrokenGameHasALineOfItsOwn() {
+        var lines = new ArrayList<String>();
+        var progress = new ConsoleProgress(lines::add);
+        progress.broken(new BrokenGame("otto-bamber", "vetala", 42, "no result after 10000 actions"));
+        assertEquals(List.of("  broken: otto-bamber vs vetala, seed 42: no result after 10000 actions"), lines);
+    }
+
+    @Test
+    void anExceptionsCauseNamesWhereTheGameThrewIt() {
+        var thrown = new IllegalStateException("more than 100000 effects in one action");
+        thrown.setStackTrace(new StackTraceElement[]{
+                new StackTraceElement("io.github.digitalsmile.gwent.rules.engine.Engine", "resolveQueue", "Engine.java", 755),
+                new StackTraceElement("java.util.ArrayList", "forEach", "ArrayList.java", 1),
+                new StackTraceElement("io.github.digitalsmile.gwent.rules.engine.Engine", "settle", "Engine.java", 726),
+                new StackTraceElement("io.github.digitalsmile.gwent.rules.engine.Engine", "choose", "Engine.java", 705),
+                new StackTraceElement("io.github.digitalsmile.gwent.rules.engine.Engine", "apply", "Engine.java", 229)});
+        var game = BrokenGame.of("ng-status", "sk-selfwound", 7, thrown);
+        assertEquals("java.lang.IllegalStateException: more than 100000 effects in one action at "
+                + "Engine.resolveQueue:755 < Engine.settle:726 < Engine.choose:705", game.cause());
     }
 }

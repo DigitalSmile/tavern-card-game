@@ -9,7 +9,7 @@ import java.util.function.LongSupplier;
 
 /// Writes a round-robin's progress as lines: when it starts, then at most every `every` (and at each
 /// tenth of the games), how many games are done, how long it has run and how long it may still take,
-/// and when it ends, its pace.
+/// and when it ends, its pace. Each broken game gets a line of its own (ADR 0147).
 public final class ConsoleProgress implements Progress {
 
     private final Consumer<String> out;
@@ -63,6 +63,13 @@ public final class ConsoleProgress implements Progress {
             }
             tenth = Math.max(tenth, reached);
             last = now;
+        }
+    }
+
+    @Override
+    public void broken(BrokenGame game) {
+        synchronized (this) {
+            out.accept("  broken: " + game.line());
         }
     }
 

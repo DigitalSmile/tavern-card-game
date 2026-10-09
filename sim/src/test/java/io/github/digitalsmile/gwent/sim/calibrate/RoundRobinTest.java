@@ -4,8 +4,12 @@ import io.github.digitalsmile.gwent.ai.agent.LookaheadAgent;
 import io.github.digitalsmile.gwent.ai.agent.RandomAgent;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
 import io.github.digitalsmile.gwent.rules.fixture.TestCards;
+import io.github.digitalsmile.gwent.sim.calibrate.progress.BrokenGame;
+import io.github.digitalsmile.gwent.sim.calibrate.progress.Progress;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -62,5 +66,41 @@ class RoundRobinTest {
         for (int i = 0; i < 3; i++) {
             assertArrayEquals(full.points()[i], merged.points()[i]);
         }
+    }
+
+    @Test
+    void aBrokenGameIsLeftOutAndToldWithItsSeatsSeedAndCause() {
+        var broken = Collections.synchronizedList(new ArrayList<BrokenGame>());
+        var progress = new Progress() {
+            @Override
+            public void started(int total) {
+            }
+
+            @Override
+            public void played() {
+            }
+
+            @Override
+            public void broken(BrokenGame game) {
+                broken.add(game);
+            }
+        };
+        var entrants = List.of(
+                new Contestant("random", "d0", TestCards.standardDeck0(), (match, seed) -> new RandomAgent(seed)),
+                new Contestant("faulty", "d1", TestCards.standardDeck1(), (match, seed) -> (state, legal) -> {
+                    throw new IllegalStateException("a faulty agent");
+                }));
+
+        var tally = new RoundRobin(engine, entrants, progress).run(4, 5, _ -> {
+        });
+
+        assertEquals(4, tally.failures());
+        assertEquals(0, tally.games()[0][1], "no broken game is counted");
+        assertEquals(4, broken.size());
+        var game = broken.getFirst();
+        assertTrue(List.of("random", "faulty").contains(game.first()), game.line());
+        assertTrue(game.cause().startsWith("java.lang.IllegalStateException: a faulty agent at RoundRobinTest."),
+                game.cause());
+        assertTrue(game.line().contains(" vs ") && game.line().contains(", seed " + game.seed() + ": "), game.line());
     }
 }

@@ -20,4 +20,8 @@ public interface Progress {
 
     /// One of its games ended.
     void played();
+
+    /// One of its games broke and is left out of the tally (ADR 0147); before its [#played()].
+    default void broken(BrokenGame game) {
+    }
 }

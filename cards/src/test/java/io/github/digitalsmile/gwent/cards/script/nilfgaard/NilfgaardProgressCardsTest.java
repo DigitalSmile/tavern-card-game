@@ -20,6 +20,8 @@ import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards.DIM
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardCards.THIRSTY_DAME;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardKeywordCards.FANGS_OF_THE_EMPIRE;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardProgressCards.*;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardUtilityCards.MENAGERIE_KEEPER;
+import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeCrimsonCurseCards.SIGVALD;
 import static io.github.digitalsmile.gwent.rules.fixture.TestCards.unit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -44,6 +46,22 @@ class NilfgaardProgressCardsTest {
         special(state, 2);
         choose(state, 5);
         assertEquals(6, state.power(5), "no Counter left");
+    }
+
+    @Test
+    void deithwenStopsAtItsCounterOnAUnitWhoseDamageIsAStatus() {
+        // p0: 0 deithwen (ranged), 1 menagerie keeper, 2 | p1: 3 sigvald (melee), 4, 5
+        // Sigvald bleeds instead of taking damage, and more Bleeding is a status gained: each of
+        // Deithwen's hits makes Deithwen hit again. It looped for ever while the Counter was spent after
+        // the hit (ADR 0147).
+        var state = Given.state().ranged(0, card(DEITHWEN_ARBALEST)).hand(0, card(MENAGERIE_KEEPER), unit(2, 1))
+                .melee(1, card(SIGVALD)).hand(1, unit(4, 1), unit(5, 1)).build();
+        int power = state.power(3);
+        play(state, 1, Row.MELEE);
+        choose(state, 3);
+        assertEquals(6, state.counter(0), "six hits, then no Counter left");
+        assertEquals(power, state.power(3), "every hit became Bleeding");
+        assertEquals(-8, state.vitality(3), "the Keeper's 2 and Deithwen's six 1s as Bleeding");
     }
 
     @Test

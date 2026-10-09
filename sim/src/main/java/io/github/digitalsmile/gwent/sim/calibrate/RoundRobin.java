@@ -5,6 +5,7 @@ import io.github.digitalsmile.gwent.rules.engine.Engine;
 import io.github.digitalsmile.gwent.rules.engine.MatchSetup;
 import io.github.digitalsmile.gwent.rules.random.Pcg32;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
+import io.github.digitalsmile.gwent.sim.calibrate.progress.BrokenGame;
 import io.github.digitalsmile.gwent.sim.calibrate.progress.Progress;
 
 import java.util.ArrayList;
@@ -19,7 +20,8 @@ import java.util.stream.IntStream;
 /// Every entrant against every other (game-flow 2.5, ADR 0107): `matches` games a pair, the seats
 /// alternating so each starts half of them, on a fixed set of seeds drawn from `seed`. Matches run in
 /// parallel on the engine itself (no host: nothing here is a player) and the tally is summed in match
-/// order, so a round-robin is a function of its arguments.
+/// order, so a round-robin is a function of its arguments. A game that breaks (an exception, or no
+/// result within [#MAX_ACTIONS]) is left out of the tally and told to the progress (ADR 0147).
 public final class RoundRobin {
 
     /// Safety cap on actions per match.
@@ -128,10 +130,12 @@ public final class RoundRobin {
                 engine.apply(state, agents[state.activePlayer()].choose(state, engine.legalActions(state)));
             }
             if (!state.isOver()) {
+                progress.broken(new BrokenGame(a.id(), b.id(), seed, "no result after " + MAX_ACTIONS + " actions"));
                 return new Game(first, second, -2, new int[0], new int[0]);
             }
             return new Game(first, second, state.result().orElseThrow().winner(), state.plays(0), state.plays(1));
         } catch (RuntimeException e) {
+            progress.broken(BrokenGame.of(a.id(), b.id(), seed, e));
             return new Game(first, second, -2, new int[0], new int[0]);
         }
     }

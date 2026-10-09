@@ -37,14 +37,16 @@ public final class NilfgaardProgressCards {
 
     public static List<ScriptedCard> all() {
         return List.of(
-                // Whenever an enemy unit gains a status during your turn, damage it by 1. Counter: 6
+                // Whenever an enemy unit gains a status during your turn, damage it by 1. Counter: 6. The
+                // Counter goes first: a unit whose damage is a status (Sigvald's Bleeding) reacts again at
+                // once, and must see the Counter already spent (ADR 0147).
                 card(DEITHWEN_ARBALEST, CardScript.builder()
                         .whenever(Reaction.STATUS_GAINED, (ctx, _, unit, _) -> {
                             var state = ctx.state();
                             if (state.sideOf(unit) != ctx.side() && state.activePlayer() == ctx.side()
                                     && ctx.counter() < DEITHWEN_COUNTER) {
-                                ctx.damage(unit, 1);
                                 ctx.addCounter(ctx.self(), 1);
+                                ctx.damage(unit, 1);
                             }
                         })),
                 // Deploy: Spawn an Operative on an enemy row and give it Spying. Zeal. Order: Seize all Spying
