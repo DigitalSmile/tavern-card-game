@@ -18,6 +18,8 @@ scripts use `JAVA_HOME` or the `java` on the `PATH`, which must be a JDK 25.
 
 Nothing but this folder: the jars, the roster, `data.json` and (in the Windows zip) the runtime are all here. Unzip it anywhere with a few hundred MB free and run it; nothing is installed. Without `runtime` it needs a JDK 25 in `JAVA_HOME` or on the `PATH`.
 
+If it stops at once with "Cannot use JVMCI compiler: No JVMCI compiler found", the `runtime` is broken (a bundle of 2026-10-09 had one): take a new bundle, or delete the `runtime` folder and run it on a JDK 25 in `JAVA_HOME` or on the `PATH`. If `JAVA_TOOL_OPTIONS` or `JDK_JAVA_OPTIONS` (shown as "Picked up …") switch on `-XX:+UseJVMCICompiler` or `-XX:+EnableJVMCIProduct`, clear them for this window.
+
 ## Run it
 
 Double-click `calibrate.cmd`, or from a terminal:

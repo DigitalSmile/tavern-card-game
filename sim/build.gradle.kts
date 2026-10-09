@@ -86,6 +86,20 @@ val calibrationRuntime = tasks.register<Exec>("calibrationRuntime") {
     doFirst {
         runtime.deleteRecursively()
     }
+    // A runtime with modules or JVM options nobody asked for does not start: once one came out with
+    // jdk.internal.vm.ci and the JVMCI compiler switched on but no compiler ("Cannot use JVMCI compiler").
+    val jimage = jdk.map { "$it/bin/jimage" }
+    doLast {
+        val wanted = modules.readText().trim().split(',').map { it.trim() }.toSortedSet()
+        val linked = runtime.resolve("release").readLines().first { it.startsWith("MODULES=") }
+            .substringAfter('=').trim('"').split(' ').filter { it.isNotBlank() }.toSortedSet()
+        check(linked == wanted) { "the runtime has the modules $linked, not $wanted: link it again" }
+        val listing = ProcessBuilder(jimage.get(), "list", runtime.resolve("lib/modules").path)
+            .redirectErrorStream(true).start().inputStream.bufferedReader().readText()
+        check(listing.lines().none { it.trim() == "jdk/internal/vm/options" }) {
+            "the runtime has JVM options linked in (jdk/internal/vm/options): link it again"
+        }
+    }
 }
 
 // What the bundle was made from, for its runners' logs: the commit (and whether the tree had changes) and
