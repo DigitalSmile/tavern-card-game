@@ -1,0 +1,8 @@
+{
+  "card": 203243,
+  "name": "Imperial Fleet",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

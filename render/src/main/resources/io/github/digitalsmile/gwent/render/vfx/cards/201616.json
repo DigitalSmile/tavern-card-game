@@ -1,0 +1,8 @@
+{
+  "card": 201616,
+  "name": "Master of Disguise",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "tick": {"coverage": "class"}
+  }
+}

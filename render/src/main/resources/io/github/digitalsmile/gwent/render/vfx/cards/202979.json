@@ -1,0 +1,8 @@
+{
+  "card": 202979,
+  "name": "Master of Puppets",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

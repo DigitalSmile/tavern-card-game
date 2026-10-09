@@ -1,0 +1,7 @@
+{
+  "card": 203213,
+  "name": "Toxicologist",
+  "moments": {
+    "deploy": {"coverage": "class"}
+  }
+}

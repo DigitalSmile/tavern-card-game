@@ -1,0 +1,8 @@
+{
+  "card": 162303,
+  "name": "Spotter",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

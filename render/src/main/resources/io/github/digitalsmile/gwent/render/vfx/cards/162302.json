@@ -1,0 +1,8 @@
+{
+  "card": 162302,
+  "name": "Rot Tosser",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

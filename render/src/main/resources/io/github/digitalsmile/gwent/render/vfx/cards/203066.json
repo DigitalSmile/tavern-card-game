@@ -1,0 +1,8 @@
+{
+  "card": 203066,
+  "name": "Eternal Eclipse Initiate",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

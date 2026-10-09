@@ -1,0 +1,8 @@
+{
+  "card": 202452,
+  "name": "Ard Feainn Light Cavalry",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "tick": {"coverage": "class"}
+  }
+}

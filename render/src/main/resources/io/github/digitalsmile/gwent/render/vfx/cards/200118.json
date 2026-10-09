@@ -1,0 +1,7 @@
+{
+  "card": 200118,
+  "name": "Infiltrator",
+  "moments": {
+    "deploy": {"coverage": "class"}
+  }
+}

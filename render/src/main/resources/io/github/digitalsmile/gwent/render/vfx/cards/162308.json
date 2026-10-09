@@ -1,0 +1,8 @@
+{
+  "card": 162308,
+  "name": "Impera Enforcers",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

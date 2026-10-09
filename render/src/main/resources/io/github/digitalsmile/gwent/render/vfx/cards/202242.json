@@ -1,0 +1,13 @@
+{
+  "card": 202242,
+  "name": "Tourney Joust",
+  "moments": {
+    "deploy": {
+      "coverage": "own",
+      "layers": [
+        {"type": "burst", "emitter": "ring", "colour": [2.3, 2, 0.95], "count": 40, "lift": 0.01, "at": 0.05},
+        {"type": "track", "kind": "glow", "colour": [2.3, 2, 0.95], "strength": 0.6, "at": 0.05, "duration": 0.5}
+      ]
+    }
+  }
+}

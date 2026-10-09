@@ -1,0 +1,8 @@
+{
+  "card": 203065,
+  "name": "Eternal Eclipse Deacon",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

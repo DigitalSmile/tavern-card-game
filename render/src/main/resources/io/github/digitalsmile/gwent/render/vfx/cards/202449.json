@@ -1,0 +1,14 @@
+{
+  "card": 202449,
+  "name": "Glynnis aep Loernach",
+  "moments": {
+    "deploy": {
+      "coverage": "own",
+      "layers": [
+        {"type": "burst", "emitter": "ring", "colour": [1.6, 1, 3], "count": 60, "lift": 0.01, "at": 0.1},
+        {"type": "track", "kind": "glow", "colour": [1.1, 0.8, 1.8], "strength": 0.6, "at": 0.1, "duration": 0.5},
+        {"type": "light", "colour": [1.6, 1, 3], "radius": 1.6, "lift": 0.4, "at": 0.1, "duration": 0.4}
+      ]
+    }
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "card": 202666,
+  "name": "Mage Infiltrator",
+  "moments": {
+    "deploy": {"coverage": "class"}
+  }
+}

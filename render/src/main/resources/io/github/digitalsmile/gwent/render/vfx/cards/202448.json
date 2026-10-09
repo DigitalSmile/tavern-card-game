@@ -1,0 +1,15 @@
+{
+  "card": 202448,
+  "name": "Ffion var Gaernel",
+  "moments": {
+    "deploy": {
+      "coverage": "own",
+      "layers": [
+        {"type": "burst", "emitter": "light-dust", "at": 0.1},
+        {"type": "burst", "emitter": "motes", "colour": [1.6, 1, 3], "count": 36, "life": [0.6, 0.9], "lift": 0.05, "at": 0.1},
+        {"type": "track", "kind": "glow", "colour": [1.1, 0.8, 1.8], "strength": 0.6, "at": 0.1, "duration": 0.5},
+        {"type": "light", "colour": [1.6, 1, 3], "radius": 1.6, "lift": 0.4, "at": 0.1, "duration": 0.4}
+      ]
+    }
+  }
+}

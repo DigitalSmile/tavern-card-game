@@ -1,0 +1,13 @@
+{
+  "card": 162304,
+  "name": "Experimental Remedy",
+  "moments": {
+    "deploy": {
+      "coverage": "own",
+      "layers": [
+        {"type": "burst", "emitter": "motes", "colour": [2.2, 1.8, 0.9], "count": 24, "life": [0.6, 0.9], "lift": 0.05, "at": 0.05},
+        {"type": "track", "kind": "sweep", "colour": [2.2, 1.8, 0.9], "strength": 0.8, "at": 0.05, "duration": 0.4}
+      ]
+    }
+  }
+}

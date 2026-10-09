@@ -1,0 +1,8 @@
+{
+  "card": 162306,
+  "name": "Fire Scorpion",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

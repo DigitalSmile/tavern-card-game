@@ -1,0 +1,7 @@
+{
+  "card": 201610,
+  "name": "Slave Infantry",
+  "moments": {
+    "deploy": {"coverage": "class"}
+  }
+}

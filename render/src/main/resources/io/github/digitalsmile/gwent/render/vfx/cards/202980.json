@@ -1,0 +1,8 @@
+{
+  "card": 202980,
+  "name": "Thanedd Turncoat",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

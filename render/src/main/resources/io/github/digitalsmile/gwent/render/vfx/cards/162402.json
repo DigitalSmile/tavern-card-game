@@ -1,0 +1,8 @@
+{
+  "card": 162402,
+  "name": "Cow Carcass",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "tick": {"coverage": "class"}
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "card": 203244,
+  "name": "Imperial Marine",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"},
+    "tick": {"coverage": "class"}
+  }
+}

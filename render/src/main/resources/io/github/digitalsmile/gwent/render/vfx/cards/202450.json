@@ -1,0 +1,8 @@
+{
+  "card": 202450,
+  "name": "Ard Feainn Crossbowman",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "tick": {"coverage": "class"}
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "card": 203039,
+  "name": "Imperial Practitioner",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

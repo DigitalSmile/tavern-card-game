@@ -1,0 +1,7 @@
+{
+  "card": 203040,
+  "name": "Illusionist",
+  "moments": {
+    "deploy": {"coverage": "class"}
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "card": 202245,
+  "name": "Menagerie Keeper",
+  "moments": {
+    "deploy": {"coverage": "class"}
+  }
+}
