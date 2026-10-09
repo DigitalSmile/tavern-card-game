@@ -106,7 +106,10 @@ import java.util.function.Predicate;
 /// A playable hand card can also be dragged (ADR 0045): pressed and moved [#DRAG_THRESHOLD] pixels
 /// it is picked up and floats under the pointer, the row under it opens a gap where it would land,
 /// and letting go on a row plays it there; a special plays when let go anywhere on the board;
-/// anywhere else it goes back to the hand. The click that ends a drag is ignored.
+/// anywhere else it goes back to the hand. The click that ends a drag is ignored. A unit picked up
+/// by a click opens the same gap in the row under the pointer, and a click there plays it into the
+/// gap, between the cards it falls between (ADR 0122). A right click or Esc puts a card held either
+/// way back in the hand before it reaches the table.
 ///
 /// A right click on a visible card, or a click on one that would do nothing, shows it whole (the
 /// inspect view, ADR 0050): its artwork face at twice the board's size, made off the UI thread, and
@@ -546,11 +549,8 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
                 closeInspection();
             } else if (browsing.isPresent()) {
                 setState(() -> browsing = Optional.empty());
-            } else if (controller.selected().isPresent() && !dragging) {
-                setState(() -> {
-                    controller.putBack();
-                    settle();
-                });
+            } else if (putBackHeld()) {
+                return true;
             } else {
                 toggleMenu();
             }
@@ -665,6 +665,42 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
                     status = controller.status();
                 });
             }
+            if (!dragging) {
+                scene.gap(heldGap(point));
+            }
+        }
+
+        /// Where the unit picked up by a click would land if the row under `point` were clicked: the
+        /// gap the row opens for it (ADR 0122); none for a special, off the rows, or when nothing is held.
+        private Optional<Gap> heldGap(ScenePoint point) {
+            if (busy() || controller.selected().isEmpty() || controller.holdingSpecial()) {
+                return Optional.empty();
+            }
+            return scene.surface(point.fx(), point.fy(), point.aspect())
+                    .map(this::dropTarget)
+                    .flatMap(target -> target instanceof Target.OnLane(var lane, int _)
+                            ? controller.dropIndex(target).stream().mapToObj(index -> new Gap(lane, index)).findFirst()
+                            : Optional.empty());
+        }
+
+        /// Puts back the card held, picked up by a click or dragged (a right click or Esc, ADR 0122): it
+        /// goes back to the hand and the row closes up. Returns whether one was held.
+        private boolean putBackHeld() {
+            if (!dragging && controller.selected().isEmpty()) {
+                return false;
+            }
+            // The release of the button that dragged it is not a click.
+            afterDrag = dragging;
+            dragging = false;
+            pressed = OptionalInt.empty();
+            scene.drop();
+            scene.gap(Optional.empty());
+            setState(() -> {
+                controller.putBack();
+                status = controller.status();
+                settle();
+            });
+            return true;
         }
 
         @Override
@@ -725,7 +761,11 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
 
         @Override
         public void released(PointerEvent.Button button, ScenePoint point) {
-            // Goldberry makes clicks of the primary button alone: a right click is its release.
+            // Goldberry makes clicks of the primary button alone: a right click is its release. A card
+            // held is put back (ADR 0122); else the card under the pointer is shown whole.
+            if (button == PointerEvent.Button.SECONDARY && putBackHeld()) {
+                return;
+            }
             if (button == PointerEvent.Button.SECONDARY && !dragging) {
                 var card = scene.pick(point.fx(), point.fy(), point.aspect());
                 if (card.isPresent() && controller.inspect(card.get().key())) {
@@ -789,8 +829,16 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
                 return;
             }
             var target = button == PointerEvent.Button.PRIMARY ? target(point) : new Target.Elsewhere();
+            // A unit held over a row goes where its gap is open, between the cards, rather than into
+            // the slot of the card the pointer happens to be over (ADR 0122).
+            var gap = heldGap(point);
+            if (gap.isPresent()) {
+                target = new Target.OnLane(gap.get().lane(), gap.get().index());
+            }
+            scene.gap(Optional.empty());
+            var clickedOn = target;
             setState(() -> {
-                controller.click(target);
+                controller.click(clickedOn);
                 advance();
                 portray();
             });

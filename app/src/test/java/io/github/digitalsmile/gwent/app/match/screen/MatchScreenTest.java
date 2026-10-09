@@ -46,6 +46,7 @@ import io.github.digitalsmile.gwent.render.math.Vec3;
 import io.github.digitalsmile.gwent.render.motion.MotionTokens;
 import io.github.digitalsmile.gwent.render.quality.Quality;
 import io.github.digitalsmile.gwent.render.quality.Tier;
+import io.github.digitalsmile.gwent.render.scene.Gap;
 import io.github.digitalsmile.gwent.render.token.ColorTokens;
 import io.github.digitalsmile.gwent.render.video.VideoWish;
 import io.github.digitalsmile.gwent.rules.action.Action;
@@ -405,6 +406,85 @@ class MatchScreenTest {
         router.pointerReleased(at[0] + 40, at[1] - 20, PointerEvent.Button.PRIMARY, 1);
         assertEquals(Zone.HAND, match.snapshot().zoneOf(second), "let go over the hand: put back");
         assertTrue(state.controller().selected().isEmpty(), "and the click that ended the drag did nothing");
+    }
+
+    @Test
+    void aUnitPickedUpByAClickOpensAGapOverARowAndGoesIntoItBetweenTheCards() {
+        var match = state.controller().session();
+        answerTheAi();
+        session.click(button("Done"));
+        settle();
+        answerTheAi();
+        var router = session.router();
+        int first = match.snapshot().cards(MatchSession.HUMAN, Zone.HAND)[0];
+        clickOnCard(first);
+        assertEquals(OptionalInt.of(first), state.controller().selected());
+        var melee = laneScreen(Lane.PLAYER_MELEE);
+        router.pointerMoved(melee[0], melee[1]);
+        router.pointerMoved(melee[0] + 2, melee[1]);
+        draw();
+        var opened = state.scene().gap().orElseThrow(() -> new AssertionError("the row opens for it"));
+        assertEquals(Lane.PLAYER_MELEE, opened.lane());
+        session.click(melee[0] + 2, melee[1]);
+        assertEquals(Zone.MELEE, match.snapshot().zoneOf(first));
+        assertEquals(opened.index(), match.snapshot().indexOf(first), "into the gap");
+        assertTrue(state.scene().gap().isEmpty(), "closed once it is played");
+        settle();
+        answerTheAi();
+
+        // Left of the card on the row: the gap opens before it, and the click puts the unit there.
+        int second = match.snapshot().cards(MatchSession.HUMAN, Zone.HAND)[0];
+        clickOnCard(second);
+        var placed = drawn(first).transformPoint(Vec3.ZERO);
+        var left = state.scene().camera().screen(placed.plus(new Vec3(-0.5f, 0, 0)), ASPECT);
+        router.pointerMoved(left.x() * WIDTH, left.y() * HEIGHT);
+        router.pointerMoved(left.x() * WIDTH + 1, left.y() * HEIGHT);
+        draw();
+        int before = match.snapshot().indexOf(first);
+        assertEquals(Optional.of(new Gap(Lane.PLAYER_MELEE, before)), state.scene().gap(), "just before the card");
+        session.click(left.x() * WIDTH + 1, left.y() * HEIGHT);
+        assertEquals(Zone.MELEE, match.snapshot().zoneOf(second));
+        assertEquals(before, match.snapshot().indexOf(second), "between the cards: where the first was");
+        assertEquals(before + 1, match.snapshot().indexOf(first), "which moved aside");
+    }
+
+    @Test
+    void aRightClickOrEscPutsBackTheCardHeldBeforeItReachesTheTable() {
+        var match = state.controller().session();
+        answerTheAi();
+        session.click(button("Done"));
+        settle();
+        answerTheAi();
+        var router = session.router();
+        int card = match.snapshot().cards(MatchSession.HUMAN, Zone.HAND)[0];
+        clickOnCard(card);
+        var melee = laneScreen(Lane.PLAYER_MELEE);
+        router.pointerMoved(melee[0], melee[1]);
+        router.pointerMoved(melee[0] + 2, melee[1]);
+        draw();
+        assertTrue(state.scene().gap().isPresent());
+        router.pointerPressed(melee[0] + 2, melee[1], PointerEvent.Button.SECONDARY, 1);
+        router.pointerReleased(melee[0] + 2, melee[1], PointerEvent.Button.SECONDARY, 1);
+        draw();
+        assertTrue(state.controller().selected().isEmpty(), "a right click puts it back");
+        assertTrue(state.controller().inspection().isEmpty(), "rather than showing a card whole");
+        assertTrue(state.scene().gap().isEmpty(), "the row closes");
+        assertEquals(Zone.HAND, match.snapshot().zoneOf(card));
+
+        // Dragged, then Esc: back in the hand, and letting go of the button does nothing more.
+        var from = cardScreen(card);
+        router.pointerPressed(from[0], from[1], PointerEvent.Button.PRIMARY, 1);
+        router.pointerMoved((from[0] + melee[0]) / 2, (from[1] + melee[1]) / 2);
+        router.pointerMoved(melee[0], melee[1]);
+        assertEquals(OptionalInt.of(card), state.scene().dragged());
+        session.key(Key.ESCAPE).frame();
+        assertTrue(state.scene().dragged().isEmpty(), "Esc puts the dragged card back");
+        assertTrue(state.scene().gap().isEmpty());
+        assertTrue(state.controller().selected().isEmpty());
+        assertFalse(state.menuOpen(), "and does not open the menu");
+        router.pointerReleased(melee[0], melee[1], PointerEvent.Button.PRIMARY, 1);
+        draw();
+        assertEquals(Zone.HAND, match.snapshot().zoneOf(card), "the release over the row plays nothing");
     }
 
     @Test
