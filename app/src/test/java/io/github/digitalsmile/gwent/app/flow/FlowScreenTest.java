@@ -68,6 +68,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -399,6 +400,27 @@ class FlowScreenTest {
         assertFalse(disabled(FlowScreen.FREE_CHARACTER_SEAT));
         click(FlowScreen.FREE_CHARACTER_SEAT);
         assertTrue(disabled(FlowScreen.FREE_CHARACTER_SEAT), "pressing the name seats him again");
+    }
+
+    @Test
+    void noCharactersNameOverrunsItsRowInEitherLanguage() {
+        for (var language : Language.values()) {
+            settings.save(Settings.DEFAULT.withLanguage(language));
+            open(ProfileStore.inMemory());
+            click(FlowScreen.NEW_GAME);
+            click(FlowScreen.FREE_PLAY);
+            // The names are long (Barnabas-Basil Foulty): the stepper has a row of its own, not the tiers'.
+            assertNotSame(element(FlowScreen.tierId(Tier.SEARCH)).parent(), element(FlowScreen.FREE_CHARACTER_NEXT).parent());
+            for (int i = 0; i < Roster.standard().all().size(); i++) {
+                click(FlowScreen.FREE_CHARACTER_NEXT);
+                var name = label(FlowScreen.FREE_CHARACTER_SEAT);
+                assertEquals(List.of(), session.overruns().stream().filter(overrun -> overrun.toString().contains("free-character")
+                                || overrun.toString().contains("free-ai"))
+                        .toList(), language + ", " + name);
+            }
+            session.close();
+            session = null;
+        }
     }
 
     @Test

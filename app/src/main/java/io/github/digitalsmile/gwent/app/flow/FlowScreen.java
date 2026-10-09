@@ -629,8 +629,10 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
                         () -> setState(() -> opponent = Opponent.of(option))).disabled(on)
                         .withAttributes(Attributes.NONE.id(tierId(option)).classes(on ? "primary" : "outlined")));
             }
-            opponents.addAll(characterStepper(choices));
             lines.add(new Row(opponents, Attributes.NONE.classes("home-row")));
+            // The Characters' names are long (Barnabas-Basil Foulty): beside the tiers they overran
+            // the row, so the stepper has one of its own.
+            lines.add(new Row(characterStepper(choices), Attributes.NONE.classes("home-row")));
             characterNote().ifPresent(lines::add);
             lines.add(new Row(List.of(
                     new Text(texts().get(Msg.FREE_SEED), Attributes.NONE.classes("home-label")),

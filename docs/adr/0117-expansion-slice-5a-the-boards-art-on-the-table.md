@@ -1,6 +1,6 @@
 # ADR 0117 — Expansion slice 5a: the boards' art on the table
 
-Status: Accepted (2026-10-09). Slice 5 of the expansion planned in [ADR 0109](0109-expansion-plan-and-slice-1-three-starter-decks.md) ("the boards, the per-card effect entries, the premium captures of the new cards"); slice 4a was [ADR 0116](0116-expansion-slice-4a-the-expansion-characters.md).
+Status: Accepted (2026-10-09). Slice 5 of the expansion planned in [ADR 0109](0109-expansion-plan-and-slice-1-three-starter-decks.md) ("the boards, the per-card effect entries, the premium captures of the new cards"); slice 4a was [ADR 0116](0116-expansion-slice-4a-the-expansion-characters.md). Corrected by [ADR 0118](0118-board-art-read-as-painted-and-the-stepper-row.md): the colour pictures are read as stored, not as sRGB, and the brightness table below measured the wrong thing.
 
 ## Context
 
@@ -51,6 +51,8 @@ The UI sprite kit (nine-slice panels, GB-024 to GB-026) is not part of the expan
 - The VFX lab and the demo board stay on the blockout.
 
 ### Brightness
+
+(Corrected by ADR 0118: these are the values an sRGB read produced, about the square of the stored ones, and the cause of the dark boards.)
 
 The plates' mean linear albedo over the lanes, measured from `assets-local/game` (R, G, B):
 

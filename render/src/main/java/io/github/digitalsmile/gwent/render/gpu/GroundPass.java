@@ -43,12 +43,15 @@ import java.util.function.Function;
 /// boards are on the GPU; until then the renderer draws the blockout.
 ///
 /// A board's pictures come from a [BoardArtProvider], one board uploaded a frame; the GPU fills
-/// their mips, averaged in linear since the colour pictures are sRGB, and they are read trilinearly
+/// their mips, and they are read trilinearly
 /// with [#ANISOTROPY] (GB-027 to GB-031 fixed, ADR 0108). At most [#RESIDENT] boards are kept.
 final class GroundPass implements AutoCloseable {
 
-    /// The colour pictures' format: painted in sRGB, read as linear.
-    static final TextureFormat COLOUR_TEXELS = TextureFormat.B8G8R8A8_UNORM_SRGB;
+    /// The colour pictures' format. The scene is display-referred (`post_final`): the lit shaders,
+    /// the colour tokens and the cards' faces are tuned in the values the screen shows, so a painted
+    /// plate is read as it is stored, like a face, and shows as painted. An sRGB format would turn its
+    /// values into linear light and draw it far darker (ADR 0118).
+    static final TextureFormat COLOUR_TEXELS = TextureFormat.B8G8R8A8_UNORM;
     /// The normal maps' format: vectors, not colours.
     static final TextureFormat NORMAL_TEXELS = TextureFormat.B8G8R8A8_UNORM;
     /// The ground seen at a slant towards the far rows wants the most a driver gives.
