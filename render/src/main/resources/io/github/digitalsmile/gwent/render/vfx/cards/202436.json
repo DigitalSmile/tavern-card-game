@@ -1,0 +1,14 @@
+{
+  "card": 202436,
+  "name": "Cave Troll",
+  "moments": {
+    "deploy": {
+      "coverage": "own",
+      "layers": [
+        {"type": "burst", "emitter": "ring", "colour": [2.6, 0.3, 0.25], "count": 60, "lift": 0.01, "at": 0.1},
+        {"type": "track", "kind": "glow", "colour": [1.4, 0.2, 0.15], "strength": 0.6, "at": 0.1, "duration": 0.5},
+        {"type": "light", "colour": [2.6, 0.3, 0.25], "radius": 1.6, "lift": 0.4, "at": 0.1, "duration": 0.4}
+      ]
+    }
+  }
+}

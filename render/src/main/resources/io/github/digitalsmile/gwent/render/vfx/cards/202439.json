@@ -1,0 +1,16 @@
+{
+  "card": 202439,
+  "name": "Armored Arachas",
+  "moments": {
+    "deploy": {
+      "coverage": "own",
+      "layers": [
+        {"type": "track", "kind": "flash", "colour": [1.4, 1.5, 1.7], "strength": 1, "at": 0.1, "duration": 0.12},
+        {"type": "track", "kind": "jolt", "colour": [1.4, 1.5, 1.7], "strength": 1, "at": 0.1, "duration": 0.25},
+        {"type": "burst", "emitter": "shards", "colour": [1.4, 1.5, 1.7], "count": 18, "lift": 0.05, "at": 0.1},
+        {"type": "light", "colour": [1.4, 1.5, 1.7], "radius": 1.6, "lift": 0.4, "at": 0.1, "duration": 0.4}
+      ]
+    },
+    "tick": {"coverage": "class"}
+  }
+}

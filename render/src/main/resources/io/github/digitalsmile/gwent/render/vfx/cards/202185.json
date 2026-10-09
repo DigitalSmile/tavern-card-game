@@ -1,0 +1,15 @@
+{
+  "card": 202185,
+  "name": "Blood Scent",
+  "moments": {
+    "leader": {
+      "coverage": "own",
+      "layers": [
+        {"type": "burst", "emitter": "droplets", "colour": [0.55, 0.03, 0.07], "count": 40, "lift": 0.03, "at": 0.2},
+        {"type": "track", "kind": "glow", "colour": [2, 0.2, 0.2], "strength": 0.6, "at": 0.2, "duration": 0.4},
+        {"type": "light", "colour": [2, 0.2, 0.2], "radius": 2.2, "lift": 0.4, "at": 0.2, "duration": 0.6},
+        {"type": "track", "kind": "sweep", "colour": [2, 0.2, 0.2], "strength": 1, "at": 0.4, "duration": 0.5}
+      ]
+    }
+  }
+}

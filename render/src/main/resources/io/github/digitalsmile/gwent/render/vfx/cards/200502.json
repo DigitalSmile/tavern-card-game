@@ -1,0 +1,8 @@
+{
+  "card": 200502,
+  "name": "Ice Troll",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "tick": {"coverage": "class"}
+  }
+}

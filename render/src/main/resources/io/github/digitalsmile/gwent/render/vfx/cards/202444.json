@@ -1,0 +1,8 @@
+{
+  "card": 202444,
+  "name": "Endrega Eggs",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "deathwish": {"coverage": "class"}
+  }
+}

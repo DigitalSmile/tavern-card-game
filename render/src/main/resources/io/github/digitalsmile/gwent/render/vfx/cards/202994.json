@@ -1,0 +1,16 @@
+{
+  "card": 202994,
+  "name": "Gernichora",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "tick": {
+      "coverage": "own",
+      "layers": [
+        {"type": "burst", "emitter": "motes", "colour": [2.6, 0.3, 0.25], "count": 36, "life": [0.6, 0.9], "lift": 0.05, "at": 0.1},
+        {"type": "track", "kind": "flash", "colour": [2.6, 0.3, 0.25], "strength": 0.8, "at": 0.1, "duration": 0.15},
+        {"type": "track", "kind": "sweep", "colour": [1.4, 0.2, 0.15], "strength": 0.8, "at": 0.2, "duration": 0.4},
+        {"type": "light", "colour": [2.6, 0.3, 0.25], "radius": 1.6, "lift": 0.4, "at": 0.1, "duration": 0.4}
+      ]
+    }
+  }
+}

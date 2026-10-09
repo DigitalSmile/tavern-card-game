@@ -1,0 +1,8 @@
+{
+  "card": 202233,
+  "name": "Nekurat",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

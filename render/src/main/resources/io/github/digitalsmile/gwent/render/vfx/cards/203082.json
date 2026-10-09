@@ -1,0 +1,8 @@
+{
+  "card": 203082,
+  "name": "Cursed Damsel",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "card": 200112,
+  "name": "Siren",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"},
+    "deathwish": {"coverage": "class"}
+  }
+}

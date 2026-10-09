@@ -1,0 +1,8 @@
+{
+  "card": 200038,
+  "name": "Archespore",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "deathwish": {"coverage": "class"}
+  }
+}

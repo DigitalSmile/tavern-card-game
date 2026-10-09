@@ -1,0 +1,8 @@
+{
+  "card": 132316,
+  "name": "Harpy Egg",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "deathwish": {"coverage": "class"}
+  }
+}

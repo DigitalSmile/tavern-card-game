@@ -1,0 +1,13 @@
+{
+  "card": 202997,
+  "name": "Bleeding Effigy",
+  "moments": {
+    "deploy": {
+      "coverage": "own",
+      "layers": [
+        {"type": "burst", "emitter": "motes", "colour": [0.8, 2.2, 1.2], "count": 24, "life": [0.6, 0.9], "lift": 0.05, "at": 0.05},
+        {"type": "track", "kind": "glow", "colour": [0.5, 1.4, 0.8], "strength": 0.6, "at": 0.05, "duration": 0.5}
+      ]
+    }
+  }
+}

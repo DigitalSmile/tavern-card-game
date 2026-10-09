@@ -1,0 +1,8 @@
+{
+  "card": 202230,
+  "name": "Alp",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

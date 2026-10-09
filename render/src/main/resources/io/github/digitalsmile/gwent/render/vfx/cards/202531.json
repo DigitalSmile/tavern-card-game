@@ -1,0 +1,8 @@
+{
+  "card": 202531,
+  "name": "Nightwraith",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "deathwish": {"coverage": "class"}
+  }
+}

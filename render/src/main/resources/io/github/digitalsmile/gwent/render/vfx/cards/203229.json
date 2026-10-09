@@ -1,0 +1,8 @@
+{
+  "card": 203229,
+  "name": "Kikimore Hatchling",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

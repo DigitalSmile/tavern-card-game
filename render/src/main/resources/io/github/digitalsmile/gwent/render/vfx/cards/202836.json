@@ -1,0 +1,8 @@
+{
+  "card": 202836,
+  "name": "Succubus",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "deathwish": {"coverage": "class"}
+  }
+}

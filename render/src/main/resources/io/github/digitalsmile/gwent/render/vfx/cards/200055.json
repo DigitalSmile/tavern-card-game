@@ -1,0 +1,16 @@
+{
+  "card": 200055,
+  "name": "White Frost",
+  "moments": {
+    "leader": {
+      "coverage": "own",
+      "flavor": "FROST",
+      "layers": [
+        {"type": "burst", "emitter": "shards", "colour": [1.4, 1.8, 2.4], "count": 48, "lift": 0.05, "at": 0.2},
+        {"type": "track", "kind": "glow", "colour": [0.7, 1.1, 1.6], "strength": 0.6, "at": 0.2, "duration": 0.5},
+        {"type": "light", "colour": [1.4, 1.8, 2.4], "radius": 2.2, "lift": 0.4, "at": 0.2, "duration": 0.6},
+        {"type": "track", "kind": "sweep", "colour": [1.4, 1.8, 2.4], "strength": 1, "at": 0.4, "duration": 0.5}
+      ]
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "card": 202224,
+  "name": "Garkain",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "tick": {"coverage": "class"}
+  }
+}

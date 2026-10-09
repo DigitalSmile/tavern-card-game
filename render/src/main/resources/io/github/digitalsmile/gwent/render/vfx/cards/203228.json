@@ -1,0 +1,8 @@
+{
+  "card": 203228,
+  "name": "Kikimore Stalker",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

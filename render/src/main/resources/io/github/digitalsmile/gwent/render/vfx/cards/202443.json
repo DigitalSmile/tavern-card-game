@@ -1,0 +1,7 @@
+{
+  "card": 202443,
+  "name": "Kikimore Worker",
+  "moments": {
+    "deploy": {"coverage": "class"}
+  }
+}

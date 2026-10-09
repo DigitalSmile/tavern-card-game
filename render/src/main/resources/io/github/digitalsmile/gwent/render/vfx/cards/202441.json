@@ -1,0 +1,8 @@
+{
+  "card": 202441,
+  "name": "Endrega Warrior",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

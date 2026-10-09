@@ -1,0 +1,7 @@
+{
+  "card": 201600,
+  "name": "Werewolf",
+  "moments": {
+    "deploy": {"coverage": "class"}
+  }
+}

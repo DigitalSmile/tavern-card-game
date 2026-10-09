@@ -1,0 +1,14 @@
+{
+  "card": 202704,
+  "name": "Red Riders: Spread",
+  "moments": {
+    "deploy": {
+      "coverage": "own",
+      "flavor": "FROST",
+      "layers": [
+        {"type": "burst", "emitter": "shards", "colour": [1.4, 1.8, 2.4], "count": 24, "lift": 0.05, "at": 0.05},
+        {"type": "track", "kind": "glow", "colour": [0.7, 1.1, 1.6], "strength": 0.6, "at": 0.05, "duration": 0.5}
+      ]
+    }
+  }
+}

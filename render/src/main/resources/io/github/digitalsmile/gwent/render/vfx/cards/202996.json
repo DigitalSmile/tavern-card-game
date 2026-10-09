@@ -1,0 +1,8 @@
+{
+  "card": 202996,
+  "name": "Selfeater",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

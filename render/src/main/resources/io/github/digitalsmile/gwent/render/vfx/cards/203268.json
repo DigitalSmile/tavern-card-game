@@ -1,0 +1,8 @@
+{
+  "card": 203268,
+  "name": "Enraged Cyclops",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "tick": {"coverage": "class"}
+  }
+}

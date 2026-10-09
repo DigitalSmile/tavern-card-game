@@ -1,0 +1,9 @@
+{
+  "card": 203160,
+  "name": "Aen Elle Aristocrat",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"},
+    "tick": {"coverage": "class"}
+  }
+}

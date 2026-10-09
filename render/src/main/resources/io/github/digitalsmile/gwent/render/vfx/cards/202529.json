@@ -1,0 +1,8 @@
+{
+  "card": 202529,
+  "name": "Desert Banshee",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

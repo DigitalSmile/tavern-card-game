@@ -1,0 +1,52 @@
+package io.github.digitalsmile.gwent.tools.vfx.draft;
+
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+class MotifReaderTest {
+
+    @Test
+    void theVerbThatComesFirstIsTheMotif() {
+        assertEquals(Motif.STRIKE, MotifReader.read("Deploy: Damage an enemy unit by 3 and boost an allied unit by 3."));
+        assertEquals(Motif.BOOST, MotifReader.read("Deploy: Boost an allied unit by 3, then damage an enemy unit by 3."));
+        assertEquals(Motif.CONSUME, MotifReader.read("Deploy: Consume an allied unit, then boost self by its power."));
+        assertEquals(Motif.LOCK, MotifReader.read("Deploy: Lock a unit and move it to the other row."));
+        assertEquals(Motif.SEIZE, MotifReader.read("Deathwish: Seize a random enemy unit with 4 or less power."));
+        assertEquals(Motif.BLEED, MotifReader.read("Deploy: Drain an enemy unit by 3."));
+        assertEquals(Motif.DUEL, MotifReader.read("Deploy (Melee): Clash with the highest-power enemy unit."));
+        assertEquals(Motif.SHIELD, MotifReader.read("Deploy (Might): Gain Resilience."));
+        assertEquals(Motif.RITUAL, MotifReader.read("Order: Trigger an allied unit's Deathwish ability."));
+        assertEquals(Motif.DRAW, MotifReader.read("Create and play a bronze Monsters card."));
+        assertEquals(Motif.DESTROY, MotifReader.read("Each player destroys their lowest-power unit."));
+    }
+
+    @Test
+    void aHazardItNamesWinsOverAnyVerb() {
+        assertEquals(Motif.FOG, MotifReader.read("Deathwish: Spawn Fog on the opposite row for 3 turns."));
+        assertEquals(Motif.BLOOD_MOON, MotifReader.read("Spawn Blood Moon on an enemy row for 5 turns, then Spawn 2 Ekimmaras."));
+        assertEquals(Motif.DREAM, MotifReader.read("Spawn Dragon's Dream on an enemy row."));
+        assertEquals(Motif.CLEAR, MotifReader.read("Clear all Hazards from your side."));
+    }
+
+    @Test
+    void wordsThatOnlyDescribeAUnitAreNotVerbs() {
+        assertEquals(Motif.BOOST, MotifReader.read("Whenever an adjacent unit takes damage, boost self by 1."));
+        assertEquals(Motif.BOOST, MotifReader.read("Melee: Whenever a unit is destroyed during your turn, boost self by 2."));
+        assertEquals(Motif.PRESENCE, MotifReader.read("Immunity."), "no verb at all");
+    }
+
+    @Test
+    void aDamageToManyIsAVolley() {
+        assertEquals(Motif.VOLLEY, MotifReader.read("Deploy: Damage all enemy units on the opposite row by 1."));
+        assertEquals(Motif.VOLLEY, MotifReader.read("Deploy: Damage 3 adjacent enemies by 1."));
+        assertEquals(Motif.VOLLEY, MotifReader.read("Order: Split 4 damage randomly between all enemy units."));
+        assertEquals(Motif.STRIKE, MotifReader.read("Deploy: Damage an enemy unit by the number of damaged units."),
+                "units after the amount are not its targets");
+    }
+
+    @Test
+    void theTargetsAreTheWordsBeforeTheAmount() {
+        assertEquals("damage all enemy units", MotifReader.targets("damage all enemy units by 1 each", 0));
+    }
+}
