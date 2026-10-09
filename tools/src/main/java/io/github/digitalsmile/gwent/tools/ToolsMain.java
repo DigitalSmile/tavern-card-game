@@ -9,6 +9,8 @@ import io.github.digitalsmile.gwent.tools.cues.CuesConfig;
 import io.github.digitalsmile.gwent.tools.cues.CuesRun;
 import io.github.digitalsmile.gwent.tools.grabber.Grabber;
 import io.github.digitalsmile.gwent.tools.grabber.GrabberConfig;
+import io.github.digitalsmile.gwent.tools.menu.MenuBake;
+import io.github.digitalsmile.gwent.tools.menu.MenuConfig;
 import io.github.digitalsmile.gwent.tools.palette.PaletteConfig;
 import io.github.digitalsmile.gwent.tools.palette.PaletteRun;
 import io.github.digitalsmile.gwent.tools.vfx.VfxConfig;
@@ -26,7 +28,8 @@ import java.util.Set;
 /// `probe-media` (codec and loop length survey of the grabbed videos), `premium` (bakes the
 /// premium videos into the game's streams), `atlas` (bakes the frame set into atlases), `cues`
 /// (checks the cue map against the game and an audio pack), `palette` (measures colour tokens on
-/// reference pictures) and `vfx` (the cards' effect entries' coverage, ADR 0070).
+/// reference pictures), `vfx` (the cards' effect entries' coverage, ADR 0070) and `menu` (the menus'
+/// backdrops and their masks, ADR 0129).
 public final class ToolsMain {
 
     private static final String USAGE = """
@@ -44,12 +47,13 @@ public final class ToolsMain {
                             report voice line coverage
               palette       measure colour tokens on reference pictures (palette sampler)
               vfx           report how the cards' effect entries cover a pool, check budgets
+              menu          prepare the menus' painted backdrops and their masks of what moves
 
             Run `gwent-tools <command> --help` for the options of a command.
             """;
 
     private static final Set<String> COMMANDS =
-            Set.of("grab", "card-import", "probe-media", "premium", "atlas", "cues", "palette", "vfx");
+            Set.of("grab", "card-import", "probe-media", "premium", "atlas", "cues", "palette", "vfx", "menu");
 
     private ToolsMain() {
     }
@@ -80,6 +84,7 @@ public final class ToolsMain {
                 case "cues" -> new CuesRun(CuesConfig.fromArgs(rest), System.out).run();
                 case "palette" -> new PaletteRun(PaletteConfig.fromArgs(rest), System.out).run();
                 case "vfx" -> new VfxRun(VfxConfig.fromArgs(rest), System.out).run();
+                case "menu" -> new MenuBake(MenuConfig.fromArgs(rest), System.out).run();
                 default -> throw new UsageException("unknown command '" + command + "'");
             };
         } catch (UsageException e) {
@@ -108,6 +113,7 @@ public final class ToolsMain {
             case "cues" -> CuesConfig.usage();
             case "palette" -> PaletteConfig.usage();
             case "vfx" -> VfxConfig.usage();
+            case "menu" -> MenuConfig.usage();
             default -> USAGE;
         };
     }

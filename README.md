@@ -84,6 +84,12 @@ tools/build/install/gwent-tools/bin/gwent-tools palette --samples dump/reference
 See [docs/tools/palette.md](docs/tools/palette.md).
 
 ```bash
+./gradlew -q :tools:run --args="menu --source $PWD/assets-local/menu --art $PWD/assets-local/game"    # the menus' backdrops and their masks of what moves
+```
+
+See [docs/tools/menu.md](docs/tools/menu.md).
+
+```bash
 ./gradlew -q :tools:run --args="vfx --strict"    # how the cards' effect entries cover the starter decks; budgets
 ```
 
