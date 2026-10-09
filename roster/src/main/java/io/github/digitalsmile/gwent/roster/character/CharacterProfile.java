@@ -8,9 +8,11 @@ import io.github.digitalsmile.gwent.ai.card.CardClasses;
 import io.github.digitalsmile.gwent.ai.character.Mask;
 import io.github.digitalsmile.gwent.ai.character.Persona;
 import io.github.digitalsmile.gwent.ai.character.Values;
+import io.github.digitalsmile.gwent.ai.character.rule.BleedToPassPoint;
 import io.github.digitalsmile.gwent.ai.character.rule.FlawRule;
 import io.github.digitalsmile.gwent.ai.character.rule.Grudge;
 import io.github.digitalsmile.gwent.ai.character.rule.PassAtLead;
+import io.github.digitalsmile.gwent.ai.character.rule.PassAtMargin;
 import io.github.digitalsmile.gwent.ai.character.rule.SignatureRule;
 import io.github.digitalsmile.gwent.ai.eval.RoundPlan;
 import io.github.digitalsmile.gwent.ai.policy.ActionFilter;
@@ -100,8 +102,10 @@ public record CharacterProfile(String id, Localized name, Localized title, Origi
     }
 
     /// How they play against the player `known` describes (ADR 0100). Of the rules kept as filters,
-    /// one reads the Dossier: a [PassAtLead] whose Character remembers `max-burst` waits for a lead past
-    /// the player's largest burst, never below its own threshold.
+    /// three read the Dossier: a [PassAtLead] whose Character remembers `max-burst` waits for a lead past
+    /// the player's largest burst, never below its own threshold; a [PassAtMargin] keeps a margin of that
+    /// burst and two, never below its own; a [BleedToPassPoint] whose Character remembers `pass-point`
+    /// bleeds to the player's mean hand at their round 2 pass (ADR 0116).
     public Persona persona(Dossier known) {
         return persona(known, CardClasses.NONE);
     }
@@ -123,11 +127,20 @@ public record CharacterProfile(String id, Localized name, Localized title, Origi
             conduct = conduct.and(rule.conduct().orElse(Conduct.PLAIN));
         }
         for (var flaw : flaws) {
-            conduct = conduct.and(new Conduct(0, 0, flaw.tilt()));
+            conduct = conduct.and(flaw.conduct());
         }
         var plan = deck.plan().map(Plan::roundPlan).orElse(RoundPlan.EVEN);
-        return new Persona(values, masked, rules, deck.prior(), Optional.of(budget), Belief.EXACT, classes, plan,
+        return new Persona(values, masked, rules, deck.prior(), Optional.of(thinking()), Belief.EXACT, classes, plan,
                 conduct);
+    }
+
+    /// The Budget they think with: [#budget], its noise multiplied by their Flaws' (ADR 0116).
+    public Budget thinking() {
+        double noise = budget.noise();
+        for (var flaw : flaws) {
+            noise *= flaw.noise();
+        }
+        return noise == budget.noise() ? budget : budget.withNoise(noise);
     }
 
     /// What they believe the opponent's unknown cards are (game-flow 2.3, ADR 0104): their Tier's source
@@ -160,7 +173,7 @@ public record CharacterProfile(String id, Localized name, Localized title, Origi
     /// Like [#agent(Engine, long, Dossier, double, LongSupplier)], keeping what `recall` says between
     /// decisions: the game's Characters ponder (ADR 0106).
     public Agent agent(Engine engine, long seed, Dossier known, double effort, LongSupplier clock, Recall recall) {
-        var thinking = budget.withIterations(Math.max(1, (int) Math.round(budget.iterations() * effort)));
+        var thinking = thinking().withIterations(Math.max(1, (int) Math.round(budget.iterations() * effort)));
         return persona(known, CardClassifier.standard()).withBudget(thinking)
                 .withBelief(belief(engine.catalog(), known)).agent(engine, seed, clock, recall);
     }
@@ -176,6 +189,14 @@ public record CharacterProfile(String id, Localized name, Localized title, Origi
         if (rule instanceof PassAtLead(int round, int lead) && memory.contains(MemoryKey.MAX_BURST)
                 && known.maxBurst().isPresent()) {
             return new PassAtLead(round, Math.max(lead, known.maxBurst().getAsInt()));
+        }
+        if (rule instanceof BleedToPassPoint && memory.contains(MemoryKey.PASS_POINT)
+                && known.passPoint(2).isPresent()) {
+            return new BleedToPassPoint((int) Math.round(known.passPoint(2).getAsDouble()));
+        }
+        if (rule instanceof PassAtMargin(int margin) && memory.contains(MemoryKey.MAX_BURST)
+                && known.maxBurst().isPresent()) {
+            return new PassAtMargin(Math.max(margin, known.maxBurst().getAsInt() + 2));
         }
         return rule;
     }

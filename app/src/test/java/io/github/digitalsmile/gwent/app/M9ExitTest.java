@@ -29,7 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// M9's exit criterion (ADR 0098, ADR 0102), as the game runs it on a new player's profile: a Classic
-/// Random game against any of the 24 Characters is played to its end and its Score booked, each
+/// Random game against any of the Characters (24 then, 56 since ADR 0116) is played to its end and its Score booked, each
 /// Character that remembers keeps its Dossier, and a match quit halfway is kept, resumed from Load and
 /// booked when it ends. A stand-in plays the player's Seat.
 class M9ExitTest {
@@ -71,7 +71,7 @@ class M9ExitTest {
         }
         assertEquals(List.of(), failures);
         var record = assertInstanceOf(Found.class, store.load()).profile().record();
-        assertEquals(24, record.ladders().of(Mode.CLASSIC).matches(), "every match booked");
+        assertEquals(Roster.standard().all().size(), record.ladders().of(Mode.CLASSIC).matches(), "every match booked");
         assertEquals(remembering, record.dossiers().size(), "every Character that remembers keeps its Dossier");
 
         // a match quit halfway: Save and exit, then Load's Resume
@@ -90,7 +90,7 @@ class M9ExitTest {
         finish(again, 2000);
         assertTrue(again.session().isOver());
         var after = assertInstanceOf(Found.class, store.load()).profile();
-        assertEquals(25, after.record().ladders().of(Mode.CLASSIC).matches());
+        assertEquals(Roster.standard().all().size() + 1, after.record().ladders().of(Mode.CLASSIC).matches());
         assertTrue(after.save().isEmpty(), "played on once");
     }
 }

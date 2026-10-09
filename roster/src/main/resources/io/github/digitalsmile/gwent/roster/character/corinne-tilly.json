@@ -1,0 +1,37 @@
+{
+  "id": "corinne-tilly",
+  "origin": "W3",
+  "tier": "T3",
+  "deck": "mo-carapace",
+  "name": {
+    "en": "Corinne Tilly",
+    "ru": "Корина Тилли"
+  },
+  "title": {
+    "en": "oneiromancer",
+    "ru": "онейромантка"
+  },
+  "values": {
+    "engine": 1.8
+  },
+  "signature": [
+    {
+      "text": {
+        "en": "Never passes first while her engines still tick",
+        "ru": "Никогда не пасует первой, пока её механизмы работают"
+      },
+      "rule": "no-pass-while-engines"
+    }
+  ],
+  "flaws": [
+    {
+      "text": {
+        "en": "Overstays; pays cards to keep engines running",
+        "ru": "Засиживается; платит картами, чтобы механизмы не встали"
+      }
+    }
+  ],
+  "memory": [
+    "pass-point"
+  ]
+}

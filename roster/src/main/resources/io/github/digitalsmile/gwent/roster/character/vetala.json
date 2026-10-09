@@ -1,0 +1,39 @@
+{
+  "id": "vetala",
+  "origin": "W1",
+  "tier": "T3",
+  "deck": "mo-deathwish",
+  "name": {
+    "en": "Vetala",
+    "ru": "Ветала"
+  },
+  "title": {
+    "en": "ghoul elder",
+    "ru": "старейшина гулей"
+  },
+  "values": {
+    "tempo": 1.4,
+    "risk": 0.5
+  },
+  "signature": [
+    {
+      "text": {
+        "en": "Consumes the largest legal target every time",
+        "ru": "Всякий раз поглощает самую крупную допустимую цель"
+      },
+      "rule": "consume-largest"
+    }
+  ],
+  "flaws": [
+    {
+      "text": {
+        "en": "Hunger: risk rises after two turns without a consume",
+        "ru": "Голод: после двух ходов без поглощения рискует сильнее"
+      },
+      "hunger": 0.3
+    }
+  ],
+  "memory": [
+    "answer-kept"
+  ]
+}

@@ -6,6 +6,7 @@ import io.github.digitalsmile.gwent.ai.character.Values;
 import io.github.digitalsmile.gwent.ai.character.rule.NoLeaderBefore;
 import io.github.digitalsmile.gwent.ai.character.rule.PassAtLead;
 import io.github.digitalsmile.gwent.ai.tree.Budget;
+import io.github.digitalsmile.gwent.ai.tree.Conduct;
 import io.github.digitalsmile.gwent.json.JsonException;
 import io.github.digitalsmile.gwent.json.io.JsonReader;
 import io.github.digitalsmile.gwent.roster.deck.DeckPool;
@@ -73,6 +74,26 @@ class CharacterFileTest {
         var character = read(FILE.replace("\"rule\": \"pass-at-lead\", \"round\": 1, \"lead\": 12",
                 "\"rule\": \"no-leader-before\", \"round\": 3, \"unless-losing\": true"));
         assertEquals(Optional.of(new NoLeaderBefore(3, true)), character.signature().getFirst().rule());
+    }
+
+    @Test
+    void aFlawMayMoveRiskAndNoiseAndASignatureMayPutUnitsFirst() {
+        var character = read(FILE.replace("\"mask\": [\"hazard\", \"cards\"], \"belief\": [\"paranoid\"]",
+                "\"mask\": [\"hazard-halved\"], \"belief\": [\"frozen\"], \"hunger\": 0.3, \"gamble\": 0.2, \"noise\": 2")
+                .replace("\"rule\": \"pass-at-lead\", \"round\": 1, \"lead\": 12", "\"rule\": \"units-first\", \"points\": 2"));
+        var flaw = character.flaws().getFirst();
+        assertEquals(Set.of(Mask.HAZARD_HALVED), flaw.masked());
+        assertEquals(Set.of(BeliefFlaw.FROZEN), flaw.belief());
+        assertEquals(Conduct.PLAIN.withHunger(0.3).withGamble(0.2), flaw.conduct());
+        assertEquals(2, flaw.noise());
+        assertTrue(flaw.played());
+        assertEquals(Optional.of(Conduct.PLAIN.withUnitsFirst(2)), character.signature().getFirst().conduct());
+        assertEquals(Conduct.PLAIN.withUnitsFirst(2).withHunger(0.3).withGamble(0.2), character.persona().conduct());
+        assertEquals(character.budget().noise() * 2, character.persona().budget().orElseThrow().noise(), 1e-9,
+                "the Flaw's noise on the Budget's");
+        assertEquals(character.budget().noise() * 2, character.thinking().noise(), 1e-9);
+        assertThrows(JsonException.class, () -> read(FILE.replace("\"belief\": [\"paranoid\"]",
+                "\"belief\": [\"paranoid\"], \"noise\": 0.5")), "noise never falls");
     }
 
     @Test

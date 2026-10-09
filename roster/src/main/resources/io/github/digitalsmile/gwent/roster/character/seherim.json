@@ -1,0 +1,41 @@
+{
+  "id": "seherim",
+  "origin": "W2",
+  "tier": "T3",
+  "deck": "st-elves",
+  "name": {
+    "en": "Seherim",
+    "ru": "Сехерим"
+  },
+  "title": {
+    "en": "hunter",
+    "ru": "охотник"
+  },
+  "values": {
+    "tempo": 1.4
+  },
+  "signature": [
+    {
+      "text": {
+        "en": "Plays a unit over a special card when both are within two points",
+        "ru": "Из отряда и особой карты с разницей до двух очков выбирает отряд"
+      },
+      "rule": "units-first",
+      "points": 2
+    }
+  ],
+  "flaws": [
+    {
+      "text": {
+        "en": "Idealist; fights Rounds 1 and 2 fully, whatever the card count",
+        "ru": "Идеалист; бьётся в первом и втором раунде до конца, сколько бы карт ни осталось"
+      },
+      "mask": [
+        "cards"
+      ]
+    }
+  ],
+  "memory": [
+    "row-preference"
+  ]
+}

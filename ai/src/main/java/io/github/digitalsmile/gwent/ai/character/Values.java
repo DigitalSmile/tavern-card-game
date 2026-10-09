@@ -47,7 +47,7 @@ public record Values(double tempo, double cards, double engine, double answers, 
         }
     }
 
-    /// `base` scaled by these Values, with `masked` terms at zero.
+    /// `base` scaled by these Values, with `masked` terms at zero (or halved).
     public Weights weights(Weights base, Set<Mask> masked) {
         double engineScale = masked.contains(Mask.ENGINE) ? 0 : engine;
         double card = masked.contains(Mask.CARDS) ? 0 : base.card() * cards;
@@ -59,7 +59,8 @@ public record Values(double tempo, double cards, double engine, double answers, 
                 base.vitality() * engineScale,
                 base.charge() * engineScale,
                 masked.contains(Mask.TEMPO) ? 0 : base.tempo() * tempo,
-                masked.contains(Mask.HAZARD) ? 0 : base.hazard(),
+                masked.contains(Mask.HAZARD) ? 0
+                        : masked.contains(Mask.HAZARD_HALVED) ? base.hazard() / 2 : base.hazard(),
                 masked.contains(Mask.FINISHER) ? 0 : base.hold() + HOLD * Math.max(0, finisher - 1),
                 Math.max(-card, base.answer() + ANSWER * (answers - 1)));
     }

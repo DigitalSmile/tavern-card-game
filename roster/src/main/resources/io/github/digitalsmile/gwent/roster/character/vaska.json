@@ -1,0 +1,38 @@
+{
+  "id": "vaska",
+  "origin": "W1",
+  "tier": "T2",
+  "deck": "mo-swarm",
+  "name": {
+    "en": "Vaska",
+    "ru": "Васка"
+  },
+  "title": {
+    "en": "cult elder",
+    "ru": "старейшина культа"
+  },
+  "values": {
+    "engine": 1.4
+  },
+  "signature": [
+    {
+      "text": {
+        "en": "Never passes before playing three cards in a Round",
+        "ru": "Никогда не пасует, не сыграв трёх карт за раунд"
+      },
+      "rule": "no-pass-before-plays",
+      "cards": 3
+    }
+  ],
+  "flaws": [
+    {
+      "text": {
+        "en": "Row hazard halved; wide rows",
+        "ru": "Вполовину недооценивает угрозы ряду; растягивает ряды"
+      },
+      "mask": [
+        "hazard-halved"
+      ]
+    }
+  ]
+}

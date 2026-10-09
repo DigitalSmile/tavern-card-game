@@ -1,0 +1,37 @@
+{
+  "id": "sjusta",
+  "origin": "W3",
+  "tier": "T3",
+  "deck": "sk-pirates",
+  "name": {
+    "en": "Sjusta",
+    "ru": "Сьюста"
+  },
+  "title": {
+    "en": "tailor",
+    "ru": "портниха"
+  },
+  "values": {
+    "tempo": 1.4
+  },
+  "signature": [
+    {
+      "text": {
+        "en": "Finishes a wounded unit whenever her damage reaches it",
+        "ru": "Добивает раненый отряд, как только её урон до него достаёт"
+      },
+      "rule": "finish-wounded"
+    }
+  ],
+  "flaws": [
+    {
+      "text": {
+        "en": "Kill-greedy; ignores engines when a kill is on offer",
+        "ru": "Жадна до добычи; не замечает движков, когда можно кого-то добить"
+      }
+    }
+  ],
+  "memory": [
+    "engine-list"
+  ]
+}

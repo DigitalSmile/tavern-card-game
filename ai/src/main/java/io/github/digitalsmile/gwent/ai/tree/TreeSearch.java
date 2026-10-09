@@ -10,6 +10,8 @@ import io.github.digitalsmile.gwent.ai.sampling.Determinizer;
 import io.github.digitalsmile.gwent.ai.search.Branching;
 import io.github.digitalsmile.gwent.rules.action.Action;
 import io.github.digitalsmile.gwent.rules.action.Action.Pass;
+import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
+import io.github.digitalsmile.gwent.rules.action.Action.PlaySpecial;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
 import io.github.digitalsmile.gwent.rules.random.Pcg32;
 import io.github.digitalsmile.gwent.rules.resolution.PendingChoice;
@@ -50,8 +52,8 @@ import java.util.function.LongSupplier;
 ///
 /// **Choice.** The root action of the most visits; with `risk`, among those within half of it the one
 /// of the best `Q + RISK · risk · spread`. A [Conduct] may take the best worst case among lines of
-/// about the same value, or pass once the round looks won. A search without a clock is a function of
-/// its arguments.
+/// about the same value, a unit over a special card of about the same value, or pass once the round
+/// looks won. A search without a clock is a function of its arguments.
 public final class TreeSearch {
 
     /// The exploration constant `c`.
@@ -252,8 +254,8 @@ public final class TreeSearch {
     }
 
     /// The index of the root action to take of `visits` (their nodes in `nodes`): the most visited, or
-    /// with `risk` the best `Q + RISK · risk · spread` within half of it, then the [Conduct]'s worst case
-    /// and safe pass.
+    /// with `risk` the best `Q + RISK · risk · spread` within half of it, then the [Conduct]'s worst case,
+    /// units first and safe pass.
     int pick(List<Visit> visits, List<Node> nodes, double risk) {
         int most = visits.stream().mapToInt(Visit::visits).max().orElseThrow();
         int pick = -1;
@@ -271,6 +273,9 @@ public final class TreeSearch {
         }
         if (conduct.worstCase() > 0) {
             pick = worstCase(visits, nodes, most);
+        }
+        if (conduct.unitsFirst() > 0 && visits.get(pick).action() instanceof PlaySpecial) {
+            pick = unitsFirst(visits, nodes, most, pick);
         }
         if (conduct.safePass() > 0) {
             for (int i = 0; i < visits.size(); i++) {
@@ -304,6 +309,24 @@ public final class TreeSearch {
             }
         }
         return pick;
+    }
+
+    /// For a special card picked at `pick`: the best unit played among the actions within half of the
+    /// most visits whose mean is within [Conduct#unitsFirst] points of the special's; the special
+    /// without one.
+    private int unitsFirst(List<Visit> visits, List<Node> nodes, int most, int pick) {
+        double floor = points(nodes.get(pick).mean()) - conduct.unitsFirst();
+        int unit = pick;
+        double best = Double.NEGATIVE_INFINITY;
+        for (int i = 0; i < visits.size(); i++) {
+            double mean = points(nodes.get(i).mean());
+            if (visits.get(i).action() instanceof PlayCard && 2 * visits.get(i).visits() >= most && mean >= floor
+                    && mean > best) {
+                best = mean;
+                unit = i;
+            }
+        }
+        return unit;
     }
 
     /// A value back in points: the inverse of the squashing.

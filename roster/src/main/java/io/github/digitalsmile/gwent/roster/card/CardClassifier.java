@@ -23,6 +23,9 @@ import java.util.regex.Pattern;
 /// | boost | it boosts something other than itself |
 /// | protect | it heals, or gives a Shield or Vitality to an ally, a unit or its neighbours |
 /// | draw | it draws, looks at the top of a deck, shuffles, or puts a hand card back |
+/// | wound | it damages an allied unit or itself, or (a unit or artifact) the unit to its right or left, outside quoted Infusions (ADR 0116) |
+/// | move | it moves a unit, "it" or all units of a row to the other row (ADR 0116) |
+/// | trigger | it consumes an allied unit, destroys an (adjacent) allied unit, or triggers a Deathwish (ADR 0116) |
 ///
 /// A reading of words, not of the scripts: a card may be missed or mislabelled, and `CardClassifierTest`
 /// pins the cards the rules care about most.
@@ -34,7 +37,13 @@ public final class CardClassifier {
     private static final Set<String> ENGINE_WORDS = Set.of("order", "cooldown", "charge", "patience");
     private static final Pattern BOOSTS = Pattern.compile("boost (?!self)");
     private static final Pattern DRAWS = Pattern.compile("(?<!opponent )\\bdraws? (a|up|as|the|\\d)");
+    private static final Pattern MOVES = Pattern.compile("\\bmove (a|an|all|it|\\d+)\\b[^.\\n]*to the other row");
     private static final List<String> FIXES = List.of("look at the top", "shuffle", "from your hand to the top of");
+    private static final Pattern QUOTED = Pattern.compile("\"[^\"]*\"");
+    private static final Pattern WOUNDS = Pattern.compile("damage (an |a random |another )?allied units?|damage self");
+    private static final Pattern WOUNDS_BESIDE = Pattern.compile("damage the unit to the (right|left)");
+    private static final Pattern TRIGGERS = Pattern.compile(
+            "consume an allied unit|destroy an (adjacent )?allied unit|trigger [^.:\\n]*deathwish");
 
     private CardClassifier() {
     }
@@ -82,6 +91,16 @@ public final class CardClassifier {
         }
         if (DRAWS.matcher(t).find() || FIXES.stream().anyMatch(t::contains)) {
             classes.add(CardClass.DRAW);
+        }
+        var own = QUOTED.matcher(t).replaceAll("");
+        if (WOUNDS.matcher(own).find() || card.type().isBoardCard() && WOUNDS_BESIDE.matcher(own).find()) {
+            classes.add(CardClass.WOUND);
+        }
+        if (MOVES.matcher(t).find()) {
+            classes.add(CardClass.MOVE);
+        }
+        if (TRIGGERS.matcher(t).find()) {
+            classes.add(CardClass.TRIGGER);
         }
         return classes;
     }

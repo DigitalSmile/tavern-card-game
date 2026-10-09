@@ -12,9 +12,10 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/// M10's exit criterion (plan section 11, ADR 0107): each of the 24 Characters sits in its Tier's Elo
-/// band, as the calibration measured them at their Budgets. The round-robin itself is `:sim:calibrate
-/// all`; this reads what it wrote, and checks that it measured every Character and deck of the roster.
+/// M10's exit criterion (plan section 11, ADR 0107): each of the Characters (the five factions' 56 since
+/// ADR 0116) sits in its Tier's Elo band, as the calibration measured them at their Budgets. The
+/// round-robin itself is `:sim:calibrate all`; this reads what it wrote, and checks that it measured
+/// every Character and deck of the roster.
 @Disabled("until the calibration bundle's results bring calibration.json (ADR 0107)")
 class M10ExitTest {
 

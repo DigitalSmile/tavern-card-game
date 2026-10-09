@@ -1,0 +1,46 @@
+{
+  "id": "fergus-graem",
+  "origin": "W3",
+  "tier": "T2",
+  "deck": "st-dwarves",
+  "name": {
+    "en": "Fergus Graem",
+    "ru": "Фергус Грэм"
+  },
+  "title": {
+    "en": "armorer",
+    "ru": "бронник"
+  },
+  "values": {
+    "engine": 1.4,
+    "finisher": 1.4
+  },
+  "signature": [
+    {
+      "text": {
+        "en": "Keeps his best finisher for the final Round",
+        "ru": "Бережёт лучшую решающую карту для последнего раунда"
+      },
+      "rule": "hold-best-gold-until",
+      "round": 3
+    },
+    {
+      "text": {
+        "en": "Never bleeds Round 2",
+        "ru": "Никогда не затягивает второй раунд"
+      },
+      "rule": "no-bleed"
+    }
+  ],
+  "flaws": [
+    {
+      "text": {
+        "en": "Predictable; gives a free long Round 3",
+        "ru": "Предсказуем; отдаёт долгий третий раунд даром"
+      }
+    }
+  ],
+  "memory": [
+    "answer-kept"
+  ]
+}

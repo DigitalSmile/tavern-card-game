@@ -1,0 +1,35 @@
+{
+  "id": "valgard",
+  "origin": "W3",
+  "tier": "T2",
+  "deck": "sk-selfwound",
+  "name": {
+    "en": "Valgard",
+    "ru": "Вальгард"
+  },
+  "title": {
+    "en": "fist fighter",
+    "ru": "кулачный боец"
+  },
+  "values": {
+    "engine": 1.4
+  },
+  "signature": [
+    {
+      "text": {
+        "en": "Always wounds his own unit before a payoff",
+        "ru": "Всегда ранит свой отряд, прежде чем сорвать куш"
+      },
+      "rule": "wound-before-payoff"
+    }
+  ],
+  "flaws": [
+    {
+      "text": {
+        "en": "Showman: prefers the biggest single play to the best one",
+        "ru": "Позёр: самый громкий ход ему милее лучшего"
+      },
+      "rule": "biggest-play"
+    }
+  ]
+}

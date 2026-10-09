@@ -1,0 +1,39 @@
+{
+  "id": "salma",
+  "origin": "W3",
+  "tier": "T3",
+  "deck": "mo-vampires",
+  "name": {
+    "en": "Salma",
+    "ru": "Сальма"
+  },
+  "title": {
+    "en": "succubus",
+    "ru": "суккуб"
+  },
+  "values": {
+    "engine": 1.4,
+    "risk": -1.0
+  },
+  "signature": [
+    {
+      "text": {
+        "en": "Never further ahead than her safety margin",
+        "ru": "Никогда не уходит вперёд дальше своего запаса прочности"
+      },
+      "rule": "pass-at-margin",
+      "margin": 8
+    }
+  ],
+  "flaws": [
+    {
+      "text": {
+        "en": "Thin margins lose to a burst finisher",
+        "ru": "Тонкий запас проигрывает резкому добиванию"
+      }
+    }
+  ],
+  "memory": [
+    "max-burst"
+  ]
+}

@@ -40,7 +40,7 @@ class RollerTest {
     void aNewPlayerMeetsTheTavernAndTheLocalChampions() {
         var candidates = roller.candidates(Record.EMPTY, RandomFilters.ANY);
         assertEquals(Set.of(StrengthTier.T1, StrengthTier.T2), tiers(candidates));
-        assertEquals(4 + 7, candidates.size());
+        assertEquals(10 + 18, candidates.size(), "the five factions' T1 and T2 (ADR 0116)");
     }
 
     @Test
@@ -73,14 +73,14 @@ class RollerTest {
         var random = new SplittableRandom(7);
         var opponents = new HashSet<String>();
         var factions = new HashSet<Faction>();
-        for (int i = 0; i < 200; i++) {
+        for (int i = 0; i < 400; i++) {
             var roll = roller.roll(Record.EMPTY, RandomFilters.ANY, random).orElseThrow();
             assertTrue(roller.candidates(Record.EMPTY, RandomFilters.ANY).contains(roll.opponent()));
             assertTrue(DeckPool.standard().all().contains(roll.deck()));
             opponents.add(roll.opponent().id());
             factions.add(roll.deck().faction());
         }
-        assertEquals(11, opponents.size(), "every candidate comes up");
+        assertEquals(28, opponents.size(), "every candidate comes up");
         assertEquals(Set.copyOf(DeckPool.standard().factions()), factions, "the player's deck may be of any released faction (ADR 0109)");
     }
 

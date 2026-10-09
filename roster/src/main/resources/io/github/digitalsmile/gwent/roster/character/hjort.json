@@ -1,0 +1,37 @@
+{
+  "id": "hjort",
+  "origin": "W3",
+  "tier": "T4",
+  "deck": "sk-alchemy",
+  "name": {
+    "en": "Hjort",
+    "ru": "Хьорт"
+  },
+  "title": {
+    "en": "seer",
+    "ru": "провидец"
+  },
+  "values": {
+    "answers": 1.4
+  },
+  "signature": [
+    {
+      "text": {
+        "en": "His biggest finisher is always his last card",
+        "ru": "Его сильнейшая решающая карта всегда идёт последней"
+      },
+      "rule": "finisher-last"
+    }
+  ],
+  "flaws": [
+    {
+      "text": {
+        "en": "Predictable finisher; a kept answer beats it",
+        "ru": "Предсказуемый финал; сбережённый ответ его бьёт"
+      }
+    }
+  ],
+  "memory": [
+    "answer-kept"
+  ]
+}

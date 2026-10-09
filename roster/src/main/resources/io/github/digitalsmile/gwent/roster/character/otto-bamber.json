@@ -1,0 +1,39 @@
+{
+  "id": "otto-bamber",
+  "origin": "W3",
+  "tier": "T2",
+  "deck": "st-symbiosis",
+  "name": {
+    "en": "Otto Bamber",
+    "ru": "Отто Бамбер"
+  },
+  "title": {
+    "en": "herbalist",
+    "ru": "травник"
+  },
+  "values": {
+    "engine": 1.4,
+    "risk": -0.5
+  },
+  "signature": [
+    {
+      "text": {
+        "en": "Protects the most threatened ally first",
+        "ru": "Первым делом защищает союзника, которому грозит больше всех"
+      },
+      "rule": "protect-first"
+    }
+  ],
+  "flaws": [
+    {
+      "text": {
+        "en": "Never uses removal proactively",
+        "ru": "Никогда не бьёт первым"
+      },
+      "rule": "reactive-removal"
+    }
+  ],
+  "memory": [
+    "max-burst"
+  ]
+}

@@ -15,7 +15,14 @@ public enum CardClass {
     /// Shields, heals or gives Vitality.
     PROTECT,
     /// Draws, tutors or fixes the hand.
-    DRAW;
+    DRAW,
+    /// Damages its own side: an allied unit, itself, or the unit beside it (ADR 0116).
+    WOUND,
+    /// Moves a unit, or the units of a row, to the other row (Patrick Hazelnutt, ADR 0116).
+    MOVE,
+    /// Sets off an allied Deathwish: consumes or destroys an ally, or triggers a Deathwish (Eustace,
+    /// ADR 0116).
+    TRIGGER;
 
     /// The word in a file: `removal`.
     public String word() {

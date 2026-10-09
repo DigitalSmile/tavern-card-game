@@ -1,0 +1,39 @@
+{
+  "id": "vimme-vivaldi",
+  "origin": "W3",
+  "tier": "T3",
+  "deck": "st-handbuff",
+  "name": {
+    "en": "Vimme Vivaldi",
+    "ru": "Вимме Вивальди"
+  },
+  "title": {
+    "en": "banker",
+    "ru": "банкир"
+  },
+  "values": {
+    "tempo": 0.6,
+    "cards": 1.4,
+    "finisher": 1.4
+  },
+  "signature": [
+    {
+      "text": {
+        "en": "Never goes down a card voluntarily",
+        "ru": "Никогда добровольно не отстаёт по картам"
+      },
+      "rule": "no-card-down"
+    }
+  ],
+  "flaws": [
+    {
+      "text": {
+        "en": "Undervalues tempo; a hard Round 2 push catches him",
+        "ru": "Недооценивает темп; напор во втором раунде застаёт его врасплох"
+      }
+    }
+  ],
+  "memory": [
+    "pass-point"
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "id": "willis",
+  "origin": "W3",
+  "tier": "T1",
+  "deck": "st-starter",
+  "name": {
+    "en": "Willis",
+    "ru": "Уиллис"
+  },
+  "title": {
+    "en": "blacksmith",
+    "ru": "кузнец"
+  },
+  "values": {
+    "engine": 1.8
+  },
+  "signature": [
+    {
+      "text": {
+        "en": "Opens every Round with an engine",
+        "ru": "Начинает каждый раунд с карты, что приносит очки ход за ходом"
+      },
+      "rule": "open-with-engine"
+    }
+  ],
+  "flaws": [
+    {
+      "text": {
+        "en": "Slow; builds in Rounds too short to pay back",
+        "ru": "Медлителен; строит в раундах, слишком коротких, чтобы это окупилось"
+      }
+    }
+  ]
+}

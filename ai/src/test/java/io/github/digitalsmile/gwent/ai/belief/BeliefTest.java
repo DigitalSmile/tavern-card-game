@@ -62,6 +62,17 @@ class BeliefTest {
     }
 
     @Test
+    void aFrozenBeliefStopsCountingAfterRoundOne() {
+        var first = state(TestCards.LEADER, A2);
+        var second = Given.state().leader(1, TestCards.LEADER).melee(1, A2).hand(1, TestCards.unit(399, 1))
+                .hand(0, A1).round(2, 0).build();
+        var cedric = belief(Source.ARCHETYPE, true, BeliefFlaw.FROZEN);
+        assertEquals(List.of(List.of(301, 302, 303)), pools(cedric.prepare(first, 0)), "Round 1 counts");
+        assertEquals(List.of(List.of(301, 302, 302, 303)), pools(cedric.prepare(second, 0)), "frozen after it");
+        assertEquals(BeliefFlaw.FROZEN, BeliefFlaw.parse("frozen"));
+    }
+
+    @Test
     void theArchetypeIsTheDeckOfTheLeader() {
         assertEquals(List.of(List.of(301, 302, 302, 303)),
                 pools(belief(Source.ARCHETYPE, false).prepare(state(TestCards.LEADER, A2), 0)), "T2 does not count");

@@ -71,7 +71,8 @@ public record Belief(Source source, Knowledge knowledge, Optional<Archetype> rem
             return Dealer.EXACT;
         }
         var seen = seen(state, opp);
-        boolean counts = counting && !flaws.contains(BeliefFlaw.NO_COUNTING);
+        boolean counts = counting && !flaws.contains(BeliefFlaw.NO_COUNTING)
+                && !(flaws.contains(BeliefFlaw.FROZEN) && state.round() > 1);
         List<List<CardDef>> lists = switch (source) {
             case FACTION -> List.of(pool);
             case REMEMBERED -> remembered.filter(list -> list.faction() == faction).map(list -> List.of(list.cards()))

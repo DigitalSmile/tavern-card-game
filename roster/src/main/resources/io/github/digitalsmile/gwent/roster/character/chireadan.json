@@ -1,0 +1,39 @@
+{
+  "id": "chireadan",
+  "origin": "W1",
+  "tier": "T4",
+  "deck": "st-harmony",
+  "name": {
+    "en": "Chireadan",
+    "ru": "Шираддан"
+  },
+  "title": {
+    "en": "healer",
+    "ru": "целитель"
+  },
+  "values": {
+    "cards": 1.4,
+    "engine": 1.4
+  },
+  "signature": [
+    {
+      "text": {
+        "en": "Plays a card of a category not yet on his board whenever one is available",
+        "ru": "Всякий раз, когда может, играет карту того рода, которого ещё нет на его поле"
+      },
+      "rule": "new-category-first"
+    }
+  ],
+  "flaws": [
+    {
+      "text": {
+        "en": "Many small engines; open to area damage",
+        "ru": "Много мелких источников очков; уязвим для урона по площади"
+      }
+    }
+  ],
+  "memory": [
+    "engine-list",
+    "row-preference"
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "id": "finneas",
+  "origin": "W3",
+  "tier": "T2",
+  "deck": "st-elves",
+  "name": {
+    "en": "Finneas",
+    "ru": "Финеас"
+  },
+  "title": {
+    "en": "card player",
+    "ru": "картёжник"
+  },
+  "values": {
+    "tempo": 1.4,
+    "risk": 0.5
+  },
+  "signature": [
+    {
+      "text": {
+        "en": "Answers damage with damage on his next play",
+        "ru": "На урон отвечает уроном следующим же ходом"
+      },
+      "rule": "answer-damage"
+    }
+  ],
+  "flaws": [
+    {
+      "text": {
+        "en": "Temper; wastes damage on irrelevant units",
+        "ru": "Вспыльчив; тратит урон на никчёмные отряды"
+      },
+      "rule": "remove-lowest"
+    }
+  ]
+}

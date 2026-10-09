@@ -1,0 +1,40 @@
+{
+  "id": "grim",
+  "origin": "W3",
+  "tier": "T3",
+  "deck": "sk-fury",
+  "name": {
+    "en": "Grim",
+    "ru": "Грим"
+  },
+  "title": {
+    "en": "fist fighter",
+    "ru": "кулачный боец"
+  },
+  "values": {
+    "cards": 1.4,
+    "finisher": 1.4
+  },
+  "signature": [
+    {
+      "text": {
+        "en": "Plays his finisher only with last say or as his last card",
+        "ru": "Разыгрывает решающую карту, только когда за ним последнее слово или она последняя в руке"
+      },
+      "rule": "finisher-last",
+      "last-say": true
+    }
+  ],
+  "flaws": [
+    {
+      "text": {
+        "en": "Denied last say, the finisher loses most of its value",
+        "ru": "Без последнего слова его решающая карта теряет почти всю силу"
+      }
+    }
+  ],
+  "memory": [
+    "pass-point",
+    "bleed-rate"
+  ]
+}

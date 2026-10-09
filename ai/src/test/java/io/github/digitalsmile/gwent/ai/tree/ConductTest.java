@@ -7,6 +7,7 @@ import io.github.digitalsmile.gwent.ai.policy.ActionFilter;
 import io.github.digitalsmile.gwent.ai.policy.PassPolicy;
 import io.github.digitalsmile.gwent.rules.action.Action.Pass;
 import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
+import io.github.digitalsmile.gwent.rules.action.Action.PlaySpecial;
 import io.github.digitalsmile.gwent.rules.fixture.TestScripts;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import org.junit.jupiter.api.Test;
@@ -14,9 +15,11 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/// The search's conducts (ADR 0105) on hand-made root statistics.
+/// The search's conducts (ADR 0105, ADR 0116) on hand-made root statistics.
 class ConductTest {
 
     private static TreeSearch search(Conduct conduct) {
@@ -71,6 +74,24 @@ class ConductTest {
     }
 
     @Test
+    void aUnitIsPlayedOverASpecialOfAboutTheSameValue() {
+        // given: a special card (id 7) most visited, a unit (id 1) one point below, another (id 2) far below
+        var special = node(50, 0.60, 0.5, 0);
+        var unit = node(40, 0.59, 0.5, 0);
+        var far = node(40, 0.45, 0.5, 0);
+        var visits = List.of(new TreeSearch.Visit(new PlaySpecial(7), special.visits, special.mean()), visit(1, unit),
+                visit(2, far));
+        var nodes = List.of(special, unit, far);
+        var seherim = search(Conduct.PLAIN.withUnitsFirst(2));
+        // then
+        assertEquals(0, search(Conduct.PLAIN).pick(visits, nodes, 0), "the most visited");
+        assertEquals(1, seherim.pick(visits, nodes, 0), "a unit within 2 points");
+        assertEquals(0, search(Conduct.PLAIN.withUnitsFirst(0.5)).pick(visits, nodes, 0), "no unit within half a point");
+        assertEquals(0, seherim.pick(List.of(visit(1, special), visit(2, unit)), List.of(special, unit), 0),
+                "a unit picked already stays");
+    }
+
+    @Test
     void pointsUndoTheSquashing() {
         for (double points : new double[]{-80, -5, 0, 2, 45}) {
             assertEquals(points, TreeSearch.points(0.5 + 0.5 * Math.tanh(points / TreeSearch.SCALE)), 1e-6);
@@ -83,5 +104,13 @@ class ConductTest {
         assertThrows(IllegalArgumentException.class, () -> new Conduct(-1, 0, 0));
         assertThrows(IllegalArgumentException.class, () -> new Conduct(0, 1.5, 0));
         assertThrows(IllegalArgumentException.class, () -> new Conduct(0, 0, 2));
+        var moving = Conduct.PLAIN.withUnitsFirst(2).withHunger(0.3).withGamble(0.2);
+        assertEquals(new Conduct(0, 0, 0.25, 2, 0.3, 0.2), new Conduct(0, 0, 0.25).and(moving));
+        assertTrue(Conduct.PLAIN.withGamble(0.2).movesRisk());
+        assertTrue(Conduct.PLAIN.withHunger(0.2).movesRisk());
+        assertFalse(Conduct.PLAIN.withUnitsFirst(2).movesRisk(), "units first takes the answer, not risk");
+        assertThrows(IllegalArgumentException.class, () -> Conduct.PLAIN.withUnitsFirst(-1));
+        assertThrows(IllegalArgumentException.class, () -> Conduct.PLAIN.withHunger(1.5));
+        assertThrows(IllegalArgumentException.class, () -> Conduct.PLAIN.withGamble(-0.1));
     }
 }

@@ -1,0 +1,38 @@
+{
+  "id": "longlocks",
+  "origin": "B&W",
+  "tier": "T4",
+  "deck": "mo-wildhunt",
+  "name": {
+    "en": "Longlocks",
+    "ru": "Длинновласка"
+  },
+  "title": {
+    "en": "tower wraith",
+    "ru": "призрак башни"
+  },
+  "values": {
+    "tempo": 1.4
+  },
+  "signature": [
+    {
+      "text": {
+        "en": "After winning Round 1 always bleeds Round 2",
+        "ru": "Выиграв первый раунд, всегда затягивает второй"
+      },
+      "rule": "bleed-after-winning"
+    }
+  ],
+  "flaws": [
+    {
+      "text": {
+        "en": "Overbleeds; can enter Round 3 down on cards",
+        "ru": "Пережимает; может войти в третий раунд, отставая по картам"
+      }
+    }
+  ],
+  "memory": [
+    "pass-point",
+    "answer-kept"
+  ]
+}

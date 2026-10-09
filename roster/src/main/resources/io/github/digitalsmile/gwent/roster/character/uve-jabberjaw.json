@@ -1,0 +1,38 @@
+{
+  "id": "uve-jabberjaw",
+  "origin": "W3",
+  "tier": "T2",
+  "deck": "sk-rain",
+  "name": {
+    "en": "Uve Jabberjaw",
+    "ru": "Уве Болтун"
+  },
+  "title": {
+    "en": "sailor",
+    "ru": "моряк"
+  },
+  "values": {
+    "answers": 1.4
+  },
+  "signature": [
+    {
+      "text": {
+        "en": "Rain goes on the row the player played to last",
+        "ru": "Дождь идёт на тот ряд, куда игрок сходил последним"
+      },
+      "rule": "row-effect-on",
+      "aim": "latest"
+    }
+  ],
+  "flaws": [
+    {
+      "text": {
+        "en": "Repeats himself; thin rows starve his row effects",
+        "ru": "Повторяется; на редких рядах его погоде нечем поживиться"
+      }
+    }
+  ],
+  "memory": [
+    "row-preference"
+  ]
+}

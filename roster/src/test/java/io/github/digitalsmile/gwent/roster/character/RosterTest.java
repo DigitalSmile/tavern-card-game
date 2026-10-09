@@ -40,19 +40,23 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/// The first release's roster as game-flow section 6 has it (ADR 0099).
+/// The roster as game-flow section 6 has it: the first release's 24 (ADR 0099) and the expansion's 32
+/// (ADR 0116).
 class RosterTest {
 
     private final Roster roster = Roster.standard();
     private final CardData data = CardData.standard();
 
     @Test
-    void twelveCharactersPerFactionFromTheLowestTierUp() {
-        assertEquals(24, roster.all().size());
-        assertEquals(List.of(Faction.NORTHERN_REALMS, Faction.NILFGAARD), roster.factions());
+    void everyFactionsCharactersFromTheLowestTierUp() {
+        assertEquals(56, roster.all().size());
+        assertEquals(List.of(Faction.NORTHERN_REALMS, Faction.NILFGAARD, Faction.MONSTERS, Faction.SKELLIGE,
+                Faction.SCOIATAEL), roster.factions());
+        var counts = Map.of(Faction.NORTHERN_REALMS, 12, Faction.NILFGAARD, 12, Faction.MONSTERS, 11,
+                Faction.SKELLIGE, 10, Faction.SCOIATAEL, 11);
         for (var faction : roster.factions()) {
             var characters = roster.of(faction);
-            assertEquals(12, characters.size(), faction.name());
+            assertEquals(counts.get(faction), characters.size(), faction.name());
             for (int i = 1; i < characters.size(); i++) {
                 assertTrue(characters.get(i - 1).tier().compareTo(characters.get(i).tier()) <= 0,
                         characters.get(i).id() + " comes before a lower Tier");
@@ -66,6 +70,12 @@ class RosterTest {
                 Faction.NORTHERN_REALMS, Map.of(StrengthTier.T1, 2L, StrengthTier.T2, 4L, StrengthTier.T3, 4L,
                         StrengthTier.T4, 2L),
                 Faction.NILFGAARD, Map.of(StrengthTier.T1, 2L, StrengthTier.T2, 3L, StrengthTier.T3, 5L,
+                        StrengthTier.T4, 2L),
+                Faction.MONSTERS, Map.of(StrengthTier.T1, 2L, StrengthTier.T2, 4L, StrengthTier.T3, 3L,
+                        StrengthTier.T4, 2L),
+                Faction.SKELLIGE, Map.of(StrengthTier.T1, 2L, StrengthTier.T2, 3L, StrengthTier.T3, 3L,
+                        StrengthTier.T4, 2L),
+                Faction.SCOIATAEL, Map.of(StrengthTier.T1, 2L, StrengthTier.T2, 4L, StrengthTier.T3, 3L,
                         StrengthTier.T4, 2L));
         for (var faction : roster.factions()) {
             assertEquals(expected.get(faction), roster.of(faction).stream()
@@ -91,23 +101,41 @@ class RosterTest {
     @Test
     void theStartersAreTheTavernsDecks() {
         for (var character : roster.all()) {
-            assertEquals(character.tier() == StrengthTier.T1, character.deck().starter(), character.id());
+            if (character.deck().starter()) {
+                assertEquals(StrengthTier.T1, character.tier(), character.id());
+            }
         }
+        for (var faction : roster.factions()) {
+            assertTrue(roster.of(faction).stream().anyMatch(character -> character.deck().starter()), faction.name());
+        }
+        var offStarter = roster.all().stream().filter(character -> character.tier() == StrengthTier.T1)
+                .filter(character -> !character.deck().starter()).map(CharacterProfile::id).toList();
+        assertEquals(List.of("dodger"), offStarter, "game-flow seats Dodger at the Tavern with mo-thrive");
     }
 
     @Test
-    void everySignatureRuleIsPlayedAndThreeFlawsMask() {
+    void theTiersAddUpToGameFlows() {
+        var tiers = roster.all().stream().collect(Collectors.groupingBy(CharacterProfile::tier,
+                () -> new EnumMap<>(StrengthTier.class), Collectors.counting()));
+        assertEquals(Map.of(StrengthTier.T1, 10L, StrengthTier.T2, 18L, StrengthTier.T3, 18L, StrengthTier.T4, 10L),
+                tiers, "T5, the grand master, waits for M11");
+    }
+
+    @Test
+    void everySignatureRuleIsPlayedAndSevenFlawsMask() {
         var filters = roster.all().stream().flatMap(character -> character.signature().stream())
                 .filter(rule -> rule.rule().isPresent()).count();
         var conducts = roster.all().stream().flatMap(character -> character.signature().stream())
                 .filter(rule -> rule.conduct().isPresent()).count();
-        assertEquals(23, filters);
-        assertEquals(2, conducts);
+        assertEquals(54, filters);
+        assertEquals(3, conducts);
         assertTrue(roster.all().stream().flatMap(character -> character.signature().stream()).allMatch(Signature::played));
         var masked = roster.all().stream().filter(character -> character.flaws().stream().anyMatch(flaw -> !flaw.masked().isEmpty()))
                 .collect(Collectors.toMap(CharacterProfile::id, character -> character.persona().masked()));
         assertEquals(Map.of("aldert-geert", Set.of(Mask.CARDS), "thirteen", Set.of(Mask.ENGINE),
-                "tobias-hoffman", Set.of(Mask.HAZARD)), masked);
+                "tobias-hoffman", Set.of(Mask.HAZARD), "haddy-of-midcopse", Set.of(Mask.HAZARD),
+                "vaska", Set.of(Mask.HAZARD_HALVED), "elihal", Set.of(Mask.HAZARD), "seherim", Set.of(Mask.CARDS)),
+                masked);
     }
 
     @Test
@@ -135,11 +163,11 @@ class RosterTest {
     }
 
     @Test
-    void threeFlawsAreBeliefs() {
+    void fourFlawsAreBeliefs() {
         var flawed = roster.all().stream().filter(character -> character.flaws().stream().anyMatch(flaw -> !flaw.belief().isEmpty()))
                 .collect(Collectors.toMap(CharacterProfile::id, character -> character.belief(data.pool(), Dossier.EMPTY).flaws()));
         assertEquals(Map.of("stjepan", Set.of(BeliefFlaw.NO_COUNTING), "shakeslock", Set.of(BeliefFlaw.PARANOID),
-                "raymond-maarloeve", Set.of(BeliefFlaw.CONSISTENT)), flawed);
+                "raymond-maarloeve", Set.of(BeliefFlaw.CONSISTENT), "cedric", Set.of(BeliefFlaw.FROZEN)), flawed);
     }
 
     @Test
@@ -148,8 +176,9 @@ class RosterTest {
             var belief = character.belief(data.pool(), Dossier.EMPTY);
             assertEquals(character.tier().source(), belief.source(), character.id());
             assertEquals(character.tier() != StrengthTier.T2, belief.counting(), character.id());
-            assertEquals(8, belief.knowledge().decks(Faction.NORTHERN_REALMS).size());
-            assertEquals(8, belief.knowledge().decks(Faction.NILFGAARD).size());
+            for (var faction : roster.factions()) {
+                assertEquals(8, belief.knowledge().decks(faction).size(), faction.name());
+            }
         }
         assertEquals(List.of(Source.FACTION, Source.ARCHETYPE, Source.ARCHETYPE, Source.REMEMBERED, Source.EXACT),
                 Arrays.stream(StrengthTier.values()).map(StrengthTier::source).toList());

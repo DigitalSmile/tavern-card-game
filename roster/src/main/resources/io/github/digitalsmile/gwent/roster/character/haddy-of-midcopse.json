@@ -1,0 +1,39 @@
+{
+  "id": "haddy-of-midcopse",
+  "origin": "W3",
+  "tier": "T1",
+  "deck": "mo-starter",
+  "name": {
+    "en": "Haddy of Midcopse",
+    "ru": "Хадди из Мидкопса"
+  },
+  "title": {
+    "en": "Velen card player",
+    "ru": "веленский картёжник"
+  },
+  "values": {
+    "tempo": 1.4
+  },
+  "signature": [
+    {
+      "text": {
+        "en": "Always fights for Round 1",
+        "ru": "Всегда бьётся за первый раунд"
+      },
+      "rule": "never-pass-first",
+      "round": 1
+    }
+  ],
+  "flaws": [
+    {
+      "text": {
+        "en": "Row hazard masked; stacks one row",
+        "ru": "Не видит угроз ряду; громоздит всех в один ряд"
+      },
+      "mask": [
+        "hazard"
+      ],
+      "rule": "stack-one-row"
+    }
+  ]
+}

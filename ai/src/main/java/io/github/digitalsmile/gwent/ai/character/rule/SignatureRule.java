@@ -11,7 +11,12 @@ public sealed interface SignatureRule extends ActionFilter
         permits AnswerEngines, BoostGraceFirst, DrawFirst, HoldBestGoldUntil, KeepAnswer, LockFirstEngine, NeverDryPass,
         NeverPassFirst, NoConcedeAfterGold, NoGoldIn, NoLeaderBefore, NoLeaderBeforeTheirGold, NoLossOnEvenCards,
         NotStrongestFirst, OpenWithStrongest, PassAtLead, PassWhenAheadAfterTheirPass, ProtectFirst, RisingProvision,
-        Riposte, StopAtCardParity {
+        RowEffectOn, Riposte, StopAtCardParity,
+        NeverPassBehind, PassWhenAhead, WoundBeforePayoff, FinishWounded, FinisherLast, SpareGolds,
+        AnswerDamage, BalanceRows, BleedToPassPoint, MoveFromFullestRow, NewCategoryFirst, NoBleed, NoCardDown,
+        NoPassHolding, OpenWithEngine,
+        PlayStrongest, NoPassBeforePlays, KeepForLastSay, ConsumeLargest, PassAtMargin, NoPassWhileEngines,
+        HoldAnswerToTheirLast, BleedAfterWinning {
 
     /// This rule knowing what the cards do; the same rule if it needs no classes.
     default SignatureRule knowing(CardClasses classes) {

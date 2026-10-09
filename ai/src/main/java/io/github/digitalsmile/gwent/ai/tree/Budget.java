@@ -73,6 +73,11 @@ public record Budget(int iterations, double noise, double prior, int depth, doub
         return new Budget(value, noise, prior, depth, slip, blunder, timeCap);
     }
 
+    /// This budget with `value` as its [#noise].
+    public Budget withNoise(double value) {
+        return new Budget(iterations, value, prior, depth, slip, blunder, timeCap);
+    }
+
     /// This budget with `value` as its [#depth].
     public Budget withDepth(int value) {
         return new Budget(iterations, noise, prior, value, slip, blunder, timeCap);

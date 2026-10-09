@@ -408,8 +408,8 @@ class FlowScreenTest {
         click(FlowScreen.NEW_GAME);
         click(FlowScreen.FREE_PLAY);
         click(FlowScreen.FREE_CHARACTER_PREVIOUS);
-        assertEquals("Граф Тибальт", label(FlowScreen.FREE_CHARACTER_SEAT), "back from the first is the last");
-        for (int i = 0; i < 9; i++) {
+        assertEquals("Сесиль Бурдон", label(FlowScreen.FREE_CHARACTER_SEAT), "back from the first is the last");
+        for (int i = 0; i < 41; i++) {
             click(FlowScreen.FREE_CHARACTER_PREVIOUS);
         }
         assertEquals("Ирина Ренар", label(FlowScreen.FREE_CHARACTER_SEAT));

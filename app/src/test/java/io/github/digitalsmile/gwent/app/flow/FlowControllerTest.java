@@ -141,7 +141,7 @@ class FlowControllerTest {
         var flow = new FlowController(ProfileStore.inMemory(), CardData.standard().pool(), RuleSet.STANDARD);
         flow.open();
         var choices = flow.freePlayChoices("en");
-        assertEquals(24, flow.characters().size());
+        assertEquals(56, flow.characters().size(), "five factions (ADR 0116)");
         for (var character : flow.characters()) {
             int index = FlowController.deckOf(choices, character).orElseThrow();
             assertEquals(Optional.of(character.deck().id()), choices.get(index).poolId(), character.id());

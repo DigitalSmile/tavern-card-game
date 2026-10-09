@@ -50,6 +50,8 @@ class ValuesTest {
         var noTempo = new Values(1, 1, 1, 1, 2, 0).weights(Weights.DEFAULT, Set.of(Mask.TEMPO, Mask.FINISHER));
         assertEquals(0, noTempo.tempo());
         assertEquals(0, noTempo.hold());
+        assertEquals(Weights.DEFAULT.hazard() / 2,
+                Values.NEUTRAL.weights(Weights.DEFAULT, Set.of(Mask.HAZARD_HALVED)).hazard(), 1e-9, "Vaska");
     }
 
     @Test
@@ -73,6 +75,7 @@ class ValuesTest {
         for (var mask : Mask.values()) {
             assertEquals(mask, Mask.parse(mask.word()));
         }
+        assertEquals(Mask.HAZARD_HALVED, Mask.parse("hazard-halved"));
         assertThrows(IllegalArgumentException.class, () -> Mask.parse("answers"));
     }
 }

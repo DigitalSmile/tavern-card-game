@@ -12,7 +12,11 @@ public enum BeliefFlaw {
     PARANOID,
     /// "Assumes a consistent list": a card seen off the list never makes room for others like it
     /// (Raymond Maarloeve).
-    CONSISTENT;
+    CONSISTENT,
+    /// "Trusts his first read: the belief freezes after Round 1": from Round 2 on, the cards seen no
+    /// longer leave the belief (Cedric, ADR 0116). The cards seen keep no time, so what Round 1 showed
+    /// stops counting too.
+    FROZEN;
 
     /// The word in a Character file: `no-counting`.
     public String word() {

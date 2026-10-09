@@ -1,0 +1,35 @@
+{
+  "id": "dodger",
+  "origin": "W3",
+  "tier": "T1",
+  "deck": "mo-thrive",
+  "name": {
+    "en": "Dodger",
+    "ru": "Ловкач"
+  },
+  "title": {
+    "en": "rock troll",
+    "ru": "скальный тролль"
+  },
+  "values": {
+    "tempo": 1.8
+  },
+  "signature": [
+    {
+      "text": {
+        "en": "Always plays his highest-power card",
+        "ru": "Всегда выкладывает самую сильную карту"
+      },
+      "rule": "play-strongest"
+    }
+  ],
+  "flaws": [
+    {
+      "text": {
+        "en": "Targets at random among legal targets",
+        "ru": "Выбирает цель наугад среди допустимых"
+      },
+      "rule": "random-targets"
+    }
+  ]
+}

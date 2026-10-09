@@ -1,0 +1,38 @@
+{
+  "id": "patrick-hazelnutt",
+  "origin": "W3",
+  "tier": "T2",
+  "deck": "st-movement",
+  "name": {
+    "en": "Patrick Hazelnutt",
+    "ru": "Патрик Хейзелнат"
+  },
+  "title": {
+    "en": "gambler",
+    "ru": "игрок"
+  },
+  "values": {
+    "tempo": 1.4
+  },
+  "signature": [
+    {
+      "text": {
+        "en": "Moves a unit out of the player's fullest row whenever he can",
+        "ru": "Всякий раз, когда может, уводит отряд из самого полного ряда игрока"
+      },
+      "rule": "move-from-fullest-row"
+    }
+  ],
+  "flaws": [
+    {
+      "text": {
+        "en": "Gambler: risk rises after each Round he loses",
+        "ru": "Азартен: с каждым проигранным раундом рискует всё сильнее"
+      },
+      "gamble": 0.25
+    }
+  ],
+  "memory": [
+    "row-preference"
+  ]
+}

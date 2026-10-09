@@ -53,6 +53,7 @@ On 2026-10-09 the owner moved the calibration and the rebalancing to a more powe
 
 ## Remaining
 
+0. Since [ADR 0116](0116-expansion-slice-4a-the-expansion-characters.md) the roster holds the five factions' 56 Characters and the pool their 40 decks, the completeness the owner waited for: a bundle made from that commit on measures them all (1,540 pairs of Characters instead of 276, about 5.6 times the games of the Characters' steps).
 1. The owner runs the bundle on the other machine (rebalancing decks there with `bench` and the `roster/deck` files if they want) and brings back `roster` and `run`.
 2. Their `roster` files (Character Budgets, any changed decks, `calibration.json`) go into the roster's resources; the run's numbers go into this ADR; `M10ExitTest` is enabled again and passes. Game-flow's 200 games a pair would be about 55,000 games; the final run plays 40 a pair by default (`M10ExitTest`'s minimum), `-Final 200` on a machine that can afford it.
 3. Accept this ADR, update STATUS, commit slice 4.

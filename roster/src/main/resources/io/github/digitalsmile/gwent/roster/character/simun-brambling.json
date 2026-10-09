@@ -1,0 +1,34 @@
+{
+  "id": "simun-brambling",
+  "origin": "W3",
+  "tier": "T1",
+  "deck": "sk-starter",
+  "name": {
+    "en": "Simun Brambling",
+    "ru": "Симун Брамблинг"
+  },
+  "title": {
+    "en": "the Craven",
+    "ru": "Трус"
+  },
+  "values": {
+    "risk": -1.0
+  },
+  "signature": [
+    {
+      "text": {
+        "en": "Passes whenever he leads",
+        "ru": "Пасует всякий раз, как выходит вперёд"
+      },
+      "rule": "pass-when-ahead"
+    }
+  ],
+  "flaws": [
+    {
+      "text": {
+        "en": "One card overturns his pass",
+        "ru": "Одна карта сводит его пас на нет"
+      }
+    }
+  ]
+}

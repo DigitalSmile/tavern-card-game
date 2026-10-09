@@ -1,0 +1,27 @@
+{
+  "id": "jonas",
+  "origin": "W3",
+  "tier": "T1",
+  "deck": "sk-starter",
+  "name": {
+    "en": "Jonas",
+    "ru": "Йонас"
+  },
+  "title": {
+    "en": "innkeeper",
+    "ru": "трактирщик"
+  },
+  "values": {
+    "tempo": 1.4
+  },
+  "flaws": [
+    {
+      "text": {
+        "en": "Chases lost Rounds",
+        "ru": "Гонится за проигранными раундами"
+      },
+      "rule": "never-pass-behind",
+      "round": 0
+    }
+  ]
+}

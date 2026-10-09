@@ -258,7 +258,7 @@ Rules: the Home faction for "your faction" text and Devotion, the `off-faction` 
 *Exit:* game-flow scenarios 4 and 5 run between two clients on one machine and on a `gwent-host`.
 
 **M14 — Records, replays and expansion (continuous).**
-Records tab, replay viewer with pause and step, replay export. Monsters, Skellige and Scoia'tael: scripts, boards, per-card effects, their 24 Predefined decks and 33 Characters; started ahead of M11 with their starter decks ([ADR 0109](../adr/0109-expansion-plan-and-slice-1-three-starter-decks.md), five slices). Then Masters and the grand master, once four factions are released. Packaging for Linux, Windows, macOS.
+Records tab, replay viewer with pause and step, replay export. Monsters, Skellige and Scoia'tael: scripts, boards, per-card effects, their 24 Predefined decks and 33 Characters; started ahead of M11 with their starter decks ([ADR 0109](../adr/0109-expansion-plan-and-slice-1-three-starter-decks.md), five slices); every card scripted and the 40 decks in the pool (ADR 0115); their 32 Characters in the roster ([ADR 0116](../adr/0116-expansion-slice-4a-the-expansion-characters.md)). Then Masters and the grand master, once four factions are released. Packaging for Linux, Windows, macOS.
 
 ## 12. Risks
 

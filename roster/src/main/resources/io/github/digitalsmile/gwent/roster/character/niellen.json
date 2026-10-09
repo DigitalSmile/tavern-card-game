@@ -1,0 +1,38 @@
+{
+  "id": "niellen",
+  "origin": "W3",
+  "tier": "T2",
+  "deck": "mo-thrive",
+  "name": {
+    "en": "Niellen",
+    "ru": "Ниеллен"
+  },
+  "title": {
+    "en": "hunter and werewolf",
+    "ru": "охотник и волколак"
+  },
+  "values": {
+    "tempo": 1.4,
+    "risk": 0.5
+  },
+  "signature": [
+    {
+      "text": {
+        "en": "Ends his turn holding the tallest unit if any play allows",
+        "ru": "Заканчивает ход с самым сильным отрядом на поле, если это позволяет хоть один ход"
+      },
+      "rule": "riposte"
+    }
+  ],
+  "flaws": [
+    {
+      "text": {
+        "en": "Feeds tall-unit removal",
+        "ru": "Подставляет сильные отряды под уничтожение"
+      }
+    }
+  ],
+  "memory": [
+    "answer-kept"
+  ]
+}

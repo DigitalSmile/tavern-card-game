@@ -1,0 +1,37 @@
+{
+  "id": "folan",
+  "origin": "W3",
+  "tier": "T2",
+  "deck": "sk-warriors",
+  "name": {
+    "en": "Folan",
+    "ru": "Фолан"
+  },
+  "title": {
+    "en": "raider",
+    "ru": "налётчик"
+  },
+  "values": {
+    "tempo": 1.4,
+    "cards": 0.6,
+    "risk": 1.0
+  },
+  "signature": [
+    {
+      "text": {
+        "en": "Never passes while behind and holding a card",
+        "ru": "Никогда не пасует, пока отстаёт и держит карту в руке"
+      },
+      "rule": "never-pass-behind",
+      "round": 0
+    }
+  ],
+  "flaws": [
+    {
+      "text": {
+        "en": "Bleeds himself out before Round 3",
+        "ru": "Выдыхается ещё до третьего раунда"
+      }
+    }
+  ]
+}

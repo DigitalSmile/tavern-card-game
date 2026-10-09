@@ -1,0 +1,41 @@
+{
+  "id": "josta",
+  "origin": "W3",
+  "tier": "T4",
+  "deck": "sk-graveyard",
+  "name": {
+    "en": "Josta",
+    "ru": "Йоста"
+  },
+  "title": {
+    "en": "priestess of Freya",
+    "ru": "жрица Фрейи"
+  },
+  "values": {
+    "cards": 1.4,
+    "engine": 1.4,
+    "risk": -0.5
+  },
+  "signature": [
+    {
+      "text": {
+        "en": "Never discards or sacrifices a gold",
+        "ru": "Никогда не сбрасывает и не приносит в жертву золотую карту"
+      },
+      "rule": "spare-golds"
+    }
+  ],
+  "flaws": [
+    {
+      "text": {
+        "en": "Caution; avoids the all-in line even when behind",
+        "ru": "Осторожность; избегает игры ва-банк, даже когда отстаёт"
+      }
+    }
+  ],
+  "memory": [
+    "mulligan-pattern",
+    "pass-point",
+    "row-preference"
+  ]
+}

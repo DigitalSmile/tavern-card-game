@@ -1,0 +1,38 @@
+{
+  "id": "eustace",
+  "origin": "W3",
+  "tier": "T2",
+  "deck": "mo-deathwish",
+  "name": {
+    "en": "Eustace",
+    "ru": "Юстас"
+  },
+  "title": {
+    "en": "corpse collector",
+    "ru": "собиратель трупов"
+  },
+  "values": {
+    "tempo": 0.6,
+    "engine": 1.4
+  },
+  "signature": [
+    {
+      "text": {
+        "en": "Keeps one trigger for last say",
+        "ru": "Приберегает один спуск для последнего слова"
+      },
+      "rule": "keep-for-last-say"
+    }
+  ],
+  "flaws": [
+    {
+      "text": {
+        "en": "Telegraphs: setup sits a turn open to locks",
+        "ru": "Выдаёт замысел: подготовка целый ход открыта для блокировки"
+      }
+    }
+  ],
+  "memory": [
+    "answer-kept"
+  ]
+}

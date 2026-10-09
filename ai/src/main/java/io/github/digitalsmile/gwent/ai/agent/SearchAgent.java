@@ -14,6 +14,9 @@ import io.github.digitalsmile.gwent.ai.tree.Conduct;
 import io.github.digitalsmile.gwent.ai.tree.Recall;
 import io.github.digitalsmile.gwent.ai.tree.TreeSearch;
 import io.github.digitalsmile.gwent.rules.action.Action;
+import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
+import io.github.digitalsmile.gwent.rules.action.Action.PlaySpecial;
+import io.github.digitalsmile.gwent.rules.action.Action.UseOrder;
 import io.github.digitalsmile.gwent.rules.card.CardColor;
 import io.github.digitalsmile.gwent.rules.card.CardType;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
@@ -33,7 +36,9 @@ import java.util.function.LongSupplier;
 ///
 /// The agent's own [Pcg32] seeds each search, so without a clock a seed reproduces its play. With a
 /// clock the [Budget#timeCap] holds, and the play depends on the machine's speed: the game's way. A
-/// [Conduct#tilt] raises the risk of each decision by the golds the agent has lost.
+/// [Conduct#tilt] raises the risk of each decision by the golds the agent has lost, a [Conduct#gamble]
+/// by the rounds it has lost, and a [Conduct#hunger] once it has played [Conduct#HUNGRY] cards without
+/// a Consume (counted by the agent from its own choices).
 ///
 /// With a [Recall] it keeps its tree between decisions (ADR 0106): the host tells it every action
 /// applied, the root steps down to what was played, and a pondering agent grows the tree while others
@@ -106,6 +111,7 @@ public final class SearchAgent implements Agent {
     private final Pcg32 rng;
     private final LongSupplier clock;
     private TreeSearch.Tree tree;
+    private int unfed;
 
     /// @param clock nanoseconds for the time cap, or `null` to count iterations alone
     public SearchAgent(Engine engine, long seed, Settings settings, LongSupplier clock) {
@@ -125,6 +131,9 @@ public final class SearchAgent implements Agent {
     public SearchAgent(Engine engine, long seed) {
         this(engine, seed, Settings.DEFAULT);
     }
+
+    /// The dump's keyword of a card that eats an ally: what feeds a hungry Character.
+    static final String CONSUME = "consume";
 
     /// The most iterations its tree's root gathers while pondering, as a multiple of the Budget's.
     static final int PONDER_CAP = 4;
@@ -153,7 +162,24 @@ public final class SearchAgent implements Agent {
         boolean blunders = blunder > 0 && rng.nextDouble() < blunder;
         var kept = settings.recall() == Recall.NONE ? null : treeFor(state);
         var result = search.search(state, me, Pcg32.seeded(rng.nextLong()), clock, risk(state, me), kept);
-        return blunders ? worst(result) : result.action();
+        var chosen = blunders ? worst(result) : result.action();
+        fed(state, chosen);
+        return chosen;
+    }
+
+    /// The own card plays since the last that consumed: a card or an Order with the keyword `consume`.
+    private void fed(GameState state, Action action) {
+        switch (action) {
+            case PlayCard(int id, var _, int _) -> unfed = consumes(state, id) ? 0 : unfed + 1;
+            case PlaySpecial(int id) -> unfed = consumes(state, id) ? 0 : unfed + 1;
+            case UseOrder(int id) when consumes(state, id) -> unfed = 0;
+            default -> {
+            }
+        }
+    }
+
+    private static boolean consumes(GameState state, int id) {
+        return state.def(id).keywords().contains(CONSUME);
     }
 
     /// The action of `result`'s root the search valued least: a blunder.
@@ -191,12 +217,20 @@ public final class SearchAgent implements Agent {
         return tree;
     }
 
-    /// The risk of this decision: the Values' own, raised by the tilt per gold of `me`'s lost.
+    /// The risk of this decision: the Values' own, raised by the tilt per gold of `me`'s lost, the gamble
+    /// per round `me` lost, and the hunger once `me` is hungry.
     double risk(GameState state, int me) {
-        double tilt = settings.conduct().tilt();
-        if (tilt == 0) {
+        var conduct = settings.conduct();
+        if (!conduct.movesRisk()) {
             return settings.risk();
         }
+        double risk = settings.risk() + conduct.tilt() * goldsLost(state, me)
+                + conduct.gamble() * state.roundWins(GameState.opponent(me))
+                + (unfed >= Conduct.HUNGRY ? conduct.hunger() : 0);
+        return Math.clamp(risk, -1, 1);
+    }
+
+    private static int goldsLost(GameState state, int me) {
         int lost = 0;
         for (var zone : List.of(Zone.GRAVEYARD, Zone.BANISHED)) {
             for (int id : state.cards(me, zone)) {
@@ -206,6 +240,6 @@ public final class SearchAgent implements Agent {
                 }
             }
         }
-        return Math.min(1, settings.risk() + tilt * lost);
+        return lost;
     }
 }

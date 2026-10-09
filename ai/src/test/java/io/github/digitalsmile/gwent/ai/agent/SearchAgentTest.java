@@ -13,6 +13,9 @@ import io.github.digitalsmile.gwent.rules.action.Action.Pass;
 import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
 import io.github.digitalsmile.gwent.rules.action.Action;
 import io.github.digitalsmile.gwent.rules.card.CardColor;
+import io.github.digitalsmile.gwent.rules.card.CardDef;
+import io.github.digitalsmile.gwent.rules.card.CardType;
+import io.github.digitalsmile.gwent.rules.card.Rarity;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
 import io.github.digitalsmile.gwent.rules.engine.MatchSetup;
@@ -28,6 +31,7 @@ import org.junit.jupiter.api.Test;
 import java.time.Duration;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import static io.github.digitalsmile.gwent.rules.fixture.TestCards.unit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -117,6 +121,53 @@ class SearchAgentTest {
         // then
         assertEquals(0.5, tilted.risk(state, 0), 1e-9);
         assertEquals(0, new SearchAgent(engine, 1, SMALL).risk(state, 0), "no tilt");
+    }
+
+    @Test
+    void everyRoundLostRaisesAGamblersRisk() {
+        var state = Given.state().hand(0, unit(1, 3)).roundWins(0, 1).round(2, 0).build();
+        var gambler = new SearchAgent(engine, 1, SMALL.withConduct(Conduct.PLAIN.withGamble(0.3)));
+        assertEquals(0.3, gambler.risk(state, 0), 1e-9);
+        assertEquals(0, gambler.risk(state, 1), 1e-9, "player 1 lost no round");
+    }
+
+    @Test
+    void twoCardsWithoutAConsumeMakeAnAgentHungry() {
+        // given: hungry agents, one holding plain units, one only cards that consume
+        var eater = new CardDef(77, Faction.MONSTERS, CardType.UNIT, CardColor.BRONZE, Rarity.COMMON, 2, 0, 4,
+                List.of(), Set.of("consume"), 77, false, true);
+        var plain = Given.state().hand(0, unit(1, 3), unit(2, 4), unit(6, 2)).hand(1, unit(3, 1), unit(4, 1), unit(5, 1))
+                .build();
+        var eating = Given.state().hand(0, eater, eater, eater).hand(1, unit(3, 1), unit(4, 1), unit(5, 1)).build();
+        var playing = new SearchAgent.Settings(SMALL.weights(), SMALL.pass(), SMALL.mulligan(),
+                (position, me, legal) -> legal.stream().filter(action -> !(action instanceof Pass)).toList(),
+                SMALL.prior(), SMALL.budget(), 0, Belief.EXACT, CardClasses.NONE, RoundPlan.EVEN,
+                Conduct.PLAIN.withHunger(0.4), Recall.NONE);
+        var hungry = new SearchAgent(engine, 1, playing);
+        var fed = new SearchAgent(engine, 1, playing);
+        assertEquals(0, hungry.risk(plain, 0), 1e-9);
+        // when: each plays two cards, the other player one between
+        for (int turn = 0; turn < 2; turn++) {
+            play(plain, hungry);
+            play(eating, fed);
+        }
+        // then
+        assertEquals(0.4, hungry.risk(plain, 0), 1e-9, "two plain units");
+        assertEquals(0, fed.risk(eating, 0), 1e-9, "each card consumed");
+    }
+
+    /// Lets `agent` play one of player 0's hand cards, then player 1 its first hand card.
+    private void play(GameState state, SearchAgent agent) {
+        var legal = engine.legalActions(state).stream().filter(action -> action instanceof PlayCard).toList();
+        engine.apply(state, agent.choose(state.copy(), legal));
+        while (state.activePlayer() == 0 && !state.isOver()) {
+            engine.apply(state, engine.legalActions(state).getFirst());
+        }
+        engine.apply(state, engine.legalActions(state).stream().filter(action -> action instanceof PlayCard)
+                .findFirst().orElseThrow());
+        while (state.activePlayer() == 1 && !state.isOver()) {
+            engine.apply(state, engine.legalActions(state).getFirst());
+        }
     }
 
     @Test

@@ -1,0 +1,40 @@
+{
+  "id": "jorulf",
+  "origin": "W3",
+  "tier": "T3",
+  "deck": "sk-warriors",
+  "name": {
+    "en": "Jorulf",
+    "ru": "Йорульф"
+  },
+  "title": {
+    "en": "the Wolverine",
+    "ru": "Росомаха"
+  },
+  "values": {
+    "tempo": 1.4,
+    "finisher": 0.6,
+    "risk": 0.5
+  },
+  "signature": [
+    {
+      "text": {
+        "en": "Never concedes Round 1",
+        "ru": "Никогда не уступает первый раунд"
+      },
+      "rule": "never-pass-behind",
+      "round": 1
+    }
+  ],
+  "flaws": [
+    {
+      "text": {
+        "en": "Glory: spends his best cards early",
+        "ru": "Жажда славы: рано тратит лучшие карты"
+      }
+    }
+  ],
+  "memory": [
+    "answer-kept"
+  ]
+}

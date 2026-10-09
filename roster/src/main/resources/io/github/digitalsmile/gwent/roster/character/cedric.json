@@ -1,0 +1,41 @@
+{
+  "id": "cedric",
+  "origin": "W2",
+  "tier": "T3",
+  "deck": "st-traps",
+  "name": {
+    "en": "Cedric",
+    "ru": "Седрик"
+  },
+  "title": {
+    "en": "trapper",
+    "ru": "ловчий"
+  },
+  "values": {
+    "answers": 1.4
+  },
+  "signature": [
+    {
+      "text": {
+        "en": "Never passes a Round with a playable trap in hand",
+        "ru": "Не пасует, пока в руке есть ловушка, которую можно поставить"
+      },
+      "rule": "no-pass-holding",
+      "category": "Trap"
+    }
+  ],
+  "flaws": [
+    {
+      "text": {
+        "en": "Trusts his first read: belief about the player's hand freezes after Round 1",
+        "ru": "Верит первому впечатлению: после первого раунда его догадки о руке игрока застывают"
+      },
+      "belief": [
+        "frozen"
+      ]
+    }
+  ],
+  "memory": [
+    "trap-triggers"
+  ]
+}

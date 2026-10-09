@@ -1,0 +1,34 @@
+{
+  "id": "elihal",
+  "origin": "W3",
+  "tier": "T1",
+  "deck": "st-starter",
+  "name": {
+    "en": "Elihal",
+    "ru": "Элихал"
+  },
+  "title": {
+    "en": "tailor",
+    "ru": "портной"
+  },
+  "signature": [
+    {
+      "text": {
+        "en": "Plays to the row with fewer units, for balance",
+        "ru": "Ставит отряды в ряд, где их меньше, ради равновесия"
+      },
+      "rule": "balance-rows"
+    }
+  ],
+  "flaws": [
+    {
+      "text": {
+        "en": "Row choice ignores synergy and hazards",
+        "ru": "Выбирая ряд, не смотрит ни на связки, ни на погодные эффекты"
+      },
+      "mask": [
+        "hazard"
+      ]
+    }
+  ]
+}

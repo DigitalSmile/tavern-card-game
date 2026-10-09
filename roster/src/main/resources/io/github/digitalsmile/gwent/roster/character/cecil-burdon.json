@@ -1,0 +1,42 @@
+{
+  "id": "cecil-burdon",
+  "origin": "W2",
+  "tier": "T4",
+  "deck": "st-dwarves",
+  "name": {
+    "en": "Cecil Burdon",
+    "ru": "Сесиль Бурдон"
+  },
+  "title": {
+    "en": "alderman",
+    "ru": "олдермен"
+  },
+  "values": {
+    "cards": 1.4,
+    "engine": 1.4
+  },
+  "signature": [
+    {
+      "text": {
+        "en": "After winning Round 1, bleeds exactly to the player's recorded pass point, then stops",
+        "ru": "Выиграв первый раунд, тянет второй ровно до того числа карт, на котором игрок обычно пасует, и останавливается"
+      },
+      "rule": "bleed-to-pass-point",
+      "cards": 6
+    }
+  ],
+  "flaws": [
+    {
+      "text": {
+        "en": "Stubborn: keeps building one armored unit",
+        "ru": "Упрям: всё наращивает один и тот же бронированный отряд"
+      },
+      "rule": "build-one"
+    }
+  ],
+  "memory": [
+    "pass-point",
+    "bleed-rate",
+    "answer-kept"
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "id": "abigail",
+  "origin": "W1",
+  "tier": "T4",
+  "deck": "mo-relicts",
+  "name": {
+    "en": "Abigail",
+    "ru": "Абигайль"
+  },
+  "title": {
+    "en": "witch",
+    "ru": "ведьма"
+  },
+  "values": {
+    "engine": 1.4,
+    "answers": 1.4
+  },
+  "signature": [
+    {
+      "text": {
+        "en": "Holds one answer until the player's last card is played",
+        "ru": "Держит один ответ, пока игрок не сыграет последнюю карту"
+      },
+      "rule": "hold-answer-to-their-last"
+    }
+  ],
+  "flaws": [
+    {
+      "text": {
+        "en": "Ritual order: her engines come down in a fixed sequence",
+        "ru": "Порядок ритуала: её механизмы выходят в неизменной очерёдности"
+      },
+      "rule": "engine-order"
+    }
+  ],
+  "memory": [
+    "engine-list",
+    "row-preference"
+  ]
+}
