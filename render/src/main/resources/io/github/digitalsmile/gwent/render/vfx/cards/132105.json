@@ -1,0 +1,15 @@
+{
+  "card": 132105,
+  "name": "Avallac'h",
+  "moments": {
+    "deploy": {
+      "coverage": "own",
+      "flavor": "FROST",
+      "layers": [
+        {"type": "burst", "emitter": "shards", "colour": [1.4, 1.8, 2.4], "count": 36, "lift": 0.05, "at": 0.1},
+        {"type": "track", "kind": "glow", "colour": [0.7, 1.1, 1.6], "strength": 0.6, "at": 0.1, "duration": 0.5},
+        {"type": "light", "colour": [1.4, 1.8, 2.4], "radius": 1.6, "lift": 0.4, "at": 0.1, "duration": 0.4}
+      ]
+    }
+  }
+}

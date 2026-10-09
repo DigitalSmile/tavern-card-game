@@ -1,0 +1,8 @@
+{
+  "card": 202407,
+  "name": "Wagenburg",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "tick": {"coverage": "class"}
+  }
+}

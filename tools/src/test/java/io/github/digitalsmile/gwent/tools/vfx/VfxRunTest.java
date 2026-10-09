@@ -46,6 +46,17 @@ class VfxRunTest {
     }
 
     @Test
+    void everyScriptedCardHasItsEntryWithinItsBudgets() throws IOException {
+        var out = new ByteArrayOutputStream();
+        int exit = new VfxRun(new VfxConfig(Optional.empty(), DataFile.locate(), VfxConfig.Pool.SCRIPTED, true),
+                new PrintStream(out, true, StandardCharsets.UTF_8)).run();
+        var log = out.toString(StandardCharsets.UTF_8);
+        assertEquals(0, exit, log);
+        assertTrue(log.contains("1620 moments: own 818, class 802, todo 0"), log);
+        assertFalse(log.contains("over budget"), log);
+    }
+
+    @Test
     void everyStartersLeaderPlaysAnEffectOfItsOwn() {
         var effects = CardEffects.bundled();
         for (var deck : StarterDecks.all()) {

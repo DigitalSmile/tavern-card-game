@@ -1,0 +1,14 @@
+{
+  "card": 113303,
+  "name": "Clear Skies",
+  "moments": {
+    "deploy": {
+      "coverage": "own",
+      "layers": [
+        {"type": "burst", "emitter": "motes", "colour": [2.4, 2.2, 1.6], "count": 30, "life": [0.6, 0.9], "lift": 0.05, "at": 0.05},
+        {"type": "track", "kind": "glow", "colour": [2.4, 2.2, 1.6], "strength": 0.6, "at": 0.05, "duration": 0.4},
+        {"type": "burst", "emitter": "ring", "colour": [1, 2.2, 1], "count": 32, "lift": 0.01, "at": 0.3}
+      ]
+    }
+  }
+}

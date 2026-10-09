@@ -1,0 +1,7 @@
+{
+  "card": 202215,
+  "name": "Traveling Merchant",
+  "moments": {
+    "deploy": {"coverage": "class"}
+  }
+}

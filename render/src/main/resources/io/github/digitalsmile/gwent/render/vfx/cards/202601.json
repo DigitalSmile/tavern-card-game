@@ -1,0 +1,15 @@
+{
+  "card": 202601,
+  "name": "Offering",
+  "moments": {
+    "deploy": {
+      "coverage": "own",
+      "flavor": "FIRE",
+      "layers": [
+        {"type": "track", "kind": "flash", "colour": [2.8, 1, 0.25], "strength": 1, "at": 0.05, "duration": 0.12},
+        {"type": "burst", "emitter": "sparks", "colour": [2.8, 1, 0.25], "count": 20, "lift": 0.08, "at": 0.05},
+        {"type": "shake", "amplitude": 0.015, "at": 0.05, "duration": 0.2}
+      ]
+    }
+  }
+}

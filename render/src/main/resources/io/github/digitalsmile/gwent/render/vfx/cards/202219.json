@@ -1,0 +1,13 @@
+{
+  "card": 202219,
+  "name": "Spring Equinox",
+  "moments": {
+    "deploy": {
+      "coverage": "own",
+      "layers": [
+        {"type": "burst", "emitter": "ring", "colour": [1, 2.2, 1], "count": 32, "lift": 0.01, "at": 0.05},
+        {"type": "track", "kind": "glow", "colour": [1, 2.2, 1], "strength": 0.6, "at": 0.05, "duration": 0.5}
+      ]
+    }
+  }
+}

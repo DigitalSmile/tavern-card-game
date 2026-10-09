@@ -1,0 +1,8 @@
+{
+  "card": 202409,
+  "name": "Iron Falcon Infantry",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "tick": {"coverage": "class"}
+  }
+}

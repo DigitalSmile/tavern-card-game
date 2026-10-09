@@ -1,0 +1,8 @@
+{
+  "card": 201661,
+  "name": "Watchman",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

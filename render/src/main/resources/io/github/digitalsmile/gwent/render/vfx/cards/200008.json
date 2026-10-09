@@ -1,0 +1,8 @@
+{
+  "card": 200008,
+  "name": "Petri's Philter",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

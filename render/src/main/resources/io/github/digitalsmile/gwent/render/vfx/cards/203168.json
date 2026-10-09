@@ -1,0 +1,15 @@
+{
+  "card": 203168,
+  "name": "Triss: Meteor Shower",
+  "moments": {
+    "deploy": {
+      "coverage": "own",
+      "layers": [
+        {"type": "burst", "emitter": "sparks", "colour": [1.4, 1.5, 1.7], "count": 45, "lift": 0.08, "at": 0.1},
+        {"type": "track", "kind": "flash", "colour": [1.4, 1.5, 1.7], "strength": 1, "at": 0.1, "duration": 0.12},
+        {"type": "shake", "amplitude": 0.012, "at": 0.1, "duration": 0.2},
+        {"type": "light", "colour": [1.4, 1.5, 1.7], "radius": 1.6, "lift": 0.4, "at": 0.1, "duration": 0.4}
+      ]
+    }
+  }
+}

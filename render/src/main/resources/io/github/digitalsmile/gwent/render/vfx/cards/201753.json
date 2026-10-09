@@ -1,0 +1,7 @@
+{
+  "card": 201753,
+  "name": "Peasant Militia",
+  "moments": {
+    "deploy": {"coverage": "class"}
+  }
+}

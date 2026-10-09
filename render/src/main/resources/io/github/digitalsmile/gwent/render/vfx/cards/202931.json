@@ -1,0 +1,8 @@
+{
+  "card": 202931,
+  "name": "Megascope",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "tick": {"coverage": "class"}
+  }
+}

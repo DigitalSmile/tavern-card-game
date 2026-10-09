@@ -1,0 +1,15 @@
+{
+  "card": 113203,
+  "name": "Skellige Storm",
+  "moments": {
+    "deploy": {
+      "coverage": "own",
+      "flavor": "LIGHTNING",
+      "layers": [
+        {"type": "track", "kind": "flash", "colour": [1.6, 1.9, 3.2], "strength": 1, "at": 0.1, "duration": 0.12},
+        {"type": "burst", "emitter": "sparks", "colour": [1.6, 1.9, 3.2], "count": 36, "lift": 0.08, "at": 0.1},
+        {"type": "light", "colour": [1.6, 1.9, 3.2], "radius": 1.6, "lift": 0.4, "at": 0.1, "duration": 0.4}
+      ]
+    }
+  }
+}

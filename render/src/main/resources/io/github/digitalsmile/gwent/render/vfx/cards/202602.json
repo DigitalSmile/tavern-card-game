@@ -1,0 +1,7 @@
+{
+  "card": 202602,
+  "name": "Fortune Teller",
+  "moments": {
+    "deploy": {"coverage": "class"}
+  }
+}

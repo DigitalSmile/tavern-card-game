@@ -1,0 +1,8 @@
+{
+  "card": 113311,
+  "name": "Thunderbolt",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

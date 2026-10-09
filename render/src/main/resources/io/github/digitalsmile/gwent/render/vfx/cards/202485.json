@@ -1,0 +1,7 @@
+{
+  "card": 202485,
+  "name": "Caravan Guard",
+  "moments": {
+    "deploy": {"coverage": "class"}
+  }
+}

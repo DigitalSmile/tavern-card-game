@@ -1,0 +1,13 @@
+{
+  "card": 202930,
+  "name": "Teleportation",
+  "moments": {
+    "deploy": {
+      "coverage": "own",
+      "layers": [
+        {"type": "burst", "emitter": "motes", "colour": [2.6, 2.6, 2.7], "count": 24, "life": [0.6, 0.9], "lift": 0.05, "at": 0.05},
+        {"type": "track", "kind": "flash", "colour": [2.6, 2.6, 2.7], "strength": 0.6, "at": 0.05, "duration": 0.15}
+      ]
+    }
+  }
+}

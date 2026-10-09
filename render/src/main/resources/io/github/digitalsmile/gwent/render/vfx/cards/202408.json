@@ -1,0 +1,8 @@
+{
+  "card": 202408,
+  "name": "Iron Falcon Knife Juggler",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}
