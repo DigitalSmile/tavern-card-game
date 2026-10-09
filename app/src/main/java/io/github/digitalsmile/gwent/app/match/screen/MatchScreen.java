@@ -55,6 +55,7 @@ import io.github.digitalsmile.gwent.app.premium.PremiumPolicy;
 import io.github.digitalsmile.gwent.app.settings.Settings;
 import io.github.digitalsmile.gwent.app.settings.SettingsStore;
 import io.github.digitalsmile.gwent.render.board.BoardLayout;
+import io.github.digitalsmile.gwent.render.board.art.BoardArtProvider;
 import io.github.digitalsmile.gwent.render.board.Lane;
 import io.github.digitalsmile.gwent.render.board.Pile;
 import io.github.digitalsmile.gwent.render.gpu.BoardRenderer;
@@ -130,14 +131,16 @@ import java.util.function.Predicate;
 /// @param quality   the board's render features (ADR 0060): samples per pixel (ADR 0051), the
 ///                  shadow map, the bloom
 /// @param premium   the premium cards' videos (ADR 0072), played by the menu's policy
+/// @param boards    the boards' pictures (ADR 0117): each side's faction's half-board, the blockout
+///                  until they are decoded or when there are none
 /// @param leave     goes back to the main menu (ADR 0076); the menu offers it when present
 /// @param exit      quits the game (ADR 0082); the menu offers it when present
 /// @param save      keeps an unfinished match's replay (ADR 0102); the menu offers Save and exit while
 ///                  the match goes on, which then leaves it
 public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner ai, LabelInks inks, OverlayInks signs,
                           MotionTokens motion, SettingsStore settings, Function<Language, CardNames> cardNames,
-                          CardFaces faces, Quality quality, PremiumCards premium, Optional<Runnable> leave,
-                          Optional<Runnable> exit, Optional<Consumer<Replay>> save)
+                          CardFaces faces, Quality quality, PremiumCards premium, BoardArtProvider boards,
+                          Optional<Runnable> leave, Optional<Runnable> exit, Optional<Consumer<Replay>> save)
         implements Widget.Stateful {
 
     public static final String ROOT = "match";
@@ -163,9 +166,19 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
         Objects.requireNonNull(faces, "faces");
         Objects.requireNonNull(quality, "quality");
         Objects.requireNonNull(premium, "premium");
+        Objects.requireNonNull(boards, "boards");
         Objects.requireNonNull(leave, "leave");
         Objects.requireNonNull(exit, "exit");
         Objects.requireNonNull(save, "save");
+    }
+
+    /// A screen on the blockout board.
+    public MatchScreen(Function<Settings, MatchController> newMatch, AiRunner ai, LabelInks inks, OverlayInks signs,
+                       MotionTokens motion, SettingsStore settings, Function<Language, CardNames> cardNames,
+                       CardFaces faces, Quality quality, PremiumCards premium, Optional<Runnable> leave,
+                       Optional<Runnable> exit, Optional<Consumer<Replay>> save) {
+        this(newMatch, ai, inks, signs, motion, settings, cardNames, faces, quality, premium, BoardArtProvider.NONE,
+                leave, exit, save);
     }
 
     /// A screen whose matches are not kept.
@@ -267,6 +280,7 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
             settings = widget().settings().load();
             widget().premium().policy(settings.premium());
             renderer.videos(widget().premium());
+            renderer.boards(widget().boards(), () -> Optional.ofNullable(controller).map(MatchController::boards));
             // The host's timers play the opening; a state reaches them from initState on.
             host = context().host().orElse(null);
             keys = context().host().map(found -> KeyBindings.of(found).push(this::key));
@@ -924,6 +938,7 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
             letGoOfPass();
             controller = next;
             widget().faces().prefetch(controller.faceKeys());
+            widget().boards().prefetch(controller.boards());
             answer = Optional.empty();
             busyUntil = Double.NEGATIVE_INFINITY;
             pressed = OptionalInt.empty();

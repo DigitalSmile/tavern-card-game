@@ -32,6 +32,8 @@ import dev.goldberry.gpu.view.Canvas3dTarget;
 import dev.goldberry.render.model.PhysicalSize;
 import io.github.digitalsmile.gwent.render.board.BlockoutMesh;
 import io.github.digitalsmile.gwent.render.board.BoardLayout;
+import io.github.digitalsmile.gwent.render.board.art.BoardArtProvider;
+import io.github.digitalsmile.gwent.render.board.art.TableBoards;
 import io.github.digitalsmile.gwent.render.card.CardInstance;
 import io.github.digitalsmile.gwent.render.card.CardMesh;
 import io.github.digitalsmile.gwent.render.face.FaceProvider;
@@ -90,6 +92,8 @@ import java.util.function.Supplier;
 /// the board's ground, lays frost on cards, lights the rows, and is drawn as volumes by the
 /// [RowEffectPass] after the cards. Premium cards (ADR 0072) play their videos from a [VideoProvider]
 /// into the [VideoSlots], at most the quality's count at once, under the overlay their look names.
+/// A table with art (ADR 0117) draws each half's ground plate and rail in its board's pictures by the
+/// [GroundPass] in place of the blockout's surface and frame, once both halves' boards are uploaded.
 /// With more than one sample (ADR
 /// 0051, 4 on Medium) it draws into multisampled colour and depth targets of its own, made at each
 /// size, and resolves them into the scene texture: the cards' edges are smoothed. With one it draws
@@ -126,6 +130,9 @@ public final class BoardRenderer implements Canvas3dRenderer {
     private final SignPalette palette = SignPalette.bundled();
     private Supplier<Optional<TableSigns>> signs = Optional::empty;
     private VideoProvider videoProvider = VideoProvider.NONE;
+    private BoardArtProvider boardArt = BoardArtProvider.NONE;
+    private Supplier<Optional<TableBoards>> table = Optional::empty;
+    private GroundPass groundPass;
     private VideoSlots videos;
     private SignPass signPass;
     private PostChain postChain;
@@ -211,6 +218,19 @@ public final class BoardRenderer implements Canvas3dRenderer {
         videoProvider = Objects.requireNonNull(value, "value");
     }
 
+    /// Where the boards' pictures come from and which boards the table shows (ADR 0117): `table` is
+    /// asked every frame on the UI thread, empty for the blockout. Until both halves' pictures are
+    /// on the GPU the blockout is drawn. None by default.
+    public void boards(BoardArtProvider provider, Supplier<Optional<TableBoards>> value) {
+        boardArt = Objects.requireNonNull(provider, "provider");
+        table = Objects.requireNonNull(value, "value");
+    }
+
+    /// Whether the last frame drew the table's boards rather than the blockout.
+    public boolean boardsShown() {
+        return groundPass != null && groundPass.ready();
+    }
+
     /// The depth target the canvas should have: none, since this renderer draws the scene into
     /// targets of its own (ADR 0060).
     public Canvas3d.Depth canvasDepth() {
@@ -282,6 +302,7 @@ public final class BoardRenderer implements Canvas3dRenderer {
         faces = new FaceTextures(device);
         videos = new VideoSlots(device, quality.videos());
         signPass = new SignPass(device, this::shader, depthFragment, DEPTH_FORMAT, COLOUR, samples);
+        groundPass = new GroundPass(device, this::shader, COLOUR, DEPTH_FORMAT, samples);
         postChain = new PostChain(device, this::shader, CANVAS, quality.bloom(), quality.distortion(),
                 quality.depthOfField(), post);
         ribbonPass = new RibbonPass(device, this::shader, COLOUR, DEPTH_FORMAT, samples);
@@ -358,8 +379,10 @@ public final class BoardRenderer implements Canvas3dRenderer {
         ribbonPass.prepare(scene.ribbons(), view.eye());
         decalPass.prepare(scene.decals());
         rowEffectPass.prepare(scene.volumes());
-        var ground = scene.ground();
+        var surface = concat(new float[]{BoardLayout.MELEE_Z, BoardLayout.RANGED_Z, BoardLayout.ROW_HALF_DEPTH,
+                BoardLayout.ROW_HALF_WIDTH, BoardLayout.HALF_WIDTH, BoardLayout.HALF_DEPTH, 0, 0}, scene.ground());
         var waves = scene.waves();
+        groundPass.prepare(frame, table.get(), boardArt);
         if (!meshUploaded || data.hasRemaining() || signPass.hasUpload() || ribbonPass.hasUpload()
                 || decalPass.hasUpload() || rowEffectPass.hasUpload()) {
             frame.copyPass(copy -> {
@@ -401,20 +424,23 @@ public final class BoardRenderer implements Canvas3dRenderer {
             resize(target.size());
         }
         var clear = Load.clear(BACKGROUND[0], BACKGROUND[1], BACKGROUND[2], 1);
+        boolean boards = groundPass.ready();
         Consumer<RenderPass> draw = pass -> {
-            pass.bindPipeline(propPipeline);
-            pass.pushVertexUniforms(0, viewProjection);
-            pass.pushFragmentUniforms(0, light);
-            pass.bindFragmentSamplers(shadowSampler, shadowMap);
-            pass.bindVertexBuffer(0, props);
-            pass.draw(BlockoutMesh.vertexCount());
-            pass.bindPipeline(boardPipeline);
-            pass.pushVertexUniforms(0, concat(viewProjection, BoardLayout.HALF_WIDTH, BoardLayout.HALF_DEPTH, 0, 0));
-            pass.pushFragmentUniforms(0, concat(concat(light,
-                    BoardLayout.MELEE_Z, BoardLayout.RANGED_Z, BoardLayout.ROW_HALF_DEPTH, BoardLayout.ROW_HALF_WIDTH,
-                    BoardLayout.HALF_WIDTH, BoardLayout.HALF_DEPTH, 0, 0), ground));
-            pass.bindFragmentSamplers(shadowSampler, shadowMap);
-            pass.draw(6);
+            if (boards) {
+                groundPass.draw(pass, viewProjection, light, surface, shadowSampler, shadowMap);
+            } else {
+                pass.bindPipeline(propPipeline);
+                pass.pushVertexUniforms(0, viewProjection);
+                pass.pushFragmentUniforms(0, light);
+                pass.bindFragmentSamplers(shadowSampler, shadowMap);
+                pass.bindVertexBuffer(0, props);
+                pass.draw(BlockoutMesh.vertexCount());
+                pass.bindPipeline(boardPipeline);
+                pass.pushVertexUniforms(0, concat(viewProjection, BoardLayout.HALF_WIDTH, BoardLayout.HALF_DEPTH, 0, 0));
+                pass.pushFragmentUniforms(0, concat(light, surface));
+                pass.bindFragmentSamplers(shadowSampler, shadowMap);
+                pass.draw(6);
+            }
             decalPass.draw(pass, viewProjection);
             signPass.props(pass, viewProjection, light, shadowSampler, shadowMap);
             if (!instances.isEmpty()) {
@@ -473,6 +499,10 @@ public final class BoardRenderer implements Canvas3dRenderer {
         if (signPass != null) {
             signPass.close();
             signPass = null;
+        }
+        if (groundPass != null) {
+            groundPass.close();
+            groundPass = null;
         }
         if (faces != null) {
             faces.close();

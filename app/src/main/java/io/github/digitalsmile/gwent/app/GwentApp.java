@@ -56,6 +56,9 @@ import io.github.digitalsmile.gwent.profile.random.Roller;
 import io.github.digitalsmile.gwent.profile.save.SavedGame;
 import io.github.digitalsmile.gwent.profile.store.FileProfileStore;
 import io.github.digitalsmile.gwent.profile.store.ProfileStoreException;
+import io.github.digitalsmile.gwent.render.board.art.BoardArtLoader;
+import io.github.digitalsmile.gwent.render.board.art.BoardArtManifest;
+import io.github.digitalsmile.gwent.render.board.art.BoardArtProvider;
 import io.github.digitalsmile.gwent.render.motion.MotionTokens;
 import io.github.digitalsmile.gwent.render.quality.Quality;
 import io.github.digitalsmile.gwent.render.token.ColorTokens;
@@ -69,6 +72,7 @@ import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.io.IOException;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
@@ -78,6 +82,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalLong;
+import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
@@ -109,6 +114,8 @@ public final class GwentApp implements Application {
     /// The premium bake in it (ADR 0072).
     private final PremiumAssets premium = assets.map(found -> PremiumAssets.in(found.root())).orElse(PremiumAssets.NONE);
     private PremiumCards videos = PremiumCards.NONE;
+    /// The boards' pictures (ADR 0117), made at the first match.
+    private BoardArtProvider boardArt;
     /// The window's host, from [#start] on: what Exit closes.
     private Optional<Host> host = Optional.empty();
     /// Logs the window going in and out of fullscreen.
@@ -204,6 +211,33 @@ public final class GwentApp implements Application {
                     FaceAssets.PROPERTY, FaceAssets.ENVIRONMENT);
         }
         return FaceCache.of(new FaceComposer(assets, premium::placeholderStill), id -> data.pool().find(id));
+    }
+
+    /// The boards' pictures (ADR 0117): the art set's when it is there, decoded on two daemon threads;
+    /// else every match is on the blockout.
+    BoardArtProvider boards() {
+        if (boardArt == null) {
+            boardArt = locateBoards();
+        }
+        return boardArt;
+    }
+
+    private static BoardArtProvider locateBoards() {
+        try {
+            var manifest = BoardArtManifest.locate();
+            if (manifest.isEmpty()) {
+                LOG.info("no board art (-D{}, {} or ./assets-local/game): every match is on the blockout board",
+                        BoardArtManifest.PROPERTY, BoardArtManifest.ENVIRONMENT);
+                return BoardArtProvider.NONE;
+            }
+            LOG.info("board art at {}: {} boards", manifest.get().root(), manifest.get().boards().size());
+            return new BoardArtLoader(manifest.get(), Executors.newFixedThreadPool(2,
+                    Thread.ofPlatform().daemon().priority(Thread.NORM_PRIORITY - 1).name("board-art-", 0).factory()),
+                    failure -> LOG.warn("cannot read a board's art: {}", failure.getMessage()));
+        } catch (IOException | RuntimeException e) {
+            LOG.warn("cannot read the board art's manifest: {}; every match is on the blockout board", e.getMessage());
+            return BoardArtProvider.NONE;
+        }
     }
 
     /// The premium cards' videos (ADR 0072): the bake's board streams, as many at once as the quality
@@ -327,7 +361,7 @@ public final class GwentApp implements Application {
         var tokens = ColorTokens.bundled();
         return new MatchScreen(newMatch, AiRunner.background(options.aiPace()), LabelInks.of(tokens),
                 OverlayInks.of(tokens), MotionTokens.bundled().withSpeed(options.speed(settings().load())), settings(),
-                this::cardNames, faces, quality(), videos, leave, Optional.of(this::exit), save);
+                this::cardNames, faces, quality(), videos, boards(), leave, Optional.of(this::exit), save);
     }
 
     @Override

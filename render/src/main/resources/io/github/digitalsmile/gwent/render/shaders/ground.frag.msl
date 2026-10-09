@@ -1,0 +1,292 @@
+#pragma clang diagnostic ignored "-Wmissing-prototypes"
+
+#include <metal_stdlib>
+#include <simd/simd.h>
+
+using namespace metal;
+
+template <typename T>
+static inline depth2d<T> spvDepthCast(texture2d<T> t)
+{
+    return reinterpret_cast<thread const depth2d<T> &>(t);
+}
+
+template <typename T>
+static inline depth2d_array<T> spvDepthCast(texture2d_array<T> t)
+{
+    return reinterpret_cast<thread const depth2d_array<T> &>(t);
+}
+
+template <typename T>
+static inline depthcube<T> spvDepthCast(texturecube<T> t)
+{
+    return reinterpret_cast<thread const depthcube<T> &>(t);
+}
+
+template <typename T>
+static inline depthcube_array<T> spvDepthCast(texturecube_array<T> t)
+{
+    return reinterpret_cast<thread const depthcube_array<T> &>(t);
+}
+
+struct Rig
+{
+    float4 toKey;
+    float4 key;
+    float4 sky;
+    float4 ground;
+    float4 toRim;
+    float4 rim;
+    float4 eye;
+    float4x4 lightViewProjection;
+    float4 shadow;
+    float4 points;
+    float4 pointPosition[8];
+    float4 pointColour[8];
+};
+
+struct type_Board
+{
+    Rig rig;
+    float4 lanes;
+    float4 extent;
+    float4 weather[4];
+};
+
+struct main0_out
+{
+    float4 out_var_SV_Target0 [[color(0)]];
+};
+
+struct main0_in
+{
+    float3 in_var_TEXCOORD0 [[user(locn0)]];
+    float2 in_var_TEXCOORD1 [[user(locn1)]];
+    float in_var_TEXCOORD2 [[user(locn2), flat]];
+};
+
+fragment main0_out main0(main0_in in [[stage_in]], constant type_Board& Board [[buffer(0)]], texture2d<float> plate [[texture(0)]], texture2d<float> plateNormal [[texture(1)]], texture2d<float> shadowMap [[texture(2)]], sampler plateSmplr [[sampler(0)]], sampler plateNormalSmplr [[sampler(1)]], sampler shadowMapSmplr [[sampler(2)]])
+{
+    main0_out out = {};
+    float3 _147 = (plateNormal.sample(plateNormalSmplr, in.in_var_TEXCOORD1).xyz * 2.0) - float3(1.0);
+    float2 _149 = _147.xy * 0.60000002384185791015625;
+    float3 _166;
+    float3 _169;
+    float _171;
+    float3 _173;
+    _166 = plate.sample(plateSmplr, in.in_var_TEXCOORD1).xyz;
+    _169 = fast::normalize(float3(in.in_var_TEXCOORD2 * _149.x, _147.z, (-in.in_var_TEXCOORD2) * _149.y));
+    _171 = 0.0;
+    _173 = float3(0.0);
+    float3 _167;
+    float3 _170;
+    float _172;
+    float3 _174;
+    for (int _175 = 0; _175 < 4; _166 = _167, _169 = _170, _171 = _172, _173 = _174, _175++)
+    {
+        if (Board.weather[_175].x < 0.5)
+        {
+            _167 = _166;
+            _170 = _169;
+            _172 = _171;
+            _174 = _173;
+            continue;
+        }
+        float _207 = ((1.0 - smoothstep(Board.lanes.w - 0.100000001490116119384765625, Board.lanes.w + 0.1500000059604644775390625, abs(in.in_var_TEXCOORD0.x))) * (1.0 - smoothstep(Board.lanes.z - 0.0500000007450580596923828125, Board.lanes.z + 0.119999997317790985107421875, abs(in.in_var_TEXCOORD0.z - Board.weather[_175].w)))) * Board.weather[_175].y;
+        if (_207 <= 0.0)
+        {
+            _167 = _166;
+            _170 = _169;
+            _172 = _171;
+            _174 = _173;
+            continue;
+        }
+        float2 _211 = in.in_var_TEXCOORD0.xz * 4.0;
+        float2 _212 = floor(_211);
+        float2 _213 = fract(_211);
+        float2 _217 = (_213 * _213) * (float2(3.0) - (_213 * 2.0));
+        float _227 = _217.x;
+        float2 _243 = in.in_var_TEXCOORD0.xz * 13.0;
+        float2 _244 = floor(_243);
+        float2 _245 = fract(_243);
+        float2 _249 = (_245 * _245) * (float2(3.0) - (_245 * 2.0));
+        float _259 = _249.x;
+        float _275 = (mix(mix(fract(sin(dot(_212, float2(127.09999847412109375, 311.70001220703125))) * 43758.546875), fract(sin(dot(_212 + float2(1.0, 0.0), float2(127.09999847412109375, 311.70001220703125))) * 43758.546875), _227), mix(fract(sin(dot(_212 + float2(0.0, 1.0), float2(127.09999847412109375, 311.70001220703125))) * 43758.546875), fract(sin(dot(_212 + float2(1.0), float2(127.09999847412109375, 311.70001220703125))) * 43758.546875), _227), _217.y) * 0.60000002384185791015625) + (mix(mix(fract(sin(dot(_244, float2(127.09999847412109375, 311.70001220703125))) * 43758.546875), fract(sin(dot(_244 + float2(1.0, 0.0), float2(127.09999847412109375, 311.70001220703125))) * 43758.546875), _259), mix(fract(sin(dot(_244 + float2(0.0, 1.0), float2(127.09999847412109375, 311.70001220703125))) * 43758.546875), fract(sin(dot(_244 + float2(1.0), float2(127.09999847412109375, 311.70001220703125))) * 43758.546875), _259), _249.y) * 0.4000000059604644775390625);
+        float3 _535;
+        float3 _536;
+        float _537;
+        float3 _538;
+        if (Board.weather[_175].x < 1.5)
+        {
+            float _286 = _207 * smoothstep(_275 - 0.0500000007450580596923828125, _275 + 0.0500000007450580596923828125, fast::clamp(Board.weather[_175].z * 0.4000000059604644775390625, 0.0, 1.0) * 0.85000002384185791015625);
+            float2 _287 = in.in_var_TEXCOORD0.xz * 31.0;
+            float2 _288 = floor(_287);
+            float2 _289 = fract(_287);
+            float2 _293 = (_289 * _289) * (float2(3.0) - (_289 * 2.0));
+            float _303 = _293.x;
+            _535 = mix(_166, float3(0.62000000476837158203125, 0.7200000286102294921875, 0.819999992847442626953125) * (0.85000002384185791015625 + (0.300000011920928955078125 * mix(mix(fract(sin(dot(_288, float2(127.09999847412109375, 311.70001220703125))) * 43758.546875), fract(sin(dot(_288 + float2(1.0, 0.0), float2(127.09999847412109375, 311.70001220703125))) * 43758.546875), _303), mix(fract(sin(dot(_288 + float2(0.0, 1.0), float2(127.09999847412109375, 311.70001220703125))) * 43758.546875), fract(sin(dot(_288 + float2(1.0), float2(127.09999847412109375, 311.70001220703125))) * 43758.546875), _303), _293.y))), float3(_286 * 0.64999997615814208984375));
+            _536 = _169;
+            _537 = precise::max(_171, 0.5 * _286);
+            _538 = _173;
+        }
+        else
+        {
+            float3 _531;
+            float3 _532;
+            float _533;
+            float3 _534;
+            if (Board.weather[_175].x < 2.5)
+            {
+                _531 = mix(_166, (_166 * 0.819999992847442626953125) + float3(0.039999999105930328369140625), float3(_207 * 0.5));
+                _532 = _169;
+                _533 = _171;
+                _534 = _173;
+            }
+            else
+            {
+                float3 _527;
+                float3 _528;
+                float _529;
+                float3 _530;
+                if (Board.weather[_175].x < 4.5)
+                {
+                    float2 _345 = floor(in.in_var_TEXCOORD0.xz * 2.5);
+                    float3 _347;
+                    _347 = float3(0.0);
+                    float3 _348;
+                    for (int _350 = 0; _350 < 2; _347 = _348, _350++)
+                    {
+                        float _355 = float(_350);
+                        float _364 = (Board.rig.eye.w * 1.39999997615814208984375) + fract(sin(dot(_345 + float2(_355 * 7.099999904632568359375), float2(127.09999847412109375, 311.70001220703125))) * 43758.546875);
+                        float _365 = floor(_364);
+                        float _366 = fract(_364);
+                        float2 _371 = float2(_355);
+                        float2 _389 = in.in_var_TEXCOORD0.xz - (((_345 + float2(0.20000000298023223876953125)) + (float2(fract(sin(dot((_345 + float2(_365 * 1.2999999523162841796875)) + _371, float2(127.09999847412109375, 311.70001220703125))) * 43758.546875), fract(sin(dot((_345 + float2(_365 * 2.900000095367431640625)) + _371, float2(127.09999847412109375, 311.70001220703125))) * 43758.546875)) * 0.60000002384185791015625)) * float2(0.4000000059604644775390625));
+                        float _390 = length(_389);
+                        float _392 = _390 - (_366 * 0.25);
+                        float2 _409;
+                        if (_390 > 9.9999997473787516355514526367188e-05)
+                        {
+                            _409 = (_389 / float2(_390)) * (((_392 * (-5000.0)) * (exp(((-_392) * _392) * 2500.0) * (1.0 - _366))) * 0.006000000052154064178466796875);
+                        }
+                        else
+                        {
+                            _409 = float2(0.0);
+                        }
+                        float2 _411 = _347.yz + _409;
+                        _348 = float3(_347.x, _411.x, _411.y);
+                    }
+                    _527 = mix(_166, _166 * 0.550000011920928955078125, float3(_207));
+                    _528 = fast::normalize(_169 + (float3(-_347.y, 0.0, -_347.z) * _207));
+                    _529 = precise::max(_171, 0.64999997615814208984375 * _207);
+                    _530 = _173;
+                }
+                else
+                {
+                    float3 _525;
+                    float3 _526;
+                    if (Board.weather[_175].x < 5.5)
+                    {
+                        float2 _427 = in.in_var_TEXCOORD0.xz * 2.2000000476837158203125;
+                        float2 _428 = floor(_427);
+                        float2 _429 = fract(_427);
+                        float2 _433 = (_429 * _429) * (float2(3.0) - (_429 * 2.0));
+                        float _443 = _433.x;
+                        float2 _459 = in.in_var_TEXCOORD0.xz * 7.0;
+                        float2 _460 = floor(_459);
+                        float2 _461 = fract(_459);
+                        float2 _465 = (_461 * _461) * (float2(3.0) - (_461 * 2.0));
+                        float _475 = _465.x;
+                        float _491 = (mix(mix(fract(sin(dot(_428, float2(127.09999847412109375, 311.70001220703125))) * 43758.546875), fract(sin(dot(_428 + float2(1.0, 0.0), float2(127.09999847412109375, 311.70001220703125))) * 43758.546875), _443), mix(fract(sin(dot(_428 + float2(0.0, 1.0), float2(127.09999847412109375, 311.70001220703125))) * 43758.546875), fract(sin(dot(_428 + float2(1.0), float2(127.09999847412109375, 311.70001220703125))) * 43758.546875), _443), _433.y) * 0.699999988079071044921875) + (mix(mix(fract(sin(dot(_460, float2(127.09999847412109375, 311.70001220703125))) * 43758.546875), fract(sin(dot(_460 + float2(1.0, 0.0), float2(127.09999847412109375, 311.70001220703125))) * 43758.546875), _475), mix(fract(sin(dot(_460 + float2(0.0, 1.0), float2(127.09999847412109375, 311.70001220703125))) * 43758.546875), fract(sin(dot(_460 + float2(1.0), float2(127.09999847412109375, 311.70001220703125))) * 43758.546875), _475), _465.y) * 0.300000011920928955078125);
+                        _525 = mix(_166, float3(0.2199999988079071044921875, 0.07999999821186065673828125, 0.0500000007450580596923828125), float3(_207 * 0.449999988079071044921875));
+                        _526 = _173 + (((float3(0.89999997615814208984375, 0.180000007152557373046875, 0.039999999105930328369140625) * (smoothstep(0.48500001430511474609375, 0.5, _491) * (1.0 - smoothstep(0.5, 0.51499998569488525390625, _491)))) * _207) * (0.60000002384185791015625 + (0.4000000059604644775390625 * sin((Board.rig.eye.w * 2.0) + in.in_var_TEXCOORD0.x))));
+                    }
+                    else
+                    {
+                        float3 _523;
+                        float3 _524;
+                        if (Board.weather[_175].x < 6.5)
+                        {
+                            _523 = mix(_166, float3(0.20000000298023223876953125, 0.3400000035762786865234375, 0.119999997317790985107421875), float3(_207 * 0.3499999940395355224609375));
+                            _524 = _173;
+                        }
+                        else
+                        {
+                            _523 = mix(_166, float3(0.23999999463558197021484375, 0.02999999932944774627685546875, 0.039999999105930328369140625), float3(_207 * 0.5));
+                            _524 = _173 + (((float3(0.449999988079071044921875, 0.0199999995529651641845703125, 0.039999999105930328369140625) * _207) * 0.25) * (0.800000011920928955078125 + (0.20000000298023223876953125 * sin(Board.rig.eye.w * 0.699999988079071044921875))));
+                        }
+                        _525 = _523;
+                        _526 = _524;
+                    }
+                    _527 = _525;
+                    _528 = _169;
+                    _529 = _171;
+                    _530 = _526;
+                }
+                _531 = _527;
+                _532 = _528;
+                _533 = _529;
+                _534 = _530;
+            }
+            _535 = _531;
+            _536 = _532;
+            _537 = _533;
+            _538 = _534;
+        }
+        _167 = _535;
+        _170 = _536;
+        _172 = _537;
+        _174 = _538;
+    }
+    float2 _543 = abs(in.in_var_TEXCOORD0.xz) / Board.extent.xy;
+    float3 _555 = fast::normalize(Board.rig.eye.xyz - in.in_var_TEXCOORD0);
+    float _658;
+    do
+    {
+        float4 _580 = float4(in.in_var_TEXCOORD0, 1.0) * Board.rig.lightViewProjection;
+        float3 _584 = _580.xyz / float3(_580.w);
+        float2 _591 = float2((_584.x * 0.5) + 0.5, 0.5 - (_584.y * 0.5));
+        bool _599;
+        if (!any(_591 < float2(0.0)))
+        {
+            _599 = any(_591 > float2(1.0));
+        }
+        else
+        {
+            _599 = true;
+        }
+        bool _605;
+        if (!_599)
+        {
+            _605 = _584.z > 1.0;
+        }
+        else
+        {
+            _605 = true;
+        }
+        if (_605)
+        {
+            _658 = 1.0;
+            break;
+        }
+        float _610 = _584.z - Board.rig.shadow.y;
+        _658 = mix(1.0 - Board.rig.shadow.z, 1.0, ((((((((spvDepthCast(shadowMap).sample_compare(shadowMapSmplr, (_591 + (float2(-1.0) * Board.rig.shadow.x)), _610, level(0.0)) + spvDepthCast(shadowMap).sample_compare(shadowMapSmplr, (_591 + (float2(0.0, -1.0) * Board.rig.shadow.x)), _610, level(0.0))) + spvDepthCast(shadowMap).sample_compare(shadowMapSmplr, (_591 + (float2(1.0, -1.0) * Board.rig.shadow.x)), _610, level(0.0))) + spvDepthCast(shadowMap).sample_compare(shadowMapSmplr, (_591 + (float2(-1.0, 0.0) * Board.rig.shadow.x)), _610, level(0.0))) + spvDepthCast(shadowMap).sample_compare(shadowMapSmplr, _591, _610, level(0.0))) + spvDepthCast(shadowMap).sample_compare(shadowMapSmplr, (_591 + (float2(1.0, 0.0) * Board.rig.shadow.x)), _610, level(0.0))) + spvDepthCast(shadowMap).sample_compare(shadowMapSmplr, (_591 + (float2(-1.0, 1.0) * Board.rig.shadow.x)), _610, level(0.0))) + spvDepthCast(shadowMap).sample_compare(shadowMapSmplr, (_591 + (float2(0.0, 1.0) * Board.rig.shadow.x)), _610, level(0.0))) + spvDepthCast(shadowMap).sample_compare(shadowMapSmplr, (_591 + (float2(1.0) * Board.rig.shadow.x)), _610, level(0.0))) * 0.111111111938953399658203125);
+        break;
+    } while(false);
+    int _660 = int(Board.rig.points.x);
+    float3 _662;
+    _662 = float3(0.0);
+    for (int _665 = 0; _665 < _660; )
+    {
+        float3 _672 = Board.rig.pointPosition[_665].xyz - in.in_var_TEXCOORD0;
+        float _673 = length(_672);
+        float _678 = fast::clamp(1.0 - (_673 / Board.rig.pointPosition[_665].w), 0.0, 1.0);
+        float3 _681 = _672 / float3(precise::max(_673, 9.9999997473787516355514526367188e-05));
+        _662 += ((Board.rig.pointColour[_665].xyz * (_678 * _678)) * ((_166 * fast::clamp(dot(_169, _681), 0.0, 1.0)) + float3(_171 * powr(fast::clamp(dot(_169, fast::normalize(_681 + _555)), 0.0, 1.0), 32.0))));
+        _665++;
+        continue;
+    }
+    out.out_var_SV_Target0 = float4(precise::max((((((_166 * (mix(Board.rig.ground.xyz, Board.rig.sky.xyz, float3((_169.y * 0.5) + 0.5)) + (Board.rig.key.xyz * (fast::clamp(dot(_169, Board.rig.toKey.xyz), 0.0, 1.0) * _658)))) + (Board.rig.key.xyz * ((powr(fast::clamp(dot(_169, fast::normalize(Board.rig.toKey.xyz + _555)), 0.0, 1.0), 48.0) * _171) * _658))) + (Board.rig.rim.xyz * (powr(1.0 - fast::clamp(dot(_169, _555), 0.0, 1.0), 4.0) * fast::clamp(dot(_169, Board.rig.toRim.xyz), 0.0, 1.0)))) + _662) + _173) * (1.0 - (fast::clamp(precise::max(_543.x, _543.y) - 0.699999988079071044921875, 0.0, 1.0) * 1.16666662693023681640625)), float3(0.0)), 1.0);
+    return out;
+}
+

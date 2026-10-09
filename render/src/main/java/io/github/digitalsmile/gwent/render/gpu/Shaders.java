@@ -15,6 +15,11 @@ public enum Shaders {
     CARD_FRAGMENT("card.frag", ShaderStage.FRAGMENT, 3, 1),
     BOARD_VERTEX("board.vert", ShaderStage.VERTEX, 0, 1),
     BOARD_FRAGMENT("board.frag", ShaderStage.FRAGMENT, 1, 1),
+    /// A board's ground plate and rail (ADR 0117): the picture, its normal map and the shadow map.
+    GROUND_VERTEX("ground.vert", ShaderStage.VERTEX, 0, 1),
+    GROUND_FRAGMENT("ground.frag", ShaderStage.FRAGMENT, 3, 1),
+    RAIL_VERTEX("rail.vert", ShaderStage.VERTEX, 0, 1),
+    RAIL_FRAGMENT("rail.frag", ShaderStage.FRAGMENT, 3, 1),
     PROP_VERTEX("prop.vert", ShaderStage.VERTEX, 0, 1),
     PROP_FRAGMENT("prop.frag", ShaderStage.FRAGMENT, 1, 1),
     SIGN_VERTEX("sign.vert", ShaderStage.VERTEX, 0, 1),

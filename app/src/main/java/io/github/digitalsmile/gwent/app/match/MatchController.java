@@ -20,8 +20,10 @@ import io.github.digitalsmile.gwent.app.match.inspect.CardDetails;
 import io.github.digitalsmile.gwent.app.match.inspect.Inspector;
 import io.github.digitalsmile.gwent.app.match.pick.Pick;
 import io.github.digitalsmile.gwent.app.match.pick.Picks;
+import io.github.digitalsmile.gwent.app.match.table.MatchBoards;
 import io.github.digitalsmile.gwent.app.match.view.MatchProjection;
 import io.github.digitalsmile.gwent.app.match.view.TableSide;
+import io.github.digitalsmile.gwent.render.board.art.TableBoards;
 import io.github.digitalsmile.gwent.render.card.CardLook;
 import io.github.digitalsmile.gwent.rules.action.Action;
 import io.github.digitalsmile.gwent.rules.engine.IllegalActionException;
@@ -110,6 +112,11 @@ public final class MatchController {
     public void looks(CardLooks looks) {
         this.looks = Objects.requireNonNull(looks, "looks");
         refresh();
+    }
+
+    /// The boards this match is drawn on (ADR 0117): the human's deck's half near.
+    public TableBoards boards() {
+        return MatchBoards.of(session.snapshot(), MatchSession.HUMAN);
     }
 
     /// The composed faces this match can show, the soonest needed first: both sides' backs, the
