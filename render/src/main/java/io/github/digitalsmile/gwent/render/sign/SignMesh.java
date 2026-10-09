@@ -12,13 +12,16 @@ import java.util.Map;
 /// The shapes of the board's signs (ADR 0056) in one vertex buffer: prisms extruded from an outline
 /// on the table, each a range of vertices.
 ///
-/// Each vertex is a position, a normal and a paint slot (0, 1 or 2: which of an instance's three
-/// paints colours it), seven floats ([#STRIDE] bytes). Shapes are unit-sized: an instance's model
+/// Each vertex is a position, a normal, a paint slot (0, 1 or 2: which of an instance's three
+/// paints colours it), a picture's u and v, and which of an instance's two pictures it wears (0 the
+/// top's, 1 the bottom's, -1 none; ADR 0119): ten floats ([#STRIDE] bytes). A top's u and v span its
+/// outline's bounds, so a table object's picture, trimmed to its ink, fills the face; a coin's bottom
+/// is mirrored so its picture reads right once the coin has turned over. Shapes are unit-sized: an instance's model
 /// matrix scales them uniformly, so their normals stay true. Triangles are counter-clockwise seen
 /// from outside; x is across the table and -z away from the viewer, as on the board.
 public final class SignMesh {
 
-    public static final int STRIDE = 28;
+    public static final int STRIDE = 40;
     static final int FLOATS = STRIDE / Float.BYTES;
     static final int SEGMENTS = 40;
 
@@ -34,6 +37,12 @@ public final class SignMesh {
     static final float CROWN_THICKNESS = 0.22f;
     /// The coin's half thickness: it is centred on its origin, so it can turn over in place.
     static final float COIN_HALF = 0.11f;
+    /// The crown sprite's height over its half-width: the crown pictures' 332 by 512.
+    static final float SPRITE_HEIGHT = 2 * 332 / 512f;
+    /// Picture faces.
+    static final int TOP = 0;
+    static final int BOTTOM = 1;
+    static final int NO_PICTURE = -1;
     /// The coin's glow ring, around a coin of radius 1.
     static final float RING_INNER = 1.06f;
     static final float RING_OUTER = 1.32f;
@@ -75,6 +84,7 @@ public final class SignMesh {
             case TILE -> TILE_THICKNESS;
             case DIAMOND -> DIAMOND_THICKNESS;
             case CROWN -> CROWN_THICKNESS * 1.3f;
+            case SPRITE -> 0;
         };
     }
 
@@ -91,13 +101,14 @@ public final class SignMesh {
         for (var shape : SignShape.values()) {
             int first = out.size() / FLOATS;
             switch (shape) {
-                case COIN -> prism(out, circle(1, SEGMENTS), -COIN_HALF, COIN_HALF, A, C, B, true);
+                case COIN -> prism(out, circle(1, SEGMENTS), -COIN_HALF, COIN_HALF, A, C, B, true, BOTTOM);
                 case RING -> ring(out, RING_INNER, RING_OUTER, A);
-                case PLATE -> prism(out, roundedRect(1, 0.62f, 0.28f), 0, PLATE_THICKNESS, A, B, B, false);
-                case TILE -> prism(out, circle(1, 8), 0, TILE_THICKNESS, A, B, B, false);
+                case PLATE -> prism(out, roundedRect(1, 0.62f, 0.28f), 0, PLATE_THICKNESS, A, B, B, false, NO_PICTURE);
+                case TILE -> prism(out, circle(1, 8), 0, TILE_THICKNESS, A, B, B, false, NO_PICTURE);
                 case DIAMOND -> prism(out, List.of(new Point(0, 1), new Point(1, 0), new Point(0, -1), new Point(-1, 0)),
-                        0, DIAMOND_THICKNESS, A, B, B, false);
+                        0, DIAMOND_THICKNESS, A, B, B, false, NO_PICTURE);
                 case CROWN -> crown(out);
+                case SPRITE -> sprite(out);
             }
             ranges.put(shape, new Range(first, out.size() / FLOATS - first));
         }
@@ -114,16 +125,19 @@ public final class SignMesh {
     private static void crown(List<Float> out) {
         float base = 0.35f;
         float t = CROWN_THICKNESS;
-        prism(out, List.of(new Point(-1, base), new Point(0, base), new Point(-1, -0.65f)), 0, t, A, A, A, false);
-        prism(out, List.of(new Point(-0.55f, base), new Point(0.55f, base), new Point(0, -0.85f)), 0, t, A, A, A, false);
-        prism(out, List.of(new Point(0, base), new Point(1, base), new Point(1, -0.65f)), 0, t, A, A, A, false);
+        prism(out, List.of(new Point(-1, base), new Point(0, base), new Point(-1, -0.65f)),
+                0, t, A, A, A, false, NO_PICTURE, NO_PICTURE);
+        prism(out, List.of(new Point(-0.55f, base), new Point(0.55f, base), new Point(0, -0.85f)),
+                0, t, A, A, A, false, NO_PICTURE, NO_PICTURE);
+        prism(out, List.of(new Point(0, base), new Point(1, base), new Point(1, -0.65f)),
+                0, t, A, A, A, false, NO_PICTURE, NO_PICTURE);
         prism(out, List.of(new Point(-1, 0.8f), new Point(1, 0.8f), new Point(1, base), new Point(-1, base)), 0, t * 1.15f,
-                B, B, B, false);
+                B, B, B, false, NO_PICTURE, NO_PICTURE);
         var gem = new ArrayList<Point>();
         for (var point : circle(0.2f, 6)) {
             gem.add(new Point(point.x(), point.z() + 0.57f));
         }
-        prism(out, gem, 0, t * 1.3f, C, C, C, false);
+        prism(out, gem, 0, t * 1.3f, C, C, C, false, NO_PICTURE, NO_PICTURE);
     }
 
     /// `count` points on a circle of `radius`, counter-clockwise seen from above.
@@ -152,11 +166,29 @@ public final class SignMesh {
         return points;
     }
 
-    /// The convex `outline` (counter-clockwise seen from above) extruded from `y0` to `y1`: its top in
-    /// paint `top`, its sides in `side`, its bottom in `bottom`; `smooth` sides take the normal of a
-    /// circle.
+    /// A table object's prism: its top wears the instance's top picture, its bottom `bottomPicture`.
     static void prism(List<Float> out, List<Point> outline, float y0, float y1, int top, int side, int bottom,
-                      boolean smooth) {
+                      boolean smooth, int bottomPicture) {
+        prism(out, outline, y0, y1, top, side, bottom, smooth, TOP, bottomPicture);
+    }
+
+    /// The convex `outline` (counter-clockwise seen from above) extruded from `y0` to `y1`: its top in
+    /// paint `top` and picture `topPicture`, its sides in `side`, its bottom in `bottom` and picture
+    /// `bottomPicture`; `smooth` sides take the normal of a circle. A face's u and v span the
+    /// outline's bounds, the bottom's mirrored in v.
+    static void prism(List<Float> out, List<Point> outline, float y0, float y1, int top, int side, int bottom,
+                      boolean smooth, int topPicture, int bottomPicture) {
+        float minX = Float.MAX_VALUE;
+        float maxX = -Float.MAX_VALUE;
+        float minZ = Float.MAX_VALUE;
+        float maxZ = -Float.MAX_VALUE;
+        for (var point : outline) {
+            minX = Math.min(minX, point.x());
+            maxX = Math.max(maxX, point.x());
+            minZ = Math.min(minZ, point.z());
+            maxZ = Math.max(maxZ, point.z());
+        }
+        var bounds = new float[]{minX, maxX - minX, minZ, maxZ - minZ};
         float cx = 0;
         float cz = 0;
         for (var point : outline) {
@@ -168,13 +200,13 @@ public final class SignMesh {
         for (int i = 0; i < outline.size(); i++) {
             var a = outline.get(i);
             var b = outline.get((i + 1) % outline.size());
-            vertex(out, centreTop, Vec3.UP, top);
-            vertex(out, new Vec3(a.x(), y1, a.z()), Vec3.UP, top);
-            vertex(out, new Vec3(b.x(), y1, b.z()), Vec3.UP, top);
+            face(out, centreTop, Vec3.UP, top, bounds, topPicture, false);
+            face(out, new Vec3(a.x(), y1, a.z()), Vec3.UP, top, bounds, topPicture, false);
+            face(out, new Vec3(b.x(), y1, b.z()), Vec3.UP, top, bounds, topPicture, false);
             var down = new Vec3(0, -1, 0);
-            vertex(out, centreBottom, down, bottom);
-            vertex(out, new Vec3(b.x(), y0, b.z()), down, bottom);
-            vertex(out, new Vec3(a.x(), y0, a.z()), down, bottom);
+            face(out, centreBottom, down, bottom, bounds, bottomPicture, true);
+            face(out, new Vec3(b.x(), y0, b.z()), down, bottom, bounds, bottomPicture, true);
+            face(out, new Vec3(a.x(), y0, a.z()), down, bottom, bounds, bottomPicture, true);
             float dx = b.x() - a.x();
             float dz = b.z() - a.z();
             var flat = new Vec3(-dz, 0, dx).normalized();
@@ -209,7 +241,32 @@ public final class SignMesh {
         }
     }
 
+    /// A picture standing upright on its base at y = 0, facing +z: [#SPRITE_HEIGHT] tall, 2 wide,
+    /// in paint A with the top picture.
+    private static void sprite(List<Float> out) {
+        var a = new Vec3(-1, 0, 0);
+        var b = new Vec3(1, 0, 0);
+        var c = new Vec3(1, SPRITE_HEIGHT, 0);
+        var d = new Vec3(-1, SPRITE_HEIGHT, 0);
+        var facing = new Vec3(0, 0, 1);
+        for (var corner : new Vec3[]{a, b, c, a, c, d}) {
+            vertex(out, corner, facing, A, (corner.x() + 1) / 2, 1 - corner.y() / SPRITE_HEIGHT, TOP);
+        }
+    }
+
+    /// A vertex of a top or bottom face, its u and v from `bounds` (min x, width, min z, depth).
+    private static void face(List<Float> out, Vec3 position, Vec3 normal, int slot, float[] bounds, int picture,
+                             boolean mirrored) {
+        float u = (position.x() - bounds[0]) / bounds[1];
+        float v = (position.z() - bounds[2]) / bounds[3];
+        vertex(out, position, normal, slot, u, mirrored ? 1 - v : v, picture);
+    }
+
     private static void vertex(List<Float> out, Vec3 position, Vec3 normal, int slot) {
+        vertex(out, position, normal, slot, 0, 0, NO_PICTURE);
+    }
+
+    private static void vertex(List<Float> out, Vec3 position, Vec3 normal, int slot, float u, float v, int picture) {
         out.add(position.x());
         out.add(position.y());
         out.add(position.z());
@@ -217,5 +274,8 @@ public final class SignMesh {
         out.add(normal.y());
         out.add(normal.z());
         out.add((float) slot);
+        out.add(u);
+        out.add(v);
+        out.add((float) picture);
     }
 }

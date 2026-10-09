@@ -1,5 +1,6 @@
 package io.github.digitalsmile.gwent.render.board.art;
 
+import java.util.List;
 import java.util.Optional;
 
 /// Where the renderer gets the boards' pictures (ADR 0117), as it gets the cards' faces from a
@@ -33,4 +34,11 @@ public interface BoardArtProvider {
 
     /// Whether `key` has pictures to decode at all.
     boolean has(BoardKey key);
+
+    /// The table objects' pictures (ADR 0119), one per [TablePicture] in its order, each
+    /// [TablePicture#SIZE] square, when they are decoded; empty while they are not, or when there are
+    /// none. Asking starts the decoding. None by default.
+    default Optional<List<BoardPicture>> table() {
+        return Optional.empty();
+    }
 }

@@ -7,6 +7,12 @@ import dev.goldberry.offscreen.Offscreen;
 import io.github.digitalsmile.gwent.render.board.BoardLayout;
 import io.github.digitalsmile.gwent.render.board.Lane;
 import io.github.digitalsmile.gwent.render.board.Pile;
+import io.github.digitalsmile.gwent.render.board.art.BoardArtProvider;
+import io.github.digitalsmile.gwent.render.board.art.BoardKey;
+import io.github.digitalsmile.gwent.render.board.art.BoardPicture;
+import io.github.digitalsmile.gwent.render.board.art.BoardPictures;
+import io.github.digitalsmile.gwent.render.board.art.TableBoards;
+import io.github.digitalsmile.gwent.render.board.art.TablePicture;
 import io.github.digitalsmile.gwent.render.face.DigitSheet;
 import io.github.digitalsmile.gwent.render.face.FaceImage;
 import io.github.digitalsmile.gwent.render.face.FaceProvider;
@@ -22,6 +28,8 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -82,6 +90,21 @@ class SignPassGpuTest {
     }
 
     @Test
+    void withTheTableObjectsTheSignsWearTheirPictures() {
+        assumeTrue(gpu != null, "no GPU device");
+        var coin = BoardLayout.camera().screen(SignArrangement.coinAt().plus(new Vec3(0, 0.03f, 0)), ASPECT);
+        var pictured = render(SIGNS, digits(), pictures());
+        int top = pictured.argb((int) (coin.x() * WIDTH), (int) (coin.y() * HEIGHT));
+        assertTrue(green(top) > 2 * red(top) && green(top) > 2 * blue(top), "the coin's picture, green: "
+                + Integer.toHexString(top));
+        var theirs = new TableSigns(SIGNS.near(), SIGNS.far(), Optional.of(Side.FAR), 1, Map.of(), Map.of());
+        int bottom = render(theirs, FaceProvider.NONE, pictures()).argb((int) (coin.x() * WIDTH), (int) (coin.y() * HEIGHT));
+        assertTrue(red(bottom) > 2 * green(bottom) && blue(bottom) > 2 * green(bottom),
+                "turned over, its other face's picture, magenta: " + Integer.toHexString(bottom));
+        Golden.assertMatches("signs-pictures", pictured);
+    }
+
+    @Test
     void countsAreWrittenFromTheDigitLayer() {
         assumeTrue(gpu != null, "no GPU device");
         // A row tile's middle: the digit's white over the tile's dark ground, which shows without it.
@@ -116,12 +139,70 @@ class SignPassGpuTest {
 
     /// An empty board with `signs`.
     private static Image render(TableSigns signs, FaceProvider faces) {
+        return render(signs, faces, BoardArtProvider.NONE);
+    }
+
+    /// An empty board with `signs`, the table objects' pictures from `art`.
+    private static Image render(TableSigns signs, FaceProvider faces, BoardArtProvider art) {
         var scene = BoardScene.board(() -> 0);
         scene.cards(List.of());
         var renderer = new BoardRenderer(scene, _ -> {
         }, faces, Quality.standard());
         renderer.signs(() -> Optional.of(signs));
+        renderer.boards(art, Optional::empty);
         return Offscreen.of(WIDTH, HEIGHT).gpu(gpu.surface()).render(new Canvas3d(renderer).depth(renderer.canvasDepth()));
+    }
+
+    /// A picture of one colour per table object: the coin's near face green, its far face magenta,
+    /// the crowns white with a transparent upper half, the rest by their layer.
+    private static BoardArtProvider pictures() {
+        var list = new ArrayList<BoardPicture>();
+        for (var picture : TablePicture.values()) {
+            list.add(switch (picture) {
+                case COIN_NEAR -> BoardPicture.filled(TablePicture.SIZE, TablePicture.SIZE, 0xFF20C040);
+                case COIN_FAR -> BoardPicture.filled(TablePicture.SIZE, TablePicture.SIZE, 0xFFC020C0);
+                case CROWN_LIT, CROWN_UNLIT -> halfClear();
+                default -> BoardPicture.filled(TablePicture.SIZE, TablePicture.SIZE,
+                        0xFF000000 | 0x404040 + 0x101010 * picture.layer());
+            });
+        }
+        var table = List.copyOf(list);
+        return new BoardArtProvider() {
+            @Override
+            public Optional<BoardPictures> take(BoardKey key) {
+                return Optional.empty();
+            }
+
+            @Override
+            public void prefetch(TableBoards table) {
+            }
+
+            @Override
+            public boolean has(BoardKey key) {
+                return false;
+            }
+
+            @Override
+            public Optional<List<BoardPicture>> table() {
+                return Optional.of(table);
+            }
+        };
+    }
+
+    /// White below, transparent above (premultiplied: nothing at all).
+    private static BoardPicture halfClear() {
+        var texels = ByteBuffer.allocate(TablePicture.SIZE * TablePicture.SIZE * 4).order(ByteOrder.nativeOrder());
+        for (int y = 0; y < TablePicture.SIZE; y++) {
+            for (int x = 0; x < TablePicture.SIZE; x++) {
+                int value = y < TablePicture.SIZE / 2 ? 0 : -1;
+                texels.putInt(value);
+            }
+        }
+        return new BoardPicture(TablePicture.SIZE, TablePicture.SIZE, texels.flip());
+    }
+
+    private static int green(int argb) {
+        return argb >>> 8 & 0xFF;
     }
 
     private static int red(int argb) {

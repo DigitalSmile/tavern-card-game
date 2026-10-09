@@ -13,5 +13,7 @@ public enum SignShape {
     /// The diamond on a pile that carries its count.
     DIAMOND,
     /// A round's crown: spikes, a band and a gem.
-    CROWN
+    CROWN,
+    /// A picture standing on the table, turned to the camera: a crown painted with depth (ADR 0119).
+    SPRITE
 }

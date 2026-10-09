@@ -15,14 +15,15 @@ import java.util.Optional;
 import java.util.function.Function;
 
 /// The prepared art set's index (board-art.md, ADR 0117): `manifest.json` at the root of
-/// `assets-local/game`, every path in it relative to that folder. Only the boards are read here; a board
-/// whose four pictures are not all on disk is left out, and the table falls back to the blockout.
-/// A board in `boards[]` is read as `{key, ground: {file, normal}, frame: {file, normal, tile_units}}`;
-/// the other members are not.
+/// `assets-local/game`, every path in it relative to that folder. The boards and the table objects are read
+/// here. A board whose four pictures are not all on disk is left out, and the table falls back to the
+/// blockout. A board in `boards[]` is read as `{key, ground: {file, normal}, frame: {file, normal,
+/// tile_units}}`, a table object in `table[]` as `{key, file}` (ADR 0119); the other members are not.
 ///
 /// @param root   the folder the manifest is in
 /// @param boards the boards whose pictures are there
-public record BoardArtManifest(Path root, Map<BoardKey, BoardArt> boards) {
+/// @param table  the table objects' pictures that are there
+public record BoardArtManifest(Path root, Map<BoardKey, BoardArt> boards, Map<TablePicture, Path> table) {
 
     /// The manifest's schema this reads.
     public static final int SCHEMA = 1;
@@ -37,6 +38,17 @@ public record BoardArtManifest(Path root, Map<BoardKey, BoardArt> boards) {
     public BoardArtManifest {
         Objects.requireNonNull(root, "root");
         boards = Map.copyOf(boards);
+        table = Map.copyOf(table);
+    }
+
+    /// A manifest of boards alone.
+    public BoardArtManifest(Path root, Map<BoardKey, BoardArt> boards) {
+        this(root, boards, Map.of());
+    }
+
+    /// Whether every table object's picture is there: the signs wear them all or none.
+    public boolean hasTable() {
+        return table.size() == TablePicture.values().length;
     }
 
     public Optional<BoardArt> board(BoardKey key) {
@@ -87,7 +99,14 @@ public record BoardArtManifest(Path root, Map<BoardKey, BoardArt> boards) {
                 boards.put(key.get(), art);
             }
         }
-        return new BoardArtManifest(root, boards);
+        var table = new EnumMap<TablePicture, Path>(TablePicture.class);
+        for (var value : json.find("table").map(JsonValue::asArray).map(array -> array.values()).orElse(List.of())) {
+            var object = value.asObject();
+            var file = root.resolve(object.string("file"));
+            TablePicture.of(object.string("key")).filter(_ -> Files.isRegularFile(file))
+                    .ifPresent(picture -> table.put(picture, file));
+        }
+        return new BoardArtManifest(root, boards, table);
     }
 
     private static float number(JsonValue value) {

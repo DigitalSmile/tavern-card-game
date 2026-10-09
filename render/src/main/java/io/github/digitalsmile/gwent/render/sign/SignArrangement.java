@@ -3,6 +3,7 @@ package io.github.digitalsmile.gwent.render.sign;
 import io.github.digitalsmile.gwent.render.board.BoardLayout;
 import io.github.digitalsmile.gwent.render.board.Lane;
 import io.github.digitalsmile.gwent.render.board.Pile;
+import io.github.digitalsmile.gwent.render.board.art.TablePicture;
 import io.github.digitalsmile.gwent.render.face.DigitSheet;
 import io.github.digitalsmile.gwent.render.math.Mat4;
 import io.github.digitalsmile.gwent.render.math.Vec3;
@@ -30,6 +31,9 @@ public final class SignArrangement {
     static final float CROWN_GAP = 0.25f;
     /// How much larger a crown is while it lights up, at first.
     static final float CROWN_POP = 0.35f;
+    /// A crown sprite's half-width (ADR 0119): the picture shows its spikes in the round, so it is a
+    /// little larger than the flat crown to read as well.
+    static final float CROWN_SPRITE = 0.13f;
     static final float COIN = 0.22f;
     /// How high the coin rises as it turns over.
     static final float COIN_TOSS = 0.35f;
@@ -60,23 +64,32 @@ public final class SignArrangement {
     private SignArrangement() {
     }
 
-    /// The signs of `signs` at `seconds` on the canvas's clock; without `digits` the counts are not
-    /// written.
+    /// The signs of `signs` at `seconds` on the canvas's clock in their paints alone; without `digits`
+    /// the counts are not written.
     public static Signs of(TableSigns signs, double seconds, SignPalette palette, Optional<DigitSheet> digits) {
+        return of(signs, seconds, palette, digits, false);
+    }
+
+    /// The signs of `signs`; with `pictures` (ADR 0119) the coin, the medallions, the row tiles and
+    /// the pile diamonds wear the table objects' pictures on their tops, and the crowns are the
+    /// painted crowns standing turned to the camera.
+    public static Signs of(TableSigns signs, double seconds, SignPalette palette, Optional<DigitSheet> digits,
+                           boolean pictures) {
         Objects.requireNonNull(signs, "signs");
         var props = new ArrayList<SignProp>();
         var quads = new ArrayList<DigitQuad>();
         for (var side : Side.values()) {
-            medallion(signs, side, medallionAt(side), palette, digits, props, quads);
-            crowns(signs.side(side), crownsAt(side), palette, props);
+            medallion(signs, side, medallionAt(side), palette, digits, pictures, props, quads);
+            crowns(signs.side(side), crownsAt(side), palette, pictures, props);
         }
-        coin(signs, coinAt(), seconds, palette, props);
+        coin(signs, coinAt(), seconds, palette, pictures, props);
         for (var lane : Lane.values()) {
             if (lane.isRow()) {
                 var side = lane == Lane.PLAYER_MELEE || lane == Lane.PLAYER_RANGED ? Side.NEAR : Side.FAR;
                 var at = BoardLayout.rowTotal(lane);
                 props.add(new SignProp(SignShape.TILE, place(at, 0, TILE), Paint.of(palette.ground()),
-                        Paint.of(palette.side(side)), Paint.of(palette.side(side))));
+                        Paint.of(palette.side(side)), Paint.of(palette.side(side)),
+                        pictures ? tile(lane).layer() : TablePicture.NONE, TablePicture.NONE));
                 digits.ifPresent(sheet -> number(quads, sheet, signs.row(lane), top(at, SignShape.TILE, TILE), ROW_DIGITS,
                         Paint.of(palette.text())));
             }
@@ -85,11 +98,23 @@ public final class SignArrangement {
             int count = signs.pile(pile);
             var at = BoardLayout.pileTop(pile, count).position();
             props.add(new SignProp(SignShape.DIAMOND, place(at, 0, DIAMOND), Paint.of(palette.ground()),
-                    Paint.of(palette.edge()), Paint.of(palette.edge())));
+                    Paint.of(palette.edge()), Paint.of(palette.edge()),
+                    pictures ? TablePicture.PILE.layer() : TablePicture.NONE, TablePicture.NONE));
             digits.ifPresent(sheet -> number(quads, sheet, count, top(at, SignShape.DIAMOND, DIAMOND), PILE_DIGITS,
                     Paint.of(palette.text())));
         }
         return new Signs(props, quads);
+    }
+
+    /// The picture of `lane`'s tile: its row's emblem in its side's colour.
+    static TablePicture tile(Lane lane) {
+        return switch (lane) {
+            case PLAYER_MELEE -> TablePicture.MELEE_NEAR;
+            case PLAYER_RANGED -> TablePicture.RANGED_NEAR;
+            case OPPONENT_MELEE -> TablePicture.MELEE_FAR;
+            case OPPONENT_RANGED -> TablePicture.RANGED_FAR;
+            default -> throw new IllegalArgumentException(lane + " is not a row");
+        };
     }
 
     /// Where `side`'s medallion lies on the table: by the board, level between its rows.
@@ -110,7 +135,7 @@ public final class SignArrangement {
     /// A side's total on its medallion: a plate in the side's colour over a trim, gold and glowing
     /// while it leads. As the round's winner is decided (ADR 0059) it swells and glows, and settles.
     private static void medallion(TableSigns signs, Side side, Vec3 at, SignPalette palette, Optional<DigitSheet> digits,
-                                  List<SignProp> props, List<DigitQuad> quads) {
+                                  boolean pictures, List<SignProp> props, List<DigitQuad> quads) {
         boolean leading = signs.leading(side);
         double compare = signs.side(side).compare();
         float swell = compare < 1 ? (float) Math.sin(Math.PI * compare) : 0;
@@ -120,7 +145,9 @@ public final class SignArrangement {
         props.add(new SignProp(SignShape.PLATE, place(at, 0, size * TRIM), trim, trim, trim));
         float raised = size * TRIM * SignMesh.PLATE_THICKNESS * 0.6f;
         var plate = new Paint(palette.side(side), COMPARE_GLOW * swell / 2);
-        props.add(new SignProp(SignShape.PLATE, place(at, raised, size), plate, trim, trim));
+        var picture = side == Side.NEAR ? TablePicture.MEDALLION_NEAR : TablePicture.MEDALLION_FAR;
+        props.add(new SignProp(SignShape.PLATE, place(at, raised, size), plate, trim, trim,
+                pictures ? picture.layer() : TablePicture.NONE, TablePicture.NONE));
         var digitsPaint = leading || swell > 0 ? new Paint(palette.leading(), glow) : Paint.of(palette.trailing());
         var on = at.plus(new Vec3(0, raised + size * SignMesh.top(SignShape.PLATE) + OVER, 0));
         digits.ifPresent(sheet -> number(quads, sheet, signs.side(side).total(), on,
@@ -129,14 +156,19 @@ public final class SignArrangement {
 
     /// Two crowns side by side, lit in gold with the gem once won; the newest one won grows and glows
     /// as it lights up.
-    private static void crowns(SideSigns side, Vec3 at, SignPalette palette, List<SignProp> props) {
+    private static void crowns(SideSigns side, Vec3 at, SignPalette palette, boolean pictures, List<SignProp> props) {
         for (int i = 0; i < CROWNS; i++) {
             var centre = at.plus(new Vec3((i - (CROWNS - 1) / 2f) * CROWN_GAP, 0, 0));
             boolean lit = i < side.crowns();
             boolean igniting = lit && i == side.crowns() - 1 && side.ignite() < 1;
             float fresh = igniting ? (float) (1 - side.ignite()) : 0;
             float scale = CROWN * (1 + CROWN_POP * fresh);
-            if (lit) {
+            if (pictures) {
+                var paint = new Paint(palette.crown(), lit ? IGNITE_GLOW * fresh : 0);
+                var picture = lit ? TablePicture.CROWN_LIT : TablePicture.CROWN_UNLIT;
+                props.add(new SignProp(SignShape.SPRITE, standing(centre, CROWN_SPRITE * scale / CROWN), paint, paint,
+                        paint, picture.layer(), TablePicture.NONE));
+            } else if (lit) {
                 float glow = IGNITE_GLOW * fresh;
                 props.add(new SignProp(SignShape.CROWN, place(centre, 0, scale), new Paint(palette.crown(), glow),
                         new Paint(palette.band(), glow), new Paint(palette.gem(), glow)));
@@ -150,7 +182,8 @@ public final class SignArrangement {
     /// The coin: its top the near side's colour, its bottom the far side's, the side whose turn it is
     /// up. As a turn begins it rises and turns over; on the near side's turn the glow ring lies
     /// around it, breathing.
-    private static void coin(TableSigns signs, Vec3 at, double seconds, SignPalette palette, List<SignProp> props) {
+    private static void coin(TableSigns signs, Vec3 at, double seconds, SignPalette palette, boolean pictures,
+                             List<SignProp> props) {
         double turning = signs.turning();
         float rise = (float) (COIN_TOSS * Math.sin(Math.PI * turning));
         double up = signs.turn().map(side -> side == Side.NEAR ? 0 : Math.PI).orElse(0.0);
@@ -159,7 +192,9 @@ public final class SignArrangement {
         var model = Mat4.translation(centre).times(Mat4.rotationX(angle)).times(Mat4.scaling(COIN));
         var near = signs.turn().isPresent() ? palette.near() : palette.neutral();
         var far = signs.turn().isPresent() ? palette.far() : palette.neutral();
-        props.add(new SignProp(SignShape.COIN, model, Paint.of(near), Paint.of(far), Paint.of(palette.edge())));
+        props.add(new SignProp(SignShape.COIN, model, Paint.of(near), Paint.of(far), Paint.of(palette.edge()),
+                pictures ? TablePicture.COIN_NEAR.layer() : TablePicture.NONE,
+                pictures ? TablePicture.COIN_FAR.layer() : TablePicture.NONE));
         if (signs.turn().equals(Optional.of(Side.NEAR))) {
             float breath = (float) (0.9 + 0.35 * Math.sin(seconds * 3));
             var ring = new Paint(palette.turn(), breath);
@@ -170,6 +205,12 @@ public final class SignArrangement {
     /// The model of a shape lying at `at`, raised by `raise`, `scale` world units to its unit.
     static Mat4 place(Vec3 at, float raise, float scale) {
         return Mat4.translation(at.plus(new Vec3(0, raise, 0))).times(Mat4.scaling(scale));
+    }
+
+    /// The model of a sprite standing on `at`, `scale` world units to its unit, leaning back so it
+    /// faces the board camera, which looks down at [BoardLayout#PITCH].
+    static Mat4 standing(Vec3 at, float scale) {
+        return Mat4.translation(at).times(Mat4.rotationX(-BoardLayout.PITCH)).times(Mat4.scaling(scale));
     }
 
     /// The middle of the top of `shape` lying at `at` at `scale`, a hair over it.

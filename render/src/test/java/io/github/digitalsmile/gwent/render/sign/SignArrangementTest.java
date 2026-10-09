@@ -3,6 +3,7 @@ package io.github.digitalsmile.gwent.render.sign;
 import io.github.digitalsmile.gwent.render.board.BoardLayout;
 import io.github.digitalsmile.gwent.render.board.Lane;
 import io.github.digitalsmile.gwent.render.board.Pile;
+import io.github.digitalsmile.gwent.render.board.art.TablePicture;
 import io.github.digitalsmile.gwent.render.camera.Camera;
 import io.github.digitalsmile.gwent.render.face.DigitSheetTest;
 import io.github.digitalsmile.gwent.render.math.Vec3;
@@ -106,6 +107,42 @@ class SignArrangementTest {
         float scale = lit.model().transformDirection(new Vec3(1, 0, 0)).length();
         assertEquals(SignArrangement.CROWN * (1 + SignArrangement.CROWN_POP * 0.75f), scale, 1e-5);
         assertTrue(lit.a().glow() > 0 && lit.c().colour().equals(PALETTE.gem()));
+    }
+
+    @Test
+    void withPicturesTheSignsWearTheTableObjects() {
+        var signs = SignArrangement.of(SIGNS, 0, PALETTE, Optional.of(DigitSheetTest.sheet()), true);
+        var coin = props(signs, SignShape.COIN).getFirst();
+        assertEquals(TablePicture.COIN_NEAR.layer(), coin.top());
+        assertEquals(TablePicture.COIN_FAR.layer(), coin.bottom());
+        var plates = props(signs, SignShape.PLATE);
+        assertEquals(List.of(TablePicture.MEDALLION_NEAR.layer(), TablePicture.MEDALLION_FAR.layer()),
+                plates.stream().map(SignProp::top).filter(layer -> layer != TablePicture.NONE).toList(),
+                "each medallion its side's picture, the trims their paint");
+        var tiles = props(signs, SignShape.TILE).stream().map(SignProp::top).sorted().toList();
+        assertEquals(List.of(TablePicture.MELEE_NEAR.layer(), TablePicture.MELEE_FAR.layer(),
+                TablePicture.RANGED_NEAR.layer(), TablePicture.RANGED_FAR.layer()), tiles);
+        assertTrue(props(signs, SignShape.DIAMOND).stream().allMatch(prop -> prop.top() == TablePicture.PILE.layer()));
+        assertTrue(props(signs, SignShape.CROWN).isEmpty(), "the crowns are the painted ones");
+        var crowns = props(signs, SignShape.SPRITE);
+        assertEquals(4, crowns.size());
+        assertEquals(1, crowns.stream().filter(prop -> prop.top() == TablePicture.CROWN_LIT.layer()).count());
+        assertEquals(3, crowns.stream().filter(prop -> prop.top() == TablePicture.CROWN_UNLIT.layer()).count());
+        for (var crown : crowns) {
+            var facing = crown.model().transformDirection(new Vec3(0, 0, 1)).normalized();
+            // Screen-aligned: it faces back along the camera's view, so it is seen square wherever it stands.
+            var back = CAMERA.eye().minus(CAMERA.target()).normalized();
+            assertEquals(1, facing.dot(back), 1e-4, "a crown faces the camera");
+        }
+    }
+
+    @Test
+    void withoutPicturesNoSignWearsOne() {
+        for (var prop : arrange(SIGNS).props()) {
+            assertEquals(TablePicture.NONE, prop.top(), prop.shape().name());
+            assertEquals(TablePicture.NONE, prop.bottom(), prop.shape().name());
+            assertTrue(prop.shape() != SignShape.SPRITE);
+        }
     }
 
     @Test

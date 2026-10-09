@@ -8,6 +8,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
@@ -77,6 +78,27 @@ class BoardArtLoaderTest {
         assertEquals(before, decoded.size(), "the last asked is held");
         loader.take(all[0]);
         assertEquals(before + 4, decoded.size(), "the first was dropped, past " + BoardArtLoader.KEPT);
+    }
+
+    @Test
+    void theTableObjectsAreDecodedOnceInTheirOrder() {
+        var files = new EnumMap<TablePicture, Path>(TablePicture.class);
+        for (var picture : TablePicture.values()) {
+            files.put(picture, Path.of("table", picture.key() + ".png"));
+        }
+        var manifest = new BoardArtManifest(Path.of("."), Map.of(), files);
+        var loader = new BoardArtLoader(manifest, later, path -> picture(path),
+                path -> BoardPicture.filled(4, 4, 0xFF000000 | decoded.size()), failure -> {
+            throw new AssertionError(failure);
+        });
+        assertTrue(loader.table().isEmpty(), "asking starts the decoding");
+        assertEquals(TablePicture.values().length, queued.size());
+        run();
+        var pictures = loader.table().orElseThrow();
+        assertEquals(TablePicture.values().length, pictures.size());
+        assertSame(pictures, loader.table().orElseThrow(), "decoded once");
+        assertTrue(new BoardArtLoader(manifest(BoardKey.NILFGAARD), Runnable::run, path -> picture(path), failure -> {
+        }).table().isEmpty(), "no table without its pictures");
     }
 
     private BoardArtLoader loader(BoardArtManifest manifest, Executor executor,

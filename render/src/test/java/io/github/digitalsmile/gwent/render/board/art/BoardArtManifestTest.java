@@ -9,6 +9,7 @@ import java.nio.file.Path;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
@@ -40,6 +41,25 @@ class BoardArtManifestTest {
     }
 
     @Test
+    void theTableObjectsAreReadWhenTheirPicturesAreThere() throws IOException {
+        var entries = new StringBuilder();
+        Files.createDirectories(root.resolve("table"));
+        for (var picture : TablePicture.values()) {
+            entries.append(entries.isEmpty() ? "" : ",").append("{\"key\": \"").append(picture.key())
+                    .append("\", \"file\": \"table/").append(picture.key()).append(".png\", \"width\": 512}");
+            Files.write(root.resolve("table").resolve(picture.key() + ".png"), new byte[]{1});
+        }
+        Files.writeString(root.resolve(BoardArtManifest.FILE), "{\"schema\": 1, \"boards\": [], \"table\": [" + entries + "]}");
+        var manifest = BoardArtManifest.read(root);
+        assertTrue(manifest.hasTable());
+        assertEquals(root.resolve("table/coin-blue.png"), manifest.table().get(TablePicture.COIN_NEAR));
+        Files.delete(root.resolve("table/crown-lit.png"));
+        assertFalse(BoardArtManifest.read(root).hasTable(), "all or none");
+        manifest(board("nilfgaard", "0.22"));
+        assertTrue(BoardArtManifest.read(root).table().isEmpty(), "a manifest without a table");
+    }
+
+    @Test
     void anotherSchemaIsRefused() throws IOException {
         Files.writeString(root.resolve(BoardArtManifest.FILE), "{\"schema\": 2, \"boards\": []}");
         assertThrows(IllegalArgumentException.class, () -> BoardArtManifest.read(root));
@@ -63,6 +83,7 @@ class BoardArtManifestTest {
         assumeTrue(Files.isRegularFile(art.resolve(BoardArtManifest.FILE)), "no art set at " + art);
         var manifest = BoardArtManifest.read(art);
         assertEquals(BoardKey.values().length, manifest.boards().size());
+        assertTrue(manifest.hasTable(), "every table object");
         for (var board : manifest.boards().values()) {
             assertTrue(board.frameTile() == 0.22f || board.frameTile() == 0.88f, board.key() + ": " + board.frameTile());
         }
