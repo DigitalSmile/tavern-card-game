@@ -1,0 +1,8 @@
+{
+  "card": 203157,
+  "name": "Reaver Scout",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "card": 202155,
+  "name": "Lyrian Arbalest",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

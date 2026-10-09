@@ -1,0 +1,7 @@
+{
+  "card": 122312,
+  "name": "Field Medic",
+  "moments": {
+    "deploy": {"coverage": "class"}
+  }
+}

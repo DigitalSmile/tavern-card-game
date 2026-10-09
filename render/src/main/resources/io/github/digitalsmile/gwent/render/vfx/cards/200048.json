@@ -1,0 +1,7 @@
+{
+  "card": 200048,
+  "name": "Ban Ard Tutor",
+  "moments": {
+    "deploy": {"coverage": "class"}
+  }
+}

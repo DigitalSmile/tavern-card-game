@@ -1,0 +1,8 @@
+{
+  "card": 203224,
+  "name": "Redanian Secret Service",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

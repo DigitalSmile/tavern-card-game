@@ -6,8 +6,9 @@
     "order": {
       "coverage": "own",
       "layers": [
-        {"type": "burst", "emitter": "ring", "colour": [0.9, 1.8, 2.8], "count": 60, "lift": 0.01, "at": 0.1},
-        {"type": "track", "kind": "glow", "colour": [0.7, 1.1, 1.6], "strength": 0.6, "at": 0.1, "duration": 0.5},
+        {"type": "burst", "emitter": "motes", "colour": [0.9, 1.8, 2.8], "count": 36, "life": [0.6, 0.9], "lift": 0.05, "at": 0.1},
+        {"type": "track", "kind": "flash", "colour": [0.9, 1.8, 2.8], "strength": 0.8, "at": 0.1, "duration": 0.15},
+        {"type": "track", "kind": "sweep", "colour": [0.7, 1.1, 1.6], "strength": 0.8, "at": 0.2, "duration": 0.4},
         {"type": "light", "colour": [0.9, 1.8, 2.8], "radius": 1.6, "lift": 0.4, "at": 0.1, "duration": 0.4}
       ]
     }

@@ -38,6 +38,13 @@ class AbilityClausesTest {
     }
 
     @Test
+    void aScenariosDeployIsItsPrologue() {
+        var clauses = AbilityClauses.of("Doomed.\nScenario: Progress whenever you play a Pirate.\n"
+                + "Prologue: Spawn Bjorn's Drakkar on this row.\nChapter 1: Whenever your opponent plays a unit, Infuse it.");
+        assertEquals("Prologue: Spawn Bjorn's Drakkar on this row.", clauses.clause(CardMoment.DEPLOY));
+    }
+
+    @Test
     void aTurnsEndOrATimerIsATick() {
         assertEquals(Optional.of(CardMoment.TICK), AbilityClauses.marker("Bloodthirst 1: At the end of your turn, boost self by 1."));
         assertEquals(Optional.of(CardMoment.TICK), AbilityClauses.marker("Timer 3: Summon Old Speartip."));

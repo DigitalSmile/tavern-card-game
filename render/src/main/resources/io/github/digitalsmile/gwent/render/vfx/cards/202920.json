@@ -1,0 +1,8 @@
+{
+  "card": 202920,
+  "name": "Ban Ard Student",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

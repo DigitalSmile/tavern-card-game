@@ -1,0 +1,8 @@
+{
+  "card": 202421,
+  "name": "Radovid's Royal Guards",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

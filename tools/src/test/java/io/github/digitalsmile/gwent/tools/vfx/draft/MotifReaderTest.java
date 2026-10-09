@@ -16,6 +16,10 @@ class MotifReaderTest {
         assertEquals(Motif.BLEED, MotifReader.read("Deploy: Drain an enemy unit by 3."));
         assertEquals(Motif.DUEL, MotifReader.read("Deploy (Melee): Clash with the highest-power enemy unit."));
         assertEquals(Motif.SHIELD, MotifReader.read("Deploy (Might): Gain Resilience."));
+        assertEquals(Motif.SEIZE, MotifReader.read("Deploy: Give an enemy unit Spying."));
+        assertEquals(Motif.BANISH, MotifReader.read("Deploy: Give an enemy unit Doomed."));
+        assertEquals(Motif.DRAW, MotifReader.read("Timer 2 (Ranged): Each player draws a unit."));
+        assertEquals(Motif.TRANSFORM, MotifReader.read("Deploy: Set a unit's power equal to its provision cost."));
         assertEquals(Motif.RITUAL, MotifReader.read("Order: Trigger an allied unit's Deathwish ability."));
         assertEquals(Motif.DRAW, MotifReader.read("Create and play a bronze Monsters card."));
         assertEquals(Motif.DESTROY, MotifReader.read("Each player destroys their lowest-power unit."));
@@ -34,6 +38,7 @@ class MotifReaderTest {
         assertEquals(Motif.BLOOD_MOON, MotifReader.read("Spawn Blood Moon on an enemy row for 5 turns, then Spawn 2 Ekimmaras."));
         assertEquals(Motif.DREAM, MotifReader.read("Spawn Dragon's Dream on an enemy row."));
         assertEquals(Motif.CLEAR, MotifReader.read("Clear all Hazards from your side."));
+        assertEquals(Motif.DREAM, MotifReader.read("Prologue: Spawn Cataclysm on both enemy rows for 2 turns."));
     }
 
     @Test

@@ -1,0 +1,8 @@
+{
+  "card": 203052,
+  "name": "Meditating Mage",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

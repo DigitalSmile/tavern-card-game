@@ -1,0 +1,8 @@
+{
+  "card": 201624,
+  "name": "Kaedweni Revenant",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

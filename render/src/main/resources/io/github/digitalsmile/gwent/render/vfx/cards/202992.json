@@ -1,0 +1,8 @@
+{
+  "card": 202992,
+  "name": "Aretuza Student",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

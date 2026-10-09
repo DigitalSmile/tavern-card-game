@@ -1,0 +1,8 @@
+{
+  "card": 122308,
+  "name": "Redanian Knight",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "tick": {"coverage": "class"}
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "card": 202650,
+  "name": "Kerack Frigate",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

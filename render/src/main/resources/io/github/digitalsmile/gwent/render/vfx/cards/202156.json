@@ -1,0 +1,8 @@
+{
+  "card": 202156,
+  "name": "Lyrian Landsknecht",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "card": 122309,
+  "name": "Siege Support",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "card": 203117,
+  "name": "Traveling Priestess",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

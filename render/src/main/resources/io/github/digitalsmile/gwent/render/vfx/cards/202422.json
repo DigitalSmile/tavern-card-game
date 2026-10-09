@@ -1,0 +1,9 @@
+{
+  "card": 202422,
+  "name": "Redanian Archer",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"},
+    "tick": {"coverage": "class"}
+  }
+}

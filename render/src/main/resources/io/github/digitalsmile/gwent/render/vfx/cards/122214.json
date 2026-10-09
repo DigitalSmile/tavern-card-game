@@ -1,0 +1,8 @@
+{
+  "card": 122214,
+  "name": "Kaedweni Sergeant",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

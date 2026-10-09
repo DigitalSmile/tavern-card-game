@@ -1,0 +1,8 @@
+{
+  "card": 202652,
+  "name": "Kerack Marine",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

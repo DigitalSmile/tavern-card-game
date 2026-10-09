@@ -1,0 +1,8 @@
+{
+  "card": 203051,
+  "name": "Alumni",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

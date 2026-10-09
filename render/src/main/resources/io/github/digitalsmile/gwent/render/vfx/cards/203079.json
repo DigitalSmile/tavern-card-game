@@ -1,0 +1,8 @@
+{
+  "card": 203079,
+  "name": "Squire",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

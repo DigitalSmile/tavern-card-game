@@ -1,0 +1,8 @@
+{
+  "card": 200299,
+  "name": "Temerian Drummer",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "tick": {"coverage": "class"}
+  }
+}

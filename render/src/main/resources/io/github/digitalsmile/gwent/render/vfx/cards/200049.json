@@ -1,0 +1,8 @@
+{
+  "card": 200049,
+  "name": "Battering Ram",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

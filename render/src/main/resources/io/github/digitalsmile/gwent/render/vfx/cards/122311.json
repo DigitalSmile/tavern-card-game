@@ -1,0 +1,8 @@
+{
+  "card": 122311,
+  "name": "Blue Stripes Commando",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

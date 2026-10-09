@@ -1,0 +1,15 @@
+{
+  "card": 202253,
+  "name": "Coodcoodak",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {
+      "coverage": "own",
+      "layers": [
+        {"type": "burst", "emitter": "motes", "colour": [2.6, 2.6, 2.7], "count": 36, "life": [0.6, 0.9], "lift": 0.05, "at": 0.1},
+        {"type": "track", "kind": "flash", "colour": [2.6, 2.6, 2.7], "strength": 0.6, "at": 0.1, "duration": 0.15},
+        {"type": "light", "colour": [2.6, 2.6, 2.7], "radius": 1.6, "lift": 0.4, "at": 0.1, "duration": 0.4}
+      ]
+    }
+  }
+}

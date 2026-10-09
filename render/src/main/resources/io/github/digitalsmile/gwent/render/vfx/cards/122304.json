@@ -1,0 +1,8 @@
+{
+  "card": 122304,
+  "name": "Siege Tower",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

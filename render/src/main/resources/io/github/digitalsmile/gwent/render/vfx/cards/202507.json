@@ -1,0 +1,8 @@
+{
+  "card": 202507,
+  "name": "Siege Ladder",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

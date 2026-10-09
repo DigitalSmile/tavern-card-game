@@ -1,0 +1,8 @@
+{
+  "card": 202258,
+  "name": "Cintrian Artificer",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

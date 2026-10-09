@@ -29,9 +29,9 @@ public enum Motif {
     POISON,
     /// Bleeding, Drain: blood droplets and a red glow.
     BLEED,
-    /// Seize, Charm: arcane motes and a violet sweep.
+    /// Seize, Charm, Spying: arcane motes and a violet sweep.
     SEIZE,
-    /// Banish: ghostly motes and a pale glow.
+    /// Banish, Doomed given: ghostly motes and a pale glow.
     BANISH,
     /// Consume: dark blood and the faction's glow.
     CONSUME,
@@ -51,7 +51,7 @@ public enum Motif {
     DRAW,
     /// Move: the faction's sweep and motes.
     MOVE,
-    /// Transform: the faction's motes, a flash and a sweep.
+    /// Transform, a power set: the faction's motes, a flash and a sweep.
     TRANSFORM,
     /// Another ability triggered (a Deathwish, a Thrive): ghostly motes and a violet glow.
     RITUAL,
@@ -65,7 +65,7 @@ public enum Motif {
     STORM,
     /// Blood Moon: blood droplets and a deep red glow.
     BLOOD_MOON,
-    /// Dragon's Dream: fire sparks and a glow.
+    /// Dragon's Dream, Cataclysm: fire sparks and a glow.
     DREAM,
     /// Clear Skies, a Boon: warm motes and a glow.
     CLEAR,

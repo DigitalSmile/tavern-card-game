@@ -1,0 +1,8 @@
+{
+  "card": 202261,
+  "name": "Cintrian Envoy",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

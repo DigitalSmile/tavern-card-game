@@ -1,0 +1,9 @@
+{
+  "card": 202651,
+  "name": "Kerack City Guard",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"},
+    "tick": {"coverage": "class"}
+  }
+}

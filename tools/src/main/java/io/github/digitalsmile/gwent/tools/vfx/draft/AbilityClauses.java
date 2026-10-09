@@ -10,7 +10,8 @@ import java.util.regex.Pattern;
 /// A card's English ability text cut into the sentences of each moment (ADR 0140): "Deploy …" to
 /// deploy, "Order …" to its Order, "Deathwish …" to its Deathwish, a turn's end or start or a Timer
 /// to its tick. A sentence without a marker goes on with the one before it ("Bonded: Also …");
-/// sentences before any marker ("Thrive.", "Zeal.") belong to none.
+/// sentences before any marker ("Thrive.", "Zeal.") belong to none. A Scenario's deploy is its
+/// Prologue alone.
 public final class AbilityClauses {
 
     private static final Pattern SENTENCES = Pattern.compile("(?<=[.!])\\s+|\\R+");
@@ -19,6 +20,9 @@ public final class AbilityClauses {
     private static final Pattern DEATHWISH = Pattern.compile("\\bDeathwish\\b");
     private static final Pattern ORDER = Pattern.compile("\\bOrder\\b");
     private static final Pattern DEPLOY = Pattern.compile("\\bDeploy\\b");
+
+    /// A Scenario's first chapter: what playing it does (its later chapters come with progress).
+    private static final String PROLOGUE = "Prologue:";
 
     private final List<Sentence> sentences;
 
@@ -72,6 +76,12 @@ public final class AbilityClauses {
     /// The sentences of `moment`, or the whole text when none is marked for it (a special's cast, a
     /// leader's ability, a passive gold unit).
     public String clause(CardMoment moment) {
+        if (moment == CardMoment.DEPLOY) {
+            var prologue = sentences.stream().map(Sentence::text).filter(text -> text.startsWith(PROLOGUE)).findFirst();
+            if (prologue.isPresent()) {
+                return prologue.get();
+            }
+        }
         var marked = sentences.stream().filter(sentence -> sentence.moment().equals(Optional.of(moment)))
                 .map(Sentence::text).toList();
         return String.join(" ", marked.isEmpty() ? sentences.stream().map(Sentence::text).toList() : marked);

@@ -1,0 +1,9 @@
+{
+  "card": 202510,
+  "name": "Carroballista",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"},
+    "tick": {"coverage": "class"}
+  }
+}

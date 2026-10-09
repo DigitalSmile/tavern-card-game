@@ -1,0 +1,8 @@
+{
+  "card": 203261,
+  "name": "Ship Ballista",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

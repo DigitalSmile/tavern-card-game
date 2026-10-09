@@ -1,0 +1,16 @@
+{
+  "card": 203154,
+  "name": "Boholt",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {
+      "coverage": "own",
+      "layers": [
+        {"type": "burst", "emitter": "light-dust", "at": 0.1},
+        {"type": "burst", "emitter": "motes", "colour": [2.4, 1.7, 0.8], "count": 36, "life": [0.6, 0.9], "lift": 0.05, "at": 0.1},
+        {"type": "track", "kind": "glow", "colour": [1.2, 1, 0.75], "strength": 0.6, "at": 0.1, "duration": 0.5},
+        {"type": "light", "colour": [2.4, 1.7, 0.8], "radius": 1.6, "lift": 0.4, "at": 0.1, "duration": 0.4}
+      ]
+    }
+  }
+}

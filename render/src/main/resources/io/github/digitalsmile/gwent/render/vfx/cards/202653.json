@@ -1,0 +1,8 @@
+{
+  "card": 202653,
+  "name": "Kerack Cutthroat",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

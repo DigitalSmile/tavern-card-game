@@ -1,0 +1,9 @@
+{
+  "card": 202826,
+  "name": "Griffin Witcher",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"},
+    "tick": {"coverage": "class"}
+  }
+}

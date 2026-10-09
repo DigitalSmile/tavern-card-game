@@ -1,0 +1,8 @@
+{
+  "card": 203225,
+  "name": "Redanian Agent",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

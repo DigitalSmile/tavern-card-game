@@ -1,0 +1,8 @@
+{
+  "card": 202829,
+  "name": "Griffin Witcher Adept",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

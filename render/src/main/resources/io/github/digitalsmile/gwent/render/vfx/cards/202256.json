@@ -1,0 +1,8 @@
+{
+  "card": 202256,
+  "name": "Cintrian Spellweaver",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

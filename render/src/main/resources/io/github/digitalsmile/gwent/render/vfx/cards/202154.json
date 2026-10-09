@@ -1,0 +1,8 @@
+{
+  "card": 202154,
+  "name": "Rivian Pikeman",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

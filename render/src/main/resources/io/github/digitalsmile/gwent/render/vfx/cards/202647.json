@@ -1,0 +1,15 @@
+{
+  "card": 202647,
+  "name": "King Belohun",
+  "moments": {
+    "deploy": {
+      "coverage": "own",
+      "layers": [
+        {"type": "burst", "emitter": "motes", "colour": [2.4, 1.7, 0.8], "count": 36, "life": [0.6, 0.9], "lift": 0.05, "at": 0.1},
+        {"type": "track", "kind": "flash", "colour": [2.4, 1.7, 0.8], "strength": 0.8, "at": 0.1, "duration": 0.15},
+        {"type": "track", "kind": "sweep", "colour": [1.2, 1, 0.75], "strength": 0.8, "at": 0.2, "duration": 0.4},
+        {"type": "light", "colour": [2.4, 1.7, 0.8], "radius": 1.6, "lift": 0.4, "at": 0.1, "duration": 0.4}
+      ]
+    }
+  }
+}

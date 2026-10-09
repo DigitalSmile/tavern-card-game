@@ -19,7 +19,7 @@ public final class MotifReader {
     /// The hazards and the Boon, by name: they win over any verb ("Spawn Fog …" is fog).
     private static final List<Cue> HAZARDS = List.of(
             Cue.of("\\bblood moon\\b", Motif.BLOOD_MOON),
-            Cue.of("\\bdragon's dream\\b", Motif.DREAM),
+            Cue.of("\\bdragon's dream\\b|\\bcataclysm\\b", Motif.DREAM),
             Cue.of("\\bfrost\\b", Motif.FROST),
             Cue.of("\\bfog\\b", Motif.FOG),
             Cue.of("\\brain\\b", Motif.RAIN),
@@ -31,8 +31,8 @@ public final class MotifReader {
             Cue.of("\\block\\b", Motif.LOCK),
             Cue.of("\\bpoison\\b", Motif.POISON),
             Cue.of("\\bbleeding\\b|\\bdrain\\b", Motif.BLEED),
-            Cue.of("\\bseize\\b|\\bcharm\\b", Motif.SEIZE),
-            Cue.of("\\bbanish\\b", Motif.BANISH),
+            Cue.of("\\bseize\\b|\\bcharm\\b|\\bspying\\b", Motif.SEIZE),
+            Cue.of("\\bbanish\\b|\\bgive\\b[^.]*\\bdoomed\\b", Motif.BANISH),
             Cue.of("\\bconsume\\b", Motif.CONSUME),
             Cue.of("\\bduel\\b|\\bclash\\b", Motif.DUEL),
             Cue.of("\\bdestroys?\\b", Motif.DESTROY),
@@ -42,10 +42,10 @@ public final class MotifReader {
             Cue.of("\\bdamages?\\b", Motif.STRIKE),
             Cue.of("\\bboost\\b|\\bstrengthen\\b", Motif.BOOST),
             Cue.of("\\bspawn\\b|\\bsummon\\b", Motif.SPAWN),
-            Cue.of("\\btransform\\b", Motif.TRANSFORM),
+            Cue.of("\\btransform\\b|\\bset\\b[^.]*\\bpower\\b", Motif.TRANSFORM),
             Cue.of("\\btrigger\\b", Motif.RITUAL),
             Cue.of("\\bmove\\b(?![^.]*\\b(deck|graveyard|hand)\\b)", Motif.MOVE),
-            Cue.of("\\bcreate\\b|\\bdraw\\b|\\bplay\\b|\\breturn\\b|\\bswap\\b|\\bshuffle\\b|\\bdiscards?\\b"
+            Cue.of("\\bcreate\\b|\\bdraws?\\b|\\bplay\\b|\\breturn\\b|\\bswap\\b|\\bshuffle\\b|\\bdiscards?\\b"
                     + "|\\bmove\\b(?=[^.]*\\b(deck|graveyard|hand)\\b)", Motif.DRAW));
 
     /// Phrases where a verb's word only describes a unit.

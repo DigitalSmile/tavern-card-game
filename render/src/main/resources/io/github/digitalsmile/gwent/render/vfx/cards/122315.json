@@ -1,0 +1,8 @@
+{
+  "card": 122315,
+  "name": "Reinforced Trebuchet",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "tick": {"coverage": "class"}
+  }
+}
