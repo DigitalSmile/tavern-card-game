@@ -1,21 +1,22 @@
-/* The menus outside a match (ADR 0076, ADR 0096): one panel in the middle of a dark table, in the
-   match menu's colours; the deck builder on the whole window. */
+/* The menus outside a match (ADR 0076, ADR 0096): since ADR 0133 a column at the window's left,
+   over the free side of the backdrop's rooms, without a panel; the deck builder on the whole window. */
 
 #home {
   width: 100%;
   height: 100%;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
+  padding: 0 0 0 7%;
   background-color: #120D0A;
 }
 
-/* Wider and in a larger type since ADR 0128: the menu reads from across the room. */
+/* The column: no panel, its lines straight on the room. Wider and in a larger type since ADR 0128. */
 #home-panel {
-  padding: 32px 48px;
-  gap: 16px;
-  min-width: 560px;
+  padding: 20px 0;
+  gap: 12px;
+  min-width: 520px;
   max-width: 900px;
-  max-height: 92%;
+  max-height: 100%;
   font-size: 17px;
   color: #E0E0E0;
 }
@@ -25,10 +26,73 @@
   font-size: 17px;
 }
 
+/* The main menu and New game: lists of words (ADR 0133). */
+#home-panel.home-menu {
+  gap: 26px;
+  min-width: 0;
+}
+
+.home-menu .home-choices {
+  gap: 6px;
+}
+
+/* A menu item: a word in the display face, no plate; it brightens and steps aside under the pointer. */
+#home button.menu-item {
+  height: auto;
+  min-width: 0;
+  padding: 4px 0;
+  justify-content: flex-start;
+  background: transparent;
+  border-width: 0;
+  border-radius: 0;
+  border-image: none;
+  box-shadow: none;
+  font-family: "Spectral SC";
+  font-weight: 700;
+  font-size: 34px;
+  color: #E8DCC0;
+  transition: color 120ms ease-enter, transform 160ms ease-enter;
+}
+
+#home button.menu-item:hover {
+  color: #F7D761;
+  transform: translateX(10px);
+}
+
+#home button.menu-item:active {
+  color: #D6B86C;
+}
+
+#home button.menu-item:disabled {
+  opacity: 1;
+  color: #7A6C52;
+}
+
+#home button.menu-item.home-exit {
+  margin-top: 18px;
+  font-size: 26px;
+  color: #BFAF8C;
+}
+
+.home-title.home-brand {
+  font-size: 88px;
+}
+
+.home-kind-text {
+  max-width: 560px;
+  color: #BFAF8C;
+}
+
+.home-title {
+  font-size: 36px;
+  font-weight: bold;
+  color: #F7D761;
+}
+
 /* A short window (below 800 px) keeps the toolkit's type, as before ADR 0128, so every page still fits. */
 @media (max-height: 799px) {
   #home-panel {
-    padding: 24px 40px;
+    padding: 16px 0;
     gap: 10px;
     min-width: 480px;
     font-size: var(--gb-font-body);
@@ -39,15 +103,25 @@
     font-size: var(--gb-font-body);
   }
 
+  #home-panel.home-menu {
+    gap: 18px;
+  }
+
+  #home button.menu-item {
+    font-size: 28px;
+  }
+
+  #home button.menu-item.home-exit {
+    font-size: 22px;
+  }
+
   .home-title {
     font-size: 27px;
   }
-}
 
-.home-title {
-  font-size: 36px;
-  font-weight: bold;
-  color: #F7D761;
+  .home-title.home-brand {
+    font-size: 64px;
+  }
 }
 
 .home-label {
@@ -93,13 +167,14 @@
 .home-leaders {
   gap: 8px;
   flex-wrap: wrap;
-  max-width: 680px;
+  max-width: 900px;
 }
 
 /* The deck builder (ADR 0077): the grid at the left, the deck at the right, on the whole window. */
 
-.home-building {
+#home.home-building {
   padding: 18px;
+  align-items: center;
 }
 
 #builder {
@@ -251,10 +326,6 @@
   max-height: 260px;
 }
 
-/* Exit, set apart under the languages (ADR 0082). */
-.home-exit {
-  margin-top: 8px;
-}
 
 /* The loading screen (ADR 0092): the title over a turning gold arc, the bar and the count. */
 #loading {
@@ -347,8 +418,14 @@
   height: 100%;
 }
 
+/* Over the backdrop the menus' side of the room is darkened, fading out towards the fire (ADR 0133). */
 #home.over-backdrop {
-  background-color: transparent;
+  background: linear-gradient(90deg, rgba(10, 8, 6, 0.86) 0%, rgba(10, 8, 6, 0.7) 38%, rgba(10, 8, 6, 0) 72%);
+}
+
+/* The deck builder keeps its panels on the whole window, over the room dimmed evenly. */
+#home.over-backdrop.home-building {
+  background: rgba(10, 8, 6, 0.55);
 }
 
 /* The loading screen has no panel: the room is dimmed under its title, bar and count. */

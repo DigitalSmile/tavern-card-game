@@ -154,6 +154,25 @@ class FlowScreenTest {
     }
 
     @Test
+    void theMainMenuAndNewGameAreListsOfWordsAndTheOtherPagesHaveNoPanelChrome() {
+        open(ProfileStore.inMemory());
+        assertTrue(element(FlowScreen.PANEL).classes().contains(FlowScreen.MENU));
+        for (var id : List.of(FlowScreen.NEW_GAME, FlowScreen.LOAD, FlowScreen.SETTINGS, FlowScreen.EXIT)) {
+            var classes = element(id).classes();
+            assertTrue(classes.contains(FlowScreen.ITEM), id + ": " + classes);
+            assertFalse(classes.contains("primary") || classes.contains("outlined"), id + " is a word, not a button");
+        }
+        click(FlowScreen.NEW_GAME);
+        assertTrue(element(FlowScreen.PANEL).classes().contains(FlowScreen.MENU));
+        for (var id : List.of(FlowScreen.RANDOM_GAME, FlowScreen.TOURNAMENT, FlowScreen.FREE_PLAY, FlowScreen.BACK)) {
+            assertTrue(element(id).classes().contains(FlowScreen.ITEM), id);
+        }
+        click(FlowScreen.FREE_PLAY);
+        assertFalse(element(FlowScreen.PANEL).classes().contains(FlowScreen.MENU), "free play keeps its controls");
+        assertEquals(List.of(), session.overruns());
+    }
+
+    @Test
     void newGameShowsWhatIsToComeAndOpensFreePlay() {
         open(ProfileStore.inMemory());
         click(FlowScreen.NEW_GAME);

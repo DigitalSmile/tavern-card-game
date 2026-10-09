@@ -73,7 +73,8 @@ import java.util.random.RandomGenerator;
 /// deck builder ([DeckBuilderView], ADR 0077) on a deck or on a new one, whose leader is chosen
 /// first; Load, with the Record's ladders and Dossiers (ADR 0100) and no saves yet; and Settings. A
 /// match replaces the menus, and its own menu leads back here. Every page stands over the menus'
-/// animated backdrop when there is one (ADR 0130).
+/// animated backdrop when there is one (ADR 0130), in a column at the window's left, without a
+/// panel; the main menu and New game are lists of words rather than buttons (ADR 0133).
 ///
 /// An unreadable profile gets its own page: it is set aside, never overwritten, before a new one
 /// begins.
@@ -95,6 +96,9 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
 
     public static final String ROOT = "home";
     public static final String PANEL = "home-panel";
+    /// The class of a page that is a list of words (the main menu, New game), and of its items (ADR 0133).
+    public static final String MENU = "home-menu";
+    public static final String ITEM = "menu-item";
     public static final String NOTE = "home-note";
     public static final String NEW_PROFILE = "home-new-profile";
     public static final String NEW_GAME = "home-new-game";
@@ -299,9 +303,14 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
             if (Flow.up(page).isPresent()) {
                 lines.add(CloseCross.of(CLOSE, this::back));
             }
-            // Settings shows its three groups side by side (ADR 0097).
-            var panel = new Column(lines, page instanceof Flow.Settings
-                    ? Attributes.NONE.id(PANEL).classes("home-panel-wide") : Attributes.NONE.id(PANEL));
+            // Settings shows its three groups side by side (ADR 0097); the main menu and New game are
+            // lists of words, without buttons (ADR 0133).
+            var panel = new Column(lines, switch (page) {
+                case Flow.Settings _ -> Attributes.NONE.id(PANEL).classes("home-panel-wide");
+                case Flow.Main _, Flow.NewGame _, Flow.Playing _, Flow.Building _ ->
+                        Attributes.NONE.id(PANEL).classes(MENU);
+                default -> Attributes.NONE.id(PANEL);
+            });
             return Backdrops.under(backdrop, new Column(List.of(panel),
                     Attributes.NONE.id(ROOT).classes(Backdrops.classes(backdrop))));
         }
@@ -355,14 +364,14 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
 
         private List<Widget> main() {
             var lines = new ArrayList<Widget>();
-            lines.add(title(Msg.HOME_TITLE));
+            lines.add(new Text(texts().get(Msg.HOME_TITLE), Attributes.NONE.classes("home-title", "home-brand")));
             lines.add(new Column(List.of(
-                    wide(Msg.HOME_NEW_GAME, NEW_GAME, () -> go(new Flow.NewGame()), true),
-                    wide(Msg.HOME_LOAD, LOAD, () -> go(new Flow.Load()), false),
-                    wide(Msg.MENU_SETTINGS, SETTINGS, () -> go(new Flow.Settings()), false)),
+                    item(Msg.HOME_NEW_GAME, NEW_GAME, () -> go(new Flow.NewGame())),
+                    item(Msg.HOME_LOAD, LOAD, () -> go(new Flow.Load())),
+                    item(Msg.MENU_SETTINGS, SETTINGS, () -> go(new Flow.Settings()))),
                     Attributes.NONE.classes("home-choices")));
             lines.add(new Button(texts().get(Msg.MENU_EXIT), widget().exit())
-                    .withAttributes(Attributes.NONE.id(EXIT).classes("home-wide", "home-exit")));
+                    .withAttributes(Attributes.NONE.id(EXIT).classes(ITEM, "home-exit")));
             noteLine().ifPresent(lines::add);
             problem().ifPresent(lines::add);
             return lines;
@@ -378,18 +387,19 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
             lines.add(kind(Msg.NEW_GAME_MULTIPLAYER, Msg.NEW_GAME_MULTIPLAYER_TEXT, MULTIPLAYER, Optional.empty()));
             lines.add(kind(Msg.HOME_FREE_PLAY, Msg.NEW_GAME_FREE_PLAY_TEXT, FREE_PLAY,
                     Optional.of(() -> go(new Flow.FreePlay()))));
-            lines.add(backButton());
+            lines.add(new Button(texts().get(Msg.DECKS_BACK), this::back)
+                    .withAttributes(Attributes.NONE.id(BACK).classes(ITEM, "home-exit")));
             return lines;
         }
 
+        /// A kind of game: its name as a menu item, what it is under it; a kind still to come says so
+        /// and cannot be chosen.
         private Widget kind(Msg name, Msg text, String id, Optional<Runnable> start) {
             var label = start.isPresent() ? texts().get(name) : texts().get(Msg.NEW_GAME_LOCKED, texts().get(name));
             return new Column(List.of(
                     new Button(label, start.orElse(() -> {
-                    })).disabled(start.isEmpty())
-                            .withAttributes(Attributes.NONE.id(id).classes(start.isPresent() ? "primary" : "outlined",
-                                    "home-wide")),
-                    new Text(texts().get(text), Attributes.NONE.classes("home-label"))),
+                    })).disabled(start.isEmpty()).withAttributes(Attributes.NONE.id(id).classes(ITEM)),
+                    new Text(texts().get(text), Attributes.NONE.classes("home-kind-text"))),
                     Attributes.NONE.classes("home-kind"));
         }
 
@@ -813,9 +823,9 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
             return dropped == 0 ? line : line + " · " + texts().get(Msg.DECK_DROPPED, dropped);
         }
 
-        private Widget wide(Msg label, String id, Runnable action, boolean primary) {
-            return new Button(texts().get(label), action)
-                    .withAttributes(Attributes.NONE.id(id).classes(primary ? "primary" : "outlined", "home-wide"));
+        /// A menu item: a word that is pressed, not a button (ADR 0133).
+        private Widget item(Msg label, String id, Runnable action) {
+            return new Button(texts().get(label), action).withAttributes(Attributes.NONE.id(id).classes(ITEM));
         }
 
         private Widget backButton() {
