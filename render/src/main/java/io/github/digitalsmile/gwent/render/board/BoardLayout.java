@@ -47,8 +47,13 @@ public final class BoardLayout {
     /// A little nearer than the far edge allows (ADR 0090): lying over the rail, a hair higher, it keeps in view.
     public static final float OPPONENT_HAND_Z = -2.80f;
     public static final float OPPONENT_HAND_PITCH = 0.42f;
-    /// The piles' distance from the centre line: beside the hands (design system 2.2).
-    public static final float PILE_X = 4.3f;
+    /// The piles' distance from the centre line: beside the hands (design system 2.2), on the boards'
+    /// side strips, |x| 4.05 to 4.92 (board-art.md 2), so they lie on the plank (ADR 0121); as far out
+    /// as the narrow near edge of a 16:10 view lets the player's whole deck show.
+    public static final float PILE_X = 4.40f;
+    /// The player's piles' z: a little in from the hand, where the view is wider, as far from the
+    /// centre line as the opponent's.
+    public static final float PILE_Z = -OPPONENT_HAND_Z;
     /// The width of the board frame's rails, around the play surface, and the height of their tops.
     public static final float FRAME_RAIL = 0.22f;
     public static final float FRAME_RAIL_TOP = 0.09f;
@@ -69,9 +74,9 @@ public final class BoardLayout {
     /// The leader slots' x: left of the rows, level with each side's ranged row (design system 2.2,
     /// "Player leader area"; ADR 0046).
     public static final float LEADER_X = -(ROW_HALF_WIDTH + 0.95f);
-    /// Where a row's total is shown: on the board, just past the right end of the row (design
-    /// system 2.2, "Row tiles"; ADR 0046).
-    public static final float ROW_TOTAL_X = ROW_HALF_WIDTH + 0.2f;
+    /// Where a row's total is shown: past the right end of the row, on the frame's rail (design system
+    /// 2.2, "Row tiles"; ADR 0046), where no card of the row covers it (ADR 0121).
+    public static final float ROW_TOTAL_X = HALF_WIDTH + FRAME_RAIL / 2;
 
     /// A card's centre over the surface: half its thickness and a hair, so it never touches.
     public static final float REST_Y = CardMesh.THICKNESS / 2 + 0.002f;
@@ -178,7 +183,7 @@ public final class BoardLayout {
     /// Where a pile lies: beside its side's hand, a deck face down, a graveyard face up.
     public static CardPose pile(Pile pile) {
         float x = pile.isDeck() ? PILE_X : -PILE_X;
-        float z = pile.isPlayers() ? HAND_Z : OPPONENT_HAND_Z;
+        float z = pile.isPlayers() ? PILE_Z : OPPONENT_HAND_Z;
         return CardPose.of(new Vec3(x, REST_Y, z), pile.isDeck() ? FACE_DOWN : FACE_UP);
     }
 
@@ -217,14 +222,14 @@ public final class BoardLayout {
         return CardPose.of(new Vec3(LEADER_X, REST_Y, players ? RANGED_Z : -RANGED_Z), FACE_UP);
     }
 
-    /// The point on the surface where `lane`'s total is shown.
+    /// The point on the rail's top where `lane`'s total is shown.
     ///
     /// @throws IllegalArgumentException for a hand
     public static Vec3 rowTotal(Lane lane) {
         if (!lane.isRow()) {
             throw new IllegalArgumentException(lane + " is not a row");
         }
-        return new Vec3(ROW_TOTAL_X, 0, laneZ(lane));
+        return new Vec3(ROW_TOTAL_X, FRAME_RAIL_TOP, laneZ(lane));
     }
 
     /// The board row whose area holds `point`, a point on the surface (y = 0); empty off the rows,

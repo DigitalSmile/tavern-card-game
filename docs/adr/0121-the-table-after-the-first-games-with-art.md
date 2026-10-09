@@ -1,0 +1,17 @@
+# ADR 0121 — The table after the first games with art: coin ring, crowns, row tiles, piles
+
+Status: Accepted (2026-10-09). The owner played with the table objects ([ADR 0119](0119-expansion-slice-5b-the-table-objects-on-the-signs.md)) and the boards ([ADR 0117](0117-expansion-slice-5a-the-boards-art-on-the-table.md)) and asked for five changes: "glowing on coin is too wide, make it the same as for cards", "crowns are not respected perspective", "do not hide row count", "I cannot see bow and sword anywhere", "move stack of cards to the right so it lies on the plank". And one rule: "use neutral card back only for Modern mode (where opponent does not know the faction)".
+
+## Decision
+
+1. **The coin's turn ring is a card's band.** `SignMesh.RING_INNER` and `RING_OUTER` go from 1.06–1.32 to 1.03–1.12 of the coin's radius: 0.02 world units, the width of the band around a card the player can act on (`card.frag`, `MARK_BAND` + `MARK_SOFT`, 0.019). Its glow is `RING_GLOW` = 1.1 (2.2 through the sign shader's ×2, the band's `GLOW_MARK`), breathing by ±0.1 instead of 0.9 to 1.25.
+2. **The crowns lie on the table.** A crown picture is laid flat like the other signs' pictures, its top away from the viewer, centred on its place (`SignArrangement.lying`, replacing `standing`). The camera now foreshortens it as it does the medallions beside it. A screen-aligned sprite looked pasted onto the screen. It is a little larger (`CROWN_SPRITE` 0.14) and a pair stands `CROWN_PICTURE_GAP` = 0.3 apart.
+3. **A row's tile stands on the frame's rail.** `BoardLayout.ROW_TOTAL_X` is the rail's middle (`HALF_WIDTH + FRAME_RAIL / 2`, 3.86 instead of 3.67) and `rowTotal` is at the rail's top. No card of the row, hovered or zoomed, covers it there. `TILE` goes from 0.15 to 0.22. With pictures, the count (`ROW_DIGITS` 0.11) lies in the tile's lower part (`ROW_COUNT_DOWN` = half the tile's half-width towards the viewer), so the sword or the bow shows above it.
+4. **The piles lie on the side strips.** `PILE_X` = 4.40, and the player's piles' `PILE_Z` = 2.8, as far from the centre line as the opponent's. A pile spans x 4.05 to 4.75, on the strips board-art.md section 2 keeps flat for them (|x| 4.05 to 4.92). Centring it on the strip (4.49) pushed the player's deck past the right edge of a 16:9 view, the narrowest at the near edge. At z 2.8 its far corner is at 0.995 of a 16:10 view.
+5. **The neutral card back is for Modern mode.** In Classic each side's deck shows its faction's back, the dump's (the cards keep them, ADR 0119). In Modern (M12) the opponent does not know the other's faction, so both sides' backs will be the art set's neutral `card-back`. Recorded for M12; there is no Modern mode to wire it to yet.
+
+## Consequences
+
+- An offscreen render with the real art shows the row tiles on the rail with the sword and the bow above their counts, a thin green ring round the coin, the crowns lying in the column, and the decks and graveyard on the planks.
+- The goldens `signs` and `signs-pictures` were rewritten (the tiles moved and grew, the ring is thin). The board goldens are unchanged: their scenes have no piles.
+- Tests: `BoardLayoutTest` (a row's total on the rail, every pile on its side strip and both sides as far from the centre line, the player's piles still in view at 16:9, 16:10 and 21:9), `SignArrangementTest` (the crowns lying face up, top away; the ring as thin and bright as a card's band; a row's count below its emblem with pictures).

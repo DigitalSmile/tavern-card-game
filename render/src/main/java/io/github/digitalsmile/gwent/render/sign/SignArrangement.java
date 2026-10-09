@@ -31,14 +31,23 @@ public final class SignArrangement {
     static final float CROWN_GAP = 0.25f;
     /// How much larger a crown is while it lights up, at first.
     static final float CROWN_POP = 0.35f;
-    /// A crown sprite's half-width (ADR 0119): the picture shows its spikes in the round, so it is a
-    /// little larger than the flat crown to read as well.
-    static final float CROWN_SPRITE = 0.13f;
+    /// A crown picture's half-width (ADR 0119): it lies on the table like the other signs' pictures,
+    /// foreshortened by the camera, so it is a little larger than the flat crown to read as well
+    /// (ADR 0121), and the pair stands [#CROWN_PICTURE_GAP] apart.
+    static final float CROWN_SPRITE = 0.14f;
+    static final float CROWN_PICTURE_GAP = 0.3f;
     static final float COIN = 0.22f;
     /// How high the coin rises as it turns over.
     static final float COIN_TOSS = 0.35f;
-    static final float TILE = 0.15f;
-    static final float ROW_DIGITS = 0.13f;
+    /// The turn ring's glow: the card mark's (card.frag, `GLOW_MARK` 2.2 over the sign shader's 2).
+    static final float RING_GLOW = 1.1f;
+    /// A row tile's half-width: on the rail, large enough that its emblem shows round its count
+    /// (ADR 0121).
+    static final float TILE = 0.22f;
+    static final float ROW_DIGITS = 0.11f;
+    /// How far towards the viewer a row's count lies from its tile's middle, over the tile's
+    /// half-width: in its lower part, so the row's emblem shows above it (ADR 0121).
+    static final float ROW_COUNT_DOWN = 0.5f;
     static final float DIAMOND = 0.2f;
     static final float PILE_DIGITS = 0.12f;
     /// How far a count floats over its sign's top, so the two never fight for depth.
@@ -90,8 +99,8 @@ public final class SignArrangement {
                 props.add(new SignProp(SignShape.TILE, place(at, 0, TILE), Paint.of(palette.ground()),
                         Paint.of(palette.side(side)), Paint.of(palette.side(side)),
                         pictures ? tile(lane).layer() : TablePicture.NONE, TablePicture.NONE));
-                digits.ifPresent(sheet -> number(quads, sheet, signs.row(lane), top(at, SignShape.TILE, TILE), ROW_DIGITS,
-                        Paint.of(palette.text())));
+                var count = top(at, SignShape.TILE, TILE).plus(new Vec3(0, 0, pictures ? ROW_COUNT_DOWN * TILE : 0));
+                digits.ifPresent(sheet -> number(quads, sheet, signs.row(lane), count, ROW_DIGITS, Paint.of(palette.text())));
             }
         }
         for (var pile : Pile.values()) {
@@ -158,7 +167,7 @@ public final class SignArrangement {
     /// as it lights up.
     private static void crowns(SideSigns side, Vec3 at, SignPalette palette, boolean pictures, List<SignProp> props) {
         for (int i = 0; i < CROWNS; i++) {
-            var centre = at.plus(new Vec3((i - (CROWNS - 1) / 2f) * CROWN_GAP, 0, 0));
+            var centre = at.plus(new Vec3((i - (CROWNS - 1) / 2f) * (pictures ? CROWN_PICTURE_GAP : CROWN_GAP), 0, 0));
             boolean lit = i < side.crowns();
             boolean igniting = lit && i == side.crowns() - 1 && side.ignite() < 1;
             float fresh = igniting ? (float) (1 - side.ignite()) : 0;
@@ -166,7 +175,7 @@ public final class SignArrangement {
             if (pictures) {
                 var paint = new Paint(palette.crown(), lit ? IGNITE_GLOW * fresh : 0);
                 var picture = lit ? TablePicture.CROWN_LIT : TablePicture.CROWN_UNLIT;
-                props.add(new SignProp(SignShape.SPRITE, standing(centre, CROWN_SPRITE * scale / CROWN), paint, paint,
+                props.add(new SignProp(SignShape.SPRITE, lying(centre, CROWN_SPRITE * scale / CROWN), paint, paint,
                         paint, picture.layer(), TablePicture.NONE));
             } else if (lit) {
                 float glow = IGNITE_GLOW * fresh;
@@ -196,7 +205,8 @@ public final class SignArrangement {
                 pictures ? TablePicture.COIN_NEAR.layer() : TablePicture.NONE,
                 pictures ? TablePicture.COIN_FAR.layer() : TablePicture.NONE));
         if (signs.turn().equals(Optional.of(Side.NEAR))) {
-            float breath = (float) (0.9 + 0.35 * Math.sin(seconds * 3));
+            // As bright as the band of a card the player can act on, breathing a little (ADR 0121).
+            float breath = (float) (RING_GLOW + 0.1 * Math.sin(seconds * 3));
             var ring = new Paint(palette.turn(), breath);
             props.add(new SignProp(SignShape.RING, place(at, OVER, COIN), ring, ring, ring));
         }
@@ -207,10 +217,12 @@ public final class SignArrangement {
         return Mat4.translation(at.plus(new Vec3(0, raise, 0))).times(Mat4.scaling(scale));
     }
 
-    /// The model of a sprite standing on `at`, `scale` world units to its unit, leaning back so it
-    /// faces the board camera, which looks down at [BoardLayout#PITCH].
-    static Mat4 standing(Vec3 at, float scale) {
-        return Mat4.translation(at).times(Mat4.rotationX(-BoardLayout.PITCH)).times(Mat4.scaling(scale));
+    /// The model of a picture lying on the table, centred on `at`, `scale` world units to its unit,
+    /// its top away from the viewer: seen in the camera's perspective like the table it lies on
+    /// (ADR 0121; a sprite turned to the camera looked pasted on the screen).
+    static Mat4 lying(Vec3 at, float scale) {
+        return Mat4.translation(at.plus(new Vec3(0, OVER, SignMesh.SPRITE_HEIGHT / 2 * scale)))
+                .times(Mat4.rotationX(-Math.PI / 2)).times(Mat4.scaling(scale));
     }
 
     /// The middle of the top of `shape` lying at `at` at `scale`, a hair over it.

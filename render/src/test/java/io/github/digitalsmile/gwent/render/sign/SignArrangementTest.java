@@ -129,10 +129,36 @@ class SignArrangementTest {
         assertEquals(1, crowns.stream().filter(prop -> prop.top() == TablePicture.CROWN_LIT.layer()).count());
         assertEquals(3, crowns.stream().filter(prop -> prop.top() == TablePicture.CROWN_UNLIT.layer()).count());
         for (var crown : crowns) {
+            // Lying on the table like the other pictures, seen in perspective, its top away from the viewer
+            // (ADR 0121).
             var facing = crown.model().transformDirection(new Vec3(0, 0, 1)).normalized();
-            // Screen-aligned: it faces back along the camera's view, so it is seen square wherever it stands.
-            var back = CAMERA.eye().minus(CAMERA.target()).normalized();
-            assertEquals(1, facing.dot(back), 1e-4, "a crown faces the camera");
+            assertEquals(1, facing.y(), 1e-5, "a crown faces up");
+            assertTrue(crown.model().transformDirection(new Vec3(0, 1, 0)).z() < 0, "its top away from the viewer");
+            assertTrue(Math.abs(centre(crown).z() - SignArrangement.crownsAt(Side.NEAR).z()) < 0.2f
+                    || Math.abs(centre(crown).z() - SignArrangement.crownsAt(Side.FAR).z()) < 0.2f, "by its crowns' place");
+        }
+    }
+
+    @Test
+    void theTurnRingIsAsThinAndBrightAsACardsBand() {
+        var ring = props(arrange(SIGNS), SignShape.RING).getFirst();
+        assertTrue(ring.a().glow() <= SignArrangement.RING_GLOW + 0.1f + 1e-6f, "no wider halo than a card's band (ADR 0121)");
+        assertTrue((SignMesh.RING_OUTER - SignMesh.RING_INNER) * SignArrangement.COIN < 0.025f, "about the band's 0.019");
+    }
+
+    @Test
+    void withPicturesARowsCountLiesBelowItsEmblem() {
+        var signs = SignArrangement.of(SIGNS, 0, PALETTE, Optional.of(DigitSheetTest.sheet()), true);
+        for (var tile : props(signs, SignShape.TILE)) {
+            var middle = centre(tile);
+            var digits = signs.digits().stream()
+                    .filter(quad -> Math.abs(quad.model().transformPoint(Vec3.ZERO).x() - middle.x()) < SignArrangement.TILE)
+                    .filter(quad -> Math.abs(quad.model().transformPoint(Vec3.ZERO).z() - middle.z()) < SignArrangement.TILE)
+                    .toList();
+            assertTrue(!digits.isEmpty(), "the count on its tile");
+            for (var quad : digits) {
+                assertTrue(quad.model().transformPoint(new Vec3(0.5f, 0.5f, 0)).z() > middle.z(), "in the tile's lower part");
+            }
         }
     }
 

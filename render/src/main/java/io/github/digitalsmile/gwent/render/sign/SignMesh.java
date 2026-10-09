@@ -44,8 +44,9 @@ public final class SignMesh {
     static final int BOTTOM = 1;
     static final int NO_PICTURE = -1;
     /// The coin's glow ring, around a coin of radius 1.
-    static final float RING_INNER = 1.06f;
-    static final float RING_OUTER = 1.32f;
+    /// Thin, as the band around a card the player can act on (ADR 0121).
+    static final float RING_INNER = 1.03f;
+    static final float RING_OUTER = 1.12f;
 
     /// A shape, its vertices from `first`, `count` of them.
     public record Range(int first, int count) {

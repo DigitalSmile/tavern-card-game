@@ -165,6 +165,16 @@ class BoardLayoutTest {
         assertTrue(bottom - top > 0.8, "the board fills the view: " + (bottom - top));
     }
 
+    /// The piles lie on the boards' side strips, |x| 4.05 to 4.92 (board-art.md 2; ADR 0121).
+    @ParameterizedTest
+    @EnumSource(Pile.class)
+    void thePilesLieOnTheSideStrips(Pile pile) {
+        float x = Math.abs(BoardLayout.pile(pile).position().x());
+        assertTrue(x - CardMesh.WIDTH / 2 >= 4.05f - 1e-4f && x + CardMesh.WIDTH / 2 <= 4.92f, pile + " at " + x);
+        assertEquals(Math.abs(BoardLayout.pile(Pile.PLAYER_DECK).position().z()),
+                Math.abs(BoardLayout.pile(Pile.OPPONENT_DECK).position().z()), 1e-6, "both sides as far from the centre line");
+    }
+
     /// The piles beside the hands are on screen, the player's whole (ADR 0065).
     @ParameterizedTest
     @ValueSource(doubles = {16 / 9.0, 16 / 10.0, 21 / 9.0})
@@ -249,10 +259,12 @@ class BoardLayoutTest {
 
     @ParameterizedTest
     @EnumSource(value = Lane.class, names = {"OPPONENT_RANGED", "OPPONENT_MELEE", "PLAYER_MELEE", "PLAYER_RANGED"})
-    void aRowsTotalLiesOnTheBoardPastItsRightEnd(Lane lane) {
+    void aRowsTotalLiesOnTheRailPastItsRightEnd(Lane lane) {
         var point = BoardLayout.rowTotal(lane);
         assertEquals(BoardLayout.laneZ(lane), point.z(), 1e-6);
-        assertTrue(point.x() > BoardLayout.ROW_HALF_WIDTH && point.x() < BoardLayout.HALF_WIDTH);
+        assertTrue(point.x() > BoardLayout.HALF_WIDTH && point.x() < BoardLayout.HALF_WIDTH + BoardLayout.FRAME_RAIL,
+                "on the rail, clear of the row's cards (ADR 0121)");
+        assertEquals(BoardLayout.FRAME_RAIL_TOP, point.y(), 1e-6);
         assertEquals(Optional.empty(), BoardLayout.laneAt(point), "a click there is not on the row");
     }
 
