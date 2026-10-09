@@ -90,4 +90,21 @@ class PreloadTest {
         assertTrue(preload.finished().isDone());
         assertEquals(1, preload.fraction());
     }
+
+    @Test
+    void aPartThatFailsOrThrowsAsItStartsIsCountedDone() {
+        var waiting = new CompletableFuture<Void>();
+        var preload = Preload.start(List.of(
+                new Preload.Part("board", () -> CompletableFuture.failedFuture(new IllegalStateException("gone"))),
+                new Preload.Part("kit", () -> {
+                    throw new IllegalStateException("cannot start");
+                }),
+                new Preload.Part("backdrop", () -> waiting)));
+        assertEquals(3, preload.total());
+        assertEquals(2, preload.done());
+        assertFalse(preload.finished().isDone());
+        waiting.complete(null);
+        assertTrue(preload.finished().isDone() && !preload.finished().isCompletedExceptionally(), "never fails");
+        assertEquals(1, preload.fraction(), 1e-9);
+    }
 }

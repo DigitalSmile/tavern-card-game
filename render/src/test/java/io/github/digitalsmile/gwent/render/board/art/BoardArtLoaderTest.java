@@ -67,6 +67,28 @@ class BoardArtLoaderTest {
     }
 
     @Test
+    void fetchingABoardOrTheTableIsDoneOnceTheirPicturesAre() {
+        var files = new EnumMap<TablePicture, Path>(TablePicture.class);
+        for (var picture : TablePicture.values()) {
+            files.put(picture, Path.of("table", picture.key() + ".png"));
+        }
+        var dir = Path.of("boards", BoardKey.MONSTERS.key());
+        var manifest = new BoardArtManifest(Path.of("."), Map.of(BoardKey.MONSTERS, new BoardArt(BoardKey.MONSTERS,
+                dir.resolve("ground.png"), dir.resolve("ground-normal.png"), dir.resolve("frame.png"),
+                dir.resolve("frame-normal.png"), 0.88f)), files);
+        var loader = loader(manifest, later, path -> picture(path));
+        var board = loader.fetch(BoardKey.MONSTERS);
+        var table = loader.fetchTable();
+        assertFalse(board.isDone() || table.isDone(), "started, not done");
+        assertSame(board, loader.fetch(BoardKey.MONSTERS), "asked once");
+        run();
+        assertTrue(board.isDone() && table.isDone());
+        assertTrue(loader.take(BoardKey.MONSTERS).isPresent(), "the board the screen takes");
+        assertTrue(loader.table().isPresent());
+        assertTrue(BoardArtProvider.NONE.fetch(BoardKey.MONSTERS).isDone(), "nothing to read");
+    }
+
+    @Test
     void theBoardsAskedForLongestAgoAreDropped() {
         var all = BoardKey.values();
         var loader = loader(manifest(all), Runnable::run, path -> picture(path));

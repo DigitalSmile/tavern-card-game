@@ -72,10 +72,26 @@ public final class BoardArtLoader implements BoardArtProvider {
 
     @Override
     public synchronized Optional<List<BoardPicture>> table() {
+        var future = tableLoad();
+        return future.isDone() ? future.join() : Optional.empty();
+    }
+
+    @Override
+    public synchronized CompletableFuture<?> fetch(BoardKey key) {
+        return load(key);
+    }
+
+    @Override
+    public synchronized CompletableFuture<?> fetchTable() {
+        return tableLoad();
+    }
+
+    /// The table objects' future, started when it was not.
+    private CompletableFuture<Optional<List<BoardPicture>>> tableLoad() {
         if (table == null) {
             table = manifest.hasTable() ? decodeTable() : CompletableFuture.completedFuture(Optional.empty());
         }
-        return table.isDone() ? table.join() : Optional.empty();
+        return table;
     }
 
     private CompletableFuture<Optional<List<BoardPicture>>> decodeTable() {

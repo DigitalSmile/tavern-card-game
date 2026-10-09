@@ -8,6 +8,7 @@ import io.github.digitalsmile.gwent.cards.starter.StarterDeck;
 import io.github.digitalsmile.gwent.render.card.CardLook;
 import io.github.digitalsmile.gwent.roster.deck.PredefinedDeck;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
+import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.replay.DeckList;
 
 import java.util.ArrayList;
@@ -27,7 +28,9 @@ import java.util.stream.Stream;
 ///
 /// @param faces     the face keys, the soonest needed first: the number sheets, the backs, the cards
 /// @param portraits the portraits, by card and with its printed numbers, as the menus ask for them
-public record PreloadPlan(List<Long> faces, List<Portrait> portraits) {
+/// @param factions  the decks' factions, the player's first: whose boards the first match is drawn
+///                  on (ADR 0134)
+public record PreloadPlan(List<Long> faces, List<Portrait> portraits, List<Faction> factions) {
 
     /// Nothing to make: the simple card style, or no art.
     public static final PreloadPlan NOTHING = new PreloadPlan(List.of(), List.of());
@@ -44,9 +47,20 @@ public record PreloadPlan(List<Long> faces, List<Portrait> portraits) {
     public PreloadPlan {
         faces = List.copyOf(faces);
         portraits = List.copyOf(portraits);
+        factions = List.copyOf(factions);
     }
 
-    /// How many things it makes.
+    /// A plan of faces and portraits for no decks.
+    public PreloadPlan(List<Long> faces, List<Portrait> portraits) {
+        this(faces, portraits, List.of());
+    }
+
+    /// The same decks with no faces or portraits made: the simple card style, or no art.
+    public PreloadPlan withoutFaces() {
+        return new PreloadPlan(List.of(), List.of(), factions);
+    }
+
+    /// How many faces and portraits it makes.
     public int size() {
         return faces.size() + portraits.size();
     }
@@ -65,8 +79,12 @@ public record PreloadPlan(List<Long> faces, List<Portrait> portraits) {
         Stream.of(FaceKey.powerDigits(), FaceKey.armorDigits(), FaceKey.armorIcon(), FaceKey.scoreDigits())
                 .forEach(key -> faces.add(key.code()));
         var cards = new LinkedHashSet<CardDef>();
+        var factions = new ArrayList<Faction>();
         for (var deck : decks) {
-            defs.apply(deck.leaderId()).ifPresent(leader -> faces.add(looks.back(leader.faction()).back()));
+            defs.apply(deck.leaderId()).ifPresent(leader -> {
+                faces.add(looks.back(leader.faction()).back());
+                factions.add(leader.faction());
+            });
             Stream.concat(Stream.of(deck.leaderId(), deck.stratagemId()), deck.cardIds().stream())
                     .map(defs::apply).flatMap(Optional::stream).forEach(cards::add);
         }
@@ -81,7 +99,7 @@ public record PreloadPlan(List<Long> faces, List<Portrait> portraits) {
             }
             defs.apply(id).ifPresent(def -> portraits.add(new Portrait(id, marks.apply(def))));
         }
-        return new PreloadPlan(List.copyOf(faces), portraits);
+        return new PreloadPlan(List.copyOf(faces), portraits, factions);
     }
 
     /// The plan for the menus `flow` opens on (ADR 0096): the two decks free play offers first, or the

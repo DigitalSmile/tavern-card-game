@@ -48,7 +48,7 @@ class LoadingScreenTest {
     void theMenuShowsOnceTheCardsAreMade() {
         open(new PreloadPlan(List.of(1L, 2L), List.of()), Duration.ofSeconds(20));
         assertTrue(session.byId(LoadingScreen.ROOT).isPresent(), "loading");
-        assertTrue(session.byId(LoadingScreen.MARK).isPresent(), "the turning arc");
+        assertTrue(session.byId("loading-mark").isEmpty(), "no turning arc (ADR 0134)");
         assertTrue(session.byId(MENU).isEmpty());
         assertEquals(0, ((Progress) session.byId(LoadingScreen.BAR).orElseThrow().widget()).value(), 1e-9);
         faces.loads.getFirst().complete(null);

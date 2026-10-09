@@ -25,7 +25,13 @@ public final class GwentStyle {
 
     /// The kit's sheet, made once: the art set is looked for on first use.
     private static final class Kit {
-        static final Optional<Stylesheet> SHEET = UiKit.locate().map(UiKit::stylesheet);
+        static final Optional<UiKit> KIT = UiKit.locate();
+        static final Optional<Stylesheet> SHEET = KIT.map(UiKit::stylesheet);
+    }
+
+    /// The owner's UI kit, when the art set has one (ADR 0127).
+    public static Optional<UiKit> kit() {
+        return Kit.KIT;
     }
 
     public static List<Stylesheet> stylesheets() {

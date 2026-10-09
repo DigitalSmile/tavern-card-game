@@ -24,6 +24,7 @@ import io.github.digitalsmile.gwent.app.i18n.Lexicon;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.lab.LabEntries;
 import io.github.digitalsmile.gwent.app.lab.LabScreen;
+import io.github.digitalsmile.gwent.app.loading.GameAssets;
 import io.github.digitalsmile.gwent.app.loading.LoadingScreen;
 import io.github.digitalsmile.gwent.app.loading.Preload;
 import io.github.digitalsmile.gwent.app.loading.PreloadPlan;
@@ -52,6 +53,7 @@ import io.github.digitalsmile.gwent.app.settings.SettingsStore;
 import io.github.digitalsmile.gwent.app.spike.SpikeA;
 import io.github.digitalsmile.gwent.app.theme.GwentStyle;
 import io.github.digitalsmile.gwent.app.theme.font.GameFace;
+import io.github.digitalsmile.gwent.app.theme.kit.UiKit;
 import io.github.digitalsmile.gwent.cards.data.CardData;
 import io.github.digitalsmile.gwent.cards.script.ScriptRegistry;
 import io.github.digitalsmile.gwent.cards.starter.StarterDecks;
@@ -231,7 +233,15 @@ public final class GwentApp implements Application {
     /// The menus' animated backdrop (ADR 0130), when the art set has its rooms: one for the loading
     /// screen and the menus, motes drifting where the quality has bloom; a still when the desktop asks
     /// for less movement (ADR 0131).
-    private Optional<Canvas3dRenderer> backdrop() {
+    private Optional<Canvas3dRenderer> backdrop(Optional<BackdropLoader> loader) {
+        boolean still = host.flatMap(Host::reducedMotion).orElse(false);
+        loader.ifPresent(found -> LOG.info("menu backdrops: {}{}", found.count(),
+                still ? ", a still (reduced motion)" : ""));
+        return loader.map(found -> new MenuBackdrop(found, quality().bloom(), still));
+    }
+
+    /// The menus' backdrops decoded on two daemon threads, when the art set has its rooms.
+    private static Optional<BackdropLoader> backdrops() {
         try {
             var manifest = BackdropManifest.locate();
             if (manifest.isEmpty()) {
@@ -239,13 +249,9 @@ public final class GwentApp implements Application {
                         BoardArtManifest.PROPERTY, BoardArtManifest.ENVIRONMENT);
                 return Optional.empty();
             }
-            boolean still = host.flatMap(Host::reducedMotion).orElse(false);
-            LOG.info("menu backdrops: {}{}", manifest.get().backdrops().size(),
-                    still ? ", a still (reduced motion)" : "");
-            var loader = new BackdropLoader(manifest.get(), Executors.newFixedThreadPool(2,
+            return Optional.of(new BackdropLoader(manifest.get(), Executors.newFixedThreadPool(2,
                     Thread.ofPlatform().daemon().priority(Thread.NORM_PRIORITY - 1).name("backdrop-", 0).factory()),
-                    failure -> LOG.warn("cannot read a menu backdrop: {}", failure.getMessage()));
-            return Optional.of(new MenuBackdrop(loader, quality().bloom(), still));
+                    failure -> LOG.warn("cannot read a menu backdrop: {}", failure.getMessage())));
         } catch (IOException | RuntimeException e) {
             LOG.warn("cannot read the menu backdrops' manifest: {}", e.getMessage());
             return Optional.empty();
@@ -299,23 +305,31 @@ public final class GwentApp implements Application {
         var profiles = profiles();
         LOG.info("profile {}", profiles.file());
         var inks = LabelInks.of(ColorTokens.bundled());
-        var backdrop = backdrop();
+        var loader = backdrops();
+        var backdrop = backdrop(loader);
         Supplier<Widget> home = () -> new FlowScreen(() -> new FlowController(profiles, data.pool(), RuleSet.STANDARD),
                 settings(), this::cardNames, start -> matchScreen(start, faces), faces,
                 inks, this::exit, this::display, backdrop);
         var stored = settings().load();
-        if (!faces.hasArtwork() || stored.cards() != CardStyle.ARTWORK) {
-            return home.get();
-        }
-        // The cards the menu and its first match show, made before the menu (ADR 0092).
+        // Everything the menu and its first match show, read before the menu (ADR 0092, ADR 0134): the
+        // cards' faces when they are drawn with art, the backdrops, the boards and the UI kit.
         var looks = CardLooks.standard().faces(CardStyle.ARTWORK).premium(videos::has);
         var plan = PreloadPlan.forMenu(new FlowController(profiles, data.pool(), RuleSet.STANDARD),
                 id -> data.pool().find(id), looks, def -> InspectView.marks(Inspector.printed(def), inks));
-        LOG.info("preloading {} faces and {} portraits", plan.faces().size(), plan.portraits().size());
+        if (!faces.hasArtwork() || stored.cards() != CardStyle.ARTWORK) {
+            plan = plan.withoutFaces();
+        }
+        var assets = new GameAssets(faces, plan, loader, boards(), GwentStyle.kit().map(UiKit::pictures).orElse(List.of()),
+                UiKit::preload);
+        var parts = assets.parts();
+        if (parts.isEmpty()) {
+            return home.get();
+        }
+        LOG.info("preloading {}", Preload.kinds(parts));
         Supplier<Preload> preload = () -> {
             long began = System.nanoTime();
-            var started = Preload.start(faces, plan);
-            started.finished().thenRun(() -> LOG.info("preloaded {} faces and portraits in {} ms", plan.size(),
+            var started = Preload.start(parts);
+            started.finished().thenRun(() -> LOG.info("preloaded {} things in {} ms", parts.size(),
                     (System.nanoTime() - began) / 1_000_000));
             return started;
         };

@@ -3,6 +3,8 @@ package io.github.digitalsmile.gwent.app.theme.kit;
 import dev.goldberry.css.parse.ParseMode;
 import dev.goldberry.css.Stylesheet;
 import dev.goldberry.css.cascade.CascadeLayer;
+import dev.goldberry.image.ImageAddress;
+import dev.goldberry.css.image.StyleImages;
 import io.github.digitalsmile.gwent.app.theme.kit.KitSprite.Insets;
 import io.github.digitalsmile.gwent.json.JsonArray;
 import io.github.digitalsmile.gwent.json.JsonNull;
@@ -17,9 +19,11 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -101,6 +105,18 @@ public record UiKit(Map<String, KitSprite> sprites) {
         return sprite;
     }
 
+    /// The sprites' picture files, each once, in the manifest's order: what the loading screen reads
+    /// ahead (ADR 0134).
+    public List<Path> pictures() {
+        return sprites.values().stream().map(KitSprite::file).distinct().sorted().toList();
+    }
+
+    /// Starts reading `file` into the toolkit's picture cache, under the address [#url] writes for it,
+    /// so the stylesheet finds it decoded; done when it is read or could not be (ADR 0134).
+    public static CompletableFuture<?> preload(Path file) {
+        return StyleImages.provider().load(ImageAddress.parse(address(file)));
+    }
+
     /// `template` with every placeholder expanded.
     ///
     /// @throws IllegalArgumentException when it names a sprite the kit lacks, or asks for the border
@@ -131,7 +147,12 @@ public record UiKit(Map<String, KitSprite> sprites) {
     /// `url("…")` of `sprite`'s picture, with forward slashes on every system (a backslash begins an
     /// escape inside a CSS string).
     static String url(KitSprite sprite) {
-        return "url(\"" + sprite.file().toAbsolutePath().toString().replace('\\', '/') + "\")";
+        return "url(\"" + address(sprite.file()) + "\")";
+    }
+
+    /// The address of `file` in a stylesheet: absolute, with forward slashes.
+    static String address(Path file) {
+        return file.toAbsolutePath().toString().replace('\\', '/');
     }
 
     /// The `border-image` of `sprite` cut in nine, each side drawn `factor` times its layout size:

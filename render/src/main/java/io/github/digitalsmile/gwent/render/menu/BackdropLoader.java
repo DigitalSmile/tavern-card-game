@@ -73,6 +73,13 @@ public final class BackdropLoader {
         loads = List.copyOf(started);
     }
 
+    /// Starts decoding every backdrop, once, and answers each one's decoding, done when it is decoded
+    /// or has failed: what the loading screen waits for (ADR 0134).
+    public synchronized List<CompletableFuture<?>> loads() {
+        start();
+        return List.copyOf(loads);
+    }
+
     /// The backdrop `index` once it is decoded; empty while it is on its way, when it failed, or before
     /// [#start].
     public synchronized Optional<Pictures> take(int index) {

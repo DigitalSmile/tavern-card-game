@@ -12,6 +12,7 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Optional;
 import java.util.regex.Pattern;
 
@@ -38,6 +39,17 @@ class UiKitTest {
         assertEquals(Optional.of(new Insets(40, 34, 40, 30)), button.slice());
         assertEquals(Optional.empty(), kit.sprite("close-normal").slice(), "drawn whole");
         assertThrows(IllegalArgumentException.class, () -> kit.sprite("nothing"));
+    }
+
+    @Test
+    void thePicturesAreEachFileOnceAndTheirAddressIsTheStylesheetsOwn() throws IOException {
+        manifest();
+        var kit = UiKit.read(root).orElseThrow();
+        assertEquals(List.of(root.resolve("ui/button_normal.png"), root.resolve("ui/close_normal.png")),
+                kit.pictures());
+        var file = kit.sprite("close-normal").file();
+        assertEquals("url(\"" + UiKit.address(file) + "\")", UiKit.url(kit.sprite("close-normal")));
+        assertFalse(UiKit.address(file).contains("\\"), "forward slashes");
     }
 
     @Test

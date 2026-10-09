@@ -2,14 +2,12 @@ package io.github.digitalsmile.gwent.app.loading;
 
 import dev.goldberry.Host;
 import dev.goldberry.gpu.view.Canvas3dRenderer;
-import dev.goldberry.motion.Clock;
 import dev.goldberry.widget.BuildContext;
 import dev.goldberry.widget.State;
 import dev.goldberry.widget.Widget;
 import dev.goldberry.widget.attr.Attributes;
 import dev.goldberry.widgets.controls.progressbar.Progress;
 import dev.goldberry.widgets.core.Column;
-import dev.goldberry.widgets.core.canvas.Canvas;
 import dev.goldberry.widgets.text.Text;
 import io.github.digitalsmile.gwent.app.backdrop.Backdrops;
 import io.github.digitalsmile.gwent.app.i18n.Msg;
@@ -23,10 +21,11 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 
-/// What the game shows while it makes the cards ahead (ADR 0092): the title, a turning gold arc, the
-/// toolkit's progress bar (dressed by the UI kit, ADR 0128) and the count; then `next`, the main
-/// menu, over the menus' animated backdrop when there is one (ADR 0130). A preload that takes longer than `limit` is left to go on behind the menu. While it runs
-/// the screen is built again every [#TICK], so the bar and the count follow it.
+/// What the game shows while it reads everything ahead (ADR 0092, ADR 0134): the title, the toolkit's
+/// progress bar (dressed by the UI kit, ADR 0128) and the count; then `next`, the main menu, over the
+/// menus' animated backdrop when there is one (ADR 0130). A preload that takes longer than `limit` is
+/// left to go on behind the menu. While it runs the screen is built again every [#TICK], so the bar
+/// and the count follow it.
 ///
 /// @param start starts the preload, once, when the screen is mounted
 /// @param next  the screen after it, made once the preload is done
@@ -39,7 +38,6 @@ public record LoadingScreen(Supplier<Preload> start, Supplier<Widget> next, Text
         implements Widget.Stateful {
 
     public static final String ROOT = "loading";
-    public static final String MARK = "loading-mark";
     public static final String BAR = "loading-bar";
     public static final String COUNT = "loading-count";
     /// How often the bar and the count are brought up to date.
@@ -106,11 +104,9 @@ public record LoadingScreen(Supplier<Preload> start, Supplier<Widget> next, Text
                 return shown;
             }
             var texts = widget().texts();
-            var mark = new LoadingMark(this::seconds);
             var backdrop = widget().backdrop();
             return Backdrops.under(backdrop, new Column(List.of(
                     new Text(texts.get(Msg.HOME_TITLE), Attributes.NONE.classes("home-title", "loading-title")),
-                    new Canvas(mark, null, Attributes.NONE.id(MARK), _ -> true),
                     new Progress(preload.fraction()).withAttributes(Attributes.NONE.id(BAR)),
                     new Text(texts.get(Msg.LOADING, preload.done(), preload.total()), Attributes.NONE.id(COUNT))),
                     Attributes.NONE.id(ROOT).classes(Backdrops.classes(backdrop))));
@@ -122,10 +118,6 @@ public record LoadingScreen(Supplier<Preload> start, Supplier<Widget> next, Text
 
         Preload preload() {
             return preload;
-        }
-
-        private double seconds() {
-            return host.map(Host::clock).orElseGet(Clock::system).nowMillis() / 1000.0;
         }
     }
 }
