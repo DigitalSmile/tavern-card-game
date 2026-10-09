@@ -4,6 +4,7 @@ import io.github.digitalsmile.gwent.cards.script.infusion.Infusions;
 import io.github.digitalsmile.gwent.cards.script.monsters.MonstersBaseSetCards;
 import io.github.digitalsmile.gwent.cards.script.monsters.MonstersBloodMoonCards;
 import io.github.digitalsmile.gwent.cards.script.monsters.MonstersCrimsonCurseCards;
+import io.github.digitalsmile.gwent.cards.script.monsters.MonstersCursedToadCards;
 import io.github.digitalsmile.gwent.cards.script.monsters.MonstersIronJudgmentCards;
 import io.github.digitalsmile.gwent.cards.script.monsters.MonstersLeaderCards;
 import io.github.digitalsmile.gwent.cards.script.monsters.MonstersMasterMirrorCards;
@@ -12,6 +13,7 @@ import io.github.digitalsmile.gwent.cards.script.monsters.MonstersPriceOfPowerCa
 import io.github.digitalsmile.gwent.cards.script.monsters.MonstersStarterCards;
 import io.github.digitalsmile.gwent.cards.script.monsters.MonstersThronebreakerCards;
 import io.github.digitalsmile.gwent.cards.script.monsters.MonstersTokenCards;
+import io.github.digitalsmile.gwent.cards.script.monsters.MonstersUroborosCards;
 import io.github.digitalsmile.gwent.cards.script.monsters.MonstersWayOfTheWitcherCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards;
@@ -68,6 +70,7 @@ import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsWayOfThe
 import io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelAmbushCards;
 import io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelBaseSetCards;
 import io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelCrimsonCurseCards;
+import io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelCursedToadCards;
 import io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelIronJudgmentCards;
 import io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelLeaderCards;
 import io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelMasterMirrorCards;
@@ -76,9 +79,11 @@ import io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelPriceOfPower
 import io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelStarterCards;
 import io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelThronebreakerCards;
 import io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelTokenCards;
+import io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelUroborosCards;
 import io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelWayOfTheWitcherCards;
 import io.github.digitalsmile.gwent.cards.script.skellige.SkelligeBaseSetCards;
 import io.github.digitalsmile.gwent.cards.script.skellige.SkelligeCrimsonCurseCards;
+import io.github.digitalsmile.gwent.cards.script.skellige.SkelligeCursedToadCards;
 import io.github.digitalsmile.gwent.cards.script.skellige.SkelligeIronJudgmentCards;
 import io.github.digitalsmile.gwent.cards.script.skellige.SkelligeLeaderCards;
 import io.github.digitalsmile.gwent.cards.script.skellige.SkelligeMasterMirrorCards;
@@ -87,6 +92,7 @@ import io.github.digitalsmile.gwent.cards.script.skellige.SkelligePriceOfPowerCa
 import io.github.digitalsmile.gwent.cards.script.skellige.SkelligeStarterCards;
 import io.github.digitalsmile.gwent.cards.script.skellige.SkelligeThronebreakerCards;
 import io.github.digitalsmile.gwent.cards.script.skellige.SkelligeTokenCards;
+import io.github.digitalsmile.gwent.cards.script.skellige.SkelligeUroborosCards;
 import io.github.digitalsmile.gwent.cards.script.skellige.SkelligeVeteranCards;
 import io.github.digitalsmile.gwent.cards.script.skellige.SkelligeWayOfTheWitcherCards;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
@@ -124,8 +130,8 @@ public final class ScriptRegistry implements CardScripts, AbilityScripts {
     /// The scripts shipped with the game: Neutral, Northern Realms and Nilfgaard, the Monsters, Skellige
     /// and Scoia'tael base sets (starter decks, leaders, Blood Moon, Veteran and Ambush included), the
     /// three factions' Crimson Curse, Thronebreaker, Way of the Witcher, Iron Judgment, Merchants of Ofir,
-    /// Master Mirror and Price of Power sets, and the Monsters, Skellige and Scoia'tael tokens their cards
-    /// create.
+    /// Master Mirror, Price of Power, Uroboros and Cursed Toad sets, and the Monsters, Skellige and Scoia'tael
+    /// tokens their cards create: every card of the five factions and Neutral.
     public static ScriptRegistry standard() {
         return of(Stream.of(NeutralCards.all(), NorthernRealmsCards.all(), NilfgaardCards.all(),
                         NeutralKeywordCards.all(), NorthernRealmsKeywordCards.all(), NilfgaardKeywordCards.all(),
@@ -164,8 +170,11 @@ public final class ScriptRegistry implements CardScripts, AbilityScripts {
                         MonstersMerchantsOfOfirCards.all(), SkelligeWayOfTheWitcherCards.all(),
                         SkelligeIronJudgmentCards.all(), SkelligeMerchantsOfOfirCards.all(),
                         ScoiataelMasterMirrorCards.all(), ScoiataelPriceOfPowerCards.all(),
+                        ScoiataelUroborosCards.all(), ScoiataelCursedToadCards.all(),
                         MonstersMasterMirrorCards.all(), MonstersPriceOfPowerCards.all(),
-                        SkelligeMasterMirrorCards.all(), SkelligePriceOfPowerCards.all())
+                        SkelligeMasterMirrorCards.all(), SkelligePriceOfPowerCards.all(),
+                        SkelligeUroborosCards.all(), SkelligeCursedToadCards.all(),
+                        MonstersUroborosCards.all(), MonstersCursedToadCards.all())
                 .flatMap(List::stream).toList());
     }
 

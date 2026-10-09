@@ -18,6 +18,7 @@ import java.util.Optional;
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeKeywords.bloodthirst;
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeKeywords.damagedEnemies;
+import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeKeywords.raidDamage;
 
 /// Skellige cards of the "Raiders of An Craite" starter deck: Reckless Flurry and the base set
 /// warriors that wound the enemy and themselves, then cash in on damaged units (Bloodthirst,
@@ -122,7 +123,7 @@ public final class SkelligeStarterCards {
                 // Damage a unit by 4. Bloodthirst 2: Damage by 6 instead.
                 card(GUTTING_SLASH, CardScript.builder()
                         .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::anyUnit, (ctx, target) -> ctx.damage(target, bloodthirst(ctx, 2) ? 6 : 4))),
+                        .choice(1, Targets::anyUnit, (ctx, target) -> ctx.damage(target, raidDamage(ctx, bloodthirst(ctx, 2) ? 6 : 4)))),
                 // Damage a unit by 3, then boost it by 9.
                 card(MARDROEME, CardScript.builder()
                         .deploy(ctx -> ctx.choose(1))

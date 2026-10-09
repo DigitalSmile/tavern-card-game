@@ -5,6 +5,7 @@ import io.github.digitalsmile.gwent.rules.script.Ability;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.EffectContext;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
+import io.github.digitalsmile.gwent.rules.script.ReactionAbility;
 import io.github.digitalsmile.gwent.rules.state.GameState;
 
 import java.util.List;
@@ -34,23 +35,30 @@ public final class Scenarios {
     /// A Scenario: `prologue` on Deploy, then `chapters` in order as `progress` holds for units the
     /// controller plays.
     public static CardScript.Builder scenario(Progress progress, Ability prologue, Ability... chapters) {
+        return CardScript.builder()
+                .deploy(prologue)
+                .whenever(Reaction.UNIT_PLAYED, story(progress, chapters));
+    }
+
+    /// The `UNIT_PLAYED` reaction of a Scenario: the next of `chapters` runs as `progress` holds for a unit the
+    /// controller plays, and the Scenario is destroyed after the last. A Scenario whose chapter also reacts to plays
+    /// ("Chapter 1: Whenever your opponent plays a unit, …") registers its own reaction and runs this from it.
+    public static ReactionAbility story(Progress progress, Ability... chapters) {
         var story = List.of(chapters);
         if (story.size() != CHAPTERS) {
             throw new IllegalArgumentException("a Scenario has " + CHAPTERS + " chapters, got " + story.size());
         }
-        return CardScript.builder()
-                .deploy(prologue)
-                .whenever(Reaction.UNIT_PLAYED, (ctx, player, played, _) -> {
-                    int chapter = ctx.counter();
-                    if (player != ctx.side() || chapter >= story.size() || !progress.test(ctx, played)) {
-                        return;
-                    }
-                    ctx.addCounter(ctx.self(), 1);
-                    story.get(chapter).run(ctx);
-                    if (chapter + 1 == story.size()) {
-                        ctx.destroy(ctx.self());
-                    }
-                });
+        return (ctx, player, played, _) -> {
+            int chapter = ctx.counter();
+            if (player != ctx.side() || chapter >= story.size() || !progress.test(ctx, played)) {
+                return;
+            }
+            ctx.addCounter(ctx.self(), 1);
+            story.get(chapter).run(ctx);
+            if (chapter + 1 == story.size()) {
+                ctx.destroy(ctx.self());
+            }
+        };
     }
 
     /// Whether `id` is a Scenario artifact on `side`'s rows.

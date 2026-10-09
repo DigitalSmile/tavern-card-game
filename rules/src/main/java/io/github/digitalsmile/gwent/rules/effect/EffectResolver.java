@@ -350,10 +350,24 @@ public final class EffectResolver {
     public void reactions(GameState state, List<Event> events, List<Effect> out) {
         for (var event : events) {
             switch (event) {
-                case CardPlayed(int player, int id, _, _, _) -> listen(state,
-                        state.def(id).type() == CardType.ARTIFACT ? Reaction.ARTIFACT_PLAYED : Reaction.UNIT_PLAYED,
-                        player, id, 0, out);
-                case SpecialPlayed(int player, int id, _) -> listen(state, Reaction.SPECIAL_PLAYED, player, id, 0, out);
+                case CardPlayed(int player, int id, _, _, _) -> {
+                    if (state.def(id).type() == CardType.ARTIFACT) {
+                        listen(state, Reaction.ARTIFACT_PLAYED, player, id, 0, out);
+                    } else {
+                        // queued first, so what these reactions do resolves before any UNIT_PLAYED reaction runs
+                        listen(state, Reaction.UNIT_PLAYED_EARLY, player, id, 0, out);
+                        listen(state, Reaction.UNIT_PLAYED, player, id, 0, out);
+                    }
+                    if (state.playedFrom(id).equals(Optional.of(Zone.GRAVEYARD))) {
+                        listen(state, Reaction.GRAVEYARD_CHANGED, state.owner(id), id, -1, out);
+                    }
+                }
+                case SpecialPlayed(int player, int id, _) -> {
+                    listen(state, Reaction.SPECIAL_PLAYED, player, id, 0, out);
+                    if (state.zoneOf(id) == Zone.GRAVEYARD) {
+                        listen(state, Reaction.GRAVEYARD_CHANGED, state.sideOf(id), id, 1, out);
+                    }
+                }
                 case OrderUsed(int player, int id, _) -> listen(state, Reaction.ORDER_USED, player, id, 0, out);
                 case CardDrawn(int player, int id, _) -> {
                     listen(state, Reaction.CARD_DRAWN, player, id, 0, out);
@@ -402,24 +416,44 @@ public final class EffectResolver {
                 case CardBanished(int id, int side, _) -> listen(state, Reaction.UNIT_BANISHED, side, id, 0, out);
                 case CardSpawned(int id, _, int side, _, _) -> listen(state, Reaction.UNIT_SPAWNED, side, id, 0, out);
                 case ShuffledIntoDeck(int id, int owner) -> listen(state, Reaction.DECK_CHANGED, owner, id, 0, out);
-                case CardPutInDeck(int id, int owner, Zone from, _) when from != Zone.DECK ->
-                        listen(state, Reaction.DECK_CHANGED, owner, id, 0, out);
+                case CardPutInDeck(int id, int owner, Zone from, _) when from != Zone.DECK -> {
+                    listen(state, Reaction.DECK_CHANGED, owner, id, 0, out);
+                    if (from == Zone.GRAVEYARD) {
+                        listen(state, Reaction.GRAVEYARD_CHANGED, owner, id, -1, out);
+                    }
+                }
                 case CardCreated(int id, _, int player, _) when state.zoneOf(id) == Zone.DECK ->
                         listen(state, Reaction.DECK_CHANGED, player, id, 0, out);
-                case CardMoved(int id, int fromSide, Zone from, int toSide, Zone to, _) when from != to
-                        && (from == Zone.DECK || to == Zone.DECK) ->
-                        listen(state, Reaction.DECK_CHANGED, from == Zone.DECK ? fromSide : toSide, id, 0, out);
-                case CardMoved(int id, int fromSide, Zone from, int toSide, Zone to, _)
-                        when from.isRow() && to.isRow() && (from != to || fromSide != toSide) ->
-                        listen(state, Reaction.UNIT_MOVED, toSide, id, 0, out);
-                case CardMoved(int id, _, Zone from, int toSide, Zone to, _)
-                        when from == Zone.HAND && (to == Zone.GRAVEYARD || to == Zone.BANISHED) ->
-                        listen(state, Reaction.CARD_DISCARDED, toSide, id, 0, out);
+                case CardCreated(int id, _, int player, _) when state.zoneOf(id) == Zone.GRAVEYARD ->
+                        listen(state, Reaction.GRAVEYARD_CHANGED, player, id, 1, out);
+                case CardMoved moved -> cardMoved(state, moved, out);
+                case CardTransformed(int id, _, _) when onBoard(state, id) ->
+                        listen(state, Reaction.UNIT_TRANSFORMED, state.sideOf(id), id, 0, out);
                 default -> {
                 }
             }
         }
         graces(state, out);
+    }
+
+    /// The reactions to a card that changed zones: `DECK_CHANGED`, `UNIT_MOVED` or `CARD_DISCARDED` (one at most),
+    /// then `GRAVEYARD_CHANGED` when it entered or left a graveyard.
+    private void cardMoved(GameState state, CardMoved moved, List<Effect> out) {
+        int id = moved.instanceId();
+        var from = moved.from();
+        var to = moved.to();
+        if (from != to && (from == Zone.DECK || to == Zone.DECK)) {
+            listen(state, Reaction.DECK_CHANGED, from == Zone.DECK ? moved.fromSide() : moved.toSide(), id, 0, out);
+        } else if (from.isRow() && to.isRow() && (from != to || moved.fromSide() != moved.toSide())) {
+            listen(state, Reaction.UNIT_MOVED, moved.toSide(), id, 0, out);
+        } else if (from == Zone.HAND && (to == Zone.GRAVEYARD || to == Zone.BANISHED)) {
+            listen(state, Reaction.CARD_DISCARDED, moved.toSide(), id, 0, out);
+        }
+        if (to == Zone.GRAVEYARD && from != Zone.GRAVEYARD) {
+            listen(state, Reaction.GRAVEYARD_CHANGED, moved.toSide(), id, 1, out);
+        } else if (from == Zone.GRAVEYARD && to != Zone.GRAVEYARD) {
+            listen(state, Reaction.GRAVEYARD_CHANGED, moved.fromSide(), id, -1, out);
+        }
     }
 
     /// Queues the Grace abilities whose threshold a board unit's power has reached for the first
@@ -451,7 +485,7 @@ public final class EffectResolver {
             return;
         }
         boolean ownPlay = reaction == Reaction.UNIT_PLAYED || reaction == Reaction.SPECIAL_PLAYED
-                || reaction == Reaction.ARTIFACT_PLAYED;
+                || reaction == Reaction.ARTIFACT_PLAYED || reaction == Reaction.UNIT_PLAYED_EARLY;
         for (int side = 0; side < GameState.PLAYERS; side++) {
             for (var row : Row.values()) {
                 var zone = row.zone();
@@ -1188,13 +1222,16 @@ public final class EffectResolver {
         }
         int remaining = amount;
         int armor = state.armor(target);
+        int side = state.sideOf(target);
+        int dealt = 0;
         boolean exposed = false;
         if (!ignoreArmor && armor > 0) {
             int absorbed = Math.min(armor, remaining);
             state.setArmor(target, armor - absorbed);
-            state.addDamageThisTurn(state.sideOf(target), absorbed);
+            state.addDamageThisTurn(side, absorbed);
             events.add(new ArmorChanged(target, armor, armor - absorbed, PowerChangeCause.DAMAGE));
             remaining -= absorbed;
+            dealt += absorbed;
             exposed = armor == absorbed;
         }
         if (remaining > 0 && bleedsInstead(state, target, source)) {
@@ -1205,24 +1242,34 @@ public final class EffectResolver {
             int power = state.power(target);
             int after = Math.max(0, power - remaining);
             state.setPower(target, after);
-            state.addDamageThisTurn(state.sideOf(target), power - after);
+            state.addDamageThisTurn(side, power - after);
+            dealt += power - after;
             events.add(new PowerChanged(target, power, after, PowerChangeCause.DAMAGE, source));
             if (after == 0) {
-                int side = state.sideOf(target);
                 int excess = remaining - power;
                 destroy(state, target, source, excess, produced, events);
                 if (excess > 0) {
                     listen(state, Reaction.EXCESS_DAMAGE, side, target, excess, produced);
                 }
+                damagedByCard(state, source, target, side, dealt, produced);
                 return;
             }
         }
+        damagedByCard(state, source, target, side, dealt, produced);
         if (followArmor(state, target, produced, events)) {
             return;
         }
         if (exposed && !state.hasStatus(target, Status.LOCK)
                 && has(state, target, Trigger.EXPOSED)) {
             produced.add(new Fire(target, Trigger.EXPOSED, state.sideOf(target), state.zoneOf(target)));
+        }
+    }
+
+    /// Queues the `DAMAGED_BY_CARD` reactions to `dealt` damage a card's ability did to `target` (on `side`); none
+    /// for damage from nobody or none dealt.
+    private void damagedByCard(GameState state, int source, int target, int side, int dealt, List<Effect> produced) {
+        if (dealt > 0 && source >= 0 && source < state.instanceCount()) {
+            listen(state, Reaction.DAMAGED_BY_CARD, side, target, Damage.packed(source, dealt), produced);
         }
     }
 
@@ -1605,9 +1652,13 @@ public final class EffectResolver {
             return;
         }
         int index = at < 0 || at > size ? size : at;
+        int fromSide = state.sideOf(target);
         state.moveCard(target, side, row.zone(), index);
         enterBoard(state, target);
         events.add(new CardSummoned(target, state.def(target).id(), side, row, index));
+        if (from == Zone.GRAVEYARD) {
+            listen(state, Reaction.GRAVEYARD_CHANGED, fromSide, target, -1, produced);
+        }
         if (state.hasStatus(target, Status.LOCK)) {
             return;
         }

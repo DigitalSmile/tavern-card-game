@@ -1,0 +1,147 @@
+{
+  "id": "st-symbiosis",
+  "faction": "scoiatael",
+  "name": {
+    "en": "Roots of Brokilon",
+    "ru": "Корни Брокилона"
+  },
+  "plan": "r1-cheap-long-r3",
+  "habits": [
+    {
+      "text": "Nature spells only with a symbiosis engine down",
+      "leans": [
+        {
+          "move": "play",
+          "keyword": [
+            "symbiosis"
+          ],
+          "type": "unit",
+          "weight": 0.3
+        },
+        {
+          "move": "play",
+          "category": [
+            "Nature"
+          ],
+          "type": "special",
+          "rounds": [
+            1
+          ],
+          "weight": -0.2
+        },
+        {
+          "move": "play",
+          "category": [
+            "Nature"
+          ],
+          "type": "special",
+          "rounds": [
+            2,
+            3
+          ],
+          "weight": 0.2
+        }
+      ]
+    }
+  ],
+  "leader": {
+    "card": 200165,
+    "name": "Nature's Gift"
+  },
+  "stratagem": {
+    "card": 202140,
+    "name": "Tactical Advantage"
+  },
+  "cards": [
+    {
+      "card": 203149,
+      "copies": 1,
+      "name": "Aucwenn"
+    },
+    {
+      "card": 202670,
+      "copies": 1,
+      "name": "Eithné: Young Queen"
+    },
+    {
+      "card": 202673,
+      "copies": 1,
+      "name": "Forest Protector"
+    },
+    {
+      "card": 202675,
+      "copies": 1,
+      "name": "Freixenet"
+    },
+    {
+      "card": 202263,
+      "copies": 1,
+      "name": "Fauve"
+    },
+    {
+      "card": 202676,
+      "copies": 1,
+      "name": "Dunca"
+    },
+    {
+      "card": 142202,
+      "copies": 1,
+      "name": "Ida Emean aep Sivney"
+    },
+    {
+      "card": 202266,
+      "copies": 1,
+      "name": "Water of Brokilon"
+    },
+    {
+      "card": 203150,
+      "copies": 1,
+      "name": "Frog Mating Season"
+    },
+    {
+      "card": 202674,
+      "copies": 1,
+      "name": "Shaping Nature"
+    },
+    {
+      "card": 202475,
+      "copies": 2,
+      "name": "Dryad Enchantress"
+    },
+    {
+      "card": 202678,
+      "copies": 2,
+      "name": "Hamadryad"
+    },
+    {
+      "card": 202679,
+      "copies": 2,
+      "name": "Duén Canell Guardian"
+    },
+    {
+      "card": 203152,
+      "copies": 2,
+      "name": "Naiad Fledgling"
+    },
+    {
+      "card": 203151,
+      "copies": 2,
+      "name": "Naiad Pondkeeper"
+    },
+    {
+      "card": 202677,
+      "copies": 2,
+      "name": "Circle of Life"
+    },
+    {
+      "card": 202539,
+      "copies": 2,
+      "name": "Nature's Rebuke"
+    },
+    {
+      "card": 202269,
+      "copies": 2,
+      "name": "Dryad's Caress"
+    }
+  ]
+}

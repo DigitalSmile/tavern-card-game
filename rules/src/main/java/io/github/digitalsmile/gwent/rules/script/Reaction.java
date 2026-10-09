@@ -93,5 +93,24 @@ public enum Reaction {
     /// units", Messenger of the Sea); a Shield that blocked it does not count, nor does Cataclysm's random
     /// split. Player: the side the unit is on; subject: the unit (gone if destroyed); amount: the effect and
     /// the damage dealt, packed (`Effect.RowEffectHit.effect(amount)`, `Effect.RowEffectHit.dealt(amount)`).
-    ROW_EFFECT_DAMAGED
+    ROW_EFFECT_DAMAGED,
+    /// A card's ability damaged a board unit: the damage took armor or power ("whenever an enemy unit takes damage
+    /// from your Warriors", Ulula; "whenever this unit takes damage from other abilities", Bjorn's Drakkar). Damage
+    /// from nobody (Bleeding, row effects, Rupture) does not count, nor does a Shield's block. Player: the side the
+    /// unit is on; subject: the unit (gone if destroyed); amount: the damaging instance and the damage dealt,
+    /// packed (`Effect.Damage.sourceOf(amount)`, `Effect.Damage.dealtOf(amount)`).
+    DAMAGED_BY_CARD,
+    /// A board card was transformed into another card ("whenever a Bear Abomination enters your side", Svalblod).
+    /// Player: the side it is on; subject: the card, now the new one, which sees its own transform too.
+    UNIT_TRANSFORMED,
+    /// A card entered or left a graveyard: destroyed, discarded, milled, sent or created there, a special played;
+    /// played, Summoned, returned or put back from it ("whenever a card enters either graveyard", Funeral Boat;
+    /// "the first time a bronze unit leaves your graveyard", Tyr). A card shuffled from a graveyard into a deck
+    /// is not seen leaving. Player: the graveyard's side; subject: the card; amount: 1 when it entered, -1 when it
+    /// left.
+    GRAVEYARD_CHANGED,
+    /// A player played a unit, heard by every card before any card hears [#UNIT_PLAYED] ("whenever you play a unit,
+    /// … boost it by 2 first", The Manor's Dark Secret): what its abilities do resolves before the `UNIT_PLAYED`
+    /// reactions look at the unit. Subject: the unit. Not for the unit itself.
+    UNIT_PLAYED_EARLY
 }

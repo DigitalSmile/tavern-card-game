@@ -1,9 +1,15 @@
 package io.github.digitalsmile.gwent.cards.script.infusion;
 
 import io.github.digitalsmile.gwent.cards.script.common.Targets;
+import io.github.digitalsmile.gwent.cards.script.monsters.MonstersCursedToadCards;
 import io.github.digitalsmile.gwent.cards.script.monsters.MonstersKeywords;
+import io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelKeywords;
+import io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelUroborosCards;
+import io.github.digitalsmile.gwent.cards.script.monsters.MonstersUroborosCards;
 import io.github.digitalsmile.gwent.rules.card.CardColor;
+import io.github.digitalsmile.gwent.rules.effect.Effect.Damage;
 import io.github.digitalsmile.gwent.rules.query.Board;
+import io.github.digitalsmile.gwent.rules.roweffect.RowEffect;
 import io.github.digitalsmile.gwent.rules.script.Ability;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.EffectContext;
@@ -11,6 +17,7 @@ import io.github.digitalsmile.gwent.rules.script.OrderSpec;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
 import io.github.digitalsmile.gwent.rules.script.ReactionAbility;
 import io.github.digitalsmile.gwent.rules.state.GameState;
+import io.github.digitalsmile.gwent.rules.state.RowRef;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 
 import java.util.Comparator;
@@ -28,6 +35,7 @@ import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralLeaderCar
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralLeaderCards.BLESSING_OF_KINDNESS;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralLeaderCards.BLESSING_OF_PATIENCE;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralLeaderCards.BLESSING_OF_TEMPERANCE;
+import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeCursedToadCards.SOVE;
 
 /// The infused abilities cards give each other (keyword `Infused`, ADR 0019), by infusion id. An
 /// infused ability runs with the infused card as `ctx.self()` and its controller as `ctx.side()`,
@@ -94,9 +102,39 @@ public final class Infusions {
     /// `Thrive`: "boost self by 1 whenever you play a unit with higher power" (Nekker Warrior, the
     /// Monsters base set).
     public static final int THRIVE = 20;
+    /// `Harmony` (Antherion, the Scoia'tael Cursed Toad set).
+    public static final int HARMONY = 21;
+    /// `Symbiosis` (Naiad Pondkeeper).
+    public static final int SYMBIOSIS = 22;
+    /// "Whenever your opponent plays an Elf, damage self by 1" (Trickster).
+    public static final int ELVEN_TRICK = 23;
+    /// "When this card appears on the battlefield, Spawn Eudora Breckenriggs to the right of self and boost her by 1
+    /// for each Zoltan in your starting deck" (Eudora Breckenriggs): after it is played or Summoned.
+    public static final int EUDORA = 24;
+    /// "Deathwish: Spawn Cataclysm on this row for 1 turn" (Endless Voyage, slice 3e).
+    public static final int CATACLYSM_WAKE = 25;
+    /// "Deathwish: Spawn Cataclysm on this row for 2 turns" (Deranged Corsair).
+    public static final int LONG_CATACLYSM_WAKE = 26;
+    /// "Whenever this unit takes damage from other abilities, damage self by the same amount" (Bjorn's Drakkar):
+    /// damage a card's ability dealt (armor or power), not damage from nobody.
+    public static final int DRAKKAR_GRAPPLE = 27;
+    /// "Deathwish: Boost the enemy Sove twice by own base power" (Sove): each Sove on the other side.
+    public static final int SOVE_PREY = 28;
+    /// "Deathwish: Boost the lowest-power allied unit by 2 and worship Dagon" (Dagon: Promised, the Monsters Cursed
+    /// Toad set).
+    public static final int WORSHIP = 29;
+    /// "At the end of your turn, if there's an enemy Aen Elle Slave Trader with higher power than your own, set own
+    /// power to 1, then Lock self" (Aen Elle Slave Trader).
+    public static final int SLAVE_MARK = 30;
+    /// "If this unit has more than 1 power, whenever your opponent Spawns one or more units, damage self by 1. When own
+    /// power reaches 1, Infuse this ability to adjacent units which don't have it" (Acid Spit, the Monsters Uroboros
+    /// set).
+    public static final int ACID = 31;
 
     /// Category The Eternal Eclipse's followers share.
     public static final String CULTIST = "Cultist";
+
+    private static final String ELF = "Elf";
 
     private static final int CULTISTS_FOR_CEREMONY = 3;
     private static final int TEMPERANCE_POWER = 10;
@@ -104,6 +142,8 @@ public final class Infusions {
     private static final int PATIENCE_COOLDOWN = 8;
     private static final int HUMILITY_BOOST = 4;
     private static final int ANCESTRAL_ALE_BOOST = 2;
+    private static final int LONG_CATACLYSM_TURNS = 2;
+    private static final int SOVE_PREY_BOOSTS = 2;
 
     /// Blessings by card id: the infusion each one gives a leader ability (Renfri, ADR 0020).
     private static final Map<Integer, Integer> BLESSINGS = Map.of(
@@ -196,6 +236,39 @@ public final class Infusions {
                     }
                 }).build());
         infusions.put(THRIVE, MonstersKeywords.thrive(CardScript.builder()).build());
+        infusions.put(HARMONY, ScoiataelKeywords.harmony(CardScript.builder()).build());
+        infusions.put(SYMBIOSIS, ScoiataelKeywords.symbiosis(CardScript.builder()).build());
+        infusions.put(ELVEN_TRICK, CardScript.builder()
+                .whenever(Reaction.UNIT_PLAYED, (ctx, player, unit, _) -> {
+                    if (player == ctx.enemy() && ctx.state().hasCategory(unit, ELF)) {
+                        ctx.damage(ctx.self(), 1);
+                    }
+                }).build());
+        infusions.put(EUDORA, CardScript.builder()
+                .deploy(ScoiataelUroborosCards::eudoraAppears)
+                .summoned(ScoiataelUroborosCards::eudoraAppears).build());
+        infusions.put(CATACLYSM_WAKE, CardScript.builder().deathwish(ctx -> cataclysmHere(ctx, 1)).build());
+        infusions.put(LONG_CATACLYSM_WAKE, CardScript.builder()
+                .deathwish(ctx -> cataclysmHere(ctx, LONG_CATACLYSM_TURNS)).build());
+        infusions.put(DRAKKAR_GRAPPLE, CardScript.builder()
+                .whenever(Reaction.DAMAGED_BY_CARD, (ctx, _, unit, packed) -> {
+                    if (unit == ctx.self() && Damage.sourceOf(packed) != ctx.self()) {
+                        ctx.damage(ctx.self(), Damage.dealtOf(packed));
+                    }
+                }).build());
+        infusions.put(SOVE_PREY, CardScript.builder()
+                .deathwish(ctx -> {
+                    var state = ctx.state();
+                    int base = state.basePower(ctx.self());
+                    Board.units(state, ctx.enemy()).stream().filter(id -> state.def(id).id() == SOVE).forEach(sove -> {
+                        for (int i = 0; i < SOVE_PREY_BOOSTS; i++) {
+                            ctx.boost(sove, base);
+                        }
+                    });
+                }).build());
+        infusions.put(WORSHIP, MonstersCursedToadCards.worshipper());
+        infusions.put(SLAVE_MARK, MonstersCursedToadCards.slaveMark());
+        infusions.put(ACID, MonstersUroborosCards.acid());
         blessings(infusions);
         return Map.copyOf(infusions);
     }
@@ -273,6 +346,11 @@ public final class Infusions {
     /// Cultists on `side`'s rows.
     public static int cultists(GameState state, int side) {
         return (int) Board.units(state, side).stream().filter(id -> state.hasCategory(id, CULTIST)).count();
+    }
+
+    /// "Deathwish: Spawn Cataclysm on this row for `turns` turns": the row the infused unit died on, its side.
+    private static void cataclysmHere(EffectContext ctx, int turns) {
+        ctx.row().ifPresent(row -> ctx.spawnRowEffect(new RowRef(ctx.side(), row).code(), RowEffect.CATACLYSM, turns));
     }
 
     /// A reaction whose subject must be the infused card itself ("whenever this unit …").

@@ -1,6 +1,9 @@
 package io.github.digitalsmile.gwent.cards.script.scoiatael;
 
+import io.github.digitalsmile.gwent.cards.pool.PoolEntry;
 import io.github.digitalsmile.gwent.rules.action.Action.Pass;
+import io.github.digitalsmile.gwent.rules.card.CardType;
+import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
 import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Row;
@@ -9,8 +12,11 @@ import io.github.digitalsmile.gwent.rules.status.Status;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
+import static io.github.digitalsmile.gwent.cards.script.Harness.DATA;
 import static io.github.digitalsmile.gwent.cards.script.Harness.apply;
 import static io.github.digitalsmile.gwent.cards.script.Harness.card;
 import static io.github.digitalsmile.gwent.cards.script.Harness.choose;
@@ -21,6 +27,8 @@ import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralStarterCa
 import static io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelBaseSetCards.MAHAKAM_DEFENDER;
 import static io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelBaseSetCards.MAHAKAM_GUARD;
 import static io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelBaseSetCards.PAVKO_GALE;
+import static io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelCursedToadCards.NAIAD_FLEDGLING;
+import static io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelCursedToadCards.NAIAD_PONDKEEPER;
 import static io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelLeaderCards.NATURES_GIFT;
 import static io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelStarterCards.VRIHEDD_VANGUARD;
 import static io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelTokenCards.WANDERING_TREANT;
@@ -91,5 +99,21 @@ class ScoiataelKeywordsTest {
         assertEquals(8, state.power(0), "a Beast, but Neutral");
         play(state, 5, Row.MELEE);
         assertEquals(8, state.power(0), "no category");
+    }
+
+    @Test
+    void thePrimaryCategoriesAreThoseOfTheScoiataelUnits() {
+        var primaries = DATA.pool().entries().filter(entry -> !entry.token()).map(PoolEntry::def)
+                .filter(def -> def.faction() == Faction.SCOIATAEL && def.type() == CardType.UNIT)
+                .map(def -> def.categories().getFirst()).collect(Collectors.toSet());
+        assertEquals(primaries, Set.copyOf(ScoiataelKeywords.PRIMARY_CATEGORIES));
+    }
+
+    @Test
+    void theNaiadsNameSymbiosisWithoutHavingIt() {
+        // p0: 0 fledgling melee, 1 pondkeeper melee, 2 dryad melee
+        var state = Given.state().melee(0, card(NAIAD_FLEDGLING), card(NAIAD_PONDKEEPER), card(YOUNG_DRYAD)).build();
+        assertEquals(List.of(false, false, true), IntStream.range(0, 3)
+                .mapToObj(id -> ScoiataelKeywords.hasSymbiosis(state, id)).toList());
     }
 }

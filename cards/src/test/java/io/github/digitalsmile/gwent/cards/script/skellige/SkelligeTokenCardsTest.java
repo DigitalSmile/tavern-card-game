@@ -1,5 +1,6 @@
 package io.github.digitalsmile.gwent.cards.script.skellige;
 
+import io.github.digitalsmile.gwent.cards.script.infusion.Infusions;
 import io.github.digitalsmile.gwent.rules.action.Action.Pass;
 import io.github.digitalsmile.gwent.rules.card.CardColor;
 import io.github.digitalsmile.gwent.rules.card.Faction;
@@ -24,9 +25,12 @@ import static io.github.digitalsmile.gwent.cards.script.Harness.special;
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeBaseSetCards.HARALD_HOUNDSNOUT;
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeCrimsonCurseCards.PRIMAL_SAVAGERY;
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeLeaderCards.RAGE_OF_THE_SEA;
+import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligePriceOfPowerCards.OFFERING_TO_THE_SEA;
+import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeStarterCards.AN_CRAITE_WARRIOR;
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeStarterCards.GUTTING_SLASH;
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeMerchantsOfOfirCards.CROWS_EYE_RHIZOME;
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeTokenCards.BEAR_ABOMINATION;
+import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeTokenCards.BJORNS_DRAKKAR;
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeTokenCards.CHAMPION_OF_SVALBLOD;
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeTokenCards.CROW;
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeTokenCards.DEAFENING_SIREN;
@@ -35,10 +39,13 @@ import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeTokenCa
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeTokenCards.HARALDS_PAL;
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeTokenCards.HARALD_THE_CRIPPLE;
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeTokenCards.HARALD_WARMONGER;
+import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeTokenCards.SKELLIGE_WOLVES;
+import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeTokenCards.TYR_MASTER_OF_AN_SKELLIG;
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeMasterMirrorCards.DRUMMOND_VILLAGER;
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeMasterMirrorCards.TUIRSEACH_INVADER;
 import static io.github.digitalsmile.gwent.rules.fixture.TestCards.unit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// The Skellige tokens, made by the cards that spawn them. Ids: player 0's cards in the order added,
@@ -184,6 +191,53 @@ class SkelligeTokenCardsTest {
         play(state, 5, Row.MELEE);
         play(state, 1, Row.MELEE);
         assertEquals(8, state.power(4));
+    }
+
+    @Test
+    void bjornsDrakkarWoundsAnEnemyThatThenSuffersEveryBlowTwice() {
+        // p0: 0 drakkar melee, 1 slash, 2 | p1: 3 (10) melee, 4
+        var state = Given.state().melee(0, card(BJORNS_DRAKKAR)).hand(0, card(GUTTING_SLASH), unit(2, 1))
+                .melee(1, unit(3, 10)).hand(1, unit(4, 1)).build();
+        state.setCharges(0, 1);
+        order(state, 0);
+        choose(state, 3);
+        assertEquals(9, state.power(3));
+        assertEquals(1 << Infusions.DRAKKAR_GRAPPLE, state.infusions(3));
+        special(state, 1);
+        choose(state, 3);
+        assertEquals(9 - 4 - 4, state.power(3), "the slash, then as much from itself");
+    }
+
+    @Test
+    void skelligeWolvesAreImmuneAndComeBackOnTheOtherSide() {
+        // p0: 0 offering, 1 | p1: 2 wolves melee, 3
+        var state = Given.state().hand(0, card(OFFERING_TO_THE_SEA), unit(1, 1)).melee(1, card(SKELLIGE_WOLVES))
+                .hand(1, unit(3, 1)).build();
+        state.setPower(2, 1);
+        int copy = state.instanceCount();
+        special(state, 0);
+        assertFalse(state.zoneOf(2).isRow());
+        assertEquals(SKELLIGE_WOLVES, state.def(copy).id());
+        assertEquals(List.of(0, Zone.MELEE, card(SKELLIGE_WOLVES).power()),
+                List.of(state.sideOf(copy), state.zoneOf(copy), state.power(copy)), "a base copy on the opposite row");
+        assertTrue(state.hasStatus(copy, Status.IMMUNITY) && state.hasStatus(copy, Status.DOOMED));
+    }
+
+    @Test
+    void tyrMasterOfAnSkelligRaisesABronzeToHandBoostedThenDiscards() {
+        // p0: 0 tyr, 1, graveyard 2 an craite warrior, 3 (Neutral), 4 harald | p1: 5
+        var state = Given.state().hand(0, card(TYR_MASTER_OF_AN_SKELLIG), unit(1, 1))
+                .graveyard(0, card(AN_CRAITE_WARRIOR), unit(3, 4, Faction.NEUTRAL, CardColor.BRONZE, 4),
+                        card(HARALD_HOUNDSNOUT)).hand(1, unit(5, 1)).build();
+        play(state, 0, Row.MELEE);
+        assertTrue(state.hasStatus(0, Status.DOOMED));
+        assertEquals(List.of(2), options(state), "bronze non-Neutral units");
+        choose(state, 2);
+        assertEquals(Zone.HAND, state.zoneOf(2));
+        assertEquals(2 * card(AN_CRAITE_WARRIOR).power(), state.power(2), "it left the graveyard: boosted by its base");
+        assertEquals(List.of(1, 2), options(state));
+        choose(state, 1);
+        assertEquals(Zone.GRAVEYARD, state.zoneOf(1));
     }
 
     /// Both players pass; player 0, with a unit on the board, wins the round.

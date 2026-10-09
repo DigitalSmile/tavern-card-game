@@ -28,6 +28,7 @@ import java.util.function.Predicate;
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeKeywords.bloodthirst;
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeKeywords.damaged;
+import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeKeywords.raidDamage;
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeTokenCards.HARALDS_PAL;
 
 /// The rest of the Skellige base set (`BaseSet` and `Unmillable`) beyond the starter deck: the
@@ -165,7 +166,7 @@ public final class SkelligeBaseSetCards {
                             if (bloodthirst(ctx, CHARGE_BLOODTHIRST)) {
                                 ctx.destroy(target);
                             } else {
-                                ctx.damage(target, CHARGE_DAMAGE);
+                                ctx.damage(target, raidDamage(ctx, CHARGE_DAMAGE));
                             }
                         })),
                 // Summon a non-Neutral unit from your graveyard to an allied row and give it Doomed. (The row is

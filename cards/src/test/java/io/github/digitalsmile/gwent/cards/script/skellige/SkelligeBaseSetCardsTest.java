@@ -4,6 +4,7 @@ import io.github.digitalsmile.gwent.rules.action.Action.Pass;
 import io.github.digitalsmile.gwent.rules.card.CardColor;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.card.Faction;
+import io.github.digitalsmile.gwent.rules.event.Event.CardPlayed;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
 import io.github.digitalsmile.gwent.rules.query.Board;
 import io.github.digitalsmile.gwent.rules.script.EffectContext;
@@ -163,11 +164,12 @@ class SkelligeBaseSetCardsTest {
         assertTrue(beast > 0 && human > 0, "a Beast and a Human");
         int buried = state.instanceCount();
         choose(state, beast);
-        choose(state, Row.MELEE.ordinal());
+        var placed = choose(state, Row.MELEE.ordinal());
         assertEquals(human, state.def(buried).id());
         assertEquals(Zone.GRAVEYARD, state.zoneOf(buried), "the other is spawned in the graveyard");
         assertEquals(beast, state.def(buried + 1).id(), "the pick is created and played, behind the queue (ADR 0035)");
-        assertEquals(Zone.MELEE, state.zoneOf(buried + 1));
+        assertTrue(placed.stream().anyMatch(event -> event instanceof CardPlayed(_, int id, _, Row row, _)
+                && id == buried + 1 && row == Row.MELEE), "on the melee row (an Anglerfish dives back at the turn end)");
 
         var doomed = given.build();
         doomed.setDoomedOffBoard(0, true);

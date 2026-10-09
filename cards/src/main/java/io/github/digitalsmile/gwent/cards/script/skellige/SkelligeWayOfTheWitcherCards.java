@@ -21,6 +21,7 @@ import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralStandardCards.WITCHER_STUDENT;
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeKeywords.clash;
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeKeywords.damaged;
+import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeKeywords.raidDamage;
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeTokenCards.DEAFENING_SIREN;
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeTokenCards.SIREN_STEP;
 
@@ -66,7 +67,7 @@ public final class SkelligeWayOfTheWitcherCards {
                         .deploy(ctx -> ctx.choose(1))
                         .choice(1, Targets::enemyUnit, (ctx, target) -> {
                             var row = Board.rowOf(ctx.state(), target).orElseThrow();
-                            ctx.damage(target, ARMOR_UP_DAMAGE);
+                            ctx.damage(target, raidDamage(ctx, ARMOR_UP_DAMAGE));
                             int first = Leaders.nextInstance(ctx);
                             for (int i = 0; i < ARMOR_UP_STUDENTS; i++) {
                                 ctx.spawn(WITCHER_STUDENT, ctx.side(), row);

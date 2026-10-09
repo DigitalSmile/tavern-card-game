@@ -16,6 +16,7 @@ import java.util.List;
 
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeKeywords.bloodthirst;
+import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeKeywords.raidDamage;
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeKeywords.veteran;
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeTokenCards.BEAR_ABOMINATION;
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeTokenCards.HARALD_WARMONGER;
@@ -72,7 +73,7 @@ public final class SkelligeMasterMirrorCards {
                         .deploy(ctx -> ctx.choose(1))
                         .choice(1, Targets::enemyUnit, (ctx, target) -> {
                             boolean always = bloodthirst(ctx, BLOOD_EAGLE_BLOODTHIRST);
-                            ctx.damage(target, BLOOD_EAGLE_DAMAGE);
+                            ctx.damage(target, raidDamage(ctx, BLOOD_EAGLE_DAMAGE));
                             ctx.then(2, target * ALWAYS_STRIDE + (always ? 1 : 0));
                         })
                         .step(2, ctx -> ctx.choose(deathblow(ctx) ? 4 : 3))
@@ -85,7 +86,7 @@ public final class SkelligeMasterMirrorCards {
                 card(WAR_OF_CLANS, CardScript.builder()
                         .deploy(ctx -> ctx.choose(1))
                         .choice(1, Targets::enemyUnit, (ctx, target) -> {
-                            ctx.damage(target, WAR_OF_CLANS_DAMAGE);
+                            ctx.damage(target, raidDamage(ctx, WAR_OF_CLANS_DAMAGE));
                             ctx.then(2, target * ALWAYS_STRIDE + (Conditions.devotion(ctx) ? 1 : 0));
                         })
                         .step(2, ctx -> {

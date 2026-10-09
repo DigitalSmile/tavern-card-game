@@ -2,16 +2,23 @@ package io.github.digitalsmile.gwent.cards.script.scoiatael;
 
 import io.github.digitalsmile.gwent.cards.script.ScriptedCard;
 import io.github.digitalsmile.gwent.cards.script.common.Abilities;
+import io.github.digitalsmile.gwent.cards.script.common.Sources;
 import io.github.digitalsmile.gwent.cards.script.common.Targets;
+import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.query.Board;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.EffectContext;
+import io.github.digitalsmile.gwent.rules.script.OrderSpec;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
+import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Set;
 
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 import static io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelWayOfTheWitcherCards.SABER_TOOTH_TIGER;
@@ -22,7 +29,9 @@ import static io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelWayOf
 /// Harmony) and Treant Mantis: Strike (Treant Mantis: Stalk) of the Crimson Curse set (ADR 0112); Saber-Tooth
 /// Tiger: Stealth (Saber-Tooth Tiger) of the Way of the Witcher set; Eithné's evolutions (Eithné: Young Queen) and
 /// the three modes of Shaping Nature of the Master Mirror set; Saov Ainmhi'dh: Unity (Saov Ainmhi'dh) of the Price of
-/// Power set. Tempering is an Iron Judgment card. Each entry quotes the card text it implements.
+/// Power set; Lake Guardian: Dawn Aspect, Loc Feainn: Convergence and Dana Méadbh: Caretaker (Mysteries of Loc Feainn,
+/// Quarixis, Dana Méadbh: Provider) and the Frog (Frog Mating Season) of the Cursed Toad set, Cargo (The Heist) of the
+/// Uroboros set. Tempering is an Iron Judgment card. Each entry quotes the card text it implements.
 public final class ScoiataelTokenCards {
 
     public static final int ELVEN_DEADEYE = 202184;
@@ -41,6 +50,11 @@ public final class ScoiataelTokenCards {
     public static final int SHAPING_NATURE_BOOST = 202701;
     public static final int SHAPING_NATURE_VITALITY = 202702;
     public static final int SAOV_AINMHIDH_UNITY = 203021;
+    public static final int LAKE_GUARDIAN_DAWN_ASPECT = 203127;
+    public static final int FROG = 203153;
+    public static final int LOC_FEAINN_CONVERGENCE = 203169;
+    public static final int DANA_MEADBH_CARETAKER = 203206;
+    public static final int CARGO = 203237;
 
     /// The unit question of Shaping Nature: Veil ([#shapingNatureModes]).
     static final int SHAPING_VEIL_STEP = 71;
@@ -58,6 +72,12 @@ public final class ScoiataelTokenCards {
     private static final int SHAPING_VITALITY_BOOST = 6;
     private static final int SHAPING_VITALITY = 6;
     private static final int UNITY_COUNTER = 2;
+    private static final int CARETAKER_BOOST = 2;
+    private static final Set<String> CARGO_CATEGORIES = Set.of("Agent", "Bandit", "Soldier");
+    /// A card's own target question (the cards of the Uroboros and Cursed Toad sets).
+    private static final int TARGET_STEP = 1;
+    /// A Create question.
+    private static final int CREATE_STEP = 2;
 
     private ScoiataelTokenCards() {
     }
@@ -151,7 +171,69 @@ public final class ScoiataelTokenCards {
                                 ctx.addCounter(ctx.self(), -ctx.counter());
                                 ctx.summonFrom(ctx.self(), Zone.GRAVEYARD, Row.RANGED, -1);
                             }
+                        })),
+                // Doomed.
+                card(LAKE_GUARDIAN_DAWN_ASPECT, CardScript.builder().statuses(Status.DOOMED)),
+                // Doomed. At the end of your turn, trigger Vitality for adjacent units. Order: Move self to the other
+                // row. (Triggered, a unit's Vitality acts as at the end of its controller's turn: a boost by 1 and a
+                // turn less.)
+                card(FROG, CardScript.builder()
+                        .statuses(Status.DOOMED)
+                        .turnEnd(ctx -> ctx.adjacent().stream().filter(unit -> ctx.state().vitality(unit) > 0)
+                                .forEach(unit -> {
+                                    ctx.giveVitality(unit, -1);
+                                    ctx.boost(unit, 1);
+                                }))
+                        .order(OrderSpec.once(), ctx -> ctx.row().ifPresent(row -> ctx.move(ctx.self(), row.other())))),
+                // Doomed. Create a bronze Scoia'tael unit with a primary category that you don't control.
+                card(LOC_FEAINN_CONVERGENCE, CardScript.builder()
+                        .statuses(Status.DOOMED)
+                        .deploy(ctx -> ctx.create(CREATE_STEP))
+                        .creation(CREATE_STEP, (ctx, catalog) -> {
+                            var controlled = ScoiataelKeywords.primaryCategories(ctx.state(), ctx.allyUnits());
+                            return catalog.creatable().stream()
+                                    .filter(Sources.bronze().and(Sources.unit()).and(Sources.faction(Faction.SCOIATAEL)))
+                                    .filter(def -> !def.categories().isEmpty()
+                                            && !controlled.contains(def.categories().getFirst()))
+                                    .toList();
+                        }, EffectContext::createAndPlay)),
+                // Doomed. Harmony. Deploy: Boost the lowest power allied unit of each unique non-Neutral primary
+                // category your control by 2. Whenever you play a non-Neutral unit of a primary category you don't
+                // control, boost it by 2. (Each distinct primary category of her allies.)
+                card(DANA_MEADBH_CARETAKER, CardScript.builder()
+                        .statuses(Status.DOOMED)
+                        .deploy(ctx -> {
+                            var state = ctx.state();
+                            var byCategory = new LinkedHashMap<String, List<Integer>>();
+                            ctx.otherAllyUnits().stream().filter(id -> state.def(id).faction() != Faction.NEUTRAL)
+                                    .forEach(id -> ScoiataelKeywords.primaryCategory(state, id).ifPresent(category ->
+                                            byCategory.computeIfAbsent(category, _ -> new ArrayList<>()).add(id)));
+                            byCategory.values().forEach(units -> Board.lowestOne(state, units)
+                                    .ifPresent(unit -> ctx.boost(unit, CARETAKER_BOOST)));
+                        })
+                        .whenever(Reaction.UNIT_PLAYED, (ctx, player, unit, _) -> {
+                            if (ScoiataelKeywords.newPrimaryCategory(ctx, player, unit)) {
+                                ctx.boost(ctx.self(), 1);
+                                ctx.boost(unit, CARETAKER_BOOST);
+                            }
+                        })),
+                // Doomed. Order: Replay a non-Neutral Agent, Bandit, or Soldier that wasn't played this turn and give it
+                // Doomed. (An allied unit; one Spawned this turn wasn't played.)
+                card(CARGO, CardScript.builder()
+                        .statuses(Status.DOOMED)
+                        .order(OrderSpec.once(), ctx -> ctx.choose(TARGET_STEP))
+                        .choice(TARGET_STEP, ctx -> ctx.allyUnits().stream().filter(id -> cargoTarget(ctx.state(), id))
+                                .toList(), (ctx, unit) -> {
+                            Abilities.replay(ctx, unit);
+                            ctx.give(unit, Status.DOOMED);
                         })));
+    }
+
+    /// What Cargo replays: a non-Neutral Agent, Bandit or Soldier that was not played this turn.
+    private static boolean cargoTarget(GameState state, int id) {
+        boolean playedThisTurn = state.enteredTurn(id) == state.turn() && state.playedFrom(id).isPresent();
+        return state.def(id).faction() != Faction.NEUTRAL && !playedThisTurn
+                && CARGO_CATEGORIES.stream().anyMatch(category -> state.hasCategory(id, category));
     }
 
     /// Registers the questions of Shaping Nature's three modes on `script`: [#SHAPING_VEIL_STEP],

@@ -20,6 +20,7 @@ import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralProgressC
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsProgressCards.SIEGE;
 import static io.github.digitalsmile.gwent.rules.fixture.TestCards.unit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// Neutral cards of M2 slice 8 (Counter, Scenario, Dwimveandra).
@@ -30,9 +31,10 @@ class NeutralProgressCardsTest {
         // p0: 0 alzur (melee), 1 tremors, 2 tremors | p1: 3, 4 (20) ranged
         var state = Given.state().melee(0, card(ALZUR)).hand(0, card(STAMMELFORDS_TREMORS), card(STAMMELFORDS_TREMORS))
                 .hand(1, unit(3, 1)).ranged(1, unit(4, 20)).build();
+        int spawned = state.instanceCount();
         special(state, 1);
-        assertEquals(2, state.zoneSize(0, Zone.MELEE));
-        int spawned = state.cardAt(0, Zone.MELEE, 1);
+        // the first card made is Alzur's; a spawned unit's own abilities may make more (ADR 0115)
+        assertEquals(Zone.MELEE, state.zoneOf(spawned));
         assertEquals(6, state.def(spawned).provision(), "the Spell's provision cost");
         assertEquals(1, state.counter(0));
 
@@ -43,7 +45,10 @@ class NeutralProgressCardsTest {
         play(state, 3, Row.MELEE);
         int instances = state.instanceCount();
         special(state, 2);
-        assertEquals(instances, state.instanceCount(), "no Counter left: nothing spawned");
+        // other cards may make tokens meanwhile (an Endrega Queen's Drones): none of the Spell's cost is new
+        for (int id = instances; id < state.instanceCount(); id++) {
+            assertNotEquals(6, state.def(id).provision(), "no Counter left: nothing spawned");
+        }
     }
 
     @Test

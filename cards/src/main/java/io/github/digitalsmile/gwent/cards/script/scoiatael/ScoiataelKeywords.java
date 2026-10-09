@@ -1,6 +1,7 @@
 package io.github.digitalsmile.gwent.cards.script.scoiatael;
 
 import io.github.digitalsmile.gwent.cards.script.common.Targets;
+import io.github.digitalsmile.gwent.cards.script.infusion.Infusions;
 import io.github.digitalsmile.gwent.rules.card.CardType;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.script.Ability;
@@ -20,17 +21,29 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
+import static io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelCursedToadCards.CHAMELEON;
+import static io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelCursedToadCards.NAIAD_FLEDGLING;
+import static io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelCursedToadCards.NAIAD_PONDKEEPER;
 import static io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelTokenCards.EITHNE_WRATH_OF_BROKILON;
 import static io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelTokenCards.WANDERING_TREANT;
 
 /// The Scoia'tael keywords as script pieces: Symbiosis, Harmony, `Order (Barricade)` (the Barricade
 /// condition itself is `Conditions.barricade`) and the Traps' Ambush and Spring (ADR 0111).
 /// Definitions follow the client's keyword glossary (dump 14.4.0); a card's primary category is the
-/// first of its definition.
+/// first of its definition (Chameleon's is the one it Infused itself with). A unit Infused with "Harmony" or
+/// "Symbiosis" (Antherion, Naiad Pondkeeper) has the keyword like one that prints it.
 public final class ScoiataelKeywords {
 
     /// The dump's keyword key of Symbiosis.
     public static final String SYMBIOSIS = "symbiosis";
+
+    /// The dump's keyword key of Harmony.
+    public static final String HARMONY = "harmony";
+
+    /// The primary categories of the Scoia'tael units (the first category of every collectible Scoia'tael unit of
+    /// the dump; `ScoiataelKeywordsTest` checks it), in a fixed order: Chameleon's counter holds an index into it.
+    public static final List<String> PRIMARY_CATEGORIES = List.of("Beast", "Dragon", "Dryad", "Dwarf", "Elf", "Gnome",
+            "Human", "Machine", "Relict", "Treant", "Witcher");
 
     /// `Order (Barricade)`: the Order is usable only while the unit has armor.
     public static final Availability BARRICADE_ORDER = (state, self) -> state.armor(self) > 0;
@@ -45,6 +58,8 @@ public final class ScoiataelKeywords {
     public static final int SPRING_STEP = 2;
 
     private static final String NATURE = "Nature";
+    /// The cards whose text names Symbiosis without having it (the dump tags them with the keyword alike).
+    private static final Set<Integer> NAMES_SYMBIOSIS = Set.of(NAIAD_PONDKEEPER, NAIAD_FLEDGLING);
     /// "Symbiosis 3" (Eithné: Wrath of Brokilon): she counts as that many Symbioses.
     private static final int WRATH_SYMBIOSES = 3;
 
@@ -52,22 +67,25 @@ public final class ScoiataelKeywords {
     }
 
     /// `Symbiosis` on a unit: adds "whenever you play a Nature card, Spawn a Wandering Treant on a
-    /// random allied row with power equal to the number of Symbioses you control" to `script`.
+    /// random allied row with power equal to the number of Symbioses you control" to `script`. A Nature card is
+    /// a special, an artifact or a unit Infused with the Nature category (Aucwenn's Naiads).
     public static CardScript.Builder symbiosis(CardScript.Builder script) {
-        return script.whenever(Reaction.SPECIAL_PLAYED, symbiosis()).whenever(Reaction.ARTIFACT_PLAYED, symbiosis());
+        return script.whenever(Reaction.SPECIAL_PLAYED, symbiosis()).whenever(Reaction.ARTIFACT_PLAYED, symbiosis())
+                .whenever(Reaction.UNIT_PLAYED, symbiosis());
     }
 
     /// `Symbiosis` on a leader ability: the same reaction from the command zone.
     public static CardScript.Builder leaderSymbiosis(CardScript.Builder script) {
         return script.wheneverIn(Zone.COMMAND, Reaction.SPECIAL_PLAYED, symbiosis())
-                .wheneverIn(Zone.COMMAND, Reaction.ARTIFACT_PLAYED, symbiosis());
+                .wheneverIn(Zone.COMMAND, Reaction.ARTIFACT_PLAYED, symbiosis())
+                .wheneverIn(Zone.COMMAND, Reaction.UNIT_PLAYED, symbiosis());
     }
 
-    /// The Symbiosis reaction: a Nature card (special or artifact) played by the controller Spawns a
+    /// The Symbiosis reaction: a Nature card (special, artifact or unit) played by the controller Spawns a
     /// Wandering Treant with power [#symbioses]. Each Symbiosis the controller has reacts on its own.
     public static ReactionAbility symbiosis() {
         return (ctx, player, card, _) -> {
-            if (player == ctx.side() && ctx.state().hasCategory(card, NATURE)) {
+            if (natureCardPlayed(ctx, player, card)) {
                 ctx.spawnAt(WANDERING_TREANT, ctx.side(), Targets.randomRow(ctx), -1, symbioses(ctx));
             }
         };
@@ -90,13 +108,34 @@ public final class ScoiataelKeywords {
 
     /// `Harmony n` (Percival Schuttenbach): [#harmony(CardScript.Builder)] boosting self by `amount`.
     public static CardScript.Builder harmony(int amount, CardScript.Builder script) {
-        return script.whenever(Reaction.UNIT_PLAYED, (ctx, player, unit, _) -> {
-            var state = ctx.state();
-            if (player == ctx.side() && state.sideOf(unit) == ctx.side()
-                    && state.def(unit).faction() != Faction.NEUTRAL && uniquePrimaryCategory(ctx, unit)) {
+        return script.whenever(Reaction.UNIT_PLAYED, harmonyReaction(amount));
+    }
+
+    /// The `Harmony n` reaction, for a card that reacts to plays in other ways too or from its hand and deck.
+    public static ReactionAbility harmonyReaction(int amount) {
+        return (ctx, player, unit, _) -> {
+            if (newPrimaryCategory(ctx, player, unit)) {
                 ctx.boost(ctx.self(), amount);
             }
-        });
+        };
+    }
+
+    /// What triggers Harmony: the controller played `unit`, a non-Neutral unit of theirs that is now the only
+    /// allied unit of its primary category ("a non-Neutral unit of a primary category you don't control").
+    public static boolean newPrimaryCategory(EffectContext ctx, int player, int unit) {
+        var state = ctx.state();
+        return player == ctx.side() && state.zoneOf(unit).isRow() && state.sideOf(unit) == ctx.side()
+                && state.def(unit).faction() != Faction.NEUTRAL && uniquePrimaryCategory(ctx, unit);
+    }
+
+    /// Whether the controller just played a Nature card: what triggers their Symbiosis.
+    public static boolean natureCardPlayed(EffectContext ctx, int player, int card) {
+        return player == ctx.side() && ctx.state().hasCategory(card, NATURE);
+    }
+
+    /// Whether a card has Harmony: printed, or Infused (Antherion).
+    public static boolean hasHarmony(GameState state, int id) {
+        return state.def(id).keywords().contains(HARMONY) || infusedWith(state, id, Infusions.HARMONY);
     }
 
     /// A Trap: `Ambush` (played face down), its Ambush effect as step [#AMBUSH_STEP] and `Spring` as an
@@ -130,10 +169,25 @@ public final class ScoiataelKeywords {
     }
 
     /// The primary category of a card: the first category of its definition; empty for a card
-    /// without categories.
+    /// without categories. Chameleon's is the category it Infused itself with ([#chameleonCategory]).
     public static Optional<String> primaryCategory(GameState state, int id) {
+        var infused = chameleonCategory(state, id);
+        if (infused.isPresent()) {
+            return infused;
+        }
         var categories = state.def(id).categories();
         return categories.isEmpty() ? Optional.empty() : Optional.of(categories.getFirst());
+    }
+
+    /// The primary category Chameleon Infused itself with: its counter holds the index into
+    /// [#PRIMARY_CATEGORIES] plus one, and the category is its own while it is Infused with it (a Purify takes it).
+    public static Optional<String> chameleonCategory(GameState state, int id) {
+        int index = state.counter(id) - 1;
+        if (state.def(id).id() != CHAMELEON || index < 0 || index >= PRIMARY_CATEGORIES.size()) {
+            return Optional.empty();
+        }
+        var category = PRIMARY_CATEGORIES.get(index);
+        return state.hasCategory(id, category) ? Optional.of(category) : Optional.empty();
     }
 
     /// The distinct primary categories of `ids`, in first-seen order ("10 different primary
@@ -154,8 +208,15 @@ public final class ScoiataelKeywords {
         return state.def(id).id() == EITHNE_WRATH_OF_BROKILON ? WRATH_SYMBIOSES : 1;
     }
 
-    private static boolean hasSymbiosis(GameState state, int id) {
-        return state.def(id).keywords().contains(SYMBIOSIS);
+    /// Whether a card has Symbiosis: printed (not only named in its text, as by the Naiads), or Infused (Naiad
+    /// Pondkeeper).
+    public static boolean hasSymbiosis(GameState state, int id) {
+        return (state.def(id).keywords().contains(SYMBIOSIS) && !NAMES_SYMBIOSIS.contains(state.def(id).id()))
+                || infusedWith(state, id, Infusions.SYMBIOSIS);
+    }
+
+    private static boolean infusedWith(GameState state, int id, int infusion) {
+        return (state.infusions(id) & 1 << infusion) != 0;
     }
 
     /// Whether `unit` is the only allied unit of its primary category.

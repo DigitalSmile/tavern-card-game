@@ -1,6 +1,7 @@
 package io.github.digitalsmile.gwent.cards.script.skellige;
 
 import io.github.digitalsmile.gwent.cards.script.common.Conditions;
+import io.github.digitalsmile.gwent.rules.query.Board;
 import io.github.digitalsmile.gwent.rules.script.Ability;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.CardScript.Availability;
@@ -91,6 +92,27 @@ public final class SkelligeKeywords {
                 ability.run(ctx);
             }
         };
+    }
+
+    /// `Order (Bloodthirst n)`: the Order is usable only while the opponent of the unit's side controls at least `n`
+    /// damaged units.
+    public static Availability bloodthirstOrder(int n) {
+        return (state, self) -> Board.units(state, GameState.opponent(state.sideOf(self))).stream()
+                .filter(id -> damaged(state, id)).count() >= n;
+    }
+
+    /// The damage of a Raid card of the controller: `damage` plus 1 for each Deploy of their Highland Warlords
+    /// ("Increase the damage of your Raid cards by 1 for the rest of the game"; each Warlord counts its Deploys in
+    /// its counter, wherever it is now).
+    public static int raidDamage(EffectContext ctx, int damage) {
+        var state = ctx.state();
+        int bonus = 0;
+        for (int id = 0; id < state.instanceCount(); id++) {
+            if (state.def(id).id() == SkelligeCursedToadCards.HIGHLAND_WARLORD && state.owner(id) == ctx.side()) {
+                bonus += state.counter(id);
+            }
+        }
+        return damage + bonus;
     }
 
     /// `Order (Berserk n)`: the Order is usable only while the unit's power is `n` or lower.

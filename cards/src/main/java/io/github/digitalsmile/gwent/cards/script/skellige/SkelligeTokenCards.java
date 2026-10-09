@@ -4,11 +4,14 @@ import io.github.digitalsmile.gwent.cards.script.ScriptedCard;
 import io.github.digitalsmile.gwent.cards.script.common.Abilities;
 import io.github.digitalsmile.gwent.cards.script.common.Leaders;
 import io.github.digitalsmile.gwent.cards.script.common.Targets;
+import io.github.digitalsmile.gwent.cards.script.infusion.Infusions;
+import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.query.Board;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.EffectContext;
 import io.github.digitalsmile.gwent.rules.script.OrderSpec;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
+import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.status.Status;
 
@@ -19,8 +22,8 @@ import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 /// Skellige tokens that scripted cards create: the Harald's Pals of Harald Houndsnout, the Deafening
 /// Siren of Rage of the Sea, Patricidal Fury and Arnjolf, and the Svalblod cult's Bear Abomination,
 /// Champion of Svalblod and Arnjolf the Patricide (ADR 0112), the Crow Clan's Crow and the two modes
-/// of Gigascorpion Decoction (slice 3c), and Harald an Craite's two evolutions (slice 3d). Each entry quotes
-/// the card text it implements.
+/// of Gigascorpion Decoction (slice 3c), Harald an Craite's two evolutions (slice 3d), and Bjorn's Drakkar, the
+/// Skellige Wolves and Tyr: Master of An Skellig (slice 3e). Each entry quotes the card text it implements.
 public final class SkelligeTokenCards {
 
     /// Harald Houndsnout spawns three of them.
@@ -43,6 +46,12 @@ public final class SkelligeTokenCards {
     public static final int HARALD_WARMONGER = 202616;
     /// Harald: Warmonger evolves into it.
     public static final int HARALD_THE_CRIPPLE = 202617;
+    /// Endless Voyage spawns and refits it.
+    public static final int BJORNS_DRAKKAR = 203126;
+    /// Feral Bond spawns them on an enemy row.
+    public static final int SKELLIGE_WOLVES = 203187;
+    /// Tyr: Slayer of Yngvar evolves into it.
+    public static final int TYR_MASTER_OF_AN_SKELLIG = 203205;
 
     /// The continuation that damages a Siren just spawned ([#spawnWoundedSiren]).
     static final int SIREN_STEP = 70;
@@ -52,6 +61,7 @@ public final class SkelligeTokenCards {
     static final int SPREAD_STEP = 72;
 
     private static final int GIGASCORPION_HITS = 6;
+    private static final int DRAKKAR_DAMAGE = 1;
 
     private SkelligeTokenCards() {
     }
@@ -100,7 +110,40 @@ public final class SkelligeTokenCards {
                 card(ARNJOLF_THE_PATRICIDE, CardScript.builder()
                         .statuses(Status.DOOMED)
                         .deploy(ctx -> spawnWoundedSiren(ctx, ctx.enemy(), ctx.row().orElseThrow()))
-                        .step(SIREN_STEP, SkelligeTokenCards::damageSiren)));
+                        .step(SIREN_STEP, SkelligeTokenCards::damageSiren)),
+                // Doomed. Order: Damage an enemy unit by 1 and Infuse it with "Whenever this unit takes damage from
+                // other abilities, damage self by the same amount". Charge: 1
+                card(BJORNS_DRAKKAR, CardScript.builder()
+                        .statuses(Status.DOOMED)
+                        .order(OrderSpec.charges(1), ctx -> ctx.choose(1))
+                        .choice(1, Targets::enemyUnit, (ctx, target) -> {
+                            ctx.damage(target, DRAKKAR_DAMAGE);
+                            ctx.infuse(target, Infusions.DRAKKAR_GRAPPLE);
+                        })),
+                // Doomed. Immunity. Deathwish: Spawn a base copy of self on the opposite row.
+                card(SKELLIGE_WOLVES, CardScript.builder()
+                        .statuses(Status.DOOMED, Status.IMMUNITY)
+                        .deathwish(ctx -> ctx.spawn(SKELLIGE_WOLVES, GameState.opponent(ctx.side()), ctx.row().orElseThrow()))),
+                // Doomed. Deploy: Move a bronze non-Neutral unit from your graveyard to your hand, then Discard a card.
+                // The first time a bronze unit leaves your graveyard each allied turn, boost it by its base power.
+                // (Leaving: played, Summoned, returned or put in the deck; the counter keeps the turn.)
+                card(TYR_MASTER_OF_AN_SKELLIG, CardScript.builder()
+                        .statuses(Status.DOOMED)
+                        .deploy(ctx -> {
+                            ctx.choose(1);
+                            ctx.choose(2);
+                        })
+                        .choice(1, ctx -> Targets.graveyard(ctx, ctx.side(), (s, id) -> Targets.unit(s, id)
+                                && Targets.bronze(s, id) && s.def(id).faction() != Faction.NEUTRAL), (ctx, unit) -> ctx.returnToHand(unit))
+                        .choice(2, EffectContext::hand, (ctx, card) -> ctx.discard(card))
+                        .whenever(Reaction.GRAVEYARD_CHANGED, (ctx, side, unit, direction) -> {
+                            var state = ctx.state();
+                            if (direction < 0 && side == ctx.side() && state.activePlayer() == ctx.side()
+                                    && ctx.counter() != state.turn() && Targets.unit(state, unit) && Targets.bronze(state, unit)) {
+                                ctx.addCounter(ctx.self(), state.turn() - ctx.counter());
+                                ctx.boost(unit, state.basePower(unit));
+                            }
+                        })));
     }
 
     /// Registers the questions of Gigascorpion Decoction's modes on `script`: [#CONDENSE_STEP], a unit damaged

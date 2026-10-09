@@ -38,7 +38,7 @@ class DeckPoolTest {
             Map.entry("st-dwarves", "Mahakam Forge"), Map.entry("st-handbuff", "Invigorate"),
             Map.entry("st-movement", "Guerilla Tactics"), Map.entry("st-traps", "Precision Strike"),
             Map.entry("st-elves", "Deadeye Ambush"), Map.entry("st-harmony", "Call of Harmony"),
-            Map.entry("sk-warriors", "Reckless Flurry"), Map.entry("sk-pirates", "Onslaught"),
+            Map.entry("st-symbiosis", "Nature's Gift"), Map.entry("sk-warriors", "Reckless Flurry"), Map.entry("sk-pirates", "Onslaught"),
             Map.entry("sk-alchemy", "Battle Trance"), Map.entry("sk-rain", "Rage of the Sea"),
             Map.entry("sk-graveyard", "Blaze of Glory"), Map.entry("sk-selfwound", "Ursine Ritual"),
             Map.entry("sk-fury", "Patricidal Fury"));
@@ -57,7 +57,7 @@ class DeckPoolTest {
             Map.entry("st-dwarves", Plan.R1_CHEAP_LONG_R3), Map.entry("st-handbuff", Plan.CARDS_FIRST),
             Map.entry("st-movement", Plan.ADAPTIVE), Map.entry("st-traps", Plan.ADAPTIVE),
             Map.entry("st-elves", Plan.R1_ALL_IN), Map.entry("st-harmony", Plan.R1_CHEAP_LONG_R3),
-            Map.entry("sk-warriors", Plan.R1_ALL_IN), Map.entry("sk-pirates", Plan.R1_TEMPO_BLEED),
+            Map.entry("st-symbiosis", Plan.R1_CHEAP_LONG_R3), Map.entry("sk-warriors", Plan.R1_ALL_IN), Map.entry("sk-pirates", Plan.R1_TEMPO_BLEED),
             Map.entry("sk-alchemy", Plan.CARDS_FIRST), Map.entry("sk-rain", Plan.CARDS_FIRST),
             Map.entry("sk-graveyard", Plan.CARDS_FIRST), Map.entry("sk-selfwound", Plan.R1_CHEAP_LONG_R3),
             Map.entry("sk-fury", Plan.CARDS_FIRST));
@@ -69,8 +69,8 @@ class DeckPoolTest {
     void theReleasedDecksComeByFactionStarterFirst() {
         // The first release's 16 (ADR 0098), the three starters of the expansion's slice 1 (ADR 0109) and the
         // The five Monsters, five Skellige and three Scoia'tael archetypes of slice 2 (ADR 0110), the Traps of
-        // slice 3a (ADR 0111), the six archetypes of slice 3b (ADR 0112).
-        assertEquals(39, pool.all().size());
+        // slice 3a (ADR 0111), the six archetypes of slice 3b (ADR 0112) and the Symbiosis of slice 3e.
+        assertEquals(40, pool.all().size());
         assertEquals(List.of(Faction.NORTHERN_REALMS, Faction.NILFGAARD, Faction.MONSTERS, Faction.SKELLIGE,
                 Faction.SCOIATAEL), pool.factions());
         for (var faction : pool.factions()) {
@@ -78,7 +78,7 @@ class DeckPoolTest {
             int expected = switch (faction) {
                 case NORTHERN_REALMS, NILFGAARD -> 8;
                 case MONSTERS -> 8;
-                case SCOIATAEL -> 7;
+                case SCOIATAEL -> 8;
                 case SKELLIGE -> 8;
                 default -> 1;
             };
@@ -86,7 +86,9 @@ class DeckPoolTest {
             assertTrue(decks.getFirst().starter(), faction + "'s starter first");
             assertEquals(1, decks.stream().filter(PredefinedDeck::starter).count());
         }
-        assertEquals(Optional.empty(), pool.find("st-symbiosis"), "not released");
+        for (var id : LEADERS.keySet()) {
+            assertTrue(pool.find(id).isPresent(), id + ": every deck of game-flow's table is released");
+        }
     }
 
     @Test

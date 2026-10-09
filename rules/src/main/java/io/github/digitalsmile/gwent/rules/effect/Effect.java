@@ -116,8 +116,28 @@ public sealed interface Effect extends QueuedEffect {
     }
 
     /// Damage: a Shield blocks it whole, armor absorbs first (unless `ignoreArmor`), then power;
-    /// a unit at 0 power is destroyed.
+    /// a unit at 0 power is destroyed. Damage from a card (`source` ≥ 0) that takes armor or power is reported as
+    /// `DAMAGED_BY_CARD`, whose amount packs the source and the damage dealt ([#packed], [#sourceOf(int)],
+    /// [#dealtOf(int)]).
     record Damage(int source, int target, int amount, boolean ignoreArmor) implements Effect {
+
+        private static final int SOURCE_BITS = 20;
+        private static final int SOURCE_MASK = (1 << SOURCE_BITS) - 1;
+
+        /// The `DAMAGED_BY_CARD` amount for `dealt` damage from instance `source`.
+        public static int packed(int source, int dealt) {
+            return dealt << SOURCE_BITS | source;
+        }
+
+        /// The damaging instance a `DAMAGED_BY_CARD` amount names.
+        public static int sourceOf(int packed) {
+            return packed & SOURCE_MASK;
+        }
+
+        /// The damage dealt a `DAMAGED_BY_CARD` amount names.
+        public static int dealtOf(int packed) {
+            return packed >>> SOURCE_BITS;
+        }
 
         @Override
         public long stableHash() {

@@ -3,13 +3,17 @@ package io.github.digitalsmile.gwent.cards.script.monsters;
 import io.github.digitalsmile.gwent.cards.script.ScriptedCard;
 import io.github.digitalsmile.gwent.cards.script.common.Abilities;
 import io.github.digitalsmile.gwent.cards.script.common.Sources;
+import io.github.digitalsmile.gwent.cards.script.common.Targets;
 import io.github.digitalsmile.gwent.rules.query.Board;
 import io.github.digitalsmile.gwent.rules.roweffect.RowEffect;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.EffectContext;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
+import io.github.digitalsmile.gwent.rules.state.RowRef;
+import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
 
+import java.util.Comparator;
 import java.util.List;
 
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
@@ -20,7 +24,8 @@ import static io.github.digitalsmile.gwent.cards.script.monsters.MonstersPriceOf
 /// of Overwhelming Hunger, the Woodland Spirit of Force of Nature and the Frightener that Frightener:
 /// Dormant awakens into (the Monsters base set); the Gernichora's Fruit of Fruits of Ysgith (slice 3b,
 /// ADR 0112); the Rat of the Merchants of Ofir Specters and Wererat (slice 3c); Auberon: Invader and Auberon:
-/// Conqueror, the three Red Riders options and Gernichora (Master Mirror and Price of Power, slice 3d).
+/// Conqueror, the three Red Riders options and Gernichora (Master Mirror and Price of Power, slice 3d); Dagon: Risen
+/// and Call of the Depths (Cursed Toad, slice 3e).
 public final class MonstersTokenCards {
 
     /// Sandor de Baccalà spawns it into the opponent's deck; Arachas Swarm, Arachas Nest and Arachas
@@ -49,11 +54,24 @@ public final class MonstersTokenCards {
     public static final int RED_RIDERS_CHARGE = 203125;
     /// Bloody Mistress transforms into it, and it back into her.
     public static final int GERNICHORA = 202994;
+    /// Dagon: Promised evolves into it.
+    public static final int DAGON_RISEN = 203208;
+    /// Dagon: Promised Spawns it in the graveyard; the worship of his infused units counts on it.
+    public static final int CALL_OF_THE_DEPTHS = 203234;
 
     private static final String WILD_HUNT = "Wild Hunt";
     private static final int PRECISION_FROST_TURNS = 4;
     private static final int SPREAD_FROST_TURNS = 2;
     private static final int CHARGE_FROST_TURNS = 2;
+    private static final int RISEN_SUMMON = 1;
+    private static final int RISEN_BOOST = 2;
+    private static final int RISEN_STORM = 3;
+    private static final int RISEN_DAMAGE = 4;
+    private static final int RISEN_COPY = 5;
+    private static final int RISEN_STORM_TURNS = 2;
+    private static final int RISEN_TARGETS = 2;
+    private static final int RISEN_DAMAGE_AMOUNT = 2;
+    private static final int RISEN_REST = 80;
 
     private MonstersTokenCards() {
     }
@@ -121,6 +139,44 @@ public final class MonstersTokenCards {
                             if (fruits > 0) {
                                 ctx.boost(ctx.self(), fruits);
                             }
-                        })));
+                        })),
+                // Doomed. At the end of your turn, increase the Counter by 1. Deathwish: Trigger abilities up to the
+                // Counter's value: 1 - Summon the lowest-power bronze Deathwish unit from your graveyard to this row. 2 -
+                // Boost all allied units on this row by 1. 3 - Spawn Storm on the opposite row for 2 turns. 4 - Damage the
+                // 2 lowest-power enemy units by 2. 5 - Spawn a base copy of self in your hand. Counter: 1 (Its counter
+                // holds the Counter minus 1; abilities 2 to 5 see the Summoned unit.)
+                card(DAGON_RISEN, CardScript.builder()
+                        .statuses(Status.DOOMED)
+                        .turnEnd(ctx -> ctx.addCounter(ctx.self(), 1))
+                        .deathwish(ctx -> {
+                            int value = RISEN_SUMMON + ctx.counter();
+                            var row = ctx.row().orElseThrow();
+                            Board.lowestOne(ctx.state(), Targets.graveyard(ctx, ctx.side(), (s, id) -> Targets.unit(s, id)
+                                            && Targets.bronze(s, id) && MonstersKeywords.deathwishUnit(ctx, id)))
+                                    .ifPresent(id -> ctx.summonFrom(id, Zone.GRAVEYARD, row, -1));
+                            if (value >= RISEN_BOOST) {
+                                ctx.then(RISEN_REST, value);
+                            }
+                        })
+                        .step(RISEN_REST, ctx -> {
+                            var state = ctx.state();
+                            var row = ctx.row().orElseThrow();
+                            int value = ctx.memo();
+                            Board.row(state, ctx.side(), row).forEach(id -> ctx.boost(id, 1));
+                            if (value >= RISEN_STORM) {
+                                ctx.spawnRowEffect(new RowRef(ctx.enemy(), row).code(), RowEffect.STORM, RISEN_STORM_TURNS);
+                            }
+                            if (value >= RISEN_DAMAGE) {
+                                ctx.enemyUnits().stream().sorted(Comparator.comparingInt(state::power)).limit(RISEN_TARGETS)
+                                        .forEach(id -> ctx.damage(id, RISEN_DAMAGE_AMOUNT));
+                            }
+                            if (value >= RISEN_COPY) {
+                                ctx.createInHand(DAGON_RISEN);
+                            }
+                        })),
+                // After Dagon has been worshipped 4 times, Spawn Dagon: Promised on your Melee row and Banish self. (The
+                // worship is the infused Deathwish of Dagon: Promised's units, MonstersCursedToadCards.worshipDagon,
+                // which counts on this card in the graveyard.)
+                card(CALL_OF_THE_DEPTHS, CardScript.builder()));
     }
 }

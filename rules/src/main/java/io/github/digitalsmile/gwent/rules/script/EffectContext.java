@@ -44,6 +44,8 @@ import io.github.digitalsmile.gwent.rules.effect.Effect.PlayFromDeck;
 import io.github.digitalsmile.gwent.rules.effect.Effect.PlayFromZone;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Purify;
 import io.github.digitalsmile.gwent.rules.effect.Effect.PutInDeck;
+import io.github.digitalsmile.gwent.rules.effect.Effect.React;
+import io.github.digitalsmile.gwent.rules.effect.Effect.ReactInfusion;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Remember;
 import io.github.digitalsmile.gwent.rules.effect.Effect.RemoveStatus;
 import io.github.digitalsmile.gwent.rules.effect.Effect.ResetOrder;
@@ -490,6 +492,26 @@ public final class EffectContext {
     /// Plays `target` from a graveyard (either player's) for the controller.
     public void playFromGraveyard(int target) {
         out.add(new PlayFromZone(self, target, side, Zone.GRAVEYARD));
+    }
+
+    /// Plays `target` from a graveyard (either player's) for `player` ("they also replay Lara Dorren from your
+    /// graveyard"): a unit asks `player` for its row.
+    public void playFromGraveyard(int target, int player) {
+        out.add(new PlayFromZone(self, target, player, Zone.GRAVEYARD));
+    }
+
+    /// The board card `target` hears `reaction` once more, with `player`, `subject` and `amount`, as if the event had
+    /// happened again: its own "Whenever …" ability and its infusions', no other card's ("this unit triggers Thrive
+    /// an additional time", Orchard Mantrap). Nothing for a card that is Locked or off the board by then.
+    public void hearAgain(int target, Reaction reaction, int player, int subject, int amount) {
+        out.add(new React(target, reaction, player, subject, amount));
+        var at = state.zoneOf(target);
+        int mask = state.infusions(target);
+        for (int infusion = 0; mask != 0; infusion++, mask >>>= 1) {
+            if ((mask & 1) != 0) {
+                out.add(new ReactInfusion(target, infusion, at, reaction, player, subject, amount));
+            }
+        }
     }
 
     /// Reduces the cooldown of a board card's Order by `turns` (not below 0).

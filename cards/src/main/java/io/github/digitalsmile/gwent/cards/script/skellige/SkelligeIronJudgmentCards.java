@@ -15,6 +15,7 @@ import java.util.List;
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeKeywords.bloodthirst;
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeKeywords.damaged;
+import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeKeywords.raidDamage;
 
 /// The Iron Judgment set's Skellige cards (slice 3c): the Terror Crew's pirates and their armored ships.
 /// Each entry quotes the card text it implements.
@@ -72,8 +73,8 @@ public final class SkelligeIronJudgmentCards {
                 // Damage a unit by 5. If it has Armor, damage by 7 instead.
                 card(STUNNING_BLOW, CardScript.builder()
                         .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::anyUnit, (ctx, target) -> ctx.damage(target,
-                                ctx.state().armor(target) > 0 ? STUNNING_BLOW_ARMORED_DAMAGE : STUNNING_BLOW_DAMAGE))),
+                        .choice(1, Targets::anyUnit, (ctx, target) -> ctx.damage(target, raidDamage(ctx,
+                                ctx.state().armor(target) > 0 ? STUNNING_BLOW_ARMORED_DAMAGE : STUNNING_BLOW_DAMAGE)))),
                 // At the end of your turn, if Armored Drakkar has no Armor, gain 2 Armor. Exposed: Boost self by 1.
                 // Bloodthirst 2: Boost by 2 instead.
                 card(ARMORED_DRAKKAR, CardScript.builder()

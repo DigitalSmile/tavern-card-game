@@ -18,6 +18,7 @@ import java.util.Optional;
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeKeywords.berserk;
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeKeywords.bloodthirst;
+import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeKeywords.raidDamage;
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeTokenCards.BEAR_ABOMINATION;
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeTokenCards.CHAMPION_OF_SVALBLOD;
 
@@ -73,7 +74,7 @@ public final class SkelligeCrimsonCurseCards {
                 // Damage an enemy unit by 2. Deathblow: Also Spawn a Bear Abomination on a random allied row.
                 card(PRIMAL_SAVAGERY, CardScript.builder()
                         .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit, (ctx, target) -> ctx.damage(target, SAVAGERY_DAMAGE))
+                        .choice(1, Targets::enemyUnit, (ctx, target) -> ctx.damage(target, raidDamage(ctx, SAVAGERY_DAMAGE)))
                         .deathblow((ctx, _) -> ctx.spawn(BEAR_ABOMINATION, ctx.side(), Targets.randomRow(ctx)))),
                 // Deploy (Melee): Damage an enemy unit by 2. Bloodthirst 2: Also give it Bleeding (2).
                 card(SVALBLOD_RAVAGER, CardScript.builder()

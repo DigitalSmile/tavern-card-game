@@ -17,7 +17,7 @@ class RosterFilesTest {
     @Test
     void withoutADirectoryTheResourcesAreRead() {
         var pool = RosterFiles.read("deck/pool.json", Optional.empty()).asObject().array("decks");
-        assertEquals(39, pool.values().size());
+        assertEquals(40, pool.values().size());
         assertThrows(JsonException.class, () -> RosterFiles.read("deck/none.json", Optional.empty()));
     }
 

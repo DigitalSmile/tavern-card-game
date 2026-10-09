@@ -4,6 +4,7 @@ import io.github.digitalsmile.gwent.cards.data.CardData;
 import io.github.digitalsmile.gwent.cards.script.monsters.MonstersBaseSetCards;
 import io.github.digitalsmile.gwent.cards.script.monsters.MonstersBloodMoonCards;
 import io.github.digitalsmile.gwent.cards.script.monsters.MonstersCrimsonCurseCards;
+import io.github.digitalsmile.gwent.cards.script.monsters.MonstersCursedToadCards;
 import io.github.digitalsmile.gwent.cards.script.monsters.MonstersIronJudgmentCards;
 import io.github.digitalsmile.gwent.cards.script.monsters.MonstersLeaderCards;
 import io.github.digitalsmile.gwent.cards.script.monsters.MonstersMasterMirrorCards;
@@ -12,6 +13,7 @@ import io.github.digitalsmile.gwent.cards.script.monsters.MonstersPriceOfPowerCa
 import io.github.digitalsmile.gwent.cards.script.monsters.MonstersStarterCards;
 import io.github.digitalsmile.gwent.cards.script.monsters.MonstersThronebreakerCards;
 import io.github.digitalsmile.gwent.cards.script.monsters.MonstersTokenCards;
+import io.github.digitalsmile.gwent.cards.script.monsters.MonstersUroborosCards;
 import io.github.digitalsmile.gwent.cards.script.monsters.MonstersWayOfTheWitcherCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards;
@@ -68,6 +70,7 @@ import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsWayOfThe
 import io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelAmbushCards;
 import io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelBaseSetCards;
 import io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelCrimsonCurseCards;
+import io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelCursedToadCards;
 import io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelIronJudgmentCards;
 import io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelLeaderCards;
 import io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelMasterMirrorCards;
@@ -76,9 +79,11 @@ import io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelPriceOfPower
 import io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelStarterCards;
 import io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelThronebreakerCards;
 import io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelTokenCards;
+import io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelUroborosCards;
 import io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelWayOfTheWitcherCards;
 import io.github.digitalsmile.gwent.cards.script.skellige.SkelligeBaseSetCards;
 import io.github.digitalsmile.gwent.cards.script.skellige.SkelligeCrimsonCurseCards;
+import io.github.digitalsmile.gwent.cards.script.skellige.SkelligeCursedToadCards;
 import io.github.digitalsmile.gwent.cards.script.skellige.SkelligeIronJudgmentCards;
 import io.github.digitalsmile.gwent.cards.script.skellige.SkelligeMasterMirrorCards;
 import io.github.digitalsmile.gwent.cards.script.skellige.SkelligeMerchantsOfOfirCards;
@@ -89,6 +94,7 @@ import io.github.digitalsmile.gwent.cards.script.skellige.SkelligeLeaderCards;
 import io.github.digitalsmile.gwent.cards.script.skellige.SkelligeStarterCards;
 import io.github.digitalsmile.gwent.cards.script.skellige.SkelligeThronebreakerCards;
 import io.github.digitalsmile.gwent.cards.script.skellige.SkelligeTokenCards;
+import io.github.digitalsmile.gwent.cards.script.skellige.SkelligeUroborosCards;
 import io.github.digitalsmile.gwent.rules.card.CardType;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.effect.Trigger;
@@ -204,6 +210,8 @@ class ScriptRegistryTest {
             new Source(ScoiataelMerchantsOfOfirCards.class, Faction.SCOIATAEL, ScoiataelMerchantsOfOfirCards::all),
             new Source(ScoiataelMasterMirrorCards.class, Faction.SCOIATAEL, ScoiataelMasterMirrorCards::all),
             new Source(ScoiataelPriceOfPowerCards.class, Faction.SCOIATAEL, ScoiataelPriceOfPowerCards::all),
+            new Source(ScoiataelUroborosCards.class, Faction.SCOIATAEL, ScoiataelUroborosCards::all),
+            new Source(ScoiataelCursedToadCards.class, Faction.SCOIATAEL, ScoiataelCursedToadCards::all),
             new Source(SkelligeCrimsonCurseCards.class, Faction.SKELLIGE, SkelligeCrimsonCurseCards::all),
             new Source(SkelligeThronebreakerCards.class, Faction.SKELLIGE, SkelligeThronebreakerCards::all),
             new Source(MonstersWayOfTheWitcherCards.class, Faction.MONSTERS, MonstersWayOfTheWitcherCards::all),
@@ -215,15 +223,21 @@ class ScriptRegistryTest {
             new Source(MonstersMasterMirrorCards.class, Faction.MONSTERS, MonstersMasterMirrorCards::all),
             new Source(MonstersPriceOfPowerCards.class, Faction.MONSTERS, MonstersPriceOfPowerCards::all),
             new Source(SkelligeMasterMirrorCards.class, Faction.SKELLIGE, SkelligeMasterMirrorCards::all),
-            new Source(SkelligePriceOfPowerCards.class, Faction.SKELLIGE, SkelligePriceOfPowerCards::all));
+            new Source(SkelligePriceOfPowerCards.class, Faction.SKELLIGE, SkelligePriceOfPowerCards::all),
+            new Source(SkelligeUroborosCards.class, Faction.SKELLIGE, SkelligeUroborosCards::all),
+            new Source(SkelligeCursedToadCards.class, Faction.SKELLIGE, SkelligeCursedToadCards::all),
+            new Source(MonstersUroborosCards.class, Faction.MONSTERS, MonstersUroborosCards::all),
+            new Source(MonstersCursedToadCards.class, Faction.MONSTERS, MonstersCursedToadCards::all));
 
     /// Cards whose text works through other cards' scripts (Odrin counts as a Crew in `Conditions`)
     /// or that have no ability (Chort and Elder Bear, which other cards transform into; Knickers, whose
     /// text names no mechanic; Ice Giant and Old Speartip, which Jotunn and Old Speartip: Asleep name;
-    /// Treant Mantis: Strike, which Treant Mantis: Stalk becomes).
+    /// Treant Mantis: Strike, which Treant Mantis: Stalk becomes; Call of the Depths, which Dagon's worshippers count
+    /// on).
     private static final Set<Integer> PASSIVE = Set.of(NorthernRealmsKeywordCards.ODRIN, NeutralUtilityCards.CHORT,
             NeutralPriceOfPowerCards.ELDER_BEAR, NeutralIronJudgmentCards.KNICKERS, MonstersBaseSetCards.ICE_GIANT,
-            MonstersBaseSetCards.OLD_SPEARTIP, ScoiataelTokenCards.TREANT_MANTIS_STRIKE);
+            MonstersBaseSetCards.OLD_SPEARTIP, ScoiataelTokenCards.TREANT_MANTIS_STRIKE,
+            MonstersTokenCards.CALL_OF_THE_DEPTHS);
 
     private final ScriptRegistry registry = ScriptRegistry.standard();
     private final CardData data = CardData.standard();
@@ -298,7 +312,9 @@ class ScriptRegistryTest {
     @Test
     void theCoverageGateMarksScriptedCardsImplemented() {
         assertTrue(data.pool().require(NeutralCards.SWALLOW).implemented());
-        assertTrue(data.pool().entries().anyMatch(e -> !e.def().implemented()), "the pool is not fully scripted yet");
+        // ADR 0115: every card of the five factions and Neutral is scripted
+        assertEquals(List.of(), data.pool().entries().filter(e -> !e.def().implemented()).map(e -> e.def().id()).toList(),
+                "every card of the pool is scripted");
         data.pool().entries().filter(e -> e.def().implemented())
                 .forEach(e -> assertTrue(registry.covers(e.def().id()) || !e.hasAbility(), e.def().id() + ""));
     }
