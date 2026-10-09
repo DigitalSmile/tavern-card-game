@@ -36,6 +36,7 @@ import io.github.digitalsmile.gwent.render.board.art.BoardArtProvider;
 import io.github.digitalsmile.gwent.render.board.art.TableBoards;
 import io.github.digitalsmile.gwent.render.card.CardInstance;
 import io.github.digitalsmile.gwent.render.card.CardMesh;
+import io.github.digitalsmile.gwent.render.face.DigitSheet;
 import io.github.digitalsmile.gwent.render.face.FaceProvider;
 import io.github.digitalsmile.gwent.render.face.FaceTextures;
 import io.github.digitalsmile.gwent.render.face.NumberSheet;
@@ -118,6 +119,10 @@ public final class BoardRenderer implements Canvas3dRenderer {
     private static final SignArrangement.Signs NO_SIGNS = new SignArrangement.Signs(List.of(), List.of());
     /// The card shader's numbers uniform without a number sheet: layer -1, the overlay paints them.
     static final float[] NO_NUMBERS = {-1, -1, 1, -1, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1};
+    /// How high a line of the digit sheet's digits is over the power box's height when a power above
+    /// the number sheet's cells is written with them (ADR 0120): the font's line holds its ascent and
+    /// descent, so its digits stand about as high as the sheet's.
+    static final float WRITTEN_POWER_LINE = 1.0f;
 
     private final BoardScene scene;
     private final Consumer<RenderSample> listener;
@@ -366,6 +371,8 @@ public final class BoardRenderer implements Canvas3dRenderer {
         faces.update(frame, wanted, faceProvider);
         var numbers = sheet.map(found -> found.uniforms(faces.layerOf(found.powerKey()), faces.layerOf(found.armorKey()),
                 faces.layerOf(found.iconKey()))).orElse(NO_NUMBERS);
+        var written = digits.map(found -> found.uniforms(faces.layerOf(found.key()), WRITTEN_POWER_LINE))
+                .orElseGet(DigitSheet::noUniforms);
         var data = CardInstance.pack(instances, faces::layerOf, new CardInstance.Videos() {
             @Override
             public int slot(long video) {
@@ -452,7 +459,7 @@ public final class BoardRenderer implements Canvas3dRenderer {
                 pass.bindFragmentSamplers(List.of(new SamplerBinding(faces.texture(), faces.sampler()),
                         new SamplerBinding(shadowMap, shadowSampler), videos.binding()));
                 pass.pushVertexUniforms(0, viewProjection);
-                pass.pushFragmentUniforms(0, concat(light, numbers));
+                pass.pushFragmentUniforms(0, concat(concat(light, numbers), written));
                 pass.draw(CardMesh.VERTICES, instances.size(), 0, 0);
             }
             digits.ifPresent(found -> signPass.digits(pass, viewProjection, faces.sampler(), faces.texture(),

@@ -50,6 +50,13 @@ cbuffer Light : register(b0, space3)
     float4 armorBox;
     float4 iconBox;
     float4 iconCell;
+    // A power above the sheet's cells is written from the digit sheet (ADR 0120): x its layer (-1
+    // for none), y the height of a line of its digits over the power box's height; zw unused.
+    float4 digitSheet;
+    // Each digit's glyph on that layer (u0, v0, u1, v1), and their widths over their heights, four
+    // to a float4.
+    float4 glyphs[10];
+    float4 glyphAspects[3];
 };
 
 // The colour tokens of a power above and below its printed value, and of the Shield status
@@ -220,6 +227,48 @@ float4 cellOf(float number)
     return float4(origin + cellSize.zw, origin + cellSize.xy - cellSize.zw);
 }
 
+// The glyphs' room on the digit sheet's layer, in texels (FaceComposer.DIGIT_GUTTER).
+static const float GLYPH_GUTTER = 10.0;
+// The most digits a power is written with.
+static const float LARGEST_WRITTEN = 999.0;
+
+float glyphAspect(int digit)
+{
+    float4 four = glyphAspects[digit / 4];
+    int lane = digit % 4;
+    return lane == 0 ? four.x : (lane == 1 ? four.y : (lane == 2 ? four.z : four.w));
+}
+
+// A power above the sheet's cells (21 to 999) written from the digit sheet: its digits side by side,
+// centred on the power box, a line `digitSheet.y` of the box high, narrowed to the box's width.
+float4 writtenPower(float2 uv, float power, Gradients g)
+{
+    int digits[3] = {(int) (power / 100.0) % 10, (int) (power / 10.0) % 10, (int) power % 10};
+    int first = power >= 100.0 ? 0 : 1;
+    // A glyph's aspect is in the layer's pixels, and the face's u and v span its 256 and 368 of them.
+    float height = (powerBox.w - powerBox.y) * digitSheet.y;
+    float total = 0.0;
+    for (int i = first; i < 3; i++)
+    {
+        total += glyphAspect(digits[i]) * height * LAYER.y / LAYER.x;
+    }
+    float boxWidth = powerBox.z - powerBox.x;
+    float fit = min(1.0, boxWidth / total);
+    float2 centre = (powerBox.xy + powerBox.zw) * 0.5;
+    float x = centre.x - total * fit * 0.5;
+    float top = centre.y - height * fit * 0.5;
+    float4 written = float4(0.0, 0.0, 0.0, 0.0);
+    for (int j = first; j < 3; j++)
+    {
+        float width = glyphAspect(digits[j]) * height * LAYER.y / LAYER.x * fit;
+        float4 box = float4(x, top, x + width, top + height * fit);
+        float4 texel = placed(uv, box, glyphs[digits[j]], digitSheet.x, g, GLYPH_GUTTER);
+        written = written * (1.0 - texel.a) + texel;
+        x += width;
+    }
+    return written;
+}
+
 // `albedo` with the card's marks drawn over it: the power (packed with its tone as power + 1000 ×
 // tone, negative for none) and the armor (plus 1000 when shielded).
 float3 numbers(float3 albedo, float2 uv, float4 marks, Gradients g)
@@ -229,9 +278,11 @@ float3 numbers(float3 albedo, float2 uv, float4 marks, Gradients g)
     {
         float tone = floor(packedPower / 1000.0);
         float power = packedPower - tone * 1000.0;
-        if (power <= CELLS - 1.0)
+        bool cell = power <= CELLS - 1.0;
+        if (cell || (digitSheet.x >= 0.0 && power <= LARGEST_WRITTEN))
         {
-            float4 texel = placed(uv, powerBox, cellOf(power), sheet.x, g, gutterTexels());
+            float4 texel = cell ? placed(uv, powerBox, cellOf(power), sheet.x, g, gutterTexels())
+                                : writtenPower(uv, power, g);
             float3 rgb = texel.rgb;
             if (tone > 0.5)
             {
@@ -279,7 +330,9 @@ float3 foil(float2 p, float faceEdge, float3 n, float3 v, float time)
     float3 rainbow = lerp(1.0, saturate(abs(hue * 6.0 - float3(3.0, 2.0, 4.0)) * float3(1.0, -1.0, -1.0)
                                         + float3(-1.0, 2.0, 2.0)), FOIL_COLOUR);
     float sweep = frac((p.x - p.y) * 0.6 - time * 0.12);
-    float glint = exp(-pow((sweep - 0.5) / 0.06, 2.0));
+    // A square, not pow: pow of a negative is undefined (ADR 0120).
+    float off = (sweep - 0.5) / 0.06;
+    float glint = exp(-off * off);
     return rainbow * band * FOIL_STRENGTH * (0.55 + 0.45 * pow(1.0 - saturate(facing), 2.0) + glint);
 }
 

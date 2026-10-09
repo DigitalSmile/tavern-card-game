@@ -34,6 +34,35 @@ public record DigitSheet(long key, List<Glyph> glyphs) {
         return glyphs.get(digit);
     }
 
+    /// Floats [#uniforms] writes: the card shader's `digitSheet`, `glyphs[10]` and `glyphAspects[3]`.
+    public static final int UNIFORMS = 4 + 4 * 10 + 4 * 3;
+
+    /// The card shader's uniforms for writing a power above the number sheet's cells from this sheet
+    /// (ADR 0120): its `layer` in the face array (-1 while it is not resident), how high a line of
+    /// digits is over the power box's height, each glyph's box and each glyph's aspect.
+    public float[] uniforms(int layer, float lineHeight) {
+        var out = new float[UNIFORMS];
+        out[0] = layer;
+        out[1] = lineHeight;
+        for (int digit = 0; digit < 10; digit++) {
+            var box = glyph(digit).box();
+            int at = 4 + 4 * digit;
+            out[at] = box.u0();
+            out[at + 1] = box.v0();
+            out[at + 2] = box.u1();
+            out[at + 3] = box.v1();
+            out[4 + 40 + digit] = glyph(digit).aspect();
+        }
+        return out;
+    }
+
+    /// The uniforms without a sheet: layer -1, so no power above the cells is written.
+    public static float[] noUniforms() {
+        var out = new float[UNIFORMS];
+        out[0] = -1;
+        return out;
+    }
+
     /// How wide `number` (0 or more) is written, over the height of its digits.
     public float width(int number) {
         if (number < 0) {

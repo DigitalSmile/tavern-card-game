@@ -162,6 +162,24 @@ class FaceComposerTest {
     }
 
     @Test
+    void aPowerAboveTwentyIsWrittenInTheNumberFontInsideTheBadge(@TempDir Path dump) throws IOException {
+        var composer = new FaceComposer(Optional.of(synthetic(dump)));
+        var written = composer.compose(new FaceRequest.Portrait(UNIT, new PortraitMarks(35, OptionalInt.of(0xFF0000FF), 0)),
+                W, H);
+        var printed = composer.compose(new FaceRequest.Portrait(UNIT, PortraitMarks.PRINTED), W, H);
+        int ink = 0;
+        for (int y = 0; y < H; y++) {
+            for (int x = 0; x < W; x++) {
+                int argb = argb(written, x, y);
+                if (argb != argb(printed, x, y) && (argb & 0xFF) > 0x80 && (argb >>> 16 & 0xFF) < 0x40) {
+                    ink++;
+                }
+            }
+        }
+        assertTrue(ink > 0, "35 in its tint, where gwent.one has no sprite (ADR 0120)");
+    }
+
+    @Test
     void theDigitSheetPutsEachDigitInItsOwnCellWithoutTheDump() {
         var composer = new FaceComposer(Optional.empty());
         assertTrue(!composer.hasNumberFont(), "Inter stands in for gwent's number font");

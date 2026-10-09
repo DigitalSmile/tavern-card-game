@@ -84,15 +84,18 @@ class CardLabelsTest {
     }
 
     @Test
-    void whenTheFacesDrawTheNumbersTheLabelsLeaveThemOutUpToTwenty() {
+    void whenTheFacesDrawTheNumbersTheLabelsLeaveThemOut() {
         var scene = BoardScene.board();
         scene.cards(List.of(new SceneCard(1, Placement.in(Lane.PLAYER_MELEE), LOOK),
-                new SceneCard(2, Placement.in(Lane.PLAYER_MELEE), LOOK)));
+                new SceneCard(2, Placement.in(Lane.PLAYER_MELEE), LOOK),
+                new SceneCard(3, Placement.in(Lane.PLAYER_MELEE), LOOK)));
         var drawn = known(1, TestCards.unit(10, 3), 5, 2, Zone.MELEE);
-        var huge = known(2, TestCards.unit(11, 4), 23, 0, Zone.MELEE);
-        var labels = new CardLabels(() -> scene, () -> Map.of(1, drawn, 2, huge), INKS, () -> true).labels(16 / 9.0);
-        assertEquals(List.of("23"), labels.stream().map(CardLabels.Label::text).toList(),
-                "gwent.one draws 0 to 20; a larger power is painted over the scene");
+        var written = known(2, TestCards.unit(11, 4), 23, 0, Zone.MELEE);
+        var beyond = known(3, TestCards.unit(12, 4), 1000, 0, Zone.MELEE);
+        var labels = new CardLabels(() -> scene, () -> Map.of(1, drawn, 2, written, 3, beyond), INKS, () -> true)
+                .labels(16 / 9.0);
+        assertEquals(List.of("1000"), labels.stream().map(CardLabels.Label::text).toList(),
+                "gwent.one's digits draw 0 to 20 and the digit sheet up to 999 (ADR 0120); beyond, the label");
     }
 
     @Test

@@ -21,6 +21,10 @@ import java.util.Set;
 /// presenter's beats.
 public final class Marking {
 
+    /// The largest power a face draws: the number sheet's cells up to 20, the digit sheet's three
+    /// digits above them (ADR 0120).
+    public static final int WRITTEN = 999;
+
     private Marking() {
     }
 
@@ -46,7 +50,7 @@ public final class Marking {
         if (!numbers) {
             return new CardMarks(CardMarks.NONE, CardMarks.Tone.BASE, 0, statuses);
         }
-        int power = card.def().type() == CardType.UNIT && card.power() <= NumberSheet.LARGEST ? card.power() : CardMarks.NONE;
+        int power = card.def().type() == CardType.UNIT && card.power() <= WRITTEN ? card.power() : CardMarks.NONE;
         int armor = card.armor() <= NumberSheet.LARGEST ? card.armor() : 0;
         return new CardMarks(power, CardMarks.Tone.of(card.powerDelta()), armor, statuses);
     }
@@ -77,7 +81,7 @@ public final class Marking {
 
     /// Whether the face draws a power of `power`, so the overlay leaves it out.
     public static boolean powerOnFace(int power, boolean numbers) {
-        return numbers && power <= NumberSheet.LARGEST;
+        return numbers && power <= WRITTEN;
     }
 
     /// Whether the face draws an armor of `armor`, so the overlay leaves it out.

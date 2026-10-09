@@ -62,6 +62,10 @@ public final class FaceComposer {
     static final int DIGIT_COLUMNS = 3;
     static final int DIGIT_ROWS = 4;
     static final int DIGIT_GUTTER = 10;
+    /// A written power's digits (above 20) over the power badge box's height, and their ink at the
+    /// printed value (ADR 0120).
+    static final double WRITTEN_HEIGHT = 0.6;
+    static final int WRITTEN_INK = 0xFFF2EAD8;
 
     private static final Logger LOG = LoggerFactory.getLogger(FaceComposer.class);
 
@@ -174,17 +178,46 @@ public final class FaceComposer {
         }
     }
 
-    /// The artwork front's frame with the numbers it has now, over whatever `frame` holds; a number
-    /// gwent.one has no digits for (above 20) is left out, for the view to paint.
+    /// The artwork front's frame with the numbers it has now, over whatever `frame` holds. A power
+    /// gwent.one has no digits for (above 20) is written in the number font inside the power badge,
+    /// as the card shader writes it on the board (ADR 0120); an armor above 20 is left out, for the
+    /// view to paint.
     private void portraitFrame(Frame frame, CardDef def, PortraitMarks marks, int width, int height) {
         double sx = width / (double) FrameKeys.CARD_WIDTH;
         double sy = height / (double) FrameKeys.CARD_HEIGHT;
         for (var key : sprites(def, marks)) {
-            if (key.startsWith("power.") && marks.tint().isPresent()) {
+            if (key.startsWith("power.") && marks.power() > NumberSheet.LARGEST) {
+                writtenPower(frame, marks.power(), marks.tint().orElse(WRITTEN_INK), width, height);
+            } else if (key.startsWith("power.") && marks.tint().isPresent()) {
                 tinted(frame, key, marks.tint().getAsInt(), width, height);
             } else {
                 sprite(frame, key, sx, sy, 0, 0);
             }
+        }
+    }
+
+    /// `power` in the number font in `argb`, its digits' ink [#WRITTEN_HEIGHT] of the power badge's
+    /// box high, centred on it and narrowed to its width.
+    private void writtenPower(Frame frame, int power, int argb, int width, int height) {
+        var box = union("power.");
+        if (box.isEmpty()) {
+            return;
+        }
+        double left = box.get().x() * width / (double) FrameKeys.CARD_WIDTH;
+        double top = box.get().y() * height / (double) FrameKeys.CARD_HEIGHT;
+        double boxWidth = box.get().width() * width / (double) FrameKeys.CARD_WIDTH;
+        double boxHeight = box.get().height() * height / (double) FrameKeys.CARD_HEIGHT;
+        var text = Integer.toString(power);
+        double size;
+        try (var probe = font(100)) {
+            var ink = ink(probe);
+            size = 100 * Math.min(boxHeight * WRITTEN_HEIGHT / ink.height(), boxWidth / probe.widthOf(text));
+        }
+        try (var font = font(size)) {
+            var ink = ink(font);
+            double x = left + (boxWidth - font.widthOf(text)) / 2;
+            double baseline = top + (boxHeight - ink.height()) / 2 + ink.above();
+            font.draw(frame, x, baseline, text, argb);
         }
     }
 

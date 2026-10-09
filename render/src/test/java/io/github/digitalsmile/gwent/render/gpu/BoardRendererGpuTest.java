@@ -16,6 +16,7 @@ import io.github.digitalsmile.gwent.render.card.CardMarks;
 import io.github.digitalsmile.gwent.render.card.CardMesh;
 import io.github.digitalsmile.gwent.render.card.CardPremium;
 import io.github.digitalsmile.gwent.render.card.CardStatus;
+import io.github.digitalsmile.gwent.render.face.DigitSheet;
 import io.github.digitalsmile.gwent.render.face.FaceImage;
 import io.github.digitalsmile.gwent.render.face.FaceProvider;
 import io.github.digitalsmile.gwent.render.face.NumberSheet;
@@ -94,6 +95,36 @@ class BoardRendererGpuTest {
         var multisampled = render(scene(), 4, FaceProvider.NONE);
         Golden.assertMatches("board-msaa4", multisampled);
         Golden.assertMatches("board-msaa1", render(scene(), 1, FaceProvider.NONE));
+    }
+
+    @Test
+    void aProjectileFliesFromCardToCardWithoutBlackingTheSceneUnderMsaa() {
+        assumeTrue(gpu != null, "no GPU device");
+        // With MSAA a ribbon's pixels may sit just outside its strip, where pow of a negative made NaN,
+        // which the bloom spread into a black square (ADR 0120).
+        double[] now = {0};
+        var scene = BoardScene.board(() -> now[0]);
+        scene.cards(List.of(new SceneCard(1, Placement.in(Lane.PLAYER_MELEE), new CardLook(0x4060A0, false, 1)),
+                new SceneCard(2, Placement.in(Lane.OPPONENT_MELEE), new CardLook(0x6040A0, false, 2))));
+        var renderer = new BoardRenderer(scene, _ -> {
+        }, FaceProvider.NONE, Quality.standard().withSamples(4));
+        try (var session = Offscreen.of(WIDTH, HEIGHT).gpu(gpu.surface())
+                .session(new Canvas3d(renderer).continuous(true).depth(renderer.canvasDepth()))) {
+            session.frame();
+            scene.play(new VfxCue(EffectClass.DAMAGE, Flavor.PHYSICAL, 2, 1));
+            for (int frame = 1; frame <= 5; frame++) {
+                now[0] = frame * 0.05;
+                session.advance(Duration.ofMillis(50));
+                var picture = session.frame();
+                int black = 0;
+                for (int y = 0; y < HEIGHT; y++) {
+                    for (int x = 0; x < WIDTH; x++) {
+                        black += (picture.argb(x, y) & 0xFFFFFF) == 0 ? 1 : 0;
+                    }
+                }
+                assertEquals(0, black, "black pixels at " + now[0] + " s");
+            }
+        }
     }
 
     @Test
@@ -387,6 +418,52 @@ class BoardRendererGpuTest {
         assertTrue(luminance(base) > luminance(plain) + 60, "a white digit: " + Integer.toHexString(base));
         assertTrue((boosted >>> 8 & 0xFF) > (boosted >>> 16 & 0xFF) + 60, "green: " + Integer.toHexString(boosted));
         assertTrue((damaged >>> 16 & 0xFF) > (damaged >>> 8 & 0xFF) + 60, "red: " + Integer.toHexString(damaged));
+    }
+
+    @Test
+    void aPowerAboveTheSheetsCellsIsWrittenFromTheDigitSheet() {
+        assumeTrue(gpu != null, "no GPU device");
+        // The number sheet is transparent, the digit sheet white: a power of 35 is bright only where
+        // its digits are written from the digit sheet (ADR 0120).
+        var sheet = new NumberSheet(POWER_SHEET, ARMOR_SHEET, ICON_SHEET, 4, STRIDE, GUTTER,
+                new NumberSheet.Box(0.3f, 0.3f, 0.7f, 0.7f), new NumberSheet.Box(0.8f, 0.05f, 0.95f, 0.15f),
+                new NumberSheet.Box(0.75f, 0.02f, 0.98f, 0.2f), new NumberSheet.Box(0.3f, 0.3f, 0.7f, 0.7f));
+        long digitsKey = 0x4000_0000_0000_0011L;
+        var glyphs = new ArrayList<DigitSheet.Glyph>();
+        for (int digit = 0; digit <= 9; digit++) {
+            glyphs.add(new DigitSheet.Glyph(new NumberSheet.Box(0, 0, 1, 1), 0.6f));
+        }
+        var digits = new DigitSheet(digitsKey, glyphs);
+        var withDigits = numbersOnly(sheet, Optional.of(digits), digitsKey);
+        var withoutDigits = numbersOnly(sheet, Optional.empty(), digitsKey);
+        var marks = new CardMarks(35, CardMarks.Tone.BASE, 0, false);
+        int written = luminance(centre(marks, withDigits));
+        int bare = luminance(centre(marks, withoutDigits));
+        assertTrue(written > bare + 60, "35 written: " + written + " against " + bare);
+        int boosted = centre(new CardMarks(35, CardMarks.Tone.BOOSTED, 0, false), withDigits);
+        assertTrue((boosted >>> 8 & 0xFF) > (boosted >>> 16 & 0xFF) + 60, "in its tone: " + Integer.toHexString(boosted));
+    }
+
+    /// Faces with `sheet`'s layers transparent and `digits`' layer white.
+    private static FaceProvider numbersOnly(NumberSheet sheet, Optional<DigitSheet> digits, long digitsKey) {
+        return new FaceProvider() {
+            @Override
+            public Optional<FaceImage> take(long key) {
+                return key == digitsKey ? Optional.of(FaceImage.filled(0xFFFFFFFF))
+                        : key == POWER_SHEET || key == ARMOR_SHEET || key == ICON_SHEET ? Optional.of(FaceImage.filled(0))
+                        : Optional.empty();
+            }
+
+            @Override
+            public Optional<NumberSheet> numbers() {
+                return Optional.of(sheet);
+            }
+
+            @Override
+            public Optional<DigitSheet> digits() {
+                return digits;
+            }
+        };
     }
 
     @Test

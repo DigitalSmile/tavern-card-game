@@ -35,7 +35,9 @@ class MarkingTest {
                 "the simple style keeps the shield, the overlay paints the numbers");
         assertEquals(CardMarks.PLAIN, Marking.marks(new CardView(3, 1, Zone.HAND, Optional.empty()), true));
         var huge = view(4, 25, 0, List.of());
-        assertEquals(CardMarks.NONE, Marking.marks(huge, true).power(), "past 20, the overlay paints it");
+        assertEquals(25, Marking.marks(huge, true).power(), "past 20, the digit sheet writes it (ADR 0120)");
+        var beyond = view(6, 1000, 0, List.of());
+        assertEquals(CardMarks.NONE, Marking.marks(beyond, true).power(), "past 999, the overlay paints it");
         var special = new CardView(5, 0, Zone.MELEE, Optional.of(new CardView.Known("S", TestCards.special(9), 0, 0,
                 List.of(), "")));
         assertEquals(CardMarks.NONE, Marking.marks(special, true).power());
@@ -65,7 +67,9 @@ class MarkingTest {
         assertEquals(777, Marking.of(List.of(known), Map.of(2, view(2, 6, 0, List.of())), true).getFirst().card(),
                 "the card it is stays");
         assertTrue(Marking.powerOnFace(20, true));
-        assertFalse(Marking.powerOnFace(21, true));
+        assertTrue(Marking.powerOnFace(21, true), "written from the digit sheet");
+        assertFalse(Marking.powerOnFace(1000, true));
+        assertFalse(Marking.armorOnFace(21, true));
         assertFalse(Marking.armorOnFace(3, false));
     }
 

@@ -32,7 +32,9 @@ float4 main(Input input) : SV_Target0
         return float4(colour, alpha);
     }
     // Dust ring.
-    float ring = exp(-pow((r - 0.72 - 0.1 * (n - 0.5)) / 0.14, 2.0)) * smoothstep(0.35, 0.65, n);
+    // A square, not pow: pow of a negative is undefined (ADR 0120).
+    float off = (r - 0.72 - 0.1 * (n - 0.5)) / 0.14;
+    float ring = exp(-off * off) * smoothstep(0.35, 0.65, n);
     float alpha = ring * 0.35 * opacity;
     return float4(float3(0.42, 0.35, 0.26) * alpha, alpha);
 }

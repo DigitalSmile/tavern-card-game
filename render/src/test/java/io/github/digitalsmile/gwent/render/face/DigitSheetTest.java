@@ -34,4 +34,19 @@ public class DigitSheetTest {
         assertThrows(IllegalArgumentException.class,
                 () -> new DigitSheet.Glyph(new NumberSheet.Box(0, 0, 1, 1), 0));
     }
+
+    @Test
+    void theUniformsCarryTheLayerTheLineEachGlyphAndItsAspect() {
+        var uniforms = sheet().uniforms(5, 1.0f);
+        assertEquals(DigitSheet.UNIFORMS, uniforms.length);
+        assertEquals(5, uniforms[0]);
+        assertEquals(1.0f, uniforms[1]);
+        // Digit 3's box, then its aspect after the ten boxes.
+        assertEquals(0.3f, uniforms[4 + 4 * 3], 1e-6);
+        assertEquals(0.4f, uniforms[4 + 4 * 3 + 2], 1e-6);
+        assertEquals(0.25f, uniforms[4 + 4 * 3 + 3], 1e-6);
+        assertEquals(0.8f, uniforms[4 + 40 + 3], 1e-6);
+        assertEquals(-1, DigitSheet.noUniforms()[0], "no layer: nothing written");
+        assertEquals(DigitSheet.UNIFORMS, DigitSheet.noUniforms().length);
+    }
 }

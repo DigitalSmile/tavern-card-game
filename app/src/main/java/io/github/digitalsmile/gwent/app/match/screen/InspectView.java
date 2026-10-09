@@ -26,6 +26,7 @@ import io.github.digitalsmile.gwent.app.i18n.Msg;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.match.inspect.AbilityMarkup;
 import io.github.digitalsmile.gwent.app.match.inspect.CardDetails;
+import io.github.digitalsmile.gwent.app.match.view.Marking;
 import io.github.digitalsmile.gwent.app.panel.CloseCross;
 import io.github.digitalsmile.gwent.faces.layout.FrameKeys;
 import io.github.digitalsmile.gwent.render.face.NumberSheet;
@@ -190,7 +191,7 @@ public final class InspectView {
                 ward(frame, x, y, w, h);
             }
             var font = Font.on(style.font().face(), w * 0.1);
-            if (stats.unit() && !onFace(stats.power())) {
+            if (stats.unit() && !powerOnFace(stats.power())) {
                 badge(frame, font, x + BADGE_X * w, y + BADGE_Y * h, Integer.toString(stats.power()),
                         inks.power(stats.powerDelta()));
             }
@@ -202,6 +203,12 @@ public final class InspectView {
         /// Whether the composed face shows `number` in gwent.one's digits.
         boolean onFace(int number) {
             return image.isPresent() && number <= NumberSheet.LARGEST;
+        }
+
+        /// Whether the composed face shows the power `number`: gwent.one's digits to 20, the number
+        /// font's above (ADR 0120).
+        boolean powerOnFace(int number) {
+            return image.isPresent() && number <= Marking.WRITTEN;
         }
 
         /// The Shield's ward, as the card shader draws it on the board (ADR 0053): a golden glow along
