@@ -1,0 +1,156 @@
+{
+  "id": "sk-warriors",
+  "faction": "skellige",
+  "name": {
+    "en": "Warriors of An Craite",
+    "ru": "Воины ан Крайтов"
+  },
+  "plan": "r1-all-in",
+  "habits": [
+    {
+      "text": "Damage first to enable bloodthirst",
+      "leans": [
+        {
+          "move": "play",
+          "category": [
+            "Raid"
+          ],
+          "weight": 0.3
+        },
+        {
+          "move": "play",
+          "keyword": [
+            "bloodthirst"
+          ],
+          "weight": -0.1
+        }
+      ]
+    },
+    {
+      "text": "Reckless Flurry once the enemy board is wide",
+      "leans": [
+        {
+          "move": "leader",
+          "weight": 0.2
+        }
+      ]
+    },
+    {
+      "text": "Wound own Berserk units with the Raids",
+      "leans": [
+        {
+          "move": "target-ally",
+          "keyword": [
+            "berserk"
+          ],
+          "weight": 0.2
+        }
+      ]
+    }
+  ],
+  "leader": {
+    "card": 200161,
+    "name": "Reckless Flurry"
+  },
+  "stratagem": {
+    "card": 202140,
+    "name": "Tactical Advantage"
+  },
+  "cards": [
+    {
+      "card": 113313,
+      "copies": 2,
+      "name": "An Craite Warcrier"
+    },
+    {
+      "card": 200528,
+      "copies": 2,
+      "name": "Heymaey Spearmaiden"
+    },
+    {
+      "card": 152312,
+      "copies": 2,
+      "name": "Tuirseach Axeman"
+    },
+    {
+      "card": 152315,
+      "copies": 2,
+      "name": "Brokvar Archer"
+    },
+    {
+      "card": 201578,
+      "copies": 2,
+      "name": "An Craite Marauder"
+    },
+    {
+      "card": 152316,
+      "copies": 2,
+      "name": "Gutting Slash"
+    },
+    {
+      "card": 152311,
+      "copies": 2,
+      "name": "An Craite Blacksmith"
+    },
+    {
+      "card": 200046,
+      "copies": 2,
+      "name": "Tuirseach Veteran"
+    },
+    {
+      "card": 152318,
+      "copies": 2,
+      "name": "Drummond Shieldmaiden"
+    },
+    {
+      "card": 152202,
+      "copies": 1,
+      "name": "Champion's Charge"
+    },
+    {
+      "card": 152204,
+      "copies": 1,
+      "name": "Donar an Hindar"
+    },
+    {
+      "card": 152106,
+      "copies": 1,
+      "name": "Madman Lugos"
+    },
+    {
+      "card": 152201,
+      "copies": 1,
+      "name": "Blueboy Lugos"
+    },
+    {
+      "card": 152101,
+      "copies": 1,
+      "name": "Hjalmar an Craite"
+    },
+    {
+      "card": 152402,
+      "copies": 1,
+      "name": "Hemdall"
+    },
+    {
+      "card": 152109,
+      "copies": 1,
+      "name": "Wild Boar of the Sea"
+    },
+    {
+      "card": 203096,
+      "copies": 1,
+      "name": "Cerys: Fearless"
+    },
+    {
+      "card": 200103,
+      "copies": 1,
+      "name": "Olaf"
+    },
+    {
+      "card": 152203,
+      "copies": 1,
+      "name": "Djenge Frett"
+    }
+  ]
+}

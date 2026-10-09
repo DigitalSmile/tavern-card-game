@@ -1,6 +1,7 @@
 package io.github.digitalsmile.gwent.cards.script.infusion;
 
 import io.github.digitalsmile.gwent.cards.script.common.Targets;
+import io.github.digitalsmile.gwent.cards.script.monsters.MonstersKeywords;
 import io.github.digitalsmile.gwent.rules.card.CardColor;
 import io.github.digitalsmile.gwent.rules.query.Board;
 import io.github.digitalsmile.gwent.rules.script.Ability;
@@ -90,6 +91,9 @@ public final class Infusions {
     /// "Whenever this unit is targeted by Mahakam Ale or Golden Froth, boost self by 2" (Ale of the
     /// Ancestors, ADR 0034).
     public static final int ANCESTRAL_ALE = 19;
+    /// `Thrive`: "boost self by 1 whenever you play a unit with higher power" (Nekker Warrior, the
+    /// Monsters base set).
+    public static final int THRIVE = 20;
 
     /// Category The Eternal Eclipse's followers share.
     public static final String CULTIST = "Cultist";
@@ -191,6 +195,7 @@ public final class Infusions {
                         ctx.boost(ctx.self(), ANCESTRAL_ALE_BOOST);
                     }
                 }).build());
+        infusions.put(THRIVE, MonstersKeywords.thrive(CardScript.builder()).build());
         blessings(infusions);
         return Map.copyOf(infusions);
     }

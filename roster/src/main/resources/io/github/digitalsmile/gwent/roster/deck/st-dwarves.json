@@ -1,0 +1,158 @@
+{
+  "id": "st-dwarves",
+  "faction": "scoiatael",
+  "name": {
+    "en": "Mahakam Anvil",
+    "ru": "Махакамская наковальня"
+  },
+  "plan": "r1-cheap-long-r3",
+  "habits": [
+    {
+      "text": "Armor before boosts",
+      "leans": [
+        {
+          "move": "play",
+          "keyword": [
+            "armor"
+          ],
+          "weight": 0.3
+        }
+      ]
+    },
+    {
+      "text": "Dwarves on one row",
+      "leans": [
+        {
+          "move": "play",
+          "category": [
+            "Dwarf"
+          ],
+          "weight": 0.2
+        }
+      ]
+    },
+    {
+      "text": "Forge once the row stands",
+      "leans": [
+        {
+          "move": "leader",
+          "rounds": [
+            2,
+            3
+          ],
+          "weight": 0.2
+        }
+      ]
+    }
+  ],
+  "leader": {
+    "card": 202575,
+    "name": "Mahakam Forge"
+  },
+  "stratagem": {
+    "card": 202140,
+    "name": "Tactical Advantage"
+  },
+  "cards": [
+    {
+      "card": 142317,
+      "copies": 2,
+      "name": "Mahakam Guard"
+    },
+    {
+      "card": 142305,
+      "copies": 2,
+      "name": "Dwarven Skirmisher"
+    },
+    {
+      "card": 142306,
+      "copies": 2,
+      "name": "Mahakam Defender"
+    },
+    {
+      "card": 201559,
+      "copies": 2,
+      "name": "Mahakam Volunteers"
+    },
+    {
+      "card": 200293,
+      "copies": 2,
+      "name": "Dwarven Agitator"
+    },
+    {
+      "card": 200135,
+      "copies": 2,
+      "name": "Pyrotechnician"
+    },
+    {
+      "card": 200042,
+      "copies": 2,
+      "name": "Mahakam Marauder"
+    },
+    {
+      "card": 142311,
+      "copies": 2,
+      "name": "Dwarven Mercenary"
+    },
+    {
+      "card": 200519,
+      "copies": 1,
+      "name": "Mahakam Ale"
+    },
+    {
+      "card": 201585,
+      "copies": 1,
+      "name": "Morana Runestone"
+    },
+    {
+      "card": 201696,
+      "copies": 1,
+      "name": "Paulie Dahlberg"
+    },
+    {
+      "card": 142207,
+      "copies": 1,
+      "name": "Barclay Els"
+    },
+    {
+      "card": 200080,
+      "copies": 1,
+      "name": "Xavier Moran"
+    },
+    {
+      "card": 142212,
+      "copies": 1,
+      "name": "Sheldon Skaggs"
+    },
+    {
+      "card": 142201,
+      "copies": 1,
+      "name": "Dennis Cranmer"
+    },
+    {
+      "card": 142213,
+      "copies": 1,
+      "name": "Yarpen Zigrin"
+    },
+    {
+      "card": 142105,
+      "copies": 1,
+      "name": "Zoltan Chivay"
+    },
+    {
+      "card": 122216,
+      "copies": 1,
+      "name": "Carlo Varese"
+    },
+    {
+      "card": 202884,
+      "copies": 1,
+      "name": "Brouver Hoog"
+    },
+    {
+      "card": 200209,
+      "copies": 1,
+      "name": "Saskia"
+    }
+  ]
+}

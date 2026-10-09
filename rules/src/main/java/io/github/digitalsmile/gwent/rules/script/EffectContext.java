@@ -5,6 +5,7 @@ import io.github.digitalsmile.gwent.rules.effect.Effect.AddCategory;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Ask;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Banish;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Boost;
+import io.github.digitalsmile.gwent.rules.effect.Effect.ChangeBasePower;
 import io.github.digitalsmile.gwent.rules.effect.Effect.ChangeCooldown;
 import io.github.digitalsmile.gwent.rules.effect.Effect.ChangeCounter;
 import io.github.digitalsmile.gwent.rules.effect.Effect.ChangeRowEffectTurns;
@@ -238,6 +239,21 @@ public final class EffectContext {
         return ids;
     }
 
+    /// In a Deathwish: the allied units that stood next to the unit when it was destroyed and are
+    /// still on the board ("Deathwish: Boost adjacent allied units"); empty elsewhere.
+    public List<Integer> neighboursAtDeath() {
+        if (memo == PendingChoice.NO_MEMO) {
+            return List.of();
+        }
+        var ids = new ArrayList<Integer>(2);
+        for (int id : new int[]{Fire.leftOf(memo), Fire.rightOf(memo)}) {
+            if (id >= 0 && id < state.instanceCount() && Board.isOnBoard(state, id) && state.sideOf(id) == side) {
+                ids.add(id);
+            }
+        }
+        return ids;
+    }
+
     /// The script of an instance's card, if it has one: what the card really does, where its
     /// keywords only say what its text mentions ("a unit with an Order", "an active Flanking unit").
     public Optional<CardScript> script(int id) {
@@ -313,6 +329,12 @@ public final class EffectContext {
         out.add(new Boost(self, target, amount));
     }
 
+    /// "Increase own base power by `amount`" (Morvudd, Veteran; negative for Fiend's decrease): base and
+    /// current power move together, wherever the card is but banished.
+    public void increaseBasePower(int target, int amount) {
+        out.add(new ChangeBasePower(self, target, amount));
+    }
+
     public void gainArmor(int target, int amount) {
         out.add(new GainArmor(self, target, amount));
     }
@@ -323,7 +345,7 @@ public final class EffectContext {
 
     /// Sets the target's power back to its base power.
     public void reset(int target) {
-        setPower(target, state.def(target).power());
+        setPower(target, state.basePower(target));
     }
 
     public void destroy(int target) {
@@ -477,6 +499,11 @@ public final class EffectContext {
     /// Creates `cardId` and shuffles it into the controller's deck.
     public void createInDeck(int cardId) {
         out.add(new CreateInto(self, cardId, side, Zone.DECK));
+    }
+
+    /// Creates `cardId` in the controller's graveyard ("Spawn the other in your graveyard").
+    public void createInGraveyard(int cardId) {
+        out.add(new CreateInto(self, cardId, side, Zone.GRAVEYARD));
     }
 
     /// Creates `cardId` at `at` of `player`'s deck ("Spawn a base copy … at the bottom of your deck").

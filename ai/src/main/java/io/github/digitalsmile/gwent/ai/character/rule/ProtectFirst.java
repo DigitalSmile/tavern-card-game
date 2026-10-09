@@ -21,7 +21,7 @@ public record ProtectFirst(CardClasses classes) implements SignatureRule {
 
     @Override
     public List<Action> allow(GameState state, int me, List<Action> legal) {
-        var damaged = Plays.units(state, me, id -> state.power(id) < state.def(id).power());
+        var damaged = Plays.units(state, me, id -> state.power(id) < state.basePower(id));
         if (state.pendingChoice().isPresent()) {
             return Plays.targets(state, me, legal, id -> classes.is(state.def(id), CardClass.PROTECT), damaged::contains);
         }

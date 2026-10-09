@@ -1,0 +1,146 @@
+{
+  "id": "sk-pirates",
+  "faction": "skellige",
+  "name": {
+    "en": "Dimun Onslaught",
+    "ru": "Натиск Димунов"
+  },
+  "plan": "r1-tempo-bleed",
+  "habits": [
+    {
+      "text": "Damage every turn; finish wounded units",
+      "leans": [
+        {
+          "move": "order",
+          "category": [
+            "Pirate",
+            "Ship"
+          ],
+          "weight": 0.3
+        },
+        {
+          "move": "leader",
+          "weight": 0.2
+        }
+      ]
+    },
+    {
+      "text": "Pirates and Ships beside Crach",
+      "leans": [
+        {
+          "move": "play",
+          "category": [
+            "Pirate",
+            "Ship"
+          ],
+          "weight": 0.2
+        }
+      ]
+    }
+  ],
+  "leader": {
+    "card": 200160,
+    "name": "Onslaught"
+  },
+  "stratagem": {
+    "card": 202140,
+    "name": "Tactical Advantage"
+  },
+  "cards": [
+    {
+      "card": 152306,
+      "copies": 2,
+      "name": "Dimun Pirate Captain"
+    },
+    {
+      "card": 152309,
+      "copies": 2,
+      "name": "Dimun Light Longship"
+    },
+    {
+      "card": 200145,
+      "copies": 2,
+      "name": "Dimun Corsair"
+    },
+    {
+      "card": 200105,
+      "copies": 2,
+      "name": "Dimun Warship"
+    },
+    {
+      "card": 200300,
+      "copies": 2,
+      "name": "Whale Harpooner"
+    },
+    {
+      "card": 200146,
+      "copies": 2,
+      "name": "Dimun Smuggler"
+    },
+    {
+      "card": 152305,
+      "copies": 2,
+      "name": "Dimun Pirate"
+    },
+    {
+      "card": 152314,
+      "copies": 2,
+      "name": "An Craite Longship"
+    },
+    {
+      "card": 200036,
+      "copies": 2,
+      "name": "Drummond Warmonger"
+    },
+    {
+      "card": 202882,
+      "copies": 1,
+      "name": "Crach an Craite"
+    },
+    {
+      "card": 152207,
+      "copies": 1,
+      "name": "Holger Blackhand"
+    },
+    {
+      "card": 152209,
+      "copies": 1,
+      "name": "Morkvarg"
+    },
+    {
+      "card": 200043,
+      "copies": 1,
+      "name": "Harald Houndsnout"
+    },
+    {
+      "card": 152109,
+      "copies": 1,
+      "name": "Wild Boar of the Sea"
+    },
+    {
+      "card": 152204,
+      "copies": 1,
+      "name": "Donar an Hindar"
+    },
+    {
+      "card": 152203,
+      "copies": 1,
+      "name": "Djenge Frett"
+    },
+    {
+      "card": 152101,
+      "copies": 1,
+      "name": "Hjalmar an Craite"
+    },
+    {
+      "card": 152202,
+      "copies": 1,
+      "name": "Champion's Charge"
+    },
+    {
+      "card": 200103,
+      "copies": 1,
+      "name": "Olaf"
+    }
+  ]
+}

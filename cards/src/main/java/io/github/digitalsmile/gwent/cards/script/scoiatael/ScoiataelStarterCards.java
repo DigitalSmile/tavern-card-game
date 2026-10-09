@@ -46,9 +46,11 @@ public final class ScoiataelStarterCards {
     public static final int TORUVIEL = 142204;
     public static final int MILAEN = 200030;
 
-    private static final String ELF = "Elf";
-    private static final int MELEE_STEP = 1;
-    private static final int RANGED_STEP = 2;
+    static final String ELF = "Elf";
+    /// Step of the melee half of a `Deploy (Melee)` / `Deploy (Ranged)` card.
+    static final int MELEE_STEP = 1;
+    /// Step of the ranged half.
+    static final int RANGED_STEP = 2;
     /// The rows of the board as a line: own ranged (0), own melee (1), enemy melee (2), enemy ranged (3).
     private static final int ROW_LINE_END = 3;
 
@@ -226,18 +228,18 @@ public final class ScoiataelStarterCards {
     }
 
     /// Whether the card is on the melee row (`Deploy (Melee)`).
-    private static boolean onMelee(EffectContext ctx) {
+    static boolean onMelee(EffectContext ctx) {
         return ctx.row().orElseThrow() == Row.MELEE;
     }
 
     /// `Deploy (Melee): …` / `Deploy (Ranged): …` as the same question with two answers: asks
     /// [#MELEE_STEP] on the melee row, [#RANGED_STEP] on the ranged row.
-    private static void chooseByRow(EffectContext ctx) {
+    static void chooseByRow(EffectContext ctx) {
         ctx.choose(onMelee(ctx) ? MELEE_STEP : RANGED_STEP);
     }
 
     /// "Move a unit to the other row": the other row of the target's own side.
-    private static void moveToOtherRow(EffectContext ctx, int target) {
+    static void moveToOtherRow(EffectContext ctx, int target) {
         Board.rowOf(ctx.state(), target).ifPresent(row -> ctx.move(target, row.other()));
     }
 
@@ -258,7 +260,7 @@ public final class ScoiataelStarterCards {
     }
 
     /// Elves among `ids` ("each Elf in your hand", "the number of Elves on this row").
-    private static int elves(EffectContext ctx, List<Integer> ids) {
+    static int elves(EffectContext ctx, List<Integer> ids) {
         return (int) ids.stream().filter(id -> ctx.state().hasCategory(id, ELF)).count();
     }
 

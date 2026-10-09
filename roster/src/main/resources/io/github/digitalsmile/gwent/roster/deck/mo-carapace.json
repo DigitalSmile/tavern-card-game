@@ -1,0 +1,161 @@
+{
+  "id": "mo-carapace",
+  "faction": "monsters",
+  "name": {
+    "en": "Hardened Hollow",
+    "ru": "Закалённая лощина"
+  },
+  "plan": "r1-cheap-long-r3",
+  "habits": [
+    {
+      "text": "Engines early",
+      "leans": [
+        {
+          "move": "play",
+          "keyword": [
+            "thrive"
+          ],
+          "weight": 0.2
+        }
+      ]
+    },
+    {
+      "text": "Veil on the key engine before it acts",
+      "leans": [
+        {
+          "move": "leader",
+          "weight": 0.3
+        },
+        {
+          "move": "target-ally",
+          "keyword": [
+            "thrive"
+          ],
+          "weight": 0.2
+        }
+      ]
+    },
+    {
+      "text": "Consume the leftovers",
+      "leans": [
+        {
+          "move": "order",
+          "keyword": [
+            "consume"
+          ],
+          "weight": 0.2
+        }
+      ]
+    }
+  ],
+  "leader": {
+    "card": 131101,
+    "name": "Carapace"
+  },
+  "stratagem": {
+    "card": 202140,
+    "name": "Tactical Advantage"
+  },
+  "cards": [
+    {
+      "card": 132305,
+      "copies": 2,
+      "name": "Nekker"
+    },
+    {
+      "card": 132308,
+      "copies": 2,
+      "name": "Vran Warrior"
+    },
+    {
+      "card": 200502,
+      "copies": 2,
+      "name": "Ice Troll"
+    },
+    {
+      "card": 132402,
+      "copies": 2,
+      "name": "Wild Hunt Hound"
+    },
+    {
+      "card": 200539,
+      "copies": 2,
+      "name": "Slyzard"
+    },
+    {
+      "card": 132217,
+      "copies": 2,
+      "name": "Celaeno Harpy"
+    },
+    {
+      "card": 132306,
+      "copies": 2,
+      "name": "Ghoul"
+    },
+    {
+      "card": 201701,
+      "copies": 2,
+      "name": "Barbegazi"
+    },
+    {
+      "card": 132303,
+      "copies": 2,
+      "name": "Wyvern"
+    },
+    {
+      "card": 132409,
+      "copies": 1,
+      "name": "Hideous Feast"
+    },
+    {
+      "card": 200534,
+      "copies": 1,
+      "name": "She-Troll of Vergen"
+    },
+    {
+      "card": 132207,
+      "copies": 1,
+      "name": "Brewess"
+    },
+    {
+      "card": 132206,
+      "copies": 1,
+      "name": "Whispess"
+    },
+    {
+      "card": 132208,
+      "copies": 1,
+      "name": "Weavess"
+    },
+    {
+      "card": 201599,
+      "copies": 1,
+      "name": "Werecat"
+    },
+    {
+      "card": 132216,
+      "copies": 1,
+      "name": "Toad Prince"
+    },
+    {
+      "card": 132107,
+      "copies": 1,
+      "name": "Kayran"
+    },
+    {
+      "card": 201698,
+      "copies": 1,
+      "name": "Ozzrel"
+    },
+    {
+      "card": 132202,
+      "copies": 1,
+      "name": "Mourntart"
+    },
+    {
+      "card": 200073,
+      "copies": 1,
+      "name": "Adda: Striga"
+    }
+  ]
+}

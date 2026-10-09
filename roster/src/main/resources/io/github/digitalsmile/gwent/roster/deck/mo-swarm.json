@@ -1,0 +1,156 @@
+{
+  "id": "mo-swarm",
+  "faction": "monsters",
+  "name": {
+    "en": "Arachas Brood",
+    "ru": "Выводок арахасов"
+  },
+  "plan": "r1-all-in",
+  "habits": [
+    {
+      "text": "Organic cards for extra Drones",
+      "leans": [
+        {
+          "move": "play",
+          "category": [
+            "Organic"
+          ],
+          "weight": 0.3
+        },
+        {
+          "move": "leader",
+          "weight": 0.2
+        }
+      ]
+    },
+    {
+      "text": "Wide payoffs last",
+      "leans": [
+        {
+          "move": "order",
+          "keyword": [
+            "consume"
+          ],
+          "weight": 0.2
+        },
+        {
+          "move": "play",
+          "keyword": [
+            "consume"
+          ],
+          "weight": -0.1
+        }
+      ]
+    }
+  ],
+  "leader": {
+    "card": 201743,
+    "name": "Arachas Swarm"
+  },
+  "stratagem": {
+    "card": 202140,
+    "name": "Tactical Advantage"
+  },
+  "cards": [
+    {
+      "card": 133302,
+      "copies": 2,
+      "name": "Arachas Nest"
+    },
+    {
+      "card": 132409,
+      "copies": 2,
+      "name": "Hideous Feast"
+    },
+    {
+      "card": 132305,
+      "copies": 2,
+      "name": "Nekker"
+    },
+    {
+      "card": 200539,
+      "copies": 2,
+      "name": "Slyzard"
+    },
+    {
+      "card": 201701,
+      "copies": 2,
+      "name": "Barbegazi"
+    },
+    {
+      "card": 132217,
+      "copies": 2,
+      "name": "Celaeno Harpy"
+    },
+    {
+      "card": 132308,
+      "copies": 2,
+      "name": "Vran Warrior"
+    },
+    {
+      "card": 200112,
+      "copies": 2,
+      "name": "Siren"
+    },
+    {
+      "card": 132306,
+      "copies": 2,
+      "name": "Ghoul"
+    },
+    {
+      "card": 201657,
+      "copies": 1,
+      "name": "Parasite"
+    },
+    {
+      "card": 200220,
+      "copies": 1,
+      "name": "Whispess: Tribute"
+    },
+    {
+      "card": 132201,
+      "copies": 1,
+      "name": "Arachas Behemoth"
+    },
+    {
+      "card": 203093,
+      "copies": 1,
+      "name": "Arachas Queen"
+    },
+    {
+      "card": 132107,
+      "copies": 1,
+      "name": "Kayran"
+    },
+    {
+      "card": 132216,
+      "copies": 1,
+      "name": "Toad Prince"
+    },
+    {
+      "card": 201698,
+      "copies": 1,
+      "name": "Ozzrel"
+    },
+    {
+      "card": 201660,
+      "copies": 1,
+      "name": "Ruehin"
+    },
+    {
+      "card": 200073,
+      "copies": 1,
+      "name": "Adda: Striga"
+    },
+    {
+      "card": 201584,
+      "copies": 1,
+      "name": "Devana Runestone"
+    },
+    {
+      "card": 132209,
+      "copies": 1,
+      "name": "Imperial Manticore"
+    }
+  ]
+}

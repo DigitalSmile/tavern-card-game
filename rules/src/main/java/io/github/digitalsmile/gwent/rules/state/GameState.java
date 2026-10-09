@@ -75,6 +75,7 @@ public final class GameState {
     private CardDef[] defs;
     private int[] owner;
     private int[] power;
+    private int[] basePower;
     private int[] armor;
     private byte[] side;
     private byte[] zone;
@@ -141,6 +142,7 @@ public final class GameState {
         defs = new CardDef[capacity];
         owner = new int[capacity];
         power = new int[capacity];
+        basePower = new int[capacity];
         armor = new int[capacity];
         side = new byte[capacity];
         zone = new byte[capacity];
@@ -203,6 +205,7 @@ public final class GameState {
         defs = other.defs.clone();
         owner = other.owner.clone();
         power = other.power.clone();
+        basePower = other.basePower.clone();
         armor = other.armor.clone();
         side = other.side.clone();
         zone = other.zone.clone();
@@ -527,6 +530,14 @@ public final class GameState {
         return power[id];
     }
 
+    /// The instance's base power: its definition's, raised or lowered by "increase own base power"
+    /// abilities (Morvudd, Old Speartip: Asleep, Fiend). Healing, resets and "damaged" read it; a
+    /// Transform sets it to the new definition's.
+    public int basePower(int id) {
+        checkId(id);
+        return basePower[id];
+    }
+
     public int armor(int id) {
         checkId(id);
         return armor[id];
@@ -747,6 +758,7 @@ public final class GameState {
             defs = Arrays.copyOf(defs, capacity);
             this.owner = Arrays.copyOf(this.owner, capacity);
             power = Arrays.copyOf(power, capacity);
+            basePower = Arrays.copyOf(basePower, capacity);
             armor = Arrays.copyOf(armor, capacity);
             side = Arrays.copyOf(side, capacity);
             this.zone = Arrays.copyOf(this.zone, capacity);
@@ -770,6 +782,7 @@ public final class GameState {
         defs[id] = def;
         this.owner[id] = owner;
         power[id] = def.power();
+        basePower[id] = def.power();
         armor[id] = def.armor();
         side[id] = (byte) owner;
         this.zone[id] = (byte) zone.ordinal();
@@ -831,6 +844,11 @@ public final class GameState {
     public void setPower(int id, int value) {
         checkId(id);
         power[id] = value;
+    }
+
+    public void setBasePower(int id, int value) {
+        checkId(id);
+        basePower[id] = value;
     }
 
     /// Hands the card to `player`: it now goes to their hand, deck and graveyard (a card moved into
@@ -989,11 +1007,12 @@ public final class GameState {
         leaderUsedTurn[player] = turn;
     }
 
-    /// Replaces the definition of an instance (Transform); power, armor and board data are left to
-    /// the caller.
+    /// Replaces the definition of an instance (Transform) and its base power with the new definition's;
+    /// power, armor and board data are left to the caller.
     public void setDef(int id, CardDef def) {
         checkId(id);
         defs[id] = Objects.requireNonNull(def, "def");
+        basePower[id] = def.power();
     }
 
     public void setCardPlayed(boolean value) {
@@ -1209,7 +1228,7 @@ public final class GameState {
                 .putInts(timer, n).putInts(vitality, n).putInts(marks, n).putBytes(playedFrom, n)
                 .putBooleans(doomedOffBoard, n)
                 .putInts(counter, n).putInts(infusions, n).putInts(addedCategories, n)
-                .putInts(bankedCharges, n).putInts(pendingStatuses, n);
+                .putInts(bankedCharges, n).putInts(pendingStatuses, n).putInts(basePower, n);
         for (int id = 0; id < n; id++) {
             if (remembered[id] != null && remembered[id].size() > 0) {
                 h.putInt(id);

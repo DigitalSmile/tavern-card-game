@@ -1,0 +1,158 @@
+{
+  "id": "mo-thrive",
+  "faction": "monsters",
+  "name": {
+    "en": "Thriving Wilds",
+    "ru": "Цветущая глушь"
+  },
+  "plan": "r1-all-in",
+  "habits": [
+    {
+      "text": "Thrive units first",
+      "leans": [
+        {
+          "move": "play",
+          "keyword": [
+            "thrive"
+          ],
+          "weight": 0.4
+        }
+      ]
+    },
+    {
+      "text": "Then bodies in rising power",
+      "leans": [
+        {
+          "move": "play",
+          "keyword": [
+            "thrive"
+          ],
+          "weight": -0.1
+        },
+        {
+          "move": "efficient",
+          "weight": 0.3
+        }
+      ]
+    },
+    {
+      "text": "The Woodland Spirit once the Thrive units sit",
+      "leans": [
+        {
+          "move": "leader",
+          "weight": 0.2
+        }
+      ]
+    }
+  ],
+  "leader": {
+    "card": 132103,
+    "name": "Force of Nature"
+  },
+  "stratagem": {
+    "card": 202140,
+    "name": "Tactical Advantage"
+  },
+  "cards": [
+    {
+      "card": 132305,
+      "copies": 2,
+      "name": "Nekker"
+    },
+    {
+      "card": 132211,
+      "copies": 2,
+      "name": "Nekker Warrior"
+    },
+    {
+      "card": 132314,
+      "copies": 2,
+      "name": "Drowner"
+    },
+    {
+      "card": 132303,
+      "copies": 2,
+      "name": "Wyvern"
+    },
+    {
+      "card": 200502,
+      "copies": 2,
+      "name": "Ice Troll"
+    },
+    {
+      "card": 132212,
+      "copies": 2,
+      "name": "Ice Giant"
+    },
+    {
+      "card": 201700,
+      "copies": 2,
+      "name": "Bridge Troll"
+    },
+    {
+      "card": 132307,
+      "copies": 2,
+      "name": "Griffin"
+    },
+    {
+      "card": 201600,
+      "copies": 2,
+      "name": "Werewolf"
+    },
+    {
+      "card": 132203,
+      "copies": 1,
+      "name": "Abaya"
+    },
+    {
+      "card": 201599,
+      "copies": 1,
+      "name": "Werecat"
+    },
+    {
+      "card": 132218,
+      "copies": 1,
+      "name": "Old Speartip: Asleep"
+    },
+    {
+      "card": 132408,
+      "copies": 1,
+      "name": "Old Speartip"
+    },
+    {
+      "card": 200052,
+      "copies": 1,
+      "name": "Golyat"
+    },
+    {
+      "card": 132104,
+      "copies": 1,
+      "name": "Caranthir Ar-Feiniel"
+    },
+    {
+      "card": 200218,
+      "copies": 1,
+      "name": "Jotunn"
+    },
+    {
+      "card": 132205,
+      "copies": 1,
+      "name": "Morvudd"
+    },
+    {
+      "card": 132409,
+      "copies": 1,
+      "name": "Hideous Feast"
+    },
+    {
+      "card": 201584,
+      "copies": 1,
+      "name": "Devana Runestone"
+    },
+    {
+      "card": 201657,
+      "copies": 1,
+      "name": "Parasite"
+    }
+  ]
+}

@@ -7,6 +7,7 @@ import io.github.digitalsmile.gwent.rules.effect.Effect.AddCategory;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Ask;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Banish;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Boost;
+import io.github.digitalsmile.gwent.rules.effect.Effect.ChangeBasePower;
 import io.github.digitalsmile.gwent.rules.effect.Effect.ChangeCooldown;
 import io.github.digitalsmile.gwent.rules.effect.Effect.ChangeCounter;
 import io.github.digitalsmile.gwent.rules.effect.Effect.ChangeRowEffectTurns;
@@ -204,8 +205,8 @@ public final class EffectResolver {
     /// @param turnPlayer whose turn it is, recorded in a choice this effect opens
     public void resolve(GameState state, Effect effect, int turnPlayer, List<Effect> produced, List<Event> events) {
         switch (effect) {
-            case Fire(int source, Trigger trigger, int side, Zone zone) ->
-                    fire(state, source, trigger, side, zone, produced, events);
+            case Fire(int source, Trigger trigger, int side, Zone zone, int memo) ->
+                    fire(state, source, trigger, side, zone, memo, produced, events);
             case Choose(int source, int step, int side, Zone zone, int remaining, List<Integer> picked, int memo,
                         boolean optional) ->
                     choose(state, source, step, side, zone, remaining, picked, memo, optional, turnPlayer, events);
@@ -214,14 +215,20 @@ public final class EffectResolver {
             case Boost(int source, int target, int amount) -> boost(state, source, target, amount, produced, events);
             case GainArmor(_, int target, int amount) -> gainArmor(state, target, amount, produced, events);
             case SetPower(int source, int target, int value) -> setPower(state, source, target, value, produced, events);
+            case ChangeBasePower(int source, int target, int amount) ->
+                    changeBasePower(state, source, target, amount, produced, events);
             case Destroy(int source, int target) -> {
                 if (onBoard(state, target)) {
                     destroy(state, target, source, 0, produced, events);
                 }
             }
             case Banish(_, int target) -> banish(state, target, events);
-            case SpawnRowEffect(_, int side, Row row, RowEffect rowEffect, int turns) ->
-                    spawnRowEffect(state, side, row, rowEffect, turns, events);
+            case SpawnRowEffect(int source, int side, Row row, RowEffect rowEffect, int turns) -> {
+                spawnRowEffect(state, side, row, rowEffect, turns, events);
+                if (source >= 0 && source < state.instanceCount()) {
+                    listen(state, Reaction.ROW_EFFECT_APPLIED, state.sideOf(source), source, turns, produced);
+                }
+            }
             case RowEffectTick(_, int side, Row row) -> rowEffectTick(state, side, row, produced, events);
             case DamageRandom(int source, int side, int rows, int amount, boolean ignoreArmor) ->
                     damageRandom(state, source, side, rows, amount, ignoreArmor, produced, events);
@@ -380,6 +387,9 @@ public final class EffectResolver {
                         listen(state, Reaction.DECK_CHANGED, from == Zone.DECK ? fromSide : toSide, id, 0, out);
                 case CardMoved(int id, _, Zone from, int toSide, Zone to, _) when from.isRow() && to.isRow() ->
                         listen(state, Reaction.UNIT_MOVED, toSide, id, 0, out);
+                case CardMoved(int id, _, Zone from, int toSide, Zone to, _)
+                        when from == Zone.HAND && (to == Zone.GRAVEYARD || to == Zone.BANISHED) ->
+                        listen(state, Reaction.CARD_DISCARDED, toSide, id, 0, out);
                 default -> {
                 }
             }
@@ -448,7 +458,7 @@ public final class EffectResolver {
                 for (int index = 0, size = state.zoneSize(side, zone); index < size; index++) {
                     int id = state.cardAt(side, zone, index);
                     boolean sees = id != subject || reaction == Reaction.DECK_CHANGED
-                            || reaction == Reaction.BOOSTED_BY_OTHER;
+                            || reaction == Reaction.BOOSTED_BY_OTHER || reaction == Reaction.CARD_DISCARDED;
                     if (scripted && sees && scripts.reactsIn(state.def(id).id(), zone, reaction)) {
                         out.add(new ReactInZone(id, zone, reaction, player, subject, amount));
                     }
@@ -682,11 +692,19 @@ public final class EffectResolver {
         }
     }
 
-    /// Queues the "at the start of the game" abilities of the starting decks' cards, player 0 first.
+    /// Queues the "at the start of the game" abilities of the starting decks' cards, player 0 first,
+    /// then those of the leader abilities ("All Dwarves in your starting deck get 1 Armor"), from the
+    /// command zone.
     public void queueGameStart(GameState state, List<Effect> out) {
         for (int id = 0; id < state.instanceCount(); id++) {
             if (state.fromStartingDeck(id) && has(state, id, Trigger.GAME_START)) {
                 out.add(new Fire(id, Trigger.GAME_START, state.owner(id), state.zoneOf(id)));
+            }
+        }
+        for (int player = 0; player < GameState.PLAYERS; player++) {
+            int leader = state.leaderInstance(player);
+            if (has(state, leader, Trigger.GAME_START)) {
+                out.add(new Fire(leader, Trigger.GAME_START, player, Zone.COMMAND));
             }
         }
     }
@@ -736,8 +754,8 @@ public final class EffectResolver {
     }
 
     /// Destroys a board unit: it goes to the graveyard, or is banished when Doomed. Its Deathwish
-    /// is queued unless it was banished or Locked; then `killer`'s Deathblow, if it has one
-    /// (`killer` = `-1` for none).
+    /// is queued unless it was Locked (a Doomed unit's Deathwish runs too: Harald's Pal, the
+    /// Skellige base set); then `killer`'s Deathblow, if it has one (`killer` = `-1` for none).
     ///
     /// @param excess damage beyond what destroyed the unit, for the Deathblow
     public void destroy(GameState state, int id, int killer, int excess, List<Effect> produced, List<Event> events) {
@@ -760,12 +778,16 @@ public final class EffectResolver {
         boolean locked = state.hasStatus(id, Status.LOCK);
         boolean doomed = doomed(state, id);
         int infused = state.infusions(id);
+        var row = Board.row(state, side, zone.row().orElseThrow());
+        int index = row.indexOf(id);
+        int left = index > 0 ? row.get(index - 1) : -1;
+        int right = index + 1 < row.size() ? row.get(index + 1) : -1;
         events.add(new CardDestroyed(id, side, zone));
         leaveBoard(state, id, doomed ? Zone.BANISHED : Zone.GRAVEYARD, events);
-        if (!doomed && !locked && has(state, id, Trigger.DEATHWISH)) {
-            produced.add(new Fire(id, Trigger.DEATHWISH, side, zone));
+        if (!locked && has(state, id, Trigger.DEATHWISH)) {
+            produced.add(new Fire(id, Trigger.DEATHWISH, side, zone, Fire.neighbours(left, right)));
         }
-        if (!doomed && !locked) {
+        if (!locked) {
             fireInfusions(id, infused, Trigger.DEATHWISH, side, zone, produced);
         }
     }
@@ -793,9 +815,10 @@ public final class EffectResolver {
     /// Power and armor back to the definition's values.
     public static void resetStats(GameState state, int id, List<Event> events) {
         var def = state.def(id);
-        if (state.power(id) != def.power()) {
-            events.add(new PowerChanged(id, state.power(id), def.power(), PowerChangeCause.RESET));
-            state.setPower(id, def.power());
+        int base = state.basePower(id);
+        if (state.power(id) != base) {
+            events.add(new PowerChanged(id, state.power(id), base, PowerChangeCause.RESET));
+            state.setPower(id, base);
         }
         if (state.armor(id) != def.armor()) {
             events.add(new ArmorChanged(id, state.armor(id), def.armor(), PowerChangeCause.RESET));
@@ -805,14 +828,14 @@ public final class EffectResolver {
 
     // ---------------------------------------------------------------- effects
 
-    private void fire(GameState state, int source, Trigger trigger, int side, Zone zone,
+    private void fire(GameState state, int source, Trigger trigger, int side, Zone zone, int memo,
                       List<Effect> produced, List<Event> events) {
         var ability = script(state, source).flatMap(s -> s.ability(trigger));
         if (ability.isEmpty()) {
             return;
         }
         events.add(new AbilityTriggered(source, trigger));
-        ability.get().run(new EffectContext(scripts, state, source, side, zone, produced, PendingChoice.NO_MEMO));
+        ability.get().run(new EffectContext(scripts, state, source, side, zone, produced, memo));
     }
 
     private void choose(GameState state, int source, int step, int side, Zone zone, int remaining,
@@ -1221,6 +1244,33 @@ public final class EffectResolver {
         followArmor(state, target, produced, events);
     }
 
+    /// "Increase own base power by `amount`": the base and the current power move together, wherever
+    /// the card is but banished (the base never below 0); a board unit at 0 power is destroyed.
+    private void changeBasePower(GameState state, int source, int target, int amount, List<Effect> produced,
+                                 List<Event> events) {
+        var zone = state.zoneOf(target);
+        if (zone == Zone.BANISHED || zone == Zone.COMMAND || amount == 0 || fixed(state, target, source)) {
+            return;
+        }
+        int base = state.basePower(target);
+        int newBase = Math.max(0, base + amount);
+        if (newBase == base) {
+            return;
+        }
+        state.setBasePower(target, newBase);
+        int power = state.power(target);
+        int after = Math.max(0, power + newBase - base);
+        if (after != power) {
+            state.setPower(target, after);
+            events.add(new PowerChanged(target, power, after, PowerChangeCause.SET, source));
+        }
+        if (after == 0 && onBoard(state, target)) {
+            destroy(state, target, produced, events);
+            return;
+        }
+        followArmor(state, target, produced, events);
+    }
+
     private static void move(GameState state, int target, Row row, List<Event> events) {
         if (!onBoard(state, target) || state.zoneOf(target) == row.zone()) {
             return;
@@ -1347,7 +1397,7 @@ public final class EffectResolver {
     }
 
     private void heal(GameState state, int source, int target, int amount, List<Effect> produced, List<Event> events) {
-        int base = state.def(target).power();
+        int base = state.basePower(target);
         int power = state.power(target);
         if (onBoard(state, target) && power < base && amount != 0 && !fixed(state, target, source)) {
             int after = amount == Heal.FULL ? base : Math.min(base, power + amount);

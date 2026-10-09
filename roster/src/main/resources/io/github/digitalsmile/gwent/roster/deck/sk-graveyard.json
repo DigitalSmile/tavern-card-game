@@ -1,0 +1,154 @@
+{
+  "id": "sk-graveyard",
+  "faction": "skellige",
+  "name": {
+    "en": "Blaze of Glory",
+    "ru": "Пламя славы"
+  },
+  "plan": "cards-first",
+  "habits": [
+    {
+      "text": "Set the graveyard early; resurrect the best target late",
+      "leans": [
+        {
+          "move": "play",
+          "keyword": [
+            "discard"
+          ],
+          "rounds": [
+            1,
+            2
+          ],
+          "weight": 0.3
+        },
+        {
+          "move": "play",
+          "category": [
+            "Alchemy"
+          ],
+          "rounds": [
+            3
+          ],
+          "weight": 0.3
+        }
+      ]
+    },
+    {
+      "text": "Blaze of Glory in the first round",
+      "leans": [
+        {
+          "move": "leader",
+          "rounds": [
+            1
+          ],
+          "weight": 0.3
+        }
+      ]
+    }
+  ],
+  "leader": {
+    "card": 202576,
+    "name": "Blaze of Glory"
+  },
+  "stratagem": {
+    "card": 202140,
+    "name": "Tactical Advantage"
+  },
+  "cards": [
+    {
+      "card": 152308,
+      "copies": 2,
+      "name": "Heymaey Skald"
+    },
+    {
+      "card": 152313,
+      "copies": 2,
+      "name": "Tuirseach Skirmisher"
+    },
+    {
+      "card": 152305,
+      "copies": 2,
+      "name": "Dimun Pirate"
+    },
+    {
+      "card": 152303,
+      "copies": 2,
+      "name": "An Craite Warrior"
+    },
+    {
+      "card": 152310,
+      "copies": 2,
+      "name": "Freya's Blessing"
+    },
+    {
+      "card": 152318,
+      "copies": 2,
+      "name": "Drummond Shieldmaiden"
+    },
+    {
+      "card": 200105,
+      "copies": 2,
+      "name": "Dimun Warship"
+    },
+    {
+      "card": 113313,
+      "copies": 2,
+      "name": "An Craite Warcrier"
+    },
+    {
+      "card": 200046,
+      "copies": 2,
+      "name": "Tuirseach Veteran"
+    },
+    {
+      "card": 152105,
+      "copies": 1,
+      "name": "Birna Bran"
+    },
+    {
+      "card": 152107,
+      "copies": 1,
+      "name": "Coral"
+    },
+    {
+      "card": 152104,
+      "copies": 1,
+      "name": "Kambi"
+    },
+    {
+      "card": 201646,
+      "copies": 1,
+      "name": "Derran"
+    },
+    {
+      "card": 152209,
+      "copies": 1,
+      "name": "Morkvarg"
+    },
+    {
+      "card": 152213,
+      "copies": 1,
+      "name": "Svanrige Tuirseach"
+    },
+    {
+      "card": 152211,
+      "copies": 1,
+      "name": "Sigrdrifa's Rite"
+    },
+    {
+      "card": 152101,
+      "copies": 1,
+      "name": "Hjalmar an Craite"
+    },
+    {
+      "card": 200043,
+      "copies": 1,
+      "name": "Harald Houndsnout"
+    },
+    {
+      "card": 152203,
+      "copies": 1,
+      "name": "Djenge Frett"
+    }
+  ]
+}

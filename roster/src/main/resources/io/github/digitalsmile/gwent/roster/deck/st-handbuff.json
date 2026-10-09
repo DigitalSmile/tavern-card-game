@@ -1,0 +1,153 @@
+{
+  "id": "st-handbuff",
+  "faction": "scoiatael",
+  "name": {
+    "en": "Sharpened in Hand",
+    "ru": "Заточенные в руке"
+  },
+  "plan": "cards-first",
+  "habits": [
+    {
+      "text": "Hand buffs in Round 1",
+      "leans": [
+        {
+          "move": "play",
+          "category": [
+            "Bandit",
+            "Mage"
+          ],
+          "rounds": [
+            1
+          ],
+          "weight": 0.3
+        }
+      ]
+    },
+    {
+      "text": "Payoffs last",
+      "leans": [
+        {
+          "move": "play",
+          "color": "gold",
+          "rounds": [
+            1,
+            2
+          ],
+          "weight": -0.3
+        }
+      ]
+    },
+    {
+      "text": "Invigorate while the hand is full",
+      "leans": [
+        {
+          "move": "leader",
+          "rounds": [
+            1
+          ],
+          "weight": 0.3
+        }
+      ]
+    }
+  ],
+  "leader": {
+    "card": 201589,
+    "name": "Invigorate"
+  },
+  "stratagem": {
+    "card": 202140,
+    "name": "Tactical Advantage"
+  },
+  "cards": [
+    {
+      "card": 142312,
+      "copies": 2,
+      "name": "Hawker Support"
+    },
+    {
+      "card": 200136,
+      "copies": 2,
+      "name": "Farseer"
+    },
+    {
+      "card": 142315,
+      "copies": 2,
+      "name": "Hawker Smuggler"
+    },
+    {
+      "card": 142313,
+      "copies": 2,
+      "name": "Elven Wardancer"
+    },
+    {
+      "card": 142309,
+      "copies": 2,
+      "name": "Vrihedd Vanguard"
+    },
+    {
+      "card": 142314,
+      "copies": 2,
+      "name": "Dol Blathanna Bowman"
+    },
+    {
+      "card": 142301,
+      "copies": 2,
+      "name": "Hawker Healer"
+    },
+    {
+      "card": 201636,
+      "copies": 2,
+      "name": "Half-Elf Hunter"
+    },
+    {
+      "card": 142302,
+      "copies": 2,
+      "name": "Vrihedd Brigade"
+    },
+    {
+      "card": 142107,
+      "copies": 1,
+      "name": "Ithlinne Aegli"
+    },
+    {
+      "card": 142106,
+      "copies": 1,
+      "name": "Aglaïs"
+    },
+    {
+      "card": 142212,
+      "copies": 1,
+      "name": "Sheldon Skaggs"
+    },
+    {
+      "card": 112213,
+      "copies": 1,
+      "name": "Francis Bedlam"
+    },
+    {
+      "card": 142102,
+      "copies": 1,
+      "name": "Isengrim Faoiltiarna"
+    },
+    {
+      "card": 200030,
+      "copies": 1,
+      "name": "Milaen"
+    },
+    {
+      "card": 142203,
+      "copies": 1,
+      "name": "Yaevinn"
+    },
+    {
+      "card": 200209,
+      "copies": 1,
+      "name": "Saskia"
+    },
+    {
+      "card": 201779,
+      "copies": 1,
+      "name": "Call of the Forest"
+    }
+  ]
+}

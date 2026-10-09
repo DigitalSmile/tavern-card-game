@@ -63,5 +63,12 @@ public enum Reaction {
     /// A board unit moved to another row: the other row of its side (`Move`), the opposite row
     /// (`MoveAcross`) or the same row on the other side (`Seize`). Player: the side the unit is on
     /// after the move; subject: the unit, which sees its own move too ("Whenever moved").
-    UNIT_MOVED
+    UNIT_MOVED,
+    /// A card was Discarded: an effect moved it from a hand to its owner's graveyard (banished when
+    /// Doomed); a mulligan is no Discard. Player: the card's owner; subject: the card, which sees its
+    /// own discard from the graveyard ("When this unit is Discarded").
+    CARD_DISCARDED,
+    /// A row effect was put on a row by a card's ability ("Whenever you apply a row effect"). Player:
+    /// the side of the card whose ability did it; subject: that card; amount: the turns.
+    ROW_EFFECT_APPLIED
 }

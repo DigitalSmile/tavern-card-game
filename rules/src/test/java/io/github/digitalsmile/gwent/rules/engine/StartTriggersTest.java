@@ -147,4 +147,22 @@ class StartTriggersTest {
         assertEquals(26, state.zoneSize(0, Zone.DECK) + state.zoneSize(0, Zone.HAND));
         InvariantChecker.requireValid(state);
     }
+
+    @Test
+    void gameStartAbilitiesOfLeaderAbilitiesRunFromTheCommandZone() {
+        var cards = new ArrayList<CardDef>();
+        for (int i = 0; i < 25; i++) {
+            cards.add(unit(600 + i, 1 + i % 8));
+        }
+        var armored = new Deck(TestScripts.ARMORER, TestCards.STRATAGEM, cards);
+        var plain = new Deck(TestCards.LEADER, TestCards.STRATAGEM, cards);
+        var state = engine.newMatch(new MatchSetup(RuleSet.STANDARD, 3, armored, plain)).state();
+        for (int id = 0; id < 25; id++) {
+            assertEquals(1, state.armor(id), "player 0's card " + id + " in " + state.zoneOf(id));
+        }
+        for (int id = 25; id < 50; id++) {
+            assertEquals(0, state.armor(id), "player 1's leader has no such ability");
+        }
+        InvariantChecker.requireValid(state);
+    }
 }

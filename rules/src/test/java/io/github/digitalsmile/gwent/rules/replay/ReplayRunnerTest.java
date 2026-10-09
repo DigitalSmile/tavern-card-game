@@ -52,7 +52,9 @@ class ReplayRunnerTest {
     /// unchanged.
     /// 2026-10-09: the zone a board unit was played from (hand, deck or graveyard: "if played from
     /// the graveyard", the Skellige starter deck) joined the hash; the match is unchanged.
-    private static final String GOLDEN_HASH = "fa21a8a82d9d08c5";
+    /// 2026-10-09: each card's base power ("increase own base power", the Monsters base set) joined the
+    /// hash; the match is unchanged.
+    private static final String GOLDEN_HASH = "0d231cbdd6e7afe5";
 
     private final Engine engine = new Engine();
     private final ReplayRunner runner = new ReplayRunner(engine, TestCards.standardCatalog());

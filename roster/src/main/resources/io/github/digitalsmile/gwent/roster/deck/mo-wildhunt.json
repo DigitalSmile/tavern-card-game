@@ -1,0 +1,153 @@
+{
+  "id": "mo-wildhunt",
+  "faction": "monsters",
+  "name": {
+    "en": "Riders of the Frost",
+    "ru": "Всадники стужи"
+  },
+  "plan": "r1-tempo-bleed",
+  "habits": [
+    {
+      "text": "Tall unit first for Dominance",
+      "leans": [
+        {
+          "move": "play",
+          "keyword": [
+            "dominance"
+          ],
+          "weight": -0.2
+        },
+        {
+          "move": "efficient",
+          "weight": 0.3
+        }
+      ]
+    },
+    {
+      "text": "Frost opposite Wild Hunt units",
+      "leans": [
+        {
+          "move": "leader",
+          "weight": 0.3
+        },
+        {
+          "move": "play",
+          "category": [
+            "Wild Hunt"
+          ],
+          "weight": 0.2
+        }
+      ]
+    }
+  ],
+  "leader": {
+    "card": 200055,
+    "name": "White Frost"
+  },
+  "stratagem": {
+    "card": 202140,
+    "name": "Tactical Advantage"
+  },
+  "cards": [
+    {
+      "card": 132309,
+      "copies": 2,
+      "name": "Wild Hunt Warrior"
+    },
+    {
+      "card": 132310,
+      "copies": 2,
+      "name": "Wild Hunt Rider"
+    },
+    {
+      "card": 132402,
+      "copies": 2,
+      "name": "Wild Hunt Hound"
+    },
+    {
+      "card": 200026,
+      "copies": 2,
+      "name": "Wild Hunt Navigator"
+    },
+    {
+      "card": 132212,
+      "copies": 2,
+      "name": "Ice Giant"
+    },
+    {
+      "card": 132302,
+      "copies": 2,
+      "name": "Ancient Foglet"
+    },
+    {
+      "card": 132301,
+      "copies": 2,
+      "name": "Foglet"
+    },
+    {
+      "card": 200502,
+      "copies": 2,
+      "name": "Ice Troll"
+    },
+    {
+      "card": 132314,
+      "copies": 2,
+      "name": "Drowner"
+    },
+    {
+      "card": 132214,
+      "copies": 1,
+      "name": "Nithral"
+    },
+    {
+      "card": 201781,
+      "copies": 1,
+      "name": "Imlerith"
+    },
+    {
+      "card": 132102,
+      "copies": 1,
+      "name": "Imlerith's Wrath"
+    },
+    {
+      "card": 200301,
+      "copies": 1,
+      "name": "The Naglfar"
+    },
+    {
+      "card": 131102,
+      "copies": 1,
+      "name": "Ge'els"
+    },
+    {
+      "card": 132104,
+      "copies": 1,
+      "name": "Caranthir Ar-Feiniel"
+    },
+    {
+      "card": 200052,
+      "copies": 1,
+      "name": "Golyat"
+    },
+    {
+      "card": 132218,
+      "copies": 1,
+      "name": "Old Speartip: Asleep"
+    },
+    {
+      "card": 132408,
+      "copies": 1,
+      "name": "Old Speartip"
+    },
+    {
+      "card": 200218,
+      "copies": 1,
+      "name": "Jotunn"
+    },
+    {
+      "card": 201584,
+      "copies": 1,
+      "name": "Devana Runestone"
+    }
+  ]
+}

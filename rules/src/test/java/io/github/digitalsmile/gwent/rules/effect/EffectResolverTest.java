@@ -95,19 +95,20 @@ class EffectResolverTest {
         resolve(state, new Damage(9, 0, 4, false));
         assertEquals(Zone.GRAVEYARD, state.zoneOf(0));
         assertEquals(TestScripts.MARTYR.power(), state.power(0), "power is reset in the graveyard");
-        assertEquals(List.of(new Fire(0, Trigger.DEATHWISH, 1, Zone.RANGED)), produced);
+        assertEquals(List.of(new Fire(0, Trigger.DEATHWISH, 1, Zone.RANGED, Fire.neighbours(-1, -1))), produced);
         assertTrue(events.contains(new CardDestroyed(0, 1, Zone.RANGED)));
         assertTrue(events.contains(new CardMoved(0, 1, Zone.RANGED, 1, Zone.GRAVEYARD, 0)));
     }
 
     @Test
-    void aDoomedUnitIsBanishedWithoutDeathwish() {
+    void aDoomedUnitIsBanishedAndItsDeathwishRuns() {
         var state = Given.state().melee(1, TestScripts.MARTYR).build();
         state.addStatus(0, Status.DOOMED);
         resolve(state, new Destroy(9, 0));
         assertEquals(Zone.BANISHED, state.zoneOf(0));
         assertEquals(0, state.statuses(0), "board data is cleared");
-        assertTrue(produced.isEmpty());
+        assertEquals(List.of(new Fire(0, Trigger.DEATHWISH, 1, Zone.MELEE, Fire.neighbours(-1, -1))), produced,
+                "Doomed changes where the unit goes, not that it was destroyed (Harald's Pal)");
     }
 
     @Test

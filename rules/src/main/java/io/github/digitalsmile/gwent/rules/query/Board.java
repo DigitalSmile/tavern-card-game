@@ -142,7 +142,7 @@ public final class Board {
 
     /// Whether the unit's power is above its base power.
     public static boolean isBoosted(GameState state, int id) {
-        return state.power(id) > state.def(id).power();
+        return state.power(id) > state.basePower(id);
     }
 
     private static List<Integer> extreme(GameState state, Collection<Integer> ids, Comparator<Integer> order) {

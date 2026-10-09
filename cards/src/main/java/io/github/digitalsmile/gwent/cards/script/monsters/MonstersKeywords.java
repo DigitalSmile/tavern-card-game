@@ -1,13 +1,21 @@
 package io.github.digitalsmile.gwent.cards.script.monsters;
 
+import io.github.digitalsmile.gwent.rules.effect.Trigger;
 import io.github.digitalsmile.gwent.rules.query.Board;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
+import io.github.digitalsmile.gwent.rules.script.Choice;
 import io.github.digitalsmile.gwent.rules.script.EffectContext;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
+import io.github.digitalsmile.gwent.rules.state.Row;
+import io.github.digitalsmile.gwent.rules.status.Status;
 
-/// The Monsters keywords as script pieces (the Monsters starter deck): Thrive, Consume and
-/// Dominance. Definitions follow the client's keyword glossary (dump 14.4.0).
+/// The Monsters keywords as script pieces (the Monsters starter deck and base set): Thrive, Consume,
+/// Dominance, Predator, Might and Drain. Definitions follow the client's keyword glossary (dump
+/// 14.4.0).
 public final class MonstersKeywords {
+
+    /// `Might`: "a unit with 10 or more power on each of your rows".
+    private static final int MIGHT_POWER = 10;
 
     private MonstersKeywords() {
     }
@@ -34,7 +42,7 @@ public final class MonstersKeywords {
             ctx.boost(ctx.self(), power);
         } else {
             ctx.banish(target);
-            ctx.boost(ctx.self(), state.def(target).power());
+            ctx.boost(ctx.self(), state.basePower(target));
         }
     }
 
@@ -43,5 +51,39 @@ public final class MonstersKeywords {
     public static boolean dominance(EffectContext ctx) {
         return Board.highestPower(ctx.state(), ctx.allUnits()).stream()
                 .anyMatch(id -> ctx.state().sideOf(id) == ctx.side());
+    }
+
+    /// `Predator`: `base` narrowed to the units with power lower than this unit's.
+    public static Choice.Targets predator(Choice.Targets base) {
+        return ctx -> base.list(ctx).stream()
+                .filter(id -> ctx.state().power(id) < ctx.state().power(ctx.self())).toList();
+    }
+
+    /// `Might`: the controller has a unit with 10 or more power on each of their rows.
+    public static boolean might(EffectContext ctx) {
+        for (var row : Row.values()) {
+            if (Board.row(ctx.state(), ctx.side(), row).stream()
+                    .noneMatch(id -> ctx.state().power(id) >= MIGHT_POWER)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /// `Drain`: damages `target` by `amount` ignoring its armor, then boosts this unit by the damage
+    /// dealt (no more than the target's power).
+    public static void drain(EffectContext ctx, int target, int amount) {
+        int dealt = Math.min(amount, ctx.state().power(target));
+        ctx.damageIgnoringArmor(target, amount);
+        if (dealt > 0) {
+            ctx.boost(ctx.self(), dealt);
+        }
+    }
+
+    /// Whether `id`'s card really has a Deathwish ability (its script, not its keyword tag) that could
+    /// be triggered: not a Locked unit's, as a Lock disables its Deathwish.
+    public static boolean hasDeathwish(EffectContext ctx, int id) {
+        return !ctx.state().hasStatus(id, Status.LOCK)
+                && ctx.script(id).map(s -> s.has(Trigger.DEATHWISH)).orElse(false);
     }
 }

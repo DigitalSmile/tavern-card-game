@@ -1,0 +1,144 @@
+{
+  "id": "mo-deathwish",
+  "faction": "monsters",
+  "name": {
+    "en": "Last Breath",
+    "ru": "Последний вздох"
+  },
+  "plan": "r1-tempo-bleed",
+  "habits": [
+    {
+      "text": "Deathwish units first",
+      "leans": [
+        {
+          "move": "play",
+          "keyword": [
+            "deathwish"
+          ],
+          "weight": 0.4
+        }
+      ]
+    },
+    {
+      "text": "The leader ability on the best Deathwish unit or the tallest fodder",
+      "leans": [
+        {
+          "move": "leader",
+          "weight": 0.3
+        },
+        {
+          "move": "target-ally",
+          "keyword": [
+            "deathwish"
+          ],
+          "weight": 0.2
+        }
+      ]
+    }
+  ],
+  "leader": {
+    "card": 202572,
+    "name": "Overwhelming Hunger"
+  },
+  "stratagem": {
+    "card": 202140,
+    "name": "Tactical Advantage"
+  },
+  "cards": [
+    {
+      "card": 132301,
+      "copies": 2,
+      "name": "Foglet"
+    },
+    {
+      "card": 201700,
+      "copies": 2,
+      "name": "Bridge Troll"
+    },
+    {
+      "card": 200295,
+      "copies": 2,
+      "name": "Rotfiend"
+    },
+    {
+      "card": 200038,
+      "copies": 2,
+      "name": "Archespore"
+    },
+    {
+      "card": 132316,
+      "copies": 2,
+      "name": "Harpy Egg"
+    },
+    {
+      "card": 200112,
+      "copies": 2,
+      "name": "Siren"
+    },
+    {
+      "card": 132406,
+      "copies": 2,
+      "name": "Maerolorn"
+    },
+    {
+      "card": 200037,
+      "copies": 2,
+      "name": "Cyclops"
+    },
+    {
+      "card": 132307,
+      "copies": 2,
+      "name": "Griffin"
+    },
+    {
+      "card": 132203,
+      "copies": 1,
+      "name": "Abaya"
+    },
+    {
+      "card": 132209,
+      "copies": 1,
+      "name": "Imperial Manticore"
+    },
+    {
+      "card": 132108,
+      "copies": 1,
+      "name": "Miruna"
+    },
+    {
+      "card": 201599,
+      "copies": 1,
+      "name": "Werecat"
+    },
+    {
+      "card": 200052,
+      "copies": 1,
+      "name": "Golyat"
+    },
+    {
+      "card": 201587,
+      "copies": 1,
+      "name": "Whispering Hillock"
+    },
+    {
+      "card": 200222,
+      "copies": 1,
+      "name": "Weavess: Incantation"
+    },
+    {
+      "card": 201660,
+      "copies": 1,
+      "name": "Ruehin"
+    },
+    {
+      "card": 200221,
+      "copies": 1,
+      "name": "Brewess: Ritual"
+    },
+    {
+      "card": 132204,
+      "copies": 1,
+      "name": "Frightener: Dormant"
+    }
+  ]
+}

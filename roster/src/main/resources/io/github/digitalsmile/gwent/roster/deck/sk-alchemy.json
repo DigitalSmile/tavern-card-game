@@ -1,0 +1,154 @@
+{
+  "id": "sk-alchemy",
+  "faction": "skellige",
+  "name": {
+    "en": "Druids' Battle Trance",
+    "ru": "Боевой транс друидов"
+  },
+  "plan": "cards-first",
+  "habits": [
+    {
+      "text": "Alchemy cards as answers and heals",
+      "leans": [
+        {
+          "move": "play",
+          "category": [
+            "Alchemy"
+          ],
+          "weight": 0.3
+        }
+      ]
+    },
+    {
+      "text": "Mardroeme on a Berserk unit",
+      "leans": [
+        {
+          "move": "target-ally",
+          "keyword": [
+            "berserk"
+          ],
+          "weight": 0.3
+        },
+        {
+          "move": "leader",
+          "weight": 0.2
+        }
+      ]
+    }
+  ],
+  "leader": {
+    "card": 200159,
+    "name": "Battle Trance"
+  },
+  "stratagem": {
+    "card": 202140,
+    "name": "Tactical Advantage"
+  },
+  "cards": [
+    {
+      "card": 113320,
+      "copies": 2,
+      "name": "Mardroeme"
+    },
+    {
+      "card": 152310,
+      "copies": 2,
+      "name": "Freya's Blessing"
+    },
+    {
+      "card": 200081,
+      "copies": 2,
+      "name": "Heymaey Herbalist"
+    },
+    {
+      "card": 200046,
+      "copies": 2,
+      "name": "Tuirseach Veteran"
+    },
+    {
+      "card": 152307,
+      "copies": 2,
+      "name": "Drummond Queensguard"
+    },
+    {
+      "card": 152308,
+      "copies": 2,
+      "name": "Heymaey Skald"
+    },
+    {
+      "card": 152210,
+      "copies": 2,
+      "name": "Savage Bear"
+    },
+    {
+      "card": 152303,
+      "copies": 2,
+      "name": "An Craite Warrior"
+    },
+    {
+      "card": 200149,
+      "copies": 2,
+      "name": "Heymaey Protector"
+    },
+    {
+      "card": 152206,
+      "copies": 1,
+      "name": "Gremist"
+    },
+    {
+      "card": 152103,
+      "copies": 1,
+      "name": "Ermion"
+    },
+    {
+      "card": 153201,
+      "copies": 1,
+      "name": "Restore"
+    },
+    {
+      "card": 201581,
+      "copies": 1,
+      "name": "Stribog Runestone"
+    },
+    {
+      "card": 152211,
+      "copies": 1,
+      "name": "Sigrdrifa's Rite"
+    },
+    {
+      "card": 152403,
+      "copies": 1,
+      "name": "Delirium"
+    },
+    {
+      "card": 152214,
+      "copies": 1,
+      "name": "Udalryk an Brokvar"
+    },
+    {
+      "card": 201644,
+      "copies": 1,
+      "name": "Yoana"
+    },
+    {
+      "card": 200147,
+      "copies": 1,
+      "name": "Heymaey Flaminica"
+    },
+    {
+      "card": 200103,
+      "copies": 1,
+      "name": "Olaf"
+    },
+    {
+      "card": 201623,
+      "copies": 1,
+      "name": "Giant Boar"
+    },
+    {
+      "card": 200102,
+      "copies": 1,
+      "name": "Hym"
+    }
+  ]
+}

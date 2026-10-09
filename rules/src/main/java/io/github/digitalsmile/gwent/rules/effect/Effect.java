@@ -25,17 +25,41 @@ public sealed interface Effect extends QueuedEffect {
     int source();
 
     /// Runs the `trigger` ability of `source`'s script. `side` and `zone` are where the source was
-    /// when the trigger happened (a Deathwish runs after the unit left its row).
-    record Fire(int source, Trigger trigger, int side, Zone zone) implements Effect {
+    /// when the trigger happened (a Deathwish runs after the unit left its row). `memo` reaches the
+    /// ability as `ctx.memo()` (`PendingChoice.NO_MEMO` for none): a Deathwish carries the neighbours
+    /// the unit had, packed by [#neighbours(int, int)] (`EffectContext.neighboursAtDeath()`).
+    record Fire(int source, Trigger trigger, int side, Zone zone, int memo) implements Effect {
+
+        private static final int NEIGHBOUR_BITS = 16;
 
         public Fire {
             Objects.requireNonNull(trigger, "trigger");
             Objects.requireNonNull(zone, "zone");
         }
 
+        public Fire(int source, Trigger trigger, int side, Zone zone) {
+            this(source, trigger, side, zone, PendingChoice.NO_MEMO);
+        }
+
+        /// Packs the ids of the cards left and right of a unit (`-1` for none) into a memo.
+        public static int neighbours(int left, int right) {
+            return (left + 1) << NEIGHBOUR_BITS | (right + 1);
+        }
+
+        /// The left neighbour packed in `memo` (`-1` for none).
+        public static int leftOf(int memo) {
+            return (memo >>> NEIGHBOUR_BITS) - 1;
+        }
+
+        /// The right neighbour packed in `memo` (`-1` for none).
+        public static int rightOf(int memo) {
+            return (memo & (1 << NEIGHBOUR_BITS) - 1) - 1;
+        }
+
         @Override
         public long stableHash() {
-            return hash(1, source, trigger.ordinal(), side, zone.ordinal());
+            return memo == PendingChoice.NO_MEMO ? hash(1, source, trigger.ordinal(), side, zone.ordinal())
+                    : hash(1, source, trigger.ordinal(), side, zone.ordinal(), memo);
         }
     }
 
@@ -484,15 +508,16 @@ public sealed interface Effect extends QueuedEffect {
         }
     }
 
-    /// A new instance of `cardId` for `player`, added to their hand (lost when the hand is full) or
-    /// put into their deck at `at` (a random position uses the match PRNG).
+    /// A new instance of `cardId` for `player`, added to their hand (lost when the hand is full),
+    /// put into their deck at `at` (a random position uses the match PRNG) or added to their
+    /// graveyard ("Spawn … in your graveyard").
     record CreateInto(int source, int cardId, int player, Zone zone, DeckPosition at) implements Effect {
 
         public CreateInto {
             Objects.requireNonNull(zone, "zone");
             Objects.requireNonNull(at, "at");
-            if (zone != Zone.HAND && zone != Zone.DECK) {
-                throw new IllegalArgumentException("a created card goes to the hand or the deck, not " + zone);
+            if (zone != Zone.HAND && zone != Zone.DECK && zone != Zone.GRAVEYARD) {
+                throw new IllegalArgumentException("a created card goes to the hand, the deck or the graveyard, not " + zone);
             }
         }
 
@@ -949,6 +974,16 @@ public sealed interface Effect extends QueuedEffect {
         @Override
         public long stableHash() {
             return hash(67, source, target, player);
+        }
+    }
+
+    /// "Increase own base power by `amount`" (negative: decrease): the card's base power and its
+    /// current power move together, wherever the card is but banished; a board unit at 0 is destroyed.
+    record ChangeBasePower(int source, int target, int amount) implements Effect {
+
+        @Override
+        public long stableHash() {
+            return hash(68, source, target, amount);
         }
     }
 

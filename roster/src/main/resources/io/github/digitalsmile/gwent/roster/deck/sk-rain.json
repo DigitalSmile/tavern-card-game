@@ -1,0 +1,142 @@
+{
+  "id": "sk-rain",
+  "faction": "skellige",
+  "name": {
+    "en": "Rage of the Sea",
+    "ru": "Ярость моря"
+  },
+  "plan": "cards-first",
+  "habits": [
+    {
+      "text": "Rain on the row being built",
+      "leans": [
+        {
+          "move": "leader",
+          "weight": 0.3
+        }
+      ]
+    },
+    {
+      "text": "Bloodthirst once the Rain has done its work",
+      "leans": [
+        {
+          "move": "play",
+          "keyword": [
+            "bloodthirst"
+          ],
+          "weight": 0.2
+        }
+      ]
+    }
+  ],
+  "leader": {
+    "card": 201597,
+    "name": "Rage of the Sea"
+  },
+  "stratagem": {
+    "card": 202140,
+    "name": "Tactical Advantage"
+  },
+  "cards": [
+    {
+      "card": 152315,
+      "copies": 2,
+      "name": "Brokvar Archer"
+    },
+    {
+      "card": 152312,
+      "copies": 2,
+      "name": "Tuirseach Axeman"
+    },
+    {
+      "card": 113313,
+      "copies": 2,
+      "name": "An Craite Warcrier"
+    },
+    {
+      "card": 152316,
+      "copies": 2,
+      "name": "Gutting Slash"
+    },
+    {
+      "card": 152306,
+      "copies": 2,
+      "name": "Dimun Pirate Captain"
+    },
+    {
+      "card": 200036,
+      "copies": 2,
+      "name": "Drummond Warmonger"
+    },
+    {
+      "card": 200528,
+      "copies": 2,
+      "name": "Heymaey Spearmaiden"
+    },
+    {
+      "card": 152304,
+      "copies": 2,
+      "name": "Brokvar Hunter"
+    },
+    {
+      "card": 152210,
+      "copies": 2,
+      "name": "Savage Bear"
+    },
+    {
+      "card": 152106,
+      "copies": 1,
+      "name": "Madman Lugos"
+    },
+    {
+      "card": 152203,
+      "copies": 1,
+      "name": "Djenge Frett"
+    },
+    {
+      "card": 152204,
+      "copies": 1,
+      "name": "Donar an Hindar"
+    },
+    {
+      "card": 152202,
+      "copies": 1,
+      "name": "Champion's Charge"
+    },
+    {
+      "card": 152109,
+      "copies": 1,
+      "name": "Wild Boar of the Sea"
+    },
+    {
+      "card": 201623,
+      "copies": 1,
+      "name": "Giant Boar"
+    },
+    {
+      "card": 200104,
+      "copies": 1,
+      "name": "Ulfhedinn"
+    },
+    {
+      "card": 152402,
+      "copies": 1,
+      "name": "Hemdall"
+    },
+    {
+      "card": 152101,
+      "copies": 1,
+      "name": "Hjalmar an Craite"
+    },
+    {
+      "card": 203096,
+      "copies": 1,
+      "name": "Cerys: Fearless"
+    },
+    {
+      "card": 152208,
+      "copies": 1,
+      "name": "Jutta an Dimun"
+    }
+  ]
+}

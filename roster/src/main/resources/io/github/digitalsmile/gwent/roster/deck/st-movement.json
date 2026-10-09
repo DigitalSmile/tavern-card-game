@@ -1,0 +1,166 @@
+{
+  "id": "st-movement",
+  "faction": "scoiatael",
+  "name": {
+    "en": "Restless Rows",
+    "ru": "Беспокойные ряды"
+  },
+  "plan": "adaptive",
+  "habits": [
+    {
+      "text": "Move to break row setups",
+      "leans": [
+        {
+          "move": "leader",
+          "weight": 0.3
+        },
+        {
+          "move": "order",
+          "keyword": [
+            "cooldown"
+          ],
+          "weight": 0.2
+        }
+      ]
+    },
+    {
+      "text": "Movement payoffs after",
+      "leans": [
+        {
+          "move": "play",
+          "category": [
+            "Soldier"
+          ],
+          "rounds": [
+            2,
+            3
+          ],
+          "weight": 0.2
+        }
+      ]
+    },
+    {
+      "text": "Golds after Round 1",
+      "leans": [
+        {
+          "move": "play",
+          "color": "gold",
+          "rounds": [
+            1
+          ],
+          "weight": -0.2
+        }
+      ]
+    }
+  ],
+  "leader": {
+    "card": 200167,
+    "name": "Guerilla Tactics"
+  },
+  "stratagem": {
+    "card": 202140,
+    "name": "Tactical Advantage"
+  },
+  "cards": [
+    {
+      "card": 142205,
+      "copies": 2,
+      "name": "Vrihedd Dragoon"
+    },
+    {
+      "card": 142302,
+      "copies": 2,
+      "name": "Vrihedd Brigade"
+    },
+    {
+      "card": 200039,
+      "copies": 2,
+      "name": "Dol Blathanna Sentry"
+    },
+    {
+      "card": 201704,
+      "copies": 2,
+      "name": "Scout"
+    },
+    {
+      "card": 201647,
+      "copies": 2,
+      "name": "Rock Barrage"
+    },
+    {
+      "card": 142316,
+      "copies": 2,
+      "name": "Blue Mountain Elite"
+    },
+    {
+      "card": 142314,
+      "copies": 2,
+      "name": "Dol Blathanna Bowman"
+    },
+    {
+      "card": 142303,
+      "copies": 2,
+      "name": "Vrihedd Officer"
+    },
+    {
+      "card": 142210,
+      "copies": 1,
+      "name": "Malena"
+    },
+    {
+      "card": 142206,
+      "copies": 1,
+      "name": "Ciaran aep Easnillen"
+    },
+    {
+      "card": 201696,
+      "copies": 1,
+      "name": "Paulie Dahlberg"
+    },
+    {
+      "card": 142104,
+      "copies": 1,
+      "name": "Milva"
+    },
+    {
+      "card": 200089,
+      "copies": 1,
+      "name": "Nivellen"
+    },
+    {
+      "card": 203097,
+      "copies": 1,
+      "name": "Milva: Sharpshooter"
+    },
+    {
+      "card": 142204,
+      "copies": 1,
+      "name": "Toruviel"
+    },
+    {
+      "card": 142203,
+      "copies": 1,
+      "name": "Yaevinn"
+    },
+    {
+      "card": 142102,
+      "copies": 1,
+      "name": "Isengrim Faoiltiarna"
+    },
+    {
+      "card": 200030,
+      "copies": 1,
+      "name": "Milaen"
+    },
+    {
+      "card": 200209,
+      "copies": 1,
+      "name": "Saskia"
+    },
+    {
+      "card": 142308,
+      "copies": 1,
+      "name": "Waylay"
+    }
+  ]
+}

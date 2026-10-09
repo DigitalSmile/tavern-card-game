@@ -33,8 +33,11 @@ import static io.github.digitalsmile.gwent.cards.script.Harness.special;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards.STAMMELFORDS_TREMORS;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCursedToadCards.*;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralUtilityCards.THUNDERBOLT;
+import static io.github.digitalsmile.gwent.cards.script.monsters.MonstersBaseSetCards.DEVANA_RUNESTONE;
+import static io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelBaseSetCards.MORANA_RUNESTONE;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardKeywordCards.DAZHBOG_RUNESTONE;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsKeywordCards.ZORIA_RUNESTONE;
+import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeBaseSetCards.STRIBOG_RUNESTONE;
 import static io.github.digitalsmile.gwent.rules.fixture.TestCards.unit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -169,7 +172,9 @@ class NeutralCursedToadCardsTest {
         play(state, 0, Row.MELEE);
         assertEquals(5, state.createOffers(0));
         assertEquals(GameState.DEFAULT_CREATE_OFFERS, state.createOffers(1));
-        assertEquals(Set.of(ZORIA_RUNESTONE, DAZHBOG_RUNESTONE), Set.copyOf(options(state)), "the scripted Runestones");
+        assertEquals(Set.of(ZORIA_RUNESTONE, DAZHBOG_RUNESTONE, DEVANA_RUNESTONE, MORANA_RUNESTONE, STRIBOG_RUNESTONE),
+                Set.copyOf(options(state)),
+                "the scripted Runestones");
         choose(state, ZORIA_RUNESTONE);
         assertEquals(5, options(state).size(), "the Runestone's own Create shows 5 options");
     }

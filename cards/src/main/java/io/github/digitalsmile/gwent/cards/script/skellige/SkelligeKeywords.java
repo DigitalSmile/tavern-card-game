@@ -9,9 +9,9 @@ import io.github.digitalsmile.gwent.rules.state.GameState;
 
 import java.util.List;
 
-/// The Skellige keywords of the starter deck as script pieces: `Bloodthirst n` (at least `n`
-/// damaged enemy units) and `Berserk n` (whenever own power is `n` or lower). A unit is damaged when
-/// its power is below its base power.
+/// The Skellige keywords as script pieces: `Bloodthirst n` (at least `n` damaged enemy units),
+/// `Berserk n` (whenever own power is `n` or lower) and `Clash` (two units damage each other by their
+/// power at once). A unit is damaged when its power is below its base power.
 public final class SkelligeKeywords {
 
     private SkelligeKeywords() {
@@ -19,13 +19,18 @@ public final class SkelligeKeywords {
 
     /// Whether the unit's power is below its base power.
     public static boolean damaged(GameState state, int id) {
-        return state.power(id) < state.def(id).power();
+        return state.power(id) < state.basePower(id);
     }
 
     /// How far a unit's power is below its base power ("the amount it is already damaged"), 0 if not
     /// damaged.
     public static int damage(GameState state, int id) {
-        return Math.max(0, state.def(id).power() - state.power(id));
+        return Math.max(0, state.basePower(id) - state.power(id));
+    }
+
+    /// How far a unit's power is above its base power ("own boost"), 0 if not boosted.
+    public static int boost(GameState state, int id) {
+        return Math.max(0, state.power(id) - state.basePower(id));
     }
 
     /// The damaged enemy units, in board order.
@@ -51,5 +56,14 @@ public final class SkelligeKeywords {
     /// `Order (Berserk n)`: the Order is usable only while the unit's power is `n` or lower.
     public static Availability berserkOrder(int n) {
         return (state, self) -> state.power(self) <= n;
+    }
+
+    /// `Clash`: `first` and `second` damage each other by their power, both by the power they had
+    /// before either blow landed.
+    public static void clash(EffectContext ctx, int first, int second) {
+        int firstPower = ctx.state().power(first);
+        int secondPower = ctx.state().power(second);
+        ctx.damage(second, firstPower);
+        ctx.damage(first, secondPower);
     }
 }

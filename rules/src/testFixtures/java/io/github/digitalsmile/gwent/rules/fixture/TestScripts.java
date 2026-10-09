@@ -176,6 +176,8 @@ public final class TestScripts {
     public static final CardDef SHIELDSMITH = special(595);
     /// Special: choose an enemy unit, then damage an adjacent enemy unit by its power.
     public static final CardDef REDHAZE = special(596);
+    /// Leader ability: at the start of the game, every unit in the starting deck gets 1 armor.
+    public static final CardDef ARMORER = TestCards.leader(597, Faction.NORTHERN_REALMS, 15);
 
     public static final CardScripts SCRIPTS = CardScripts.of(Map.ofEntries(
             Map.entry(STRIKER.id(), CardScript.builder()
@@ -494,6 +496,9 @@ public final class TestScripts {
                     .choice(2, ctx -> Board.adjacent(ctx.state(), ctx.memo()),
                             (ctx, target) -> ctx.damage(target, ctx.state().power(ctx.memo())))
                     .build()),
+            Map.entry(ARMORER.id(), CardScript.builder()
+                    .gameStart(ctx -> ctx.startingDeck(ctx.side()).forEach(id -> ctx.gainArmor(id, 1)))
+                    .build()),
             Map.entry(GRAVEDIGGER.id(), CardScript.builder()
                     .deploy(ctx -> ctx.choose(1))
                     .choice(1, ctx -> Arrays.stream(ctx.state().cards(ctx.enemy(), Zone.GRAVEYARD)).boxed().toList(),
@@ -506,7 +511,7 @@ public final class TestScripts {
             CHEERLEADER, SPARK, BULWARK, DRUMMER, DECREE, DESERTER, VIPER, UNTOUCHABLE, KIDNAPPER, BUTCHER, DUELIST,
             QUARTERMASTER, ASPIRANT, TURTLE, GRAVEDIGGER, CONJURER, COPYIST, STORMCALLER, SQUALL, TRINKET, RECALLER, NECROMANCER, WRENCH, SCRIBE, ALCHEMIST, INITIATE,
             FROSTER, SENTRY, ECHOER, PIONEER, SQUIRE, FLANKER, SHUFFLER, HUNTER, STACKER, LOOKOUT, SPLITTER, TICKER,
-            WATCHER, PROMPTER, BANISHER, SHIELDSMITH, REDHAZE));
+            WATCHER, PROMPTER, BANISHER, SHIELDSMITH, REDHAZE, ARMORER));
 
     private TestScripts() {
     }
