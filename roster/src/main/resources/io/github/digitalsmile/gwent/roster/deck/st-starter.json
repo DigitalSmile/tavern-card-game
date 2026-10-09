@@ -1,0 +1,20 @@
+{
+  "id": "st-starter",
+  "faction": "scoiatael",
+  "name": {
+    "en": "Elven Vanguard",
+    "ru": "Эльфийский авангард"
+  },
+  "starter": "scoiatael",
+  "habits": [
+    {
+      "text": "Highest points per provision first",
+      "leans": [
+        {
+          "move": "efficient",
+          "weight": 0.5
+        }
+      ]
+    }
+  ]
+}

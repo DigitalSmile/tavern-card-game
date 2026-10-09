@@ -81,7 +81,7 @@ class RollerTest {
             factions.add(roll.deck().faction());
         }
         assertEquals(11, opponents.size(), "every candidate comes up");
-        assertEquals(2, factions.size());
+        assertEquals(Set.copyOf(DeckPool.standard().factions()), factions, "the player's deck may be of any released faction (ADR 0109)");
     }
 
     @Test

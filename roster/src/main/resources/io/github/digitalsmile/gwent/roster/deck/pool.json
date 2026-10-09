@@ -15,6 +15,9 @@
     "ng-lockup",
     "ng-assimilate",
     "ng-control",
-    "ng-knights"
+    "ng-knights",
+    "mo-starter",
+    "sk-starter",
+    "st-starter"
   ]
 }

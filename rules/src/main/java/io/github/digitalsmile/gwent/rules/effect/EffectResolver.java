@@ -223,8 +223,8 @@ public final class EffectResolver {
             case SpawnRowEffect(_, int side, Row row, RowEffect rowEffect, int turns) ->
                     spawnRowEffect(state, side, row, rowEffect, turns, events);
             case RowEffectTick(_, int side, Row row) -> rowEffectTick(state, side, row, produced, events);
-            case DamageRandom(int source, int side, int rows, int amount) ->
-                    damageRandom(state, source, side, rows, amount, produced, events);
+            case DamageRandom(int source, int side, int rows, int amount, boolean ignoreArmor) ->
+                    damageRandom(state, source, side, rows, amount, ignoreArmor, produced, events);
             case Continue(int source, int step, int side, Zone zone, int memo) ->
                     continueStep(state, source, step, side, zone, memo, produced, events);
             case Swap(_, int first, int second) -> swap(state, first, second, events);
@@ -378,6 +378,8 @@ public final class EffectResolver {
                 case CardMoved(int id, int fromSide, Zone from, int toSide, Zone to, _) when from != to
                         && (from == Zone.DECK || to == Zone.DECK) ->
                         listen(state, Reaction.DECK_CHANGED, from == Zone.DECK ? fromSide : toSide, id, 0, out);
+                case CardMoved(int id, _, Zone from, int toSide, Zone to, _) when from.isRow() && to.isRow() ->
+                        listen(state, Reaction.UNIT_MOVED, toSide, id, 0, out);
                 default -> {
                 }
             }
@@ -478,12 +480,22 @@ public final class EffectResolver {
         }
     }
 
-    /// Puts a unit onto a row as a play, from the hand or the deck: it enters the board (Spying when
-    /// it lands on the other side), `CardPlayed` is emitted, and its Deploy is queued in `out`.
+    /// Puts a unit onto a row as a play from the hand ([#placePlayed(GameState, int, int, int, Row, int, Zone,
+    /// List, List)]).
     public void placePlayed(GameState state, int player, int id, int side, Row row, int index,
+                            List<Effect> out, List<Event> events) {
+        placePlayed(state, player, id, side, row, index, Zone.HAND, out, events);
+    }
+
+    /// Puts a unit onto a row as a play, from the hand, the deck or a graveyard (`from`, which the
+    /// unit remembers as [GameState#playedFrom] for "if played from the graveyard"): it enters the
+    /// board (Spying when it lands on the other side), `CardPlayed` is emitted, and its Deploy is
+    /// queued in `out`.
+    public void placePlayed(GameState state, int player, int id, int side, Row row, int index, Zone from,
                             List<Effect> out, List<Event> events) {
         state.moveCard(id, side, row.zone(), index);
         enterBoard(state, id);
+        state.setPlayedFrom(id, from);
         state.recordPlay(player, state.def(id).id());
         events.add(new CardPlayed(player, id, state.def(id).id(), row, index));
         if (side != player) {
@@ -557,7 +569,8 @@ public final class EffectResolver {
             int id = choice.source();
             int side = targetSide(state, choice.player(), id);
             var row = Row.values()[selection];
-            placePlayed(state, choice.player(), id, side, row, state.zoneSize(side, row.zone()), produced, events);
+            placePlayed(state, choice.player(), id, side, row, state.zoneSize(side, row.zone()), choice.zone(), produced,
+                    events);
             return;
         }
         var offers = choice.kind() == ChoiceKind.CARD ? choice.options() : List.<Integer>of();
@@ -1644,8 +1657,8 @@ public final class EffectResolver {
         }
     }
 
-    private void damageRandom(GameState state, int source, int side, int rows, int amount, List<Effect> produced,
-                              List<Event> events) {
+    private void damageRandom(GameState state, int source, int side, int rows, int amount, boolean ignoreArmor,
+                              List<Effect> produced, List<Event> events) {
         var units = new ArrayList<Integer>();
         for (var row : Row.values()) {
             if ((rows & DamageRandom.rowMask(row)) != 0) {
@@ -1653,7 +1666,7 @@ public final class EffectResolver {
             }
         }
         if (!units.isEmpty()) {
-            damage(state, source, units.get(state.rng().nextInt(units.size())), amount, false, produced, events);
+            damage(state, source, units.get(state.rng().nextInt(units.size())), amount, ignoreArmor, produced, events);
         }
     }
 

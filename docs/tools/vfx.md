@@ -20,7 +20,7 @@ export JAVA_HOME=~/.jdks/corretto-25.0.4.1
 |---|---|---|
 | `--entries <dir>` | the bundled entries | entries' directory, e.g. a working tree being edited |
 | `--data <file>` | `$GWENT_DATA`, `-Dgwent.data`, `./data.json` | gwent.one dump |
-| `--pool <name>` | `starter` | `starter` (both starter decks, leaders and stratagem) or `scripted` |
+| `--pool <name>` | `starter` | `starter` (the first release's two starter decks, leaders and stratagem; the expansion's starters join with their entries, ADR 0109) or `scripted` |
 | `--strict` | off | a todo in the pool is an error |
 
 The report gives:

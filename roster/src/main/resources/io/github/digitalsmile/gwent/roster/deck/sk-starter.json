@@ -1,0 +1,20 @@
+{
+  "id": "sk-starter",
+  "faction": "skellige",
+  "name": {
+    "en": "Raiders of An Craite",
+    "ru": "Налётчики ан Крайтов"
+  },
+  "starter": "skellige",
+  "habits": [
+    {
+      "text": "Highest points per provision first",
+      "leans": [
+        {
+          "move": "efficient",
+          "weight": 0.5
+        }
+      ]
+    }
+  ]
+}

@@ -20,40 +20,57 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/// Every deck of the pool plays whole matches on a Match Host against each deck of the other faction:
-/// the invariants hold after every step and every replay reaches the live hash (ADR 0098).
+/// Every deck of the pool plays whole matches on a Match Host against each deck of every other
+/// faction: the invariants hold after every step and every replay reaches the live hash (ADR 0098,
+/// ADR 0109).
 class DecksPlayTest {
 
     @Test
-    void everyDeckPlaysEveryDeckOfTheOtherFaction() {
+    void everyDeckPlaysEveryDeckOfTheOtherFactions() {
         var data = CardData.standard();
         var engine = new Engine(ScriptRegistry.standard(), data.pool());
         var pool = DeckPool.standard();
         var runner = new ReplayRunner(engine, data.pool());
         var failures = new ArrayList<String>();
         long seed = 1;
-        for (var mine : pool.of(pool.factions().getFirst())) {
-            for (var theirs : pool.of(pool.factions().getLast())) {
-                for (var swap : List.of(false, true)) {
-                    seed++;
-                    var first = swap ? theirs : mine;
-                    var second = swap ? mine : theirs;
-                    try {
-                        var host = MatchHost.builder(engine, new MatchSetup(RuleSet.STANDARD, seed,
-                                        first.deck(data.pool()), second.deck(data.pool())))
-                                .seat(Seat.FIRST, new CharacterOccupant(new RandomAgent(seed)))
-                                .seat(Seat.SECOND, new CharacterOccupant(new RandomAgent(~seed)))
-                                .audit(InvariantChecker::requireValid).start();
-                        host.run(5_000);
-                        assertTrue(host.over(), first.id() + " vs " + second.id());
-                        var replay = ReplayFormat.parse(ReplayFormat.write(host.replay()));
-                        assertEquals(host.hash(), runner.run(replay).hash(), first.id() + " vs " + second.id());
-                    } catch (RuntimeException | AssertionError e) {
-                        failures.add(first.id() + " vs " + second.id() + " (seed " + seed + "): " + e);
+        var factions = pool.factions();
+        for (int a = 0; a < factions.size(); a++) {
+            for (int b = a + 1; b < factions.size(); b++) {
+                for (var pair : pairs(pool.of(factions.get(a)), pool.of(factions.get(b)))) {
+                    var mine = pair.getFirst();
+                    var theirs = pair.getLast();
+                    for (var swap : List.of(false, true)) {
+                        seed++;
+                        var first = swap ? theirs : mine;
+                        var second = swap ? mine : theirs;
+                        try {
+                            var host = MatchHost.builder(engine, new MatchSetup(RuleSet.STANDARD, seed,
+                                            first.deck(data.pool()), second.deck(data.pool())))
+                                    .seat(Seat.FIRST, new CharacterOccupant(new RandomAgent(seed)))
+                                    .seat(Seat.SECOND, new CharacterOccupant(new RandomAgent(~seed)))
+                                    .audit(InvariantChecker::requireValid).start();
+                            host.run(5_000);
+                            assertTrue(host.over(), first.id() + " vs " + second.id());
+                            var replay = ReplayFormat.parse(ReplayFormat.write(host.replay()));
+                            assertEquals(host.hash(), runner.run(replay).hash(), first.id() + " vs " + second.id());
+                        } catch (RuntimeException | AssertionError e) {
+                            failures.add(first.id() + " vs " + second.id() + " (seed " + seed + "): " + e);
+                        }
                     }
                 }
             }
         }
         assertEquals(List.of(), failures);
+    }
+
+    /// Every deck of `mine` with every deck of `theirs`.
+    private static List<List<PredefinedDeck>> pairs(List<PredefinedDeck> mine, List<PredefinedDeck> theirs) {
+        var pairs = new ArrayList<List<PredefinedDeck>>();
+        for (var a : mine) {
+            for (var b : theirs) {
+                pairs.add(List.of(a, b));
+            }
+        }
+        return pairs;
     }
 }

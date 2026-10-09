@@ -59,5 +59,9 @@ public enum Reaction {
     UNIT_DAMAGED,
     /// A player chose a card as the target of an ability (ADR 0034). Player: who chose; subject: the
     /// chosen card; amount: the instance whose ability asked ("targeted by Mahakam Ale").
-    TARGETED
+    TARGETED,
+    /// A board unit moved to another row: the other row of its side (`Move`), the opposite row
+    /// (`MoveAcross`) or the same row on the other side (`Seize`). Player: the side the unit is on
+    /// after the move; subject: the unit, which sees its own move too ("Whenever moved").
+    UNIT_MOVED
 }

@@ -44,12 +44,15 @@ class DeckPoolTest {
     private final CardData data = CardData.standard();
 
     @Test
-    void theFirstReleaseHasSixteenDecksEightPerFactionStarterFirst() {
-        assertEquals(16, pool.all().size());
-        assertEquals(List.of(Faction.NORTHERN_REALMS, Faction.NILFGAARD), pool.factions());
+    void theReleasedDecksComeByFactionStarterFirst() {
+        // The first release's 16 (ADR 0098) and the three starters of the expansion's slice 1 (ADR 0109).
+        assertEquals(19, pool.all().size());
+        assertEquals(List.of(Faction.NORTHERN_REALMS, Faction.NILFGAARD, Faction.MONSTERS, Faction.SKELLIGE,
+                Faction.SCOIATAEL), pool.factions());
         for (var faction : pool.factions()) {
             var decks = pool.of(faction);
-            assertEquals(8, decks.size(), faction.toString());
+            int expected = faction == Faction.NORTHERN_REALMS || faction == Faction.NILFGAARD ? 8 : 1;
+            assertEquals(expected, decks.size(), faction.toString());
             assertTrue(decks.getFirst().starter(), faction + "'s starter first");
             assertEquals(1, decks.stream().filter(PredefinedDeck::starter).count());
         }

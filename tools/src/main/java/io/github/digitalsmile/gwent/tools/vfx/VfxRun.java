@@ -7,6 +7,7 @@ import io.github.digitalsmile.gwent.cards.starter.StarterDecks;
 import io.github.digitalsmile.gwent.render.vfx.card.CardEffects;
 import io.github.digitalsmile.gwent.render.vfx.card.Coverage;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
+import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.tools.vfx.coverage.MomentRow;
 import io.github.digitalsmile.gwent.tools.vfx.coverage.VfxCoverage;
 
@@ -16,6 +17,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /// `gwent-tools vfx` (ADR 0070): the effect entries' coverage report.
@@ -46,11 +48,15 @@ public final class VfxRun {
         return errors ? ERRORS_EXIT : 0;
     }
 
+    /// The starter decks the `starter` pool covers: the first release's (ADR 0070). The expansion's
+    /// starters (ADR 0109) join when their effect entries come, with its boards and effects slice.
+    static final Set<Faction> FIRST_RELEASE = Set.of(Faction.NORTHERN_REALMS, Faction.NILFGAARD);
+
     /// The pool's cards, in the decks' order (leader, stratagem, cards) or the registry's.
     private List<CardDef> pool(CardData data, ScriptRegistry registry) {
         var ids = new LinkedHashSet<Integer>();
         switch (config.pool()) {
-            case STARTER -> StarterDecks.all().forEach(deck -> {
+            case STARTER -> StarterDecks.all().stream().filter(deck -> FIRST_RELEASE.contains(deck.faction())).forEach(deck -> {
                 ids.add(deck.list().leaderId());
                 ids.add(deck.list().stratagemId());
                 ids.addAll(deck.list().cardIds());

@@ -1,6 +1,7 @@
 package io.github.digitalsmile.gwent.cards.script;
 
 import io.github.digitalsmile.gwent.cards.data.CardData;
+import io.github.digitalsmile.gwent.cards.script.monsters.MonstersStarterCards;
 import io.github.digitalsmile.gwent.cards.script.monsters.MonstersTokenCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards;
@@ -54,6 +55,9 @@ import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsThronebr
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsUroborosCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsUtilityCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsWayOfTheWitcherCards;
+import io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelStarterCards;
+import io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelTokenCards;
+import io.github.digitalsmile.gwent.cards.script.skellige.SkelligeStarterCards;
 import io.github.digitalsmile.gwent.rules.card.CardType;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.effect.Trigger;
@@ -145,7 +149,11 @@ class ScriptRegistryTest {
             new Source(NilfgaardCursedToadCards.class, Faction.NILFGAARD, NilfgaardCursedToadCards::all),
             new Source(NilfgaardThronebreakerCards.class, Faction.NILFGAARD, NilfgaardThronebreakerCards::all),
             new Source(NilfgaardMasterMirrorCards.class, Faction.NILFGAARD, NilfgaardMasterMirrorCards::all),
-            new Source(MonstersTokenCards.class, Faction.MONSTERS, MonstersTokenCards::all));
+            new Source(MonstersTokenCards.class, Faction.MONSTERS, MonstersTokenCards::all),
+            new Source(MonstersStarterCards.class, Faction.MONSTERS, MonstersStarterCards::all),
+            new Source(SkelligeStarterCards.class, Faction.SKELLIGE, SkelligeStarterCards::all),
+            new Source(ScoiataelStarterCards.class, Faction.SCOIATAEL, ScoiataelStarterCards::all),
+            new Source(ScoiataelTokenCards.class, Faction.SCOIATAEL, ScoiataelTokenCards::all));
 
     /// Cards whose text works through other cards' scripts (Odrin counts as a Crew in `Conditions`)
     /// or that have no ability (Chort and Elder Bear, which other cards transform into; Knickers, whose

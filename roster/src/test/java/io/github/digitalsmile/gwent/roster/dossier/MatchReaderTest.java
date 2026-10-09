@@ -9,6 +9,7 @@ import io.github.digitalsmile.gwent.roster.deck.DeckPool;
 import io.github.digitalsmile.gwent.rules.action.Action.Mulligan;
 import io.github.digitalsmile.gwent.rules.action.Action.Pass;
 import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
+import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.deck.CardCatalog;
 import io.github.digitalsmile.gwent.rules.deck.Deck;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
@@ -120,8 +121,8 @@ class MatchReaderTest {
         var reader = new MatchReader(engine, data.pool());
         var pool = DeckPool.standard();
         for (int i = 0; i < 4; i++) {
-            var mine = pool.of(pool.factions().getFirst()).get(i * 2);
-            var theirs = pool.of(pool.factions().getLast()).get(i * 2 + 1);
+            var mine = pool.of(Faction.NORTHERN_REALMS).get(i * 2);
+            var theirs = pool.of(Faction.NILFGAARD).get(i * 2 + 1);
             var replay = play(engine, 40 + i, mine.deck(data.pool()), theirs.deck(data.pool()),
                     new RandomAgent(i), new RandomAgent(~i));
             var read = reader.read(replay, 0);

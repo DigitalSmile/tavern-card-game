@@ -50,7 +50,9 @@ class ReplayRunnerTest {
     /// 2026-10-05: banked charges, pending statuses, remembered cards, Spying and Order histories
     /// joined the hash, and `Choose` hashes whether it is optional (M2 slice 22, ADR 0034); the match is
     /// unchanged.
-    private static final String GOLDEN_HASH = "92c69990d3de1ae5";
+    /// 2026-10-09: the zone a board unit was played from (hand, deck or graveyard: "if played from
+    /// the graveyard", the Skellige starter deck) joined the hash; the match is unchanged.
+    private static final String GOLDEN_HASH = "fa21a8a82d9d08c5";
 
     private final Engine engine = new Engine();
     private final ReplayRunner runner = new ReplayRunner(engine, TestCards.standardCatalog());

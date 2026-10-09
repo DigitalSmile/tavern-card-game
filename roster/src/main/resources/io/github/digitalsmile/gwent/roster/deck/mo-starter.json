@@ -1,0 +1,20 @@
+{
+  "id": "mo-starter",
+  "faction": "monsters",
+  "name": {
+    "en": "Hungry Hollow",
+    "ru": "Голодная лощина"
+  },
+  "starter": "monsters",
+  "habits": [
+    {
+      "text": "Highest points per provision first",
+      "leans": [
+        {
+          "move": "efficient",
+          "weight": 0.5
+        }
+      ]
+    }
+  ]
+}

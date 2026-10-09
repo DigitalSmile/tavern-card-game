@@ -552,11 +552,16 @@ public sealed interface Effect extends QueuedEffect {
 
     /// Damages one random unit (match PRNG) among the units of `side` on the rows of `rows` (a mask
     /// of `1 << Row.ordinal()`) by `amount`. Queued once per point of "split n damage randomly", so
-    /// each point picks among the units still standing.
-    record DamageRandom(int source, int side, int rows, int amount) implements Effect {
+    /// each point picks among the units still standing. `ignoreArmor`: "ignoring their Armor".
+    record DamageRandom(int source, int side, int rows, int amount, boolean ignoreArmor) implements Effect {
 
         /// Mask of both rows.
         public static final int BOTH_ROWS = 0b11;
+
+        /// Damage that armor absorbs first.
+        public DamageRandom(int source, int side, int rows, int amount) {
+            this(source, side, rows, amount, false);
+        }
 
         /// Mask of one row.
         public static int rowMask(Row row) {
@@ -565,7 +570,7 @@ public sealed interface Effect extends QueuedEffect {
 
         @Override
         public long stableHash() {
-            return hash(36, source, side, rows, amount);
+            return ignoreArmor ? hash(36, source, side, rows, amount, 1) : hash(36, source, side, rows, amount);
         }
     }
 

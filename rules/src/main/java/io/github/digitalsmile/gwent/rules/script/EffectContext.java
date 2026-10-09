@@ -171,6 +171,12 @@ public final class EffectContext {
         return zone.row();
     }
 
+    /// The zone the card was played from, if it is a board unit that was played ("if played from the
+    /// graveyard"): [GameState#playedFrom].
+    public Optional<Zone> playedFrom() {
+        return state.playedFrom(self);
+    }
+
     public List<Integer> allyUnits() {
         return Board.units(state, side);
     }
@@ -400,6 +406,12 @@ public final class EffectContext {
         out.add(new Fire(target, Trigger.DEPLOY, side, state.zoneOf(target)));
     }
 
+    /// "Trigger `target`'s Deathwish ability" while it stays on the board: the Deathwish runs for
+    /// the unit's own side from the row it is on (Abaya).
+    public void triggerDeathwish(int target) {
+        out.add(new Fire(target, Trigger.DEATHWISH, state.sideOf(target), state.zoneOf(target)));
+    }
+
     /// Moves `target` into `player`'s deck at `at`; it becomes `player`'s card ("Move an enemy unit to
     /// the top of your deck").
     public void moveToDeck(int target, int player, DeckPosition at) {
@@ -518,6 +530,21 @@ public final class EffectContext {
     public void splitDamage(int side, int amount) {
         for (int i = 0; i < amount; i++) {
             out.add(new DamageRandom(self, side, DamageRandom.BOTH_ROWS, 1));
+        }
+    }
+
+    /// "Split `amount` damage randomly between all units of `side`, ignoring their Armor".
+    public void splitDamageIgnoringArmor(int side, int amount) {
+        for (int i = 0; i < amount; i++) {
+            out.add(new DamageRandom(self, side, DamageRandom.BOTH_ROWS, 1, true));
+        }
+    }
+
+    /// "Split `amount` damage randomly between all units on" the row a [RowRef] code stands for.
+    public void splitDamageOnRow(int rowCode, int amount) {
+        var ref = RowRef.of(rowCode);
+        for (int i = 0; i < amount; i++) {
+            out.add(new DamageRandom(self, ref.side(), DamageRandom.rowMask(ref.row()), 1));
         }
     }
 

@@ -24,7 +24,7 @@ class StarterDecksTest {
     private final DeckValidator validator = new DeckValidator(RuleSet.STANDARD);
 
     @Test
-    void bothDecksAreLegal() {
+    void everyDeckIsLegal() {
         for (var starter : StarterDecks.all()) {
             var deck = starter.deck(pool);
             assertEquals(List.of(), validator.validate(deck), starter.name());
@@ -37,7 +37,7 @@ class StarterDecksTest {
         for (var starter : StarterDecks.all()) {
             var deck = starter.deck(pool);
             assertEquals(25, deck.cards().size(), starter.name());
-            assertEquals(22, deck.cards().stream().filter(card -> card.type() == CardType.UNIT).count(), starter.name());
+            assertTrue(deck.cards().stream().filter(card -> card.type() == CardType.UNIT).count() >= 22, starter.name());
             assertEquals(8, deck.cards().stream().filter(card -> card.color() == CardColor.GOLD).count(), starter.name());
             int provisions = deck.cards().stream().mapToInt(CardDef::provision).sum();
             assertTrue(provisions <= RuleSet.STANDARD.baseProvisions() + deck.leader().provision() - 20,
@@ -45,8 +45,10 @@ class StarterDecksTest {
             assertTrue(deck.cards().stream().allMatch(card -> card.faction() == starter.faction()
                     || card.faction() == Faction.NEUTRAL), starter.name());
         }
-        assertEquals(List.of(142, 139), StarterDecks.all().stream()
+        assertEquals(List.of(142, 139, 136, 135, 128), StarterDecks.all().stream()
                 .map(s -> s.deck(pool).cards().stream().mapToInt(CardDef::provision).sum()).toList());
+        assertEquals(List.of(22L, 22L, 23L, 23L, 24L), StarterDecks.all().stream()
+                .map(s -> s.deck(pool).cards().stream().filter(card -> card.type() == CardType.UNIT).count()).toList());
     }
 
     @Test

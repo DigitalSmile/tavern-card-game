@@ -85,6 +85,7 @@ public final class GameState {
     private int[] timer;
     private int[] vitality;
     private int[] marks;
+    private byte[] playedFrom;
     private boolean[] doomedOffBoard;
     private int[] counter;
     private int[] infusions;
@@ -150,6 +151,7 @@ public final class GameState {
         timer = new int[capacity];
         vitality = new int[capacity];
         marks = new int[capacity];
+        playedFrom = new byte[capacity];
         doomedOffBoard = new boolean[capacity];
         counter = new int[capacity];
         infusions = new int[capacity];
@@ -211,6 +213,7 @@ public final class GameState {
         timer = other.timer.clone();
         vitality = other.vitality.clone();
         marks = other.marks.clone();
+        playedFrom = other.playedFrom.clone();
         doomedOffBoard = other.doomedOffBoard.clone();
         counter = other.counter.clone();
         infusions = other.infusions.clone();
@@ -588,6 +591,13 @@ public final class GameState {
 
     /// Marks of one-shot abilities that already triggered during the card's stay on the board
     /// (bit `i` = the script's `i`-th Grace).
+    /// The zone a board unit was played from (its hand, its deck or a graveyard: "if played from the
+    /// graveyard"); empty for a unit that was not played (summoned, spawned) or is off the board.
+    public Optional<Zone> playedFrom(int id) {
+        checkId(id);
+        return playedFrom[id] == 0 ? Optional.empty() : Optional.of(Zone.values()[playedFrom[id] - 1]);
+    }
+
     public int marks(int id) {
         checkId(id);
         return marks[id];
@@ -747,6 +757,7 @@ public final class GameState {
             timer = Arrays.copyOf(timer, capacity);
             vitality = Arrays.copyOf(vitality, capacity);
             marks = Arrays.copyOf(marks, capacity);
+            playedFrom = Arrays.copyOf(playedFrom, capacity);
             doomedOffBoard = Arrays.copyOf(doomedOffBoard, capacity);
             counter = Arrays.copyOf(counter, capacity);
             infusions = Arrays.copyOf(infusions, capacity);
@@ -878,6 +889,12 @@ public final class GameState {
         marks[id] = mask;
     }
 
+    /// Notes that board unit `id` was played from `from` ([#playedFrom]).
+    public void setPlayedFrom(int id, Zone from) {
+        checkId(id);
+        playedFrom[id] = (byte) (from.ordinal() + 1);
+    }
+
     public void setDoomedOffBoard(int id, boolean value) {
         checkId(id);
         doomedOffBoard[id] = value;
@@ -930,8 +947,8 @@ public final class GameState {
         rowEffectTurns[index] = present ? turns : 0;
     }
 
-    /// Clears statuses, order charges, cooldown, entered turn, timer, Vitality/Bleeding and marks:
-    /// what a card loses when it leaves the board.
+    /// Clears statuses, order charges, cooldown, entered turn, timer, Vitality/Bleeding, marks and
+    /// the zone it was played from: what a card loses when it leaves the board.
     public void clearBoardData(int id) {
         checkId(id);
         statuses[id] = 0;
@@ -941,13 +958,14 @@ public final class GameState {
         timer[id] = 0;
         vitality[id] = 0;
         marks[id] = 0;
+        playedFrom[id] = 0;
     }
 
     /// Whether the card carries any board data (it must not off the board).
     public boolean hasBoardData(int id) {
         checkId(id);
         return statuses[id] != 0 || charges[id] != 0 || cooldown[id] != 0 || enteredTurn[id] != 0
-                || timer[id] != 0 || vitality[id] != 0 || marks[id] != 0;
+                || timer[id] != 0 || vitality[id] != 0 || marks[id] != 0 || playedFrom[id] != 0;
     }
 
     /// Replaces the match PRNG with an independent copy of `rng`. For AI sampling only: a search
@@ -1188,7 +1206,8 @@ public final class GameState {
         int n = instanceCount;
         h.putInts(owner, n).putInts(power, n).putInts(armor, n).putBytes(side, n).putBytes(zone, n)
                 .putInts(statuses, n).putInts(charges, n).putInts(cooldown, n).putInts(enteredTurn, n)
-                .putInts(timer, n).putInts(vitality, n).putInts(marks, n).putBooleans(doomedOffBoard, n)
+                .putInts(timer, n).putInts(vitality, n).putInts(marks, n).putBytes(playedFrom, n)
+                .putBooleans(doomedOffBoard, n)
                 .putInts(counter, n).putInts(infusions, n).putInts(addedCategories, n)
                 .putInts(bankedCharges, n).putInts(pendingStatuses, n);
         for (int id = 0; id < n; id++) {

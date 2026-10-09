@@ -181,6 +181,7 @@ CardScript.builder()
 - **Deck to graveyard** (ADR 0029): `ctx.moveToGraveyard(id)` ("move 1 to your graveyard") takes a hand or deck card to its owner's graveyard, the same `Discard` effect (`CardMoved`, a `DECK_CHANGED` from the deck).
 - **Defender, Bonded units, Replay** (ADR 0028): `Status.DEFENDER` keeps the opponent's choices off the other cards on the Defender's row (the Defender itself, random picks and row-wide effects still reach them). `Targets.bondedUnit` is a unit with the `bonded` keyword. `Abilities.replay(ctx, id)` returns a unit to the hand and plays it from there (not the turn's card).
 - **Spawn reaction** (ADR 0027): `UNIT_SPAWNED` after a Spawn effect (`CardSpawned`), for the side the card landed on; the new card sees its own Spawn. "Spawn and play" is a play (`UNIT_PLAYED`), not a Spawn.
+- **Move reaction**: `UNIT_MOVED` after a board unit changes row (`Move` to the other row of its side, `MoveAcross`, `Seize`; a `CardMoved` between two row zones), for the side the unit is on after the move; the moved unit sees its own move ("Whenever moved"). Moves inside a deck or hand and a unit leaving or entering the board are no moves.
 - **Turn-start reaction and repeated Deploys** (ADR 0024): `TURN_STARTED` before the board's turn-start abilities (hand cards can react); `ctx.repeatDeploy(id)` runs another unit's Deploy again for the ability's controller. A deck card sees its own `DECK_CHANGED` ("when moved to the deck").
 - **Several random picks** (ADR 0022): `ctx.random(options, count)` draws up to `count` distinct options with the match PRNG ("damage 3 random enemy units"); `ctx.random(options)` draws one.
 - **Blessings** (ADR 0020) are infusions 11–17 on a leader ability (`Infusions.blessing(cardId)`); a blessing card Infuses its controller's leader ability when it resolves, and Renfri does the same without playing one.
@@ -695,3 +696,25 @@ These are decisions M1 made where the original's behaviour is unknown or uncerta
 | 265 | Locked cooldowns | A Locked card's cooldown can't be reduced; increases and turn-start ticks still apply (ADR 0035) | Sweep: official (10.8): Stockpile no longer reduces Locked units' Cooldowns; done (D5) |
 | 266 | Vandergrift's Blade | The next unit played is boosted, then the Blade destroys itself; a played unit already gone from the board is skipped and the Blade waits (ADR 0035) | Sweep: official (11.1): it no longer destroys itself without boosting; done (D8) |
 | 267 | Pass after an action | `Pass` is legal until a card is played, also after Orders and the leader ability | Sweep (community): no pass after the leader ability or another action this turn (D11); variant `no-pass-after-action` (ADR 0036) |
+| 268 | Thrive | Compares the played unit's power with own current power when the play is reacted to, before the played unit's Deploy; a Spawned copy is not played (ADR 0109) | Client behaviour |
+| 269 | Consume | On the board: destroy, boost self by the unit's current power; in a graveyard: banish, boost by its base power; a consumed Doomed token is banished by its Doomed (ADR 0109) | Client behaviour |
+| 270 | Dominance | "The highest unit" counts a tie: one of the highest-power units on the battlefield is yours (ADR 0109) | Client behaviour |
+| 271 | Abaya | "Trigger an allied unit's Deathwish" offers allied units with a Deathwish of their own, not Locked, not infused; the Deathwish runs from the unit's row and it stays (ADR 0109) | Client behaviour |
+| 272 | Werecat | Its Deathwish damages the row opposite the one it died on (its Deploy's row), not a row of a graveyard (ADR 0109) | Client behaviour |
+| 273 | Celaeno Harpy | Bonded is judged when the Deploy starts, before the meal; the Egg is spawned after it, never eaten by it (ADR 0109) | Client behaviour |
+| 274 | Vran Warrior, She-Troll | "A unit destroyed during your turn" is any unit of either side while you are the active player (ADR 0109) | Client behaviour |
+| 275 | Kayran | "Consume 3 allied units": three picks in turn, each eaten before the next, stopping when no ally is left (ADR 0109) | Client behaviour |
+| 276 | Bloodthirst | A damaged enemy is one whose power is below its base; counted when the ability resolves (An Craite Warcrier at the turn's end) (ADR 0109) | Client behaviour |
+| 277 | Berserk | Reacts to damage alone (not to a set or lost boost), on the board; an Order (Berserk N) is usable while power is N or less (ADR 0109) | Client behaviour |
+| 278 | Jutta an Dimun | "The highest-power unit" counts a tie (ADR 0109) | Client behaviour |
+| 279 | Drummond Warmonger | "3 adjacent enemies": a chosen enemy and its two neighbours; Bloodthirst 5: a chosen enemy row (ADR 0109) | Client behaviour |
+| 280 | Hjalmar an Craite, Hemdall | Hjalmar: the banished unit's base power, the enemy asked after the banish; Hemdall: the chosen row's unit count when answered, split among its units (ADR 0109) | Client behaviour |
+| 281 | Reckless Flurry | Four random 1-point hits ignoring armor; a Shield still absorbs one (ADR 0109) | Client behaviour |
+| 282 | Played from the graveyard | The zone a unit was played from (hand, deck, graveyard) is kept on it while it is on the board (An Craite Warrior) (ADR 0109) | Client behaviour |
+| 283 | Guerilla Tactics, Vrihedd Dragoon | The unit moves first; enemy or ally is judged by its side against the ability's controller; the damage or boost applies even when the move fizzles on a full row (ADR 0109) | Client behaviour |
+| 284 | Dol Blathanna Bowman | The rows strictly between the Bowman and the target on the line own ranged, own melee, enemy melee, enemy ranged: 0 to 2 damage (ADR 0109) | Client behaviour |
+| 285 | "Whenever moved", "whenever a unit moves" | A move between two rows (Move, MoveAcross, Seize), counted for the side the unit lands on; entering or leaving the board is no move (ADR 0109) | Client behaviour |
+| 286 | Blue Mountain Elite | Any enemy may be targeted; the damage happens only if it is alone on its row (ADR 0109) | Client behaviour |
+| 287 | Toruviel | One enemy row choice; with a Deadeye the row's ends by 2, then all of it by 1 (ADR 0109) | Client behaviour |
+| 288 | "Already boosted" | Power above base when the target is chosen, a hand card's boost included (Elven Wardancer, Hawker Support) (ADR 0109) | Client behaviour |
+| 289 | Dol Blathanna Archer | Ranged: any 2 units, allied too; the Deathblow's Deadeye on the Archer's current row (ADR 0109) | Client behaviour |

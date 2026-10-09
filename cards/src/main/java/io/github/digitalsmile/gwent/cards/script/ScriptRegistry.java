@@ -1,6 +1,7 @@
 package io.github.digitalsmile.gwent.cards.script;
 
 import io.github.digitalsmile.gwent.cards.script.infusion.Infusions;
+import io.github.digitalsmile.gwent.cards.script.monsters.MonstersStarterCards;
 import io.github.digitalsmile.gwent.cards.script.monsters.MonstersTokenCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards;
@@ -54,6 +55,9 @@ import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsThronebr
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsUroborosCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsUtilityCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsWayOfTheWitcherCards;
+import io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelStarterCards;
+import io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelTokenCards;
+import io.github.digitalsmile.gwent.cards.script.skellige.SkelligeStarterCards;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.CardScripts;
 import io.github.digitalsmile.gwent.rules.state.Zone;
@@ -86,8 +90,8 @@ public final class ScriptRegistry implements CardScripts, AbilityScripts {
         this.reactionZones = CardScripts.reactionZones(scripts.values());
     }
 
-    /// The scripts shipped with the game: Neutral, Northern Realms and Nilfgaard so far, and the
-    /// Monsters tokens their cards create.
+    /// The scripts shipped with the game: Neutral, Northern Realms and Nilfgaard, the Monsters, Skellige
+    /// and Scoia'tael starter decks, and the Monsters and Scoia'tael tokens their cards create.
     public static ScriptRegistry standard() {
         return of(Stream.of(NeutralCards.all(), NorthernRealmsCards.all(), NilfgaardCards.all(),
                         NeutralKeywordCards.all(), NorthernRealmsKeywordCards.all(), NilfgaardKeywordCards.all(),
@@ -112,7 +116,9 @@ public final class ScriptRegistry implements CardScripts, AbilityScripts {
                         NilfgaardCursedToadCards.all(), NeutralThronebreakerCards.all(),
                         NorthernRealmsThronebreakerCards.all(), NilfgaardThronebreakerCards.all(),
                         NeutralMasterMirrorCards.all(), NorthernRealmsMasterMirrorCards.all(),
-                        NilfgaardMasterMirrorCards.all(), NeutralMerchantsOfOfirCards.all())
+                        NilfgaardMasterMirrorCards.all(), NeutralMerchantsOfOfirCards.all(),
+                        MonstersStarterCards.all(), SkelligeStarterCards.all(),
+                        ScoiataelStarterCards.all(), ScoiataelTokenCards.all())
                 .flatMap(List::stream).toList());
     }
 

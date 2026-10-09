@@ -58,7 +58,10 @@ public enum DeckSet {
     LAST_CARDS,
     /// M9: game-flow's deck pool (ADR 0098), a Northern Realms deck against a Nilfgaard one, the pair
     /// rotating with the match seed ([#deck0(long)]).
-    ROSTER;
+    ROSTER,
+    /// The five factions' starter decks (ADR 0013, ADR 0109), each against each other, the ordered
+    /// pair rotating with the match seed ([#deck0(long)]).
+    STARTERS;
 
     public Deck deck0() {
         requireCardData();
@@ -85,6 +88,7 @@ public enum DeckSet {
             case MIRROR_AND_OFIR -> MirrorAndOfirDecks.northernRealms();
             case LAST_CARDS -> LastCardsDecks.northernRealms();
             case ROSTER -> roster(Faction.NORTHERN_REALMS, 0);
+            case STARTERS -> starter(0, true);
         };
     }
 
@@ -94,6 +98,7 @@ public enum DeckSet {
         return switch (this) {
             case LEADERS -> LeaderDecks.northernRealms(matchSeed);
             case ROSTER -> roster(Faction.NORTHERN_REALMS, matchSeed);
+            case STARTERS -> starter(matchSeed, true);
             default -> deck0();
         };
     }
@@ -103,8 +108,23 @@ public enum DeckSet {
         return switch (this) {
             case LEADERS -> LeaderDecks.nilfgaard(matchSeed);
             case ROSTER -> roster(Faction.NILFGAARD, matchSeed / 8);
+            case STARTERS -> starter(matchSeed, false);
             default -> deck1();
         };
+    }
+
+    /// The starter deck `seed` picks for player 0 (`first`) or player 1: the ordered pairs of distinct
+    /// starters, in turn.
+    private static Deck starter(long seed, boolean first) {
+        var starters = StarterDecks.all();
+        int others = starters.size() - 1;
+        int pair = Math.floorMod(seed, starters.size() * others);
+        int mine = pair / others;
+        int theirs = pair % others;
+        if (theirs >= mine) {
+            theirs++;
+        }
+        return starters.get(first ? mine : theirs).deck(ScriptedDecks.catalog());
     }
 
     /// The pool's deck of `faction` that `seed` picks.
@@ -138,6 +158,7 @@ public enum DeckSet {
             case MIRROR_AND_OFIR -> MirrorAndOfirDecks.nilfgaard();
             case LAST_CARDS -> LastCardsDecks.nilfgaard();
             case ROSTER -> roster(Faction.NILFGAARD, 0);
+            case STARTERS -> starter(0, false);
         };
     }
 
@@ -170,8 +191,8 @@ public enum DeckSet {
 
     /// `vanilla`, `scripted`, `keywords`, `standard`, `utility`, `starter`, `progress`, `infused`,
     /// `leaders`, `base-set`, `shupe`, `faction-base`, `crimson-curse`, `way-of-the-witcher`, `iron-judgment`,
-    /// `price-of-power`, `uroboros`, `cursed-toad`, `thronebreaker`, `mirror-and-ofir`, `last-cards` or `roster`,
-    /// case-insensitive.
+    /// `price-of-power`, `uroboros`, `cursed-toad`, `thronebreaker`, `mirror-and-ofir`, `last-cards`, `roster` or
+    /// `starters`, case-insensitive.
     public static DeckSet parse(String text) {
         return valueOf(text.strip().toUpperCase(Locale.ROOT).replace('-', '_'));
     }
