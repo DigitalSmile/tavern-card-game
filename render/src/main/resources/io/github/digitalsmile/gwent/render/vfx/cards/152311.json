@@ -1,0 +1,8 @@
+{
+  "card": 152311,
+  "name": "An Craite Blacksmith",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

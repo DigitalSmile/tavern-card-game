@@ -1,0 +1,8 @@
+{
+  "card": 152304,
+  "name": "Brokvar Hunter",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

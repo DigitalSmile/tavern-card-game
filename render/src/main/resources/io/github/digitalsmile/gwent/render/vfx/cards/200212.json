@@ -1,0 +1,17 @@
+{
+  "card": 200212,
+  "name": "Skjall",
+  "moments": {
+    "deploy": {
+      "coverage": "own",
+      "flavor": "FIRE",
+      "layers": [
+        {"type": "track", "kind": "flash", "colour": [2.8, 1, 0.25], "strength": 1, "at": 0.1, "duration": 0.12},
+        {"type": "burst", "emitter": "sparks", "colour": [2.8, 1, 0.25], "count": 30, "lift": 0.08, "at": 0.1},
+        {"type": "shake", "amplitude": 0.015, "at": 0.1, "duration": 0.2},
+        {"type": "burst", "emitter": "embers", "count": 24, "lift": 0.05, "at": 0.1},
+        {"type": "light", "colour": [2.8, 1, 0.25], "radius": 1.6, "lift": 0.4, "at": 0.1, "duration": 0.4}
+      ]
+    }
+  }
+}

@@ -5,7 +5,8 @@ import java.util.regex.Pattern;
 
 /// Picks the [Motif] of an ability clause (ADR 0140): a hazard it names first, then the verb that
 /// comes first in it. Words that only describe a unit ("takes damage", "damaged", "boosted",
-/// "destroyed") are not verbs, so they do not count.
+/// "destroyed") are not verbs, so they do not count; a Move to or from a deck, a hand or a graveyard
+/// moves a card, not a unit on the board, so it is a draw.
 public final class MotifReader {
 
     private record Cue(Pattern pattern, Motif motif) {
@@ -42,8 +43,9 @@ public final class MotifReader {
             Cue.of("\\bspawn\\b|\\bsummon\\b", Motif.SPAWN),
             Cue.of("\\btransform\\b", Motif.TRANSFORM),
             Cue.of("\\btrigger\\b", Motif.RITUAL),
-            Cue.of("\\bmove\\b", Motif.MOVE),
-            Cue.of("\\bcreate\\b|\\bdraw\\b|\\bplay\\b|\\breturn\\b|\\bswap\\b|\\bshuffle\\b", Motif.DRAW));
+            Cue.of("\\bmove\\b(?![^.]*\\b(deck|graveyard|hand)\\b)", Motif.MOVE),
+            Cue.of("\\bcreate\\b|\\bdraw\\b|\\bplay\\b|\\breturn\\b|\\bswap\\b|\\bshuffle\\b|\\bdiscards?\\b"
+                    + "|\\bmove\\b(?=[^.]*\\b(deck|graveyard|hand)\\b)", Motif.DRAW));
 
     /// Phrases where a verb's word only describes a unit.
     private static final Pattern DESCRIPTIONS = Pattern.compile(
@@ -78,11 +80,16 @@ public final class MotifReader {
         return motif == Motif.STRIKE && MANY.matcher(targets(text, first)).find() ? Motif.VOLLEY : motif;
     }
 
-    /// The words naming a damage's targets: from "damage" to its amount (" by "), at most [#TARGETS]
-    /// characters.
+    /// The words naming a damage's targets: from "damage" to its amount (" by ") or the end of the
+    /// phrase (a comma, a full stop), at most [#TARGETS] characters.
     static String targets(String text, int damage) {
         var window = text.substring(damage, Math.min(text.length(), damage + TARGETS));
-        int by = window.indexOf(" by ");
-        return by < 0 ? window : window.substring(0, by);
+        for (var end : new String[]{" by ", ",", "."}) {
+            int at = window.indexOf(end);
+            if (at >= 0) {
+                window = window.substring(0, at);
+            }
+        }
+        return window;
     }
 }

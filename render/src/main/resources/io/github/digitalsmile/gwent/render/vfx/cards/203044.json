@@ -1,0 +1,8 @@
+{
+  "card": 203044,
+  "name": "Little Havfrue",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

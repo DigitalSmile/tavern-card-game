@@ -1,0 +1,8 @@
+{
+  "card": 202626,
+  "name": "Drummond Berserker",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "tick": {"coverage": "class"}
+  }
+}

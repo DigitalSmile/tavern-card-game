@@ -1,0 +1,8 @@
+{
+  "card": 202284,
+  "name": "Svalblod Priest",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "tick": {"coverage": "class"}
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "card": 202517,
+  "name": "Crow Clan Druid",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

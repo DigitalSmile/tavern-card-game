@@ -1,0 +1,8 @@
+{
+  "card": 202463,
+  "name": "Boatbuilders",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

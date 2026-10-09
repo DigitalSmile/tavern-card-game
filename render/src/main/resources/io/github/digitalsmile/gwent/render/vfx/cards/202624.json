@@ -1,0 +1,8 @@
+{
+  "card": 202624,
+  "name": "An Craite Raiders",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

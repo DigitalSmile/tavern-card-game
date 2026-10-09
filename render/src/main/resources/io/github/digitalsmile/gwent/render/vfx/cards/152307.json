@@ -1,0 +1,8 @@
+{
+  "card": 152307,
+  "name": "Drummond Queensguard",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

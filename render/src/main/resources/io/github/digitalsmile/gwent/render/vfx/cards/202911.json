@@ -1,0 +1,9 @@
+{
+  "card": 202911,
+  "name": "Melusine Cultist",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"},
+    "tick": {"coverage": "class"}
+  }
+}

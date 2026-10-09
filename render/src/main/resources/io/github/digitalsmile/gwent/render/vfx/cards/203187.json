@@ -1,0 +1,8 @@
+{
+  "card": 203187,
+  "name": "Skellige Wolves",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "deathwish": {"coverage": "class"}
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "card": 202576,
+  "name": "Blaze of Glory",
+  "moments": {
+    "leader": {
+      "coverage": "own",
+      "layers": [
+        {"type": "burst", "emitter": "motes", "colour": [2.2, 1.8, 0.9], "count": 48, "life": [0.6, 0.9], "lift": 0.05, "at": 0.2},
+        {"type": "track", "kind": "sweep", "colour": [2.2, 1.8, 0.9], "strength": 0.8, "at": 0.2, "duration": 0.4},
+        {"type": "light", "colour": [2.2, 1.8, 0.9], "radius": 2.2, "lift": 0.4, "at": 0.2, "duration": 0.6},
+        {"type": "track", "kind": "sweep", "colour": [2.2, 1.8, 0.9], "strength": 1, "at": 0.4, "duration": 0.5}
+      ]
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "card": 202818,
+  "name": "Bear Witcher Quartermaster",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

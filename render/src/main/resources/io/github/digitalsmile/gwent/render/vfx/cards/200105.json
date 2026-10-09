@@ -1,0 +1,8 @@
+{
+  "card": 200105,
+  "name": "Dimun Warship",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "deathwish": {"coverage": "class"}
+  }
+}

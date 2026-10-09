@@ -1,0 +1,8 @@
+{
+  "card": 152309,
+  "name": "Dimun Light Longship",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

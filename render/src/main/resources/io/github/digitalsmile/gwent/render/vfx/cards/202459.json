@@ -1,0 +1,15 @@
+{
+  "card": 202459,
+  "name": "Raiding Fleet",
+  "moments": {
+    "deploy": {
+      "coverage": "own",
+      "flavor": "BLOOD",
+      "layers": [
+        {"type": "burst", "emitter": "droplets", "colour": [0.55, 0.03, 0.07], "count": 30, "lift": 0.03, "at": 0.1},
+        {"type": "track", "kind": "glow", "colour": [2, 0.2, 0.2], "strength": 0.6, "at": 0.1, "duration": 0.4},
+        {"type": "light", "colour": [2, 0.2, 0.2], "radius": 1.6, "lift": 0.4, "at": 0.1, "duration": 0.4}
+      ]
+    }
+  }
+}

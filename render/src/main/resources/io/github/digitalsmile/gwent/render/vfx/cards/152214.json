@@ -1,0 +1,15 @@
+{
+  "card": 152214,
+  "name": "Udalryk an Brokvar",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {
+      "coverage": "own",
+      "layers": [
+        {"type": "burst", "emitter": "ring", "colour": [0.9, 1.8, 2.8], "count": 60, "lift": 0.01, "at": 0.1},
+        {"type": "track", "kind": "glow", "colour": [0.7, 1.1, 1.6], "strength": 0.6, "at": 0.1, "duration": 0.5},
+        {"type": "light", "colour": [0.9, 1.8, 2.8], "radius": 1.6, "lift": 0.4, "at": 0.1, "duration": 0.4}
+      ]
+    }
+  }
+}

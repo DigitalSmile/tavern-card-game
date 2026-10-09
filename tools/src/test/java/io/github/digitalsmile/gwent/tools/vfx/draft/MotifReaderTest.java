@@ -19,6 +19,13 @@ class MotifReaderTest {
         assertEquals(Motif.RITUAL, MotifReader.read("Order: Trigger an allied unit's Deathwish ability."));
         assertEquals(Motif.DRAW, MotifReader.read("Create and play a bronze Monsters card."));
         assertEquals(Motif.DESTROY, MotifReader.read("Each player destroys their lowest-power unit."));
+        assertEquals(Motif.DRAW, MotifReader.read("Deploy: Discard the rightmost card in your hand."));
+    }
+
+    @Test
+    void aMoveToADeckAHandOrAGraveyardMovesACardNotAUnit() {
+        assertEquals(Motif.MOVE, MotifReader.read("Order: Move a unit to the other row."));
+        assertEquals(Motif.DRAW, MotifReader.read("Deploy: Move a bronze Warrior from your deck to your graveyard."));
     }
 
     @Test
@@ -43,6 +50,8 @@ class MotifReaderTest {
         assertEquals(Motif.VOLLEY, MotifReader.read("Order: Split 4 damage randomly between all enemy units."));
         assertEquals(Motif.STRIKE, MotifReader.read("Deploy: Damage an enemy unit by the number of damaged units."),
                 "units after the amount are not its targets");
+        assertEquals(Motif.STRIKE, MotifReader.read("Deploy (Ranged): Damage self down to 1, then play all copies of it."),
+                "nor after the phrase");
     }
 
     @Test

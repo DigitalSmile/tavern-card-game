@@ -1,0 +1,8 @@
+{
+  "card": 200146,
+  "name": "Dimun Smuggler",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

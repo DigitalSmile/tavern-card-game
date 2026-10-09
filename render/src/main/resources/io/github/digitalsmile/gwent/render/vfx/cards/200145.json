@@ -1,0 +1,8 @@
+{
+  "card": 200145,
+  "name": "Dimun Corsair",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "card": 200300,
+  "name": "Whale Harpooner",
+  "moments": {
+    "deploy": {"coverage": "class"}
+  }
+}

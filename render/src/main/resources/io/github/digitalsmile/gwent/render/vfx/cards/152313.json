@@ -1,0 +1,7 @@
+{
+  "card": 152313,
+  "name": "Tuirseach Skirmisher",
+  "moments": {
+    "deploy": {"coverage": "class"}
+  }
+}

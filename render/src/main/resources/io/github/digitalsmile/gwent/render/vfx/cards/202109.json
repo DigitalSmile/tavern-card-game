@@ -1,0 +1,14 @@
+{
+  "card": 202109,
+  "name": "Lippy Gudmund",
+  "moments": {
+    "deploy": {
+      "coverage": "own",
+      "layers": [
+        {"type": "burst", "emitter": "motes", "colour": [2.2, 1.8, 0.9], "count": 36, "life": [0.6, 0.9], "lift": 0.05, "at": 0.1},
+        {"type": "track", "kind": "sweep", "colour": [2.2, 1.8, 0.9], "strength": 0.8, "at": 0.1, "duration": 0.4},
+        {"type": "light", "colour": [2.2, 1.8, 0.9], "radius": 1.6, "lift": 0.4, "at": 0.1, "duration": 0.4}
+      ]
+    }
+  }
+}

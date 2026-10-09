@@ -1,0 +1,8 @@
+{
+  "card": 152306,
+  "name": "Dimun Pirate Captain",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

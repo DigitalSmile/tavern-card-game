@@ -1,0 +1,14 @@
+{
+  "card": 203147,
+  "name": "Feral Bond",
+  "moments": {
+    "deploy": {
+      "coverage": "own",
+      "layers": [
+        {"type": "burst", "emitter": "light-dust", "at": 0.05},
+        {"type": "burst", "emitter": "motes", "colour": [0.9, 1.8, 2.8], "count": 24, "life": [0.6, 0.9], "lift": 0.05, "at": 0.05},
+        {"type": "track", "kind": "glow", "colour": [0.7, 1.1, 1.6], "strength": 0.6, "at": 0.05, "duration": 0.5}
+      ]
+    }
+  }
+}
