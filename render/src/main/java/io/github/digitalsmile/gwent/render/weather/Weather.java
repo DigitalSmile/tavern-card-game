@@ -23,11 +23,13 @@ public enum Weather {
     RAIN,
     /// "Rain plus lightning flashes with a dynamic light."
     STORM,
-    /// The design's Blood Moon look ("red light volume, moon glow") with embers falling: the rules'
-    /// sixth hazard is Cataclysm, and they have no Blood Moon.
+    /// Embers falling through a red light over scorched, glowing ground (it took the design's Blood Moon
+    /// look while the rules had no Blood Moon).
     CATACLYSM,
     /// "Green gas, ignition burst when triggered."
-    DRAGONS_DREAM;
+    DRAGONS_DREAM,
+    /// The design's Blood Moon: "red light volume, moon glow", the ground stained dark red (ADR 0111).
+    BLOOD_MOON;
 
     /// The row's width and depth, which the falling particles cover.
     static final float ROW_WIDTH = 2 * BoardLayout.ROW_HALF_WIDTH;
@@ -70,6 +72,8 @@ public enum Weather {
                     0.25, new Vec3(1.8f, 0.3f, 0.14f), false, 0, embers());
             case DRAGONS_DREAM -> new WeatherPreset(new Vec3(0.35f, 0.65f, 0.2f), 0.4f, 0.4f, Optional.of(spores()),
                     0.3, new Vec3(0.4f, 0.9f, 0.25f), false, 0, ignition());
+            case BLOOD_MOON -> new WeatherPreset(new Vec3(0.5f, 0.04f, 0.06f), 0.3f, 0.7f, Optional.empty(), 1,
+                    new Vec3(1.5f, 0.12f, 0.2f), false, 0, embers());
         };
     }
 

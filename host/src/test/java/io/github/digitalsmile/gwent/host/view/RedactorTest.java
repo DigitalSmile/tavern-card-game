@@ -11,6 +11,7 @@ import io.github.digitalsmile.gwent.rules.engine.MatchSetup;
 import io.github.digitalsmile.gwent.rules.event.Event;
 import io.github.digitalsmile.gwent.rules.event.Event.CardCreated;
 import io.github.digitalsmile.gwent.rules.event.Event.CardDrawn;
+import io.github.digitalsmile.gwent.rules.event.Event.CardFlipped;
 import io.github.digitalsmile.gwent.rules.event.Event.CardMoved;
 import io.github.digitalsmile.gwent.rules.event.Event.CardPlayed;
 import io.github.digitalsmile.gwent.rules.event.Event.CardRevealed;
@@ -18,6 +19,7 @@ import io.github.digitalsmile.gwent.rules.event.Event.CardTransformed;
 import io.github.digitalsmile.gwent.rules.event.Event.ChoiceRequested;
 import io.github.digitalsmile.gwent.rules.event.Event.CreateRequested;
 import io.github.digitalsmile.gwent.rules.event.Event.DeckShuffled;
+import io.github.digitalsmile.gwent.rules.event.Event.FacedDown;
 import io.github.digitalsmile.gwent.rules.event.Event.PowerChanged;
 import io.github.digitalsmile.gwent.rules.event.Event.StatusChanged;
 import io.github.digitalsmile.gwent.rules.event.PowerChangeCause;
@@ -251,5 +253,46 @@ class RedactorTest {
         assertEquals(Set.of(Viewer.SECOND), served.open(events, state).keySet());
         assertThrows(IllegalStateException.class, () -> open(events));
         assertEquals(1, redact(events).get(Viewer.SPECTATOR).sequence());
+    }
+
+    @Test
+    void aFaceDownCardIsKnownToItsHolderOnlyUntilItFlips() {
+        // given: player 1 drew the card and sets it face down
+        open(List.of(new CardDrawn(1, THEIRS, card(THEIRS))));
+        // when
+        var set = redact(List.of(new FacedDown(THEIRS), new CardPlayed(1, THEIRS, card(THEIRS), Row.MELEE, 0)));
+        // then
+        var holder = set.get(Viewer.SECOND);
+        assertEquals(card(THEIRS), ((CardPlayed) events(holder).getLast()).cardId());
+        for (var viewer : List.of(Viewer.FIRST, Viewer.SPECTATOR)) {
+            var view = set.get(viewer);
+            var played = (CardPlayed) events(view).getLast();
+            assertEquals(HIDDEN, played.cardId(), viewer + " sees a face-down card");
+            assertTrue(events(view).getFirst() instanceof FacedDown, "and that it lies face down");
+            assertTrue(identities(view).isEmpty(), viewer + " learns nothing");
+        }
+        // when
+        var flipped = redact(List.of(new CardFlipped(THEIRS, card(THEIRS))));
+        // then
+        for (var viewer : List.of(Viewer.FIRST, Viewer.SPECTATOR)) {
+            var view = flipped.get(viewer);
+            assertEquals(card(THEIRS), identities(view).getFirst().cardId(), viewer + " sees it once it flips");
+            assertEquals(card(THEIRS), ((CardFlipped) events(view).getFirst()).cardId());
+        }
+    }
+
+    @Test
+    void aFaceDownCardIsShownWhenItGoesToTheGraveyardButNotWhenItGoesBackToTheHand() {
+        // given
+        open(List.of(new CardDrawn(1, THEIRS, card(THEIRS)), new CardDrawn(1, THEIRS + 1, card(THEIRS + 1))));
+        redact(List.of(new FacedDown(THEIRS), new CardPlayed(1, THEIRS, card(THEIRS), Row.MELEE, 0),
+                new FacedDown(THEIRS + 1), new CardPlayed(1, THEIRS + 1, card(THEIRS + 1), Row.MELEE, 1)));
+        // when
+        var moved = redact(List.of(new CardMoved(THEIRS, 1, Zone.MELEE, 1, Zone.GRAVEYARD, 0),
+                new CardMoved(THEIRS + 1, 1, Zone.MELEE, 1, Zone.HAND, 0)));
+        // then
+        var view = moved.get(Viewer.FIRST);
+        assertEquals(List.of(card(THEIRS)), identities(view).stream().map(Identified::cardId).toList(),
+                "the graveyard shows it, the hand does not");
     }
 }

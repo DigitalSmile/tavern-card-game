@@ -987,6 +987,21 @@ public sealed interface Effect extends QueuedEffect {
         }
     }
 
+    /// `Ambush` (ADR 0111): a face-down `source` turns face up, then its continuation `step` runs with
+    /// `memo` (its Ambush or Spring). Fizzles unless `source` is on the board face down, so a condition
+    /// met twice before the flip resolves triggers once.
+    record Flip(int source, int step, int side, Zone zone, int memo) implements Effect {
+
+        public Flip {
+            Objects.requireNonNull(zone, "zone");
+        }
+
+        @Override
+        public long stableHash() {
+            return hash(69, source, step, side, zone.ordinal(), memo);
+        }
+    }
+
     private static int[] concat(int[] values, String text) {
         var all = Arrays.copyOf(values, values.length + 1 + text.length());
         all[values.length] = text.length();

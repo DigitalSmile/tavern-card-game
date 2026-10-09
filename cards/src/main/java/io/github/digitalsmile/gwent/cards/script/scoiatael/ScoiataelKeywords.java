@@ -1,25 +1,31 @@
 package io.github.digitalsmile.gwent.cards.script.scoiatael;
 
 import io.github.digitalsmile.gwent.cards.script.common.Targets;
+import io.github.digitalsmile.gwent.rules.card.CardType;
 import io.github.digitalsmile.gwent.rules.card.Faction;
+import io.github.digitalsmile.gwent.rules.script.Ability;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.CardScript.Availability;
 import io.github.digitalsmile.gwent.rules.script.EffectContext;
+import io.github.digitalsmile.gwent.rules.script.OrderSpec;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
 import io.github.digitalsmile.gwent.rules.script.ReactionAbility;
 import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
 import static io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelTokenCards.WANDERING_TREANT;
 
-/// The Scoia'tael keywords as script pieces: Symbiosis, Harmony and `Order (Barricade)` (the
-/// Barricade condition itself is `Conditions.barricade`). Definitions follow the client's keyword
-/// glossary (dump 14.4.0); a card's primary category is the first of its definition.
+/// The Scoia'tael keywords as script pieces: Symbiosis, Harmony, `Order (Barricade)` (the Barricade
+/// condition itself is `Conditions.barricade`) and the Traps' Ambush and Spring (ADR 0111).
+/// Definitions follow the client's keyword glossary (dump 14.4.0); a card's primary category is the
+/// first of its definition.
 public final class ScoiataelKeywords {
 
     /// The dump's keyword key of Symbiosis.
@@ -27,6 +33,15 @@ public final class ScoiataelKeywords {
 
     /// `Order (Barricade)`: the Order is usable only while the unit has armor.
     public static final Availability BARRICADE_ORDER = (state, self) -> state.armor(self) > 0;
+
+    /// The category of the Ambush artifacts.
+    public static final String TRAP = "Trap";
+
+    /// The continuation a Trap's Ambush runs as, once it flipped.
+    public static final int AMBUSH_STEP = 1;
+
+    /// The continuation a Trap's Spring runs as, once it flipped.
+    public static final int SPRING_STEP = 2;
 
     private static final String NATURE = "Nature";
 
@@ -74,6 +89,36 @@ public final class ScoiataelKeywords {
                 ctx.boost(ctx.self(), 1);
             }
         });
+    }
+
+    /// A Trap: `Ambush` (played face down), its Ambush effect as step [#AMBUSH_STEP] and `Spring` as an
+    /// Order usable once while it lies face down, which flips it and runs `spring` as step
+    /// [#SPRING_STEP]. The conditions that flip it (`ctx.flip(AMBUSH_STEP)`) are the card's own
+    /// reactions or Timer.
+    public static CardScript.Builder trap(Ability ambush, Ability spring) {
+        return CardScript.builder()
+                .ambush()
+                .step(AMBUSH_STEP, ambush)
+                .step(SPRING_STEP, spring)
+                .order(OrderSpec.once(), Availability.SPRING, ctx -> ctx.flip(SPRING_STEP));
+    }
+
+    /// The units directly left and right of a board card, units and artifacts alike ("boost adjacent
+    /// units" of an artifact), left first.
+    public static List<Integer> adjacentUnits(GameState state, int id) {
+        var zone = state.zoneOf(id);
+        if (!zone.isRow()) {
+            return List.of();
+        }
+        int side = state.sideOf(id);
+        int index = state.indexOf(id);
+        var units = new ArrayList<Integer>(2);
+        for (int at : new int[]{index - 1, index + 1}) {
+            if (at >= 0 && at < state.zoneSize(side, zone) && state.def(state.cardAt(side, zone, at)).type() == CardType.UNIT) {
+                units.add(state.cardAt(side, zone, at));
+            }
+        }
+        return units;
     }
 
     /// The primary category of a card: the first category of its definition; empty for a card

@@ -253,6 +253,17 @@
       "loop": true,
       "files": []
     },
+    "row.blood_moon.start": {
+      "bus": "sfx",
+      "variants": 1,
+      "files": []
+    },
+    "row.blood_moon.loop": {
+      "bus": "sfx",
+      "variants": 1,
+      "loop": true,
+      "files": []
+    },
     "order": {
       "bus": "sfx",
       "variants": 1,

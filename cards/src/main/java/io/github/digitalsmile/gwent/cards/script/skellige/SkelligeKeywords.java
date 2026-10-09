@@ -1,6 +1,7 @@
 package io.github.digitalsmile.gwent.cards.script.skellige;
 
 import io.github.digitalsmile.gwent.rules.script.Ability;
+import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.CardScript.Availability;
 import io.github.digitalsmile.gwent.rules.script.EffectContext;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
@@ -10,11 +11,39 @@ import io.github.digitalsmile.gwent.rules.state.GameState;
 import java.util.List;
 
 /// The Skellige keywords as script pieces: `Bloodthirst n` (at least `n` damaged enemy units),
-/// `Berserk n` (whenever own power is `n` or lower) and `Clash` (two units damage each other by their
-/// power at once). A unit is damaged when its power is below its base power.
+/// `Berserk n` (whenever own power is `n` or lower), `Clash` (two units damage each other by their
+/// power at once) and `Veteran` (ADR 0111). A unit is damaged when its power is below its base power.
 public final class SkelligeKeywords {
 
+    /// The dump's keyword key of Veteran.
+    public static final String VETERAN = "veteran";
+
+    /// The rounds whose start a Veteran sees from: the second and the third.
+    private static final int VETERAN_FROM_ROUND = 2;
+
     private SkelligeKeywords() {
+    }
+
+    /// `Veteran`: adds "at the start of the second and third round, increase the base power of this
+    /// unit by 1" to `script`, wherever the card is (not banished).
+    public static CardScript.Builder veteran(CardScript.Builder script) {
+        return script.roundStart(ctx -> {
+            if (ctx.state().round() >= VETERAN_FROM_ROUND) {
+                ctx.increaseBasePower(ctx.self(), 1);
+            }
+        });
+    }
+
+    /// Whether the card has the Veteran keyword.
+    public static boolean veteran(GameState state, int id) {
+        return state.def(id).keywords().contains(VETERAN);
+    }
+
+    /// "Trigger the Veteran ability" of `target`: its base power grows by 1, as at a round's start.
+    public static void triggerVeteran(EffectContext ctx, int target) {
+        if (veteran(ctx.state(), target)) {
+            ctx.increaseBasePower(target, 1);
+        }
     }
 
     /// Whether the unit's power is below its base power.

@@ -31,7 +31,7 @@ class CuesRunTest {
                 new PrintStream(out, true, StandardCharsets.UTF_8)).run();
         var log = out.toString(StandardCharsets.UTF_8);
         assertEquals(0, exit, log);
-        assertTrue(log.contains("85 cues, 0 with files, 85 without"), log);
+        assertTrue(log.contains("87 cues, 0 with files, 87 without"), log);
         assertTrue(log.contains("not found"), log);
         assertTrue(log.contains("Voice lines (every grabbed card): 2 cards, 1 without a line, 1 distinct lines"), log);
         assertTrue(log.contains("en: 0 files, 1 missing"), log);

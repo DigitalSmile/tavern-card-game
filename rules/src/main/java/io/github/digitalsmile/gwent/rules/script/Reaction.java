@@ -70,5 +70,11 @@ public enum Reaction {
     CARD_DISCARDED,
     /// A row effect was put on a row by a card's ability ("Whenever you apply a row effect"). Player:
     /// the side of the card whose ability did it; subject: that card; amount: the turns.
-    ROW_EFFECT_APPLIED
+    ROW_EFFECT_APPLIED,
+    /// A face-down card turned face up: its Ambush or Spring triggered ("whenever an allied Trap is
+    /// triggered", ADR 0111). Player: the side it is on; subject: the card.
+    CARD_FLIPPED,
+    /// Damage destroyed a board unit with damage to spare ("whenever excess damage is dealt", ADR 0111).
+    /// Player: the side it was on; subject: the unit, already gone; amount: the excess.
+    EXCESS_DAMAGE
 }

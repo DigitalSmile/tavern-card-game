@@ -35,7 +35,7 @@ class DeckPoolTest {
             Map.entry("mo-wildhunt", "White Frost"), Map.entry("mo-deathwish", "Overwhelming Hunger"),
             Map.entry("mo-carapace", "Carapace"),
             Map.entry("st-dwarves", "Mahakam Forge"), Map.entry("st-handbuff", "Invigorate"),
-            Map.entry("st-movement", "Guerilla Tactics"),
+            Map.entry("st-movement", "Guerilla Tactics"), Map.entry("st-traps", "Precision Strike"),
             Map.entry("sk-warriors", "Reckless Flurry"), Map.entry("sk-pirates", "Onslaught"),
             Map.entry("sk-alchemy", "Battle Trance"), Map.entry("sk-rain", "Rage of the Sea"),
             Map.entry("sk-graveyard", "Blaze of Glory"));
@@ -51,7 +51,7 @@ class DeckPoolTest {
             Map.entry("mo-wildhunt", Plan.R1_TEMPO_BLEED), Map.entry("mo-deathwish", Plan.R1_TEMPO_BLEED),
             Map.entry("mo-carapace", Plan.R1_CHEAP_LONG_R3),
             Map.entry("st-dwarves", Plan.R1_CHEAP_LONG_R3), Map.entry("st-handbuff", Plan.CARDS_FIRST),
-            Map.entry("st-movement", Plan.ADAPTIVE),
+            Map.entry("st-movement", Plan.ADAPTIVE), Map.entry("st-traps", Plan.ADAPTIVE),
             Map.entry("sk-warriors", Plan.R1_ALL_IN), Map.entry("sk-pirates", Plan.R1_TEMPO_BLEED),
             Map.entry("sk-alchemy", Plan.CARDS_FIRST), Map.entry("sk-rain", Plan.CARDS_FIRST),
             Map.entry("sk-graveyard", Plan.CARDS_FIRST));
@@ -62,8 +62,9 @@ class DeckPoolTest {
     @Test
     void theReleasedDecksComeByFactionStarterFirst() {
         // The first release's 16 (ADR 0098), the three starters of the expansion's slice 1 (ADR 0109) and the
-        // The five Monsters, five Skellige and three Scoia'tael archetypes of slice 2 (ADR 0110).
-        assertEquals(32, pool.all().size());
+        // The five Monsters, five Skellige and three Scoia'tael archetypes of slice 2 (ADR 0110), the Traps of
+        // slice 3a (ADR 0111).
+        assertEquals(33, pool.all().size());
         assertEquals(List.of(Faction.NORTHERN_REALMS, Faction.NILFGAARD, Faction.MONSTERS, Faction.SKELLIGE,
                 Faction.SCOIATAEL), pool.factions());
         for (var faction : pool.factions()) {
@@ -71,7 +72,7 @@ class DeckPoolTest {
             int expected = switch (faction) {
                 case NORTHERN_REALMS, NILFGAARD -> 8;
                 case MONSTERS -> 6;
-                case SCOIATAEL -> 4;
+                case SCOIATAEL -> 5;
                 case SKELLIGE -> 6;
                 default -> 1;
             };

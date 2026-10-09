@@ -54,7 +54,9 @@ class ReplayRunnerTest {
     /// the graveyard", the Skellige starter deck) joined the hash; the match is unchanged.
     /// 2026-10-09: each card's base power ("increase own base power", the Monsters base set) joined the
     /// hash; the match is unchanged.
-    private static final String GOLDEN_HASH = "0d231cbdd6e7afe5";
+    /// 2026-10-09: whether a board card lies face down (Ambush, ADR 0111) joined the hash; the match is
+    /// unchanged.
+    private static final String GOLDEN_HASH = "e1c5b1353a3eeec5";
 
     private final Engine engine = new Engine();
     private final ReplayRunner runner = new ReplayRunner(engine, TestCards.standardCatalog());

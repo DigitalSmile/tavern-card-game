@@ -50,13 +50,14 @@ public record Snapshot(Phase phase, int round, int activePlayer, int firstPlayer
     }
 
     /// The snapshot of `state` for `viewer` with the instance ids as aliases: for tests that build a
-    /// state by hand, never for a Seat. A card is visible on the table, in a graveyard, banished, in
-    /// a command zone or in the viewer's own hand.
+    /// state by hand, never for a Seat. A card is visible on the table (face down only to its holder), in
+    /// a graveyard, banished, in a command zone or in the viewer's own hand.
     public static Snapshot of(GameState state, Viewer viewer) {
         return Snapshots.of(state, viewer, id -> id, id -> switch (state.zoneOf(id)) {
             case DECK -> false;
             case HAND -> viewer.is(state.sideOf(id));
-            case MELEE, RANGED, GRAVEYARD, BANISHED, COMMAND -> true;
+            case MELEE, RANGED -> !state.faceDown(id) || viewer.is(state.sideOf(id));
+            case GRAVEYARD, BANISHED, COMMAND -> true;
         });
     }
 
@@ -86,8 +87,9 @@ public record Snapshot(Phase phase, int round, int activePlayer, int firstPlayer
         }
     }
 
-    /// Where a card is, and what it is if the viewer may see it.
-    public record Seen(int side, Zone zone, Optional<Card> card) {
+    /// Where a card is, and what it is if the viewer may see it; `faceDown` for a board card lying face
+    /// down (`Ambush`, ADR 0111), which only its holder sees.
+    public record Seen(int side, Zone zone, Optional<Card> card, boolean faceDown) {
 
         public Seen {
             Objects.requireNonNull(zone, "zone");
@@ -198,6 +200,11 @@ public record Snapshot(Phase phase, int round, int activePlayer, int firstPlayer
 
     public int sideOf(int alias) {
         return seen(alias).side();
+    }
+
+    /// Whether the card lies face down on the board (`Ambush`, ADR 0111).
+    public boolean faceDown(int alias) {
+        return seen(alias).faceDown();
     }
 
     public Zone zoneOf(int alias) {

@@ -150,9 +150,12 @@ public final class MatchProjection {
                              IntFunction<String> names, IntFunction<String> ability, List<SceneCard> cards,
                              Map<Integer, CardView> views) {
         for (int id : state.cards(side, zone)) {
-            cards.add(visible ? new SceneCard(id, Placement.in(lane), look(state, id, looks), state.def(id).id())
+            // a face-down card (Ambush, ADR 0111) shows its back; its holder still reads it
+            boolean shown = visible && state.knows(id);
+            cards.add(shown && !state.faceDown(id)
+                    ? new SceneCard(id, Placement.in(lane), look(state, id, looks), state.def(id).id())
                     : new SceneCard(id, Placement.in(lane), looks.back(faction(state, side))));
-            var known = visible ? Optional.of(known(state, id, names, ability)) : Optional.<CardView.Known>empty();
+            var known = shown ? Optional.of(known(state, id, names, ability)) : Optional.<CardView.Known>empty();
             views.put(id, new CardView(id, side, zone, known));
         }
     }

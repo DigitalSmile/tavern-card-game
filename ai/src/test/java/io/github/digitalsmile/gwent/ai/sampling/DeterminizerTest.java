@@ -4,7 +4,11 @@ import io.github.digitalsmile.gwent.ai.belief.Archetype;
 import io.github.digitalsmile.gwent.ai.belief.Belief;
 import io.github.digitalsmile.gwent.ai.belief.Knowledge;
 import io.github.digitalsmile.gwent.ai.belief.Source;
+import io.github.digitalsmile.gwent.rules.card.CardColor;
+import io.github.digitalsmile.gwent.rules.card.CardDef;
+import io.github.digitalsmile.gwent.rules.card.CardType;
 import io.github.digitalsmile.gwent.rules.card.Faction;
+import io.github.digitalsmile.gwent.rules.card.Rarity;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
 import io.github.digitalsmile.gwent.rules.random.Pcg32;
 import io.github.digitalsmile.gwent.rules.state.GameState;
@@ -130,5 +134,50 @@ class DeterminizerTest {
         var state = state();
         Determinizer.permute(state, 1, Zone.DECK, Pcg32.seeded(1));
         assertEquals(Set.of(10, 11, 12, 13, 14, 15), set(state.cards(1, Zone.DECK)));
+    }
+
+    /// A bronze Ambush artifact with the Trap category.
+    private static CardDef trap(int id) {
+        return new CardDef(id, Faction.SCOIATAEL, CardType.ARTIFACT, CardColor.BRONZE, Rarity.COMMON, 0, 0, 5,
+                List.of("Trap"), Set.of(Determinizer.AMBUSH), 0, false, true);
+    }
+
+    @Test
+    void theOpponentsFaceDownCardsTradeIdentitiesWithTheirHiddenTraps() {
+        // given: p0 hand 0, own face-down trap 1 | p1 hand 2-3 (a trap), deck 4-5 (a trap), face-down trap 6
+        var real = Given.state().hand(0, unit(1, 1)).melee(0, trap(901))
+                .hand(1, unit(11, 1), trap(902)).deck(1, unit(13, 3), trap(903)).melee(1, trap(904)).build();
+        real.setFaceDown(1, true);
+        real.setFaceDown(6, true);
+        // when
+        var seen = new HashSet<Integer>();
+        for (int seed = 0; seed < 64; seed++) {
+            var sample = Determinizer.sample(real, 0, Pcg32.seeded(seed));
+            seen.add(sample.def(6).id());
+            // then: the own face-down card stays what it is, the opponent's are traps
+            assertEquals(901, sample.def(1).id());
+            assertTrue(sample.faceDown(6));
+            var traps = IntStream.of(3, 5, 6).map(id -> sample.def(id).id()).sorted().boxed().toList();
+            assertEquals(List.of(902, 903, 904), traps, "the traps trade places, nothing else");
+        }
+        assertEquals(Set.of(902, 903, 904), seen, "any of the opponent's traps may lie there");
+        assertEquals(904, real.def(6).id(), "the real state is untouched");
+    }
+
+    @Test
+    void withoutHiddenTrapsAFaceDownCardTakesOneTheBeliefHolds() {
+        // given: p1's only trap lies face down; the belief's decks hold two other traps
+        var real = Given.state().hand(0, unit(1, 1)).hand(1, unit(11, 1)).melee(1, trap(904)).build();
+        real.setFaceDown(2, true);
+        var believed = List.of(trap(905), trap(906));
+        // when
+        var seen = new HashSet<Integer>();
+        for (int seed = 0; seed < 32; seed++) {
+            var sample = real.copy();
+            Determinizer.shuffleFaceDown(sample, 1, Pcg32.seeded(seed), believed);
+            seen.add(sample.def(2).id());
+        }
+        // then
+        assertEquals(Set.of(905, 906), seen);
     }
 }

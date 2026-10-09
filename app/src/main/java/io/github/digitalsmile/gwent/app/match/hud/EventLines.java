@@ -6,7 +6,9 @@ import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.host.view.Snapshot;
 import io.github.digitalsmile.gwent.rules.event.Event.CardBanished;
 import io.github.digitalsmile.gwent.rules.event.Event.CardDestroyed;
+import io.github.digitalsmile.gwent.rules.event.Event.CardFlipped;
 import io.github.digitalsmile.gwent.rules.event.Event.CardPlayed;
+import io.github.digitalsmile.gwent.rules.event.Event.FacedDown;
 import io.github.digitalsmile.gwent.rules.event.Event.CardSpawned;
 import io.github.digitalsmile.gwent.rules.event.Event.CardSummoned;
 import io.github.digitalsmile.gwent.rules.event.Event.CoinFlipped;
@@ -40,14 +42,27 @@ public final class EventLines {
     /// The lines of `events`, in order, read against `state` after them.
     public static List<Phrase> of(List<Event> events, Snapshot state, int viewer) {
         var lines = new ArrayList<Phrase>();
+        int faceDown = -1;
         for (var event : events) {
-            line(event, state, viewer).ifPresent(lines::add);
+            if (event instanceof FacedDown(int id)) {
+                faceDown = id;
+            }
+            line(event, state, viewer, faceDown).ifPresent(lines::add);
         }
         return lines;
     }
 
     static Optional<Phrase> line(Event event, Snapshot state, int viewer) {
+        return line(event, state, viewer, -1);
+    }
+
+    /// @param faceDown the card the last `FacedDown` named: its play is a face-down set (ADR 0111)
+    static Optional<Phrase> line(Event event, Snapshot state, int viewer, int faceDown) {
         return Optional.ofNullable(switch (event) {
+            case CardPlayed(int player, int id, int cardId, var row, int _) when id == faceDown -> player == viewer
+                    ? Phrase.of(Msg.LOG_YOU_SET_FACE_DOWN, Phrase.card(cardId), Phrase.of(rowIn(row)))
+                    : Phrase.of(Msg.LOG_OPPONENT_SETS_FACE_DOWN, Phrase.of(rowIn(row)));
+            case CardFlipped(int _, int cardId) -> Phrase.of(Msg.LOG_FLIPPED, Phrase.card(cardId));
             case CoinFlipped(int first) -> Phrase.of(first == viewer ? Msg.LOG_YOU_FIRST : Msg.LOG_OPPONENT_FIRST);
             case RoundStarted(int round, int _) -> Phrase.of(Msg.LOG_ROUND, round);
             case MulliganSwapped(int player, int _, int _, int _, int _) -> player == viewer ? Phrase.of(Msg.LOG_YOU_SWAP) : null;
@@ -92,6 +107,10 @@ public final class EventLines {
             return Msg.VERDICT_MATCH_DRAW;
         }
         return outcome.winner() == viewer ? Msg.VERDICT_YOU_WIN_MATCH : Msg.VERDICT_OPPONENT_WINS_MATCH;
+    }
+
+    private static Msg rowIn(Row row) {
+        return row == Row.MELEE ? Msg.ROW_IN_MELEE : Msg.ROW_IN_RANGED;
     }
 
     /// The name of the card instance `id`, as an argument.

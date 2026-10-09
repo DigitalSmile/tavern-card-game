@@ -102,6 +102,6 @@ final class Snapshots {
         var card = visible ? Optional.of(new Card(state.def(id), state.power(id), state.armor(id), state.statuses(id),
                 state.charges(id), state.cooldown(id), state.timer(id), state.counter(id), state.vitality(id)))
                 : Optional.<Card>empty();
-        return new Seen(state.sideOf(id), state.zoneOf(id), card);
+        return new Seen(state.sideOf(id), state.zoneOf(id), card, state.faceDown(id));
     }
 }

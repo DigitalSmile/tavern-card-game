@@ -29,6 +29,7 @@ import io.github.digitalsmile.gwent.rules.effect.Effect.Duel;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Fire;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Forget;
 import io.github.digitalsmile.gwent.rules.effect.Effect.FireInfusion;
+import io.github.digitalsmile.gwent.rules.effect.Effect.Flip;
 import io.github.digitalsmile.gwent.rules.effect.Effect.GainArmor;
 import io.github.digitalsmile.gwent.rules.effect.Effect.GainCharges;
 import io.github.digitalsmile.gwent.rules.effect.Effect.GiveStatus;
@@ -80,6 +81,8 @@ import io.github.digitalsmile.gwent.rules.event.Event.AbilityTriggered;
 import io.github.digitalsmile.gwent.rules.event.Event.CardBanished;
 import io.github.digitalsmile.gwent.rules.event.Event.ArmorChanged;
 import io.github.digitalsmile.gwent.rules.event.Event.CardCreated;
+import io.github.digitalsmile.gwent.rules.event.Event.CardFlipped;
+import io.github.digitalsmile.gwent.rules.event.Event.FacedDown;
 import io.github.digitalsmile.gwent.rules.event.Event.CardDestroyed;
 import io.github.digitalsmile.gwent.rules.event.Event.CardDrawn;
 import io.github.digitalsmile.gwent.rules.event.Event.CardMoved;
@@ -327,6 +330,8 @@ public final class EffectResolver {
                 }
             }
             case SendToGraveyard(_, int target, int player) -> sendToGraveyard(state, target, player, events);
+            case Flip(int source, int step, int side, Zone zone, int memo) ->
+                    flip(state, source, step, side, zone, memo, produced, events);
         }
     }
 
@@ -500,14 +505,26 @@ public final class EffectResolver {
     /// Puts a unit onto a row as a play, from the hand, the deck or a graveyard (`from`, which the
     /// unit remembers as [GameState#playedFrom] for "if played from the graveyard"): it enters the
     /// board (Spying when it lands on the other side), `CardPlayed` is emitted, and its Deploy is
-    /// queued in `out`.
+    /// queued in `out`. An `Ambush` card lies face down instead (`FacedDown` before the play, no
+    /// Deploy); next to an artifact its Spring runs at once (ADR 0111).
     public void placePlayed(GameState state, int player, int id, int side, Row row, int index, Zone from,
                             List<Effect> out, List<Event> events) {
+        boolean ambush = script(state, id).map(CardScript::ambush).orElse(false);
+        if (ambush) {
+            events.add(new FacedDown(id));
+        }
         state.moveCard(id, side, row.zone(), index);
         enterBoard(state, id);
+        state.setFaceDown(id, ambush);
         state.setPlayedFrom(id, from);
         state.recordPlay(player, state.def(id).id());
         events.add(new CardPlayed(player, id, state.def(id).id(), row, index));
+        if (ambush) {
+            if (!state.hasStatus(id, Status.LOCK) && nextToArtifact(state, id)) {
+                out.add(new Fire(id, Trigger.ORDER, player, row.zone()));
+            }
+            return;
+        }
         if (side != player) {
             state.addStatus(id, Status.SPYING);
             events.add(new StatusChanged(id, Status.SPYING, true));
@@ -975,6 +992,11 @@ public final class EffectResolver {
             return;
         }
         int before = state.def(target).id();
+        if (state.faceDown(target)) {
+            // a face-down card shows itself before it changes (ADR 0111); no Ambush triggers
+            state.setFaceDown(target, false);
+            events.add(new CardFlipped(target, before));
+        }
         state.setDef(target, definition(state, cardId));
         state.setCounter(target, 0);
         state.clearInfusion(target);
@@ -1156,7 +1178,12 @@ public final class EffectResolver {
             state.addDamageThisTurn(state.sideOf(target), power - after);
             events.add(new PowerChanged(target, power, after, PowerChangeCause.DAMAGE, source));
             if (after == 0) {
-                destroy(state, target, source, remaining - power, produced, events);
+                int side = state.sideOf(target);
+                int excess = remaining - power;
+                destroy(state, target, source, excess, produced, events);
+                if (excess > 0) {
+                    listen(state, Reaction.EXCESS_DAMAGE, side, target, excess, produced);
+                }
                 return;
             }
         }
@@ -1574,6 +1601,29 @@ public final class EffectResolver {
         fireInfusions(id, state.infusions(id), Trigger.TURN_END, side, zone, produced);
     }
 
+    /// Whether a board card has an artifact directly next to it ("a Trap played next to an Artifact").
+    private static boolean nextToArtifact(GameState state, int id) {
+        int index = state.indexOf(id);
+        int side = state.sideOf(id);
+        var zone = state.zoneOf(id);
+        int size = state.zoneSize(side, zone);
+        return (index > 0 && state.def(state.cardAt(side, zone, index - 1)).type() == CardType.ARTIFACT)
+                || (index + 1 < size && state.def(state.cardAt(side, zone, index + 1)).type() == CardType.ARTIFACT);
+    }
+
+    /// A face-down board card turns face up and runs continuation `step` (its Ambush or Spring); the
+    /// `CARD_FLIPPED` reactions follow it (ADR 0111).
+    private void flip(GameState state, int source, int step, int side, Zone zone, int memo, List<Effect> produced,
+                      List<Event> events) {
+        if (!onBoard(state, source) || !state.faceDown(source)) {
+            return;
+        }
+        state.setFaceDown(source, false);
+        events.add(new CardFlipped(source, state.def(source).id()));
+        produced.add(new Continue(source, step, side, zone, memo));
+        listen(state, Reaction.CARD_FLIPPED, state.sideOf(source), source, 0, produced);
+    }
+
     /// Cards (units, artifacts, a stratagem) directly next to a board card: 0, 1 or 2.
     private static int neighbours(GameState state, int id) {
         int index = state.indexOf(id);
@@ -1696,6 +1746,13 @@ public final class EffectResolver {
             case DRAGONS_DREAM -> {
                 if (left == 0) {
                     units.forEach(id -> produced.add(new Damage(-1, id, 3, false)));
+                }
+            }
+            case BLOOD_MOON -> {
+                if (!units.isEmpty()) {
+                    int id = units.get(state.rng().nextInt(units.size()));
+                    produced.add(state.vitality(id) < 0 ? new Damage(-1, id, 2, false)
+                            : new ChangeVitality(-1, id, -2));
                 }
             }
         }

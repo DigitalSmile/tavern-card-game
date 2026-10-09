@@ -6,6 +6,7 @@ import io.github.digitalsmile.gwent.rules.effect.Effect.Ask;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Banish;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Boost;
 import io.github.digitalsmile.gwent.rules.effect.Effect.ChangeBasePower;
+import io.github.digitalsmile.gwent.rules.effect.Effect.Flip;
 import io.github.digitalsmile.gwent.rules.effect.Effect.ChangeCooldown;
 import io.github.digitalsmile.gwent.rules.effect.Effect.ChangeCounter;
 import io.github.digitalsmile.gwent.rules.effect.Effect.ChangeRowEffectTurns;
@@ -583,6 +584,22 @@ public final class EffectContext {
     /// Queues continuation `step` with `memo` ([#memo()] in the step).
     public void then(int step, int memo) {
         out.add(new Continue(self, step, side, zone, memo));
+    }
+
+    /// `Ambush` and `Spring` (ADR 0111): this face-down card turns face up, then continuation `step` runs
+    /// (the ability's effect). Nothing happens if it is face up by then.
+    public void flip(int step) {
+        flip(step, PendingChoice.NO_MEMO);
+    }
+
+    /// [#flip(int)] with `memo` ([#memo()] in the step), e.g. the card that met the condition.
+    public void flip(int step, int memo) {
+        out.add(new Flip(self, step, side, zone, memo));
+    }
+
+    /// Whether this card lies face down on the board (`Ambush`, ADR 0111).
+    public boolean faceDown() {
+        return zone.isRow() && state.zoneOf(self).isRow() && state.faceDown(self);
     }
 
     /// `Transform`: `target` becomes a base copy of `cardId`.

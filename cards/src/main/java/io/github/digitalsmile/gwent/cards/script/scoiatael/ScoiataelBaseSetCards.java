@@ -32,8 +32,8 @@ import static io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelToken
 
 /// The rest of the Scoia'tael base set (sets `BaseSet` and `Unmillable` of dump 14.4.0) after the
 /// starter deck: the Dwarves and their Armor (Barricade), the hand buffs, the Elves and Dryads, and
-/// the specials. Ambush and the Traps are not here (Iorveth, Iorveth's Gambit, Eldain, Elven Scout
-/// and the five Traps wait for face-down cards). Each entry quotes the card text it implements.
+/// the specials. Ambush and the Traps are in [ScoiataelAmbushCards]. Each entry quotes the card text
+/// it implements.
 /// Choice steps: 1 is the melee half of a row-split Deploy, 2 the ranged half.
 public final class ScoiataelBaseSetCards {
 

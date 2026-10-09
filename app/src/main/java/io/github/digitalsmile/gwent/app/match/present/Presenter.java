@@ -26,6 +26,7 @@ import io.github.digitalsmile.gwent.rules.event.Event.CardCreated;
 import io.github.digitalsmile.gwent.rules.event.Event.CardDestroyed;
 import io.github.digitalsmile.gwent.rules.event.Event.CardDrawn;
 import io.github.digitalsmile.gwent.rules.event.Event.CardMoved;
+import io.github.digitalsmile.gwent.rules.event.Event.CardFlipped;
 import io.github.digitalsmile.gwent.rules.event.Event.CardPlayed;
 import io.github.digitalsmile.gwent.rules.event.Event.CardPutInDeck;
 import io.github.digitalsmile.gwent.rules.event.Event.CardSpawned;
@@ -442,6 +443,7 @@ public final class Presenter {
             case MulliganSwapped(int _, int returned, int drawn, int _, int _) -> Step.place(Kind.OTHER, base + move, returned, drawn);
             case CardPlayed(int player, int id, int _, var _, int _) ->
                     Step.place(Kind.OTHER, player == viewer ? move : base + slow + move, id);
+            case CardFlipped(int id, int _) -> Step.place(Kind.OTHER, base + move, id);
             case SpecialPlayed(int player, int id, int _) ->
                     Step.place(Kind.OTHER, player == viewer ? base + move : base + slow + move, id);
             case CardMoved(int id, int _, var _, int _, var to, int _) ->

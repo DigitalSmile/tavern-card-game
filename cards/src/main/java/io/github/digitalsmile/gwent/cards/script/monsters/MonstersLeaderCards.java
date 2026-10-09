@@ -103,10 +103,11 @@ public final class MonstersLeaderCards {
                         })));
     }
 
-    /// Whether the row facing `unit`'s row has Frost.
+    /// Whether `unit` is still on the board (a Trap may have destroyed it since its play, ADR 0111) and the
+    /// row facing its row has Frost.
     private static boolean frostOpposite(GameState state, int unit) {
-        var row = Board.rowOf(state, unit).orElseThrow();
-        return state.rowEffect(GameState.opponent(state.sideOf(unit)), row).equals(Optional.of(RowEffect.FROST));
+        return Board.rowOf(state, unit).map(row -> state.rowEffect(GameState.opponent(state.sideOf(unit)), row)
+                .equals(Optional.of(RowEffect.FROST))).orElse(false);
     }
 
     /// The newest instance of `cardId` among `ids`: the one a Spawn just made.

@@ -2,6 +2,7 @@ package io.github.digitalsmile.gwent.cards.script;
 
 import io.github.digitalsmile.gwent.cards.data.CardData;
 import io.github.digitalsmile.gwent.cards.script.monsters.MonstersBaseSetCards;
+import io.github.digitalsmile.gwent.cards.script.monsters.MonstersBloodMoonCards;
 import io.github.digitalsmile.gwent.cards.script.monsters.MonstersLeaderCards;
 import io.github.digitalsmile.gwent.cards.script.monsters.MonstersStarterCards;
 import io.github.digitalsmile.gwent.cards.script.monsters.MonstersTokenCards;
@@ -57,11 +58,13 @@ import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsThronebr
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsUroborosCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsUtilityCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsWayOfTheWitcherCards;
+import io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelAmbushCards;
 import io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelBaseSetCards;
 import io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelLeaderCards;
 import io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelStarterCards;
 import io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelTokenCards;
 import io.github.digitalsmile.gwent.cards.script.skellige.SkelligeBaseSetCards;
+import io.github.digitalsmile.gwent.cards.script.skellige.SkelligeVeteranCards;
 import io.github.digitalsmile.gwent.cards.script.skellige.SkelligeLeaderCards;
 import io.github.digitalsmile.gwent.cards.script.skellige.SkelligeStarterCards;
 import io.github.digitalsmile.gwent.cards.script.skellige.SkelligeTokenCards;
@@ -167,7 +170,10 @@ class ScriptRegistryTest {
             new Source(ScoiataelBaseSetCards.class, Faction.SCOIATAEL, ScoiataelBaseSetCards::all),
             new Source(SkelligeTokenCards.class, Faction.SKELLIGE, SkelligeTokenCards::all),
             new Source(SkelligeLeaderCards.class, Faction.SKELLIGE, SkelligeLeaderCards::all),
-            new Source(SkelligeBaseSetCards.class, Faction.SKELLIGE, SkelligeBaseSetCards::all));
+            new Source(SkelligeBaseSetCards.class, Faction.SKELLIGE, SkelligeBaseSetCards::all),
+            new Source(MonstersBloodMoonCards.class, Faction.MONSTERS, MonstersBloodMoonCards::all),
+            new Source(SkelligeVeteranCards.class, Faction.SKELLIGE, SkelligeVeteranCards::all),
+            new Source(ScoiataelAmbushCards.class, Faction.SCOIATAEL, ScoiataelAmbushCards::all));
 
     /// Cards whose text works through other cards' scripts (Odrin counts as a Crew in `Conditions`)
     /// or that have no ability (Chort and Elder Bear, which other cards transform into; Knickers, whose

@@ -7,6 +7,7 @@ import io.github.digitalsmile.gwent.rules.event.Event.CardBanished;
 import io.github.digitalsmile.gwent.rules.event.Event.CardCreated;
 import io.github.digitalsmile.gwent.rules.event.Event.CardDestroyed;
 import io.github.digitalsmile.gwent.rules.event.Event.CardDrawn;
+import io.github.digitalsmile.gwent.rules.event.Event.CardFlipped;
 import io.github.digitalsmile.gwent.rules.event.Event.CardKept;
 import io.github.digitalsmile.gwent.rules.event.Event.CardMoved;
 import io.github.digitalsmile.gwent.rules.event.Event.CardPlayed;
@@ -29,6 +30,7 @@ import io.github.digitalsmile.gwent.rules.event.Event.CreateRequested;
 import io.github.digitalsmile.gwent.rules.event.Event.DeckShuffled;
 import io.github.digitalsmile.gwent.rules.event.Event.DeckSorted;
 import io.github.digitalsmile.gwent.rules.event.Event.DrawSkipped;
+import io.github.digitalsmile.gwent.rules.event.Event.FacedDown;
 import io.github.digitalsmile.gwent.rules.event.Event.InfusionRemoved;
 import io.github.digitalsmile.gwent.rules.event.Event.Infused;
 import io.github.digitalsmile.gwent.rules.event.Event.MarkedDoomed;
@@ -75,12 +77,14 @@ import java.util.Locale;
 import java.util.function.IntFunction;
 
 /// Turns engine events into English lines from one player's perspective — the console's
-/// stand-in for the presenter. The opponent's hidden information (drawn and mulliganed cards)
-/// is not revealed; consecutive draws of one player are merged into one line.
+/// stand-in for the presenter. The opponent's hidden information (drawn, mulliganed
+/// and face-down cards) is not revealed; consecutive draws of one player are merged into one line.
 public final class EventNarrator {
 
     private final IntFunction<String> names;
     private final int viewer;
+    /// The card the last `FacedDown` named: its `CardPlayed` hides it from the opponent (ADR 0111).
+    private int faceDown = -1;
 
     /// @param names   card display names by card id
     /// @param viewer  player whose perspective is narrated
@@ -105,6 +109,9 @@ public final class EventNarrator {
             }
             flushDraws(lines, drawer, drawn);
             drawer = -1;
+            if (event instanceof FacedDown(int id)) {
+                faceDown = id;
+            }
             var line = line(event, state);
             if (!line.isEmpty()) {
                 lines.add(line);
@@ -143,9 +150,14 @@ public final class EventNarrator {
                     : "The opponent swaps a card.";
             case MulliganEnded(int player) -> player == viewer ? "You keep your hand." : "The opponent keeps their hand.";
             case TurnStarted(int player) -> player == viewer ? "Your turn." : "";
+            case CardPlayed(int player, int id, int cardId, Row row, int index) when id == faceDown ->
+                    (player == viewer ? "You play " + names.apply(cardId) : "The opponent plays a card") + " face down to "
+                    + (row == Row.MELEE ? "Melee" : "Ranged") + ", position " + (index + 1) + ".";
             case CardPlayed(int player, int id, int cardId, Row row, int index) -> who(player) + " play"
                     + (player == viewer ? "" : "s") + " " + names.apply(cardId) + " (" + state.def(id).power() + ") to "
                     + (row == Row.MELEE ? "Melee" : "Ranged") + ", position " + (index + 1) + ".";
+            case FacedDown _ -> "";
+            case CardFlipped(_, int cardId) -> names.apply(cardId) + " flips face up.";
             case SpecialPlayed(int player, _, int cardId) -> who(player) + " play" + (player == viewer ? "" : "s")
                     + " " + names.apply(cardId) + ".";
             case OrderUsed(int player, int id, _) -> who(player) + " use" + (player == viewer ? "" : "s")
@@ -256,6 +268,7 @@ public final class EventNarrator {
             case STORM -> "Storm";
             case CATACLYSM -> "Cataclysm";
             case DRAGONS_DREAM -> "Dragon's Dream";
+            case BLOOD_MOON -> "Blood Moon";
         };
     }
 

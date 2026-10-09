@@ -32,6 +32,9 @@ public enum Msg {
     LOG_OPPONENT_CONCEDES,
     LOG_ROUND_ENDED,
     LOG_MATCH_ENDED,
+    LOG_YOU_SET_FACE_DOWN,
+    LOG_OPPONENT_SETS_FACE_DOWN,
+    LOG_FLIPPED,
     A_CARD,
     ROW_IN_MELEE,
     ROW_IN_RANGED,
@@ -109,6 +112,7 @@ public enum Msg {
 
     // The hovered card's panel.
     HIDDEN_CARD,
+    FACE_DOWN_CARD,
     TYPE_UNIT,
     TYPE_SPECIAL,
     TYPE_ARTIFACT,

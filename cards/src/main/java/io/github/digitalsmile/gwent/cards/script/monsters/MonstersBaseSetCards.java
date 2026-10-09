@@ -35,7 +35,7 @@ import static io.github.digitalsmile.gwent.cards.script.monsters.MonstersTokenCa
 /// Dominance, the Crones, the Arachas and their Drones, Deathwish bodies, the base-power growers
 /// (Morvudd, Regis: Reborn, Old Speartip: Asleep, Fiend) and the Monsters specials. Ice Giant and
 /// Old Speartip have no ability (empty scripts, as the pool counts scripted cards); Dettlaff van der
-/// Eretein waits for Blood Moon. Each entry quotes the card text it implements.
+/// Eretein is in [MonstersBloodMoonCards]. Each entry quotes the card text it implements.
 public final class MonstersBaseSetCards {
 
     public static final int FRIGHTENER_DORMANT = 132204;

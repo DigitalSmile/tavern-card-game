@@ -20,6 +20,7 @@ import io.github.digitalsmile.gwent.rules.event.Event.CardBanished;
 import io.github.digitalsmile.gwent.rules.event.Event.CardCreated;
 import io.github.digitalsmile.gwent.rules.event.Event.CardDestroyed;
 import io.github.digitalsmile.gwent.rules.event.Event.CardDrawn;
+import io.github.digitalsmile.gwent.rules.event.Event.CardFlipped;
 import io.github.digitalsmile.gwent.rules.event.Event.CardKept;
 import io.github.digitalsmile.gwent.rules.event.Event.CardMoved;
 import io.github.digitalsmile.gwent.rules.event.Event.CardPlayed;
@@ -42,6 +43,7 @@ import io.github.digitalsmile.gwent.rules.event.Event.CreateRequested;
 import io.github.digitalsmile.gwent.rules.event.Event.DeckShuffled;
 import io.github.digitalsmile.gwent.rules.event.Event.DeckSorted;
 import io.github.digitalsmile.gwent.rules.event.Event.DrawSkipped;
+import io.github.digitalsmile.gwent.rules.event.Event.FacedDown;
 import io.github.digitalsmile.gwent.rules.event.Event.Infused;
 import io.github.digitalsmile.gwent.rules.event.Event.InfusionRemoved;
 import io.github.digitalsmile.gwent.rules.event.Event.MarkedDoomed;
@@ -95,7 +97,7 @@ import static io.github.digitalsmile.gwent.host.view.View.HIDDEN;
 /// - replaces instance ids by [Aliases], renewed whenever a card goes into a deck or its deck is
 ///   shuffled;
 /// - hides the card id of a card the viewer may not see: the other hand, every deck, a card created
-///   into one of them, a transform there;
+///   into one of them, a transform there, the other player's face-down cards (ADR 0111);
 /// - leaves out the numbers, statuses and triggers of such a card, and a deck position;
 /// - shows a choice's hidden options and a Create's offers to the chooser only;
 /// - tells the viewer which card an alias is ([Identified]) the moment they may know it.
@@ -300,6 +302,8 @@ public final class Redactor {
             case MarkedDoomed(int id) -> List.of(id);
             case CardBanished(int id, _, _) -> List.of(id);
             case OptionRequested(_, int source, _) -> List.of(source);
+            case FacedDown(int id) -> List.of(id);
+            case CardFlipped(int id, _) -> List.of(id);
             case CoinFlipped _, RoundStarted _, DrawSkipped _, MulliganStarted _, MulliganEnded _, TurnStarted _,
                  DeckSorted _, DeckShuffled _, Passed _, TurnEnding _, TurnEnded _, RowEffectSpawned _,
                  RowEffectTriggered _, RowEffectEnded _, RowEffectChanged _, RoundEnded _, Conceded _,
@@ -336,7 +340,7 @@ public final class Redactor {
             case MemoryChanged(int holder, int card, boolean remembered) ->
                     seen(viewer, holder) && seen(viewer, card) ? new MemoryChanged(a(holder), a(card), remembered) : null;
             case CardPlayed(int player, int id, int card, var row, int index) ->
-                    new CardPlayed(player, a(id), card, row, index);
+                    new CardPlayed(player, a(id), shown(viewer, id, card), row, index);
             case CardMoved(int id, int fromSide, Zone from, int toSide, Zone to, int index) ->
                     new CardMoved(a(id), fromSide, from, toSide, to, to == Zone.DECK ? HIDDEN : index);
             case PowerChanged(int id, int before, int after, var cause, int source) ->
@@ -392,6 +396,8 @@ public final class Redactor {
             case CardBanished(int id, int side, Zone from) -> new CardBanished(a(id), side, from);
             case OptionRequested(int player, int source, List<Integer> options) ->
                     new OptionRequested(player, a(source), options);
+            case FacedDown(int id) -> new FacedDown(a(id));
+            case CardFlipped(int id, int card) -> new CardFlipped(a(id), card);
             case CoinFlipped _, RoundStarted _, DrawSkipped _, MulliganStarted _, MulliganEnded _, TurnStarted _,
                  DeckSorted _, DeckShuffled _, Passed _, TurnEnding _, TurnEnded _, RowEffectSpawned _,
                  RowEffectTriggered _, RowEffectEnded _, RowEffectChanged _, RoundEnded _, Conceded _,

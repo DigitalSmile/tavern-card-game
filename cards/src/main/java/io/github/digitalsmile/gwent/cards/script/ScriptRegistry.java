@@ -2,6 +2,7 @@ package io.github.digitalsmile.gwent.cards.script;
 
 import io.github.digitalsmile.gwent.cards.script.infusion.Infusions;
 import io.github.digitalsmile.gwent.cards.script.monsters.MonstersBaseSetCards;
+import io.github.digitalsmile.gwent.cards.script.monsters.MonstersBloodMoonCards;
 import io.github.digitalsmile.gwent.cards.script.monsters.MonstersLeaderCards;
 import io.github.digitalsmile.gwent.cards.script.monsters.MonstersStarterCards;
 import io.github.digitalsmile.gwent.cards.script.monsters.MonstersTokenCards;
@@ -57,6 +58,7 @@ import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsThronebr
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsUroborosCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsUtilityCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsWayOfTheWitcherCards;
+import io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelAmbushCards;
 import io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelBaseSetCards;
 import io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelLeaderCards;
 import io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelStarterCards;
@@ -65,6 +67,7 @@ import io.github.digitalsmile.gwent.cards.script.skellige.SkelligeBaseSetCards;
 import io.github.digitalsmile.gwent.cards.script.skellige.SkelligeLeaderCards;
 import io.github.digitalsmile.gwent.cards.script.skellige.SkelligeStarterCards;
 import io.github.digitalsmile.gwent.cards.script.skellige.SkelligeTokenCards;
+import io.github.digitalsmile.gwent.cards.script.skellige.SkelligeVeteranCards;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.CardScripts;
 import io.github.digitalsmile.gwent.rules.state.Zone;
@@ -98,8 +101,8 @@ public final class ScriptRegistry implements CardScripts, AbilityScripts {
     }
 
     /// The scripts shipped with the game: Neutral, Northern Realms and Nilfgaard, the Monsters, Skellige
-    /// and Scoia'tael starter decks, the Skellige and Scoia'tael base sets and leaders, and the Monsters,
-    /// Skellige and Scoia'tael tokens their cards create.
+    /// and Scoia'tael base sets (starter decks, leaders, Blood Moon, Veteran and Ambush included), and the
+    /// Monsters, Skellige and Scoia'tael tokens their cards create.
     public static ScriptRegistry standard() {
         return of(Stream.of(NeutralCards.all(), NorthernRealmsCards.all(), NilfgaardCards.all(),
                         NeutralKeywordCards.all(), NorthernRealmsKeywordCards.all(), NilfgaardKeywordCards.all(),
@@ -128,7 +131,8 @@ public final class ScriptRegistry implements CardScripts, AbilityScripts {
                         MonstersStarterCards.all(), MonstersLeaderCards.all(), MonstersBaseSetCards.all(),
                         SkelligeStarterCards.all(), SkelligeTokenCards.all(), SkelligeLeaderCards.all(),
                         SkelligeBaseSetCards.all(), ScoiataelStarterCards.all(), ScoiataelTokenCards.all(),
-                        ScoiataelLeaderCards.all(), ScoiataelBaseSetCards.all())
+                        ScoiataelLeaderCards.all(), ScoiataelBaseSetCards.all(), MonstersBloodMoonCards.all(),
+                        SkelligeVeteranCards.all(), ScoiataelAmbushCards.all())
                 .flatMap(List::stream).toList());
     }
 

@@ -372,6 +372,16 @@ public sealed interface Event {
         }
     }
 
+    /// `Ambush` (ADR 0111): the hand card about to be played lies face down; the `CardPlayed` that follows
+    /// puts it on its row, where only its controller knows which card it is.
+    record FacedDown(int instanceId) implements Event {
+    }
+
+    /// A face-down board card turned face up (its Ambush or Spring triggered, or an effect changed it):
+    /// from now on both players see `cardId`.
+    record CardFlipped(int instanceId, int cardId) implements Event {
+    }
+
     /// Both players passed; the round was scored.
     ///
     /// @param outcome      round result by score; a draw counts as a win for both under the standard rules

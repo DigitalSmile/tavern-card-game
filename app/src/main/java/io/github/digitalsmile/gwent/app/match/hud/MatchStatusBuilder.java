@@ -152,7 +152,7 @@ public final class MatchStatusBuilder {
 
     static List<String> describe(CardView view, Lexicon lexicon) {
         if (view.hidden()) {
-            return List.of(lexicon.get(Msg.HIDDEN_CARD));
+            return List.of(lexicon.get(view.zone().isRow() ? Msg.FACE_DOWN_CARD : Msg.HIDDEN_CARD));
         }
         var card = view.card().orElseThrow();
         var lines = new ArrayList<String>();

@@ -4,7 +4,11 @@ import io.github.digitalsmile.gwent.app.i18n.Language;
 import io.github.digitalsmile.gwent.app.i18n.Msg;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.match.MatchFixture;
+import io.github.digitalsmile.gwent.host.view.View;
+import io.github.digitalsmile.gwent.rules.event.Event.CardFlipped;
+import io.github.digitalsmile.gwent.rules.event.Event.CardPlayed;
 import io.github.digitalsmile.gwent.rules.event.Event.CoinFlipped;
+import io.github.digitalsmile.gwent.rules.event.Event.FacedDown;
 import io.github.digitalsmile.gwent.rules.event.Event.MatchEnded;
 import io.github.digitalsmile.gwent.rules.event.Event.MulliganSwapped;
 import io.github.digitalsmile.gwent.rules.event.Event.Passed;
@@ -13,6 +17,7 @@ import io.github.digitalsmile.gwent.rules.event.Event.RoundStarted;
 import io.github.digitalsmile.gwent.rules.event.Event.TurnStarted;
 import io.github.digitalsmile.gwent.rules.event.Event;
 import io.github.digitalsmile.gwent.rules.state.Outcome;
+import io.github.digitalsmile.gwent.rules.state.Row;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -55,5 +60,13 @@ class EventLinesTest {
         var played = EventLines.of(List.of(new RoundEnded(2, 10, 12, Outcome.PLAYER_1_WINS, 0, 1)), MatchFixture.seen(state), 0).getFirst();
         assertEquals("Раунд 2: вы 10, противник 12 — Противник выиграл раунд.",
                 Texts.of(Language.RUSSIAN).say(played, id -> "?"));
+    }
+
+    @Test
+    void aFaceDownPlayHidesTheCardFromTheOpponentAndAFlipNamesIt() {
+        assertEquals(List.of("You set Card 7 face down on your melee row.", "The opponent sets a card face down on their ranged row.",
+                        "Card 9 flips face up."),
+                lines(new FacedDown(3), new CardPlayed(0, 3, 7, Row.MELEE, 0), new FacedDown(4),
+                        new CardPlayed(1, 4, View.HIDDEN, Row.RANGED, 0), new CardFlipped(4, 9)));
     }
 }

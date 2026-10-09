@@ -153,4 +153,22 @@ class MatchProjectionTest {
             assertTrue(MatchProjection.lane(zone, 0, 0).isEmpty(), zone.toString());
         }
     }
+
+    @Test
+    void aFaceDownCardShowsItsBackToBothAndItsFaceToItsHolderOnly() {
+        var state = MatchFixture.vanillaState(25);
+        int mine = state.cards(MatchSession.HUMAN, Zone.HAND)[0];
+        int theirs = state.cards(MatchSession.AI, Zone.HAND)[0];
+        state.moveCard(mine, MatchSession.HUMAN, Zone.MELEE);
+        state.moveCard(theirs, MatchSession.AI, Zone.MELEE);
+        state.setFaceDown(mine, true);
+        state.setFaceDown(theirs, true);
+        var table = table(state, MatchSession.HUMAN);
+        var back = CardLooks.standard().back(MatchProjection.faction(Snapshot.of(state, Viewer.of(MatchSession.HUMAN)),
+                MatchSession.HUMAN));
+        var own = table.cards().stream().filter(c -> c.key() == mine).findFirst().orElseThrow();
+        assertEquals(back, own.look(), "its back on the board");
+        assertFalse(table.view(mine).orElseThrow().hidden(), "its holder reads it");
+        assertTrue(table.view(theirs).orElseThrow().hidden(), "the other player does not");
+    }
 }

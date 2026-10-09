@@ -15,7 +15,7 @@ public final class RowWeather {
     private RowWeather() {
     }
 
-    /// The weather of `effect`: Cataclysm takes the design's Blood Moon look.
+    /// The weather of `effect`, one each.
     public static Weather of(RowEffect effect) {
         return switch (effect) {
             case FROST -> Weather.FROST;
@@ -23,6 +23,7 @@ public final class RowWeather {
             case RAIN -> Weather.RAIN;
             case STORM -> Weather.STORM;
             case CATACLYSM -> Weather.CATACLYSM;
+            case BLOOD_MOON -> Weather.BLOOD_MOON;
             case DRAGONS_DREAM -> Weather.DRAGONS_DREAM;
         };
     }

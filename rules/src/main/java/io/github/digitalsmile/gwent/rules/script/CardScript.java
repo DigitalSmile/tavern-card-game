@@ -56,6 +56,9 @@ import java.util.TreeMap;
 ///                      unused and the condition holds (`Patience (Melee)`), its counter grows by 1
 /// @param fixedPower    "This card's power cannot be changed by other abilities" (ADR 0034)
 /// @param powerIsArmor  "This unit's power is always equal to its Armor" on the board (ADR 0034)
+/// @param ambush        `Ambush`: the card is played face down; its conditions are reactions that flip
+///                      it (`EffectContext.flip`), its Spring is an Order usable while it is face down
+///                      (ADR 0111)
 public record CardScript(
         int statuses,
         boolean disloyal,
@@ -82,7 +85,8 @@ public record CardScript(
         Map<Zone, Map<Reaction, ReactionAbility>> zoneReactions,
         Optional<Availability> patience,
         boolean fixedPower,
-        boolean powerIsArmor) {
+        boolean powerIsArmor,
+        boolean ambush) {
 
     /// Most Grace abilities one card may have (they are marked as bits in the state).
     public static final int MAX_GRACES = 8;
@@ -144,6 +148,9 @@ public record CardScript(
     public interface Availability {
 
         Availability ALWAYS = (_, _) -> true;
+
+        /// `Spring`: a face-down card's Order (ADR 0111).
+        Availability SPRING = GameState::faceDown;
 
         boolean test(GameState state, int self);
     }
@@ -229,6 +236,7 @@ public record CardScript(
         private Availability patience;
         private boolean fixedPower;
         private boolean powerIsArmor;
+        private boolean ambush;
 
         private Builder() {
         }
@@ -395,6 +403,15 @@ public record CardScript(
             return this;
         }
 
+        /// `Ambush`: the card is played face down (no Deploy runs). Its "When …" conditions are reactions
+        /// that check `ctx.faceDown()` and flip it with `ctx.flip(step)`; its `Spring` is an Order that
+        /// is usable while it is face down ([Availability#SPRING]) and flips it too. Played next to an artifact, the
+        /// Spring runs at once (ADR 0111).
+        public Builder ambush() {
+            ambush = true;
+            return this;
+        }
+
         /// Registers continuation `step`; queue it from an ability with `ctx.then(step)`.
         public Builder step(int step, Ability ability) {
             if (steps.putIfAbsent(step, ability) != null) {
@@ -426,7 +443,8 @@ public record CardScript(
                     Optional.ofNullable(deathblow), graces, creations, Optional.ofNullable(turnStart),
                     Optional.ofNullable(roundStart), Optional.ofNullable(gameStart), Optional.ofNullable(topOfDeck), Optional.ofNullable(roundEnd),
                     Optional.ofNullable(startPlacement),
-                    flanking, steps, zoneReactions, Optional.ofNullable(patience), fixedPower, powerIsArmor);
+                    flanking, steps, zoneReactions, Optional.ofNullable(patience), fixedPower, powerIsArmor,
+                    ambush);
         }
     }
 }

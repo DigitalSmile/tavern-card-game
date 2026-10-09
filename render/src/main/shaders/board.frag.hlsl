@@ -42,6 +42,7 @@ static const float RAIN = 3.0;
 static const float STORM = 4.0;
 static const float CATACLYSM = 5.0;
 static const float DRAGONS_DREAM = 6.0;
+static const float BLOOD_MOON = 7.0;
 // How long ice takes to creep over a frosted row.
 static const float ICE_CREEP = 2.5;
 
@@ -122,9 +123,15 @@ float4 main(float3 world : TEXCOORD0) : SV_Target0
             float crack = smoothstep(0.485, 0.5, vein) * (1.0 - smoothstep(0.5, 0.515, vein));
             glow += float3(0.9, 0.18, 0.04) * crack * m * (0.6 + 0.4 * sin(rig.eye.w * 2.0 + p.x));
         }
-        else
+        else if (code < DRAGONS_DREAM + 0.5)
         {
             colour = lerp(colour, float3(0.2, 0.34, 0.12), m * 0.35);
+        }
+        else
+        {
+            // Blood Moon (ADR 0111): the ground stained dark red, pulsing faintly with the moon
+            colour = lerp(colour, float3(0.24, 0.03, 0.04), m * 0.5);
+            glow += float3(0.45, 0.02, 0.04) * m * 0.25 * (0.8 + 0.2 * sin(rig.eye.w * 0.7));
         }
     }
     float2 towardsEdge = abs(p) / extent.xy;

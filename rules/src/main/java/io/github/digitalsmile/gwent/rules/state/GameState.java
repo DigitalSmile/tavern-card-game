@@ -46,7 +46,8 @@ import java.util.Optional;
 /// ([#bankedCharges]), statuses waiting off the board ([#pendingStatuses]) and the cards it
 /// remembers ([#remembered]); per player the units they gave Spying to ([#spiedBy]); and the match
 /// the cards whose Order was used this turn ([#ordersThisTurn]). Since ADR 0035 each side has a
-/// Patience growth for the current turn ([#patienceGrowth]).
+/// Patience growth for the current turn ([#patienceGrowth]). Since ADR 0111 a board card may be face
+/// down ([#faceDown], `Ambush`): board data, so it is lost when the card leaves the board.
 ///
 /// ## Copy and hash
 /// [#copy()] is a deep copy of all mutable data (arrays and lists are cloned, [CardDef]s and
@@ -87,6 +88,7 @@ public final class GameState {
     private int[] vitality;
     private int[] marks;
     private byte[] playedFrom;
+    private boolean[] faceDown;
     private boolean[] doomedOffBoard;
     private int[] counter;
     private int[] infusions;
@@ -154,6 +156,7 @@ public final class GameState {
         vitality = new int[capacity];
         marks = new int[capacity];
         playedFrom = new byte[capacity];
+        faceDown = new boolean[capacity];
         doomedOffBoard = new boolean[capacity];
         counter = new int[capacity];
         infusions = new int[capacity];
@@ -217,6 +220,7 @@ public final class GameState {
         vitality = other.vitality.clone();
         marks = other.marks.clone();
         playedFrom = other.playedFrom.clone();
+        faceDown = other.faceDown.clone();
         doomedOffBoard = other.doomedOffBoard.clone();
         counter = other.counter.clone();
         infusions = other.infusions.clone();
@@ -614,6 +618,13 @@ public final class GameState {
         return marks[id];
     }
 
+    /// Whether a board card lies face down (`Ambush`, ADR 0111): only its controller knows which card
+    /// it is. False off the board.
+    public boolean faceDown(int id) {
+        checkId(id);
+        return faceDown[id];
+    }
+
     /// Whether the card was given Doomed while off the board (Echo): it is banished instead of going
     /// to the graveyard, and gains the Doomed status whenever it enters the board. Never cleared.
     public boolean doomedOffBoard(int id) {
@@ -770,6 +781,7 @@ public final class GameState {
             vitality = Arrays.copyOf(vitality, capacity);
             marks = Arrays.copyOf(marks, capacity);
             playedFrom = Arrays.copyOf(playedFrom, capacity);
+            faceDown = Arrays.copyOf(faceDown, capacity);
             doomedOffBoard = Arrays.copyOf(doomedOffBoard, capacity);
             counter = Arrays.copyOf(counter, capacity);
             infusions = Arrays.copyOf(infusions, capacity);
@@ -913,6 +925,11 @@ public final class GameState {
         playedFrom[id] = (byte) (from.ordinal() + 1);
     }
 
+    public void setFaceDown(int id, boolean value) {
+        checkId(id);
+        faceDown[id] = value;
+    }
+
     public void setDoomedOffBoard(int id, boolean value) {
         checkId(id);
         doomedOffBoard[id] = value;
@@ -965,8 +982,8 @@ public final class GameState {
         rowEffectTurns[index] = present ? turns : 0;
     }
 
-    /// Clears statuses, order charges, cooldown, entered turn, timer, Vitality/Bleeding, marks and
-    /// the zone it was played from: what a card loses when it leaves the board.
+    /// Clears statuses, order charges, cooldown, entered turn, timer, Vitality/Bleeding, marks, the
+    /// zone it was played from and its face-down side: what a card loses when it leaves the board.
     public void clearBoardData(int id) {
         checkId(id);
         statuses[id] = 0;
@@ -977,13 +994,14 @@ public final class GameState {
         vitality[id] = 0;
         marks[id] = 0;
         playedFrom[id] = 0;
+        faceDown[id] = false;
     }
 
     /// Whether the card carries any board data (it must not off the board).
     public boolean hasBoardData(int id) {
         checkId(id);
         return statuses[id] != 0 || charges[id] != 0 || cooldown[id] != 0 || enteredTurn[id] != 0
-                || timer[id] != 0 || vitality[id] != 0 || marks[id] != 0 || playedFrom[id] != 0;
+                || timer[id] != 0 || vitality[id] != 0 || marks[id] != 0 || playedFrom[id] != 0 || faceDown[id];
     }
 
     /// Replaces the match PRNG with an independent copy of `rng`. For AI sampling only: a search
@@ -1226,7 +1244,7 @@ public final class GameState {
         h.putInts(owner, n).putInts(power, n).putInts(armor, n).putBytes(side, n).putBytes(zone, n)
                 .putInts(statuses, n).putInts(charges, n).putInts(cooldown, n).putInts(enteredTurn, n)
                 .putInts(timer, n).putInts(vitality, n).putInts(marks, n).putBytes(playedFrom, n)
-                .putBooleans(doomedOffBoard, n)
+                .putBooleans(doomedOffBoard, n).putBooleans(faceDown, n)
                 .putInts(counter, n).putInts(infusions, n).putInts(addedCategories, n)
                 .putInts(bankedCharges, n).putInts(pendingStatuses, n).putInts(basePower, n);
         for (int id = 0; id < n; id++) {

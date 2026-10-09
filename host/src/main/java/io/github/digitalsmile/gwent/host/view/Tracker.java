@@ -3,6 +3,7 @@ package io.github.digitalsmile.gwent.host.view;
 import io.github.digitalsmile.gwent.rules.event.Event;
 import io.github.digitalsmile.gwent.rules.event.Event.CardCreated;
 import io.github.digitalsmile.gwent.rules.event.Event.CardDrawn;
+import io.github.digitalsmile.gwent.rules.event.Event.CardFlipped;
 import io.github.digitalsmile.gwent.rules.event.Event.CardMoved;
 import io.github.digitalsmile.gwent.rules.event.Event.CardPlayed;
 import io.github.digitalsmile.gwent.rules.event.Event.CardPutInDeck;
@@ -11,6 +12,7 @@ import io.github.digitalsmile.gwent.rules.event.Event.CardSpawned;
 import io.github.digitalsmile.gwent.rules.event.Event.CardSummoned;
 import io.github.digitalsmile.gwent.rules.event.Event.CardTransformed;
 import io.github.digitalsmile.gwent.rules.event.Event.DeckShuffled;
+import io.github.digitalsmile.gwent.rules.event.Event.FacedDown;
 import io.github.digitalsmile.gwent.rules.event.Event.MulliganSwapped;
 import io.github.digitalsmile.gwent.rules.event.Event.ShuffledIntoDeck;
 import io.github.digitalsmile.gwent.rules.event.Event.SpecialPlayed;
@@ -25,13 +27,15 @@ import java.util.Optional;
 /// Follows every instance's [Place], holder and card from the events alone, so the redactor knows
 /// at each event, not only after the whole action, who may see a card (ADR 0093). Built from the
 /// match's state before the start; [#verify(GameState)] compares it with the real state, which the
-/// sim does after every action.
+/// sim does after every action. A face-down card (`Ambush`, ADR 0111) is public where it lies but
+/// known only to its holder until it flips or leaves the rows.
 final class Tracker {
 
     private Place[] place;
     private int[] side;
     private int[] card;
     private boolean[] revealed;
+    private boolean[] faceDown;
     private int count;
 
     /// Every instance where it is in `initial`, a state as `GameState.create` makes it.
@@ -41,6 +45,7 @@ final class Tracker {
         side = new int[place.length];
         card = new int[place.length];
         revealed = new boolean[place.length];
+        faceDown = new boolean[place.length];
         for (int id = 0; id < count; id++) {
             place[id] = Place.of(initial.zoneOf(id));
             side[id] = initial.sideOf(id);
@@ -56,11 +61,11 @@ final class Tracker {
         return card[id];
     }
 
-    /// Whether `viewer` may know which card `id` is: public cards, the viewer's own hand, revealed
-    /// cards that stayed where they were revealed.
+    /// Whether `viewer` may know which card `id` is: public cards (a face-down one only to its holder),
+    /// the viewer's own hand, revealed cards that stayed where they were revealed.
     boolean visible(Viewer viewer, int id) {
         return switch (place[id]) {
-            case PUBLIC -> true;
+            case PUBLIC -> !faceDown[id] || viewer.is(side[id]);
             case HAND -> revealed[id] || viewer.is(side[id]);
             case DECK -> revealed[id];
         };
@@ -87,7 +92,15 @@ final class Tracker {
                 put(id, Place.PUBLIC, player, shuffled);
                 card[id] = cardId;
             }
-            case CardMoved(int id, _, _, int toSide, Zone to, _) -> put(id, Place.of(to), toSide, shuffled);
+            case CardMoved(int id, _, _, int toSide, Zone to, _) -> {
+                faceDown[id] &= to.isRow();
+                put(id, Place.of(to), toSide, shuffled);
+            }
+            case FacedDown(int id) -> faceDown[id] = true;
+            case CardFlipped(int id, int cardId) -> {
+                faceDown[id] = false;
+                card[id] = cardId;
+            }
             case ShuffledIntoDeck(int id, int owner) -> put(id, Place.DECK, owner, shuffled);
             case CardPutInDeck(int id, int owner, _, _) -> put(id, Place.DECK, owner, shuffled);
             case CardSpawned(int id, int cardId, int at, _, _) -> create(id, cardId, Place.PUBLIC, at, shuffled);
@@ -131,6 +144,11 @@ final class Tracker {
                         + card[id] + "), in the state " + zone + " of " + state.sideOf(id) + " (card "
                         + state.def(id).id() + ")");
             }
+            if (faceDown[id] != state.faceDown(id) || (faceDown[id] && side[id] != state.sideOf(id))) {
+                return Optional.of("instance " + id + " followed " + (faceDown[id] ? "face down" : "face up")
+                        + " on side " + side[id] + ", in the state " + (state.faceDown(id) ? "face down" : "face up")
+                        + " on side " + state.sideOf(id));
+            }
         }
         return Optional.empty();
     }
@@ -145,6 +163,7 @@ final class Tracker {
             side = Arrays.copyOf(side, capacity);
             card = Arrays.copyOf(card, capacity);
             revealed = Arrays.copyOf(revealed, capacity);
+            faceDown = Arrays.copyOf(faceDown, capacity);
         }
         count++;
         place[id] = Place.PUBLIC;

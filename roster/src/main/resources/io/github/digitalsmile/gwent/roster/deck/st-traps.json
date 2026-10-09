@@ -1,0 +1,162 @@
+{
+  "id": "st-traps",
+  "faction": "scoiatael",
+  "name": {
+    "en": "Hidden Snares",
+    "ru": "Скрытые силки"
+  },
+  "plan": "adaptive",
+  "habits": [
+    {
+      "text": "A trap before every pass",
+      "leans": [
+        {
+          "move": "play",
+          "category": [
+            "Trap"
+          ],
+          "weight": 0.3
+        },
+        {
+          "move": "order",
+          "keyword": [
+            "spring"
+          ],
+          "weight": 0.1
+        }
+      ]
+    },
+    {
+      "text": "Weak traps as decoys",
+      "leans": [
+        {
+          "move": "play",
+          "category": [
+            "Trap"
+          ],
+          "color": "bronze",
+          "rounds": [
+            1
+          ],
+          "weight": 0.2
+        },
+        {
+          "move": "play",
+          "category": [
+            "Trap"
+          ],
+          "color": "gold",
+          "rounds": [
+            1
+          ],
+          "weight": -0.2
+        }
+      ]
+    }
+  ],
+  "leader": {
+    "card": 200166,
+    "name": "Precision Strike"
+  },
+  "stratagem": {
+    "card": 202140,
+    "name": "Tactical Advantage"
+  },
+  "cards": [
+    {
+      "card": 201645,
+      "copies": 2,
+      "name": "Crushing Trap"
+    },
+    {
+      "card": 143301,
+      "copies": 2,
+      "name": "Incinerating Trap"
+    },
+    {
+      "card": 201638,
+      "copies": 2,
+      "name": "Elven Scout"
+    },
+    {
+      "card": 142302,
+      "copies": 2,
+      "name": "Vrihedd Brigade"
+    },
+    {
+      "card": 142303,
+      "copies": 2,
+      "name": "Vrihedd Officer"
+    },
+    {
+      "card": 142314,
+      "copies": 2,
+      "name": "Dol Blathanna Bowman"
+    },
+    {
+      "card": 142310,
+      "copies": 2,
+      "name": "Dol Blathanna Archer"
+    },
+    {
+      "card": 142313,
+      "copies": 2,
+      "name": "Elven Wardancer"
+    },
+    {
+      "card": 143201,
+      "copies": 1,
+      "name": "Serpent Trap"
+    },
+    {
+      "card": 200228,
+      "copies": 1,
+      "name": "Pitfall Trap"
+    },
+    {
+      "card": 201653,
+      "copies": 1,
+      "name": "Mahakam Horn"
+    },
+    {
+      "card": 142103,
+      "copies": 1,
+      "name": "Iorveth"
+    },
+    {
+      "card": 201611,
+      "copies": 1,
+      "name": "Iorveth's Gambit"
+    },
+    {
+      "card": 202885,
+      "copies": 1,
+      "name": "Eldain"
+    },
+    {
+      "card": 142102,
+      "copies": 1,
+      "name": "Isengrim Faoiltiarna"
+    },
+    {
+      "card": 142203,
+      "copies": 1,
+      "name": "Yaevinn"
+    },
+    {
+      "card": 142204,
+      "copies": 1,
+      "name": "Toruviel"
+    },
+    {
+      "card": 142210,
+      "copies": 1,
+      "name": "Malena"
+    },
+    {
+      "card": 142202,
+      "copies": 1,
+      "name": "Ida Emean aep Sivney"
+    }
+  ]
+}

@@ -15,7 +15,10 @@ public enum RowEffect {
     /// Split 3 damage randomly between the units on the row.
     CATACLYSM,
     /// When the duration runs out, damage all units on the row by 3.
-    DRAGONS_DREAM;
+    DRAGONS_DREAM,
+    /// Give a random unit on the row Bleeding (2); a unit already Bleeding is damaged by 2 instead
+    /// (ADR 0111).
+    BLOOD_MOON;
 
     /// Damage this effect is still expected to deal to a row of `units` units over `turns` more
     /// ticks (no unit dies, nothing is boosted): the AI's estimate of its threat.
@@ -24,7 +27,7 @@ public enum RowEffect {
             return 0;
         }
         return switch (this) {
-            case FROST, FOG -> 2 * turns;
+            case FROST, FOG, BLOOD_MOON -> 2 * turns;
             case RAIN -> Math.min(2, units) * turns;
             case STORM -> units * turns;
             case CATACLYSM -> 3 * turns;
