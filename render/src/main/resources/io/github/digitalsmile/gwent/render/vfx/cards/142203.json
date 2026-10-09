@@ -1,0 +1,13 @@
+{
+  "card": 142203,
+  "name": "Yaevinn",
+  "moments": {
+    "deploy": {
+      "coverage": "own",
+      "layers": [
+        {"type": "burst", "emitter": "sparks", "colour": [1.8, 2.0, 1.0], "count": 24, "lift": 0.08, "at": 0.1},
+        {"type": "track", "kind": "glow", "colour": [1.2, 2.3, 0.7], "strength": 1, "at": 0.1, "duration": 0.5}
+      ]
+    }
+  }
+}

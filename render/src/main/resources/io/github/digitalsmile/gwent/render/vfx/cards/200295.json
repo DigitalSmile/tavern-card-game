@@ -1,0 +1,15 @@
+{
+  "card": 200295,
+  "name": "Rotfiend",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "deathwish": {
+      "coverage": "own",
+      "flavor": "POISON",
+      "layers": [
+        {"type": "burst", "emitter": "droplets", "colour": [0.25, 0.5, 0.08], "count": 24, "lift": 0.05, "at": 0.05},
+        {"type": "shake", "amplitude": 0.012, "at": 0.05, "duration": 0.2}
+      ]
+    }
+  }
+}

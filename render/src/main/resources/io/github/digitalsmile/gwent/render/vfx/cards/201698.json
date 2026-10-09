@@ -1,0 +1,14 @@
+{
+  "card": 201698,
+  "name": "Ozzrel",
+  "moments": {
+    "deploy": {
+      "coverage": "own",
+      "layers": [
+        {"type": "burst", "emitter": "ash", "count": 30, "lift": 0.05, "at": 0.1},
+        {"type": "track", "kind": "glow", "colour": [1.4, 0.25, 0.2], "strength": 0.9, "at": 0.1, "duration": 0.6},
+        {"type": "light", "colour": [1.4, 0.3, 0.25], "radius": 1.6, "lift": 0.4, "at": 0.1, "duration": 0.5}
+      ]
+    }
+  }
+}

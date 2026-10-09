@@ -1,0 +1,14 @@
+{
+  "card": 200161,
+  "name": "Reckless Flurry",
+  "moments": {
+    "leader": {
+      "coverage": "own",
+      "layers": [
+        {"type": "burst", "emitter": "sparks", "colour": [1.4, 1.5, 1.7], "count": 48, "lift": 0.08, "at": 0.2},
+        {"type": "shake", "amplitude": 0.02, "at": 0.2, "duration": 0.3},
+        {"type": "track", "kind": "sweep", "colour": [0.9, 1.8, 2.8], "strength": 1, "at": 0.2, "duration": 0.5}
+      ]
+    }
+  }
+}

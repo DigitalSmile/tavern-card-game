@@ -1,0 +1,14 @@
+{
+  "card": 201599,
+  "name": "Werecat",
+  "moments": {
+    "deploy": {
+      "coverage": "own",
+      "layers": [
+        {"type": "burst", "emitter": "sparks", "colour": [2.4, 0.6, 0.4], "count": 30, "lift": 0.08, "at": 0.1},
+        {"type": "track", "kind": "flash", "colour": [2.0, 0.4, 0.3], "strength": 1, "at": 0.1, "duration": 0.12}
+      ]
+    },
+    "deathwish": {"coverage": "class"}
+  }
+}

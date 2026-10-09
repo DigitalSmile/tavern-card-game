@@ -1,0 +1,13 @@
+{
+  "card": 132409,
+  "name": "Hideous Feast",
+  "moments": {
+    "deploy": {
+      "coverage": "own",
+      "layers": [
+        {"type": "burst", "emitter": "droplets", "colour": [0.55, 0.03, 0.07], "count": 24, "lift": 0.03, "at": 0.05},
+        {"type": "track", "kind": "glow", "colour": [2.0, 0.2, 0.2], "strength": 1, "at": 0.0, "duration": 0.4}
+      ]
+    }
+  }
+}

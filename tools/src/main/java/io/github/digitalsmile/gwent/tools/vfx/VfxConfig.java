@@ -19,7 +19,7 @@ public record VfxConfig(Optional<Path> entries, Path data, Pool pool, boolean st
 
     /// The cards a report covers.
     public enum Pool {
-        /// The two starter decks: leaders, stratagems and cards (M5's exit criterion).
+        /// The five starter decks: leaders, stratagems and cards (M5's exit criterion, expansion slice 5d).
         STARTER,
         /// Every scripted card of the dump.
         SCRIPTED
@@ -54,7 +54,7 @@ public record VfxConfig(Optional<Path> entries, Path data, Pool pool, boolean st
                   --entries <dir>  the entries' directory (default: the game's bundled entries)
                   --data <file>    gwent.one dump (default: $GWENT_DATA, else -Dgwent.data, else
                                    ./data.json)
-                  --pool <name>    starter (both starter decks, default) or scripted (every
+                  --pool <name>    starter (the five starter decks, default) or scripted (every
                                    scripted card)
                   --strict         a todo in the pool is an error too
                 """;

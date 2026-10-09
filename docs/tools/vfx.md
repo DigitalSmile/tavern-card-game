@@ -1,6 +1,6 @@
 # VFX entries and their coverage
 
-Design: [ADR 0070](../adr/0070-m5-slice-6a-per-card-effect-entries.md), [design system 6.5](../design/gwent-design-system.md).
+Design: [ADR 0070](../adr/0070-m5-slice-6a-per-card-effect-entries.md), [ADR 0139](../adr/0139-expansion-slice-5d-the-new-starters-effect-entries.md) (the five starters), [design system 6.5](../design/gwent-design-system.md).
 
 Every card can carry an effect entry of its own: one JSON file per card, `<cardId>.json`, in `render/src/main/resources/io/github/digitalsmile/gwent/render/vfx/cards/`, listed in `index.txt` there. An entry names the card's ability moments (`deploy`, `order`, `deathwish`, `tick`, `leader`). Each moment is one of:
 
@@ -20,7 +20,7 @@ export JAVA_HOME=~/.jdks/corretto-25.0.4.1
 |---|---|---|
 | `--entries <dir>` | the bundled entries | entries' directory, e.g. a working tree being edited |
 | `--data <file>` | `$GWENT_DATA`, `-Dgwent.data`, `./data.json` | gwent.one dump |
-| `--pool <name>` | `starter` | `starter` (the first release's two starter decks, leaders and stratagem; the expansion's starters join with their entries, ADR 0109) or `scripted` |
+| `--pool <name>` | `starter` | `starter` (the five starter decks, leaders and stratagem, ADR 0139) or `scripted` |
 | `--strict` | off | a todo in the pool is an error |
 
 The report gives:

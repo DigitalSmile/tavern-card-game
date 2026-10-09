@@ -1,0 +1,8 @@
+{
+  "card": 132301,
+  "name": "Foglet",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "deathwish": {"coverage": "class"}
+  }
+}

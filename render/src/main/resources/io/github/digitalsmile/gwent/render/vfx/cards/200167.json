@@ -1,0 +1,13 @@
+{
+  "card": 200167,
+  "name": "Guerilla Tactics",
+  "moments": {
+    "leader": {
+      "coverage": "own",
+      "layers": [
+        {"type": "burst", "emitter": "motes", "colour": [1.2, 2.3, 0.7], "count": 40, "life": [0.8, 1.2], "lift": 0.05, "at": 0.2},
+        {"type": "track", "kind": "sweep", "colour": [1.2, 2.3, 0.7], "strength": 1, "at": 0.2, "duration": 0.5}
+      ]
+    }
+  }
+}

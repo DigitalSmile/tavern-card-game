@@ -1,0 +1,14 @@
+{
+  "card": 142308,
+  "name": "Waylay",
+  "moments": {
+    "deploy": {
+      "coverage": "own",
+      "layers": [
+        {"type": "burst", "emitter": "sparks", "colour": [1.4, 1.5, 1.7], "count": 20, "lift": 0.08, "at": 0.05},
+        {"type": "track", "kind": "flash", "colour": [1.4, 1.5, 1.7], "strength": 1, "at": 0.05, "duration": 0.12},
+        {"type": "burst", "emitter": "motes", "colour": [1.2, 2.3, 0.7], "count": 20, "life": [0.6, 0.9], "lift": 0.05, "at": 0.05}
+      ]
+    }
+  }
+}

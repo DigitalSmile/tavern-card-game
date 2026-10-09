@@ -1,0 +1,8 @@
+{
+  "card": 152210,
+  "name": "Savage Bear",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {"coverage": "class"}
+  }
+}

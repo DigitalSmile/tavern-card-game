@@ -1,0 +1,8 @@
+{
+  "card": 113313,
+  "name": "An Craite Warcrier",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "tick": {"coverage": "class"}
+  }
+}

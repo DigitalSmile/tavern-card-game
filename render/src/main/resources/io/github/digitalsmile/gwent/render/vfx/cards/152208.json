@@ -1,0 +1,13 @@
+{
+  "card": 152208,
+  "name": "Jutta an Dimun",
+  "moments": {
+    "deploy": {
+      "coverage": "own",
+      "layers": [
+        {"type": "burst", "emitter": "ring", "colour": [1.4, 1.5, 1.7], "count": 48, "lift": 0.01, "at": 0.1},
+        {"type": "track", "kind": "glow", "colour": [1.4, 1.8, 2.4], "strength": 1, "at": 0.1, "duration": 0.5}
+      ]
+    }
+  }
+}

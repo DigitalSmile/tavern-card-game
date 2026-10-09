@@ -1,6 +1,11 @@
 package io.github.digitalsmile.gwent.tools.vfx;
 
 import io.github.digitalsmile.gwent.cards.data.DataFile;
+import io.github.digitalsmile.gwent.cards.starter.StarterDecks;
+import io.github.digitalsmile.gwent.render.vfx.card.CardEffects;
+import io.github.digitalsmile.gwent.render.vfx.card.CardMoment;
+import io.github.digitalsmile.gwent.render.vfx.card.Coverage;
+import io.github.digitalsmile.gwent.render.vfx.card.MomentEntry;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -14,6 +19,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// The report on the real dump (ADR 0017: the card tests need `data.json`).
@@ -26,9 +32,23 @@ class VfxRunTest {
                 new PrintStream(out, true, StandardCharsets.UTF_8)).run();
         var log = out.toString(StandardCharsets.UTF_8);
         assertEquals(0, exit, log);
-        assertTrue(log.contains("Pool starter: 40 cards"), log);
+        assertTrue(log.contains("Pool starter: 100 cards, 125 moments"), log);
         assertTrue(log.contains("todo 0\n"), log);
+        for (var deck : StarterDecks.all()) {
+            assertTrue(log.contains("%-16s own".formatted(deck.faction())), deck.faction() + ": " + log);
+        }
+        assertFalse(log.contains("Todo ("), log);
         assertTrue(log.contains("No errors."), log);
+    }
+
+    @Test
+    void everyStartersLeaderPlaysAnEffectOfItsOwn() {
+        var effects = CardEffects.bundled();
+        for (var deck : StarterDecks.all()) {
+            int leader = deck.list().leaderId();
+            var coverage = effects.entry(leader).flatMap(entry -> entry.moment(CardMoment.LEADER)).map(MomentEntry::coverage);
+            assertEquals(Optional.of(Coverage.OWN), coverage, deck.name());
+        }
     }
 
     @Test
@@ -42,7 +62,7 @@ class VfxRunTest {
         var log = out.toString(StandardCharsets.UTF_8);
         assertEquals(VfxRun.ERRORS_EXIT, exit, log);
         assertTrue(log.contains("201622 Kaedweni Knight: order"), "the knight has no Order: " + log);
-        assertTrue(log.contains("Todo (54)"), log);
+        assertTrue(log.contains("Todo (124)"), log);
     }
 
     @Test

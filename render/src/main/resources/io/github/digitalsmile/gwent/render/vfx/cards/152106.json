@@ -1,0 +1,14 @@
+{
+  "card": 152106,
+  "name": "Madman Lugos",
+  "moments": {
+    "deploy": {
+      "coverage": "own",
+      "flavor": "FIRE",
+      "layers": [
+        {"type": "burst", "emitter": "embers", "count": 30, "lift": 0.05, "at": 0.05},
+        {"type": "track", "kind": "glow", "colour": [2.8, 1.0, 0.25], "strength": 1, "at": 0.05, "duration": 0.6}
+      ]
+    }
+  }
+}

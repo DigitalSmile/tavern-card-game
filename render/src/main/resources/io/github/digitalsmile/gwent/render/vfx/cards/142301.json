@@ -1,0 +1,7 @@
+{
+  "card": 142301,
+  "name": "Hawker Healer",
+  "moments": {
+    "deploy": {"coverage": "class"}
+  }
+}

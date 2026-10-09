@@ -1,0 +1,14 @@
+{
+  "card": 142210,
+  "name": "Malena",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "order": {
+      "coverage": "own",
+      "layers": [
+        {"type": "track", "kind": "sweep", "colour": [1.2, 2.3, 0.7], "strength": 1, "at": 0.0, "duration": 0.4},
+        {"type": "burst", "emitter": "motes", "colour": [1.2, 2.3, 0.7], "count": 24, "life": [0.6, 0.9], "lift": 0.05, "at": 0.05}
+      ]
+    }
+  }
+}

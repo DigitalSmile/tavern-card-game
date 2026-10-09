@@ -1,0 +1,8 @@
+{
+  "card": 201700,
+  "name": "Bridge Troll",
+  "moments": {
+    "deploy": {"coverage": "class"},
+    "deathwish": {"coverage": "class"}
+  }
+}

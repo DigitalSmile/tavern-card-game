@@ -1,0 +1,14 @@
+{
+  "card": 132216,
+  "name": "Toad Prince",
+  "moments": {
+    "deploy": {
+      "coverage": "own",
+      "flavor": "POISON",
+      "layers": [
+        {"type": "burst", "emitter": "droplets", "colour": [0.3, 0.55, 0.12], "count": 24, "lift": 0.03, "at": 0.1},
+        {"type": "track", "kind": "glow", "colour": [0.6, 1.6, 0.4], "strength": 1, "at": 0.1, "duration": 0.5}
+      ]
+    }
+  }
+}

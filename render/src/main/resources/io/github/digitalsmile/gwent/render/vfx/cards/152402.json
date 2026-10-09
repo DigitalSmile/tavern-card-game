@@ -1,0 +1,16 @@
+{
+  "card": 152402,
+  "name": "Hemdall",
+  "moments": {
+    "deploy": {
+      "coverage": "own",
+      "flavor": "LIGHTNING",
+      "layers": [
+        {"type": "burst", "emitter": "ring", "colour": [1.6, 1.9, 3.2], "count": 64, "lift": 0.01, "at": 0.1},
+        {"type": "track", "kind": "flash", "colour": [1.6, 1.9, 3.2], "strength": 1, "at": 0.1, "duration": 0.15},
+        {"type": "light", "colour": [1.6, 1.9, 3.2], "radius": 2.2, "lift": 0.5, "at": 0.1, "duration": 0.5},
+        {"type": "shake", "amplitude": 0.025, "at": 0.1, "duration": 0.25}
+      ]
+    }
+  }
+}

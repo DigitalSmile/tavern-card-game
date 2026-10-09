@@ -1,0 +1,13 @@
+{
+  "card": 132203,
+  "name": "Abaya",
+  "moments": {
+    "deploy": {
+      "coverage": "own",
+      "layers": [
+        {"type": "burst", "emitter": "motes", "colour": [0.8, 2.2, 1.2], "count": 30, "life": [0.8, 1.2], "lift": 0.05, "at": 0.1},
+        {"type": "track", "kind": "glow", "colour": [0.5, 1.4, 0.7], "strength": 1, "at": 0.1, "duration": 0.6}
+      ]
+    }
+  }
+}

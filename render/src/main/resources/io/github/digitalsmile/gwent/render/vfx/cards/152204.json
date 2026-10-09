@@ -1,0 +1,14 @@
+{
+  "card": 152204,
+  "name": "Donar an Hindar",
+  "moments": {
+    "deploy": {
+      "coverage": "own",
+      "layers": [
+        {"type": "track", "kind": "flash", "colour": [1.4, 1.5, 1.7], "strength": 1, "at": 0.1, "duration": 0.12},
+        {"type": "light", "colour": [1.3, 1.4, 1.6], "radius": 1.6, "lift": 0.4, "at": 0.1, "duration": 0.4},
+        {"type": "burst", "emitter": "sparks", "colour": [1.4, 1.5, 1.7], "count": 24, "lift": 0.08, "at": 0.1}
+      ]
+    }
+  }
+}
