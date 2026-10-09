@@ -1002,6 +1002,17 @@ public sealed interface Effect extends QueuedEffect {
         }
     }
 
+    /// Moves a board card `delta` positions to the right on its row (negative: to the left), stopping
+    /// at the row's ends ("move self to the rightmost position on this row", ADR 0112). The card stays
+    /// on its row: no row move, no `UNIT_MOVED`.
+    record MoveInRow(int source, int target, int delta) implements Effect {
+
+        @Override
+        public long stableHash() {
+            return hash(72, source, target, delta);
+        }
+    }
+
     private static int[] concat(int[] values, String text) {
         var all = Arrays.copyOf(values, values.length + 1 + text.length());
         all[values.length] = text.length();

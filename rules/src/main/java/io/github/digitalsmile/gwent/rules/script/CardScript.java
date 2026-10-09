@@ -59,6 +59,8 @@ import java.util.TreeMap;
 /// @param ambush        `Ambush`: the card is played face down; its conditions are reactions that flip
 ///                      it (`EffectContext.flip`), its Spring is an Order usable while it is face down
 ///                      (ADR 0111)
+/// @param bleedsInstead "Whenever this unit is damaged by other non-status abilities, gain Bleeding for the
+///                      same duration instead" (Sigvald, ADR 0112)
 public record CardScript(
         int statuses,
         boolean disloyal,
@@ -86,7 +88,8 @@ public record CardScript(
         Optional<Availability> patience,
         boolean fixedPower,
         boolean powerIsArmor,
-        boolean ambush) {
+        boolean ambush,
+        boolean bleedsInstead) {
 
     /// Most Grace abilities one card may have (they are marked as bits in the state).
     public static final int MAX_GRACES = 8;
@@ -237,6 +240,7 @@ public record CardScript(
         private boolean fixedPower;
         private boolean powerIsArmor;
         private boolean ambush;
+        private boolean bleedsInstead;
 
         private Builder() {
         }
@@ -412,6 +416,15 @@ public record CardScript(
             return this;
         }
 
+        /// "Whenever this unit is damaged by other non-status abilities, gain Bleeding for the same duration
+        /// instead": damage that would take power from the unit on the board, dealt by another card's ability
+        /// (not by nobody: Bleeding, row effects), gives it that many turns of Bleeding instead. A Shield and
+        /// armor work as before; a Locked unit is damaged (ADR 0112).
+        public Builder bleedsInstead() {
+            bleedsInstead = true;
+            return this;
+        }
+
         /// Registers continuation `step`; queue it from an ability with `ctx.then(step)`.
         public Builder step(int step, Ability ability) {
             if (steps.putIfAbsent(step, ability) != null) {
@@ -444,7 +457,7 @@ public record CardScript(
                     Optional.ofNullable(roundStart), Optional.ofNullable(gameStart), Optional.ofNullable(topOfDeck), Optional.ofNullable(roundEnd),
                     Optional.ofNullable(startPlacement),
                     flanking, steps, zoneReactions, Optional.ofNullable(patience), fixedPower, powerIsArmor,
-                    ambush);
+                    ambush, bleedsInstead);
         }
     }
 }

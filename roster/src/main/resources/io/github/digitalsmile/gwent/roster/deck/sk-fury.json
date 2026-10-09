@@ -1,0 +1,148 @@
+{
+  "id": "sk-fury",
+  "faction": "skellige",
+  "name": {
+    "en": "The Patricide's Wrath",
+    "ru": "Гнев отцеубийцы"
+  },
+  "plan": "cards-first",
+  "habits": [
+    {
+      "text": "Charges early",
+      "leans": [
+        {
+          "move": "leader",
+          "rounds": [
+            1,
+            2
+          ],
+          "weight": 0.3
+        },
+        {
+          "move": "play",
+          "keyword": [
+            "bloodthirst"
+          ],
+          "weight": 0.1
+        }
+      ]
+    },
+    {
+      "text": "Arnjolf as finisher with last say",
+      "leans": [
+        {
+          "move": "leader",
+          "rounds": [
+            3
+          ],
+          "weight": -0.2
+        }
+      ]
+    }
+  ],
+  "leader": {
+    "card": 202119,
+    "name": "Patricidal Fury"
+  },
+  "stratagem": {
+    "card": 202140,
+    "name": "Tactical Advantage"
+  },
+  "cards": [
+    {
+      "card": 152301,
+      "copies": 2,
+      "name": "Svalblod Ravager"
+    },
+    {
+      "card": 113313,
+      "copies": 2,
+      "name": "An Craite Warcrier"
+    },
+    {
+      "card": 152315,
+      "copies": 2,
+      "name": "Brokvar Archer"
+    },
+    {
+      "card": 152316,
+      "copies": 2,
+      "name": "Gutting Slash"
+    },
+    {
+      "card": 152306,
+      "copies": 2,
+      "name": "Dimun Pirate Captain"
+    },
+    {
+      "card": 152312,
+      "copies": 2,
+      "name": "Tuirseach Axeman"
+    },
+    {
+      "card": 200036,
+      "copies": 2,
+      "name": "Drummond Warmonger"
+    },
+    {
+      "card": 202288,
+      "copies": 2,
+      "name": "Disgraced Brawler"
+    },
+    {
+      "card": 201578,
+      "copies": 2,
+      "name": "An Craite Marauder"
+    },
+    {
+      "card": 202110,
+      "copies": 1,
+      "name": "Dagur Two Blades"
+    },
+    {
+      "card": 152106,
+      "copies": 1,
+      "name": "Madman Lugos"
+    },
+    {
+      "card": 152204,
+      "copies": 1,
+      "name": "Donar an Hindar"
+    },
+    {
+      "card": 152203,
+      "copies": 1,
+      "name": "Djenge Frett"
+    },
+    {
+      "card": 152202,
+      "copies": 1,
+      "name": "Champion's Charge"
+    },
+    {
+      "card": 200104,
+      "copies": 1,
+      "name": "Ulfhedinn"
+    },
+    {
+      "card": 152109,
+      "copies": 1,
+      "name": "Wild Boar of the Sea"
+    },
+    {
+      "card": 152402,
+      "copies": 1,
+      "name": "Hemdall"
+    },
+    {
+      "card": 152201,
+      "copies": 1,
+      "name": "Blueboy Lugos"
+    },
+    {
+      "card": 202883,
+      "copies": 1,
+      "name": "Eist Tuirseach"
+    }
+  ]
+}

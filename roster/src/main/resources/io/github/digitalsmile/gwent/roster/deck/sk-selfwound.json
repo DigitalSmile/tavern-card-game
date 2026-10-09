@@ -1,0 +1,139 @@
+{
+  "id": "sk-selfwound",
+  "faction": "skellige",
+  "name": {
+    "en": "Blood of Svalblod",
+    "ru": "Кровь Свальблода"
+  },
+  "plan": "r1-cheap-long-r3",
+  "habits": [
+    {
+      "text": "Wound own units for payoffs",
+      "leans": [
+        {
+          "move": "target-ally",
+          "keyword": [
+            "berserk"
+          ],
+          "weight": 0.3
+        },
+        {
+          "move": "order",
+          "category": [
+            "Cultist"
+          ],
+          "weight": 0.1
+        }
+      ]
+    },
+    {
+      "text": "Count toward the Bear Abomination",
+      "leans": [
+        {
+          "move": "leader",
+          "weight": 0.2
+        }
+      ]
+    }
+  ],
+  "leader": {
+    "card": 202189,
+    "name": "Ursine Ritual"
+  },
+  "stratagem": {
+    "card": 202140,
+    "name": "Tactical Advantage"
+  },
+  "cards": [
+    {
+      "card": 202286,
+      "copies": 2,
+      "name": "Svalblod Fanatic"
+    },
+    {
+      "card": 152302,
+      "copies": 2,
+      "name": "Svalblod Butcher"
+    },
+    {
+      "card": 202285,
+      "copies": 2,
+      "name": "Svalblod Cultist"
+    },
+    {
+      "card": 202284,
+      "copies": 2,
+      "name": "Svalblod Priest"
+    },
+    {
+      "card": 152406,
+      "copies": 2,
+      "name": "Raging Bear"
+    },
+    {
+      "card": 152307,
+      "copies": 2,
+      "name": "Drummond Queensguard"
+    },
+    {
+      "card": 200046,
+      "copies": 2,
+      "name": "Tuirseach Veteran"
+    },
+    {
+      "card": 200149,
+      "copies": 2,
+      "name": "Heymaey Protector"
+    },
+    {
+      "card": 202287,
+      "copies": 2,
+      "name": "Primal Savagery"
+    },
+    {
+      "card": 202277,
+      "copies": 1,
+      "name": "Knut the Callous"
+    },
+    {
+      "card": 202278,
+      "copies": 1,
+      "name": "Svalblod Totem"
+    },
+    {
+      "card": 202279,
+      "copies": 1,
+      "name": "Artis"
+    },
+    {
+      "card": 202280,
+      "copies": 1,
+      "name": "Vildkaarl"
+    },
+    {
+      "card": 202281,
+      "copies": 1,
+      "name": "Arnvald"
+    },
+    {
+      "card": 202282,
+      "copies": 1,
+      "name": "Sigvald"
+    },
+    {
+      "card": 200103,
+      "copies": 1,
+      "name": "Olaf"
+    },
+    {
+      "card": 203096,
+      "copies": 1,
+      "name": "Cerys: Fearless"
+    },
+    {
+      "card": 201644,
+      "copies": 1,
+      "name": "Yoana"
+    }
+  ]
+}

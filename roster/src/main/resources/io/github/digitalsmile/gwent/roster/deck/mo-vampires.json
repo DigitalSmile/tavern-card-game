@@ -1,0 +1,152 @@
+{
+  "id": "mo-vampires",
+  "faction": "monsters",
+  "name": {
+    "en": "Crimson Thirst",
+    "ru": "Багровая жажда"
+  },
+  "plan": "r1-cheap-long-r3",
+  "habits": [
+    {
+      "text": "Bleeding on the tallest enemy",
+      "leans": [
+        {
+          "move": "play",
+          "keyword": [
+            "bleeding"
+          ],
+          "weight": 0.3
+        },
+        {
+          "move": "order",
+          "keyword": [
+            "bleeding"
+          ],
+          "weight": 0.2
+        },
+        {
+          "move": "leader",
+          "weight": 0.2
+        }
+      ]
+    },
+    {
+      "text": "Prefers long Rounds",
+      "leans": [
+        {
+          "move": "pass",
+          "rounds": [
+            2,
+            3
+          ],
+          "weight": -0.2
+        }
+      ]
+    }
+  ],
+  "leader": {
+    "card": 202185,
+    "name": "Blood Scent"
+  },
+  "stratagem": {
+    "card": 202140,
+    "name": "Tactical Advantage"
+  },
+  "cards": [
+    {
+      "card": 202234,
+      "copies": 2,
+      "name": "Bruxa"
+    },
+    {
+      "card": 202224,
+      "copies": 2,
+      "name": "Garkain"
+    },
+    {
+      "card": 202231,
+      "copies": 2,
+      "name": "Plumard"
+    },
+    {
+      "card": 202230,
+      "copies": 2,
+      "name": "Alp"
+    },
+    {
+      "card": 202233,
+      "copies": 2,
+      "name": "Nekurat"
+    },
+    {
+      "card": 202229,
+      "copies": 2,
+      "name": "Fleder"
+    },
+    {
+      "card": 202228,
+      "copies": 2,
+      "name": "Feast of Blood"
+    },
+    {
+      "card": 132220,
+      "copies": 1,
+      "name": "Katakan"
+    },
+    {
+      "card": 202221,
+      "copies": 1,
+      "name": "Queen of the Night"
+    },
+    {
+      "card": 202222,
+      "copies": 1,
+      "name": "Orianna"
+    },
+    {
+      "card": 202223,
+      "copies": 1,
+      "name": "Protofleder"
+    },
+    {
+      "card": 202226,
+      "copies": 1,
+      "name": "Gael"
+    },
+    {
+      "card": 202190,
+      "copies": 1,
+      "name": "Crimson Curse"
+    },
+    {
+      "card": 202291,
+      "copies": 1,
+      "name": "Dettlaff: Higher Vampire"
+    },
+    {
+      "card": 202888,
+      "copies": 1,
+      "name": "Dettlaff van der Eretein"
+    },
+    {
+      "card": 202889,
+      "copies": 1,
+      "name": "Unseen Elder"
+    },
+    {
+      "card": 203099,
+      "copies": 1,
+      "name": "Regis: Reborn"
+    },
+    {
+      "card": 201657,
+      "copies": 1,
+      "name": "Parasite"
+    },
+    {
+      "card": 132409,
+      "copies": 1,
+      "name": "Hideous Feast"
+    }
+  ]
+}

@@ -1,0 +1,152 @@
+{
+  "id": "st-elves",
+  "faction": "scoiatael",
+  "name": {
+    "en": "Elven Volley",
+    "ru": "Эльфийский залп"
+  },
+  "plan": "r1-all-in",
+  "habits": [
+    {
+      "text": "Go wide with elves",
+      "leans": [
+        {
+          "move": "play",
+          "category": [
+            "Elf"
+          ],
+          "color": "bronze",
+          "rounds": [
+            1
+          ],
+          "weight": 0.3
+        },
+        {
+          "move": "leader",
+          "weight": 0.2
+        }
+      ]
+    },
+    {
+      "text": "Mass payoffs last",
+      "leans": [
+        {
+          "move": "play",
+          "category": [
+            "Elf"
+          ],
+          "color": "gold",
+          "rounds": [
+            1
+          ],
+          "weight": -0.2
+        }
+      ]
+    }
+  ],
+  "leader": {
+    "card": 202115,
+    "name": "Deadeye Ambush"
+  },
+  "stratagem": {
+    "card": 202140,
+    "name": "Tactical Advantage"
+  },
+  "cards": [
+    {
+      "card": 142302,
+      "copies": 2,
+      "name": "Vrihedd Brigade"
+    },
+    {
+      "card": 142303,
+      "copies": 2,
+      "name": "Vrihedd Officer"
+    },
+    {
+      "card": 201636,
+      "copies": 2,
+      "name": "Half-Elf Hunter"
+    },
+    {
+      "card": 142401,
+      "copies": 2,
+      "name": "Scoia'tael Neophyte"
+    },
+    {
+      "card": 142310,
+      "copies": 2,
+      "name": "Dol Blathanna Archer"
+    },
+    {
+      "card": 142309,
+      "copies": 2,
+      "name": "Vrihedd Vanguard"
+    },
+    {
+      "card": 142313,
+      "copies": 2,
+      "name": "Elven Wardancer"
+    },
+    {
+      "card": 142308,
+      "copies": 2,
+      "name": "Waylay"
+    },
+    {
+      "card": 142102,
+      "copies": 1,
+      "name": "Isengrim Faoiltiarna"
+    },
+    {
+      "card": 142211,
+      "copies": 1,
+      "name": "Aelirenn"
+    },
+    {
+      "card": 142203,
+      "copies": 1,
+      "name": "Yaevinn"
+    },
+    {
+      "card": 142214,
+      "copies": 1,
+      "name": "Ele'yas"
+    },
+    {
+      "card": 142204,
+      "copies": 1,
+      "name": "Toruviel"
+    },
+    {
+      "card": 200030,
+      "copies": 1,
+      "name": "Milaen"
+    },
+    {
+      "card": 142202,
+      "copies": 1,
+      "name": "Ida Emean aep Sivney"
+    },
+    {
+      "card": 142206,
+      "copies": 1,
+      "name": "Ciaran aep Easnillen"
+    },
+    {
+      "card": 142107,
+      "copies": 1,
+      "name": "Ithlinne Aegli"
+    },
+    {
+      "card": 200209,
+      "copies": 1,
+      "name": "Saskia"
+    },
+    {
+      "card": 142108,
+      "copies": 1,
+      "name": "Schirrú"
+    }
+  ]
+}

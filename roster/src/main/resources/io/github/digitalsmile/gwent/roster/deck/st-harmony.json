@@ -1,0 +1,153 @@
+{
+  "id": "st-harmony",
+  "faction": "scoiatael",
+  "name": {
+    "en": "Grove in Harmony",
+    "ru": "Роща в гармонии"
+  },
+  "plan": "r1-cheap-long-r3",
+  "habits": [
+    {
+      "text": "A new category with each play",
+      "leans": [
+        {
+          "move": "play",
+          "keyword": [
+            "harmony"
+          ],
+          "rounds": [
+            1,
+            2
+          ],
+          "weight": 0.3
+        },
+        {
+          "move": "leader",
+          "rounds": [
+            1
+          ],
+          "weight": 0.2
+        },
+        {
+          "move": "play",
+          "category": [
+            "Gnome",
+            "Dragon",
+            "Beast",
+            "Human"
+          ],
+          "rounds": [
+            2,
+            3
+          ],
+          "weight": 0.1
+        }
+      ]
+    }
+  ],
+  "leader": {
+    "card": 202188,
+    "name": "Call of Harmony"
+  },
+  "stratagem": {
+    "card": 202140,
+    "name": "Tactical Advantage"
+  },
+  "cards": [
+    {
+      "card": 202267,
+      "copies": 1,
+      "name": "Sirssa"
+    },
+    {
+      "card": 202265,
+      "copies": 1,
+      "name": "Weeping Willow"
+    },
+    {
+      "card": 201676,
+      "copies": 1,
+      "name": "Pavko Gale"
+    },
+    {
+      "card": 202107,
+      "copies": 1,
+      "name": "Barnabas Beckenbauer"
+    },
+    {
+      "card": 202268,
+      "copies": 1,
+      "name": "Treant Boar"
+    },
+    {
+      "card": 202264,
+      "copies": 1,
+      "name": "The Great Oak"
+    },
+    {
+      "card": 142101,
+      "copies": 1,
+      "name": "Saesenthessis"
+    },
+    {
+      "card": 202263,
+      "copies": 1,
+      "name": "Fauve"
+    },
+    {
+      "card": 202266,
+      "copies": 1,
+      "name": "Water of Brokilon"
+    },
+    {
+      "card": 202106,
+      "copies": 1,
+      "name": "Gabor Zigrin"
+    },
+    {
+      "card": 142105,
+      "copies": 1,
+      "name": "Zoltan Chivay"
+    },
+    {
+      "card": 202276,
+      "copies": 2,
+      "name": "Dryad Fledgling"
+    },
+    {
+      "card": 202274,
+      "copies": 2,
+      "name": "Dryad Ranger"
+    },
+    {
+      "card": 201636,
+      "copies": 2,
+      "name": "Half-Elf Hunter"
+    },
+    {
+      "card": 200139,
+      "copies": 2,
+      "name": "Panther"
+    },
+    {
+      "card": 142312,
+      "copies": 2,
+      "name": "Hawker Support"
+    },
+    {
+      "card": 142305,
+      "copies": 2,
+      "name": "Dwarven Skirmisher"
+    },
+    {
+      "card": 142302,
+      "copies": 2,
+      "name": "Vrihedd Brigade"
+    },
+    {
+      "card": 202269,
+      "copies": 2,
+      "name": "Dryad's Caress"
+    }
+  ]
+}

@@ -1,0 +1,151 @@
+{
+  "id": "mo-relicts",
+  "faction": "monsters",
+  "name": {
+    "en": "Ysgith Relicts",
+    "ru": "Реликты Ийсгита"
+  },
+  "plan": "r1-cheap-long-r3",
+  "habits": [
+    {
+      "text": "A Fruit every turn it is available",
+      "leans": [
+        {
+          "move": "leader",
+          "weight": 0.5
+        }
+      ]
+    },
+    {
+      "text": "Engines behind it",
+      "leans": [
+        {
+          "move": "play",
+          "keyword": [
+            "thrive"
+          ],
+          "weight": 0.3
+        },
+        {
+          "move": "play",
+          "category": [
+            "Relict"
+          ],
+          "weight": 0.2
+        },
+        {
+          "move": "order",
+          "keyword": [
+            "consume"
+          ],
+          "weight": 0.2
+        }
+      ]
+    }
+  ],
+  "leader": {
+    "card": 202117,
+    "name": "Fruits of Ysgith"
+  },
+  "stratagem": {
+    "card": 202140,
+    "name": "Tactical Advantage"
+  },
+  "cards": [
+    {
+      "card": 112405,
+      "copies": 2,
+      "name": "Fiend"
+    },
+    {
+      "card": 132305,
+      "copies": 2,
+      "name": "Nekker"
+    },
+    {
+      "card": 132314,
+      "copies": 2,
+      "name": "Drowner"
+    },
+    {
+      "card": 201701,
+      "copies": 2,
+      "name": "Barbegazi"
+    },
+    {
+      "card": 200539,
+      "copies": 2,
+      "name": "Slyzard"
+    },
+    {
+      "card": 132303,
+      "copies": 2,
+      "name": "Wyvern"
+    },
+    {
+      "card": 132409,
+      "copies": 2,
+      "name": "Hideous Feast"
+    },
+    {
+      "card": 132207,
+      "copies": 1,
+      "name": "Brewess"
+    },
+    {
+      "card": 132206,
+      "copies": 1,
+      "name": "Whispess"
+    },
+    {
+      "card": 132208,
+      "copies": 1,
+      "name": "Weavess"
+    },
+    {
+      "card": 200222,
+      "copies": 1,
+      "name": "Weavess: Incantation"
+    },
+    {
+      "card": 132205,
+      "copies": 1,
+      "name": "Morvudd"
+    },
+    {
+      "card": 202105,
+      "copies": 1,
+      "name": "Glustyworp"
+    },
+    {
+      "card": 202103,
+      "copies": 1,
+      "name": "Keltullis"
+    },
+    {
+      "card": 132108,
+      "copies": 1,
+      "name": "Miruna"
+    },
+    {
+      "card": 132203,
+      "copies": 1,
+      "name": "Abaya"
+    },
+    {
+      "card": 200220,
+      "copies": 1,
+      "name": "Whispess: Tribute"
+    },
+    {
+      "card": 201599,
+      "copies": 1,
+      "name": "Werecat"
+    },
+    {
+      "card": 201657,
+      "copies": 1,
+      "name": "Parasite"
+    }
+  ]
+}

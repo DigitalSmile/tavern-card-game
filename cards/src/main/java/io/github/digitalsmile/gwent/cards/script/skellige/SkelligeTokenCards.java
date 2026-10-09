@@ -1,21 +1,38 @@
 package io.github.digitalsmile.gwent.cards.script.skellige;
 
 import io.github.digitalsmile.gwent.cards.script.ScriptedCard;
+import io.github.digitalsmile.gwent.cards.script.common.Leaders;
+import io.github.digitalsmile.gwent.cards.script.common.Targets;
+import io.github.digitalsmile.gwent.rules.query.Board;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
+import io.github.digitalsmile.gwent.rules.script.EffectContext;
+import io.github.digitalsmile.gwent.rules.script.OrderSpec;
+import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.status.Status;
 
 import java.util.List;
 
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 
-/// Skellige tokens that scripted cards create: the Harald's Pals of Harald Houndsnout and the
-/// Deafening Siren of Rage of the Sea. Each entry quotes the card text it implements.
+/// Skellige tokens that scripted cards create: the Harald's Pals of Harald Houndsnout, the Deafening
+/// Siren of Rage of the Sea, Patricidal Fury and Arnjolf, and the Svalblod cult's Bear Abomination,
+/// Champion of Svalblod and Arnjolf the Patricide (ADR 0112). Each entry quotes the card text it
+/// implements.
 public final class SkelligeTokenCards {
 
     /// Harald Houndsnout spawns three of them.
     public static final int HARALDS_PAL = 201574;
-    /// Rage of the Sea spawns it opposite the Rain.
+    /// Rage of the Sea spawns it opposite the Rain; Patricidal Fury and Arnjolf spawn it wounded.
     public static final int DEAFENING_SIREN = 202181;
+    /// Ursine Ritual, Arnvald, Svalblod Fanatic and Primal Savagery make it.
+    public static final int BEAR_ABOMINATION = 202289;
+    /// Vildkaarl transforms into it.
+    public static final int CHAMPION_OF_SVALBLOD = 202292;
+    /// Patricidal Fury plays it once its charges are used up.
+    public static final int ARNJOLF_THE_PATRICIDE = 202182;
+
+    /// The continuation that damages a Siren just spawned ([#spawnWoundedSiren]).
+    static final int SIREN_STEP = 70;
 
     private SkelligeTokenCards() {
     }
@@ -27,6 +44,38 @@ public final class SkelligeTokenCards {
                         .statuses(Status.DOOMED)
                         .deathwish(ctx -> ctx.random(ctx.enemyUnits()).ifPresent(id -> ctx.damage(id, 2)))),
                 // Doomed.
-                card(DEAFENING_SIREN, CardScript.builder().statuses(Status.DOOMED)));
+                card(DEAFENING_SIREN, CardScript.builder().statuses(Status.DOOMED)),
+                // Doomed.
+                card(BEAR_ABOMINATION, CardScript.builder().statuses(Status.DOOMED)),
+                // Order: Destroy an allied unit, then Heal self.
+                card(CHAMPION_OF_SVALBLOD, CardScript.builder()
+                        .order(OrderSpec.once(), ctx -> ctx.choose(1))
+                        .choice(1, Targets::alliedUnit, (ctx, target) -> {
+                            ctx.destroy(target);
+                            ctx.heal(ctx.self());
+                        })),
+                // Doomed. Deploy: Spawn a Deafening Siren on the opposite row and damage it by 1.
+                card(ARNJOLF_THE_PATRICIDE, CardScript.builder()
+                        .statuses(Status.DOOMED)
+                        .deploy(ctx -> spawnWoundedSiren(ctx, ctx.enemy(), ctx.row().orElseThrow()))
+                        .step(SIREN_STEP, SkelligeTokenCards::damageSiren)));
+    }
+
+    /// "Spawn a Deafening Siren on `row` of `side` and damage it by 1": the script running it registers
+    /// [#SIREN_STEP] as [#damageSiren], which finds the new Siren by its instance id.
+    static void spawnWoundedSiren(EffectContext ctx, int side, Row row) {
+        int siren = Leaders.nextInstance(ctx);
+        ctx.spawn(DEAFENING_SIREN, side, row);
+        ctx.then(SIREN_STEP, siren);
+    }
+
+    /// The second half of [#spawnWoundedSiren]: damages the Siren by 1 if it was spawned (the Spawn
+    /// fizzles on a full row).
+    static void damageSiren(EffectContext ctx) {
+        int siren = ctx.memo();
+        var state = ctx.state();
+        if (siren < state.instanceCount() && Board.isOnBoard(state, siren) && state.def(siren).id() == DEAFENING_SIREN) {
+            ctx.damage(siren, 1);
+        }
     }
 }

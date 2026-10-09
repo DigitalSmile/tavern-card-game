@@ -1,6 +1,7 @@
 package io.github.digitalsmile.gwent.cards.script.monsters;
 
 import io.github.digitalsmile.gwent.cards.script.ScriptedCard;
+import io.github.digitalsmile.gwent.cards.script.common.Conditions;
 import io.github.digitalsmile.gwent.cards.script.common.Targets;
 import io.github.digitalsmile.gwent.rules.query.Board;
 import io.github.digitalsmile.gwent.rules.roweffect.RowEffect;
@@ -19,21 +20,28 @@ import java.util.Optional;
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 import static io.github.digitalsmile.gwent.cards.script.monsters.MonstersTokenCards.DRONE;
 import static io.github.digitalsmile.gwent.cards.script.monsters.MonstersTokenCards.EKIMMARA;
+import static io.github.digitalsmile.gwent.cards.script.monsters.MonstersTokenCards.GERNICHORAS_FRUIT;
 import static io.github.digitalsmile.gwent.cards.script.monsters.MonstersTokenCards.WOODLAND_SPIRIT;
 
 /// The Monsters leader abilities of the base set besides Carapace (the starter deck): White Frost,
-/// Arachas Swarm, Force of Nature and Overwhelming Hunger (the expansion's slice 2). A leader
-/// ability's "Whenever …" listens from the command zone (ADR 0020). Each entry quotes the card text.
+/// Arachas Swarm, Force of Nature and Overwhelming Hunger (the expansion's slice 2); Blood Scent of the
+/// Crimson Curse and Fruits of Ysgith of Thronebreaker (slice 3b, ADR 0112). A leader ability's
+/// "Whenever …" and "At the start of your turn" listen from the command zone (ADR 0020). Each entry
+/// quotes the card text.
 public final class MonstersLeaderCards {
 
     public static final int WHITE_FROST = 200055;
     public static final int ARACHAS_SWARM = 201743;
     public static final int FORCE_OF_NATURE = 132103;
     public static final int OVERWHELMING_HUNGER = 202572;
+    public static final int BLOOD_SCENT = 202185;
+    public static final int FRUITS_OF_YSGITH = 202117;
 
     private static final String WILD_HUNT = "Wild Hunt";
     private static final String ORGANIC = "Organic";
     private static final int WHITE_FROST_TURNS = 2;
+    private static final int BLOOD_SCENT_CHARGES = 3;
+    private static final int BLOOD_SCENT_BLEEDING = 3;
     /// Overwhelming Hunger's continuation memo: the row code above the destroyed unit's power.
     private static final int POWER_BITS = 12;
     private static final int POWER_MASK = (1 << POWER_BITS) - 1;
@@ -100,6 +108,29 @@ public final class MonstersLeaderCards {
                                             ctx.boost(ekimmara, power);
                                         }
                                     });
+                        })),
+                // Order: Give an enemy unit Bleeding (3). Charges: 3 Once all Charges are used up, Spawn an Ekimmara
+                // on a random allied row. (The use that spends the last charge Spawns it after its Bleeding; a
+                // leader ability does not hear its own ORDER_USED.)
+                card(BLOOD_SCENT, CardScript.builder()
+                        .order(OrderSpec.charges(BLOOD_SCENT_CHARGES), ctx -> {
+                            ctx.choose(1);
+                            if (ctx.state().charges(ctx.self()) == 0) {
+                                ctx.then(2);
+                            }
+                        })
+                        .choice(1, Targets::enemyUnit, (ctx, target) -> ctx.giveBleeding(target, BLOOD_SCENT_BLEEDING))
+                        .step(2, ctx -> ctx.spawn(EKIMMARA, ctx.side(), Targets.randomRow(ctx)))),
+                // Order: Spawn a Gernichora's Fruit on an allied row. At the start of your turn, if you do not
+                // control any Gernichora's Fruits, reset this ability.
+                card(FRUITS_OF_YSGITH, CardScript.builder()
+                        .order(OrderSpec.once(), ctx -> ctx.chooseRow(1))
+                        .choice(1, ctx -> ctx.rows(ctx.side()),
+                                (ctx, row) -> ctx.spawn(GERNICHORAS_FRUIT, ctx.side(), RowRef.of(row).row()))
+                        .wheneverIn(Zone.COMMAND, Reaction.TURN_STARTED, (ctx, player, _, _) -> {
+                            if (player == ctx.side() && !Conditions.controls(ctx, GERNICHORAS_FRUIT)) {
+                                ctx.resetOrder(ctx.self());
+                            }
                         })));
     }
 

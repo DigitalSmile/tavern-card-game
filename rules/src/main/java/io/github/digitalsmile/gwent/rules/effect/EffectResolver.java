@@ -41,6 +41,7 @@ import io.github.digitalsmile.gwent.rules.effect.Effect.Move;
 import io.github.digitalsmile.gwent.rules.effect.Effect.MoveAcross;
 import io.github.digitalsmile.gwent.rules.effect.Effect.MoveInDeck;
 import io.github.digitalsmile.gwent.rules.effect.Effect.MoveInHand;
+import io.github.digitalsmile.gwent.rules.effect.Effect.MoveInRow;
 import io.github.digitalsmile.gwent.rules.effect.Effect.MoveToDeck;
 import io.github.digitalsmile.gwent.rules.effect.Effect.MoveToHand;
 import io.github.digitalsmile.gwent.rules.effect.Effect.PlayCreated;
@@ -332,6 +333,11 @@ public final class EffectResolver {
             case SendToGraveyard(_, int target, int player) -> sendToGraveyard(state, target, player, events);
             case Flip(int source, int step, int side, Zone zone, int memo) ->
                     flip(state, source, step, side, zone, memo, produced, events);
+            case MoveInRow(_, int target, int delta) -> {
+                if (onBoard(state, target)) {
+                    moveWithin(state, target, state.zoneOf(target), delta, events);
+                }
+            }
         }
     }
 
@@ -364,8 +370,15 @@ public final class EffectResolver {
                         listen(state, Reaction.STATUS_GAINED, state.sideOf(id), id, status.ordinal(), out);
                 case StatusChanged(int id, Status status, boolean gained) when !gained && status == Status.SHIELD ->
                         listen(state, Reaction.SHIELD_LOST, state.sideOf(id), id, 0, out);
-                case VitalityChanged(int id, int before, int after) when Math.abs(after) > Math.abs(before) ->
+                case VitalityChanged(int id, int before, int after) -> {
+                    if (Math.abs(after) > Math.abs(before)) {
                         listen(state, Reaction.STATUS_GAINED, state.sideOf(id), id, after < 0 ? -1 : -2, out);
+                    }
+                    // a tick and a Purify move the turns towards 0: only an application makes a unit bleed more
+                    if (after < 0 && after < before) {
+                        listen(state, Reaction.BLEEDING_APPLIED, state.sideOf(id), id, before - after, out);
+                    }
+                }
                 case CooldownChanged(int id, int before, int after) when after < before ->
                         listen(state, Reaction.COOLDOWN_REDUCED, state.sideOf(id), id, before - after, out);
                 case CooldownTicked(int id, int before, int after) ->
@@ -390,7 +403,8 @@ public final class EffectResolver {
                 case CardMoved(int id, int fromSide, Zone from, int toSide, Zone to, _) when from != to
                         && (from == Zone.DECK || to == Zone.DECK) ->
                         listen(state, Reaction.DECK_CHANGED, from == Zone.DECK ? fromSide : toSide, id, 0, out);
-                case CardMoved(int id, _, Zone from, int toSide, Zone to, _) when from.isRow() && to.isRow() ->
+                case CardMoved(int id, int fromSide, Zone from, int toSide, Zone to, _)
+                        when from.isRow() && to.isRow() && (from != to || fromSide != toSide) ->
                         listen(state, Reaction.UNIT_MOVED, toSide, id, 0, out);
                 case CardMoved(int id, _, Zone from, int toSide, Zone to, _)
                         when from == Zone.HAND && (to == Zone.GRAVEYARD || to == Zone.BANISHED) ->
@@ -1171,6 +1185,10 @@ public final class EffectResolver {
             remaining -= absorbed;
             exposed = armor == absorbed;
         }
+        if (remaining > 0 && bleedsInstead(state, target, source)) {
+            changeVitality(state, target, -remaining, events);
+            remaining = 0;
+        }
         if (remaining > 0 && !fixed(state, target, source)) {
             int power = state.power(target);
             int after = Math.max(0, power - remaining);
@@ -1219,6 +1237,17 @@ public final class EffectResolver {
         }
         var script = scriptOrNull(state, target);
         return script != null && script.fixedPower();
+    }
+
+    /// Whether damage from `source` to `target`'s power becomes Bleeding instead (Sigvald, ADR 0112): the
+    /// target's card says so, it is not Locked, and the damage comes from another card's ability, not from
+    /// nobody (`-1`: Bleeding, row effects).
+    private boolean bleedsInstead(GameState state, int target, int source) {
+        if (source < 0 || source == target || state.hasStatus(target, Status.LOCK)) {
+            return false;
+        }
+        var script = scriptOrNull(state, target);
+        return script != null && script.bleedsInstead();
     }
 
     /// "This unit's power is always equal to its Armor": a board unit with that script takes its armor

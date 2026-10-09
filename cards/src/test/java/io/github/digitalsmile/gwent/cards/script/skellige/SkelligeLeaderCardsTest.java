@@ -20,6 +20,8 @@ import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeBaseSet
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeLeaderCards.*;
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeStarterCards.AN_CRAITE_WARRIOR;
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeStarterCards.MARDROEME;
+import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeTokenCards.ARNJOLF_THE_PATRICIDE;
+import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeTokenCards.BEAR_ABOMINATION;
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeTokenCards.DEAFENING_SIREN;
 import static io.github.digitalsmile.gwent.rules.fixture.TestCards.special;
 import static io.github.digitalsmile.gwent.rules.fixture.TestCards.unit;
@@ -116,5 +118,62 @@ class SkelligeLeaderCardsTest {
         assertEquals(List.of(4), options(state));
         choose(state, 4);
         assertEquals(6, state.power(4), "An Craite Warrior's 4 power");
+    }
+
+    @Test
+    void ursineRitualWoundsAnAllyAndSpawnsABearWithItsLastCharge() {
+        // p0: 0 (5) melee, 1 | p1: 2; the Bear follows the leaders
+        var given = Given.state().leader(0, card(URSINE_RITUAL)).melee(0, unit(0, 5)).hand(0, unit(1, 1))
+                .hand(1, unit(2, 1));
+        var state = given.build();
+        int leader = state.leaderInstance(0);
+        state.setCharges(leader, 2);
+        int before = state.instanceCount();
+        leader(state);
+        assertEquals(List.of(0), options(state));
+        choose(state, 0);
+        assertEquals(4, state.power(0));
+        assertEquals(before, state.instanceCount(), "charges left: no Bear");
+
+        var last = given.build();
+        last.setCharges(last.leaderInstance(0), 1);
+        leader(last);
+        choose(last, 0);
+        int bear = last.instanceCount() - 1;
+        assertEquals(BEAR_ABOMINATION, last.def(bear).id(), "all Charges used up");
+        assertEquals(0, last.sideOf(bear));
+    }
+
+    @Test
+    void patricidalFurySpawnsAWoundedSirenOnAnEnemyRowThenPlaysArnjolf() {
+        // p0: 0 | p1: 1 (5) melee, 2; the Sirens and Arnjolf follow the leaders
+        var given = Given.state().leader(0, card(PATRICIDAL_FURY)).hand(0, unit(0, 1)).melee(1, unit(1, 5))
+                .hand(1, unit(2, 1));
+        var state = given.build();
+        int leader = state.leaderInstance(0);
+        state.setCharges(leader, 3);
+        leader(state);
+        assertEquals(List.of(new RowRef(1, Row.MELEE).code(), new RowRef(1, Row.RANGED).code()), options(state));
+        choose(state, new RowRef(1, Row.RANGED).code());
+        int siren = state.instanceCount() - 1;
+        assertEquals(DEAFENING_SIREN, state.def(siren).id());
+        assertEquals(1, state.sideOf(siren), "on the enemy row");
+        assertEquals(Zone.RANGED, state.zoneOf(siren));
+        assertEquals(1, state.power(siren), "damaged by 1");
+        assertEquals(2, state.charges(leader));
+
+        var last = given.build();
+        last.setCharges(last.leaderInstance(0), 1);
+        leader(last);
+        choose(last, new RowRef(1, Row.MELEE).code());
+        int arnjolf = last.instanceCount() - 1;
+        choose(last, new RowRef(0, Row.MELEE).code());
+        assertEquals(ARNJOLF_THE_PATRICIDE, last.def(arnjolf).id(), "Spawned and played once the Charges are used up");
+        assertEquals(Zone.MELEE, last.zoneOf(arnjolf));
+        int second = last.instanceCount() - 1;
+        assertEquals(DEAFENING_SIREN, last.def(second).id(), "Arnjolf's Deploy");
+        assertEquals(Zone.MELEE, last.zoneOf(second), "the opposite row");
+        assertEquals(1, last.sideOf(second));
+        assertEquals(1, last.power(second));
     }
 }

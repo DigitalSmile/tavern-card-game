@@ -15,23 +15,31 @@ import java.util.List;
 
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeStarterCards.MARDROEME;
+import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeTokenCards.ARNJOLF_THE_PATRICIDE;
+import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeTokenCards.BEAR_ABOMINATION;
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeTokenCards.DEAFENING_SIREN;
+import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeTokenCards.SIREN_STEP;
 
-/// The Skellige leader abilities of the base set besides Reckless Flurry (the starter deck): Battle
-/// Trance, Onslaught, Rage of the Sea and Blaze of Glory. Each entry quotes the card text it
-/// implements.
+/// The Skellige leader abilities besides Reckless Flurry (the starter deck): Battle Trance, Onslaught,
+/// Rage of the Sea and Blaze of Glory of the base set, Ursine Ritual of Crimson Curse and Patricidal
+/// Fury of Thronebreaker (ADR 0112). Each entry quotes the card text it implements. A leader's "an
+/// allied unit" is any unit on its controller's side.
 public final class SkelligeLeaderCards {
 
     public static final int BATTLE_TRANCE = 200159;
     public static final int ONSLAUGHT = 200160;
     public static final int RAGE_OF_THE_SEA = 201597;
     public static final int BLAZE_OF_GLORY = 202576;
+    public static final int URSINE_RITUAL = 202189;
+    public static final int PATRICIDAL_FURY = 202119;
 
     private static final String ALCHEMY = "Alchemy";
     private static final String PIRATE = "Pirate";
     private static final String SHIP = "Ship";
     private static final int ONSLAUGHT_DAMAGE = 3;
     private static final int RAIN_TURNS = 2;
+    private static final int RITUAL_CHARGES = 5;
+    private static final int FURY_CHARGES = 3;
 
     private SkelligeLeaderCards() {
     }
@@ -85,6 +93,29 @@ public final class SkelligeLeaderCards {
                             ctx.moveToGraveyard(unit);
                             ctx.choose(2, ctx.state().power(unit));
                         })
-                        .choice(2, Targets::enemyUnit, (ctx, target) -> ctx.damage(target, ctx.memo()))));
+                        .choice(2, Targets::enemyUnit, (ctx, target) -> ctx.damage(target, ctx.memo()))),
+                // Order: Damage an allied unit by 1. Charges: 5 Once all Charges are used up, Spawn a Bear
+                // Abomination on a random allied row. (The charge is spent before the Order runs: the last use
+                // spawns the Bear after its damage.)
+                card(URSINE_RITUAL, CardScript.builder()
+                        .order(OrderSpec.charges(RITUAL_CHARGES), ctx -> {
+                            ctx.choose(1);
+                            if (ctx.state().charges(ctx.self()) == 0) {
+                                ctx.spawn(BEAR_ABOMINATION, ctx.side(), Targets.randomRow(ctx));
+                            }
+                        })
+                        .choice(1, Targets::alliedUnit, (ctx, target) -> ctx.damage(target, 1))),
+                // Order: Spawn a Deafening Siren on an enemy row and damage it by 1. Charges: 3 Once all Charges
+                // are used up, Spawn and play Arnjolf the Patricide.
+                card(PATRICIDAL_FURY, CardScript.builder()
+                        .order(OrderSpec.charges(FURY_CHARGES), ctx -> {
+                            ctx.chooseRow(1);
+                            if (ctx.state().charges(ctx.self()) == 0) {
+                                ctx.createAndPlay(ARNJOLF_THE_PATRICIDE);
+                            }
+                        })
+                        .choice(1, ctx -> ctx.rows(ctx.enemy()), (ctx, row) -> SkelligeTokenCards.spawnWoundedSiren(
+                                ctx, ctx.enemy(), RowRef.of(row).row()))
+                        .step(SIREN_STEP, SkelligeTokenCards::damageSiren)));
     }
 }

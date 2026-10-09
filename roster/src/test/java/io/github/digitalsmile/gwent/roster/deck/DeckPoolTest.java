@@ -33,12 +33,15 @@ class DeckPoolTest {
             Map.entry("ng-control", "Tactical Decision"), Map.entry("ng-knights", "Toussaintois Hospitality"),
             Map.entry("mo-thrive", "Force of Nature"), Map.entry("mo-swarm", "Arachas Swarm"),
             Map.entry("mo-wildhunt", "White Frost"), Map.entry("mo-deathwish", "Overwhelming Hunger"),
-            Map.entry("mo-carapace", "Carapace"),
+            Map.entry("mo-carapace", "Carapace"), Map.entry("mo-vampires", "Blood Scent"),
+            Map.entry("mo-relicts", "Fruits of Ysgith"),
             Map.entry("st-dwarves", "Mahakam Forge"), Map.entry("st-handbuff", "Invigorate"),
             Map.entry("st-movement", "Guerilla Tactics"), Map.entry("st-traps", "Precision Strike"),
+            Map.entry("st-elves", "Deadeye Ambush"), Map.entry("st-harmony", "Call of Harmony"),
             Map.entry("sk-warriors", "Reckless Flurry"), Map.entry("sk-pirates", "Onslaught"),
             Map.entry("sk-alchemy", "Battle Trance"), Map.entry("sk-rain", "Rage of the Sea"),
-            Map.entry("sk-graveyard", "Blaze of Glory"));
+            Map.entry("sk-graveyard", "Blaze of Glory"), Map.entry("sk-selfwound", "Ursine Ritual"),
+            Map.entry("sk-fury", "Patricidal Fury"));
     private static final Map<String, Plan> PLANS = Map.ofEntries(
             Map.entry("nr-siege", Plan.R1_ALL_IN), Map.entry("nr-commandos", Plan.R1_TEMPO_BLEED),
             Map.entry("nr-orders", Plan.R1_TEMPO_BLEED), Map.entry("nr-shields", Plan.R1_CHEAP_LONG_R3),
@@ -49,12 +52,15 @@ class DeckPoolTest {
             Map.entry("ng-control", Plan.CARDS_FIRST), Map.entry("ng-knights", Plan.R1_TEMPO_BLEED),
             Map.entry("mo-thrive", Plan.R1_ALL_IN), Map.entry("mo-swarm", Plan.R1_ALL_IN),
             Map.entry("mo-wildhunt", Plan.R1_TEMPO_BLEED), Map.entry("mo-deathwish", Plan.R1_TEMPO_BLEED),
-            Map.entry("mo-carapace", Plan.R1_CHEAP_LONG_R3),
+            Map.entry("mo-carapace", Plan.R1_CHEAP_LONG_R3), Map.entry("mo-vampires", Plan.R1_CHEAP_LONG_R3),
+            Map.entry("mo-relicts", Plan.R1_CHEAP_LONG_R3),
             Map.entry("st-dwarves", Plan.R1_CHEAP_LONG_R3), Map.entry("st-handbuff", Plan.CARDS_FIRST),
             Map.entry("st-movement", Plan.ADAPTIVE), Map.entry("st-traps", Plan.ADAPTIVE),
+            Map.entry("st-elves", Plan.R1_ALL_IN), Map.entry("st-harmony", Plan.R1_CHEAP_LONG_R3),
             Map.entry("sk-warriors", Plan.R1_ALL_IN), Map.entry("sk-pirates", Plan.R1_TEMPO_BLEED),
             Map.entry("sk-alchemy", Plan.CARDS_FIRST), Map.entry("sk-rain", Plan.CARDS_FIRST),
-            Map.entry("sk-graveyard", Plan.CARDS_FIRST));
+            Map.entry("sk-graveyard", Plan.CARDS_FIRST), Map.entry("sk-selfwound", Plan.R1_CHEAP_LONG_R3),
+            Map.entry("sk-fury", Plan.CARDS_FIRST));
 
     private final DeckPool pool = DeckPool.standard();
     private final CardData data = CardData.standard();
@@ -63,24 +69,24 @@ class DeckPoolTest {
     void theReleasedDecksComeByFactionStarterFirst() {
         // The first release's 16 (ADR 0098), the three starters of the expansion's slice 1 (ADR 0109) and the
         // The five Monsters, five Skellige and three Scoia'tael archetypes of slice 2 (ADR 0110), the Traps of
-        // slice 3a (ADR 0111).
-        assertEquals(33, pool.all().size());
+        // slice 3a (ADR 0111), the six archetypes of slice 3b (ADR 0112).
+        assertEquals(39, pool.all().size());
         assertEquals(List.of(Faction.NORTHERN_REALMS, Faction.NILFGAARD, Faction.MONSTERS, Faction.SKELLIGE,
                 Faction.SCOIATAEL), pool.factions());
         for (var faction : pool.factions()) {
             var decks = pool.of(faction);
             int expected = switch (faction) {
                 case NORTHERN_REALMS, NILFGAARD -> 8;
-                case MONSTERS -> 6;
-                case SCOIATAEL -> 5;
-                case SKELLIGE -> 6;
+                case MONSTERS -> 8;
+                case SCOIATAEL -> 7;
+                case SKELLIGE -> 8;
                 default -> 1;
             };
             assertEquals(expected, decks.size(), faction.toString());
             assertTrue(decks.getFirst().starter(), faction + "'s starter first");
             assertEquals(1, decks.stream().filter(PredefinedDeck::starter).count());
         }
-        assertEquals(Optional.empty(), pool.find("mo-vampires"), "not released");
+        assertEquals(Optional.empty(), pool.find("st-symbiosis"), "not released");
     }
 
     @Test

@@ -36,6 +36,7 @@ import io.github.digitalsmile.gwent.rules.effect.Effect.Forget;
 import io.github.digitalsmile.gwent.rules.effect.Effect.MoveAcross;
 import io.github.digitalsmile.gwent.rules.effect.Effect.MoveInDeck;
 import io.github.digitalsmile.gwent.rules.effect.Effect.MoveInHand;
+import io.github.digitalsmile.gwent.rules.effect.Effect.MoveInRow;
 import io.github.digitalsmile.gwent.rules.effect.Effect.MoveToDeck;
 import io.github.digitalsmile.gwent.rules.effect.Effect.MoveToHand;
 import io.github.digitalsmile.gwent.rules.effect.Effect.PlayCreated;
@@ -417,6 +418,12 @@ public final class EffectContext {
     /// Moves a hand card `delta` positions to the right ("move self one position to the right").
     public void moveInHand(int target, int delta) {
         out.add(new MoveInHand(self, target, delta));
+    }
+
+    /// Moves a board card `delta` positions to the right on its row (negative: to the left), stopping
+    /// at the ends; it does not change rows ("move self to the rightmost position on this row").
+    public void moveInRow(int target, int delta) {
+        out.add(new MoveInRow(self, target, delta));
     }
 
     /// Sorts `player`'s deck: the highest provision cost on top.

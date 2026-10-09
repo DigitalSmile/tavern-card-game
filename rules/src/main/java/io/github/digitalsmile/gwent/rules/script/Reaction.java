@@ -76,5 +76,9 @@ public enum Reaction {
     CARD_FLIPPED,
     /// Damage destroyed a board unit with damage to spare ("whenever excess damage is dealt", ADR 0111).
     /// Player: the side it was on; subject: the unit, already gone; amount: the excess.
-    EXCESS_DAMAGE
+    EXCESS_DAMAGE,
+    /// Bleeding was applied to a board unit that bleeds afterwards ("whenever Bleeding is applied to an
+    /// enemy unit", ADR 0112): a Vitality that cancels all of it is no Bleeding applied. Player: the side
+    /// it is on; subject: the unit; amount: the Bleeding turns applied.
+    BLEEDING_APPLIED
 }

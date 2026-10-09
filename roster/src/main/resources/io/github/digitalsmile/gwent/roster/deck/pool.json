@@ -24,14 +24,20 @@
     "mo-wildhunt",
     "mo-deathwish",
     "mo-carapace",
+    "mo-vampires",
+    "mo-relicts",
     "st-dwarves",
     "st-handbuff",
     "st-movement",
     "st-traps",
+    "st-elves",
+    "st-harmony",
     "sk-warriors",
     "sk-pirates",
     "sk-alchemy",
     "sk-rain",
-    "sk-graveyard"
+    "sk-graveyard",
+    "sk-selfwound",
+    "sk-fury"
   ]
 }

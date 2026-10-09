@@ -183,6 +183,7 @@ CardScript.builder()
 - **Spawn reaction** (ADR 0027): `UNIT_SPAWNED` after a Spawn effect (`CardSpawned`), for the side the card landed on; the new card sees its own Spawn. "Spawn and play" is a play (`UNIT_PLAYED`), not a Spawn.
 - **Discard reaction**: `CARD_DISCARDED` after an effect moves a card from a hand to its owner's graveyard (or banishes it when Doomed: `Discard`, `SendToGraveyard` from a hand), for the owner; the card sees its own discard from the graveyard ("When this unit is Discarded", Tuirseach Skirmisher). A mulligan is no Discard ("Whenever you Discard", Coral).
 - **Ambush and Spring** (ADR 0111): a script with `ambush()` is played face down (`FacedDown` before its `CardPlayed`, no Deploy; `GameState.faceDown`, board data in the hash). Its conditions are its own reactions or Timer, which check `ctx.faceDown()` and call `ctx.flip(step[, memo])`: the `Flip` effect turns it face up (`CardFlipped`), runs the step, then the reaction `CARD_FLIPPED` (subject: the card, for its side); a card already face up does not flip again. Its Spring is an Order available while face down (`Availability.SPRING`); played next to an artifact, the engine fires that Order at once. A Transform shows a face-down card first (`CardFlipped`, no `CARD_FLIPPED`). The host hides a face-down card from the other player until it flips or reaches a public zone; the AI's samples deal it among the opponent's hidden Ambush cards.
+- **Bleeding applied, damage as Bleeding, steps along a row** (ADR 0112): `BLEEDING_APPLIED` after a board unit got Bleeding and still bleeds (amount: the turns applied; not a tick, a Purify or a Vitality that cancels it all). A script with `bleedsInstead()` takes damage from another card's ability that reaches its power as Bleeding of as many turns (Shield and armor first; damage from nobody or from itself still hurts; not while Locked). `ctx.moveInRow(target, delta)` (`MoveInRow`) moves a board card along its row, stopping at the ends; such a step is no `UNIT_MOVED`, which needs another row or side.
 - **Excess damage reaction** (ADR 0111): `EXCESS_DAMAGE` after damage destroyed a board unit with damage to spare, for the side it was on; amount: the excess.
 - **Move reaction**: `UNIT_MOVED` after a board unit changes row (`Move` to the other row of its side, `MoveAcross`, `Seize`; a `CardMoved` between two row zones), for the side the unit is on after the move; the moved unit sees its own move ("Whenever moved"). Moves inside a deck or hand and a unit leaving or entering the board are no moves.
 - **Turn-start reaction and repeated Deploys** (ADR 0024): `TURN_STARTED` before the board's turn-start abilities (hand cards can react); `ctx.repeatDeploy(id)` runs another unit's Deploy again for the ability's controller. A deck card sees its own `DECK_CHANGED` ("when moved to the deck").
@@ -766,3 +767,46 @@ These are decisions M1 made where the original's behaviour is unknown or uncerta
 | 330 | Eist Tuirseach | Counter 2: two Summons at most; Devotion adds units destroyed into your graveyard during your turn (a deck card moved to the graveyard does not count); the unit returns to Eist's row (ADR 0111) | Client behaviour |
 | 331 | Dettlaff, Blood Moon | The adjacent Vampires are counted when the row is chosen; Blood Moon picks a random unit of the row with the match PRNG; a unit with Vitality is "not Bleeding" and its Vitality goes down by 2; the Deathblow's Ekimmara appears on Dettlaff's row (ADR 0111) | Client behaviour |
 | 332 | Elven Scout | "Triggered": an Ambush or a Spring; a face-down card shown by a Transform is not triggered (ADR 0111) | Client behaviour |
+| 333 | "Bleeding is applied" (Katakan, Fleder) | Counts when the unit still bleeds afterwards; the amount is the turns applied; a Vitality that cancels it all applies nothing; a Veiled unit gets none (ADR 0112) | Client behaviour |
+| 334 | Katakan | The Ekimmara spawns on the row Katakan stands on when the Order is used (ADR 0112) | Client behaviour |
+| 335 | Crimson Curse | The two Ekimmaras go on your row facing the chosen enemy row (ADR 0112) | Client behaviour |
+| 336 | Orianna | "Allied Vampires" counts Orianna herself (ADR 0112) | Client behaviour |
+| 337 | Protofleder | Boosts by the target's Bleeding after the application (a cancelled Vitality lowers it, a Veiled target gives 0) (ADR 0112) | Client behaviour |
+| 338 | Gael | The Deathblow boosts by the destroyed unit's base power, read in its graveyard (ADR 0112) | Client behaviour |
+| 339 | Feast of Blood | Purify, then 3 damage, then Bleeding (3) if you control a Vampire when it resolves (ADR 0112) | Client behaviour |
+| 340 | Fleder | "Counter: 1": one boost between two of your turn starts, on either player's turn; a Fleder that re-enters with a spent counter waits for your next turn start (ADR 0112) | Client behaviour |
+| 341 | Plumard | Bonded: Bleeding equal to the enemy unit's base power (ADR 0112) | Client behaviour |
+| 342 | Nekurat | Every Vampire you play lowers its cooldown by 1, one played from the deck too (ADR 0112) | Client behaviour |
+| 343 | Dettlaff: Higher Vampire | The two uses are the card's match-long counter (reset only by a Transform); a banished Dettlaff uses none; a use counts though a full row stops the Summon (ADR 0112) | Client behaviour |
+| 344 | Keltullis | Counts the units of both sides, himself included, and may destroy himself or an ally; on a tie in unit counts nothing; ties in power as `Board.lowestOne`; melee row only (ADR 0112) | Client behaviour |
+| 345 | Glustyworp | The 1-power units (not Glustyworp) are fixed at the Deploy, both sides; +2 for each one actually destroyed (ADR 0112) | Client behaviour |
+| 346 | Blood Scent | The use that spends the last charge spawns the Ekimmara on a random allied row after its Bleeding (inside the Order: a leader does not hear its own `ORDER_USED`) (ADR 0112) | Client behaviour |
+| 347 | Fruits of Ysgith | At the start of your turn the ability resets if no Gernichora's Fruit is on your side; resetting an unused ability changes nothing (ADR 0112) | Client behaviour |
+| 348 | Gernichora's Fruit | Doomed, Thrive as other Thrive units (ADR 0112) | Client behaviour |
+| 349 | Sigvald | Damage from another card's ability that reaches his power becomes Bleeding; Shield and armor as usual; Bleeding, row effects and his own self-damage hurt him; Locked, he is damaged. His Order is once, usable with no Bleeding: X is his Bleeding, any unit but himself, then Purify self; an enemy target: self-damage X, an allied one: boost self X (ADR 0112) | Client behaviour |
+| 350 | Svalblod Priest, Svalblod Butcher | "Then": without a unit to the Priest's right no boost; without an allied unit for the Butcher to damage no Bleeding (ADR 0112) | Client behaviour |
+| 351 | Svalblod Ravager | Bloodthirst 2 is counted before its own damage, as Champion's Charge (ADR 0112) | Client behaviour |
+| 352 | Disgraced Brawler | Locking himself (Bloodthirst 1) turns off his Berserk 3 (ADR 0112) | Client behaviour |
+| 353 | Berserk (Vildkaarl, Fanatic, Brawler) | Damage only triggers it; a set power does not (ADR 0112) | Client behaviour |
+| 354 | Knut the Callous | "An allied unit" is not Knut; half of the current power, rounded down; 0 does nothing; Berserk 5 is checked at his turn end and refreshes the Order (ADR 0112) | Client behaviour |
+| 355 | Svalblod Totem | The Fanatics are spawned at its left and right; on a full row the second fizzles; its Order targets allied units (ADR 0112) | Client behaviour |
+| 356 | Artis | Plays a Cultist of exactly 4 printed provisions; on the ranged row halves (down) every unit either player plays, from any zone, the Cultist he plays too (ADR 0112) | Client behaviour |
+| 357 | Corrupted Flaminica | Unique Beasts by card id in your graveyard (ADR 0112) | Client behaviour |
+| 358 | Champion of Svalblod | Heals only if an ally was destroyed (ADR 0112) | Client behaviour |
+| 359 | Ursine Ritual, Patricidal Fury | The use that spends the last charge also spawns the Bear (a random allied row) or plays Arnjolf, after its own effect, as Precision Strike (ADR 0112) | Client behaviour |
+| 360 | Patricidal Fury, Arnjolf | The Siren is spawned on the opponent's side, Doomed, damaged by 1: it counts for Bloodthirst (ADR 0112) | Client behaviour |
+| 361 | Lippy Gudmund | Ranged only; the graveyard cards are shuffled into the deck (reset), the old deck goes to the graveyard bottom first; a deck move (`DECK_CHANGED`), not a Discard (ADR 0112) | Client behaviour |
+| 362 | Dagur Two Blades | Melee only; +1 for each damage event that takes an enemy unit's power, a Bleeding tick included, an armor-only hit not (ADR 0112) | Client behaviour |
+| 363 | Primal Savagery | The Deathblow's Bear goes on a random allied row; a full row stops it (ADR 0112) | Client behaviour |
+| 364 | Dryad Matron | "The unit to the left" is read after the step: the card to her left; an artifact is not boosted; the step is no move (ADR 0112) | Client behaviour |
+| 365 | The Great Oak | "Cards" are every card of its row, artifacts and face-down Traps too; left counted at the damage, right after it; with 0 to the left no target, the boost still happens (ADR 0112) | Client behaviour |
+| 366 | Sirssa | With no enemy to damage the random hand boost still happens; after a Deathblow the player picks the hand unit instead (ADR 0112) | Client behaviour |
+| 367 | Treant Boar | One Order, Cooldown 1; the row it is used from decides the effect; a move stopped by a full row still heals or damages (ADR 0112) | Client behaviour |
+| 368 | Weeping Willow, Forest Whisperer | Orders without Charges or Cooldown are once; Willow counts distinct primary categories of all allied units, Neutral and herself included; Whisperer's "allied unit" is not itself (ADR 0112) | Client behaviour |
+| 369 | Barnabas Beckenbauer | Three questions, Elf, Dwarf, Dryad; a unit picked once is not offered again; a missing category is skipped (ADR 0112) | Client behaviour |
+| 370 | Treant Mantis: Stalk | Triggers as Incinerating Trap; Poison before the transform; the Strike keeps the Trap's place (ADR 0112) | Client behaviour |
+| 371 | Fauve | "A Nature card": any deck card with the Nature category, played from the deck (ADR 0112) | Client behaviour |
+| 372 | Water of Brokilon | Two Spawns, not plays: the Fledglings' Harmony does not see each other (ADR 0112) | Client behaviour |
+| 373 | Gabor Zigrin | Resilience or Immunity by the row he is played on; his own play is no Dwarf played (ADR 0112) | Client behaviour |
+| 374 | Dana Méadbh | A Spawn and play from the leader, so her own Harmony does not see it; she is a Relict for other Harmony units (ADR 0112) | Client behaviour |
+| 375 | Deadeye Ambush | A row question over your two rows; a plain Spawn (ADR 0112) | Client behaviour |

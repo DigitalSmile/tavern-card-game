@@ -22,19 +22,23 @@ import static io.github.digitalsmile.gwent.cards.script.Harness.special;
 import static io.github.digitalsmile.gwent.cards.script.monsters.MonstersBaseSetCards.ARACHAS_NEST;
 import static io.github.digitalsmile.gwent.cards.script.monsters.MonstersBaseSetCards.WILD_HUNT_HOUND;
 import static io.github.digitalsmile.gwent.cards.script.monsters.MonstersLeaderCards.ARACHAS_SWARM;
+import static io.github.digitalsmile.gwent.cards.script.monsters.MonstersLeaderCards.BLOOD_SCENT;
 import static io.github.digitalsmile.gwent.cards.script.monsters.MonstersLeaderCards.FORCE_OF_NATURE;
+import static io.github.digitalsmile.gwent.cards.script.monsters.MonstersLeaderCards.FRUITS_OF_YSGITH;
 import static io.github.digitalsmile.gwent.cards.script.monsters.MonstersLeaderCards.OVERWHELMING_HUNGER;
 import static io.github.digitalsmile.gwent.cards.script.monsters.MonstersLeaderCards.WHITE_FROST;
 import static io.github.digitalsmile.gwent.cards.script.monsters.MonstersStarterCards.HARPY_EGG;
 import static io.github.digitalsmile.gwent.cards.script.monsters.MonstersTokenCards.DRONE;
 import static io.github.digitalsmile.gwent.cards.script.monsters.MonstersTokenCards.EKIMMARA;
+import static io.github.digitalsmile.gwent.cards.script.monsters.MonstersTokenCards.GERNICHORAS_FRUIT;
 import static io.github.digitalsmile.gwent.cards.script.monsters.MonstersTokenCards.HARPY;
 import static io.github.digitalsmile.gwent.cards.script.monsters.MonstersTokenCards.WOODLAND_SPIRIT;
 import static io.github.digitalsmile.gwent.rules.fixture.TestCards.unit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/// The Monsters leader abilities of the base set (the expansion's slice 2). `Given` gives leader
+/// The Monsters leader abilities of the base set (the expansion's slice 2), Blood Scent and Fruits of
+/// Ysgith (slice 3b, ADR 0112). `Given` gives leader
 /// abilities no charges; each test sets them. Ids: player 0's cards, player 1's cards, then the
 /// leaders; a created card is the newest instance.
 class MonstersLeaderCardsTest {
@@ -137,5 +141,54 @@ class MonstersLeaderCardsTest {
         assertEquals(List.of(HARPY, EKIMMARA), List.of(state.def(harpy).id(), state.def(ekimmara).id()));
         assertEquals(3 + 3, state.power(ekimmara));
         assertEquals(6, state.power(harpy));
+    }
+
+    @Test
+    void bloodScentBleedsAnEnemyAndSpawnsAnEkimmaraWithItsLastCharge() {
+        // p0: 0, 1 | p1: 2 (5) melee, 3
+        var given = Given.state().leader(0, card(BLOOD_SCENT)).hand(0, unit(0, 1), unit(1, 1))
+                .melee(1, unit(2, 5)).hand(1, unit(3, 1));
+        var first = given.build();
+        first.setCharges(first.leaderInstance(0), 3);
+        leader(first);
+        assertEquals(List.of(2), options(first));
+        choose(first, 2);
+        assertEquals(-3, first.vitality(2));
+        assertEquals(2, first.charges(first.leaderInstance(0)));
+        assertEquals(0, first.zoneSize(0, Zone.MELEE) + first.zoneSize(0, Zone.RANGED), "charges left");
+
+        var last = given.build();
+        last.setCharges(last.leaderInstance(0), 1);
+        leader(last);
+        choose(last, 2);
+        int ekimmara = last.instanceCount() - 1;
+        assertEquals(EKIMMARA, last.def(ekimmara).id());
+        assertEquals(0, last.sideOf(ekimmara));
+        assertTrue(last.zoneOf(ekimmara).isRow());
+    }
+
+    @Test
+    void fruitsOfYsgithSpawnsAFruitAndComesBackOnceNoFruitIsLeft() {
+        // p0: 0, 1, 2 | p1: 3, 4
+        var given = Given.state().leader(0, card(FRUITS_OF_YSGITH)).hand(0, unit(0, 1), unit(1, 1), unit(2, 1))
+                .hand(1, unit(3, 1), unit(4, 1));
+        var state = given.build();
+        int leader = state.leaderInstance(0);
+        state.setCharges(leader, 1);
+        leader(state);
+        assertEquals(List.of(new RowRef(0, Row.MELEE).code(), new RowRef(0, Row.RANGED).code()), options(state));
+        choose(state, new RowRef(0, Row.RANGED).code());
+        int fruit = state.instanceCount() - 1;
+        assertEquals(GERNICHORAS_FRUIT, state.def(fruit).id());
+        assertEquals(Zone.RANGED, state.zoneOf(fruit));
+        assertEquals(0, state.charges(leader));
+        play(state, 0, Row.MELEE);
+        play(state, 3, Row.MELEE);
+        assertEquals(0, state.charges(leader), "a Fruit is still there");
+
+        var none = given.build();
+        play(none, 0, Row.MELEE);
+        play(none, 3, Row.MELEE);
+        assertEquals(1, none.charges(none.leaderInstance(0)), "reset at the start of p0's turn");
     }
 }

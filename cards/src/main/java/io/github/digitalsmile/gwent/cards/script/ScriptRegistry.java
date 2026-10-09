@@ -3,8 +3,10 @@ package io.github.digitalsmile.gwent.cards.script;
 import io.github.digitalsmile.gwent.cards.script.infusion.Infusions;
 import io.github.digitalsmile.gwent.cards.script.monsters.MonstersBaseSetCards;
 import io.github.digitalsmile.gwent.cards.script.monsters.MonstersBloodMoonCards;
+import io.github.digitalsmile.gwent.cards.script.monsters.MonstersCrimsonCurseCards;
 import io.github.digitalsmile.gwent.cards.script.monsters.MonstersLeaderCards;
 import io.github.digitalsmile.gwent.cards.script.monsters.MonstersStarterCards;
+import io.github.digitalsmile.gwent.cards.script.monsters.MonstersThronebreakerCards;
 import io.github.digitalsmile.gwent.cards.script.monsters.MonstersTokenCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards;
@@ -60,12 +62,16 @@ import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsUtilityC
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsWayOfTheWitcherCards;
 import io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelAmbushCards;
 import io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelBaseSetCards;
+import io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelCrimsonCurseCards;
 import io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelLeaderCards;
 import io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelStarterCards;
+import io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelThronebreakerCards;
 import io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelTokenCards;
 import io.github.digitalsmile.gwent.cards.script.skellige.SkelligeBaseSetCards;
+import io.github.digitalsmile.gwent.cards.script.skellige.SkelligeCrimsonCurseCards;
 import io.github.digitalsmile.gwent.cards.script.skellige.SkelligeLeaderCards;
 import io.github.digitalsmile.gwent.cards.script.skellige.SkelligeStarterCards;
+import io.github.digitalsmile.gwent.cards.script.skellige.SkelligeThronebreakerCards;
 import io.github.digitalsmile.gwent.cards.script.skellige.SkelligeTokenCards;
 import io.github.digitalsmile.gwent.cards.script.skellige.SkelligeVeteranCards;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
@@ -101,8 +107,9 @@ public final class ScriptRegistry implements CardScripts, AbilityScripts {
     }
 
     /// The scripts shipped with the game: Neutral, Northern Realms and Nilfgaard, the Monsters, Skellige
-    /// and Scoia'tael base sets (starter decks, leaders, Blood Moon, Veteran and Ambush included), and the
-    /// Monsters, Skellige and Scoia'tael tokens their cards create.
+    /// and Scoia'tael base sets (starter decks, leaders, Blood Moon, Veteran and Ambush included), the
+    /// three factions' Crimson Curse and Thronebreaker sets, and the Monsters, Skellige and Scoia'tael
+    /// tokens their cards create.
     public static ScriptRegistry standard() {
         return of(Stream.of(NeutralCards.all(), NorthernRealmsCards.all(), NilfgaardCards.all(),
                         NeutralKeywordCards.all(), NorthernRealmsKeywordCards.all(), NilfgaardKeywordCards.all(),
@@ -132,7 +139,10 @@ public final class ScriptRegistry implements CardScripts, AbilityScripts {
                         SkelligeStarterCards.all(), SkelligeTokenCards.all(), SkelligeLeaderCards.all(),
                         SkelligeBaseSetCards.all(), ScoiataelStarterCards.all(), ScoiataelTokenCards.all(),
                         ScoiataelLeaderCards.all(), ScoiataelBaseSetCards.all(), MonstersBloodMoonCards.all(),
-                        SkelligeVeteranCards.all(), ScoiataelAmbushCards.all())
+                        SkelligeVeteranCards.all(), ScoiataelAmbushCards.all(), MonstersCrimsonCurseCards.all(),
+                        MonstersThronebreakerCards.all(), SkelligeCrimsonCurseCards.all(),
+                        SkelligeThronebreakerCards.all(), ScoiataelCrimsonCurseCards.all(),
+                        ScoiataelThronebreakerCards.all())
                 .flatMap(List::stream).toList());
     }
 

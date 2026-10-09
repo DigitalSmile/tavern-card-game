@@ -12,8 +12,9 @@ import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 
 /// The Scoia'tael tokens the base set's cards Spawn (Elven Deadeye, Rowdy Dwarf, Young Dryad,
 /// Wandering Treant) and the cards of later sets it Spawns and plays: Tempering (Mahakam Forge,
-/// Saskia), Dryad's Caress (Saskia) and Brokilon Sentinel (Precision Strike). Each entry quotes the
-/// card text it implements.
+/// Saskia), Dryad's Caress (Saskia) and Brokilon Sentinel (Precision Strike); Dana Méadbh (Call of
+/// Harmony) and Treant Mantis: Strike (Treant Mantis: Stalk) of the Crimson Curse set (ADR 0112). Each
+/// entry quotes the card text it implements.
 public final class ScoiataelTokenCards {
 
     public static final int ELVEN_DEADEYE = 202184;
@@ -23,6 +24,8 @@ public final class ScoiataelTokenCards {
     public static final int BROKILON_SENTINEL = 202273;
     public static final int TEMPERING = 202473;
     public static final int DRYADS_CARESS = 202269;
+    public static final int DANA_MEADBH = 202705;
+    public static final int TREANT_MANTIS_STRIKE = 202293;
 
     private static final String DWARF = "Dwarf";
     private static final String DRYAD = "Dryad";
@@ -68,6 +71,10 @@ public final class ScoiataelTokenCards {
                             if (!Targets.alliedWithCategory(ctx, DRYAD).isEmpty()) {
                                 ctx.giveVitality(target, 3);
                             }
-                        })));
+                        })),
+                // Doomed. Harmony.
+                card(DANA_MEADBH, ScoiataelKeywords.harmony(CardScript.builder().statuses(Status.DOOMED))),
+                // No ability.
+                card(TREANT_MANTIS_STRIKE, CardScript.builder()));
     }
 }
