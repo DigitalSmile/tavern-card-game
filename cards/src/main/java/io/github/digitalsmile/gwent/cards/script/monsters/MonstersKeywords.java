@@ -2,7 +2,9 @@ package io.github.digitalsmile.gwent.cards.script.monsters;
 
 import io.github.digitalsmile.gwent.rules.effect.Trigger;
 import io.github.digitalsmile.gwent.rules.query.Board;
+import io.github.digitalsmile.gwent.rules.script.Ability;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
+import io.github.digitalsmile.gwent.rules.script.CardScript.Availability;
 import io.github.digitalsmile.gwent.rules.script.Choice;
 import io.github.digitalsmile.gwent.rules.script.EffectContext;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
@@ -14,6 +16,11 @@ import io.github.digitalsmile.gwent.rules.status.Status;
 /// 14.4.0).
 public final class MonstersKeywords {
 
+    /// `Order (Dominance)`: usable while the unit's side has the highest-power unit on the battlefield, or
+    /// one of them on a tie.
+    public static final Availability DOMINANCE = (state, self) -> Board.highestPower(state, Board.units(state))
+            .stream().anyMatch(id -> state.sideOf(id) == state.sideOf(self));
+
     /// `Might`: "a unit with 10 or more power on each of your rows".
     private static final int MIGHT_POWER = 10;
 
@@ -24,11 +31,25 @@ public final class MonstersKeywords {
     /// played unit's power is compared with this unit's current power when the play is reacted to,
     /// before the played unit's Deploy.
     public static CardScript.Builder thrive(CardScript.Builder script) {
+        return thrive(script, 1, _ -> {
+        });
+    }
+
+    /// `Thrive amount` with "whenever this unit's Thrive is triggered, `triggered`" (Phooca's Thrive 2,
+    /// Koshchey, Kikimore Queen): the boost by `amount`, then `triggered`.
+    public static CardScript.Builder thrive(CardScript.Builder script, int amount, Ability triggered) {
         return script.whenever(Reaction.UNIT_PLAYED, (ctx, player, unit, _) -> {
             if (player == ctx.side() && ctx.state().power(unit) > ctx.state().power(ctx.self())) {
-                ctx.boost(ctx.self(), 1);
+                triggerThrive(ctx, amount, triggered);
             }
         });
+    }
+
+    /// "Trigger own Thrive": boosts this unit by `amount`, then runs its "whenever this unit's Thrive is
+    /// triggered" ability `triggered`.
+    public static void triggerThrive(EffectContext ctx, int amount, Ability triggered) {
+        ctx.boost(ctx.self(), amount);
+        triggered.run(ctx);
     }
 
     /// `Consume`: destroys `target` and boosts this unit by its power. A unit in a graveyard is

@@ -2,6 +2,7 @@ package io.github.digitalsmile.gwent.cards.script.scoiatael;
 
 import io.github.digitalsmile.gwent.cards.script.ScriptedCard;
 import io.github.digitalsmile.gwent.cards.script.common.Targets;
+import io.github.digitalsmile.gwent.rules.query.Board;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.status.Status;
@@ -9,11 +10,13 @@ import io.github.digitalsmile.gwent.rules.status.Status;
 import java.util.List;
 
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
+import static io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelWayOfTheWitcherCards.SABER_TOOTH_TIGER;
 
 /// The Scoia'tael tokens the base set's cards Spawn (Elven Deadeye, Rowdy Dwarf, Young Dryad,
 /// Wandering Treant) and the cards of later sets it Spawns and plays: Tempering (Mahakam Forge,
 /// Saskia), Dryad's Caress (Saskia) and Brokilon Sentinel (Precision Strike); Dana Méadbh (Call of
-/// Harmony) and Treant Mantis: Strike (Treant Mantis: Stalk) of the Crimson Curse set (ADR 0112). Each
+/// Harmony) and Treant Mantis: Strike (Treant Mantis: Stalk) of the Crimson Curse set (ADR 0112); Saber-Tooth
+/// Tiger: Stealth (Saber-Tooth Tiger) of the Way of the Witcher set. Tempering is an Iron Judgment card. Each
 /// entry quotes the card text it implements.
 public final class ScoiataelTokenCards {
 
@@ -26,9 +29,11 @@ public final class ScoiataelTokenCards {
     public static final int DRYADS_CARESS = 202269;
     public static final int DANA_MEADBH = 202705;
     public static final int TREANT_MANTIS_STRIKE = 202293;
+    public static final int SABER_TOOTH_TIGER_STEALTH = 202872;
 
     private static final String DWARF = "Dwarf";
     private static final String DRYAD = "Dryad";
+    private static final int STEALTH_DAMAGE = 2;
 
     private ScoiataelTokenCards() {
     }
@@ -75,6 +80,18 @@ public final class ScoiataelTokenCards {
                 // Doomed. Harmony.
                 card(DANA_MEADBH, ScoiataelKeywords.harmony(CardScript.builder().statuses(Status.DOOMED))),
                 // No ability.
-                card(TREANT_MANTIS_STRIKE, CardScript.builder()));
+                card(TREANT_MANTIS_STRIKE, CardScript.builder()),
+                // At the start of your turn, damage all enemy units that are alone on their row by 2 and transform
+                // self into Saber-Tooth Tiger.
+                card(SABER_TOOTH_TIGER_STEALTH, CardScript.builder()
+                        .turnStart(ctx -> {
+                            for (var row : Row.values()) {
+                                var units = Board.row(ctx.state(), ctx.enemy(), row);
+                                if (units.size() == 1) {
+                                    ctx.damage(units.getFirst(), STEALTH_DAMAGE);
+                                }
+                            }
+                            ctx.transform(ctx.self(), SABER_TOOTH_TIGER);
+                        })));
     }
 }

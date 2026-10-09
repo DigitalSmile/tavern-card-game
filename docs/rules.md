@@ -184,6 +184,7 @@ CardScript.builder()
 - **Discard reaction**: `CARD_DISCARDED` after an effect moves a card from a hand to its owner's graveyard (or banishes it when Doomed: `Discard`, `SendToGraveyard` from a hand), for the owner; the card sees its own discard from the graveyard ("When this unit is Discarded", Tuirseach Skirmisher). A mulligan is no Discard ("Whenever you Discard", Coral).
 - **Ambush and Spring** (ADR 0111): a script with `ambush()` is played face down (`FacedDown` before its `CardPlayed`, no Deploy; `GameState.faceDown`, board data in the hash). Its conditions are its own reactions or Timer, which check `ctx.faceDown()` and call `ctx.flip(step[, memo])`: the `Flip` effect turns it face up (`CardFlipped`), runs the step, then the reaction `CARD_FLIPPED` (subject: the card, for its side); a card already face up does not flip again. Its Spring is an Order available while face down (`Availability.SPRING`); played next to an artifact, the engine fires that Order at once. A Transform shows a face-down card first (`CardFlipped`, no `CARD_FLIPPED`). The host hides a face-down card from the other player until it flips or reaches a public zone; the AI's samples deal it among the opponent's hidden Ambush cards.
 - **Bleeding applied, damage as Bleeding, steps along a row** (ADR 0112): `BLEEDING_APPLIED` after a board unit got Bleeding and still bleeds (amount: the turns applied; not a tick, a Purify or a Vitality that cancels it all). A script with `bleedsInstead()` takes damage from another card's ability that reaches its power as Bleeding of as many turns (Shield and armor first; damage from nobody or from itself still hurts; not while Locked). `ctx.moveInRow(target, delta)` (`MoveInRow`) moves a board card along its row, stopping at the ends; such a step is no `UNIT_MOVED`, which needs another row or side.
+- **Armor lost, boost blocks** (ADR 0113): `ARMOR_LOST` after a board unit lost armor to damage or `LoseArmor` (not a reset); amount: the armor lost. A script with `blocksBoosts(block)` keeps the board units its `BoostBlock` names from being boosted while it is on the board and not Locked (Dire Bear); hand and deck boosts are never blocked. The script table's reaction masks are `long`s (up to 64 reactions).
 - **Excess damage reaction** (ADR 0111): `EXCESS_DAMAGE` after damage destroyed a board unit with damage to spare, for the side it was on; amount: the excess.
 - **Move reaction**: `UNIT_MOVED` after a board unit changes row (`Move` to the other row of its side, `MoveAcross`, `Seize`; a `CardMoved` between two row zones), for the side the unit is on after the move; the moved unit sees its own move ("Whenever moved"). Moves inside a deck or hand and a unit leaving or entering the board are no moves.
 - **Turn-start reaction and repeated Deploys** (ADR 0024): `TURN_STARTED` before the board's turn-start abilities (hand cards can react); `ctx.repeatDeploy(id)` runs another unit's Deploy again for the ability's controller. A deck card sees its own `DECK_CHANGED` ("when moved to the deck").
@@ -810,3 +811,74 @@ These are decisions M1 made where the original's behaviour is unknown or uncerta
 | 373 | Gabor Zigrin | Resilience or Immunity by the row he is played on; his own play is no Dwarf played (ADR 0112) | Client behaviour |
 | 374 | Dana Méadbh | A Spawn and play from the leader, so her own Harmony does not see it; she is a Relict for other Harmony units (ADR 0112) | Client behaviour |
 | 375 | Deadeye Ambush | A row question over your two rows; a plain Spawn (ADR 0112) | Client behaviour |
+| 376 | Thrive N, "Thrive is triggered" | Thrive N boosts by N; "triggered" runs after the boost, from a higher-power play or "trigger own Thrive" (Phooca, Koshchey, Kikimore Queen) (ADR 0113) | Client behaviour |
+| 377 | Kikimore Queen | Organic cards are the specials you play; "all allied Insectoids on this row" includes the Queen (ADR 0113) | Client behaviour |
+| 378 | Yghern | The hand is counted after his play; with 0 cards he destroys himself (ADR 0113) | Client behaviour |
+| 379 | Endrega Queen | Armor = the eaten unit's printed provision (tokens 0); Barricade = armor > 0; the Drone spawns even if the hit took the last armor (ADR 0113) | Client behaviour |
+| 380 | Armored Arachas | "Another card" is any card, artifacts too; a full row is the row limit when the Timer ends (ADR 0113) | Client behaviour |
+| 381 | Endrega Warrior | Each adjacent unit is checked for Insectoid before being eaten; +1 charge per Insectoid on top of Charge 1 (ADR 0113) | Client behaviour |
+| 382 | Natural Selection | The excess is the Deathblow's; each Drone on its own random allied row (ADR 0113) | Client behaviour |
+| 383 | Kikimore Worker | A spawned copy is not played; Exposed destroys it (ADR 0113) | Client behaviour |
+| 384 | Urn of Shadows | Allied units whose own script has a Deathwish, not Locked (as Maerolorn); Radeyah's Monsters stratagem (ADR 0113) | Client behaviour |
+| 385 | Plague Maiden | "A Rat" is a Rat token on either side; the Order needs one on the board; the Poison is asked after the Rat is destroyed (ADR 0113) | Client behaviour |
+| 386 | Penitent | A random unit of exactly 7 printed provisions (ADR 0113) | Client behaviour |
+| 387 | The Beast | Tied for the highest power counts as the highest: no boost (ADR 0113) | Client behaviour |
+| 388 | Haunt | Progress: you play a unit whose script has a Deathwish (not Locked); the Banshee on Haunt's row; Barghest and Nightwraith created and played (ADR 0113) | Client behaviour |
+| 389 | Barghest | Dominance: one of the highest-power units is yours, a tie counts; the Order is once (ADR 0113) | Client behaviour |
+| 390 | Desert Banshee | +1 for each unit with a real Deathwish you play (ADR 0113) | Client behaviour |
+| 391 | Noonwraith | Both Rats on one random enemy row (ADR 0113) | Client behaviour |
+| 392 | Viy | Shuffled into the owner's deck from the graveyard (reset), then +3 base power; a Doomed or banished Viy does not return (ADR 0113) | Client behaviour |
+| 393 | Koshchey | Adrenaline 4 is checked when Thrive triggers; the Larva is spawned, not played (ADR 0113) | Client behaviour |
+| 394 | Dol Dhu Lokke | The Deploy offers all four beasts; the Order (once) takes the highest-power unit of either side to the top of your deck as yours, then a Drone on each side of the artifact (ADR 0113) | Client behaviour |
+| 395 | Idr | Units the opponent plays onto their own side: 1 damage and +1 charge (ADR 0113) | Client behaviour |
+| 396 | Wererat | The boost is the power above base; a full row spawns fewer Rats and the power drops by the Rats spawned; "before the end of your turn" eats the next unit to the right, artifacts skipped (ADR 0113) | Client behaviour |
+| 397 | Succubus | The Deathwish marks the card; at its controller's next turn end, with another Succubus in their graveyard, it returns to a random row, then Doomed; Adrenaline 4 checked then (ADR 0113) | Client behaviour |
+| 398 | Chimera | Copies by card id on the eaten unit's row, read before eating; Adrenaline 5 at the Deploy (ADR 0113) | Client behaviour |
+| 399 | Spontaneous Evolution | A unit with several categories gets every matching effect; a Beast +9 instead of +5; Drones or Nekker on the boosted unit's row (ADR 0113) | Client behaviour |
+| 400 | Hybrid | A unit of either side destroyed this turn, either player's turn; tracked by the Hybrids (board, hand, deck, graveyard) and Dol Dhu Lokke remembering the last turn a unit died; known gap: a Hybrid created while no tracker is in the match misses it (ADR 0113) | Client behaviour |
+| 401 | Arnaghad | "Each damaged unit": both sides, himself included; Clash only with a unit the opponent plays onto their side; Adrenaline 4 from his controller's hand then (ADR 0113) | Client behaviour |
+| 402 | Dire Bear | Berserk 7 is power 7 or lower: at base he blocks boosts on the opposite row, above 7 on his own row too; Locked he blocks nothing; Vitality boosts are blocked too (ADR 0113) | Client behaviour |
+| 403 | Haern Caduch | The Order is once; heals the units next to it by card order, an artifact neighbour skipped (ADR 0113) | Client behaviour |
+| 404 | Gerd | The Siren on the enemy row facing Gerd, then every unit there takes 1, the Siren too; Adrenaline 3: only the Siren (ADR 0113) | Client behaviour |
+| 405 | Bear Witcher Mentor | Allied units count himself; Adrenaline 3 counts both sides (ADR 0113) | Client behaviour |
+| 406 | Bear Witcher Quartermaster | "An allied unit" is not himself; the Student only after an ally was damaged, on his row (ADR 0113) | Client behaviour |
+| 407 | Bear Witcher Adept | At turn end: damaged, heal 1; not damaged, 1 Armor (ADR 0113) | Client behaviour |
+| 408 | Armor Up | The Students on the allied row facing the target's, read before the damage; no enemy unit, nothing; each Student spawned takes 1, then gets 1 Armor (ADR 0113) | Client behaviour |
+| 409 | Raiding Fleet | A random bronze Ship unit of the deck, played after the Bleeding; no enemy unit, no Ship (ADR 0113) | Client behaviour |
+| 410 | Stunning Blow | 7 when the target has armor at the hit, else 5 (ADR 0113) | Client behaviour |
+| 411 | Terror of the Seas | The Order is once; without armor it does nothing; "a Pirate" counts units only (ADR 0113) | Client behaviour |
+| 412 | Boatbuilders | Zeal if another allied Ship is on the board at the Deploy; the target is not itself (ADR 0113) | Client behaviour |
+| 413 | Terror Crew Plunderer | "Allied" is read before the damage, so +4 even if the ally dies (ADR 0113) | Client behaviour |
+| 414 | Covenant of Steel | Berserk 6 checked at its own turn end (ADR 0113) | Client behaviour |
+| 415 | Dracoturtle | Any armor loss boosts it by as much (damage absorbed, lose-armor); a reset does not (`ARMOR_LOST`) (ADR 0113) | Client behaviour |
+| 416 | Morkvarg: Heart of Terror | At least one hit, repeated while the target stays and is not below base; at most 100 hits (ADR 0113) | Client behaviour |
+| 417 | Mask of Uroboros | The Order is once; the drawn card may be the one discarded; the 2 Crows come with an empty hand too; Radeyah's Skellige stratagem (ADR 0113) | Client behaviour |
+| 418 | In Gedyneith's Shadow | Progress on Druid units you play; the Prologue's Preacher is a Spawn; Chapter 2 also ends the Scenario (ADR 0113) | Client behaviour |
+| 419 | Crowmother | Reacts from your graveyard to your Alchemy specials and artifacts; summoned to a random allied row (ADR 0113) | Client behaviour |
+| 420 | Gigascorpion Decoction | The mode is chosen among its two mode cards and runs inline, neither played (one Alchemy card counts); Condense: 6 hits of 1 on any unit; Spread: 6 random single points on an enemy row (ADR 0113) | Client behaviour |
+| 421 | Crow's-eye Rhizome | "Control a Druid": any allied Druid unit when it resolves; Axel and the Scenario create and play it (ADR 0113) | Client behaviour |
+| 422 | Crow Clan Druid | The Order is once; an allied Crow is banished, then an Alchemy card of exactly 4 printed provisions is played from the graveyard, Doomed (ADR 0113) | Client behaviour |
+| 423 | Crow Clan Preacher | Alchemy specials and artifacts you play, created ones too; Bonded: another copy on your board, +2 (ADR 0113) | Client behaviour |
+| 424 | Crow Messenger | Copies by card id: from the graveyard always, from the deck with an Alchemy card in hand at the Deploy (ADR 0113) | Client behaviour |
+| 425 | Axel Three-Eyes | Melee plays a Rhizome; Ranged transforms the adjacent Crows (units next to him) into Crow Messengers (ADR 0113) | Client behaviour |
+| 426 | Harmony 2 (Percival) | As Harmony, boosting self by 2 (ADR 0113) | Client behaviour |
+| 427 | Zoltan: Warrior | Up to 2 picks of 3 damage; a Rowdy Dwarf on Zoltan's row per target still on the board after its damage (ADR 0113) | Client behaviour |
+| 428 | Zoltan's Company | "Each Zoltan": starting deck cards Zoltan Chivay, Zoltan: Warrior and Zoltan: Scoundrel; the Company does not count (ADR 0113) | Client behaviour |
+| 429 | Munro Bruys | Barricade checked when the Order is used: then its Cooldown 2 becomes 1; it targets allied Rowdy Dwarves; the Berserker is a base copy (no Doomed) (ADR 0113) | Client behaviour |
+| 430 | Dwarf Berserker | Armor checked at the start; the 1 damage to self hits Armor first, then a random enemy takes 1 (ADR 0113) | Client behaviour |
+| 431 | Orders without Charges or Cooldown (Figgis, Miner, Stygga Castle, Saber-Tooth Tiger) | Once (ADR 0113) | Client behaviour |
+| 432 | Vernossiel | Melee: one shot per allied Elven Deadeye at the Deploy, each enemy drawn when its shot fires, Vernossiel the source; her Commando: "only Elf units" includes itself, controlling Vernossiel skips the check (ADR 0113) | Client behaviour |
+| 433 | Feign Death | Progress on any Elf you play, Spawns not; chapters Spawn on the Scenario's row (ADR 0113) | Client behaviour |
+| 434 | Vrihedd Saboteur | "An artifact": any artifact on your rows, a face-down Trap too; a stratagem not (ADR 0113) | Client behaviour |
+| 435 | Muirlega, Etriel | Adjacent units are taken when the target is picked, before its damage (ADR 0113) | Client behaviour |
+| 436 | Aen Seidhe Saber | Radeyah's Scoia'tael stratagem (ADR 0113) | Client behaviour |
+| 437 | Gezras | "This row" / "opposite row": the row he lands on (or stays on); allies exclude him; Adrenaline checked before the move hits every unit instead of a random one (ADR 0113) | Client behaviour |
+| 438 | Cat Witcher | The enemy row facing the row it landed on; Adrenaline at turn end (ADR 0113) | Client behaviour |
+| 439 | Cat Witcher Mentor | The Deploy counts the other cards of the row, artifacts too; "a card enters this row": played, spawned or moved onto it on its side, artifacts too, not a Summon; Adrenaline 4 as each enters (ADR 0113) | Client behaviour |
+| 440 | Cat Witcher Saboteur | "Cards passed": every card left of the target, artifacts too; damage 1 + that (ADR 0113) | Client behaviour |
+| 441 | Cat Witcher Adept | Bleeding or Vitality equal to the units (not cards) on the target's row (ADR 0113) | Client behaviour |
+| 442 | Making a Bomb | After the move, a target alone on its row takes 4, else Bleeding (4); a move stopped by a full row: Bleeding (ADR 0113) | Client behaviour |
+| 443 | Brehen | An enemy row with 5 units (3 with Adrenaline 3) is chosen; its rightmost unit is destroyed; none, no question (ADR 0113) | Client behaviour |
+| 444 | Gaetan | The other cards (artifacts too) move left to right until the other row is full, then 1 damage to a random enemy per card moved (ADR 0113) | Client behaviour |
+| 445 | Stygga Castle | Resilience on the artifact; the Deploy offers all four Cat Witchers; the Order: up to 3 distinct allied units (ADR 0113) | Client behaviour |
+| 446 | Saber-Tooth Tiger: Stealth | At its controller's turn start, 2 damage to every enemy unit alone on its row, then it becomes Saber-Tooth Tiger again (fresh Zeal and Order) (ADR 0113) | Client behaviour |

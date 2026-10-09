@@ -20,9 +20,13 @@ import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeBaseSet
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeCrimsonCurseCards.PRIMAL_SAVAGERY;
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeLeaderCards.RAGE_OF_THE_SEA;
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeStarterCards.GUTTING_SLASH;
+import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeMerchantsOfOfirCards.CROWS_EYE_RHIZOME;
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeTokenCards.BEAR_ABOMINATION;
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeTokenCards.CHAMPION_OF_SVALBLOD;
+import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeTokenCards.CROW;
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeTokenCards.DEAFENING_SIREN;
+import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeTokenCards.GIGASCORPION_DECOCTION_CONDENSE;
+import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeTokenCards.GIGASCORPION_DECOCTION_SPREAD;
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeTokenCards.HARALDS_PAL;
 import static io.github.digitalsmile.gwent.rules.fixture.TestCards.unit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -93,5 +97,40 @@ class SkelligeTokenCardsTest {
         choose(state, 1);
         assertEquals(Zone.GRAVEYARD, state.zoneOf(1));
         assertEquals(12, state.power(0), "Healed");
+    }
+
+    @Test
+    void crowIsDoomed() {
+        // p0: 0 rhizome, 1 slash | p1: 2, 3; the Crows follow the command-zone cards
+        var state = Given.state().hand(0, card(CROWS_EYE_RHIZOME), card(GUTTING_SLASH)).hand(1, unit(2, 1), unit(3, 1))
+                .build();
+        special(state, 0);
+        choose(state, new RowRef(0, Row.MELEE).code());
+        int crow = state.instanceCount() - 1;
+        assertEquals(CROW, state.def(crow).id());
+        assertTrue(state.hasStatus(crow, Status.DOOMED));
+    }
+
+    @Test
+    void gigascorpionDecoctionCondenseHitsOneUnitSixTimes() {
+        // p0: 0 condense, 1 | p1: 2 (10) melee, 3
+        var state = Given.state().hand(0, card(GIGASCORPION_DECOCTION_CONDENSE), unit(1, 1)).melee(1, unit(2, 10))
+                .hand(1, unit(3, 1)).build();
+        state.setArmor(2, 2);
+        special(state, 0);
+        choose(state, 2);
+        assertEquals(0, state.armor(2));
+        assertEquals(6, state.power(2), "six hits of 1, two into the armor");
+    }
+
+    @Test
+    void gigascorpionDecoctionSpreadSplitsSixDamageOverAnEnemyRow() {
+        // p0: 0 spread, 1 | p1: 2 (10) ranged, 3 (10) ranged, 4 (10) melee, 5
+        var state = Given.state().hand(0, card(GIGASCORPION_DECOCTION_SPREAD), unit(1, 1))
+                .ranged(1, unit(2, 10), unit(3, 10)).melee(1, unit(4, 10)).hand(1, unit(5, 1)).build();
+        special(state, 0);
+        choose(state, new RowRef(1, Row.RANGED).code());
+        assertEquals(14, state.power(2) + state.power(3));
+        assertEquals(10, state.power(4), "another row");
     }
 }

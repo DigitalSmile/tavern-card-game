@@ -16,8 +16,8 @@ import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 
 /// Skellige tokens that scripted cards create: the Harald's Pals of Harald Houndsnout, the Deafening
 /// Siren of Rage of the Sea, Patricidal Fury and Arnjolf, and the Svalblod cult's Bear Abomination,
-/// Champion of Svalblod and Arnjolf the Patricide (ADR 0112). Each entry quotes the card text it
-/// implements.
+/// Champion of Svalblod and Arnjolf the Patricide (ADR 0112), and the Crow Clan's Crow and the two modes
+/// of Gigascorpion Decoction (slice 3c). Each entry quotes the card text it implements.
 public final class SkelligeTokenCards {
 
     /// Harald Houndsnout spawns three of them.
@@ -30,9 +30,21 @@ public final class SkelligeTokenCards {
     public static final int CHAMPION_OF_SVALBLOD = 202292;
     /// Patricidal Fury plays it once its charges are used up.
     public static final int ARNJOLF_THE_PATRICIDE = 202182;
+    /// Mask of Uroboros, Crowmother, Crow's-eye Rhizome spawn it; Axel Three-Eyes and Crow Clan Druid use it.
+    public static final int CROW = 202568;
+    /// Gigascorpion Decoction's first mode.
+    public static final int GIGASCORPION_DECOCTION_CONDENSE = 201709;
+    /// Gigascorpion Decoction's second mode.
+    public static final int GIGASCORPION_DECOCTION_SPREAD = 201710;
 
     /// The continuation that damages a Siren just spawned ([#spawnWoundedSiren]).
     static final int SIREN_STEP = 70;
+    /// The unit question of Gigascorpion Decoction: Condense ([#gigascorpionModes]).
+    static final int CONDENSE_STEP = 71;
+    /// The enemy row question of Gigascorpion Decoction: Spread ([#gigascorpionModes]).
+    static final int SPREAD_STEP = 72;
+
+    private static final int GIGASCORPION_HITS = 6;
 
     private SkelligeTokenCards() {
     }
@@ -54,11 +66,42 @@ public final class SkelligeTokenCards {
                             ctx.destroy(target);
                             ctx.heal(ctx.self());
                         })),
+                // Doomed.
+                card(CROW, CardScript.builder().statuses(Status.DOOMED)),
+                // Damage a unit by 1 six times.
+                card(GIGASCORPION_DECOCTION_CONDENSE, gigascorpionModes(CardScript.builder()
+                        .deploy(ctx -> gigascorpion(ctx, GIGASCORPION_DECOCTION_CONDENSE)))),
+                // Split 6 damage randomly between all units on an enemy row.
+                card(GIGASCORPION_DECOCTION_SPREAD, gigascorpionModes(CardScript.builder()
+                        .deploy(ctx -> gigascorpion(ctx, GIGASCORPION_DECOCTION_SPREAD)))),
                 // Doomed. Deploy: Spawn a Deafening Siren on the opposite row and damage it by 1.
                 card(ARNJOLF_THE_PATRICIDE, CardScript.builder()
                         .statuses(Status.DOOMED)
                         .deploy(ctx -> spawnWoundedSiren(ctx, ctx.enemy(), ctx.row().orElseThrow()))
                         .step(SIREN_STEP, SkelligeTokenCards::damageSiren)));
+    }
+
+    /// Registers the questions of Gigascorpion Decoction's modes on `script`: [#CONDENSE_STEP], a unit damaged
+    /// by 1 six times, and [#SPREAD_STEP], an enemy row that takes 6 damage split randomly between its units.
+    static CardScript.Builder gigascorpionModes(CardScript.Builder script) {
+        return script
+                .choice(CONDENSE_STEP, Targets::anyUnit, (ctx, target) -> {
+                    for (int i = 0; i < GIGASCORPION_HITS; i++) {
+                        ctx.damage(target, 1);
+                    }
+                })
+                .choice(SPREAD_STEP, ctx -> ctx.rows(ctx.enemy()),
+                        (ctx, row) -> ctx.splitDamageOnRow(row, GIGASCORPION_HITS));
+    }
+
+    /// Runs Gigascorpion Decoction's `mode` (one of its two mode cards) from a script with
+    /// [#gigascorpionModes].
+    static void gigascorpion(EffectContext ctx, int mode) {
+        if (mode == GIGASCORPION_DECOCTION_CONDENSE) {
+            ctx.choose(CONDENSE_STEP);
+        } else {
+            ctx.chooseRow(SPREAD_STEP);
+        }
     }
 
     /// "Spawn a Deafening Siren on `row` of `side` and damage it by 1": the script running it registers

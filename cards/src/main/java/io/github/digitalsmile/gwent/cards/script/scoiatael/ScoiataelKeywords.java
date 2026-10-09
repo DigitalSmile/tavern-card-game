@@ -82,11 +82,16 @@ public final class ScoiataelKeywords {
     /// of its primary category on the controller's side (a Disloyal unit lands on the other side and
     /// does not count).
     public static CardScript.Builder harmony(CardScript.Builder script) {
+        return harmony(1, script);
+    }
+
+    /// `Harmony n` (Percival Schuttenbach): [#harmony(CardScript.Builder)] boosting self by `amount`.
+    public static CardScript.Builder harmony(int amount, CardScript.Builder script) {
         return script.whenever(Reaction.UNIT_PLAYED, (ctx, player, unit, _) -> {
             var state = ctx.state();
             if (player == ctx.side() && state.sideOf(unit) == ctx.side()
                     && state.def(unit).faction() != Faction.NEUTRAL && uniquePrimaryCategory(ctx, unit)) {
-                ctx.boost(ctx.self(), 1);
+                ctx.boost(ctx.self(), amount);
             }
         });
     }

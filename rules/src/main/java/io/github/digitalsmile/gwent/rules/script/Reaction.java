@@ -80,5 +80,9 @@ public enum Reaction {
     /// Bleeding was applied to a board unit that bleeds afterwards ("whenever Bleeding is applied to an
     /// enemy unit", ADR 0112): a Vitality that cancels all of it is no Bleeding applied. Player: the side
     /// it is on; subject: the unit; amount: the Bleeding turns applied.
-    BLEEDING_APPLIED
+    BLEEDING_APPLIED,
+    /// A board unit lost armor: damage it absorbed or an effect that removed it, not a reset when the
+    /// card leaves the board ("whenever this unit loses Armor", Dracoturtle). Player: the side it is on;
+    /// subject: the unit, which sees its own loss too; amount: the armor lost.
+    ARMOR_LOST
 }

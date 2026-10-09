@@ -24,6 +24,10 @@ public final class ScriptTable {
     /// Widest id span stored densely (a 1 MiB array of references at most).
     public static final int MAX_DENSE_SPAN = 1 << 18;
 
+    /// The most reactions the masks hold (a `long` each) and the most triggers (an `int`).
+    static final int MAX_REACTIONS = Long.SIZE;
+    static final int MAX_TRIGGERS = Integer.SIZE;
+
     private final boolean dense;
     private final int base;
     private final int mask;
@@ -31,14 +35,18 @@ public final class ScriptTable {
     private final CardScript[] scripts;
     private final Optional<CardScript>[] found;
     private final int[] triggers;
-    private final int[] reactions;
-    private final int[][] zoneReactions;
-    private final int[] heardIn;
+    private final long[] reactions;
+    private final long[][] zoneReactions;
+    private final long[] heardIn;
     private final int size;
     private final Set<Zone> reactionZones;
-    private final int heard;
+    private final long heard;
+    private final boolean boostBlocks;
 
     private ScriptTable(CardScripts source) {
+        if (Reaction.values().length > MAX_REACTIONS || Trigger.values().length > MAX_TRIGGERS) {
+            throw new IllegalStateException("the script table's masks are too narrow for the reactions or triggers");
+        }
         Map<Integer, CardScript> byId = source.byCardId();
         int min = byId.keySet().stream().mapToInt(Integer::intValue).min().orElse(0);
         int max = byId.keySet().stream().mapToInt(Integer::intValue).max().orElse(-1);
@@ -51,11 +59,11 @@ public final class ScriptTable {
         scripts = new CardScript[capacity];
         found = emptyOptionals(capacity);
         triggers = new int[capacity];
-        reactions = new int[capacity];
-        zoneReactions = new int[Zone.values().length][];
-        heardIn = new int[Zone.values().length];
+        reactions = new long[capacity];
+        zoneReactions = new long[Zone.values().length][];
+        heardIn = new long[Zone.values().length];
         for (var zone : CardScript.REACTION_ZONES) {
-            zoneReactions[zone.ordinal()] = new int[capacity];
+            zoneReactions[zone.ordinal()] = new long[capacity];
         }
         byId.forEach((cardId, script) -> {
             int slot = dense ? cardId - base : probe(cardId);
@@ -67,14 +75,14 @@ public final class ScriptTable {
             triggers[slot] = triggerMask(script);
             reactions[slot] = reactionMask(script);
             script.zoneReactions().forEach((zone, byReaction) -> {
-                int zoneMask = mask(byReaction.keySet());
+                long zoneMask = mask(byReaction.keySet());
                 zoneReactions[zone.ordinal()][slot] = zoneMask;
                 heardIn[zone.ordinal()] |= zoneMask;
             });
         });
         size = byId.size();
         reactionZones = source.reactionZones();
-        int any = 0;
+        long any = 0;
         for (var script : byId.values()) {
             any |= heardMask(script);
         }
@@ -82,6 +90,7 @@ public final class ScriptTable {
             any |= heardMask(script);
         }
         heard = any;
+        boostBlocks = byId.values().stream().anyMatch(script -> script.boostBlock().isPresent());
     }
 
     /// Indexes `scripts` as they are now.
@@ -110,29 +119,35 @@ public final class ScriptTable {
     /// Whether the card's script reacts to `reaction` on the board ([CardScript#reactions]).
     public boolean reactsTo(int cardId, Reaction reaction) {
         int slot = slot(cardId);
-        return slot >= 0 && (reactions[slot] & (1 << reaction.ordinal())) != 0;
+        return slot >= 0 && (reactions[slot] & bit(reaction)) != 0;
     }
 
     /// Whether the card's script reacts to `reaction` from `zone`, one of [CardScript#REACTION_ZONES]
     /// ([CardScript#zoneReactions]); false for a row.
     public boolean reactsIn(int cardId, Zone zone, Reaction reaction) {
-        int[] masks = zoneReactions[zone.ordinal()];
+        long[] masks = zoneReactions[zone.ordinal()];
         if (masks == null) {
             return false;
         }
         int slot = slot(cardId);
-        return slot >= 0 && (masks[slot] & (1 << reaction.ordinal())) != 0;
+        return slot >= 0 && (masks[slot] & bit(reaction)) != 0;
     }
 
     /// Whether any script reacts to `reaction` from `zone` (infusions not counted).
     public boolean heardIn(Zone zone, Reaction reaction) {
-        return (heardIn[zone.ordinal()] & (1 << reaction.ordinal())) != 0;
+        return (heardIn[zone.ordinal()] & bit(reaction)) != 0;
     }
 
     /// Whether any script or infusion reacts to `reaction`, on the board or elsewhere; the engine
     /// skips looking for listeners of an event nobody hears.
     public boolean heard(Reaction reaction) {
-        return (heard & (1 << reaction.ordinal())) != 0;
+        return (heard & bit(reaction)) != 0;
+    }
+
+    /// Whether any script keeps units from being boosted ([CardScript#boostBlock]); the engine skips
+    /// looking for one otherwise.
+    public boolean blocksBoosts() {
+        return boostBlocks;
     }
 
     /// The zones outside the board some script reacts from ([CardScripts#reactionZones()]).
@@ -180,24 +195,29 @@ public final class ScriptTable {
         return mask;
     }
 
-    private static int reactionMask(CardScript script) {
+    private static long reactionMask(CardScript script) {
         return mask(script.reactions().keySet());
     }
 
-    private static int mask(Set<Reaction> reactions) {
-        int mask = 0;
+    private static long mask(Set<Reaction> reactions) {
+        long mask = 0;
         for (var reaction : reactions) {
-            mask |= 1 << reaction.ordinal();
+            mask |= bit(reaction);
         }
         return mask;
     }
 
+    /// A reaction's bit in a `long` mask (ADR 0113: more than 32 reactions).
+    private static long bit(Reaction reaction) {
+        return 1L << reaction.ordinal();
+    }
+
     /// The reactions of a script on the board and in every other zone.
-    private static int heardMask(CardScript script) {
-        int mask = reactionMask(script);
+    private static long heardMask(CardScript script) {
+        long mask = reactionMask(script);
         for (var byReaction : script.zoneReactions().values()) {
             for (var reaction : byReaction.keySet()) {
-                mask |= 1 << reaction.ordinal();
+                mask |= bit(reaction);
             }
         }
         return mask;

@@ -379,6 +379,9 @@ public final class EffectResolver {
                         listen(state, Reaction.BLEEDING_APPLIED, state.sideOf(id), id, before - after, out);
                     }
                 }
+                case ArmorChanged(int id, int before, int after, PowerChangeCause cause)
+                        when after < before && cause != PowerChangeCause.RESET && onBoard(state, id) ->
+                        listen(state, Reaction.ARMOR_LOST, state.sideOf(id), id, before - after, out);
                 case CooldownChanged(int id, int before, int after) when after < before ->
                         listen(state, Reaction.COOLDOWN_REDUCED, state.sideOf(id), id, before - after, out);
                 case CooldownTicked(int id, int before, int after) ->
@@ -1217,7 +1220,8 @@ public final class EffectResolver {
     /// Boosts a card on the board, in a hand or in a deck; `source` (`-1` = none) is the instance whose
     /// ability gave the boost ("a boost from other abilities"). Board boosts count for the turn.
     private void boost(GameState state, int source, int target, int amount, List<Effect> produced, List<Event> events) {
-        if (amount <= 0 || !inPlayOrHand(state, target) || fixed(state, target, source)) {
+        if (amount <= 0 || !inPlayOrHand(state, target) || fixed(state, target, source)
+                || boostBlocked(state, target)) {
             return;
         }
         int power = state.power(target);
@@ -1237,6 +1241,28 @@ public final class EffectResolver {
         }
         var script = scriptOrNull(state, target);
         return script != null && script.fixedPower();
+    }
+
+    /// Whether a board card that is not Locked keeps the board unit `target` from being boosted ("Units on
+    /// this row and the opposite row can't be boosted", Dire Bear).
+    private boolean boostBlocked(GameState state, int target) {
+        if (!scripts.blocksBoosts() || !onBoard(state, target)) {
+            return false;
+        }
+        for (int side = 0; side < GameState.PLAYERS; side++) {
+            for (var row : Row.values()) {
+                var zone = row.zone();
+                for (int index = 0, size = state.zoneSize(side, zone); index < size; index++) {
+                    int id = state.cardAt(side, zone, index);
+                    var script = scriptOrNull(state, id);
+                    if (script != null && script.boostBlock().isPresent() && !state.hasStatus(id, Status.LOCK)
+                            && script.boostBlock().get().blocks(state, id, target)) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
     }
 
     /// Whether damage from `source` to `target`'s power becomes Bleeding instead (Sigvald, ADR 0112): the

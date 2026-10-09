@@ -28,9 +28,11 @@ import static io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelToken
 import static io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelTokenCards.DRYADS_CARESS;
 import static io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelTokenCards.ELVEN_DEADEYE;
 import static io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelTokenCards.ROWDY_DWARF;
+import static io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelTokenCards.SABER_TOOTH_TIGER_STEALTH;
 import static io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelTokenCards.TEMPERING;
 import static io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelTokenCards.WANDERING_TREANT;
 import static io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelTokenCards.YOUNG_DRYAD;
+import static io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelWayOfTheWitcherCards.SABER_TOOTH_TIGER;
 import static io.github.digitalsmile.gwent.rules.fixture.TestCards.unit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -159,5 +161,19 @@ class ScoiataelTokenCardsTest {
         assertEquals(2, state.power(2), "Waylay");
         long deadeyes = IntStream.range(0, state.instanceCount()).filter(id -> state.def(id).id() == ELVEN_DEADEYE).count();
         assertEquals(2, deadeyes, "Saskia's and Waylay's");
+    }
+
+    @Test
+    void saberToothTigerStealthPouncesOnLoneEnemiesAtTheStartOfTheTurnAndTurnsBackIntoTheTiger() {
+        // p0: 0 stealth melee, 1, 2 | p1: 3 (5) melee, 4 (5) ranged, 5
+        var state = Given.state().melee(0, card(SABER_TOOTH_TIGER_STEALTH)).hand(0, unit(1, 1), unit(2, 1))
+                .melee(1, unit(3, 5)).ranged(1, unit(4, 5)).hand(1, unit(5, 1)).build();
+        play(state, 1, Row.RANGED);
+        assertEquals(SABER_TOOTH_TIGER_STEALTH, state.def(0).id(), "not at the end of the turn");
+        play(state, 5, Row.RANGED);
+        assertEquals(3, state.power(3), "alone on its row");
+        assertEquals(List.of(5, 1), List.of(state.power(4), state.power(5)), "two units on the ranged row");
+        assertEquals(SABER_TOOTH_TIGER, state.def(0).id());
+        assertEquals(Zone.MELEE, state.zoneOf(0));
     }
 }

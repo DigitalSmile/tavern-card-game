@@ -4,10 +4,13 @@ import io.github.digitalsmile.gwent.cards.data.CardData;
 import io.github.digitalsmile.gwent.cards.script.monsters.MonstersBaseSetCards;
 import io.github.digitalsmile.gwent.cards.script.monsters.MonstersBloodMoonCards;
 import io.github.digitalsmile.gwent.cards.script.monsters.MonstersCrimsonCurseCards;
+import io.github.digitalsmile.gwent.cards.script.monsters.MonstersIronJudgmentCards;
 import io.github.digitalsmile.gwent.cards.script.monsters.MonstersLeaderCards;
+import io.github.digitalsmile.gwent.cards.script.monsters.MonstersMerchantsOfOfirCards;
 import io.github.digitalsmile.gwent.cards.script.monsters.MonstersStarterCards;
 import io.github.digitalsmile.gwent.cards.script.monsters.MonstersThronebreakerCards;
 import io.github.digitalsmile.gwent.cards.script.monsters.MonstersTokenCards;
+import io.github.digitalsmile.gwent.cards.script.monsters.MonstersWayOfTheWitcherCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralCrimsonCurseCards;
@@ -63,12 +66,18 @@ import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsWayOfThe
 import io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelAmbushCards;
 import io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelBaseSetCards;
 import io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelCrimsonCurseCards;
+import io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelIronJudgmentCards;
 import io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelLeaderCards;
+import io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelMerchantsOfOfirCards;
 import io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelStarterCards;
 import io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelThronebreakerCards;
 import io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelTokenCards;
+import io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelWayOfTheWitcherCards;
 import io.github.digitalsmile.gwent.cards.script.skellige.SkelligeBaseSetCards;
 import io.github.digitalsmile.gwent.cards.script.skellige.SkelligeCrimsonCurseCards;
+import io.github.digitalsmile.gwent.cards.script.skellige.SkelligeIronJudgmentCards;
+import io.github.digitalsmile.gwent.cards.script.skellige.SkelligeMerchantsOfOfirCards;
+import io.github.digitalsmile.gwent.cards.script.skellige.SkelligeWayOfTheWitcherCards;
 import io.github.digitalsmile.gwent.cards.script.skellige.SkelligeVeteranCards;
 import io.github.digitalsmile.gwent.cards.script.skellige.SkelligeLeaderCards;
 import io.github.digitalsmile.gwent.cards.script.skellige.SkelligeStarterCards;
@@ -184,8 +193,17 @@ class ScriptRegistryTest {
             new Source(MonstersThronebreakerCards.class, Faction.MONSTERS, MonstersThronebreakerCards::all),
             new Source(ScoiataelCrimsonCurseCards.class, Faction.SCOIATAEL, ScoiataelCrimsonCurseCards::all),
             new Source(ScoiataelThronebreakerCards.class, Faction.SCOIATAEL, ScoiataelThronebreakerCards::all),
+            new Source(ScoiataelWayOfTheWitcherCards.class, Faction.SCOIATAEL, ScoiataelWayOfTheWitcherCards::all),
+            new Source(ScoiataelIronJudgmentCards.class, Faction.SCOIATAEL, ScoiataelIronJudgmentCards::all),
+            new Source(ScoiataelMerchantsOfOfirCards.class, Faction.SCOIATAEL, ScoiataelMerchantsOfOfirCards::all),
             new Source(SkelligeCrimsonCurseCards.class, Faction.SKELLIGE, SkelligeCrimsonCurseCards::all),
-            new Source(SkelligeThronebreakerCards.class, Faction.SKELLIGE, SkelligeThronebreakerCards::all));
+            new Source(SkelligeThronebreakerCards.class, Faction.SKELLIGE, SkelligeThronebreakerCards::all),
+            new Source(MonstersWayOfTheWitcherCards.class, Faction.MONSTERS, MonstersWayOfTheWitcherCards::all),
+            new Source(MonstersIronJudgmentCards.class, Faction.MONSTERS, MonstersIronJudgmentCards::all),
+            new Source(MonstersMerchantsOfOfirCards.class, Faction.MONSTERS, MonstersMerchantsOfOfirCards::all),
+            new Source(SkelligeWayOfTheWitcherCards.class, Faction.SKELLIGE, SkelligeWayOfTheWitcherCards::all),
+            new Source(SkelligeIronJudgmentCards.class, Faction.SKELLIGE, SkelligeIronJudgmentCards::all),
+            new Source(SkelligeMerchantsOfOfirCards.class, Faction.SKELLIGE, SkelligeMerchantsOfOfirCards::all));
 
     /// Cards whose text works through other cards' scripts (Odrin counts as a Crew in `Conditions`)
     /// or that have no ability (Chort and Elder Bear, which other cards transform into; Knickers, whose
@@ -251,7 +269,7 @@ class ScriptRegistryTest {
             assertTrue(PASSIVE.contains(card.id()) || script.statuses() != 0 || script.disloyal()
                     || !script.reactions().isEmpty() || !script.zoneReactions().isEmpty()
                     || script.patience().isPresent() || script.fixedPower() || script.powerIsArmor()
-                    || script.bleedsInstead()
+                    || script.bleedsInstead() || script.boostBlock().isPresent()
                     || Arrays.stream(Trigger.values()).anyMatch(script::has),
                     card.id() + " does nothing");
         }

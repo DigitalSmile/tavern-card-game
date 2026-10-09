@@ -122,4 +122,23 @@ class ScriptTableTest {
         assertNull(table.get(Integer.MIN_VALUE));
         assertNull(table.get(Integer.MAX_VALUE));
     }
+
+    @Test
+    void everyReactionHasItsOwnBitWhateverItsOrdinal() {
+        // ADR 0113: the masks are longs, so reactions past the 32nd are told apart too
+        assertTrue(Reaction.values().length <= ScriptTable.MAX_REACTIONS);
+        assertTrue(Trigger.values().length <= ScriptTable.MAX_TRIGGERS);
+        for (var reaction : Reaction.values()) {
+            var table = ScriptTable.of(CardScripts.of(Map.of(7, CardScript.builder()
+                    .whenever(reaction, (_, _, _, _) -> {
+                    })
+                    .wheneverIn(Zone.HAND, reaction, (_, _, _, _) -> {
+                    }).build())));
+            for (var other : Reaction.values()) {
+                assertEquals(other == reaction, table.reactsTo(7, other), reaction + " / " + other);
+                assertEquals(other == reaction, table.reactsIn(7, Zone.HAND, other), reaction + " / " + other);
+                assertEquals(other == reaction, table.heard(other), reaction + " / " + other);
+            }
+        }
+    }
 }

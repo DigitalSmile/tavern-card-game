@@ -21,6 +21,7 @@ import java.util.Map;
 import java.util.Optional;
 
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
+import static io.github.digitalsmile.gwent.cards.script.monsters.MonstersMerchantsOfOfirCards.URN_OF_SHADOWS;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards.CEREMONIAL_DAGGER;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards.CRYSTAL_SKULL;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralKeywordCards.BASILISK_VENOM;
@@ -29,6 +30,8 @@ import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralLeaderCar
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralLeaderCards.MAGIC_LAMP;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardCards.COLLAR;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCards.ENGINEERING_SOLUTION;
+import static io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelMerchantsOfOfirCards.AEN_SEIDHE_SABER;
+import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeMerchantsOfOfirCards.MASK_OF_UROBOROS;
 
 /// Neutral cards of M2 slice 21 (ADR 0033): the Merchants of Ofir set's unscripted cards and the Desert
 /// Treasure they spawn.
@@ -43,7 +46,8 @@ public final class NeutralMerchantsOfOfirCards {
 
     /// Each scripted faction's stratagem (Merchants of Ofir).
     private static final Map<Faction, Integer> FACTION_STRATAGEMS = Map.of(
-            Faction.NORTHERN_REALMS, ENGINEERING_SOLUTION, Faction.NILFGAARD, COLLAR);
+            Faction.NORTHERN_REALMS, ENGINEERING_SOLUTION, Faction.NILFGAARD, COLLAR,
+            Faction.SCOIATAEL, AEN_SEIDHE_SABER, Faction.MONSTERS, URN_OF_SHADOWS, Faction.SKELLIGE, MASK_OF_UROBOROS);
 
     private NeutralMerchantsOfOfirCards() {
     }

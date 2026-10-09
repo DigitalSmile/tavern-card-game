@@ -61,6 +61,8 @@ import java.util.TreeMap;
 ///                      (ADR 0111)
 /// @param bleedsInstead "Whenever this unit is damaged by other non-status abilities, gain Bleeding for the
 ///                      same duration instead" (Sigvald, ADR 0112)
+/// @param boostBlock    "Units on this row … can't be boosted" (Dire Bear): while the card is on the board and
+///                      not Locked, boosts to the board units it names do nothing
 public record CardScript(
         int statuses,
         boolean disloyal,
@@ -89,7 +91,8 @@ public record CardScript(
         boolean fixedPower,
         boolean powerIsArmor,
         boolean ambush,
-        boolean bleedsInstead) {
+        boolean bleedsInstead,
+        Optional<BoostBlock> boostBlock) {
 
     /// Most Grace abilities one card may have (they are marked as bits in the state).
     public static final int MAX_GRACES = 8;
@@ -156,6 +159,14 @@ public record CardScript(
         Availability SPRING = GameState::faceDown;
 
         boolean test(GameState state, int self);
+    }
+
+    /// "… can't be boosted": which board units a card on the board keeps from being boosted.
+    @FunctionalInterface
+    public interface BoostBlock {
+
+        /// Whether `self`, a board card, keeps the board unit `target` from being boosted.
+        boolean blocks(GameState state, int self, int target);
     }
 
     /// Whether the script has an ability for `trigger`.
@@ -241,6 +252,7 @@ public record CardScript(
         private boolean powerIsArmor;
         private boolean ambush;
         private boolean bleedsInstead;
+        private BoostBlock boostBlock;
 
         private Builder() {
         }
@@ -425,6 +437,13 @@ public record CardScript(
             return this;
         }
 
+        /// "Units on this row and the opposite row can't be boosted": while the card is on the board and not
+        /// Locked, a boost to a board unit `block` names does nothing, whoever gives it (Vitality too).
+        public Builder blocksBoosts(BoostBlock block) {
+            boostBlock = block;
+            return this;
+        }
+
         /// Registers continuation `step`; queue it from an ability with `ctx.then(step)`.
         public Builder step(int step, Ability ability) {
             if (steps.putIfAbsent(step, ability) != null) {
@@ -457,7 +476,7 @@ public record CardScript(
                     Optional.ofNullable(roundStart), Optional.ofNullable(gameStart), Optional.ofNullable(topOfDeck), Optional.ofNullable(roundEnd),
                     Optional.ofNullable(startPlacement),
                     flanking, steps, zoneReactions, Optional.ofNullable(patience), fixedPower, powerIsArmor,
-                    ambush, bleedsInstead);
+                    ambush, bleedsInstead, Optional.ofNullable(boostBlock));
         }
     }
 }
