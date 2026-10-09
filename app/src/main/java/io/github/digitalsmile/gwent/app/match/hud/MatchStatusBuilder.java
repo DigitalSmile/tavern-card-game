@@ -179,9 +179,7 @@ public final class MatchStatusBuilder {
             lines.add(lexicon.get(Msg.STATUS_LINE,
                     String.join(", ", card.statuses().stream().map(status -> lexicon.get(Texts.status(status))).toList())));
         }
-        if (!card.ability().isBlank()) {
-            lines.add(card.ability());
-        }
+        // The ability lies over the hovered card itself (CardLabels, ADR 0123).
         return lines;
     }
 

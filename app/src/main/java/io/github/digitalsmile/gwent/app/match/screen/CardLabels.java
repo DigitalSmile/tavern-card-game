@@ -31,7 +31,8 @@ import java.util.function.Supplier;
 ///
 /// In the artwork style the faces draw the power and armor themselves, in gwent.one's digits (ADR
 /// 0053); `numbers` says so, and the labels then leave out what the faces show. The hovered card's
-/// name shows in a plate just above it (ADR 0053), large enough to read.
+/// name shows in a plate just above it (ADR 0053), large enough to read, and its ability in a box
+/// over the lower part of its face ([AbilityBox], ADR 0123).
 ///
 /// The canvas handles no pointer, so clicks on a number reach the scene behind it.
 ///
@@ -49,6 +50,13 @@ public record CardLabels(Supplier<BoardScene> scene, Supplier<Map<Integer, CardV
 
     /// The top middle of the face: where the name plate stands.
     static final Vec3 TOP = new Vec3(0, CardMesh.HEIGHT / 2, CardMesh.THICKNESS / 2);
+    /// The room the ability may take: the face's lower half, inside its border (ADR 0123).
+    static final float ROOM_INSET = 0.04f;
+    static final List<Vec3> ABILITY_ROOM = List.of(
+            new Vec3(-CardMesh.WIDTH / 2 + ROOM_INSET, -CardMesh.HEIGHT / 2 + ROOM_INSET, CardMesh.THICKNESS / 2),
+            new Vec3(CardMesh.WIDTH / 2 - ROOM_INSET, -CardMesh.HEIGHT / 2 + ROOM_INSET, CardMesh.THICKNESS / 2),
+            new Vec3(CardMesh.WIDTH / 2 - ROOM_INSET, 0, CardMesh.THICKNESS / 2),
+            new Vec3(-CardMesh.WIDTH / 2 + ROOM_INSET, 0, CardMesh.THICKNESS / 2));
 
     public CardLabels {
         Objects.requireNonNull(scene, "scene");
@@ -64,6 +72,11 @@ public record CardLabels(Supplier<BoardScene> scene, Supplier<Map<Integer, CardV
 
     /// The hovered card's name and where its plate's bottom middle goes (fractions of the view).
     public record NameTag(float fx, float fy, String name) {
+    }
+
+    /// The hovered card's ability and the room it may take on the screen: the bounds of the face's
+    /// lower half as drawn now (fractions of the view).
+    public record AbilityTag(float left, float top, float right, float bottom, String text) {
     }
 
     /// One number to draw: where (fractions of the view), what, and in which ink.
@@ -94,6 +107,21 @@ public record CardLabels(Supplier<BoardScene> scene, Supplier<Map<Integer, CardV
             frame.fillPath(Path.roundRect(x, y, width + 2 * pad, height, height / 3), inks.disc());
             plate.draw(frame, x + pad, y + (height + plate.ascent() - plate.descent()) / 2, tag.name(), inks.power(0));
         });
+        abilityTag(size.width() / (double) size.height()).ifPresent(tag -> {
+            double left = tag.left() * size.width();
+            double width = (tag.right() - tag.left()) * size.width();
+            double bottom = tag.bottom() * size.height();
+            double room = (tag.bottom() - tag.top()) * size.height();
+            var box = AbilityBox.fit(tag.text(), left, bottom, width, room,
+                    (text, at) -> Font.on(style.font().face(), at).widthOf(text));
+            frame.fillPath(Path.roundRect(box.left(), box.top(), box.width(), box.height(), box.pad()), inks.disc());
+            var text = Font.on(style.font().face(), box.size());
+            double baseline = box.top() + box.pad() + text.ascent();
+            for (var line : box.lines()) {
+                text.draw(frame, box.left() + box.pad(), baseline, line, inks.power(0));
+                baseline += box.size() * AbilityBox.LEADING;
+            }
+        });
     }
 
     /// The hovered card's name plate, if the hovered card can be seen.
@@ -111,6 +139,36 @@ public record CardLabels(Supplier<BoardScene> scene, Supplier<Map<Integer, CardV
                 .filter(anchor -> anchor.key() == hovered.getAsInt())
                 .findFirst()
                 .map(anchor -> new NameTag(anchor.fx(), anchor.fy(), view.card().orElseThrow().name()));
+    }
+
+    /// The hovered card's ability, if it can be seen and has one, with the room its face's lower half
+    /// takes on a view of `aspect`.
+    public Optional<AbilityTag> abilityTag(double aspect) {
+        var scene = this.scene.get();
+        var hovered = scene.hovered();
+        if (hovered.isEmpty() || scene.dissolve(hovered.getAsInt()) > 0) {
+            return Optional.empty();
+        }
+        var view = views.get().get(hovered.getAsInt());
+        if (view == null || view.hidden() || view.card().orElseThrow().ability().isBlank()) {
+            return Optional.empty();
+        }
+        float left = Float.MAX_VALUE;
+        float top = Float.MAX_VALUE;
+        float right = -Float.MAX_VALUE;
+        float bottom = -Float.MAX_VALUE;
+        for (var corner : ABILITY_ROOM) {
+            var anchor = scene.anchors(corner, aspect).stream().filter(found -> found.key() == hovered.getAsInt())
+                    .findFirst();
+            if (anchor.isEmpty()) {
+                return Optional.empty();
+            }
+            left = Math.min(left, anchor.get().fx());
+            right = Math.max(right, anchor.get().fx());
+            top = Math.min(top, anchor.get().fy());
+            bottom = Math.max(bottom, anchor.get().fy());
+        }
+        return Optional.of(new AbilityTag(left, top, right, bottom, view.card().orElseThrow().ability().strip()));
     }
 
     /// The labels for a view of `aspect`: power for every visible unit, armor above zero, charges

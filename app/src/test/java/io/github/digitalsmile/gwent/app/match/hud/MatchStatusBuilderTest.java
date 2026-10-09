@@ -114,12 +114,12 @@ class MatchStatusBuilderTest {
     }
 
     @Test
-    void aHoveredCardShowsItsNumbersAndText() {
+    void aHoveredCardShowsItsNameNumbersAndStatuses() {
         var def = TestCards.unit(5, 4);
         var view = new CardView(9, HUMAN, Zone.MELEE, Optional.of(new CardView.Known("Card 5", def, 6, 2, List.of(Status.LOCK),
                 "Deploy: boost self by 2.")));
-        assertEquals(List.of("Card 5", "unit · power 6 (base 4) · armor 2 · provision 4", "Status: lock",
-                "Deploy: boost self by 2."), MatchStatusBuilder.describe(view, NAMES));
+        assertEquals(List.of("Card 5", "unit · power 6 (base 4) · armor 2 · provision 4", "Status: lock"),
+                MatchStatusBuilder.describe(view, NAMES), "the ability lies over the card itself (ADR 0123)");
         assertEquals(List.of("A card in the opponent's hand"),
                 MatchStatusBuilder.describe(new CardView(3, 1, Zone.HAND, Optional.empty()), NAMES));
     }

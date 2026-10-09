@@ -3,6 +3,7 @@ package io.github.digitalsmile.gwent.app.match.screen;
 import io.github.digitalsmile.gwent.app.match.view.CardView;
 import io.github.digitalsmile.gwent.render.board.Lane;
 import io.github.digitalsmile.gwent.render.card.CardLook;
+import io.github.digitalsmile.gwent.render.card.CardMesh;
 import io.github.digitalsmile.gwent.render.math.Vec3;
 import io.github.digitalsmile.gwent.render.scene.BoardScene;
 import io.github.digitalsmile.gwent.render.scene.Placement;
@@ -114,6 +115,32 @@ class CardLabelsTest {
         assertTrue(tag.fy() < centre.fy(), "at the card's top");
         scene.hover(OptionalInt.of(4));
         assertTrue(labels.nameTag(16 / 9.0).isEmpty(), "a hidden card keeps its name");
+    }
+
+    @Test
+    void theHoveredCardsAbilityLiesOverItsFacesLowerHalf() {
+        var scene = BoardScene.board();
+        scene.cards(List.of(new SceneCard(1, Placement.in(Lane.PLAYER_HAND), LOOK),
+                new SceneCard(2, Placement.in(Lane.PLAYER_HAND), LOOK),
+                new SceneCard(4, Placement.in(Lane.OPPONENT_HAND), LOOK)));
+        var def = TestCards.unit(10, 3);
+        var views = Map.of(1, new CardView(1, 0, Zone.HAND, Optional.of(new CardView.Known("Card 10", def, 3, 0, List.of(),
+                        "Deploy: boost self by 2."))),
+                2, known(2, TestCards.unit(11, 3), 3, 0, Zone.HAND),
+                4, new CardView(4, 1, Zone.HAND, Optional.empty()));
+        var labels = new CardLabels(() -> scene, () -> views, INKS);
+        assertTrue(labels.abilityTag(16 / 9.0).isEmpty(), "nothing hovered");
+        scene.hover(OptionalInt.of(1));
+        var tag = labels.abilityTag(16 / 9.0).orElseThrow();
+        assertEquals("Deploy: boost self by 2.", tag.text());
+        var centre = scene.anchors(Vec3.ZERO, 16 / 9.0).getFirst();
+        var bottom = scene.anchors(new Vec3(0, -CardMesh.HEIGHT / 2, CardMesh.THICKNESS / 2), 16 / 9.0).getFirst();
+        assertTrue(tag.top() >= centre.fy() - 1e-4 && tag.bottom() <= bottom.fy() + 1e-4, "over the lower half (ADR 0123)");
+        assertTrue(tag.left() < centre.fx() && tag.right() > centre.fx());
+        scene.hover(OptionalInt.of(2));
+        assertTrue(labels.abilityTag(16 / 9.0).isEmpty(), "no ability, no box");
+        scene.hover(OptionalInt.of(4));
+        assertTrue(labels.abilityTag(16 / 9.0).isEmpty(), "a hidden card keeps its text");
     }
 
     private static CardView known(int id, CardDef def, int power, int armor, Zone zone) {
