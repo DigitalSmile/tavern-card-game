@@ -428,3 +428,21 @@
   background-color: rgba(10, 8, 7, 0.5);
 }
 
+
+/* The Characters' avatars (ADR 0136): the rolled one beside its lines on the Random game, the shown
+   one beside free play's stepper, smaller. */
+.home-avatar {
+  width: 112px;
+  height: 112px;
+  flex-shrink: 0;
+}
+
+.home-avatar-small {
+  width: 64px;
+  height: 64px;
+  flex-shrink: 0;
+}
+
+.home-character {
+  gap: 6px;
+}

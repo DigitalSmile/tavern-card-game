@@ -7,6 +7,8 @@ import dev.goldberry.widgets.core.Column;
 import dev.goldberry.widgets.core.Row;
 import dev.goldberry.widgets.text.Text;
 import io.github.digitalsmile.gwent.app.board.HudPanel;
+import io.github.digitalsmile.gwent.app.character.AvatarView;
+import io.github.digitalsmile.gwent.app.character.SeatedCharacter;
 import io.github.digitalsmile.gwent.app.i18n.Msg;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.match.hud.MatchResult;
@@ -14,12 +16,15 @@ import io.github.digitalsmile.gwent.app.match.hud.MatchStatus;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 /// The match screen's widgets (ADR 0043, ADR 0046), each part placed by `match.css`. Scores, crowns,
 /// the coin, counts and plaques are drawn on the board by the overlay (`SignPainter`), not here.
 ///
 /// - top left, text that lets the pointer through: the round and the prompt;
 /// - left edge, text: the latest log lines (the history strip's place, design system 9.2);
+/// - top right, under the far hand's count: the Character across the table, its avatar over its name
+///   and title (ADR 0136); nothing against a plain AI;
 /// - bottom middle, large red text: why the last click did nothing (ADR 0125). There is no command
 ///   panel: a row is chosen by clicking it, the coin ends the turn, skips and passes (`TurnCoin`),
 ///   the leader card uses its ability, and yes/no is asked on the card picker;
@@ -36,6 +41,11 @@ public final class MatchHud {
     public static final String NEW_MATCH = "match-new";
     /// The result's booked lines, `-0`, `-1` … (ADR 0101).
     public static final String NOTE = "match-result-note";
+    /// The Character across the table (ADR 0136): the column, its avatar, its name and its title.
+    public static final String OPPONENT = "match-opponent";
+    public static final String OPPONENT_AVATAR = "match-opponent-avatar";
+    public static final String OPPONENT_NAME = "match-opponent-name";
+    public static final String OPPONENT_TITLE = "match-opponent-title";
 
     private MatchHud() {
     }
@@ -44,9 +54,11 @@ public final class MatchHud {
     /// @param newMatch what the result screen's button does
     /// @param playing  whether an action is being shown: the result waits for it to end
     /// @param picking  whether the card picker is up (ADR 0057): it covers the message
+    /// @param opponent the Character across the table, if one sits there (ADR 0136)
     public static List<Widget> of(MatchStatus status, Texts texts, Runnable newMatch, boolean playing,
-                                  boolean picking) {
+                                  boolean picking, Optional<SeatedCharacter> opponent) {
         var widgets = new ArrayList<Widget>();
+        opponent.ifPresent(seated -> widgets.add(opponent(seated, texts)));
         widgets.add(new Column(List.of(
                 new Text(texts.get(Msg.ROUND, status.round()), Attributes.NONE.classes("match-title")),
                 new Text(status.prompt(), Attributes.NONE.classes("match-prompt"))),
@@ -66,6 +78,18 @@ public final class MatchHud {
             status.result().ifPresent(result -> widgets.add(result(result, texts, newMatch)));
         }
         return widgets;
+    }
+
+    /// The Character across the table: its avatar when there is one, its name and its title.
+    static Widget opponent(SeatedCharacter seated, Texts texts) {
+        var code = texts.language().code();
+        var character = seated.character();
+        var name = character.name().in(code);
+        var lines = new ArrayList<Widget>();
+        seated.avatar().ifPresent(file -> lines.add(AvatarView.of(file, name, OPPONENT_AVATAR, "match-avatar")));
+        lines.add(new Text(name, Attributes.NONE.id(OPPONENT_NAME).classes("match-title")));
+        lines.add(new Text(character.title().in(code), Attributes.NONE.id(OPPONENT_TITLE).classes("match-opponent-title")));
+        return new Column(lines, Attributes.NONE.id(OPPONENT).classes("match-text"));
     }
 
     /// The result screen: a scrim that stops the pointer, and the banner on it.

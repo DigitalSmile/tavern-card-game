@@ -15,6 +15,7 @@ export JAVA_HOME=~/.jdks/corretto-25.0.4.1
 |---|---|
 | `--seed=N` | the first match's seed (a fresh one per run without it; "New match" takes a fresh one) |
 | `--ai=lookahead\|1\|random\|0` | the opponent's tier (default tier 1) |
+| `--character=ID` | a Character of the roster (`zyvik`, `jorulf` …) as the opponent instead of the tier, with its own deck under `--autoplay`; the HUD shows its avatar (ADR 0136) |
 | `--speed=1..2` | the animation speed setting (design system 1.3), scaling every clip (default 1) |
 | `--ai-pace=MS` | an artificial thinking time for the opponent (default 0: the timeline shows its moves) |
 | `--autoplay` | an agent of the same tier plays your seat too |

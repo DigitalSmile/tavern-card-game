@@ -3,9 +3,12 @@ package io.github.digitalsmile.gwent.app;
 import io.github.digitalsmile.gwent.ai.agent.Tier;
 import io.github.digitalsmile.gwent.app.card.face.CardStyle;
 import io.github.digitalsmile.gwent.app.i18n.Language;
+import io.github.digitalsmile.gwent.app.match.Opponent;
 import io.github.digitalsmile.gwent.app.premium.PremiumPolicy;
 import io.github.digitalsmile.gwent.app.settings.Settings;
 import io.github.digitalsmile.gwent.render.quality.Quality;
+import io.github.digitalsmile.gwent.roster.character.CharacterProfile;
+import io.github.digitalsmile.gwent.roster.character.Roster;
 
 import java.nio.file.Path;
 import java.time.Duration;
@@ -44,10 +47,12 @@ import java.util.OptionalLong;
 ///                 for frames, a capture or a size, so captures keep their size
 /// @param think    the factor on every Character's iterations (`--think=0.05`, ADR 0103): tests and
 ///                 captures that play whole matches against Characters think less; 1 by default
+/// @param character the Character of the roster that plays the game's own opponent instead of `tier`
+///                  (`--character=ID`, ADR 0136): the autoplay's, and free play's when it chose none
 public record GameOptions(boolean spike, OptionalLong seed, Tier tier, Duration aiPace, OptionalDouble speed,
                           boolean autoplay, Optional<Language> language, Optional<CardStyle> cards,
                           Optional<PremiumPolicy> premium, Optional<Quality> quality, OptionalInt samples,
-                          Optional<Lab> lab, boolean windowed, double think) {
+                          Optional<Lab> lab, boolean windowed, double think, Optional<CharacterProfile> character) {
 
     /// The VFX lab's options (ADR 0071).
     ///
@@ -78,6 +83,7 @@ public record GameOptions(boolean spike, OptionalLong seed, Tier tier, Duration 
     static final String LAB_ENTRIES = "--lab-entries=";
     static final String WINDOWED = "--windowed";
     static final String THINK = "--think=";
+    static final String CHARACTER = "--character=";
     /// Goldberry's launcher options that ask for a window of a known size.
     static final List<String> LAUNCHER_SIZED = List.of("--frames=", "--capture=", "--size=");
 
@@ -90,6 +96,7 @@ public record GameOptions(boolean spike, OptionalLong seed, Tier tier, Duration 
         Objects.requireNonNull(quality, "quality");
         Objects.requireNonNull(samples, "samples");
         Objects.requireNonNull(lab, "lab");
+        Objects.requireNonNull(character, "character");
         if (speed.isPresent() && !(speed.getAsDouble() >= 1 && speed.getAsDouble() <= 2)) {
             throw new IllegalArgumentException("--speed is between 1 and 2, not " + speed.getAsDouble());
         }
@@ -106,6 +113,11 @@ public record GameOptions(boolean spike, OptionalLong seed, Tier tier, Duration 
         if (aiPace.isNegative()) {
             throw new IllegalArgumentException("--ai-pace takes milliseconds, not " + aiPace.toMillis());
         }
+    }
+
+    /// The game's own opponent: `--character`'s Character, else `--ai`'s tier.
+    public Opponent opponent() {
+        return character.map(Opponent::of).orElseGet(() -> Opponent.of(tier));
     }
 
     /// The animation speed of this run: `--speed`, or the stored setting.
@@ -140,6 +152,7 @@ public record GameOptions(boolean spike, OptionalLong seed, Tier tier, Duration 
         var labEntries = Optional.<Path>empty();
         var windowed = false;
         var think = 1.0;
+        var character = Optional.<CharacterProfile>empty();
         for (var arg : args) {
             if (arg.equals(WINDOWED) || LAUNCHER_SIZED.stream().anyMatch(arg::startsWith)) {
                 windowed = true;
@@ -157,6 +170,10 @@ public record GameOptions(boolean spike, OptionalLong seed, Tier tier, Duration 
                 } catch (NumberFormatException e) {
                     throw new IllegalArgumentException(THINK + " takes a number: " + arg, e);
                 }
+            } else if (arg.startsWith(CHARACTER)) {
+                var id = arg.substring(CHARACTER.length());
+                character = Optional.of(Roster.standard().find(id)
+                        .orElseThrow(() -> new IllegalArgumentException("no Character " + id + " in the roster")));
             } else if (arg.startsWith(SPEED)) {
                 try {
                     speed = OptionalDouble.of(Double.parseDouble(arg.substring(SPEED.length())));
@@ -186,7 +203,7 @@ public record GameOptions(boolean spike, OptionalLong seed, Tier tier, Duration 
         var labOptions = lab || labCard.isPresent() || labEntries.isPresent()
                 ? Optional.of(new Lab(labCard, labEntries)) : Optional.<Lab>empty();
         return new GameOptions(spike, seed, tier, pace, speed, autoplay, language, cards, premium, quality, samples,
-                labOptions, windowed, think);
+                labOptions, windowed, think, character);
     }
 
     private static long number(String arg, String prefix) {

@@ -20,8 +20,8 @@ import java.util.concurrent.CompletableFuture;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/// Everything read before the menu (ADR 0134): faces, backdrops, the table, the first match's boards
-/// and the UI kit's pictures, each a part of the loading screen's count.
+/// Everything read before the menu (ADR 0134): faces, backdrops, the table, the first match's boards,
+/// the UI kit's pictures and the Characters' avatars (ADR 0136), each a part of the loading screen's count.
 class GameAssetsTest {
 
     /// Boards that record what was fetched; Skellige has no art.
@@ -95,5 +95,22 @@ class GameAssetsTest {
         assertEquals(Map.of("kit", 1L), Preload.kinds(parts));
         assertTrue(new GameAssets(new PreloadTest.Waiting(), plan, Optional.empty(), BoardArtProvider.NONE, List.of(),
                 _ -> CompletableFuture.completedFuture(null)).parts().isEmpty());
+    }
+
+    @Test
+    void everyCharactersAvatarIsAPartAfterTheKit() {
+        var plan = new PreloadPlan(List.of(), List.of(), List.of()).withoutFaces();
+        var read = new ArrayList<Path>();
+        var parts = new GameAssets(new PreloadTest.Waiting(), plan, Optional.empty(), BoardArtProvider.NONE,
+                List.of(Path.of("kit/a.png")), _ -> CompletableFuture.completedFuture(null),
+                List.of(Path.of("avatars/zyvik.png"), Path.of("avatars/jorulf.png")), file -> {
+            read.add(file);
+            return CompletableFuture.completedFuture(null);
+        }).parts();
+        assertEquals(List.of("kit", "avatar"), List.copyOf(Preload.kinds(parts).keySet()));
+        assertEquals(2L, Preload.kinds(parts).get("avatar"));
+        assertTrue(read.isEmpty(), "nothing read before the preload starts");
+        assertEquals(3, Preload.start(parts).done());
+        assertEquals(List.of(Path.of("avatars/zyvik.png"), Path.of("avatars/jorulf.png")), read);
     }
 }

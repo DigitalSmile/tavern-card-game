@@ -3,8 +3,11 @@ package io.github.digitalsmile.gwent.app.random;
 import dev.goldberry.widget.Widget;
 import dev.goldberry.widget.attr.Attributes;
 import dev.goldberry.widgets.controls.button.Button;
+import dev.goldberry.widgets.core.Column;
 import dev.goldberry.widgets.core.Row;
 import dev.goldberry.widgets.text.Text;
+import io.github.digitalsmile.gwent.app.character.AvatarSet;
+import io.github.digitalsmile.gwent.app.character.AvatarView;
 import io.github.digitalsmile.gwent.app.i18n.Msg;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.profile.record.Mode;
@@ -23,14 +26,16 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 
 /// The Random game page (game-flow 7.4, ADR 0101): Classic (Modern to come), the player's rating, the
-/// Tier and faction filters, the rolled opponent with its Signature rules and Flaws, the player's deck
-/// by faction and name (adjust), Reroll and Play.
+/// Tier and faction filters, the rolled opponent beside its avatar (ADR 0136) with its Signature rules
+/// and Flaws, the player's deck by faction and name (adjust), Reroll and Play.
 public final class RandomGameView {
 
     public static final String MODE_CLASSIC = "random-mode-classic";
     public static final String MODE_MODERN = "random-mode-modern";
     public static final String RATING = "random-rating";
     public static final String OPPONENT = "random-opponent";
+    /// The rolled Character's avatar beside its lines (ADR 0136).
+    public static final String AVATAR = "random-avatar";
     public static final String NONE = "random-none";
     public static final String REROLL = "random-reroll";
     public static final String PLAY = "random-play";
@@ -85,8 +90,9 @@ public final class RandomGameView {
     /// The page's lines.
     ///
     /// @param factions the factions' names
+    /// @param avatars  the Characters' avatars: the rolled one's stands beside its lines
     public static List<Widget> of(RandomGameSetup setup, Roster roster, DeckPool decks, Texts texts,
-                                  Function<Faction, String> factions, Actions actions) {
+                                  Function<Faction, String> factions, AvatarSet avatars, Actions actions) {
         var code = texts.language().code();
         var lines = new ArrayList<Widget>();
         lines.add(new Text(texts.get(Msg.RANDOM_TITLE), Attributes.NONE.classes("home-title")));
@@ -126,16 +132,24 @@ public final class RandomGameView {
         var roll = setup.roll().get();
         var opponent = roll.opponent();
         lines.add(new Text(texts.get(Msg.RANDOM_OPPONENT), Attributes.NONE.classes("home-label")));
-        lines.add(new Text(texts.get(Msg.FREE_CHARACTER_NOTE, opponent.name().in(code), opponent.title().in(code),
+        var who = new ArrayList<Widget>();
+        who.add(new Text(texts.get(Msg.FREE_CHARACTER_NOTE, opponent.name().in(code), opponent.title().in(code),
                 opponent.tier().number(), opponent.deck().name(code)),
                 Attributes.NONE.id(OPPONENT).classes("home-deck-name")));
         for (int i = 0; i < opponent.signature().size(); i++) {
-            lines.add(new Text(texts.get(Msg.RANDOM_SIGNATURE, opponent.signature().get(i).text().in(code)),
+            who.add(new Text(texts.get(Msg.RANDOM_SIGNATURE, opponent.signature().get(i).text().in(code)),
                     Attributes.NONE.id(traitId("signature", i)).classes("home-note")));
         }
         for (int i = 0; i < opponent.flaws().size(); i++) {
-            lines.add(new Text(texts.get(Msg.RANDOM_FLAW, opponent.flaws().get(i).text().in(code)),
+            who.add(new Text(texts.get(Msg.RANDOM_FLAW, opponent.flaws().get(i).text().in(code)),
                     Attributes.NONE.id(traitId("flaw", i)).classes("home-note")));
+        }
+        var avatar = avatars.of(opponent);
+        if (avatar.isEmpty()) {
+            lines.addAll(who);
+        } else {
+            lines.add(new Row(List.of(AvatarView.of(avatar.get(), opponent.name().in(code), AVATAR, "home-avatar"),
+                    new Column(who, Attributes.NONE.classes("home-character"))), Attributes.NONE.classes("home-row")));
         }
         lines.add(new Text(texts.get(Msg.RANDOM_YOUR_DECK), Attributes.NONE.classes("home-label")));
         var mine = roll.deck();

@@ -10,6 +10,7 @@ import io.github.digitalsmile.gwent.profile.store.FileProfileStore;
 import io.github.digitalsmile.gwent.profile.store.Loaded.Found;
 import io.github.digitalsmile.gwent.roster.character.Roster;
 import io.github.digitalsmile.gwent.roster.deck.DeckPool;
+import io.github.digitalsmile.gwent.rules.replay.DeckList;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -25,7 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// A Classic Random game as the game runs it (ADR 0101): the rolled match plays to its end (a stand-in
 /// in the player's Seat), is booked into the profile, and says so under the result; "again" starts the
-/// next roll's match.
+/// next roll's match. Its matches seat the Character on the HUD (ADR 0136).
 class RandomGameMatchTest {
 
     private static final String PROFILE = "gwent.profile";
@@ -59,5 +60,23 @@ class RandomGameMatchTest {
         assertEquals(1, record.dossier("zyvik").matches());
         // and "again" starts the next roll's match
         assertFalse(matches.apply(Settings.DEFAULT).session().isOver());
+    }
+
+    @Test
+    void aCharactersMatchSeatsItWithItsAvatarAndAPlainAisNone(@TempDir Path dir) {
+        System.setProperty(PROFILE, dir.resolve("profile.json").toString());
+        var app = new GwentApp(CardData.standard(), GameOptions.parse("--autoplay", "--think=0.01"), new SplittableRandom(3));
+        var zyvik = Roster.standard().find("zyvik").orElseThrow();
+        var start = new RandomGameStart(new Roll(zyvik, DeckPool.standard().find("ng-soldiers").orElseThrow()),
+                RandomFilters.ANY);
+        var seated = app.randomGame(start).matches().apply(Settings.DEFAULT).opponent().orElseThrow();
+        assertEquals(zyvik, seated.character());
+        assertEquals(app.avatars().of(zyvik), seated.avatar(), "its avatar when the art set has one");
+        assertTrue(app.newMatch(Settings.DEFAULT).opponent().isEmpty(), "the tier's AI has no face");
+        // and an autoplay against a --character seats it with its own deck
+        var autoplay = new GwentApp(CardData.standard(), GameOptions.parse("--autoplay", "--character=zyvik",
+                "--think=0.01"), new SplittableRandom(3)).newMatch(Settings.DEFAULT);
+        assertEquals(zyvik, autoplay.opponent().orElseThrow().character());
+        assertEquals(DeckList.of(zyvik.deck().deck(CardData.standard().pool())), autoplay.session().replay().deck1());
     }
 }

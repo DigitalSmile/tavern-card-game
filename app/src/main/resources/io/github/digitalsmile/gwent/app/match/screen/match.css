@@ -51,6 +51,38 @@
   max-width: 290px;
 }
 
+/* The Character across the table (ADR 0136): its avatar over its name and title, at the top right
+   under the far hand's count, right of the far deck and above the far medallion. */
+#match-opponent {
+  top: 50px;
+  right: 18px;
+  max-width: 200px;
+  gap: 2px;
+  align-items: flex-end;
+}
+
+.match-avatar {
+  width: 104px;
+  height: 104px;
+  margin-bottom: 4px;
+}
+
+.match-opponent-title {
+  color: #C7C7C7;
+}
+
+/* A short window keeps the medallion clear. */
+@media (max-height: 799px) {
+  #match-opponent {
+    top: 40px;
+  }
+
+  .match-avatar {
+    width: 76px;
+    height: 76px;
+  }
+}
+
 #match-log {
   top: 360px;
   left: 16px;

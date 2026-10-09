@@ -6,11 +6,14 @@ import dev.goldberry.offscreen.Session;
 import dev.goldberry.widget.Element;
 import dev.goldberry.widget.attr.Attributes;
 import dev.goldberry.widgets.controls.button.Button;
+import dev.goldberry.widgets.core.image.ImageView;
 import dev.goldberry.widgets.text.Text;
 import io.github.digitalsmile.gwent.ai.agent.Tier;
 import io.github.digitalsmile.gwent.app.backdrop.Backdrops;
 import io.github.digitalsmile.gwent.app.backdrop.BackdropsTest;
 import io.github.digitalsmile.gwent.app.card.face.CardFaces;
+import io.github.digitalsmile.gwent.app.character.AvatarSet;
+import io.github.digitalsmile.gwent.app.character.AvatarView;
 import io.github.digitalsmile.gwent.app.deck.DeckBuilderView;
 import io.github.digitalsmile.gwent.app.i18n.CardNames;
 import io.github.digitalsmile.gwent.app.i18n.Language;
@@ -74,6 +77,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
 /// The flow outside a match offscreen, on the real dump (ADR 0096).
 class FlowScreenTest {
@@ -94,6 +98,10 @@ class FlowScreenTest {
     }
 
     private void open(ProfileStore profiles) {
+        open(profiles, AvatarSet.EMPTY);
+    }
+
+    private void open(ProfileStore profiles, AvatarSet avatars) {
         var sheets = GwentStyle.stylesheets();
         var data = CardData.standard();
         session = Offscreen.of(1280, 720).stylesheets(sheets).fonts(GameFace.sources()).session(new FlowScreen(
@@ -101,8 +109,22 @@ class FlowScreenTest {
                 language -> CardNames.of(data, language), start -> {
                     started.add(start);
                     return new Button("Leave", start.leave()).withAttributes(Attributes.NONE.id(MATCH));
-                }, CardFaces.NONE, LabelInks.of(ColorTokens.bundled()), exits::incrementAndGet, displays::add));
+                }, CardFaces.NONE, LabelInks.of(ColorTokens.bundled()), exits::incrementAndGet, displays::add,
+                Optional.empty(), avatars));
         session.frame();
+    }
+
+    /// Whether the avatar `id` shows `file`: the id is its figure's, inside the view (ADR 0136).
+    private boolean shows(String id, Path file) {
+        assertTrue(element(id).classes().contains(AvatarView.CLASS), id);
+        return element(id).findAncestor(ImageView.class).filter(view -> AvatarView.shows(view, file)).isPresent();
+    }
+
+    /// The repository's avatars (ADR 0136); the test is skipped without the art set.
+    private static AvatarSet avatars() {
+        var avatars = AvatarSet.locate();
+        assumeFalse(avatars.isEmpty(), "no art set");
+        return avatars;
     }
 
     private Element element(String id) {
@@ -225,6 +247,55 @@ class FlowScreenTest {
         // and leaving the match goes back to the Random game, rolled anew
         click(MATCH);
         assertTrue(session.byId(RandomGameView.PLAY).isPresent());
+    }
+
+    @Test
+    void theRolledCharacterStandsBesideItsAvatar() {
+        var avatars = avatars();
+        open(ProfileStore.inMemory(), avatars);
+        click(FlowScreen.NEW_GAME);
+        click(FlowScreen.RANDOM_GAME);
+        click(RandomGameView.tierId(Optional.of(StrengthTier.T4)));
+        click(RandomGameView.factionId(Optional.of(Faction.NILFGAARD)));
+        var rolled = Roster.standard().all().stream()
+                .filter(character -> text(RandomGameView.OPPONENT).startsWith(character.name().in("en"))).findFirst()
+                .orElseThrow();
+        assertTrue(shows(RandomGameView.AVATAR, avatars.of(rolled).orElseThrow()));
+        assertTrue(session.byId(RandomGameView.traitId("signature", 0)).isPresent(), "its lines beside it");
+        click(RandomGameView.REROLL);
+        assertTrue(session.byId(RandomGameView.AVATAR).isPresent(), "a new roll, a new face");
+        assertEquals(List.of(), session.overruns().stream().filter(overrun -> overrun.toString().contains("random"))
+                .toList());
+        assertEquals(List.of(), session.overruns().stream().filter(overrun -> overrun.toString().contains("home"))
+                .toList());
+    }
+
+    @Test
+    void freePlaysStepperShowsTheCharactersAvatar() {
+        var avatars = avatars();
+        open(ProfileStore.inMemory(), avatars);
+        click(FlowScreen.NEW_GAME);
+        click(FlowScreen.FREE_PLAY);
+        var roster = Roster.standard();
+        assertTrue(shows(FlowScreen.FREE_CHARACTER_AVATAR,
+                avatars.of(roster.find("aldert-geert").orElseThrow()).orElseThrow()), "the shown one, not yet seated");
+        click(FlowScreen.FREE_CHARACTER_NEXT);
+        click(FlowScreen.FREE_CHARACTER_NEXT);
+        assertTrue(shows(FlowScreen.FREE_CHARACTER_AVATAR, avatars.of(roster.find("zyvik").orElseThrow()).orElseThrow()));
+        assertEquals(List.of(), session.overruns().stream().filter(overrun -> overrun.toString().contains("free-character")
+                || overrun.toString().contains("free-ai")).toList());
+    }
+
+    @Test
+    void withoutTheArtSetThePagesHaveNoAvatars() {
+        open(ProfileStore.inMemory());
+        click(FlowScreen.NEW_GAME);
+        click(FlowScreen.FREE_PLAY);
+        assertTrue(session.byId(FlowScreen.FREE_CHARACTER_AVATAR).isEmpty());
+        click(FlowScreen.CLOSE);
+        click(FlowScreen.RANDOM_GAME);
+        assertTrue(session.byId(RandomGameView.AVATAR).isEmpty());
+        assertTrue(session.byId(RandomGameView.OPPONENT).isPresent());
     }
 
     @Test

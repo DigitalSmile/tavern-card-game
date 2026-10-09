@@ -1,6 +1,7 @@
 package io.github.digitalsmile.gwent.app.match;
 
 import io.github.digitalsmile.gwent.app.card.CardLooks;
+import io.github.digitalsmile.gwent.app.character.SeatedCharacter;
 import io.github.digitalsmile.gwent.app.i18n.Lexicon;
 import io.github.digitalsmile.gwent.app.i18n.Msg;
 import io.github.digitalsmile.gwent.app.i18n.Phrase;
@@ -64,6 +65,8 @@ public final class MatchController {
     /// What the match's end books, asked once when it is over (ADR 0101), and what it said.
     private Optional<Function<Replay, List<String>>> ending = Optional.empty();
     private Optional<List<String>> notes = Optional.empty();
+    /// The Character across the table, for the HUD (ADR 0136); none against a plain AI.
+    private Optional<SeatedCharacter> opponent = Optional.empty();
 
     /// What the last action changed: the table before and after it and its events, for the presenter.
     public record Change(MatchProjection.Table before, MatchProjection.Table after, List<Event> events) {
@@ -180,6 +183,17 @@ public final class MatchController {
         ending = Optional.of(Objects.requireNonNull(book, "book"));
         ended();
         return this;
+    }
+
+    /// Shows `seated` as the opponent on the HUD (ADR 0136).
+    public MatchController seated(SeatedCharacter seated) {
+        opponent = Optional.of(Objects.requireNonNull(seated, "seated"));
+        return this;
+    }
+
+    /// The Character across the table, if one sits there.
+    public Optional<SeatedCharacter> opponent() {
+        return opponent;
     }
 
     private void ended() {

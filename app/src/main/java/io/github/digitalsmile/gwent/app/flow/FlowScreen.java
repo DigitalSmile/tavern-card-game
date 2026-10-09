@@ -17,6 +17,8 @@ import dev.goldberry.widgets.text.Text;
 import io.github.digitalsmile.gwent.ai.agent.Tier;
 import io.github.digitalsmile.gwent.app.backdrop.Backdrops;
 import io.github.digitalsmile.gwent.app.card.face.CardFaces;
+import io.github.digitalsmile.gwent.app.character.AvatarSet;
+import io.github.digitalsmile.gwent.app.character.AvatarView;
 import io.github.digitalsmile.gwent.app.deck.CardGrid;
 import io.github.digitalsmile.gwent.app.deck.DeckBuilderView;
 import io.github.digitalsmile.gwent.app.deck.DeckEditor;
@@ -88,10 +90,11 @@ import java.util.random.RandomGenerator;
 /// @param exit       quits the game (ADR 0082)
 /// @param display    puts the window in a display mode the Settings page chose (ADR 0097)
 /// @param backdrop   the menus' animated backdrop under every page (ADR 0130), when the art set has one
+/// @param avatars    the Characters' avatars on free play and the Random game (ADR 0136)
 public record FlowScreen(Supplier<FlowController> controller, SettingsStore settings,
                          Function<Language, CardNames> cardNames, Function<MatchStart, Widget> match, CardFaces faces,
                          LabelInks inks, Runnable exit, Consumer<DisplayMode> display,
-                         Optional<Canvas3dRenderer> backdrop)
+                         Optional<Canvas3dRenderer> backdrop, AvatarSet avatars)
         implements Widget.Stateful {
 
     public static final String ROOT = "home";
@@ -132,6 +135,8 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
     public static final String FREE_CHARACTER_SEAT = "free-character-seat";
     public static final String FREE_CHARACTER_PREVIOUS = "free-character-previous";
     public static final String FREE_CHARACTER_NEXT = "free-character-next";
+    /// The avatar of the Character the stepper shows (ADR 0136).
+    public static final String FREE_CHARACTER_AVATAR = "free-character-avatar";
     /// Portraits kept for the builder's grid: a few pages' worth.
     static final int PORTRAITS = 4 * CardGrid.PAGE;
 
@@ -145,6 +150,15 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
         Objects.requireNonNull(exit, "exit");
         Objects.requireNonNull(display, "display");
         Objects.requireNonNull(backdrop, "backdrop");
+        Objects.requireNonNull(avatars, "avatars");
+    }
+
+    /// The flow without the Characters' avatars.
+    public FlowScreen(Supplier<FlowController> controller, SettingsStore settings,
+                      Function<Language, CardNames> cardNames, Function<MatchStart, Widget> match, CardFaces faces,
+                      LabelInks inks, Runnable exit, Consumer<DisplayMode> display,
+                      Optional<Canvas3dRenderer> backdrop) {
+        this(controller, settings, cardNames, match, faces, inks, exit, display, backdrop, AvatarSet.EMPTY);
     }
 
     /// The flow on its own dark colour.
@@ -549,7 +563,7 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
                     () -> setState(setup::reroll),
                     () -> setState(() -> setup.start().ifPresent(start -> startRandom(start, new Flow.RandomGame()))));
             var lines = new ArrayList<>(RandomGameView.of(setup, Roster.standard(), DeckPool.standard(), texts(),
-                    this::faction, actions));
+                    this::faction, widget().avatars(), actions));
             lines.add(backButton());
             return lines;
         }
@@ -657,9 +671,22 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
             }
             lines.add(new Row(opponents, Attributes.NONE.classes("home-row")));
             // The Characters' names are long (Barnabas-Basil Foulty): beside the tiers they overran
-            // the row, so the stepper has one of its own.
-            lines.add(new Row(characterStepper(choices), Attributes.NONE.classes("home-row")));
-            characterNote().ifPresent(lines::add);
+            // the row, so the stepper has one of its own, beside the shown Character's avatar
+            // (ADR 0136) with the note under it.
+            var character = new ArrayList<Widget>();
+            character.add(new Row(characterStepper(choices), Attributes.NONE.classes("home-row")));
+            characterNote().ifPresent(character::add);
+            var shown = flow.characters().get(browsed);
+            var avatar = widget().avatars().of(shown);
+            if (avatar.isEmpty()) {
+                lines.addAll(character);
+            } else {
+                lines.add(new Row(List.of(
+                        AvatarView.of(avatar.get(), shown.name().in(settings.language().code()), FREE_CHARACTER_AVATAR,
+                                "home-avatar-small"),
+                        new Column(character, Attributes.NONE.classes("home-character"))),
+                        Attributes.NONE.classes("home-row")));
+            }
             lines.add(new Row(List.of(
                     new Text(texts().get(Msg.FREE_SEED), Attributes.NONE.classes("home-label")),
                     new TextInput(seed, typed -> seed = typed).filter(TextFilter.DIGITS).maxLength(18)

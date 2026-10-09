@@ -15,6 +15,9 @@ import io.github.digitalsmile.gwent.app.card.face.CardStyle;
 import io.github.digitalsmile.gwent.app.card.face.FaceAssets;
 import io.github.digitalsmile.gwent.app.card.face.FaceCache;
 import io.github.digitalsmile.gwent.app.card.face.FaceComposer;
+import io.github.digitalsmile.gwent.app.character.AvatarSet;
+import io.github.digitalsmile.gwent.app.character.AvatarView;
+import io.github.digitalsmile.gwent.app.character.SeatedCharacter;
 import io.github.digitalsmile.gwent.app.cursor.CursorSet;
 import io.github.digitalsmile.gwent.app.flow.FlowController;
 import io.github.digitalsmile.gwent.app.flow.FlowScreen;
@@ -131,6 +134,8 @@ public final class GwentApp implements Application {
     private Subscription fullscreen = () -> {
     };
     private int matches;
+    /// The Characters' avatars (ADR 0136), looked for once.
+    private final AtomicReference<AvatarSet> avatars = new AtomicReference<>();
     private final AtomicReference<FileProfileStore> profiles = new AtomicReference<>();
     private final AtomicReference<SettingsStore> settingsStore = new AtomicReference<>();
     /// The longest the loading screen waits before the main menu shows anyway (ADR 0092).
@@ -151,12 +156,18 @@ public final class GwentApp implements Application {
         Goldberry.launch(new GwentApp(CardData.standard(), options, RandomGenerator.getDefault()), args);
     }
 
-    /// A fresh match of the starter decks with `settings`: the `--autoplay` runs.
+    /// A fresh match of the starter decks with `settings`: the `--autoplay` runs. A `--character` plays
+    /// its own deck (ADR 0136).
     MatchController newMatch(Settings settings) {
         var pool = data.pool();
-        return newMatch(settings, new MatchDecks(StarterDecks.NORTHERN_REALMS.deck(pool), StarterDecks.NORTHERN_REALMS.name(),
-                StarterDecks.NILFGAARD.deck(pool), StarterDecks.NILFGAARD.name()), OptionalLong.empty(),
-                Opponent.of(options.tier()));
+        var code = settings.language().code();
+        var decks = options.character()
+                .map(character -> new MatchDecks(StarterDecks.NORTHERN_REALMS.deck(pool),
+                        StarterDecks.NORTHERN_REALMS.name(), character.deck().deck(pool), character.deck().name(code)))
+                .orElseGet(() -> new MatchDecks(StarterDecks.NORTHERN_REALMS.deck(pool),
+                        StarterDecks.NORTHERN_REALMS.name(), StarterDecks.NILFGAARD.deck(pool),
+                        StarterDecks.NILFGAARD.name()));
+        return newMatch(settings, decks, OptionalLong.empty(), options.opponent());
     }
 
     /// A fresh match of `decks` against `opponent` with `settings`: the `seed` given, else the
@@ -177,8 +188,33 @@ public final class GwentApp implements Application {
                 .withOpponent(opponent.thinking(options.think() * settings.difficulty().iterations()))
                 .withAutoplay(options.autoplay()), resume);
         var language = settings.language();
-        return new MatchController(session, CardLooks.standard().faces(settings.cards()).premium(videos::has),
+        var controller = new MatchController(session, CardLooks.standard().faces(settings.cards()).premium(videos::has),
                 new Lexicon(Texts.of(language), cardNames(language)));
+        if (opponent instanceof Opponent.OfCharacter(var character, var _, var _)) {
+            controller.seated(SeatedCharacter.of(character, avatars()));
+        }
+        return controller;
+    }
+
+    /// The Characters' avatars in the art set, when it has them (ADR 0136).
+    AvatarSet avatars() {
+        return avatars.updateAndGet(found -> found != null ? found : locateAvatars());
+    }
+
+    private static AvatarSet locateAvatars() {
+        try {
+            var found = AvatarSet.locate();
+            if (found.isEmpty()) {
+                LOG.info("no Characters' avatars (-D{}, {} or ./assets-local/game): the HUD names them alone",
+                        BoardArtManifest.PROPERTY, BoardArtManifest.ENVIRONMENT);
+            } else {
+                LOG.info("{} Characters' avatars", found.avatars().size());
+            }
+            return found;
+        } catch (RuntimeException e) {
+            LOG.warn("cannot read the Characters' avatars: {}", e.getMessage());
+            return AvatarSet.EMPTY;
+        }
     }
 
     /// The cards' names and abilities in `language`, made once.
@@ -310,10 +346,11 @@ public final class GwentApp implements Application {
         var backdrop = backdrop(loader);
         Supplier<Widget> home = () -> new FlowScreen(() -> new FlowController(profiles, data.pool(), RuleSet.STANDARD),
                 settings(), this::cardNames, start -> matchScreen(start, faces), faces,
-                inks, this::exit, this::display, backdrop);
+                inks, this::exit, this::display, backdrop, avatars());
         var stored = settings().load();
         // Everything the menu and its first match show, read before the menu (ADR 0092, ADR 0134): the
-        // cards' faces when they are drawn with art, the backdrops, the boards and the UI kit.
+        // cards' faces when they are drawn with art, the backdrops, the boards, the UI kit and the
+        // Characters' avatars (ADR 0136).
         var looks = CardLooks.standard().faces(CardStyle.ARTWORK).premium(videos::has);
         var plan = PreloadPlan.forMenu(new FlowController(profiles, data.pool(), RuleSet.STANDARD),
                 id -> data.pool().find(id), looks, def -> InspectView.marks(Inspector.printed(def), inks));
@@ -321,7 +358,7 @@ public final class GwentApp implements Application {
             plan = plan.withoutFaces();
         }
         var assets = new GameAssets(faces, plan, loader, boards(), GwentStyle.kit().map(UiKit::pictures).orElse(List.of()),
-                UiKit::preload);
+                UiKit::preload, avatars().of(Roster.standard()), AvatarView::preload);
         var parts = assets.parts();
         if (parts.isEmpty()) {
             return home.get();
@@ -341,7 +378,7 @@ public final class GwentApp implements Application {
     /// game's.
     private Function<Settings, MatchController> match(FlowScreen.MatchStart start) {
         var first = new AtomicBoolean(true);
-        var opponent = start.opponent().orElseGet(() -> Opponent.of(options.tier()));
+        var opponent = start.opponent().orElseGet(options::opponent);
         return settings -> newMatch(settings, start.decks(), first.getAndSet(false) ? start.seed() : OptionalLong.empty(),
                 opponent);
     }

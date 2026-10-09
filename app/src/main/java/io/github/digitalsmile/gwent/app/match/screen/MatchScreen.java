@@ -340,7 +340,8 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
                     () -> covered || busy() ? List.of() : TurnCoin.caption(status.commands(), texts()),
                     () -> coinHovered, CoinCaption.Inks.DEFAULT);
             layers.add(new Canvas(caption, null, Attributes.NONE.id(COIN), _ -> true));
-            layers.addAll(MatchHud.of(status, texts(), this::restart, busy(), pickUp && !pickHidden));
+            layers.addAll(MatchHud.of(status, texts(), this::restart, busy(), pickUp && !pickHidden,
+                    controller.opponent()));
             var shown = new ArrayList<PickCard>();
             var history = controller.history();
             history.forEach(entry -> shown.add(entry.card()));

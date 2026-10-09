@@ -3,10 +3,12 @@ package io.github.digitalsmile.gwent.app;
 import io.github.digitalsmile.gwent.ai.agent.Tier;
 import io.github.digitalsmile.gwent.app.card.face.CardStyle;
 import io.github.digitalsmile.gwent.app.i18n.Language;
+import io.github.digitalsmile.gwent.app.match.Opponent;
 import io.github.digitalsmile.gwent.app.premium.PremiumPolicy;
 import io.github.digitalsmile.gwent.app.settings.AnimationSpeed;
 import io.github.digitalsmile.gwent.app.settings.Settings;
 import io.github.digitalsmile.gwent.render.quality.Quality;
+import io.github.digitalsmile.gwent.roster.character.Roster;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Path;
@@ -62,6 +64,19 @@ class GameOptionsTest {
         assertEquals(0.05, options.think());
         assertEquals(1, GameOptions.parse().think(), "the Characters think in full by default");
         assertEquals(Tier.SEARCH, GameOptions.parse("--ai=2").tier());
+    }
+
+    @Test
+    void aCharacterPlaysTheGamesOwnOpponentInsteadOfTheTier() {
+        var zyvik = Roster.standard().find("zyvik").orElseThrow();
+        assertEquals(Opponent.of(Tier.LOOKAHEAD), GameOptions.parse().opponent());
+        assertEquals(Optional.empty(), GameOptions.parse().character());
+        assertEquals(Opponent.of(Tier.RANDOM), GameOptions.parse("--ai=random").opponent());
+        var options = GameOptions.parse("--ai=random", "--character=zyvik");
+        assertEquals(Optional.of(zyvik), options.character());
+        assertEquals(Opponent.of(zyvik), options.opponent());
+        var thrown = assertThrows(IllegalArgumentException.class, () -> GameOptions.parse("--character=geralt"));
+        assertEquals("no Character geralt in the roster", thrown.getMessage());
     }
 
     @Test
