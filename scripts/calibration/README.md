@@ -37,7 +37,15 @@ Steps, each skipped when its output is already in `run`:
 3. **final**: the Characters' and the decks' round-robins at the tuned Budgets, 40 games a pair, on the next seed (`run\calibration.json`).
 4. **install**: the tuned Budgets written into `roster\character\*.json`, `calibration.json` copied into `roster`.
 
-Options: `-Out DIR`, `-From decks|tune|final` (start that step again and drop the later ones), `-Decks N`, `-Tune N`, `-Rounds N`, `-Final N`, `-Seed N`, `-NoInstall` (on Linux `--out`, `--from`, … `--no-install`). Every round-robin uses every core.
+Options: `-Out DIR`, `-From decks|tune|final` (start that step again and drop the later ones), `-From more` (go on with a finished tuning from its checkpoint for `-Rounds` more rounds, then the final and the install again), `-Decks N`, `-Tune N`, `-Rounds N`, `-Final N`, `-Seed N`, `-NoInstall` (on Linux `--out`, `--from`, … `--no-install`). Every round-robin uses every core.
+
+When the final leaves Characters outside their bands, put back the `run` folder of that calibration (its `tune.json.checkpoint` above all) and go on tuning:
+
+```bat
+calibrate.cmd -From more -Rounds 6
+```
+
+The tuning keeps the games of every pair whose Budgets did not change, and each Character's rungs stay between the ones the rounds found too weak and too strong. A broken game (an error in the game's code, or no end within 10,000 actions) is left out of the results and gets a `broken:` line in the log, with both seats, the seed and the cause; send those lines back.
 
 One calibration command at a time, with the same roster (logged to `run\commands.log`):
 

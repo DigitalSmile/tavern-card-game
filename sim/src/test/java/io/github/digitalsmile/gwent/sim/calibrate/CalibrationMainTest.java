@@ -47,4 +47,10 @@ class CalibrationMainTest {
         assertEquals("0.250", pairs.object("b").get("a").asText());
         assertEquals(0, pairs.object("c").members().size(), "c played nobody");
     }
+
+    @Test
+    void moreGoesOnPastAFinishedTuningWhereResumeStopsAtItsRounds() {
+        assertEquals(8, CalibrationMain.lastRound("resume", 8, 5));
+        assertEquals(14, CalibrationMain.lastRound("more", 6, 8));
+    }
 }

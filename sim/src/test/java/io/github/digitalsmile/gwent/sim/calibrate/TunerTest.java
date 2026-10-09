@@ -86,4 +86,35 @@ class TunerTest {
         var checkpoint = new Checkpoint(1, 4, 1, new int[]{0, 0}, Tuner.budgets(new int[]{0, 0}), tally(names));
         assertThrows(IllegalArgumentException.class, () -> tuner.step(checkpoint));
     }
+
+    @Test
+    void aStepStaysWithinTheRungsTheRoundsHaveBracketed() {
+        int otto = index("otto-bamber");
+        int[] levels = tuner.start();
+        var elo = new double[levels.length];
+        for (int i = 0; i < elo.length; i++) {
+            var tier = characters.get(i).tier();
+            elo[i] = (tier.low() + tier.high()) / 2.0;
+        }
+        var brackets = tuner.brackets();
+        // given: rung 5 left otto-bamber (T2) below its band
+        levels[otto] = 5;
+        elo[otto] = 950;
+        brackets.record(levels, elo);
+        // when: rung 8 leaves him above it, and the ladder's step alone would go back to rung 5
+        levels[otto] = 8;
+        elo[otto] = 1446;
+        var step = new Tuner.Step(levels.clone(), Tuner.budgets(levels), elo.clone(), 0, tally(
+                characters.stream().map(CharacterProfile::id).toList()));
+        brackets.record(step.levels(), step.elo());
+        assertTrue(tuner.next(step)[otto] <= 5, "without the brackets, the swing");
+        int[] next = tuner.next(step, brackets);
+        // then: a rung between, the others where they were
+        assertEquals(6, next[otto]);
+        for (int i = 0; i < levels.length; i++) {
+            if (i != otto) {
+                assertEquals(levels[i], next[i], characters.get(i).id());
+            }
+        }
+    }
 }

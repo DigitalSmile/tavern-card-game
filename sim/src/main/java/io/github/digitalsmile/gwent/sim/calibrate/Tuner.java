@@ -124,21 +124,34 @@ public final class Tuner {
         return IntStream.of(levels).mapToObj(Ladder::rung).toList();
     }
 
-    /// The rungs after `step`: each Character outside its band towards its middle.
+    /// The rungs after `step` alone: each Character outside its band towards its middle.
     public int[] next(Step step) {
+        var brackets = brackets();
+        brackets.record(step.levels(), step.elo());
+        return next(step, brackets);
+    }
+
+    /// The rungs after `step`: each Character outside its band towards its middle, within what
+    /// `brackets` has learned of its rungs (ADR 0148).
+    public int[] next(Step step, Brackets brackets) {
         int[] levels = step.levels().clone();
         for (int i = 0; i < levels.length; i++) {
             var tier = characters.get(i).tier();
             double elo = step.elo()[i];
-            double out = Bands.outside(elo, tier);
-            if (out > 0) {
-                levels[i] = Ladder.toward(levels[i], middle(tier) - elo);
+            if (Bands.outside(elo, tier) > 0) {
+                levels[i] = brackets.narrow(i, Ladder.toward(levels[i], middle(tier) - elo));
             }
         }
         return levels;
     }
 
+    /// No rung measured yet for these Characters.
+    public Brackets brackets() {
+        return new Brackets(characters.stream().map(CharacterProfile::tier).toList());
+    }
+
     /// Up to `rounds` rounds from `levels`, stopping once every Character sits in its band; every round.
+    /// Each step stays within the rungs the rounds so far have bracketed ([Brackets]).
     public List<Step> tune(int[] levels, int rounds, int matches, long seed, Consumer<String> log) {
         return tune(levels, null, 0, rounds, matches, seed, log, (_, _) -> {
         });
@@ -152,6 +165,10 @@ public final class Tuner {
         var steps = new ArrayList<Step>();
         int[] current = levels.clone();
         var previous = last;
+        var brackets = brackets();
+        if (last != null) {
+            brackets.record(last.levels(), last.elo());
+        }
         for (int round = from; round < rounds; round++) {
             log.accept("round " + (round + 1) + " of " + rounds);
             var step = round(current, matches, seed, log, previous);
@@ -160,8 +177,9 @@ public final class Tuner {
             if (step.outside(characters) == 0) {
                 break;
             }
+            brackets.record(step.levels(), step.elo());
             previous = step;
-            current = next(step);
+            current = next(step, brackets);
         }
         return steps;
     }

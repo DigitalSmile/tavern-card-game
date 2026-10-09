@@ -157,7 +157,7 @@ The steps one by one, from the repository's root:
 ./gradlew -q :sim:calibrate --args='bench 16 7 /tmp/decks.json my.json'  # a deck variant against the pool, rated against that run
 ./gradlew -q :sim:calibrate --args='probe i1500,d3 i1500,d2 64'          # one Budget against another in mirror matches
 ./gradlew -q :sim:calibrate --args='ladder 16 1 20 25'                   # the Ladder's rungs, each against the one below
-./gradlew -q :sim:calibrate --args='tune 12 1 8 /tmp/tune.json /tmp/decks.json'   # the Characters moved along the Ladder into their bands (checkpointed; `resume`)
+./gradlew -q :sim:calibrate --args='tune 12 1 8 /tmp/tune.json /tmp/decks.json'   # the Characters moved along the Ladder into their bands (checkpointed; `resume`; `more` for more rounds after a finished one)
 ./gradlew -q :sim:calibrate --args='apply /tmp/tune.json'                # the tuned Budgets written into the Character files
 ./gradlew -q :sim:calibrate --args='all 40 40 2 /tmp/calibration.json'   # the final round-robins, the roster's calibration.json
 ```

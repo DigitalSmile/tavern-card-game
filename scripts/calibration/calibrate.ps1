@@ -7,6 +7,8 @@ Steps: decks (the decks' round-robin), tune (the Characters moved along the Ladd
 final (the Characters' and the decks' round-robins at the tuned Budgets), install (the Budgets into
 roster\character, calibration.json into roster). Each step keeps its output in the run directory and is
 skipped when it is there, so a stopped run goes on where it was (the tuning from its checkpoint).
+-From more goes on with a finished tuning from its checkpoint for -Rounds more rounds, then plays the
+final and installs again.
 
 Bring back the roster folder and the run folder: they hold the tuned Character files, any decks you
 edited, calibration.json and the logs.
@@ -14,14 +16,16 @@ edited, calibration.json and the logs.
 .EXAMPLE
 .\calibrate.cmd
 .\calibrate.cmd -From tune -Final 100
+.\calibrate.cmd -From more -Rounds 6
 .\calibrate.cmd -Run bench 16 7 run\decks.json roster\deck\nr-control.json
 #>
 [CmdletBinding(PositionalBinding = $false)]
 param(
     # the run directory, beside this script unless absolute
     [string]$Out = "run",
-    # start again from decks, tune or final, dropping that step's output and the later ones
-    [ValidateSet("", "decks", "tune", "final")][string]$From = "",
+    # start again from decks, tune or final, dropping that step's output and the later ones; more: go on
+    # with a finished tuning for -Rounds more rounds, then final and install again
+    [ValidateSet("", "decks", "tune", "final", "more")][string]$From = "",
     # games per pair of the decks' round-robin before tuning
     [int]$Decks = 20,
     # games per pair while tuning
@@ -77,6 +81,7 @@ $drop = switch ($From) {
     "decks" { @($decksFile, $tuneFile, "$tuneFile.checkpoint", $tuneDone, $finalFile) }
     "tune" { @($tuneFile, "$tuneFile.checkpoint", $tuneDone, $finalFile) }
     "final" { @($finalFile) }
+    "more" { @($tuneDone, $finalFile) }
     default { @() }
 }
 $drop | Where-Object { Test-Path $_ } | Remove-Item
@@ -107,7 +112,7 @@ Say @(
     "  run:        $Out",
     "  parameters: -Decks $Decks -Tune $Tune -Rounds $Rounds -Final $Final -Seed $Seed$(if ($From) { " -From $From" })$(if ($NoInstall) { ' -NoInstall' })",
     "  1 decks:    the neutral Profile on every deck, $(Count $deckPairs $Decks), seed $Seed -> run\decks.json$(if (Test-Path $decksFile) { ' (done, skipped)' })",
-    "  2 tune:     the Characters into their bands, up to $(Count $characterPairs $Tune) a round (later rounds replay only the moved Characters' pairs), at most $Rounds rounds, seed $Seed -> run\tune.json$(if (Test-Path $tuneDone) { ' (done, skipped)' } elseif (Test-Path "$tuneFile.checkpoint") { ' (resumes from its checkpoint)' })",
+    "  2 tune:     the Characters into their bands, up to $(Count $characterPairs $Tune) a round (later rounds replay only the moved Characters' pairs), at most $Rounds rounds, seed $Seed -> run\tune.json$(if (Test-Path $tuneDone) { ' (done, skipped)' } elseif ($From -eq 'more') { " (goes on from its checkpoint for $Rounds more rounds)" } elseif (Test-Path "$tuneFile.checkpoint") { ' (resumes from its checkpoint)' })",
     "  3 final:    the Characters at the tuned Budgets, $(Count $characterPairs $Final), and the decks, $(Count $deckPairs $Final), seed $($Seed + 1) -> run\calibration.json$(if (Test-Path $finalFile) { ' (done, skipped)' })",
     "  4 install:  $(if ($NoInstall) { 'skipped (-NoInstall)' } else { 'the tuned Budgets into roster\character, calibration.json into roster' })")
 
@@ -118,7 +123,11 @@ if (-not (Test-Path $decksFile)) {
 }
 
 if (-not (Test-Path $tuneDone)) {
-    if (Test-Path "$tuneFile.checkpoint") {
+    if ($From -eq "more") {
+        if (-not (Test-Path "$tuneFile.checkpoint")) { throw "-From more needs run\tune.json.checkpoint" }
+        Step "2 tune: continued from its checkpoint for at most $Rounds more rounds, $Tune games a pair, seed $Seed"
+        Calibrate tune $Tune $Seed $Rounds $tuneFile more
+    } elseif (Test-Path "$tuneFile.checkpoint") {
         Step "2 tune: resumed from its checkpoint, $Tune games a pair, at most $Rounds rounds, seed $Seed"
         Calibrate tune $Tune $Seed $Rounds $tuneFile resume
     } else {

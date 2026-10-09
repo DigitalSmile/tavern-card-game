@@ -78,7 +78,7 @@ public final class CalibrationMain {
                 int[] start;
                 Tuner.Step last = null;
                 int from = 0;
-                if (args.length > 5 && args[5].equals("resume")) {
+                if (args.length > 5 && (args[5].equals("resume") || args[5].equals("more"))) {
                     var checkpoint = Checkpoint.read(kept);
                     if (checkpoint.matches() != matches || checkpoint.seed() != seed) {
                         throw new IllegalArgumentException("the checkpoint played " + checkpoint.matches()
@@ -86,8 +86,9 @@ public final class CalibrationMain {
                     }
                     last = tuner.step(checkpoint);
                     from = checkpoint.round();
+                    rounds = lastRound(args[5], rounds, from);
                     start = last.outside(characters) == 0 ? last.levels() : tuner.next(last);
-                    IO.println("resumed after round " + from);
+                    IO.println("resumed after round " + from + ", at most " + rounds + " rounds");
                 } else if (args.length > 5 && args[5].endsWith(".json")) {
                     start = tuner.start(deckRatings(Path.of(args[5])));
                 } else {
@@ -298,6 +299,12 @@ public final class CalibrationMain {
         double shift = Arrays.stream(elo).sum() / elo.length;
         return JsonObject.builder().put("characters", byId.build()).put("pairs", pairs(tally)).put("matches", matches)
                 .put("seed", seed).put("shift", Math.round(shift)).put("failures", tally.failures()).build();
+    }
+
+    /// The last round a resumed tuning plays: `rounds` itself after `resume`, `rounds` more after the
+    /// checkpoint's `done` after `more`, which goes on with a finished tuning (ADR 0148).
+    static int lastRound(String how, int rounds, int done) {
+        return how.equals("more") ? done + rounds : rounds;
     }
 
     /// One round-robin of a neutral Profile on every Predefined deck.

@@ -4,13 +4,15 @@
 # Ladder into their bands), final (the Characters' and the decks' round-robins at the tuned Budgets),
 # install (the Budgets into roster/character, calibration.json into roster). Each step keeps its output in
 # the run directory and is skipped when it is there, so a stopped run goes on where it was (the tuning
-# from its checkpoint). Bring back the roster and run directories.
+# from its checkpoint); --from more goes on with a finished tuning from its checkpoint for --rounds more
+# rounds, then plays the final and installs again. Bring back the roster and run directories.
 #
 #   ./calibrate.sh [options]
 #   ./calibrate.sh --run bench 16 7 run/decks.json roster/deck/nr-control.json   # one command
 #
 #   --out DIR          the run directory (default run, beside this script)
-#   --from STEP        start again from decks, tune or final, dropping that step's output and the later ones
+#   --from STEP        start again from decks, tune or final, dropping that step's output and the later ones;
+#                      more: go on with a finished tuning for --rounds more rounds, then final and install
 #   --decks N          games per pair of the decks' round-robin before tuning (default 20)
 #   --tune N           games per pair while tuning (default 12)
 #   --rounds N         tuning rounds at most (default 8)
@@ -66,7 +68,7 @@ while [[ $# -gt 0 ]]; do
     --final) final_games=$2; shift 2 ;;
     --seed) seed=$2; shift 2 ;;
     --no-install) install=0; shift ;;
-    -h|--help) sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "unknown option $1 (--help)" >&2; exit 64 ;;
   esac
 done
@@ -80,7 +82,8 @@ case $from in
   decks) rm -f "$decks" "$tune" "$tune.checkpoint" "$out/tune.done" "$final" ;;
   tune) rm -f "$tune" "$tune.checkpoint" "$out/tune.done" "$final" ;;
   final) rm -f "$final" ;;
-  *) echo "--from takes decks, tune or final" >&2; exit 64 ;;
+  more) rm -f "$out/tune.done" "$final" ;;
+  *) echo "--from takes decks, tune, final or more" >&2; exit 64 ;;
 esac
 log=$out/calibrate.log
 
@@ -95,6 +98,7 @@ deck_pairs=$((deck_count * (deck_count - 1) / 2))
 character_pairs=$((character_count * (character_count - 1) / 2))
 tune_note=$(done_note "$out/tune.done")
 [[ -z "$tune_note" && -f "$tune.checkpoint" ]] && tune_note=" (resumes from its checkpoint)"
+[[ -z "$(done_note "$out/tune.done")" && $from == more ]] && tune_note=" (goes on from its checkpoint for $rounds more rounds)"
 step "calibration run"
 say "  bundle:     $(paste -sd ';' "$root/version.txt" 2>/dev/null | sed 's/;/; /g' || echo 'no version.txt')" \
   "  machine:    $(nproc 2>/dev/null || sysctl -n hw.ncpu) cores, $(uname -srm)" \
@@ -115,7 +119,11 @@ if [[ ! -f "$decks" ]]; then
 fi
 
 if [[ ! -f "$out/tune.done" ]]; then
-  if [[ -f "$tune.checkpoint" ]]; then
+  if [[ $from == more ]]; then
+    [[ -f "$tune.checkpoint" ]] || { echo "--from more needs run/tune.json.checkpoint" >&2; exit 66; }
+    step "2 tune: continued from its checkpoint for at most $rounds more rounds, $tune_games games a pair, seed $seed"
+    calibrate tune "$tune_games" "$seed" "$rounds" "$tune" more
+  elif [[ -f "$tune.checkpoint" ]]; then
     step "2 tune: resumed from its checkpoint, $tune_games games a pair, at most $rounds rounds, seed $seed"
     calibrate tune "$tune_games" "$seed" "$rounds" "$tune" resume
   else
