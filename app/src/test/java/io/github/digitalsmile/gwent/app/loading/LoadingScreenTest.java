@@ -3,6 +3,7 @@ package io.github.digitalsmile.gwent.app.loading;
 import dev.goldberry.offscreen.Offscreen;
 import dev.goldberry.offscreen.Session;
 import dev.goldberry.widget.attr.Attributes;
+import dev.goldberry.widgets.controls.progressbar.Progress;
 import dev.goldberry.widgets.text.Text;
 import io.github.digitalsmile.gwent.app.i18n.Language;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
@@ -45,12 +46,17 @@ class LoadingScreenTest {
     void theMenuShowsOnceTheCardsAreMade() {
         open(new PreloadPlan(List.of(1L, 2L), List.of()), Duration.ofSeconds(20));
         assertTrue(session.byId(LoadingScreen.ROOT).isPresent(), "loading");
-        assertTrue(session.byId(LoadingScreen.MARK).isPresent(), "the turning arc and the bar");
+        assertTrue(session.byId(LoadingScreen.MARK).isPresent(), "the turning arc");
         assertTrue(session.byId(MENU).isEmpty());
+        assertEquals(0, ((Progress) session.byId(LoadingScreen.BAR).orElseThrow().widget()).value(), 1e-9);
         faces.loads.getFirst().complete(null);
-        session.advance(Duration.ofMillis(100));
+        session.advance(Duration.ofMillis(250));
         session.frame();
         assertTrue(session.byId(MENU).isEmpty(), "one still on its way");
+        // ADR 0128: the toolkit's bar and the count follow the preload.
+        assertEquals(0.5, ((Progress) session.byId(LoadingScreen.BAR).orElseThrow().widget()).value(), 1e-9);
+        assertTrue(((Text) session.byId(LoadingScreen.COUNT).orElseThrow().widget()).content().contains("1"),
+                "the count");
         faces.loads.get(1).complete(null);
         session.frame();
         assertTrue(session.byId(MENU).isPresent(), "all made: the menu");

@@ -6,6 +6,7 @@ import dev.goldberry.widget.BuildContext;
 import dev.goldberry.widget.State;
 import dev.goldberry.widget.Widget;
 import dev.goldberry.widget.attr.Attributes;
+import dev.goldberry.widgets.controls.progressbar.Progress;
 import dev.goldberry.widgets.core.Column;
 import dev.goldberry.widgets.core.canvas.Canvas;
 import dev.goldberry.widgets.text.Text;
@@ -20,9 +21,10 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 
-/// What the game shows while it makes the cards ahead (ADR 0092): the title, a turning gold arc, a
-/// bar and the count; then `next`, the main menu. A preload that takes longer than `limit` is left
-/// to go on behind the menu.
+/// What the game shows while it makes the cards ahead (ADR 0092): the title, a turning gold arc, the
+/// toolkit's progress bar (dressed by the UI kit, ADR 0128) and the count; then `next`, the main
+/// menu. A preload that takes longer than `limit` is left to go on behind the menu. While it runs
+/// the screen is built again every [#TICK], so the bar and the count follow it.
 ///
 /// @param start starts the preload, once, when the screen is mounted
 /// @param next  the screen after it, made once the preload is done
@@ -34,6 +36,10 @@ public record LoadingScreen(Supplier<Preload> start, Supplier<Widget> next, Text
 
     public static final String ROOT = "loading";
     public static final String MARK = "loading-mark";
+    public static final String BAR = "loading-bar";
+    public static final String COUNT = "loading-count";
+    /// How often the bar and the count are brought up to date.
+    static final Duration TICK = Duration.ofMillis(100);
 
     public LoadingScreen {
         Objects.requireNonNull(start, "start");
@@ -67,6 +73,18 @@ public record LoadingScreen(Supplier<Preload> start, Supplier<Widget> next, Text
                             setState(() -> ready = true);
                         }
                     }, widget().ui());
+            tick();
+        }
+
+        /// Builds the screen again while the preload runs: the bar and the count move.
+        private void tick() {
+            host.ifPresent(found -> found.after(TICK, () -> {
+                if (isMounted() && !ready) {
+                    setState(() -> {
+                    });
+                    tick();
+                }
+            }));
         }
 
         @Override
@@ -78,11 +96,12 @@ public record LoadingScreen(Supplier<Preload> start, Supplier<Widget> next, Text
                 return shown;
             }
             var texts = widget().texts();
-            var mark = new LoadingMark(this::seconds, preload::fraction,
-                    () -> texts.get(Msg.LOADING, preload.done(), preload.total()));
+            var mark = new LoadingMark(this::seconds);
             return new Column(List.of(
                     new Text(texts.get(Msg.HOME_TITLE), Attributes.NONE.classes("home-title", "loading-title")),
-                    new Canvas(mark, null, Attributes.NONE.id(MARK), _ -> true)),
+                    new Canvas(mark, null, Attributes.NONE.id(MARK), _ -> true),
+                    new Progress(preload.fraction()).withAttributes(Attributes.NONE.id(BAR)),
+                    new Text(texts.get(Msg.LOADING, preload.done(), preload.total()), Attributes.NONE.id(COUNT))),
                     Attributes.NONE.id(ROOT));
         }
 

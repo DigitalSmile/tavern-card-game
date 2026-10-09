@@ -135,15 +135,22 @@
   background-color: rgba(10, 8, 7, 0.55);
 }
 
+/* Wider and in a larger type since ADR 0128, as the main menu. */
 #menu-panel {
-  padding: 24px 32px;
+  padding: 28px 40px;
   gap: 12px;
-  min-width: 320px;
+  min-width: 420px;
+  font-size: 16px;
   color: #E0E0E0;
 }
 
+#menu-panel button {
+  height: 36px;
+  font-size: 16px;
+}
+
 .menu-title {
-  font-size: 26px;
+  font-size: 30px;
   font-weight: bold;
   color: #F7D761;
 }

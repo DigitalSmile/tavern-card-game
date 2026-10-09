@@ -9,17 +9,43 @@
   background-color: #120D0A;
 }
 
+/* Wider and in a larger type since ADR 0128: the menu reads from across the room. */
 #home-panel {
-  padding: 28px 40px;
-  gap: 14px;
-  min-width: 420px;
-  max-width: 760px;
+  padding: 32px 48px;
+  gap: 16px;
+  min-width: 560px;
+  max-width: 900px;
   max-height: 92%;
+  font-size: 17px;
   color: #E0E0E0;
 }
 
+#home-panel button {
+  height: 40px;
+  font-size: 17px;
+}
+
+/* A short window (below 800 px) keeps the earlier, tighter type, so every page still fits. */
+@media (max-height: 799px) {
+  #home-panel {
+    padding: 28px 40px;
+    gap: 14px;
+    min-width: 480px;
+    font-size: 15px;
+  }
+
+  #home-panel button {
+    height: var(--gb-button-height);
+    font-size: 15px;
+  }
+
+  .home-title {
+    font-size: 30px;
+  }
+}
+
 .home-title {
-  font-size: 30px;
+  font-size: 36px;
   font-weight: bold;
   color: #F7D761;
 }
@@ -241,8 +267,26 @@
 }
 
 #loading-mark {
-  width: 420px;
-  height: 220px;
+  width: 150px;
+  height: 150px;
+}
+
+/* The toolkit's progress bar (ADR 0128): a dark track, the gold fill; the UI kit dresses both. */
+#loading-bar {
+  width: 520px;
+  height: 10px;
+  border-radius: 5px;
+  background: rgba(214, 184, 108, 0.2);
+}
+
+#loading-bar progress-fill {
+  border-radius: 5px;
+  background: #F7D761;
+}
+
+#loading-count {
+  font-size: 16px;
+  color: #D8C078;
 }
 
 /* The Settings page (ADR 0097): game-flow's three groups side by side, on a wider panel. */

@@ -197,3 +197,19 @@ text-input:focus {
   border-radius: 0;
   border-image: kit-border(panel-plain-wide 0.6);
 }
+
+/* The loading screen's progress bar (ADR 0128): the kit's frame, the gold fill inside it. */
+#loading-bar {
+  height: 26px;
+  padding: 6px 8px;
+  border-radius: 0;
+  background: transparent;
+  border-image: kit-border(progress-frame 1);
+}
+
+#loading-bar progress-fill {
+  border-radius: 0;
+  background: transparent;
+  border-image: kit-border(progress-fill-gold 1);
+}
+
