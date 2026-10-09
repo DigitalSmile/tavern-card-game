@@ -8,6 +8,7 @@ import io.github.digitalsmile.gwent.render.vfx.card.Coverage;
 import io.github.digitalsmile.gwent.render.vfx.card.MomentEntry;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.tools.cli.UsageException;
+import io.github.digitalsmile.gwent.tools.pool.ToolPool;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -32,7 +33,7 @@ class VfxRunTest {
     @Test
     void theStarterPoolHasNoTodoAndKeepsToItsBudgets() throws IOException {
         var out = new ByteArrayOutputStream();
-        int exit = new VfxRun(new VfxConfig(Optional.empty(), DataFile.locate(), VfxConfig.Pool.STARTER, true),
+        int exit = new VfxRun(new VfxConfig(Optional.empty(), DataFile.locate(), ToolPool.STARTER, true),
                 new PrintStream(out, true, StandardCharsets.UTF_8)).run();
         var log = out.toString(StandardCharsets.UTF_8);
         assertEquals(0, exit, log);
@@ -48,7 +49,7 @@ class VfxRunTest {
     @Test
     void everyScriptedCardHasItsEntryWithinItsBudgets() throws IOException {
         var out = new ByteArrayOutputStream();
-        int exit = new VfxRun(new VfxConfig(Optional.empty(), DataFile.locate(), VfxConfig.Pool.SCRIPTED, true),
+        int exit = new VfxRun(new VfxConfig(Optional.empty(), DataFile.locate(), ToolPool.SCRIPTED, true),
                 new PrintStream(out, true, StandardCharsets.UTF_8)).run();
         var log = out.toString(StandardCharsets.UTF_8);
         assertEquals(0, exit, log);
@@ -72,7 +73,7 @@ class VfxRunTest {
                 {"card": 201622, "name": "Kaedweni Knight", "moments": {"deploy": {"coverage": "class"},
                  "order": {"coverage": "class"}}}""");
         var out = new ByteArrayOutputStream();
-        int exit = new VfxRun(new VfxConfig(Optional.of(dir), DataFile.locate(), VfxConfig.Pool.STARTER, false),
+        int exit = new VfxRun(new VfxConfig(Optional.of(dir), DataFile.locate(), ToolPool.STARTER, false),
                 new PrintStream(out, true, StandardCharsets.UTF_8)).run();
         var log = out.toString(StandardCharsets.UTF_8);
         assertEquals(VfxRun.ERRORS_EXIT, exit, log);
@@ -84,7 +85,7 @@ class VfxRunTest {
     void aDraftWritesTheMissingEntriesOfItsFactionsAndTheReportCountsThem(@TempDir Path dir) throws IOException {
         Files.writeString(dir.resolve(CardEffects.INDEX), "# drafts\n");
         var out = new ByteArrayOutputStream();
-        var config = new VfxConfig(Optional.of(dir), DataFile.locate(), VfxConfig.Pool.STARTER, false, true,
+        var config = new VfxConfig(Optional.of(dir), DataFile.locate(), ToolPool.STARTER, false, true,
                 Set.of(Faction.MONSTERS));
         int exit = new VfxRun(config, new PrintStream(out, true, StandardCharsets.UTF_8)).run();
         var log = out.toString(StandardCharsets.UTF_8);
@@ -103,11 +104,11 @@ class VfxRunTest {
     @Test
     void theOptionsParse() {
         var config = VfxConfig.fromArgs(List.of("--pool", "scripted", "--strict", "--data", "d.json", "--entries", "e"));
-        assertEquals(VfxConfig.Pool.SCRIPTED, config.pool());
+        assertEquals(ToolPool.SCRIPTED, config.pool());
         assertTrue(config.strict());
         assertEquals(Path.of("d.json"), config.data());
         assertEquals(Optional.of(Path.of("e")), config.entries());
-        assertEquals(VfxConfig.Pool.STARTER, VfxConfig.fromArgs(List.of()).pool());
+        assertEquals(ToolPool.STARTER, VfxConfig.fromArgs(List.of()).pool());
         var draft = VfxConfig.fromArgs(List.of("--draft", "--entries", "e", "--faction", "monsters,northern-realms"));
         assertTrue(draft.draft());
         assertEquals(Set.of(Faction.MONSTERS, Faction.NORTHERN_REALMS), draft.factions());

@@ -2,8 +2,6 @@ package io.github.digitalsmile.gwent.tools.vfx;
 
 import io.github.digitalsmile.gwent.cards.data.CardData;
 import io.github.digitalsmile.gwent.cards.script.ScriptRegistry;
-import io.github.digitalsmile.gwent.cards.script.ScriptedCard;
-import io.github.digitalsmile.gwent.cards.starter.StarterDecks;
 import io.github.digitalsmile.gwent.render.vfx.card.CardEffects;
 import io.github.digitalsmile.gwent.render.vfx.card.Coverage;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
@@ -18,9 +16,7 @@ import io.github.digitalsmile.gwent.tools.vfx.draft.EntryDrafter;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.stream.Collectors;
 
 /// `gwent-tools vfx` (ADR 0070): the effect entries' coverage report; with `--draft`, the missing
@@ -42,7 +38,7 @@ public final class VfxRun {
     public int run() throws IOException {
         var registry = ScriptRegistry.standard();
         var data = CardData.load(config.data(), registry, List.of("en"));
-        var cards = pool(data, registry);
+        var cards = config.pool().cards(data, registry);
         if (config.draft()) {
             draft(data, registry, cards);
         }
@@ -53,24 +49,6 @@ public final class VfxRun {
                 || (config.strict() && !coverage.of(Coverage.TODO).isEmpty());
         log.println(errors ? "Errors found." : "No errors.");
         return errors ? ERRORS_EXIT : 0;
-    }
-
-    /// The pool's cards: the five starter decks (ADR 0070, expansion slice 5d), in the decks' order (leader, stratagem, cards) or the registry's.
-    private List<CardDef> pool(CardData data, ScriptRegistry registry) {
-        var ids = new LinkedHashSet<Integer>();
-        switch (config.pool()) {
-            case STARTER -> StarterDecks.all().forEach(deck -> {
-                ids.add(deck.list().leaderId());
-                ids.add(deck.list().stratagemId());
-                ids.addAll(deck.list().cardIds());
-            });
-            case SCRIPTED -> registry.cards().stream().map(ScriptedCard::id).forEach(ids::add);
-        }
-        var out = new ArrayList<CardDef>();
-        for (int id : ids) {
-            data.pool().find(id).ifPresent(out::add);
-        }
-        return out;
     }
 
     /// Drafts an entry for every card of `cards` of the chosen factions that has none in the entries'
@@ -99,7 +77,7 @@ public final class VfxRun {
     private void report(VfxCoverage coverage, CardEffects effects, int cards) {
         log.printf("Entries %s: %d cards%n", config.entries().map(Object::toString).orElse("(bundled)"),
                 effects.entries().size());
-        log.printf("Pool %s: %d cards, %d moments: own %d, class %d, todo %d%n", config.pool().name().toLowerCase(Locale.ROOT),
+        log.printf("Pool %s: %d cards, %d moments: own %d, class %d, todo %d%n", config.pool().word(),
                 cards, coverage.rows().size(), coverage.of(Coverage.OWN).size(), coverage.of(Coverage.CLASS).size(),
                 coverage.of(Coverage.TODO).size());
         var own = coverage.count(Coverage.OWN);

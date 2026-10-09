@@ -74,3 +74,24 @@ A failed card has an `error` and is baked again by the next run. In the full bak
 ## Posters (2026-10-05)
 
 The first run after ADR 0037 added the posters to the full bake: 1,268 cards, 2,536 posters, 0 failed, in 64 s with `--jobs 6`. No stream was re-encoded and no alignment changed. The posters take 125 MiB (board 34 MiB, inspect 92 MiB).
+
+## Coverage of a pool (`premium-coverage`, ADR 0146)
+
+`gwent-tools premium-coverage` checks a pool of cards against the grab and the bake: per faction, the cards baked (both streams and both posters on disk), the cards gwent.one has no premium video for (they show their static art), and the todo: not grabbed, not baked (no entry without an error) or incomplete (a stream or poster the entry names is missing). It also lists the baked cards whose static art is a card back, which show their video's first frame as their still.
+
+```bash
+tools/build/install/gwent-tools/bin/gwent-tools premium-coverage --strict          # every scripted card
+tools/build/install/gwent-tools/bin/gwent-tools premium-coverage --pool starter    # the five starter decks
+```
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--dump <dir>` | `dump` | grabber output root (`index.json`) |
+| `--bake <dir>` | `<dump>/premium-baked` | the bake (`manifest.json`, streams, `posters/`) |
+| `--data <file>` | `$GWENT_DATA`, `-Dgwent.data`, `./data.json` | gwent.one dump |
+| `--pool <name>` | `scripted` | `scripted` (every scripted card) or `starter` (the five starter decks) |
+| `--strict` | off | a todo is an error |
+
+Exit status: `0`, `1` for a todo under `--strict`, `64` for bad options, `74` without a grabber index.
+
+Run of 2026-10-10: the scripted pool of 1,191 cards: 1,091 baked (30 of them leader abilities whose still comes from the video), 100 without a video (tokens, and cards newer than gwent.one's premium set, five deck leaders among them), todo 0.

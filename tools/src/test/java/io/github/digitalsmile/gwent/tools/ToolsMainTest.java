@@ -18,6 +18,9 @@ class ToolsMainTest {
         assertEquals(0, ToolsMain.run(List.of("premium", "--help")));
         assertEquals(64, ToolsMain.run(List.of("premium", "--jobs", "0")));
         assertEquals(74, ToolsMain.run(List.of("premium", "--dump", "/nonexistent/dump", "--out", "build/never")));
+        assertEquals(0, ToolsMain.run(List.of("premium-coverage", "--help")));
+        assertEquals(64, ToolsMain.run(List.of("premium-coverage", "--pool", "elves")));
+        assertEquals(74, ToolsMain.run(List.of("premium-coverage", "--dump", "/nonexistent/dump")));
         assertEquals(64, ToolsMain.run(List.of("explode", "--help")));
         assertEquals(64, ToolsMain.run(List.of("probe-media", "--concurrency", "0")));
         assertEquals(74, ToolsMain.run(List.of("probe-media", "--dir", "/nonexistent/premium", "--out", "build/never.json")));

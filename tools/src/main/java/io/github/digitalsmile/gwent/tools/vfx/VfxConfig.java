@@ -3,6 +3,7 @@ package io.github.digitalsmile.gwent.tools.vfx;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.tools.cli.Args;
 import io.github.digitalsmile.gwent.tools.cli.UsageException;
+import io.github.digitalsmile.gwent.tools.pool.ToolPool;
 
 import java.nio.file.Path;
 import java.util.Arrays;
@@ -22,7 +23,7 @@ import java.util.stream.Collectors;
 /// @param draft   whether to draft an entry for every card of the pool (of `factions`) that has none,
 ///                into `entries`, before the report
 /// @param factions the factions drafted; empty for every one
-public record VfxConfig(Optional<Path> entries, Path data, Pool pool, boolean strict, boolean draft,
+public record VfxConfig(Optional<Path> entries, Path data, ToolPool pool, boolean strict, boolean draft,
                         Set<Faction> factions) {
 
     public VfxConfig {
@@ -33,16 +34,8 @@ public record VfxConfig(Optional<Path> entries, Path data, Pool pool, boolean st
     }
 
     /// A report without drafting.
-    public VfxConfig(Optional<Path> entries, Path data, Pool pool, boolean strict) {
+    public VfxConfig(Optional<Path> entries, Path data, ToolPool pool, boolean strict) {
         this(entries, data, pool, strict, false, Set.of());
-    }
-
-    /// The cards a report covers.
-    public enum Pool {
-        /// The five starter decks: leaders, stratagems and cards (M5's exit criterion, expansion slice 5d).
-        STARTER,
-        /// Every scripted card of the dump.
-        SCRIPTED
     }
 
     private static final Set<String> OPTIONS = Set.of("entries", "data", "pool", "faction");
@@ -53,13 +46,13 @@ public record VfxConfig(Optional<Path> entries, Path data, Pool pool, boolean st
         var data = args.path("data").or(() -> Optional.ofNullable(System.getenv("GWENT_DATA")).map(Path::of))
                 .or(() -> Optional.ofNullable(System.getProperty("gwent.data")).map(Path::of))
                 .orElse(Path.of("data.json"));
-        var pool = args.choices("pool", List.of("starter"), Set.of("starter", "scripted")).getFirst();
+        var pool = args.choices("pool", List.of("starter"), ToolPool.NAMES).getFirst();
         if (args.list("pool", List.of()).size() > 1) {
             throw new UsageException("--pool takes one of starter, scripted");
         }
         var factions = args.choices("faction", List.of(), FACTION_NAMES).stream().map(VfxConfig::faction)
                 .collect(Collectors.toUnmodifiableSet());
-        return new VfxConfig(args.path("entries"), data, Pool.valueOf(pool.toUpperCase(Locale.ROOT)),
+        return new VfxConfig(args.path("entries"), data, ToolPool.parse(pool),
                 args.flag("strict"), args.flag("draft"), factions);
     }
 
