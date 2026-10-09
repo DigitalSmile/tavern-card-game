@@ -1,6 +1,7 @@
 package io.github.digitalsmile.gwent.app.flow;
 
 import dev.goldberry.image.Image;
+import dev.goldberry.gpu.view.Canvas3dRenderer;
 import dev.goldberry.widget.BuildContext;
 import dev.goldberry.widget.State;
 import dev.goldberry.widget.Widget;
@@ -14,6 +15,7 @@ import dev.goldberry.widgets.form.textinput.TextFilter;
 import dev.goldberry.widgets.form.textinput.TextInput;
 import dev.goldberry.widgets.text.Text;
 import io.github.digitalsmile.gwent.ai.agent.Tier;
+import io.github.digitalsmile.gwent.app.backdrop.Backdrops;
 import io.github.digitalsmile.gwent.app.card.face.CardFaces;
 import io.github.digitalsmile.gwent.app.deck.CardGrid;
 import io.github.digitalsmile.gwent.app.deck.DeckBuilderView;
@@ -70,7 +72,8 @@ import java.util.random.RandomGenerator;
 /// which free play, the sandbox, is the one there is so far; free play's setup, its decks and the
 /// deck builder ([DeckBuilderView], ADR 0077) on a deck or on a new one, whose leader is chosen
 /// first; Load, with the Record's ladders and Dossiers (ADR 0100) and no saves yet; and Settings. A
-/// match replaces the menus, and its own menu leads back here.
+/// match replaces the menus, and its own menu leads back here. Every page stands over the menus'
+/// animated backdrop when there is one (ADR 0130).
 ///
 /// An unreadable profile gets its own page: it is set aside, never overwritten, before a new one
 /// begins.
@@ -83,9 +86,11 @@ import java.util.random.RandomGenerator;
 /// @param inks       the colours of the portraits' numbers
 /// @param exit       quits the game (ADR 0082)
 /// @param display    puts the window in a display mode the Settings page chose (ADR 0097)
+/// @param backdrop   the menus' animated backdrop under every page (ADR 0130), when the art set has one
 public record FlowScreen(Supplier<FlowController> controller, SettingsStore settings,
                          Function<Language, CardNames> cardNames, Function<MatchStart, Widget> match, CardFaces faces,
-                         LabelInks inks, Runnable exit, Consumer<DisplayMode> display)
+                         LabelInks inks, Runnable exit, Consumer<DisplayMode> display,
+                         Optional<Canvas3dRenderer> backdrop)
         implements Widget.Stateful {
 
     public static final String ROOT = "home";
@@ -135,6 +140,14 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
         Objects.requireNonNull(inks, "inks");
         Objects.requireNonNull(exit, "exit");
         Objects.requireNonNull(display, "display");
+        Objects.requireNonNull(backdrop, "backdrop");
+    }
+
+    /// The flow on its own dark colour.
+    public FlowScreen(Supplier<FlowController> controller, SettingsStore settings,
+                      Function<Language, CardNames> cardNames, Function<MatchStart, Widget> match, CardFaces faces,
+                      LabelInks inks, Runnable exit, Consumer<DisplayMode> display) {
+        this(controller, settings, cardNames, match, faces, inks, exit, display, Optional.empty());
     }
 
     /// A match to show, and how to come back from it.
@@ -268,8 +281,10 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
             if (page instanceof Flow.Playing && playing.isPresent()) {
                 return playing.get();
             }
+            var backdrop = widget().backdrop();
             if (page instanceof Flow.Building && editor.isPresent()) {
-                return new Column(List.of(builder(editor.get())), Attributes.NONE.id(ROOT).classes("home-building"));
+                return Backdrops.under(backdrop, new Column(List.of(builder(editor.get())),
+                        Attributes.NONE.id(ROOT).classes(Backdrops.classes(backdrop, "home-building"))));
             }
             var lines = switch (page) {
                 case Flow.Unreadable(var reason) -> unreadable(reason);
@@ -287,7 +302,8 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
             // Settings shows its three groups side by side (ADR 0097).
             var panel = new Column(lines, page instanceof Flow.Settings
                     ? Attributes.NONE.id(PANEL).classes("home-panel-wide") : Attributes.NONE.id(PANEL));
-            return new Column(List.of(panel), Attributes.NONE.id(ROOT));
+            return Backdrops.under(backdrop, new Column(List.of(panel),
+                    Attributes.NONE.id(ROOT).classes(Backdrops.classes(backdrop))));
         }
 
         Flow page() {

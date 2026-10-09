@@ -1,6 +1,7 @@
 package io.github.digitalsmile.gwent.app.loading;
 
 import dev.goldberry.Host;
+import dev.goldberry.gpu.view.Canvas3dRenderer;
 import dev.goldberry.motion.Clock;
 import dev.goldberry.widget.BuildContext;
 import dev.goldberry.widget.State;
@@ -10,6 +11,7 @@ import dev.goldberry.widgets.controls.progressbar.Progress;
 import dev.goldberry.widgets.core.Column;
 import dev.goldberry.widgets.core.canvas.Canvas;
 import dev.goldberry.widgets.text.Text;
+import io.github.digitalsmile.gwent.app.backdrop.Backdrops;
 import io.github.digitalsmile.gwent.app.i18n.Msg;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
 
@@ -23,15 +25,17 @@ import java.util.function.Supplier;
 
 /// What the game shows while it makes the cards ahead (ADR 0092): the title, a turning gold arc, the
 /// toolkit's progress bar (dressed by the UI kit, ADR 0128) and the count; then `next`, the main
-/// menu. A preload that takes longer than `limit` is left to go on behind the menu. While it runs
+/// menu, over the menus' animated backdrop when there is one (ADR 0130). A preload that takes longer than `limit` is left to go on behind the menu. While it runs
 /// the screen is built again every [#TICK], so the bar and the count follow it.
 ///
 /// @param start starts the preload, once, when the screen is mounted
 /// @param next  the screen after it, made once the preload is done
 /// @param texts the language's texts
 /// @param limit the longest it waits
-/// @param ui    where the end of the preload is told (Goldberry's UI thread)
-public record LoadingScreen(Supplier<Preload> start, Supplier<Widget> next, Texts texts, Duration limit, Executor ui)
+/// @param ui       where the end of the preload is told (Goldberry's UI thread)
+/// @param backdrop the menus' animated backdrop under it (ADR 0130), when the art set has one
+public record LoadingScreen(Supplier<Preload> start, Supplier<Widget> next, Texts texts, Duration limit, Executor ui,
+                            Optional<Canvas3dRenderer> backdrop)
         implements Widget.Stateful {
 
     public static final String ROOT = "loading";
@@ -47,6 +51,12 @@ public record LoadingScreen(Supplier<Preload> start, Supplier<Widget> next, Text
         Objects.requireNonNull(texts, "texts");
         Objects.requireNonNull(limit, "limit");
         Objects.requireNonNull(ui, "ui");
+        Objects.requireNonNull(backdrop, "backdrop");
+    }
+
+    /// A loading screen on its own dark colour.
+    public LoadingScreen(Supplier<Preload> start, Supplier<Widget> next, Texts texts, Duration limit, Executor ui) {
+        this(start, next, texts, limit, ui, Optional.empty());
     }
 
     @Override
@@ -97,12 +107,13 @@ public record LoadingScreen(Supplier<Preload> start, Supplier<Widget> next, Text
             }
             var texts = widget().texts();
             var mark = new LoadingMark(this::seconds);
-            return new Column(List.of(
+            var backdrop = widget().backdrop();
+            return Backdrops.under(backdrop, new Column(List.of(
                     new Text(texts.get(Msg.HOME_TITLE), Attributes.NONE.classes("home-title", "loading-title")),
                     new Canvas(mark, null, Attributes.NONE.id(MARK), _ -> true),
                     new Progress(preload.fraction()).withAttributes(Attributes.NONE.id(BAR)),
                     new Text(texts.get(Msg.LOADING, preload.done(), preload.total()), Attributes.NONE.id(COUNT))),
-                    Attributes.NONE.id(ROOT));
+                    Attributes.NONE.id(ROOT).classes(Backdrops.classes(backdrop))));
         }
 
         boolean ready() {

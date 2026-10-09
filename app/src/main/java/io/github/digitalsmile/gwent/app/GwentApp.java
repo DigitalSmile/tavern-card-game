@@ -5,6 +5,7 @@ import dev.goldberry.Goldberry;
 import dev.goldberry.Host;
 import dev.goldberry.bind.Subscription;
 import dev.goldberry.css.Stylesheet;
+import dev.goldberry.gpu.view.Canvas3dRenderer;
 import dev.goldberry.render.model.LogicalSize;
 import dev.goldberry.widget.Widget;
 import io.github.digitalsmile.gwent.app.card.CardLooks;
@@ -57,6 +58,9 @@ import io.github.digitalsmile.gwent.profile.save.SavedGame;
 import io.github.digitalsmile.gwent.profile.store.FileProfileStore;
 import io.github.digitalsmile.gwent.profile.store.ProfileStoreException;
 import io.github.digitalsmile.gwent.render.board.art.BoardArtLoader;
+import io.github.digitalsmile.gwent.render.menu.BackdropLoader;
+import io.github.digitalsmile.gwent.render.menu.BackdropManifest;
+import io.github.digitalsmile.gwent.render.menu.MenuBackdrop;
 import io.github.digitalsmile.gwent.render.board.art.BoardArtManifest;
 import io.github.digitalsmile.gwent.render.board.art.BoardArtProvider;
 import io.github.digitalsmile.gwent.render.motion.MotionTokens;
@@ -222,6 +226,27 @@ public final class GwentApp implements Application {
         return boardArt;
     }
 
+    /// The menus' animated backdrop (ADR 0130), when the art set has its rooms: one for the loading
+    /// screen and the menus, motes drifting where the quality has bloom.
+    private Optional<Canvas3dRenderer> backdrop() {
+        try {
+            var manifest = BackdropManifest.locate();
+            if (manifest.isEmpty()) {
+                LOG.info("no menu backdrops (-D{}, {} or ./assets-local/game): the menus are on their dark colour",
+                        BoardArtManifest.PROPERTY, BoardArtManifest.ENVIRONMENT);
+                return Optional.empty();
+            }
+            LOG.info("menu backdrops: {}", manifest.get().backdrops().size());
+            var loader = new BackdropLoader(manifest.get(), Executors.newFixedThreadPool(2,
+                    Thread.ofPlatform().daemon().priority(Thread.NORM_PRIORITY - 1).name("backdrop-", 0).factory()),
+                    failure -> LOG.warn("cannot read a menu backdrop: {}", failure.getMessage()));
+            return Optional.of(new MenuBackdrop(loader, quality().bloom()));
+        } catch (IOException | RuntimeException e) {
+            LOG.warn("cannot read the menu backdrops' manifest: {}", e.getMessage());
+            return Optional.empty();
+        }
+    }
+
     private static BoardArtProvider locateBoards() {
         try {
             var manifest = BoardArtManifest.locate();
@@ -269,9 +294,10 @@ public final class GwentApp implements Application {
         var profiles = profiles();
         LOG.info("profile {}", profiles.file());
         var inks = LabelInks.of(ColorTokens.bundled());
+        var backdrop = backdrop();
         Supplier<Widget> home = () -> new FlowScreen(() -> new FlowController(profiles, data.pool(), RuleSet.STANDARD),
                 settings(), this::cardNames, start -> matchScreen(start, faces), faces,
-                inks, this::exit, this::display);
+                inks, this::exit, this::display, backdrop);
         var stored = settings().load();
         if (!faces.hasArtwork() || stored.cards() != CardStyle.ARTWORK) {
             return home.get();
@@ -288,7 +314,7 @@ public final class GwentApp implements Application {
                     (System.nanoTime() - began) / 1_000_000));
             return started;
         };
-        return new LoadingScreen(preload, home, Texts.of(stored.language()), PRELOAD_LIMIT, Goldberry.ui());
+        return new LoadingScreen(preload, home, Texts.of(stored.language()), PRELOAD_LIMIT, Goldberry.ui(), backdrop);
     }
 
     /// The matches of free play's `start`: its seed for the first one (ADR 0078), its opponent or the

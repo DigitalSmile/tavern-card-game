@@ -8,6 +8,8 @@ import dev.goldberry.widget.attr.Attributes;
 import dev.goldberry.widgets.controls.button.Button;
 import dev.goldberry.widgets.text.Text;
 import io.github.digitalsmile.gwent.ai.agent.Tier;
+import io.github.digitalsmile.gwent.app.backdrop.Backdrops;
+import io.github.digitalsmile.gwent.app.backdrop.BackdropsTest;
 import io.github.digitalsmile.gwent.app.card.face.CardFaces;
 import io.github.digitalsmile.gwent.app.deck.DeckBuilderView;
 import io.github.digitalsmile.gwent.app.i18n.CardNames;
@@ -121,6 +123,21 @@ class FlowScreenTest {
     private void click(String id) {
         session.click(element(id));
         session.frame();
+    }
+
+    @Test
+    void everyPageStandsOverTheBackdropWhenThereIsOne() {
+        var data = CardData.standard();
+        session = Offscreen.of(1280, 720).stylesheets(GwentStyle.stylesheets()).session(new FlowScreen(
+                () -> new FlowController(ProfileStore.inMemory(), data.pool(), RuleSet.STANDARD), settings,
+                language -> CardNames.of(data, language), start -> new Button("Leave", start.leave()), CardFaces.NONE,
+                LabelInks.of(ColorTokens.bundled()), exits::incrementAndGet, displays::add,
+                Optional.of(BackdropsTest.NOTHING)));
+        session.frame();
+        assertTrue(session.byId(Backdrops.CANVAS).isPresent(), "the main menu");
+        assertTrue(element(FlowScreen.ROOT).classes().contains(Backdrops.OVER));
+        click(FlowScreen.NEW_GAME);
+        assertTrue(session.byId(Backdrops.CANVAS).isPresent(), "New game");
     }
 
     @Test

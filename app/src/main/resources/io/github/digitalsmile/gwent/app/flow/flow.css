@@ -25,18 +25,18 @@
   font-size: 17px;
 }
 
-/* A short window (below 800 px) keeps the earlier, tighter type, so every page still fits. */
+/* A short window (below 800 px) keeps the toolkit's type, as before ADR 0128, so every page still fits. */
 @media (max-height: 799px) {
   #home-panel {
     padding: 28px 40px;
     gap: 14px;
     min-width: 480px;
-    font-size: 15px;
+    font-size: var(--gb-font-body);
   }
 
   #home-panel button {
     height: var(--gb-button-height);
-    font-size: 15px;
+    font-size: var(--gb-font-body);
   }
 
   .home-title {
@@ -330,3 +330,29 @@
   min-width: 36px;
   text-align: center;
 }
+
+/* The menus' animated backdrop (ADR 0130): the GPU canvas fills the window under the page, and a
+   page over it drops its own dark colour. */
+#backdrop-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+#backdrop {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+
+#home.over-backdrop {
+  background-color: transparent;
+}
+
+/* The loading screen has no panel: the room is dimmed under its title, bar and count. */
+#loading.over-backdrop {
+  background-color: rgba(10, 8, 7, 0.5);
+}
+

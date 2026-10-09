@@ -42,7 +42,9 @@ public enum Shaders {
     DISTORT_FRAGMENT("distort.frag", ShaderStage.FRAGMENT, 1, 1),
     DOF_BLUR("dof_blur.frag", ShaderStage.FRAGMENT, 1, 1),
     ROW_EFFECT_VERTEX("row_effect.vert", ShaderStage.VERTEX, 0, 1),
-    ROW_EFFECT_FRAGMENT("row_effect.frag", ShaderStage.FRAGMENT, 0, 0);
+    ROW_EFFECT_FRAGMENT("row_effect.frag", ShaderStage.FRAGMENT, 0, 0),
+    /// The menus' backdrop (ADR 0130): the picture shown and the one fading in, each with its mask.
+    MENU_BACKDROP_FRAGMENT("menu_backdrop.frag", ShaderStage.FRAGMENT, 4, 1);
 
     /// The resource directory the compiled shaders live in.
     public static final String DIRECTORY = "/io/github/digitalsmile/gwent/render/shaders/";
