@@ -13,6 +13,7 @@ import dev.goldberry.media.MediaPlayer;
 import dev.goldberry.media.audio.SilentAudioSink;
 import dev.goldberry.media.picture.Picture;
 import dev.goldberry.offscreen.Offscreen;
+import dev.goldberry.render.Cursor;
 import dev.goldberry.offscreen.Session;
 import dev.goldberry.widget.Element;
 import dev.goldberry.widget.semantics.Role;
@@ -379,6 +380,36 @@ class MatchScreenTest {
         settle();
         answerTheAi();
         assertTrue(match.snapshot().round() >= 2 || match.isOver() || match.snapshot().hasPassed(MatchSession.HUMAN));
+    }
+
+    @Test
+    void thePointerGrabsAPlayableHandCardAndHoldsAPickedUpOne() {
+        var match = state.controller().session();
+        answerTheAi();
+        session.click(button("Done"));
+        settle();
+        answerTheAi();
+        var router = session.router();
+        int card = match.snapshot().cards(MatchSession.HUMAN, Zone.HAND)[0];
+        var at = cardScreen(card);
+        router.pointerMoved(at[0], at[1]);
+        session.advance(Duration.ofMillis(800));
+        draw();
+        router.pointerMoved(at[0] + 1, at[1]);
+        session.frame();
+        assertEquals(BoardCursor.GRAB, state.cursor());
+        assertEquals(Cursor.GRAB, router.cursor(), "through the stage's class to the box under the pointer");
+        // Picked up by a click (ADR 0122), the card is held: the pointer holds it.
+        router.pointerPressed(at[0] + 1, at[1], PointerEvent.Button.PRIMARY, 1);
+        router.pointerReleased(at[0] + 1, at[1], PointerEvent.Button.PRIMARY, 1);
+        session.frame();
+        assertEquals(OptionalInt.of(card), state.controller().selected());
+        var melee = laneScreen(Lane.PLAYER_MELEE);
+        router.pointerMoved(melee[0], melee[1]);
+        session.frame();
+        router.pointerMoved(melee[0] + 1, melee[1]);
+        assertEquals(BoardCursor.GRABBING, state.cursor());
+        assertEquals(Cursor.GRABBING, router.cursor());
     }
 
     @Test

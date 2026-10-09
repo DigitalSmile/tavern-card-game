@@ -38,6 +38,7 @@ Version in use: `dev.goldberry:*:2026.2-20261008.160943-9` (build 9 of `2026.2-S
 | GB-030 | goldberry-gpu | No 3D textures | a board's 32³ colour-grading LUT (design system 4) | Low | Fixed in `2026.2-20261008.160943-9` |
 | GB-031 | goldberry-gpu | A sampler has no anisotropic filtering | the boards' ground and the far rows' cards, seen at a slant (design system 4) | Low | Fixed in `2026.2-20261008.160943-9` |
 | GB-032 | goldberry-core (paint) | A painter cannot draw a picture cut in nine: the nine-slice is the stylesheet's alone | the plates painted over the board: the hovered card's name and ability, the coin's caption (ADR 0127) | Low | Open |
+| GB-033 | goldberry-core | No cursor drawn from a picture; a drag freezes its shape | the owner's cursors (ADR 0135) | Medium | Open |
 
 ## GB-001: `MediaProbe` reports no frame rate or frame count
 
@@ -407,4 +408,14 @@ Re-checked in `2026.2-20261006.061841-7` (GB-013, GB-014): `State` and the offsc
 **Expected API.** Something like `frame.drawNineSlice(Image image, Insets slice, double x, double y, double width, double height, Insets drawn)` in `Frame` (or a public `NineSlice.paint(frame, image, slice, box, widths, repeat)`), with the stylesheet's rules: corners at the size `drawn` gives, edges and middle stretched (or `round`), whole device pixels at the seams.
 
 **Repro.** In a `StyledPainter`, try to draw `name_plate.png` (995 × 113, insets 64 22 64 22) as a 300 × 40 plate with its gilt ends whole: `dev.goldberry.paint.NineSlicePainter` is not visible from another package, and `Frame` has no method that takes insets. Read from build 9's classes, not run.
+
+## GB-033: no cursor drawn from a picture
+
+**What's missing.** `dev.goldberry.render.Cursor` is a closed enum of CSS shapes, and `Sdl3Window.setCursor` maps each to an `SdlSystemCursor`: the platform's own arrows and hands. `grab` and `grabbing` fall back to `move`, as `Cursor`'s own comment says, "until custom image cursors ship". Neither the stylesheet (`cursor: url(…) x y, pointer`) nor the API (`Window.cursor`, `Application`, `Host`) can name a picture, and nothing calls `SDL_CreateColorCursor`. Also: while the pointer is captured (a drag), `PointerRouter.updateCursor` freezes the shape the drag began with, so a drag cannot turn `grab` into `grabbing`.
+
+**Where gwent needs it.** The owner drew the game's cursors (`assets-local/cursors`: nine shapes, each at 32, 48, 64 and 96 px with its hotspot per size, `cursors.json`). The game reads and checks them (`app.cursor.CursorSet`, ADR 0135) and picks the shape over the board by what a press would do (`BoardCursor`: grab on a playable hand card, grabbing while one is held, crosshair on a target, pointer on the coin and the rows, progress while the board plays out). The shapes are the platform's until the pictures can be shown. Drawing a picture under the pointer on a canvas and hiding the system cursor would be a second cursor in the game (house rule).
+
+**Expected API.** A way to give a shape its picture for the whole application, so the stylesheet's `cursor: grab` and the toolkit's own `pointer`/`text` keep working and draw the application's pictures. For example, `Application.cursors()` returning `List<CursorImage>` with `CursorImage(Cursor shape, int size, Supplier<Image> picture, int hotX, int hotY)`, or `Host.cursorImage(Cursor shape, Image picture, int hotX, int hotY)`. The toolkit would choose the size nearest the display's scale and make the SDL colour cursor once. Optionally also `cursor: url("…") x y, <keyword>` in the stylesheet. And a drag's shape should change when the capturing box's `cursor` does.
+
+**Repro.** Search build 9's classes for any way to pass an `Image` to a cursor: `Cursor` is an enum without fields, `BackendWindow.setCursor(Cursor)` is the only call, and `Sdl3Window.toSdl` maps every shape to a system cursor. Read from build 9's sources, not run.
 

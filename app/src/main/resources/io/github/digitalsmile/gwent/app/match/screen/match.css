@@ -431,3 +431,31 @@
   width: 112px;
   height: 112px;
 }
+
+/* The pointer over the board (ADR 0135): what a press would do there, from the stage's class.
+   Goldberry reads the cursor off the box under the pointer, so the board's full-size layers (the
+   stage's own canvases, not the portraits in its panels) all wear it. */
+#match-stage.cursor-pointer > canvas,
+#match-stage.cursor-pointer > canvas3d {
+  cursor: pointer;
+}
+
+#match-stage.cursor-grab > canvas,
+#match-stage.cursor-grab > canvas3d {
+  cursor: grab;
+}
+
+#match-stage.cursor-grabbing > canvas,
+#match-stage.cursor-grabbing > canvas3d {
+  cursor: grabbing;
+}
+
+#match-stage.cursor-crosshair > canvas,
+#match-stage.cursor-crosshair > canvas3d {
+  cursor: crosshair;
+}
+
+#match-stage.cursor-progress > canvas,
+#match-stage.cursor-progress > canvas3d {
+  cursor: progress;
+}

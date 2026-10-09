@@ -15,6 +15,7 @@ import io.github.digitalsmile.gwent.app.card.face.CardStyle;
 import io.github.digitalsmile.gwent.app.card.face.FaceAssets;
 import io.github.digitalsmile.gwent.app.card.face.FaceCache;
 import io.github.digitalsmile.gwent.app.card.face.FaceComposer;
+import io.github.digitalsmile.gwent.app.cursor.CursorSet;
 import io.github.digitalsmile.gwent.app.flow.FlowController;
 import io.github.digitalsmile.gwent.app.flow.FlowScreen;
 import io.github.digitalsmile.gwent.app.flow.MatchDecks;
@@ -442,6 +443,21 @@ public final class GwentApp implements Application {
         });
         if (!options.windowed()) {
             display(settings().load().display());
+        }
+        cursors();
+    }
+
+    /// The owner's cursors (ADR 0135), read and checked; Goldberry cannot show pictures as cursors yet
+    /// (GB-033), so the game keeps the platform's shapes, chosen by what a press would do.
+    private static void cursors() {
+        try {
+            CursorSet.locate().ifPresentOrElse(
+                    set -> LOG.info("cursor pictures: {} shapes at {}, waiting on GB-033", set.cursors().size(),
+                            set.root()),
+                    () -> LOG.info("no cursor pictures (-D{}, {} or ./assets-local/cursors)", CursorSet.PROPERTY,
+                            CursorSet.ENVIRONMENT));
+        } catch (IOException | RuntimeException e) {
+            LOG.warn("cannot read the cursors' manifest: {}", e.getMessage());
         }
     }
 

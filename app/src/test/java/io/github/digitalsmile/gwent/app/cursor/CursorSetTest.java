@@ -1,0 +1,74 @@
+package io.github.digitalsmile.gwent.app.cursor;
+
+import dev.goldberry.render.Cursor;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
+
+/// The owner's cursors (ADR 0135): read with their sizes and hotspots, each a Goldberry shape.
+class CursorSetTest {
+
+    @TempDir
+    Path root;
+
+    private void manifest(int schema) throws IOException {
+        for (var size : new int[]{32, 64}) {
+            Files.write(root.resolve("pointer-" + size + ".png"), new byte[]{1});
+            Files.write(root.resolve("not-allowed-" + size + ".png"), new byte[]{1});
+        }
+        Files.write(root.resolve("wait-32.png"), new byte[]{1});
+        Files.writeString(root.resolve(CursorSet.FILE), """
+                {"schema": %d, "sizes": [32, 64], "cursors": [
+                  {"name": "pointer", "css": "pointer", "hotspot": {"32": [11, 2], "64": [22, 2]}},
+                  {"name": "not-allowed", "css": "not-allowed", "hotspot": {"32": [16, 16], "64": [31, 31]}},
+                  {"name": "wait", "css": "wait", "hotspot": {"32": [15, 16], "64": [31, 32]}}]}""".formatted(schema));
+    }
+
+    @Test
+    void theShapesAreReadWithTheirSizesAndHotspotsAndAShapeMissingAPictureIsLeftOut() throws IOException {
+        manifest(1);
+        var set = CursorSet.read(root);
+        assertEquals(2, set.cursors().size(), "wait has no 64 px picture");
+        var pointer = set.cursor(Cursor.POINTER).orElseThrow();
+        assertEquals(new CursorSet.Hotspot(22, 2), pointer.hotspots().get(64));
+        assertEquals(root.resolve("pointer-32.png"), pointer.files().get(32));
+        assertTrue(set.cursor(Cursor.NOT_ALLOWED).isPresent(), "the CSS keyword is Goldberry's shape");
+        assertEquals(32, pointer.size(24));
+        assertEquals(64, pointer.size(48), "the smallest at least as large");
+        assertEquals(64, pointer.size(200), "else the largest");
+    }
+
+    @Test
+    void anotherSchemaIsRefusedAndNoFolderIsNone() throws IOException {
+        manifest(2);
+        assertThrows(IllegalArgumentException.class, () -> CursorSet.read(root));
+        assertTrue(CursorSet.locate(Map.of(CursorSet.PROPERTY, root.resolve("nothing").toString())::get, _ -> null)
+                .isEmpty());
+    }
+
+    @Test
+    void theRepositorysNineCursorsAreThereAtEverySize() throws IOException {
+        var found = CursorSet.locate();
+        assumeTrue(found.isPresent(), "no assets-local/cursors");
+        var set = found.get();
+        assertEquals(9, set.cursors().size());
+        for (var cursor : set.cursors()) {
+            assertEquals(4, cursor.files().size(), cursor.shape().toString());
+            cursor.hotspots().forEach((size, at) -> assertTrue(at.x() >= 0 && at.x() < size && at.y() >= 0
+                    && at.y() < size, cursor.shape() + " at " + size + ": " + at));
+        }
+        for (var shape : new Cursor[]{Cursor.DEFAULT, Cursor.POINTER, Cursor.GRAB, Cursor.GRABBING, Cursor.CROSSHAIR,
+                Cursor.PROGRESS}) {
+            assertTrue(set.cursor(shape).isPresent(), "the board's " + shape);
+        }
+    }
+}

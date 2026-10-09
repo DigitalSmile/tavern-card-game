@@ -376,7 +376,20 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
                 layers.add(MatchMenu.panel(settings, texts(), menu, widget().faces().hasArtwork(),
                         widget().premium().baked()));
             }
-            return new SceneInput(new Stack(layers, Attributes.NONE.id(STAGE)), this, Attributes.NONE.id(ROOT));
+            return new SceneInput(new Stack(layers, Attributes.NONE.id(STAGE).classes(cursor().className())), this,
+                    Attributes.NONE.id(ROOT));
+        }
+
+        /// The pointer's shape over the board (ADR 0135): what a press would do where it is.
+        BoardCursor cursor() {
+            var hovered = scene.hovered();
+            boolean marked = hovered.isPresent() && scene.marked().contains(hovered.getAsInt());
+            boolean inHand = hovered.isPresent() && scene.cards().stream()
+                    .anyMatch(card -> card.key() == hovered.getAsInt()
+                            && card.placement() instanceof Placement.InLane(var lane) && lane == Lane.PLAYER_HAND);
+            return BoardCursor.of(new BoardCursor.Pointer(busy(), dragging || controller.selected().isPresent(),
+                    coinHovered, rowHovered.map(controller.rows()::contains).orElse(false), marked && inHand,
+                    marked && !inHand));
         }
 
         @Override
