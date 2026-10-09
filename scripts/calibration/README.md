@@ -72,4 +72,5 @@ It writes `sim/build/distributions/gwent-calibration.zip` (the folder itself is 
 `./gradlew :sim:calibrationBundle`). `-Pgwent.windowsJdk` names an unpacked Windows x64 JDK of exactly the build's Java version
 (jlink links the `runtime` from its jmods; today Corretto 25.0.4.8.1,
 `https://corretto.aws/downloads/resources/25.0.4.8.1/amazon-corretto-25.0.4.8.1-windows-x64-jdk.zip`); without it the
-bundle has no `runtime`. `version.txt` says which commit it was made from.
+bundle has no `runtime`. jlink is Corretto's (the toolchain asks for vendor Amazon), whatever JDK runs Gradle: GraalVM's jlink
+links in the JVMCI compiler switch, and the build checks that the runtime holds only the modules `jdeps` listed. `version.txt` says which commit it was made from.

@@ -71,8 +71,12 @@ val calibrationRuntime = tasks.register<Exec>("calibrationRuntime") {
     group = "distribution"
     description = "Links a Windows Java runtime for the calibration bundle from -Pgwent.windowsJdk's jmods."
     val target = providers.gradleProperty("gwent.windowsJdk")
-    val jdk = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
-        .map { it.metadata.installationPath.asFile.path }
+    // jlink from the target's vendor, Corretto: GraalVM's jlink links in jdk.internal.vm.ci and switches on
+    // the JVMCI compiler, which a runtime without the Graal compiler cannot start ("Cannot use JVMCI compiler").
+    val jdk = javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(25)
+        vendor = JvmVendorSpec.AMAZON
+    }.map { it.metadata.installationPath.asFile.path }
     val modules = layout.buildDirectory.file("calibration/modules.txt").get().asFile
     val runtime = layout.buildDirectory.dir("calibration/runtime").get().asFile
     onlyIf("gwent.windowsJdk is set") { target.isPresent }
@@ -86,8 +90,7 @@ val calibrationRuntime = tasks.register<Exec>("calibrationRuntime") {
     doFirst {
         runtime.deleteRecursively()
     }
-    // A runtime with modules or JVM options nobody asked for does not start: once one came out with
-    // jdk.internal.vm.ci and the JVMCI compiler switched on but no compiler ("Cannot use JVMCI compiler").
+    // A runtime with modules or JVM options nobody asked for may not start (GraalVM's jlink above).
     val jimage = jdk.map { "$it/bin/jimage" }
     doLast {
         val wanted = modules.readText().trim().split(',').map { it.trim() }.toSortedSet()
