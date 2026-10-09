@@ -1,6 +1,6 @@
 # ADR 0123 — The hovered card's ability on the card
 
-Status: Accepted (2026-10-09). The owner asked: "there is some place in bottom of card, you can move description (without name and other stuff) there", meaning the hovered card.
+Status: Superseded by [ADR 0124](0124-the-ability-below-the-hovered-card-and-no-card-panel.md) (2026-10-09): the ability stands below the card, and the panel is gone. The owner asked: "there is some place in bottom of card, you can move description (without name and other stuff) there", meaning the hovered card.
 
 ## Context
 

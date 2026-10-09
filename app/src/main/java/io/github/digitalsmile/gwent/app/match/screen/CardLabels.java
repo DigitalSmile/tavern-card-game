@@ -32,7 +32,7 @@ import java.util.function.Supplier;
 /// In the artwork style the faces draw the power and armor themselves, in gwent.one's digits (ADR
 /// 0053); `numbers` says so, and the labels then leave out what the faces show. The hovered card's
 /// name shows in a plate just above it (ADR 0053), large enough to read, and its ability in a box
-/// over the lower part of its face ([AbilityBox], ADR 0123).
+/// just below it ([AbilityBox], ADR 0124).
 ///
 /// The canvas handles no pointer, so clicks on a number reach the scene behind it.
 ///
@@ -50,13 +50,17 @@ public record CardLabels(Supplier<BoardScene> scene, Supplier<Map<Integer, CardV
 
     /// The top middle of the face: where the name plate stands.
     static final Vec3 TOP = new Vec3(0, CardMesh.HEIGHT / 2, CardMesh.THICKNESS / 2);
-    /// The room the ability may take: the face's lower half, inside its border (ADR 0123).
-    static final float ROOM_INSET = 0.04f;
-    static final List<Vec3> ABILITY_ROOM = List.of(
-            new Vec3(-CardMesh.WIDTH / 2 + ROOM_INSET, -CardMesh.HEIGHT / 2 + ROOM_INSET, CardMesh.THICKNESS / 2),
-            new Vec3(CardMesh.WIDTH / 2 - ROOM_INSET, -CardMesh.HEIGHT / 2 + ROOM_INSET, CardMesh.THICKNESS / 2),
-            new Vec3(CardMesh.WIDTH / 2 - ROOM_INSET, 0, CardMesh.THICKNESS / 2),
-            new Vec3(-CardMesh.WIDTH / 2 + ROOM_INSET, 0, CardMesh.THICKNESS / 2));
+    /// The face's corners: the ability's box stands below their bounds (ADR 0124).
+    static final List<Vec3> FACE_CORNERS = List.of(
+            new Vec3(-CardMesh.WIDTH / 2, -CardMesh.HEIGHT / 2, CardMesh.THICKNESS / 2),
+            new Vec3(CardMesh.WIDTH / 2, -CardMesh.HEIGHT / 2, CardMesh.THICKNESS / 2),
+            new Vec3(CardMesh.WIDTH / 2, CardMesh.HEIGHT / 2, CardMesh.THICKNESS / 2),
+            new Vec3(-CardMesh.WIDTH / 2, CardMesh.HEIGHT / 2, CardMesh.THICKNESS / 2));
+    /// The ability's box: at least this share of the view's width, the gap between it and the card,
+    /// and its margin from the view's bottom, over the view's height.
+    static final double ABILITY_WIDTH = 0.16;
+    static final double ABILITY_GAP = 0.008;
+    static final double ABILITY_MARGIN = 0.01;
 
     public CardLabels {
         Objects.requireNonNull(scene, "scene");
@@ -74,8 +78,8 @@ public record CardLabels(Supplier<BoardScene> scene, Supplier<Map<Integer, CardV
     public record NameTag(float fx, float fy, String name) {
     }
 
-    /// The hovered card's ability and the room it may take on the screen: the bounds of the face's
-    /// lower half as drawn now (fractions of the view).
+    /// The hovered card's ability and the card's bounds on the screen as drawn now (fractions of the
+    /// view): its box stands below them.
     public record AbilityTag(float left, float top, float right, float bottom, String text) {
     }
 
@@ -108,11 +112,7 @@ public record CardLabels(Supplier<BoardScene> scene, Supplier<Map<Integer, CardV
             plate.draw(frame, x + pad, y + (height + plate.ascent() - plate.descent()) / 2, tag.name(), inks.power(0));
         });
         abilityTag(size.width() / (double) size.height()).ifPresent(tag -> {
-            double left = tag.left() * size.width();
-            double width = (tag.right() - tag.left()) * size.width();
-            double bottom = tag.bottom() * size.height();
-            double room = (tag.bottom() - tag.top()) * size.height();
-            var box = AbilityBox.fit(tag.text(), left, bottom, width, room,
+            var box = abilityBox(tag, size.width(), size.height(),
                     (text, at) -> Font.on(style.font().face(), at).widthOf(text));
             frame.fillPath(Path.roundRect(box.left(), box.top(), box.width(), box.height(), box.pad()), inks.disc());
             var text = Font.on(style.font().face(), box.size());
@@ -141,8 +141,20 @@ public record CardLabels(Supplier<BoardScene> scene, Supplier<Map<Integer, CardV
                 .map(anchor -> new NameTag(anchor.fx(), anchor.fy(), view.card().orElseThrow().name()));
     }
 
-    /// The hovered card's ability, if it can be seen and has one, with the room its face's lower half
-    /// takes on a view of `aspect`.
+    /// The box of `tag` on a view `width` × `height` pixels: centred under the card, as wide as it or
+    /// [#ABILITY_WIDTH] of the view, whichever is wider, kept inside the view, and moved up over the
+    /// card only as far as keeps it on the screen.
+    static AbilityBox abilityBox(AbilityTag tag, double width, double height, AbilityBox.Measure measure) {
+        double boxWidth = Math.min(width, Math.max((tag.right() - tag.left()) * width, ABILITY_WIDTH * width));
+        double centre = (tag.left() + tag.right()) / 2 * width;
+        double left = Math.clamp(centre - boxWidth / 2, 0, width - boxWidth);
+        double top = tag.bottom() * height + ABILITY_GAP * height;
+        double limit = height * (1 - ABILITY_MARGIN);
+        return AbilityBox.fit(tag.text(), left, top, boxWidth, Math.max(0, limit - top), measure).above(limit);
+    }
+
+    /// The hovered card's ability, if it can be seen and has one, with the card's bounds on a view of
+    /// `aspect`.
     public Optional<AbilityTag> abilityTag(double aspect) {
         var scene = this.scene.get();
         var hovered = scene.hovered();
@@ -157,7 +169,7 @@ public record CardLabels(Supplier<BoardScene> scene, Supplier<Map<Integer, CardV
         float top = Float.MAX_VALUE;
         float right = -Float.MAX_VALUE;
         float bottom = -Float.MAX_VALUE;
-        for (var corner : ABILITY_ROOM) {
+        for (var corner : FACE_CORNERS) {
             var anchor = scene.anchors(corner, aspect).stream().filter(found -> found.key() == hovered.getAsInt())
                     .findFirst();
             if (anchor.isEmpty()) {

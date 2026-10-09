@@ -159,8 +159,8 @@ public final class MatchController {
     }
 
     public MatchStatus status() {
-        var status = MatchStatusBuilder.of(session.snapshot(), MatchSession.HUMAN, legal, lexicon, selected,
-                hovered.isPresent() ? table.view(hovered.getAsInt()) : Optional.empty(), log, message);
+        var status = MatchStatusBuilder.of(session.snapshot(), MatchSession.HUMAN, legal, lexicon, selected, log,
+                message);
         return notes.map(status::withNotes).orElse(status);
     }
 

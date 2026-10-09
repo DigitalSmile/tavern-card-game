@@ -4,7 +4,6 @@ import io.github.digitalsmile.gwent.app.i18n.Lexicon;
 import io.github.digitalsmile.gwent.app.i18n.Msg;
 import io.github.digitalsmile.gwent.app.i18n.Phrase;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
-import io.github.digitalsmile.gwent.app.match.view.CardView;
 import io.github.digitalsmile.gwent.host.view.Question;
 import io.github.digitalsmile.gwent.host.view.Snapshot;
 import io.github.digitalsmile.gwent.rules.action.Action.Choose;
@@ -37,11 +36,10 @@ public final class MatchStatusBuilder {
 
     /// @param legal    legal actions of the player to act
     /// @param selected the hand card picked up, if any
-    /// @param hovered  the hovered card's view, if any
     /// @param log      every log line so far
     /// @param message  why the last click did nothing
     public static MatchStatus of(Snapshot state, int viewer, List<Action> legal, Lexicon lexicon,
-                                 OptionalInt selected, Optional<CardView> hovered, List<Phrase> log,
+                                 OptionalInt selected, List<Phrase> log,
                                  Optional<Phrase> message) {
         boolean mine = !state.isOver() && state.activePlayer() == viewer;
         var commands = new ArrayList<Command>();
@@ -67,7 +65,7 @@ public final class MatchStatusBuilder {
         var result = result(state, viewer, lexicon);
         var lines = log.subList(Math.max(0, log.size() - LOG_LINES), log.size()).stream().map(lexicon::say).toList();
         return new MatchStatus(state.round(), prompt(state, viewer, legal, lexicon, selected, question), commands, question,
-                options, hovered.map(view -> describe(view, lexicon)).orElse(List.of()), lines, message.map(lexicon::say),
+                options, lines, message.map(lexicon::say),
                 result);
     }
 
@@ -148,39 +146,6 @@ public final class MatchStatusBuilder {
     static String where(Snapshot state, int viewer, int id, Lexicon lexicon) {
         return lexicon.get(state.sideOf(id) == viewer ? Msg.WHERE_YOURS : Msg.WHERE_ENEMY,
                 lexicon.get(Texts.zone(state.zoneOf(id))));
-    }
-
-    static List<String> describe(CardView view, Lexicon lexicon) {
-        if (view.hidden()) {
-            return List.of(lexicon.get(view.zone().isRow() ? Msg.FACE_DOWN_CARD : Msg.HIDDEN_CARD));
-        }
-        var card = view.card().orElseThrow();
-        var lines = new ArrayList<String>();
-        lines.add(card.name());
-        var def = card.def();
-        var stats = new ArrayList<String>();
-        stats.add(lexicon.get(Texts.type(def.type())));
-        if (def.type() == CardType.UNIT) {
-            var power = lexicon.get(Msg.STAT_POWER, card.power());
-            stats.add(card.power() != def.power() ? power + " " + lexicon.get(Msg.STAT_BASE, def.power()) : power);
-        }
-        if (card.armor() > 0) {
-            stats.add(lexicon.get(Msg.STAT_ARMOR, card.armor()));
-        }
-        if (card.charges() > 0) {
-            stats.add(lexicon.get(Msg.STAT_CHARGES, card.charges()));
-        }
-        if (card.cooldown() > 0) {
-            stats.add(lexicon.get(Msg.STAT_COOLDOWN, card.cooldown()));
-        }
-        stats.add(lexicon.get(Msg.STAT_PROVISION, def.provision()));
-        lines.add(String.join(" · ", stats));
-        if (!card.statuses().isEmpty()) {
-            lines.add(lexicon.get(Msg.STATUS_LINE,
-                    String.join(", ", card.statuses().stream().map(status -> lexicon.get(Texts.status(status))).toList())));
-        }
-        // The ability lies over the hovered card itself (CardLabels, ADR 0123).
-        return lines;
     }
 
     private static String leaderName(Snapshot state, int viewer, Lexicon lexicon) {

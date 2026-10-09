@@ -111,21 +111,12 @@ public enum Msg {
     ZONE_BANISHED,
     ZONE_COMMAND,
 
-    // The hovered card's panel.
-    HIDDEN_CARD,
-    FACE_DOWN_CARD,
+    // Card types (the inspect view).
     TYPE_UNIT,
     TYPE_SPECIAL,
     TYPE_ARTIFACT,
     TYPE_STRATAGEM,
     TYPE_LEADER_ABILITY,
-    STAT_POWER,
-    STAT_BASE,
-    STAT_ARMOR,
-    STAT_CHARGES,
-    STAT_COOLDOWN,
-    STAT_PROVISION,
-    STATUS_LINE,
 
     // Why a click did nothing.
     WAIT_FOR_OPPONENT,

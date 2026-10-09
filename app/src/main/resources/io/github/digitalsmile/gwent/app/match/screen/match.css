@@ -56,13 +56,6 @@
   color: #C7C7C7;
 }
 
-#match-card {
-  right: 110px;
-  top: 190px;
-  max-width: 250px;
-  padding: 10px;
-}
-
 #match-actions {
   position: absolute;
   right: 110px;

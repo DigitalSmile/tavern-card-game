@@ -7,20 +7,17 @@ import io.github.digitalsmile.gwent.app.i18n.Phrase;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.match.MatchFixture;
 import io.github.digitalsmile.gwent.app.match.MatchSession;
-import io.github.digitalsmile.gwent.app.match.view.CardView;
 import io.github.digitalsmile.gwent.host.view.Question;
 import io.github.digitalsmile.gwent.rules.action.Action;
 import io.github.digitalsmile.gwent.rules.action.Action.Choose;
 import io.github.digitalsmile.gwent.rules.action.Action.EndMulligan;
 import io.github.digitalsmile.gwent.rules.action.Action.Pass;
 import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
-import io.github.digitalsmile.gwent.rules.fixture.TestCards;
 import io.github.digitalsmile.gwent.rules.resolution.ChoiceKind;
 import io.github.digitalsmile.gwent.rules.resolution.PendingChoice;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.RowRef;
 import io.github.digitalsmile.gwent.rules.state.Zone;
-import io.github.digitalsmile.gwent.rules.status.Status;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -95,41 +92,22 @@ class MatchStatusBuilderTest {
         int card = state.cards(HUMAN, Zone.HAND)[0];
         state.setPendingChoice(new PendingChoice(HUMAN, List.of(card, PendingChoice.DECLINE), card, 0, Zone.HAND, HUMAN));
         var target = MatchStatusBuilder.of(MatchFixture.seen(state), HUMAN, choices(card, PendingChoice.DECLINE), NAMES, OptionalInt.empty(),
-                Optional.empty(), List.of(), Optional.empty());
+                List.of(), Optional.empty());
         assertEquals(List.of("Skip"), target.options().stream().map(Command::label).toList(),
                 "the target is clicked on the board");
         assertTrue(target.question().isPresent());
         state.setPendingChoice(new PendingChoice(HUMAN, List.of(77, 78), card, 0, Zone.HAND, HUMAN, 1, List.of(),
                 ChoiceKind.CARD));
-        assertTrue(MatchStatusBuilder.of(MatchFixture.seen(state), HUMAN, choices(77, 78), NAMES, OptionalInt.empty(), Optional.empty(),
+        assertTrue(MatchStatusBuilder.of(MatchFixture.seen(state), HUMAN, choices(77, 78), NAMES, OptionalInt.empty(),
                 List.of(), Optional.empty()).options().isEmpty(), "offers are pressed on the picker");
         state.setPendingChoice(new PendingChoice(HUMAN, List.of(0, 1), card, 0, Zone.HAND, HUMAN, 1, List.of(),
                 ChoiceKind.OPTION));
         assertEquals(List.of("No", "Yes"), MatchStatusBuilder.of(MatchFixture.seen(state), HUMAN, choices(0, 1), NAMES, OptionalInt.empty(),
-                Optional.empty(), List.of(), Optional.empty()).options().stream().map(Command::label).toList());
+                List.of(), Optional.empty()).options().stream().map(Command::label).toList());
     }
 
     private static List<Action> choices(int... options) {
         return Arrays.stream(options).<Action>mapToObj(option -> new Choose(List.of(option))).toList();
-    }
-
-    @Test
-    void aHoveredCardShowsItsNameNumbersAndStatuses() {
-        var def = TestCards.unit(5, 4);
-        var view = new CardView(9, HUMAN, Zone.MELEE, Optional.of(new CardView.Known("Card 5", def, 6, 2, List.of(Status.LOCK),
-                "Deploy: boost self by 2.")));
-        assertEquals(List.of("Card 5", "unit · power 6 (base 4) · armor 2 · provision 4", "Status: lock"),
-                MatchStatusBuilder.describe(view, NAMES), "the ability lies over the card itself (ADR 0123)");
-        assertEquals(List.of("A card in the opponent's hand"),
-                MatchStatusBuilder.describe(new CardView(3, 1, Zone.HAND, Optional.empty()), NAMES));
-    }
-
-    @Test
-    void aLeaderShowsItsChargesAndCooldown() {
-        var def = TestCards.unit(6, 0);
-        var view = new CardView(40, HUMAN, Zone.COMMAND, Optional.of(new CardView.Known("Leader", def, 0, 0, List.of(),
-                "", 2, 1)));
-        assertTrue(MatchStatusBuilder.describe(view, NAMES).get(1).contains("· charges 2 · cooldown 1"));
     }
 
     @Test
@@ -141,7 +119,7 @@ class MatchStatusBuilderTest {
             log.add(Phrase.of(Msg.LOG_ROUND, i));
         }
         var status = MatchStatusBuilder.of(session.snapshot(), HUMAN, session.legalActions(), NAMES, OptionalInt.empty(),
-                Optional.empty(), log, Optional.empty());
+                 log, Optional.empty());
         assertEquals(MatchStatusBuilder.LOG_LINES, status.log().size());
         assertEquals("Round 19.", status.log().getLast());
         assertTrue(status.commands().isEmpty());
@@ -170,20 +148,15 @@ class MatchStatusBuilderTest {
         var session = MatchFixture.vanilla(51);
         MatchFixture.advance(session, legal -> legal.contains(new EndMulligan()), 51);
         var status = MatchStatusBuilder.of(session.snapshot(), HUMAN, session.legalActions(), russian, OptionalInt.empty(),
-                Optional.empty(), List.of(Phrase.of(Msg.LOG_YOU_PASS)), Optional.of(Phrase.of(Msg.WAIT_FOR_OPPONENT)));
+                 List.of(Phrase.of(Msg.LOG_YOU_PASS)), Optional.of(Phrase.of(Msg.WAIT_FOR_OPPONENT)));
         assertTrue(status.prompt().startsWith("Замена карт"), status.prompt());
         assertEquals(List.of(new Command("Готово", new EndMulligan())), status.commands());
         assertEquals(List.of("Вы пасуете."), status.log());
         assertEquals(Optional.of("Дождитесь хода противника."), status.message());
-        var def = TestCards.unit(5, 4);
-        var view = new CardView(9, HUMAN, Zone.MELEE, Optional.of(new CardView.Known("Card 5", def, 6, 2,
-                List.of(Status.LOCK, Status.SHIELD), "")));
-        assertEquals(List.of("Card 5", "отряд · сила 6 (базовая 4) · броня 2 · провизия 4", "Статус: блокировка, щит"),
-                MatchStatusBuilder.describe(view, russian));
     }
 
     private static MatchStatus status(MatchSession session) {
         return MatchStatusBuilder.of(session.snapshot(), HUMAN, session.legalActions(), NAMES, OptionalInt.empty(),
-                Optional.empty(), List.of(), Optional.empty());
+                List.of(), Optional.empty());
     }
 }

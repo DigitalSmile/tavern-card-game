@@ -23,7 +23,6 @@ import java.util.function.Consumer;
 ///
 /// - top left, text that lets the pointer through: the round and the prompt;
 /// - left edge, text: the latest log lines (the history strip's place, design system 9.2);
-/// - right side, text: the hovered card (the info panel's place);
 /// - right side, lower, a [HudPanel]: why the last click did nothing, the commands (Done, Pass,
 ///   End turn, the leader ability) and the choice panel, one button per option;
 /// - once the match is over and its last action shown, a scrim over everything with the result
@@ -33,7 +32,6 @@ public final class MatchHud {
     public static final String INFO = "match-info";
     public static final String HINT = "match-hint";
     public static final String LOG = "match-log";
-    public static final String CARD = "match-card";
     public static final String ACTIONS = "match-actions";
     public static final String RESULT = "match-result";
     public static final String BANNER = "match-banner";
@@ -60,13 +58,8 @@ public final class MatchHud {
         widgets.add(new Text(texts.get(Msg.INSPECT_HINT), Attributes.NONE.id(HINT).classes("match-text", "match-hint")));
         widgets.add(new Column(status.log().stream().<Widget>map(Text::new).toList(),
                 Attributes.NONE.id(LOG).classes("match-text")));
-        if (!status.hovered().isEmpty()) {
-            var lines = new ArrayList<Widget>();
-            for (int i = 0; i < status.hovered().size(); i++) {
-                lines.add(new Text(status.hovered().get(i), Attributes.NONE.classes(i == 0 ? "match-title" : "match-line")));
-            }
-            widgets.add(new Column(lines, Attributes.NONE.id(CARD).classes("match-text")));
-        }
+        // The hovered card is told by the card itself: its name above it, its ability below (ADR 0123,
+        // ADR 0124).
         var panel = new ArrayList<Widget>();
         status.message().ifPresent(message -> panel.add(new Text(message, Attributes.NONE.classes("match-message"))));
         status.question().ifPresent(question -> panel.add(new Text(question, Attributes.NONE.classes("match-title"))));

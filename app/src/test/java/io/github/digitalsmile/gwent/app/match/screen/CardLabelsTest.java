@@ -118,7 +118,7 @@ class CardLabelsTest {
     }
 
     @Test
-    void theHoveredCardsAbilityLiesOverItsFacesLowerHalf() {
+    void theHoveredCardsAbilityStandsBelowIt() {
         var scene = BoardScene.board();
         scene.cards(List.of(new SceneCard(1, Placement.in(Lane.PLAYER_HAND), LOOK),
                 new SceneCard(2, Placement.in(Lane.PLAYER_HAND), LOOK),
@@ -135,8 +135,18 @@ class CardLabelsTest {
         assertEquals("Deploy: boost self by 2.", tag.text());
         var centre = scene.anchors(Vec3.ZERO, 16 / 9.0).getFirst();
         var bottom = scene.anchors(new Vec3(0, -CardMesh.HEIGHT / 2, CardMesh.THICKNESS / 2), 16 / 9.0).getFirst();
-        assertTrue(tag.top() >= centre.fy() - 1e-4 && tag.bottom() <= bottom.fy() + 1e-4, "over the lower half (ADR 0123)");
+        assertTrue(tag.top() < centre.fy() && tag.bottom() >= bottom.fy() - 1e-4, "the card's bounds");
         assertTrue(tag.left() < centre.fx() && tag.right() > centre.fx());
+        // In a tall view there is room below the card: the box stands there, centred, at least the
+        // view's share wide (ADR 0124).
+        var box = CardLabels.abilityBox(tag, 1600, 4000, (text, size) -> text.length() * size / 2);
+        assertTrue(box.top() >= tag.bottom() * 4000, "below the card");
+        assertEquals((tag.left() + tag.right()) / 2 * 1600, box.left() + box.width() / 2, 1e-3, "centred under it");
+        assertTrue(box.width() >= CardLabels.ABILITY_WIDTH * 1600 - 1e-9);
+        // In a short one it moves up only as far as keeps it on the screen.
+        var low = CardLabels.abilityBox(new CardLabels.AbilityTag(0.4f, 0.7f, 0.5f, 0.98f, tag.text()), 1600, 900,
+                (text, size) -> text.length() * size / 2);
+        assertEquals(900 * (1 - CardLabels.ABILITY_MARGIN), low.top() + low.height(), 1e-6);
         scene.hover(OptionalInt.of(2));
         assertTrue(labels.abilityTag(16 / 9.0).isEmpty(), "no ability, no box");
         scene.hover(OptionalInt.of(4));

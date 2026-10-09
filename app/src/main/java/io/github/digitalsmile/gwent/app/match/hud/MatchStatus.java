@@ -12,25 +12,23 @@ import java.util.Optional;
 /// @param commands  the buttons: Done, Pass, End turn, the leader ability
 /// @param question  the choice question, when one is pending
 /// @param options   the choice panel's buttons: every option, so options off the table can be picked
-/// @param hovered   the hovered card's lines: name, power, statuses, ability
 /// @param log       the latest log lines, oldest first
 /// @param message   why the last click did nothing, if it did
 /// @param result    the result screen, once the match is over
 public record MatchStatus(int round, String prompt, List<Command> commands,
-                          Optional<String> question, List<Command> options, List<String> hovered, List<String> log,
+                          Optional<String> question, List<Command> options, List<String> log,
                           Optional<String> message, Optional<MatchResult> result) {
 
     public MatchStatus {
         Objects.requireNonNull(prompt, "prompt");
         commands = List.copyOf(commands);
         options = List.copyOf(options);
-        hovered = List.copyOf(hovered);
         log = List.copyOf(log);
     }
 
     /// This status with `notes` under its result, when it has one.
     public MatchStatus withNotes(List<String> notes) {
-        return new MatchStatus(round, prompt, commands, question, options, hovered, log, message,
+        return new MatchStatus(round, prompt, commands, question, options, log, message,
                 result.map(found -> found.withNotes(notes)));
     }
 }

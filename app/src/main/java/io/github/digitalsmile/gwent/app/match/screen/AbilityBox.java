@@ -4,9 +4,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-/// The hovered card's ability laid over the lower part of its face (ADR 0123), in view pixels: the
-/// text wrapped at word boundaries to the box's width, as large as lets it fit the room, and the box
-/// grown up from the room's bottom just as far as the text needs.
+/// The hovered card's ability in a box just below the card (ADR 0124; over its face's lower part in
+/// ADR 0123), in view pixels: the text wrapped at word boundaries to the box's width, as large as
+/// lets it fit the room, and the box grown down from the room's top just as far as the text needs.
 ///
 /// @param left   the box's left edge
 /// @param top    its top edge
@@ -21,8 +21,8 @@ public record AbilityBox(double left, double top, double width, double height, d
     /// A line's height over the font size.
     static final double LEADING = 1.25;
     /// The largest font size over the box's width, and the smallest size it shrinks to.
-    static final double LARGEST = 1 / 11.0;
-    static final double SMALLEST = 9;
+    static final double LARGEST = 1 / 16.0;
+    static final double SMALLEST = 12;
     /// How much a size shrinks each try.
     static final double STEP = 0.92;
 
@@ -36,10 +36,10 @@ public record AbilityBox(double left, double top, double width, double height, d
         lines = List.copyOf(lines);
     }
 
-    /// `text` fitted to the room `width` wide whose bottom edge is `bottom` and which is `room` high,
-    /// from `left`: the largest size whose lines fit, down to [#SMALLEST], below which the box grows
-    /// past the room.
-    public static AbilityBox fit(String text, double left, double bottom, double width, double room, Measure measure) {
+    /// `text` fitted to the room `width` wide whose top edge is `top` and which is `room` high, from
+    /// `left`: the largest size whose lines fit, down to [#SMALLEST], below which the box grows past
+    /// the room.
+    public static AbilityBox fit(String text, double left, double top, double width, double room, Measure measure) {
         Objects.requireNonNull(text, "text");
         Objects.requireNonNull(measure, "measure");
         double pad = width * PAD;
@@ -50,7 +50,12 @@ public record AbilityBox(double left, double top, double width, double height, d
             lines = wrap(text, width - 2 * pad, size, measure);
         }
         double height = height(lines.size(), size, pad);
-        return new AbilityBox(left, bottom - height, width, height, size, lines);
+        return new AbilityBox(left, top, width, height, size, lines);
+    }
+
+    /// This box moved up just as far as keeps its bottom above `limit`.
+    public AbilityBox above(double limit) {
+        return top + height <= limit ? this : new AbilityBox(left, limit - height, width, height, size, lines);
     }
 
     /// The padding round the text.

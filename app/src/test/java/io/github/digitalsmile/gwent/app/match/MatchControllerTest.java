@@ -250,7 +250,6 @@ class MatchControllerTest {
         int card = controller.session().snapshot().cards(MatchSession.HUMAN, Zone.HAND)[0];
         assertTrue(controller.hover(OptionalInt.of(card)));
         assertFalse(controller.hover(OptionalInt.of(card)));
-        assertEquals("Card " + controller.session().snapshot().def(card).id(), controller.status().hovered().getFirst());
         assertTrue(controller.hover(OptionalInt.empty()));
     }
 
