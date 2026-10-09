@@ -34,5 +34,13 @@
   ],
   "memory": [
     "decklist"
-  ]
+  ],
+  "budget": {
+    "iterations": 1500,
+    "noise": 0,
+    "prior": 0.4,
+    "depth": 2,
+    "slip": 0,
+    "blunder": 0
+  }
 }

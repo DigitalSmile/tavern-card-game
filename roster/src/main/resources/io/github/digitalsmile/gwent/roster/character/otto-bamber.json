@@ -35,5 +35,13 @@
   ],
   "memory": [
     "max-burst"
-  ]
+  ],
+  "budget": {
+    "iterations": 400,
+    "noise": 1,
+    "prior": 0.6,
+    "depth": 1,
+    "slip": 1,
+    "blunder": 0
+  }
 }

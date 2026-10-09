@@ -66,8 +66,9 @@ class SkelligeCharactersTest {
                 "sk-fury", "sk-warriors", "sk-graveyard", "sk-alchemy"),
                 skellige.stream().map(character -> character.deck().id()).toList());
         assertTrue(skellige.stream().allMatch(character -> character.origin() == Origin.W3));
-        assertTrue(skellige.stream().allMatch(character -> character.tier().budget().equals(character.budget())),
-                "every Budget is the Tier's");
+        assertTrue(skellige.stream().allMatch(character -> character.budget().timeCap()
+                        .equals(character.tier().budget().timeCap())),
+                "every Budget calibrated (ADR 0107), with its Tier's time cap");
     }
 
     @Test

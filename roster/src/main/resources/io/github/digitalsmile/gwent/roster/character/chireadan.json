@@ -35,5 +35,13 @@
   "memory": [
     "engine-list",
     "row-preference"
-  ]
+  ],
+  "budget": {
+    "iterations": 400,
+    "noise": 1,
+    "prior": 0.6,
+    "depth": 1,
+    "slip": 0.11,
+    "blunder": 0
+  }
 }

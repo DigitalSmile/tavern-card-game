@@ -36,5 +36,13 @@
   "memory": [
     "engine-list",
     "decklist"
-  ]
+  ],
+  "budget": {
+    "iterations": 800,
+    "noise": 0.5,
+    "prior": 0.5,
+    "depth": 2,
+    "slip": 0,
+    "blunder": 0
+  }
 }

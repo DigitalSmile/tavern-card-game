@@ -31,5 +31,13 @@
       },
       "rule": "random-targets"
     }
-  ]
+  ],
+  "budget": {
+    "iterations": 400,
+    "noise": 1,
+    "prior": 0.6,
+    "depth": 1,
+    "slip": 0.93,
+    "blunder": 1
+  }
 }

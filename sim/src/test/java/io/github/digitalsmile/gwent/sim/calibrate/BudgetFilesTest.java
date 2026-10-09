@@ -41,11 +41,16 @@ class BudgetFilesTest {
         var character = CharacterFile.read(JsonReader.read(file), DeckPool.standard());
         assertEquals(budget, uncapped(character.budget()));
         assertEquals(StrengthTier.T4.budget().timeCap(), character.budget().timeCap());
-        // and the rest of the file is as it was, the budget at its end
+        // and the rest of the file is as it was, the budget at its end (the roster's files have their
+        // calibrated Budgets since ADR 0107's first run)
         var before = JsonReader.read(original).asObject().members();
         var after = JsonReader.read(file).asObject().members();
-        before.forEach((key, value) -> assertEquals(value, after.get(key), key));
-        assertEquals(before.size() + 1, after.size());
+        before.forEach((key, value) -> {
+            if (!key.equals("budget")) {
+                assertEquals(value, after.get(key), key);
+            }
+        });
+        assertEquals(before.size() + (before.containsKey("budget") ? 0 : 1), after.size());
         assertEquals("budget", after.lastEntry().getKey());
     }
 }

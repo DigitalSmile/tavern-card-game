@@ -30,5 +30,13 @@
         "hazard"
       ]
     }
-  ]
+  ],
+  "budget": {
+    "iterations": 400,
+    "noise": 1,
+    "prior": 0.6,
+    "depth": 1,
+    "slip": 0.72,
+    "blunder": 1
+  }
 }

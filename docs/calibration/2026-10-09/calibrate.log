@@ -1,0 +1,1235 @@
+
+== 2026-10-09 15:18:06 calibration run
+  bundle:     commit 4ad894e with uncommitted changes; made 2026-10-09T12:16:30.541337074Z
+  machine:    16 cores, 64 GB of memory, Microsoft Windows NT 10.0.22631.0
+  java:       C:\Users\user\Downloads\gwent-calibration\runtime\bin\java.exe
+  cards:      C:\Users\user\Downloads\gwent-calibration\data.json
+  roster:     C:\Users\user\Downloads\gwent-calibration\roster (40 decks, 56 Characters)
+  run:        C:\Users\user\Downloads\gwent-calibration\run
+  parameters: -Decks 20 -Tune 12 -Rounds 8 -Final 40 -Seed 1
+  1 decks:    the neutral Profile on every deck, 780 pairs x 20 = 15 600 games, seed 1 -> run\decks.json
+  2 tune:     the Characters into their bands, up to 1 540 pairs x 12 = 18 480 games a round (later rounds replay only the moved Characters' pairs), at most 8 rounds, seed 1 -> run\tune.json
+  3 final:    the Characters at the tuned Budgets, 1 540 pairs x 40 = 61 600 games, and the decks, 780 pairs x 40 = 31 200 games, seed 2 -> run\calibration.json
+  4 install:  the tuned Budgets into roster\character, calibration.json into roster
+
+== 2026-10-09 15:18:06 1 decks: 780 pairs x 20 = 15 600 games, seed 1
+calibration decks 20 1 C:\Users\user\Downloads\gwent-calibration\run\decks.json.partial
+  Java 25.0.4.1+8-LTS, 16 cores, 16,360 MB of heap at most
+  cards from C:\Users\user\Downloads\gwent-calibration\data.json
+  roster from C:\Users\user\Downloads\gwent-calibration\roster
+  playing 15,600 games on 16 cores
+  157 of 15,600 games (1 %), 0:01:00 so far, about 1:38:49 to go
+  324 of 15,600 games (2 %), 0:02:01 so far, about 1:35:11 to go
+  487 of 15,600 games (3 %), 0:03:01 so far, about 1:33:41 to go
+  651 of 15,600 games (4 %), 0:04:01 so far, about 1:32:22 to go
+  817 of 15,600 games (5 %), 0:05:01 so far, about 1:30:58 to go
+  984 of 15,600 games (6 %), 0:06:01 so far, about 1:29:36 to go
+  1,150 of 15,600 games (7 %), 0:07:02 so far, about 1:28:27 to go
+  1,320 of 15,600 games (8 %), 0:08:02 so far, about 1:26:58 to go
+  1,492 of 15,600 games (9 %), 0:09:02 so far, about 1:25:29 to go
+  1,560 of 15,600 games (10 %), 0:09:23 so far, about 1:24:31 to go
+  1,741 of 15,600 games (11 %), 0:10:23 so far, about 1:22:45 to go
+  1,917 of 15,600 games (12 %), 0:11:23 so far, about 1:21:21 to go
+  2,085 of 15,600 games (13 %), 0:12:24 so far, about 1:20:27 to go
+  2,258 of 15,600 games (14 %), 0:13:25 so far, about 1:19:17 to go
+  2,429 of 15,600 games (15 %), 0:14:25 so far, about 1:18:11 to go
+  2,604 of 15,600 games (16 %), 0:15:25 so far, about 1:17:01 to go
+  2,761 of 15,600 games (17 %), 0:16:26 so far, about 1:16:26 to go
+  2,929 of 15,600 games (18 %), 0:17:26 so far, about 1:15:27 to go
+  3,096 of 15,600 games (19 %), 0:18:26 so far, about 1:14:30 to go
+  3,120 of 15,600 games (20 %), 0:18:35 so far, about 1:14:21 to go
+  3,274 of 15,600 games (20 %), 0:19:36 so far, about 1:13:48 to go
+  3,434 of 15,600 games (22 %), 0:20:36 so far, about 1:13:00 to go
+  3,589 of 15,600 games (23 %), 0:21:36 so far, about 1:12:19 to go
+  3,753 of 15,600 games (24 %), 0:22:36 so far, about 1:11:22 to go
+  3,918 of 15,600 games (25 %), 0:23:37 so far, about 1:10:25 to go
+  4,079 of 15,600 games (26 %), 0:24:38 so far, about 1:09:34 to go
+  4,244 of 15,600 games (27 %), 0:25:38 so far, about 1:08:36 to go
+  4,404 of 15,600 games (28 %), 0:26:38 so far, about 1:07:43 to go
+  4,567 of 15,600 games (29 %), 0:27:39 so far, about 1:06:48 to go
+  4,680 of 15,600 games (30 %), 0:28:23 so far, about 1:06:15 to go
+  4,824 of 15,600 games (30 %), 0:29:23 so far, about 1:05:39 to go
+  4,972 of 15,600 games (31 %), 0:30:24 so far, about 1:04:59 to go
+  5,129 of 15,600 games (32 %), 0:31:24 so far, about 1:04:06 to go
+  5,290 of 15,600 games (33 %), 0:32:24 so far, about 1:03:09 to go
+  5,447 of 15,600 games (34 %), 0:33:24 so far, about 1:02:16 to go
+  5,602 of 15,600 games (35 %), 0:34:24 so far, about 1:01:24 to go
+  5,771 of 15,600 games (36 %), 0:35:24 so far, about 1:00:18 to go
+  5,939 of 15,600 games (38 %), 0:36:24 so far, about 0:59:14 to go
+  6,095 of 15,600 games (39 %), 0:37:24 so far, about 0:58:20 to go
+  6,240 of 15,600 games (40 %), 0:38:22 so far, about 0:57:33 to go
+  6,398 of 15,600 games (41 %), 0:39:22 so far, about 0:56:38 to go
+  6,568 of 15,600 games (42 %), 0:40:23 so far, about 0:55:32 to go
+  6,740 of 15,600 games (43 %), 0:41:23 so far, about 0:54:24 to go
+  6,889 of 15,600 games (44 %), 0:42:23 so far, about 0:53:36 to go
+  7,036 of 15,600 games (45 %), 0:43:24 so far, about 0:52:49 to go
+  7,186 of 15,600 games (46 %), 0:44:24 so far, about 0:51:59 to go
+  7,338 of 15,600 games (47 %), 0:45:24 so far, about 0:51:07 to go
+  7,491 of 15,600 games (48 %), 0:46:25 so far, about 0:50:14 to go
+  7,647 of 15,600 games (49 %), 0:47:25 so far, about 0:49:19 to go
+  7,800 of 15,600 games (50 %), 0:48:22 so far, about 0:48:22 to go
+  7,965 of 15,600 games (51 %), 0:49:23 so far, about 0:47:20 to go
+  8,129 of 15,600 games (52 %), 0:50:23 so far, about 0:46:18 to go
+  8,284 of 15,600 games (53 %), 0:51:23 so far, about 0:45:23 to go
+  8,436 of 15,600 games (54 %), 0:52:24 so far, about 0:44:29 to go
+  8,602 of 15,600 games (55 %), 0:53:24 so far, about 0:43:26 to go
+  8,777 of 15,600 games (56 %), 0:54:25 so far, about 0:42:18 to go
+  8,964 of 15,600 games (57 %), 0:55:25 so far, about 0:41:01 to go
+  9,140 of 15,600 games (58 %), 0:56:25 so far, about 0:39:52 to go
+  9,313 of 15,600 games (59 %), 0:57:25 so far, about 0:38:45 to go
+  9,360 of 15,600 games (60 %), 0:57:41 so far, about 0:38:27 to go
+  9,536 of 15,600 games (61 %), 0:58:41 so far, about 0:37:19 to go
+  9,714 of 15,600 games (62 %), 0:59:42 so far, about 0:36:10 to go
+  9,899 of 15,600 games (63 %), 1:00:42 so far, about 0:34:57 to go
+  10,079 of 15,600 games (64 %), 1:01:42 so far, about 0:33:48 to go
+  10,253 of 15,600 games (65 %), 1:02:42 so far, about 0:32:42 to go
+  10,427 of 15,600 games (66 %), 1:03:43 so far, about 0:31:36 to go
+  10,596 of 15,600 games (67 %), 1:04:43 so far, about 0:30:34 to go
+  10,757 of 15,600 games (68 %), 1:05:43 so far, about 0:29:35 to go
+  10,920 of 15,600 games (70 %), 1:06:40 so far, about 0:28:34 to go
+  11,097 of 15,600 games (71 %), 1:07:40 so far, about 0:27:27 to go
+  11,266 of 15,600 games (72 %), 1:08:41 so far, about 0:26:25 to go
+  11,442 of 15,600 games (73 %), 1:09:41 so far, about 0:25:19 to go
+  11,603 of 15,600 games (74 %), 1:10:41 so far, about 0:24:21 to go
+  11,750 of 15,600 games (75 %), 1:11:42 so far, about 0:23:29 to go
+  11,914 of 15,600 games (76 %), 1:12:43 so far, about 0:22:30 to go
+  12,082 of 15,600 games (77 %), 1:13:44 so far, about 0:21:28 to go
+  12,253 of 15,600 games (78 %), 1:14:44 so far, about 0:20:24 to go
+  12,424 of 15,600 games (79 %), 1:15:45 so far, about 0:19:21 to go
+  12,480 of 15,600 games (80 %), 1:16:03 so far, about 0:19:00 to go
+  12,647 of 15,600 games (81 %), 1:17:04 so far, about 0:17:59 to go
+  12,817 of 15,600 games (82 %), 1:18:04 so far, about 0:16:57 to go
+  12,980 of 15,600 games (83 %), 1:19:04 so far, about 0:15:57 to go
+  13,142 of 15,600 games (84 %), 1:20:05 so far, about 0:14:58 to go
+  13,302 of 15,600 games (85 %), 1:21:06 so far, about 0:14:00 to go
+  13,457 of 15,600 games (86 %), 1:22:06 so far, about 0:13:04 to go
+  13,617 of 15,600 games (87 %), 1:23:07 so far, about 0:12:06 to go
+  13,771 of 15,600 games (88 %), 1:24:07 so far, about 0:11:10 to go
+  13,929 of 15,600 games (89 %), 1:25:08 so far, about 0:10:12 to go
+  14,040 of 15,600 games (90 %), 1:25:55 so far, about 0:09:32 to go
+  14,189 of 15,600 games (90 %), 1:26:55 so far, about 0:08:38 to go
+  14,343 of 15,600 games (91 %), 1:27:55 so far, about 0:07:42 to go
+  14,488 of 15,600 games (92 %), 1:28:55 so far, about 0:06:49 to go
+  14,633 of 15,600 games (93 %), 1:29:55 so far, about 0:05:56 to go
+  14,781 of 15,600 games (94 %), 1:30:55 so far, about 0:05:02 to go
+  14,928 of 15,600 games (95 %), 1:31:56 so far, about 0:04:08 to go
+  15,074 of 15,600 games (96 %), 1:32:56 so far, about 0:03:14 to go
+  15,231 of 15,600 games (97 %), 1:33:57 so far, about 0:02:16 to go
+  15,358 of 15,600 games (98 %), 1:34:57 so far, about 0:01:29 to go
+  15,450 of 15,600 games (99 %), 1:35:57 so far, about 0:00:55 to go
+  15,521 of 15,600 games (99 %), 1:36:57 so far, about 0:00:29 to go
+  15,568 of 15,600 games (99 %), 1:37:59 so far, about 0:00:12 to go
+  15,598 of 15,600 games (99 %), 1:39:01 so far, about 0:00:00 to go
+  15,600 games in 1:39:08, 2.62 games a second
+  nr-starter        1288   26.3%
+  nr-siege          1685   71.7%
+  nr-commandos      1749   77.6%
+  nr-orders         1502   51.3%
+  nr-shields        1409   40.0%
+  nr-control        1172   16.0%
+  nr-knights        1682   71.5%
+  nr-uprising       1535   55.3%
+  ng-starter        1619   64.9%
+  ng-tactics        1384   37.1%
+  ng-soldiers       1396   38.4%
+  ng-status         1440   44.2%
+  ng-lockup         1321   30.1%
+  ng-assimilate     1422   41.5%
+  ng-control        1732   76.2%
+  ng-knights        1624   65.4%
+  mo-starter        1368   35.1%
+  sk-starter        1367   35.1%
+  st-starter        1280   25.6%
+  mo-thrive         1443   44.0%
+  mo-swarm          1384   37.0%
+  mo-wildhunt       1416   40.8%
+  mo-deathwish      1370   35.4%
+  mo-carapace       1448   44.7%
+  mo-vampires       1879   87.1%
+  mo-relicts        1629   66.0%
+  st-dwarves        1728   75.8%
+  st-handbuff       1575   60.0%
+  st-movement       1347   32.8%
+  st-traps          1297   27.3%
+  st-elves          1546   56.6%
+  st-harmony        1756   78.3%
+  st-symbiosis      2021   93.7%
+  sk-warriors       1395   38.3%
+  sk-pirates        1509   52.1%
+  sk-alchemy        1383   36.8%
+  sk-rain           1343   32.3%
+  sk-graveyard      1467   47.0%
+  sk-selfwound      1657   68.4%
+  sk-fury           1431   42.6%
+written C:\Users\user\Downloads\gwent-calibration\run\decks.json.partial
+decks done in 1:39:09
+
+== 2026-10-09 16:57:16 2 tune: 12 games a pair, at most 8 rounds, seed 1, starting from the decks' strengths in run\decks.json
+calibration tune 12 1 8 C:\Users\user\Downloads\gwent-calibration\run\tune.json C:\Users\user\Downloads\gwent-calibration\run\decks.json
+  Java 25.0.4.1+8-LTS, 16 cores, 16,360 MB of heap at most
+  cards from C:\Users\user\Downloads\gwent-calibration\data.json
+  roster from C:\Users\user\Downloads\gwent-calibration\roster
+round 1 of 8
+  playing 18,480 games on 16 cores
+  1,291 of 18,480 games (6 %), 0:01:00 so far, about 0:13:20 to go
+  1,848 of 18,480 games (10 %), 0:01:30 so far, about 0:13:37 to go
+  3,167 of 18,480 games (17 %), 0:02:30 so far, about 0:12:10 to go
+  3,696 of 18,480 games (20 %), 0:02:56 so far, about 0:11:45 to go
+  5,089 of 18,480 games (27 %), 0:03:56 so far, about 0:10:22 to go
+  5,544 of 18,480 games (30 %), 0:04:13 so far, about 0:09:52 to go
+  6,876 of 18,480 games (37 %), 0:05:13 so far, about 0:08:49 to go
+  7,392 of 18,480 games (40 %), 0:05:37 so far, about 0:08:26 to go
+  8,569 of 18,480 games (46 %), 0:06:37 so far, about 0:07:40 to go
+  9,240 of 18,480 games (50 %), 0:07:04 so far, about 0:07:04 to go
+  10,622 of 18,480 games (57 %), 0:08:04 so far, about 0:05:58 to go
+  11,088 of 18,480 games (60 %), 0:08:31 so far, about 0:05:40 to go
+  12,134 of 18,480 games (65 %), 0:09:31 so far, about 0:04:58 to go
+  12,936 of 18,480 games (70 %), 0:10:16 so far, about 0:04:24 to go
+  14,014 of 18,480 games (75 %), 0:11:16 so far, about 0:03:35 to go
+  14,784 of 18,480 games (80 %), 0:11:53 so far, about 0:02:58 to go
+  16,081 of 18,480 games (87 %), 0:12:53 so far, about 0:01:55 to go
+  16,632 of 18,480 games (90 %), 0:13:15 so far, about 0:01:28 to go
+  17,714 of 18,480 games (95 %), 0:14:15 so far, about 0:00:36 to go
+  18,131 of 18,480 games (98 %), 0:15:15 so far, about 0:00:17 to go
+  18,235 of 18,480 games (98 %), 0:16:16 so far, about 0:00:13 to go
+  18,283 of 18,480 games (98 %), 0:17:17 so far, about 0:00:11 to go
+  18,317 of 18,480 games (99 %), 0:18:18 so far, about 0:00:09 to go
+  18,357 of 18,480 games (99 %), 0:19:20 so far, about 0:00:07 to go
+  18,397 of 18,480 games (99 %), 0:20:22 so far, about 0:00:05 to go
+  18,457 of 18,480 games (99 %), 0:21:23 so far, about 0:00:01 to go
+  18,471 of 18,480 games (99 %), 0:22:26 so far, about 0:00:00 to go
+  18,480 games in 0:22:56, 13.43 games a second
+shift 1340, failures 3, outside 26
+  aldert-geert             T1 rung  7  elo   1239   37.8%  OUT
+  stjepan                  T1 rung  7  elo   1198   34.2%  OUT
+  zyvik                    T2 rung  6  elo   1259   39.7%  in
+  thirteen                 T2 rung  5  elo    831   11.4%  OUT
+  joachim-von-gratz        T2 rung  9  elo   1368   50.5%  OUT
+  tobias-hoffman           T2 rung  8  elo   1369   50.6%  OUT
+  adam-pangratt            T3 rung 12  elo   1584   71.7%  in
+  shakeslock               T3 rung 20  elo   1475   61.4%  in
+  aryan-la-valette         T3 rung 10  elo   1528   66.5%  in
+  patrick-de-weyze         T3 rung 10  elo   1561   69.6%  in
+  raymond-maarloeve        T4 rung 25  elo   1820   88.6%  in
+  velerad                  T4 rung 19  elo   1796   87.3%  in
+  bernard-tulle            T1 rung  3  elo    651    5.8%  OUT
+  liam-de-coronata         T1 rung  3  elo    543    3.6%  OUT
+  irina-renarde            T2 rung 10  elo   1222   36.3%  in
+  matilda-vermentino       T2 rung  6  elo   1093   25.7%  OUT
+  happen                   T2 rung  5  elo   1159   30.8%  in
+  filibert-fourfingers     T3 rung 15  elo   1484   62.2%  in
+  albert-vegelbud          T3 rung 13  elo   1381   51.7%  OUT
+  renuald-aep-matsen       T3 rung 14  elo   1515   65.2%  in
+  mererid                  T3 rung 16  elo   1481   62.0%  in
+  barnabas-basil-foulty    T3 rung  9  elo   1352   48.9%  OUT
+  patricia-vegelbud        T4 rung 22  elo   1690   80.4%  OUT
+  count-tybalt             T4 rung 21  elo   1717   82.2%  in
+  haddy-of-midcopse        T1 rung  6  elo    998   19.5%  in
+  dodger                   T1 rung  5  elo    772    9.3%  OUT
+  niellen                  T2 rung  9  elo   1345   48.2%  OUT
+  vaska                    T2 rung 10  elo   1312   44.8%  OUT
+  wham-a-wham              T2 rung  9  elo   1362   49.8%  OUT
+  eustace                  T2 rung 10  elo   1275   41.2%  in
+  vetala                   T3 rung 15  elo   1442   58.0%  in
+  salma                    T3 rung  7  elo   1239   37.9%  OUT
+  corinne-tilly            T3 rung 13  elo   1435   57.3%  in
+  abigail                  T4 rung 16  elo   1641   76.6%  OUT
+  longlocks                T4 rung 22  elo   1744   84.1%  in
+  jonas                    T1 rung  6  elo   1273   41.1%  OUT
+  simun-brambling          T1 rung  6  elo    953   17.0%  in
+  folan                    T2 rung  9  elo   1350   48.6%  OUT
+  valgard                  T2 rung  6  elo   1164   31.3%  in
+  uve-jabberjaw            T2 rung 10  elo   1316   45.3%  OUT
+  sjusta                   T3 rung 12  elo   1474   61.3%  in
+  grim                     T3 rung 14  elo   1487   62.5%  in
+  jorulf                   T3 rung 14  elo   1497   63.6%  in
+  josta                    T4 rung 20  elo   1762   85.2%  in
+  hjort                    T4 rung 22  elo   1702   81.2%  in
+  elihal                   T1 rung  7  elo   1082   24.9%  OUT
+  willis                   T1 rung  7  elo   1156   30.6%  OUT
+  fergus-graem             T2 rung  5  elo    907   14.7%  OUT
+  finneas                  T2 rung  8  elo   1297   43.4%  in
+  otto-bamber              T2 rung  2  elo    517    3.1%  OUT
+  patrick-hazelnutt        T2 rung 10  elo   1356   49.3%  OUT
+  vimme-vivaldi            T3 rung 11  elo   1516   65.4%  in
+  cedric                   T3 rung 16  elo   1449   58.7%  in
+  seherim                  T3 rung 12  elo   1439   57.7%  in
+  chireadan                T4 rung 13  elo   1673   79.1%  OUT
+  cecil-burdon             T4 rung 14  elo   1760   85.2%  in
+
+written C:\Users\user\Downloads\gwent-calibration\run\tune.json
+round 2 of 8
+  playing 13,260 games on 16 cores
+  1,326 of 13,260 games (10 %), 0:00:41 so far, about 0:06:13 to go
+  2,652 of 13,260 games (20 %), 0:01:20 so far, about 0:05:23 to go
+  3,978 of 13,260 games (30 %), 0:02:19 so far, about 0:05:24 to go
+  5,304 of 13,260 games (40 %), 0:03:18 so far, about 0:04:57 to go
+  6,293 of 13,260 games (47 %), 0:04:18 so far, about 0:04:46 to go
+  6,630 of 13,260 games (50 %), 0:04:39 so far, about 0:04:39 to go
+  7,849 of 13,260 games (59 %), 0:05:39 so far, about 0:03:53 to go
+  7,956 of 13,260 games (60 %), 0:05:43 so far, about 0:03:49 to go
+  9,003 of 13,260 games (67 %), 0:06:43 so far, about 0:03:10 to go
+  9,282 of 13,260 games (70 %), 0:07:10 so far, about 0:03:04 to go
+  9,958 of 13,260 games (75 %), 0:08:11 so far, about 0:02:42 to go
+  10,608 of 13,260 games (80 %), 0:08:57 so far, about 0:02:14 to go
+  11,616 of 13,260 games (87 %), 0:09:57 so far, about 0:01:24 to go
+  11,934 of 13,260 games (90 %), 0:10:20 so far, about 0:01:08 to go
+  12,652 of 13,260 games (95 %), 0:11:20 so far, about 0:00:32 to go
+  12,838 of 13,260 games (96 %), 0:12:20 so far, about 0:00:24 to go
+  12,931 of 13,260 games (97 %), 0:13:21 so far, about 0:00:20 to go
+  12,999 of 13,260 games (98 %), 0:14:21 so far, about 0:00:17 to go
+  13,115 of 13,260 games (98 %), 0:15:22 so far, about 0:00:10 to go
+  13,166 of 13,260 games (99 %), 0:16:23 so far, about 0:00:07 to go
+  13,199 of 13,260 games (99 %), 0:17:24 so far, about 0:00:04 to go
+  13,223 of 13,260 games (99 %), 0:18:25 so far, about 0:00:03 to go
+  13,239 of 13,260 games (99 %), 0:19:26 so far, about 0:00:01 to go
+  13,255 of 13,260 games (99 %), 0:20:27 so far, about 0:00:00 to go
+  13,260 games in 0:20:44, 10.65 games a second
+shift 1345, failures 7, outside 14
+  aldert-geert             T1 rung  3  elo    646    4.2%  OUT
+  stjepan                  T1 rung  4  elo    721    6.1%  OUT
+  zyvik                    T2 rung  6  elo   1241   38.4%  in
+  thirteen                 T2 rung 10  elo   1375   51.7%  OUT
+  joachim-von-gratz        T2 rung  7  elo   1213   35.8%  in
+  tobias-hoffman           T2 rung  6  elo   1115   27.3%  in
+  adam-pangratt            T3 rung 12  elo   1555   69.6%  in
+  shakeslock               T3 rung 20  elo   1432   57.6%  in
+  aryan-la-valette         T3 rung 10  elo   1495   63.9%  in
+  patrick-de-weyze         T3 rung 10  elo   1558   69.9%  in
+  raymond-maarloeve        T4 rung 25  elo   1758   85.6%  in
+  velerad                  T4 rung 19  elo   1738   84.3%  in
+  bernard-tulle            T1 rung  6  elo    962   16.7%  in
+  liam-de-coronata         T1 rung  7  elo    974   17.4%  in
+  irina-renarde            T2 rung 10  elo   1213   35.8%  in
+  matilda-vermentino       T2 rung  8  elo   1317   45.8%  OUT
+  happen                   T2 rung  5  elo   1176   32.4%  in
+  filibert-fourfingers     T3 rung 15  elo   1453   59.7%  in
+  albert-vegelbud          T3 rung 15  elo   1415   55.7%  in
+  renuald-aep-matsen       T3 rung 14  elo   1495   63.9%  in
+  mererid                  T3 rung 16  elo   1467   61.1%  in
+  barnabas-basil-foulty    T3 rung 11  elo   1466   61.0%  in
+  patricia-vegelbud        T4 rung 24  elo   1813   88.7%  in
+  count-tybalt             T4 rung 21  elo   1684   80.5%  OUT
+  haddy-of-midcopse        T1 rung  6  elo   1029   21.0%  OUT
+  dodger                   T1 rung  7  elo    951   16.1%  in
+  niellen                  T2 rung  7  elo   1235   37.8%  in
+  vaska                    T2 rung  9  elo   1283   42.4%  in
+  wham-a-wham              T2 rung  7  elo   1178   32.6%  in
+  eustace                  T2 rung 10  elo   1295   43.6%  in
+  vetala                   T3 rung 15  elo   1410   55.3%  in
+  salma                    T3 rung 10  elo   1469   61.3%  in
+  corinne-tilly            T3 rung 13  elo   1429   57.3%  in
+  abigail                  T4 rung 20  elo   1715   82.7%  in
+  longlocks                T4 rung 22  elo   1699   81.6%  OUT
+  jonas                    T1 rung  2  elo   1058   23.0%  OUT
+  simun-brambling          T1 rung  6  elo    935   15.2%  in
+  folan                    T2 rung  7  elo   1280   42.1%  in
+  valgard                  T2 rung  6  elo   1171   32.1%  in
+  uve-jabberjaw            T2 rung  8  elo   1199   34.5%  in
+  sjusta                   T3 rung 12  elo   1456   60.0%  in
+  grim                     T3 rung 14  elo   1486   63.0%  in
+  jorulf                   T3 rung 14  elo   1464   60.8%  in
+  josta                    T4 rung 20  elo   1735   84.1%  in
+  hjort                    T4 rung 22  elo   1647   77.6%  OUT
+  elihal                   T1 rung  5  elo    836   10.3%  in
+  willis                   T1 rung  4  elo    912   13.9%  in
+  fergus-graem             T2 rung  9  elo   1407   55.0%  OUT
+  finneas                  T2 rung  8  elo   1301   44.2%  OUT
+  otto-bamber              T2 rung 10  elo   1491   63.5%  OUT
+  patrick-hazelnutt        T2 rung  8  elo   1241   38.4%  in
+  vimme-vivaldi            T3 rung 11  elo   1487   63.1%  in
+  cedric                   T3 rung 16  elo   1412   55.5%  in
+  seherim                  T3 rung 12  elo   1435   57.9%  in
+  chireadan                T4 rung 16  elo   1679   80.2%  OUT
+  cecil-burdon             T4 rung 14  elo   1686   80.7%  OUT
+
+written C:\Users\user\Downloads\gwent-calibration\run\tune.json
+round 3 of 8
+  playing 8,148 games on 16 cores
+  815 of 8,148 games (10 %), 0:00:51 so far, about 0:07:40 to go
+  1,458 of 8,148 games (17 %), 0:01:51 so far, about 0:08:31 to go
+  1,630 of 8,148 games (20 %), 0:02:14 so far, about 0:08:56 to go
+  2,200 of 8,148 games (27 %), 0:03:14 so far, about 0:08:45 to go
+  2,445 of 8,148 games (30 %), 0:03:40 so far, about 0:08:33 to go
+  3,050 of 8,148 games (37 %), 0:04:40 so far, about 0:07:48 to go
+  3,260 of 8,148 games (40 %), 0:04:56 so far, about 0:07:24 to go
+  4,074 of 8,148 games (50 %), 0:05:56 so far, about 0:05:56 to go
+  4,689 of 8,148 games (57 %), 0:06:56 so far, about 0:05:07 to go
+  4,889 of 8,148 games (60 %), 0:07:22 so far, about 0:04:54 to go
+  5,658 of 8,148 games (69 %), 0:08:22 so far, about 0:03:40 to go
+  5,704 of 8,148 games (70 %), 0:08:28 so far, about 0:03:37 to go
+  6,366 of 8,148 games (78 %), 0:09:28 so far, about 0:02:39 to go
+  6,519 of 8,148 games (80 %), 0:09:43 so far, about 0:02:25 to go
+  7,260 of 8,148 games (89 %), 0:10:43 so far, about 0:01:18 to go
+  7,334 of 8,148 games (90 %), 0:10:55 so far, about 0:01:12 to go
+  7,876 of 8,148 games (96 %), 0:11:55 so far, about 0:00:24 to go
+  8,033 of 8,148 games (98 %), 0:12:55 so far, about 0:00:11 to go
+  8,077 of 8,148 games (99 %), 0:13:57 so far, about 0:00:07 to go
+  8,091 of 8,148 games (99 %), 0:15:02 so far, about 0:00:06 to go
+  8,099 of 8,148 games (99 %), 0:16:07 so far, about 0:00:05 to go
+  8,120 of 8,148 games (99 %), 0:17:07 so far, about 0:00:03 to go
+  8,138 of 8,148 games (99 %), 0:18:11 so far, about 0:00:01 to go
+  8,148 games in 0:18:52, 7.19 games a second
+shift 1346, failures 19, outside 4
+  aldert-geert             T1 rung  6  elo   1067   24.4%  OUT
+  stjepan                  T1 rung  6  elo   1034   21.8%  OUT
+  zyvik                    T2 rung  6  elo   1234   39.3%  in
+  thirteen                 T2 rung  8  elo   1255   41.4%  in
+  joachim-von-gratz        T2 rung  7  elo   1223   38.3%  in
+  tobias-hoffman           T2 rung  6  elo   1136   30.2%  in
+  adam-pangratt            T3 rung 12  elo   1572   71.4%  in
+  shakeslock               T3 rung 20  elo   1437   59.2%  in
+  aryan-la-valette         T3 rung 10  elo   1490   64.2%  in
+  patrick-de-weyze         T3 rung 10  elo   1551   69.6%  in
+  raymond-maarloeve        T4 rung 25  elo   1745   84.2%  in
+  velerad                  T4 rung 19  elo   1725   83.0%  in
+  bernard-tulle            T1 rung  6  elo    988   18.4%  in
+  liam-de-coronata         T1 rung  7  elo    999   19.2%  in
+  irina-renarde            T2 rung 10  elo   1220   38.0%  in
+  matilda-vermentino       T2 rung  6  elo   1092   26.4%  OUT
+  happen                   T2 rung  5  elo   1206   36.7%  in
+  filibert-fourfingers     T3 rung 15  elo   1472   62.5%  in
+  albert-vegelbud          T3 rung 15  elo   1417   57.3%  in
+  renuald-aep-matsen       T3 rung 14  elo   1506   65.7%  in
+  mererid                  T3 rung 16  elo   1472   62.5%  in
+  barnabas-basil-foulty    T3 rung 11  elo   1484   63.6%  in
+  patricia-vegelbud        T4 rung 24  elo   1823   88.6%  in
+  count-tybalt             T4 rung 23  elo   1803   87.6%  in
+  haddy-of-midcopse        T1 rung  5  elo    928   14.5%  in
+  dodger                   T1 rung  7  elo    960   16.5%  in
+  niellen                  T2 rung  7  elo   1232   39.2%  in
+  vaska                    T2 rung  9  elo   1288   44.5%  in
+  wham-a-wham              T2 rung  7  elo   1170   33.3%  in
+  eustace                  T2 rung 10  elo   1292   45.0%  in
+  vetala                   T3 rung 15  elo   1409   56.4%  in
+  salma                    T3 rung 10  elo   1488   64.0%  in
+  corinne-tilly            T3 rung 13  elo   1435   59.0%  in
+  abigail                  T4 rung 20  elo   1742   84.0%  in
+  longlocks                T4 rung 23  elo   1785   86.6%  in
+  jonas                    T1 rung  1  elo    963   16.7%  in
+  simun-brambling          T1 rung  6  elo    941   15.3%  in
+  folan                    T2 rung  7  elo   1295   45.2%  in
+  valgard                  T2 rung  6  elo   1168   33.5%  in
+  uve-jabberjaw            T2 rung  8  elo   1218   37.8%  in
+  sjusta                   T3 rung 12  elo   1457   61.1%  in
+  grim                     T3 rung 14  elo   1496   64.8%  in
+  jorulf                   T3 rung 14  elo   1467   62.0%  in
+  josta                    T4 rung 20  elo   1751   84.6%  in
+  hjort                    T4 rung 24  elo   1725   83.2%  in
+  elihal                   T1 rung  5  elo    836    9.6%  in
+  willis                   T1 rung  4  elo    927   14.5%  in
+  fergus-graem             T2 rung  6  elo   1101   27.2%  in
+  finneas                  T2 rung  7  elo   1219   37.9%  in
+  otto-bamber              T2 rung  6  elo   1079   25.4%  OUT
+  patrick-hazelnutt        T2 rung  8  elo   1247   40.5%  in
+  vimme-vivaldi            T3 rung 11  elo   1484   63.6%  in
+  cedric                   T3 rung 16  elo   1409   56.4%  in
+  seherim                  T3 rung 12  elo   1426   58.1%  in
+  chireadan                T4 rung 19  elo   1731   83.3%  in
+  cecil-burdon             T4 rung 16  elo   1726   83.0%  in
+
+written C:\Users\user\Downloads\gwent-calibration\run\tune.json
+round 4 of 8
+  playing 2,568 games on 16 cores
+  257 of 2,568 games (10 %), 0:00:03 so far, about 0:00:35 to go
+  514 of 2,568 games (20 %), 0:00:12 so far, about 0:00:51 to go
+  771 of 2,568 games (30 %), 0:00:23 so far, about 0:00:54 to go
+  1,028 of 2,568 games (40 %), 0:00:30 so far, about 0:00:45 to go
+  1,284 of 2,568 games (50 %), 0:00:39 so far, about 0:00:39 to go
+  1,541 of 2,568 games (60 %), 0:00:51 so far, about 0:00:34 to go
+  1,798 of 2,568 games (70 %), 0:01:06 so far, about 0:00:28 to go
+  2,055 of 2,568 games (80 %), 0:01:18 so far, about 0:00:19 to go
+  2,312 of 2,568 games (90 %), 0:01:28 so far, about 0:00:09 to go
+  2,564 of 2,568 games (99 %), 0:02:29 so far, about 0:00:00 to go
+  2,568 games in 0:02:50, 15.05 games a second
+shift 1339, failures 19, outside 4
+  aldert-geert             T1 rung  4  elo    818    9.7%  in
+  stjepan                  T1 rung  5  elo    885   13.0%  in
+  zyvik                    T2 rung  6  elo   1229   38.9%  in
+  thirteen                 T2 rung  8  elo   1245   40.5%  in
+  joachim-von-gratz        T2 rung  7  elo   1207   36.9%  in
+  tobias-hoffman           T2 rung  6  elo   1119   29.1%  in
+  adam-pangratt            T3 rung 12  elo   1561   70.7%  in
+  shakeslock               T3 rung 20  elo   1432   58.7%  in
+  aryan-la-valette         T3 rung 10  elo   1482   63.5%  in
+  patrick-de-weyze         T3 rung 10  elo   1552   69.9%  in
+  raymond-maarloeve        T4 rung 25  elo   1731   83.6%  in
+  velerad                  T4 rung 19  elo   1718   82.8%  in
+  bernard-tulle            T1 rung  6  elo    954   17.0%  in
+  liam-de-coronata         T1 rung  7  elo    977   18.5%  in
+  irina-renarde            T2 rung 10  elo   1207   36.9%  in
+  matilda-vermentino       T2 rung  8  elo   1322   47.9%  OUT
+  happen                   T2 rung  5  elo   1181   34.5%  in
+  filibert-fourfingers     T3 rung 15  elo   1467   62.0%  in
+  albert-vegelbud          T3 rung 15  elo   1410   56.7%  in
+  renuald-aep-matsen       T3 rung 14  elo   1494   64.6%  in
+  mererid                  T3 rung 16  elo   1465   61.9%  in
+  barnabas-basil-foulty    T3 rung 11  elo   1476   63.0%  in
+  patricia-vegelbud        T4 rung 24  elo   1809   88.2%  in
+  count-tybalt             T4 rung 23  elo   1794   87.4%  in
+  haddy-of-midcopse        T1 rung  5  elo    909   14.3%  in
+  dodger                   T1 rung  7  elo    944   16.4%  in
+  niellen                  T2 rung  7  elo   1226   38.6%  in
+  vaska                    T2 rung  9  elo   1267   42.5%  in
+  wham-a-wham              T2 rung  7  elo   1159   32.6%  in
+  eustace                  T2 rung 10  elo   1280   43.8%  in
+  vetala                   T3 rung 15  elo   1401   55.7%  in
+  salma                    T3 rung 10  elo   1473   62.7%  in
+  corinne-tilly            T3 rung 13  elo   1419   57.4%  in
+  abigail                  T4 rung 20  elo   1724   83.2%  in
+  longlocks                T4 rung 23  elo   1767   85.8%  in
+  jonas                    T1 rung  1  elo    946   16.5%  in
+  simun-brambling          T1 rung  6  elo    931   15.6%  in
+  folan                    T2 rung  7  elo   1285   44.2%  in
+  valgard                  T2 rung  6  elo   1174   34.3%  in
+  uve-jabberjaw            T2 rung  8  elo   1204   36.6%  in
+  sjusta                   T3 rung 12  elo   1443   59.8%  in
+  grim                     T3 rung 14  elo   1493   64.5%  in
+  jorulf                   T3 rung 14  elo   1457   61.1%  in
+  josta                    T4 rung 20  elo   1745   84.5%  in
+  hjort                    T4 rung 24  elo   1713   82.6%  in
+  elihal                   T1 rung  5  elo    833   10.4%  in
+  willis                   T1 rung  4  elo    917   14.8%  in
+  fergus-graem             T2 rung  6  elo   1096   27.2%  OUT
+  finneas                  T2 rung  7  elo   1209   37.0%  in
+  otto-bamber              T2 rung  8  elo   1460   61.4%  OUT
+  patrick-hazelnutt        T2 rung  8  elo   1232   39.2%  in
+  vimme-vivaldi            T3 rung 11  elo   1478   63.1%  in
+  cedric                   T3 rung 16  elo   1398   55.4%  OUT
+  seherim                  T3 rung 12  elo   1427   58.2%  in
+  chireadan                T4 rung 19  elo   1717   82.7%  in
+  cecil-burdon             T4 rung 16  elo   1721   83.0%  in
+
+written C:\Users\user\Downloads\gwent-calibration\run\tune.json
+round 5 of 8
+  playing 2,568 games on 16 cores
+  257 of 2,568 games (10 %), 0:00:09 so far, about 0:01:26 to go
+  514 of 2,568 games (20 %), 0:00:21 so far, about 0:01:24 to go
+  771 of 2,568 games (30 %), 0:00:33 so far, about 0:01:17 to go
+  1,028 of 2,568 games (40 %), 0:00:46 so far, about 0:01:09 to go
+  1,284 of 2,568 games (50 %), 0:00:59 so far, about 0:00:59 to go
+  1,541 of 2,568 games (60 %), 0:01:14 so far, about 0:00:49 to go
+  1,798 of 2,568 games (70 %), 0:01:32 so far, about 0:00:39 to go
+  2,055 of 2,568 games (80 %), 0:01:46 so far, about 0:00:26 to go
+  2,312 of 2,568 games (90 %), 0:01:59 so far, about 0:00:13 to go
+  2,548 of 2,568 games (99 %), 0:03:02 so far, about 0:00:01 to go
+  2,568 games in 0:03:29, 12.27 games a second
+shift 1347, failures 19, outside 2
+  aldert-geert             T1 rung  4  elo    832   10.2%  in
+  stjepan                  T1 rung  5  elo    892   13.2%  in
+  zyvik                    T2 rung  6  elo   1250   40.5%  in
+  thirteen                 T2 rung  8  elo   1262   41.6%  in
+  joachim-von-gratz        T2 rung  7  elo   1236   39.2%  in
+  tobias-hoffman           T2 rung  6  elo   1144   31.0%  in
+  adam-pangratt            T3 rung 12  elo   1581   71.4%  in
+  shakeslock               T3 rung 20  elo   1445   59.1%  in
+  aryan-la-valette         T3 rung 10  elo   1499   64.2%  in
+  patrick-de-weyze         T3 rung 10  elo   1563   69.8%  in
+  raymond-maarloeve        T4 rung 25  elo   1762   84.7%  in
+  velerad                  T4 rung 19  elo   1738   83.2%  in
+  bernard-tulle            T1 rung  6  elo    976   18.3%  in
+  liam-de-coronata         T1 rung  7  elo    982   18.6%  in
+  irina-renarde            T2 rung 10  elo   1217   37.4%  in
+  matilda-vermentino       T2 rung  6  elo   1101   27.4%  in
+  happen                   T2 rung  5  elo   1204   36.2%  in
+  filibert-fourfingers     T3 rung 15  elo   1482   62.7%  in
+  albert-vegelbud          T3 rung 15  elo   1424   57.3%  in
+  renuald-aep-matsen       T3 rung 14  elo   1512   65.4%  in
+  mererid                  T3 rung 16  elo   1472   61.7%  in
+  barnabas-basil-foulty    T3 rung 11  elo   1491   63.5%  in
+  patricia-vegelbud        T4 rung 24  elo   1824   88.2%  in
+  count-tybalt             T4 rung 23  elo   1802   87.0%  in
+  haddy-of-midcopse        T1 rung  5  elo    934   15.6%  in
+  dodger                   T1 rung  7  elo    965   17.5%  in
+  niellen                  T2 rung  7  elo   1245   40.0%  in
+  vaska                    T2 rung  9  elo   1292   44.4%  in
+  wham-a-wham              T2 rung  7  elo   1178   33.9%  in
+  eustace                  T2 rung 10  elo   1299   45.1%  in
+  vetala                   T3 rung 15  elo   1416   56.4%  in
+  salma                    T3 rung 10  elo   1498   64.1%  in
+  corinne-tilly            T3 rung 13  elo   1445   59.2%  in
+  abigail                  T4 rung 20  elo   1746   83.7%  in
+  longlocks                T4 rung 23  elo   1794   86.6%  in
+  jonas                    T1 rung  1  elo    967   17.7%  in
+  simun-brambling          T1 rung  6  elo    951   16.7%  in
+  folan                    T2 rung  7  elo   1310   46.1%  OUT
+  valgard                  T2 rung  6  elo   1179   34.4%  in
+  uve-jabberjaw            T2 rung  8  elo   1223   38.0%  in
+  sjusta                   T3 rung 12  elo   1457   60.2%  in
+  grim                     T3 rung 14  elo   1500   64.2%  in
+  jorulf                   T3 rung 14  elo   1481   62.5%  in
+  josta                    T4 rung 20  elo   1756   84.3%  in
+  hjort                    T4 rung 24  elo   1732   83.0%  in
+  elihal                   T1 rung  5  elo    845   10.8%  in
+  willis                   T1 rung  4  elo    940   16.0%  in
+  fergus-graem             T2 rung  7  elo   1252   40.7%  in
+  finneas                  T2 rung  7  elo   1222   37.9%  in
+  otto-bamber              T2 rung  5  elo    947   16.4%  OUT
+  patrick-hazelnutt        T2 rung  8  elo   1257   41.1%  in
+  vimme-vivaldi            T3 rung 11  elo   1502   64.5%  in
+  cedric                   T3 rung 19  elo   1487   63.0%  in
+  seherim                  T3 rung 12  elo   1436   58.3%  in
+  chireadan                T4 rung 19  elo   1752   84.1%  in
+  cecil-burdon             T4 rung 16  elo   1735   83.0%  in
+
+written C:\Users\user\Downloads\gwent-calibration\run\tune.json
+round 6 of 8
+  playing 1,308 games on 16 cores
+  131 of 1,308 games (10 %), 0:00:02 so far, about 0:00:20 to go
+  262 of 1,308 games (20 %), 0:00:05 so far, about 0:00:21 to go
+  393 of 1,308 games (30 %), 0:00:09 so far, about 0:00:22 to go
+  524 of 1,308 games (40 %), 0:00:13 so far, about 0:00:20 to go
+  654 of 1,308 games (50 %), 0:00:18 so far, about 0:00:18 to go
+  785 of 1,308 games (60 %), 0:00:24 so far, about 0:00:16 to go
+  916 of 1,308 games (70 %), 0:00:29 so far, about 0:00:12 to go
+  1,047 of 1,308 games (80 %), 0:00:34 so far, about 0:00:08 to go
+  1,178 of 1,308 games (90 %), 0:00:40 so far, about 0:00:04 to go
+  1,300 of 1,308 games (99 %), 0:01:43 so far, about 0:00:00 to go
+  1,308 games in 0:02:01, 10.81 games a second
+shift 1348, failures 19, outside 2
+  aldert-geert             T1 rung  4  elo    824    9.5%  in
+  stjepan                  T1 rung  5  elo    889   12.7%  in
+  zyvik                    T2 rung  6  elo   1241   39.2%  in
+  thirteen                 T2 rung  8  elo   1255   40.6%  in
+  joachim-von-gratz        T2 rung  7  elo   1230   38.3%  in
+  tobias-hoffman           T2 rung  6  elo   1130   29.4%  in
+  adam-pangratt            T3 rung 12  elo   1577   71.3%  in
+  shakeslock               T3 rung 20  elo   1438   58.4%  in
+  aryan-la-valette         T3 rung 10  elo   1488   63.2%  in
+  patrick-de-weyze         T3 rung 10  elo   1559   69.7%  in
+  raymond-maarloeve        T4 rung 25  elo   1747   84.1%  in
+  velerad                  T4 rung 19  elo   1730   83.0%  in
+  bernard-tulle            T1 rung  6  elo    966   17.2%  in
+  liam-de-coronata         T1 rung  7  elo    973   17.7%  in
+  irina-renarde            T2 rung 10  elo   1216   36.9%  in
+  matilda-vermentino       T2 rung  6  elo   1095   26.5%  OUT
+  happen                   T2 rung  5  elo   1200   35.5%  in
+  filibert-fourfingers     T3 rung 15  elo   1475   62.0%  in
+  albert-vegelbud          T3 rung 15  elo   1423   57.0%  in
+  renuald-aep-matsen       T3 rung 14  elo   1497   64.1%  in
+  mererid                  T3 rung 16  elo   1469   61.4%  in
+  barnabas-basil-foulty    T3 rung 11  elo   1481   62.6%  in
+  patricia-vegelbud        T4 rung 24  elo   1817   88.2%  in
+  count-tybalt             T4 rung 23  elo   1792   86.9%  in
+  haddy-of-midcopse        T1 rung  5  elo    925   14.7%  in
+  dodger                   T1 rung  7  elo    957   16.7%  in
+  niellen                  T2 rung  7  elo   1236   38.8%  in
+  vaska                    T2 rung  9  elo   1282   43.2%  in
+  wham-a-wham              T2 rung  7  elo   1170   32.8%  in
+  eustace                  T2 rung 10  elo   1292   44.2%  in
+  vetala                   T3 rung 15  elo   1405   55.2%  in
+  salma                    T3 rung 10  elo   1492   63.6%  in
+  corinne-tilly            T3 rung 13  elo   1435   58.2%  in
+  abigail                  T4 rung 20  elo   1728   82.9%  in
+  longlocks                T4 rung 23  elo   1778   86.0%  in
+  jonas                    T1 rung  1  elo    963   17.0%  in
+  simun-brambling          T1 rung  6  elo    952   16.4%  in
+  folan                    T2 rung  6  elo   1245   39.6%  in
+  valgard                  T2 rung  6  elo   1177   33.8%  in
+  uve-jabberjaw            T2 rung  8  elo   1216   36.9%  in
+  sjusta                   T3 rung 12  elo   1451   59.7%  in
+  grim                     T3 rung 14  elo   1499   64.2%  in
+  jorulf                   T3 rung 14  elo   1472   61.7%  in
+  josta                    T4 rung 20  elo   1743   83.9%  in
+  hjort                    T4 rung 24  elo   1718   82.4%  in
+  elihal                   T1 rung  5  elo    836   10.1%  in
+  willis                   T1 rung  4  elo    931   15.1%  in
+  fergus-graem             T2 rung  7  elo   1248   39.9%  in
+  finneas                  T2 rung  7  elo   1225   37.8%  in
+  otto-bamber              T2 rung  8  elo   1461   60.7%  OUT
+  patrick-hazelnutt        T2 rung  8  elo   1256   40.7%  in
+  vimme-vivaldi            T3 rung 11  elo   1489   63.3%  in
+  cedric                   T3 rung 19  elo   1481   62.6%  in
+  seherim                  T3 rung 12  elo   1432   57.8%  in
+  chireadan                T4 rung 19  elo   1726   82.7%  in
+  cecil-burdon             T4 rung 16  elo   1726   82.7%  in
+
+written C:\Users\user\Downloads\gwent-calibration\run\tune.json
+round 7 of 8
+  playing 1,308 games on 16 cores
+  131 of 1,308 games (10 %), 0:00:02 so far, about 0:00:24 to go
+  262 of 1,308 games (20 %), 0:00:06 so far, about 0:00:26 to go
+  393 of 1,308 games (30 %), 0:00:11 so far, about 0:00:27 to go
+  524 of 1,308 games (40 %), 0:00:16 so far, about 0:00:24 to go
+  654 of 1,308 games (50 %), 0:00:21 so far, about 0:00:21 to go
+  785 of 1,308 games (60 %), 0:00:26 so far, about 0:00:17 to go
+  916 of 1,308 games (70 %), 0:00:34 so far, about 0:00:14 to go
+  1,047 of 1,308 games (80 %), 0:00:41 so far, about 0:00:10 to go
+  1,178 of 1,308 games (90 %), 0:00:47 so far, about 0:00:05 to go
+  1,308 games in 0:01:26, 15.14 games a second
+shift 1357, failures 19, outside 2
+  aldert-geert             T1 rung  4  elo    841   10.0%  in
+  stjepan                  T1 rung  5  elo    901   13.0%  in
+  zyvik                    T2 rung  6  elo   1256   40.1%  in
+  thirteen                 T2 rung  8  elo   1272   41.6%  in
+  joachim-von-gratz        T2 rung  7  elo   1249   39.4%  in
+  tobias-hoffman           T2 rung  6  elo   1147   30.3%  in
+  adam-pangratt            T3 rung 12  elo   1593   71.7%  in
+  shakeslock               T3 rung 20  elo   1448   58.6%  in
+  aryan-la-valette         T3 rung 10  elo   1507   64.2%  in
+  patrick-de-weyze         T3 rung 10  elo   1567   69.5%  in
+  raymond-maarloeve        T4 rung 25  elo   1770   84.7%  in
+  velerad                  T4 rung 19  elo   1746   83.2%  in
+  bernard-tulle            T1 rung  6  elo    985   18.0%  in
+  liam-de-coronata         T1 rung  7  elo    995   18.7%  in
+  irina-renarde            T2 rung 10  elo   1236   38.3%  in
+  matilda-vermentino       T2 rung  7  elo   1236   38.3%  in
+  happen                   T2 rung  5  elo   1212   36.0%  in
+  filibert-fourfingers     T3 rung 15  elo   1488   62.4%  in
+  albert-vegelbud          T3 rung 15  elo   1432   57.1%  in
+  renuald-aep-matsen       T3 rung 14  elo   1513   64.7%  in
+  mererid                  T3 rung 16  elo   1481   61.7%  in
+  barnabas-basil-foulty    T3 rung 11  elo   1500   63.5%  in
+  patricia-vegelbud        T4 rung 24  elo   1834   88.3%  in
+  count-tybalt             T4 rung 23  elo   1809   87.0%  in
+  haddy-of-midcopse        T1 rung  5  elo    947   15.7%  in
+  dodger                   T1 rung  7  elo    971   17.1%  in
+  niellen                  T2 rung  7  elo   1253   39.8%  in
+  vaska                    T2 rung  9  elo   1292   43.5%  in
+  wham-a-wham              T2 rung  7  elo   1184   33.5%  in
+  eustace                  T2 rung 10  elo   1305   44.8%  OUT
+  vetala                   T3 rung 15  elo   1420   55.9%  in
+  salma                    T3 rung 10  elo   1510   64.4%  in
+  corinne-tilly            T3 rung 13  elo   1444   58.3%  in
+  abigail                  T4 rung 20  elo   1744   83.1%  in
+  longlocks                T4 rung 23  elo   1796   86.3%  in
+  jonas                    T1 rung  1  elo    980   17.7%  in
+  simun-brambling          T1 rung  6  elo    962   16.6%  in
+  folan                    T2 rung  6  elo   1255   40.0%  in
+  valgard                  T2 rung  6  elo   1192   34.6%  in
+  uve-jabberjaw            T2 rung  8  elo   1227   37.4%  in
+  sjusta                   T3 rung 12  elo   1469   60.6%  in
+  grim                     T3 rung 14  elo   1510   64.4%  in
+  jorulf                   T3 rung 14  elo   1492   62.8%  in
+  josta                    T4 rung 20  elo   1763   84.3%  in
+  hjort                    T4 rung 24  elo   1739   83.0%  in
+  elihal                   T1 rung  5  elo    857   10.8%  in
+  willis                   T1 rung  4  elo    944   15.5%  in
+  fergus-graem             T2 rung  7  elo   1266   41.1%  in
+  finneas                  T2 rung  7  elo   1233   38.0%  in
+  otto-bamber              T2 rung  5  elo    965   16.7%  OUT
+  patrick-hazelnutt        T2 rung  8  elo   1269   41.3%  in
+  vimme-vivaldi            T3 rung 11  elo   1510   64.5%  in
+  cedric                   T3 rung 19  elo   1493   62.9%  in
+  seherim                  T3 rung 12  elo   1450   58.8%  in
+  chireadan                T4 rung 19  elo   1757   83.9%  in
+  cecil-burdon             T4 rung 16  elo   1747   83.3%  in
+
+written C:\Users\user\Downloads\gwent-calibration\run\tune.json
+round 8 of 8
+  playing 1,308 games on 16 cores
+  131 of 1,308 games (10 %), 0:00:02 so far, about 0:00:20 to go
+  262 of 1,308 games (20 %), 0:00:05 so far, about 0:00:21 to go
+  393 of 1,308 games (30 %), 0:00:08 so far, about 0:00:20 to go
+  524 of 1,308 games (40 %), 0:00:12 so far, about 0:00:19 to go
+  654 of 1,308 games (50 %), 0:00:16 so far, about 0:00:16 to go
+  785 of 1,308 games (60 %), 0:00:20 so far, about 0:00:13 to go
+  916 of 1,308 games (70 %), 0:00:25 so far, about 0:00:11 to go
+  1,047 of 1,308 games (80 %), 0:00:30 so far, about 0:00:07 to go
+  1,178 of 1,308 games (90 %), 0:00:36 so far, about 0:00:04 to go
+  1,303 of 1,308 games (99 %), 0:01:38 so far, about 0:00:00 to go
+  1,308 games in 0:01:55, 11.29 games a second
+shift 1339, failures 19, outside 2
+  aldert-geert             T1 rung  4  elo    815    9.5%  in
+  stjepan                  T1 rung  5  elo    877   12.4%  in
+  zyvik                    T2 rung  6  elo   1230   39.0%  in
+  thirteen                 T2 rung  8  elo   1244   40.4%  in
+  joachim-von-gratz        T2 rung  7  elo   1224   38.5%  in
+  tobias-hoffman           T2 rung  6  elo   1124   29.5%  in
+  adam-pangratt            T3 rung 12  elo   1563   71.0%  in
+  shakeslock               T3 rung 20  elo   1421   57.8%  in
+  aryan-la-valette         T3 rung 10  elo   1482   63.6%  in
+  patrick-de-weyze         T3 rung 10  elo   1541   69.0%  in
+  raymond-maarloeve        T4 rung 25  elo   1736   84.1%  in
+  velerad                  T4 rung 19  elo   1725   83.3%  in
+  bernard-tulle            T1 rung  6  elo    950   16.7%  in
+  liam-de-coronata         T1 rung  7  elo    972   18.0%  in
+  irina-renarde            T2 rung 10  elo   1213   37.4%  in
+  matilda-vermentino       T2 rung  7  elo   1214   37.6%  in
+  happen                   T2 rung  5  elo   1188   35.2%  in
+  filibert-fourfingers     T3 rung 15  elo   1462   61.7%  in
+  albert-vegelbud          T3 rung 15  elo   1409   56.7%  in
+  renuald-aep-matsen       T3 rung 14  elo   1483   63.7%  in
+  mererid                  T3 rung 16  elo   1457   61.2%  in
+  barnabas-basil-foulty    T3 rung 11  elo   1472   62.7%  in
+  patricia-vegelbud        T4 rung 24  elo   1810   88.3%  in
+  count-tybalt             T4 rung 23  elo   1784   86.9%  in
+  haddy-of-midcopse        T1 rung  5  elo    919   14.8%  in
+  dodger                   T1 rung  7  elo    948   16.5%  in
+  niellen                  T2 rung  7  elo   1225   38.6%  in
+  vaska                    T2 rung  9  elo   1265   42.4%  in
+  wham-a-wham              T2 rung  7  elo   1161   32.7%  in
+  eustace                  T2 rung  9  elo   1213   37.4%  in
+  vetala                   T3 rung 15  elo   1392   54.9%  OUT
+  salma                    T3 rung 10  elo   1482   63.6%  in
+  corinne-tilly            T3 rung 13  elo   1418   57.5%  in
+  abigail                  T4 rung 20  elo   1713   82.6%  in
+  longlocks                T4 rung 23  elo   1762   85.7%  in
+  jonas                    T1 rung  1  elo    959   17.2%  in
+  simun-brambling          T1 rung  6  elo    944   16.3%  in
+  folan                    T2 rung  6  elo   1239   39.9%  in
+  valgard                  T2 rung  6  elo   1173   34.1%  in
+  uve-jabberjaw            T2 rung  8  elo   1201   36.4%  in
+  sjusta                   T3 rung 12  elo   1443   59.9%  in
+  grim                     T3 rung 14  elo   1493   64.6%  in
+  jorulf                   T3 rung 14  elo   1462   61.7%  in
+  josta                    T4 rung 20  elo   1737   84.2%  in
+  hjort                    T4 rung 24  elo   1708   82.4%  in
+  elihal                   T1 rung  5  elo    832   10.2%  in
+  willis                   T1 rung  4  elo    916   14.6%  in
+  fergus-graem             T2 rung  7  elo   1234   39.4%  in
+  finneas                  T2 rung  7  elo   1218   37.9%  in
+  otto-bamber              T2 rung  8  elo   1446   60.2%  OUT
+  patrick-hazelnutt        T2 rung  8  elo   1243   40.3%  in
+  vimme-vivaldi            T3 rung 11  elo   1476   63.0%  in
+  cedric                   T3 rung 19  elo   1475   63.0%  in
+  seherim                  T3 rung 12  elo   1426   58.3%  in
+  chireadan                T4 rung 19  elo   1718   82.9%  in
+  cecil-burdon             T4 rung 16  elo   1720   83.0%  in
+
+written C:\Users\user\Downloads\gwent-calibration\run\tune.json
+tune done in 1:14:18
+
+== 2026-10-09 18:11:34 3 final: the Characters at run\tune.json's Budgets, 1 540 pairs x 40 = 61 600 games, then the decks, 780 pairs x 40 = 31 200 games, seed 2
+calibration all 40 40 2 C:\Users\user\Downloads\gwent-calibration\run\calibration.json.partial C:\Users\user\Downloads\gwent-calibration\run\tune.json
+  Java 25.0.4.1+8-LTS, 16 cores, 16,360 MB of heap at most
+  cards from C:\Users\user\Downloads\gwent-calibration\data.json
+  roster from C:\Users\user\Downloads\gwent-calibration\roster
+  playing 61,600 games on 16 cores
+  1,088 of 61,600 games (1 %), 0:01:00 so far, about 0:55:45 to go
+  1,914 of 61,600 games (3 %), 0:02:00 so far, about 1:02:26 to go
+  2,648 of 61,600 games (4 %), 0:03:00 so far, about 1:06:50 to go
+  3,792 of 61,600 games (6 %), 0:04:00 so far, about 1:01:01 to go
+  4,589 of 61,600 games (7 %), 0:05:00 so far, about 1:02:09 to go
+  5,324 of 61,600 games (8 %), 0:06:00 so far, about 1:03:27 to go
+  6,015 of 61,600 games (9 %), 0:07:00 so far, about 1:04:43 to go
+  6,160 of 61,600 games (10 %), 0:07:09 so far, about 1:04:29 to go
+  7,081 of 61,600 games (11 %), 0:08:10 so far, about 1:02:53 to go
+  7,952 of 61,600 games (12 %), 0:09:10 so far, about 1:01:51 to go
+  8,730 of 61,600 games (14 %), 0:10:10 so far, about 1:01:35 to go
+  9,550 of 61,600 games (15 %), 0:11:10 so far, about 1:00:53 to go
+  10,419 of 61,600 games (16 %), 0:12:10 so far, about 0:59:47 to go
+  11,296 of 61,600 games (18 %), 0:13:10 so far, about 0:58:39 to go
+  12,320 of 61,600 games (20 %), 0:14:07 so far, about 0:56:30 to go
+  12,893 of 61,600 games (20 %), 0:15:07 so far, about 0:57:09 to go
+  13,681 of 61,600 games (22 %), 0:16:07 so far, about 0:56:29 to go
+  14,263 of 61,600 games (23 %), 0:17:07 so far, about 0:56:51 to go
+  15,321 of 61,600 games (24 %), 0:18:07 so far, about 0:54:45 to go
+  15,946 of 61,600 games (25 %), 0:19:07 so far, about 0:54:46 to go
+  16,361 of 61,600 games (26 %), 0:20:08 so far, about 0:55:40 to go
+  17,211 of 61,600 games (27 %), 0:21:08 so far, about 0:54:30 to go
+  17,904 of 61,600 games (29 %), 0:22:08 so far, about 0:54:02 to go
+  18,480 of 61,600 games (30 %), 0:23:00 so far, about 0:53:42 to go
+  19,534 of 61,600 games (31 %), 0:24:01 so far, about 0:51:43 to go
+  20,407 of 61,600 games (33 %), 0:25:01 so far, about 0:50:29 to go
+  21,589 of 61,600 games (35 %), 0:26:01 so far, about 0:48:13 to go
+  22,636 of 61,600 games (36 %), 0:27:01 so far, about 0:46:30 to go
+  23,615 of 61,600 games (38 %), 0:28:01 so far, about 0:45:04 to go
+  24,640 of 61,600 games (40 %), 0:28:53 so far, about 0:43:19 to go
+  25,278 of 61,600 games (41 %), 0:29:53 so far, about 0:42:56 to go
+  26,059 of 61,600 games (42 %), 0:30:53 so far, about 0:42:07 to go
+  27,019 of 61,600 games (43 %), 0:31:53 so far, about 0:40:49 to go
+  27,904 of 61,600 games (45 %), 0:32:53 so far, about 0:39:43 to go
+  28,880 of 61,600 games (46 %), 0:33:53 so far, about 0:38:23 to go
+  30,064 of 61,600 games (48 %), 0:34:53 so far, about 0:36:36 to go
+  30,800 of 61,600 games (50 %), 0:35:25 so far, about 0:35:25 to go
+  31,465 of 61,600 games (51 %), 0:36:25 so far, about 0:34:53 to go
+  32,036 of 61,600 games (52 %), 0:37:25 so far, about 0:34:32 to go
+  32,704 of 61,600 games (53 %), 0:38:25 so far, about 0:33:57 to go
+  33,723 of 61,600 games (54 %), 0:39:25 so far, about 0:32:35 to go
+  34,501 of 61,600 games (56 %), 0:40:25 so far, about 0:31:45 to go
+  35,390 of 61,600 games (57 %), 0:41:26 so far, about 0:30:41 to go
+  36,256 of 61,600 games (58 %), 0:42:26 so far, about 0:29:39 to go
+  36,960 of 61,600 games (60 %), 0:43:21 so far, about 0:28:54 to go
+  37,741 of 61,600 games (61 %), 0:44:21 so far, about 0:28:02 to go
+  38,418 of 61,600 games (62 %), 0:45:22 so far, about 0:27:22 to go
+  39,055 of 61,600 games (63 %), 0:46:22 so far, about 0:26:45 to go
+  39,796 of 61,600 games (64 %), 0:47:22 so far, about 0:25:57 to go
+  40,393 of 61,600 games (65 %), 0:48:22 so far, about 0:25:23 to go
+  41,042 of 61,600 games (66 %), 0:49:22 so far, about 0:24:44 to go
+  41,871 of 61,600 games (67 %), 0:50:22 so far, about 0:23:44 to go
+  42,499 of 61,600 games (68 %), 0:51:22 so far, about 0:23:05 to go
+  43,120 of 61,600 games (70 %), 0:52:19 so far, about 0:22:25 to go
+  43,688 of 61,600 games (70 %), 0:53:19 so far, about 0:21:51 to go
+  44,379 of 61,600 games (72 %), 0:54:19 so far, about 0:21:04 to go
+  45,231 of 61,600 games (73 %), 0:55:19 so far, about 0:20:01 to go
+  45,957 of 61,600 games (74 %), 0:56:19 so far, about 0:19:10 to go
+  46,641 of 61,600 games (75 %), 0:57:19 so far, about 0:18:23 to go
+  47,561 of 61,600 games (77 %), 0:58:20 so far, about 0:17:13 to go
+  48,211 of 61,600 games (78 %), 0:59:20 so far, about 0:16:28 to go
+  48,875 of 61,600 games (79 %), 1:00:20 so far, about 0:15:42 to go
+  49,280 of 61,600 games (80 %), 1:01:06 so far, about 0:15:16 to go
+  49,995 of 61,600 games (81 %), 1:02:06 so far, about 0:14:24 to go
+  50,546 of 61,600 games (82 %), 1:03:06 so far, about 0:13:48 to go
+  51,143 of 61,600 games (83 %), 1:04:06 so far, about 0:13:06 to go
+  51,940 of 61,600 games (84 %), 1:05:06 so far, about 0:12:06 to go
+  52,424 of 61,600 games (85 %), 1:06:06 so far, about 0:11:34 to go
+  52,850 of 61,600 games (85 %), 1:07:06 so far, about 0:11:06 to go
+  53,318 of 61,600 games (86 %), 1:08:07 so far, about 0:10:34 to go
+  53,830 of 61,600 games (87 %), 1:09:07 so far, about 0:09:58 to go
+  54,647 of 61,600 games (88 %), 1:10:07 so far, about 0:08:55 to go
+  55,199 of 61,600 games (89 %), 1:11:07 so far, about 0:08:14 to go
+  55,440 of 61,600 games (90 %), 1:11:31 so far, about 0:07:56 to go
+  56,149 of 61,600 games (91 %), 1:12:31 so far, about 0:07:02 to go
+  56,620 of 61,600 games (91 %), 1:13:32 so far, about 0:06:28 to go
+  57,594 of 61,600 games (93 %), 1:14:32 so far, about 0:05:11 to go
+  58,171 of 61,600 games (94 %), 1:15:32 so far, about 0:04:27 to go
+  58,665 of 61,600 games (95 %), 1:16:32 so far, about 0:03:49 to go
+  59,065 of 61,600 games (95 %), 1:17:32 so far, about 0:03:19 to go
+  59,468 of 61,600 games (96 %), 1:18:33 so far, about 0:02:48 to go
+  59,754 of 61,600 games (97 %), 1:19:33 so far, about 0:02:27 to go
+  59,852 of 61,600 games (97 %), 1:20:33 so far, about 0:02:21 to go
+  59,940 of 61,600 games (97 %), 1:21:33 so far, about 0:02:15 to go
+  60,027 of 61,600 games (97 %), 1:22:34 so far, about 0:02:09 to go
+  60,114 of 61,600 games (97 %), 1:23:34 so far, about 0:02:03 to go
+  60,199 of 61,600 games (97 %), 1:24:34 so far, about 0:01:58 to go
+  60,277 of 61,600 games (97 %), 1:25:34 so far, about 0:01:52 to go
+  60,353 of 61,600 games (97 %), 1:26:34 so far, about 0:01:47 to go
+  60,530 of 61,600 games (98 %), 1:27:36 so far, about 0:01:32 to go
+  60,580 of 61,600 games (98 %), 1:28:37 so far, about 0:01:29 to go
+  60,631 of 61,600 games (98 %), 1:29:39 so far, about 0:01:25 to go
+  60,688 of 61,600 games (98 %), 1:30:40 so far, about 0:01:21 to go
+  60,804 of 61,600 games (98 %), 1:31:40 so far, about 0:01:12 to go
+  61,041 of 61,600 games (99 %), 1:32:41 so far, about 0:00:50 to go
+  61,073 of 61,600 games (99 %), 1:33:41 so far, about 0:00:48 to go
+  61,102 of 61,600 games (99 %), 1:34:43 so far, about 0:00:46 to go
+  61,130 of 61,600 games (99 %), 1:35:44 so far, about 0:00:44 to go
+  61,155 of 61,600 games (99 %), 1:36:47 so far, about 0:00:42 to go
+  61,177 of 61,600 games (99 %), 1:37:48 so far, about 0:00:40 to go
+  61,195 of 61,600 games (99 %), 1:38:51 so far, about 0:00:39 to go
+  61,203 of 61,600 games (99 %), 1:40:00 so far, about 0:00:38 to go
+  61,212 of 61,600 games (99 %), 1:41:07 so far, about 0:00:38 to go
+  61,233 of 61,600 games (99 %), 1:42:09 so far, about 0:00:36 to go
+  61,257 of 61,600 games (99 %), 1:43:11 so far, about 0:00:34 to go
+  61,281 of 61,600 games (99 %), 1:44:13 so far, about 0:00:32 to go
+  61,306 of 61,600 games (99 %), 1:45:16 so far, about 0:00:30 to go
+  61,325 of 61,600 games (99 %), 1:46:17 so far, about 0:00:28 to go
+  61,346 of 61,600 games (99 %), 1:47:19 so far, about 0:00:26 to go
+  61,362 of 61,600 games (99 %), 1:48:21 so far, about 0:00:25 to go
+  61,378 of 61,600 games (99 %), 1:49:25 so far, about 0:00:23 to go
+  61,392 of 61,600 games (99 %), 1:50:25 so far, about 0:00:22 to go
+  61,405 of 61,600 games (99 %), 1:51:27 so far, about 0:00:21 to go
+  61,419 of 61,600 games (99 %), 1:52:29 so far, about 0:00:19 to go
+  61,438 of 61,600 games (99 %), 1:53:31 so far, about 0:00:17 to go
+  61,455 of 61,600 games (99 %), 1:54:33 so far, about 0:00:16 to go
+  61,472 of 61,600 games (99 %), 1:55:36 so far, about 0:00:14 to go
+  61,489 of 61,600 games (99 %), 1:56:40 so far, about 0:00:12 to go
+  61,503 of 61,600 games (99 %), 1:57:44 so far, about 0:00:11 to go
+  61,517 of 61,600 games (99 %), 1:58:44 so far, about 0:00:09 to go
+  61,533 of 61,600 games (99 %), 1:59:47 so far, about 0:00:07 to go
+  61,547 of 61,600 games (99 %), 2:00:47 so far, about 0:00:06 to go
+  61,563 of 61,600 games (99 %), 2:01:47 so far, about 0:00:04 to go
+  61,580 of 61,600 games (99 %), 2:02:50 so far, about 0:00:02 to go
+  61,593 of 61,600 games (99 %), 2:03:52 so far, about 0:00:00 to go
+  61,600 games in 2:04:21, 8.26 games a second
+shift 1348, failures 58, outside 2
+  aldert-geert             T1 rung -1  elo    810    9.0%  in
+  stjepan                  T1 rung -1  elo    899   13.3%  in
+  zyvik                    T2 rung -1  elo   1239   39.3%  in
+  thirteen                 T2 rung -1  elo   1230   38.4%  in
+  joachim-von-gratz        T2 rung -1  elo   1214   37.0%  in
+  tobias-hoffman           T2 rung -1  elo   1131   29.6%  in
+  adam-pangratt            T3 rung -1  elo   1552   69.1%  in
+  shakeslock               T3 rung -1  elo   1457   60.5%  in
+  aryan-la-valette         T3 rung -1  elo   1516   65.9%  in
+  patrick-de-weyze         T3 rung -1  elo   1543   68.3%  in
+  raymond-maarloeve        T4 rung -1  elo   1774   85.5%  in
+  velerad                  T4 rung -1  elo   1724   82.4%  in
+  bernard-tulle            T1 rung -1  elo    997   19.3%  in
+  liam-de-coronata         T1 rung -1  elo    939   15.5%  in
+  irina-renarde            T2 rung -1  elo   1216   37.2%  in
+  matilda-vermentino       T2 rung -1  elo   1219   37.4%  in
+  happen                   T2 rung -1  elo   1175   33.4%  in
+  filibert-fourfingers     T3 rung -1  elo   1466   61.2%  in
+  albert-vegelbud          T3 rung -1  elo   1441   58.9%  in
+  renuald-aep-matsen       T3 rung -1  elo   1507   65.1%  in
+  mererid                  T3 rung -1  elo   1479   62.5%  in
+  barnabas-basil-foulty    T3 rung -1  elo   1495   64.0%  in
+  patricia-vegelbud        T4 rung -1  elo   1841   89.1%  in
+  count-tybalt             T4 rung -1  elo   1807   87.3%  in
+  haddy-of-midcopse        T1 rung -1  elo    929   15.0%  in
+  dodger                   T1 rung -1  elo    984   18.4%  in
+  niellen                  T2 rung -1  elo   1211   36.7%  in
+  vaska                    T2 rung -1  elo   1270   42.3%  in
+  wham-a-wham              T2 rung -1  elo   1183   34.2%  in
+  eustace                  T2 rung -1  elo   1224   37.9%  in
+  vetala                   T3 rung -1  elo   1398   54.7%  OUT
+  salma                    T3 rung -1  elo   1504   64.8%  in
+  corinne-tilly            T3 rung -1  elo   1413   56.2%  in
+  abigail                  T4 rung -1  elo   1758   84.5%  in
+  longlocks                T4 rung -1  elo   1781   85.9%  in
+  jonas                    T1 rung -1  elo    971   17.5%  in
+  simun-brambling          T1 rung -1  elo    992   19.0%  in
+  folan                    T2 rung -1  elo   1231   38.6%  in
+  valgard                  T2 rung -1  elo   1170   33.5%  in
+  uve-jabberjaw            T2 rung -1  elo   1206   36.2%  in
+  sjusta                   T3 rung -1  elo   1448   59.5%  in
+  grim                     T3 rung -1  elo   1481   62.7%  in
+  jorulf                   T3 rung -1  elo   1450   59.8%  in
+  josta                    T4 rung -1  elo   1754   84.3%  in
+  hjort                    T4 rung -1  elo   1731   83.0%  in
+  elihal                   T1 rung -1  elo    843   10.4%  in
+  willis                   T1 rung -1  elo    900   13.3%  in
+  fergus-graem             T2 rung -1  elo   1245   39.9%  in
+  finneas                  T2 rung -1  elo   1203   36.0%  in
+  otto-bamber              T2 rung -1  elo   1416   56.5%  OUT
+  patrick-hazelnutt        T2 rung -1  elo   1247   40.1%  in
+  vimme-vivaldi            T3 rung -1  elo   1499   64.4%  in
+  cedric                   T3 rung -1  elo   1487   63.3%  in
+  seherim                  T3 rung -1  elo   1426   57.4%  in
+  chireadan                T4 rung -1  elo   1702   80.9%  in
+  cecil-burdon             T4 rung -1  elo   1761   84.8%  in
+
+  playing 31,200 games on 16 cores
+  178 of 31,200 games (0 %), 0:01:01 so far, about 2:58:21 to go
+  351 of 31,200 games (1 %), 0:02:01 so far, about 2:58:38 to go
+  518 of 31,200 games (1 %), 0:03:01 so far, about 2:59:38 to go
+  685 of 31,200 games (2 %), 0:04:02 so far, about 2:59:51 to go
+  854 of 31,200 games (2 %), 0:05:02 so far, about 2:59:02 to go
+  1,028 of 31,200 games (3 %), 0:06:02 so far, about 2:57:18 to go
+  1,193 of 31,200 games (3 %), 0:07:02 so far, about 2:57:08 to go
+  1,361 of 31,200 games (4 %), 0:08:02 so far, about 2:56:20 to go
+  1,533 of 31,200 games (4 %), 0:09:02 so far, about 2:55:08 to go
+  1,706 of 31,200 games (5 %), 0:10:03 so far, about 2:53:47 to go
+  1,883 of 31,200 games (6 %), 0:11:04 so far, about 2:52:19 to go
+  2,053 of 31,200 games (6 %), 0:12:04 so far, about 2:51:26 to go
+  2,220 of 31,200 games (7 %), 0:13:05 so far, about 2:50:50 to go
+  2,376 of 31,200 games (7 %), 0:14:05 so far, about 2:51:02 to go
+  2,535 of 31,200 games (8 %), 0:15:06 so far, about 2:50:47 to go
+  2,705 of 31,200 games (8 %), 0:16:06 so far, about 2:49:44 to go
+  2,871 of 31,200 games (9 %), 0:17:07 so far, about 2:48:53 to go
+  3,032 of 31,200 games (9 %), 0:18:07 so far, about 2:48:20 to go
+  3,120 of 31,200 games (10 %), 0:18:40 so far, about 2:48:02 to go
+  3,279 of 31,200 games (10 %), 0:19:40 so far, about 2:47:34 to go
+  3,441 of 31,200 games (11 %), 0:20:40 so far, about 2:46:51 to go
+  3,607 of 31,200 games (11 %), 0:21:41 so far, about 2:45:52 to go
+  3,777 of 31,200 games (12 %), 0:22:41 so far, about 2:44:42 to go
+  3,940 of 31,200 games (12 %), 0:23:41 so far, about 2:43:55 to go
+  4,108 of 31,200 games (13 %), 0:24:42 so far, about 2:42:57 to go
+  4,281 of 31,200 games (13 %), 0:25:43 so far, about 2:41:46 to go
+  4,448 of 31,200 games (14 %), 0:26:43 so far, about 2:40:45 to go
+  4,613 of 31,200 games (14 %), 0:27:44 so far, about 2:39:53 to go
+  4,789 of 31,200 games (15 %), 0:28:44 so far, about 2:38:31 to go
+  4,954 of 31,200 games (15 %), 0:29:45 so far, about 2:37:38 to go
+  5,126 of 31,200 games (16 %), 0:30:45 so far, about 2:36:28 to go
+  5,296 of 31,200 games (16 %), 0:31:46 so far, about 2:35:22 to go
+  5,458 of 31,200 games (17 %), 0:32:46 so far, about 2:34:33 to go
+  5,620 of 31,200 games (18 %), 0:33:46 so far, about 2:33:42 to go
+  5,797 of 31,200 games (18 %), 0:34:46 so far, about 2:32:22 to go
+  5,965 of 31,200 games (19 %), 0:35:46 so far, about 2:31:19 to go
+  6,128 of 31,200 games (19 %), 0:36:46 so far, about 2:30:28 to go
+  6,240 of 31,200 games (20 %), 0:37:28 so far, about 2:29:52 to go
+  6,406 of 31,200 games (20 %), 0:38:28 so far, about 2:28:53 to go
+  6,566 of 31,200 games (21 %), 0:39:28 so far, about 2:28:07 to go
+  6,724 of 31,200 games (21 %), 0:40:29 so far, about 2:27:22 to go
+  6,890 of 31,200 games (22 %), 0:41:30 so far, about 2:26:27 to go
+  7,051 of 31,200 games (22 %), 0:42:30 so far, about 2:25:36 to go
+  7,212 of 31,200 games (23 %), 0:43:30 so far, about 2:24:44 to go
+  7,373 of 31,200 games (23 %), 0:44:30 so far, about 2:23:51 to go
+  7,535 of 31,200 games (24 %), 0:45:31 so far, about 2:22:57 to go
+  7,690 of 31,200 games (24 %), 0:46:31 so far, about 2:22:15 to go
+  7,849 of 31,200 games (25 %), 0:47:32 so far, about 2:21:27 to go
+  8,009 of 31,200 games (25 %), 0:48:33 so far, about 2:20:35 to go
+  8,162 of 31,200 games (26 %), 0:49:33 so far, about 2:19:52 to go
+  8,313 of 31,200 games (26 %), 0:50:34 so far, about 2:19:15 to go
+  8,475 of 31,200 games (27 %), 0:51:35 so far, about 2:18:19 to go
+  8,629 of 31,200 games (27 %), 0:52:35 so far, about 2:17:32 to go
+  8,786 of 31,200 games (28 %), 0:53:35 so far, about 2:16:42 to go
+  8,942 of 31,200 games (28 %), 0:54:35 so far, about 2:15:53 to go
+  9,104 of 31,200 games (29 %), 0:55:36 so far, about 2:14:57 to go
+  9,267 of 31,200 games (29 %), 0:56:36 so far, about 2:13:59 to go
+  9,360 of 31,200 games (30 %), 0:57:11 so far, about 2:13:26 to go
+  9,528 of 31,200 games (30 %), 0:58:11 so far, about 2:12:22 to go
+  9,698 of 31,200 games (31 %), 0:59:12 so far, about 2:11:16 to go
+  9,873 of 31,200 games (31 %), 1:00:12 so far, about 2:10:03 to go
+  10,047 of 31,200 games (32 %), 1:01:12 so far, about 2:08:52 to go
+  10,215 of 31,200 games (32 %), 1:02:12 so far, about 2:07:48 to go
+  10,380 of 31,200 games (33 %), 1:03:12 so far, about 2:06:47 to go
+  10,548 of 31,200 games (33 %), 1:04:13 so far, about 2:05:44 to go
+  10,714 of 31,200 games (34 %), 1:05:13 so far, about 2:04:42 to go
+  10,874 of 31,200 games (34 %), 1:06:13 so far, about 2:03:47 to go
+  11,035 of 31,200 games (35 %), 1:07:14 so far, about 2:02:51 to go
+  11,198 of 31,200 games (35 %), 1:08:14 so far, about 2:01:53 to go
+  11,374 of 31,200 games (36 %), 1:09:14 so far, about 2:00:42 to go
+  11,550 of 31,200 games (37 %), 1:10:15 so far, about 1:59:31 to go
+  11,726 of 31,200 games (37 %), 1:11:15 so far, about 1:58:20 to go
+  11,892 of 31,200 games (38 %), 1:12:15 so far, about 1:57:19 to go
+  12,052 of 31,200 games (38 %), 1:13:16 so far, about 1:56:24 to go
+  12,212 of 31,200 games (39 %), 1:14:16 so far, about 1:55:29 to go
+  12,368 of 31,200 games (39 %), 1:15:17 so far, about 1:54:37 to go
+  12,480 of 31,200 games (40 %), 1:15:57 so far, about 1:53:55 to go
+  12,647 of 31,200 games (40 %), 1:16:57 so far, about 1:52:54 to go
+  12,812 of 31,200 games (41 %), 1:17:59 so far, about 1:51:55 to go
+  12,979 of 31,200 games (41 %), 1:18:59 so far, about 1:50:53 to go
+  13,152 of 31,200 games (42 %), 1:20:00 so far, about 1:49:46 to go
+  13,329 of 31,200 games (42 %), 1:21:00 so far, about 1:48:36 to go
+  13,500 of 31,200 games (43 %), 1:22:00 so far, about 1:47:31 to go
+  13,658 of 31,200 games (43 %), 1:23:00 so far, about 1:46:37 to go
+  13,822 of 31,200 games (44 %), 1:24:02 so far, about 1:45:39 to go
+  13,987 of 31,200 games (44 %), 1:25:02 so far, about 1:44:39 to go
+  14,151 of 31,200 games (45 %), 1:26:03 so far, about 1:43:40 to go
+  14,320 of 31,200 games (45 %), 1:27:03 so far, about 1:42:37 to go
+  14,490 of 31,200 games (46 %), 1:28:03 so far, about 1:41:33 to go
+  14,659 of 31,200 games (46 %), 1:29:04 so far, about 1:40:30 to go
+  14,815 of 31,200 games (47 %), 1:30:04 so far, about 1:39:36 to go
+  14,967 of 31,200 games (47 %), 1:31:04 so far, about 1:38:46 to go
+  15,112 of 31,200 games (48 %), 1:32:04 so far, about 1:38:01 to go
+  15,259 of 31,200 games (48 %), 1:33:04 so far, about 1:37:14 to go
+  15,411 of 31,200 games (49 %), 1:34:05 so far, about 1:36:24 to go
+  15,572 of 31,200 games (49 %), 1:35:06 so far, about 1:35:26 to go
+  15,600 of 31,200 games (50 %), 1:35:17 so far, about 1:35:17 to go
+  15,761 of 31,200 games (50 %), 1:36:17 so far, about 1:34:19 to go
+  15,925 of 31,200 games (51 %), 1:37:18 so far, about 1:33:20 to go
+  16,085 of 31,200 games (51 %), 1:38:20 so far, about 1:32:24 to go
+  16,241 of 31,200 games (52 %), 1:39:20 so far, about 1:31:29 to go
+  16,401 of 31,200 games (52 %), 1:40:21 so far, about 1:30:33 to go
+  16,563 of 31,200 games (53 %), 1:41:21 so far, about 1:29:34 to go
+  16,736 of 31,200 games (53 %), 1:42:21 so far, about 1:28:28 to go
+  16,909 of 31,200 games (54 %), 1:43:22 so far, about 1:27:21 to go
+  17,074 of 31,200 games (54 %), 1:44:22 so far, about 1:26:21 to go
+  17,246 of 31,200 games (55 %), 1:45:22 so far, about 1:25:15 to go
+  17,410 of 31,200 games (55 %), 1:46:23 so far, about 1:24:16 to go
+  17,581 of 31,200 games (56 %), 1:47:23 so far, about 1:23:11 to go
+  17,753 of 31,200 games (56 %), 1:48:23 so far, about 1:22:05 to go
+  17,918 of 31,200 games (57 %), 1:49:23 so far, about 1:21:05 to go
+  18,083 of 31,200 games (57 %), 1:50:24 so far, about 1:20:05 to go
+  18,243 of 31,200 games (58 %), 1:51:24 so far, about 1:19:07 to go
+  18,402 of 31,200 games (58 %), 1:52:24 so far, about 1:18:10 to go
+  18,571 of 31,200 games (59 %), 1:53:24 so far, about 1:17:07 to go
+  18,720 of 31,200 games (60 %), 1:54:16 so far, about 1:16:11 to go
+  18,889 of 31,200 games (60 %), 1:55:17 so far, about 1:15:08 to go
+  19,060 of 31,200 games (61 %), 1:56:17 so far, about 1:14:04 to go
+  19,222 of 31,200 games (61 %), 1:57:18 so far, about 1:13:05 to go
+  19,382 of 31,200 games (62 %), 1:58:18 so far, about 1:12:08 to go
+  19,551 of 31,200 games (62 %), 1:59:18 so far, about 1:11:05 to go
+  19,728 of 31,200 games (63 %), 2:00:18 so far, about 1:09:57 to go
+  19,908 of 31,200 games (63 %), 2:01:19 so far, about 1:08:48 to go
+  20,082 of 31,200 games (64 %), 2:02:19 so far, about 1:07:43 to go
+  20,253 of 31,200 games (64 %), 2:03:19 so far, about 1:06:39 to go
+  20,419 of 31,200 games (65 %), 2:04:20 so far, about 1:05:38 to go
+  20,584 of 31,200 games (65 %), 2:05:20 so far, about 1:04:38 to go
+  20,747 of 31,200 games (66 %), 2:06:20 so far, about 1:03:39 to go
+  20,913 of 31,200 games (67 %), 2:07:21 so far, about 1:02:38 to go
+  21,076 of 31,200 games (67 %), 2:08:23 so far, about 1:01:40 to go
+  21,238 of 31,200 games (68 %), 2:09:23 so far, about 1:00:41 to go
+  21,395 of 31,200 games (68 %), 2:10:24 so far, about 0:59:45 to go
+  21,551 of 31,200 games (69 %), 2:11:24 so far, about 0:58:49 to go
+  21,710 of 31,200 games (69 %), 2:12:24 so far, about 0:57:52 to go
+  21,840 of 31,200 games (70 %), 2:13:15 so far, about 0:57:06 to go
+  21,997 of 31,200 games (70 %), 2:14:15 so far, about 0:56:10 to go
+  22,155 of 31,200 games (71 %), 2:15:15 so far, about 0:55:13 to go
+  22,313 of 31,200 games (71 %), 2:16:16 so far, about 0:54:16 to go
+  22,473 of 31,200 games (72 %), 2:17:16 so far, about 0:53:18 to go
+  22,636 of 31,200 games (72 %), 2:18:16 so far, about 0:52:18 to go
+  22,792 of 31,200 games (73 %), 2:19:16 so far, about 0:51:22 to go
+  22,954 of 31,200 games (73 %), 2:20:16 so far, about 0:50:23 to go
+  23,111 of 31,200 games (74 %), 2:21:17 so far, about 0:49:27 to go
+  23,257 of 31,200 games (74 %), 2:22:17 so far, about 0:48:35 to go
+  23,407 of 31,200 games (75 %), 2:23:17 so far, about 0:47:42 to go
+  23,553 of 31,200 games (75 %), 2:24:17 so far, about 0:46:50 to go
+  23,702 of 31,200 games (75 %), 2:25:17 so far, about 0:45:57 to go
+  23,851 of 31,200 games (76 %), 2:26:17 so far, about 0:45:04 to go
+  24,008 of 31,200 games (76 %), 2:27:18 so far, about 0:44:07 to go
+  24,170 of 31,200 games (77 %), 2:28:18 so far, about 0:43:08 to go
+  24,324 of 31,200 games (77 %), 2:29:18 so far, about 0:42:12 to go
+  24,476 of 31,200 games (78 %), 2:30:18 so far, about 0:41:17 to go
+  24,639 of 31,200 games (78 %), 2:31:18 so far, about 0:40:17 to go
+  24,804 of 31,200 games (79 %), 2:32:18 so far, about 0:39:16 to go
+  24,960 of 31,200 games (80 %), 2:33:14 so far, about 0:38:18 to go
+  25,127 of 31,200 games (80 %), 2:34:14 so far, about 0:37:16 to go
+  25,303 of 31,200 games (81 %), 2:35:15 so far, about 0:36:10 to go
+  25,473 of 31,200 games (81 %), 2:36:15 so far, about 0:35:07 to go
+  25,639 of 31,200 games (82 %), 2:37:15 so far, about 0:34:06 to go
+  25,809 of 31,200 games (82 %), 2:38:15 so far, about 0:33:03 to go
+  25,988 of 31,200 games (83 %), 2:39:16 so far, about 0:31:56 to go
+  26,158 of 31,200 games (83 %), 2:40:16 so far, about 0:30:53 to go
+  26,324 of 31,200 games (84 %), 2:41:16 so far, about 0:29:52 to go
+  26,493 of 31,200 games (84 %), 2:42:16 so far, about 0:28:49 to go
+  26,657 of 31,200 games (85 %), 2:43:16 so far, about 0:27:49 to go
+  26,823 of 31,200 games (85 %), 2:44:16 so far, about 0:26:48 to go
+  26,983 of 31,200 games (86 %), 2:45:17 so far, about 0:25:49 to go
+  27,147 of 31,200 games (87 %), 2:46:17 so far, about 0:24:49 to go
+  27,317 of 31,200 games (87 %), 2:47:17 so far, about 0:23:46 to go
+  27,493 of 31,200 games (88 %), 2:48:18 so far, about 0:22:41 to go
+  27,673 of 31,200 games (88 %), 2:49:18 so far, about 0:21:34 to go
+  27,843 of 31,200 games (89 %), 2:50:19 so far, about 0:20:32 to go
+  28,008 of 31,200 games (89 %), 2:51:19 so far, about 0:19:31 to go
+  28,080 of 31,200 games (90 %), 2:51:45 so far, about 0:19:05 to go
+  28,250 of 31,200 games (90 %), 2:52:45 so far, about 0:18:02 to go
+  28,423 of 31,200 games (91 %), 2:53:45 so far, about 0:16:58 to go
+  28,599 of 31,200 games (91 %), 2:54:45 so far, about 0:15:53 to go
+  28,780 of 31,200 games (92 %), 2:55:45 so far, about 0:14:46 to go
+  28,948 of 31,200 games (92 %), 2:56:45 so far, about 0:13:45 to go
+  29,129 of 31,200 games (93 %), 2:57:45 so far, about 0:12:38 to go
+  29,295 of 31,200 games (93 %), 2:58:46 so far, about 0:11:37 to go
+  29,468 of 31,200 games (94 %), 2:59:46 so far, about 0:10:33 to go
+  29,638 of 31,200 games (94 %), 3:00:47 so far, about 0:09:31 to go
+  29,805 of 31,200 games (95 %), 3:01:47 so far, about 0:08:30 to go
+  29,974 of 31,200 games (96 %), 3:02:47 so far, about 0:07:28 to go
+  30,139 of 31,200 games (96 %), 3:03:48 so far, about 0:06:28 to go
+  30,303 of 31,200 games (97 %), 3:04:48 so far, about 0:05:28 to go
+  30,458 of 31,200 games (97 %), 3:05:49 so far, about 0:04:31 to go
+  30,614 of 31,200 games (98 %), 3:06:49 so far, about 0:03:34 to go
+  30,748 of 31,200 games (98 %), 3:07:50 so far, about 0:02:45 to go
+  30,859 of 31,200 games (98 %), 3:08:50 so far, about 0:02:05 to go
+  30,945 of 31,200 games (99 %), 3:09:50 so far, about 0:01:33 to go
+  31,008 of 31,200 games (99 %), 3:10:53 so far, about 0:01:10 to go
+  31,045 of 31,200 games (99 %), 3:11:55 so far, about 0:00:57 to go
+  31,081 of 31,200 games (99 %), 3:12:55 so far, about 0:00:44 to go
+  31,116 of 31,200 games (99 %), 3:13:56 so far, about 0:00:31 to go
+  31,151 of 31,200 games (99 %), 3:14:58 so far, about 0:00:18 to go
+  31,177 of 31,200 games (99 %), 3:15:58 so far, about 0:00:08 to go
+  31,191 of 31,200 games (99 %), 3:17:02 so far, about 0:00:03 to go
+  31,200 games in 3:17:39, 2.63 games a second
+  nr-starter        1300   27.5%
+  nr-siege          1691   72.5%
+  nr-commandos      1744   77.4%
+  nr-orders         1510   52.2%
+  nr-shields        1397   38.5%
+  nr-control        1215   19.3%
+  nr-knights        1672   70.6%
+  nr-uprising       1530   54.6%
+  ng-starter        1591   61.9%
+  ng-tactics        1377   36.1%
+  ng-soldiers       1369   35.1%
+  ng-status         1458   46.3%
+  ng-lockup         1291   26.8%
+  ng-assimilate     1440   43.7%
+  ng-control        1734   76.5%
+  ng-knights        1604   63.3%
+  mo-starter        1356   33.6%
+  sk-starter        1406   39.6%
+  st-starter        1309   28.4%
+  mo-thrive         1453   45.3%
+  mo-swarm          1370   35.3%
+  mo-wildhunt       1403   39.2%
+  mo-deathwish      1392   37.9%
+  mo-carapace       1425   41.9%
+  mo-vampires       1859   86.0%
+  mo-relicts        1636   66.8%
+  st-dwarves        1740   77.0%
+  st-handbuff       1592   62.0%
+  st-movement       1343   32.2%
+  st-traps          1315   29.0%
+  st-elves          1535   55.3%
+  st-harmony        1755   78.3%
+  st-symbiosis      2008   93.4%
+  sk-warriors       1385   37.1%
+  sk-pirates        1522   53.8%
+  sk-alchemy        1369   35.1%
+  sk-rain           1354   33.4%
+  sk-graveyard      1499   50.9%
+  sk-selfwound      1630   65.5%
+  sk-fury           1419   41.1%
+written C:\Users\user\Downloads\gwent-calibration\run\calibration.json.partial
+all done in 5:22:02
+
+== 2026-10-09 23:33:37 4 install: the Budgets of run\tune.json into roster\character, run\calibration.json into roster
+calibration apply C:\Users\user\Downloads\gwent-calibration\run\tune.json
+  Java 25.0.4.1+8-LTS, 16 cores, 16,360 MB of heap at most
+  cards from C:\Users\user\Downloads\gwent-calibration\data.json
+  roster from C:\Users\user\Downloads\gwent-calibration\roster
+applied 56 Budgets to C:\Users\user\Downloads\gwent-calibration\roster\character
+apply done in 0:00:00
+
+== 2026-10-09 23:33:38 done; bring back the roster and run folders (zip them)
