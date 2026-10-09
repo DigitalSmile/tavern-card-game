@@ -76,6 +76,12 @@ class EffectLibraryTest {
         assertTrue(impulses.stream().anyMatch(impulse -> impulse.kind() == ImpulseKind.VIGNETTE), "the vignette pulse");
         assertTrue(impulses.stream().anyMatch(impulse -> impulse.kind() == ImpulseKind.CHROMATIC), "the chromatic impulse");
         assertTrue(leader.end() <= 1.2, "within dur-epic: " + leader.end());
+        // ADR 0126: the card's own flash and glow stay faint and the light hangs well above it, so its art
+        // is not washed out.
+        assertTrue(layers(leader, Track.class).stream().allMatch(track -> track.strength() <= 0.3f),
+                "the card only flashes at its rim and glows faintly");
+        var light = layers(leader, Layer.Light.class).getFirst();
+        assertTrue(light.colour().x() <= EffectLibrary.GOLD.x() * 0.5f && light.lift() >= 0.9f, "the flare's light");
     }
 
     @Test

@@ -61,6 +61,12 @@ public final class EffectLibrary {
     static final float LEADER_VIGNETTE = 0.35f;
     static final float LEADER_CHROMATIC = 0.006f;
     static final double LEADER_SPLIT = 0.45;
+    /// How strongly the flare touches the leader's own card (ADR 0126): its flash, its glow, and the
+    /// flare's light over the slot, as a share of gold, and how high that light hangs.
+    static final float LEADER_FLASH = 0.2f;
+    static final float LEADER_GLOW = 0.15f;
+    static final float LEADER_LIGHT = 0.3f;
+    static final float LEADER_LIFT = 1.0f;
     /// A gold card's landing splits the colours a little too: a heavy impact (design system 4).
     static final float GOLD_CHROMATIC = 0.0025f;
 
@@ -179,9 +185,12 @@ public final class EffectLibrary {
             }
             case LEADER -> {
                 // Design system 6.2: "flare from the leader slot, vignette pulse, chromatic impulse".
-                layers.add(new Track(SurfaceKind.FLASH, GOLD, 1, 0, 0.2));
-                layers.add(new Track(SurfaceKind.GLOW, flavor.glow(), 1, 0, FLARE));
-                layers.add(new Light(GOLD.times(0.9f), 3.0f, 0.5f, 0, FLARE));
+                // The flare lights the table around the slot; the card itself only flashes at its rim
+                // and glows faintly, so its art stays readable (ADR 0126: at full strength the card
+                // washed out to a glowing slab).
+                layers.add(new Track(SurfaceKind.FLASH, GOLD, LEADER_FLASH, 0, 0.3));
+                layers.add(new Track(SurfaceKind.GLOW, flavor.glow(), LEADER_GLOW, 0, FLARE));
+                layers.add(new Light(GOLD.times(LEADER_LIGHT), 3.0f, LEADER_LIFT, 0, FLARE));
                 layers.add(new Burst(Bursts.ring(flavor.spark(), 72), 0.02f, 0));
                 layers.add(new Burst(Bursts.motes(flavor.spark(), 40, Range.of(0.7f, 1.0f)), 0.05f, 0.1));
                 layers.add(new Impulse(ImpulseKind.VIGNETTE, LEADER_VIGNETTE, 0, FLARE));

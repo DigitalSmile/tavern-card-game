@@ -791,6 +791,27 @@ class BoardRendererGpuTest {
         assertTrue(corner < before, "the corner, darker in the pulse: " + corner + " against " + before);
     }
 
+    @Test
+    void aLeadersAbilityLeavesItsCardReadable() {
+        assumeTrue(gpu != null, "no GPU device");
+        double[] now = {0};
+        var scene = BoardScene.board(() -> now[0]);
+        scene.cards(List.of(new SceneCard(1, Placement.in(Lane.PLAYER_MELEE), new CardLook(0x806040, true, 1))));
+        var at = scene.camera().screen(scene.instances().getFirst().model().transformPoint(Vec3.ZERO), WIDTH / (double) HEIGHT);
+        int x = (int) (at.x() * WIDTH);
+        int y = (int) (at.y() * HEIGHT);
+        int still = luminance(render(scene, 4, FaceProvider.NONE).argb(x, y));
+        scene.play(new VfxCue(EffectClass.LEADER, Flavor.PHYSICAL, 1));
+        // ADR 0126: the card washed out to a glowing slab, about 2.4 times as bright for the whole flare.
+        // Now only the first moment's flash brightens it much, and then a little.
+        for (double t : new double[]{0.05, 0.1, 0.15, 0.25, 0.5, 0.7}) {
+            now[0] = t;
+            int flared = luminance(render(scene, 4, FaceProvider.NONE).argb(x, y));
+            double limit = t < 0.15 ? 2.0 : 1.6;
+            assertTrue(flared < still * limit, "the face's middle at " + t + " s: " + flared + " against " + still);
+        }
+    }
+
     /// The mean luminance of `picture`.
     private static double meanLuminance(Image picture) {
         long sum = 0;
