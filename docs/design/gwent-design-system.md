@@ -77,11 +77,12 @@ Three things the samples show: faction colors are dark and muted, not saturated 
 
 | Role | Family | Size at 1080p | Notes |
 |---|---|---|---|
-| Display (banners, screen titles, deck names, scores) | The original's own display face: angular, notched, uppercase. It covers Cyrillic (seen in the Russian screenshots) | 56 / 40 | The original font file from the asset pack, kept outside the repo and loaded as an opt-in font. Filled with the `gold-300` → `gold-500` gradient or `text-100` |
-| Title (card name, panel headers) | Same family, semibold | 28 / 22 | |
-| Body (ability text, lists) | Inter | 17/24, 15/20 | Already embedded in Goldberry, covers Cyrillic |
-| Caption | Inter | 13/16 | |
-| Card digits | Digits of the display face as an MSDF set generated from the font file by the asset baker: `0–9 + −` | 0.11–0.15 card heights | Drawn in 3D; the only text on the card itself |
+| Display (banners, screen titles, buttons, headers) | Spectral SC Bold (700), SemiBold (600) for small headers: lowercase as small capitals. Covers Cyrillic (ADR 0132) | 56 / 40 | `assets-local/fonts/spectral`, SIL OFL 1.1, shipped among `:app`'s resources (`app.theme.font.GameFace`). Filled with the `gold-300` → `gold-500` gradient or `text-100` |
+| Title (card and deck names, menu labels) | Spectral SemiBold (600), keeping its case | 28 / 22 | |
+| Body (ability text, lists) | Spectral Medium (500), lines at 1.25 | 17/24, 15/20 | In place of Inter since ADR 0132 |
+| Flavour, categories | Spectral Medium Italic (500) | 15/20 | |
+| Caption | Spectral Medium (500) | 13/16 | |
+| Card digits | gwent.one's digit sheets on the faces (ADR 0053); the board's and portraits' number labels in Inter | 0.11–0.15 card heights | Unchanged by ADR 0132: an MSDF set from Spectral SC Bold (`0–9 + −` are all there) is not baked |
 
 Card name and ability text are never on the card. They appear in the info panel (section 9), as in the original.
 
@@ -497,7 +498,7 @@ Three groups, as in `game-flow.md` 7.2. Stored in the Record and reachable from 
 | Environment | Five cubemaps, five LUTs | Own |
 | VFX | Class effects, per-card entries, particle sprites, flipbooks, trail strips, noise, decals | Own / CC0 |
 | UI | 9-slice panels, ornaments, strokes | Own |
-| Fonts | Original display font, Inter | Asset pack; Goldberry |
+| Fonts | Spectral and Spectral SC (five static faces, ADR 0132); Inter for the card numbers | `assets-local/fonts/spectral` (Google Fonts, OFL); Goldberry |
 | Audio | Effects, music, voice lines per locale, cue map | Own audio pack |
 
 ## 12. Acceptance

@@ -21,6 +21,7 @@ import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.match.inspect.CardDetails.Explained;
 import io.github.digitalsmile.gwent.app.match.inspect.CardDetails;
 import io.github.digitalsmile.gwent.app.theme.GwentStyle;
+import io.github.digitalsmile.gwent.app.theme.font.GameFace;
 import io.github.digitalsmile.gwent.render.token.ColorTokens;
 import io.github.digitalsmile.gwent.rules.card.CardColor;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
@@ -68,7 +69,7 @@ class InspectViewTest {
         var sheets = GwentStyle.stylesheets();
         var view = InspectView.of(CIRI, Optional.empty(), Texts.english(), INKS, () -> {
         });
-        try (var session = Offscreen.of(1600, 900).stylesheets(sheets).session(view)) {
+        try (var session = Offscreen.of(1600, 900).stylesheets(sheets).fonts(GameFace.sources()).session(view)) {
             session.frame();
             var keywords = new ArrayList<String>();
             var texts = new ArrayList<String>();
@@ -93,7 +94,7 @@ class InspectViewTest {
         var closed = new AtomicBoolean();
         var sheets = GwentStyle.stylesheets();
         var view = InspectView.of(CIRI, portrait(), Texts.english(), INKS, () -> closed.set(true));
-        try (var session = Offscreen.of(1600, 900).stylesheets(sheets).session(view)) {
+        try (var session = Offscreen.of(1600, 900).stylesheets(sheets).fonts(GameFace.sources()).session(view)) {
             session.frame();
             for (var id : List.of(InspectView.SCRIM, InspectView.PANEL, InspectView.FACE, InspectView.TEXT)) {
                 assertTrue(session.byId(id).isPresent(), id);

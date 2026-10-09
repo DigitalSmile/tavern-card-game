@@ -27,6 +27,7 @@ import io.github.digitalsmile.gwent.app.settings.Settings;
 import io.github.digitalsmile.gwent.app.settings.SettingsStore;
 import io.github.digitalsmile.gwent.app.settings.SettingsView;
 import io.github.digitalsmile.gwent.app.theme.GwentStyle;
+import io.github.digitalsmile.gwent.app.theme.font.GameFace;
 import io.github.digitalsmile.gwent.cards.data.CardData;
 import io.github.digitalsmile.gwent.cards.starter.StarterDecks;
 import io.github.digitalsmile.gwent.profile.Profile;
@@ -95,7 +96,7 @@ class FlowScreenTest {
     private void open(ProfileStore profiles) {
         var sheets = GwentStyle.stylesheets();
         var data = CardData.standard();
-        session = Offscreen.of(1280, 720).stylesheets(sheets).session(new FlowScreen(
+        session = Offscreen.of(1280, 720).stylesheets(sheets).fonts(GameFace.sources()).session(new FlowScreen(
                 () -> new FlowController(profiles, data.pool(), RuleSet.STANDARD), settings,
                 language -> CardNames.of(data, language), start -> {
                     started.add(start);
@@ -128,7 +129,8 @@ class FlowScreenTest {
     @Test
     void everyPageStandsOverTheBackdropWhenThereIsOne() {
         var data = CardData.standard();
-        session = Offscreen.of(1280, 720).stylesheets(GwentStyle.stylesheets()).session(new FlowScreen(
+        session = Offscreen.of(1280, 720).stylesheets(GwentStyle.stylesheets())
+                .fonts(GameFace.sources()).session(new FlowScreen(
                 () -> new FlowController(ProfileStore.inMemory(), data.pool(), RuleSet.STANDARD), settings,
                 language -> CardNames.of(data, language), start -> new Button("Leave", start.leave()), CardFaces.NONE,
                 LabelInks.of(ColorTokens.bundled()), exits::incrementAndGet, displays::add,

@@ -20,6 +20,7 @@ import dev.goldberry.widgets.text.Text;
 
 import io.github.digitalsmile.gwent.app.match.hud.MatchResult;
 import io.github.digitalsmile.gwent.app.theme.GwentStyle;
+import io.github.digitalsmile.gwent.app.theme.font.GameFace;
 import io.github.digitalsmile.gwent.app.card.face.CardFaces;
 import io.github.digitalsmile.gwent.app.card.face.CardStyle;
 import io.github.digitalsmile.gwent.app.card.face.FaceKey;
@@ -181,7 +182,7 @@ class MatchScreenTest {
         // The game's own cascade, its theme included (ADR 0088).
         var sheets = GwentStyle.stylesheets();
         AiRunner queued = (turn, answer) -> pending.add(new Pending(turn, answer));
-        session = Offscreen.of(WIDTH, HEIGHT).stylesheets(sheets).session(new MatchScreen(
+        session = Offscreen.of(WIDTH, HEIGHT).stylesheets(sheets).fonts(GameFace.sources()).session(new MatchScreen(
                 _ -> MatchFixture.controller(MatchFixture.vanilla(61)).onEnd(_ -> List.of(BOOKED)), queued, LabelInks.of(ColorTokens.bundled()),
                 OverlayInks.of(ColorTokens.bundled()), MotionTokens.bundled(), settings, _ -> MatchFixture.names(),
                 faces, Quality.of(Tier.LOW), premium));
@@ -206,7 +207,8 @@ class MatchScreenTest {
 
     @Test
     void theSceneAndTheNumbersFillTheWindow() {
-        for (var id : List.of(MatchScreen.ROOT, MatchScreen.CANVAS, MatchScreen.LABELS, MatchScreen.SIGNS)) {
+        for (var id : List.of(MatchScreen.ROOT, MatchScreen.CANVAS, MatchScreen.LABELS, MatchScreen.TAGS,
+                MatchScreen.SIGNS)) {
             var region = region(id);
             assertEquals(WIDTH, region.width(), id);
             assertEquals(HEIGHT, region.height(), id);

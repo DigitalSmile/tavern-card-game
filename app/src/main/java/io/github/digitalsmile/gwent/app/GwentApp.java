@@ -7,6 +7,7 @@ import dev.goldberry.bind.Subscription;
 import dev.goldberry.css.Stylesheet;
 import dev.goldberry.gpu.view.Canvas3dRenderer;
 import dev.goldberry.render.model.LogicalSize;
+import dev.goldberry.text.font.FontSource;
 import dev.goldberry.widget.Widget;
 import io.github.digitalsmile.gwent.app.card.CardLooks;
 import io.github.digitalsmile.gwent.app.card.face.CardFaces;
@@ -50,6 +51,7 @@ import io.github.digitalsmile.gwent.app.settings.Settings;
 import io.github.digitalsmile.gwent.app.settings.SettingsStore;
 import io.github.digitalsmile.gwent.app.spike.SpikeA;
 import io.github.digitalsmile.gwent.app.theme.GwentStyle;
+import io.github.digitalsmile.gwent.app.theme.font.GameFace;
 import io.github.digitalsmile.gwent.cards.data.CardData;
 import io.github.digitalsmile.gwent.cards.script.ScriptRegistry;
 import io.github.digitalsmile.gwent.cards.starter.StarterDecks;
@@ -453,5 +455,15 @@ public final class GwentApp implements Application {
     @Override
     public List<Stylesheet> stylesheets() {
         return GwentStyle.stylesheets();
+    }
+
+    /// Spectral SC and Spectral (ADR 0132): the stylesheets name them for the display and the text.
+    @Override
+    public List<FontSource> fonts() {
+        var missing = GameFace.missing();
+        if (!missing.isEmpty()) {
+            LOG.warn("the game's faces are not among the resources ({}): their text is drawn in Inter", missing);
+        }
+        return GameFace.sources();
     }
 }

@@ -12,6 +12,7 @@ import io.github.digitalsmile.gwent.app.premium.PremiumCards;
 import io.github.digitalsmile.gwent.app.settings.Settings;
 import io.github.digitalsmile.gwent.app.settings.SettingsStore;
 import io.github.digitalsmile.gwent.app.theme.GwentStyle;
+import io.github.digitalsmile.gwent.app.theme.font.GameFace;
 import io.github.digitalsmile.gwent.render.board.art.BoardArtProvider;
 import io.github.digitalsmile.gwent.render.board.art.BoardKey;
 import io.github.digitalsmile.gwent.render.board.art.BoardPictures;
@@ -68,7 +69,8 @@ class MatchScreenBoardsTest {
                 MotionTokens.bundled(), SettingsStore.inMemory(Settings.DEFAULT), _ -> MatchFixture.names(),
                 CardFaces.NONE, Quality.of(Tier.LOW), PremiumCards.NONE, boards, Optional.empty(), Optional.empty(),
                 Optional.empty());
-        session = Offscreen.of(1280, 720).stylesheets(GwentStyle.stylesheets()).session(screen);
+        session = Offscreen.of(1280, 720).stylesheets(GwentStyle.stylesheets())
+                .fonts(GameFace.sources()).session(screen);
         session.frame();
         var root = session.byId(MatchScreen.ROOT).orElseThrow();
         var state = (MatchScreen.ScreenState) ((Element) root.parent()).state().orElseThrow();

@@ -9,6 +9,7 @@ import dev.goldberry.widget.Widget;
 import dev.goldberry.widgets.text.Text;
 
 import io.github.digitalsmile.gwent.app.theme.GwentStyle;
+import io.github.digitalsmile.gwent.app.theme.font.GameFace;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.match.screen.MatchScreen;
 import io.github.digitalsmile.gwent.app.settings.Settings;
@@ -37,7 +38,7 @@ class MatchMenuTest {
     private void show(Widget panel) {
         // The game's own cascade, its theme included (ADR 0088).
         var sheets = GwentStyle.stylesheets();
-        session = Offscreen.of(1280, 720).stylesheets(sheets).session(panel);
+        session = Offscreen.of(1280, 720).stylesheets(sheets).fonts(GameFace.sources()).session(panel);
         session.frame();
     }
 

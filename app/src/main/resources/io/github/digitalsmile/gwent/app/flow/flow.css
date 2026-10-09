@@ -28,8 +28,8 @@
 /* A short window (below 800 px) keeps the toolkit's type, as before ADR 0128, so every page still fits. */
 @media (max-height: 799px) {
   #home-panel {
-    padding: 28px 40px;
-    gap: 14px;
+    padding: 24px 40px;
+    gap: 10px;
     min-width: 480px;
     font-size: var(--gb-font-body);
   }
@@ -40,7 +40,7 @@
   }
 
   .home-title {
-    font-size: 30px;
+    font-size: 27px;
   }
 }
 

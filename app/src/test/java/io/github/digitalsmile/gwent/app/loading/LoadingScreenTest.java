@@ -8,6 +8,7 @@ import dev.goldberry.widgets.text.Text;
 import io.github.digitalsmile.gwent.app.i18n.Language;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.theme.GwentStyle;
+import io.github.digitalsmile.gwent.app.theme.font.GameFace;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -34,7 +35,8 @@ class LoadingScreenTest {
     }
 
     private void open(PreloadPlan plan, Duration limit) {
-        session = Offscreen.of(1280, 720).stylesheets(GwentStyle.stylesheets()).session(new LoadingScreen(
+        session = Offscreen.of(1280, 720).stylesheets(GwentStyle.stylesheets())
+                .fonts(GameFace.sources()).session(new LoadingScreen(
                 () -> Preload.start(faces, plan), () -> {
             menus.incrementAndGet();
             return new Text("menu", Attributes.NONE.id(MENU));

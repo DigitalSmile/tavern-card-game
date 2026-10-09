@@ -8,6 +8,7 @@
 #match-canvas,
 #match-rows,
 #match-labels,
+#match-tags,
 #match-signs,
 #match-coin {
   width: 100%;
@@ -21,6 +22,7 @@
 
 #match-rows,
 #match-labels,
+#match-tags,
 #match-signs,
 #match-coin {
   position: absolute;

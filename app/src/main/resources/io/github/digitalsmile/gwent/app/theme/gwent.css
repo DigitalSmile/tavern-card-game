@@ -32,6 +32,61 @@
   --gb-button-primary-text: #1B120B;
 }
 
+/* The game's faces (ADR 0132): Spectral for text, Spectral SC (small capitals) for display, in
+   place of the toolkit's Inter. A weight Spectral lacks is drawn with the nearest it has: normal is
+   the 500, bold the 600. Spectral's own line (ascender to descender, 1.52 of the size) is a third
+   taller than Inter's, so lines are set at 1.25, near Inter's, and every page keeps its height. */
+:root {
+  font-family: Spectral;
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+/* Display: buttons, titles, headers and labels. */
+button,
+.home-title,
+.menu-title,
+.pick-title,
+.match-result-title,
+.match-title,
+.settings-group {
+  font-family: "Spectral SC";
+  font-weight: 700;
+}
+
+.inspect-heading,
+.inspect-kind,
+.settings-bus {
+  font-family: "Spectral SC";
+  font-weight: 600;
+}
+
+/* Names keep their case: cards and decks in the title face, and the menus' labels, some of which
+   are sentences. */
+.home-label,
+.inspect-name,
+.home-deck-name,
+.builder-card-name,
+.builder-entry-name,
+.browse-name,
+.pick-name {
+  font-family: Spectral;
+  font-weight: 600;
+}
+
+/* The numbers on cards stay in the toolkit's Inter, as they were: the board's labels and every
+   portrait's badges. */
+#match-labels,
+#inspect-face,
+.inspect-overlay,
+.browse-face,
+.pick-face,
+.history-face,
+.builder-face {
+  font-family: Inter;
+  font-weight: normal;
+}
+
 /* Buttons: a leather plate with a gold edge; the edge and the ink brighten under the pointer. */
 button {
   border: 1px solid var(--gw-gold-dim);
@@ -200,6 +255,8 @@ rich-text.inspect-ability-text > run.inspect-keyword {
 }
 
 .inspect-categories {
+  font-family: Spectral;
+  font-weight: 500;
   font-style: italic;
   color: #C7B796;
 }

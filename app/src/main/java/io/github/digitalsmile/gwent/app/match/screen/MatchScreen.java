@@ -155,6 +155,8 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
     public static final String STAGE = "match-stage";
     public static final String CANVAS = "match-canvas";
     public static final String LABELS = "match-labels";
+    /// The hovered card's name and ability (ADR 0132: apart from the numbers, in the text face).
+    public static final String TAGS = "match-tags";
     public static final String SIGNS = "match-signs";
     /// The outlines of the rows a row question accepts, and the coin's caption (ADR 0125).
     public static final String ROWS = "match-rows";
@@ -330,6 +332,7 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
                     () -> rowHovered, widget().inks().target());
             layers.add(new Canvas(rows, null, Attributes.NONE.id(ROWS), _ -> true));
             layers.add(new Canvas(labels, null, Attributes.NONE.id(LABELS), _ -> true));
+            layers.add(new Canvas(new CardTags(labels), null, Attributes.NONE.id(TAGS), _ -> true));
             var signs = new SignPainter(() -> views, () -> board, () -> announcements.at(seconds()),
                     widget().signs(), MatchSession.HUMAN, this::texts);
             layers.add(new Canvas(signs, null, Attributes.NONE.id(SIGNS), _ -> true));

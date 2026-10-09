@@ -14,6 +14,7 @@ import io.github.digitalsmile.gwent.app.premium.PremiumCards;
 import io.github.digitalsmile.gwent.app.settings.Settings;
 import io.github.digitalsmile.gwent.app.settings.SettingsStore;
 import io.github.digitalsmile.gwent.app.theme.GwentStyle;
+import io.github.digitalsmile.gwent.app.theme.font.GameFace;
 import io.github.digitalsmile.gwent.render.motion.MotionTokens;
 import io.github.digitalsmile.gwent.render.quality.Quality;
 import io.github.digitalsmile.gwent.render.quality.Tier;
@@ -57,7 +58,8 @@ class SaveAndExitTest {
                 _ -> MatchFixture.names(), CardFaces.NONE, Quality.of(Tier.LOW), PremiumCards.NONE,
                 Optional.of(left::incrementAndGet), Optional.empty(),
                 savable ? Optional.of(saved::add) : Optional.empty());
-        session = Offscreen.of(1280, 720).stylesheets(GwentStyle.stylesheets()).session(screen);
+        session = Offscreen.of(1280, 720).stylesheets(GwentStyle.stylesheets())
+                .fonts(GameFace.sources()).session(screen);
         session.frame();
         session.advance(Duration.ofSeconds(8));
         session.frame();

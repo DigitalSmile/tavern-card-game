@@ -6,6 +6,7 @@ package io.github.digitalsmile.gwent.app.match.screen;
 import dev.goldberry.offscreen.Offscreen;
 
 import io.github.digitalsmile.gwent.app.theme.GwentStyle;
+import io.github.digitalsmile.gwent.app.theme.font.GameFace;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.match.browse.Browse;
 import io.github.digitalsmile.gwent.app.match.browse.CardFilter;
@@ -37,7 +38,7 @@ class BrowseViewTest {
     private static Offscreen screen() {
         // The game's own cascade, its theme included (ADR 0088).
         var sheets = GwentStyle.stylesheets();
-        return Offscreen.of(1600, 900).stylesheets(sheets);
+        return Offscreen.of(1600, 900).stylesheets(sheets).fonts(GameFace.sources());
     }
 
     private static List<PickCard> cards(int count) {

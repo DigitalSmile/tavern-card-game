@@ -34,7 +34,9 @@ import java.util.function.Supplier;
 /// name shows in a plate just above it (ADR 0053), large enough to read, and its ability in a box
 /// just below it ([AbilityBox], ADR 0124).
 ///
-/// The canvas handles no pointer, so clicks on a number reach the scene behind it.
+/// The canvas paints the numbers, in the toolkit's Inter (ADR 0132); the name plate and the ability
+/// are painted by [CardTags] on a canvas of their own, in the game's text face. Neither handles the
+/// pointer, so clicks on a number reach the scene behind it.
 ///
 /// @param numbers whether the faces draw the power and armor
 public record CardLabels(Supplier<BoardScene> scene, Supplier<Map<Integer, CardView>> views, LabelInks inks,
@@ -101,27 +103,6 @@ public record CardLabels(Supplier<BoardScene> scene, Supplier<Map<Integer, CardV
             double width = font.widthOf(label.text());
             font.draw(frame, x - width / 2, y + (font.ascent() - font.descent()) / 2, label.text(), label.ink());
         }
-        nameTag(size.width() / (double) size.height()).ifPresent(tag -> {
-            var plate = Font.on(style.font().face(), Math.max(15, size.height() * 0.022));
-            double width = plate.widthOf(tag.name());
-            double pad = plate.size() * 0.6;
-            double height = plate.size() * 1.5;
-            double x = Math.clamp(tag.fx() * size.width() - width / 2 - pad, 4, size.width() - width - 2 * pad - 4);
-            double y = Math.max(4, tag.fy() * size.height() - height - plate.size() * 0.3);
-            frame.fillPath(Path.roundRect(x, y, width + 2 * pad, height, height / 3), inks.disc());
-            plate.draw(frame, x + pad, y + (height + plate.ascent() - plate.descent()) / 2, tag.name(), inks.power(0));
-        });
-        abilityTag(size.width() / (double) size.height()).ifPresent(tag -> {
-            var box = abilityBox(tag, size.width(), size.height(),
-                    (text, at) -> Font.on(style.font().face(), at).widthOf(text));
-            frame.fillPath(Path.roundRect(box.left(), box.top(), box.width(), box.height(), box.pad()), inks.disc());
-            var text = Font.on(style.font().face(), box.size());
-            double baseline = box.top() + box.pad() + text.ascent();
-            for (var line : box.lines()) {
-                text.draw(frame, box.left() + box.pad(), baseline, line, inks.power(0));
-                baseline += box.size() * AbilityBox.LEADING;
-            }
-        });
     }
 
     /// The hovered card's name plate, if the hovered card can be seen.
