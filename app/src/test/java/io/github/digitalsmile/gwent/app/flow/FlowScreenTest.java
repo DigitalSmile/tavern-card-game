@@ -1,5 +1,6 @@
 package io.github.digitalsmile.gwent.app.flow;
 
+import dev.goldberry.css.StyleElement;
 import dev.goldberry.input.key.Key;
 import dev.goldberry.offscreen.Offscreen;
 import dev.goldberry.offscreen.Session;
@@ -118,6 +119,16 @@ class FlowScreenTest {
     private boolean shows(String id, Path file) {
         assertTrue(element(id).classes().contains(AvatarView.CLASS), id);
         return element(id).findAncestor(ImageView.class).filter(view -> AvatarView.shows(view, file)).isPresent();
+    }
+
+    /// Whether the element `id` stands inside the element `ancestor` (ADR 0137: on its side).
+    private boolean inside(String id, String ancestor) {
+        for (StyleElement at = element(id).parent(); at != null; at = at.parent()) {
+            if (ancestor.equals(at.id())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /// The repository's avatars (ADR 0136); the test is skipped without the art set.
@@ -284,6 +295,45 @@ class FlowScreenTest {
         assertTrue(shows(FlowScreen.FREE_CHARACTER_AVATAR, avatars.of(roster.find("zyvik").orElseThrow()).orElseThrow()));
         assertEquals(List.of(), session.overruns().stream().filter(overrun -> overrun.toString().contains("free-character")
                 || overrun.toString().contains("free-ai")).toList());
+    }
+
+    @Test
+    void freePlaysChoicesStandOnTheirSides() {
+        open(ProfileStore.inMemory());
+        click(FlowScreen.NEW_GAME);
+        click(FlowScreen.FREE_PLAY);
+        assertTrue(element(FlowScreen.FREE_YOURS).classes().contains("home-side-yours"));
+        assertTrue(element(FlowScreen.FREE_THEIRS).classes().contains("home-side-theirs"));
+        assertTrue(element(FlowScreen.PANEL).classes().contains(FlowScreen.VERSUS_PANEL), "the wider page");
+        assertTrue(inside(FlowScreen.factionId("yours", Faction.NILFGAARD), FlowScreen.FREE_YOURS));
+        assertTrue(inside(FlowScreen.choiceId("yours", 0), FlowScreen.FREE_YOURS));
+        assertTrue(inside(FlowScreen.factionId("theirs", Faction.NILFGAARD), FlowScreen.FREE_THEIRS));
+        click(FlowScreen.factionId("theirs", Faction.NORTHERN_REALMS));
+        assertTrue(inside(FlowScreen.choiceId("theirs", 0), FlowScreen.FREE_THEIRS));
+        assertFalse(inside(FlowScreen.choiceId("theirs", 0), FlowScreen.FREE_YOURS));
+        for (var id : List.of(FlowScreen.tierId(Tier.RANDOM), FlowScreen.FREE_CHARACTER_SEAT, FlowScreen.FREE_CHARACTER_NEXT)) {
+            assertTrue(inside(id, FlowScreen.FREE_THEIRS), id + ": who plays the opponent");
+            assertFalse(inside(id, FlowScreen.FREE_YOURS), id);
+        }
+        assertFalse(inside(FlowScreen.FREE_START, FlowScreen.FREE_YOURS) || inside(FlowScreen.FREE_START, FlowScreen.FREE_THEIRS),
+                "Play and the seed belong to both");
+        assertTrue(session.overruns().isEmpty(), session.overruns().toString());
+    }
+
+    @Test
+    void theRandomGamesPlayerAndOpponentStandOnTheirSides() {
+        open(ProfileStore.inMemory());
+        click(FlowScreen.NEW_GAME);
+        click(FlowScreen.RANDOM_GAME);
+        for (var id : List.of(RandomGameView.RATING, RandomGameView.deckFactionId(Faction.MONSTERS))) {
+            assertTrue(inside(id, RandomGameView.YOURS), id);
+        }
+        for (var id : List.of(RandomGameView.tierId(Optional.empty()), RandomGameView.factionId(Optional.empty()),
+                RandomGameView.OPPONENT, RandomGameView.REROLL)) {
+            assertTrue(inside(id, RandomGameView.THEIRS), id);
+        }
+        assertFalse(inside(RandomGameView.PLAY, RandomGameView.THEIRS));
+        assertTrue(session.overruns().isEmpty(), session.overruns().toString());
     }
 
     @Test

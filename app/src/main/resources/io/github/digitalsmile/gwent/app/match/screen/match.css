@@ -45,49 +45,54 @@
   color: #F4DB7E;
 }
 
+/* The left column (ADR 0137) keeps to the bands the board leaves free, which scale with the window's
+   width as the camera does: the round and the prompt left of the far leader, the history strip and
+   the log between the two leaders. Each step below narrows and lifts them. */
 #match-info {
-  top: 62px;
+  top: 52px;
   left: 16px;
-  max-width: 290px;
+  max-width: 195px;
 }
 
-/* The Character across the table (ADR 0136): its avatar over its name and title, at the top right
-   under the far hand's count, right of the far deck and above the far medallion. */
+/* The Character across the table (ADR 0136; larger since ADR 0137): its avatar over its name and
+   title in the right column, under the far hand's count, right of the far deck and the far
+   medallion, as wide as the column there is. */
 #match-opponent {
-  top: 50px;
+  top: 48px;
   right: 18px;
-  max-width: 200px;
+  width: 168px;
   gap: 2px;
   align-items: flex-end;
 }
 
 .match-avatar {
-  width: 104px;
-  height: 104px;
+  width: 168px;
+  height: 168px;
   margin-bottom: 4px;
+}
+
+#match-opponent .match-title,
+.match-opponent-title {
+  text-align: right;
 }
 
 .match-opponent-title {
   color: #C7C7C7;
 }
 
-/* A short window keeps the medallion clear. */
-@media (max-height: 799px) {
-  #match-opponent {
-    top: 40px;
-  }
-
-  .match-avatar {
-    width: 76px;
-    height: 76px;
-  }
+/* The log's newest lines at the bottom of its band, the oldest cut off at the top. */
+#match-log {
+  top: 450px;
+  left: 16px;
+  max-width: 260px;
+  max-height: 165px;
+  overflow: hidden;
+  justify-content: flex-end;
+  color: #C7C7C7;
 }
 
-#match-log {
-  top: 360px;
-  left: 16px;
-  max-width: 220px;
-  color: #C7C7C7;
+#match-log > * {
+  flex-shrink: 0;
 }
 
 /* Why the last click did nothing (ADR 0125): large, red, centred at the bottom over the hand, just
@@ -419,7 +424,7 @@
 /* The history strip (ADR 0058): the last cards played, at the left edge, rimmed by their side. */
 
 #match-history {
-  top: 150px;
+  top: 262px;
   left: 16px;
   gap: 6px;
 }
@@ -490,4 +495,67 @@
 #match-stage.cursor-progress > canvas,
 #match-stage.cursor-progress > canvas3d {
   cursor: progress;
+}
+
+/* The HUD's steps (ADR 0137), after every rule they change: 1600 wide and 1280 wide. */
+@media (max-width: 1799px) {
+  #match-info {
+    max-width: 155px;
+  }
+
+  #match-history {
+    top: 218px;
+  }
+
+  .history-face {
+    width: 40px;
+    height: 57px;
+  }
+
+  #match-log {
+    top: 382px;
+    max-width: 215px;
+    max-height: 128px;
+  }
+
+  #match-opponent {
+    width: 140px;
+  }
+
+  .match-avatar {
+    width: 140px;
+    height: 140px;
+  }
+}
+
+@media (max-width: 1399px) {
+  #match-info {
+    max-width: 120px;
+  }
+
+  #match-history {
+    top: 175px;
+  }
+
+  .history-face {
+    width: 32px;
+    height: 46px;
+  }
+
+  #match-log {
+    top: 312px;
+    max-width: 175px;
+    max-height: 98px;
+    font-size: 13px;
+  }
+
+  #match-opponent {
+    top: 40px;
+    width: 112px;
+  }
+
+  .match-avatar {
+    width: 112px;
+    height: 112px;
+  }
 }

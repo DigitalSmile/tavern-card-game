@@ -34,6 +34,7 @@ import io.github.digitalsmile.gwent.app.match.inspect.Inspector;
 import io.github.digitalsmile.gwent.app.match.screen.InspectView;
 import io.github.digitalsmile.gwent.app.match.screen.LabelInks;
 import io.github.digitalsmile.gwent.app.panel.CloseCross;
+import io.github.digitalsmile.gwent.app.panel.Versus;
 import io.github.digitalsmile.gwent.app.random.RandomGameSetup;
 import io.github.digitalsmile.gwent.app.random.RandomGameStart;
 import io.github.digitalsmile.gwent.app.random.RandomGameView;
@@ -135,6 +136,11 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
     public static final String FREE_CHARACTER_SEAT = "free-character-seat";
     public static final String FREE_CHARACTER_PREVIOUS = "free-character-previous";
     public static final String FREE_CHARACTER_NEXT = "free-character-next";
+    /// The class of a page with the two sides (ADR 0137): wider than the others.
+    public static final String VERSUS_PANEL = "home-panel-versus";
+    /// Free play's two sides (ADR 0137).
+    public static final String FREE_YOURS = "free-side-yours";
+    public static final String FREE_THEIRS = "free-side-theirs";
     /// The avatar of the Character the stepper shows (ADR 0136).
     public static final String FREE_CHARACTER_AVATAR = "free-character-avatar";
     /// Portraits kept for the builder's grid: a few pages' worth.
@@ -317,10 +323,12 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
             if (Flow.up(page).isPresent()) {
                 lines.add(CloseCross.of(CLOSE, this::back));
             }
-            // Settings shows its three groups side by side (ADR 0097); the main menu and New game are
-            // lists of words, without buttons (ADR 0133).
+            // Settings shows its three groups side by side (ADR 0097), free play and the Random game
+            // their two sides (ADR 0137); the main menu and New game are lists of words, without
+            // buttons (ADR 0133).
             var panel = new Column(lines, switch (page) {
                 case Flow.Settings _ -> Attributes.NONE.id(PANEL).classes("home-panel-wide");
+                case Flow.FreePlay _, Flow.RandomGame _ -> Attributes.NONE.id(PANEL).classes(VERSUS_PANEL);
                 case Flow.Main _, Flow.NewGame _, Flow.Playing _, Flow.Building _ ->
                         Attributes.NONE.id(PANEL).classes(MENU);
                 default -> Attributes.NONE.id(PANEL);
@@ -641,7 +649,8 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
         }
 
         /// Free play (ADR 0078): both decks, the AI or a Character (ADR 0099) and the seed, Play; the
-        /// free-play decks with New, Edit and Delete.
+        /// free-play decks with New, Edit and Delete. The decks and who plays the opponent stand on the
+        /// two sides, the player's and the opponent's (ADR 0137).
         private List<Widget> freePlay() {
             var lines = new ArrayList<Widget>();
             lines.add(title(Msg.FREE_TITLE));
@@ -651,13 +660,20 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
             if (theirs < 0 || theirs >= choices.size()) {
                 theirs = FlowController.opponent(choices, yours);
             }
-            lines.add(new Text(texts().get(Msg.FREE_YOURS), Attributes.NONE.classes("home-label")));
-            lines.add(factionRow("yours", choices, yours, index -> yours = index));
-            lines.add(choiceRow("yours", choices, yours, index -> yours = index));
-            lines.add(new Text(texts().get(Msg.FREE_OPPONENT), Attributes.NONE.classes("home-label")));
-            lines.add(factionRow("theirs", choices, theirs, index -> theirs = index));
-            lines.add(choiceRow("theirs", choices, theirs, index -> theirs = index));
-            lines.add(new Text(texts().get(Msg.FREE_AI), Attributes.NONE.classes("home-label")));
+            // The two sides apart (ADR 0137): the player's deck at the left in blue, the opponent's
+            // deck and who plays it at the right in red.
+            var mine = List.of(
+                    new Text(texts().get(Msg.FREE_YOURS), Attributes.NONE.classes("home-label")),
+                    factionRow("yours", choices, yours, index -> yours = index),
+                    choiceRow("yours", choices, yours, index -> yours = index));
+            var other = new ArrayList<Widget>();
+            other.add(new Text(texts().get(Msg.FREE_OPPONENT), Attributes.NONE.classes("home-label")));
+            other.add(factionRow("theirs", choices, theirs, index -> theirs = index));
+            other.add(choiceRow("theirs", choices, theirs, index -> theirs = index));
+            // Who plays it: the tiers, then the Character stepper and its note, the shown Character's
+            // avatar (ADR 0136) beside them all.
+            var played = new ArrayList<Widget>();
+            played.add(new Text(texts().get(Msg.FREE_AI), Attributes.NONE.classes("home-label")));
             var opponents = new ArrayList<Widget>();
             for (var option : Tier.values()) {
                 boolean on = opponent.equals(Opponent.of(option));
@@ -669,32 +685,33 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
                         () -> setState(() -> opponent = Opponent.of(option))).disabled(on)
                         .withAttributes(Attributes.NONE.id(tierId(option)).classes(on ? "primary" : "outlined")));
             }
-            lines.add(new Row(opponents, Attributes.NONE.classes("home-row")));
+            played.add(new Row(opponents, Attributes.NONE.classes("home-row")));
             // The Characters' names are long (Barnabas-Basil Foulty): beside the tiers they overran
-            // the row, so the stepper has one of its own, beside the shown Character's avatar
-            // (ADR 0136) with the note under it.
-            var character = new ArrayList<Widget>();
-            character.add(new Row(characterStepper(choices), Attributes.NONE.classes("home-row")));
-            characterNote().ifPresent(character::add);
+            // the row, so the stepper has one of its own.
+            played.add(new Row(characterStepper(choices), Attributes.NONE.classes("home-row")));
+            characterNote().ifPresent(played::add);
             var shown = flow.characters().get(browsed);
             var avatar = widget().avatars().of(shown);
             if (avatar.isEmpty()) {
-                lines.addAll(character);
+                other.addAll(played);
             } else {
-                lines.add(new Row(List.of(
+                other.add(new Row(List.of(
                         AvatarView.of(avatar.get(), shown.name().in(settings.language().code()), FREE_CHARACTER_AVATAR,
-                                "home-avatar-small"),
-                        new Column(character, Attributes.NONE.classes("home-character"))),
-                        Attributes.NONE.classes("home-row")));
+                                "home-avatar-stepper"),
+                        new Column(played, Attributes.NONE.classes("home-character"))),
+                        Attributes.NONE.classes("home-avatar-row")));
             }
+            lines.add(Versus.of(Versus.side(Versus.Side.YOURS, FREE_YOURS, texts(), mine),
+                    Versus.side(Versus.Side.THEIRS, FREE_THEIRS, texts(), other), texts()));
+            // The seed beside Play, a line saved for the two sides.
             lines.add(new Row(List.of(
                     new Text(texts().get(Msg.FREE_SEED), Attributes.NONE.classes("home-label")),
                     new TextInput(seed, typed -> seed = typed).filter(TextFilter.DIGITS).maxLength(18)
                             .placeholder(texts().get(Msg.FREE_SEED_HINT))
-                            .withAttributes(Attributes.NONE.id(FREE_SEED).classes("home-seed"))),
+                            .withAttributes(Attributes.NONE.id(FREE_SEED).classes("home-seed")),
+                    new Button(texts().get(Msg.FREE_PLAY), () -> setState(() -> freePlay(choices)))
+                            .withAttributes(Attributes.NONE.id(FREE_START).classes("primary", "home-grow"))),
                     Attributes.NONE.classes("home-row")));
-            lines.add(new Button(texts().get(Msg.FREE_PLAY), () -> setState(() -> freePlay(choices)))
-                    .withAttributes(Attributes.NONE.id(FREE_START).classes("primary", "home-wide")));
             lines.add(new Text(texts().get(Msg.FREE_DECKS), Attributes.NONE.classes("home-label")));
             var rows = new ArrayList<Widget>();
             for (var row : flow.decks()) {

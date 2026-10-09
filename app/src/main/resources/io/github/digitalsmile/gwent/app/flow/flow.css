@@ -429,20 +429,135 @@
 }
 
 
-/* The Characters' avatars (ADR 0136): the rolled one beside its lines on the Random game, the shown
-   one beside free play's stepper, smaller. */
-.home-avatar {
-  width: 112px;
-  height: 112px;
+/* The two sides before a game (ADR 0137): the player's at the left in the player's blue, the
+   opponent's at the right in the opponent's red (the history strip's rims), "VS" between them, on a
+   wider page. */
+#home-panel.home-panel-versus {
+  width: 92%;
+  max-width: 1500px;
+}
+
+.home-versus {
+  gap: 18px;
+  align-items: stretch;
+}
+
+.home-side {
+  flex-grow: 1;
+  flex-shrink: 1;
+  flex-basis: 0;
+  gap: 10px;
+  padding: 14px 18px 16px 18px;
+  border-radius: 8px;
+}
+
+.home-side .home-row,
+.home-side .home-leaders {
+  flex-wrap: wrap;
+}
+
+/* A side's lines keep their height; the opponent's side holds more, so it is the wider. */
+.home-side > *,
+.home-character > * {
   flex-shrink: 0;
 }
 
-.home-avatar-small {
-  width: 64px;
-  height: 64px;
+.home-side-theirs {
+  flex-grow: 1.4;
+}
+
+/* Free play's Play beside the seed. */
+.home-grow {
+  flex-grow: 1;
+}
+
+.home-side-yours {
+  border: 2px solid #1E6FA8;
+  background-color: rgba(14, 93, 148, 0.2);
+}
+
+.home-side-theirs {
+  border: 2px solid #A8231B;
+  background-color: rgba(135, 6, 3, 0.22);
+}
+
+.home-side-title {
+  font-family: "Spectral SC";
+  font-weight: 700;
+  font-size: 26px;
+}
+
+.home-side-yours .home-side-title {
+  color: #8CC4F0;
+}
+
+.home-side-theirs .home-side-title {
+  color: #F08A76;
+}
+
+.home-versus-mark {
+  align-self: center;
+  font-family: "Spectral SC";
+  font-weight: 700;
+  font-size: 34px;
+  color: #F7D761;
+}
+
+/* The Characters' avatars (ADR 0136, larger since ADR 0137): the rolled one beside its lines on the
+   Random game, the shown one beside free play's stepper. */
+.home-avatar {
+  width: 220px;
+  height: 220px;
   flex-shrink: 0;
+}
+
+.home-avatar-stepper {
+  width: 150px;
+  height: 150px;
+  flex-shrink: 0;
+}
+
+/* An avatar and the lines beside it never wrap under it. */
+.home-avatar-row {
+  gap: 16px;
+  align-items: center;
+  flex-wrap: nowrap;
 }
 
 .home-character {
   gap: 6px;
+  flex-grow: 1;
+  flex-shrink: 1;
+  flex-basis: 0;
+}
+
+/* A short window: smaller avatars and headings, so both pages fit at 1280 x 720. */
+@media (max-height: 799px) {
+  .home-avatar {
+    width: 150px;
+    height: 150px;
+  }
+
+  .home-avatar-stepper {
+    width: 104px;
+    height: 104px;
+  }
+
+  .home-side {
+    gap: 6px;
+    padding: 8px 12px 10px 12px;
+  }
+
+  .home-side-title {
+    font-size: 20px;
+  }
+
+  .home-versus-mark {
+    font-size: 26px;
+  }
+}
+
+/* Reroll at its own width under the Character's lines. */
+.home-character > button {
+  align-self: flex-start;
 }

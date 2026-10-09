@@ -339,6 +339,10 @@ public enum Msg {
     FREE_AI_LOOKAHEAD,
     FREE_AI_SEARCH,
     FREE_CHARACTER_NOTE,
+    // The two sides before a game (ADR 0137).
+    SIDE_YOU,
+    SIDE_OPPONENT,
+    SIDE_VERSUS,
     RANDOM_TITLE,
     RANDOM_CLASSIC,
     RANDOM_MODERN,
@@ -346,7 +350,6 @@ public enum Msg {
     RANDOM_TIER,
     RANDOM_FACTION,
     RANDOM_ANY,
-    RANDOM_OPPONENT,
     RANDOM_SIGNATURE,
     RANDOM_FLAW,
     RANDOM_NONE,

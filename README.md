@@ -116,7 +116,7 @@ Keys ([ADR 0087](docs/adr/0087-keyboard-controls.md)): Esc closes the topmost pa
 
 The game's text is set in Spectral, its buttons and titles in Spectral SC, from the owner's `assets-local/fonts` (SIL OFL 1.1); the card numbers keep Inter ([ADR 0132](docs/adr/0132-the-games-faces-spectral.md)).
 
-A Character wears the owner's avatar, a ring in its faction's enamel with its Tier as pips: on the Random game beside its rules and Flaws, beside free play's stepper, and in the match's top right corner over its name and title ([ADR 0136](docs/adr/0136-expansion-slice-5c-the-characters-avatars.md)).
+A Character wears the owner's avatar, a ring in its faction's enamel with its Tier as pips: on the Random game beside its rules and Flaws, beside free play's stepper, and in the match's top right corner over its name and title ([ADR 0136](docs/adr/0136-expansion-slice-5c-the-characters-avatars.md)). Free play and the Random game set the two sides apart: yours at the left in blue, the opponent's at the right in red, "VS" between; the match's left column keeps clear of the leaders at every window size ([ADR 0137](docs/adr/0137-larger-avatars-the-two-sides-and-the-left-column.md)).
 
 Over the board the pointer says what a press would do: an open hand on a card that can be played, a closed one while a card is held, a crosshair on a target ([ADR 0135](docs/adr/0135-the-cursors-over-the-board.md)); the owner's drawn cursors in `assets-local/cursors` are read and wait on Goldberry (GB-033).
 
