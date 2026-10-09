@@ -29,6 +29,14 @@ Version in use: `dev.goldberry:*:2026.2-20261006.124047-8` (build 8 of `2026.2-S
 | GB-021 | goldberry-widgets | `Text` has one style: no styled runs (spans) inside a paragraph | the inspect view's card text, keywords in gold mid-sentence (ADR 0079) | Medium | Open |
 | GB-022 | goldberry-core | Accelerators fire on key auto-repeat, and a binding cannot tell or refuse it | the game's keys: Esc toggles the match menu, G a graveyard (ADR 0087) | Low | Open |
 | GB-023 | goldberry-core | An absolute child is placed against its containing block's content box, not its padding box as documented | the close cross in a panel's upper right corner (ADR 0088) | Low | Open |
+| GB-024 | goldberry-core (css) | No nine-slice: there is no `border-image`, so a box cannot be skinned from a sprite with fixed corners and stretched edges | the UI sprite kit: panels, buttons, fields, tabs, tooltips, banners (design system 11, "9-slice panels") | Medium | Open |
+| GB-025 | goldberry-core (css) | `background-image` takes gradients only: no `url()` layer, `background-size` or `background-repeat` | a tiled leather grain and cloth weave on the panels and banners | Low | Open |
+| GB-026 | goldberry-widgets | An `image` shows a whole picture: it has no source rectangle, so sprites cannot be read from one sheet | the UI sprite kit's sheet and the Characters' portraits as atlases | Low | Open |
+| GB-027 | goldberry-gpu | No block-compressed texture formats (BC1, BC3, BC5, BC7, ASTC) | the boards' 2K texture sets (design system 2.4) | Medium | Open |
+| GB-028 | goldberry-gpu | No sRGB texture formats | the boards' and props' colour textures and their mips | Low | Open |
+| GB-029 | goldberry-gpu | No cube map textures | a board's environment cubemap for metal and foil (design system 2.3, 4) | Medium | Open |
+| GB-030 | goldberry-gpu | No 3D textures | a board's 32³ colour-grading LUT (design system 4) | Low | Open |
+| GB-031 | goldberry-gpu | A sampler has no anisotropic filtering | the boards' ground and the far rows' cards, seen at a slant (design system 4) | Low | Open |
 
 ## GB-001: `MediaProbe` reports no frame rate or frame count
 
@@ -308,3 +316,83 @@ Re-checked in `2026.2-20261006.061841-7` (GB-013, GB-014): `State` and the offsc
 ```
 
 `Column(#box) { Text("hello"), Button(#pin) }`: the session's regions give `#box` at (0, 0) 300 × 200 with content 220 × 160 at (40, 20), and `#pin` at (230, 20): the content box's corner. Expected: (268, 2), or (270, 0) if the border is not counted.
+
+## GB-024: no nine-slice (`border-image`)
+
+**What's missing.** The stylesheet has no `border-image` (source, slice, width, repeat), and no widget draws a picture in nine parts. A box's edge is a `border` of one colour a side, and its fill is a colour and gradients (`css.Border`, `css.background.Background`). An `image`'s `fit` is `contain`, `cover`, `fill` or `none` over the whole picture, so a framed sprite stretched to a panel's size has its corners stretched with it.
+
+**Where gwent needs it.** The design system's asset manifest lists the UI as "9-slice panels, ornaments, strokes" (section 11). The sprite kit for the menus and the match's panels is painted that way: leather plates with a gold edge and an ornament in each corner, buttons in four states, fields, tabs, list entries, tooltips and the result banners, each with its slice insets in a manifest. Its edges are plain along their length, so they stretch. `gwent.css` (ADR 0079) keeps its gradients and one-colour borders until a box can take the sprites. Nine `image` widgets in a grid for every panel would draw them from the game's code, and every button state would be swapped by hand instead of by `:hover` and `:disabled`; the game does not do that (house rule).
+
+**Expected.** CSS's `border-image`: at least `border-image-source: url(…)`, `border-image-slice: <top> <right> <bottom> <left> [fill]` in the source's pixels, `border-image-width`, and `border-image-repeat: stretch` (`round` and `repeat` can follow). The source resolves as an `image`'s `src` does (`classpath:` or a file, with its 1x and 2x variants). The property takes part in the cascade, so a state picks its sprite: `button:hover { border-image-source: url("classpath:/ui/button-hover.png"); }`.
+
+**Repro.** `#menu-panel { border-image: url("classpath:/ui/panel.png") 48 fill / 48px stretch; }`: build 8's stylesheet classes (`ComputedStyle`, `StyleResolver`, `BackgroundParser`) name no `border-image` property and no `url(`. Read from build 8's classes, not run.
+
+## GB-025: `background-image` takes gradients only
+
+**What's missing.** `background` and `background-image` parse `linear-gradient`, `radial-gradient` and their `repeating-` forms (`BackgroundParser`). A `Background` is a colour, gradient layers and a position. There is no `url()` layer, and no `background-size` or `background-repeat`.
+
+**Where gwent needs it.** The leather of the panels and the cloth of the result banners are flat gradients in `gwent.css` (ADR 0079). The painted kit has a leather grain and a cloth weave that should tile under a panel of any size. A nine-slice (GB-024) can only stretch its centre, which smears a texture, so the kit's centres are painted nearly flat. Low: the look holds without the grain.
+
+**Expected.** `background-image: url(…)` as a layer among the gradients, with `background-repeat` (`repeat`, `no-repeat`) and `background-size` (`auto`, lengths, `cover`, `contain`), clipped by `border-radius` as the gradients are.
+
+**Repro.** `#home-panel { background-image: url("classpath:/ui/leather.png"); background-repeat: repeat; }`: `BackgroundParser` knows `none` and the four gradient functions, and `ComputedStyle` has no `background-repeat` or `background-size`. Read from build 8's classes, not run.
+
+## GB-026: an `image` has no source rectangle
+
+**What's missing.** An `image` draws its whole source. `ImageView` has `src`, `srcset`, `alt`, `decorative`, `fit` and `loader`, and no rectangle of the source to show. `Image` has `scaled` and no crop. A sheet of sprites with a manifest of rectangles cannot be shown piece by piece without cutting it into files first.
+
+**Where gwent needs it.** The UI kit is one 2048² sheet of about seventy pieces with a manifest, and the 57 Characters' portraits would fit one or two sheets. Cut into separate files they work today, at a decode and a cache entry each. Low.
+
+**Expected.** A region of a source, e.g. `ImageSource.region(ImageSource sheet, PhysicalRect rect)` in code and a fragment in markup (`src="classpath:/ui/kit.png#xywh=29,36,718,306"`), every region sharing the sheet's one decode in the `ImageCache`. `Image.cropped(PhysicalRect)` for code that composes pictures.
+
+**Repro.** `ImageView`'s components are `variants`, `alt`, `decorative`, `fit`, `loader` and `attributes`; `ImageSource` has `file`, `resource`, `bytes`, `of` and `supplied`. Read from build 8's classes, not run.
+
+## GB-027: no block-compressed texture formats
+
+**What's missing.** `TextureFormat` has `R8`, `R8G8`, `R8G8B8A8`, `R16`, `R16G16` and `B8G8R8A8` (UNORM), `R16G16B16A16_FLOAT`, `R32_FLOAT`, `R11G11B10_UFLOAT` and the two depth formats. It has no block-compressed format: no BC1, BC3, BC5 or BC7, and no ASTC for Metal on Apple silicon. Every texture is uploaded uncompressed.
+
+**Where gwent needs it.** The boards (design system 2.4): a half-board has up to 12 materials with 2K texture sets (4K ground on High), and a match shows two halves. An `R8G8B8A8` texture of 2048² with its mip chain is about 22 MB. Twelve materials of three maps each (colour, normal, roughness and metal) are about 800 MB for a half-board, and twice that when the two sides play different boards. In BC7, with BC5 for the normals, the same set is about 200 MB. The game is to have ten boards (five factions and five venues), and their size on disk follows the same factor.
+
+**Expected API.** `TextureFormat.BC1_RGBA_UNORM`, `BC3_RGBA_UNORM`, `BC5_RG_UNORM`, `BC7_RGBA_UNORM` and `ASTC_4x4_UNORM` at least (SDL_GPU has them all), with their sRGB forms when GB-028 is there. `GpuDevice.supports(format, usages)` already says which a device has. `CopyPass.upload` takes a level's blocks, its size checked against the block size instead of width × height × bytes a pixel.
+
+**Repro.** `TextureFormat.values()` lists the eleven formats above. Read from build 8's classes, not run.
+
+## GB-028: no sRGB texture formats
+
+**What's missing.** There is no `R8G8B8A8_UNORM_SRGB` or `B8G8R8A8_UNORM_SRGB`. A colour texture is sampled as it is stored, so linear filtering and `generateMipmaps` average sRGB-encoded values, and a shader converts to linear after the fetch.
+
+**Where gwent needs it.** The boards' and props' colour textures. The scene is lit in linear HDR (ADR 0060). Averaging encoded values darkens fine contrast in the far mips (the gaps between planks, mail, snow against rock), and the conversion is a `pow` a fetch in every lit shader. Low: it shows only side by side.
+
+**Expected API.** `TextureFormat.R8G8B8A8_UNORM_SRGB` and `B8G8R8A8_UNORM_SRGB` (SDL_GPU has both), as `SAMPLER` and `COLOR_TARGET`, with `generateMipmaps` averaging in linear.
+
+**Repro.** `TextureFormat.values()` lists no `_SRGB` format. Read from build 8's classes, not run.
+
+## GB-029: no cube map textures
+
+**What's missing.** A `TextureSpec` is a 2D texture or a 2D array (`layers`). It has no cube type: six layers cannot be bound to a `TextureCube`, and nothing uploads to or renders into a cube's face.
+
+**Where gwent needs it.** Design system 2.3 and 4: "one prefiltered 128² cubemap per board for metal and foil reflections", on Medium and High. The gold borders' foil, the coin, the crowns and the boards' metal props read their surroundings from it. Without it a metal surface is lit by the rig's three lights alone and reads flat.
+
+**Expected API.** `TextureSpec.cube(format, size)` with a mip chain, a `TextureView` of one face and level as an upload destination and a `RenderTarget`, and a cube bound through `bindFragmentSamplers` like any texture.
+
+**Repro.** `TextureSpec`'s components are `format`, `width`, `height`, `layers`, `mipLevels`, `samples` and `usages`; no class of `goldberry-gpu` names a cube. Read from build 8's classes, not run.
+
+## GB-030: no 3D textures
+
+**What's missing.** There is no 3D (volume) texture. A `TextureSpec` has a width, a height and layers, and an array is not filtered between its layers.
+
+**Where gwent needs it.** Design system 4: "Color grading: 32³ LUT per board, blended across the center line". A LUT is read with one trilinear fetch across its three axes. As a 2D array of 32 layers it takes two fetches and a blend written by hand in `post_final`, for each of the two boards' LUTs. Low.
+
+**Expected API.** `TextureSpec.volume(format, width, height, depth)`, an upload per depth slice, bound to a `Texture3D`.
+
+**Repro.** `TextureSpec` has no depth. Read from build 8's classes, not run.
+
+## GB-031: a sampler has no anisotropic filtering
+
+**What's missing.** A `SamplerSpec` is a filter, an address mode, a mip filter and a compare op. It has no maximum anisotropy.
+
+**Where gwent needs it.** Design system 4: "Anisotropic filtering 8× + mips", for "faces at grazing angle". The camera looks down at about 63°, so the far rows' cards and the boards' ground are sampled at a slant. Trilinear filtering alone picks the mip of the longer axis and blurs them along the view. It will show most on the boards' textures: planks and stone seams on the far half. Low until the boards are textured.
+
+**Expected API.** `SamplerSpec.withAnisotropy(float max)` (SDL_GPU's `enable_anisotropy` and `max_anisotropy`), clamped to what the device has.
+
+**Repro.** `SamplerSpec`'s components are `filter`, `addressMode`, `mipFilter` and `compare`. Read from build 8's classes, not run.

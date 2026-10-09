@@ -3,12 +3,15 @@ package io.github.digitalsmile.gwent.ai.agent;
 import io.github.digitalsmile.gwent.ai.belief.Belief;
 import io.github.digitalsmile.gwent.ai.card.CardClasses;
 import io.github.digitalsmile.gwent.ai.eval.RoundPlan;
+import io.github.digitalsmile.gwent.ai.policy.ActionFilter;
 import io.github.digitalsmile.gwent.ai.tree.Budget;
 import io.github.digitalsmile.gwent.ai.tree.Conduct;
 import io.github.digitalsmile.gwent.ai.tree.Recall;
 import io.github.digitalsmile.gwent.rules.action.Action.EndMulligan;
 import io.github.digitalsmile.gwent.rules.action.Action.Mulligan;
 import io.github.digitalsmile.gwent.rules.action.Action.Pass;
+import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
+import io.github.digitalsmile.gwent.rules.action.Action;
 import io.github.digitalsmile.gwent.rules.card.CardColor;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
@@ -23,6 +26,7 @@ import io.github.digitalsmile.gwent.rules.state.Zone;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
+import java.util.HashSet;
 import java.util.List;
 
 import static io.github.digitalsmile.gwent.rules.fixture.TestCards.unit;
@@ -152,6 +156,42 @@ class SearchAgentTest {
             }
         }
         return state;
+    }
+
+    @Test
+    void aSlipIsARandomActionItsRulesAllow() {
+        // given: a hand of three; the filter bars the 9 (id 2)
+        var state = Given.state().hand(0, unit(1, 3), unit(2, 5), unit(3, 9)).hand(1, unit(4, 1)).build();
+        ActionFilter no9 = (position, me, legal) -> legal.stream()
+                .filter(action -> !(action instanceof PlayCard(int id, var _, int _) && id == 2)).toList();
+        var settings = SMALL.withBudget(SMALL.budget().withSlip(1));
+        var slipping = new SearchAgent.Settings(settings.weights(), settings.pass(), settings.mulligan(), no9,
+                settings.prior(), settings.budget(), 0, Belief.EXACT, CardClasses.NONE, RoundPlan.EVEN, Conduct.PLAIN,
+                Recall.NONE);
+        var agent = new SearchAgent(engine, 3, slipping);
+        var legal = engine.legalActions(state);
+        var seen = new HashSet<Action>();
+        for (int i = 0; i < 60; i++) {
+            seen.add(agent.choose(state, legal));
+        }
+        // then: every action the rule allows, and never the barred one
+        assertEquals(new HashSet<>(no9.apply(state, 0, legal)), seen);
+    }
+
+    @Test
+    void aBlunderTakesTheActionTheSearchValuesLeast() {
+        // given: a 1, a 5 and a 9 (id 2) in hand against a 6 on the board, the opponent passed
+        var state = Given.state().hand(0, unit(1, 1), unit(2, 5), unit(3, 9)).melee(1, unit(4, 6)).passed(1)
+                .build();
+        var legal = engine.legalActions(state);
+        var blundering = SMALL.withBudget(SMALL.budget().withBlunder(1));
+        for (long seed = 1; seed <= 4; seed++) {
+            // then: the careful search wins with the 9, a blunder never plays it
+            assertTrue(new SearchAgent(engine, seed, SMALL).choose(state, legal) instanceof PlayCard(int id, var _, int _)
+                    && id == 2);
+            assertFalse(new SearchAgent(engine, seed, blundering).choose(state, legal) instanceof PlayCard(int id, var _,
+                    int _) && id == 2);
+        }
     }
 
     @Test

@@ -32,7 +32,7 @@ class CharacterFileTest {
              "signature": [{"text": {"en": "Banks a lead"}, "rule": "pass-at-lead", "round": 1, "lead": 12},
                            {"text": {"en": "Thinks ahead"}}],
              "flaws": [{"text": {"en": "Sees no hazard"}, "mask": ["hazard", "cards"], "belief": ["paranoid"]}],
-             "memory": ["max-burst", "pass-point"], "budget": {"iterations": 600, "depth": 3}}
+             "memory": ["max-burst", "pass-point"], "budget": {"iterations": 600, "depth": 3, "slip": 0.2}}
             """;
 
     private static CharacterProfile read(String json) {
@@ -56,7 +56,7 @@ class CharacterFileTest {
         assertEquals(List.of(MemoryKey.MAX_BURST, MemoryKey.PASS_POINT), character.memory());
         assertEquals(List.of(new PassAtLead(1, 12)), character.persona().filters());
         var t3 = StrengthTier.T3.budget();
-        assertEquals(new Budget(600, t3.noise(), t3.prior(), 3, t3.timeCap()), character.budget(),
+        assertEquals(new Budget(600, t3.noise(), t3.prior(), 3, 0.2, 0, t3.timeCap()), character.budget(),
                 "the rest is the Tier's");
         assertEquals(Optional.of(character.budget()), character.persona().budget());
         assertEquals(character.deck().prior(), character.persona().prior());
@@ -64,7 +64,7 @@ class CharacterFileTest {
 
     @Test
     void withoutABudgetTheTiersIsTaken() {
-        assertEquals(StrengthTier.T3.budget(), read(FILE.replace(", \"budget\": {\"iterations\": 600, \"depth\": 3}", ""))
+        assertEquals(StrengthTier.T3.budget(), read(FILE.replace(", \"budget\": {\"iterations\": 600, \"depth\": 3, \"slip\": 0.2}", ""))
                 .budget());
     }
 

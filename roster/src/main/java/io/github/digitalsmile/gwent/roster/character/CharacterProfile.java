@@ -82,6 +82,11 @@ public record CharacterProfile(String id, Localized name, Localized title, Origi
         }
     }
 
+    /// The same Character thinking with `value` (ADR 0107: the calibration tries rungs).
+    public CharacterProfile withBudget(Budget value) {
+        return new CharacterProfile(id, name, title, origin, tier, deck, values, signature, flaws, memory, value);
+    }
+
     /// The faction of their deck.
     public Faction faction() {
         return deck.faction();

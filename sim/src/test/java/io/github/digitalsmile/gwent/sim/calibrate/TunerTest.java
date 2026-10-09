@@ -1,0 +1,89 @@
+package io.github.digitalsmile.gwent.sim.calibrate;
+
+import io.github.digitalsmile.gwent.cards.data.CardData;
+import io.github.digitalsmile.gwent.cards.script.ScriptRegistry;
+import io.github.digitalsmile.gwent.roster.character.CharacterProfile;
+import io.github.digitalsmile.gwent.roster.character.Roster;
+import io.github.digitalsmile.gwent.rules.engine.Engine;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class TunerTest {
+
+    private final CardData data = CardData.standard();
+    private final List<CharacterProfile> characters = Roster.standard().all();
+    private final Tuner tuner = new Tuner(new Engine(ScriptRegistry.standard(), data.pool()), data.pool(), characters);
+
+    /// A made-up round-robin: each Character beats every one after it in the roster 3 games of 4.
+    private Tally tally(List<String> names) {
+        int n = names.size();
+        var games = new int[n][n];
+        var points = new double[n][n];
+        for (int i = 0; i < n; i++) {
+            for (int j = 0; j < n; j++) {
+                if (i != j) {
+                    games[i][j] = 4;
+                    points[i][j] = i < j ? 3 : 1;
+                }
+            }
+        }
+        var cards = new ArrayList<Map<Integer, int[]>>();
+        names.forEach(_ -> cards.add(new HashMap<>()));
+        return new Tally(names, games, points, cards, 0);
+    }
+
+    @Test
+    void aResumedRunKeepsTheGamesOfEveryBudgetThatDidNotChange() {
+        var names = characters.stream().map(CharacterProfile::id).toList();
+        int[] levels = tuner.start();
+        var checkpoint = Tuner.checkpoint(3, 4, 1, new Tuner.Step(levels, Tuner.budgets(levels), new double[levels.length],
+                0, tally(names)));
+        var resumed = tuner.step(checkpoint);
+        // then: the ratings refitted from the games, the first above the last
+        assertTrue(resumed.elo()[0] > resumed.elo()[names.size() - 1]);
+        // and a round at the same rungs plays no game again
+        var again = tuner.round(levels, 4, 1, _ -> {
+        }, resumed);
+        for (int i = 0; i < names.size(); i++) {
+            assertArrayEquals(resumed.tally().points()[i], again.tally().points()[i]);
+        }
+        assertEquals(resumed.outside(characters), again.outside(characters));
+    }
+
+    @Test
+    void aStrongerDeckStartsItsCharacterLower() {
+        int top = Ladder.RUNGS.size() - 1;
+        int[] plain = tuner.start();
+        int raymond = index("raymond-maarloeve");
+        int velerad = index("velerad");
+        // given: the strongest Tier at the top, whatever its deck
+        assertEquals(top, plain[raymond]);
+        assertEquals(top, plain[velerad]);
+        // when: Raymond's deck is weak and Velerad's strong
+        int[] levels = tuner.start(Map.of("nr-control", 1300.0, "nr-orders", 1700.0));
+        // then: Raymond alone starts at the top, Velerad lower by about the decks' difference
+        assertEquals(top, levels[raymond]);
+        assertTrue(Ladder.elo(top) - Ladder.elo(levels[velerad]) >= 300, "rung " + levels[velerad]);
+        assertTrue(levels[index("stjepan")] < plain[index("stjepan")], "every other Character follows Raymond down");
+    }
+
+    private int index(String id) {
+        return characters.stream().map(CharacterProfile::id).toList().indexOf(id);
+    }
+
+    @Test
+    void aCheckpointOfOtherCharactersIsRefused() {
+        var names = List.of("a", "b");
+        var checkpoint = new Checkpoint(1, 4, 1, new int[]{0, 0}, Tuner.budgets(new int[]{0, 0}), tally(names));
+        assertThrows(IllegalArgumentException.class, () -> tuner.step(checkpoint));
+    }
+}

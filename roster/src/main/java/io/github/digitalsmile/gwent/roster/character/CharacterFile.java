@@ -64,9 +64,9 @@ import java.util.Set;
 /// actions it leaves out (`protect-lowest`, `wait-for-target` with `keyword` and `power`, `grudge`) and
 /// its `tilt` the risk gained per gold lost (ADR 0105).
 ///
-/// A Value left out is neutral. A Budget, or any of its `iterations`, `noise`, `prior` and `depth`,
-/// left out is the Tier's ([StrengthTier#budget]). A Signature rule without `rule`, and a Flaw with
-/// neither `mask` nor `belief`, are kept as words. The rules' words and their parameters:
+/// A Value left out is neutral. A Budget, or any of its `iterations`, `noise`, `prior`, `depth`, `slip`
+/// and `blunder`, left out is the Tier's ([StrengthTier#budget]). A Signature rule without `rule`, and a
+/// Flaw with neither `mask` nor `belief`, are kept as words. The rules' words and their parameters:
 ///
 /// | `rule` | Parameters |
 /// |---|---|
@@ -126,13 +126,14 @@ public final class CharacterFile {
 
     private static Budget budget(JsonObject budget, Budget base) {
         for (var key : budget.members().keySet()) {
-            if (!List.of("iterations", "noise", "prior", "depth").contains(key)) {
+            if (!List.of("iterations", "noise", "prior", "depth", "slip", "blunder").contains(key)) {
                 throw new JsonException("no Budget field " + key);
             }
         }
         return new Budget(budget.has("iterations") ? budget.integer("iterations") : base.iterations(),
                 number(budget, "noise", base.noise()), number(budget, "prior", base.prior()),
-                budget.has("depth") ? budget.integer("depth") : base.depth(), base.timeCap());
+                budget.has("depth") ? budget.integer("depth") : base.depth(), number(budget, "slip", base.slip()),
+                number(budget, "blunder", base.blunder()), base.timeCap());
     }
 
     private static double number(JsonObject object, String key, double fallback) {

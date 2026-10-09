@@ -22,6 +22,7 @@ import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Phase;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.BooleanSupplier;
@@ -144,8 +145,21 @@ public final class SearchAgent implements Agent {
         if (allowed.size() == 1) {
             return allowed.getFirst();
         }
+        double slip = settings.budget().slip();
+        if (slip > 0 && rng.nextDouble() < slip) {
+            return allowed.get(rng.nextInt(allowed.size()));
+        }
+        double blunder = settings.budget().blunder();
+        boolean blunders = blunder > 0 && rng.nextDouble() < blunder;
         var kept = settings.recall() == Recall.NONE ? null : treeFor(state);
-        return search.search(state, me, Pcg32.seeded(rng.nextLong()), clock, risk(state, me), kept).action();
+        var result = search.search(state, me, Pcg32.seeded(rng.nextLong()), clock, risk(state, me), kept);
+        return blunders ? worst(result) : result.action();
+    }
+
+    /// The action of `result`'s root the search valued least: a blunder.
+    private static Action worst(TreeSearch.Result result) {
+        return result.root().stream().min(Comparator.comparingDouble(TreeSearch.Visit::mean))
+                .map(TreeSearch.Visit::action).orElse(result.action());
     }
 
     @Override

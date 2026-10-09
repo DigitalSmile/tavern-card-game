@@ -128,4 +128,24 @@ The game and the tools log through Logback to stderr: the game's and Goldberry's
 ./gradlew -q :sim:batch -PbatchJvmArgs='-XX:StartFlightRecording=filename=/tmp/batch.jfr,settings=profile' --args='300 1 starter lookahead lookahead'   # with a JFR profile
 ```
 
+The Characters' strengths are calibrated with headless round-robins (game-flow 2.5, [ADR 0107](docs/adr/0107-m10-slice-4-calibration.md)). To run them on another machine, make the calibration bundle: the game's jars, an editable copy of the roster, `data.json` and the runners, with a Windows Java runtime when given a Windows JDK of the build's version (its jmods):
+
+```bash
+./gradlew -q :sim:calibrationZip -Pgwent.windowsJdk=$HOME/.jdks/windows/jdk25.0.4_8   # sim/build/distributions/gwent-calibration.zip
+```
+
+`-Pgwent.windowsJdk` names an unpacked Windows x64 JDK of exactly the build's Java version, whose jmods jlink links the runtime from (today [Corretto 25.0.4.8.1](https://corretto.aws/downloads/resources/25.0.4.8.1/amazon-corretto-25.0.4.8.1-windows-x64-jdk.zip)); without it the bundle has no runtime and needs a JDK 25 where it runs. `./gradlew :sim:calibrationBundle` makes only the folder, `sim/build/calibration/gwent-calibration`. Unpacked, `calibrate.cmd` (Windows) or `calibrate.sh` runs the decks' round-robin, the tuning, the final round-robins at the tuned Budgets, then writes the Budgets into its `roster/character` and `calibration.json` into its `roster`; its `README.md` lists the options. Bring back its `roster` and `run` folders.
+
+The steps one by one, from the repository's root:
+
+```bash
+./gradlew -q :sim:calibrate --args='decks 20 1 /tmp/decks.json'          # the decks' strengths and card ratings, a neutral Profile on each
+./gradlew -q :sim:calibrate --args='bench 16 7 /tmp/decks.json my.json'  # a deck variant against the pool, rated against that run
+./gradlew -q :sim:calibrate --args='probe i1500,d3 i1500,d2 64'          # one Budget against another in mirror matches
+./gradlew -q :sim:calibrate --args='ladder 16 1 20 25'                   # the Ladder's rungs, each against the one below
+./gradlew -q :sim:calibrate --args='tune 12 1 8 /tmp/tune.json /tmp/decks.json'   # the Characters moved along the Ladder into their bands (checkpointed; `resume`)
+./gradlew -q :sim:calibrate --args='apply /tmp/tune.json'                # the tuned Budgets written into the Character files
+./gradlew -q :sim:calibrate --args='all 40 40 2 /tmp/calibration.json'   # the final round-robins, the roster's calibration.json
+```
+
 Batches run matches in parallel; arguments are `[matches] [seed] [starter|scripted|vanilla|keywords|standard|utility|progress|infused|leaders|base-set|shupe|faction-base|crimson-curse|way-of-the-witcher|iron-judgment|price-of-power|uroboros|cursed-toad|thronebreaker|mirror-and-ofir|last-cards|roster] [seat of player 0] [seat of player 1]`, seats `random`/`0`, `lookahead`/`1` or `search`/`2` (a Character of that AI tier) or `view` (tier 0 that sees only its Seat's Views and names cards by their aliases). Every match runs on a `MatchHost`, which checks after every step that its Views still follow every card ([ADR 0093](docs/adr/0093-m8-plan-and-slice-1-the-match-host.md)). The console plays the frozen starter decks by default ("Siege Engineers" against "Imperial Formation"); batches default to the scripted demo decks. All decks use scripted cards (642 scripts, leaders and stratagems included: every Neutral, Northern Realms and Nilfgaard card) with their values from `data.json`. `keywords`, `standard`, `utility`, `progress`, `infused`, `leaders`, `base-set`, `shupe`, `faction-base`, `crimson-curse`, `way-of-the-witcher`, `iron-judgment`, `price-of-power`, `uroboros`, `cursed-toad`, `thronebreaker`, `mirror-and-ofir` and `last-cards` are further pairs built from the newer cards (keyword mechanics; row choices and Create; artifacts, cooldowns, zone plays and Transform; Patience, Counters, evolve and Scenarios; Infused; leader abilities, whose leader ability and stratagem rotate with the match seed; the Neutral base set; singleton decks with Shupe's Day Off; the Northern Realms and Nilfgaard base sets; the Crimson Curse set with the cards that choose where they start; the Griffin and Viper schools of the Way of the Witcher set; the Bandits and Ard Feainn of Iron Judgment; the Chapter of Wizards and the Thanedd coup of Price of Power; the Baccalà fleet and Redanian intelligence of Uroboros; Melitele's faithful and the Toussaint court of Cursed Toad; Lyria's rebels and Hagge's spies of Thronebreaker; singleton decks of the Master Mirror and Merchants of Ofir sets; the last twenty cards). A new script is `card(ID, CardScript.builder()…)` with an `ID` constant named after the card's English name; `ScriptRegistryTest` checks the name against the dump. Commands: `play <hand#> <melee|ranged> [pos]`, `play <hand#>` for specials, `order <melee|ranged> <pos>`, `leader`, `choose <n>`, `end`, `pass`, `help`.

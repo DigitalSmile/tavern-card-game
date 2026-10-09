@@ -2,13 +2,10 @@ package io.github.digitalsmile.gwent.roster.character;
 
 import io.github.digitalsmile.gwent.json.JsonException;
 import io.github.digitalsmile.gwent.json.JsonValue;
-import io.github.digitalsmile.gwent.json.io.JsonReader;
 import io.github.digitalsmile.gwent.roster.deck.DeckPool;
+import io.github.digitalsmile.gwent.roster.store.RosterFiles;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -16,7 +13,8 @@ import java.util.Map;
 import java.util.Optional;
 
 /// Game-flow's roster (section 6, ADR 0099): the Characters of the released factions, in the order
-/// the game shows them, each faction's from the lowest Tier up. Read from this module's resources:
+/// the game shows them, each faction's from the lowest Tier up. Read from this module's resources (or the
+/// directory of [RosterFiles]):
 /// the index `character/roster.json` and one file per Character ([CharacterFile]), whose decks come
 /// from the [DeckPool].
 public final class Roster {
@@ -86,13 +84,6 @@ public final class Roster {
     }
 
     private static JsonValue resource(String name) {
-        try (var in = Roster.class.getResourceAsStream("/io/github/digitalsmile/gwent/roster/" + name)) {
-            if (in == null) {
-                throw new JsonException("no resource " + name);
-            }
-            return JsonReader.parse(new String(in.readAllBytes(), StandardCharsets.UTF_8));
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
+        return RosterFiles.read(name);
     }
 }

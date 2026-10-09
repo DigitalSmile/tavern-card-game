@@ -1,0 +1,23 @@
+package io.github.digitalsmile.gwent.sim.calibrate.progress;
+
+/// Hears how far a round-robin has got (ADR 0107), so a run of hours tells where it is. Called from the
+/// threads that play the games.
+public interface Progress {
+
+    /// Hears nothing.
+    Progress NONE = new Progress() {
+        @Override
+        public void started(int total) {
+        }
+
+        @Override
+        public void played() {
+        }
+    };
+
+    /// A round-robin of `total` games starts.
+    void started(int total);
+
+    /// One of its games ended.
+    void played();
+}

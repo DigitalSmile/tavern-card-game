@@ -4,14 +4,11 @@ import io.github.digitalsmile.gwent.ai.belief.Archetype;
 import io.github.digitalsmile.gwent.ai.belief.Knowledge;
 import io.github.digitalsmile.gwent.json.JsonException;
 import io.github.digitalsmile.gwent.json.JsonValue;
-import io.github.digitalsmile.gwent.json.io.JsonReader;
+import io.github.digitalsmile.gwent.roster.store.RosterFiles;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.deck.CardCatalog;
 import io.github.digitalsmile.gwent.rules.replay.DeckList;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
@@ -20,7 +17,8 @@ import java.util.Map;
 import java.util.Optional;
 
 /// Game-flow's deck pool (section 5, ADR 0098): the Predefined decks of the released factions, in the
-/// order a picker shows them, each faction's starter first. Read from this module's resources: the
+/// order a picker shows them, each faction's starter first. Read from this module's resources (or the
+/// directory of [RosterFiles]): the
 /// index `deck/pool.json` and one file per deck ([DeckFile]).
 public final class DeckPool {
 
@@ -109,13 +107,6 @@ public final class DeckPool {
     }
 
     private static JsonValue resource(String name) {
-        try (var in = DeckPool.class.getResourceAsStream("/io/github/digitalsmile/gwent/roster/" + name)) {
-            if (in == null) {
-                throw new JsonException("no resource " + name);
-            }
-            return JsonReader.parse(new String(in.readAllBytes(), StandardCharsets.UTF_8));
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
+        return RosterFiles.read(name);
     }
 }
