@@ -26,7 +26,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class InspectorTest {
 
     private static final CardStrings STRINGS = new CardStrings("Knight", "Soldier", "Deploy: boost self by 2.",
-            "", "<span class=\"keyword\">Deploy:</span> Trigger this ability when played.", "For Temeria!");
+            "<span class=\"keyword deploy\">Deploy</span>: boost self by 2.\n",
+            "<span class=\"keyword\">Deploy:</span> Trigger this ability when played.", "For Temeria!");
 
     private static Lexicon lexicon(Language language, Map<String, Keyword> glossary) {
         return new Lexicon(Texts.of(language), new CardNames(id -> "Card " + id, _ -> "Deploy: boost self by 2.\n",
@@ -44,6 +45,7 @@ class InspectorTest {
         assertEquals("Soldier", details.categories());
         assertEquals("your hand", details.where());
         assertEquals("Deploy: boost self by 2.", details.ability());
+        assertEquals("<span class=\"keyword deploy\">Deploy</span>: boost self by 2.", details.abilityHtml());
         assertEquals(List.of(new Explained("Deploy", "Trigger this ability when played.")), details.keywords());
         assertEquals(List.of(), details.effects(), "a fresh card has none");
         assertEquals("For Temeria!", details.flavor());

@@ -152,7 +152,7 @@ button.panel-close:hover {
   color: var(--gw-gold-bright);
 }
 
-/* The card text (ADR 0079): the ability on a darker plate, keywords as gold labels. */
+/* The card text (ADR 0079): the ability on a darker plate, its keywords in gold (ADR 0108). */
 .inspect-ability {
   gap: 6px;
   padding: 10px 12px;
@@ -162,30 +162,27 @@ button.panel-close:hover {
   border-radius: 4px;
 }
 
-.inspect-ability-line,
 .inspect-explained {
   gap: 8px;
   align-items: flex-start;
 }
 
 .inspect-keyword {
-  flex-shrink: 0;
   font-weight: bold;
   color: var(--gw-gold-bright);
 }
 
-.inspect-keyword-alone {
-  padding: 1px 8px;
-  border: 1px solid var(--gw-gold-dim);
-  border-radius: 3px;
-  background: rgba(214, 184, 108, 0.12);
-  align-self: flex-start;
-}
-
+/* A paragraph of the ability: one wrapped text, its keywords gold runs inside the sentence
+   (ADR 0108). */
 .inspect-ability-text {
   flex-shrink: 1;
   min-width: 0;
   color: #F2EAD6;
+}
+
+rich-text.inspect-ability-text > run.inspect-keyword {
+  font-weight: bold;
+  color: var(--gw-gold-bright);
 }
 
 .inspect-pause {

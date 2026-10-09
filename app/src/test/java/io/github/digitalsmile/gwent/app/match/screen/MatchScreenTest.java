@@ -3,7 +3,6 @@ package io.github.digitalsmile.gwent.app.match.screen;
 
 
 
-import dev.goldberry.gpu.video.VideoImage;
 import dev.goldberry.image.Image;
 import dev.goldberry.input.event.PointerEvent;
 import dev.goldberry.input.hit.HitTest;
@@ -12,6 +11,7 @@ import dev.goldberry.input.key.Mod;
 import dev.goldberry.input.key.Modifiers;
 import dev.goldberry.media.MediaPlayer;
 import dev.goldberry.media.audio.SilentAudioSink;
+import dev.goldberry.media.picture.Picture;
 import dev.goldberry.offscreen.Offscreen;
 import dev.goldberry.offscreen.Session;
 import dev.goldberry.widget.Element;
@@ -95,7 +95,7 @@ class MatchScreenTest {
     private MediaPlayer player;
     private final PremiumCards premium = new PremiumCards() {
         @Override
-        public Map<Long, VideoImage> pictures(List<VideoWish> wishes, int slots, double seconds) {
+        public Map<Long, Picture> pictures(List<VideoWish> wishes, int slots, double seconds) {
             return Map.of();
         }
 
@@ -591,6 +591,19 @@ class MatchScreenTest {
     }
 
     @Test
+    void aKeyHeldDownFiresOnce() {
+        // The window's keys ignore a held key's auto-repeats (GB-022 fixed, ADR 0108): Esc held for a
+        // while opens the menu and leaves it open; G held opens the graveyard once.
+        answerTheAi();
+        session.hold(Key.ESCAPE, 5).frame();
+        assertTrue(state.menuOpen(), "Esc held: the menu opened once and stayed");
+        session.hold(Key.ESCAPE, 3).frame();
+        assertFalse(state.menuOpen(), "held again: closed once");
+        session.hold(Key.G, 4).frame();
+        assertTrue(session.byId(BrowseView.SCRIM).isPresent(), "G held: the browser once");
+    }
+
+    @Test
     void theMenuTheBrowserAndTheInspectViewCloseByTheCrossInTheirUpperRightCorner() {
         answerTheAi();
         session.click(session.byId(PickView.HIDE).orElseThrow());
@@ -619,16 +632,16 @@ class MatchScreenTest {
         assertTrue(session.byId(InspectView.SCRIM).isEmpty());
     }
 
-    /// The cross `cross` lies in the upper right corner of `panel`, inside it (ADR 0088). Within the
-    /// panel's padding and a little more: GB-023 measures its 10 px from inside the padding (up to
-    /// 32 px), the documented rule from the panel's edge.
+    /// The cross `cross` lies in the upper right corner of `panel`, inside it (ADR 0088): its 10 px are
+    /// measured from the panel's padding box, inside the 2 px border, and a pixel of rounding (GB-023
+    /// fixed, ADR 0108).
     private void assertInTheUpperRightCorner(String cross, String panel) {
         var at = region(cross);
         var in = region(panel);
         assertTrue(at.left() >= in.left() && at.top() >= in.top() && at.left() + at.width() <= in.left() + in.width()
                 && at.top() + at.height() <= in.top() + in.height(), cross + " " + at + " inside " + panel + " " + in);
-        assertTrue(in.left() + in.width() - (at.left() + at.width()) <= 48, cross + " at the right: " + at + " in " + in);
-        assertTrue(at.top() - in.top() <= 48, cross + " at the top: " + at + " in " + in);
+        assertTrue(in.left() + in.width() - (at.left() + at.width()) <= 13, cross + " at the right: " + at + " in " + in);
+        assertTrue(at.top() - in.top() <= 13, cross + " at the top: " + at + " in " + in);
         assertTrue(at.width() <= 40 && at.height() <= 40, cross + " small: " + at);
     }
 

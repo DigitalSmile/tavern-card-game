@@ -35,8 +35,8 @@ public final class Inspector {
                 .toList();
         return new CardDetails(id, def.id(), lexicon.name(def.id()), kind(def.color(), def.type(), def.faction(),
                 def.rarity(), lexicon), strings.category().strip(), where(state, id, viewer, lexicon), stats,
-                lexicon.cards().ability().apply(def.id()).strip(), keywords, effects(state, id, lexicon),
-                strings.flavor().strip());
+                lexicon.cards().ability().apply(def.id()).strip(), strings.abilityHtml().strip(), keywords,
+                effects(state, id, lexicon), strings.flavor().strip());
     }
 
     /// The numbers on card instance `id`'s face now.

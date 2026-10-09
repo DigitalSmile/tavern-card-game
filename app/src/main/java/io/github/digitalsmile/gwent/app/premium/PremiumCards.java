@@ -1,7 +1,7 @@
 package io.github.digitalsmile.gwent.app.premium;
 
-import dev.goldberry.gpu.video.VideoImage;
 import dev.goldberry.media.MediaPlayer;
+import dev.goldberry.media.picture.Picture;
 import io.github.digitalsmile.gwent.render.video.VideoProvider;
 import io.github.digitalsmile.gwent.render.video.VideoWish;
 
@@ -17,7 +17,7 @@ public interface PremiumCards extends VideoProvider {
     /// No bake: no card has a video.
     PremiumCards NONE = new PremiumCards() {
         @Override
-        public Map<Long, VideoImage> pictures(List<VideoWish> wishes, int slots, double seconds) {
+        public Map<Long, Picture> pictures(List<VideoWish> wishes, int slots, double seconds) {
             return Map.of();
         }
 

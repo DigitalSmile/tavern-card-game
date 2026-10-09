@@ -13,12 +13,14 @@ import java.util.Objects;
 /// @param where      whose it is and where (`your melee`)
 /// @param stats      the numbers drawn on its face
 /// @param ability    its ability text, plain
+/// @param abilityHtml its ability text with the dump's keyword spans, empty when the dump has none
+///                   (the plain text stands in, ADR 0108)
 /// @param keywords   what the keywords of its ability mean
 /// @param effects    what is on it now: statuses, timers, boosts and damage, armor, charges
 /// @param flavor     its flavour text, empty without any
 public record CardDetails(int instanceId, int cardId, String name, String kind, String categories, String where,
-                          Stats stats, String ability, List<Explained> keywords, List<Explained> effects,
-                          String flavor) {
+                          Stats stats, String ability, String abilityHtml, List<Explained> keywords,
+                          List<Explained> effects, String flavor) {
 
     /// The numbers on the face: a unit's power against its base, armor, the provision cost, and
     /// whether the Shield status is on it (ADR 0055).
@@ -49,8 +51,21 @@ public record CardDetails(int instanceId, int cardId, String name, String kind, 
         Objects.requireNonNull(where, "where");
         Objects.requireNonNull(stats, "stats");
         Objects.requireNonNull(ability, "ability");
+        Objects.requireNonNull(abilityHtml, "abilityHtml");
         keywords = List.copyOf(keywords);
         effects = List.copyOf(effects);
         Objects.requireNonNull(flavor, "flavor");
+    }
+
+    /// Details whose ability has no markup: shown from its plain text.
+    public CardDetails(int instanceId, int cardId, String name, String kind, String categories, String where,
+                       Stats stats, String ability, List<Explained> keywords, List<Explained> effects, String flavor) {
+        this(instanceId, cardId, name, kind, categories, where, stats, ability, "", keywords, effects, flavor);
+    }
+
+    /// The ability in the parts the inspect view styles: the markup's when the dump has it, else the
+    /// plain text's.
+    public List<AbilityMarkup.Part> abilityParts() {
+        return abilityHtml.isBlank() ? AbilityMarkup.plain(ability) : AbilityMarkup.parse(abilityHtml);
     }
 }

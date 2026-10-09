@@ -32,7 +32,8 @@ import java.util.Set;
 ///
 /// It also takes the keyboard (ADR 0091): it can be focused, and as the ancestor of every widget of
 /// the screen it hears each key, down and up, in the capture phase, before a focused button would.
-/// Window accelerators hear presses only (GB-022); a key held, such as Space to pass, needs both.
+/// Window accelerators hear presses only, once per key held (ADR 0108); a key held, such as Space to
+/// pass, needs both.
 public record SceneInput(Widget content, ScenePointer pointer, Attributes attributes)
         implements Widget.Leaf, Styled, Paints, Handles {
 

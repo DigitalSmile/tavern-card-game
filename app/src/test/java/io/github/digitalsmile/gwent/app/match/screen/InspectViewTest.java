@@ -10,7 +10,7 @@ import dev.goldberry.render.model.LogicalSize;
 import dev.goldberry.render.model.PhysicalSize;
 import dev.goldberry.render.model.PixelFormat;
 import dev.goldberry.widget.Element;
-import dev.goldberry.widgets.text.Text;
+import dev.goldberry.widgets.text.Run;
 import io.github.digitalsmile.gwent.app.card.face.CardFaces;
 import io.github.digitalsmile.gwent.app.card.face.CardStyle;
 import io.github.digitalsmile.gwent.app.card.face.FaceAssets;
@@ -56,13 +56,15 @@ class InspectViewTest {
     private static final CardDetails CIRI = new CardDetails(3, 112101, "Ciri", "Unit · Gold · Neutral · legendary",
             "Witcher", "your melee", new CardDetails.Stats(true, 8, 6, 2, 9, true),
             "Deploy: Damage 3 enemy units by 1.\nWhen you lose a round, move self back to your hand.",
+            "<span class=\"keyword deploy\">Deploy</span>: Damage 3 enemy units by 1.\nWhen you lose a round, "
+                    + "move self back to your hand.",
             List.of(new Explained("Deploy", "Trigger this ability when played.")),
             List.of(new Explained("Shield", "Blocks the next instance of damage or a status."),
                     new Explained("Boosted by 2 (base power 6)", ""), new Explained("Armor 2", "Absorbs damage.")),
             "I go wherever I please, whenever I please.");
 
     @Test
-    void theAbilitysKeywordsAreLabelsBesideTheirText() {
+    void theAbilitysKeywordsAreGoldRunsInsideTheirSentences() {
         var sheets = GwentStyle.stylesheets();
         var view = InspectView.of(CIRI, Optional.empty(), Texts.english(), INKS, () -> {
         });
@@ -72,14 +74,14 @@ class InspectViewTest {
             var texts = new ArrayList<String>();
             collect(session.byId(InspectView.ABILITY).orElseThrow(), keywords, texts);
             assertEquals(List.of("Deploy"), keywords);
-            assertEquals(List.of("Damage 3 enemy units by 1.", "When you lose a round, move self back to your hand."),
+            assertEquals(List.of(": Damage 3 enemy units by 1.", "When you lose a round, move self back to your hand."),
                     texts);
         }
     }
 
     private static void collect(Element element, List<String> keywords, List<String> texts) {
-        if (element.widget() instanceof Text text) {
-            (element.classes().contains("inspect-keyword") ? keywords : texts).add(text.content());
+        if (element.widget() instanceof Run run) {
+            (element.classes().contains("inspect-keyword") ? keywords : texts).add(run.text());
         }
         for (var child : element.children()) {
             collect(child, keywords, texts);

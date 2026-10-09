@@ -1,8 +1,8 @@
 package io.github.digitalsmile.gwent.app.premium;
 
 import dev.goldberry.Goldberry;
-import dev.goldberry.gpu.video.VideoImage;
 import dev.goldberry.media.MediaPlayer;
+import dev.goldberry.media.picture.Picture;
 import io.github.digitalsmile.gwent.render.quality.Quality;
 import io.github.digitalsmile.gwent.render.quality.Tier;
 import io.github.digitalsmile.gwent.render.video.VideoWish;
@@ -103,7 +103,7 @@ public final class PremiumVideos implements PremiumCards, AutoCloseable {
     }
 
     @Override
-    public Map<Long, VideoImage> pictures(List<VideoWish> wishes, int slots, double seconds) {
+    public Map<Long, Picture> pictures(List<VideoWish> wishes, int slots, double seconds) {
         for (var wish : wishes) {
             if (wish.effect()) {
                 effectAt.put(wish.key(), seconds);

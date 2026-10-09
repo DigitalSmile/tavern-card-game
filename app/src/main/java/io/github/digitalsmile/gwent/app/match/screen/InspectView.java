@@ -17,12 +17,14 @@ import dev.goldberry.widgets.core.Row;
 import dev.goldberry.widgets.core.Stack;
 import dev.goldberry.widgets.core.canvas.Canvas;
 import dev.goldberry.widgets.core.image.Fit;
+import dev.goldberry.widgets.text.RichText;
+import dev.goldberry.widgets.text.Run;
 import dev.goldberry.widgets.text.Text;
 import io.github.digitalsmile.gwent.app.board.HudPanel;
 import io.github.digitalsmile.gwent.app.card.face.PortraitMarks;
 import io.github.digitalsmile.gwent.app.i18n.Msg;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
-import io.github.digitalsmile.gwent.app.match.inspect.AbilityText;
+import io.github.digitalsmile.gwent.app.match.inspect.AbilityMarkup;
 import io.github.digitalsmile.gwent.app.match.inspect.CardDetails;
 import io.github.digitalsmile.gwent.app.panel.CloseCross;
 import io.github.digitalsmile.gwent.faces.layout.FrameKeys;
@@ -33,6 +35,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.Set;
 
 /// The inspect view (ADR 0050): the card whole on a scrim that stops the pointer. At the left its
 /// artwork face at twice the board's resolution, with its current power (in the boosted or damaged
@@ -85,7 +88,7 @@ public final class InspectView {
         }
         lines.add(new Text(details.where(), Attributes.NONE.classes("inspect-where")));
         if (!details.ability().isEmpty()) {
-            lines.add(ability(details.ability()));
+            lines.add(ability(details));
         }
         if (!details.keywords().isEmpty()) {
             lines.add(new Text(texts.get(Msg.INSPECT_KEYWORDS), Attributes.NONE.classes("inspect-heading")));
@@ -118,25 +121,26 @@ public final class InspectView {
                 Math.max(0, stats.armor()));
     }
 
-    /// The ability text in its parts (ADR 0079): a paragraph that opens with a keyword shows the
-    /// keyword as a gold label beside the rest, a lone keyword as the label alone, a plain paragraph
-    /// as text, a pause as a gap. Goldberry has no styled runs inside one text (GB-021), so a keyword
-    /// in the middle of a sentence keeps the sentence's style.
-    static Widget ability(String text) {
+    /// The ability text in its parts (ADR 0079, ADR 0108): a paragraph per line of the dump's markup,
+    /// one wrapped text of runs, every keyword a gold run wherever it stands in the sentence (Goldberry's
+    /// `rich-text`, GB-021 fixed), a pause as a gap.
+    static Widget ability(CardDetails details) {
         var parts = new ArrayList<Widget>();
-        for (var part : AbilityText.parse(text)) {
+        for (var part : details.abilityParts()) {
             parts.add(switch (part) {
-                case AbilityText.Keyword(var keyword, var rest) when rest.isEmpty() ->
-                        new Text(keyword, Attributes.NONE.classes("inspect-keyword", "inspect-keyword-alone"));
-                case AbilityText.Keyword(var keyword, var rest) -> new Row(List.of(
-                        new Text(keyword, Attributes.NONE.classes("inspect-keyword")),
-                        new Text(rest, Attributes.NONE.classes("inspect-ability-text"))),
-                        Attributes.NONE.classes("inspect-ability-line"));
-                case AbilityText.Plain(var plain) -> new Text(plain, Attributes.NONE.classes("inspect-ability-text"));
-                case AbilityText.Pause _ -> new Column(List.of(), Attributes.NONE.classes("inspect-pause"));
+                case AbilityMarkup.Paragraph(var spans) -> new RichText(spans.stream().map(InspectView::run).toList(),
+                        Attributes.NONE.classes("inspect-ability-text"));
+                case AbilityMarkup.Pause _ -> new Column(List.of(), Attributes.NONE.classes("inspect-pause"));
             });
         }
         return new Column(parts, Attributes.NONE.id(ABILITY).classes("inspect-ability"));
+    }
+
+    /// A keyword span as a run classed `inspect-keyword` and by its key (`deploy`, `order`); plain
+    /// words as a run in the paragraph's style.
+    private static Run run(AbilityMarkup.Span span) {
+        return span.keyword().map(key -> new Run(span.text(), Set.of("inspect-keyword", key)))
+                .orElseGet(() -> new Run(span.text()));
     }
 
     /// `Title` in gold beside its text; either alone when the other is empty.

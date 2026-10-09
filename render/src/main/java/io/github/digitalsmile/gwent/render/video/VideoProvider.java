@@ -1,6 +1,6 @@
 package io.github.digitalsmile.gwent.render.video;
 
-import dev.goldberry.gpu.video.VideoImage;
+import dev.goldberry.media.picture.Picture;
 
 import java.util.List;
 import java.util.Map;
@@ -15,11 +15,11 @@ public interface VideoProvider {
     VideoProvider NONE = (_, _, _) -> Map.of();
 
     /// The pictures to show now, by video key: at most `slots` of `wishes`' keys. An entry is the
-    /// same [VideoImage] instance for as long as its picture is shown, since a slot uploads an image
-    /// it has not seen before (Goldberry's `VideoLayer` compares by identity).
+    /// same [Picture] instance for as long as it is shown, since a slot uploads a picture it has not
+    /// seen before (Goldberry's `PictureRenderer` tells pictures apart by identity).
     ///
     /// @param wishes  the face-up premium cards, one per video, in no particular order
     /// @param slots   how many videos the renderer can show at once
     /// @param seconds the canvas's clock
-    Map<Long, VideoImage> pictures(List<VideoWish> wishes, int slots, double seconds);
+    Map<Long, Picture> pictures(List<VideoWish> wishes, int slots, double seconds);
 }

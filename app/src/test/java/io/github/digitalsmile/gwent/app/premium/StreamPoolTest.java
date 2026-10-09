@@ -21,17 +21,17 @@ class StreamPoolTest {
         var decoder = new FakeDecoder();
         made.add(decoder);
         return decoder;
-    }, Pictures::image, 2);
+    }, 2);
 
     @Test
-    void aVideoShowsOnceItsFirstPictureIsDecodedAndKeepsItsImageWhileThePictureStays() {
+    void aVideoShowsOnceItsFirstPictureIsDecodedAndKeepsItWhileThePictureStays() {
         assertEquals(Map.of(), pool.play(Map.of(1L, Path.of("a.webm"))), "nothing decoded yet");
         made.getFirst().decode();
 
         var first = pool.play(Map.of(1L, Path.of("a.webm"))).get(1L);
-        assertSame(first, pool.play(Map.of(1L, Path.of("a.webm"))).get(1L), "the same picture, the same image");
+        assertSame(first, pool.play(Map.of(1L, Path.of("a.webm"))).get(1L), "the same picture");
         made.getFirst().decode();
-        assertNotSame(first, pool.play(Map.of(1L, Path.of("a.webm"))).get(1L), "a new picture, a new image");
+        assertNotSame(first, pool.play(Map.of(1L, Path.of("a.webm"))).get(1L), "a new picture");
         assertEquals(List.of(Path.of("a.webm")), made.getFirst().opened, "opened once");
     }
 

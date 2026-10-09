@@ -2,7 +2,7 @@
 
 Gaps and bugs in [Goldberry](https://github.com/DigitalSmile/goldberry) met while building the game. House rule: the game does **not** work around them. Each one is filed here to be fixed upstream, and the gwent call site stays written against the intended Goldberry API.
 
-Version in use: `dev.goldberry:*:2026.2-20261006.124047-8` (build 8 of `2026.2-SNAPSHOT`, pinned in `gradle.properties`, [ADR 0062](adr/0062-goldberry-build-8.md)) from Central snapshots ([ADR 0005](adr/0005-goldberry-dependency-and-media-probe.md), [ADR 0026](adr/0026-pinned-goldberry-build.md)).
+Version in use: `dev.goldberry:*:2026.2-20261008.160943-9` (build 9 of `2026.2-SNAPSHOT`, pinned in `gradle.properties`, [ADR 0108](adr/0108-goldberry-build-9.md)) from Central snapshots ([ADR 0005](adr/0005-goldberry-dependency-and-media-probe.md), [ADR 0026](adr/0026-pinned-goldberry-build.md)).
 
 | Id | Module | Summary | Needed by | Priority | State |
 |---|---|---|---|---|---|
@@ -24,19 +24,19 @@ Version in use: `dev.goldberry:*:2026.2-20261006.124047-8` (build 8 of `2026.2-S
 | GB-016 | goldberry (layout) | In an absolutely positioned box sized by `max-width`, a wrapped `Text` keeps one line's height, so the next child is drawn over its second line | every HUD panel of the match screen (M3 slice 4) | Medium | Fixed in `2026.2-20261006.124047-8` |
 | GB-017 | goldberry-gpu | No way to ask which sample counts a format supports | 4× MSAA on the board (M3, ADR 0051), `--msaa` by hand meanwhile | Low | Fixed in `2026.2-20261006.124047-8` |
 | GB-018 | goldberry-gpu | A pass binds one sampler for all of a shader's textures | cards receiving shadows: the face array (trilinear) and the shadow map (comparison) in one shader (M3, ADR 0052) | Medium | Fixed in `2026.2-20261006.124047-8` |
-| GB-019 | goldberry-gpu | `VideoLayer` draws into a whole texture only, not a layer of an array | premium cards' video slots on the board (M6, ADR 0072) | Low | Open |
-| GB-020 | goldberry-media | No public way to turn a decoded `Picture` into the GPU's `VideoImage` | premium cards on the board (M6, ADR 0072) | Low | Open |
-| GB-021 | goldberry-widgets | `Text` has one style: no styled runs (spans) inside a paragraph | the inspect view's card text, keywords in gold mid-sentence (ADR 0079) | Medium | Open |
-| GB-022 | goldberry-core | Accelerators fire on key auto-repeat, and a binding cannot tell or refuse it | the game's keys: Esc toggles the match menu, G a graveyard (ADR 0087) | Low | Open |
-| GB-023 | goldberry-core | An absolute child is placed against its containing block's content box, not its padding box as documented | the close cross in a panel's upper right corner (ADR 0088) | Low | Open |
-| GB-024 | goldberry-core (css) | No nine-slice: there is no `border-image`, so a box cannot be skinned from a sprite with fixed corners and stretched edges | the UI sprite kit: panels, buttons, fields, tabs, tooltips, banners (design system 11, "9-slice panels") | Medium | Open |
-| GB-025 | goldberry-core (css) | `background-image` takes gradients only: no `url()` layer, `background-size` or `background-repeat` | a tiled leather grain and cloth weave on the panels and banners | Low | Open |
-| GB-026 | goldberry-widgets | An `image` shows a whole picture: it has no source rectangle, so sprites cannot be read from one sheet | the UI sprite kit's sheet and the Characters' portraits as atlases | Low | Open |
-| GB-027 | goldberry-gpu | No block-compressed texture formats (BC1, BC3, BC5, BC7, ASTC) | the boards' 2K texture sets (design system 2.4) | Medium | Open |
-| GB-028 | goldberry-gpu | No sRGB texture formats | the boards' and props' colour textures and their mips | Low | Open |
-| GB-029 | goldberry-gpu | No cube map textures | a board's environment cubemap for metal and foil (design system 2.3, 4) | Medium | Open |
-| GB-030 | goldberry-gpu | No 3D textures | a board's 32³ colour-grading LUT (design system 4) | Low | Open |
-| GB-031 | goldberry-gpu | A sampler has no anisotropic filtering | the boards' ground and the far rows' cards, seen at a slant (design system 4) | Low | Open |
+| GB-019 | goldberry-gpu | `VideoLayer` draws into a whole texture only, not a layer of an array | premium cards' video slots on the board (M6, ADR 0072) | Low | Fixed in `2026.2-20261008.160943-9` |
+| GB-020 | goldberry-media | No public way to turn a decoded `Picture` into the GPU's `VideoImage` | premium cards on the board (M6, ADR 0072) | Low | Fixed in `2026.2-20261008.160943-9` |
+| GB-021 | goldberry-widgets | `Text` has one style: no styled runs (spans) inside a paragraph | the inspect view's card text, keywords in gold mid-sentence (ADR 0079) | Medium | Fixed in `2026.2-20261008.160943-9` |
+| GB-022 | goldberry-core | Accelerators fire on key auto-repeat, and a binding cannot tell or refuse it | the game's keys: Esc toggles the match menu, G a graveyard (ADR 0087) | Low | Fixed in `2026.2-20261008.160943-9` |
+| GB-023 | goldberry-core | An absolute child is placed against its containing block's content box, not its padding box as documented | the close cross in a panel's upper right corner (ADR 0088) | Low | Fixed in `2026.2-20261008.160943-9` |
+| GB-024 | goldberry-core (css) | No nine-slice: there is no `border-image`, so a box cannot be skinned from a sprite with fixed corners and stretched edges | the UI sprite kit: panels, buttons, fields, tabs, tooltips, banners (design system 11, "9-slice panels") | Medium | Fixed in `2026.2-20261008.160943-9` |
+| GB-025 | goldberry-core (css) | `background-image` takes gradients only: no `url()` layer, `background-size` or `background-repeat` | a tiled leather grain and cloth weave on the panels and banners | Low | Fixed in `2026.2-20261008.160943-9` |
+| GB-026 | goldberry-widgets | An `image` shows a whole picture: it has no source rectangle, so sprites cannot be read from one sheet | the UI sprite kit's sheet and the Characters' portraits as atlases | Low | Fixed in `2026.2-20261008.160943-9` |
+| GB-027 | goldberry-gpu | No block-compressed texture formats (BC1, BC3, BC5, BC7, ASTC) | the boards' 2K texture sets (design system 2.4) | Medium | Fixed in `2026.2-20261008.160943-9` |
+| GB-028 | goldberry-gpu | No sRGB texture formats | the boards' and props' colour textures and their mips | Low | Fixed in `2026.2-20261008.160943-9` |
+| GB-029 | goldberry-gpu | No cube map textures | a board's environment cubemap for metal and foil (design system 2.3, 4) | Medium | Fixed in `2026.2-20261008.160943-9` |
+| GB-030 | goldberry-gpu | No 3D textures | a board's 32³ colour-grading LUT (design system 4) | Low | Fixed in `2026.2-20261008.160943-9` |
+| GB-031 | goldberry-gpu | A sampler has no anisotropic filtering | the boards' ground and the far rows' cards, seen at a slant (design system 4) | Low | Fixed in `2026.2-20261008.160943-9` |
 
 ## GB-001: `MediaProbe` reports no frame rate or frame count
 

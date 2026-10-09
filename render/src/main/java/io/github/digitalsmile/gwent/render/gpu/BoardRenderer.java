@@ -25,7 +25,7 @@ import dev.goldberry.gpu.TextureUsage;
 import dev.goldberry.gpu.VertexAttribute;
 import dev.goldberry.gpu.VertexBufferLayout;
 import dev.goldberry.gpu.VertexFormat;
-import dev.goldberry.gpu.video.VideoImage;
+import dev.goldberry.media.picture.Picture;
 import dev.goldberry.gpu.view.Canvas3d;
 import dev.goldberry.gpu.view.Canvas3dRenderer;
 import dev.goldberry.gpu.view.Canvas3dTarget;
@@ -329,7 +329,7 @@ public final class BoardRenderer implements Canvas3dRenderer {
                 .orElse(NO_SIGNS);
         signPass.prepare(shown);
         var seconds = target.seconds();
-        var shownVideos = quality.videos() == 0 ? Map.<Long, VideoImage>of()
+        var shownVideos = quality.videos() == 0 ? Map.<Long, Picture>of()
                 : videoProvider.pictures(VideoWishes.of(instances, view.eye()), quality.videos(), seconds);
         videos.update(frame, shownVideos, seconds);
         for (var instance : instances) {
@@ -421,11 +421,8 @@ public final class BoardRenderer implements Canvas3dRenderer {
                 pass.bindPipeline(cardPipeline);
                 pass.bindVertexBuffer(0, mesh);
                 pass.bindVertexBuffer(1, buffer);
-                var bindings = new ArrayList<SamplerBinding>(2 + VideoSlots.MAX);
-                bindings.add(new SamplerBinding(faces.texture(), faces.sampler()));
-                bindings.add(new SamplerBinding(shadowMap, shadowSampler));
-                bindings.addAll(videos.bindings());
-                pass.bindFragmentSamplers(bindings);
+                pass.bindFragmentSamplers(List.of(new SamplerBinding(faces.texture(), faces.sampler()),
+                        new SamplerBinding(shadowMap, shadowSampler), videos.binding()));
                 pass.pushVertexUniforms(0, viewProjection);
                 pass.pushFragmentUniforms(0, concat(light, numbers));
                 pass.draw(CardMesh.VERTICES, instances.size(), 0, 0);

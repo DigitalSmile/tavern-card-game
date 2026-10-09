@@ -7,8 +7,8 @@
 // than 1 into the HDR scene, for the bloom (ADR 0060).
 // Opaque, so premultiplied too. Cards cast the key light's shadows and receive them (ADR 0062): the
 // faces are read trilinearly and the shadow map through a comparison sampler, each slot its own.
-// A premium card's moving art (ADR 0072): its video's slot under the overlay (the face without its
-// art), faded in over the still; its border is foil (ADR 0073).
+// A premium card's moving art (ADR 0072): its video's slot, a layer of the video array (ADR 0108),
+// under the overlay (the face without its art), faded in over the still; its border is foil (ADR 0073).
 //
 // SDL_GPU's bindings: a fragment shader's textures and samplers are (t[n], space2) and (s[n], space2),
 // combined in SPIR-V, and its uniform buffers (b[n], space3).
@@ -31,21 +31,10 @@ COMBINED SamplerComparisonState shadowSampler : register(s1, space2);
 
 #include "shadow.hlsli"
 
-// The premium cards' video slots (VideoSlots.MAX), each read trilinearly from its mip chain.
-#define VIDEO(n) COMBINED Texture2D<float4> video##n : register(t##n, space2); \
-    COMBINED SamplerState videoSampler##n : register(s##n, space2);
-VIDEO(2)
-VIDEO(3)
-VIDEO(4)
-VIDEO(5)
-VIDEO(6)
-VIDEO(7)
-VIDEO(8)
-VIDEO(9)
-VIDEO(10)
-VIDEO(11)
-VIDEO(12)
-VIDEO(13)
+// The premium cards' video slots: the layers of one array (VideoSlots), each read trilinearly from
+// its mip chain (ADR 0108).
+COMBINED Texture2DArray<float4> videos : register(t2, space2);
+COMBINED SamplerState videoSampler : register(s2, space2);
 
 cbuffer Light : register(b0, space3)
 {
@@ -172,28 +161,10 @@ float3 composed(float3 albedo, float2 uv, float layer, Gradients g)
     return albedo * (1.0 - texel.a) + texel.rgb;
 }
 
-#define VIDEO_CASE(slot, n) case slot: texel = video##n.SampleGrad(videoSampler##n, uv, g.dx, g.dy); break;
-
 // What video slot `slot` shows at `uv`: the art, full bleed, as the static art is.
 float3 videoArt(int slot, float2 uv, Gradients g)
 {
-    float4 texel = float4(0.0, 0.0, 0.0, 1.0);
-    switch (slot)
-    {
-        VIDEO_CASE(0, 2)
-        VIDEO_CASE(1, 3)
-        VIDEO_CASE(2, 4)
-        VIDEO_CASE(3, 5)
-        VIDEO_CASE(4, 6)
-        VIDEO_CASE(5, 7)
-        VIDEO_CASE(6, 8)
-        VIDEO_CASE(7, 9)
-        VIDEO_CASE(8, 10)
-        VIDEO_CASE(9, 11)
-        VIDEO_CASE(10, 12)
-        VIDEO_CASE(11, 13)
-        default: break;
-    }
+    float4 texel = videos.SampleGrad(videoSampler, float3(uv, slot), g.dx, g.dy);
     return texel.rgb;
 }
 

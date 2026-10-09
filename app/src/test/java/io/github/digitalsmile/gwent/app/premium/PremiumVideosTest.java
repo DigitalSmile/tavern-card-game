@@ -27,7 +27,7 @@ class PremiumVideosTest {
             var decoder = new FakeDecoder();
             made.add(decoder);
             return decoder;
-        }, Pictures::image, cap);
+        }, cap);
         return new PremiumVideos(key -> VideoKey.cardId(key) == 99 ? Optional.empty()
                 : Optional.of(Path.of(VideoKey.cardId(key) + ".webm")), true, pool,
                 new InspectVideo(cardId -> {

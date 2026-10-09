@@ -1,6 +1,7 @@
 package io.github.digitalsmile.gwent.app.keys;
 
 import dev.goldberry.Host;
+import dev.goldberry.input.key.Repeat;
 import dev.goldberry.input.key.Shortcut;
 
 import java.lang.ref.WeakReference;
@@ -40,14 +41,16 @@ public final class KeyBindings {
     }
 
     /// New bindings on `host`'s window, owning the keys they bind. They hold the host weakly: they are
-    /// its value in a weak map, which a strong reference back would keep forever.
+    /// its value in a weak map, which a strong reference back would keep forever. Every key is a
+    /// command or a toggle, so a key held down fires once: its auto-repeats are ignored (GB-022
+    /// fixed, ADR 0108).
     private static KeyBindings on(Host host) {
         var owner = new Object();
         var window = new WeakReference<>(host);
         return new KeyBindings((shortcut, action) -> {
             var found = window.get();
             if (found != null) {
-                found.shortcut(shortcut, action, owner);
+                found.shortcut(shortcut, action, owner, Repeat.IGNORE);
             }
         });
     }

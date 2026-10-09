@@ -37,12 +37,16 @@ public final class FaceTextures implements AutoCloseable {
         this(device, LAYERS);
     }
 
+    /// Anisotropic filtering of the far rows' faces, seen at a slant (design system 4, GB-031 fixed,
+    /// ADR 0108).
+    static final float ANISOTROPY = 8;
+
     public FaceTextures(GpuDevice device, int count) {
         Objects.requireNonNull(device, "device");
         var spec = TextureSpec.array(TextureFormat.B8G8R8A8_UNORM, FaceImage.WIDTH, FaceImage.HEIGHT, count,
                 EnumSet.of(TextureUsage.SAMPLER)).withMipLevels(FaceImage.LEVELS);
         texture = device.createTexture(spec);
-        sampler = device.createSampler(SamplerSpec.trilinear());
+        sampler = device.createSampler(SamplerSpec.trilinear().withAnisotropy(ANISOTROPY));
         layers = new FaceLayers(count);
     }
 

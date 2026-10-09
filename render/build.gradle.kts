@@ -24,6 +24,8 @@ val nativesTarget: String = run {
 dependencies {
     api(platform("dev.goldberry:goldberry-bom:$goldberryVersion"))
     api("dev.goldberry:goldberry-gpu")
+    // The video slots convert a decoded picture into a layer of their array (ADR 0108).
+    api("dev.goldberry:goldberry-media")
     // The colour tokens (ADR 0042) are JSON.
     implementation(project(":json"))
     testRuntimeOnly("dev.goldberry:goldberry-natives::$nativesTarget")

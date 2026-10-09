@@ -1,9 +1,10 @@
 package io.github.digitalsmile.gwent.render.gpu;
 
 import dev.goldberry.gpu.offscreen.OffscreenGpu;
-import dev.goldberry.gpu.video.ColorMatrix;
-import dev.goldberry.gpu.video.PlaneLayout;
-import dev.goldberry.gpu.video.VideoImage;
+import dev.goldberry.media.codec.PixelFormat;
+import dev.goldberry.media.codec.VideoFrame;
+import dev.goldberry.media.picture.Picture;
+import dev.goldberry.media.picture.VideoPlanes;
 import dev.goldberry.gpu.view.Canvas3d;
 import dev.goldberry.image.Image;
 import dev.goldberry.offscreen.Offscreen;
@@ -180,12 +181,12 @@ class BoardRendererGpuTest {
     }
 
     /// A flat blue I420 picture, BT.601 limited range.
-    private static VideoImage blueI420() {
+    private static Picture blueI420() {
         int width = 16;
         int height = 16;
-        return new VideoImage.Planes(PlaneLayout.I420, width, height,
+        return new VideoPlanes(PixelFormat.I420, width, height,
                 List.of(flat(width * height, 41), flat(width * height / 4, 240), flat(width * height / 4, 110)),
-                List.of(width, width / 2, width / 2), ColorMatrix.BT601, false);
+                List.of(width, width / 2, width / 2), VideoFrame.ColorMatrix.BT601, false, 0);
     }
 
     private static ByteBuffer flat(int bytes, int value) {

@@ -1,8 +1,8 @@
 package io.github.digitalsmile.gwent.app.premium;
 
-import dev.goldberry.gpu.video.PlaneLayout;
-import dev.goldberry.gpu.video.VideoImage;
+import dev.goldberry.media.codec.PixelFormat;
 import dev.goldberry.media.picture.Picture;
+import dev.goldberry.media.picture.VideoPlanes;
 import io.github.digitalsmile.gwent.app.card.face.FaceAssets;
 import org.junit.jupiter.api.Test;
 
@@ -26,10 +26,10 @@ class PlayerDecoderTest {
         try (var decoder = new PlayerDecoder()) {
             decoder.open(stream.get());
             var first = await(decoder, Optional.empty());
-            var image = assertInstanceOf(VideoImage.Planes.class, Pictures.image(first));
-            assertEquals(PlaneLayout.I420, image.layout());
-            assertEquals(270, image.width());
-            assertEquals(388, image.height());
+            var planes = assertInstanceOf(VideoPlanes.class, first);
+            assertEquals(PixelFormat.I420, planes.format());
+            assertEquals(270, planes.width());
+            assertEquals(388, planes.height());
             var later = await(decoder, Optional.of(first));
             assertTrue(later.ptsNanos() > first.ptsNanos(), "it plays on");
             decoder.pause();
