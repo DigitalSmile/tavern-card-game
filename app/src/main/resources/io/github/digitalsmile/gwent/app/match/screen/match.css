@@ -6,8 +6,10 @@
 #match,
 #match-stage,
 #match-canvas,
+#match-rows,
 #match-labels,
-#match-signs {
+#match-signs,
+#match-coin {
   width: 100%;
   height: 100%;
   flex-grow: 1;
@@ -17,8 +19,10 @@
   position: relative;
 }
 
+#match-rows,
 #match-labels,
-#match-signs {
+#match-signs,
+#match-coin {
   position: absolute;
   top: 0;
   left: 0;
@@ -39,10 +43,6 @@
   color: #F4DB7E;
 }
 
-.match-message {
-  color: #F71412;
-}
-
 #match-info {
   top: 62px;
   left: 16px;
@@ -56,24 +56,24 @@
   color: #C7C7C7;
 }
 
-#match-actions {
+/* Why the last click did nothing (ADR 0125): large, red, centred at the bottom over the hand, just
+   above the hint's line, on a dark plate that keeps it readable over the cards. There is no command
+   panel. */
+#match-message {
   position: absolute;
-  right: 110px;
-  bottom: 180px;
-  max-width: 300px;
-  padding: 12px;
-  gap: 8px;
-  color: #E0E0E0;
+  left: 0;
+  bottom: 44px;
+  width: 100%;
+  justify-content: center;
 }
 
-.match-options {
-  gap: 4px;
-}
-
-.match-buttons {
-  gap: 8px;
-  /* A long command (a leader ability's name in Russian) goes to the next line, not past the panel. */
-  flex-wrap: wrap;
+.match-message {
+  color: #F71412;
+  font-size: 24px;
+  font-weight: bold;
+  padding: 6px 18px;
+  border-radius: 6px;
+  background-color: rgba(10, 8, 7, 0.78);
 }
 
 #match-result {

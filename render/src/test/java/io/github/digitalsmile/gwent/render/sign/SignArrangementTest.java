@@ -15,6 +15,7 @@ import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// Where the signs stand and how they look: the right column at the design system's 1080p places
@@ -233,5 +234,14 @@ class SignArrangementTest {
         assertEquals(2.1f, left.z(), 1e-5, "the bottom half a digit nearer the viewer");
         assertEquals(sheet.glyph(1).box(), out.getFirst().glyph());
         assertEquals(sheet.glyph(9).box(), out.getLast().glyph());
+    }
+
+    @Test
+    void theCoinIsClickedOnItsFaceAndItsRimButNotOffIt() {
+        var coin = SignArrangement.coinAt();
+        assertTrue(SignArrangement.onCoin(coin), "its centre");
+        assertTrue(SignArrangement.onCoin(coin.plus(new Vec3(SignArrangement.COIN * 1.2f, 0, 0))), "its rim");
+        assertFalse(SignArrangement.onCoin(coin.plus(new Vec3(0, 0, SignArrangement.COIN * 2))), "beside it");
+        assertFalse(SignArrangement.onCoin(new Vec3(0, 0, 0)), "the board's middle");
     }
 }

@@ -11,14 +11,15 @@ import java.util.Objects;
 /// @param title    what it is about: `Mulligan`, `Vilgefortz: choose a target`
 /// @param prompt   what to do
 /// @param cards    the cards, in order
-/// @param commands the buttons under them: Done, Skip
+/// @param commands the buttons under them: Done, Skip, Yes and No
 public record Pick(Kind kind, String title, String prompt, List<PickCard> cards, List<Command> commands) {
 
     /// Why the picker is up.
     public enum Kind {
         /// The round's mulligan: the hand, each card swapped by a press.
         MULLIGAN,
-        /// A choice whose options are not on the table: cards in a deck or graveyard, Create offers.
+        /// A choice whose options are not on the table: cards in a deck or graveyard, Create offers,
+        /// yes/no (no cards then, ADR 0125).
         CHOICE
     }
 

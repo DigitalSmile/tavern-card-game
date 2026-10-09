@@ -25,9 +25,9 @@ import java.util.function.Function;
 /// The card picker (ADR 0057; design system 9.2, "Mulligan" and "Choice popup"): on a scrim that
 /// dims the board and stops the pointer, the title and what to do, the cards in rows of
 /// [#PER_ROW], each its artwork face with its numbers now (the inspect view's portrait) and its
-/// name, pressed to pick it; under them the commands (Done, Skip) and a button that hides the
-/// picker to look at the board. Hidden, only a button to bring it back stays, by the menu. Placed
-/// by `match.css`.
+/// name, pressed to pick it; under them the commands (Done, Skip, or Yes and No of a question with
+/// no cards) and a button that hides the picker to look at the board. Hidden, only a button to
+/// bring it back stays, by the menu. Placed by `match.css`.
 public final class PickView {
 
     public static final String SCRIM = "pick-scrim";
@@ -61,7 +61,10 @@ public final class PickView {
             }
             rows.add(new Row(row, Attributes.NONE.classes("pick-row")));
         }
-        lines.add(new Column(rows, Attributes.NONE.id(CARDS)));
+        // A yes/no question has no cards, only its answers (ADR 0125).
+        if (!rows.isEmpty()) {
+            lines.add(new Column(rows, Attributes.NONE.id(CARDS)));
+        }
         var buttons = new ArrayList<Widget>();
         for (var command : pick.commands()) {
             buttons.add(new Button(command.label(), () -> submit.accept(command.action())));

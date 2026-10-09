@@ -9,22 +9,20 @@ import dev.goldberry.widgets.text.Text;
 import io.github.digitalsmile.gwent.app.board.HudPanel;
 import io.github.digitalsmile.gwent.app.i18n.Msg;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
-import io.github.digitalsmile.gwent.app.match.hud.Command;
 import io.github.digitalsmile.gwent.app.match.hud.MatchResult;
 import io.github.digitalsmile.gwent.app.match.hud.MatchStatus;
-import io.github.digitalsmile.gwent.rules.action.Action;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Consumer;
 
 /// The match screen's widgets (ADR 0043, ADR 0046), each part placed by `match.css`. Scores, crowns,
 /// the coin, counts and plaques are drawn on the board by the overlay (`SignPainter`), not here.
 ///
 /// - top left, text that lets the pointer through: the round and the prompt;
 /// - left edge, text: the latest log lines (the history strip's place, design system 9.2);
-/// - right side, lower, a [HudPanel]: why the last click did nothing, the commands (Done, Pass,
-///   End turn, the leader ability) and the choice panel, one button per option;
+/// - bottom middle, large red text: why the last click did nothing (ADR 0125). There is no command
+///   panel: a row is chosen by clicking it, the coin ends the turn, skips and passes (`TurnCoin`),
+///   the leader card uses its ability, and yes/no is asked on the card picker;
 /// - once the match is over and its last action shown, a scrim over everything with the result
 ///   banner: the verdict on the side's cloth, the rounds' scores, and a new match.
 public final class MatchHud {
@@ -32,7 +30,7 @@ public final class MatchHud {
     public static final String INFO = "match-info";
     public static final String HINT = "match-hint";
     public static final String LOG = "match-log";
-    public static final String ACTIONS = "match-actions";
+    public static final String MESSAGE = "match-message";
     public static final String RESULT = "match-result";
     public static final String BANNER = "match-banner";
     public static final String NEW_MATCH = "match-new";
@@ -43,12 +41,11 @@ public final class MatchHud {
     }
 
     /// @param texts    the current language's texts (ADR 0048)
-    /// @param submit   what a command or option button does with its action
     /// @param newMatch what the result screen's button does
     /// @param playing  whether an action is being shown: the result waits for it to end
-    /// @param picking  whether the card picker is up (ADR 0057): it has the commands and options then
-    public static List<Widget> of(MatchStatus status, Texts texts, Consumer<Action> submit, Runnable newMatch,
-                                  boolean playing, boolean picking) {
+    /// @param picking  whether the card picker is up (ADR 0057): it covers the message
+    public static List<Widget> of(MatchStatus status, Texts texts, Runnable newMatch, boolean playing,
+                                  boolean picking) {
         var widgets = new ArrayList<Widget>();
         widgets.add(new Column(List.of(
                 new Text(texts.get(Msg.ROUND, status.round()), Attributes.NONE.classes("match-title")),
@@ -59,18 +56,11 @@ public final class MatchHud {
         widgets.add(new Column(status.log().stream().<Widget>map(Text::new).toList(),
                 Attributes.NONE.id(LOG).classes("match-text")));
         // The hovered card is told by the card itself: its name above it, its ability below (ADR 0123,
-        // ADR 0124).
-        var panel = new ArrayList<Widget>();
-        status.message().ifPresent(message -> panel.add(new Text(message, Attributes.NONE.classes("match-message"))));
-        status.question().ifPresent(question -> panel.add(new Text(question, Attributes.NONE.classes("match-title"))));
-        if (!status.options().isEmpty()) {
-            panel.add(new Column(buttons(status.options(), submit), Attributes.NONE.classes("match-options")));
-        }
-        if (!status.commands().isEmpty()) {
-            panel.add(new Row(buttons(status.commands(), submit), Attributes.NONE.classes("match-buttons")));
-        }
-        if (!panel.isEmpty() && !picking) {
-            widgets.add(new HudPanel(panel, Attributes.NONE.id(ACTIONS)));
+        // ADR 0124). Why a click did nothing stands centred at the bottom, large (ADR 0125).
+        if (!picking) {
+            status.message().ifPresent(message -> widgets.add(new Row(
+                    List.of(new Text(message, Attributes.NONE.classes("match-message"))),
+                    Attributes.NONE.id(MESSAGE))));
         }
         if (!playing) {
             status.result().ifPresent(result -> widgets.add(result(result, texts, newMatch)));
@@ -109,11 +99,5 @@ public final class MatchHud {
             case DEFEAT -> "result-defeat";
             case DRAW -> "result-draw";
         };
-    }
-
-    private static List<Widget> buttons(List<Command> commands, Consumer<Action> submit) {
-        return commands.stream()
-                .<Widget>map(command -> new Button(command.label(), () -> submit.accept(command.action())))
-                .toList();
     }
 }

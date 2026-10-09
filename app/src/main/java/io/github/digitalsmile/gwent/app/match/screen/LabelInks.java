@@ -12,12 +12,14 @@ import io.github.digitalsmile.gwent.render.token.ColorTokens;
 /// @param disc    the disc behind a number (`ink-900`, translucent)
 /// @param counter charges and cooldowns (`counter`, ADR 0046)
 /// @param shield  the Shield status's ward (`shield`, ADR 0055)
-public record LabelInks(int power, int boosted, int damaged, int armor, int disc, int counter, int shield) {
+/// @param target  the outline of a row a row question lets the player click (`target-valid`, ADR 0125)
+public record LabelInks(int power, int boosted, int damaged, int armor, int disc, int counter, int shield,
+                        int target) {
 
     public static LabelInks of(ColorTokens tokens) {
         return new LabelInks(opaque(tokens, "digit"), opaque(tokens, "boost"), opaque(tokens, "damage"),
                 opaque(tokens, "armor"), 0xD0000000 | rgb(tokens, "ink-900"), opaque(tokens, "counter"),
-                opaque(tokens, "shield"));
+                opaque(tokens, "shield"), opaque(tokens, "target-valid"));
     }
 
     /// The ink of a power `delta` above (positive) or below (negative) the printed value.

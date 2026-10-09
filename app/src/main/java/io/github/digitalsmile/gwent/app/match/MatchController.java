@@ -23,6 +23,7 @@ import io.github.digitalsmile.gwent.app.match.pick.Picks;
 import io.github.digitalsmile.gwent.app.match.table.MatchBoards;
 import io.github.digitalsmile.gwent.app.match.view.MatchProjection;
 import io.github.digitalsmile.gwent.app.match.view.TableSide;
+import io.github.digitalsmile.gwent.render.board.Lane;
 import io.github.digitalsmile.gwent.render.board.art.TableBoards;
 import io.github.digitalsmile.gwent.render.card.CardLook;
 import io.github.digitalsmile.gwent.rules.action.Action;
@@ -156,6 +157,15 @@ public final class MatchController {
             return Set.of();
         }
         return BoardInput.marks(session.snapshot(), MatchSession.HUMAN, legal, selected);
+    }
+
+    /// The rows a click answers the pending row question with (ADR 0125); none unless the human is to
+    /// act.
+    public Set<Lane> rows() {
+        if (!session.humanToAct()) {
+            return Set.of();
+        }
+        return BoardInput.rows(session.snapshot(), MatchSession.HUMAN, legal);
     }
 
     public MatchStatus status() {

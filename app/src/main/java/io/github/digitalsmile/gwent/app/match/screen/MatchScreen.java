@@ -34,6 +34,7 @@ import io.github.digitalsmile.gwent.app.match.browse.CardFilter;
 import io.github.digitalsmile.gwent.app.match.hold.PassHold;
 import io.github.digitalsmile.gwent.app.match.hud.Command;
 import io.github.digitalsmile.gwent.app.match.hud.MatchStatus;
+import io.github.digitalsmile.gwent.app.match.hud.TurnCoin;
 import io.github.digitalsmile.gwent.app.match.input.Target;
 import io.github.digitalsmile.gwent.app.match.menu.MatchMenu;
 import io.github.digitalsmile.gwent.app.match.overlay.Announcements;
@@ -67,10 +68,9 @@ import io.github.digitalsmile.gwent.render.scene.Gap;
 import io.github.digitalsmile.gwent.render.scene.Motion;
 import io.github.digitalsmile.gwent.render.scene.PileStack;
 import io.github.digitalsmile.gwent.render.scene.Placement;
+import io.github.digitalsmile.gwent.render.sign.SignArrangement;
 import io.github.digitalsmile.gwent.render.video.VideoProvider;
 import io.github.digitalsmile.gwent.rules.action.Action;
-import io.github.digitalsmile.gwent.rules.action.Action.EndMulligan;
-import io.github.digitalsmile.gwent.rules.action.Action.EndTurn;
 import io.github.digitalsmile.gwent.rules.action.Action.Pass;
 import io.github.digitalsmile.gwent.rules.action.Action.UseLeader;
 import io.github.digitalsmile.gwent.rules.replay.Replay;
@@ -95,6 +95,11 @@ import java.util.function.Predicate;
 /// signs ([SignPainter]: scores, crowns, the coin, counts, plaques, banners) and the HUD
 /// ([MatchHud]) over it, and a [SceneInput] around all of them that turns the pointer the widgets
 /// leave alone into clicks on cards and rows.
+///
+/// There is no command panel (ADR 0125): a row question is answered by clicking a row, the ones it
+/// accepts outlined ([RowMarks]); the coin is the turn button ([TurnCoin], its caption
+/// [CoinCaption]): a click submits Done, End turn or Skip, as Enter does, and a press held on it
+/// passes, as Space held does.
 ///
 /// Every action is played as its [Presenter] timeline: each keyframe at its time (the host's
 /// timers, on the UI thread), the input locked until the timeline's blocking time, the HUD and the
@@ -151,6 +156,9 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
     public static final String CANVAS = "match-canvas";
     public static final String LABELS = "match-labels";
     public static final String SIGNS = "match-signs";
+    /// The outlines of the rows a row question accepts, and the coin's caption (ADR 0125).
+    public static final String ROWS = "match-rows";
+    public static final String COIN = "match-coin";
     /// How far a press must move, in pixels, before it is a drag rather than a click.
     public static final float DRAG_THRESHOLD = 6;
     /// Half a millisecond, in seconds: the host's timers run on whole milliseconds.
@@ -234,6 +242,11 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
         private OptionalInt pressed = OptionalInt.empty();
         private boolean dragging;
         private boolean afterDrag;
+        /// The row under the pointer and whether the pointer is on the coin (ADR 0125); whether the
+        /// press being held began on the coin.
+        private Optional<Lane> rowHovered = Optional.empty();
+        private boolean coinHovered;
+        private boolean coinPressed;
         private Settings settings;
         private boolean menuOpen;
         private boolean conceding;
@@ -313,11 +326,18 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
                     .depth(renderer.canvasDepth())
                     .withAttributes(Attributes.NONE.id(CANVAS)));
             var labels = new CardLabels(() -> scene, () -> covered ? Map.of() : views, widget().inks(), this::numbers);
+            var rows = new RowMarks(() -> scene.camera(), () -> covered || busy() ? Set.of() : controller.rows(),
+                    () -> rowHovered, widget().inks().target());
+            layers.add(new Canvas(rows, null, Attributes.NONE.id(ROWS), _ -> true));
             layers.add(new Canvas(labels, null, Attributes.NONE.id(LABELS), _ -> true));
             var signs = new SignPainter(() -> views, () -> board, () -> announcements.at(seconds()),
                     widget().signs(), MatchSession.HUMAN, this::texts);
             layers.add(new Canvas(signs, null, Attributes.NONE.id(SIGNS), _ -> true));
-            layers.addAll(MatchHud.of(status, texts(), this::command, this::restart, busy(), pickUp && !pickHidden));
+            var caption = new CoinCaption(() -> scene.camera(),
+                    () -> covered || busy() ? List.of() : TurnCoin.caption(status.commands(), texts()),
+                    () -> coinHovered, CoinCaption.Inks.DEFAULT);
+            layers.add(new Canvas(caption, null, Attributes.NONE.id(COIN), _ -> true));
+            layers.addAll(MatchHud.of(status, texts(), this::restart, busy(), pickUp && !pickHidden));
             var shown = new ArrayList<PickCard>();
             var history = controller.history();
             history.forEach(entry -> shown.add(entry.card()));
@@ -557,13 +577,14 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
             return true;
         }
 
-        /// Enter: a new match on the result screen; else Done or End turn, whichever is offered.
+        /// Enter: a new match on the result screen; else what a click on the coin does: Done, End turn
+        /// or Skip, whichever is offered (ADR 0125).
         private boolean confirm() {
             if (!busy() && status.result().isPresent()) {
                 restart();
                 return true;
             }
-            return submitCommand(action -> action instanceof EndMulligan || action instanceof EndTurn);
+            return submitCommand(TurnCoin::clicks);
         }
 
         /// Submits the first command offered now, the picker's first, whose action `wanted` accepts;
@@ -668,6 +689,27 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
             if (!dragging) {
                 scene.gap(heldGap(point));
             }
+            var surface = scene.surface(point.fx(), point.fy(), point.aspect());
+            boolean onCoin = surface.map(SignArrangement::onCoin).orElse(false);
+            var row = key.isPresent() ? lane(key.getAsInt()) : surface.flatMap(BoardLayout::laneAt);
+            if (onCoin != coinHovered || !row.equals(rowHovered)) {
+                setState(() -> {
+                    coinHovered = onCoin;
+                    rowHovered = row;
+                });
+            }
+        }
+
+        /// The row card `key` lies on, if it lies on one.
+        private Optional<Lane> lane(int key) {
+            return scene.cards().stream().filter(card -> card.key() == key).findFirst()
+                    .flatMap(card -> card.placement() instanceof Placement.InLane(var lane) && lane.isRow()
+                            ? Optional.of(lane) : Optional.empty());
+        }
+
+        /// Whether `point` is on the coin, the turn button (ADR 0125).
+        private boolean onCoin(ScenePoint point) {
+            return scene.surface(point.fx(), point.fy(), point.aspect()).map(SignArrangement::onCoin).orElse(false);
         }
 
         /// Where the unit picked up by a click would land if the row under `point` were clicked: the
@@ -723,6 +765,12 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
             if (button != PointerEvent.Button.PRIMARY || busy()) {
                 return;
             }
+            // A press held on the coin passes, as Space held does (ADR 0125).
+            if (onCoin(point)) {
+                coinPressed = true;
+                holdPass();
+                return;
+            }
             scene.pick(point.fx(), point.fy(), point.aspect())
                     .filter(card -> card.placement().equals(Placement.in(Lane.PLAYER_HAND)))
                     .ifPresent(card -> pressed = OptionalInt.of(card.key()));
@@ -765,6 +813,10 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
             // held is put back (ADR 0122); else the card under the pointer is shown whole.
             if (button == PointerEvent.Button.SECONDARY && putBackHeld()) {
                 return;
+            }
+            if (coinPressed) {
+                coinPressed = false;
+                letGoOfPass();
             }
             if (button == PointerEvent.Button.SECONDARY && !dragging) {
                 var card = scene.pick(point.fx(), point.fy(), point.aspect());
@@ -818,6 +870,10 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
                 return;
             }
             if (busy()) {
+                return;
+            }
+            if (button == PointerEvent.Button.PRIMARY && onCoin(point)) {
+                submitCommand(TurnCoin::clicks);
                 return;
             }
             var graveyard = button == PointerEvent.Button.PRIMARY ? graveyardAt(point) : Optional.<TableSide>empty();

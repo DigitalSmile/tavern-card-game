@@ -1,0 +1,87 @@
+package io.github.digitalsmile.gwent.app.match.screen;
+
+import dev.goldberry.paint.CanvasStyle;
+import dev.goldberry.paint.Frame;
+import dev.goldberry.paint.Path;
+import dev.goldberry.paint.StyledPainter;
+import dev.goldberry.paint.stroke.Stroke;
+import dev.goldberry.render.model.LogicalSize;
+import dev.goldberry.text.font.Font;
+import io.github.digitalsmile.gwent.render.camera.Camera;
+import io.github.digitalsmile.gwent.render.math.Vec3;
+import io.github.digitalsmile.gwent.render.sign.SignArrangement;
+
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
+
+/// What the coin does now (ADR 0125), written on a small plate just right of it, where the table
+/// is bare (the crowns lie above and below it): a click's command (Done, End turn, Skip) and "Hold to
+/// pass", a line each. Under the pointer the plate's edge and its ink brighten. Painted over the
+/// scene on a Goldberry `canvas` that handles no pointer.
+///
+/// @param camera  the board camera
+/// @param lines   the caption's lines; nothing is drawn while there are none
+/// @param hovered whether the pointer is on the coin
+/// @param inks    the plate's colours
+public record CoinCaption(Supplier<Camera> camera, Supplier<List<String>> lines, BooleanSupplier hovered,
+                          Inks inks) implements StyledPainter {
+
+    /// How far right of the coin's centre the plate's left edge stands, in coin radii.
+    static final float BESIDE = 1.5f;
+
+    /// The plate's colours, ARGB: its fill, its edge and ink at rest and under the pointer.
+    public record Inks(int plate, int edge, int text, int edgeHovered, int textHovered) {
+
+        /// Dark leather, worn gold, cream; the bright gold under the pointer (design system 1.1).
+        public static final Inks DEFAULT = new Inks(0xD8140E0A, 0xFF8A6D3B, 0xFFECDCB0, 0xFFF7D761, 0xFFFFF2C8);
+    }
+
+    public CoinCaption {
+        Objects.requireNonNull(camera, "camera");
+        Objects.requireNonNull(lines, "lines");
+        Objects.requireNonNull(hovered, "hovered");
+        Objects.requireNonNull(inks, "inks");
+    }
+
+    /// Where the plate's left middle goes on a view of `aspect`, as fractions; empty with no lines.
+    public Optional<Vec3> anchor(double aspect) {
+        if (lines.get().isEmpty()) {
+            return Optional.empty();
+        }
+        var beside = SignArrangement.coinAt().plus(new Vec3(SignArrangement.coinRadius() * BESIDE, 0, 0));
+        return Optional.of(camera.get().screen(beside, aspect));
+    }
+
+    @Override
+    public void paint(Frame frame, LogicalSize size, CanvasStyle style) {
+        if (size.width() <= 0 || size.height() <= 0) {
+            return;
+        }
+        var anchor = anchor(size.width() / (double) size.height());
+        if (anchor.isEmpty()) {
+            return;
+        }
+        var text = lines.get();
+        var font = Font.on(style.font().face(), Math.max(13, size.height() * 0.017));
+        double widest = text.stream().mapToDouble(font::widthOf).max().orElse(0);
+        double pad = font.size() * 0.55;
+        double leading = font.size() * 1.3;
+        double width = widest + 2 * pad;
+        double height = leading * text.size() + pad;
+        double x = Math.min(anchor.get().x() * size.width(), size.width() - width - 4);
+        double y = anchor.get().y() * size.height() - height / 2;
+        boolean over = hovered.getAsBoolean();
+        var plate = Path.roundRect(x, y, width, height, font.size() * 0.4);
+        frame.fillPath(plate, inks.plate());
+        frame.strokePath(plate, Stroke.of(over ? 2 : 1), over ? inks.edgeHovered() : inks.edge());
+        double baseline = y + pad / 2 + (leading + font.ascent() - font.descent()) / 2;
+        for (var line : text) {
+            font.draw(frame, x + (width - font.widthOf(line)) / 2, baseline, line,
+                    over ? inks.textHovered() : inks.text());
+            baseline += leading;
+        }
+    }
+}

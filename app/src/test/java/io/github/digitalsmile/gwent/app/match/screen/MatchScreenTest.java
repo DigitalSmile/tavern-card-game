@@ -28,6 +28,7 @@ import io.github.digitalsmile.gwent.app.i18n.Language;
 import io.github.digitalsmile.gwent.app.match.AiTurn;
 import io.github.digitalsmile.gwent.app.match.MatchFixture;
 import io.github.digitalsmile.gwent.app.match.MatchSession;
+import io.github.digitalsmile.gwent.app.match.hold.PassHold;
 import io.github.digitalsmile.gwent.app.match.menu.MatchMenu;
 import io.github.digitalsmile.gwent.app.match.overlay.OverlayInks;
 import io.github.digitalsmile.gwent.app.match.view.TableSide;
@@ -47,6 +48,7 @@ import io.github.digitalsmile.gwent.render.motion.MotionTokens;
 import io.github.digitalsmile.gwent.render.quality.Quality;
 import io.github.digitalsmile.gwent.render.quality.Tier;
 import io.github.digitalsmile.gwent.render.scene.Gap;
+import io.github.digitalsmile.gwent.render.sign.SignArrangement;
 import io.github.digitalsmile.gwent.render.token.ColorTokens;
 import io.github.digitalsmile.gwent.render.video.VideoWish;
 import io.github.digitalsmile.gwent.rules.action.Action;
@@ -234,7 +236,11 @@ class MatchScreenTest {
             if (match.isOver() || !match.humanToAct()) {
                 continue;
             }
-            session.click(button(match.snapshot().phase() == Phase.MULLIGAN ? "Done" : "Pass"));
+            if (match.snapshot().phase() == Phase.MULLIGAN) {
+                session.click(button("Done"));
+            } else {
+                passOnTheCoin();
+            }
             if (match.isOver()) {
                 session.frame();
                 assertTrue(state.busy(), "the last pass is being shown");
@@ -342,7 +348,7 @@ class MatchScreenTest {
     }
 
     @Test
-    void aWholeRoundIsPlayedWithClicksAndButtons() throws IOException {
+    void aWholeRoundIsPlayedWithClicksAndTheCoin() throws IOException {
         var match = state.controller().session();
         answerTheAi();
         assertTrue(match.humanToAct());
@@ -367,7 +373,7 @@ class MatchScreenTest {
         writeFrame("match-screen-turn.png");
 
         answerTheAi();
-        session.click(button("Pass"));
+        passOnTheCoin();
         settle();
         answerTheAi();
         assertTrue(match.snapshot().round() >= 2 || match.isOver() || match.snapshot().hasPassed(MatchSession.HUMAN));
@@ -786,6 +792,76 @@ class MatchScreenTest {
         assertEquals(1, inspectsEnded, "closing it stops the stream");
         assertFalse(state.inspectPlaying());
         assertTrue(session.byId(InspectView.VIDEO).isEmpty());
+    }
+
+    @Test
+    void theCoinEndsTheMulliganOnAClickAndPassesWhenHeldAndThereIsNoCommandPanel() {
+        var match = state.controller().session();
+        answerTheAi();
+        assertEquals(Phase.MULLIGAN, match.snapshot().phase());
+        session.click(session.byId(PickView.HIDE).orElseThrow());
+        session.frame();
+        var coin = coinScreen();
+        session.click(coin[0], coin[1]);
+        settle();
+        answerTheAi();
+        assertEquals(Phase.PLAYING, match.snapshot().phase(), "a click on the coin: Done");
+        assertTrue(match.humanToAct());
+        assertTrue(session.byId("match-actions").isEmpty(), "no command panel");
+        assertTrue(session.byRole(Role.BUTTON, "Pass").isEmpty(), "no Pass button");
+        assertTrue(session.byId(MatchScreen.COIN).isPresent() && session.byId(MatchScreen.ROWS).isPresent());
+
+        session.click(coin[0], coin[1]);
+        settle();
+        assertFalse(match.snapshot().hasPassed(MatchSession.HUMAN), "a click does not pass");
+        var router = session.router();
+        router.pointerPressed(coin[0], coin[1], PointerEvent.Button.PRIMARY, 1);
+        session.advance(Duration.ofMillis(400));
+        session.frame();
+        assertTrue(session.byId(PassRing.RING).isPresent(), "the ring fills while the coin is held");
+        router.pointerReleased(coin[0], coin[1], PointerEvent.Button.PRIMARY, 1);
+        session.advance(Duration.ofMillis(1000));
+        session.frame();
+        assertFalse(match.snapshot().hasPassed(MatchSession.HUMAN), "let go early: no pass");
+        assertTrue(session.byId(PassRing.RING).isEmpty());
+        passOnTheCoin();
+        assertTrue(match.snapshot().hasPassed(MatchSession.HUMAN) || match.snapshot().round() > 1, "held: pass");
+    }
+
+    @Test
+    void whyAClickDidNothingStandsLargeAtTheBottomMiddle() {
+        var match = state.controller().session();
+        answerTheAi();
+        session.click(button("Done"));
+        settle();
+        answerTheAi();
+        assertTrue(session.byId(MatchHud.MESSAGE).isEmpty());
+        clickOnLane(Lane.PLAYER_MELEE);
+        session.frame();
+        var message = session.byId(MatchHud.MESSAGE).orElseThrow();
+        var text = (Text) message.children().getFirst().widget();
+        assertEquals("pick up a card from your hand first", text.content());
+        var at = region(MatchHud.MESSAGE);
+        assertTrue(at.top() > HEIGHT * 0.85, "at the bottom: " + at);
+        assertEquals(WIDTH / 2.0, at.left() + at.width() / 2, 2, "centred");
+        assertTrue(at.top() + at.height() <= region(MatchHud.HINT).top(), "above the hint's line");
+        int card = match.snapshot().cards(MatchSession.HUMAN, Zone.HAND)[0];
+        clickOnCard(card);
+        assertEquals(OptionalInt.of(card), state.scene().selected(), "the message lets the pointer through");
+    }
+
+    /// Passes as a player would with the mouse (ADR 0125): the coin pressed and held past the hold's time.
+    private void passOnTheCoin() {
+        var coin = coinScreen();
+        session.router().pointerPressed(coin[0], coin[1], PointerEvent.Button.PRIMARY, 1);
+        session.advance(Duration.ofMillis(Math.round(PassHold.SECONDS * 1000) + 20));
+        session.router().pointerReleased(coin[0], coin[1], PointerEvent.Button.PRIMARY, 1);
+        session.frame();
+    }
+
+    private float[] coinScreen() {
+        var screen = state.scene().camera().screen(SignArrangement.coinAt(), ASPECT);
+        return new float[]{screen.x() * WIDTH, screen.y() * HEIGHT};
     }
 
     /// Answers the AI's queued moves, each played to its end, until it is the human's turn.

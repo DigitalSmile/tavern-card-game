@@ -37,6 +37,8 @@ public final class SignArrangement {
     static final float CROWN_SPRITE = 0.14f;
     static final float CROWN_PICTURE_GAP = 0.3f;
     static final float COIN = 0.22f;
+    /// How far past the coin's rim a click still lands on it, over its radius.
+    static final float COIN_REACH = 1.35f;
     /// How high the coin rises as it turns over.
     static final float COIN_TOSS = 0.35f;
     /// The turn ring's glow: the card mark's (card.frag, `GLOW_MARK` 2.2 over the sign shader's 2).
@@ -139,6 +141,18 @@ public final class SignArrangement {
     /// Where the coin lies on the table: by the board, on the centre line.
     public static Vec3 coinAt() {
         return new Vec3(BoardLayout.SIGNS_X, 0, 0);
+    }
+
+    /// The coin's radius on the table, in world units.
+    public static float coinRadius() {
+        return COIN;
+    }
+
+    /// Whether `point`, a point on the surface (y = 0), is on the coin, the match's turn button (ADR
+    /// 0125): within its radius and a third more, so a click on its rim or its ring counts.
+    public static boolean onCoin(Vec3 point) {
+        var coin = coinAt();
+        return Math.hypot(point.x() - coin.x(), point.z() - coin.z()) <= COIN * COIN_REACH;
     }
 
     /// A side's total on its medallion: a plate in the side's colour over a trim, gold and glowing

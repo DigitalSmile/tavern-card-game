@@ -7,6 +7,7 @@ import dev.goldberry.input.hit.HitTest;
 import dev.goldberry.offscreen.Offscreen;
 import dev.goldberry.offscreen.Session;
 import dev.goldberry.widget.Element;
+import dev.goldberry.widget.semantics.Role;
 import dev.goldberry.widgets.Controls;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.match.hud.Command;
@@ -15,6 +16,7 @@ import io.github.digitalsmile.gwent.app.match.pick.Pick;
 import io.github.digitalsmile.gwent.app.match.pick.PickCard;
 import io.github.digitalsmile.gwent.render.token.ColorTokens;
 import io.github.digitalsmile.gwent.rules.action.Action;
+import io.github.digitalsmile.gwent.rules.action.Action.Choose;
 import io.github.digitalsmile.gwent.rules.action.Action.EndMulligan;
 import io.github.digitalsmile.gwent.rules.action.Action.Mulligan;
 import org.junit.jupiter.api.Test;
@@ -100,6 +102,22 @@ class PickViewTest {
             session.frame();
             session.click(session.byId(PickView.SHOW).orElseThrow());
             assertTrue(shown.get());
+        }
+    }
+
+    @Test
+    void aYesNoQuestionShowsItsAnswersAndNoCards() {
+        var submitted = new ArrayList<Action>();
+        var yes = new Choose(List.of(1));
+        var question = new Pick(Pick.Kind.CHOICE, "Card 10: yes or no?", "yes or no?", List.of(),
+                List.of(new Command("Yes", yes), new Command("No", new Choose(List.of(0)))));
+        var view = PickView.of(question, _ -> Optional.empty(), Texts.english(), INKS, false, submitted::add, () -> {
+        });
+        try (var session = screen().session(view)) {
+            session.frame();
+            assertTrue(session.byId(PickView.CARDS).isEmpty(), "no cards");
+            session.click(session.byRole(Role.BUTTON, "Yes").orElseThrow());
+            assertEquals(List.of(yes), submitted);
         }
     }
 }

@@ -3,7 +3,6 @@ package io.github.digitalsmile.gwent.app.match.hud;
 import io.github.digitalsmile.gwent.app.i18n.Lexicon;
 import io.github.digitalsmile.gwent.app.i18n.Msg;
 import io.github.digitalsmile.gwent.app.i18n.Phrase;
-import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.host.view.Question;
 import io.github.digitalsmile.gwent.host.view.Snapshot;
 import io.github.digitalsmile.gwent.rules.action.Action.Choose;
@@ -13,11 +12,8 @@ import io.github.digitalsmile.gwent.rules.action.Action.Pass;
 import io.github.digitalsmile.gwent.rules.action.Action.UseLeader;
 import io.github.digitalsmile.gwent.rules.action.Action;
 import io.github.digitalsmile.gwent.rules.card.CardType;
-import io.github.digitalsmile.gwent.rules.resolution.ChoiceKind;
 import io.github.digitalsmile.gwent.rules.resolution.PendingChoice;
 import io.github.digitalsmile.gwent.rules.state.Phase;
-import io.github.digitalsmile.gwent.rules.state.Row;
-import io.github.digitalsmile.gwent.rules.state.RowRef;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -43,7 +39,6 @@ public final class MatchStatusBuilder {
                                  Optional<Phrase> message) {
         boolean mine = !state.isOver() && state.activePlayer() == viewer;
         var commands = new ArrayList<Command>();
-        var options = new ArrayList<Command>();
         Optional<String> question = Optional.empty();
         if (mine) {
             for (var action : legal) {
@@ -53,9 +48,9 @@ public final class MatchStatusBuilder {
                     case EndTurn _ -> commands.add(new Command(lexicon.get(Msg.COMMAND_END_TURN), action));
                     case UseLeader _ -> commands.add(new Command(
                             lexicon.get(Msg.COMMAND_LEADER, leaderName(state, viewer, lexicon)), action));
-                    case Choose(var selection) when panelled(state.pendingChoice().orElseThrow(), selection.getFirst()) ->
-                            options.add(new Command(option(state, viewer, state.pendingChoice().orElseThrow(),
-                                    selection.getFirst(), lexicon), action));
+                    case Choose(var selection) when selection.getFirst() == PendingChoice.DECLINE
+                            && onTable(state.pendingChoice().orElseThrow()) ->
+                            commands.add(new Command(lexicon.get(Msg.OPTION_SKIP), action));
                     default -> {
                     }
                 }
@@ -64,9 +59,8 @@ public final class MatchStatusBuilder {
         }
         var result = result(state, viewer, lexicon);
         var lines = log.subList(Math.max(0, log.size() - LOG_LINES), log.size()).stream().map(lexicon::say).toList();
-        return new MatchStatus(state.round(), prompt(state, viewer, legal, lexicon, selected, question), commands, question,
-                options, lines, message.map(lexicon::say),
-                result);
+        return new MatchStatus(state.round(), prompt(state, viewer, legal, lexicon, selected, question), commands,
+                lines, message.map(lexicon::say), result);
     }
 
     /// The result screen of a finished match; empty while it goes on.
@@ -120,32 +114,14 @@ public final class MatchStatusBuilder {
                 .orElseGet(() -> lexicon.get(Msg.QUESTION, what));
     }
 
-    /// Whether `option` of `choice` is a button of the action panel (ADR 0059): rows and yes/no
-    /// always, and Skip. A target is clicked where it lies on the table, and cards off the table and
-    /// a Create effect's offers are pressed on the card picker (ADR 0057).
-    static boolean panelled(Question choice, int option) {
+    /// Whether `choice` is answered on the table (ADR 0125): a target is clicked where it lies and a
+    /// row is clicked on the board, so their Skip is the coin's (and Enter's). Cards off the table, a
+    /// Create effect's offers and yes/no are answered on the card picker (ADR 0057), Skip included.
+    static boolean onTable(Question choice) {
         return switch (choice.kind()) {
-            case ROW, OPTION -> true;
-            case TARGET, CARD -> option == PendingChoice.DECLINE;
+            case TARGET, ROW -> true;
+            case CARD, OPTION -> false;
         };
-    }
-
-    /// The label of one option of `choice`.
-    static String option(Snapshot state, int viewer, Question choice, int option, Lexicon lexicon) {
-        if (option == PendingChoice.DECLINE && choice.kind() == ChoiceKind.TARGET) {
-            return lexicon.get(Msg.OPTION_SKIP);
-        }
-        return switch (choice.kind()) {
-            case TARGET -> lexicon.get(Msg.OPTION_TARGET, lexicon.name(state.def(option).id()), where(state, viewer, option, lexicon));
-            case ROW -> lexicon.get(choice.placement() ? rowName(Row.values()[option]) : rowName(RowRef.of(option), viewer));
-            case CARD -> lexicon.name(option);
-            case OPTION -> lexicon.get(option == 1 ? Msg.OPTION_YES : Msg.OPTION_NO);
-        };
-    }
-
-    static String where(Snapshot state, int viewer, int id, Lexicon lexicon) {
-        return lexicon.get(state.sideOf(id) == viewer ? Msg.WHERE_YOURS : Msg.WHERE_ENEMY,
-                lexicon.get(Texts.zone(state.zoneOf(id))));
     }
 
     private static String leaderName(Snapshot state, int viewer, Lexicon lexicon) {
@@ -153,14 +129,4 @@ public final class MatchStatusBuilder {
         return leader < 0 ? lexicon.get(Msg.LEADER_ABILITY) : lexicon.name(state.def(leader).id());
     }
 
-    private static Msg rowName(Row row) {
-        return row == Row.MELEE ? Msg.ROW_MELEE : Msg.ROW_RANGED;
-    }
-
-    private static Msg rowName(RowRef row, int viewer) {
-        boolean yours = row.side() == viewer;
-        return row.row() == Row.MELEE
-                ? yours ? Msg.ROW_YOUR_MELEE : Msg.ROW_ENEMY_MELEE
-                : yours ? Msg.ROW_YOUR_RANGED : Msg.ROW_ENEMY_RANGED;
-    }
 }

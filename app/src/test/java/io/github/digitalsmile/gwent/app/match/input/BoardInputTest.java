@@ -15,8 +15,10 @@ import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
 import io.github.digitalsmile.gwent.rules.action.Action.PlaySpecial;
 import io.github.digitalsmile.gwent.rules.action.Action.UseLeader;
 import io.github.digitalsmile.gwent.rules.action.Action.UseOrder;
+import io.github.digitalsmile.gwent.rules.resolution.ChoiceKind;
 import io.github.digitalsmile.gwent.rules.resolution.PendingChoice;
 import io.github.digitalsmile.gwent.rules.state.Row;
+import io.github.digitalsmile.gwent.rules.state.RowRef;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import org.junit.jupiter.api.Test;
 
@@ -126,5 +128,47 @@ class BoardInputTest {
         assertTrue(BoardInput.marks(state, HUMAN, legal, NONE).contains(leader));
         assertInstanceOf(Nothing.class, BoardInput.click(state, HUMAN, legal, NONE,
                 new Target.OnCard(state.leaderInstance(MatchSession.AI))), "the opponent's leader does nothing");
+    }
+
+    @Test
+    void aRowQuestionIsAnsweredByClickingTheRowOrACardOnIt() {
+        var real = MatchFixture.playedState(38, (_, legal) -> legal.stream().anyMatch(a -> a instanceof PlayCard));
+        int source = real.cards(HUMAN, Zone.HAND)[0];
+        var enemyMelee = new RowRef(MatchSession.AI, Row.MELEE).code();
+        var yourRanged = new RowRef(HUMAN, Row.RANGED).code();
+        real.setPendingChoice(new PendingChoice(HUMAN, List.of(enemyMelee, yourRanged, PendingChoice.DECLINE), source, 0,
+                Zone.HAND, HUMAN, 1, List.of(), ChoiceKind.ROW));
+        var state = MatchFixture.seen(real);
+        List<Action> legal = List.of(new Choose(List.of(enemyMelee)), new Choose(List.of(yourRanged)),
+                new Choose(List.of(PendingChoice.DECLINE)));
+        assertEquals(Set.of(Lane.OPPONENT_MELEE, Lane.PLAYER_RANGED), BoardInput.rows(state, HUMAN, legal));
+        assertEquals(new Submit(new Choose(List.of(enemyMelee))),
+                BoardInput.click(state, HUMAN, legal, NONE, new Target.OnLane(Lane.OPPONENT_MELEE, 0)));
+        assertEquals(new Submit(new Choose(List.of(yourRanged))),
+                BoardInput.click(state, HUMAN, legal, NONE, new Target.OnLane(Lane.PLAYER_RANGED, 3)));
+        assertInstanceOf(Nothing.class, BoardInput.click(state, HUMAN, legal, NONE, new Target.OnLane(Lane.PLAYER_MELEE, 0)),
+                "a row the question does not accept");
+        assertInstanceOf(Nothing.class, BoardInput.click(state, HUMAN, legal, NONE, new Target.Elsewhere()));
+        int onRow = real.cards(MatchSession.AI, Zone.MELEE).length > 0 ? real.cards(MatchSession.AI, Zone.MELEE)[0] : -1;
+        if (onRow >= 0) {
+            assertEquals(new Submit(new Choose(List.of(enemyMelee))),
+                    BoardInput.click(state, HUMAN, legal, NONE, new Target.OnCard(onRow)), "a card on the row is the row");
+        }
+        assertTrue(BoardInput.marks(state, HUMAN, legal, NONE).isEmpty(), "no card is marked for a row question");
+    }
+
+    @Test
+    void aPlacementRowIsTheRowOfEitherSide() {
+        var real = MatchFixture.playedState(39, (_, legal) -> legal.stream().anyMatch(a -> a instanceof PlayCard));
+        int source = real.cards(HUMAN, Zone.HAND)[0];
+        real.setPendingChoice(new PendingChoice(HUMAN, List.of(Row.MELEE.ordinal(), Row.RANGED.ordinal()), source,
+                PendingChoice.PLACE_ROW, Zone.HAND, HUMAN, 1, List.of(), ChoiceKind.ROW));
+        var state = MatchFixture.seen(real);
+        List<Action> legal = List.of(new Choose(List.of(Row.RANGED.ordinal())));
+        assertEquals(Set.of(Lane.PLAYER_RANGED, Lane.OPPONENT_RANGED), BoardInput.rows(state, HUMAN, legal),
+                "the rules pick the side: either side's ranged row says ranged");
+        assertEquals(new Submit(new Choose(List.of(Row.RANGED.ordinal()))),
+                BoardInput.click(state, HUMAN, legal, NONE, new Target.OnLane(Lane.PLAYER_RANGED, 0)));
+        assertTrue(BoardInput.rows(state, MatchSession.AI, legal).isEmpty(), "not the viewer's question");
     }
 }

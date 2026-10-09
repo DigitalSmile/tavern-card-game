@@ -51,7 +51,6 @@ class MatchStatusBuilderTest {
         var status = status(session);
         assertTrue(status.commands().contains(new Command("Pass", new Pass())));
         assertTrue(status.prompt().startsWith("Your turn"), status.prompt());
-        assertTrue(status.question().isEmpty());
     }
 
     @Test
@@ -66,44 +65,40 @@ class MatchStatusBuilderTest {
     }
 
     @Test
-    void optionsAreLabelledByKind() {
+    void theQuestionIsSaidInWords() {
         var session = MatchFixture.vanilla(54);
         var state = session.snapshot();
         int card = state.cards(HUMAN, Zone.HAND)[0];
         int cardId = state.def(card).id();
         var target = new Question(HUMAN, ChoiceKind.TARGET, List.of(card), card, 1, false);
-        assertEquals("Card " + cardId + " (your hand)", MatchStatusBuilder.option(state, HUMAN, target, card, NAMES));
-        assertEquals("Skip", MatchStatusBuilder.option(state, HUMAN, target, PendingChoice.DECLINE, NAMES));
-        var placement = new Question(HUMAN, ChoiceKind.ROW, List.of(0, 1), card, 1, true);
-        assertEquals("Ranged", MatchStatusBuilder.option(state, HUMAN, placement, Row.RANGED.ordinal(), NAMES));
-        var rows = new Question(HUMAN, ChoiceKind.ROW, List.of(0), card, 1, false);
-        assertEquals("Enemy melee", MatchStatusBuilder.option(state, HUMAN, rows, new RowRef(1, Row.MELEE).code(), NAMES));
-        var create = new Question(HUMAN, ChoiceKind.CARD, List.of(77), card, 1, false);
-        assertEquals("Card 77", MatchStatusBuilder.option(state, HUMAN, create, 77, NAMES));
-        var ask = new Question(HUMAN, ChoiceKind.OPTION, List.of(0, 1), card, 1, false);
-        assertEquals("Yes", MatchStatusBuilder.option(state, HUMAN, ask, 1, NAMES));
-        assertEquals("No", MatchStatusBuilder.option(state, HUMAN, ask, 0, NAMES));
         assertEquals("Card " + cardId + ": choose a target.", MatchStatusBuilder.question(state, target, NAMES));
+        var rows = new Question(HUMAN, ChoiceKind.ROW, List.of(0), card, 1, false);
+        assertEquals("Card " + cardId + ": choose a row.", MatchStatusBuilder.question(state, rows, NAMES));
     }
 
     @Test
-    void targetsAndOffersAreNotPanelButtonsButRowsQuestionsAndSkipAre() {
+    void skipOfAQuestionOnTheTableIsACommandAndThePickersQuestionsHaveNone() {
         var state = MatchFixture.playedState(55, (_, legal) -> legal.stream().anyMatch(a -> a instanceof PlayCard));
         int card = state.cards(HUMAN, Zone.HAND)[0];
         state.setPendingChoice(new PendingChoice(HUMAN, List.of(card, PendingChoice.DECLINE), card, 0, Zone.HAND, HUMAN));
-        var target = MatchStatusBuilder.of(MatchFixture.seen(state), HUMAN, choices(card, PendingChoice.DECLINE), NAMES, OptionalInt.empty(),
-                List.of(), Optional.empty());
-        assertEquals(List.of("Skip"), target.options().stream().map(Command::label).toList(),
-                "the target is clicked on the board");
-        assertTrue(target.question().isPresent());
-        state.setPendingChoice(new PendingChoice(HUMAN, List.of(77, 78), card, 0, Zone.HAND, HUMAN, 1, List.of(),
-                ChoiceKind.CARD));
-        assertTrue(MatchStatusBuilder.of(MatchFixture.seen(state), HUMAN, choices(77, 78), NAMES, OptionalInt.empty(),
-                List.of(), Optional.empty()).options().isEmpty(), "offers are pressed on the picker");
+        var target = MatchStatusBuilder.of(MatchFixture.seen(state), HUMAN, choices(card, PendingChoice.DECLINE), NAMES,
+                OptionalInt.empty(), List.of(), Optional.empty());
+        assertEquals(List.of(new Command("Skip", new Choose(List.of(PendingChoice.DECLINE)))), target.commands(),
+                "the target is clicked on the board, Skip is the coin's");
+        assertTrue(target.prompt().endsWith("choose a target."), target.prompt());
+        var rowCodes = List.of(new RowRef(0, Row.MELEE).code(), new RowRef(1, Row.RANGED).code(), PendingChoice.DECLINE);
+        state.setPendingChoice(new PendingChoice(HUMAN, rowCodes, card, 0, Zone.HAND, HUMAN, 1, List.of(), ChoiceKind.ROW));
+        assertEquals(List.of("Skip"), MatchStatusBuilder.of(MatchFixture.seen(state), HUMAN,
+                choices(rowCodes.stream().mapToInt(Integer::intValue).toArray()), NAMES, OptionalInt.empty(), List.of(),
+                Optional.empty()).commands().stream().map(Command::label).toList(), "rows are clicked on the board");
+        state.setPendingChoice(new PendingChoice(HUMAN, List.of(77, 78, PendingChoice.DECLINE), card, 0, Zone.HAND, HUMAN,
+                1, List.of(), ChoiceKind.CARD));
+        assertTrue(MatchStatusBuilder.of(MatchFixture.seen(state), HUMAN, choices(77, 78, PendingChoice.DECLINE), NAMES,
+                OptionalInt.empty(), List.of(), Optional.empty()).commands().isEmpty(), "offers and their Skip are the picker's");
         state.setPendingChoice(new PendingChoice(HUMAN, List.of(0, 1), card, 0, Zone.HAND, HUMAN, 1, List.of(),
                 ChoiceKind.OPTION));
-        assertEquals(List.of("No", "Yes"), MatchStatusBuilder.of(MatchFixture.seen(state), HUMAN, choices(0, 1), NAMES, OptionalInt.empty(),
-                List.of(), Optional.empty()).options().stream().map(Command::label).toList());
+        assertTrue(MatchStatusBuilder.of(MatchFixture.seen(state), HUMAN, choices(0, 1), NAMES, OptionalInt.empty(),
+                List.of(), Optional.empty()).commands().isEmpty(), "yes/no is asked on the picker");
     }
 
     private static List<Action> choices(int... options) {

@@ -28,8 +28,11 @@ import java.util.Optional;
 ///   swaps are left and the deck has a replacement, and Done.
 /// - A choice of the viewer's whose options are cards the table does not let them click: in a deck
 ///   or graveyard, in the opponent's hand, or a Create effect's offers (card ids). Every option is a
-///   card; an optional question adds Skip. Row and yes/no questions stay on the action panel, and a
-///   choice among cards on the rows or in the viewer's hand is answered on the board.
+///   card; an optional question adds Skip.
+/// - A yes/no question of the viewer's: no cards, Yes and No (ADR 0125: the action panel is gone).
+///
+/// A row question and a choice among cards on the rows or in the viewer's hand are answered on the
+/// board.
 public final class Picks {
 
     private Picks() {
@@ -72,6 +75,8 @@ public final class Picks {
             }
             if (option == PendingChoice.DECLINE) {
                 commands.add(new Command(lexicon.get(Msg.OPTION_SKIP), answer));
+            } else if (choice.kind() == ChoiceKind.OPTION) {
+                commands.add(new Command(lexicon.get(option == 1 ? Msg.OPTION_YES : Msg.OPTION_NO), answer));
             } else if (choice.kind() == ChoiceKind.CARD) {
                 catalog.find(option).ifPresent(def -> cards.add(new PickCard(PickCard.OFFER, option,
                         lexicon.name(option), Inspector.printed(def), Optional.of(answer))));
@@ -81,20 +86,21 @@ public final class Picks {
                         Optional.of(answer)));
             }
         }
-        var prompt = choice.remaining() > 1 ? lexicon.get(Msg.PICK_CHOICE_PROMPT_MANY, choice.remaining())
+        var prompt = choice.kind() == ChoiceKind.OPTION ? lexicon.get(Msg.CHOOSE_YES_NO)
+                : choice.remaining() > 1 ? lexicon.get(Msg.PICK_CHOICE_PROMPT_MANY, choice.remaining())
                 : lexicon.get(Msg.PICK_CHOICE_PROMPT);
         return new Pick(Pick.Kind.CHOICE, MatchStatusBuilder.question(state, choice, lexicon), prompt, cards, commands);
     }
 
-    /// Whether `choice` asks about cards the table does not let the viewer click: any Create offer,
-    /// or a target that is neither on a row nor in the viewer's hand.
+    /// Whether `choice` is answered on the picker: any Create offer, a target that is neither on a
+    /// row nor in the viewer's hand, and yes/no.
     static boolean offTable(Snapshot state, int viewer, Question choice) {
         return switch (choice.kind()) {
-            case CARD -> true;
+            case CARD, OPTION -> true;
             case TARGET -> choice.options().stream().anyMatch(option -> option != PendingChoice.DECLINE
                     && state.has(option) && !(state.zoneOf(option).isRow()
                     || state.zoneOf(option) == Zone.HAND && state.sideOf(option) == viewer));
-            case ROW, OPTION -> false;
+            case ROW -> false;
         };
     }
 }

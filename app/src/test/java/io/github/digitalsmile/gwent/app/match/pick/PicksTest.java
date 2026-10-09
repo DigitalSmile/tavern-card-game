@@ -101,6 +101,20 @@ class PicksTest {
     }
 
     @Test
+    void aYesNoQuestionIsAskedOnThePickerWithNoCards() {
+        var state = Given.state().melee(0, TestCards.unit(10, 3)).hand(1, TestCards.unit(13, 6)).build();
+        state.setPendingChoice(new PendingChoice(VIEWER, List.of(1, 0), 0, 0, Zone.MELEE, VIEWER, 1, List.of(),
+                ChoiceKind.OPTION));
+        var pick = pick(state).orElseThrow();
+        assertEquals(Pick.Kind.CHOICE, pick.kind());
+        assertTrue(pick.cards().isEmpty());
+        assertEquals(List.of("Yes", "No"), pick.commands().stream().map(command -> command.label()).toList());
+        assertEquals(List.of(new Choose(List.of(1)), new Choose(List.of(0))),
+                pick.commands().stream().map(command -> command.action()).toList());
+        assertEquals("yes or no?", pick.prompt());
+    }
+
+    @Test
     void aCreateEffectsOffersAreCardsAsPrinted() {
         var state = Given.state().melee(0, TestCards.unit(10, 3)).hand(1, TestCards.unit(13, 6)).build();
         state.setPendingChoice(new PendingChoice(VIEWER, List.of(50, 51), 0, 0, Zone.MELEE, VIEWER, 1, List.of(),

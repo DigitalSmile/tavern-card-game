@@ -88,7 +88,6 @@ text-input {
 #builder-grid,
 #builder-deck,
 #collection,
-#match-actions,
 #match-banner {
   background: linear-gradient(180deg, rgba(44, 31, 21, 0.97) 0%, rgba(20, 14, 10, 0.97) 100%);
   border: 2px solid var(--gw-gold);

@@ -9,7 +9,9 @@ import io.github.digitalsmile.gwent.app.match.input.Target.Elsewhere;
 import io.github.digitalsmile.gwent.app.match.input.Target.OnCard;
 import io.github.digitalsmile.gwent.app.match.input.Target.OnLane;
 import io.github.digitalsmile.gwent.app.match.view.MatchProjection;
+import io.github.digitalsmile.gwent.host.view.Question;
 import io.github.digitalsmile.gwent.host.view.Snapshot;
+import io.github.digitalsmile.gwent.render.board.Lane;
 import io.github.digitalsmile.gwent.rules.action.Action.Choose;
 import io.github.digitalsmile.gwent.rules.action.Action.Mulligan;
 import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
@@ -20,11 +22,14 @@ import io.github.digitalsmile.gwent.rules.action.Action;
 import io.github.digitalsmile.gwent.rules.resolution.ChoiceKind;
 import io.github.digitalsmile.gwent.rules.state.Phase;
 import io.github.digitalsmile.gwent.rules.state.Row;
+import io.github.digitalsmile.gwent.rules.state.RowRef;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 
 import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
 
@@ -33,7 +38,9 @@ import java.util.Set;
 ///
 /// - Mulligan: a hand card that may be swapped is swapped.
 /// - A target question: an option on the table is chosen. Options off the table (cards in a deck
-///   or graveyard, rows, Create offers, yes/no) are answered from the HUD's choice panel.
+///   or graveyard, Create offers, yes/no) are answered on the card picker (ADR 0057, ADR 0125).
+/// - A row question: a click on the row, its free surface or a card on it, chooses it ([#rows]
+///   marks the rows that can be chosen; ADR 0125).
 /// - A turn: a playable hand card is picked up; a click on a row (its free surface or a card on
 ///   it) plays a picked-up unit there, at the nearest legal slot; a picked-up special is played by
 ///   clicking it again or the board; a card whose Order can be used is used, and so is the leader
@@ -105,16 +112,48 @@ public final class BoardInput {
             case OnCard(int key) when choice.kind() == ChoiceKind.TARGET && legal.contains(choice(key)) -> {
                 return new Submit(choice(key));
             }
-            case OnLane(var lane, int _) when choice.placement() -> {
-                var row = MatchProjection.place(lane, viewer).zone().row().orElseThrow();
-                if (legal.contains(choice(row.ordinal()))) {
-                    return new Submit(choice(row.ordinal()));
-                }
-            }
             default -> {
             }
         }
+        if (choice.kind() == ChoiceKind.ROW) {
+            var lane = switch (target) {
+                case OnLane(var on, int _) -> Optional.of(on);
+                case OnCard(int key) when state.has(key) && state.zoneOf(key).isRow() ->
+                        MatchProjection.lane(state.zoneOf(key), state.sideOf(key), viewer);
+                default -> Optional.<Lane>empty();
+            };
+            var answer = lane.map(found -> choice(rowOption(choice, found, viewer)));
+            if (answer.isPresent() && legal.contains(answer.get())) {
+                return new Submit(answer.get());
+            }
+        }
         return new Nothing(Msg.CHOOSE_MARKED);
+    }
+
+    /// The rows whose click answers the pending row question now (ADR 0125); none without one.
+    public static Set<Lane> rows(Snapshot state, int viewer, List<Action> legal) {
+        var rows = EnumSet.noneOf(Lane.class);
+        if (legal.isEmpty() || state.activePlayer() != viewer) {
+            return rows;
+        }
+        var choice = state.pendingChoice().filter(found -> found.kind() == ChoiceKind.ROW);
+        if (choice.isEmpty()) {
+            return rows;
+        }
+        for (var lane : Lane.values()) {
+            if (lane.isRow() && legal.contains(choice(rowOption(choice.get(), lane, viewer)))) {
+                rows.add(lane);
+            }
+        }
+        return rows;
+    }
+
+    /// The option of row question `choice` that `lane` stands for: the row's ordinal when the card
+    /// itself is placed (the rules pick the side), else the side's row ([RowRef#code]).
+    private static int rowOption(Question choice, Lane lane, int viewer) {
+        var place = MatchProjection.place(lane, viewer);
+        var row = place.zone().row().orElseThrow();
+        return choice.placement() ? row.ordinal() : new RowRef(place.side(), row).code();
     }
 
     private static ClickMeaning turn(Snapshot state, int viewer, List<Action> legal, OptionalInt selected, Target target) {

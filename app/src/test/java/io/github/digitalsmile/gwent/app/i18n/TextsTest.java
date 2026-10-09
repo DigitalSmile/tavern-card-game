@@ -57,7 +57,7 @@ class TextsTest {
             }
         }
         // Only patterns made of arguments and punctuation read the same.
-        assertEquals(Set.of("EFFECT_STATUS", "FREE_CHOICE", "LOG_MATCH_ENDED", "OPTION_TARGET", "PROMPT_MATCH_OVER",
+        assertEquals(Set.of("EFFECT_STATUS", "FREE_CHOICE", "LOG_MATCH_ENDED", "PROMPT_MATCH_OVER",
                 "QUESTION", "QUESTION_FROM"), same);
     }
 
