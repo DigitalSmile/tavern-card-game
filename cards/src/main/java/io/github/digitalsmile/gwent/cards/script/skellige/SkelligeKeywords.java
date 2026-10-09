@@ -1,5 +1,6 @@
 package io.github.digitalsmile.gwent.cards.script.skellige;
 
+import io.github.digitalsmile.gwent.cards.script.common.Conditions;
 import io.github.digitalsmile.gwent.rules.script.Ability;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.CardScript.Availability;
@@ -29,6 +30,16 @@ public final class SkelligeKeywords {
     public static CardScript.Builder veteran(CardScript.Builder script) {
         return script.roundStart(ctx -> {
             if (ctx.state().round() >= VETERAN_FROM_ROUND) {
+                ctx.increaseBasePower(ctx.self(), 1);
+            }
+        });
+    }
+
+    /// `Devotion: Veteran`: [#veteran(CardScript.Builder)] that grows only while the controller's starting deck
+    /// has no Neutral cards (checked at each round's start).
+    public static CardScript.Builder devotionVeteran(CardScript.Builder script) {
+        return script.roundStart(ctx -> {
+            if (ctx.state().round() >= VETERAN_FROM_ROUND && Conditions.devotion(ctx)) {
                 ctx.increaseBasePower(ctx.self(), 1);
             }
         });

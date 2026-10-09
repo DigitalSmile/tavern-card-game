@@ -57,6 +57,7 @@ import io.github.digitalsmile.gwent.rules.effect.Effect.RemoveStatus;
 import io.github.digitalsmile.gwent.rules.effect.Effect.ResetOrder;
 import io.github.digitalsmile.gwent.rules.effect.Effect.ReturnToHand;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Reveal;
+import io.github.digitalsmile.gwent.rules.effect.Effect.RowEffectHit;
 import io.github.digitalsmile.gwent.rules.effect.Effect.RowEffectTick;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Seize;
 import io.github.digitalsmile.gwent.rules.effect.Effect.SendToGraveyard;
@@ -234,6 +235,8 @@ public final class EffectResolver {
                 }
             }
             case RowEffectTick(_, int side, Row row) -> rowEffectTick(state, side, row, produced, events);
+            case RowEffectHit(_, int target, int amount, RowEffect rowEffect) ->
+                    rowEffectHit(state, target, amount, rowEffect, produced, events);
             case DamageRandom(int source, int side, int rows, int amount, boolean ignoreArmor) ->
                     damageRandom(state, source, side, rows, amount, ignoreArmor, produced, events);
             case Continue(int source, int step, int side, Zone zone, int memo) ->
@@ -1129,9 +1132,15 @@ public final class EffectResolver {
             state.setPower(id, power);
         }
         events.add(new CardCreated(id, cardId, player, Zone.BANISHED));
+        // a special resolves in its play: it is Doomed before, so it is banished, not buried (ADR 0114)
+        boolean doomedSpecial = state.def(id).type() == CardType.SPECIAL && Status.DOOMED.in(statuses);
+        if (doomedSpecial) {
+            state.setDoomedOffBoard(id, true);
+            events.add(new MarkedDoomed(id));
+        }
         playOutsideHand(state, id, player, turnPlayer, produced, events);
         for (var status : Status.values()) {
-            if (status.in(statuses)) {
+            if (status.in(statuses) && !(doomedSpecial && status == Status.DOOMED)) {
                 produced.add(new GiveStatus(source, id, status));
             }
         }
@@ -1485,7 +1494,9 @@ public final class EffectResolver {
             int after = amount == Heal.FULL ? base : Math.min(base, power + amount);
             events.add(new PowerChanged(target, power, after, PowerChangeCause.HEAL));
             state.setPower(target, after);
+            int healer = source >= 0 && source < state.instanceCount() ? state.sideOf(source) : state.sideOf(target);
             followArmor(state, target, produced, events);
+            listen(state, Reaction.HEALED, healer, target, after - power, produced);
         }
     }
 
@@ -1601,12 +1612,14 @@ public final class EffectResolver {
             return;
         }
         if (has(state, target, Trigger.SUMMONED)) {
-            produced.add(new Fire(target, Trigger.SUMMONED, side, row.zone()));
+            produced.add(new Fire(target, Trigger.SUMMONED, side, row.zone(), from.ordinal()));
         }
         fireInfusions(target, state.infusions(target), Trigger.SUMMONED, side, row.zone(), produced);
     }
 
-    /// Vitality/Bleeding tick, Patience, turn-end ability of one unit (see [TurnEnd]). Patience grows
+    /// Vitality/Bleeding tick, Rupture, Patience, turn-end ability of one unit (see [TurnEnd]). Rupture, like
+    /// Bleeding a status and no ability, acts on a Locked unit too: damage from nobody equal to its base power,
+    /// then the status goes (if the unit survives). Patience grows
     /// if the unit's Order was not used this turn (the tooltip, ADR 0035), by 1 or by the growth an
     /// ability set for the side this turn (Leticia Charbonneau).
     private void turnEnd(GameState state, int id, List<Effect> produced, List<Event> events) {
@@ -1626,6 +1639,14 @@ public final class EffectResolver {
                     return;
                 }
             }
+        }
+        if (state.hasStatus(id, Status.RUPTURE)) {
+            damage(state, -1, id, state.basePower(id), false, produced, events);
+            if (!onBoard(state, id)) {
+                return;
+            }
+            state.removeStatus(id, Status.RUPTURE);
+            events.add(new StatusChanged(id, Status.RUPTURE, false));
         }
         if (state.hasStatus(id, Status.LOCK)) {
             return;
@@ -1781,32 +1802,33 @@ public final class EffectResolver {
         int left = state.rowEffectTurns(side, row) - 1;
         events.add(new RowEffectTriggered(side, row, effect, left));
         var units = Board.row(state, side, row);
+        int extra = rowEffectBonus(state, effect);
         switch (effect) {
             case FROST -> Board.highestOne(state, units)
-                    .ifPresent(id -> produced.add(new Damage(-1, id, 2, false)));
+                    .ifPresent(id -> produced.add(new RowEffectHit(-1, id, 2 + extra, effect)));
             case FOG -> Board.lowestOne(state, units)
-                    .ifPresent(id -> produced.add(new Damage(-1, id, 2, false)));
+                    .ifPresent(id -> produced.add(new RowEffectHit(-1, id, 2 + extra, effect)));
             case RAIN -> {
                 var pool = new ArrayList<>(units);
                 for (int i = 0; i < 2 && !pool.isEmpty(); i++) {
-                    produced.add(new Damage(-1, pool.remove(state.rng().nextInt(pool.size())), 1, false));
+                    produced.add(new RowEffectHit(-1, pool.remove(state.rng().nextInt(pool.size())), 1 + extra, effect));
                 }
             }
-            case STORM -> units.forEach(id -> produced.add(new Damage(-1, id, 1, false)));
+            case STORM -> units.forEach(id -> produced.add(new RowEffectHit(-1, id, 1 + extra, effect)));
             case CATACLYSM -> {
                 for (int i = 0; i < 3; i++) {
-                    produced.add(new DamageRandom(-1, side, DamageRandom.rowMask(row), 1));
+                    produced.add(new DamageRandom(-1, side, DamageRandom.rowMask(row), 1 + extra));
                 }
             }
             case DRAGONS_DREAM -> {
                 if (left == 0) {
-                    units.forEach(id -> produced.add(new Damage(-1, id, 3, false)));
+                    units.forEach(id -> produced.add(new RowEffectHit(-1, id, 3 + extra, effect)));
                 }
             }
             case BLOOD_MOON -> {
                 if (!units.isEmpty()) {
                     int id = units.get(state.rng().nextInt(units.size()));
-                    produced.add(state.vitality(id) < 0 ? new Damage(-1, id, 2, false)
+                    produced.add(state.vitality(id) < 0 ? new RowEffectHit(-1, id, 2 + extra, effect)
                             : new ChangeVitality(-1, id, -2));
                 }
             }
@@ -1816,6 +1838,40 @@ public final class EffectResolver {
             events.add(new RowEffectEnded(side, row, effect));
         } else {
             state.setRowEffect(side, row, current, left);
+        }
+    }
+
+    /// The extra damage per hit of `effect`'s tick: the bonuses of the board cards that are not Locked ("Increase
+    /// the damage dealt by Frost by 1", Eredin Bréacc Glas), added up.
+    private int rowEffectBonus(GameState state, RowEffect effect) {
+        int extra = 0;
+        for (int side = 0; side < GameState.PLAYERS; side++) {
+            for (var row : Row.values()) {
+                for (int id : state.cards(side, row.zone())) {
+                    var script = scriptOrNull(state, id);
+                    if (script != null && script.rowEffectBonus().isPresent() && !state.hasStatus(id, Status.LOCK)) {
+                        extra += script.rowEffectBonus().get().extra(state, id, effect);
+                    }
+                }
+            }
+        }
+        return extra;
+    }
+
+    /// A row effect's damage to one unit, from nobody; then `ROW_EFFECT_DAMAGED` with the armor and power it
+    /// took (at most the damage).
+    private void rowEffectHit(GameState state, int target, int amount, RowEffect effect, List<Effect> produced,
+                              List<Event> events) {
+        if (!onBoard(state, target)) {
+            return;
+        }
+        int side = state.sideOf(target);
+        int before = state.power(target) + state.armor(target);
+        damage(state, -1, target, amount, false, produced, events);
+        int after = onBoard(state, target) ? state.power(target) + state.armor(target) : 0;
+        int dealt = Math.min(amount, before - after);
+        if (dealt > 0) {
+            listen(state, Reaction.ROW_EFFECT_DAMAGED, side, target, RowEffectHit.packed(effect, dealt), produced);
         }
     }
 

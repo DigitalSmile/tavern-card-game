@@ -71,7 +71,7 @@ public final class Marking {
             case DOOMED -> CardStatus.DOOMED;
             case SPYING -> CardStatus.SPYING;
             case RESILIENCE -> CardStatus.RESILIENCE;
-            case ZEAL, IMMUNITY, DEFENDER -> null;
+            case ZEAL, IMMUNITY, DEFENDER, RUPTURE -> null;
         });
     }
 

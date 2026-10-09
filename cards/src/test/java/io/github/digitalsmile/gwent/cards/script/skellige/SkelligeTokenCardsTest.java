@@ -1,6 +1,10 @@
 package io.github.digitalsmile.gwent.cards.script.skellige;
 
+import io.github.digitalsmile.gwent.rules.action.Action.Pass;
+import io.github.digitalsmile.gwent.rules.card.CardColor;
+import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
+import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.RowRef;
 import io.github.digitalsmile.gwent.rules.state.Zone;
@@ -9,6 +13,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static io.github.digitalsmile.gwent.cards.script.Harness.apply;
 import static io.github.digitalsmile.gwent.cards.script.Harness.card;
 import static io.github.digitalsmile.gwent.cards.script.Harness.choose;
 import static io.github.digitalsmile.gwent.cards.script.Harness.leader;
@@ -28,6 +33,10 @@ import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeTokenCa
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeTokenCards.GIGASCORPION_DECOCTION_CONDENSE;
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeTokenCards.GIGASCORPION_DECOCTION_SPREAD;
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeTokenCards.HARALDS_PAL;
+import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeTokenCards.HARALD_THE_CRIPPLE;
+import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeTokenCards.HARALD_WARMONGER;
+import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeMasterMirrorCards.DRUMMOND_VILLAGER;
+import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeMasterMirrorCards.TUIRSEACH_INVADER;
 import static io.github.digitalsmile.gwent.rules.fixture.TestCards.unit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -132,5 +141,54 @@ class SkelligeTokenCardsTest {
         choose(state, new RowRef(1, Row.RANGED).code());
         assertEquals(14, state.power(2) + state.power(3));
         assertEquals(10, state.power(4), "another row");
+    }
+
+    @Test
+    void haraldWarmongerRaisesABronzeWarriorAndEvolvesWithDevotion() {
+        // p0: 0 warmonger, 1, graveyard 2 villager | p1: 3 (5) melee, 4
+        var state = Given.state().hand(0, card(HARALD_WARMONGER), unit(1, 1)).graveyard(0, card(DRUMMOND_VILLAGER))
+                .melee(1, unit(3, 5)).hand(1, unit(4, 1)).build();
+        play(state, 0, Row.MELEE);
+        assertEquals(List.of(2), options(state));
+        choose(state, 2);
+        choose(state, Row.MELEE.ordinal());
+        assertEquals(Zone.MELEE, state.zoneOf(2));
+        assertTrue(state.hasStatus(2, Status.DOOMED));
+        assertEquals(card(HARALD_WARMONGER).power(), state.power(0), "no self-damage");
+
+        // round 2, which player 0 wins: p0: 0 (5) melee, 1 warmonger | p1: 2
+        var devoted = Given.state().round(2, 0).roundWins(0, 1).melee(0, unit(0, 5)).hand(0, card(HARALD_WARMONGER))
+                .hand(1, unit(2, 1)).build();
+        passBoth(devoted);
+        assertEquals(HARALD_THE_CRIPPLE, devoted.def(1).id());
+
+        // the same with a Neutral card: 0 (5) melee, 1 warmonger, 2 (Neutral) | p1: 3
+        var neutral = Given.state().round(2, 0).roundWins(0, 1).melee(0, unit(0, 5))
+                .hand(0, card(HARALD_WARMONGER), unit(2, 1, Faction.NEUTRAL, CardColor.BRONZE, 4)).hand(1, unit(3, 1))
+                .build();
+        passBoth(neutral);
+        assertEquals(HARALD_WARMONGER, neutral.def(1).id(), "no Devotion");
+    }
+
+    @Test
+    void haraldTheCrippleIsVeiledAndStrikesWheneverAWarriorIsPlayed() {
+        // p0: 0 cripple, 1 invader, 2, graveyard 3 invader | p1: 4 (10) melee, 5, 6
+        var state = Given.state().hand(0, card(HARALD_THE_CRIPPLE), card(TUIRSEACH_INVADER), unit(2, 1))
+                .graveyard(0, card(TUIRSEACH_INVADER)).melee(1, unit(4, 10)).hand(1, unit(5, 1), unit(6, 1)).build();
+        play(state, 0, Row.MELEE);
+        assertTrue(state.hasStatus(0, Status.VEIL));
+        choose(state, 3);
+        choose(state, Row.MELEE.ordinal());
+        assertTrue(state.hasStatus(3, Status.DOOMED), "a Veiled Warrior is Doomed too");
+        assertEquals(9, state.power(4), "the raised Warrior counts");
+        play(state, 5, Row.MELEE);
+        play(state, 1, Row.MELEE);
+        assertEquals(8, state.power(4));
+    }
+
+    /// Both players pass; player 0, with a unit on the board, wins the round.
+    private static void passBoth(GameState state) {
+        apply(state, new Pass());
+        apply(state, new Pass());
     }
 }

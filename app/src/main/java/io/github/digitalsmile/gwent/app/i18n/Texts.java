@@ -95,6 +95,7 @@ public final class Texts {
             case POISON -> Msg.STATUS_POISON;
             case IMMUNITY -> Msg.STATUS_IMMUNITY;
             case DEFENDER -> Msg.STATUS_DEFENDER;
+            case RUPTURE -> Msg.STATUS_RUPTURE;
         };
     }
 

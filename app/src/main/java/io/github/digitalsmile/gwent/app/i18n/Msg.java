@@ -65,6 +65,7 @@ public enum Msg {
     STATUS_POISON,
     STATUS_IMMUNITY,
     STATUS_DEFENDER,
+    STATUS_RUPTURE,
 
     // The HUD's buttons and prompt.
     ROUND,

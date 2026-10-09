@@ -1,12 +1,14 @@
 package io.github.digitalsmile.gwent.cards.script.skellige;
 
 import io.github.digitalsmile.gwent.cards.script.ScriptedCard;
+import io.github.digitalsmile.gwent.cards.script.common.Abilities;
 import io.github.digitalsmile.gwent.cards.script.common.Leaders;
 import io.github.digitalsmile.gwent.cards.script.common.Targets;
 import io.github.digitalsmile.gwent.rules.query.Board;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.EffectContext;
 import io.github.digitalsmile.gwent.rules.script.OrderSpec;
+import io.github.digitalsmile.gwent.rules.script.Reaction;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.status.Status;
 
@@ -16,8 +18,9 @@ import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 
 /// Skellige tokens that scripted cards create: the Harald's Pals of Harald Houndsnout, the Deafening
 /// Siren of Rage of the Sea, Patricidal Fury and Arnjolf, and the Svalblod cult's Bear Abomination,
-/// Champion of Svalblod and Arnjolf the Patricide (ADR 0112), and the Crow Clan's Crow and the two modes
-/// of Gigascorpion Decoction (slice 3c). Each entry quotes the card text it implements.
+/// Champion of Svalblod and Arnjolf the Patricide (ADR 0112), the Crow Clan's Crow and the two modes
+/// of Gigascorpion Decoction (slice 3c), and Harald an Craite's two evolutions (slice 3d). Each entry quotes
+/// the card text it implements.
 public final class SkelligeTokenCards {
 
     /// Harald Houndsnout spawns three of them.
@@ -36,6 +39,10 @@ public final class SkelligeTokenCards {
     public static final int GIGASCORPION_DECOCTION_CONDENSE = 201709;
     /// Gigascorpion Decoction's second mode.
     public static final int GIGASCORPION_DECOCTION_SPREAD = 201710;
+    /// Harald an Craite evolves into it.
+    public static final int HARALD_WARMONGER = 202616;
+    /// Harald: Warmonger evolves into it.
+    public static final int HARALD_THE_CRIPPLE = 202617;
 
     /// The continuation that damages a Siren just spawned ([#spawnWoundedSiren]).
     static final int SIREN_STEP = 70;
@@ -74,6 +81,21 @@ public final class SkelligeTokenCards {
                 // Split 6 damage randomly between all units on an enemy row.
                 card(GIGASCORPION_DECOCTION_SPREAD, gigascorpionModes(CardScript.builder()
                         .deploy(ctx -> gigascorpion(ctx, GIGASCORPION_DECOCTION_SPREAD)))),
+                // Deploy: Play a bronze Warrior from your graveyard and give it Doomed. Devotion: At the start of the
+                // round, while in hand or deck, evolve.
+                card(HARALD_WARMONGER, Abilities.evolveWithDevotion(HARALD_THE_CRIPPLE,
+                        SkelligeMasterMirrorCards.raiseWarrior(CardScript.builder()))
+                        .deploy(ctx -> ctx.choose(SkelligeMasterMirrorCards.RAISE_WARRIOR_STEP))),
+                // Veil. Deploy: Play a bronze Warrior from your graveyard and give it Doomed. Whenever you play a
+                // Warrior, damage a random enemy unit by 1.
+                card(HARALD_THE_CRIPPLE, SkelligeMasterMirrorCards.raiseWarrior(CardScript.builder())
+                        .statuses(Status.VEIL)
+                        .deploy(ctx -> ctx.choose(SkelligeMasterMirrorCards.RAISE_WARRIOR_STEP))
+                        .whenever(Reaction.UNIT_PLAYED, (ctx, player, unit, _) -> {
+                            if (player == ctx.side() && SkelligeMasterMirrorCards.warrior(ctx.state(), unit)) {
+                                ctx.random(ctx.enemyUnits()).ifPresent(id -> ctx.damage(id, 1));
+                            }
+                        })),
                 // Doomed. Deploy: Spawn a Deafening Siren on the opposite row and damage it by 1.
                 card(ARNJOLF_THE_PATRICIDE, CardScript.builder()
                         .statuses(Status.DOOMED)

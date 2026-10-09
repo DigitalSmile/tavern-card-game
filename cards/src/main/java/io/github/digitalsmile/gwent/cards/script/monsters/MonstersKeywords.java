@@ -12,7 +12,7 @@ import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.status.Status;
 
 /// The Monsters keywords as script pieces (the Monsters starter deck and base set): Thrive, Consume,
-/// Dominance, Predator, Might and Drain. Definitions follow the client's keyword glossary (dump
+/// Dominance, Predator, Might and Drain; Sabbath (Price of Power, slice 3d). Definitions follow the client's keyword glossary (dump
 /// 14.4.0).
 public final class MonstersKeywords {
 
@@ -23,6 +23,8 @@ public final class MonstersKeywords {
 
     /// `Might`: "a unit with 10 or more power on each of your rows".
     private static final int MIGHT_POWER = 10;
+    /// `Sabbath`: "at least one of your rows has a total of 25 or more points".
+    private static final int SABBATH_POINTS = 25;
 
     private MonstersKeywords() {
     }
@@ -89,6 +91,16 @@ public final class MonstersKeywords {
             }
         }
         return true;
+    }
+
+    /// `Sabbath`: one of the controller's rows has a total of 25 or more points (its units' power).
+    public static boolean sabbath(EffectContext ctx) {
+        for (var row : Row.values()) {
+            if (Board.row(ctx.state(), ctx.side(), row).stream().mapToInt(ctx.state()::power).sum() >= SABBATH_POINTS) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /// `Drain`: damages `target` by `amount` ignoring its armor, then boosts this unit by the damage

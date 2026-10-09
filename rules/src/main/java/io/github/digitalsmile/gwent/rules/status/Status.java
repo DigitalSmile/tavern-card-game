@@ -25,7 +25,10 @@ public enum Status {
     IMMUNITY,
     /// The opponent cannot pick the other cards on this unit's row with a choice (ADR 0028); the
     /// Defender itself and random picks still can.
-    DEFENDER;
+    DEFENDER,
+    /// At the end of its controller's turn the unit takes damage equal to its base power, then loses this
+    /// status (`Rupture`, Tyrggvi Tuirseach).
+    RUPTURE;
 
     /// The status's bit in a mask.
     public int bit() {

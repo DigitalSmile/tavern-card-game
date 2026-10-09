@@ -1,10 +1,14 @@
 package io.github.digitalsmile.gwent.cards.script.scoiatael;
 
 import io.github.digitalsmile.gwent.cards.script.ScriptedCard;
+import io.github.digitalsmile.gwent.cards.script.common.Abilities;
 import io.github.digitalsmile.gwent.cards.script.common.Targets;
 import io.github.digitalsmile.gwent.rules.query.Board;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
+import io.github.digitalsmile.gwent.rules.script.EffectContext;
+import io.github.digitalsmile.gwent.rules.script.Reaction;
 import io.github.digitalsmile.gwent.rules.state.Row;
+import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
 
 import java.util.List;
@@ -16,8 +20,9 @@ import static io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelWayOf
 /// Wandering Treant) and the cards of later sets it Spawns and plays: Tempering (Mahakam Forge,
 /// Saskia), Dryad's Caress (Saskia) and Brokilon Sentinel (Precision Strike); Dana Méadbh (Call of
 /// Harmony) and Treant Mantis: Strike (Treant Mantis: Stalk) of the Crimson Curse set (ADR 0112); Saber-Tooth
-/// Tiger: Stealth (Saber-Tooth Tiger) of the Way of the Witcher set. Tempering is an Iron Judgment card. Each
-/// entry quotes the card text it implements.
+/// Tiger: Stealth (Saber-Tooth Tiger) of the Way of the Witcher set; Eithné's evolutions (Eithné: Young Queen) and
+/// the three modes of Shaping Nature of the Master Mirror set; Saov Ainmhi'dh: Unity (Saov Ainmhi'dh) of the Price of
+/// Power set. Tempering is an Iron Judgment card. Each entry quotes the card text it implements.
 public final class ScoiataelTokenCards {
 
     public static final int ELVEN_DEADEYE = 202184;
@@ -30,10 +35,29 @@ public final class ScoiataelTokenCards {
     public static final int DANA_MEADBH = 202705;
     public static final int TREANT_MANTIS_STRIKE = 202293;
     public static final int SABER_TOOTH_TIGER_STEALTH = 202872;
+    public static final int EITHNE_MOTHER = 202671;
+    public static final int EITHNE_WRATH_OF_BROKILON = 202672;
+    public static final int SHAPING_NATURE_VEIL = 202700;
+    public static final int SHAPING_NATURE_BOOST = 202701;
+    public static final int SHAPING_NATURE_VITALITY = 202702;
+    public static final int SAOV_AINMHIDH_UNITY = 203021;
+
+    /// The unit question of Shaping Nature: Veil ([#shapingNatureModes]).
+    static final int SHAPING_VEIL_STEP = 71;
+    /// The unit question of Shaping Nature: Boost.
+    static final int SHAPING_BOOST_STEP = 72;
+    /// The unit question of Shaping Nature: Vitality.
+    static final int SHAPING_VITALITY_STEP = 73;
 
     private static final String DWARF = "Dwarf";
     private static final String DRYAD = "Dryad";
     private static final int STEALTH_DAMAGE = 2;
+    private static final int MOTHER_DRYADS = 2;
+    private static final int SHAPING_VEIL_BOOST = 7;
+    private static final int SHAPING_BOOST = 9;
+    private static final int SHAPING_VITALITY_BOOST = 6;
+    private static final int SHAPING_VITALITY = 6;
+    private static final int UNITY_COUNTER = 2;
 
     private ScoiataelTokenCards() {
     }
@@ -92,6 +116,65 @@ public final class ScoiataelTokenCards {
                                 }
                             }
                             ctx.transform(ctx.self(), SABER_TOOTH_TIGER);
+                        })),
+                // Deploy: Spawn 2 Young Dryads on this row. Devotion: At the start of the round, while in hand or deck,
+                // evolve.
+                card(EITHNE_MOTHER, Abilities.evolveWithDevotion(EITHNE_WRATH_OF_BROKILON, CardScript.builder()
+                        .deploy(ctx -> {
+                            for (int i = 0; i < MOTHER_DRYADS; i++) {
+                                ctx.spawn(YOUNG_DRYAD, ctx.side(), ctx.row().orElseThrow());
+                            }
+                        }))),
+                // Immunity. Symbiosis 3. (She counts as 3 Symbioses: ScoiataelKeywords.symbioses.)
+                card(EITHNE_WRATH_OF_BROKILON, ScoiataelKeywords.symbiosis(CardScript.builder()
+                        .statuses(Status.IMMUNITY))),
+                // Boost an allied unit by 7 and give it Veil.
+                card(SHAPING_NATURE_VEIL, shapingNatureModes(CardScript.builder()
+                        .deploy(ctx -> shapeNature(ctx, SHAPING_NATURE_VEIL)))),
+                // Boost an allied unit by 9.
+                card(SHAPING_NATURE_BOOST, shapingNatureModes(CardScript.builder()
+                        .deploy(ctx -> shapeNature(ctx, SHAPING_NATURE_BOOST)))),
+                // Boost an allied unit by 6 and give it Vitality (6).
+                card(SHAPING_NATURE_VITALITY, shapingNatureModes(CardScript.builder()
+                        .deploy(ctx -> shapeNature(ctx, SHAPING_NATURE_VITALITY)))),
+                // While in your graveyard, remove a Counter whenever you play a special card. When the Counter reaches
+                // 0, Summon self from your graveyard to your Ranged row. Counter: 2 (The state counts the Counters
+                // removed; they are back when it is Summoned, for its next stay in the graveyard.)
+                card(SAOV_AINMHIDH_UNITY, CardScript.builder()
+                        .wheneverIn(Zone.GRAVEYARD, Reaction.SPECIAL_PLAYED, (ctx, player, _, _) -> {
+                            if (player != ctx.side()) {
+                                return;
+                            }
+                            if (ctx.counter() + 1 < UNITY_COUNTER) {
+                                ctx.addCounter(ctx.self(), 1);
+                            } else {
+                                ctx.addCounter(ctx.self(), -ctx.counter());
+                                ctx.summonFrom(ctx.self(), Zone.GRAVEYARD, Row.RANGED, -1);
+                            }
                         })));
+    }
+
+    /// Registers the questions of Shaping Nature's three modes on `script`: [#SHAPING_VEIL_STEP],
+    /// [#SHAPING_BOOST_STEP] and [#SHAPING_VITALITY_STEP], each an allied unit.
+    static CardScript.Builder shapingNatureModes(CardScript.Builder script) {
+        return script
+                .choice(SHAPING_VEIL_STEP, Targets::alliedUnit, (ctx, target) -> {
+                    ctx.boost(target, SHAPING_VEIL_BOOST);
+                    ctx.give(target, Status.VEIL);
+                })
+                .choice(SHAPING_BOOST_STEP, Targets::alliedUnit, (ctx, target) -> ctx.boost(target, SHAPING_BOOST))
+                .choice(SHAPING_VITALITY_STEP, Targets::alliedUnit, (ctx, target) -> {
+                    ctx.boost(target, SHAPING_VITALITY_BOOST);
+                    ctx.giveVitality(target, SHAPING_VITALITY);
+                });
+    }
+
+    /// Runs Shaping Nature's `mode` (one of its three mode cards) from a script with [#shapingNatureModes].
+    static void shapeNature(EffectContext ctx, int mode) {
+        ctx.choose(switch (mode) {
+            case SHAPING_NATURE_VEIL -> SHAPING_VEIL_STEP;
+            case SHAPING_NATURE_BOOST -> SHAPING_BOOST_STEP;
+            default -> SHAPING_VITALITY_STEP;
+        });
     }
 }

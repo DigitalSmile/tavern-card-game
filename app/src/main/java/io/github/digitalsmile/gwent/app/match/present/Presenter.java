@@ -336,7 +336,7 @@ public final class Presenter {
             case LOCK -> gained ? EffectClass.LOCK : null;
             case POISON -> gained ? EffectClass.POISON : null;
             case VEIL -> gained ? EffectClass.VEIL : null;
-            case DOOMED, ZEAL, RESILIENCE, SPYING, IMMUNITY, DEFENDER -> null;
+            case DOOMED, ZEAL, RESILIENCE, SPYING, IMMUNITY, DEFENDER, RUPTURE -> null;
         });
     }
 

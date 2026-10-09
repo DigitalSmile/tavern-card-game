@@ -84,5 +84,14 @@ public enum Reaction {
     /// A board unit lost armor: damage it absorbed or an effect that removed it, not a reset when the
     /// card leaves the board ("whenever this unit loses Armor", Dracoturtle). Player: the side it is on;
     /// subject: the unit, which sees its own loss too; amount: the armor lost.
-    ARMOR_LOST
+    ARMOR_LOST,
+    /// A Heal restored power to a board unit ("the first time you Heal an allied unit", Havfrue Singer). A Heal
+    /// of an undamaged unit restores nothing and does not count. Player: the side of the card whose ability
+    /// healed (the unit's side when nobody did); subject: the unit; amount: the power restored.
+    HEALED,
+    /// A row effect's damage took armor or power from a board unit ("whenever Rain or Storm damages enemy
+    /// units", Messenger of the Sea); a Shield that blocked it does not count, nor does Cataclysm's random
+    /// split. Player: the side the unit is on; subject: the unit (gone if destroyed); amount: the effect and
+    /// the damage dealt, packed (`Effect.RowEffectHit.effect(amount)`, `Effect.RowEffectHit.dealt(amount)`).
+    ROW_EFFECT_DAMAGED
 }

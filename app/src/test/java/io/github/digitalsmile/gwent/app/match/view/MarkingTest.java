@@ -49,7 +49,7 @@ class MarkingTest {
                 "in either style");
         for (var status : Status.values()) {
             boolean looks = Marking.look(status).isPresent();
-            assertEquals(!Set.of(Status.ZEAL, Status.IMMUNITY, Status.DEFENDER).contains(status), looks, status.name());
+            assertEquals(!Set.of(Status.ZEAL, Status.IMMUNITY, Status.DEFENDER, Status.RUPTURE).contains(status), looks, status.name());
         }
     }
 

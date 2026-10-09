@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
+import static io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelTokenCards.EITHNE_WRATH_OF_BROKILON;
 import static io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelTokenCards.WANDERING_TREANT;
 
 /// The Scoia'tael keywords as script pieces: Symbiosis, Harmony, `Order (Barricade)` (the Barricade
@@ -44,6 +45,8 @@ public final class ScoiataelKeywords {
     public static final int SPRING_STEP = 2;
 
     private static final String NATURE = "Nature";
+    /// "Symbiosis 3" (Eithné: Wrath of Brokilon): she counts as that many Symbioses.
+    private static final int WRATH_SYMBIOSES = 3;
 
     private ScoiataelKeywords() {
     }
@@ -71,9 +74,9 @@ public final class ScoiataelKeywords {
     }
 
     /// "The number of Symbioses you control": the allied units with the keyword (Locked ones too)
-    /// and the leader ability if it has it.
+    /// and the leader ability if it has it; a `Symbiosis 3` unit counts 3 times.
     public static int symbioses(EffectContext ctx) {
-        int units = (int) ctx.allyUnits().stream().filter(id -> hasSymbiosis(ctx.state(), id)).count();
+        int units = ctx.allyUnits().stream().mapToInt(id -> symbiosesOf(ctx.state(), id)).sum();
         return units + (hasSymbiosis(ctx.state(), ctx.leader()) ? 1 : 0);
     }
 
@@ -141,6 +144,14 @@ public final class ScoiataelKeywords {
             primaryCategory(state, id).ifPresent(categories::add);
         }
         return categories;
+    }
+
+    /// How many Symbioses a unit is: 0 without the keyword, 3 for `Symbiosis 3`, else 1.
+    private static int symbiosesOf(GameState state, int id) {
+        if (!hasSymbiosis(state, id)) {
+            return 0;
+        }
+        return state.def(id).id() == EITHNE_WRATH_OF_BROKILON ? WRATH_SYMBIOSES : 1;
     }
 
     private static boolean hasSymbiosis(GameState state, int id) {

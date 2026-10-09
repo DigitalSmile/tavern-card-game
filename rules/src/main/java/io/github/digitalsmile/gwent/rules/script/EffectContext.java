@@ -48,6 +48,7 @@ import io.github.digitalsmile.gwent.rules.effect.Effect.Remember;
 import io.github.digitalsmile.gwent.rules.effect.Effect.RemoveStatus;
 import io.github.digitalsmile.gwent.rules.effect.Effect.ResetOrder;
 import io.github.digitalsmile.gwent.rules.effect.Effect.ReturnToHand;
+import io.github.digitalsmile.gwent.rules.effect.Effect.RowEffectTick;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Reveal;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Seize;
 import io.github.digitalsmile.gwent.rules.effect.Effect.SendToGraveyard;
@@ -254,6 +255,13 @@ public final class EffectContext {
             }
         }
         return ids;
+    }
+
+    /// In a Summoned ability: the zone the card was summoned from ("when Summoned from the graveyard"); empty
+    /// elsewhere.
+    public Optional<Zone> summonedFrom() {
+        return memo >= 0 && memo < Zone.values().length && state.zoneOf(self).isRow()
+                ? Optional.of(Zone.values()[memo]) : Optional.empty();
     }
 
     /// The script of an instance's card, if it has one: what the card really does, where its
@@ -559,6 +567,13 @@ public final class EffectContext {
     public void spawnRowEffect(int rowCode, RowEffect effect, int turns) {
         var ref = RowRef.of(rowCode);
         out.add(new SpawnRowEffect(self, ref.side(), ref.row(), effect, turns));
+    }
+
+    /// "Trigger the row effect" on the row a [RowRef] code stands for: it acts and loses a turn, as at the start
+    /// of its row owner's turn; nothing without one ("trigger all remaining Rain", Rioghan the Undying).
+    public void triggerRowEffect(int rowCode) {
+        var ref = RowRef.of(rowCode);
+        out.add(new RowEffectTick(self, ref.side(), ref.row()));
     }
 
     /// "Split `amount` damage randomly between all units of `side`": one random unit per point.

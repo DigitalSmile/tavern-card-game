@@ -1,6 +1,7 @@
 package io.github.digitalsmile.gwent.rules.script;
 
 import io.github.digitalsmile.gwent.rules.effect.Trigger;
+import io.github.digitalsmile.gwent.rules.roweffect.RowEffect;
 import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
@@ -63,6 +64,8 @@ import java.util.TreeMap;
 ///                      same duration instead" (Sigvald, ADR 0112)
 /// @param boostBlock    "Units on this row … can't be boosted" (Dire Bear): while the card is on the board and
 ///                      not Locked, boosts to the board units it names do nothing
+/// @param rowEffectBonus "Increase the damage dealt by Frost by 1" (Eredin Bréacc Glas): while the card is on the
+///                      board and not Locked, each hit of a row effect's tick deals that much more damage
 public record CardScript(
         int statuses,
         boolean disloyal,
@@ -92,7 +95,8 @@ public record CardScript(
         boolean powerIsArmor,
         boolean ambush,
         boolean bleedsInstead,
-        Optional<BoostBlock> boostBlock) {
+        Optional<BoostBlock> boostBlock,
+        Optional<RowEffectBonus> rowEffectBonus) {
 
     /// Most Grace abilities one card may have (they are marked as bits in the state).
     public static final int MAX_GRACES = 8;
@@ -167,6 +171,16 @@ public record CardScript(
 
         /// Whether `self`, a board card, keeps the board unit `target` from being boosted.
         boolean blocks(GameState state, int self, int target);
+    }
+
+    /// "Increase the damage dealt by Frost by 1": how much more damage a row effect deals per hit while a card
+    /// is on the board and not Locked.
+    @FunctionalInterface
+    public interface RowEffectBonus {
+
+        /// The extra damage each hit of `effect`'s tick deals, on either side, for `self`, a board card; 0 for
+        /// none.
+        int extra(GameState state, int self, RowEffect effect);
     }
 
     /// Whether the script has an ability for `trigger`.
@@ -253,6 +267,7 @@ public record CardScript(
         private boolean ambush;
         private boolean bleedsInstead;
         private BoostBlock boostBlock;
+        private RowEffectBonus rowEffectBonus;
 
         private Builder() {
         }
@@ -444,6 +459,13 @@ public record CardScript(
             return this;
         }
 
+        /// "Increase the damage dealt by Frost by 1": while the card is on the board and not Locked, each hit of a
+        /// row effect's tick (on either side) deals `bonus` more damage; bonuses of several cards add up.
+        public Builder rowEffectBonus(RowEffectBonus bonus) {
+            rowEffectBonus = bonus;
+            return this;
+        }
+
         /// Registers continuation `step`; queue it from an ability with `ctx.then(step)`.
         public Builder step(int step, Ability ability) {
             if (steps.putIfAbsent(step, ability) != null) {
@@ -476,7 +498,7 @@ public record CardScript(
                     Optional.ofNullable(roundStart), Optional.ofNullable(gameStart), Optional.ofNullable(topOfDeck), Optional.ofNullable(roundEnd),
                     Optional.ofNullable(startPlacement),
                     flanking, steps, zoneReactions, Optional.ofNullable(patience), fixedPower, powerIsArmor,
-                    ambush, bleedsInstead, Optional.ofNullable(boostBlock));
+                    ambush, bleedsInstead, Optional.ofNullable(boostBlock), Optional.ofNullable(rowEffectBonus));
         }
     }
 }

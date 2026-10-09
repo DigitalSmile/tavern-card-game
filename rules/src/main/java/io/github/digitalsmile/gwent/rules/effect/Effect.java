@@ -562,7 +562,8 @@ public sealed interface Effect extends QueuedEffect {
     }
 
     /// The start of a turn of `side` for its `row`: the row effect there acts, then counts down.
-    /// `source` is `-1`: a row effect is no card.
+    /// `source` is `-1` (a row effect is no card), or the card whose ability triggers the effect out of turn
+    /// (Rioghan the Undying); its damage is nobody's either way.
     record RowEffectTick(int source, int side, Row row) implements Effect {
 
         public RowEffectTick {
@@ -1010,6 +1011,39 @@ public sealed interface Effect extends QueuedEffect {
         @Override
         public long stableHash() {
             return hash(72, source, target, delta);
+        }
+    }
+
+    /// One unit's share of a row effect's damage: [Damage] from nobody, then the `ROW_EFFECT_DAMAGED` reactions
+    /// if it took armor or power ("whenever Rain or Storm damages enemy units"). The reactions' amount packs
+    /// `effect` and the damage dealt ([#packed], [#effect(int)], [#dealt(int)]).
+    record RowEffectHit(int source, int target, int amount, RowEffect effect) implements Effect {
+
+        private static final int EFFECT_BITS = 8;
+        private static final int EFFECT_MASK = (1 << EFFECT_BITS) - 1;
+
+        public RowEffectHit {
+            Objects.requireNonNull(effect, "effect");
+        }
+
+        /// The `ROW_EFFECT_DAMAGED` amount for `dealt` damage of `effect`.
+        public static int packed(RowEffect effect, int dealt) {
+            return dealt << EFFECT_BITS | effect.ordinal();
+        }
+
+        /// The row effect a `ROW_EFFECT_DAMAGED` amount names.
+        public static RowEffect effect(int packed) {
+            return RowEffect.values()[packed & EFFECT_MASK];
+        }
+
+        /// The damage dealt a `ROW_EFFECT_DAMAGED` amount names.
+        public static int dealt(int packed) {
+            return packed >>> EFFECT_BITS;
+        }
+
+        @Override
+        public long stableHash() {
+            return hash(73, source, target, amount, effect.ordinal());
         }
     }
 

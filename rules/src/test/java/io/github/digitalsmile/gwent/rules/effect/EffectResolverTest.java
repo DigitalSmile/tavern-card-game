@@ -257,7 +257,7 @@ class EffectResolverTest {
         var state = Given.state().deck(0, TestScripts.RESERVIST).hand(0, TestScripts.RESERVIST).build();
         resolve(state, new Summon(9, 0, 0, Row.RANGED));
         assertEquals(Zone.RANGED, state.zoneOf(0));
-        assertEquals(List.of(new Fire(0, Trigger.SUMMONED, 0, Zone.RANGED)), produced);
+        assertEquals(List.of(new Fire(0, Trigger.SUMMONED, 0, Zone.RANGED, Zone.DECK.ordinal())), produced);
         resolve(state, new Summon(9, 1, 0, Row.RANGED));
         assertEquals(Zone.HAND, state.zoneOf(1), "only deck cards are summoned");
         var full = Given.state().deck(0, TestScripts.RESERVIST).ranged(0, nine()).build();

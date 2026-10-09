@@ -177,6 +177,11 @@
       "variants": 1,
       "files": []
     },
+    "status.rupture": {
+      "bus": "sfx",
+      "variants": 1,
+      "files": []
+    },
     "status.bleeding": {
       "bus": "sfx",
       "variants": 1,
