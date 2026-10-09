@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -75,6 +76,9 @@ class BoardArtManifestTest {
         assertTrue(BoardArtManifest.locate(_ -> null, environment::get).isPresent());
         var nowhere = Map.of(BoardArtManifest.PROPERTY, root.resolve("missing").toString());
         assertTrue(BoardArtManifest.locate(nowhere::get, _ -> null).isEmpty());
+        // ADR 0127: the UI kit finds the same folder.
+        assertEquals(Optional.of(root), BoardArtManifest.locateRoot(properties::get, _ -> null));
+        assertTrue(BoardArtManifest.locateRoot(nowhere::get, _ -> null).isEmpty());
     }
 
     @Test

@@ -65,11 +65,21 @@ public record BoardArtManifest(Path root, Map<BoardKey, BoardArt> boards, Map<Ta
 
     static Optional<BoardArtManifest> locate(Function<String, String> properties, Function<String, String> environment)
             throws IOException {
+        var found = locateRoot(properties, environment);
+        return found.isPresent() ? Optional.of(read(found.get())) : Optional.empty();
+    }
+
+    /// The folder of the art set [#locate] reads, if its manifest is there: the UI kit (ADR 0127)
+    /// reads its own part of the same manifest.
+    public static Optional<Path> locateRoot() {
+        return locateRoot(System::getProperty, System::getenv);
+    }
+
+    static Optional<Path> locateRoot(Function<String, String> properties, Function<String, String> environment) {
         var named = Optional.ofNullable(properties.apply(PROPERTY)).or(() -> Optional.ofNullable(environment.apply(ENVIRONMENT)))
                 .map(Path::of);
         var candidates = named.map(List::of).orElse(List.of(Path.of("assets", "game"), Path.of("..", "assets", "game")));
-        var found = candidates.stream().filter(dir -> Files.isRegularFile(dir.resolve(FILE))).findFirst();
-        return found.isPresent() ? Optional.of(read(found.get())) : Optional.empty();
+        return candidates.stream().filter(dir -> Files.isRegularFile(dir.resolve(FILE))).findFirst();
     }
 
     /// The manifest in `root`.

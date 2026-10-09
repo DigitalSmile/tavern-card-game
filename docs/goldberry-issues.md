@@ -37,6 +37,7 @@ Version in use: `dev.goldberry:*:2026.2-20261008.160943-9` (build 9 of `2026.2-S
 | GB-029 | goldberry-gpu | No cube map textures | a board's environment cubemap for metal and foil (design system 2.3, 4) | Medium | Fixed in `2026.2-20261008.160943-9` |
 | GB-030 | goldberry-gpu | No 3D textures | a board's 32³ colour-grading LUT (design system 4) | Low | Fixed in `2026.2-20261008.160943-9` |
 | GB-031 | goldberry-gpu | A sampler has no anisotropic filtering | the boards' ground and the far rows' cards, seen at a slant (design system 4) | Low | Fixed in `2026.2-20261008.160943-9` |
+| GB-032 | goldberry-core (paint) | A painter cannot draw a picture cut in nine: the nine-slice is the stylesheet's alone | the plates painted over the board: the hovered card's name and ability, the coin's caption (ADR 0127) | Low | Open |
 
 ## GB-001: `MediaProbe` reports no frame rate or frame count
 
@@ -396,3 +397,14 @@ Re-checked in `2026.2-20261006.061841-7` (GB-013, GB-014): `State` and the offsc
 **Expected API.** `SamplerSpec.withAnisotropy(float max)` (SDL_GPU's `enable_anisotropy` and `max_anisotropy`), clamped to what the device has.
 
 **Repro.** `SamplerSpec`'s components are `filter`, `addressMode`, `mipFilter` and `compare`. Read from build 8's classes, not run.
+
+## GB-032: a painter cannot draw a picture cut in nine
+
+**What's missing.** Since build 9 a box's `border-image` draws a sprite in nine pieces (GB-024 fixed): `NineSlice` places them and `NineSlicePainter` draws them. Both serve the stylesheet only: `NineSlicePainter` is package-private in `dev.goldberry.paint`, and `NineSlice.pieces` takes a `BorderImage` and a `Border`, not insets. A `StyledPainter` on a `canvas` has `Frame.drawImage(image, x, y, width, height)` and the source-rectangle form, and nothing that keeps a picture's corners while it stretches its edges.
+
+**Where gwent needs it.** The owner's UI kit dresses every widget since ADR 0127. Three plates are painted on canvases because they follow the 3D scene, and they keep their flat rounded rectangles: the hovered card's name plate and its ability box (`CardLabels`, ADR 0053, ADR 0124) and the coin's caption (`CoinCaption`, ADR 0125). The kit has their sprites: `name-plate`, `tooltip` and `plaque-small`, each with its insets in the manifest. Cutting them by hand with nine `drawImage` calls would be the nine-slice again in the game (house rule).
+
+**Expected API.** Something like `frame.drawNineSlice(Image image, Insets slice, double x, double y, double width, double height, Insets drawn)` in `Frame` (or a public `NineSlice.paint(frame, image, slice, box, widths, repeat)`), with the stylesheet's rules: corners at the size `drawn` gives, edges and middle stretched (or `round`), whole device pixels at the seams.
+
+**Repro.** In a `StyledPainter`, try to draw `name_plate.png` (995 × 113, insets 64 22 64 22) as a 300 × 40 plate with its gilt ends whole: `dev.goldberry.paint.NineSlicePainter` is not visible from another package, and `Frame` has no method that takes insets. Read from build 9's classes, not run.
+
