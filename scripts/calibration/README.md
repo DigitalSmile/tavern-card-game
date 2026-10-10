@@ -32,12 +32,14 @@ No options are needed: the defaults run every step. The window shows, and `run\c
 
 Steps, each skipped when its output is already in `run`:
 
-1. **decks**: a neutral Profile on every deck, 20 games a pair (`run\decks.json`: each deck's strength and its cards' ratings).
+1. **decks**: a neutral Profile on every deck, 40 games a pair (`run\decks.json`: each deck's strength, its cards' ratings, and what it was played on). Played once: the final takes the decks from here.
 2. **tune**: the Characters moved along the Ladder into their Tiers' bands, 12 games a pair, at most 8 rounds, starting from the decks' strengths (`run\tune.json` and its checkpoint after every round). A stopped tuning resumes from its checkpoint.
-3. **final**: the Characters' and the decks' round-robins at the tuned Budgets, 40 games a pair, on the next seed (`run\calibration.json`).
+3. **final**: the Characters' round-robin at the tuned Budgets, 40 games a pair, on the next seed, with the decks of step 1 (`run\calibration.json`).
 4. **install**: the tuned Budgets written into `roster\character\*.json`, `calibration.json` copied into `roster`.
 
-Options: `-Out DIR`, `-From decks|tune|final` (start that step again and drop the later ones), `-From more` (go on with a finished tuning from its checkpoint for `-Rounds` more rounds, then the final and the install again), `-Decks N`, `-Tune N`, `-Rounds N`, `-Final N`, `-Seed N`, `-NoInstall` (on Linux `--out`, `--from`, … `--no-install`). Every round-robin uses every core.
+The decks don't depend on the Characters, so they are played once (ADR 0175). `run\decks.json` records what it was played on: the dump, the deck pool's files, the game's code and the neutral Profile's Budget. Before it is used, the runner checks them. A `decks.json` played on other cards, decks or code is renamed `decks.json.stale` and played again, and the steps after it are dropped too. To skip the 3¼-hour deck round-robin on a new calibration, put back only the earlier run's `run\decks.json`: it is reused when nothing it depends on has changed.
+
+Options: `-Out DIR`, `-From decks|tune|final` (start that step again and drop the later ones), `-From more` (go on with a finished tuning from its checkpoint for `-Rounds` more rounds, then the final and the install again), `-Decks N` (the decks' games per pair, 40), `-Tune N`, `-Rounds N`, `-Final N` (the final Characters' games per pair, 40), `-Seed N`, `-NoInstall` (on Linux `--out`, `--from`, … `--no-install`). Every round-robin uses every core.
 
 When the final leaves Characters outside their bands, put back the `run` folder of that calibration (its `tune.json.checkpoint` above all) and go on tuning:
 
@@ -51,6 +53,7 @@ One calibration command at a time, with the same roster (logged to `run\commands
 
 ```bat
 calibrate.cmd -Run decks 20 1 run\decks.json
+calibrate.cmd -Run check-decks run\decks.json
 calibrate.cmd -Run bench 16 7 run\decks.json roster\deck\nr-control.json
 calibrate.cmd -Run probe i1500,d3 i1500,d2 64
 calibrate.cmd -Run ladder 16 1 0 25

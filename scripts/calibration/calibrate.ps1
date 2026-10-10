@@ -3,10 +3,12 @@
 Runs the calibration of game-flow 2.5 (ADR 0107) from the calibration bundle.
 
 .DESCRIPTION
-Steps: decks (the decks' round-robin), tune (the Characters moved along the Ladder into their bands),
-final (the Characters' and the decks' round-robins at the tuned Budgets), install (the Budgets into
-roster\character, calibration.json into roster). Each step keeps its output in the run directory and is
-skipped when it is there, so a stopped run goes on where it was (the tuning from its checkpoint).
+Steps: decks (the decks' round-robin, played once), tune (the Characters moved along the Ladder into
+their bands), final (the Characters' round-robin at the tuned Budgets, with the decks of step 1), install
+(the Budgets into roster\character, calibration.json into roster). Each step keeps its output in the run
+directory and is skipped when it is there, so a stopped run goes on where it was (the tuning from its
+checkpoint). A run\decks.json is checked first and played again when the cards, the decks or the game's
+code changed (ADR 0175), so one put back from an earlier run is reused when it can be.
 -From more goes on with a finished tuning from its checkpoint for -Rounds more rounds, then plays the
 final and installs again.
 
@@ -26,13 +28,13 @@ param(
     # start again from decks, tune or final, dropping that step's output and the later ones; more: go on
     # with a finished tuning for -Rounds more rounds, then final and install again
     [ValidateSet("", "decks", "tune", "final", "more")][string]$From = "",
-    # games per pair of the decks' round-robin before tuning
-    [int]$Decks = 20,
+    # games per pair of the decks' round-robin, the final's too
+    [int]$Decks = 40,
     # games per pair while tuning
     [int]$Tune = 12,
     # tuning rounds at most
     [int]$Rounds = 8,
-    # games per pair of the final round-robins
+    # games per pair of the final Characters' round-robin
     [int]$Final = 40,
     # the tuning's seed; the final run plays Seed + 1
     [long]$Seed = 1,
@@ -111,10 +113,21 @@ Say @(
     "  roster:     $(Join-Path $root 'roster') ($deckCount decks, $characterCount Characters)",
     "  run:        $Out",
     "  parameters: -Decks $Decks -Tune $Tune -Rounds $Rounds -Final $Final -Seed $Seed$(if ($From) { " -From $From" })$(if ($NoInstall) { ' -NoInstall' })",
-    "  1 decks:    the neutral Profile on every deck, $(Count $deckPairs $Decks), seed $Seed -> run\decks.json$(if (Test-Path $decksFile) { ' (done, skipped)' })",
+    "  1 decks:    the neutral Profile on every deck, $(Count $deckPairs $Decks), seed $Seed -> run\decks.json$(if (Test-Path $decksFile) { ' (there: reused unless the cards, decks or code changed)' })",
     "  2 tune:     the Characters into their bands, up to $(Count $characterPairs $Tune) a round (later rounds replay only the moved Characters' pairs), at most $Rounds rounds, seed $Seed -> run\tune.json$(if (Test-Path $tuneDone) { ' (done, skipped)' } elseif ($From -eq 'more') { " (goes on from its checkpoint for $Rounds more rounds)" } elseif (Test-Path "$tuneFile.checkpoint") { ' (resumes from its checkpoint)' })",
-    "  3 final:    the Characters at the tuned Budgets, $(Count $characterPairs $Final), and the decks, $(Count $deckPairs $Final), seed $($Seed + 1) -> run\calibration.json$(if (Test-Path $finalFile) { ' (done, skipped)' })",
+    "  3 final:    the Characters at the tuned Budgets, $(Count $characterPairs $Final), seed $($Seed + 1), and the decks of run\decks.json -> run\calibration.json$(if (Test-Path $finalFile) { ' (done, skipped)' })",
     "  4 install:  $(if ($NoInstall) { 'skipped (-NoInstall)' } else { 'the tuned Budgets into roster\character, calibration.json into roster' })")
+
+if (Test-Path $decksFile) {
+    Step "1 decks: checking run\decks.json against these cards, decks and code"
+    $current = $true
+    try { Calibrate check-decks $decksFile } catch { $current = $false }
+    if (-not $current) {
+        Say "  played again; the steps after it are dropped too (run\decks.json kept as run\decks.json.stale)"
+        Move-Item -Force $decksFile "$decksFile.stale"
+        @($tuneFile, "$tuneFile.checkpoint", $tuneDone, $finalFile) | Where-Object { Test-Path $_ } | Remove-Item
+    }
+}
 
 if (-not (Test-Path $decksFile)) {
     Step "1 decks: $(Count $deckPairs $Decks), seed $Seed"
@@ -138,8 +151,8 @@ if (-not (Test-Path $tuneDone)) {
 }
 
 if (-not (Test-Path $finalFile)) {
-    Step "3 final: the Characters at run\tune.json's Budgets, $(Count $characterPairs $Final), then the decks, $(Count $deckPairs $Final), seed $($Seed + 1)"
-    Calibrate all $Final $Final ($Seed + 1) "$finalFile.partial" $tuneFile
+    Step "3 final: the Characters at run\tune.json's Budgets, $(Count $characterPairs $Final), seed $($Seed + 1); the decks of run\decks.json"
+    Calibrate all $Final $Decks ($Seed + 1) "$finalFile.partial" $tuneFile $decksFile
     Move-Item -Force "$finalFile.partial" $finalFile
 }
 

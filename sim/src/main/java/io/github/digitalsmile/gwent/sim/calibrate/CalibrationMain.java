@@ -15,6 +15,7 @@ import io.github.digitalsmile.gwent.roster.deck.DeckFile;
 import io.github.digitalsmile.gwent.roster.deck.DeckPool;
 import io.github.digitalsmile.gwent.roster.store.RosterFiles;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
+import io.github.digitalsmile.gwent.sim.calibrate.inputs.DeckInputs;
 import io.github.digitalsmile.gwent.sim.calibrate.progress.ConsoleProgress;
 import io.github.digitalsmile.gwent.sim.calibrate.progress.Progress;
 import io.github.digitalsmile.gwent.sim.calibrate.schedule.GameCost;
@@ -27,6 +28,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.TreeMap;
 
 /// The calibration of game-flow 2.5 (ADR 0107), run with `./gradlew :sim:calibrate --args='…'`:
@@ -47,9 +49,12 @@ import java.util.TreeMap;
 /// - `measure [matches] [seed] [out] [tune output]`: one round-robin of the Characters at their own
 ///   Budgets, or at those a `tune` wrote;
 /// - `decks [matches] [seed] [out]`: one round-robin of a neutral Profile on every Predefined deck, for
-///   the decks' strength and the card ratings per archetype;
-/// - `all [matches] [deck matches] [seed] [out] [tune output]`: `measure` and `decks`, written together
-///   as the roster's `calibration.json`.
+///   the decks' strength and the card ratings per archetype, with the [DeckInputs] it was played on;
+/// - `check-decks [decks output]`: whether a `decks` run still stands for this dump, deck pool and code
+///   (ADR 0175); exits with 1 and says why when not;
+/// - `all [matches] [deck matches] [seed] [out] [tune output | -] [decks output]`: `measure` and `decks`,
+///   written together as the roster's `calibration.json`; with a `decks` run's output its decks are
+///   taken from there, games per pair and seed included, instead of played again.
 public final class CalibrationMain {
 
     private CalibrationMain() {
@@ -175,21 +180,28 @@ public final class CalibrationMain {
             }
             case "decks" -> {
                 long seed = args.length > 2 ? Long.parseLong(args[2]) : 1;
-                write(path(args, 3, "/tmp/decks.json"), decks(engine, data, matches, seed, progress));
+                write(path(args, 3, "/tmp/decks.json"), decks(engine, data, matches, seed, progress,
+                        DeckInputs.current()));
+            }
+            case "check-decks" -> {
+                var file = path(args, 1, "/tmp/decks.json");
+                var stale = DeckInputs.stale(JsonReader.read(file), DeckInputs.current());
+                if (stale.isPresent()) {
+                    IO.println(file + " cannot be used: " + stale.get());
+                    System.exit(1);
+                }
+                IO.println(file + " was played on these cards, decks and code");
             }
             case "all" -> {
                 int deckMatches = args.length > 2 ? Integer.parseInt(args[2]) : matches;
                 long seed = args.length > 3 ? Long.parseLong(args[3]) : 1;
-                var players = args.length > 5 ? withTuned(characters, tuned(JsonReader.read(Path.of(args[5]))))
-                        : characters;
+                var players = args.length > 5 && !args[5].equals("-")
+                        ? withTuned(characters, tuned(JsonReader.read(Path.of(args[5])))) : characters;
+                var played = args.length > 6 ? Optional.of(playedDecks(Path.of(args[6]))) : Optional.<JsonObject>empty();
                 var measured = measure(engine, data, players, matches, seed, progress).asObject();
-                var decks = decks(engine, data, deckMatches, seed, progress).asObject();
-                var all = JsonObject.builder().put("characters", measured.get("characters"))
-                        .put("decks", decks.get("decks")).put("cards", decks.get("cards"))
-                        .put("pairs", measured.get("pairs")).put("deck-pairs", decks.get("pairs"))
-                        .put("matches", matches).put("deck-matches", deckMatches).put("seed", seed)
-                        .put("shift", measured.get("shift")).build();
-                write(path(args, 4, "/tmp/calibration.json"), all);
+                var decks = played.isPresent() ? played.get()
+                        : decks(engine, data, deckMatches, seed, progress, DeckInputs.current()).asObject();
+                write(path(args, 4, "/tmp/calibration.json"), all(measured, decks, matches, seed));
             }
             default -> throw new IllegalArgumentException("no calibration command " + command);
         }
@@ -243,6 +255,31 @@ public final class CalibrationMain {
                 .map(character -> budgets.containsKey(character.id()) ? character.withBudget(budgets.get(character.id()))
                         : character)
                 .toList();
+    }
+
+    /// The calibration of `measured`, a `measure` of `matches` games a pair from `seed`, and `decks`, a
+    /// `decks` run whose own games per pair and seed are kept (`deck-matches`, `deck-seed`).
+    static JsonObject all(JsonObject measured, JsonObject decks, int matches, long seed) {
+        return JsonObject.builder().put("characters", measured.get("characters"))
+                .put("decks", decks.get("decks")).put("cards", decks.get("cards"))
+                .put("pairs", measured.get("pairs")).put("deck-pairs", decks.get("pairs"))
+                .put("matches", matches).put("deck-matches", decks.get("matches")).put("seed", seed)
+                .put("deck-seed", decks.get("seed")).put("shift", measured.get("shift")).build();
+    }
+
+    /// The `decks` run of `file`, checked against this process's [DeckInputs] (ADR 0175).
+    ///
+    /// @throws IllegalArgumentException when it was played on other cards, decks or code
+    private static JsonObject playedDecks(Path file) throws IOException {
+        var decks = JsonReader.read(file);
+        var stale = DeckInputs.stale(decks, DeckInputs.current());
+        if (stale.isPresent()) {
+            throw new IllegalArgumentException(file + " cannot be used: " + stale.get());
+        }
+        var object = decks.asObject();
+        IO.println(String.format(Locale.ROOT, "the decks from %s: %s games a pair, seed %s", file,
+                object.get("matches").asText(), object.get("seed").asText()));
+        return object;
     }
 
     /// The decks' strengths a `decks` or `all` run wrote to `file`, by deck id.
@@ -308,8 +345,9 @@ public final class CalibrationMain {
         return how.equals("more") ? done + rounds : rounds;
     }
 
-    /// One round-robin of a neutral Profile on every Predefined deck.
-    static JsonValue decks(Engine engine, CardData data, int matches, long seed, Progress progress) {
+    /// One round-robin of a neutral Profile on every Predefined deck, played on `inputs`.
+    static JsonValue decks(Engine engine, CardData data, int matches, long seed, Progress progress,
+                           DeckInputs inputs) {
         var profile = new NeutralProfile(data.pool());
         var entrants = new ArrayList<Contestant>();
         for (var deck : DeckPool.standard().all()) {
@@ -330,7 +368,8 @@ public final class CalibrationMain {
                     100 * tally.points(i) / Math.max(1, tally.games(i))));
         }
         return JsonObject.builder().put("decks", decks.build()).put("cards", cards.build()).put("pairs", pairs(tally))
-                .put("matches", matches).put("seed", seed).put("failures", tally.failures()).build();
+                .put("matches", matches).put("seed", seed).put("failures", tally.failures())
+                .put(DeckInputs.MEMBER, inputs.toJson()).build();
     }
 
     /// Each card's rating within its deck (game-flow 2.5): the Elo of the deck's score in the matches the

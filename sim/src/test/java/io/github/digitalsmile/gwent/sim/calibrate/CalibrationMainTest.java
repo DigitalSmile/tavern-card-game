@@ -49,6 +49,25 @@ class CalibrationMainTest {
     }
 
     @Test
+    void aCalibrationKeepsTheDecksRunsOwnGamesAndSeed() {
+        var measured = JsonReader.parse("""
+                {"characters": {"a": {"elo": 900}}, "pairs": {"a": {}}, "matches": 40, "seed": 2, "shift": 1340}""")
+                .asObject();
+        var decks = JsonReader.parse("""
+                {"decks": {"d": 1500}, "cards": {"d": {}}, "pairs": {"d": {}}, "matches": 40, "seed": 1,
+                 "inputs": {"cards": "c", "decks": "d", "code": "x", "budget": "b"}}""").asObject();
+        var all = CalibrationMain.all(measured, decks, 40, 2);
+        assertEquals(40, all.integer("matches"));
+        assertEquals(2, all.integer("seed"));
+        assertEquals(40, all.integer("deck-matches"));
+        assertEquals(1, all.integer("deck-seed"), "the decks were played once, on the tuning's seed");
+        assertEquals(1500, all.object("decks").integer("d"));
+        assertEquals(1340, all.integer("shift"));
+        assertEquals(List.of("characters", "decks", "cards", "pairs", "deck-pairs", "matches", "deck-matches", "seed",
+                "deck-seed", "shift"), List.copyOf(all.members().keySet()));
+    }
+
+    @Test
     void moreGoesOnPastAFinishedTuningWhereResumeStopsAtItsRounds() {
         assertEquals(8, CalibrationMain.lastRound("resume", 8, 5));
         assertEquals(14, CalibrationMain.lastRound("more", 6, 8));
