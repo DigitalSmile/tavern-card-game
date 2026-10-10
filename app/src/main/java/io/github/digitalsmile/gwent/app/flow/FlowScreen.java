@@ -704,13 +704,14 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
             if (mine.isEmpty() && !cup.over()) {
                 lookAgain();
             }
-            return RunHubView.of(run, cup, mine, texts(), widget().avatars(), new RunHubView.Actions(
+            var actions = new RunHubView.Actions(
                     () -> setState(() -> {
                         shownSeries = mine;
                         page = new Flow.RunSeries();
                     }),
                     () -> setState(this::finishCup),
-                    () -> setState(this::saveAndExit)));
+                    () -> setState(this::saveAndExit));
+            return RunHubView.of(run, cup, mine, session.notes(), texts(), widget().avatars(), actions);
         }
 
         private void lookAgain() {

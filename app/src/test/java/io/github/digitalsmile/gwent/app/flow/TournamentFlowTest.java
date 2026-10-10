@@ -165,6 +165,7 @@ class TournamentFlowTest {
         // the hub: the player meets the top seed first
         assertTrue(text(RunHubView.TITLE).startsWith("Tavern Cup, Cup 1"), text(RunHubView.TITLE));
         assertTrue(present(RunHubView.NEXT));
+        assertTrue(text(RunHubView.DOSSIER).endsWith(" has no Dossier on you yet."), text(RunHubView.DOSSIER));
         // Save and exit, and the Run is taken up again
         click(RunHubView.SAVE_EXIT);
         click(FlowScreen.NEW_GAME);

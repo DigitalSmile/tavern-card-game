@@ -1,8 +1,10 @@
 package io.github.digitalsmile.gwent.roster.dossier;
 
+import io.github.digitalsmile.gwent.json.JsonException;
 import io.github.digitalsmile.gwent.json.io.JsonReader;
 import io.github.digitalsmile.gwent.json.io.JsonWriter;
 import io.github.digitalsmile.gwent.rules.replay.DeckList;
+import io.github.digitalsmile.gwent.rules.state.Outcome;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -83,6 +85,58 @@ class DossierTest {
         assertEquals(dossier, DossierCodec.read(JsonReader.parse(JsonWriter.pretty(DossierCodec.write(dossier)))));
         assertEquals(Dossier.EMPTY, DossierCodec.read(DossierCodec.write(Dossier.EMPTY)));
         assertEquals("{\"matches\":0}", JsonWriter.compact(DossierCodec.write(Dossier.EMPTY)).replace(" ", ""));
+    }
+
+    private static MatchRead read(DeckList deck, Outcome outcome) {
+        return new MatchRead(0, outcome, 2, 1, 10, new Observation(deck, Map.of(), OptionalInt.empty(), 0, Map.of(),
+                Map.of(), List.of()));
+    }
+
+    @Test
+    void eachDecksResultsAreKeptUnderTheDecklist() {
+        // given: two wins and a draw with one deck, its cards dealt in two orders, a loss with another
+        var shuffled = new DeckList(1, 2, List.of(4, 3));
+        var other = new DeckList(1, 2, List.of(3, 5));
+        var keys = List.of(MemoryKey.DECKLIST);
+        // when
+        var dossier = Dossier.EMPTY.record(read(DECK, Outcome.PLAYER_0_WINS), keys)
+                .record(read(shuffled, Outcome.PLAYER_0_WINS), keys)
+                .record(read(DECK, Outcome.DRAW), keys)
+                .record(read(other, Outcome.PLAYER_1_WINS), keys);
+        // then
+        assertEquals(new DeckRecord(3, 2), dossier.record(DECK));
+        assertEquals(new DeckRecord(3, 2), dossier.record(shuffled), "one deck, whatever its order");
+        assertEquals(new DeckRecord(1, 0), dossier.record(other));
+        assertEquals(DeckRecord.EMPTY, dossier.record(new DeckList(9, 2, List.of(3))));
+        assertEquals(4, dossier.matches());
+        assertEquals(Optional.of(other), dossier.decklist(), "the last deck as it was played");
+        assertEquals(2.0 / 3, dossier.record(DECK).rate(), 1e-9);
+        // and the codec keeps them
+        assertEquals(dossier, DossierCodec.read(JsonReader.parse(JsonWriter.pretty(DossierCodec.write(dossier)))));
+    }
+
+    @Test
+    void aCharacterWhoForgetsDecksKeepsNoResults() {
+        var dossier = Dossier.EMPTY.record(read(DECK, Outcome.PLAYER_0_WINS), List.of(MemoryKey.PASS_POINT));
+        assertEquals(1, dossier.matches());
+        assertEquals(Map.of(), dossier.decks());
+    }
+
+    @Test
+    void aDeckRecordIsAShareOfItsMatches() {
+        assertEquals(new DeckRecord(2, 1), DeckRecord.EMPTY.add(true).add(false));
+        assertEquals(0, DeckRecord.EMPTY.rate());
+        assertThrows(IllegalArgumentException.class, () -> new DeckRecord(1, 2));
+        assertThrows(IllegalArgumentException.class, () -> new Dossier(0, Optional.empty(), Map.of(), Tally.EMPTY,
+                OptionalInt.empty(), Map.of(), Map.of(), Map.of(), Map.of(new DeckList(1, 2, List.of(4, 3)),
+                new DeckRecord(1, 1))), "a deck by its key only");
+    }
+
+    @Test
+    void aDeckListedTwiceIsRefused() {
+        var json = "{\"matches\": 2, \"decks\": [{\"leader\": 1, \"stratagem\": 2, \"cards\": [3, 4], \"matches\": 1, "
+                + "\"wins\": 1}, {\"leader\": 1, \"stratagem\": 2, \"cards\": [4, 3], \"matches\": 1, \"wins\": 0}]}";
+        assertThrows(JsonException.class, () -> DossierCodec.read(JsonReader.parse(json)));
     }
 
     @Test

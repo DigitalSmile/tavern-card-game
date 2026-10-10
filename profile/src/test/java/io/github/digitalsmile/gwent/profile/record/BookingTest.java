@@ -1,6 +1,7 @@
 package io.github.digitalsmile.gwent.profile.record;
 
 import io.github.digitalsmile.gwent.roster.character.Roster;
+import io.github.digitalsmile.gwent.roster.dossier.DeckRecord;
 import io.github.digitalsmile.gwent.roster.dossier.MatchRead;
 import io.github.digitalsmile.gwent.roster.dossier.MemoryKey;
 import io.github.digitalsmile.gwent.roster.dossier.Observation;
@@ -72,6 +73,7 @@ class BookingTest {
         assertEquals(OptionalDouble.of(3), dossier.passPoint(2));
         assertFalse(dossier.maxBurst().isPresent(), "he does not remember bursts");
         assertTrue(dossier.decklist().isEmpty());
+        assertEquals(Map.of(), dossier.decks(), "nor how decks did");
         // and a second match adds to the tally
         var again = Booking.book(record, MatchReport.classic(zyvik, Faction.NILFGAARD, won(0))).record();
         assertEquals(2, again.dossier("zyvik").matches());
@@ -97,6 +99,7 @@ class BookingTest {
         assertEquals(Rating.START, booked.after(), "a loss to a T4 costs a 900 nearly nothing");
         var dossier = booked.record().dossier("raymond-maarloeve");
         assertEquals(SEEN.decklist(), dossier.decklist().orElseThrow());
+        assertEquals(new DeckRecord(1, 0), dossier.record(SEEN.decklist()), "the lost Match with the deck (ADR 0178)");
         assertEquals(List.of(122101), List.copyOf(dossier.mulliganPattern().keySet()));
     }
 

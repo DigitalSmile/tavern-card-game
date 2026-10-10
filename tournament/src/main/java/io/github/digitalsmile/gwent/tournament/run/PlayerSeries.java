@@ -2,11 +2,13 @@ package io.github.digitalsmile.gwent.tournament.run;
 
 import io.github.digitalsmile.gwent.roster.character.CharacterProfile;
 import io.github.digitalsmile.gwent.roster.deck.PredefinedDeck;
+import io.github.digitalsmile.gwent.roster.dossier.Dossier;
 import io.github.digitalsmile.gwent.tournament.bracket.Fixture;
 import io.github.digitalsmile.gwent.tournament.control.Cup;
 import io.github.digitalsmile.gwent.tournament.cup.Entrant;
 import io.github.digitalsmile.gwent.tournament.lineup.CharacterChoices;
 import io.github.digitalsmile.gwent.tournament.lineup.CharacterLineups;
+import io.github.digitalsmile.gwent.tournament.lineup.DossierDecks;
 import io.github.digitalsmile.gwent.tournament.play.MatchSeeds;
 import io.github.digitalsmile.gwent.tournament.series.Lineup;
 import io.github.digitalsmile.gwent.tournament.series.Series;
@@ -14,17 +16,20 @@ import io.github.digitalsmile.gwent.tournament.series.Side;
 
 import java.util.Objects;
 
-/// The player's side of a Series (game-flow 7.3, ADR 0168): the Character across registers its Lineup and
-/// makes its Bans as it does against another Character ([CharacterChoices]); the player makes theirs and
-/// picks a deck for each Match. Each Match's seed comes from the Series' as in [MatchSeeds].
+/// The player's side of a Series (game-flow 7.3, ADR 0168): the Character across registers its Lineup as it
+/// does against another Character, and bans the player's deck with the best record in its Dossier
+/// ([CharacterChoices], ADR 0178); the player makes their Bans and picks a deck for each Match. Each Match's
+/// seed comes from the Series' as in [MatchSeeds].
 ///
 /// @param lineups the Characters' Lineups
 /// @param choices the Characters' Bans and decks
-public record PlayerSeries(CharacterLineups lineups, CharacterChoices choices) {
+/// @param dossiers the Dossiers' decks read as the pool's
+public record PlayerSeries(CharacterLineups lineups, CharacterChoices choices, DossierDecks dossiers) {
 
     public PlayerSeries {
         Objects.requireNonNull(lineups, "lineups");
         Objects.requireNonNull(choices, "choices");
+        Objects.requireNonNull(dossiers, "dossiers");
     }
 
     /// The side the player has in `fixture`.
@@ -44,14 +49,15 @@ public record PlayerSeries(CharacterLineups lineups, CharacterChoices choices) {
     }
 
     /// The player's Series of `fixture` in `cup` begun with `lineup`: both Lineups registered and the
-    /// Character's Bans made.
-    public Series begin(Cup cup, Fixture fixture, Lineup lineup) {
+    /// Character's Bans made, by what its `dossier` says of the player's decks.
+    public Series begin(Cup cup, Fixture fixture, Lineup lineup, Dossier dossier) {
         var side = side(fixture);
         var theirs = lineups.of(opponent(fixture), cup.rules().format().lineup());
         var series = side == Side.A ? Series.of(cup.rules().format(), lineup, theirs)
                 : Series.of(cup.rules().format(), theirs, lineup);
         while (series.bansLeft(side.other())) {
-            series = series.ban(side.other(), choices.ban(series.remaining(side)).id());
+            series = series.ban(side.other(), choices.ban(series.remaining(side),
+                    deck -> dossiers.record(dossier, deck)).id());
         }
         return series;
     }

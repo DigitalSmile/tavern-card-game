@@ -17,6 +17,7 @@ import io.github.digitalsmile.gwent.tournament.control.Cup;
 import io.github.digitalsmile.gwent.tournament.cup.BracketKind;
 import io.github.digitalsmile.gwent.tournament.cup.Entrant;
 import io.github.digitalsmile.gwent.tournament.lineup.CharacterLineups;
+import io.github.digitalsmile.gwent.tournament.lineup.DossierDecks.Notes;
 import io.github.digitalsmile.gwent.tournament.run.PlayerSeries;
 import io.github.digitalsmile.gwent.tournament.run.Run;
 
@@ -39,6 +40,10 @@ public final class RunHubView {
     public static final String RESULT = "hub-result";
     public static final String SAVE_EXIT = "hub-save-exit";
     public static final String AVATAR = "hub-avatar";
+    /// What the next opponent's Dossier holds (ADR 0178): its Matches, the deck it saw last, the Lineup's records.
+    public static final String DOSSIER = "hub-dossier";
+    public static final String LAST_DECK = "hub-last-deck";
+    public static final String RECORDS = "hub-records";
     /// The next opponent's lines without an avatar: a column of its own height (flow.css).
     static final String NEXT_CLASS = "hub-next";
     /// A knockout's rounds side by side, and each round's column (flow.css).
@@ -66,9 +71,10 @@ public final class RunHubView {
         return "hub-row-" + place;
     }
 
-    /// The hub of `run` in `cup`, the player's Series `mine` when one is due.
-    public static List<Widget> of(Run run, Cup cup, Optional<Fixture> mine, Texts texts, AvatarSet avatars,
-                                  Actions actions) {
+    /// The hub of `run` in `cup`, the player's Series `mine` when one is due, with what the Character's Dossier
+    /// holds (`notes`).
+    public static List<Widget> of(Run run, Cup cup, Optional<Fixture> mine, Optional<Notes> notes, Texts texts,
+                                  AvatarSet avatars, Actions actions) {
         var code = texts.language().code();
         var lines = new ArrayList<Widget>();
         lines.add(new Text(texts.get(Msg.HUB_TITLE, TournamentTexts.name(cup.rules(), texts), run.finished().size() + 1),
@@ -83,6 +89,7 @@ public final class RunHubView {
             var next = new ArrayList<Widget>();
             next.add(new Text(texts.get(Msg.HUB_NEXT, opponent.name().in(code), opponent.tier().number(), decks),
                     Attributes.NONE.id(NEXT).classes("home-deck-name")));
+            notes.ifPresent(found -> next.addAll(dossier(opponent.name().in(code), found, texts)));
             next.add(new Button(texts.get(Msg.HUB_PLAY), actions.play())
                     .withAttributes(Attributes.NONE.id(PLAY).classes("primary")));
             var avatar = avatars.of(opponent);
@@ -101,6 +108,29 @@ public final class RunHubView {
         }
         lines.add(new Button(texts.get(Msg.HUB_SAVE_EXIT), actions.saveExit())
                 .withAttributes(Attributes.NONE.id(SAVE_EXIT).classes("outlined")));
+        return lines;
+    }
+
+    /// The next opponent's Dossier (game-flow 7.3: "the next opponent with Tier, Dossier and last known deck").
+    static List<Widget> dossier(String name, Notes notes, Texts texts) {
+        var code = texts.language().code();
+        var lines = new ArrayList<Widget>();
+        if (notes.matches() == 0) {
+            lines.add(new Text(texts.get(Msg.HUB_DOSSIER_NONE, name), Attributes.NONE.id(DOSSIER).classes("home-note")));
+            return lines;
+        }
+        lines.add(new Text(texts.get(Msg.HUB_DOSSIER, name, notes.matches()), Attributes.NONE.id(DOSSIER)
+                .classes("home-note")));
+        if (notes.last().isPresent()) {
+            var last = notes.known().map(deck -> texts.get(Msg.HUB_LAST_DECK, deck.name(code)))
+                    .orElse(texts.get(Msg.HUB_LAST_OWN));
+            lines.add(new Text(last, Attributes.NONE.id(LAST_DECK).classes("home-note")));
+        }
+        if (!notes.lineup().isEmpty()) {
+            var records = notes.lineup().stream().map(seen -> texts.get(Msg.HUB_RECORD, seen.deck().name(code),
+                    seen.record().wins(), seen.record().matches())).collect(Collectors.joining(", "));
+            lines.add(new Text(texts.get(Msg.HUB_RECORDS, records), Attributes.NONE.id(RECORDS).classes("home-note")));
+        }
         return lines;
     }
 

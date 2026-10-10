@@ -9,6 +9,7 @@ import io.github.digitalsmile.gwent.rules.engine.Engine;
 import io.github.digitalsmile.gwent.tournament.lineup.CharacterChoices;
 import io.github.digitalsmile.gwent.tournament.lineup.CharacterLineups;
 import io.github.digitalsmile.gwent.tournament.lineup.DeckStrengths;
+import io.github.digitalsmile.gwent.tournament.lineup.DossierDecks;
 import io.github.digitalsmile.gwent.tournament.play.SeriesPlayer;
 import io.github.digitalsmile.gwent.tournament.run.store.RunStore;
 import io.github.digitalsmile.gwent.tournament.score.SeriesPoints;
@@ -42,6 +43,11 @@ public record RunServices(Engine engine, Roster roster, DeckPool decks, Calibrat
 
     CharacterChoices choices() {
         return new CharacterChoices(new DeckStrengths(calibration));
+    }
+
+    /// The Dossiers' decks read as the pool's (ADR 0178).
+    public DossierDecks dossierDecks() {
+        return new DossierDecks(engine.catalog(), decks);
     }
 
     /// The background Series play by their Budgets alone, without a clock, so a Cup replays exactly from its

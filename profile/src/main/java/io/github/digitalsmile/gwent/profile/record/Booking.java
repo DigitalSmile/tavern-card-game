@@ -49,8 +49,7 @@ public final class Booking {
         var ratings = record.ladders().withRating(report.mode(), after);
         var next = record.withLadders(ratings);
         if (!opponent.memory().isEmpty()) {
-            next = next.withDossier(opponent.id(), next.dossier(opponent.id()).record(read.observation(),
-                    opponent.memory()));
+            next = next.withDossier(opponent.id(), next.dossier(opponent.id()).record(read, opponent.memory()));
         }
         return new Booked(next, score, before, after);
     }

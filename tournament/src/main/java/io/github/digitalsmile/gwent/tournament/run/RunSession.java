@@ -17,6 +17,7 @@ import io.github.digitalsmile.gwent.tournament.bracket.SeriesOutcome;
 import io.github.digitalsmile.gwent.tournament.control.Cup;
 import io.github.digitalsmile.gwent.tournament.control.TournamentController;
 import io.github.digitalsmile.gwent.tournament.cup.CupRules;
+import io.github.digitalsmile.gwent.tournament.lineup.DossierDecks.Notes;
 import io.github.digitalsmile.gwent.tournament.series.Lineup;
 import io.github.digitalsmile.gwent.tournament.series.Series;
 import io.github.digitalsmile.gwent.tournament.series.SeriesMatch;
@@ -51,7 +52,7 @@ public final class RunSession {
         this.run = Objects.requireNonNull(run, "run");
         this.services = Objects.requireNonNull(services, "services");
         this.executor = Objects.requireNonNull(executor, "executor");
-        this.series = new PlayerSeries(services.lineups(), services.choices());
+        this.series = new PlayerSeries(services.lineups(), services.choices(), services.dossierDecks());
         run.current().ifPresent(current -> startController(current.cup()));
     }
 
@@ -87,6 +88,13 @@ public final class RunSession {
         return controller.flatMap(found -> found.cup().playerSeries());
     }
 
+    /// What the Character the player meets next has in its Dossier (game-flow 7.3, the Run hub: "the next
+    /// opponent with Tier, Dossier and last known deck", ADR 0178); empty when no Series of the player's is due.
+    public synchronized Optional<Notes> notes() {
+        return playerFixture().map(fixture -> services.dossierDecks().notes(
+                record().dossier(PlayerSeries.opponent(fixture).id()), current().lineup()));
+    }
+
     /// The player's Series as it stands, begun if it was not: the Lineups registered and the Character's
     /// Bans made.
     ///
@@ -97,7 +105,8 @@ public final class RunSession {
             return current.series().get();
         }
         var fixture = fixture();
-        var begun = series.begin(cup(), fixture, current.lineup());
+        var dossier = record().dossier(PlayerSeries.opponent(fixture).id());
+        var begun = series.begin(cup(), fixture, current.lineup(), dossier);
         run = run.withCurrent(current.withSeries(begun, 0, 0));
         save();
         return begun;

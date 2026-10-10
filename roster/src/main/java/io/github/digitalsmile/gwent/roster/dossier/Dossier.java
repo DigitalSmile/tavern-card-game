@@ -28,13 +28,15 @@ import java.util.TreeMap;
 /// @param rowPreference   the units the player played to each row
 /// @param engineList      the player's units that stood tallest at a round's end: card id to the times
 /// @param mulliganPattern the cards the player sent back: card id to the times
+/// @param decks           how the player did with each deck, by [DeckRecord#key]; kept under `decklist` with the
+///                        last deck (ADR 0178)
 public record Dossier(int matches, Optional<DeckList> decklist, Map<Integer, Tally> passPoint, Tally bleedRate,
                       OptionalInt maxBurst, Map<Row, Integer> rowPreference, Map<Integer, Integer> engineList,
-                      Map<Integer, Integer> mulliganPattern) {
+                      Map<Integer, Integer> mulliganPattern, Map<DeckList, DeckRecord> decks) {
 
     /// Nothing recorded yet.
     public static final Dossier EMPTY = new Dossier(0, Optional.empty(), Map.of(), Tally.EMPTY, OptionalInt.empty(),
-            Map.of(), Map.of(), Map.of());
+            Map.of(), Map.of(), Map.of(), Map.of());
     /// The most cards the engine list and the mulligan pattern keep, the most frequent first.
     public static final int KEPT = 10;
 
@@ -49,6 +51,31 @@ public record Dossier(int matches, Optional<DeckList> decklist, Map<Integer, Tal
         rowPreference = rowPreference.isEmpty() ? Map.of() : Map.copyOf(new EnumMap<>(rowPreference));
         engineList = Map.copyOf(engineList);
         mulliganPattern = Map.copyOf(mulliganPattern);
+        decks = Map.copyOf(decks);
+        decks.keySet().forEach(deck -> {
+            if (!deck.equals(DeckRecord.key(deck))) {
+                throw new IllegalArgumentException("a deck not by its key: " + deck);
+            }
+        });
+    }
+
+    /// This Dossier with the match `read` recorded under the keys `remembered`: what it showed and, under
+    /// `decklist`, how the player did with their deck (ADR 0178).
+    public Dossier record(MatchRead read, Collection<MemoryKey> remembered) {
+        var next = record(read.observation(), remembered);
+        if (!remembered.contains(MemoryKey.DECKLIST)) {
+            return next;
+        }
+        var results = new HashMap<>(decks);
+        results.merge(DeckRecord.key(read.observation().decklist()), DeckRecord.EMPTY.add(read.won()),
+                (old, _) -> old.add(read.won()));
+        return new Dossier(next.matches, next.decklist, next.passPoint, next.bleedRate, next.maxBurst,
+                next.rowPreference, next.engineList, next.mulliganPattern, results);
+    }
+
+    /// How the player has done with `deck`; empty when it was never seen.
+    public DeckRecord record(DeckList deck) {
+        return decks.getOrDefault(DeckRecord.key(deck), DeckRecord.EMPTY);
     }
 
     /// This Dossier with `seen` recorded under the keys `remembered`.
@@ -80,7 +107,7 @@ public record Dossier(int matches, Optional<DeckList> decklist, Map<Integer, Tal
             }
         }
         return new Dossier(matches + 1, deck, passes, bleed, burst, rows, mostFrequent(engines),
-                mostFrequent(mulligans));
+                mostFrequent(mulligans), decks);
     }
 
     /// The player's mean hand when they passed in `round`.
