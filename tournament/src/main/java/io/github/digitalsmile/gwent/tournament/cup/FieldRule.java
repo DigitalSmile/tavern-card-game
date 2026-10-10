@@ -1,0 +1,39 @@
+package io.github.digitalsmile.gwent.tournament.cup;
+
+import io.github.digitalsmile.gwent.roster.character.CharacterProfile;
+import io.github.digitalsmile.gwent.rules.card.Faction;
+
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+
+/// Who the player's opponents in a Cup are (game-flow 7.3, custom Cups): "hand-picked, filled by Tier range
+/// and faction, or random".
+public sealed interface FieldRule {
+
+    /// The Characters the player chose, in their order.
+    record HandPicked(List<CharacterProfile> characters) implements FieldRule {
+
+        public HandPicked {
+            characters = List.copyOf(characters);
+        }
+    }
+
+    /// Drawn from the Characters of the Tiers in `tiers`, of `faction` when one is given.
+    record ByTier(TierRange tiers, Optional<Faction> faction) implements FieldRule {
+
+        public ByTier {
+            Objects.requireNonNull(tiers, "tiers");
+            Objects.requireNonNull(faction, "faction");
+        }
+
+        /// Any faction.
+        public ByTier(TierRange tiers) {
+            this(tiers, Optional.empty());
+        }
+    }
+
+    /// Drawn from every Character.
+    record Anyone() implements FieldRule {
+    }
+}

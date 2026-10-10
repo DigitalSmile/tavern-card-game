@@ -2,6 +2,7 @@ package io.github.digitalsmile.gwent.tournament.play;
 
 import io.github.digitalsmile.gwent.rules.replay.Replay;
 import io.github.digitalsmile.gwent.tournament.series.Series;
+import io.github.digitalsmile.gwent.tournament.series.Side;
 
 import java.util.List;
 import java.util.Objects;
@@ -19,5 +20,15 @@ public record PlayedSeries(Series series, List<Replay> replays) {
         if (!series.over() || replays.size() != series.matches().size()) {
             throw new IllegalArgumentException("a played Series is over and has a replay per Match");
         }
+    }
+
+    /// The entrant in the first Seat of Match `index` (from 0): A first, then the Seats change every Match.
+    public static Side firstSeat(int index) {
+        return index % 2 == 0 ? Side.A : Side.B;
+    }
+
+    /// The engine's player number of `side` in Match `index`.
+    public static int player(Side side, int index) {
+        return side == firstSeat(index) ? 0 : 1;
     }
 }

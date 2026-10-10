@@ -66,7 +66,7 @@ public record SeriesPlayer(Engine engine, CharacterLineups lineups, CharacterCho
             long matchSeed = MatchSeeds.of(seed, index);
             var deckA = choices.play(a, series.remaining(Side.A));
             var deckB = choices.play(b, series.remaining(Side.B));
-            var first = index % 2 == 0 ? Side.A : Side.B;
+            var first = PlayedSeries.firstSeat(index);
             var host = host(first == Side.A ? a.withDeck(deckA) : b.withDeck(deckB),
                     first == Side.A ? b.withDeck(deckB) : a.withDeck(deckA),
                     first == Side.A ? deckA : deckB, first == Side.A ? deckB : deckA, matchSeed);
