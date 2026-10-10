@@ -3,6 +3,7 @@ package io.github.digitalsmile.gwent.roster.calibration;
 import io.github.digitalsmile.gwent.json.JsonException;
 import io.github.digitalsmile.gwent.json.JsonObject;
 import io.github.digitalsmile.gwent.json.JsonValue;
+import io.github.digitalsmile.gwent.roster.character.CharacterProfile;
 import io.github.digitalsmile.gwent.roster.store.RosterFiles;
 
 import java.util.HashMap;
@@ -65,6 +66,12 @@ public record Calibration(Map<String, Integer> elo, Map<String, Integer> decks, 
     public OptionalInt elo(String id) {
         var value = elo.get(id);
         return value == null ? OptionalInt.empty() : OptionalInt.of(value);
+    }
+
+    /// The Elo a Match against `character` counts against (game-flow 4.1, ADR 0165): its calibrated Elo,
+    /// or its Tier's band middle when the calibration has not measured it.
+    public int eloOf(CharacterProfile character) {
+        return elo(character.id()).orElse(character.tier().placeholderElo());
     }
 
     /// The strength of the deck `id`, if it was measured.

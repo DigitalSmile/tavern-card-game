@@ -59,7 +59,7 @@ class TextsTest {
         // Only patterns made of arguments and punctuation read the same, and "VS" between the two sides
         // (ADR 0137), which Russian games write in Latin letters too.
         assertEquals(Set.of("EFFECT_STATUS", "FREE_CHOICE", "LOG_MATCH_ENDED", "PROMPT_MATCH_OVER",
-                "QUESTION", "QUESTION_FROM", "SIDE_VERSUS"), same);
+                "QUESTION", "QUESTION_FROM", "RANDOM_DECK", "SIDE_VERSUS"), same);
     }
 
     @Test

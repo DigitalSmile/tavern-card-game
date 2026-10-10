@@ -82,7 +82,8 @@ public enum StrengthTier {
         return counting;
     }
 
-    /// The Elo a Character of this Tier stands for until M10 calibrates it: the band's middle.
+    /// The Elo a Character of this Tier stands for when the calibration has not measured it: the band's
+    /// middle (ADR 0165).
     public int placeholderElo() {
         return (low + high) / 2;
     }

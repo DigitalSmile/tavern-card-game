@@ -246,6 +246,10 @@ class FlowScreenTest {
         click(RandomGameView.deckFactionId(Faction.NORTHERN_REALMS));
         click(RandomGameView.deckId("nr-commandos"));
         assertTrue(disabled(RandomGameView.deckId("nr-commandos")));
+        // each deck with its strength as the calibration measured it (ADR 0165)
+        assertEquals("Blue Stripes · 1744", label(RandomGameView.deckId("nr-commandos")));
+        assertEquals("Each deck's strength as the calibration measured it; the average deck is 1500.",
+                text(RandomGameView.STRENGTH));
         assertEquals(List.of(), session.overruns().stream().filter(overrun -> overrun.toString().contains("random"))
                 .toList());
         click(RandomGameView.PLAY);
@@ -371,7 +375,8 @@ class FlowScreenTest {
         profiles.save(Profile.empty().withRecord(booked.record()));
         open(profiles);
         click(FlowScreen.LOAD);
-        assertEquals("Classic: 162 points · 1 matches, 1 won · Rating 927 (T1)", text(FlowScreen.ladderId(Mode.CLASSIC)));
+        assertEquals("Classic: 162 points · 1 matches, 1 won · Rating 928 (T1)", text(FlowScreen.ladderId(Mode.CLASSIC)),
+                "a win against zyvik at his calibrated 1231");
         assertEquals("Nilfgaard: 162 points · 1 matches, 1 won",
                 text(FlowScreen.ladderId(Mode.CLASSIC) + "-nilfgaard"));
         assertEquals("Zyvik · 1 matches · remembers when you pass", text(FlowScreen.dossierId("zyvik")));

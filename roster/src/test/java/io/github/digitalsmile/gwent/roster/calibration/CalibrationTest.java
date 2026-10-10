@@ -2,6 +2,8 @@ package io.github.digitalsmile.gwent.roster.calibration;
 
 import io.github.digitalsmile.gwent.json.JsonException;
 import io.github.digitalsmile.gwent.json.io.JsonReader;
+import io.github.digitalsmile.gwent.roster.character.Roster;
+import io.github.digitalsmile.gwent.roster.character.StrengthTier;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -30,6 +32,16 @@ class CalibrationTest {
         assertEquals(Map.of(), calibration.cards("ng-starter"));
         assertEquals(40, calibration.matches());
         assertEquals(60, calibration.deckMatches());
+    }
+
+    @Test
+    void aMatchCountsAgainstTheCalibratedEloElseTheTiersMiddle() {
+        var calibration = Calibration.read(JsonReader.parse(FILE));
+        var zyvik = Roster.standard().find("zyvik").orElseThrow();
+        assertEquals(1180, calibration.eloOf(zyvik), "measured");
+        var velerad = Roster.standard().find("velerad").orElseThrow();
+        assertEquals(StrengthTier.T4.placeholderElo(), calibration.eloOf(velerad), "not measured: T4's middle");
+        assertEquals(1231, Calibration.standard().eloOf(zyvik), "the game's calibration (2026-10-10)");
     }
 
     @Test

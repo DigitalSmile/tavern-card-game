@@ -40,9 +40,22 @@ class BookingTest {
         assertEquals(new Standing(162, 1, 1), ladders.classic(Faction.NILFGAARD));
         assertEquals(Standing.EMPTY, ladders.classic(Faction.NORTHERN_REALMS));
         assertEquals(Rating.START, booked.before());
-        assertEquals(Rating.START.after(1200, Result.WIN_2_1), booked.after());
+        assertEquals(Rating.START.after(1231, Result.WIN_2_1), booked.after(), "against his calibrated Elo");
         assertEquals(booked.after(), ladders.rating(Mode.CLASSIC));
         assertEquals(Rating.START, ladders.rating(Mode.MODERN));
+    }
+
+    @Test
+    void theRatingMovesAgainstTheEloTheReportCarries() {
+        // given: zyvik at an Elo far above his own
+        var zyvik = Roster.standard().find("zyvik").orElseThrow();
+        var report = new MatchReport(Mode.CLASSIC, zyvik, Faction.NILFGAARD, won(0), Difficulty.NORMAL, false, 1900);
+        // when
+        var booked = Booking.book(Record.EMPTY, report);
+        // then: the win against a T4's strength counts as one, and his Tier still sets the Score
+        assertEquals(Rating.START.after(1900, Result.WIN_2_1), booked.after());
+        assertTrue(booked.after().elo() - 900 > Rating.START.after(1231, Result.WIN_2_1).elo() - 900);
+        assertEquals(zyvik.tier(), booked.score().opponent());
     }
 
     @Test

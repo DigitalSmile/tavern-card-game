@@ -44,6 +44,7 @@ import io.github.digitalsmile.gwent.app.settings.SettingsStore;
 import io.github.digitalsmile.gwent.app.settings.SettingsView;
 import io.github.digitalsmile.gwent.profile.record.Mode;
 import io.github.digitalsmile.gwent.profile.store.ProfileStoreException;
+import io.github.digitalsmile.gwent.roster.calibration.Calibration;
 import io.github.digitalsmile.gwent.roster.character.CharacterProfile;
 import io.github.digitalsmile.gwent.roster.character.Roster;
 import io.github.digitalsmile.gwent.roster.deck.DeckPool;
@@ -570,7 +571,8 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
                     deck -> setState(() -> setup.adjust(deck)),
                     () -> setState(setup::reroll),
                     () -> setState(() -> setup.start().ifPresent(start -> startRandom(start, new Flow.RandomGame()))));
-            var lines = new ArrayList<>(RandomGameView.of(setup, Roster.standard(), DeckPool.standard(), texts(),
+            var lines = new ArrayList<>(RandomGameView.of(setup, Roster.standard(), DeckPool.standard(),
+                    Calibration.standard(), texts(),
                     this::faction, widget().avatars(), actions));
             lines.add(backButton());
             return lines;

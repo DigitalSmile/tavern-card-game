@@ -34,7 +34,7 @@ public final class Booking {
         var result = Result.of(read);
         var score = new Score(opponent.tier(), result, report.difficulty(), report.declinedStake(), read.margin());
         var before = record.ladders().rating(report.mode());
-        var after = before.after(opponent.tier().placeholderElo(), result);
+        var after = before.after(report.opponentElo(), result);
         var next = record.withLadders(record.ladders().book(report.mode(), report.faction(), score.points(),
                 result.won(), after));
         if (!opponent.memory().isEmpty()) {

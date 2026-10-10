@@ -3,8 +3,9 @@ package io.github.digitalsmile.gwent.profile.record;
 import io.github.digitalsmile.gwent.roster.character.StrengthTier;
 
 /// The player's single-player Elo in one Mode (game-flow glossary, 4.1). It starts at 900 and moves
-/// by the Elo rule after every Match against a calibrated Character; until M10 calibrates them, a
-/// Character stands for its Tier's [StrengthTier#placeholderElo()] (ADR 0100).
+/// by the Elo rule after every Match against a calibrated Character, against the Elo the calibration
+/// measured for it (ADR 0165); a Character it has not measured stands for its Tier's
+/// [StrengthTier#placeholderElo()] (ADR 0100).
 ///
 /// @param elo the rating
 public record Rating(int elo) {

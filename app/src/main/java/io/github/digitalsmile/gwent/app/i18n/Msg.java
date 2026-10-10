@@ -355,6 +355,10 @@ public enum Msg {
     RANDOM_FLAW,
     RANDOM_NONE,
     RANDOM_YOUR_DECK,
+    /// A Predefined deck's button: its name and its strength (ADR 0165).
+    RANDOM_DECK,
+    /// What the decks' numbers are.
+    RANDOM_DECK_STRENGTH,
     RANDOM_REROLL,
     RANDOM_PLAY,
     RESULT_SCORE,

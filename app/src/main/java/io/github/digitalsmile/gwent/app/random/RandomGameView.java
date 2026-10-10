@@ -12,6 +12,7 @@ import io.github.digitalsmile.gwent.app.i18n.Msg;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.panel.Versus;
 import io.github.digitalsmile.gwent.profile.record.Mode;
+import io.github.digitalsmile.gwent.roster.calibration.Calibration;
 import io.github.digitalsmile.gwent.roster.character.Roster;
 import io.github.digitalsmile.gwent.roster.character.StrengthTier;
 import io.github.digitalsmile.gwent.roster.deck.DeckPool;
@@ -44,6 +45,10 @@ public final class RandomGameView {
     public static final String NONE = "random-none";
     public static final String REROLL = "random-reroll";
     public static final String PLAY = "random-play";
+    /// The line that says what the decks' numbers are.
+    public static final String STRENGTH = "random-deck-strength";
+    /// The average deck's strength: the decks' round-robin rates them around it.
+    static final int AVERAGE_DECK = 1500;
 
     /// What the page's controls do; the screen wraps each in its state change.
     ///
@@ -94,10 +99,11 @@ public final class RandomGameView {
 
     /// The page's lines.
     ///
-    /// @param factions the factions' names
-    /// @param avatars  the Characters' avatars: the rolled one's stands beside its lines
-    public static List<Widget> of(RandomGameSetup setup, Roster roster, DeckPool decks, Texts texts,
-                                  Function<Faction, String> factions, AvatarSet avatars, Actions actions) {
+    /// @param factions    the factions' names
+    /// @param avatars     the Characters' avatars: the rolled one's stands beside its lines
+    /// @param calibration the decks' strengths, shown on their buttons (ADR 0165)
+    public static List<Widget> of(RandomGameSetup setup, Roster roster, DeckPool decks, Calibration calibration,
+                                  Texts texts, Function<Faction, String> factions, AvatarSet avatars, Actions actions) {
         var code = texts.language().code();
         var lines = new ArrayList<Widget>();
         lines.add(new Text(texts.get(Msg.RANDOM_TITLE), Attributes.NONE.classes("home-title")));
@@ -173,15 +179,26 @@ public final class RandomGameView {
         yours.add(new Row(factionRow, Attributes.NONE.classes("home-row")));
         var deckRow = new ArrayList<Widget>();
         for (var deck : decks.of(mine.faction())) {
-            deckRow.add(choice(deck.name(code), deckId(deck.id()), deck.id().equals(mine.id()),
+            deckRow.add(choice(deckLabel(deck, calibration, texts), deckId(deck.id()), deck.id().equals(mine.id()),
                     () -> actions.deck().accept(deck)));
         }
         yours.add(new Row(deckRow, Attributes.NONE.classes("home-leaders")));
+        if (decks.of(mine.faction()).stream().anyMatch(deck -> calibration.deck(deck.id()).isPresent())) {
+            yours.add(new Text(texts.get(Msg.RANDOM_DECK_STRENGTH, AVERAGE_DECK),
+                    Attributes.NONE.id(STRENGTH).classes("home-note")));
+        }
         lines.add(Versus.of(Versus.side(Versus.Side.YOURS, YOURS, texts, yours),
                 Versus.side(Versus.Side.THEIRS, THEIRS, texts, theirs), texts));
         lines.add(new Button(texts.get(Msg.RANDOM_PLAY), actions.play())
                 .withAttributes(Attributes.NONE.id(PLAY).classes("primary", "home-wide")));
         return lines;
+    }
+
+    /// The button's words for `deck`: its name, and its strength when the calibration measured it.
+    static String deckLabel(PredefinedDeck deck, Calibration calibration, Texts texts) {
+        var name = deck.name(texts.language().code());
+        var strength = calibration.deck(deck.id());
+        return strength.isPresent() ? texts.get(Msg.RANDOM_DECK, name, strength.getAsInt()) : name;
     }
 
     private static Widget choice(String label, String id, boolean on, Runnable press) {
