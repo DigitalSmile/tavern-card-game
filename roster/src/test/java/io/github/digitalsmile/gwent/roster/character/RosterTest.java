@@ -234,4 +234,21 @@ class RosterTest {
         assertEquals(List.of(MemoryKey.DECKLIST, MemoryKey.PASS_POINT, MemoryKey.MULLIGAN_PATTERN,
                 MemoryKey.BLEED_RATE), raymond.memory());
     }
+
+    @Test
+    void aCharacterPlaysAnotherDeckOfItsLineupAsItself() {
+        // given: Velerad and Nilfgaard's Toussaint Tourney (ADR 0166)
+        var velerad = Roster.standard().find("velerad").orElseThrow();
+        var knights = DeckPool.standard().find("ng-knights").orElseThrow();
+        // when
+        var lined = velerad.withDeck(knights);
+        // then: the deck and its faction change, nothing else
+        assertEquals(knights, lined.deck());
+        assertEquals(Faction.NILFGAARD, lined.faction());
+        assertEquals(velerad.values(), lined.values());
+        assertEquals(velerad.signature(), lined.signature());
+        assertEquals(velerad.flaws(), lined.flaws());
+        assertEquals(velerad.budget(), lined.budget());
+        assertEquals(velerad.tier(), lined.tier());
+    }
 }

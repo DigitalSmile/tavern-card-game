@@ -89,6 +89,12 @@ public record CharacterProfile(String id, Localized name, Localized title, Origi
         return new CharacterProfile(id, name, title, origin, tier, deck, values, signature, flaws, memory, value);
     }
 
+    /// The same Character playing `value`, one of a Tournament Lineup's other decks (game-flow 7.3, ADR 0166):
+    /// with their Values, Signature rules and Flaws, and that deck's Habits and Plan.
+    public CharacterProfile withDeck(PredefinedDeck value) {
+        return new CharacterProfile(id, name, title, origin, tier, value, values, signature, flaws, memory, budget);
+    }
+
     /// The faction of their deck.
     public Faction faction() {
         return deck.faction();

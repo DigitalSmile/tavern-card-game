@@ -1,0 +1,79 @@
+package io.github.digitalsmile.gwent.tournament.play;
+
+import io.github.digitalsmile.gwent.cards.data.CardData;
+import io.github.digitalsmile.gwent.cards.script.ScriptRegistry;
+import io.github.digitalsmile.gwent.roster.character.Roster;
+import io.github.digitalsmile.gwent.rules.engine.Engine;
+import io.github.digitalsmile.gwent.rules.replay.ReplayRunner;
+import io.github.digitalsmile.gwent.tournament.lineup.CharacterChoices;
+import io.github.digitalsmile.gwent.tournament.lineup.CharacterLineups;
+import io.github.digitalsmile.gwent.tournament.lineup.DeckStrengths;
+import io.github.digitalsmile.gwent.tournament.series.SeriesFormat;
+import io.github.digitalsmile.gwent.tournament.series.Side;
+import org.junit.jupiter.api.Test;
+
+import java.util.HashSet;
+import java.util.stream.IntStream;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/// Two Characters play a Series headless on Match Hosts (game-flow 7.3, ADR 0166).
+class SeriesPlayerTest {
+
+    private static final CardData DATA = CardData.standard();
+    private static final Engine ENGINE = new Engine(ScriptRegistry.standard(), DATA.pool());
+    /// The Series' rules are checked, not the Characters' strength: a fiftieth of their Budgets.
+    private static final SeriesPlayer PLAYER = new SeriesPlayer(ENGINE, CharacterLineups.standard(),
+            new CharacterChoices(DeckStrengths.standard()), 0.02, null);
+
+    @Test
+    void aBestOfFivePlaysItsBansAndMatchesToAWinnerAndEachMatchReplays() {
+        // given: Velerad (T4) against Zyvik (T2)
+        var velerad = Roster.standard().find("velerad").orElseThrow();
+        var zyvik = Roster.standard().find("zyvik").orElseThrow();
+        // when
+        var played = PLAYER.play(velerad, zyvik, SeriesFormat.BO5, 7);
+        // then: one Ban each, a winner with three wins, a replay per Match that reaches its end again
+        var series = played.series();
+        assertEquals(1, series.banned(Side.A).size());
+        assertEquals(1, series.banned(Side.B).size());
+        assertTrue(series.over());
+        assertEquals(3, series.wins(series.winner().orElseThrow()));
+        var runner = new ReplayRunner(ENGINE, DATA.pool());
+        for (var replay : played.replays()) {
+            assertTrue(runner.run(replay).finalState().isOver(), "a replay plays its Match to the end");
+        }
+        // and a deck that won played no more
+        var retired = new HashSet<String>();
+        for (var match : series.matches()) {
+            for (var side : Side.values()) {
+                assertTrue(!retired.contains(match.deck(side)), match.deck(side) + " won before");
+            }
+            match.winner().ifPresent(side -> retired.add(match.deck(side)));
+        }
+    }
+
+    @Test
+    void theSameSeedPlaysTheSameSeries() {
+        var a = Roster.standard().find("aldert-geert").orElseThrow();
+        var b = Roster.standard().find("dodger").orElseThrow();
+        var once = PLAYER.play(a, b, SeriesFormat.BO1, 3);
+        var again = PLAYER.play(a, b, SeriesFormat.BO1, 3);
+        assertEquals(once.series(), again.series());
+        assertEquals(once.replays(), again.replays());
+    }
+
+    @Test
+    void neighbouringMatchesAndSeriesHaveUnrelatedSeeds() {
+        var seeds = new HashSet<Long>();
+        IntStream.range(0, 10).forEach(index -> {
+            seeds.add(MatchSeeds.of(1, index));
+            seeds.add(MatchSeeds.of(2, index));
+        });
+        assertEquals(20, seeds.size());
+        assertNotEquals(MatchSeeds.of(1, 0), MatchSeeds.of(1, 1));
+        assertEquals(MatchSeeds.of(5, 2), MatchSeeds.of(5, 2));
+    }
+}

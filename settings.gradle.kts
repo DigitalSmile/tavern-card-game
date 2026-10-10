@@ -9,6 +9,7 @@ include(
     "faces",
     "ai",
     "host",
+    "tournament",
     "sim",
     "tools",
     "render",
