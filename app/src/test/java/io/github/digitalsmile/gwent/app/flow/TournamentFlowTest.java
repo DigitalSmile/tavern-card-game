@@ -214,4 +214,27 @@ class TournamentFlowTest {
         assertEquals(host.replay().actions(), resumed.resume().orElseThrow().replay().actions());
         assertEquals(match.plan().seed(), resumed.seed());
     }
+
+    @Test
+    void loadsSavesTabListsTheRunAndResumesOrDeletesIt() {
+        profiles.save(Profile.empty());
+        open();
+        click(FlowScreen.NEW_GAME);
+        click(FlowScreen.TOURNAMENT);
+        click(TournamentSetupView.ENTER);
+        click(RunHubView.SAVE_EXIT);
+        // Load lists the Run where it stands
+        click(FlowScreen.LOAD);
+        assertTrue(text(FlowScreen.SAVED_RUN).startsWith("Tournament: Tavern Cup, Cup 1 · Score 0"),
+                text(FlowScreen.SAVED_RUN));
+        click(FlowScreen.RESUME_RUN);
+        assertTrue(present(RunHubView.PLAY), "back at the hub");
+        click(RunHubView.SAVE_EXIT);
+        // and Delete gives it up
+        click(FlowScreen.LOAD);
+        click(FlowScreen.DELETE_RUN);
+        assertTrue(!present(FlowScreen.SAVED_RUN));
+        assertEquals("No saved games yet.", text(FlowScreen.SAVES));
+        assertTrue(runs.load().isEmpty());
+    }
 }

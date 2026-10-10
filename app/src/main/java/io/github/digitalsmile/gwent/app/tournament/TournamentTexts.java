@@ -12,7 +12,7 @@ import java.util.Arrays;
 import java.util.Optional;
 
 /// How the Tournament's pages name things (ADR 0169): entrants, Cups and their rules.
-final class TournamentTexts {
+public final class TournamentTexts {
 
     private TournamentTexts() {
     }
@@ -35,7 +35,7 @@ final class TournamentTexts {
     }
 
     /// The name of a Cup of `rules`: its preset's, else the Tournament's.
-    static String name(CupRules rules, Texts texts) {
+    public static String name(CupRules rules, Texts texts) {
         return preset(rules).map(preset -> name(preset, texts)).orElse(texts.get(Msg.TOURNAMENT_TITLE));
     }
 

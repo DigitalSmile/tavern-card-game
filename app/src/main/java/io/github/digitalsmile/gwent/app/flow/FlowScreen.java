@@ -50,8 +50,10 @@ import io.github.digitalsmile.gwent.app.tournament.RunPlay;
 import io.github.digitalsmile.gwent.app.tournament.SeriesView;
 import io.github.digitalsmile.gwent.app.tournament.TournamentSetup;
 import io.github.digitalsmile.gwent.app.tournament.TournamentSetupView;
+import io.github.digitalsmile.gwent.app.tournament.TournamentTexts;
 import io.github.digitalsmile.gwent.profile.record.Mode;
 import io.github.digitalsmile.gwent.profile.store.ProfileStoreException;
+import io.github.digitalsmile.gwent.profile.save.SavedGame;
 import io.github.digitalsmile.gwent.roster.calibration.Calibration;
 import io.github.digitalsmile.gwent.roster.character.CharacterProfile;
 import io.github.digitalsmile.gwent.roster.character.Roster;
@@ -136,6 +138,10 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
     public static final String RESUME = "load-resume";
     public static final String DELETE_SAVE = "load-delete";
     public static final String BROKEN_SAVE = "load-broken";
+    /// The Tournament's Run on the Saves tab, its Resume and Delete (ADR 0169).
+    public static final String SAVED_RUN = "load-run";
+    public static final String RESUME_RUN = "load-run-resume";
+    public static final String DELETE_RUN = "load-run-delete";
     /// How the Saves tab says when a game was kept.
     static final DateTimeFormatter SAVED = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT);
     /// The Records tab's line when no Character keeps a Dossier.
@@ -474,17 +480,43 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
             return lines;
         }
 
-        /// The unfinished Random game, with Resume and Delete (ADR 0102); a note when there is none.
+        /// The saved games: the Tournament's Run (ADR 0169) and the unfinished Random game (ADR 0102), each
+        /// with Resume and Delete; a note when there is none.
         private List<Widget> saves() {
+            var lines = new ArrayList<Widget>();
+            var run = runPlay.isPresent() ? Optional.<Run>empty() : flow.run();
+            run.ifPresent(found -> lines.addAll(savedRun(found)));
             var save = flow.save();
             if (save.isEmpty()) {
-                var lines = new ArrayList<Widget>();
-                lines.add(new Text(texts().get(Msg.LOAD_NO_SAVES), Attributes.NONE.id(SAVES).classes("home-note")));
+                if (run.isEmpty()) {
+                    lines.add(new Text(texts().get(Msg.LOAD_NO_SAVES), Attributes.NONE.id(SAVES).classes("home-note")));
+                }
                 flow.broken().ifPresent(reason -> lines.add(new Text(texts().get(Msg.LOAD_SAVE_BROKEN, reason),
                         Attributes.NONE.id(BROKEN_SAVE).classes("home-warning"))));
                 return lines;
             }
-            var game = save.get();
+            lines.addAll(savedRandomGame(save.get()));
+            return lines;
+        }
+
+        /// The Run under way: where it stands, Resume (inside its Match, at the hub, or at the next Cup's
+        /// setup) and Delete (given up, nothing booked).
+        private List<Widget> savedRun(Run run) {
+            var line = run.current().map(current -> texts().get(Msg.LOAD_RUN,
+                            TournamentTexts.name(current.cup().rules(), texts()), run.finished().size() + 1, run.score()))
+                    .orElse(texts().get(Msg.LOAD_RUN_BETWEEN, run.finished().size(), run.score()));
+            return List.of(
+                    new Text(line, Attributes.NONE.id(SAVED_RUN).classes("home-deck-name")),
+                    new Row(List.of(
+                            new Button(texts().get(Msg.LOAD_RESUME), () -> setState(() -> resumeRun(run)))
+                                    .withAttributes(Attributes.NONE.id(RESUME_RUN).classes("primary")),
+                            new Button(texts().get(Msg.LOAD_DELETE), () -> setState(flow::giveUpRun))
+                                    .withAttributes(Attributes.NONE.id(DELETE_RUN).classes("outlined"))),
+                            Attributes.NONE.classes("home-row")));
+        }
+
+        /// The unfinished Random game with Resume and Delete (ADR 0102).
+        private List<Widget> savedRandomGame(SavedGame game) {
             var code = settings.language().code();
             var opponent = Roster.standard().find(game.opponent()).map(found -> found.name().in(code))
                     .orElse(game.opponent());
