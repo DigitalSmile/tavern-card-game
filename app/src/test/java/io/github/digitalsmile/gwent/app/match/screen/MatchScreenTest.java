@@ -442,6 +442,36 @@ class MatchScreenTest {
     }
 
     @Test
+    void aDraggedCardClosesTheHandOnceItIsLifted() {
+        // given: the pointer on a playable hand card, an open hand
+        var match = state.controller().session();
+        answerTheAi();
+        session.click(button("Done"));
+        settle();
+        answerTheAi();
+        var router = session.router();
+        int card = match.snapshot().cards(MatchSession.HUMAN, Zone.HAND)[0];
+        var at = cardScreen(card);
+        router.pointerMoved(at[0], at[1]);
+        session.advance(Duration.ofMillis(800));
+        draw();
+        router.pointerMoved(at[0] + 1, at[1]);
+        session.frame();
+        assertEquals(Cursor.GRAB, router.cursor());
+        // when: pressed and dragged towards the rows, a frame painted while the pointer is held
+        var melee = laneScreen(Lane.PLAYER_MELEE);
+        router.pointerPressed(at[0] + 1, at[1], PointerEvent.Button.PRIMARY, 1);
+        router.pointerMoved((at[0] + melee[0]) / 2, (at[1] + melee[1]) / 2);
+        session.frame();
+        router.pointerMoved(melee[0], melee[1]);
+        session.frame();
+        // then: the box holding the pointer turned to grabbing, and the drag follows it (GB-033, ADR 0164)
+        assertEquals(OptionalInt.of(card), state.scene().dragged());
+        assertEquals(BoardCursor.GRABBING, state.cursor());
+        assertEquals(Cursor.GRABBING, router.cursor());
+    }
+
+    @Test
     void aCardIsDraggedOntoARowAndADragOffTheRowsPutsItBack() {
         var match = state.controller().session();
         answerTheAi();

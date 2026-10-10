@@ -16,11 +16,14 @@ import java.util.function.IntFunction;
 /// The hovered card's name in a plate just above it (ADR 0053) and its ability in a box just below
 /// it ([AbilityBox], ADR 0124), as [CardLabels] places them, on a canvas of their own so that they
 /// are drawn in the game's text face while the numbers keep Inter (ADR 0132). The ability's keywords
-/// are gold and its numbers white over the cream of its words (ADR 0155).
+/// are gold and its numbers white over the cream of its words (ADR 0155). With the owner's UI kit the
+/// name sits on the kit's name plate and the ability in its plain small panel (ADR 0164), else on
+/// rounded plates drawn from colours.
 ///
 /// @param labels where the tags go, and in which colours
 /// @param markup a card id's ability markup (the dump's `ability_html`), blank without any
-public record CardTags(CardLabels labels, IntFunction<String> markup) implements StyledPainter {
+/// @param plates the kit's plates, or none
+public record CardTags(CardLabels labels, IntFunction<String> markup, BoardPlates plates) implements StyledPainter {
 
     /// The ability's inks by accent: its words, its keywords, its numbers.
     static final int WORDS = 0xFFE8DCC0;
@@ -30,11 +33,25 @@ public record CardTags(CardLabels labels, IntFunction<String> markup) implements
     public CardTags {
         Objects.requireNonNull(labels, "labels");
         Objects.requireNonNull(markup, "markup");
+        Objects.requireNonNull(plates, "plates");
+    }
+
+    /// Tags on plates drawn from colours.
+    public CardTags(CardLabels labels, IntFunction<String> markup) {
+        this(labels, markup, BoardPlates.NONE);
     }
 
     /// Tags whose ability has no markup: no keyword is accented.
     public CardTags(CardLabels labels) {
         this(labels, _ -> "");
+    }
+
+    /// The padding at a name plate's ends, `height` high, for a name in `font` size: room for the kit
+    /// plate's pointed ends when it has one.
+    double namePad(double fontSize, double height) {
+        double pad = fontSize * 0.6;
+        return plates.name().map(plate -> Math.max(pad,
+                plate.sides(BoardPlates.fitted(plate, height)).left() + fontSize * 0.25)).orElse(pad);
     }
 
     /// The ability of `tag` in parts: its markup's when the card has one, else its plain text's.
@@ -62,17 +79,25 @@ public record CardTags(CardLabels labels, IntFunction<String> markup) implements
         labels.nameTag(aspect).ifPresent(tag -> {
             var plate = Font.on(style.font().face(), Math.max(15, size.height() * 0.022));
             double width = plate.widthOf(tag.name());
-            double pad = plate.size() * 0.6;
             double height = plate.size() * 1.5;
+            double pad = namePad(plate.size(), height);
             double x = Math.clamp(tag.fx() * size.width() - width / 2 - pad, 4, size.width() - width - 2 * pad - 4);
             double y = Math.max(4, tag.fy() * size.height() - height - plate.size() * 0.3);
-            frame.fillPath(Path.roundRect(x, y, width + 2 * pad, height, height / 3), inks.disc());
+            boolean kit = plates.name().map(found -> found.draw(frame, x, y, width + 2 * pad, height,
+                    BoardPlates.fitted(found, height), 1)).orElse(false);
+            if (!kit) {
+                frame.fillPath(Path.roundRect(x, y, width + 2 * pad, height, height / 3), inks.disc());
+            }
             plate.draw(frame, x + pad, y + (height + plate.ascent() - plate.descent()) / 2, tag.name(), inks.power(0));
         });
         labels.abilityTag(aspect).ifPresent(tag -> {
             var box = CardLabels.abilityBox(tag, parts(tag), size.width(), size.height(),
                     (text, at) -> Font.on(style.font().face(), at).widthOf(text));
-            frame.fillPath(Path.roundRect(box.left(), box.top(), box.width(), box.height(), box.pad()), inks.disc());
+            boolean kit = plates.ability().map(found -> found.draw(frame, box.left(), box.top(), box.width(),
+                    box.height(), BoardPlates.framing(found, box.pad()), 1)).orElse(false);
+            if (!kit) {
+                frame.fillPath(Path.roundRect(box.left(), box.top(), box.width(), box.height(), box.pad()), inks.disc());
+            }
             var text = Font.on(style.font().face(), box.size());
             double baseline = box.top() + box.pad() + text.ascent();
             for (var line : box.lines()) {

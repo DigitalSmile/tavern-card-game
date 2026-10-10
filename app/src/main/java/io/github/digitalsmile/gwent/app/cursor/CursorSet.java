@@ -1,5 +1,7 @@
 package io.github.digitalsmile.gwent.app.cursor;
 
+import dev.goldberry.image.Image;
+import dev.goldberry.input.cursor.CursorImage;
 import dev.goldberry.render.Cursor;
 import io.github.digitalsmile.gwent.json.JsonObject;
 import io.github.digitalsmile.gwent.json.io.JsonReader;
@@ -21,8 +23,9 @@ import java.util.function.Function;
 /// the game, each at 32, 48, 64 and 96 pixels with its hotspot at each size. Each is named by its CSS
 /// keyword, which is the name of Goldberry's [Cursor] shape it stands for.
 ///
-/// Goldberry shows the platform's cursors only (GB-033): the set is read, checked and logged, and
-/// waits for an API that takes a picture for a shape.
+/// The game hands Goldberry every size of every shape ([#images()], ADR 0164): `cursor: grab` in a
+/// stylesheet and the toolkit's own `pointer` and `text` then show the owner's pictures, and a shape
+/// the set does not draw stays the platform's.
 ///
 /// @param root    the folder of the pictures
 /// @param cursors the shapes, in the file's order
@@ -73,6 +76,22 @@ public record CursorSet(Path root, List<GameCursor> cursors) {
     /// The shape standing for `shape`, if the set draws one.
     public Optional<GameCursor> cursor(Cursor shape) {
         return cursors.stream().filter(cursor -> cursor.shape() == shape).findFirst();
+    }
+
+    /// Every shape's picture at every size with its hotspot, the sizes smallest first: what
+    /// Goldberry's `Application.cursors()` takes, which shows the size the display's scale wants.
+    ///
+    /// @throws RuntimeException when a picture cannot be read or decoded, or a hotspot is outside it
+    public List<CursorImage> images() {
+        var images = new ArrayList<CursorImage>();
+        for (var cursor : cursors) {
+            for (var size : new TreeMap<>(cursor.files()).keySet()) {
+                var hotspot = cursor.hotspots().get(size);
+                images.add(new CursorImage(cursor.shape(), Image.decode(cursor.files().get(size)), hotspot.x(),
+                        hotspot.y()));
+            }
+        }
+        return List.copyOf(images);
     }
 
     /// The set named by [#PROPERTY], else [#ENVIRONMENT], else `./assets-local/cursors` or

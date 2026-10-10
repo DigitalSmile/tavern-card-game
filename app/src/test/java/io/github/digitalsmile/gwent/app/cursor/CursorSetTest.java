@@ -1,5 +1,6 @@
 package io.github.digitalsmile.gwent.app.cursor;
 
+import dev.goldberry.image.Image;
 import dev.goldberry.render.Cursor;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -7,6 +8,7 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -47,6 +49,37 @@ class CursorSetTest {
         assertEquals(64, pointer.size(200), "else the largest");
     }
 
+    /// A square picture `size` pixels wide, as PNG bytes.
+    private static byte[] png(int size) {
+        return Image.ofArgb(size, size, new int[size * size]).encodePng();
+    }
+
+    @Test
+    void everySizeOfEveryShapeIsHandedToGoldberryWithItsHotspot() throws IOException {
+        // given: pointer drawn at 32 and 64 pixels
+        Files.write(root.resolve("pointer-32.png"), png(32));
+        Files.write(root.resolve("pointer-64.png"), png(64));
+        Files.writeString(root.resolve(CursorSet.FILE), """
+                {"schema": 1, "cursors": [
+                  {"name": "pointer", "css": "pointer", "hotspot": {"64": [22, 2], "32": [11, 2]}}]}""");
+        // when
+        var images = CursorSet.read(root).images();
+        // then: both sizes, smallest first (the shape at 100%), each with its own hotspot
+        assertEquals(List.of(32, 64), images.stream().map(image -> image.picture().width()).toList());
+        assertEquals(List.of(Cursor.POINTER, Cursor.POINTER), images.stream().map(image -> image.shape()).toList());
+        assertEquals(22, images.get(1).hotX());
+        assertEquals(2, images.get(1).hotY());
+    }
+
+    @Test
+    void aHotspotOutsideItsPictureIsRefused() throws IOException {
+        Files.write(root.resolve("pointer-32.png"), png(32));
+        Files.writeString(root.resolve(CursorSet.FILE), """
+                {"schema": 1, "cursors": [{"name": "pointer", "css": "pointer", "hotspot": {"32": [40, 2]}}]}""");
+        var set = CursorSet.read(root);
+        assertThrows(IllegalArgumentException.class, set::images);
+    }
+
     @Test
     void anotherSchemaIsRefusedAndNoFolderIsNone() throws IOException {
         manifest(2);
@@ -70,5 +103,6 @@ class CursorSetTest {
                 Cursor.PROGRESS}) {
             assertTrue(set.cursor(shape).isPresent(), "the board's " + shape);
         }
+        assertEquals(36, set.images().size(), "nine shapes at four sizes, each decoded with its hotspot inside");
     }
 }

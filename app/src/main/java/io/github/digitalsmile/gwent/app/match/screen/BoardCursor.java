@@ -8,8 +8,9 @@ import java.util.Locale;
 /// wears [#className()], and `match.css` gives the board's layers that cursor: Goldberry reads the
 /// cursor off the box the pointer is over.
 ///
-/// The shapes are Goldberry's CSS cursors. They are the platform's own until Goldberry can show
-/// the owner's pictures in `assets-local/cursors` (GB-033).
+/// The shapes are Goldberry's CSS cursors, drawn with the owner's pictures in `assets-local/cursors` since
+/// ADR 0164 (the platform's own without them). A drag turns `grab` into `grabbing`: the box holding the
+/// pointer takes the stage's new class.
 public enum BoardCursor {
 
     DEFAULT(Cursor.DEFAULT),

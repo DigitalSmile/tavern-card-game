@@ -7,6 +7,7 @@ import dev.goldberry.paint.StyledPainter;
 import dev.goldberry.paint.stroke.Stroke;
 import dev.goldberry.render.model.LogicalSize;
 import dev.goldberry.text.font.Font;
+import io.github.digitalsmile.gwent.app.theme.kit.KitPlate;
 import io.github.digitalsmile.gwent.render.camera.Camera;
 import io.github.digitalsmile.gwent.render.math.Vec3;
 import io.github.digitalsmile.gwent.render.sign.SignArrangement;
@@ -20,17 +21,21 @@ import java.util.function.Supplier;
 /// What the coin does now (ADR 0125), written on a small plate just right of it, where the table
 /// is bare (the crowns lie above and below it): a click's command (Done, End turn, Skip) and "Hold to
 /// pass", a line each. Under the pointer the plate's edge and its ink brighten. Painted over the
-/// scene on a Goldberry `canvas` that handles no pointer.
+/// scene on a Goldberry `canvas` that handles no pointer. With the owner's UI kit the plate is the kit's
+/// small plaque (ADR 0164), a little faded at rest and whole under the pointer.
 ///
 /// @param camera  the board camera
 /// @param lines   the caption's lines; nothing is drawn while there are none
 /// @param hovered whether the pointer is on the coin
 /// @param inks    the plate's colours
+/// @param plaque  the kit's plaque, or none for the plate drawn from colours
 public record CoinCaption(Supplier<Camera> camera, Supplier<List<String>> lines, BooleanSupplier hovered,
-                          Inks inks) implements StyledPainter {
+                          Inks inks, Optional<KitPlate> plaque) implements StyledPainter {
 
     /// How far right of the coin's centre the plate's left edge stands, in coin radii.
     static final float BESIDE = 1.5f;
+    /// The kit plaque's opacity at rest; under the pointer it is drawn whole.
+    static final double PLAQUE_AT_REST = 0.88;
 
     /// The plate's colours, ARGB: its fill, its edge and ink at rest and under the pointer.
     public record Inks(int plate, int edge, int text, int edgeHovered, int textHovered) {
@@ -44,6 +49,12 @@ public record CoinCaption(Supplier<Camera> camera, Supplier<List<String>> lines,
         Objects.requireNonNull(lines, "lines");
         Objects.requireNonNull(hovered, "hovered");
         Objects.requireNonNull(inks, "inks");
+        Objects.requireNonNull(plaque, "plaque");
+    }
+
+    /// A caption on a plate drawn from colours.
+    public CoinCaption(Supplier<Camera> camera, Supplier<List<String>> lines, BooleanSupplier hovered, Inks inks) {
+        this(camera, lines, hovered, inks, Optional.empty());
     }
 
     /// Where the plate's left middle goes on a view of `aspect`, as fractions; empty with no lines.
@@ -74,9 +85,13 @@ public record CoinCaption(Supplier<Camera> camera, Supplier<List<String>> lines,
         double x = Math.min(anchor.get().x() * size.width(), size.width() - width - 4);
         double y = anchor.get().y() * size.height() - height / 2;
         boolean over = hovered.getAsBoolean();
-        var plate = Path.roundRect(x, y, width, height, font.size() * 0.4);
-        frame.fillPath(plate, inks.plate());
-        frame.strokePath(plate, Stroke.of(over ? 2 : 1), over ? inks.edgeHovered() : inks.edge());
+        boolean kit = plaque.map(found -> found.draw(frame, x, y, width, height, BoardPlates.framing(found, pad),
+                over ? 1 : PLAQUE_AT_REST)).orElse(false);
+        if (!kit) {
+            var plate = Path.roundRect(x, y, width, height, font.size() * 0.4);
+            frame.fillPath(plate, inks.plate());
+            frame.strokePath(plate, Stroke.of(over ? 2 : 1), over ? inks.edgeHovered() : inks.edge());
+        }
         double baseline = y + pad / 2 + (leading + font.ascent() - font.descent()) / 2;
         for (var line : text) {
             font.draw(frame, x + (width - font.widthOf(line)) / 2, baseline, line,

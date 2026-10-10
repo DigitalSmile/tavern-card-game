@@ -6,6 +6,7 @@ import dev.goldberry.Host;
 import dev.goldberry.bind.Subscription;
 import dev.goldberry.css.Stylesheet;
 import dev.goldberry.gpu.view.Canvas3dRenderer;
+import dev.goldberry.input.cursor.CursorImage;
 import dev.goldberry.render.model.LogicalSize;
 import dev.goldberry.text.font.FontSource;
 import dev.goldberry.widget.Widget;
@@ -40,6 +41,7 @@ import io.github.digitalsmile.gwent.app.match.Opponent;
 import io.github.digitalsmile.gwent.app.match.inspect.Inspector;
 import io.github.digitalsmile.gwent.app.match.overlay.OverlayInks;
 import io.github.digitalsmile.gwent.app.match.screen.AiRunner;
+import io.github.digitalsmile.gwent.app.match.screen.BoardPlates;
 import io.github.digitalsmile.gwent.app.match.screen.InspectView;
 import io.github.digitalsmile.gwent.app.match.screen.LabelInks;
 import io.github.digitalsmile.gwent.app.match.screen.MatchScreen;
@@ -139,6 +141,7 @@ public final class GwentApp implements Application {
     private final AtomicReference<AvatarSet> avatars = new AtomicReference<>();
     private final AtomicReference<FileProfileStore> profiles = new AtomicReference<>();
     private final AtomicReference<SettingsStore> settingsStore = new AtomicReference<>();
+    private final AtomicReference<BoardPlates> plates = new AtomicReference<>();
     /// The longest the loading screen waits before the main menu shows anyway (ADR 0092).
     static final Duration PRELOAD_LIMIT = Duration.ofSeconds(20);
 
@@ -260,6 +263,11 @@ public final class GwentApp implements Application {
                     FaceAssets.PROPERTY, FaceAssets.ENVIRONMENT);
         }
         return FaceCache.of(new FaceComposer(assets, premium::placeholderStill), id -> data.pool().find(id));
+    }
+
+    /// The UI kit's plates painted over the board (ADR 0164), made once: their pictures load once.
+    BoardPlates plates() {
+        return plates.updateAndGet(found -> found != null ? found : BoardPlates.of(GwentStyle.kit()));
     }
 
     /// The boards' pictures (ADR 0117): the art set's when it is there, decoded on two daemon threads;
@@ -448,7 +456,7 @@ public final class GwentApp implements Application {
         var tokens = ColorTokens.bundled();
         return new MatchScreen(newMatch, AiRunner.background(options.aiPace()), LabelInks.of(tokens),
                 OverlayInks.of(tokens), MotionTokens.bundled().withSpeed(options.speed(settings().load())), settings(),
-                this::cardNames, faces, quality(), videos, boards(), leave, Optional.of(this::exit), save);
+                this::cardNames, faces, quality(), videos, boards(), plates(), leave, Optional.of(this::exit), save);
     }
 
     @Override
@@ -485,20 +493,27 @@ public final class GwentApp implements Application {
         if (!options.windowed()) {
             display(settings().load().display());
         }
-        cursors();
     }
 
-    /// The owner's cursors (ADR 0135), read and checked; Goldberry cannot show pictures as cursors yet
-    /// (GB-033), so the game keeps the platform's shapes, chosen by what a press would do.
-    private static void cursors() {
+    /// The owner's cursors (ADR 0135, ADR 0164): every shape of `assets-local/cursors` at every size, for
+    /// Goldberry to show in place of the platform's; none when the set is missing or cannot be read, so
+    /// the platform's shapes stay.
+    @Override
+    public List<CursorImage> cursors() {
         try {
-            CursorSet.locate().ifPresentOrElse(
-                    set -> LOG.info("cursor pictures: {} shapes at {}, waiting on GB-033", set.cursors().size(),
-                            set.root()),
-                    () -> LOG.info("no cursor pictures (-D{}, {} or ./assets-local/cursors)", CursorSet.PROPERTY,
-                            CursorSet.ENVIRONMENT));
+            var found = CursorSet.locate();
+            if (found.isEmpty()) {
+                LOG.info("no cursor pictures (-D{}, {} or ./assets-local/cursors)", CursorSet.PROPERTY,
+                        CursorSet.ENVIRONMENT);
+                return List.of();
+            }
+            var images = found.get().images();
+            LOG.info("cursor pictures: {} shapes, {} pictures, at {}", found.get().cursors().size(), images.size(),
+                    found.get().root());
+            return images;
         } catch (IOException | RuntimeException e) {
-            LOG.warn("cannot read the cursors' manifest: {}", e.getMessage());
+            LOG.warn("cannot read the cursors: {}", e.getMessage());
+            return List.of();
         }
     }
 

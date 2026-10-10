@@ -2,7 +2,7 @@
 
 Gaps and bugs in [Goldberry](https://github.com/DigitalSmile/goldberry) met while building the game. House rule: the game does **not** work around them. Each one is filed here to be fixed upstream, and the gwent call site stays written against the intended Goldberry API.
 
-Version in use: `dev.goldberry:*:2026.2-20261008.160943-9` (build 9 of `2026.2-SNAPSHOT`, pinned in `gradle.properties`, [ADR 0108](adr/0108-goldberry-build-9.md)) from Central snapshots ([ADR 0005](adr/0005-goldberry-dependency-and-media-probe.md), [ADR 0026](adr/0026-pinned-goldberry-build.md)).
+Version in use: `dev.goldberry:*:2026.2-20261010.132757-10` (build 10 of `2026.2-SNAPSHOT`, pinned in `gradle.properties`, [ADR 0164](adr/0164-goldberry-build-10.md)) from Central snapshots ([ADR 0005](adr/0005-goldberry-dependency-and-media-probe.md), [ADR 0026](adr/0026-pinned-goldberry-build.md)).
 
 | Id | Module | Summary | Needed by | Priority | State |
 |---|---|---|---|---|---|
@@ -37,8 +37,9 @@ Version in use: `dev.goldberry:*:2026.2-20261008.160943-9` (build 9 of `2026.2-S
 | GB-029 | goldberry-gpu | No cube map textures | a board's environment cubemap for metal and foil (design system 2.3, 4) | Medium | Fixed in `2026.2-20261008.160943-9` |
 | GB-030 | goldberry-gpu | No 3D textures | a board's 32³ colour-grading LUT (design system 4) | Low | Fixed in `2026.2-20261008.160943-9` |
 | GB-031 | goldberry-gpu | A sampler has no anisotropic filtering | the boards' ground and the far rows' cards, seen at a slant (design system 4) | Low | Fixed in `2026.2-20261008.160943-9` |
-| GB-032 | goldberry-core (paint) | A painter cannot draw a picture cut in nine: the nine-slice is the stylesheet's alone | the plates painted over the board: the hovered card's name and ability, the coin's caption (ADR 0127) | Low | Open |
-| GB-033 | goldberry-core | No cursor drawn from a picture; a drag freezes its shape | the owner's cursors (ADR 0135) | Medium | Open |
+| GB-032 | goldberry-core (paint) | A painter cannot draw a picture cut in nine: the nine-slice is the stylesheet's alone | the plates painted over the board: the hovered card's name and ability, the coin's caption (ADR 0127) | Low | Fixed in `2026.2-20261010.132757-10` |
+| GB-033 | goldberry-core | No cursor drawn from a picture; a drag freezes its shape | the owner's cursors (ADR 0135) | Medium | Fixed in `2026.2-20261010.132757-10` |
+| GB-034 | goldberry-core (css) | `text-align` knows no `left` or `right` | nothing now: the name plate is centred (ADR 0162) | Low | Open |
 
 ## GB-001: `MediaProbe` reports no frame rate or frame count
 
@@ -407,6 +408,8 @@ Re-checked in `2026.2-20261006.061841-7` (GB-013, GB-014): `State` and the offsc
 
 **Expected API.** Something like `frame.drawNineSlice(Image image, Insets slice, double x, double y, double width, double height, Insets drawn)` in `Frame` (or a public `NineSlice.paint(frame, image, slice, box, widths, repeat)`), with the stylesheet's rules: corners at the size `drawn` gives, edges and middle stretched (or `round`), whole device pixels at the seams.
 
+**Fixed** in build 10: `Frame.drawNineSlice(image, NinePatch, x, y, width, height[, alpha])` with `dev.goldberry.paint.slice.NinePatch` (slice lines, side widths, fill, repeat, density), drawn by the stylesheet's own `NineSlicePainter`. The game's plates use it through `app.theme.kit.KitPlate` (ADR 0164).
+
 **Repro.** In a `StyledPainter`, try to draw `name_plate.png` (995 × 113, insets 64 22 64 22) as a 300 × 40 plate with its gilt ends whole: `dev.goldberry.paint.NineSlicePainter` is not visible from another package, and `Frame` has no method that takes insets. Read from build 9's classes, not run.
 
 ## GB-033: no cursor drawn from a picture
@@ -416,6 +419,8 @@ Re-checked in `2026.2-20261006.061841-7` (GB-013, GB-014): `State` and the offsc
 **Where gwent needs it.** The owner drew the game's cursors (`assets-local/cursors`: nine shapes, each at 32, 48, 64 and 96 px with its hotspot per size, `cursors.json`). The game reads and checks them (`app.cursor.CursorSet`, ADR 0135) and picks the shape over the board by what a press would do (`BoardCursor`: grab on a playable hand card, grabbing while one is held, crosshair on a target, pointer on the coin and the rows, progress while the board plays out). The shapes are the platform's until the pictures can be shown. Drawing a picture under the pointer on a canvas and hiding the system cursor would be a second cursor in the game (house rule).
 
 **Expected API.** A way to give a shape its picture for the whole application, so the stylesheet's `cursor: grab` and the toolkit's own `pointer`/`text` keep working and draw the application's pictures. For example, `Application.cursors()` returning `List<CursorImage>` with `CursorImage(Cursor shape, int size, Supplier<Image> picture, int hotX, int hotY)`, or `Host.cursorImage(Cursor shape, Image picture, int hotX, int hotY)`. The toolkit would choose the size nearest the display's scale and make the SDL colour cursor once. Optionally also `cursor: url("…") x y, <keyword>` in the stylesheet. And a drag's shape should change when the capturing box's `cursor` does.
+
+**Fixed** in build 10: `Application.cursors()` returns `dev.goldberry.input.cursor.CursorImage(shape, picture, hotX, hotY)`, one per size; the toolkit shows the size the display's scale wants (every size as SDL alternates on Wayland, macOS and Windows, the nearest on X11). While the pointer is captured, a change to the capturing box's own `cursor` changes the shape, so `grab` becomes `grabbing` mid-drag. `cursor: url(…)` in a stylesheet stays unread (Goldberry lists it as deferred). The game hands over `assets-local/cursors` from `GwentApp.cursors()` (ADR 0164).
 
 **Repro.** Search build 9's classes for any way to pass an `Image` to a cursor: `Cursor` is an enum without fields, `BackendWindow.setCursor(Cursor)` is the only call, and `Sdl3Window.toSdl` maps every shape to a system cursor. Read from build 9's sources, not run.
 
@@ -428,4 +433,4 @@ Re-checked in `2026.2-20261006.061841-7` (GB-013, GB-014): `State` and the offsc
 
 **Expected API.** Accept `left` and `right` (as `START`/`END` in a left-to-right flow, or physical sides when bidirectional text arrives), and `justify` if the flow can do it. Or document the three accepted keywords where `text-align` is listed.
 
-**Repro.** A `text` element with `text-align: right` in an application stylesheet: the warning above in the log, the text set at the start. Seen in build 9 (2026.2-20261008.160943-9), 2026-10-10.
+**Repro.** A `text` element with `text-align: right` in an application stylesheet: the warning above in the log, the text set at the start. Seen in build 9 (2026.2-20261008.160943-9), 2026-10-10, and still so in build 10 (`TextAlign` has `START`, `CENTER`, `END`).

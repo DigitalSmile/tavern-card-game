@@ -150,6 +150,8 @@ import java.util.function.Predicate;
 /// @param premium   the premium cards' videos (ADR 0072), played by the menu's policy
 /// @param boards    the boards' pictures (ADR 0117): each side's faction's half-board, the blockout
 ///                  until they are decoded or when there are none
+/// @param plates    the UI kit's plates for the hovered card's name and ability and the coin's caption
+///                  (ADR 0164), or none for plates drawn from colours
 /// @param leave     goes back to the main menu (ADR 0076); the menu offers it when present
 /// @param exit      quits the game (ADR 0082); the menu offers it when present
 /// @param save      keeps an unfinished match's replay (ADR 0102); the menu offers Save and exit while
@@ -157,7 +159,8 @@ import java.util.function.Predicate;
 public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner ai, LabelInks inks, OverlayInks signs,
                           MotionTokens motion, SettingsStore settings, Function<Language, CardNames> cardNames,
                           CardFaces faces, Quality quality, PremiumCards premium, BoardArtProvider boards,
-                          Optional<Runnable> leave, Optional<Runnable> exit, Optional<Consumer<Replay>> save)
+                          BoardPlates plates, Optional<Runnable> leave, Optional<Runnable> exit,
+                          Optional<Consumer<Replay>> save)
         implements Widget.Stateful {
 
     public static final String ROOT = "match";
@@ -189,9 +192,19 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
         Objects.requireNonNull(quality, "quality");
         Objects.requireNonNull(premium, "premium");
         Objects.requireNonNull(boards, "boards");
+        Objects.requireNonNull(plates, "plates");
         Objects.requireNonNull(leave, "leave");
         Objects.requireNonNull(exit, "exit");
         Objects.requireNonNull(save, "save");
+    }
+
+    /// A screen whose plates are drawn from colours.
+    public MatchScreen(Function<Settings, MatchController> newMatch, AiRunner ai, LabelInks inks, OverlayInks signs,
+                       MotionTokens motion, SettingsStore settings, Function<Language, CardNames> cardNames,
+                       CardFaces faces, Quality quality, PremiumCards premium, BoardArtProvider boards,
+                       Optional<Runnable> leave, Optional<Runnable> exit, Optional<Consumer<Replay>> save) {
+        this(newMatch, ai, inks, signs, motion, settings, cardNames, faces, quality, premium, boards, BoardPlates.NONE,
+                leave, exit, save);
     }
 
     /// A screen on the blockout board.
@@ -351,13 +364,13 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
                     () -> rowHovered, widget().inks().target());
             layers.add(new Canvas(rows, null, Attributes.NONE.id(ROWS), _ -> true));
             layers.add(new Canvas(labels, null, Attributes.NONE.id(LABELS), _ -> true));
-            layers.add(new Canvas(new CardTags(labels, id -> controller.lexicon().cards().strings().apply(id).abilityHtml()),
-                    null, Attributes.NONE.id(TAGS), _ -> true));
+            layers.add(new Canvas(new CardTags(labels, id -> controller.lexicon().cards().strings().apply(id).abilityHtml(),
+                    widget().plates()), null, Attributes.NONE.id(TAGS), _ -> true));
             var signs = new SignPainter(() -> board, () -> announcements.at(seconds()), widget().signs(), this::texts);
             layers.add(new Canvas(signs, null, Attributes.NONE.id(SIGNS), _ -> true));
             var caption = new CoinCaption(() -> scene.camera(),
                     () -> covered || busy() ? List.of() : TurnCoin.caption(status.commands(), texts()),
-                    () -> coinHovered, CoinCaption.Inks.DEFAULT);
+                    () -> coinHovered, CoinCaption.Inks.DEFAULT, widget().plates().caption());
             layers.add(new Canvas(caption, null, Attributes.NONE.id(COIN), _ -> true));
             layers.addAll(MatchHud.of(status, texts(), this::restart, busy(), pickUp && !pickHidden,
                     controller.opponent(), widget().leave()));
