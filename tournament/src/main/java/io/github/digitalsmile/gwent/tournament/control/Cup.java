@@ -23,7 +23,7 @@ import java.util.Optional;
 ///
 /// @param rules      how it is played
 /// @param seed       the Cup's seed
-/// @param characters the field's Characters, the player besides them
+/// @param characters the field's Characters in seed order, the player besides them
 /// @param bracket    the Series scheduled and played
 public record Cup(CupRules rules, long seed, List<CharacterProfile> characters, Bracket bracket) {
 
@@ -37,11 +37,13 @@ public record Cup(CupRules rules, long seed, List<CharacterProfile> characters, 
         }
     }
 
-    /// A new Cup of `rules`: its field drawn from `roster` with `seed` and seeded by `calibration`.
+    /// A new Cup of `rules`: its field drawn from `roster` with `seed` and seeded by `calibration`. Its
+    /// Characters are kept in seed order.
     public static Cup create(CupRules rules, Roster roster, Calibration calibration, long seed) {
-        var characters = Field.draw(rules, roster, seed);
-        return new Cup(rules, seed, characters, Bracket.of(rules.bracket(), Field.seeded(characters, calibration,
-                roster)));
+        var seeded = Field.seeded(Field.draw(rules, roster, seed), calibration, roster);
+        var characters = seeded.stream().filter(entrant -> entrant instanceof Entrant.Seated)
+                .map(entrant -> ((Entrant.Seated) entrant).character()).toList();
+        return new Cup(rules, seed, characters, Bracket.of(rules.bracket(), seeded));
     }
 
     /// The player's pending Series, if they have one now.

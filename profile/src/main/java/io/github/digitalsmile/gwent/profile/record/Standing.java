@@ -16,6 +16,11 @@ public record Standing(long score, int matches, int wins) {
         }
     }
 
+    /// This standing with `points` booked that no Match earned: a Cup bonus (ADR 0168).
+    public Standing plusBonus(int points) {
+        return new Standing(score + points, matches, wins);
+    }
+
     /// This standing with a Match of `points` booked.
     public Standing plus(int points, boolean won) {
         return new Standing(score + points, matches + 1, wins + (won ? 1 : 0));

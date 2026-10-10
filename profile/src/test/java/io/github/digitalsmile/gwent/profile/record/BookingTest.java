@@ -108,4 +108,32 @@ class BookingTest {
         assertEquals(Map.of(), record.withoutDossiers().dossiers());
         assertEquals(record.ladders(), record.withoutDossiers().ladders());
     }
+
+    @Test
+    void aRunsMatchMovesTheRatingAndTheDossierAndLeavesTheLaddersToTheRunsEnd() {
+        // given: zyvik beaten in a Tournament Run (ADR 0168)
+        var zyvik = Roster.standard().find("zyvik").orElseThrow();
+        var report = MatchReport.classic(zyvik, Faction.NILFGAARD, won(12));
+        // when
+        var rated = Booking.rate(Record.EMPTY, report);
+        // then: the same Score and Rating as a Random game's, the Dossier grown, no ladder booked
+        var booked = Booking.book(Record.EMPTY, report);
+        assertEquals(booked.score(), rated.score());
+        assertEquals(booked.after(), rated.record().ladders().rating(Mode.CLASSIC));
+        assertEquals(1, rated.record().dossier("zyvik").matches());
+        assertEquals(Standing.EMPTY, rated.record().ladders().of(Mode.CLASSIC));
+    }
+
+    @Test
+    void aFinishedRunBooksItsMatchesOnTheTotalAndTheirFactionsAndItsBonusOnTheTotal() {
+        var ladders = Ladders.EMPTY.withRating(Mode.CLASSIC, new Rating(950)).bookRun(Mode.CLASSIC, List.of(
+                new RunMatch(Faction.NILFGAARD, 160, true), new RunMatch(Faction.NILFGAARD, 0, false),
+                new RunMatch(Faction.NORTHERN_REALMS, 125, true)), 625);
+        assertEquals(new Standing(160 + 125 + 625, 3, 2), ladders.of(Mode.CLASSIC));
+        assertEquals(new Standing(160, 2, 1), ladders.classic(Faction.NILFGAARD));
+        assertEquals(new Standing(125, 1, 1), ladders.classic(Faction.NORTHERN_REALMS));
+        assertEquals(new Rating(950), ladders.rating(Mode.CLASSIC), "the Rating moved with each Match");
+        assertEquals(Standing.EMPTY, Ladders.EMPTY.bookRun(Mode.MODERN, List.of(new RunMatch(Faction.NILFGAARD, 10,
+                true)), 0).classic(Faction.NILFGAARD), "Modern has no faction ladders");
+    }
 }

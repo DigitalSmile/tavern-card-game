@@ -1,0 +1,110 @@
+package io.github.digitalsmile.gwent.tournament.run.store;
+
+import io.github.digitalsmile.gwent.json.JsonException;
+import io.github.digitalsmile.gwent.json.io.JsonReader;
+import io.github.digitalsmile.gwent.json.io.JsonWriter;
+import io.github.digitalsmile.gwent.profile.record.RunMatch;
+import io.github.digitalsmile.gwent.roster.calibration.Calibration;
+import io.github.digitalsmile.gwent.roster.character.Roster;
+import io.github.digitalsmile.gwent.roster.character.StrengthTier;
+import io.github.digitalsmile.gwent.roster.deck.DeckPool;
+import io.github.digitalsmile.gwent.rules.card.Faction;
+import io.github.digitalsmile.gwent.rules.replay.Replay;
+import io.github.digitalsmile.gwent.tournament.bracket.SeriesOutcome;
+import io.github.digitalsmile.gwent.tournament.control.Cup;
+import io.github.digitalsmile.gwent.tournament.cup.BracketKind;
+import io.github.digitalsmile.gwent.tournament.cup.CupPreset;
+import io.github.digitalsmile.gwent.tournament.cup.CupRules;
+import io.github.digitalsmile.gwent.tournament.cup.FieldRule;
+import io.github.digitalsmile.gwent.tournament.cup.TierRange;
+import io.github.digitalsmile.gwent.tournament.run.CurrentCup;
+import io.github.digitalsmile.gwent.tournament.run.MatchInProgress;
+import io.github.digitalsmile.gwent.tournament.run.Run;
+import io.github.digitalsmile.gwent.tournament.series.Lineup;
+import io.github.digitalsmile.gwent.tournament.series.Series;
+import io.github.digitalsmile.gwent.tournament.series.SeriesFormat;
+import io.github.digitalsmile.gwent.tournament.series.SeriesMatch;
+import io.github.digitalsmile.gwent.tournament.series.Side;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/// The Run file (ADR 0168): a Run reads back as it was written, at the hub and inside a Match.
+class RunCodecTest {
+
+    private static final RunCodec CODEC = new RunCodec(Roster.standard(), DeckPool.standard());
+
+    @TempDir
+    Path dir;
+
+    private static Lineup lineup(String... ids) {
+        return new Lineup(List.of(ids).stream().map(id -> DeckPool.standard().find(id).orElseThrow()).toList());
+    }
+
+    /// A Run with a finished Cup, and in a High Stakes Cup with a Series half played and a Match in progress.
+    static Run sample() {
+        var roster = Roster.standard();
+        var calibration = Calibration.standard();
+        var first = Cup.create(new CupRules(4, new FieldRule.ByTier(new TierRange(StrengthTier.T1, StrengthTier.T2),
+                Optional.of(Faction.NILFGAARD)), BracketKind.LEAGUE, SeriesFormat.BO1), roster, calibration, 3);
+        while (!first.over()) {
+            for (var fixture : first.bracket().pending()) {
+                first = first.record(fixture, new SeriesOutcome(Side.A, 1, 0, 150, 20));
+            }
+        }
+        var run = Run.classic(42).enter(CurrentCup.entered(first, lineup("st-elves")))
+                .played(new RunMatch(Faction.SCOIATAEL, 20, false));
+        run = run.withCurrent(run.current().orElseThrow().withCup(first)).finishCup();
+        var cup = Cup.create(CupPreset.HIGH_STAKES.rules(), roster, calibration, run.nextCupSeed());
+        var other = cup.othersPending().getFirst();
+        cup = cup.record(other, new SeriesOutcome(Side.B, 1, 2, 300, 340));
+        var series = Series.of(SeriesFormat.BO3, lineup("mo-swarm", "sk-pirates"), lineup("nr-siege", "ng-knights"))
+                .play(new SeriesMatch("mo-swarm", "nr-siege", Optional.of(Side.B)));
+        var replay = new Replay(99, DeckPool.standard().find("ng-knights").orElseThrow().list(),
+                DeckPool.standard().find("mo-swarm").orElseThrow().list(), List.of());
+        var current = CurrentCup.entered(cup, lineup("nr-siege", "ng-knights")).withSeries(series, 160, 0)
+                .withMatch(Optional.of(new MatchInProgress("ng-knights", "mo-swarm", replay)));
+        return run.enter(current).played(new RunMatch(Faction.NORTHERN_REALMS, 160, true));
+    }
+
+    @Test
+    void aRunReadsBackAsItWasWritten() {
+        var run = sample();
+        assertEquals(run, CODEC.read(JsonReader.parse(JsonWriter.pretty(CODEC.write(run)))));
+        var hub = run.withCurrent(run.current().orElseThrow().withMatch(Optional.empty()));
+        assertEquals(hub, CODEC.read(CODEC.write(hub)), "at the hub, no Match in progress");
+    }
+
+    @Test
+    void aBrokenRunIsRefused() {
+        var json = JsonWriter.compact(CODEC.write(sample()));
+        for (var broken : List.of(json.replace("\"schema\": 1", "\"schema\": 9").replace("\"schema\":1", "\"schema\":9"),
+                json.replace("nr-siege", "nr-nowhere"), json.replace("\"velerad\"", "\"nobody\""))) {
+            if (!broken.equals(json)) {
+                assertThrows(JsonException.class, () -> CODEC.read(JsonReader.parse(broken)), broken);
+            }
+        }
+    }
+
+    @Test
+    void theFileStoreKeepsDeletesAndRefusesAnUnreadableRun() throws IOException {
+        var store = FileRunStore.beside(dir.resolve("profile.json"), CODEC);
+        assertEquals(dir.resolve(FileRunStore.FILE), store.file());
+        assertTrue(store.load().isEmpty());
+        store.save(sample());
+        assertEquals(Optional.of(sample()), store.load());
+        store.delete();
+        assertTrue(store.load().isEmpty());
+        Files.writeString(store.file(), "{");
+        assertThrows(RunStoreException.class, store::load);
+    }
+}

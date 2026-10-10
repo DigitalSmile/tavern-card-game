@@ -1,0 +1,68 @@
+package io.github.digitalsmile.gwent.tournament.run;
+
+import io.github.digitalsmile.gwent.roster.character.CharacterProfile;
+import io.github.digitalsmile.gwent.roster.deck.PredefinedDeck;
+import io.github.digitalsmile.gwent.tournament.bracket.Fixture;
+import io.github.digitalsmile.gwent.tournament.control.Cup;
+import io.github.digitalsmile.gwent.tournament.cup.Entrant;
+import io.github.digitalsmile.gwent.tournament.lineup.CharacterChoices;
+import io.github.digitalsmile.gwent.tournament.lineup.CharacterLineups;
+import io.github.digitalsmile.gwent.tournament.play.MatchSeeds;
+import io.github.digitalsmile.gwent.tournament.series.Lineup;
+import io.github.digitalsmile.gwent.tournament.series.Series;
+import io.github.digitalsmile.gwent.tournament.series.Side;
+
+import java.util.Objects;
+
+/// The player's side of a Series (game-flow 7.3, ADR 0168): the Character across registers its Lineup and
+/// makes its Bans as it does against another Character ([CharacterChoices]); the player makes theirs and
+/// picks a deck for each Match. Each Match's seed comes from the Series' as in [MatchSeeds].
+///
+/// @param lineups the Characters' Lineups
+/// @param choices the Characters' Bans and decks
+public record PlayerSeries(CharacterLineups lineups, CharacterChoices choices) {
+
+    public PlayerSeries {
+        Objects.requireNonNull(lineups, "lineups");
+        Objects.requireNonNull(choices, "choices");
+    }
+
+    /// The side the player has in `fixture`.
+    public static Side side(Fixture fixture) {
+        if (fixture.a().equals(Entrant.PLAYER)) {
+            return Side.A;
+        }
+        if (fixture.b().equals(Entrant.PLAYER)) {
+            return Side.B;
+        }
+        throw new IllegalArgumentException("the player does not play " + fixture);
+    }
+
+    /// The Character the player meets in `fixture`.
+    public static CharacterProfile opponent(Fixture fixture) {
+        return ((Entrant.Seated) fixture.entrant(side(fixture).other())).character();
+    }
+
+    /// The player's Series of `fixture` in `cup` begun with `lineup`: both Lineups registered and the
+    /// Character's Bans made.
+    public Series begin(Cup cup, Fixture fixture, Lineup lineup) {
+        var side = side(fixture);
+        var theirs = lineups.of(opponent(fixture), cup.rules().format().lineup());
+        var series = side == Side.A ? Series.of(cup.rules().format(), lineup, theirs)
+                : Series.of(cup.rules().format(), theirs, lineup);
+        while (series.bansLeft(side.other())) {
+            series = series.ban(side.other(), choices.ban(series.remaining(side)).id());
+        }
+        return series;
+    }
+
+    /// The deck the Character plays in the Series' next Match.
+    public PredefinedDeck opponentDeck(Series series, Fixture fixture) {
+        return choices.play(opponent(fixture), series.remaining(side(fixture).other()));
+    }
+
+    /// The seed of the Series' next Match.
+    public static long matchSeed(Cup cup, Fixture fixture, Series series) {
+        return MatchSeeds.of(cup.seriesSeed(fixture), series.matches().size());
+    }
+}

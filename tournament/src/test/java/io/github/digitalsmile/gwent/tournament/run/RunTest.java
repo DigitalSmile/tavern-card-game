@@ -1,0 +1,77 @@
+package io.github.digitalsmile.gwent.tournament.run;
+
+import io.github.digitalsmile.gwent.profile.record.RunMatch;
+import io.github.digitalsmile.gwent.roster.calibration.Calibration;
+import io.github.digitalsmile.gwent.roster.character.Roster;
+import io.github.digitalsmile.gwent.rules.card.Faction;
+import io.github.digitalsmile.gwent.tournament.bracket.Placing;
+import io.github.digitalsmile.gwent.tournament.bracket.SeriesOutcome;
+import io.github.digitalsmile.gwent.tournament.control.Cup;
+import io.github.digitalsmile.gwent.tournament.cup.BracketKind;
+import io.github.digitalsmile.gwent.tournament.cup.CupRules;
+import io.github.digitalsmile.gwent.tournament.cup.Entrant;
+import io.github.digitalsmile.gwent.tournament.cup.FieldRule;
+import io.github.digitalsmile.gwent.tournament.series.Lineup;
+import io.github.digitalsmile.gwent.tournament.series.SeriesFormat;
+import io.github.digitalsmile.gwent.tournament.series.Side;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/// A Run as a value (game-flow 7.3, ADR 0168).
+class RunTest {
+
+    /// A Cup of four, the player against the top seed first.
+    static final CupRules FOUR = new CupRules(4, new FieldRule.HandPicked(List.of(RunFixtures.character("velerad"),
+            RunFixtures.character("zyvik"), RunFixtures.character("dodger"))), BracketKind.KNOCKOUT, SeriesFormat.BO1);
+
+    /// `cup` played to its end, the player winning every Series and the higher seed every other.
+    static Cup won(Cup cup) {
+        while (!cup.over()) {
+            for (var fixture : cup.bracket().pending()) {
+                var winner = fixture.b().equals(Entrant.PLAYER) ? Side.B : Side.A;
+                cup = cup.record(fixture, new SeriesOutcome(winner, winner == Side.A ? 1 : 0, winner == Side.B ? 1 : 0,
+                        100, 100));
+            }
+        }
+        return cup;
+    }
+
+    @Test
+    void aRunEntersItsCupsOneAfterAnotherAndKeepsTheirStandingsAndBonuses() {
+        // given: a Run in a Cup of four
+        var run = Run.classic(7);
+        long firstSeed = run.nextCupSeed();
+        var cup = Cup.create(FOUR, Roster.standard(), Calibration.standard(), firstSeed);
+        var lineup = Lineup.of(RunFixtures.decks().find("nr-siege").orElseThrow());
+        run = run.enter(CurrentCup.entered(cup, lineup));
+        var entered = run;
+        assertThrows(IllegalStateException.class, () -> entered.enter(CurrentCup.entered(cup, lineup)));
+        assertThrows(IllegalStateException.class, entered::finishCup, "the Cup is not over");
+        // when: the player wins it with two Matches
+        run = run.played(new RunMatch(Faction.NORTHERN_REALMS, 450, true))
+                .played(new RunMatch(Faction.NORTHERN_REALMS, 160, true));
+        run = run.withCurrent(run.current().orElseThrow().withCup(won(cup))).finishCup();
+        // then: the Cup is kept with the player first, and its bonus counts
+        var finished = run.finished().getFirst();
+        assertEquals(Placing.WINNER, finished.placing());
+        assertEquals("player", finished.standings().getFirst());
+        assertTrue(finished.bonus() > 0);
+        assertEquals(450 + 160 + finished.bonus(), run.score());
+        assertTrue(run.current().isEmpty());
+        assertNotEquals(firstSeed, run.nextCupSeed(), "the next Cup's seed comes next in the lineage");
+    }
+
+    @Test
+    void aCurrentCupKeepsALineupOfItsFormat() {
+        var cup = Cup.create(FOUR, Roster.standard(), Calibration.standard(), 1);
+        var two = new Lineup(List.of(RunFixtures.decks().find("nr-siege").orElseThrow(),
+                RunFixtures.decks().find("ng-knights").orElseThrow()));
+        assertThrows(IllegalArgumentException.class, () -> CurrentCup.entered(cup, two));
+    }
+}

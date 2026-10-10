@@ -3,6 +3,7 @@ package io.github.digitalsmile.gwent.profile.record;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 
 /// The Record's ladders (game-flow 4.1): each Mode's total, Classic per faction, and each Mode's
@@ -49,5 +50,33 @@ public record Ladders(Map<Mode, Standing> modes, Map<Faction, Standing> classic,
         nextRatings.putAll(ratings);
         nextRatings.put(mode, rating);
         return new Ladders(nextModes, nextClassic, nextRatings);
+    }
+
+    /// These ladders with `mode`'s Rating now `rating`, nothing booked.
+    public Ladders withRating(Mode mode, Rating rating) {
+        var nextRatings = new EnumMap<Mode, Rating>(Mode.class);
+        nextRatings.putAll(ratings);
+        nextRatings.put(mode, rating);
+        return new Ladders(modes, classic, nextRatings);
+    }
+
+    /// These ladders with a finished Tournament Run of `mode` booked (game-flow 4.1, ADR 0168): each of its
+    /// Matches on the Mode's total and, in Classic, on its deck's faction, and its Cup bonuses on the total.
+    /// The Rating moved with each Match already.
+    public Ladders bookRun(Mode mode, List<RunMatch> matches, int bonus) {
+        var nextModes = new EnumMap<Mode, Standing>(Mode.class);
+        nextModes.putAll(modes);
+        var nextClassic = new EnumMap<Faction, Standing>(Faction.class);
+        nextClassic.putAll(classic);
+        var total = of(mode);
+        for (var match : matches) {
+            total = total.plus(match.points(), match.won());
+            if (mode == Mode.CLASSIC) {
+                nextClassic.put(match.faction(), nextClassic.getOrDefault(match.faction(), Standing.EMPTY)
+                        .plus(match.points(), match.won()));
+            }
+        }
+        nextModes.put(mode, total.plusBonus(bonus));
+        return new Ladders(nextModes, nextClassic, ratings);
     }
 }
