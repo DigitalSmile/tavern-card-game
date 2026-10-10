@@ -9,6 +9,7 @@ import io.github.digitalsmile.gwent.tournament.cup.CupPreset;
 import io.github.digitalsmile.gwent.tournament.cup.CupRules;
 import io.github.digitalsmile.gwent.tournament.cup.Entrant;
 import io.github.digitalsmile.gwent.tournament.cup.FieldRule;
+import io.github.digitalsmile.gwent.tournament.series.SeriesFormat;
 
 import java.util.Optional;
 
@@ -56,18 +57,24 @@ public final class TournamentTexts {
         return preset.map(found -> name(found, texts)).orElse(texts.get(Msg.TOURNAMENT_TITLE));
     }
 
-    /// What `rules` are: the field, its Tiers, the bracket, the Series, and its Lineups and Bans when it
+    /// What `rules` are: the field, who fills it, the bracket, the Series, and its Lineups and Bans when it
     /// has more than one deck or any Ban.
     static String rules(CupRules rules, Texts texts) {
-        int low = 1;
-        int high = 5;
-        if (rules.rule() instanceof FieldRule.ByTier(var tiers, var _)) {
-            low = tiers.low().number();
-            high = tiers.high().number();
-        }
-        var bracket = texts.get(rules.bracket() == BracketKind.KNOCKOUT ? Msg.BRACKET_KNOCKOUT : Msg.BRACKET_LEAGUE);
-        var format = rules.format();
-        var text = new StringBuilder(texts.get(Msg.CUP_RULES, rules.field(), low, high, bracket, format.length()));
+        return rules(rules.field(), rules.rule(), rules.bracket(), rules.format(), texts);
+    }
+
+    /// What a Cup of these parts is, a custom Cup's while it is edited (ADR 0177).
+    static String rules(int field, FieldRule rule, BracketKind bracketKind, SeriesFormat format, Texts texts) {
+        var who = switch (rule) {
+            case FieldRule.ByTier(var tiers, var faction) -> faction
+                    .map(found -> texts.get(Msg.CUP_WHO_TIERS_FACTION, tiers.low().number(), tiers.high().number(),
+                            texts.get(Texts.faction(found))))
+                    .orElse(texts.get(Msg.CUP_WHO_TIERS, tiers.low().number(), tiers.high().number()));
+            case FieldRule.Anyone() -> texts.get(Msg.CUP_WHO_ANYONE);
+            case FieldRule.HandPicked _ -> texts.get(Msg.CUP_WHO_PICKED);
+        };
+        var bracket = texts.get(bracketKind == BracketKind.KNOCKOUT ? Msg.BRACKET_KNOCKOUT : Msg.BRACKET_LEAGUE);
+        var text = new StringBuilder(texts.get(Msg.CUP_RULES, field, who, bracket, format.length()));
         if (format.lineup() > 1) {
             text.append(texts.get(Msg.CUP_RULES_LINEUP, format.lineup()));
         }

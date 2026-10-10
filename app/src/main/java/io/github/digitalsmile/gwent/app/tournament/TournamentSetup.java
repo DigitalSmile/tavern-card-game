@@ -1,25 +1,31 @@
 package io.github.digitalsmile.gwent.app.tournament;
 
+import io.github.digitalsmile.gwent.roster.character.Roster;
 import io.github.digitalsmile.gwent.roster.deck.DeckPool;
 import io.github.digitalsmile.gwent.roster.deck.PredefinedDeck;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.tournament.cup.CupPreset;
 import io.github.digitalsmile.gwent.tournament.cup.CupRules;
+import io.github.digitalsmile.gwent.tournament.cup.CustomCup;
 import io.github.digitalsmile.gwent.tournament.series.Lineup;
+import io.github.digitalsmile.gwent.tournament.series.SeriesFormat;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.UnaryOperator;
 
-/// The Tournament's setup page as the player fills it in (game-flow 7.3, ADR 0169): the Cup preset, a deck
-/// for each place of its Lineup, each of another faction, and the Run's seed. The places start on the
-/// first decks of the first factions, so a Cup can be entered at once.
+/// The Tournament's setup page as the player fills it in (game-flow 7.3, ADR 0169): the Cup, a preset or a
+/// custom one (ADR 0177), a deck for each place of its Lineup, each of another faction, and the Run's seed.
+/// The places start on the first decks of the first factions, so a preset Cup can be entered at once. The
+/// custom Cup is kept while a preset is chosen, so going back to it finds it as it was.
 public final class TournamentSetup {
 
     private final DeckPool decks;
     private final long seed;
-    private CupPreset preset = CupPreset.TAVERN_CUP;
+    private Optional<CupPreset> preset = Optional.of(CupPreset.TAVERN_CUP);
+    private CustomCup custom = CustomCup.DEFAULT;
     private final List<PredefinedDeck> lineup = new ArrayList<>();
 
     /// @param decks the deck pool
@@ -30,8 +36,19 @@ public final class TournamentSetup {
         fill();
     }
 
-    public CupPreset preset() {
+    /// The preset chosen; empty when the Cup is custom.
+    public Optional<CupPreset> preset() {
         return preset;
+    }
+
+    /// The custom Cup as edited so far.
+    public CustomCup custom() {
+        return custom;
+    }
+
+    /// Whether the Cup is the custom one.
+    public boolean customised() {
+        return preset.isEmpty();
     }
 
     public long seed() {
@@ -39,8 +56,20 @@ public final class TournamentSetup {
     }
 
     /// The Cup's rules.
+    ///
+    /// @throws IllegalArgumentException when the custom Cup's hand-picked field is not full
     public CupRules rules() {
-        return preset.rules();
+        return preset.map(CupPreset::rules).orElseGet(custom::rules);
+    }
+
+    /// Every Series of the Cup.
+    public SeriesFormat format() {
+        return preset.map(found -> found.rules().format()).orElseGet(custom::format);
+    }
+
+    /// Whether the Cup can be entered: a preset, or a custom Cup `roster` can fill.
+    public boolean ready(Roster roster) {
+        return preset.isPresent() || custom.ready(roster);
     }
 
     /// The decks in the Lineup's places, in order.
@@ -50,8 +79,20 @@ public final class TournamentSetup {
 
     /// Chooses `value`, keeping as many of the chosen decks as its Lineup holds.
     public void choose(CupPreset value) {
-        preset = Objects.requireNonNull(value, "value");
+        preset = Optional.of(value);
         fill();
+    }
+
+    /// Chooses the custom Cup.
+    public void customise() {
+        preset = Optional.empty();
+        fill();
+    }
+
+    /// Changes the custom Cup by `change`, which chooses it.
+    public void edit(UnaryOperator<CustomCup> change) {
+        custom = Objects.requireNonNull(change.apply(custom), "change");
+        customise();
     }
 
     /// Puts `faction`'s first deck in place `place`; a faction another place holds swaps with it.
@@ -87,7 +128,7 @@ public final class TournamentSetup {
     }
 
     private void fill() {
-        int size = preset.rules().format().lineup();
+        int size = format().lineup();
         while (lineup.size() > size) {
             lineup.removeLast();
         }

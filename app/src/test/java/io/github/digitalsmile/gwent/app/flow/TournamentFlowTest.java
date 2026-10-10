@@ -15,6 +15,7 @@ import io.github.digitalsmile.gwent.app.settings.SettingsStore;
 import io.github.digitalsmile.gwent.app.theme.GwentStyle;
 import io.github.digitalsmile.gwent.app.theme.font.GameFace;
 import io.github.digitalsmile.gwent.app.tournament.CupResultView;
+import io.github.digitalsmile.gwent.app.tournament.CustomCupView;
 import io.github.digitalsmile.gwent.app.tournament.FinishedRunsView;
 import io.github.digitalsmile.gwent.app.tournament.RunHubView;
 import io.github.digitalsmile.gwent.app.tournament.SeriesView;
@@ -30,13 +31,16 @@ import io.github.digitalsmile.gwent.profile.record.Mode;
 import io.github.digitalsmile.gwent.profile.store.Loaded.Found;
 import io.github.digitalsmile.gwent.profile.store.ProfileStore;
 import io.github.digitalsmile.gwent.render.token.ColorTokens;
+import io.github.digitalsmile.gwent.roster.character.CharacterProfile;
 import io.github.digitalsmile.gwent.roster.character.Roster;
 import io.github.digitalsmile.gwent.roster.dossier.Dossier;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
 import io.github.digitalsmile.gwent.rules.engine.MatchSetup;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
+import io.github.digitalsmile.gwent.tournament.cup.BracketKind;
 import io.github.digitalsmile.gwent.tournament.cup.CupPreset;
+import io.github.digitalsmile.gwent.tournament.cup.CustomCup.Opponents;
 import io.github.digitalsmile.gwent.tournament.run.MatchPlan;
 import io.github.digitalsmile.gwent.tournament.run.store.RunStore;
 import org.junit.jupiter.api.AfterEach;
@@ -44,6 +48,7 @@ import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
@@ -96,6 +101,10 @@ class TournamentFlowTest {
 
     private String text(String id) {
         return ((Text) element(id).widget()).content();
+    }
+
+    private boolean disabled(String id) {
+        return ((Button) element(id).widget()).disabled();
     }
 
     private void click(String id) {
@@ -193,6 +202,65 @@ class TournamentFlowTest {
         assertTrue(text(FinishedRunsView.runId(1)).endsWith(" · 1 Cups · " + series + " matches, " + record.runs()
                 .getFirst().wins() + " won · Score " + record.runs().getFirst().score()), text(FinishedRunsView.runId(1)));
         assertTrue(text(FinishedRunsView.cupId(1, 1)).startsWith("Tavern Cup: place "), text(FinishedRunsView.cupId(1, 1)));
+    }
+
+    @Test
+    void aCustomCupIsSetUpOnThePageAndEntered() {
+        profiles.save(Profile.empty());
+        open();
+        click(FlowScreen.NEW_GAME);
+        click(FlowScreen.TOURNAMENT);
+        // Custom: a league of four Tavern Characters, best of one
+        click(TournamentSetupView.CUSTOM);
+        assertEquals("4 entrants, T1–T2, league, best of 1", text(TournamentSetupView.RULES));
+        assertTrue(disabled(CustomCupView.fieldId(16)), "a league of at most eight");
+        // a knockout of sixteen Skellige Characters cannot be filled
+        click(CustomCupView.bracketId(BracketKind.KNOCKOUT));
+        click(CustomCupView.fieldId(16));
+        click(CustomCupView.factionId(Optional.of(Faction.SKELLIGE)));
+        assertEquals("16 entrants, T1–T2 of Skellige, knockout, best of 1", text(TournamentSetupView.RULES));
+        assertTrue(text(CustomCupView.TOO_FEW).endsWith("the Cup needs 15."), text(CustomCupView.TOO_FEW));
+        assertTrue(disabled(TournamentSetupView.ENTER));
+        assertTrue(disabled(CustomCupView.bracketId(BracketKind.LEAGUE)), "sixteen is no league");
+        // a best of five with one Ban: four places in the Lineup
+        click(CustomCupView.lengthId(5));
+        click(CustomCupView.bansId(1));
+        assertTrue(Arrays.stream(Faction.values()).anyMatch(faction -> present(TournamentSetupView.factionId(3, faction))),
+                "a fourth place");
+        assertTrue(Arrays.stream(Faction.values()).noneMatch(faction -> present(TournamentSetupView.factionId(4, faction))),
+                "no fifth");
+        assertTrue(text(TournamentSetupView.RULES).endsWith("best of 5, Lineups of 4 decks, 1 Ban each"),
+                text(TournamentSetupView.RULES));
+        // back to a field of four, Bo1, hand-picked
+        click(CustomCupView.fieldId(4));
+        click(CustomCupView.lengthId(1));
+        assertTrue(text(TournamentSetupView.RULES).endsWith("best of 1, Lineups of 2 decks, 1 Ban each"),
+                "the Ban stays: a best of one allows it");
+        click(CustomCupView.bansId(0));
+        click(CustomCupView.opponentsId(Opponents.HAND_PICKED));
+        assertEquals("Picked 0 of 3", text(CustomCupView.PICKED));
+        assertTrue(disabled(TournamentSetupView.ENTER), "three to pick");
+        // the roster's first four, at the top of the list
+        click(CustomCupView.pickId("aldert-geert"));
+        click(CustomCupView.pickId("stjepan"));
+        click(CustomCupView.pickId("zyvik"));
+        assertEquals("Picked 3 of 3", text(CustomCupView.PICKED));
+        assertTrue(disabled(CustomCupView.pickId("thirteen")), "the field is full");
+        click(CustomCupView.pickId("stjepan"));
+        click(CustomCupView.pickId("thirteen"));
+        // a preset and back keeps the custom Cup as it was
+        click(TournamentSetupView.presetId(CupPreset.HIGH_STAKES));
+        click(TournamentSetupView.CUSTOM);
+        assertEquals("Picked 3 of 3", text(CustomCupView.PICKED));
+        assertEquals("4 entrants, hand-picked, knockout, best of 1", text(TournamentSetupView.RULES));
+        // when
+        click(TournamentSetupView.ENTER);
+        // then: the hub of a Cup named the Tournament, against the three picked
+        assertTrue(text(RunHubView.TITLE).startsWith("Tournament, Cup 1"), text(RunHubView.TITLE));
+        var cup = runs.load().orElseThrow().current().orElseThrow().cup();
+        assertEquals(List.of("aldert-geert", "thirteen", "zyvik"), cup.characters().stream().map(CharacterProfile::id)
+                .sorted().toList());
+        assertEquals(BracketKind.KNOCKOUT, cup.rules().bracket());
     }
 
     @Test

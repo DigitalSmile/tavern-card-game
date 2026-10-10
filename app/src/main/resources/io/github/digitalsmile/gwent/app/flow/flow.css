@@ -326,6 +326,11 @@
   max-height: 260px;
 }
 
+/* The custom Cup's Characters to pick (ADR 0177): the buttons wrap, the list scrolls. */
+.home-picks {
+  max-height: 200px;
+}
+
 /* The Records tab's finished Runs (ADR 0173): a Run's line and its Cups', scrolled under the ladders. */
 .home-runs {
   gap: 4px;

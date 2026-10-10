@@ -22,13 +22,7 @@ public final class Field {
     /// @throws IllegalArgumentException when too few Characters fit the rule
     public static List<CharacterProfile> draw(CupRules rules, Roster roster, long seed) {
         int wanted = rules.field() - 1;
-        var candidates = switch (rules.rule()) {
-            case FieldRule.HandPicked(var characters) -> characters;
-            case FieldRule.ByTier(var tiers, var faction) -> roster.all().stream()
-                    .filter(character -> tiers.contains(character.tier()))
-                    .filter(character -> faction.map(found -> character.faction() == found).orElse(true)).toList();
-            case FieldRule.Anyone() -> roster.all();
-        };
+        var candidates = candidates(rules.rule(), roster);
         if (candidates.stream().map(CharacterProfile::id).distinct().count() < wanted) {
             throw new IllegalArgumentException(candidates.size() + " Characters fit the field's rule, not " + wanted);
         }
@@ -42,6 +36,17 @@ public final class Field {
             drawn.add(pool.remove(random.nextInt(pool.size())));
         }
         return List.copyOf(drawn);
+    }
+
+    /// The Characters of `roster` that `rule` draws from; a hand-picked field's own.
+    public static List<CharacterProfile> candidates(FieldRule rule, Roster roster) {
+        return switch (rule) {
+            case FieldRule.HandPicked(var characters) -> characters;
+            case FieldRule.ByTier(var tiers, var faction) -> roster.all().stream()
+                    .filter(character -> tiers.contains(character.tier()))
+                    .filter(character -> faction.map(found -> character.faction() == found).orElse(true)).toList();
+            case FieldRule.Anyone() -> roster.all();
+        };
     }
 
     /// `characters` and the player, seeded: the Characters by `calibration`'s Elo, strongest first, ties by

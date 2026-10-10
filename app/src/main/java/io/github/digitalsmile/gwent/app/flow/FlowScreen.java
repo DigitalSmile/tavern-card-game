@@ -652,11 +652,13 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
             int cup = runPlay.map(open -> open.session().run().finished().size() + 1).orElse(1);
             var actions = new TournamentSetupView.Actions(
                     preset -> setState(() -> chosen.choose(preset)),
+                    () -> setState(chosen::customise),
+                    change -> setState(() -> chosen.edit(change)),
                     (place, faction) -> setState(() -> chosen.faction(place, faction)),
                     (place, deck) -> setState(() -> chosen.deck(place, deck)),
                     () -> setState(() -> enterCup(chosen)));
-            var lines = new ArrayList<>(TournamentSetupView.of(chosen, cup, DeckPool.standard(), Calibration.standard(),
-                    texts(), this::faction, actions));
+            var lines = new ArrayList<>(TournamentSetupView.of(chosen, cup, DeckPool.standard(), Roster.standard(),
+                    Calibration.standard(), texts(), this::faction, actions));
             flow.runProblem().ifPresent(problem -> lines.add(new Text(problem, Attributes.NONE.classes("home-warning"))));
             lines.add(backButton());
             return lines;
@@ -664,6 +666,9 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
 
         /// Opens a Run (a new one first) and enters its next Cup of `chosen`.
         private void enterCup(TournamentSetup chosen) {
+            if (!chosen.ready(Roster.standard())) {
+                return;
+            }
             if (runPlay.isEmpty()) {
                 var executor = RunPlay.background();
                 runPlay = Optional.of(new RunPlay(flow.session(Run.classic(chosen.seed()), executor), executor));
