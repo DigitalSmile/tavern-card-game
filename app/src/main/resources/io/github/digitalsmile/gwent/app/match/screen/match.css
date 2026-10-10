@@ -57,17 +57,20 @@
 /* The Character across the table (ADR 0136; larger since ADR 0137): its avatar over its name and
    title in the right column, under the far hand's count, right of the far deck and the far
    medallion, as wide as the column there is. */
+/* The Character across the table (ADR 0136), larger since ADR 0157: the corner between the far
+   deck and the far medallion; the round avatar's lower left corner may pass over the medallion's
+   end, which its circle leaves bare. */
 #match-opponent {
-  top: 48px;
-  right: 18px;
-  width: 168px;
+  top: 34px;
+  right: 12px;
+  width: 240px;
   gap: 2px;
   align-items: flex-end;
 }
 
 .match-avatar {
-  width: 168px;
-  height: 168px;
+  width: 240px;
+  height: 240px;
   margin-bottom: 4px;
 }
 
@@ -676,12 +679,12 @@
   }
 
   #match-opponent {
-    width: 140px;
+    width: 200px;
   }
 
   .match-avatar {
-    width: 140px;
-    height: 140px;
+    width: 200px;
+    height: 200px;
   }
 }
 
@@ -797,12 +800,12 @@
   }
 
   #match-opponent {
-    top: 40px;
-    width: 112px;
+    top: 30px;
+    width: 156px;
   }
 
   .match-avatar {
-    width: 112px;
-    height: 112px;
+    width: 156px;
+    height: 156px;
   }
 }
