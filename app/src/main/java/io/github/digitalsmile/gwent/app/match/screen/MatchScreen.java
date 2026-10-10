@@ -71,6 +71,7 @@ import io.github.digitalsmile.gwent.render.scene.Placement;
 import io.github.digitalsmile.gwent.render.sign.SignArrangement;
 import io.github.digitalsmile.gwent.render.video.VideoProvider;
 import io.github.digitalsmile.gwent.rules.action.Action;
+import io.github.digitalsmile.gwent.rules.action.Action.EndTurn;
 import io.github.digitalsmile.gwent.rules.action.Action.Pass;
 import io.github.digitalsmile.gwent.rules.action.Action.UseLeader;
 import io.github.digitalsmile.gwent.rules.replay.Replay;
@@ -528,19 +529,31 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
         }
 
         /// Space, down and up, before any widget hears it (ADR 0091): held for [PassHold#SECONDS] it
-        /// passes, and the ring fills meanwhile. Taken whether or not a pass is offered, so a focused
-        /// button never takes it for a press.
+        /// passes, and the ring fills meanwhile; once a card is played it ends the turn as it goes
+        /// down (ADR 0149). Taken whether or not either is offered, so a focused button never takes it
+        /// for a press.
         @Override
         public boolean key(KeyEvent event) {
             if (event.key() != Key.SPACE || !event.modifiers().none()) {
                 return false;
             }
             if (event.kind() == KeyEvent.Kind.PRESSED && !event.isRepeat()) {
-                holdPass();
+                if (!endTurn()) {
+                    holdPass();
+                }
             } else if (event.kind() == KeyEvent.Kind.RELEASED) {
                 letGoOfPass();
             }
             return true;
+        }
+
+        /// Ends the turn when End turn is offered (a card is played: no pass then) and nothing covers
+        /// the board; returns whether it did. No hold: ending a turn gives nothing away.
+        private boolean endTurn() {
+            if (menuOpen || busy() || controller.inspection().isPresent() || browsing.isPresent()) {
+                return false;
+            }
+            return submitCommand(EndTurn.class::isInstance);
         }
 
         /// Starts the hold, when a pass is offered and nothing covers the board.

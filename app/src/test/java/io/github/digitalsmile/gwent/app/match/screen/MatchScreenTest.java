@@ -54,6 +54,8 @@ import io.github.digitalsmile.gwent.render.sign.SignArrangement;
 import io.github.digitalsmile.gwent.render.token.ColorTokens;
 import io.github.digitalsmile.gwent.render.video.VideoWish;
 import io.github.digitalsmile.gwent.rules.action.Action;
+import io.github.digitalsmile.gwent.rules.action.Action.EndTurn;
+import io.github.digitalsmile.gwent.rules.action.Action.Pass;
 import io.github.digitalsmile.gwent.rules.state.Phase;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import java.util.Map;
@@ -73,6 +75,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -180,11 +183,18 @@ class MatchScreenTest {
 
     @BeforeEach
     void open() {
+        open(() -> MatchFixture.vanilla(61));
+    }
+
+    /// Opens the screen on the matches `matches` makes, after closing any open one.
+    private void open(Supplier<MatchSession> matches) {
+        close();
+        pending.clear();
         // The game's own cascade, its theme included (ADR 0088).
         var sheets = GwentStyle.stylesheets();
         AiRunner queued = (turn, answer) -> pending.add(new Pending(turn, answer));
         session = Offscreen.of(WIDTH, HEIGHT).stylesheets(sheets).fonts(GameFace.sources()).session(new MatchScreen(
-                _ -> MatchFixture.controller(MatchFixture.vanilla(61)).onEnd(_ -> List.of(BOOKED)), queued, LabelInks.of(ColorTokens.bundled()),
+                _ -> MatchFixture.controller(matches.get()).onEnd(_ -> List.of(BOOKED)), queued, LabelInks.of(ColorTokens.bundled()),
                 OverlayInks.of(ColorTokens.bundled()), MotionTokens.bundled(), settings, _ -> MatchFixture.names(),
                 faces, Quality.of(Tier.LOW), premium));
         session.frame();
@@ -200,9 +210,11 @@ class MatchScreenTest {
     void close() {
         if (session != null) {
             session.close();
+            session = null;
         }
         if (player != null) {
             player.close();
+            player = null;
         }
     }
 
@@ -802,6 +814,36 @@ class MatchScreenTest {
         router.keyReleased(Key.SPACE, Modifiers.NONE);
         session.frame();
         assertTrue(session.byId(PassRing.RING).isEmpty());
+    }
+
+    @Test
+    void onceACardIsPlayedATapOfSpaceEndsTheTurn() {
+        // The starter decks' leaders have charges: after a play the turn waits for End turn.
+        open(() -> MatchFixture.starter(61));
+        var match = state.controller().session();
+        answerTheAi();
+        session.key(Key.ENTER);
+        settle();
+        answerTheAi();
+        assertTrue(match.humanToAct());
+        int card = match.snapshot().cards(MatchSession.HUMAN, Zone.HAND)[0];
+        var from = cardScreen(card);
+        var melee = laneScreen(Lane.PLAYER_MELEE);
+        var router = session.router();
+        router.pointerPressed(from[0], from[1], PointerEvent.Button.PRIMARY, 1);
+        router.pointerMoved(melee[0], melee[1]);
+        router.pointerReleased(melee[0], melee[1], PointerEvent.Button.PRIMARY, 1);
+        settle();
+        assertTrue(match.humanToAct(), "the leader is still to use: the turn waits for End turn");
+        assertTrue(match.legalActions().contains(new EndTurn()));
+        assertFalse(match.legalActions().contains(new Pass()), "no pass once a card is played");
+
+        router.keyPressed(Key.SPACE, Modifiers.NONE, false);
+        assertFalse(match.humanToAct(), "Space went down: the turn is over, no hold");
+        assertTrue(session.byId(PassRing.RING).isEmpty(), "and no ring fills");
+        router.keyReleased(Key.SPACE, Modifiers.NONE);
+        settle();
+        assertFalse(match.snapshot().hasPassed(MatchSession.HUMAN), "ending a turn is not a pass");
     }
 
     @Test
