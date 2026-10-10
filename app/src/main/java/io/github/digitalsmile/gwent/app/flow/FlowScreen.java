@@ -52,6 +52,8 @@ import io.github.digitalsmile.gwent.app.tournament.SeriesView;
 import io.github.digitalsmile.gwent.app.tournament.TournamentSetup;
 import io.github.digitalsmile.gwent.app.tournament.TournamentSetupView;
 import io.github.digitalsmile.gwent.app.tournament.TournamentTexts;
+import io.github.digitalsmile.gwent.app.tournament.WatchSeriesView;
+import io.github.digitalsmile.gwent.app.tournament.WatchedMatch;
 import io.github.digitalsmile.gwent.profile.record.Mode;
 import io.github.digitalsmile.gwent.profile.store.ProfileStoreException;
 import io.github.digitalsmile.gwent.profile.save.SavedGame;
@@ -59,8 +61,10 @@ import io.github.digitalsmile.gwent.roster.calibration.Calibration;
 import io.github.digitalsmile.gwent.roster.character.CharacterProfile;
 import io.github.digitalsmile.gwent.roster.character.Roster;
 import io.github.digitalsmile.gwent.roster.deck.DeckPool;
+import io.github.digitalsmile.gwent.roster.deck.PredefinedDeck;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.card.Faction;
+import io.github.digitalsmile.gwent.rules.deck.Deck;
 import io.github.digitalsmile.gwent.tournament.bracket.Fixture;
 import io.github.digitalsmile.gwent.tournament.run.FinishedCup;
 import io.github.digitalsmile.gwent.tournament.run.MatchPlan;
@@ -205,9 +209,12 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
     /// @param seed     the first match's seed free play chose; a new one otherwise
     /// @param random     the Classic Random game it begins, which books its matches (ADR 0101)
     /// @param tournament the Tournament Match it is, which its Run books (ADR 0169)
+    /// @param watch      the Characters' Match it plays back, which books nothing (ADR 0179)
     public record MatchStart(MatchDecks decks, Runnable leave, Optional<Opponent> opponent, OptionalLong seed,
-                             Optional<RandomGameStart> random, Optional<TournamentMatch> tournament) {
+                             Optional<RandomGameStart> random, Optional<TournamentMatch> tournament,
+                             Optional<WatchedMatch> watch) {
         public MatchStart {
+            Objects.requireNonNull(watch, "watch");
             Objects.requireNonNull(decks, "decks");
             Objects.requireNonNull(leave, "leave");
             Objects.requireNonNull(opponent, "opponent");
@@ -216,10 +223,25 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
             Objects.requireNonNull(tournament, "tournament");
         }
 
+        /// A match of the player's.
+        public MatchStart(MatchDecks decks, Runnable leave, Optional<Opponent> opponent, OptionalLong seed,
+                          Optional<RandomGameStart> random, Optional<TournamentMatch> tournament) {
+            this(decks, leave, opponent, seed, random, tournament, Optional.empty());
+        }
+
         /// A match that is no Tournament's.
         public MatchStart(MatchDecks decks, Runnable leave, Optional<Opponent> opponent, OptionalLong seed,
                           Optional<RandomGameStart> random) {
             this(decks, leave, opponent, seed, random, Optional.empty());
+        }
+
+        /// A Characters' Match played back (ADR 0179): `watched`'s decks, from its first Seat.
+        public static MatchStart watching(WatchedMatch watched, String code, Function<PredefinedDeck, Deck> decks,
+                                          Runnable leave) {
+            var matchDecks = new MatchDecks(decks.apply(watched.firstDeck()), watched.firstDeck().name(code),
+                    decks.apply(watched.secondDeck()), watched.secondDeck().name(code));
+            return new MatchStart(matchDecks, leave, Optional.empty(), OptionalLong.empty(), Optional.empty(),
+                    Optional.empty(), Optional.of(watched));
         }
 
         /// A match that books nothing: free play's.
@@ -310,6 +332,7 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
         private Optional<EventLoop.Timer> poll = Optional.empty();
         private Optional<Fixture> shownSeries = Optional.empty();
         private Optional<FinishedCup> shownCup = Optional.empty();
+        private Optional<Fixture> watchedSeries = Optional.empty();
 
         @Override
         protected void initState() {
@@ -358,6 +381,7 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
                 case Flow.Tournament _ -> tournament();
                 case Flow.RunHub _ -> hub();
                 case Flow.RunSeries _ -> seriesPage();
+                case Flow.RunWatch _ -> watchPage();
                 case Flow.CupResult _ -> cupResult();
                 case Flow.NewDeck _ -> newDeck();
                 case Flow.Load _ -> load();
@@ -370,7 +394,8 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
             // their two sides (ADR 0137); the main menu and New game are lists of words, without
             // buttons (ADR 0133).
             var panel = new Column(lines, switch (page) {
-                case Flow.Settings _, Flow.Tournament _, Flow.RunHub _, Flow.RunSeries _, Flow.CupResult _ ->
+                case Flow.Settings _, Flow.Tournament _, Flow.RunHub _, Flow.RunSeries _, Flow.RunWatch _,
+                     Flow.CupResult _ ->
                         Attributes.NONE.id(PANEL).classes("home-panel-wide");
                 case Flow.FreePlay _, Flow.RandomGame _ -> Attributes.NONE.id(PANEL).classes(VERSUS_PANEL);
                 case Flow.Main _, Flow.NewGame _, Flow.Playing _, Flow.Building _ ->
@@ -710,8 +735,13 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
                         page = new Flow.RunSeries();
                     }),
                     () -> setState(this::finishCup),
-                    () -> setState(this::saveAndExit));
-            return RunHubView.of(run, cup, mine, session.notes(), texts(), widget().avatars(), actions);
+                    () -> setState(this::saveAndExit),
+                    fixture -> setState(() -> {
+                        watchedSeries = Optional.of(fixture);
+                        page = new Flow.RunWatch();
+                    }));
+            return RunHubView.of(run, cup, mine, session.notes(), session.watched(), texts(), widget().avatars(),
+                    actions);
         }
 
         private void lookAgain() {
@@ -752,6 +782,28 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
             page = new Flow.Playing(decks);
             playing = Optional.of(widget().match().apply(new MatchStart(decks, this::leave, Optional.empty(),
                     OptionalLong.of(plan.seed()), Optional.empty(), Optional.of(new TournamentMatch(plan, session)))));
+        }
+
+        /// A Characters' Series to watch (ADR 0179); the hub when it is no longer there.
+        private List<Widget> watchPage() {
+            var session = runPlay.orElseThrow().session();
+            var played = watchedSeries.map(fixture -> session.watched().get(fixture));
+            if (played.isEmpty() || played.get() == null) {
+                page = new Flow.RunHub();
+                return hub();
+            }
+            var fixture = watchedSeries.get();
+            var matches = WatchedMatch.of(fixture, played.get(), DeckPool.standard());
+            return WatchSeriesView.of(fixture, played.get(), matches, texts(), new WatchSeriesView.Actions(
+                    watched -> setState(() -> startWatching(watched)), () -> go(new Flow.RunHub())));
+        }
+
+        /// Plays a Characters' Match back on the table; leaving it comes back to its Series.
+        private void startWatching(WatchedMatch watched) {
+            var start = MatchStart.watching(watched, settings.language().code(), flow::deck, this::leave);
+            from = new Flow.RunWatch();
+            page = new Flow.Playing(start.decks());
+            playing = Optional.of(widget().match().apply(start));
         }
 
         private void finishCup() {

@@ -20,6 +20,7 @@ import io.github.digitalsmile.gwent.app.tournament.FinishedRunsView;
 import io.github.digitalsmile.gwent.app.tournament.RunHubView;
 import io.github.digitalsmile.gwent.app.tournament.SeriesView;
 import io.github.digitalsmile.gwent.app.tournament.TournamentSetupView;
+import io.github.digitalsmile.gwent.app.tournament.WatchSeriesView;
 import io.github.digitalsmile.gwent.cards.data.CardData;
 import io.github.digitalsmile.gwent.cards.script.ScriptRegistry;
 import io.github.digitalsmile.gwent.host.match.MatchHost;
@@ -51,6 +52,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -188,6 +190,21 @@ class TournamentFlowTest {
             awaitHub(RunHubView.PLAY, RunHubView.RESULT);
         }
         assertTrue(series >= 1);
+        // the Characters' first-round Series, to watch (ADR 0179): the player sits in one of the four
+        var watchable = IntStream.range(0, 4).mapToObj(slot -> "hub-watch-0-" + slot).filter(this::present).toList();
+        assertEquals(3, watchable.size(), "three first-round Series without the player");
+        click(watchable.getFirst() + "-play");
+        assertTrue(text(WatchSeriesView.TITLE).contains(" against "), text(WatchSeriesView.TITLE));
+        assertTrue(text(WatchSeriesView.matchId(0)).startsWith("Match 1: "), text(WatchSeriesView.matchId(0)));
+        int before = started.size();
+        click(WatchSeriesView.matchId(0) + "-play");
+        assertEquals(before + 1, started.size());
+        var watched = started.getLast().watch().orElseThrow();
+        assertTrue(started.getLast().tournament().isEmpty(), "a Match watched books nothing");
+        assertEquals(watched.firstDeck().name("en"), started.getLast().decks().humanName());
+        click(MATCH);
+        assertTrue(present(WatchSeriesView.TITLE), "back to the Series watched");
+        click(WatchSeriesView.BACK);
         // the result, then the Run's end
         click(RunHubView.RESULT);
         assertTrue(present(CupResultView.standingId(8)));

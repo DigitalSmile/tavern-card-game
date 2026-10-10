@@ -52,6 +52,10 @@ public sealed interface Flow {
     record RunSeries() implements Flow {
     }
 
+    /// A Characters' Series to watch, Match by Match (ADR 0179).
+    record RunWatch() implements Flow {
+    }
+
     /// A Cup's result, then the next Cup or the Run's end (ADR 0169).
     record CupResult() implements Flow {
     }
@@ -86,7 +90,7 @@ public sealed interface Flow {
         return switch (flow) {
             case NewGame _, Load _, Settings _ -> Optional.of(new Main());
             case FreePlay _, RandomGame _, Tournament _ -> Optional.of(new NewGame());
-            case RunSeries _ -> Optional.of(new RunHub());
+            case RunSeries _, RunWatch _ -> Optional.of(new RunHub());
             case NewDeck _ -> Optional.of(new FreePlay());
             case Main _, Unreadable _, Building _, Playing _, RunHub _, CupResult _ -> Optional.empty();
         };

@@ -62,6 +62,9 @@ class TournamentControllerTest {
             long characters = done.bracket().played().stream().filter(played -> !played.fixture().has(Entrant.PLAYER))
                     .count();
             assertEquals(characters, controller.watched().size(), "every Characters' Series kept as replays");
+            var ended = done.bracket().played().stream().map(played -> played.fixture())
+                    .filter(controller.watched()::containsKey).toList();
+            assertEquals(ended, List.copyOf(controller.watched().keySet()), "in the order they ended (ADR 0179)");
             return done.bracket().standings().stream().map(Entrant::id).toList();
         }
     }

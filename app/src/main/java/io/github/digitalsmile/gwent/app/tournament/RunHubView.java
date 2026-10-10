@@ -5,6 +5,8 @@ import dev.goldberry.widget.attr.Attributes;
 import dev.goldberry.widgets.controls.button.Button;
 import dev.goldberry.widgets.core.Column;
 import dev.goldberry.widgets.core.Row;
+import dev.goldberry.widgets.core.scroll.Scroll;
+import dev.goldberry.widgets.core.scroll.ScrollAxis;
 import dev.goldberry.widgets.text.Text;
 import io.github.digitalsmile.gwent.app.character.AvatarSet;
 import io.github.digitalsmile.gwent.app.character.AvatarView;
@@ -18,12 +20,16 @@ import io.github.digitalsmile.gwent.tournament.cup.BracketKind;
 import io.github.digitalsmile.gwent.tournament.cup.Entrant;
 import io.github.digitalsmile.gwent.tournament.lineup.CharacterLineups;
 import io.github.digitalsmile.gwent.tournament.lineup.DossierDecks.Notes;
+import io.github.digitalsmile.gwent.tournament.play.PlayedSeries;
 import io.github.digitalsmile.gwent.tournament.run.PlayerSeries;
 import io.github.digitalsmile.gwent.tournament.run.Run;
+import io.github.digitalsmile.gwent.tournament.series.Side;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 /// The Run hub (game-flow 7.3, ADR 0169), shown between Series: the Cup's Bracket or league table, the
@@ -58,7 +64,13 @@ public final class RunHubView {
     /// @param play     opens the player's Series
     /// @param result   shows the Cup's result
     /// @param saveExit leaves for the main menu, the Run kept
-    public record Actions(Runnable play, Runnable result, Runnable saveExit) {
+    /// @param watch    opens a Characters' Series to watch (ADR 0179)
+    public record Actions(Runnable play, Runnable result, Runnable saveExit, Consumer<Fixture> watch) {
+    }
+
+    /// The id of the line of the Characters' Series `fixture` to watch; its button adds `-play`.
+    public static String watchId(Fixture fixture) {
+        return "hub-watch-" + fixture.round() + "-" + fixture.slot();
     }
 
     /// The id of the line of `fixture`.
@@ -72,9 +84,9 @@ public final class RunHubView {
     }
 
     /// The hub of `run` in `cup`, the player's Series `mine` when one is due, with what the Character's Dossier
-    /// holds (`notes`).
-    public static List<Widget> of(Run run, Cup cup, Optional<Fixture> mine, Optional<Notes> notes, Texts texts,
-                                  AvatarSet avatars, Actions actions) {
+    /// holds (`notes`), and the Characters' Series played so far to watch (`watched`, the latest last).
+    public static List<Widget> of(Run run, Cup cup, Optional<Fixture> mine, Optional<Notes> notes,
+                                  Map<Fixture, PlayedSeries> watched, Texts texts, AvatarSet avatars, Actions actions) {
         var code = texts.language().code();
         var lines = new ArrayList<Widget>();
         lines.add(new Text(texts.get(Msg.HUB_TITLE, TournamentTexts.name(cup.rules(), texts), run.finished().size() + 1),
@@ -82,6 +94,9 @@ public final class RunHubView {
         lines.add(new Text(TournamentTexts.rules(cup.rules(), texts), Attributes.NONE.classes("home-note")));
         lines.add(new Text(texts.get(Msg.HUB_SCORE, run.score()), Attributes.NONE.id(SCORE).classes("home-label")));
         lines.addAll(bracket(cup, texts));
+        if (!watched.isEmpty()) {
+            lines.addAll(watchable(watched, texts, actions.watch()));
+        }
         if (mine.isPresent()) {
             var opponent = PlayerSeries.opponent(mine.get());
             var decks = CharacterLineups.standard().of(opponent, cup.rules().format().lineup()).decks().stream()
@@ -132,6 +147,24 @@ public final class RunHubView {
             lines.add(new Text(texts.get(Msg.HUB_RECORDS, records), Attributes.NONE.id(RECORDS).classes("home-note")));
         }
         return lines;
+    }
+
+    /// The Characters' Series played, the latest first, each with its result and Watch.
+    static List<Widget> watchable(Map<Fixture, PlayedSeries> watched, Texts texts, Consumer<Fixture> watch) {
+        var rows = new ArrayList<Widget>();
+        new ArrayList<>(watched.entrySet()).reversed().forEach(entry -> {
+            var fixture = entry.getKey();
+            var series = entry.getValue().series();
+            var line = texts.get(Msg.HUB_WATCH_LINE, TournamentTexts.name(fixture.a(), texts), series.wins(Side.A),
+                    series.wins(Side.B), TournamentTexts.name(fixture.b(), texts));
+            rows.add(new Row(List.of(
+                    new Text(line, Attributes.NONE.id(watchId(fixture)).classes("home-note")),
+                    new Button(texts.get(Msg.WATCH_PLAY), () -> watch.accept(fixture))
+                            .withAttributes(Attributes.NONE.id(watchId(fixture) + "-play").classes("outlined"))),
+                    Attributes.NONE.classes("home-row")));
+        });
+        return List.of(new Text(texts.get(Msg.HUB_WATCH), Attributes.NONE.classes("home-label")),
+                new Scroll(rows, ScrollAxis.VERTICAL, Attributes.NONE.classes("home-runs")));
     }
 
     /// Whether the player has lost a Series of a knockout.

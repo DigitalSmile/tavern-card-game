@@ -18,12 +18,14 @@ import io.github.digitalsmile.gwent.tournament.control.Cup;
 import io.github.digitalsmile.gwent.tournament.control.TournamentController;
 import io.github.digitalsmile.gwent.tournament.cup.CupRules;
 import io.github.digitalsmile.gwent.tournament.lineup.DossierDecks.Notes;
+import io.github.digitalsmile.gwent.tournament.play.PlayedSeries;
 import io.github.digitalsmile.gwent.tournament.series.Lineup;
 import io.github.digitalsmile.gwent.tournament.series.Series;
 import io.github.digitalsmile.gwent.tournament.series.SeriesMatch;
 import io.github.digitalsmile.gwent.tournament.series.Side;
 
 import java.time.Instant;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.ExecutorService;
@@ -185,6 +187,13 @@ public final class RunSession {
         run = run.withCurrent(current);
         save();
         return booked;
+    }
+
+    /// The Characters' Series of the Cup played so far, with their replays, in the order they ended (game-flow
+    /// 7.3: "Every Match is watchable as a replay", ADR 0179). They live as long as the Cup is open: a Run taken
+    /// up plays them again from the Cup's seed, and a finished Cup lets them go.
+    public synchronized Map<Fixture, PlayedSeries> watched() {
+        return controller.map(TournamentController::watched).orElse(Map.of());
     }
 
     /// The player's Series that ended last in this session, if one did.

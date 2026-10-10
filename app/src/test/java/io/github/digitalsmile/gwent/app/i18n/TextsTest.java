@@ -60,7 +60,7 @@ class TextsTest {
         // (ADR 0137), which Russian games write in Latin letters too.
         assertEquals(Set.of("EFFECT_STATUS", "FREE_CHOICE", "LOG_MATCH_ENDED", "PROMPT_MATCH_OVER",
                 "QUESTION", "QUESTION_FROM", "RANDOM_DECK", "SIDE_VERSUS", "CUP_STANDING", "CUP_WHO_TIERS",
-                "CUSTOM_PICK", "HUB_FIXTURE", "HUB_FIXTURE_PLAYED"), same);
+                "CUSTOM_PICK", "HUB_FIXTURE", "HUB_FIXTURE_PLAYED", "HUB_WATCH_LINE"), same);
     }
 
     @Test

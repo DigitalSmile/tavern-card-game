@@ -10,6 +10,7 @@ import io.github.digitalsmile.gwent.tournament.score.SeriesPoints;
 import io.github.digitalsmile.gwent.tournament.series.Side;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -84,7 +85,7 @@ public final class TournamentController {
 
     /// The Characters' Series played so far, with their replays, in the order they ended.
     public synchronized Map<Fixture, PlayedSeries> watched() {
-        return Map.copyOf(watched);
+        return Collections.unmodifiableMap(new LinkedHashMap<>(watched));
     }
 
     /// What went wrong in the Series that broke.

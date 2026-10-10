@@ -63,9 +63,11 @@ import io.github.digitalsmile.gwent.app.spike.SpikeA;
 import io.github.digitalsmile.gwent.app.theme.GwentStyle;
 import io.github.digitalsmile.gwent.app.theme.font.GameFace;
 import io.github.digitalsmile.gwent.app.theme.kit.UiKit;
+import io.github.digitalsmile.gwent.app.tournament.WatchedMatch;
 import io.github.digitalsmile.gwent.cards.data.CardData;
 import io.github.digitalsmile.gwent.cards.script.ScriptRegistry;
 import io.github.digitalsmile.gwent.cards.starter.StarterDecks;
+import io.github.digitalsmile.gwent.host.replay.ReplayAgent;
 import io.github.digitalsmile.gwent.profile.random.Roller;
 import io.github.digitalsmile.gwent.profile.save.SavedGame;
 import io.github.digitalsmile.gwent.profile.store.FileProfileStore;
@@ -456,6 +458,9 @@ public final class GwentApp implements Application {
             return matchScreen(tournamentMatch(match), faces, leave, Optional.of(replay -> match.session()
                     .progress(match.plan(), replay)), false);
         }
+        if (start.watch().isPresent()) {
+            return matchScreen(watchedMatch(start.watch().get()), faces, leave, Optional.empty(), false);
+        }
         if (start.random().isPresent()) {
             var play = randomGame(start.random().get());
             return matchScreen(play.matches(), faces, leave, Optional.of(play.save()));
@@ -498,6 +503,23 @@ public final class GwentApp implements Application {
                     return List.of(texts.get(Msg.RESULT_NOT_KEPT));
                 }
             });
+        };
+    }
+
+    /// A Characters' Match played back (ADR 0179): both Seats answer from its replay, the table seen from the
+    /// first, the Character across on the HUD; nothing is booked.
+    Function<Settings, MatchController> watchedMatch(WatchedMatch watched) {
+        var pool = data.pool();
+        return settings -> {
+            var engine = new Engine(ScriptRegistry.standard(), pool);
+            var replay = watched.replay();
+            var session = new MatchSession(engine, replay.setup(pool), ReplayAgent.of(replay),
+                    Optional.of(ReplayAgent.of(replay)), seeds.nextLong());
+            var language = settings.language();
+            var controller = new MatchController(session, CardLooks.standard().faces(settings.cards())
+                    .premium(videos::has), new Lexicon(Texts.of(language), cardNames(language)));
+            controller.seated(SeatedCharacter.of(watched.second(), avatars()));
+            return controller;
         };
     }
 
