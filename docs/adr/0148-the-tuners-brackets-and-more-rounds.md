@@ -19,7 +19,7 @@ A tuning ends after its rounds (the runner marks it done) and its checkpoint kee
 
 ## Consequences
 
-- The owner's next run: put back the `run` folder of 2026-10-09 in the bundle made from this commit, then `calibrate.cmd -From more -Rounds 6`. That is the tuning's rounds for the moved Characters' pairs only, then the final round-robins (about 2 h of Characters and 3 h 20 min of decks on 16 cores), then the install.
+- The owner's next run: put back the `run` folder of 2026-10-09 in the bundle made from this commit, then `calibrate.cmd -From more -Rounds 6`. (The owner ran every step anew instead, on 2026-10-10. The brackets took otto-bamber through rungs 2, 10, 6 and 8 to 7, and all 56 Characters ended in their bands after five rounds: [ADR 0107](0107-m10-slice-4-calibration.md#the-second-calibration-2026-10-10).) That is the tuning's rounds for the moved Characters' pairs only, then the final round-robins (about 2 h of Characters and 3 h 20 min of decks on 16 cores), then the install.
 - The games the checkpoint keeps were played before the fix of [ADR 0147](0147-the-calibrations-broken-games.md). It changes only games where Deithwen Arbalest met Sigvald, which broke and were left out anyway, so they stand.
 - Tests: `BracketsTest` (otto-bamber's rounds narrowed to rung 7, proposals between the brackets kept, the nearer of two adjacent rungs, the Ladder's ends, each Character on its own), `TunerTest.aStepStaysWithinTheRungsTheRoundsHaveBracketed`, `CalibrationMainTest.moreGoesOnPastAFinishedTuningWhereResumeStopsAtItsRounds`.
 - `st-symbiosis` stays as it is. At 2008 it is far the strongest deck, and rebalancing it is the owner's choice with `bench` on their machine.

@@ -1,6 +1,6 @@
 # ADR 0107 — M10 slice 4: calibration
 
-Status: **In progress** (M10, 2026-10-08; replanned 2026-10-09; the first calibration's results installed 2026-10-10). Slice 4 of the plan in [ADR 0103](0103-m10-plan-and-slice-1-the-search.md). Its work in progress was committed (2026-10-09) without results. The first run on the owner's machine is below: 54 of 56 Characters in their bands, the tuning to go on for the other two ([ADR 0148](0148-the-tuners-brackets-and-more-rounds.md)).
+Status: **Accepted** (M10, 2026-10-08; replanned 2026-10-09; the first calibration's results installed 2026-10-10, the second's the same day). Slice 4 of the plan in [ADR 0103](0103-m10-plan-and-slice-1-the-search.md). Its work in progress was committed (2026-10-09) without results. The first run on the owner's machine left 54 of 56 Characters in their bands; the second, with the tuner's brackets ([ADR 0148](0148-the-tuners-brackets-and-more-rounds.md)) and the broken games fixed ([ADR 0147](0147-the-calibrations-broken-games.md)), all 56: M10's exit criterion is met.
 
 ## Context
 
@@ -87,15 +87,42 @@ What it showed:
 - **Broken games**: 43 in the decks' round-robin, 19 in the tuning, 58 in the final, left out of the tallies without a word. They were Deithwen Arbalest's endless reactions to Sigvald, fixed in [ADR 0147](0147-the-calibrations-broken-games.md). Since then every broken game gets a line in the log.
 - The decks spread from 1215 to 2008. The starters sit at 1300–1591. The decks were not rebalanced: that is the owner's to do with `bench`.
 
-Installed on 2026-10-10: the 56 Character files with their tuned Budgets and `calibration.json`, into the roster's resources. `M10ExitTest.everyDeckHasItsStrengthAndItsCardsTheirRatings` runs again and passes. `everyCharacterSitsInItsTiersBand` stays disabled, naming the two Characters, until the tuning goes on.
+Installed on 2026-10-10: the 56 Character files with their tuned Budgets and `calibration.json`, into the roster's resources. `M10ExitTest.everyDeckHasItsStrengthAndItsCardsTheirRatings` ran again and passed; `everyCharacterSitsInItsTiersBand` stayed disabled, naming the two Characters, until the second calibration below replaced these results.
+
+## The second calibration (2026-10-10)
+
+Run by the owner from a bundle of commit 7493aa8 (ADR 0147 and ADR 0148 in it), on the same machine with the same defaults (`-Decks 20 -Tune 12 -Rounds 8 -Final 40 -Seed 1`). Instead of going on from the first run's checkpoint with `-From more` (ADR 0148's plan), they ran every step anew. 8 h 16 min in all. The log and the outputs are kept in [docs/calibration/2026-10-10](../calibration/2026-10-10).
+
+| Step | Games | Time | Pace |
+|---|---|---|---|
+| decks: the neutral Profile, 780 pairs × 20 | 15,600 | 1:39:16 | 2.62 a second |
+| tune: 5 rounds, 12 a pair; later rounds only the moved Characters' pairs | 18,480 + 13,260 + 8,148 + 3,780 + 2,568 | 1:07:37 | 9–15 a second |
+| final: the Characters, 1,540 pairs × 40 | 61,600 | 2:13:31 | 7.69 a second |
+| final: the decks, 780 pairs × 40 | 31,200 | 3:15:40 | 2.66 a second |
+
+No game broke in any step (`failures 0` throughout, no `broken:` line). The tuning left 26 Characters outside after round 1, 14 after round 2, 6 after round 3, 4 after round 4 and none after round 5, so it stopped there, three rounds early. The final put the ratings on the bands' scale with a shift of 1346 and found every Character in its band:
+
+| Tier | Characters by rating |
+|---|---|
+| T1 (800–1000) | elihal 837, liam-de-coronata 849, stjepan 897, willis 901, haddy-of-midcopse 921, aldert-geert 949, jonas 967, dodger 984, simun-brambling 986, bernard-tulle 996 |
+| T2 (1100–1300) | tobias-hoffman 1122, happen 1170, valgard 1170, wham-a-wham 1186, finneas 1194, uve-jabberjaw 1198, joachim-von-gratz 1210, irina-renarde 1212, niellen 1212, matilda-vermentino 1217, thirteen 1225, zyvik 1231, patrick-hazelnutt 1245, fergus-graem 1247, eustace 1249, folan 1268, vaska 1270, otto-bamber 1283 |
+| T3 (1400–1600) | corinne-tilly 1411, seherim 1422, albert-vegelbud 1434, sjusta 1444, jorulf 1450, vetala 1451, shakeslock 1457, filibert-fourfingers 1464, grim 1479, mererid 1483, cedric 1487, barnabas-basil-foulty 1491, vimme-vivaldi 1491, salma 1499, renuald-aep-matsen 1502, aryan-la-valette 1513, patrick-de-weyze 1541, adam-pangratt 1546 |
+| T4 (1700–1900) | chireadan 1705, velerad 1719, hjort 1722, josta 1751, abigail 1756, cecil-burdon 1765, raymond-maarloeve 1768, longlocks 1787, count-tybalt 1807, patricia-vegelbud 1839 |
+
+What it showed:
+
+- **The brackets did their work.** otto-bamber's rungs were 2, 10, 6, 8 and then 7, the rung the first run never tried, which measured 1253 in the tuning and 1283 in the final. vetala moved from rung 15 to 17 (slip 0.35 to 0.22) and ended at 1451.
+- **Six Budgets differ from the first run's**: aldert-geert (slip 0.6 → 0.72), eustace (0.9 → 0.8), folan (0.84 → 0.93), liam-de-coronata (0.93 → 0.84), otto-bamber (slip 1, blunder 0 → slip 0.93, blunder 1) and vetala (0.35 → 0.22). The other 50 tuned to the same Budgets as before.
+- **The decks' strengths are the first run's**, the final's seed being the same: four decks moved by a point or two (ng-lockup 1291 → 1289, st-harmony 1755 → 1756, sk-alchemy 1369 → 1370, sk-selfwound 1630 → 1631), from the games that broke before and count now. The spread stays 1215–2008, `st-symbiosis` far the strongest.
+- The bands' edges are near for some: tobias-hoffman (T2) at 1122, corinne-tilly (T3) at 1411, chireadan (T4) at 1705. A later run on another seed may put one of them outside; that is for the tuning to settle then, not a reason to tune again now.
+
+Installed on 2026-10-10: the six changed Character files and `calibration.json`, into the roster's resources (the other 50 files were already the run's). `M10ExitTest.everyCharacterSitsInItsTiersBand` is enabled again and passes. A new `sim` test, `InstalledCalibrationTest.everyCharacterWasMeasuredAtTheBudgetItsFileHolds`, reads each Character's Budget from `calibration.json` and checks it against the Character's file, so a Budget changed by hand, or a run's `calibration.json` installed without its `apply`, fails the build.
 
 ## Remaining
 
-1. The owner runs `calibrate.cmd -From more -Rounds 6` from a bundle of ADR 0148's commit, with the 2026-10-09 `run` folder put back, and brings back `roster` and `run`.
-2. Their files go into the roster's resources, the numbers into this ADR, and `everyCharacterSitsInItsTiersBand` is enabled again and passes.
-3. Accept this ADR, update STATUS, commit slice 4. Then slice 5: the calibrated Elos in the Rating, the roll and the deck picker.
+None in this slice. Slice 5 follows: the calibrated Elos in the Rating, the roll and the deck picker. Rebalancing the decks (1215–2008) stays the owner's choice, with `bench` on their machine.
 
-## Consequences so far
+## Consequences
 
 - The weaker Tiers are weak by playing random and, at the bottom, deliberately bad moves, not by thinking less: noise and iterations do not spread the strengths enough. A T1 Character will make visibly poor moves.
 - The difficulty of ADR 0106 scales iterations only (game-flow 2.3); on Characters whose weakness is slip or blunder it changes little. To be looked at in slice 5 or with the owner.
