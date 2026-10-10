@@ -4,14 +4,14 @@ How the headless rules core in `:rules` works, what actions and events it has, a
 
 ## Planned rule changes (game-flow)
 
-Not done yet. [game-flow.md](game-flow.md) changes these rules; [ADR 0086](adr/0086-game-flow-adopted-milestones-replanned.md) plans them for M12 (Modern) and M13 (multiplayer).
+[game-flow.md](game-flow.md) changes these rules; [ADR 0086](adr/0086-game-flow-adopted-milestones-replanned.md) plans them for M12 (Modern) and M13 (multiplayer). The M12 deck rules are done ([ADR 0180](adr/0180-m12-plan-and-slice-1-the-modern-deck-rules.md)).
 
-| Rule | Today | Planned | Milestone |
+| Rule | Before | Now / planned | Milestone |
 |---|---|---|---|
-| "Your faction" | The leader's faction | The Home faction, the faction of the deck's leader ability; it matters once a deck mixes factions | M12 |
-| Devotion | Fails with any Neutral card in the starting deck | Fails with any Neutral or Off-faction card | M12 |
-| `off-faction` | `ForeignFaction`: one faction plus Neutral | A rule setting: `free` (default, any card), `limited` (at most 6 Off-faction cards, +1 provision each), `none` (today's rule) | M12 |
-| Provision limit | 150 + the leader's provision value for every deck | Per entrant: its Provision allowance + the leader bonus; 150 outside a Run | M12 |
+| "Your faction" | The leader's faction | The Home faction, the faction of the deck's leader ability: `GameState.leader(side)` is the starting leader ability, so the cards read it already (done) | M12 |
+| Devotion | Fails with any Neutral card in the starting deck | Fails with any Neutral or Off-faction card (`Conditions.devotion`, done) | M12 |
+| `off-faction` | `ForeignFaction`: one faction plus Neutral | A rule setting, `deck.OffFaction`: `free` (default, any card), `limited` (at most 6 Off-faction cards, +1 provision each), `none` (Classic's rule) (done) | M12 |
+| Provision limit | 150 + the leader's provision value for every deck | Per entrant, `deck.DeckRules`: its Provision allowance + the leader bonus; 150 outside a Run (done) | M12 |
 | Timers | None | In multiplayer: turn timer (off, 60 s or 90 s), mulligan timer 45 s, deck-building timer | M13 |
 
 ## Packages
@@ -32,7 +32,7 @@ Not done yet. [game-flow.md](game-flow.md) changes these rules; [ADR 0086](adr/0
 | `action` | sealed `Action` hierarchy |
 | `event` | sealed `Event` hierarchy, `PowerChangeCause` |
 | `engine` | `Engine`, `MatchSetup`, `NewMatch`, `IllegalActionException` |
-| `deck` | `Deck`, `DeckValidator`, `DeckViolation`, `CardCatalog` |
+| `deck` | `Deck`, `DeckValidator`, `DeckViolation`, `CardCatalog`, `DeckRules` and `OffFaction` (an entrant's deck rules, ADR 0180) |
 | `replay` | `Replay`, `DeckList`, `ReplayRecorder`, `ReplayFormat`, `ReplayRunner`, `ReplayResult` |
 | `invariant` | `InvariantChecker`, `InvariantViolation`, `InvariantViolationException` |
 

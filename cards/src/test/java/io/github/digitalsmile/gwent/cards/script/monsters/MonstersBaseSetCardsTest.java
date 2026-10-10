@@ -576,7 +576,7 @@ class MonstersBaseSetCardsTest {
     @Test
     void geelsPlaysAWildHuntSpecialOrAnyWildHuntCardWithDevotion() {
         // p0: 0 ge'els, 1 | deck 2 wrath, 3 hound, 4 (4) | p1: 5 (6) melee, 6
-        var devotion = Given.state().hand(0, card(GEELS), unit(1, 1)).deck(0, card(IMLERITHS_WRATH), card(WILD_HUNT_HOUND), unit(4, 4))
+        var devotion = Given.state().home(0, Faction.MONSTERS).hand(0, card(GEELS), unit(1, 1)).deck(0, card(IMLERITHS_WRATH), card(WILD_HUNT_HOUND), unit(4, 4))
                 .melee(1, unit(5, 6)).hand(1, unit(6, 1)).build();
         play(devotion, 0, Row.MELEE);
         assertEquals(List.of(2, 3), options(devotion));
@@ -585,7 +585,7 @@ class MonstersBaseSetCardsTest {
         assertEquals(Zone.MELEE, devotion.zoneOf(3));
 
         // p0: 0 ge'els, 1 Neutral | deck 2 wrath, 3 hound | p1: 4 (6) melee, 5
-        var mixed = Given.state().hand(0, card(GEELS), unit(1, 1, Faction.NEUTRAL, CardColor.BRONZE, 4))
+        var mixed = Given.state().home(0, Faction.MONSTERS).hand(0, card(GEELS), unit(1, 1, Faction.NEUTRAL, CardColor.BRONZE, 4))
                 .deck(0, card(IMLERITHS_WRATH), card(WILD_HUNT_HOUND)).melee(1, unit(4, 6)).hand(1, unit(5, 1)).build();
         play(mixed, 0, Row.MELEE);
         assertEquals(List.of(2), options(mixed), "no Devotion: specials only");
@@ -819,7 +819,7 @@ class MonstersBaseSetCardsTest {
     @Test
     void unseenElderBleedsAnEnemyThenAnotherEachTurnAndTicksThemWithDevotion() {
         // p0: 0 elder, 1, 2 | p1: 3 (6) melee, 4 (6) ranged, 5 (1) hand
-        var state = Given.state().hand(0, card(UNSEEN_ELDER), unit(1, 1), unit(2, 1)).melee(1, unit(3, 6)).ranged(1, unit(4, 6))
+        var state = Given.state().home(0, Faction.MONSTERS).hand(0, card(UNSEEN_ELDER), unit(1, 1), unit(2, 1)).melee(1, unit(3, 6)).ranged(1, unit(4, 6))
                 .hand(1, unit(5, 1)).build();
         play(state, 0, Row.MELEE);
         choose(state, 3);

@@ -26,6 +26,10 @@ public sealed interface DeckViolation {
     record ForeignFaction(int cardId, Faction faction, Faction deckFaction) implements DeckViolation {
     }
 
+    /// More Off-faction cards than `limited` allows (ADR 0180).
+    record TooManyOffFaction(int count, int maximum) implements DeckViolation {
+    }
+
     /// Fewer main cards than the minimum.
     record TooFewCards(int count, int minimum) implements DeckViolation {
     }
@@ -34,7 +38,7 @@ public sealed interface DeckViolation {
     record TooFewUnits(int count, int minimum) implements DeckViolation {
     }
 
-    /// Main cards plus stratagem cost more provisions than the limit (base + leader bonus).
+    /// Main cards plus stratagem cost more provisions than the limit (the allowance + the leader bonus).
     record ProvisionsExceeded(int total, int limit) implements DeckViolation {
     }
 
@@ -54,6 +58,8 @@ public sealed interface DeckViolation {
             case NeutralLeader(int id) -> "leader " + id + " is Neutral; a deck needs a faction leader";
             case ForeignFaction(int id, Faction faction, Faction deckFaction) ->
                     "card " + id + " belongs to " + faction + ", the deck is " + deckFaction;
+            case TooManyOffFaction(int count, int maximum) ->
+                    "deck has " + count + " Off-faction cards, at most " + maximum + " allowed";
             case TooFewCards(int count, int minimum) -> "deck has " + count + " cards, needs at least " + minimum;
             case TooFewUnits(int count, int minimum) -> "deck has " + count + " units, needs at least " + minimum;
             case ProvisionsExceeded(int total, int limit) -> "deck costs " + total + " provisions, limit is " + limit;

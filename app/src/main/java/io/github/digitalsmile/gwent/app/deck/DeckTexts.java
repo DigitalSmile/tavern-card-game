@@ -10,6 +10,7 @@ import io.github.digitalsmile.gwent.rules.deck.DeckViolation.ProvisionsExceeded;
 import io.github.digitalsmile.gwent.rules.deck.DeckViolation.TooFewCards;
 import io.github.digitalsmile.gwent.rules.deck.DeckViolation.TooFewUnits;
 import io.github.digitalsmile.gwent.rules.deck.DeckViolation.TooManyCopies;
+import io.github.digitalsmile.gwent.rules.deck.DeckViolation.TooManyOffFaction;
 import io.github.digitalsmile.gwent.rules.deck.DeckViolation.WrongCardType;
 
 import java.util.function.IntFunction;
@@ -27,6 +28,7 @@ public final class DeckTexts {
             case WrongCardType(_, int card, _) -> texts.get(Msg.VIOLATION_WRONG_SLOT, names.apply(card));
             case NeutralLeader _ -> texts.get(Msg.VIOLATION_NEUTRAL_LEADER);
             case ForeignFaction(int card, _, _) -> texts.get(Msg.VIOLATION_FOREIGN, names.apply(card));
+            case TooManyOffFaction(int count, int maximum) -> texts.get(Msg.VIOLATION_OFF_FACTION, count, maximum);
             case TooFewCards(int count, int minimum) -> texts.get(Msg.VIOLATION_TOO_FEW_CARDS, count, minimum);
             case TooFewUnits(int count, int minimum) -> texts.get(Msg.VIOLATION_TOO_FEW_UNITS, count, minimum);
             case ProvisionsExceeded(int total, int limit) -> texts.get(Msg.VIOLATION_PROVISIONS, total, limit);

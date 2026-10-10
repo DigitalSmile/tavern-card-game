@@ -72,9 +72,19 @@ class SkelligeMasterMirrorCardsTest {
     }
 
     @Test
+    void anOffFactionCardBreaksDevotionAsANeutralOneDoes() {
+        // round 2: p0 (Skellige): 0 (5) melee, 1 skjordal, 2 (Nilfgaard, Off-faction) | p1: 3 (ADR 0180)
+        var offFaction = Given.state().home(0, Faction.SKELLIGE).round(2, 0).roundWins(0, 1).melee(0, unit(0, 5))
+                .hand(0, card(SKJORDAL_DRUMMOND), unit(2, 1, Faction.NILFGAARD, CardColor.BRONZE, 4))
+                .hand(1, unit(3, 1)).build();
+        toRoundThree(offFaction);
+        assertEquals(card(SKJORDAL_DRUMMOND).power(), offFaction.basePower(1), "no Devotion, no Veteran");
+    }
+
+    @Test
     void warOfClansRaisesAFourCostWarriorOnADeathblowOrWithDevotion() {
         // p0: 0 war, 1 (Neutral), graveyard 2 invader (4), 3 raiders (5) | p1: 4 (10) melee, 5 (2) melee, 6
-        var neutral = Given.state().hand(0, card(WAR_OF_CLANS), unit(1, 1, Faction.NEUTRAL, CardColor.BRONZE, 4))
+        var neutral = Given.state().home(0, Faction.SKELLIGE).hand(0, card(WAR_OF_CLANS), unit(1, 1, Faction.NEUTRAL, CardColor.BRONZE, 4))
                 .graveyard(0, card(TUIRSEACH_INVADER), card(AN_CRAITE_RAIDERS)).melee(1, unit(4, 10), unit(5, 2))
                 .hand(1, unit(6, 1));
         var survived = neutral.build();
@@ -93,7 +103,7 @@ class SkelligeMasterMirrorCardsTest {
         assertTrue(killed.hasStatus(2, Status.DOOMED));
 
         // p0 without Neutral cards: 0 war, 1, graveyard 2 invader, 3 raiders | p1: 4 (10) melee, 5 (2) melee, 6
-        var devoted = Given.state().hand(0, card(WAR_OF_CLANS), unit(1, 1))
+        var devoted = Given.state().home(0, Faction.SKELLIGE).hand(0, card(WAR_OF_CLANS), unit(1, 1))
                 .graveyard(0, card(TUIRSEACH_INVADER), card(AN_CRAITE_RAIDERS)).melee(1, unit(4, 10), unit(5, 2))
                 .hand(1, unit(6, 1)).build();
         special(devoted, 0);
@@ -198,7 +208,7 @@ class SkelligeMasterMirrorCardsTest {
     @Test
     void skjordalDamagesByHisBasePowerAndGrowsWithDevotion() {
         // p0: 0 skjordal, 1 | p1: 2 (20) melee, 3
-        var state = Given.state().hand(0, card(SKJORDAL_DRUMMOND), unit(1, 1)).melee(1, unit(2, 20))
+        var state = Given.state().home(0, Faction.SKELLIGE).hand(0, card(SKJORDAL_DRUMMOND), unit(1, 1)).melee(1, unit(2, 20))
                 .hand(1, unit(3, 1)).build();
         state.setBasePower(0, 7);
         play(state, 0, Row.MELEE);
@@ -206,13 +216,13 @@ class SkelligeMasterMirrorCardsTest {
         assertEquals(13, state.power(2), "base power 7");
 
         // round 2: p0: 0 (5) melee, 1 skjordal | p1: 2
-        var devoted = Given.state().round(2, 0).roundWins(0, 1).melee(0, unit(0, 5)).hand(0, card(SKJORDAL_DRUMMOND))
+        var devoted = Given.state().home(0, Faction.SKELLIGE).round(2, 0).roundWins(0, 1).melee(0, unit(0, 5)).hand(0, card(SKJORDAL_DRUMMOND))
                 .hand(1, unit(2, 1)).build();
         toRoundThree(devoted);
         assertEquals(card(SKJORDAL_DRUMMOND).power() + 1, devoted.basePower(1));
 
         // round 2: p0: 0 (5) melee, 1 skjordal, 2 (Neutral) | p1: 3
-        var neutral = Given.state().round(2, 0).roundWins(0, 1).melee(0, unit(0, 5))
+        var neutral = Given.state().home(0, Faction.SKELLIGE).round(2, 0).roundWins(0, 1).melee(0, unit(0, 5))
                 .hand(0, card(SKJORDAL_DRUMMOND), unit(2, 1, Faction.NEUTRAL, CardColor.BRONZE, 4))
                 .hand(1, unit(3, 1)).build();
         toRoundThree(neutral);

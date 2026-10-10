@@ -64,7 +64,7 @@ class ScoiataelMasterMirrorCardsTest {
     void eithneEvolvesIntoMotherThenIntoWrathOnlyWithDevotion() {
         for (boolean devotion : new boolean[]{true, false}) {
             // p0: 0 eithne, 1 (5) melee, 2 neutral? | p1: 3 (3) melee, 4 (passed)
-            var given = Given.state().hand(0, card(EITHNE_YOUNG_QUEEN)).melee(0, unit(1, 5));
+            var given = Given.state().home(0, Faction.SCOIATAEL).hand(0, card(EITHNE_YOUNG_QUEEN)).melee(0, unit(1, 5));
             if (!devotion) {
                 given.deck(0, NEUTRAL);
             }
@@ -75,12 +75,12 @@ class ScoiataelMasterMirrorCardsTest {
             assertEquals(card(EITHNE_MOTHER).power(), state.power(0));
         }
         // p0: 0 mother, 1 | p1: 2 (passed)
-        var devoted = Given.state().hand(0, card(EITHNE_MOTHER), unit(1, 1)).melee(1, unit(2, 3))
+        var devoted = Given.state().home(0, Faction.SCOIATAEL).hand(0, card(EITHNE_MOTHER), unit(1, 1)).melee(1, unit(2, 3))
                 .hand(1, unit(3, 1)).passed(1).round(2, 0).build();
         apply(devoted, new Pass());
         assertEquals(EITHNE_WRATH_OF_BROKILON, devoted.def(0).id(), "Devotion");
 
-        var neutral = Given.state().hand(0, card(EITHNE_MOTHER), NEUTRAL).melee(1, unit(2, 3))
+        var neutral = Given.state().home(0, Faction.SCOIATAEL).hand(0, card(EITHNE_MOTHER), NEUTRAL).melee(1, unit(2, 3))
                 .hand(1, unit(3, 1)).passed(1).round(2, 0).build();
         apply(neutral, new Pass());
         assertEquals(EITHNE_MOTHER, neutral.def(0).id(), "no Devotion with a Neutral card");
@@ -194,7 +194,7 @@ class ScoiataelMasterMirrorCardsTest {
     void freixenetWithDevotionCutsItsCooldownByItsVitality() {
         for (boolean devotion : new boolean[]{true, false}) {
             // p0: 0 freixenet ranged, 1, 2 neutral? | p1: 3
-            var given = Given.state().ranged(0, card(FREIXENET)).hand(0, unit(1, 1));
+            var given = Given.state().home(0, Faction.SCOIATAEL).ranged(0, card(FREIXENET)).hand(0, unit(1, 1));
             if (!devotion) {
                 given.deck(0, NEUTRAL);
             }
@@ -313,7 +313,7 @@ class ScoiataelMasterMirrorCardsTest {
     @Test
     void oakcrittersWithDevotionDoesBoth() {
         // p0: 0 oakcritters, 1 | p1: 2 (6) melee, 3
-        var state = Given.state().hand(0, card(OAKCRITTERS), unit(1, 1)).melee(1, unit(2, 6)).hand(1, unit(3, 1))
+        var state = Given.state().home(0, Faction.SCOIATAEL).hand(0, card(OAKCRITTERS), unit(1, 1)).melee(1, unit(2, 6)).hand(1, unit(3, 1))
                 .build();
         play(state, 0, Row.RANGED);
         choose(state, 2);

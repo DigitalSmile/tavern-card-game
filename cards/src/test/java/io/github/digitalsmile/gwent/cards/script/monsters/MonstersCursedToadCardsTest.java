@@ -210,7 +210,7 @@ class MonstersCursedToadCardsTest {
     @Test
     void tirNaLiaBoostsByTheWildHuntBronzesAndOrdersRedRidersWithTheLostFrost() {
         // p0: 0 tir na lia, 1 (1) melee; deck 2 red riders, 3 bruiser, 4 bruiser | p1: 5
-        var state = Given.state().hand(0, card(TIR_NA_LIA)).melee(0, unit(1, 1))
+        var state = Given.state().home(0, Faction.MONSTERS).hand(0, card(TIR_NA_LIA)).melee(0, unit(1, 1))
                 .deck(0, card(RED_RIDERS), card(WILD_HUNT_BRUISER), card(WILD_HUNT_BRUISER)).hand(1, unit(5, 1)).build();
         play(state, 0, Row.RANGED);
         choose(state, 1);
@@ -218,7 +218,7 @@ class MonstersCursedToadCardsTest {
         assertTrue(state.hasStatus(0, Status.RESILIENCE));
 
         // p0: 0 tir na lia ranged (2 and 1 lost) | p1: 1 (5) melee, 2 (5) ranged, 3
-        var order = Given.state().ranged(0, card(TIR_NA_LIA)).melee(1, unit(1, 5)).ranged(1, unit(2, 5))
+        var order = Given.state().home(0, Faction.MONSTERS).ranged(0, card(TIR_NA_LIA)).melee(1, unit(1, 5)).ranged(1, unit(2, 5))
                 .hand(1, unit(3, 1)).build();
         order.setCounter(0, 2 << 8 | 1);
         order.setCharges(0, 1);

@@ -1,6 +1,5 @@
 package io.github.digitalsmile.gwent.cards.script.common;
 
-import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.query.Board;
 import io.github.digitalsmile.gwent.rules.script.EffectContext;
 import io.github.digitalsmile.gwent.rules.script.ReactionAbility;
@@ -115,12 +114,13 @@ public final class Conditions {
         return state.hasStatus(target, Status.SPYING);
     }
 
-    /// `Devotion`: the controller's starting deck has no Neutral cards.
+    /// `Devotion`: the controller's starting deck has no Neutral and no Off-faction cards: every one is of
+    /// the Home faction, its leader ability's (game-flow 3.2, ADR 0180).
     public static boolean devotion(EffectContext ctx) {
         var state = ctx.state();
+        var home = state.leader(ctx.side()).faction();
         for (int id = 0; id < state.instanceCount(); id++) {
-            if (state.fromStartingDeck(id) && state.owner(id) == ctx.side()
-                    && state.def(id).faction() == Faction.NEUTRAL) {
+            if (state.fromStartingDeck(id) && state.owner(id) == ctx.side() && state.def(id).faction() != home) {
                 return false;
             }
         }

@@ -1,6 +1,7 @@
 package io.github.digitalsmile.gwent.rules.fixture;
 
 import io.github.digitalsmile.gwent.rules.card.CardDef;
+import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.deck.Deck;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
 import io.github.digitalsmile.gwent.rules.state.GameState;
@@ -34,6 +35,7 @@ public final class Given {
     private final int[] wins = new int[2];
     private final int[] mulligans = new int[2];
     private final CardDef[] leaders = {TestCards.LEADER, TestCards.LEADER};
+    private final Faction[] homes = new Faction[2];
     private final CardDef[] stratagems = {TestCards.STRATAGEM, TestCards.STRATAGEM};
     private final boolean[] mulliganDone = new boolean[2];
 
@@ -121,6 +123,15 @@ public final class Given {
         return this;
     }
 
+    /// `player`'s Home faction (ADR 0180): a leader of `faction` ([TestCards#leaderOf]), and the player's
+    /// synthetic Northern Realms cards, [TestCards]' defaults, of `faction` too, so a test of another faction's
+    /// card can give it a devoted deck.
+    public Given home(int player, Faction faction) {
+        leaders[player] = TestCards.leaderOf(faction);
+        homes[player] = faction;
+        return this;
+    }
+
     /// Stratagem of `player` (default [TestCards#STRATAGEM]); it stays in the command zone.
     public Given stratagem(int player, CardDef def) {
         stratagems[player] = def;
@@ -134,7 +145,13 @@ public final class Given {
     }
 
     public GameState build() {
-        var defs = cards.stream().map(list -> list.stream().map(Placement::def).toList()).toList();
+        var defs = new ArrayList<List<CardDef>>();
+        for (int p = 0; p < 2; p++) {
+            var home = homes[p];
+            defs.add(cards.get(p).stream().map(Placement::def).map(def -> home != null
+                    && def.id() <= TestCards.MAX_SYNTHETIC_ID && def.faction() == Faction.NORTHERN_REALMS
+                    ? TestCards.inFaction(def, home) : def).toList());
+        }
         var state = GameState.create(rules, seed, new Deck(leaders[0], stratagems[0], defs.get(0)),
                 new Deck(leaders[1], stratagems[1], defs.get(1)));
         int id = 0;

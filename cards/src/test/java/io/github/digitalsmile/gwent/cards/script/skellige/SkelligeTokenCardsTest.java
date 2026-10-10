@@ -153,7 +153,7 @@ class SkelligeTokenCardsTest {
     @Test
     void haraldWarmongerRaisesABronzeWarriorAndEvolvesWithDevotion() {
         // p0: 0 warmonger, 1, graveyard 2 villager | p1: 3 (5) melee, 4
-        var state = Given.state().hand(0, card(HARALD_WARMONGER), unit(1, 1)).graveyard(0, card(DRUMMOND_VILLAGER))
+        var state = Given.state().home(0, Faction.SKELLIGE).hand(0, card(HARALD_WARMONGER), unit(1, 1)).graveyard(0, card(DRUMMOND_VILLAGER))
                 .melee(1, unit(3, 5)).hand(1, unit(4, 1)).build();
         play(state, 0, Row.MELEE);
         assertEquals(List.of(2), options(state));
@@ -164,13 +164,13 @@ class SkelligeTokenCardsTest {
         assertEquals(card(HARALD_WARMONGER).power(), state.power(0), "no self-damage");
 
         // round 2, which player 0 wins: p0: 0 (5) melee, 1 warmonger | p1: 2
-        var devoted = Given.state().round(2, 0).roundWins(0, 1).melee(0, unit(0, 5)).hand(0, card(HARALD_WARMONGER))
+        var devoted = Given.state().home(0, Faction.SKELLIGE).round(2, 0).roundWins(0, 1).melee(0, unit(0, 5)).hand(0, card(HARALD_WARMONGER))
                 .hand(1, unit(2, 1)).build();
         passBoth(devoted);
         assertEquals(HARALD_THE_CRIPPLE, devoted.def(1).id());
 
         // the same with a Neutral card: 0 (5) melee, 1 warmonger, 2 (Neutral) | p1: 3
-        var neutral = Given.state().round(2, 0).roundWins(0, 1).melee(0, unit(0, 5))
+        var neutral = Given.state().home(0, Faction.SKELLIGE).round(2, 0).roundWins(0, 1).melee(0, unit(0, 5))
                 .hand(0, card(HARALD_WARMONGER), unit(2, 1, Faction.NEUTRAL, CardColor.BRONZE, 4)).hand(1, unit(3, 1))
                 .build();
         passBoth(neutral);

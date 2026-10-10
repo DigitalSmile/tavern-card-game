@@ -3,6 +3,7 @@ package io.github.digitalsmile.gwent.cards.script.nilfgaard;
 import io.github.digitalsmile.gwent.rules.action.Action.Pass;
 import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
+import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.deck.Deck;
 import io.github.digitalsmile.gwent.rules.engine.MatchSetup;
 import io.github.digitalsmile.gwent.rules.event.Event.CardMoved;
@@ -223,7 +224,7 @@ class NilfgaardBaseSetCardsTest {
     @Test
     void emhyrSeizesAOnePowerSpyAndRefreshesWithDevotion() {
         // p0: 0 emhyr melee, 1 | p1: 2 (1) Spying, 3 (1) melee, 4
-        var state = Given.state().melee(0, card(EMHYR_VAR_EMREIS)).hand(0, unit(1, 1))
+        var state = Given.state().home(0, Faction.NILFGAARD).melee(0, card(EMHYR_VAR_EMREIS)).hand(0, unit(1, 1))
                 .melee(1, unit(2, 1), unit(3, 1)).hand(1, unit(4, 1)).build();
         state.setCharges(0, 1);
         state.addStatus(2, Status.SPYING);

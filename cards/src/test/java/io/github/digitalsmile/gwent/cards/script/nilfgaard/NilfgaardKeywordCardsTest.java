@@ -1,6 +1,7 @@
 package io.github.digitalsmile.gwent.cards.script.nilfgaard;
 
 import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
+import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
@@ -136,7 +137,7 @@ class NilfgaardKeywordCardsTest {
     @Test
     void amnestyBoostsTheSeizedSpyOrAnyUnitWithDevotion() {
         // p0: 0 amnesty, 1; deck 2 king cobra (Neutral: no Devotion) | p1: 3 (3) spy, 4
-        var spy = Given.state().hand(0, card(AMNESTY), unit(1, 1)).deck(0, card(KING_COBRA)).melee(1, unit(3, 3))
+        var spy = Given.state().home(0, Faction.NILFGAARD).hand(0, card(AMNESTY), unit(1, 1)).deck(0, card(KING_COBRA)).melee(1, unit(3, 3))
                 .hand(1, unit(4, 1)).build();
         spy.addStatus(3, Status.SPYING);
         special(spy, 0);
@@ -144,13 +145,13 @@ class NilfgaardKeywordCardsTest {
         assertEquals(0, spy.sideOf(3));
         assertFalse(spy.hasStatus(3, Status.SPYING), "a seized spy loses Spying");
         assertEquals(5, spy.power(3));
-        var plain = Given.state().hand(0, card(AMNESTY), unit(1, 1)).deck(0, card(KING_COBRA)).melee(1, unit(3, 3))
+        var plain = Given.state().home(0, Faction.NILFGAARD).hand(0, card(AMNESTY), unit(1, 1)).deck(0, card(KING_COBRA)).melee(1, unit(3, 3))
                 .hand(1, unit(4, 1)).build();
         special(plain, 0);
         choose(plain, 3);
         assertEquals(3, plain.power(3));
         // without Neutral cards: Devotion
-        var devoted = Given.state().hand(0, card(AMNESTY), unit(1, 1)).melee(1, unit(2, 3)).hand(1, unit(3, 1))
+        var devoted = Given.state().home(0, Faction.NILFGAARD).hand(0, card(AMNESTY), unit(1, 1)).melee(1, unit(2, 3)).hand(1, unit(3, 1))
                 .build();
         special(devoted, 0);
         choose(devoted, 2);
@@ -216,14 +217,14 @@ class NilfgaardKeywordCardsTest {
     @Test
     void fergusGivesSpyingToThreeUnitsWithDevotion() {
         // p0: 0 fergus, 1 | p1: 2, 3, 4 melee, 5
-        var state = Given.state().hand(0, card(FERGUS_VAR_EMREIS), unit(1, 1))
+        var state = Given.state().home(0, Faction.NILFGAARD).hand(0, card(FERGUS_VAR_EMREIS), unit(1, 1))
                 .melee(1, unit(2, 2), unit(3, 3), unit(4, 4)).hand(1, unit(5, 1)).build();
         play(state, 0, Row.MELEE);
         choose(state, 2);
         choose(state, 3);
         choose(state, 4);
         assertTrue(List.of(2, 3, 4).stream().allMatch(id -> state.hasStatus(id, Status.SPYING)));
-        var mixed = Given.state().hand(0, card(FERGUS_VAR_EMREIS), unit(1, 1)).deck(0, card(KING_COBRA))
+        var mixed = Given.state().home(0, Faction.NILFGAARD).hand(0, card(FERGUS_VAR_EMREIS), unit(1, 1)).deck(0, card(KING_COBRA))
                 .melee(1, unit(3, 2), unit(4, 3)).hand(1, unit(5, 1)).build();
         play(mixed, 0, Row.MELEE);
         choose(mixed, 3);

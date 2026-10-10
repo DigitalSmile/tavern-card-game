@@ -52,6 +52,24 @@ public final class TestCards {
                 List.of(), Set.of(), id, false, true);
     }
 
+    /// The highest id a synthetic card has: real card ids have six digits.
+    public static final int MAX_SYNTHETIC_ID = 9_999;
+
+    /// A leader of `faction` with a provision bonus of 15: [#LEADER] and [#LEADER_NG] for theirs.
+    public static CardDef leaderOf(Faction faction) {
+        return switch (faction) {
+            case NORTHERN_REALMS -> LEADER;
+            case NILFGAARD -> LEADER_NG;
+            default -> leader(300 + faction.ordinal(), faction, 15);
+        };
+    }
+
+    /// `def` belonging to `faction` instead.
+    public static CardDef inFaction(CardDef def, Faction faction) {
+        return new CardDef(def.id(), faction, def.type(), def.color(), def.rarity(), def.power(), def.armor(),
+                def.provision(), def.categories(), def.keywords(), def.artId(), def.premium(), def.implemented());
+    }
+
     /// Deck with [#LEADER] and [#STRATAGEM].
     public static Deck deck(List<CardDef> cards) {
         return new Deck(LEADER, STRATAGEM, cards);

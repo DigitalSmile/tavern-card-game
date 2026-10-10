@@ -10,6 +10,7 @@ import io.github.digitalsmile.gwent.rules.deck.DeckViolation.ProvisionsExceeded;
 import io.github.digitalsmile.gwent.rules.deck.DeckViolation.Slot;
 import io.github.digitalsmile.gwent.rules.deck.DeckViolation.TooFewCards;
 import io.github.digitalsmile.gwent.rules.deck.DeckViolation.TooFewUnits;
+import io.github.digitalsmile.gwent.rules.deck.DeckViolation.TooManyOffFaction;
 import io.github.digitalsmile.gwent.rules.deck.DeckViolation.TooManyCopies;
 import io.github.digitalsmile.gwent.rules.deck.DeckViolation.WrongCardType;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
@@ -19,15 +20,17 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Objects;
 
-/// Checks a [Deck] against the deck building rules of a [RuleSet] (plan section 3).
+/// Checks a [Deck] against the deck building rules of a [RuleSet] (plan section 3) and an entrant's
+/// [DeckRules] (game-flow 3.2 and 4.4, ADR 0180).
 ///
 /// Rules, in report order:
-/// 1. the leader slot holds a leader ability of a faction (not Neutral); the stratagem slot a
-///    stratagem; main cards are units, specials or artifacts;
-/// 2. every main card and the stratagem belong to the leader's faction or to Neutral;
+/// 1. the leader slot holds a leader ability of a faction (not Neutral): the deck's Home faction; the
+///    stratagem slot a stratagem; main cards are units, specials or artifacts;
+/// 2. the Off-faction cards (neither Home nor Neutral, the stratagem included) as `off-faction` allows:
+///    none under `none`, at most six under `limited`, any number under `free`;
 /// 3. at least `minDeckSize` main cards and `minUnits` units (the stratagem is not counted);
-/// 4. provisions of the main cards plus the stratagem ≤ `baseProvisions` + the leader's
-///    provision value (its bonus);
+/// 4. provisions of the main cards plus the stratagem, plus one for each Off-faction card under `limited`,
+///    ≤ the entrant's allowance + the leader's provision value (its bonus);
 /// 5. copies per card id ≤ `maxCopies(color)` (bronze ×2, gold ×1);
 /// 6. every card is implemented (coverage gate, plan section 5).
 ///
@@ -41,8 +44,13 @@ public final class DeckValidator {
         this.rules = Objects.requireNonNull(rules, "rules");
     }
 
-    /// All violations of `deck`, empty if the deck is legal.
+    /// All violations of `deck` under Classic's rules, empty if the deck is legal.
     public List<DeckViolation> validate(Deck deck) {
+        return validate(deck, DeckRules.classic(rules));
+    }
+
+    /// All violations of `deck` under `deckRules`, empty if the deck is legal.
+    public List<DeckViolation> validate(Deck deck, DeckRules deckRules) {
         var violations = new ArrayList<DeckViolation>();
         var leader = deck.leader();
         if (leader.type() != CardType.LEADER_ABILITY) {
@@ -62,11 +70,16 @@ public final class DeckValidator {
         }
 
         var faction = leader.faction();
-        if (faction != Faction.NEUTRAL) {
-            for (var card : withStratagem(deck)) {
-                if (card.faction() != faction && card.faction() != Faction.NEUTRAL) {
-                    violations.add(new ForeignFaction(card.id(), card.faction(), faction));
+        var offFaction = faction == Faction.NEUTRAL ? List.<CardDef>of() : withStratagem(deck).stream()
+                .filter(card -> card.faction() != faction && card.faction() != Faction.NEUTRAL).toList();
+        switch (deckRules.offFaction()) {
+            case NONE -> offFaction.forEach(card -> violations.add(new ForeignFaction(card.id(), card.faction(), faction)));
+            case LIMITED -> {
+                if (offFaction.size() > OffFaction.LIMIT) {
+                    violations.add(new TooManyOffFaction(offFaction.size(), OffFaction.LIMIT));
                 }
+            }
+            case FREE -> {
             }
         }
 
@@ -80,7 +93,10 @@ public final class DeckValidator {
         }
 
         int provisions = withStratagem(deck).stream().mapToInt(CardDef::provision).sum();
-        int limit = rules.baseProvisions() + leader.provision();
+        if (deckRules.offFaction() == OffFaction.LIMITED) {
+            provisions += OffFaction.COST * offFaction.size();
+        }
+        int limit = deckRules.allowance() + leader.provision();
         if (provisions > limit) {
             violations.add(new ProvisionsExceeded(provisions, limit));
         }

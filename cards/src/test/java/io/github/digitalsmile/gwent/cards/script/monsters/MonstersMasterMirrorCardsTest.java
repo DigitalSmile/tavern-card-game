@@ -73,13 +73,13 @@ class MonstersMasterMirrorCardsTest {
 
     @Test
     void auberonEvolvesIntoTheInvaderAndWithDevotionIntoTheConqueror() {
-        var king = nextRound(Given.state().hand(0, card(AUBERON_KING), unit(1, 1)));
+        var king = nextRound(Given.state().home(0, Faction.MONSTERS).hand(0, card(AUBERON_KING), unit(1, 1)));
         assertEquals(2, king.round());
         assertEquals(AUBERON_INVADER, king.def(0).id());
 
-        var invader = nextRound(Given.state().hand(0, card(AUBERON_INVADER), unit(1, 1)).round(2, 0));
+        var invader = nextRound(Given.state().home(0, Faction.MONSTERS).hand(0, card(AUBERON_INVADER), unit(1, 1)).round(2, 0));
         assertEquals(AUBERON_CONQUEROR, invader.def(0).id(), "Devotion: no Neutral card in the starting deck");
-        var neutral = nextRound(Given.state().hand(0, card(AUBERON_INVADER),
+        var neutral = nextRound(Given.state().home(0, Faction.MONSTERS).hand(0, card(AUBERON_INVADER),
                 unit(1, 1, Faction.NEUTRAL, CardColor.BRONZE, 4)).round(2, 0));
         assertEquals(AUBERON_INVADER, neutral.def(0).id(), "a Neutral card breaks Devotion");
     }
@@ -147,7 +147,7 @@ class MonstersMasterMirrorCardsTest {
     @Test
     void winterQueenComesFromTheDeckOnDoubleFrostAndGrowsOnFrostOnceBothPassed() {
         // p0: 0, 1; deck 2 queen | p1: 3, 4
-        var state = Given.state().hand(0, unit(0, 1), unit(1, 1)).deck(0, card(WINTER_QUEEN))
+        var state = Given.state().home(0, Faction.MONSTERS).hand(0, unit(0, 1), unit(1, 1)).deck(0, card(WINTER_QUEEN))
                 .hand(1, unit(3, 1), unit(4, 1)).build();
         state.setRowEffect(1, Row.MELEE, Optional.of(RowEffect.FROST), 2);
         play(state, 0, Row.MELEE);
@@ -157,14 +157,14 @@ class MonstersMasterMirrorCardsTest {
         assertEquals(Zone.DECK, state.zoneOf(2), "not at the end of the opponent's turn");
 
         // p0: 0 filler; deck 1 queen | p1: 2, 3
-        var both = Given.state().hand(0, unit(0, 1)).deck(0, card(WINTER_QUEEN)).hand(1, unit(2, 1), unit(3, 1)).build();
+        var both = Given.state().home(0, Faction.MONSTERS).hand(0, unit(0, 1)).deck(0, card(WINTER_QUEEN)).hand(1, unit(2, 1), unit(3, 1)).build();
         both.setRowEffect(1, Row.MELEE, Optional.of(RowEffect.FROST), 2);
         both.setRowEffect(1, Row.RANGED, Optional.of(RowEffect.FROST), 2);
         play(both, 0, Row.MELEE);
         assertEquals(Zone.RANGED, both.zoneOf(1));
 
         // p0: 0 queen ranged, 1 | p1: 2 (1) melee, 3
-        var passing = Given.state().ranged(0, card(WINTER_QUEEN)).hand(0, unit(1, 1)).melee(1, unit(2, 1))
+        var passing = Given.state().home(0, Faction.MONSTERS).ranged(0, card(WINTER_QUEEN)).hand(0, unit(1, 1)).melee(1, unit(2, 1))
                 .hand(1, unit(3, 1)).passed(1).build();
         passing.setRowEffect(1, Row.MELEE, Optional.of(RowEffect.FROST), 2);
         passing.setRowEffect(1, Row.RANGED, Optional.of(RowEffect.FROST), 3);
@@ -283,13 +283,13 @@ class MonstersMasterMirrorCardsTest {
     @Test
     void aenElleConquerorDestroysItselfWithoutDevotion() {
         // p0: 0 conqueror | p1: 1
-        var devoted = Given.state().hand(0, card(AEN_ELLE_CONQUEROR)).hand(1, unit(1, 1)).build();
+        var devoted = Given.state().home(0, Faction.MONSTERS).hand(0, card(AEN_ELLE_CONQUEROR)).hand(1, unit(1, 1)).build();
         play(devoted, 0, Row.MELEE);
         assertEquals(Zone.MELEE, devoted.zoneOf(0));
         assertTrue(devoted.hasStatus(0, Status.VEIL));
 
         // p0: 0 conqueror, 1 neutral | p1: 2
-        var neutral = Given.state().hand(0, card(AEN_ELLE_CONQUEROR), unit(1, 1, Faction.NEUTRAL, CardColor.BRONZE, 4))
+        var neutral = Given.state().home(0, Faction.MONSTERS).hand(0, card(AEN_ELLE_CONQUEROR), unit(1, 1, Faction.NEUTRAL, CardColor.BRONZE, 4))
                 .hand(1, unit(2, 1)).build();
         play(neutral, 0, Row.MELEE);
         assertEquals(Zone.GRAVEYARD, neutral.zoneOf(0));

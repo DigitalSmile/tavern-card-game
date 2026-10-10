@@ -2,6 +2,7 @@ package io.github.digitalsmile.gwent.cards.script.scoiatael;
 
 import io.github.digitalsmile.gwent.rules.action.Action.EndTurn;
 import io.github.digitalsmile.gwent.rules.action.Action.Pass;
+import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
 import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Row;
@@ -247,7 +248,7 @@ class ScoiataelAmbushCardsTest {
     @Test
     void eldainTransformsTheFaceUpTrapsAndWithDevotionEveryArtifact() {
         // p0: 0 serpent melee (face up), 1 pitfall melee (face down), 2 eldain, 3 wolf pack | p1: 4, 5
-        var state = Given.state().melee(0, card(SERPENT_TRAP), card(PITFALL_TRAP)).hand(0, card(ELDAIN), card(WOLF_PACK))
+        var state = Given.state().home(0, Faction.SCOIATAEL).melee(0, card(SERPENT_TRAP), card(PITFALL_TRAP)).hand(0, card(ELDAIN), card(WOLF_PACK))
                 .hand(1, unit(4, 1), unit(5, 1)).build();
         state.setFaceDown(1, true);
         play(state, 2, Row.RANGED);
@@ -256,7 +257,7 @@ class ScoiataelAmbushCardsTest {
         assertTrue(state.faceDown(1));
 
         // p0 without Neutral cards: 0 serpent, 1 pitfall (face down), 2 eldain, 3 | p1: 4, 5
-        var devoted = Given.state().melee(0, card(SERPENT_TRAP), card(PITFALL_TRAP)).hand(0, card(ELDAIN), unit(3, 1))
+        var devoted = Given.state().home(0, Faction.SCOIATAEL).melee(0, card(SERPENT_TRAP), card(PITFALL_TRAP)).hand(0, card(ELDAIN), unit(3, 1))
                 .hand(1, unit(4, 1), unit(5, 1)).build();
         devoted.setFaceDown(1, true);
         play(devoted, 2, Row.RANGED);

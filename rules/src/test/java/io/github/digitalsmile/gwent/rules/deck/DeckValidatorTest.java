@@ -12,6 +12,7 @@ import io.github.digitalsmile.gwent.rules.deck.DeckViolation.Slot;
 import io.github.digitalsmile.gwent.rules.deck.DeckViolation.TooFewCards;
 import io.github.digitalsmile.gwent.rules.deck.DeckViolation.TooFewUnits;
 import io.github.digitalsmile.gwent.rules.deck.DeckViolation.TooManyCopies;
+import io.github.digitalsmile.gwent.rules.deck.DeckViolation.TooManyOffFaction;
 import io.github.digitalsmile.gwent.rules.deck.DeckViolation.WrongCardType;
 import io.github.digitalsmile.gwent.rules.fixture.TestCards;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
@@ -90,6 +91,57 @@ class DeckValidatorTest {
         cards.set(1, unit(601, 3, Faction.NEUTRAL, CardColor.BRONZE, 4));
         var violations = validator.validate(TestCards.deck(cards));
         assertEquals(List.of(new ForeignFaction(600, Faction.NILFGAARD, Faction.NORTHERN_REALMS)), violations);
+    }
+
+    /// The standard deck with its first `count` cards Nilfgaard: Off-faction under a Northern Realms leader.
+    private static Deck withOffFaction(int count) {
+        var cards = standardCards();
+        for (int i = 0; i < count; i++) {
+            var card = cards.get(i);
+            cards.set(i, TestCards.inFaction(card, Faction.NILFGAARD));
+        }
+        return TestCards.deck(cards);
+    }
+
+    @Test
+    void freeOffFactionTakesAnyMixAtNoCost() {
+        var modern = DeckRules.modern(RuleSet.STANDARD);
+        assertEquals(new DeckRules(OffFaction.FREE, 150), modern);
+        assertEquals(List.of(), validator.validate(withOffFaction(20), modern), "any number, no cost");
+        assertEquals(20, validator.validate(withOffFaction(20)).size(), "Classic: each one foreign");
+        assertEquals(validator.validate(withOffFaction(1)), validator.validate(withOffFaction(1),
+                DeckRules.classic(RuleSet.STANDARD)));
+    }
+
+    @Test
+    void limitedOffFactionAllowsSixAtAProvisionEach() {
+        // given: the standard deck is exactly at its limit (165), so each Off-faction card's +1 shows
+        var limited = new DeckRules(OffFaction.LIMITED, 150);
+        // then
+        assertEquals(List.of(new ProvisionsExceeded(165 + 6, 165)), validator.validate(withOffFaction(6), limited));
+        assertEquals(List.of(new TooManyOffFaction(7, 6), new ProvisionsExceeded(165 + 7, 165)),
+                validator.validate(withOffFaction(7), limited));
+        assertEquals(List.of(), validator.validate(withOffFaction(6), limited.withAllowance(156)));
+    }
+
+    @Test
+    void theProvisionLimitIsTheEntrantsAllowanceAndTheLeaderBonus() {
+        // given: the standard deck costs 165, the leader's bonus is 15
+        var deck = TestCards.standardDeck0();
+        // then: an allowance of S - 20 does not fit it, S + 10 leaves room
+        assertEquals(List.of(new ProvisionsExceeded(165, 145)), validator.validate(deck,
+                DeckRules.modern(RuleSet.STANDARD).withAllowance(130)));
+        assertEquals(List.of(), validator.validate(deck, DeckRules.modern(RuleSet.STANDARD).withAllowance(160)));
+        assertThrows(IllegalArgumentException.class, () -> new DeckRules(OffFaction.FREE, 0));
+    }
+
+    @Test
+    void theOffFactionValuesReadBackFromTheirWords() {
+        for (var value : OffFaction.values()) {
+            assertEquals(value, OffFaction.parse(value.word()));
+        }
+        assertEquals("limited", OffFaction.LIMITED.word());
+        assertThrows(IllegalArgumentException.class, () -> OffFaction.parse("some"));
     }
 
     @Test

@@ -14,6 +14,7 @@ import io.github.digitalsmile.gwent.rules.deck.DeckViolation.Slot;
 import io.github.digitalsmile.gwent.rules.deck.DeckViolation.TooFewCards;
 import io.github.digitalsmile.gwent.rules.deck.DeckViolation.TooFewUnits;
 import io.github.digitalsmile.gwent.rules.deck.DeckViolation.TooManyCopies;
+import io.github.digitalsmile.gwent.rules.deck.DeckViolation.TooManyOffFaction;
 import io.github.digitalsmile.gwent.rules.deck.DeckViolation.WrongCardType;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -28,7 +29,8 @@ class DeckTextsTest {
 
     private static final List<DeckViolation> ALL = List.of(
             new WrongCardType(Slot.MAIN, 7, CardType.STRATAGEM), new NeutralLeader(7),
-            new ForeignFaction(7, Faction.NILFGAARD, Faction.NORTHERN_REALMS), new TooFewCards(20, 25),
+            new ForeignFaction(7, Faction.NILFGAARD, Faction.NORTHERN_REALMS), new TooManyOffFaction(8, 6),
+            new TooFewCards(20, 25),
             new TooFewUnits(10, 13), new ProvisionsExceeded(170, 165), new TooManyCopies(7, CardColor.GOLD, 2, 1),
             new NotImplemented(7));
 
@@ -36,7 +38,7 @@ class DeckTextsTest {
     void everyViolationIsSaidWithItsCardsAndNumbers() {
         var texts = Texts.english();
         assertEquals(List.of("Card cannot be in this slot", "the leader has no faction", "Card is of another faction",
-                        "20 of at least 25 cards", "10 of at least 13 units", "170 of 165 provisions",
+                        "8 Off-faction cards of at most 6", "20 of at least 25 cards", "10 of at least 13 units", "170 of 165 provisions",
                         "too many copies of Card", "Card is not playable yet"),
                 ALL.stream().map(violation -> DeckTexts.violation(violation, texts, _ -> "Card")).toList());
     }
