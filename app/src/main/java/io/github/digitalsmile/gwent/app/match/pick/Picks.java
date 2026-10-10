@@ -55,7 +55,7 @@ public final class Picks {
         var cards = new ArrayList<PickCard>();
         for (int id : state.cards(viewer, Zone.HAND)) {
             var swap = new Mulligan(id);
-            cards.add(new PickCard(id, state.def(id).id(), lexicon.name(state.def(id).id()), Inspector.stats(state, id),
+            cards.add(new PickCard(id, Inspector.of(state, id, viewer, lexicon),
                     legal.contains(swap) ? Optional.of(swap) : Optional.empty()));
         }
         var commands = legal.contains(new EndMulligan())
@@ -78,11 +78,10 @@ public final class Picks {
             } else if (choice.kind() == ChoiceKind.OPTION) {
                 commands.add(new Command(lexicon.get(option == 1 ? Msg.OPTION_YES : Msg.OPTION_NO), answer));
             } else if (choice.kind() == ChoiceKind.CARD) {
-                catalog.find(option).ifPresent(def -> cards.add(new PickCard(PickCard.OFFER, option,
-                        lexicon.name(option), Inspector.printed(def), Optional.of(answer))));
+                catalog.find(option).ifPresent(def -> cards.add(new PickCard(PickCard.OFFER,
+                        Inspector.printed(PickCard.OFFER, def, lexicon), Optional.of(answer))));
             } else {
-                int cardId = state.def(option).id();
-                cards.add(new PickCard(option, cardId, lexicon.name(cardId), Inspector.stats(state, option),
+                cards.add(new PickCard(option, Inspector.of(state, option, state.activePlayer(), lexicon),
                         Optional.of(answer)));
             }
         }

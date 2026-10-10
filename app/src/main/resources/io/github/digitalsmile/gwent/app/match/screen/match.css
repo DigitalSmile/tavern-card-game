@@ -326,23 +326,38 @@
 }
 
 .pick-prompt {
+  font-size: 17px;
   color: #F4DB7E;
+}
+
+/* The cards at the left, the pane reading one of them out at the right (ADR 0151). */
+.pick-body {
+  gap: 26px;
+  align-items: flex-start;
 }
 
 #pick-cards {
   gap: 12px;
   margin-top: 6px;
+  flex-shrink: 0;
 }
 
 .pick-row {
-  gap: 14px;
-  justify-content: center;
+  gap: 10px;
 }
 
 .pick-card {
   gap: 4px;
   align-items: center;
-  width: 170px;
+  width: 178px;
+  padding: 4px;
+  border: 2px solid transparent;
+  border-radius: 6px;
+}
+
+.pick-card-read {
+  border-color: #F7D761;
+  background-color: rgba(247, 215, 97, 0.10);
 }
 
 .pick-face {
@@ -352,7 +367,38 @@
 
 .pick-name {
   max-width: 170px;
+  font-size: 15px;
   color: #E0E0E0;
+}
+
+.pick-read-scroll {
+  flex-shrink: 0;
+  max-height: 600px;
+}
+
+#pick-read {
+  width: 460px;
+  flex-shrink: 0;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 20px;
+  color: #E0E0E0;
+}
+
+.pick-read-name {
+  font-size: 30px;
+  font-weight: bold;
+  color: #F7D761;
+}
+
+.pick-read-kind {
+  font-size: 18px;
+  color: #D8C078;
+}
+
+.pick-read-categories {
+  font-size: 18px;
+  color: #C7C7C7;
 }
 
 .pick-buttons {
@@ -497,8 +543,35 @@
   cursor: progress;
 }
 
-/* The HUD's steps (ADR 0137), after every rule they change: 1600 wide and 1280 wide. */
+/* The HUD's steps (ADR 0137), after every rule they change: 1600 wide and 1280 wide. The picker
+   steps with them (ADR 0151). */
 @media (max-width: 1799px) {
+  .pick-card {
+    width: 148px;
+  }
+
+  .pick-face {
+    width: 140px;
+    height: 201px;
+  }
+
+  .pick-name {
+    max-width: 140px;
+  }
+
+  .pick-read-scroll {
+    max-height: 560px;
+  }
+
+  #pick-read {
+    width: 400px;
+    font-size: 19px;
+  }
+
+  .pick-read-name {
+    font-size: 26px;
+  }
+
   #match-info {
     max-width: 155px;
   }
@@ -529,6 +602,46 @@
 }
 
 @media (max-width: 1399px) {
+  #pick-panel {
+    padding: 14px 20px;
+  }
+
+  .pick-body {
+    gap: 18px;
+  }
+
+  .pick-card {
+    width: 118px;
+  }
+
+  .pick-face {
+    width: 110px;
+    height: 158px;
+  }
+
+  .pick-name {
+    max-width: 110px;
+    font-size: 13px;
+  }
+
+  .pick-read-scroll {
+    max-height: 440px;
+  }
+
+  #pick-read {
+    width: 360px;
+    font-size: 17px;
+  }
+
+  .pick-read-name {
+    font-size: 22px;
+  }
+
+  .pick-read-kind,
+  .pick-read-categories {
+    font-size: 15px;
+  }
+
   #match-info {
     max-width: 120px;
   }

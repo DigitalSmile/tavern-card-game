@@ -126,6 +126,11 @@ public final class InspectView {
     /// one wrapped text of runs, every keyword a gold run wherever it stands in the sentence (Goldberry's
     /// `rich-text`, GB-021 fixed), a pause as a gap.
     static Widget ability(CardDetails details) {
+        return ability(details, ABILITY);
+    }
+
+    /// The ability text in its parts, the column known as `id`.
+    static Widget ability(CardDetails details, String id) {
         var parts = new ArrayList<Widget>();
         for (var part : details.abilityParts()) {
             parts.add(switch (part) {
@@ -134,7 +139,7 @@ public final class InspectView {
                 case AbilityMarkup.Pause _ -> new Column(List.of(), Attributes.NONE.classes("inspect-pause"));
             });
         }
-        return new Column(parts, Attributes.NONE.id(ABILITY).classes("inspect-ability"));
+        return new Column(parts, Attributes.NONE.id(id).classes("inspect-ability"));
     }
 
     /// A keyword span as a run classed `inspect-keyword` and by its key (`deploy`, `order`); plain

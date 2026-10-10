@@ -27,16 +27,26 @@ public final class Inspector {
 
     /// The details of card instance `id`, seen from `viewer`.
     public static CardDetails of(Snapshot state, int id, int viewer, Lexicon lexicon) {
-        var def = state.def(id);
+        return details(id, state.def(id), where(state, id, viewer, lexicon), stats(state, id),
+                effects(state, id, lexicon), lexicon);
+    }
+
+    /// The details printed on `def`, a card that is not on the table (a Create effect's offer, ADR
+    /// 0151), known as `instance`: no place, nothing on it, its printed numbers.
+    public static CardDetails printed(int instance, CardDef def, Lexicon lexicon) {
+        return details(instance, def, "", printed(def), List.of(), lexicon);
+    }
+
+    private static CardDetails details(int id, CardDef def, String where, CardDetails.Stats stats,
+                                       List<Explained> effects, Lexicon lexicon) {
         var strings = lexicon.cards().strings().apply(def.id());
-        var stats = stats(state, id);
         var keywords = KeywordGlossary.parse(strings.keywordHtml()).stream()
                 .map(keyword -> new Explained(keyword.title(), keyword.text()))
                 .toList();
         return new CardDetails(id, def.id(), lexicon.name(def.id()), kind(def.color(), def.type(), def.faction(),
-                def.rarity(), lexicon), strings.category().strip(), where(state, id, viewer, lexicon), stats,
+                def.rarity(), lexicon), strings.category().strip(), where, stats,
                 lexicon.cards().ability().apply(def.id()).strip(), strings.abilityHtml().strip(), keywords,
-                effects(state, id, lexicon), strings.flavor().strip());
+                effects, strings.flavor().strip());
     }
 
     /// The numbers on card instance `id`'s face now.

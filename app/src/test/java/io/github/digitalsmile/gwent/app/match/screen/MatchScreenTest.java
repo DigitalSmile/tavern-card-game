@@ -17,6 +17,7 @@ import dev.goldberry.render.Cursor;
 import dev.goldberry.offscreen.Session;
 import dev.goldberry.widget.Element;
 import dev.goldberry.widget.semantics.Role;
+import dev.goldberry.widgets.controls.pressable.Pressable;
 import dev.goldberry.widgets.text.Text;
 
 import io.github.digitalsmile.gwent.app.match.hud.MatchResult;
@@ -79,6 +80,7 @@ import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// The match screen in a Goldberry offscreen session (ADR 0043, ADR 0044): the real widget tree, the
@@ -814,6 +816,39 @@ class MatchScreenTest {
         router.keyReleased(Key.SPACE, Modifiers.NONE);
         session.frame();
         assertTrue(session.byId(PassRing.RING).isEmpty());
+    }
+
+    @Test
+    void theMulligansPaneReadsOutTheCardThePointerIsOn() {
+        answerTheAi();
+        assertEquals(Phase.MULLIGAN, state.controller().session().snapshot().phase());
+        assertEquals(cardName(0), paneName(), "the first card before the pointer comes");
+        var router = session.router();
+        var fourth = region(PickView.cardId(4));
+        for (int step = 0; step < 4; step++) {
+            router.pointerMoved(fourth.left() + 20 + step * 5, fourth.top() + 30 + step * 5);
+            session.advance(Duration.ofMillis(2));
+        }
+        session.advance(Duration.ofMillis(16));
+        session.frame();
+        assertEquals(cardName(4), paneName(), "the card under the pointer");
+        var gap = region(PickView.CARDS);
+        router.pointerMoved(gap.left() + gap.width() / 2, gap.top() + gap.height() + 4);
+        session.frame();
+        assertEquals(cardName(4), paneName(), "kept while the pointer is off the cards");
+        int swapped = state.controller().pick().orElseThrow().cards().get(4).instance();
+        session.click(session.byId(PickView.cardId(4)).orElseThrow());
+        settle();
+        assertNotEquals(swapped, state.controller().pick().orElseThrow().cards().get(4).instance(), "swapped");
+        assertEquals(cardName(4), paneName(), "the pane reads out the card in its place");
+    }
+
+    private String cardName(int index) {
+        return ((Pressable) session.byId(PickView.cardId(index)).orElseThrow().widget()).name();
+    }
+
+    private String paneName() {
+        return ((Text) session.byId(PickView.READ_NAME).orElseThrow().widget()).content();
     }
 
     @Test

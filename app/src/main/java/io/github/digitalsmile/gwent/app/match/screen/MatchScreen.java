@@ -268,6 +268,8 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
         /// every move: [#moved] keeps it while the pointer is still on it (ADR 0084).
         private OptionalInt hoveredBeforeMove = OptionalInt.empty();
         private boolean pickHidden;
+        /// The picker's card its pane reads out (ADR 0151): the last one the pointer was on.
+        private int pickReading;
         /// Whether a panel covers the board (the picker, the browser, the inspect view): the board is
         /// out of focus behind it and its card labels are left out (ADR 0067).
         private boolean covered;
@@ -313,6 +315,7 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
             if (pick.isEmpty()) {
                 pickUp = false;
                 pickHidden = false;
+                pickReading = 0;
             } else if (!busy()) {
                 pickUp = true;
             }
@@ -351,7 +354,7 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
                 shown.addAll(pick.get().cards());
                 layers.add(pickHidden ? PickView.hidden(texts(), () -> setState(() -> pickHidden = false))
                         : PickView.of(pick.get(), this::cardFace, texts(), widget().inks(), busy(), this::command,
-                        () -> setState(() -> pickHidden = true)));
+                        () -> setState(() -> pickHidden = true), pickReading, this::readPick));
             }
             browsing.ifPresent(seat -> {
                 var browse = controller.graveyard(seat, browseFilter);
@@ -628,6 +631,13 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
             var found = offered.stream().map(Command::action).filter(wanted).findFirst();
             found.ifPresent(this::command);
             return found.isPresent();
+        }
+
+        /// The pointer is on the picker's card `index`: the pane reads it out.
+        private void readPick(int index) {
+            if (index != pickReading) {
+                setState(() -> pickReading = index);
+            }
         }
 
         /// H: hides the picker, or brings it back, while it is up.

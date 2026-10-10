@@ -51,6 +51,12 @@ class PicksTest {
         assertEquals("Card 10", pick.cards().getFirst().name());
         assertEquals(new CardDetails.Stats(true, 3, 3, 0, pick.cards().getFirst().stats().provision(), false),
                 pick.cards().getFirst().stats());
+        // What the pane reads out (ADR 0151): the inspect view's details of the card in the hand.
+        var details = pick.cards().getFirst().details().orElseThrow();
+        assertEquals(0, details.instanceId());
+        assertEquals("Card 10", details.name());
+        assertEquals(pick.cards().getFirst().stats(), details.stats());
+        assertTrue(pick.cards().stream().allMatch(card -> card.details().isPresent()));
         assertEquals(List.of(new EndMulligan()), pick.commands().stream().map(command -> command.action()).toList());
         assertEquals("Done", pick.commands().getFirst().label());
     }
@@ -124,6 +130,11 @@ class PicksTest {
         assertTrue(pick.cards().stream().allMatch(card -> card.instance() == PickCard.OFFER));
         assertEquals(7, pick.cards().getFirst().stats().power(), "the printed power");
         assertTrue(!pick.cards().getLast().stats().unit(), "a special has none");
+        var offer = pick.cards().getFirst().details().orElseThrow();
+        assertEquals(PickCard.OFFER, offer.instanceId());
+        assertEquals("", offer.where(), "an offer is nowhere yet");
+        assertTrue(offer.effects().isEmpty());
+        assertEquals(pick.cards().getFirst().stats(), offer.stats());
     }
 
     @Test

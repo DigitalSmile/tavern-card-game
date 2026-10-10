@@ -56,6 +56,7 @@ button,
 
 .inspect-heading,
 .inspect-kind,
+.pick-read-kind,
 .settings-bus {
   font-family: "Spectral SC";
   font-weight: 600;
@@ -69,7 +70,8 @@ button,
 .builder-card-name,
 .builder-entry-name,
 .browse-name,
-.pick-name {
+.pick-name,
+.pick-read-name {
   font-family: Spectral;
   font-weight: 600;
 }
@@ -253,7 +255,8 @@ rich-text.inspect-ability-text > run.inspect-keyword {
   color: #C9AE6A;
 }
 
-.inspect-categories {
+.inspect-categories,
+.pick-read-categories {
   font-family: Spectral;
   font-weight: 500;
   font-style: italic;
