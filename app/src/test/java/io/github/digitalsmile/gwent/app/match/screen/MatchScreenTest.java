@@ -57,6 +57,7 @@ import io.github.digitalsmile.gwent.render.video.VideoWish;
 import io.github.digitalsmile.gwent.rules.action.Action;
 import io.github.digitalsmile.gwent.rules.action.Action.EndTurn;
 import io.github.digitalsmile.gwent.rules.action.Action.Pass;
+import io.github.digitalsmile.gwent.rules.action.Action.PlaySpecial;
 import io.github.digitalsmile.gwent.rules.state.Phase;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import java.util.Map;
@@ -849,6 +850,29 @@ class MatchScreenTest {
 
     private String paneName() {
         return ((Text) session.byId(PickView.READ_NAME).orElseThrow().widget()).content();
+    }
+
+    @Test
+    void aSpecialPickedUpStandsAtTheLeftUntilPutBack() {
+        open(() -> MatchFixture.starter(61));
+        var match = state.controller().session();
+        answerTheAi();
+        session.key(Key.ENTER);
+        settle();
+        answerTheAi();
+        int special = match.legalActions().stream().filter(a -> a instanceof PlaySpecial)
+                .mapToInt(a -> ((PlaySpecial) a).instanceId()).findFirst().orElseThrow();
+        assertTrue(session.byId(FocusView.FOCUS).isEmpty());
+        clickOnCard(special);
+        session.frame();
+        assertEquals(OptionalInt.of(special), state.controller().selected());
+        var name = ((Text) session.byId(FocusView.NAME).orElseThrow().widget()).content();
+        assertEquals(state.controller().lexicon().name(match.snapshot().def(special).id()), name);
+        var plate = region(FocusView.FOCUS);
+        assertTrue(plate.left() < WIDTH * 0.1 && plate.left() + plate.width() < WIDTH * 0.25, "at the left: " + plate);
+        session.key(Key.ESCAPE);
+        session.frame();
+        assertTrue(session.byId(FocusView.FOCUS).isEmpty(), "put back: gone");
     }
 
     @Test

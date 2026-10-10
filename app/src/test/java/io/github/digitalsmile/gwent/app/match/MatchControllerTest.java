@@ -11,6 +11,7 @@ import io.github.digitalsmile.gwent.render.board.Lane;
 import io.github.digitalsmile.gwent.rules.action.Action.EndMulligan;
 import io.github.digitalsmile.gwent.rules.action.Action.Pass;
 import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
+import io.github.digitalsmile.gwent.rules.action.Action.PlaySpecial;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
 import io.github.digitalsmile.gwent.rules.engine.MatchSetup;
 import io.github.digitalsmile.gwent.rules.event.Event.Conceded;
@@ -217,6 +218,39 @@ class MatchControllerTest {
         assertTrue(controller.dropIndex(new Target.OnLane(Lane.PLAYER_MELEE, 0)).isEmpty(), "nothing held");
         int theirs = state.cards(MatchSession.AI, Zone.HAND)[0];
         assertFalse(controller.pickUp(theirs), "not the opponent's cards");
+    }
+
+    @Test
+    void aSpecialHeldOrAskingIsTheFocusCardAndAUnitIsNot() {
+        // The starter decks hold specials that ask for a target (ADR 0154).
+        boolean asked = false;
+        for (long seed = 1; seed <= 40 && !asked; seed++) {
+            var session = MatchFixture.starter(seed);
+            if (!MatchFixture.advance(session, legal -> legal.stream().anyMatch(a -> a instanceof PlaySpecial), seed)) {
+                continue;
+            }
+            var controller = MatchFixture.controller(session);
+            assertTrue(controller.focusCard().isEmpty(), "nothing held");
+            int special = session.legalActions().stream().filter(a -> a instanceof PlaySpecial)
+                    .mapToInt(a -> ((PlaySpecial) a).instanceId()).findFirst().orElseThrow();
+            assertTrue(controller.pickUp(special));
+            var held = controller.focusCard().orElseThrow();
+            assertEquals(special, held.instanceId(), "the special picked up");
+            assertEquals(controller.lexicon().name(session.snapshot().def(special).id()), held.name());
+            controller.putBack();
+            assertTrue(controller.focusCard().isEmpty(), "put back");
+            controller.command(new PlaySpecial(special));
+            var choice = session.snapshot().pendingChoice();
+            if (session.humanToAct() && choice.isPresent() && choice.get().source() == special) {
+                assertEquals(special, controller.focusCard().orElseThrow().instanceId(), "its question answered");
+                asked = true;
+            }
+        }
+        assertTrue(asked, "a starter special asked a question");
+        var units = humanTurn(21);
+        int unit = units.session().snapshot().cards(MatchSession.HUMAN, Zone.HAND)[0];
+        assertTrue(units.pickUp(unit));
+        assertTrue(units.focusCard().isEmpty(), "a unit held is on its way to the board");
     }
 
     @Test

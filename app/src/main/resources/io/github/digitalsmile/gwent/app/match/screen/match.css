@@ -296,6 +296,40 @@
   bottom: 14px;
 }
 
+/* The special being placed (ADR 0154): its face and text at the left, over the log while it is
+   aimed. */
+#match-focus {
+  position: absolute;
+  left: 16px;
+  top: 160px;
+}
+
+.match-focus-plate {
+  width: 300px;
+  gap: 8px;
+  padding: 16px;
+  align-items: center;
+  font-size: 18px;
+  color: #E0E0E0;
+}
+
+.match-focus-face {
+  width: 260px;
+  height: 373px;
+  flex-shrink: 0;
+}
+
+.match-focus-name {
+  font-size: 24px;
+  font-weight: bold;
+  color: #F7D761;
+}
+
+.match-focus-kind {
+  font-size: 15px;
+  color: #D8C078;
+}
+
 /* The card picker (ADR 0057; design system 9.2): the mulligan and choices of cards off the table,
    on a scrim over the dimmed board; hidden, a button by the menu brings it back. The board behind
    the picker, the browser and the inspect view is blurred and dimmed by the post chain (ADR 0067),
@@ -547,6 +581,16 @@
 /* The HUD's steps (ADR 0137), after every rule they change: 1600 wide and 1280 wide. The picker
    steps with them (ADR 0151). */
 @media (max-width: 1799px) {
+  .match-focus-plate {
+    width: 240px;
+    font-size: 16px;
+  }
+
+  .match-focus-face {
+    width: 200px;
+    height: 287px;
+  }
+
   .pick-card {
     width: 148px;
   }
@@ -603,6 +647,25 @@
 }
 
 @media (max-width: 1399px) {
+  #match-focus {
+    top: 130px;
+  }
+
+  .match-focus-plate {
+    width: 200px;
+    padding: 12px;
+    font-size: 14px;
+  }
+
+  .match-focus-face {
+    width: 150px;
+    height: 215px;
+  }
+
+  .match-focus-name {
+    font-size: 19px;
+  }
+
   #pick-panel {
     padding: 14px 20px;
   }

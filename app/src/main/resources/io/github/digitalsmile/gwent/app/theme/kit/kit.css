@@ -182,6 +182,13 @@ text-input:focus {
   background-color: rgba(120, 92, 36, 0.6);
 }
 
+/* The special being placed (ADR 0154): the plain panel's frame. */
+.match-focus-plate {
+  background: transparent;
+  border-radius: 0;
+  border-image: kit-border(panel-plain 0.6);
+}
+
 /* The card text's plate in the inspect view. */
 .inspect-ability {
   background: transparent;

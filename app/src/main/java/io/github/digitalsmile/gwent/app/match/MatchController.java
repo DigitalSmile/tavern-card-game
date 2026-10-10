@@ -24,10 +24,12 @@ import io.github.digitalsmile.gwent.app.match.pick.Picks;
 import io.github.digitalsmile.gwent.app.match.table.MatchBoards;
 import io.github.digitalsmile.gwent.app.match.view.MatchProjection;
 import io.github.digitalsmile.gwent.app.match.view.TableSide;
+import io.github.digitalsmile.gwent.host.view.Question;
 import io.github.digitalsmile.gwent.render.board.Lane;
 import io.github.digitalsmile.gwent.render.board.art.TableBoards;
 import io.github.digitalsmile.gwent.render.card.CardLook;
 import io.github.digitalsmile.gwent.rules.action.Action;
+import io.github.digitalsmile.gwent.rules.card.CardType;
 import io.github.digitalsmile.gwent.rules.engine.IllegalActionException;
 import io.github.digitalsmile.gwent.rules.event.Event;
 import io.github.digitalsmile.gwent.rules.replay.Replay;
@@ -284,6 +286,23 @@ public final class MatchController {
     public Optional<CardDetails> inspection() {
         return inspected.isPresent()
                 ? Optional.of(Inspector.of(session.snapshot(), inspected.getAsInt(), MatchSession.HUMAN, lexicon))
+                : Optional.empty();
+    }
+
+    /// The special card the human is placing now (ADR 0154), which the screen shows at its left: the
+    /// one picked up, or the one whose question (its targets, its row) is being answered. Empty
+    /// otherwise, and for units, which are on the board while they ask.
+    public Optional<CardDetails> focusCard() {
+        if (!session.humanToAct()) {
+            return Optional.empty();
+        }
+        var state = session.snapshot();
+        var card = holdingSpecial() ? selected
+                : state.pendingChoice().stream().mapToInt(Question::source)
+                .filter(source -> source >= 0 && state.has(source) && state.def(source).type() == CardType.SPECIAL)
+                .findFirst();
+        return card.isPresent()
+                ? Optional.of(Inspector.of(state, card.getAsInt(), MatchSession.HUMAN, lexicon))
                 : Optional.empty();
     }
 

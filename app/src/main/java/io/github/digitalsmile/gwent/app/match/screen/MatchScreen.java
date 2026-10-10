@@ -350,6 +350,14 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
             var history = controller.history();
             history.forEach(entry -> shown.add(entry.card()));
             HistoryView.of(history, this::cardFace, texts(), widget().inks(), this::inspect).ifPresent(layers::add);
+            // The special being placed, at the left while it is aimed (ADR 0154).
+            if (!covered) {
+                controller.focusCard().ifPresent(details -> {
+                    var card = new PickCard(details.instanceId(), details, Optional.empty());
+                    shown.add(card);
+                    layers.add(FocusView.of(details, cardFace(card), widget().inks()));
+                });
+            }
             if (pickUp && pick.isPresent()) {
                 shown.addAll(pick.get().cards());
                 layers.add(pickHidden ? PickView.hidden(texts(), () -> setState(() -> pickHidden = false))
