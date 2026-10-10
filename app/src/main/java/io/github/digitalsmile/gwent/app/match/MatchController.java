@@ -231,17 +231,13 @@ public final class MatchController {
 
     /// A click on the board. A click on a visible card that would do nothing shows the card whole
     /// instead (ADR 0050).
+    /// A left click never shows a card whole: only the right click does (ADR 0161).
     public void click(Target target) {
         if (!session.humanToAct()) {
-            if (!(target instanceof Target.OnCard(int key) && inspect(key))) {
-                message = Optional.of(Phrase.of(Msg.WAIT_FOR_OPPONENT));
-            }
+            message = Optional.of(Phrase.of(Msg.WAIT_FOR_OPPONENT));
             return;
         }
         var meaning = BoardInput.click(session.snapshot(), MatchSession.HUMAN, legal, selected, target);
-        if (meaning instanceof ClickMeaning.Nothing && target instanceof Target.OnCard(int key) && inspect(key)) {
-            return;
-        }
         switch (meaning) {
             case ClickMeaning.Submit(var action) -> submit(action);
             case ClickMeaning.Select(int key) -> {

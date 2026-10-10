@@ -127,13 +127,13 @@
   flex-shrink: 0;
 }
 
-/* Why the last click did nothing (ADR 0125): large, red, centred at the bottom over the hand, just
-   above the hint's line, on a dark plate that keeps it readable over the cards. There is no command
-   panel. */
+/* Why the last click did nothing (ADR 0125): large, red, centred at the bottom over the hand, on a
+   dark plate that keeps it readable over the cards. There is no command panel, and no hint line
+   since ADR 0161. */
 #match-message {
   position: absolute;
   left: 0;
-  bottom: 44px;
+  bottom: 24px;
   width: 100%;
   justify-content: center;
 }
@@ -398,15 +398,6 @@
   margin-top: 8px;
   font-style: italic;
   color: #A8A096;
-}
-
-.match-hint {
-  color: #A8A096;
-}
-
-#match-hint {
-  left: 16px;
-  bottom: 14px;
 }
 
 /* The special being placed (ADR 0154): its face and text at the left, over the log while it is

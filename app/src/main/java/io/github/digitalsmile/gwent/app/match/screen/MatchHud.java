@@ -33,7 +33,6 @@ import java.util.Optional;
 public final class MatchHud {
 
     public static final String INFO = "match-info";
-    public static final String HINT = "match-hint";
     public static final String LOG = "match-log";
     public static final String MESSAGE = "match-message";
     public static final String RESULT = "match-result";
@@ -71,8 +70,6 @@ public final class MatchHud {
                 new Text(texts.get(Msg.ROUND, status.round()), Attributes.NONE.classes("match-title")),
                 new Text(status.prompt(), Attributes.NONE.classes("match-prompt"))),
                 Attributes.NONE.id(INFO).classes("match-text", "match-plate")));
-        // The hint on a line of its own at the bottom left, out of the prompt's way.
-        widgets.add(new Text(texts.get(Msg.INSPECT_HINT), Attributes.NONE.id(HINT).classes("match-text", "match-hint")));
         widgets.add(new Column(status.log().stream().<Widget>map(Text::new).toList(),
                 Attributes.NONE.id(LOG).classes("match-text", "match-plate")));
         // The hovered card is told by the card itself: its name above it, its ability below (ADR 0123,

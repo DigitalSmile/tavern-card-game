@@ -8,8 +8,6 @@ import io.github.digitalsmile.gwent.app.match.view.PileView;
 import io.github.digitalsmile.gwent.app.match.view.Scoreboard;
 import io.github.digitalsmile.gwent.app.match.view.TableSide;
 import io.github.digitalsmile.gwent.app.match.view.SideBoard;
-import io.github.digitalsmile.gwent.app.match.view.Tally;
-import io.github.digitalsmile.gwent.render.board.Lane;
 import io.github.digitalsmile.gwent.render.token.ColorTokens;
 import org.junit.jupiter.api.Test;
 
@@ -26,15 +24,12 @@ class SignLayoutTest {
     private static final double WIDTH = 1920;
     private static final double HEIGHT = 1080;
 
-    private static final Tally TALLY = new Tally(
-            Map.of(Lane.OPPONENT_RANGED, 4, Lane.OPPONENT_MELEE, 9, Lane.PLAYER_MELEE, 14, Lane.PLAYER_RANGED, 6),
-            Map.of(Lane.PLAYER_HAND, 7, Lane.OPPONENT_HAND, 8));
     private static final Scoreboard BOARD = new Scoreboard(2, Optional.of(TableSide.PLAYER),
             new SideBoard(1, false, new PileView(12, PileView.EMPTY.top()), new PileView(5, PileView.EMPTY.top())),
             new SideBoard(0, true, new PileView(10, PileView.EMPTY.top()), new PileView(0, PileView.EMPTY.top())));
 
     private static List<Sign> signs(Scoreboard board, Moment moment) {
-        return SignLayout.of(WIDTH, HEIGHT, board, TALLY, moment, INKS, "PASSED");
+        return SignLayout.of(WIDTH, HEIGHT, board, moment, INKS, "PASSED");
     }
 
     private static Label label(List<Sign> signs, String text) {
@@ -43,12 +38,12 @@ class SignLayoutTest {
     }
 
     @Test
-    void handsAreCountedAndTheScoresAreLeftToTheScene() {
+    void noHandIsCountedAndTheScoresAreLeftToTheScene() {
         var signs = signs(BOARD, Moment.QUIET);
-        assertEquals(1050, label(signs, "7/10").y(), 1e-9);
-        assertEquals(30, label(signs, "8/10").y(), 1e-9);
-        assertEquals(4, signs.size(), "the hand counts and the opponent's plaque: no totals, crowns, coin, row totals or "
-                + "pile counts, which are props");
+        assertTrue(signs.stream().noneMatch(s -> s instanceof Label l && l.text().contains("/")),
+                "no n/10 count (ADR 0161)");
+        assertEquals(2, signs.size(), "the opponent's plaque alone: no totals, crowns, coin, row totals or pile "
+                + "counts, which are props");
     }
 
     @Test
@@ -75,11 +70,11 @@ class SignLayoutTest {
     }
 
     @Test
-    void theColumnKeepsToTheRightEdgeAndScalesWithTheHeight() {
-        var signs = SignLayout.of(1280, 720, BOARD, TALLY, Moment.QUIET, INKS, "PASSED");
-        var mine = label(signs, "7/10");
-        assertEquals(1280 - 62 * 720 / 1080.0, mine.x(), 1e-9);
-        assertEquals(1050 * 720 / 1080.0, mine.y(), 1e-9);
-        assertTrue(SignLayout.of(0, 0, BOARD, TALLY, Moment.QUIET, INKS, "PASSED").isEmpty());
+    void thePlaqueScalesWithTheHeight() {
+        var signs = SignLayout.of(1280, 720, BOARD, Moment.QUIET, INKS, "PASSED");
+        var plaque = label(signs, "PASSED");
+        assertEquals(640, plaque.x(), 1e-9);
+        assertEquals(73 * 720 / 1080.0, plaque.y(), 1e-9);
+        assertTrue(SignLayout.of(0, 0, BOARD, Moment.QUIET, INKS, "PASSED").isEmpty());
     }
 }

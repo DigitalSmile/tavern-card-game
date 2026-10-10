@@ -11,12 +11,9 @@ import io.github.digitalsmile.gwent.app.i18n.Msg;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.match.overlay.Sign.Label;
 import io.github.digitalsmile.gwent.app.match.overlay.Sign.Plate;
-import io.github.digitalsmile.gwent.app.match.view.CardView;
 import io.github.digitalsmile.gwent.app.match.view.Scoreboard;
-import io.github.digitalsmile.gwent.app.match.view.Tally;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.function.Supplier;
 
@@ -25,18 +22,14 @@ import java.util.function.Supplier;
 /// (`CardLabels` in the screen package) it handles no pointer, so clicks reach the scene. The
 /// scores, crowns, coin and counts are the scene's props ([SignModel]).
 ///
-/// @param views   the cards' views shown now: the hand counts are their sum
 /// @param board   the scoreboard shown now
 /// @param moment  the announcements now
-/// @param viewer  the seat the table is seen from
 /// @param texts   the current language's texts (ADR 0048)
-public record SignPainter(Supplier<Map<Integer, CardView>> views,
-                          Supplier<Scoreboard> board, Supplier<Moment> moment, OverlayInks inks, int viewer,
+public record SignPainter(Supplier<Scoreboard> board, Supplier<Moment> moment, OverlayInks inks,
                           Supplier<Texts> texts)
         implements StyledPainter {
 
     public SignPainter {
-        Objects.requireNonNull(views, "views");
         Objects.requireNonNull(board, "board");
         Objects.requireNonNull(moment, "moment");
         Objects.requireNonNull(inks, "inks");
@@ -45,7 +38,7 @@ public record SignPainter(Supplier<Map<Integer, CardView>> views,
 
     /// The signs of a view of `width` × `height` pixels.
     public List<Sign> signs(double width, double height) {
-        return SignLayout.of(width, height, board.get(), Tally.of(views.get(), viewer), moment.get(), inks,
+        return SignLayout.of(width, height, board.get(), moment.get(), inks,
                 texts.get().get(Msg.PASSED));
     }
 

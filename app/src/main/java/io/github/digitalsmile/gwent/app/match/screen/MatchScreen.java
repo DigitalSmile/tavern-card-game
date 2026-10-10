@@ -348,8 +348,7 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
             layers.add(new Canvas(labels, null, Attributes.NONE.id(LABELS), _ -> true));
             layers.add(new Canvas(new CardTags(labels, id -> controller.lexicon().cards().strings().apply(id).abilityHtml()),
                     null, Attributes.NONE.id(TAGS), _ -> true));
-            var signs = new SignPainter(() -> views, () -> board, () -> announcements.at(seconds()),
-                    widget().signs(), MatchSession.HUMAN, this::texts);
+            var signs = new SignPainter(() -> board, () -> announcements.at(seconds()), widget().signs(), this::texts);
             layers.add(new Canvas(signs, null, Attributes.NONE.id(SIGNS), _ -> true));
             var caption = new CoinCaption(() -> scene.camera(),
                     () -> covered || busy() ? List.of() : TurnCoin.caption(status.commands(), texts()),

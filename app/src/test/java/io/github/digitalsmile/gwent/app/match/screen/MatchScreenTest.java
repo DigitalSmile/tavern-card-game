@@ -675,6 +675,27 @@ class MatchScreenTest {
     }
 
     @Test
+    void afterARightClickALeftClickStillNeverShowsACardWhole() {
+        var match = state.controller().session();
+        answerTheAi();
+        session.click(button("Done"));
+        settle();
+        answerTheAi();
+        int leader = match.snapshot().leaderInstance(MatchSession.AI);
+        var at = cardScreen(leader);
+        session.router().pointerPressed(at[0], at[1], PointerEvent.Button.SECONDARY, 1);
+        session.router().pointerReleased(at[0], at[1], PointerEvent.Button.SECONDARY, 1);
+        session.frame();
+        assertTrue(session.byId(InspectView.SCRIM).isPresent(), "a right click shows it");
+        session.click(session.byId(InspectView.CLOSE).orElseThrow());
+        session.frame();
+        clickOnCard(leader);
+        session.frame();
+        assertTrue(session.byId(InspectView.SCRIM).isEmpty(), "a left click does not (ADR 0161)");
+        assertTrue(state.controller().inspection().isEmpty());
+    }
+
+    @Test
     void aRightClickShowsACardWholeUntilClosed() {
         answerTheAi();
         session.click(session.byId(PickView.HIDE).orElseThrow());
@@ -1017,7 +1038,8 @@ class MatchScreenTest {
         var at = region(MatchHud.MESSAGE);
         assertTrue(at.top() > HEIGHT * 0.85, "at the bottom: " + at);
         assertEquals(WIDTH / 2.0, at.left() + at.width() / 2, 2, "centred");
-        assertTrue(at.top() + at.height() <= region(MatchHud.HINT).top(), "above the hint's line");
+        assertTrue(at.top() + at.height() <= HEIGHT, "inside the window");
+        assertTrue(session.byId("match-hint").isEmpty(), "no controls hint at the bottom (ADR 0161)");
         int card = match.snapshot().cards(MatchSession.HUMAN, Zone.HAND)[0];
         clickOnCard(card);
         assertEquals(OptionalInt.of(card), state.scene().selected(), "the message lets the pointer through");

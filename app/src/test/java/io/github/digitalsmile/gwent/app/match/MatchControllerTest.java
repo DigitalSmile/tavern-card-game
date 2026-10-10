@@ -135,14 +135,15 @@ class MatchControllerTest {
     }
 
     @Test
-    void aClickOnACardThatWouldDoNothingShowsItWhole() {
+    void aLeftClickOnACardThatWouldDoNothingSaysWhyAndOnlyTheRightClickShowsIt() {
         var controller = humanTurn(17);
         var state = controller.session().snapshot();
-        int mine = state.leaderInstance(MatchSession.AI);
-        controller.click(new Target.OnCard(mine));
-        var shown = controller.inspection().orElseThrow();
-        assertEquals(mine, shown.instanceId());
-        assertTrue(controller.status().message().isEmpty(), "no complaint: the card is shown");
+        int theirs = state.leaderInstance(MatchSession.AI);
+        controller.click(new Target.OnCard(theirs));
+        assertTrue(controller.inspection().isEmpty(), "a left click never shows a card whole (ADR 0161)");
+        assertTrue(controller.status().message().isPresent(), "it says why it did nothing");
+        assertTrue(controller.inspect(theirs));
+        assertEquals(theirs, controller.inspection().orElseThrow().instanceId());
         controller.closeInspection();
         assertTrue(controller.inspection().isEmpty());
         int hidden = state.cards(MatchSession.AI, Zone.HAND)[0];
