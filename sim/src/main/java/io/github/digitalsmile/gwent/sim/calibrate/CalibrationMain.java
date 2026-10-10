@@ -17,6 +17,7 @@ import io.github.digitalsmile.gwent.roster.store.RosterFiles;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
 import io.github.digitalsmile.gwent.sim.calibrate.progress.ConsoleProgress;
 import io.github.digitalsmile.gwent.sim.calibrate.progress.Progress;
+import io.github.digitalsmile.gwent.sim.calibrate.schedule.GameCost;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -269,7 +270,7 @@ public final class CalibrationMain {
         var entrants = new ArrayList<Contestant>();
         for (var character : characters) {
             entrants.add(new Contestant(character.id(), character.deck().id(), character.deck().deck(data.pool()),
-                    character::agent));
+                    character::agent, GameCost.of(character.budget())));
         }
         var tally = new RoundRobin(engine, entrants, progress).run(matches, seed, _ -> {
         });

@@ -13,6 +13,7 @@ import io.github.digitalsmile.gwent.roster.deck.DeckPool;
 import io.github.digitalsmile.gwent.roster.deck.Plan;
 import io.github.digitalsmile.gwent.roster.deck.PredefinedDeck;
 import io.github.digitalsmile.gwent.rules.deck.CardCatalog;
+import io.github.digitalsmile.gwent.sim.calibrate.schedule.GameCost;
 
 import java.util.List;
 import java.util.Optional;
@@ -42,6 +43,6 @@ public final class NeutralProfile {
     public Contestant on(PredefinedDeck deck, Budget budget, String id) {
         var persona = new Persona(Values.NEUTRAL, Set.of(), List.of(), deck.prior(), Optional.of(budget), belief, classes,
                 deck.plan().map(Plan::roundPlan).orElse(RoundPlan.EVEN), Conduct.PLAIN);
-        return new Contestant(id, deck.id(), deck.deck(catalog), persona::agent);
+        return new Contestant(id, deck.id(), deck.deck(catalog), persona::agent, GameCost.of(budget));
     }
 }

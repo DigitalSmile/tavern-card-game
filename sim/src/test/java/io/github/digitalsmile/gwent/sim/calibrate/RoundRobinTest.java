@@ -6,6 +6,7 @@ import io.github.digitalsmile.gwent.rules.engine.Engine;
 import io.github.digitalsmile.gwent.rules.fixture.TestCards;
 import io.github.digitalsmile.gwent.sim.calibrate.progress.BrokenGame;
 import io.github.digitalsmile.gwent.sim.calibrate.progress.Progress;
+import io.github.digitalsmile.gwent.sim.calibrate.schedule.GameScheduler;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -52,6 +53,24 @@ class RoundRobinTest {
             assertArrayEquals(a.points()[i], b.points()[i]);
         }
         assertThrows(IllegalArgumentException.class, () -> new RoundRobin(engine, entrants().subList(0, 1)));
+    }
+
+    @Test
+    void theThreadsAndTheCostsDoNotChangeTheTally() {
+        var one = new RoundRobin(engine, entrants(), Progress.NONE, new GameScheduler(1)).run(4, 11, _ -> {
+        });
+        var dear = List.of(new Contestant("random", "d0", TestCards.standardDeck0(), (match, seed) -> new RandomAgent(seed), 1),
+                new Contestant("lookahead", "d1", TestCards.standardDeck1(), LookaheadAgent::new, 50),
+                new Contestant("random-2", "d0", TestCards.standardDeck0(), (match, seed) -> new RandomAgent(seed), 7));
+        var many = new RoundRobin(engine, dear, Progress.NONE, new GameScheduler(5)).run(4, 11, _ -> {
+        });
+        for (int i = 0; i < 3; i++) {
+            assertArrayEquals(one.points()[i], many.points()[i]);
+            assertArrayEquals(one.games()[i], many.games()[i]);
+            assertEquals(one.cards().get(i).keySet(), many.cards().get(i).keySet());
+        }
+        assertThrows(IllegalArgumentException.class, () -> new Contestant("free", "d0", TestCards.standardDeck0(),
+                (match, seed) -> new RandomAgent(seed), 0));
     }
 
     @Test

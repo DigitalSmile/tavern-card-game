@@ -6,6 +6,7 @@ import io.github.digitalsmile.gwent.roster.character.StrengthTier;
 import io.github.digitalsmile.gwent.rules.deck.CardCatalog;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
 import io.github.digitalsmile.gwent.sim.calibrate.progress.Progress;
+import io.github.digitalsmile.gwent.sim.calibrate.schedule.GameCost;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -67,7 +68,7 @@ public final class Tuner {
         for (int i = 0; i < characters.size(); i++) {
             var character = characters.get(i).withBudget(Ladder.rung(levels[i]));
             entrants.add(new Contestant(character.id(), character.deck().id(), character.deck().deck(catalog),
-                    (match, seed) -> character.agent(match, seed)));
+                    (match, seed) -> character.agent(match, seed), GameCost.of(character.budget())));
         }
         return entrants;
     }

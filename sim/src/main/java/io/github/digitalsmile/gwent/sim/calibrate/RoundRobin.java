@@ -7,6 +7,7 @@ import io.github.digitalsmile.gwent.rules.random.Pcg32;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
 import io.github.digitalsmile.gwent.sim.calibrate.progress.BrokenGame;
 import io.github.digitalsmile.gwent.sim.calibrate.progress.Progress;
+import io.github.digitalsmile.gwent.sim.calibrate.schedule.GameScheduler;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -15,12 +16,12 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.function.BiPredicate;
 import java.util.function.IntConsumer;
-import java.util.stream.IntStream;
 
 /// Every entrant against every other (game-flow 2.5, ADR 0107): `matches` games a pair, the seats
 /// alternating so each starts half of them, on a fixed set of seeds drawn from `seed`. Matches run in
-/// parallel on the engine itself (no host: nothing here is a player) and the tally is summed in match
-/// order, so a round-robin is a function of its arguments. A game that breaks (an exception, or no
+/// parallel on the engine itself (no host: nothing here is a player), one game a task and the dearest
+/// pairs first ([GameScheduler], ADR 0174), and the tally is summed in match order, so a round-robin is a
+/// function of its arguments. A game that breaks (an exception, or no
 /// result within [#MAX_ACTIONS]) is left out of the tally and told to the progress (ADR 0147).
 public final class RoundRobin {
 
@@ -30,6 +31,7 @@ public final class RoundRobin {
     private final Engine engine;
     private final List<Contestant> entrants;
     private final Progress progress;
+    private final GameScheduler scheduler;
 
     public RoundRobin(Engine engine, List<Contestant> entrants) {
         this(engine, entrants, Progress.NONE);
@@ -37,6 +39,12 @@ public final class RoundRobin {
 
     /// A round-robin of `entrants` that tells `progress` how far each run has got.
     public RoundRobin(Engine engine, List<Contestant> entrants, Progress progress) {
+        this(engine, entrants, progress, GameScheduler.standard());
+    }
+
+    /// A round-robin of `entrants` whose games `scheduler` runs.
+    public RoundRobin(Engine engine, List<Contestant> entrants, Progress progress, GameScheduler scheduler) {
+        this.scheduler = Objects.requireNonNull(scheduler, "scheduler");
         this.engine = Objects.requireNonNull(engine, "engine");
         this.progress = Objects.requireNonNull(progress, "progress");
         this.entrants = List.copyOf(entrants);
@@ -73,7 +81,12 @@ public final class RoundRobin {
         for (int k = 0; k < matches; k++) {
             drawn[k] = seeds.nextLong();
         }
-        var games = IntStream.range(0, total).parallel().mapToObj(index -> {
+        double[] costs = new double[total];
+        for (int index = 0; index < total; index++) {
+            var pair = pairs.get(index / matches);
+            costs[index] = entrants.get(pair[0]).cost() + entrants.get(pair[1]).cost();
+        }
+        var games = scheduler.run(costs, index -> {
             var pair = pairs.get(index / matches);
             int k = index % matches;
             boolean swap = k % 2 == 1;
@@ -81,7 +94,7 @@ public final class RoundRobin {
             progress.accept(index);
             this.progress.played();
             return game;
-        }).toList();
+        });
         var tally = Tally.empty(entrants.stream().map(Contestant::id).toList());
         int failures = 0;
         for (var game : games) {
