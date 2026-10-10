@@ -336,7 +336,8 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
                     () -> rowHovered, widget().inks().target());
             layers.add(new Canvas(rows, null, Attributes.NONE.id(ROWS), _ -> true));
             layers.add(new Canvas(labels, null, Attributes.NONE.id(LABELS), _ -> true));
-            layers.add(new Canvas(new CardTags(labels), null, Attributes.NONE.id(TAGS), _ -> true));
+            layers.add(new Canvas(new CardTags(labels, id -> controller.lexicon().cards().strings().apply(id).abilityHtml()),
+                    null, Attributes.NONE.id(TAGS), _ -> true));
             var signs = new SignPainter(() -> views, () -> board, () -> announcements.at(seconds()),
                     widget().signs(), MatchSession.HUMAN, this::texts);
             layers.add(new Canvas(signs, null, Attributes.NONE.id(SIGNS), _ -> true));

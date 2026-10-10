@@ -6,6 +6,7 @@ import dev.goldberry.paint.Path;
 import dev.goldberry.paint.StyledPainter;
 import dev.goldberry.render.model.LogicalSize;
 import dev.goldberry.text.font.Font;
+import io.github.digitalsmile.gwent.app.match.inspect.AbilityMarkup;
 import io.github.digitalsmile.gwent.app.match.view.CardView;
 import io.github.digitalsmile.gwent.app.match.view.Marking;
 import io.github.digitalsmile.gwent.render.card.CardMesh;
@@ -87,7 +88,17 @@ public record CardLabels(Supplier<BoardScene> scene, Supplier<Map<Integer, CardV
 
     /// The hovered card's ability and the card's bounds on the screen as drawn now (fractions of the
     /// view): its box stands below them, or beside them.
-    public record AbilityTag(float left, float top, float right, float bottom, String text) {
+    ///
+    /// @param cardId its card id, for the ability's markup (ADR 0155); [#NO_CARD] without one
+    public record AbilityTag(float left, float top, float right, float bottom, String text, int cardId) {
+
+        /// No card id: the text is set without markup.
+        public static final int NO_CARD = -1;
+
+        /// A tag whose text has no markup.
+        public AbilityTag(float left, float top, float right, float bottom, String text) {
+            this(left, top, right, bottom, text, NO_CARD);
+        }
     }
 
     /// One number to draw: where (fractions of the view), what, and in which ink.
@@ -133,11 +144,18 @@ public record CardLabels(Supplier<BoardScene> scene, Supplier<Map<Integer, CardV
     /// it; else, where neither side has room, under the card and moved up over it just as far as
     /// keeps it on the screen (ADR 0124).
     static AbilityBox abilityBox(AbilityTag tag, double width, double height, AbilityBox.Measure measure) {
+        return abilityBox(tag, AbilityMarkup.plain(tag.text()), width, height, measure);
+    }
+
+    /// [#abilityBox(AbilityTag, double, double, AbilityBox.Measure)] with the ability in `parts`, its
+    /// markup's paragraphs, whose keywords are accented (ADR 0155).
+    static AbilityBox abilityBox(AbilityTag tag, List<AbilityMarkup.Part> parts, double width, double height,
+                                 AbilityBox.Measure measure) {
         double size = abilitySize(height);
         double cardLeft = tag.left() * width;
         double cardRight = tag.right() * width;
         double boxWidth = Math.min(width - 2 * ABILITY_MARGIN * height, Math.max(cardRight - cardLeft, size * ABILITY_EMS));
-        var box = AbilityBox.set(tag.text(), 0, 0, boxWidth, size, measure);
+        var box = AbilityBox.set(parts, 0, 0, boxWidth, size, measure);
         double gap = ABILITY_GAP * height;
         double margin = ABILITY_MARGIN * height;
         double limit = height - margin;
@@ -189,7 +207,8 @@ public record CardLabels(Supplier<BoardScene> scene, Supplier<Map<Integer, CardV
             top = Math.min(top, anchor.get().fy());
             bottom = Math.max(bottom, anchor.get().fy());
         }
-        return Optional.of(new AbilityTag(left, top, right, bottom, view.card().orElseThrow().ability().strip()));
+        var card = view.card().orElseThrow();
+        return Optional.of(new AbilityTag(left, top, right, bottom, card.ability().strip(), card.def().id()));
     }
 
     /// The labels for a view of `aspect`: power for every visible unit, armor above zero, charges

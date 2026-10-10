@@ -1,5 +1,6 @@
 package io.github.digitalsmile.gwent.app.match.screen;
 
+import io.github.digitalsmile.gwent.app.match.inspect.AbilityMarkup;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -31,12 +32,31 @@ class AbilityBoxTest {
         assertEquals(box.lines().size() * 20 * AbilityBox.LEADING + 2 * box.pad(), box.height(), 1e-9);
         assertTrue(box.lines().size() > 1);
         for (var line : box.lines()) {
-            assertTrue(HALF.width(line, 20) <= 320 - 2 * box.pad() + 1e-9, line);
+            assertTrue(HALF.width(line.text(), 20) <= 320 - 2 * box.pad() + 1e-9, line.text());
         }
         var moved = box.at(40, 60);
         assertEquals(40, moved.left(), 1e-9);
         assertEquals(60, moved.top(), 1e-9);
         assertEquals(box.lines(), moved.lines());
+    }
+
+    @Test
+    void keywordsFromTheMarkupAndNumbersAreAccentedWithinTheirWords() {
+        var parts = AbilityMarkup.parse("<span class=\"keyword deploy\">Deploy</span>: Boost self by 12."
+                + "\n<span class=\"keyword order\">Order</span>: Damage an enemy unit by 3.");
+        var lines = AbilityBox.wrap(parts, 1000, 10, HALF);
+        assertEquals(List.of("Deploy: Boost self by 12.", "Order: Damage an enemy unit by 3."),
+                lines.stream().map(AbilityBox.Line::text).toList(), "a paragraph a line");
+        assertEquals(List.of(new AbilityBox.Run("Deploy", AbilityBox.Accent.KEYWORD),
+                new AbilityBox.Run(": Boost self by ", AbilityBox.Accent.PLAIN),
+                new AbilityBox.Run("12", AbilityBox.Accent.NUMBER),
+                new AbilityBox.Run(".", AbilityBox.Accent.PLAIN)), lines.getFirst().runs());
+        var narrow = AbilityBox.wrap(parts, 14 * 5, 10, HALF);
+        assertEquals("Deploy: Boost", narrow.getFirst().text(), "the colon stays with its keyword");
+        assertEquals(AbilityBox.Accent.KEYWORD, narrow.getFirst().runs().getFirst().accent());
+        var plain = AbilityBox.wrap(AbilityMarkup.plain("Deploy: Boost self by 2."), 1000, 10, HALF);
+        assertTrue(plain.getFirst().runs().stream().noneMatch(run -> run.accent() == AbilityBox.Accent.KEYWORD),
+                "without markup no keyword");
     }
 
     @Test

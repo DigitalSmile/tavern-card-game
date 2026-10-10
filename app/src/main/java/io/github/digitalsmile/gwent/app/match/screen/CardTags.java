@@ -7,17 +7,49 @@ import dev.goldberry.paint.StyledPainter;
 import dev.goldberry.render.model.LogicalSize;
 import dev.goldberry.text.font.Font;
 
+import io.github.digitalsmile.gwent.app.match.inspect.AbilityMarkup;
+
+import java.util.List;
 import java.util.Objects;
+import java.util.function.IntFunction;
 
 /// The hovered card's name in a plate just above it (ADR 0053) and its ability in a box just below
 /// it ([AbilityBox], ADR 0124), as [CardLabels] places them, on a canvas of their own so that they
-/// are drawn in the game's text face while the numbers keep Inter (ADR 0132).
+/// are drawn in the game's text face while the numbers keep Inter (ADR 0132). The ability's keywords
+/// are gold and its numbers white over the cream of its words (ADR 0155).
 ///
 /// @param labels where the tags go, and in which colours
-public record CardTags(CardLabels labels) implements StyledPainter {
+/// @param markup a card id's ability markup (the dump's `ability_html`), blank without any
+public record CardTags(CardLabels labels, IntFunction<String> markup) implements StyledPainter {
+
+    /// The ability's inks by accent: its words, its keywords, its numbers.
+    static final int WORDS = 0xFFE8DCC0;
+    static final int KEYWORDS = 0xFFF7D761;
+    static final int NUMBERS = 0xFFFFFFFF;
 
     public CardTags {
         Objects.requireNonNull(labels, "labels");
+        Objects.requireNonNull(markup, "markup");
+    }
+
+    /// Tags whose ability has no markup: no keyword is accented.
+    public CardTags(CardLabels labels) {
+        this(labels, _ -> "");
+    }
+
+    /// The ability of `tag` in parts: its markup's when the card has one, else its plain text's.
+    List<AbilityMarkup.Part> parts(CardLabels.AbilityTag tag) {
+        var html = tag.cardId() == CardLabels.AbilityTag.NO_CARD ? "" : markup.apply(tag.cardId());
+        return html == null || html.isBlank() ? AbilityMarkup.plain(tag.text()) : AbilityMarkup.parse(html);
+    }
+
+    /// The ink of `accent`.
+    static int ink(AbilityBox.Accent accent) {
+        return switch (accent) {
+            case PLAIN -> WORDS;
+            case KEYWORD -> KEYWORDS;
+            case NUMBER -> NUMBERS;
+        };
     }
 
     @Override
@@ -38,13 +70,17 @@ public record CardTags(CardLabels labels) implements StyledPainter {
             plate.draw(frame, x + pad, y + (height + plate.ascent() - plate.descent()) / 2, tag.name(), inks.power(0));
         });
         labels.abilityTag(aspect).ifPresent(tag -> {
-            var box = CardLabels.abilityBox(tag, size.width(), size.height(),
+            var box = CardLabels.abilityBox(tag, parts(tag), size.width(), size.height(),
                     (text, at) -> Font.on(style.font().face(), at).widthOf(text));
             frame.fillPath(Path.roundRect(box.left(), box.top(), box.width(), box.height(), box.pad()), inks.disc());
             var text = Font.on(style.font().face(), box.size());
             double baseline = box.top() + box.pad() + text.ascent();
             for (var line : box.lines()) {
-                text.draw(frame, box.left() + box.pad(), baseline, line, inks.power(0));
+                double x = box.left() + box.pad();
+                for (var run : line.runs()) {
+                    text.draw(frame, x, baseline, run.text(), ink(run.accent()));
+                    x += text.widthOf(run.text());
+                }
                 baseline += box.size() * AbilityBox.LEADING;
             }
         });
