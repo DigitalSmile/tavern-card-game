@@ -118,6 +118,10 @@ What it showed:
 
 Installed on 2026-10-10: the six changed Character files and `calibration.json`, into the roster's resources (the other 50 files were already the run's). `M10ExitTest.everyCharacterSitsInItsTiersBand` is enabled again and passes. A new `sim` test, `InstalledCalibrationTest.everyCharacterWasMeasuredAtTheBudgetItsFileHolds`, reads each Character's Budget from `calibration.json` and checks it against the Character's file, so a Budget changed by hand, or a run's `calibration.json` installed without its `apply`, fails the build.
 
+## After the second calibration
+
+[ADR 0171](0171-weak-characters-never-pass-at-random.md) changes the slip and blunder: neither is a pass any more. The weak Characters had given rounds away with full hands. The Ladder gains two weaker rungs. The installed Budgets were measured with the old levers, so a third calibration run is due; its numbers will replace the tables above.
+
 ## Remaining
 
 None in this slice. Slice 5 follows: the calibrated Elos in the Rating, the roll and the deck picker. Rebalancing the decks (1215–2008) stays the owner's choice, with `bench` on their machine.

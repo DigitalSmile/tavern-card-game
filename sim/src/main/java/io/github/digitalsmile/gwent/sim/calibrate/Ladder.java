@@ -13,6 +13,11 @@ import java.util.List;
 /// rungs blunder: every decision is either a random action or the one the search values least, fewer
 /// of the worst ones each rung up; then the search takes over from the random actions, a rung at a time;
 /// at the top it looks two turns ahead, then three.
+///
+/// Since ADR 0171 neither a random action nor the worst one is ever a pass: when to pass is the search's.
+/// That makes the lowest rungs stronger than they were, so two rungs below them also weaken the search
+/// itself (fewer iterations, more noise), and with it the judgement of when to pass. Their Elos are
+/// guesses until `ladder` measures them.
 public final class Ladder {
 
     /// A rung.
@@ -27,6 +32,8 @@ public final class Ladder {
 
     /// The rungs, weakest first.
     public static final List<Rung> RUNGS = List.of(
+            new Rung(new Budget(30, 3, 0.6).withBlunder(1), -1600),
+            new Rung(new Budget(100, 2, 0.6).withBlunder(1), -1530),
             new Rung(SEARCH.withBlunder(1), -1450),
             new Rung(SEARCH.withSlip(0.15).withBlunder(1), -1340),
             new Rung(SEARCH.withSlip(0.3).withBlunder(1), -1230),

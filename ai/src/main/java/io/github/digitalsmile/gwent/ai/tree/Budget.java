@@ -17,9 +17,11 @@ import java.util.Optional;
 /// @param depth      the opponent's turns a line looks past before it is valued, at least 1; [#ROUND]
 ///                   plays every line to the end of the round
 /// @param slip       the chance a decision is a random legal action its rules allow instead (ADR 0107):
-///                   the calibration's lever below what noise can reach; 0 for none
+///                   the calibration's lever below what noise can reach; 0 for none. Never a pass: when
+///                   to pass is always the search's (ADR 0171)
 /// @param blunder    the chance a decision that does not slip takes the action the search values least
-///                   (ADR 0107): weaker than a slip, for the calibration's lowest rungs; 0 for none
+///                   (ADR 0107): weaker than a slip, for the calibration's lowest rungs; 0 for none. Never
+///                   a pass either
 /// @param timeCap    the longest a decision may take, if any
 public record Budget(int iterations, double noise, double prior, int depth, double slip, double blunder,
                      Optional<Duration> timeCap) {

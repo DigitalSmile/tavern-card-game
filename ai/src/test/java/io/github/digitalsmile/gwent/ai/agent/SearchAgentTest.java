@@ -12,6 +12,8 @@ import io.github.digitalsmile.gwent.rules.action.Action.Mulligan;
 import io.github.digitalsmile.gwent.rules.action.Action.Pass;
 import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
 import io.github.digitalsmile.gwent.rules.action.Action;
+import io.github.digitalsmile.gwent.rules.random.Pcg32;
+import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.card.CardColor;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.card.CardType;
@@ -29,8 +31,10 @@ import io.github.digitalsmile.gwent.rules.state.Zone;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.function.Supplier;
 import java.util.Set;
 
 import static io.github.digitalsmile.gwent.rules.fixture.TestCards.unit;
@@ -225,8 +229,46 @@ class SearchAgentTest {
         for (int i = 0; i < 60; i++) {
             seen.add(agent.choose(state, legal));
         }
-        // then: every action the rule allows, and never the barred one
-        assertEquals(new HashSet<>(no9.apply(state, 0, legal)), seen);
+        // then: every action the rule allows but the pass (ADR 0171), and never the barred one
+        var plays = new HashSet<>(no9.apply(state, 0, legal));
+        plays.remove(new Pass());
+        assertEquals(plays, seen);
+    }
+
+    @Test
+    void whenToPassIsAlwaysTheSearchs() {
+        // given: three plays and a pass
+        var plays = List.<Action>of(new PlayCard(1, Row.MELEE, 0), new PlayCard(2, Row.MELEE, 0),
+                new PlayCard(3, Row.RANGED, 0));
+        var allowed = new ArrayList<Action>(plays);
+        allowed.add(new Pass());
+        var rng = Pcg32.seeded(5);
+        Supplier<Action> worst = () -> plays.getLast();
+        for (int i = 0; i < 40; i++) {
+            // then: the search's pass stands, whether the decision slips or blunders (ADR 0171)
+            assertEquals(new Pass(), SearchAgent.weaken(new Pass(), allowed, true, false, rng, worst));
+            assertEquals(new Pass(), SearchAgent.weaken(new Pass(), allowed, false, true, rng, worst));
+            // and a slip plays a random action, never the pass; a blunder the worst; else the search's
+            assertTrue(plays.contains(SearchAgent.weaken(plays.getFirst(), allowed, true, false, rng, worst)));
+            assertEquals(plays.getLast(), SearchAgent.weaken(plays.getFirst(), allowed, false, true, rng, worst));
+            assertEquals(plays.getFirst(), SearchAgent.weaken(plays.getFirst(), allowed, false, false, rng, worst));
+        }
+        assertEquals(new Pass(), SearchAgent.weaken(new Pass(), List.of(new Pass()), true, false, rng, worst));
+    }
+
+    @Test
+    void aWeakAgentNeverGivesARoundAwayWhileItsSearchPlaysOn() {
+        // given: early in a round, nothing played, the opponent with a hand of its own
+        var early = Given.state().hand(0, unit(1, 3), unit(2, 5), unit(3, 9)).hand(1, unit(4, 1), unit(5, 2)).build();
+        var legal = engine.legalActions(early);
+        var slipping = SMALL.withBudget(SMALL.budget().withSlip(1));
+        var blundering = SMALL.withBudget(SMALL.budget().withBlunder(1));
+        for (long seed = 1; seed <= 20; seed++) {
+            assertFalse(new SearchAgent(engine, seed, SMALL).choose(early, legal) instanceof Pass, "the search plays on");
+            // then: neither the slipping nor the blundering agent passes
+            assertFalse(new SearchAgent(engine, seed, slipping).choose(early, legal) instanceof Pass);
+            assertFalse(new SearchAgent(engine, seed, blundering).choose(early, legal) instanceof Pass);
+        }
     }
 
     @Test

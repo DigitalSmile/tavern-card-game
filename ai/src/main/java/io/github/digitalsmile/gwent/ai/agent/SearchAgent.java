@@ -14,6 +14,7 @@ import io.github.digitalsmile.gwent.ai.tree.Conduct;
 import io.github.digitalsmile.gwent.ai.tree.Recall;
 import io.github.digitalsmile.gwent.ai.tree.TreeSearch;
 import io.github.digitalsmile.gwent.rules.action.Action;
+import io.github.digitalsmile.gwent.rules.action.Action.Pass;
 import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
 import io.github.digitalsmile.gwent.rules.action.Action.PlaySpecial;
 import io.github.digitalsmile.gwent.rules.action.Action.UseOrder;
@@ -30,9 +31,14 @@ import java.util.List;
 import java.util.Objects;
 import java.util.function.BooleanSupplier;
 import java.util.function.LongSupplier;
+import java.util.function.Supplier;
 
 /// The search (plan section 7, ADR 0103): every decision outside the mulligan is a [TreeSearch]; the
 /// mulligan keeps tier 1's [MulliganPolicy].
+///
+/// A Budget's slip and blunder weaken the play, not the judgement of when to stop (ADR 0171): every
+/// decision is searched, and when the search passes the agent passes; otherwise a slip plays a random
+/// action its rules allow and a blunder the one the search values least, neither of them a pass.
 ///
 /// The agent's own [Pcg32] seeds each search, so without a clock a seed reproduces its play. With a
 /// clock the [Budget#timeCap] holds, and the play depends on the machine's speed: the game's way. A
@@ -155,16 +161,32 @@ public final class SearchAgent implements Agent {
             return allowed.getFirst();
         }
         double slip = settings.budget().slip();
-        if (slip > 0 && rng.nextDouble() < slip) {
-            return allowed.get(rng.nextInt(allowed.size()));
-        }
+        boolean slips = slip > 0 && rng.nextDouble() < slip;
         double blunder = settings.budget().blunder();
-        boolean blunders = blunder > 0 && rng.nextDouble() < blunder;
+        boolean blunders = !slips && blunder > 0 && rng.nextDouble() < blunder;
         var kept = settings.recall() == Recall.NONE ? null : treeFor(state);
         var result = search.search(state, me, Pcg32.seeded(rng.nextLong()), clock, risk(state, me), kept);
-        var chosen = blunders ? worst(result) : result.action();
+        var chosen = weaken(result.action(), allowed, slips, blunders, rng, () -> worst(result));
         fed(state, chosen);
         return chosen;
+    }
+
+    /// The action a decision takes (ADR 0171): `searched`, the search's, when it passes or the decision
+    /// neither slips nor blunders; else a random action of `allowed` other than a pass (a slip) or
+    /// `worst`, the one the search values least (a blunder). Whether to pass is always the search's.
+    static Action weaken(Action searched, List<Action> allowed, boolean slips, boolean blunders, Pcg32 rng,
+                         Supplier<Action> worst) {
+        if (searched instanceof Pass) {
+            return searched;
+        }
+        var plays = allowed.stream().filter(action -> !(action instanceof Pass)).toList();
+        if (plays.isEmpty()) {
+            return searched;
+        }
+        if (slips) {
+            return plays.get(rng.nextInt(plays.size()));
+        }
+        return blunders ? worst.get() : searched;
     }
 
     /// The own card plays since the last that consumed: a card or an Order with the keyword `consume`.
@@ -182,9 +204,10 @@ public final class SearchAgent implements Agent {
         return state.def(id).keywords().contains(CONSUME);
     }
 
-    /// The action of `result`'s root the search valued least: a blunder.
+    /// The action of `result`'s root the search valued least, a pass left out: a blunder.
     private static Action worst(TreeSearch.Result result) {
-        return result.root().stream().min(Comparator.comparingDouble(TreeSearch.Visit::mean))
+        return result.root().stream().filter(visit -> !(visit.action() instanceof Pass))
+                .min(Comparator.comparingDouble(TreeSearch.Visit::mean))
                 .map(TreeSearch.Visit::action).orElse(result.action());
     }
 
