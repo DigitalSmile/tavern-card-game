@@ -43,6 +43,7 @@ public final class RunSession {
     private final PlayerSeries series;
     private Run run;
     private Optional<TournamentController> controller = Optional.empty();
+    private Optional<FinishedSeries> last = Optional.empty();
 
     /// A session of `run`, its Characters' Series on `executor`; a Run in a Cup starts its other Series.
     public RunSession(Run run, RunServices services, ExecutorService executor) {
@@ -168,11 +169,17 @@ public final class RunSession {
             var outcome = new SeriesOutcome(next.winner().orElseThrow(), next.wins(Side.A), next.wins(Side.B), pointsA,
                     pointsB);
             controller.orElseThrow().record(fixture, outcome);
+            last = Optional.of(new FinishedSeries(fixture, next));
             current = current.withoutSeries().withCup(controller.orElseThrow().cup());
         }
         run = run.withCurrent(current);
         save();
         return booked;
+    }
+
+    /// The player's Series that ended last in this session, if one did.
+    public synchronized Optional<FinishedSeries> lastSeries() {
+        return last;
     }
 
     /// Whether the Cup is over: every Series of it played.

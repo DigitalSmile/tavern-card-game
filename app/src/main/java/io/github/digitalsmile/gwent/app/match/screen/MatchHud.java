@@ -38,6 +38,8 @@ public final class MatchHud {
     public static final String RESULT = "match-result";
     public static final String BANNER = "match-banner";
     public static final String NEW_MATCH = "match-new";
+    /// The result's only button in a Tournament's Match (ADR 0169).
+    public static final String CONTINUE = "match-result-continue";
     /// The result's way back to the main menu (ADR 0159).
     public static final String LEAVE = "match-result-leave";
     /// The result's rounds won.
@@ -64,6 +66,15 @@ public final class MatchHud {
     /// @param leave    what the result's Main menu does, when there is a menu to go back to (ADR 0159)
     public static List<Widget> of(MatchStatus status, Texts texts, Runnable newMatch, boolean playing,
                                   boolean picking, Optional<SeatedCharacter> opponent, Optional<Runnable> leave) {
+        return of(status, texts, newMatch, playing, picking, opponent, leave, true);
+    }
+
+    /// Like [#of(MatchStatus, Texts, Runnable, boolean, boolean, Optional, Optional)]; without `again` the
+    /// result offers only Continue, which leaves: a Tournament's Match (ADR 0169), whose Series goes on
+    /// from its page.
+    public static List<Widget> of(MatchStatus status, Texts texts, Runnable newMatch, boolean playing,
+                                  boolean picking, Optional<SeatedCharacter> opponent, Optional<Runnable> leave,
+                                  boolean again) {
         var widgets = new ArrayList<Widget>();
         opponent.ifPresent(seated -> widgets.add(opponent(seated, texts)));
         widgets.add(new Column(List.of(
@@ -80,7 +91,7 @@ public final class MatchHud {
                     Attributes.NONE.id(MESSAGE))));
         }
         if (!playing) {
-            status.result().ifPresent(result -> widgets.add(result(result, texts, newMatch, leave)));
+            status.result().ifPresent(result -> widgets.add(result(result, texts, newMatch, leave, again)));
         }
         return widgets;
     }
@@ -112,6 +123,11 @@ public final class MatchHud {
     /// table with the winner's in gold, the rounds won large, what the match booked, and two ways on:
     /// play again, or back to the main menu when there is one.
     static Widget result(MatchResult result, Texts texts, Runnable newMatch, Optional<Runnable> leave) {
+        return result(result, texts, newMatch, leave, true);
+    }
+
+    /// The result screen, with Continue alone (leaving) in place of its two ways on when not `again`.
+    static Widget result(MatchResult result, Texts texts, Runnable newMatch, Optional<Runnable> leave, boolean again) {
         var lines = new ArrayList<Widget>();
         lines.add(new Text(texts.get(result.verdict().title()).toUpperCase(texts.language().locale()),
                 Attributes.NONE.classes("match-result-title")));
@@ -134,10 +150,15 @@ public final class MatchHud {
             lines.add(new Text(result.notes().get(i), Attributes.NONE.id(NOTE + "-" + i).classes("match-result-line")));
         }
         var buttons = new ArrayList<Widget>();
-        buttons.add(new Button(texts.get(Msg.RESULT_PLAY_AGAIN), newMatch)
-                .withAttributes(Attributes.NONE.id(NEW_MATCH).classes("primary")));
-        leave.ifPresent(back -> buttons.add(new Button(texts.get(Msg.MENU_LEAVE), back)
-                .withAttributes(Attributes.NONE.id(LEAVE))));
+        if (again || leave.isEmpty()) {
+            buttons.add(new Button(texts.get(Msg.RESULT_PLAY_AGAIN), newMatch)
+                    .withAttributes(Attributes.NONE.id(NEW_MATCH).classes("primary")));
+            leave.ifPresent(back -> buttons.add(new Button(texts.get(Msg.MENU_LEAVE), back)
+                    .withAttributes(Attributes.NONE.id(LEAVE))));
+        } else {
+            buttons.add(new Button(texts.get(Msg.RESULT_CONTINUE), leave.get())
+                    .withAttributes(Attributes.NONE.id(CONTINUE).classes("primary")));
+        }
         lines.add(new Row(buttons, Attributes.NONE.classes("match-result-buttons")));
         var banner = new Column(lines, Attributes.NONE.id(BANNER).classes(cloth(result.verdict())));
         return new HudPanel(List.of(banner), Attributes.NONE.id(RESULT));

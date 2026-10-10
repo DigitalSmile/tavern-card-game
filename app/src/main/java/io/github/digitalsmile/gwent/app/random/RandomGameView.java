@@ -195,7 +195,7 @@ public final class RandomGameView {
     }
 
     /// The button's words for `deck`: its name, and its strength when the calibration measured it.
-    static String deckLabel(PredefinedDeck deck, Calibration calibration, Texts texts) {
+    public static String deckLabel(PredefinedDeck deck, Calibration calibration, Texts texts) {
         var name = deck.name(texts.language().code());
         var strength = calibration.deck(deck.id());
         return strength.isPresent() ? texts.get(Msg.RANDOM_DECK, name, strength.getAsInt()) : name;

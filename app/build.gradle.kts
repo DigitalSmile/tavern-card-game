@@ -30,6 +30,7 @@ dependencies {
     implementation(project(":ai"))
     implementation(project(":host"))
     implementation(project(":roster"))
+    implementation(project(":tournament"))
     implementation(platform("dev.goldberry:goldberry-bom:$goldberryVersion"))
     // Premium cards' videos (ADR 0072): the player, and FFmpeg for this target.
     implementation("dev.goldberry:goldberry-media")

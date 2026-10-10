@@ -156,11 +156,13 @@ import java.util.function.Predicate;
 /// @param exit      quits the game (ADR 0082); the menu offers it when present
 /// @param save      keeps an unfinished match's replay (ADR 0102); the menu offers Save and exit while
 ///                  the match goes on, which then leaves it
+/// @param again     whether the result offers another match; a Tournament's offers Continue alone, which
+///                  leaves for its Series (ADR 0169)
 public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner ai, LabelInks inks, OverlayInks signs,
                           MotionTokens motion, SettingsStore settings, Function<Language, CardNames> cardNames,
                           CardFaces faces, Quality quality, PremiumCards premium, BoardArtProvider boards,
                           BoardPlates plates, Optional<Runnable> leave, Optional<Runnable> exit,
-                          Optional<Consumer<Replay>> save)
+                          Optional<Consumer<Replay>> save, boolean again)
         implements Widget.Stateful {
 
     public static final String ROOT = "match";
@@ -196,6 +198,16 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
         Objects.requireNonNull(leave, "leave");
         Objects.requireNonNull(exit, "exit");
         Objects.requireNonNull(save, "save");
+    }
+
+    /// A screen whose result offers another match.
+    public MatchScreen(Function<Settings, MatchController> newMatch, AiRunner ai, LabelInks inks, OverlayInks signs,
+                       MotionTokens motion, SettingsStore settings, Function<Language, CardNames> cardNames,
+                       CardFaces faces, Quality quality, PremiumCards premium, BoardArtProvider boards,
+                       BoardPlates plates, Optional<Runnable> leave, Optional<Runnable> exit,
+                       Optional<Consumer<Replay>> save) {
+        this(newMatch, ai, inks, signs, motion, settings, cardNames, faces, quality, premium, boards, plates, leave, exit,
+                save, true);
     }
 
     /// A screen whose plates are drawn from colours.
@@ -373,7 +385,7 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
                     () -> coinHovered, CoinCaption.Inks.DEFAULT, widget().plates().caption());
             layers.add(new Canvas(caption, null, Attributes.NONE.id(COIN), _ -> true));
             layers.addAll(MatchHud.of(status, texts(), this::restart, busy(), pickUp && !pickHidden,
-                    controller.opponent(), widget().leave()));
+                    controller.opponent(), widget().leave(), widget().again()));
             // Its line beside its avatar, unless a panel covers the board (ADR 0158).
             if (!covered && controller.opponent().isPresent()) {
                 spoken.filter(line -> line.shownAt(seconds())).ifPresent(line -> layers.add(MatchHud.speech(line.text())));
@@ -654,7 +666,11 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
         /// or Skip, whichever is offered (ADR 0125).
         private boolean confirm() {
             if (!busy() && status.result().isPresent()) {
-                restart();
+                if (widget().again() || widget().leave().isEmpty()) {
+                    restart();
+                } else {
+                    widget().leave().get().run();
+                }
                 return true;
             }
             return submitCommand(TurnCoin::clicks);

@@ -78,6 +78,10 @@ class RunSessionTest {
             assertTrue(host.over());
             session.played(plan, host.replay(), Difficulty.NORMAL);
             played++;
+            var last = session.lastSeries();
+            if (last.isPresent() && last.get().series().matches().size() == series.matches().size() + 1) {
+                assertTrue(last.get().series().over(), "the Series that ended last, as it ended");
+            }
         }
     }
 

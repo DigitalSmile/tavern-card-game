@@ -22,6 +22,7 @@ import io.github.digitalsmile.gwent.profile.store.Loaded.Unreadable;
 import io.github.digitalsmile.gwent.profile.store.ProfileStore;
 import io.github.digitalsmile.gwent.profile.store.ProfileStoreException;
 import io.github.digitalsmile.gwent.roster.character.CharacterProfile;
+import io.github.digitalsmile.gwent.roster.calibration.Calibration;
 import io.github.digitalsmile.gwent.roster.character.Roster;
 import io.github.digitalsmile.gwent.roster.deck.DeckPool;
 import io.github.digitalsmile.gwent.roster.deck.PredefinedDeck;
@@ -29,6 +30,11 @@ import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.deck.Deck;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
+import io.github.digitalsmile.gwent.tournament.run.Run;
+import io.github.digitalsmile.gwent.tournament.run.RunServices;
+import io.github.digitalsmile.gwent.tournament.run.RunSession;
+import io.github.digitalsmile.gwent.tournament.run.store.RunStore;
+import io.github.digitalsmile.gwent.tournament.run.store.RunStoreException;
 import io.github.digitalsmile.gwent.rules.replay.ReplayRunner;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
 import org.slf4j.Logger;
@@ -39,6 +45,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.concurrent.ExecutorService;
 import java.util.function.UnaryOperator;
 import java.util.random.RandomGenerator;
 
@@ -54,6 +61,10 @@ public final class FlowController {
     private final ProfileStore store;
     private final CardPool pool;
     private final RuleSet rules;
+    /// The Tournament Run's file (ADR 0169), and the background Characters' effort: 1 in the game.
+    private RunStore runs = RunStore.inMemory();
+    private double effort = 1;
+    private Optional<String> runProblem = Optional.empty();
     private Optional<Profile> profile = Optional.empty();
     private Optional<String> problem = Optional.empty();
     private Optional<String> broken = Optional.empty();
@@ -62,6 +73,44 @@ public final class FlowController {
         this.store = Objects.requireNonNull(store, "store");
         this.pool = Objects.requireNonNull(pool, "pool");
         this.rules = Objects.requireNonNull(rules, "rules");
+    }
+
+    /// This flow keeping its Tournament Run in `value`, the background Characters thinking at `factor`
+    /// times their iterations (tests play them faster).
+    public FlowController withRuns(RunStore value, double factor) {
+        runs = Objects.requireNonNull(value, "value");
+        effort = factor;
+        return this;
+    }
+
+    /// The Tournament Run under way, if there is one; none, and why in [#runProblem], when its file
+    /// cannot be read.
+    public Optional<Run> run() {
+        try {
+            runProblem = Optional.empty();
+            return runs.load();
+        } catch (RunStoreException e) {
+            LOG.warn("{}", e.getMessage());
+            runProblem = Optional.of(e.getMessage());
+            return Optional.empty();
+        }
+    }
+
+    /// Why the Run's file could not be read, if it could not.
+    public Optional<String> runProblem() {
+        return runProblem;
+    }
+
+    /// Gives the Run under way up: its file is deleted, nothing of it is booked on the ladders.
+    public void giveUpRun() {
+        runs.delete();
+    }
+
+    /// A session of `run`, its Cup's other Series on `executor` (ADR 0168).
+    public RunSession session(Run run, ExecutorService executor) {
+        var services = new RunServices(new Engine(ScriptRegistry.standard(), pool), Roster.standard(),
+                DeckPool.standard(), Calibration.standard(), effort, store, runs);
+        return new RunSession(run, services, executor);
     }
 
     /// Reads the profile and says where the game opens: the main menu, or the unreadable profile's

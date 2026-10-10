@@ -27,6 +27,7 @@ import io.github.digitalsmile.gwent.app.flow.MatchDecks;
 import io.github.digitalsmile.gwent.app.i18n.CardNames;
 import io.github.digitalsmile.gwent.app.i18n.Language;
 import io.github.digitalsmile.gwent.app.i18n.Lexicon;
+import io.github.digitalsmile.gwent.app.i18n.Msg;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.lab.LabEntries;
 import io.github.digitalsmile.gwent.app.lab.LabScreen;
@@ -52,6 +53,7 @@ import io.github.digitalsmile.gwent.app.random.ClassicBooking;
 import io.github.digitalsmile.gwent.app.random.RandomGamePlay;
 import io.github.digitalsmile.gwent.app.random.RandomGameRun;
 import io.github.digitalsmile.gwent.app.random.RandomGameStart;
+import io.github.digitalsmile.gwent.app.tournament.TournamentMatch;
 import io.github.digitalsmile.gwent.app.settings.DisplayMode;
 import io.github.digitalsmile.gwent.app.settings.PreferencesStore;
 import io.github.digitalsmile.gwent.app.settings.RecordSettingsStore;
@@ -80,6 +82,9 @@ import io.github.digitalsmile.gwent.render.token.ColorTokens;
 import io.github.digitalsmile.gwent.roster.character.Roster;
 import io.github.digitalsmile.gwent.roster.deck.DeckPool;
 import io.github.digitalsmile.gwent.roster.dossier.MatchReader;
+import io.github.digitalsmile.gwent.tournament.run.store.FileRunStore;
+import io.github.digitalsmile.gwent.tournament.run.store.RunCodec;
+import io.github.digitalsmile.gwent.tournament.run.store.RunStoreException;
 import io.github.digitalsmile.gwent.rules.action.Action;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
 import io.github.digitalsmile.gwent.rules.replay.Replay;
@@ -356,8 +361,10 @@ public final class GwentApp implements Application {
         var inks = LabelInks.of(ColorTokens.bundled());
         var loader = backdrops();
         var backdrop = backdrop(loader);
-        Supplier<Widget> home = () -> new FlowScreen(() -> new FlowController(profiles, data.pool(), RuleSet.STANDARD),
-                settings(), this::cardNames, start -> matchScreen(start, faces), faces,
+        // The Tournament's Run in its own file beside the profile (ADR 0168, ADR 0169).
+        var runs = FileRunStore.beside(profiles.file(), new RunCodec(Roster.standard(), DeckPool.standard()));
+        Supplier<Widget> home = () -> new FlowScreen(() -> new FlowController(profiles, data.pool(), RuleSet.STANDARD)
+                .withRuns(runs, 1), settings(), this::cardNames, start -> matchScreen(start, faces), faces,
                 inks, this::exit, this::display, backdrop, avatars());
         var stored = settings().load();
         // Everything the menu and its first match show, read before the menu (ADR 0092, ADR 0134): the
@@ -444,6 +451,11 @@ public final class GwentApp implements Application {
     /// play's.
     private MatchScreen matchScreen(FlowScreen.MatchStart start, CardFaces faces) {
         var leave = Optional.of(start.leave());
+        if (start.tournament().isPresent()) {
+            var match = start.tournament().get();
+            return matchScreen(tournamentMatch(match), faces, leave, Optional.of(replay -> match.session()
+                    .progress(match.plan(), replay)), false);
+        }
         if (start.random().isPresent()) {
             var play = randomGame(start.random().get());
             return matchScreen(play.matches(), faces, leave, Optional.of(play.save()));
@@ -453,10 +465,40 @@ public final class GwentApp implements Application {
 
     private MatchScreen matchScreen(Function<Settings, MatchController> newMatch, CardFaces faces,
                                     Optional<Runnable> leave, Optional<Consumer<Replay>> save) {
+        return matchScreen(newMatch, faces, leave, save, true);
+    }
+
+    private MatchScreen matchScreen(Function<Settings, MatchController> newMatch, CardFaces faces,
+                                    Optional<Runnable> leave, Optional<Consumer<Replay>> save, boolean again) {
         var tokens = ColorTokens.bundled();
         return new MatchScreen(newMatch, AiRunner.background(options.aiPace()), LabelInks.of(tokens),
                 OverlayInks.of(tokens), MotionTokens.bundled().withSpeed(options.speed(settings().load())), settings(),
-                this::cardNames, faces, quality(), videos, boards(), plates(), leave, Optional.of(this::exit), save);
+                this::cardNames, faces, quality(), videos, boards(), plates(), leave, Optional.of(this::exit), save, again);
+    }
+
+    /// The player's Tournament Match (ADR 0169): the plan's seed and decks, from where a saved Run left it,
+    /// against the Character knowing its Dossier; its end books it into the Run and says what it booked.
+    Function<Settings, MatchController> tournamentMatch(TournamentMatch match) {
+        var pool = data.pool();
+        var plan = match.plan();
+        var session = match.session();
+        return settings -> {
+            var code = settings.language().code();
+            var decks = new MatchDecks(plan.playerDeck().deck(pool), plan.playerDeck().name(code),
+                    plan.opponentDeck().deck(pool), plan.opponentDeck().name(code));
+            var known = Opponent.of(plan.opponent(), session.record().dossier(plan.opponent().id()));
+            var actions = plan.resume().map(saved -> saved.replay().actions()).orElse(List.of());
+            return newMatch(settings, decks, OptionalLong.of(plan.seed()), known, actions).onEnd(replay -> {
+                var texts = Texts.of(settings.language());
+                try {
+                    return TournamentMatch.lines(session.played(plan, replay, settings.difficulty()), plan.opponent(),
+                            texts);
+                } catch (ProfileStoreException | RunStoreException e) {
+                    LOG.warn("cannot book the Tournament's match: {}", e.getMessage());
+                    return List.of(texts.get(Msg.RESULT_NOT_KEPT));
+                }
+            });
+        };
     }
 
     @Override

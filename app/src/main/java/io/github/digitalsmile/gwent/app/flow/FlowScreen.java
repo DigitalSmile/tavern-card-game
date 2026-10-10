@@ -4,6 +4,7 @@ import dev.goldberry.image.Image;
 import dev.goldberry.gpu.view.Canvas3dRenderer;
 import dev.goldberry.widget.BuildContext;
 import dev.goldberry.widget.State;
+import dev.goldberry.render.event.EventLoop;
 import dev.goldberry.widget.Widget;
 import dev.goldberry.widget.attr.Attributes;
 import dev.goldberry.widgets.controls.button.Button;
@@ -42,6 +43,13 @@ import io.github.digitalsmile.gwent.app.settings.DisplayMode;
 import io.github.digitalsmile.gwent.app.settings.Settings;
 import io.github.digitalsmile.gwent.app.settings.SettingsStore;
 import io.github.digitalsmile.gwent.app.settings.SettingsView;
+import io.github.digitalsmile.gwent.app.tournament.TournamentMatch;
+import io.github.digitalsmile.gwent.app.tournament.CupResultView;
+import io.github.digitalsmile.gwent.app.tournament.RunHubView;
+import io.github.digitalsmile.gwent.app.tournament.RunPlay;
+import io.github.digitalsmile.gwent.app.tournament.SeriesView;
+import io.github.digitalsmile.gwent.app.tournament.TournamentSetup;
+import io.github.digitalsmile.gwent.app.tournament.TournamentSetupView;
 import io.github.digitalsmile.gwent.profile.record.Mode;
 import io.github.digitalsmile.gwent.profile.store.ProfileStoreException;
 import io.github.digitalsmile.gwent.roster.calibration.Calibration;
@@ -50,8 +58,13 @@ import io.github.digitalsmile.gwent.roster.character.Roster;
 import io.github.digitalsmile.gwent.roster.deck.DeckPool;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.card.Faction;
+import io.github.digitalsmile.gwent.tournament.bracket.Fixture;
+import io.github.digitalsmile.gwent.tournament.run.FinishedCup;
+import io.github.digitalsmile.gwent.tournament.run.MatchPlan;
+import io.github.digitalsmile.gwent.tournament.run.Run;
 
 import java.time.ZoneId;
+import java.time.Duration;
 import java.time.format.DateTimeFormatter;
 import java.time.format.FormatStyle;
 import java.util.ArrayList;
@@ -182,15 +195,23 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
     /// @param opponent the AI or the Character free play chose (ADR 0078, ADR 0099); the game's own
     ///                 otherwise
     /// @param seed     the first match's seed free play chose; a new one otherwise
-    /// @param random   the Classic Random game it begins, which books its matches (ADR 0101)
+    /// @param random     the Classic Random game it begins, which books its matches (ADR 0101)
+    /// @param tournament the Tournament Match it is, which its Run books (ADR 0169)
     public record MatchStart(MatchDecks decks, Runnable leave, Optional<Opponent> opponent, OptionalLong seed,
-                             Optional<RandomGameStart> random) {
+                             Optional<RandomGameStart> random, Optional<TournamentMatch> tournament) {
         public MatchStart {
             Objects.requireNonNull(decks, "decks");
             Objects.requireNonNull(leave, "leave");
             Objects.requireNonNull(opponent, "opponent");
             Objects.requireNonNull(seed, "seed");
             Objects.requireNonNull(random, "random");
+            Objects.requireNonNull(tournament, "tournament");
+        }
+
+        /// A match that is no Tournament's.
+        public MatchStart(MatchDecks decks, Runnable leave, Optional<Opponent> opponent, OptionalLong seed,
+                          Optional<RandomGameStart> random) {
+            this(decks, leave, opponent, seed, random, Optional.empty());
         }
 
         /// A match that books nothing: free play's.
@@ -274,6 +295,13 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
         private String seed = "";
         /// This screen's answer to the keys while it is mounted (ADR 0087).
         private Optional<KeyBindings.Binding> keys = Optional.empty();
+        /// The Tournament (ADR 0169): the next Cup's setup, the Run open with its background threads, the
+        /// hub's look again while the other Series play, the Series a page shows, and the Cup just finished.
+        private Optional<TournamentSetup> setup = Optional.empty();
+        private Optional<RunPlay> runPlay = Optional.empty();
+        private Optional<EventLoop.Timer> poll = Optional.empty();
+        private Optional<Fixture> shownSeries = Optional.empty();
+        private Optional<FinishedCup> shownCup = Optional.empty();
 
         @Override
         protected void initState() {
@@ -286,6 +314,8 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
         @Override
         protected void dispose() {
             keys.ifPresent(KeyBindings.Binding::close);
+            poll.ifPresent(EventLoop.Timer::cancel);
+            runPlay.ifPresent(RunPlay::close);
         }
 
         /// What a key does in the menus (ADR 0087): Esc goes back. A match on answers its keys first.
@@ -317,6 +347,10 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
                 case Flow.NewGame _ -> newGame();
                 case Flow.FreePlay _ -> freePlay();
                 case Flow.RandomGame _ -> randomGame();
+                case Flow.Tournament _ -> tournament();
+                case Flow.RunHub _ -> hub();
+                case Flow.RunSeries _ -> seriesPage();
+                case Flow.CupResult _ -> cupResult();
                 case Flow.NewDeck _ -> newDeck();
                 case Flow.Load _ -> load();
                 case Flow.Settings _ -> settingsPage();
@@ -328,7 +362,8 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
             // their two sides (ADR 0137); the main menu and New game are lists of words, without
             // buttons (ADR 0133).
             var panel = new Column(lines, switch (page) {
-                case Flow.Settings _ -> Attributes.NONE.id(PANEL).classes("home-panel-wide");
+                case Flow.Settings _, Flow.Tournament _, Flow.RunHub _, Flow.RunSeries _, Flow.CupResult _ ->
+                        Attributes.NONE.id(PANEL).classes("home-panel-wide");
                 case Flow.FreePlay _, Flow.RandomGame _ -> Attributes.NONE.id(PANEL).classes(VERSUS_PANEL);
                 case Flow.Main _, Flow.NewGame _, Flow.Playing _, Flow.Building _ ->
                         Attributes.NONE.id(PANEL).classes(MENU);
@@ -406,7 +441,8 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
             lines.add(title(Msg.HOME_NEW_GAME));
             lines.add(kind(Msg.NEW_GAME_RANDOM, Msg.NEW_GAME_RANDOM_TEXT, RANDOM_GAME,
                     Optional.of(() -> go(new Flow.RandomGame()))));
-            lines.add(kind(Msg.NEW_GAME_TOURNAMENT, Msg.NEW_GAME_TOURNAMENT_TEXT, TOURNAMENT, Optional.empty()));
+            lines.add(kind(Msg.NEW_GAME_TOURNAMENT, Msg.NEW_GAME_TOURNAMENT_TEXT, TOURNAMENT,
+                    Optional.of(() -> go(new Flow.Tournament()))));
             lines.add(kind(Msg.NEW_GAME_MULTIPLAYER, Msg.NEW_GAME_MULTIPLAYER_TEXT, MULTIPLAYER, Optional.empty()));
             lines.add(kind(Msg.HOME_FREE_PLAY, Msg.NEW_GAME_FREE_PLAY_TEXT, FREE_PLAY,
                     Optional.of(() -> go(new Flow.FreePlay()))));
@@ -556,6 +592,161 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
                 flow.reload();
                 random.ifPresent(RandomGameSetup::reroll);
             });
+        }
+
+        /// New game → Tournament (ADR 0169): a Run under way to continue or give up, else the setup of a new
+        /// Run's first Cup or of the open Run's next one.
+        private List<Widget> tournament() {
+            if (runPlay.isEmpty()) {
+                var under = flow.run();
+                if (under.isPresent()) {
+                    var run = under.get();
+                    var lines = new ArrayList<>(TournamentSetupView.underWay(run, texts(),
+                            () -> setState(() -> resumeRun(run)), () -> setState(flow::giveUpRun)));
+                    lines.add(backButton());
+                    return lines;
+                }
+            }
+            var chosen = setup.orElseGet(() -> {
+                long seed = runPlay.map(open -> open.session().run().seed()).orElseGet(() -> RandomGenerator
+                        .getDefault().nextLong() & Long.MAX_VALUE);
+                var made = new TournamentSetup(DeckPool.standard(), seed);
+                setup = Optional.of(made);
+                return made;
+            });
+            int cup = runPlay.map(open -> open.session().run().finished().size() + 1).orElse(1);
+            var actions = new TournamentSetupView.Actions(
+                    preset -> setState(() -> chosen.choose(preset)),
+                    (place, faction) -> setState(() -> chosen.faction(place, faction)),
+                    (place, deck) -> setState(() -> chosen.deck(place, deck)),
+                    () -> setState(() -> enterCup(chosen)));
+            var lines = new ArrayList<>(TournamentSetupView.of(chosen, cup, DeckPool.standard(), Calibration.standard(),
+                    texts(), this::faction, actions));
+            flow.runProblem().ifPresent(problem -> lines.add(new Text(problem, Attributes.NONE.classes("home-warning"))));
+            lines.add(backButton());
+            return lines;
+        }
+
+        /// Opens a Run (a new one first) and enters its next Cup of `chosen`.
+        private void enterCup(TournamentSetup chosen) {
+            if (runPlay.isEmpty()) {
+                var executor = RunPlay.background();
+                runPlay = Optional.of(new RunPlay(flow.session(Run.classic(chosen.seed()), executor), executor));
+            }
+            runPlay.get().session().enter(chosen.rules(), chosen.lineup());
+            setup = Optional.empty();
+            page = new Flow.RunHub();
+        }
+
+        /// Takes the saved `run` up: inside its Match when it was left in one, else at the hub, or at the next
+        /// Cup's setup between Cups (game-flow 7.3).
+        private void resumeRun(Run run) {
+            var executor = RunPlay.background();
+            var open = new RunPlay(flow.session(run, executor), executor);
+            runPlay = Optional.of(open);
+            var current = run.current();
+            if (current.isEmpty()) {
+                page = new Flow.Tournament();
+            } else if (current.get().match().isPresent()) {
+                var saved = current.get().match().get();
+                startTournamentMatch(open.session().nextMatch(DeckPool.standard().find(saved.playerDeck()).orElseThrow()));
+            } else {
+                page = new Flow.RunHub();
+            }
+        }
+
+        /// The Run hub; while the other Series play, it looks again every half second.
+        private List<Widget> hub() {
+            var session = runPlay.orElseThrow().session();
+            var run = session.run();
+            var cup = run.current().orElseThrow().cup();
+            var mine = session.playerFixture();
+            if (mine.isEmpty() && !cup.over()) {
+                lookAgain();
+            }
+            return RunHubView.of(run, cup, mine, texts(), widget().avatars(), new RunHubView.Actions(
+                    () -> setState(() -> {
+                        shownSeries = mine;
+                        page = new Flow.RunSeries();
+                    }),
+                    () -> setState(this::finishCup),
+                    () -> setState(this::saveAndExit)));
+        }
+
+        private void lookAgain() {
+            if (poll.isPresent()) {
+                return;
+            }
+            context().host().ifPresent(host -> poll = Optional.of(host.after(Duration.ofMillis(500), () -> {
+                poll = Optional.empty();
+                if (isMounted() && page instanceof Flow.RunHub) {
+                    setState(() -> {
+                    });
+                }
+            })));
+        }
+
+        /// The player's Series the hub opened: as it stands, or as it ended.
+        private List<Widget> seriesPage() {
+            var session = runPlay.orElseThrow().session();
+            var fixture = shownSeries.orElseThrow();
+            var live = session.playerFixture().filter(fixture::equals).isPresent();
+            var series = live ? session.series() : session.lastSeries().filter(last -> last.fixture().equals(fixture))
+                    .orElseThrow().series();
+            return SeriesView.of(series, fixture, DeckPool.standard(), Calibration.standard(), texts(),
+                    new SeriesView.Actions(
+                            deck -> setState(() -> session.ban(deck)),
+                            deck -> setState(() -> startTournamentMatch(session.nextMatch(deck))),
+                            () -> go(new Flow.RunHub())));
+        }
+
+        /// Starts the player's Match of `plan`; leaving it goes back to its Series.
+        private void startTournamentMatch(MatchPlan plan) {
+            var code = settings.language().code();
+            var decks = new MatchDecks(flow.deck(plan.playerDeck()), plan.playerDeck().name(code),
+                    flow.deck(plan.opponentDeck()), plan.opponentDeck().name(code));
+            var session = runPlay.orElseThrow().session();
+            shownSeries = session.playerFixture();
+            from = new Flow.RunSeries();
+            page = new Flow.Playing(decks);
+            playing = Optional.of(widget().match().apply(new MatchStart(decks, this::leave, Optional.empty(),
+                    OptionalLong.of(plan.seed()), Optional.empty(), Optional.of(new TournamentMatch(plan, session)))));
+        }
+
+        private void finishCup() {
+            shownCup = Optional.of(runPlay.orElseThrow().session().finishCup());
+            page = new Flow.CupResult();
+        }
+
+        /// The Cup just finished, then the next Cup or the Run's end.
+        private List<Widget> cupResult() {
+            var session = runPlay.orElseThrow().session();
+            return CupResultView.of(shownCup.orElseThrow(), session.run(), texts(), new CupResultView.Actions(
+                    () -> go(new Flow.Tournament()),
+                    () -> setState(this::endRun)));
+        }
+
+        /// Ends the Run: its Score to the ladder, the Run closed, the main menu saying so.
+        private void endRun() {
+            var open = runPlay.orElseThrow();
+            int score = open.session().run().score();
+            open.session().end();
+            open.close();
+            runPlay = Optional.empty();
+            flow.reload();
+            note = Optional.of(texts().get(Msg.RUN_ENDED, score));
+            page = new Flow.Main();
+        }
+
+        /// Leaves the hub for the main menu: the Run is kept, its other Series stop until it is taken up.
+        private void saveAndExit() {
+            runPlay.ifPresent(open -> {
+                open.session().save();
+                open.close();
+            });
+            runPlay = Optional.empty();
+            setup = Optional.empty();
+            page = new Flow.Main();
         }
 
         /// New game → Random game (ADR 0101): the setup rolled once on the first visit.

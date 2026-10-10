@@ -209,9 +209,8 @@ class FlowScreenTest {
     void newGameShowsWhatIsToComeAndOpensFreePlay() {
         open(ProfileStore.inMemory());
         click(FlowScreen.NEW_GAME);
-        for (var id : List.of(FlowScreen.TOURNAMENT, FlowScreen.MULTIPLAYER)) {
-            assertTrue(disabled(id), id + " is not there yet");
-        }
+        assertTrue(disabled(FlowScreen.MULTIPLAYER), "Multiplayer is not there yet");
+        assertFalse(disabled(FlowScreen.TOURNAMENT), "the Tournament is (ADR 0169)");
         assertEquals("Random game", ((Button) element(FlowScreen.RANDOM_GAME).widget()).label());
         assertFalse(disabled(FlowScreen.FREE_PLAY));
         click(FlowScreen.FREE_PLAY);

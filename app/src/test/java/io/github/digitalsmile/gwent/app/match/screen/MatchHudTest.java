@@ -141,6 +141,25 @@ class MatchHudTest {
         }
     }
 
+    @Test
+    void aTournamentsMatchOffersOnlyContinueWhichLeavesForItsSeries() {
+        // given: a Tournament Match's result (ADR 0169)
+        var result = new MatchResult(MatchResult.Verdict.DEFEAT, "You lose the match", List.of(), 0, 2, List.of());
+        var again = new AtomicInteger();
+        var left = new AtomicInteger();
+        var view = new Stack(List.of(MatchHud.result(result, Texts.english(), again::incrementAndGet,
+                Optional.of(left::incrementAndGet), false)), Attributes.NONE);
+        try (var session = Offscreen.of(1600, 900).stylesheets(GwentStyle.stylesheets()).session(view)) {
+            session.frame();
+            // then: Continue alone
+            assertTrue(session.byId(MatchHud.NEW_MATCH).isEmpty(), "no other match outside the Series");
+            assertTrue(session.byId(MatchHud.LEAVE).isEmpty());
+            session.click(session.byId(MatchHud.CONTINUE).orElseThrow());
+        }
+        assertEquals(0, again.get());
+        assertEquals(1, left.get());
+    }
+
     private static HitTest.Region region(Session session, String id) {
         var element = session.byId(id).orElseThrow();
         return session.regions().stream().filter(found -> found.owner() == element).findFirst().orElseThrow();

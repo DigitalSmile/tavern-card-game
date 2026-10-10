@@ -7,7 +7,8 @@ import java.util.Optional;
 ///
 /// ```
 /// Main menu ─┬─ New game ─┬─ Random game  (Classic, ADR 0101)
-///            │            ├─ Tournament   (M11)
+///            │            ├─ Tournament ── the Run hub ─┬─ a Series ── its Matches   (M11, ADR 0169)
+///            │            │                            └─ a Cup's result ── the next Cup
 ///            │            ├─ Multiplayer  (M13)
 ///            │            └─ Free play ── a deck in the builder
 ///            ├─ Load       (saves from M9)
@@ -39,6 +40,22 @@ public sealed interface Flow {
     record RandomGame() implements Flow {
     }
 
+    /// New game → Tournament (game-flow 7.3, ADR 0169): a Run under way, or the next Cup's setup.
+    record Tournament() implements Flow {
+    }
+
+    /// The Run hub between Series (ADR 0169).
+    record RunHub() implements Flow {
+    }
+
+    /// The player's Series: its Bans, a deck per Match, how it ended (ADR 0169).
+    record RunSeries() implements Flow {
+    }
+
+    /// A Cup's result, then the next Cup or the Run's end (ADR 0169).
+    record CupResult() implements Flow {
+    }
+
     /// A new free-play deck: its leader is chosen first (ADR 0077).
     record NewDeck() implements Flow {
     }
@@ -68,9 +85,10 @@ public sealed interface Flow {
     static Optional<Flow> up(Flow flow) {
         return switch (flow) {
             case NewGame _, Load _, Settings _ -> Optional.of(new Main());
-            case FreePlay _, RandomGame _ -> Optional.of(new NewGame());
+            case FreePlay _, RandomGame _, Tournament _ -> Optional.of(new NewGame());
+            case RunSeries _ -> Optional.of(new RunHub());
             case NewDeck _ -> Optional.of(new FreePlay());
-            case Main _, Unreadable _, Building _, Playing _ -> Optional.empty();
+            case Main _, Unreadable _, Building _, Playing _, RunHub _, CupResult _ -> Optional.empty();
         };
     }
 }

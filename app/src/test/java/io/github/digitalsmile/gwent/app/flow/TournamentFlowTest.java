@@ -1,0 +1,217 @@
+package io.github.digitalsmile.gwent.app.flow;
+
+import dev.goldberry.offscreen.Offscreen;
+import dev.goldberry.offscreen.Session;
+import dev.goldberry.widget.Element;
+import dev.goldberry.widget.attr.Attributes;
+import dev.goldberry.widgets.controls.button.Button;
+import dev.goldberry.widgets.text.Text;
+import io.github.digitalsmile.gwent.app.card.face.CardFaces;
+import io.github.digitalsmile.gwent.app.character.AvatarSet;
+import io.github.digitalsmile.gwent.app.i18n.CardNames;
+import io.github.digitalsmile.gwent.app.match.screen.LabelInks;
+import io.github.digitalsmile.gwent.app.settings.Settings;
+import io.github.digitalsmile.gwent.app.settings.SettingsStore;
+import io.github.digitalsmile.gwent.app.theme.GwentStyle;
+import io.github.digitalsmile.gwent.app.theme.font.GameFace;
+import io.github.digitalsmile.gwent.app.tournament.CupResultView;
+import io.github.digitalsmile.gwent.app.tournament.RunHubView;
+import io.github.digitalsmile.gwent.app.tournament.SeriesView;
+import io.github.digitalsmile.gwent.app.tournament.TournamentSetupView;
+import io.github.digitalsmile.gwent.cards.data.CardData;
+import io.github.digitalsmile.gwent.cards.script.ScriptRegistry;
+import io.github.digitalsmile.gwent.host.match.MatchHost;
+import io.github.digitalsmile.gwent.host.seat.CharacterOccupant;
+import io.github.digitalsmile.gwent.host.seat.Seat;
+import io.github.digitalsmile.gwent.profile.Profile;
+import io.github.digitalsmile.gwent.profile.record.Difficulty;
+import io.github.digitalsmile.gwent.profile.record.Mode;
+import io.github.digitalsmile.gwent.profile.store.Loaded.Found;
+import io.github.digitalsmile.gwent.profile.store.ProfileStore;
+import io.github.digitalsmile.gwent.render.token.ColorTokens;
+import io.github.digitalsmile.gwent.roster.character.Roster;
+import io.github.digitalsmile.gwent.roster.dossier.Dossier;
+import io.github.digitalsmile.gwent.rules.card.Faction;
+import io.github.digitalsmile.gwent.rules.engine.Engine;
+import io.github.digitalsmile.gwent.rules.engine.MatchSetup;
+import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
+import io.github.digitalsmile.gwent.tournament.cup.CupPreset;
+import io.github.digitalsmile.gwent.tournament.run.MatchPlan;
+import io.github.digitalsmile.gwent.tournament.run.store.RunStore;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/// The Tournament through the flow's pages offscreen (game-flow 7.3, ADR 0169): the setup, the Run hub, a
+/// Series, its Matches, the Cup's result and the Run's end, with Save and exit and Continue between. The
+/// match screen is a stub; each Match is played headless with a Character standing in for the player and
+/// booked through the Run's session, as the match screen books it at its end.
+class TournamentFlowTest {
+
+    private static final String MATCH = "stub-match";
+    private static final CardData DATA = CardData.standard();
+    private static final Engine ENGINE = new Engine(ScriptRegistry.standard(), DATA.pool());
+    private static final double EFFORT = 0.02;
+
+    private final ProfileStore profiles = ProfileStore.inMemory();
+    private final RunStore runs = RunStore.inMemory();
+    private final List<FlowScreen.MatchStart> started = new ArrayList<>();
+    private Session session;
+
+    @AfterEach
+    void close() {
+        if (session != null) {
+            session.close();
+        }
+    }
+
+    private void open() {
+        session = Offscreen.of(1600, 900).stylesheets(GwentStyle.stylesheets()).fonts(GameFace.sources())
+                .session(new FlowScreen(() -> new FlowController(profiles, DATA.pool(), RuleSet.STANDARD)
+                        .withRuns(runs, EFFORT), SettingsStore.inMemory(Settings.DEFAULT),
+                        language -> CardNames.of(DATA, language), start -> {
+                    started.add(start);
+                    return new Button("Leave", start.leave()).withAttributes(Attributes.NONE.id(MATCH));
+                }, CardFaces.NONE, LabelInks.of(ColorTokens.bundled()), () -> {
+                }, _ -> {
+                }, Optional.empty(), AvatarSet.EMPTY));
+        session.frame();
+    }
+
+    private Element element(String id) {
+        return session.byId(id).orElseThrow(() -> new AssertionError("no " + id));
+    }
+
+    private boolean present(String id) {
+        return session.byId(id).isPresent();
+    }
+
+    private String text(String id) {
+        return ((Text) element(id).widget()).content();
+    }
+
+    private void click(String id) {
+        session.click(element(id));
+        session.frame();
+    }
+
+    /// Lets the other Series play on while the hub looks again, until the hub offers `either` or `or`.
+    private void awaitHub(String either, String or) {
+        for (int i = 0; i < 600 && !present(either) && !present(or); i++) {
+            session.advance(Duration.ofMillis(500));
+            session.frame();
+        }
+        assertTrue(present(either) || present(or), "the hub never offered " + either + " or " + or);
+    }
+
+    /// The Match of `plan` played headless with Aldert Geert in the player's Seat, `actions` at most.
+    private static MatchHost played(MatchPlan plan, int actions) {
+        var catalog = ENGINE.catalog();
+        var standIn = Roster.standard().find("aldert-geert").orElseThrow().withDeck(plan.playerDeck());
+        var host = MatchHost.builder(ENGINE, new MatchSetup(RuleSet.STANDARD, plan.seed(),
+                        plan.playerDeck().deck(catalog), plan.opponentDeck().deck(catalog)))
+                .seat(Seat.FIRST, new CharacterOccupant(standIn.agent(ENGINE, plan.seed() + 1, Dossier.EMPTY, EFFORT, null)))
+                .seat(Seat.SECOND, new CharacterOccupant(plan.opponent().agent(ENGINE, plan.seed() + 2, Dossier.EMPTY,
+                        EFFORT, null)))
+                .resume(plan.resume().map(saved -> saved.replay().actions()).orElse(List.of()))
+                .start();
+        host.run(actions);
+        return host;
+    }
+
+    /// Plays the Match the last start began to its end and leaves it.
+    private void playMatch() {
+        var match = started.getLast().tournament().orElseThrow();
+        var host = played(match.plan(), 5_000);
+        assertTrue(host.over());
+        match.session().played(match.plan(), host.replay(), Difficulty.NORMAL);
+        click(MATCH);
+    }
+
+    @Test
+    void aTavernCupIsEnteredPlayedAndItsRunEndedThroughThePages() {
+        profiles.save(Profile.empty());
+        open();
+        // New game → Tournament: the Tavern Cup chosen, one place, filled
+        click(FlowScreen.NEW_GAME);
+        click(FlowScreen.TOURNAMENT);
+        assertTrue(present(TournamentSetupView.presetId(CupPreset.TAVERN_CUP)));
+        click(TournamentSetupView.presetId(CupPreset.HIGH_STAKES));
+        assertEquals("8 entrants, T2–T3, knockout, best of 3, Lineups of 2 decks", text(TournamentSetupView.RULES));
+        assertTrue(present(TournamentSetupView.factionId(1, Faction.MONSTERS)), "a second place for High Stakes");
+        click(TournamentSetupView.presetId(CupPreset.TAVERN_CUP));
+        click(TournamentSetupView.factionId(0, Faction.NILFGAARD));
+        click(TournamentSetupView.deckId(0, "ng-knights"));
+        assertEquals(List.of(), session.overruns().stream().filter(overrun -> overrun.toString().contains("tournament"))
+                .toList());
+        click(TournamentSetupView.ENTER);
+        // the hub: the player meets the top seed first
+        assertTrue(text(RunHubView.TITLE).startsWith("Tavern Cup, Cup 1"), text(RunHubView.TITLE));
+        assertTrue(present(RunHubView.NEXT));
+        // Save and exit, and the Run is taken up again
+        click(RunHubView.SAVE_EXIT);
+        click(FlowScreen.NEW_GAME);
+        click(FlowScreen.TOURNAMENT);
+        assertTrue(text(TournamentSetupView.UNDER_WAY).startsWith("A Run is under way"));
+        click(TournamentSetupView.CONTINUE);
+        assertTrue(present(RunHubView.PLAY));
+        // the player's Series, one Match after another, until the Cup has no more for them
+        int series = 0;
+        while (present(RunHubView.PLAY)) {
+            click(RunHubView.PLAY);
+            assertTrue(text(SeriesView.TITLE).startsWith("Against "));
+            click(SeriesView.playId("ng-knights"));
+            assertTrue(present(MATCH), "the match is on");
+            playMatch();
+            assertTrue(present(SeriesView.OVER), "a best of one ends with its Match");
+            assertTrue(present(SeriesView.matchId(0)));
+            click(SeriesView.BACK);
+            series++;
+            awaitHub(RunHubView.PLAY, RunHubView.RESULT);
+        }
+        assertTrue(series >= 1);
+        // the result, then the Run's end
+        click(RunHubView.RESULT);
+        assertTrue(present(CupResultView.standingId(8)));
+        assertTrue(present(CupResultView.BONUS));
+        click(CupResultView.END);
+        assertTrue(text(FlowScreen.NOTE).startsWith("The Run is over"), text(FlowScreen.NOTE));
+        var record = ((Found) profiles.load()).profile().record();
+        assertEquals(series, record.ladders().of(Mode.CLASSIC).matches(), "a Match per Series, on the ladder");
+        assertTrue(runs.load().isEmpty(), "no Run under way");
+    }
+
+    @Test
+    void aRunLeftInsideAMatchGoesOnInsideIt() {
+        profiles.save(Profile.empty());
+        open();
+        click(FlowScreen.NEW_GAME);
+        click(FlowScreen.TOURNAMENT);
+        click(TournamentSetupView.ENTER);
+        click(RunHubView.PLAY);
+        click(SeriesView.playId("nr-starter"));
+        // the Match is left a dozen actions in, as Save and exit leaves it
+        var match = started.getLast().tournament().orElseThrow();
+        var host = played(match.plan(), 12);
+        match.session().progress(match.plan(), host.replay());
+        click(MATCH);
+        click(FlowScreen.CLOSE);
+        click(RunHubView.SAVE_EXIT);
+        // when: the Run is taken up
+        click(FlowScreen.NEW_GAME);
+        click(FlowScreen.TOURNAMENT);
+        click(TournamentSetupView.CONTINUE);
+        // then: it goes on inside the Match, from where it was left
+        var resumed = started.getLast().tournament().orElseThrow().plan();
+        assertTrue(present(MATCH));
+        assertEquals(host.replay().actions(), resumed.resume().orElseThrow().replay().actions());
+        assertEquals(match.plan().seed(), resumed.seed());
+    }
+}

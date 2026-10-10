@@ -561,3 +561,31 @@
 .home-character > button {
   align-self: flex-start;
 }
+
+/* The Run hub's next opponent without an avatar (ADR 0169): its lines at their own height, the button
+   at the start. Beside an avatar it is the Random game's `home-character`. */
+.hub-next {
+  gap: 6px;
+}
+
+.hub-next > * {
+  flex-shrink: 0;
+}
+
+.hub-next > button {
+  align-self: flex-start;
+}
+
+/* A knockout's rounds side by side (ADR 0169). */
+.hub-bracket {
+  gap: 28px;
+  align-items: flex-start;
+}
+
+.hub-round {
+  gap: 6px;
+}
+
+.hub-round > * {
+  flex-shrink: 0;
+}

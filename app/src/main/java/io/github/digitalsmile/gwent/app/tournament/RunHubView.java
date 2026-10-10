@@ -1,0 +1,158 @@
+package io.github.digitalsmile.gwent.app.tournament;
+
+import dev.goldberry.widget.Widget;
+import dev.goldberry.widget.attr.Attributes;
+import dev.goldberry.widgets.controls.button.Button;
+import dev.goldberry.widgets.core.Column;
+import dev.goldberry.widgets.core.Row;
+import dev.goldberry.widgets.text.Text;
+import io.github.digitalsmile.gwent.app.character.AvatarSet;
+import io.github.digitalsmile.gwent.app.character.AvatarView;
+import io.github.digitalsmile.gwent.app.i18n.Msg;
+import io.github.digitalsmile.gwent.app.i18n.Texts;
+import io.github.digitalsmile.gwent.tournament.bracket.Fixture;
+import io.github.digitalsmile.gwent.tournament.bracket.League;
+import io.github.digitalsmile.gwent.tournament.bracket.Played;
+import io.github.digitalsmile.gwent.tournament.control.Cup;
+import io.github.digitalsmile.gwent.tournament.cup.BracketKind;
+import io.github.digitalsmile.gwent.tournament.cup.Entrant;
+import io.github.digitalsmile.gwent.tournament.lineup.CharacterLineups;
+import io.github.digitalsmile.gwent.tournament.run.PlayerSeries;
+import io.github.digitalsmile.gwent.tournament.run.Run;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.Collectors;
+
+/// The Run hub (game-flow 7.3, ADR 0169), shown between Series: the Cup's Bracket or league table, the
+/// Run's Score, and what comes next: the player's Series with the Character they meet (its avatar, Tier
+/// and open Lineup), the other Series being played, or the Cup's result. Save and exit leaves it.
+public final class RunHubView {
+
+    public static final String TITLE = "hub-title";
+    public static final String SCORE = "hub-score";
+    public static final String NEXT = "hub-next";
+    public static final String PLAY = "hub-play";
+    public static final String WAITING = "hub-waiting";
+    public static final String OUT = "hub-out";
+    public static final String RESULT = "hub-result";
+    public static final String SAVE_EXIT = "hub-save-exit";
+    public static final String AVATAR = "hub-avatar";
+    /// The next opponent's lines without an avatar: a column of its own height (flow.css).
+    static final String NEXT_CLASS = "hub-next";
+    /// A knockout's rounds side by side, and each round's column (flow.css).
+    static final String BRACKET_CLASS = "hub-bracket";
+    static final String ROUND_CLASS = "hub-round";
+
+    private RunHubView() {
+    }
+
+    /// What the hub's buttons do.
+    ///
+    /// @param play     opens the player's Series
+    /// @param result   shows the Cup's result
+    /// @param saveExit leaves for the main menu, the Run kept
+    public record Actions(Runnable play, Runnable result, Runnable saveExit) {
+    }
+
+    /// The id of the line of `fixture`.
+    public static String fixtureId(Fixture fixture) {
+        return "hub-fixture-" + fixture.round() + "-" + fixture.slot();
+    }
+
+    /// The id of the table's line `place` (from 1).
+    public static String rowId(int place) {
+        return "hub-row-" + place;
+    }
+
+    /// The hub of `run` in `cup`, the player's Series `mine` when one is due.
+    public static List<Widget> of(Run run, Cup cup, Optional<Fixture> mine, Texts texts, AvatarSet avatars,
+                                  Actions actions) {
+        var code = texts.language().code();
+        var lines = new ArrayList<Widget>();
+        lines.add(new Text(texts.get(Msg.HUB_TITLE, TournamentTexts.name(cup.rules(), texts), run.finished().size() + 1),
+                Attributes.NONE.id(TITLE).classes("home-title")));
+        lines.add(new Text(TournamentTexts.rules(cup.rules(), texts), Attributes.NONE.classes("home-note")));
+        lines.add(new Text(texts.get(Msg.HUB_SCORE, run.score()), Attributes.NONE.id(SCORE).classes("home-label")));
+        lines.addAll(bracket(cup, texts));
+        if (mine.isPresent()) {
+            var opponent = PlayerSeries.opponent(mine.get());
+            var decks = CharacterLineups.standard().of(opponent, cup.rules().format().lineup()).decks().stream()
+                    .map(deck -> deck.name(code)).collect(Collectors.joining(", "));
+            var next = new ArrayList<Widget>();
+            next.add(new Text(texts.get(Msg.HUB_NEXT, opponent.name().in(code), opponent.tier().number(), decks),
+                    Attributes.NONE.id(NEXT).classes("home-deck-name")));
+            next.add(new Button(texts.get(Msg.HUB_PLAY), actions.play())
+                    .withAttributes(Attributes.NONE.id(PLAY).classes("primary")));
+            var avatar = avatars.of(opponent);
+            lines.add(avatar.isEmpty() ? new Column(next, Attributes.NONE.classes(NEXT_CLASS))
+                    : new Row(List.of(AvatarView.of(avatar.get(), opponent.name().in(code), AVATAR, "home-avatar"),
+                    new Column(next, Attributes.NONE.classes("home-character"))), Attributes.NONE.classes("home-avatar-row")));
+        } else if (cup.over()) {
+            lines.add(new Button(texts.get(Msg.HUB_RESULT), actions.result())
+                    .withAttributes(Attributes.NONE.id(RESULT).classes("primary")));
+        } else {
+            if (out(cup)) {
+                lines.add(new Text(texts.get(Msg.HUB_OUT), Attributes.NONE.id(OUT).classes("home-note")));
+            }
+            lines.add(new Text(texts.get(Msg.HUB_WAITING, cup.bracket().played().size(), total(cup)),
+                    Attributes.NONE.id(WAITING).classes("home-note")));
+        }
+        lines.add(new Button(texts.get(Msg.HUB_SAVE_EXIT), actions.saveExit())
+                .withAttributes(Attributes.NONE.id(SAVE_EXIT).classes("outlined")));
+        return lines;
+    }
+
+    /// Whether the player has lost a Series of a knockout.
+    static boolean out(Cup cup) {
+        return cup.rules().bracket() == BracketKind.KNOCKOUT && cup.bracket().played().stream()
+                .anyMatch(done -> done.fixture().has(Entrant.PLAYER)
+                        && !done.fixture().entrant(done.outcome().winner()).equals(Entrant.PLAYER));
+    }
+
+    /// The Series the whole Cup plays.
+    static int total(Cup cup) {
+        int field = cup.rules().field();
+        return cup.rules().bracket() == BracketKind.KNOCKOUT ? field - 1 : field * (field - 1) / 2;
+    }
+
+    private static List<Widget> bracket(Cup cup, Texts texts) {
+        var lines = new ArrayList<Widget>();
+        if (cup.bracket() instanceof League league) {
+            var table = league.table();
+            for (int i = 0; i < table.size(); i++) {
+                var row = table.get(i);
+                lines.add(new Text(texts.get(Msg.HUB_TABLE_ROW, i + 1, TournamentTexts.name(row.entrant(), texts),
+                        row.series(), row.difference(), row.points()), Attributes.NONE.id(rowId(i + 1))
+                        .classes(row.entrant().equals(Entrant.PLAYER) ? "home-label" : "home-note")));
+            }
+            return lines;
+        }
+        // A knockout's rounds side by side, so a field of sixteen fits a small window.
+        var rounds = new ArrayList<Widget>();
+        var column = new ArrayList<Widget>();
+        int round = -1;
+        for (var fixture : cup.bracket().fixtures()) {
+            if (fixture.round() != round) {
+                if (!column.isEmpty()) {
+                    rounds.add(new Column(column, Attributes.NONE.classes(ROUND_CLASS)));
+                    column = new ArrayList<>();
+                }
+                round = fixture.round();
+                column.add(new Text(texts.get(Msg.HUB_ROUND, round + 1), Attributes.NONE.classes("home-label")));
+            }
+            var a = TournamentTexts.name(fixture.a(), texts);
+            var b = TournamentTexts.name(fixture.b(), texts);
+            var played = cup.bracket().played().stream().filter(done -> done.fixture().equals(fixture))
+                    .map(Played::outcome).findFirst();
+            var line = played.map(outcome -> texts.get(Msg.HUB_FIXTURE_PLAYED, a, b, outcome.winsA(), outcome.winsB()))
+                    .orElse(texts.get(Msg.HUB_FIXTURE, a, b));
+            column.add(new Text(line, Attributes.NONE.id(fixtureId(fixture)).classes(fixture.has(Entrant.PLAYER)
+                    ? "home-label" : "home-note")));
+        }
+        rounds.add(new Column(column, Attributes.NONE.classes(ROUND_CLASS)));
+        lines.add(new Row(rounds, Attributes.NONE.classes(BRACKET_CLASS)));
+        return lines;
+    }
+}
