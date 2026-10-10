@@ -122,6 +122,10 @@ class ProfileCodecTest {
         var bare = new SavedGame("zyvik", "nr-commandos", RandomFilters.ANY, replay, Instant.EPOCH);
         assertEquals(Optional.of(bare), roundTrip(Profile.empty().withSave(Optional.of(bare))).save());
         assertFalse(JsonWriter.pretty(ProfileCodec.write(Profile.empty())).contains("save"));
+        var modern = new SavedGame("zyvik", "nr-siege", RandomFilters.ANY, Mode.MODERN, replay, Instant.EPOCH);
+        assertEquals(Optional.of(modern), roundTrip(Profile.empty().withSave(Optional.of(modern))).save(),
+                "the Mode kept (ADR 0182)");
+        assertEquals(Mode.CLASSIC, bare.mode(), "Classic when the file says nothing");
         assertThrows(IllegalArgumentException.class, () -> new SavedGame("zyvik", "nr-commandos", RandomFilters.ANY,
                 new Replay(RuleSet.STANDARD, 1, replay.deck0(), replay.deck1(), List.of(), OptionalInt.of(0)),
                 Instant.EPOCH), "a conceded match is over");

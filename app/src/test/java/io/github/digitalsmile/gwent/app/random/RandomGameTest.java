@@ -58,8 +58,8 @@ class RandomGameTest {
         return session.replay();
     }
 
-    private static ClassicBooking booking(ProfileStore profiles) {
-        return new ClassicBooking(profiles, new MatchReader(new Engine(ScriptRegistry.standard(), DATA.pool()),
+    private static RandomGameBooking booking(ProfileStore profiles) {
+        return new RandomGameBooking(profiles, new MatchReader(new Engine(ScriptRegistry.standard(), DATA.pool()),
                 DATA.pool()));
     }
 

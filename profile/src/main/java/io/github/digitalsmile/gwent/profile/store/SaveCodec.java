@@ -4,6 +4,7 @@ import io.github.digitalsmile.gwent.json.JsonException;
 import io.github.digitalsmile.gwent.json.JsonObject;
 import io.github.digitalsmile.gwent.json.JsonValue;
 import io.github.digitalsmile.gwent.profile.random.RandomFilters;
+import io.github.digitalsmile.gwent.profile.record.Mode;
 import io.github.digitalsmile.gwent.profile.save.SavedGame;
 import io.github.digitalsmile.gwent.roster.character.StrengthTier;
 import io.github.digitalsmile.gwent.rules.replay.ReplayFormat;
@@ -15,10 +16,10 @@ import java.time.format.DateTimeParseException;
 ///
 /// ```json
 /// "save": {"opponent": "zyvik", "deck": "nr-commandos", "tier": "T2", "faction": "northern-realms",
-///          "saved": "2026-10-08T09:30:00Z", "replay": "<replay format 2>"}
+///          "mode": "modern", "saved": "2026-10-08T09:30:00Z", "replay": "<replay format 2>"}
 /// ```
 ///
-/// `tier` and `faction` are the filters, left out when not set; the replay is [ReplayFormat]'s text, whose
+/// `tier` and `faction` are the filters, left out when not set; `mode` is left out for Classic (ADR 0182); the replay is [ReplayFormat]'s text, whose
 /// errors are `IllegalArgumentException`s too.
 final class SaveCodec {
 
@@ -29,6 +30,9 @@ final class SaveCodec {
         var root = JsonObject.builder().put("opponent", save.opponent()).put("deck", save.deck());
         save.filters().tier().ifPresent(tier -> root.put("tier", tier.name()));
         save.filters().faction().ifPresent(faction -> root.put("faction", ProfileCodec.word(faction)));
+        if (save.mode() != Mode.CLASSIC) {
+            root.put("mode", save.mode().word());
+        }
         return root.put("saved", save.saved().toString()).put("replay", ReplayFormat.write(save.replay())).build();
     }
 
@@ -37,7 +41,8 @@ final class SaveCodec {
             var filters = new RandomFilters(
                     root.find("tier").map(value -> StrengthTier.parse(value.asText())),
                     root.find("faction").map(value -> ProfileCodec.faction(value.asText())));
-            return new SavedGame(root.string("opponent"), root.string("deck"), filters,
+            var mode = root.find("mode").map(value -> Mode.parse(value.asText())).orElse(Mode.CLASSIC);
+            return new SavedGame(root.string("opponent"), root.string("deck"), filters, mode,
                     ReplayFormat.parse(root.string("replay")), Instant.parse(root.string("saved")));
         } catch (DateTimeParseException | IllegalArgumentException e) {
             throw new JsonException("not a saved game: " + e.getMessage(), e);

@@ -22,13 +22,14 @@ import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicReference;
 
-/// Books a finished Classic Random game into the player's Record (game-flow 7.4 step 5, ADR 0101):
-/// the match read from the player's Seat, [Booking]'s Score, Rating and Dossier, and the opponent
-/// among the recent ones, kept in one change of the profile. A profile that cannot be written books
+/// Books a finished Random game's match into the player's Record (game-flow 7.4 step 5, ADR 0101), on the
+/// ladder and Rating of its Mode (ADR 0182; called `ClassicBooking` before Modern): the match read from the
+/// player's Seat, [Booking]'s Score, Rating and Dossier, and the opponent among the recent ones, kept in one
+/// change of the profile. A profile that cannot be written books
 /// nothing: the player still sees the Score, against an empty Record, and why.
-public final class ClassicBooking {
+public final class RandomGameBooking {
 
-    private static final Logger LOG = LoggerFactory.getLogger(ClassicBooking.class);
+    private static final Logger LOG = LoggerFactory.getLogger(RandomGameBooking.class);
 
     /// The player's Seat.
     static final int PLAYER = 0;
@@ -36,7 +37,7 @@ public final class ClassicBooking {
     private final ProfileStore profiles;
     private final MatchReader reader;
 
-    public ClassicBooking(ProfileStore profiles, MatchReader reader) {
+    public RandomGameBooking(ProfileStore profiles, MatchReader reader) {
         this.profiles = Objects.requireNonNull(profiles, "profiles");
         this.reader = Objects.requireNonNull(reader, "reader");
     }
@@ -57,7 +58,15 @@ public final class ClassicBooking {
     ///
     /// @return what was booked, and whether it was kept
     public Outcome book(Replay replay, CharacterProfile opponent, Faction faction, Difficulty difficulty) {
-        var report = new MatchReport(Mode.CLASSIC, opponent, faction, reader.read(replay, PLAYER), difficulty, false);
+        return book(replay, opponent, faction, difficulty, Mode.CLASSIC);
+    }
+
+    /// Books the match of `replay`, played at `difficulty` in `mode` (ADR 0182): a Modern match on the Modern
+    /// ladder and Rating, `faction` its deck's Home faction.
+    ///
+    /// @return what was booked, and whether it was kept
+    public Outcome book(Replay replay, CharacterProfile opponent, Faction faction, Difficulty difficulty, Mode mode) {
+        var report = new MatchReport(mode, opponent, faction, reader.read(replay, PLAYER), difficulty, false);
         var booked = new AtomicReference<Booked>();
         try {
             profiles.update(profile -> {
@@ -65,8 +74,8 @@ public final class ClassicBooking {
                 booked.set(done);
                 return profile.withRecord(done.record().withRecent(opponent.id()));
             });
-            LOG.info("booked {} points against {}, Classic rating {} -> {}", booked.get().score().points(),
-                    opponent.id(), booked.get().before().elo(), booked.get().after().elo());
+            LOG.info("booked {} points against {}, {} rating {} -> {}", booked.get().score().points(),
+                    opponent.id(), mode.word(), booked.get().before().elo(), booked.get().after().elo());
             return new Outcome(booked.get(), true);
         } catch (ProfileStoreException e) {
             LOG.warn("cannot book the match: {}", e.getMessage());

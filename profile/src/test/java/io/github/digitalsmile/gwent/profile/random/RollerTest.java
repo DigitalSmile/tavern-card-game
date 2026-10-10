@@ -51,6 +51,18 @@ class RollerTest {
     }
 
     @Test
+    void aModernRollFollowsTheModernRating() {
+        // given: a player rated 1800 in Modern and new to Classic (ADR 0182)
+        var record = Record.EMPTY.withLadders(Ladders.EMPTY.withRating(Mode.MODERN, new Rating(1800)));
+        // then
+        assertEquals(Set.of(StrengthTier.T3, StrengthTier.T4), tiers(roller.candidates(record, RandomFilters.ANY,
+                Mode.MODERN)));
+        assertEquals(Set.of(StrengthTier.T1, StrengthTier.T2), tiers(roller.candidates(record, RandomFilters.ANY)));
+        var roll = roller.roll(record, RandomFilters.ANY, new SplittableRandom(1), Mode.MODERN).orElseThrow();
+        assertTrue(roll.opponent().tier().compareTo(StrengthTier.T3) >= 0);
+    }
+
+    @Test
     void theFiltersNarrowTheDraw() {
         var filters = RandomFilters.ANY.withTier(Optional.of(StrengthTier.T4)).withFaction(Optional.of(Faction.NILFGAARD));
         assertEquals(List.of("patricia-vegelbud", "count-tybalt"),

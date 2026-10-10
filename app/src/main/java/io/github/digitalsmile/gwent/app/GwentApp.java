@@ -49,7 +49,7 @@ import io.github.digitalsmile.gwent.app.match.screen.MatchScreen;
 import io.github.digitalsmile.gwent.app.premium.PremiumAssets;
 import io.github.digitalsmile.gwent.app.premium.PremiumCards;
 import io.github.digitalsmile.gwent.app.premium.PremiumVideos;
-import io.github.digitalsmile.gwent.app.random.ClassicBooking;
+import io.github.digitalsmile.gwent.app.random.RandomGameBooking;
 import io.github.digitalsmile.gwent.app.random.RandomGamePlay;
 import io.github.digitalsmile.gwent.app.random.RandomGameRun;
 import io.github.digitalsmile.gwent.app.random.RandomGameStart;
@@ -65,10 +65,12 @@ import io.github.digitalsmile.gwent.app.theme.font.GameFace;
 import io.github.digitalsmile.gwent.app.theme.kit.UiKit;
 import io.github.digitalsmile.gwent.app.tournament.WatchedMatch;
 import io.github.digitalsmile.gwent.cards.data.CardData;
+import io.github.digitalsmile.gwent.cards.pool.PoolEntry;
 import io.github.digitalsmile.gwent.cards.script.ScriptRegistry;
 import io.github.digitalsmile.gwent.cards.starter.StarterDecks;
 import io.github.digitalsmile.gwent.host.replay.ReplayAgent;
 import io.github.digitalsmile.gwent.profile.random.Roller;
+import io.github.digitalsmile.gwent.profile.record.Mode;
 import io.github.digitalsmile.gwent.profile.save.SavedGame;
 import io.github.digitalsmile.gwent.profile.store.FileProfileStore;
 import io.github.digitalsmile.gwent.profile.store.ProfileStoreException;
@@ -81,6 +83,9 @@ import io.github.digitalsmile.gwent.render.board.art.BoardArtProvider;
 import io.github.digitalsmile.gwent.render.motion.MotionTokens;
 import io.github.digitalsmile.gwent.render.quality.Quality;
 import io.github.digitalsmile.gwent.render.token.ColorTokens;
+import io.github.digitalsmile.gwent.roster.build.CardRatings;
+import io.github.digitalsmile.gwent.roster.build.CharacterDecks;
+import io.github.digitalsmile.gwent.roster.build.ModernDecks;
 import io.github.digitalsmile.gwent.roster.character.Roster;
 import io.github.digitalsmile.gwent.roster.deck.DeckPool;
 import io.github.digitalsmile.gwent.roster.dossier.MatchReader;
@@ -149,6 +154,7 @@ public final class GwentApp implements Application {
     private final AtomicReference<FileProfileStore> profiles = new AtomicReference<>();
     private final AtomicReference<SettingsStore> settingsStore = new AtomicReference<>();
     private final AtomicReference<BoardPlates> plates = new AtomicReference<>();
+    private final AtomicReference<ModernDecks> modern = new AtomicReference<>();
     /// The longest the loading screen waits before the main menu shows anyway (ADR 0092).
     static final Duration PRELOAD_LIMIT = Duration.ofSeconds(20);
 
@@ -191,6 +197,13 @@ public final class GwentApp implements Application {
     /// actions, first (ADR 0102).
     MatchController newMatch(Settings settings, MatchDecks decks, OptionalLong given, Opponent opponent,
                              List<Action> resume) {
+        return newMatch(settings, decks, given, opponent, resume, Mode.CLASSIC);
+    }
+
+    /// Like [#newMatch(Settings, MatchDecks, OptionalLong, Opponent, List)], in `mode`: a Modern match shows
+    /// every card's back Neutral (ADR 0182).
+    MatchController newMatch(Settings settings, MatchDecks decks, OptionalLong given, Opponent opponent,
+                             List<Action> resume, Mode mode) {
         long seed = given.isPresent() ? given.getAsLong()
                 : matches++ == 0 && options.seed().isPresent() ? options.seed().getAsLong() : seeds.nextLong();
         LOG.info("new match, seed {}, {} against {}, opponent {}", seed, decks.humanName(), decks.opponentName(),
@@ -199,7 +212,8 @@ public final class GwentApp implements Application {
                 .withOpponent(opponent.thinking(options.think() * settings.difficulty().iterations()))
                 .withAutoplay(options.autoplay()), resume);
         var language = settings.language();
-        var controller = new MatchController(session, CardLooks.standard().faces(settings.cards()).premium(videos::has),
+        var looks = CardLooks.standard().faces(settings.cards()).premium(videos::has);
+        var controller = new MatchController(session, mode == Mode.MODERN ? looks.neutralBacks() : looks,
                 new Lexicon(Texts.of(language), cardNames(language)));
         // Every match has a Character across the table (ADR 0162): a plain AI's is a stand-in.
         var seated = switch (opponent) {
@@ -208,6 +222,12 @@ public final class GwentApp implements Application {
         };
         seated.ifPresent(character -> controller.seated(SeatedCharacter.of(character, avatars())));
         return controller;
+    }
+
+    /// The decks of a Modern Random game (ADR 0182), made once.
+    ModernDecks modernDecks() {
+        return modern.updateAndGet(found -> found != null ? found : new ModernDecks(new CharacterDecks(data.pool(),
+                RuleSet.STANDARD, CardRatings.standard()), data.pool().collectible().map(PoolEntry::def).toList()));
     }
 
     /// The Characters' avatars in the art set, when it has them (ADR 0136).
@@ -410,7 +430,7 @@ public final class GwentApp implements Application {
     RandomGamePlay randomGame(RandomGameStart start) {
         var pool = data.pool();
         var profiles = profiles();
-        var booking = new ClassicBooking(profiles, new MatchReader(new Engine(ScriptRegistry.standard(), pool), pool));
+        var booking = new RandomGameBooking(profiles, new MatchReader(new Engine(ScriptRegistry.standard(), pool), pool));
         var run = new RandomGameRun(start, new Roller(Roster.standard(), DeckPool.standard()), booking, seeds);
         var resume = new AtomicReference<>(start.resume());
         Function<Settings, MatchController> matches = settings -> {
@@ -421,17 +441,21 @@ public final class GwentApp implements Application {
             var saved = resume.getAndSet(Optional.empty());
             var decks = saved.map(replay -> new MatchDecks(replay.deck0().resolve(pool), roll.deck().name(code),
                             replay.deck1().resolve(pool), opponent.deck().name(code)))
-                    .orElseGet(() -> new MatchDecks(roll.deck().deck(pool), roll.deck().name(code),
+                    .orElseGet(() -> start.mode() == Mode.MODERN
+                            ? new MatchDecks(modernDecks().player(roll.deck()), roll.deck().name(code),
+                            modernDecks().character(opponent), opponent.deck().name(code))
+                            : new MatchDecks(roll.deck().deck(pool), roll.deck().name(code),
                             opponent.deck().deck(pool), opponent.deck().name(code)));
             var seed = saved.map(replay -> OptionalLong.of(replay.seed())).orElse(OptionalLong.empty());
             var actions = saved.map(Replay::actions).orElse(List.of());
-            return newMatch(settings, decks, seed, known, actions)
-                    .onEnd(replay -> booking.book(replay, opponent, roll.deck().faction(), settings.difficulty())
-                            .lines(Texts.of(settings.language()), opponent));
+            return newMatch(settings, decks, seed, known, actions, start.mode())
+                    .onEnd(replay -> booking.book(replay, opponent, roll.deck().faction(), settings.difficulty(),
+                            start.mode()).lines(Texts.of(settings.language()), opponent));
         };
         Consumer<Replay> save = replay -> {
             var roll = run.current();
-            var kept = new SavedGame(roll.opponent().id(), roll.deck().id(), run.filters(), replay, Instant.now());
+            var kept = new SavedGame(roll.opponent().id(), roll.deck().id(), run.filters(), run.mode(), replay,
+                    Instant.now());
             try {
                 profiles.update(profile -> profile.withSave(Optional.of(kept)));
                 LOG.info("kept the Random game against {} after {} actions", roll.opponent().id(),

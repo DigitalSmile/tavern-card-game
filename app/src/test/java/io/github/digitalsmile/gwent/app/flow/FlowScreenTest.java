@@ -235,8 +235,15 @@ class FlowScreenTest {
         assertFalse(disabled(FlowScreen.RANDOM_GAME), "the Random game is here");
         click(FlowScreen.RANDOM_GAME);
         assertEquals("Your Classic rating: 900 (T1)", text(RandomGameView.RATING));
-        assertTrue(disabled(RandomGameView.MODE_CLASSIC));
-        assertTrue(disabled(RandomGameView.MODE_MODERN), "Modern comes later");
+        assertTrue(disabled(RandomGameView.MODE_CLASSIC), "Classic chosen");
+        assertTrue(session.byId(RandomGameView.MODERN_DECK).isEmpty());
+        // Modern (ADR 0182): its own Rating, and the deck built around the chosen deck's leader ability
+        click(RandomGameView.MODE_MODERN);
+        assertTrue(disabled(RandomGameView.MODE_MODERN));
+        assertEquals("Your Modern rating: 900 (T1)", text(RandomGameView.RATING));
+        assertTrue(text(RandomGameView.MODERN_DECK).startsWith("Modern: your deck is built from the whole card pool"),
+                text(RandomGameView.MODERN_DECK));
+        click(RandomGameView.MODE_CLASSIC);
         assertTrue(disabled(RandomGameView.tierId(Optional.empty())));
         // when: the filters ask for a Nilfgaard T4
         click(RandomGameView.tierId(Optional.of(StrengthTier.T4)));
@@ -432,6 +439,21 @@ class FlowScreenTest {
         }
         return new SavedGame("zyvik", "nr-commandos", RandomFilters.ANY, session.replay(),
                 Instant.parse("2026-10-08T09:30:00Z"));
+    }
+
+    @Test
+    void aModernSaveSaysSoAndResumesInModern() {
+        var profiles = ProfileStore.inMemory();
+        var classic = kept(4);
+        var modern = new SavedGame(classic.opponent(), classic.deck(), classic.filters(), Mode.MODERN, classic.replay(),
+                classic.saved());
+        profiles.save(Profile.empty().withSave(Optional.of(modern)));
+        open(profiles);
+        click(FlowScreen.LOAD);
+        assertTrue(text(FlowScreen.SAVES).startsWith("Modern Random game against Zyvik · your deck around Blue Stripes"),
+                text(FlowScreen.SAVES));
+        click(FlowScreen.RESUME);
+        assertEquals(Mode.MODERN, started.getFirst().random().orElseThrow().mode(), "ADR 0182");
     }
 
     @Test

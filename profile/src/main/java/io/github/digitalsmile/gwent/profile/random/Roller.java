@@ -28,9 +28,15 @@ public final class Roller {
         this.decks = Objects.requireNonNull(decks, "decks");
     }
 
-    /// The Characters a roll may draw for the player of `record` under `filters`, in the roster's order.
+    /// The Characters a Classic roll may draw for the player of `record` under `filters`, in the roster's order.
     public List<CharacterProfile> candidates(Record record, RandomFilters filters) {
-        var band = record.ladders().rating(Mode.CLASSIC).band();
+        return candidates(record, filters, Mode.CLASSIC);
+    }
+
+    /// The Characters a roll of `mode` may draw for the player of `record` under `filters`, near the band of
+    /// `mode`'s Rating (ADR 0182), in the roster's order.
+    public List<CharacterProfile> candidates(Record record, RandomFilters filters, Mode mode) {
+        var band = record.ladders().rating(mode).band();
         var fitting = roster.all().stream()
                 .filter(character -> filters.faction().map(faction -> character.faction() == faction).orElse(true))
                 .toList();
@@ -44,9 +50,15 @@ public final class Roller {
         return !tiered.isEmpty() || filters.tier().isPresent() ? tiered : fitting;
     }
 
-    /// A new roll, or none when no Character passes the filters.
+    /// A new Classic roll, or none when no Character passes the filters.
     public Optional<Roll> roll(Record record, RandomFilters filters, RandomGenerator random) {
-        var candidates = candidates(record, filters);
+        return roll(record, filters, random, Mode.CLASSIC);
+    }
+
+    /// A new roll of `mode`, or none when no Character passes the filters. In Modern the deck is the archetype
+    /// the player's deck is built around.
+    public Optional<Roll> roll(Record record, RandomFilters filters, RandomGenerator random, Mode mode) {
+        var candidates = candidates(record, filters, mode);
         if (candidates.isEmpty()) {
             return Optional.empty();
         }

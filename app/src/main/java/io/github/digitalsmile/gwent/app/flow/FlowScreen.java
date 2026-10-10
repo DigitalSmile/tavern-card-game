@@ -550,7 +550,8 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
             var deck = DeckPool.standard().find(game.deck()).map(found -> found.name(code)).orElse(game.deck());
             var when = SAVED.withLocale(settings.language().locale()).format(game.saved().atZone(ZoneId.systemDefault()));
             return List.of(
-                    new Text(texts().get(Msg.LOAD_SAVE, opponent, deck, when), Attributes.NONE.id(SAVES)
+                    new Text(texts().get(game.mode() == Mode.MODERN ? Msg.LOAD_SAVE_MODERN : Msg.LOAD_SAVE, opponent, deck,
+                            when), Attributes.NONE.id(SAVES)
                             .classes("home-deck-name")),
                     new Row(List.of(
                             new Button(texts().get(Msg.LOAD_RESUME), () -> setState(() -> flow.resume()
@@ -850,6 +851,7 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
                 return made;
             });
             var actions = new RandomGameView.Actions(
+                    mode -> setState(() -> setup.mode(mode)),
                     tier -> setState(() -> setup.tier(tier)),
                     faction -> setState(() -> setup.faction(faction)),
                     deck -> setState(() -> setup.adjust(deck)),

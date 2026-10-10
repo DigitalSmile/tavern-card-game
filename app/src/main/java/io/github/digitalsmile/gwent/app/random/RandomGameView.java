@@ -47,20 +47,24 @@ public final class RandomGameView {
     public static final String PLAY = "random-play";
     /// The line that says what the decks' numbers are.
     public static final String STRENGTH = "random-deck-strength";
+    /// In Modern, the line that says how the player's deck is made (ADR 0182).
+    public static final String MODERN_DECK = "random-modern-deck";
     /// The average deck's strength: the decks' round-robin rates them around it.
     static final int AVERAGE_DECK = 1500;
 
     /// What the page's controls do; the screen wraps each in its state change.
     ///
+    /// @param mode    the Mode chosen (ADR 0182)
     /// @param tier    a Tier filter, or none
     /// @param faction a faction filter, or none
-    /// @param deck    the player's deck chosen
+    /// @param deck    the player's deck chosen; in Modern the archetype the deck is built around
     /// @param reroll  rolls anew
     /// @param play    starts the game
-    public record Actions(Consumer<Optional<StrengthTier>> tier, Consumer<Optional<Faction>> faction,
+    public record Actions(Consumer<Mode> mode, Consumer<Optional<StrengthTier>> tier, Consumer<Optional<Faction>> faction,
                           Consumer<PredefinedDeck> deck, Runnable reroll, Runnable play) {
 
         public Actions {
+            Objects.requireNonNull(mode, "mode");
             Objects.requireNonNull(tier, "tier");
             Objects.requireNonNull(faction, "faction");
             Objects.requireNonNull(deck, "deck");
@@ -107,17 +111,19 @@ public final class RandomGameView {
         var code = texts.language().code();
         var lines = new ArrayList<Widget>();
         lines.add(new Text(texts.get(Msg.RANDOM_TITLE), Attributes.NONE.classes("home-title")));
+        var mode = setup.mode();
         lines.add(new Row(List.of(
-                new Button(texts.get(Msg.RANDOM_CLASSIC), () -> {
-                }).disabled(true).withAttributes(Attributes.NONE.id(MODE_CLASSIC).classes("primary")),
-                new Button(texts.get(Msg.NEW_GAME_LOCKED, texts.get(Msg.RANDOM_MODERN)), () -> {
-                }).disabled(true).withAttributes(Attributes.NONE.id(MODE_MODERN).classes("outlined"))),
+                choice(texts.get(Msg.RANDOM_CLASSIC), MODE_CLASSIC, mode == Mode.CLASSIC,
+                        () -> actions.mode().accept(Mode.CLASSIC)),
+                choice(texts.get(Msg.RANDOM_MODERN), MODE_MODERN, mode == Mode.MODERN,
+                        () -> actions.mode().accept(Mode.MODERN))),
                 Attributes.NONE.classes("home-row")));
         // The two sides apart (ADR 0137): the player's rating and deck at the left in blue, the
         // opponent's filters, the rolled Character and Reroll at the right in red.
         var yours = new ArrayList<Widget>();
-        var rating = setup.record().ladders().rating(Mode.CLASSIC);
-        yours.add(new Text(texts.get(Msg.RANDOM_RATING, rating.elo(), rating.band().number()),
+        var rating = setup.record().ladders().rating(mode);
+        yours.add(new Text(texts.get(mode == Mode.CLASSIC ? Msg.RANDOM_RATING : Msg.RANDOM_RATING_MODERN, rating.elo(),
+                rating.band().number()),
                 Attributes.NONE.id(RATING).classes("home-label")));
         var theirs = new ArrayList<Widget>();
         var filters = setup.filters();
@@ -183,6 +189,10 @@ public final class RandomGameView {
                     () -> actions.deck().accept(deck)));
         }
         yours.add(new Row(deckRow, Attributes.NONE.classes("home-leaders")));
+        if (mode == Mode.MODERN) {
+            yours.add(new Text(texts.get(Msg.RANDOM_MODERN_DECK, mine.name(code)), Attributes.NONE.id(MODERN_DECK)
+                    .classes("home-note")));
+        }
         if (decks.of(mine.faction()).stream().anyMatch(deck -> calibration.deck(deck.id()).isPresent())) {
             yours.add(new Text(texts.get(Msg.RANDOM_DECK_STRENGTH, AVERAGE_DECK),
                     Attributes.NONE.id(STRENGTH).classes("home-note")));

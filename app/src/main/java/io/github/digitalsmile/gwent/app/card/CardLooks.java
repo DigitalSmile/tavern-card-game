@@ -28,16 +28,17 @@ public final class CardLooks {
     private final Map<Faction, Integer> tints;
     private final Optional<Faces> faces;
     private final IntPredicate premium;
+    private final boolean neutralBacks;
 
     /// Which composed faces the looks name.
     private record Faces(CardStyle style) {
     }
 
     public CardLooks(Map<Faction, Integer> tints) {
-        this(tints, Optional.empty(), _ -> false);
+        this(tints, Optional.empty(), _ -> false, false);
     }
 
-    private CardLooks(Map<Faction, Integer> tints, Optional<Faces> faces, IntPredicate premium) {
+    private CardLooks(Map<Faction, Integer> tints, Optional<Faces> faces, IntPredicate premium, boolean neutralBacks) {
         for (var faction : Faction.values()) {
             if (!tints.containsKey(faction)) {
                 throw new IllegalArgumentException("no tint for " + faction);
@@ -46,17 +47,24 @@ public final class CardLooks {
         this.tints = Map.copyOf(tints);
         this.faces = faces;
         this.premium = premium;
+        this.neutralBacks = neutralBacks;
     }
 
     /// These looks with the faces of `style`.
     public CardLooks faces(CardStyle style) {
-        return new CardLooks(tints, Optional.of(new Faces(style)), premium);
+        return new CardLooks(tints, Optional.of(new Faces(style)), premium, neutralBacks);
     }
 
     /// These looks with moving art for the cards `videos` holds a video of (by card id), in the
     /// artwork style.
     public CardLooks premium(IntPredicate videos) {
-        return new CardLooks(tints, faces, Objects.requireNonNull(videos, "videos"));
+        return new CardLooks(tints, faces, Objects.requireNonNull(videos, "videos"), neutralBacks);
+    }
+
+    /// These looks with every card's back Neutral (ADR 0182): in Modern a deck mixes factions, so a back of
+    /// its Home faction would tell nothing true about the cards behind it.
+    public CardLooks neutralBacks() {
+        return new CardLooks(tints, faces, premium, true);
     }
 
     /// The style of the composed faces, if the looks name any.
@@ -98,10 +106,12 @@ public final class CardLooks {
                 : look;
     }
 
-    /// The look of a face-down card of `faction`: its back, composed in the artwork style.
+    /// The look of a face-down card of `faction`: its back, composed in the artwork style; Neutral's with
+    /// [#neutralBacks].
     public CardLook back(Faction faction) {
+        var side = neutralBacks ? Faction.NEUTRAL : faction;
         long back = faces.filter(chosen -> chosen.style() == CardStyle.ARTWORK)
-                .map(chosen -> FaceKey.back(faction, chosen.style()).code())
+                .map(chosen -> FaceKey.back(side, chosen.style()).code())
                 .orElse(CardLook.NO_FACE);
         return new CardLook(0x000000, false, 0, CardLook.NO_FACE, back);
     }

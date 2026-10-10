@@ -285,7 +285,7 @@ public final class FlowController {
             broken = Optional.of(e.getMessage());
             return Optional.empty();
         }
-        return Optional.of(new RandomGameStart(new Roll(opponent.get(), deck.get()), game.filters(),
+        return Optional.of(new RandomGameStart(new Roll(opponent.get(), deck.get()), game.filters(), game.mode(),
                 Optional.of(game.replay())));
     }
 

@@ -61,6 +61,14 @@ class CardLooksTest {
     }
 
     @Test
+    void modernLooksDrawEveryBackNeutral() {
+        var art = CardLooks.standard().faces(CardStyle.ARTWORK).neutralBacks().premium(_ -> true);
+        for (var faction : Faction.values()) {
+            assertEquals(FaceKey.back(Faction.NEUTRAL, CardStyle.ARTWORK), FaceKey.of(art.back(faction).back()), "ADR 0182");
+        }
+    }
+
+    @Test
     void aCardWithAVideoNamesItsOverlayAndVideoInTheArtworkStyleOnly() {
         var art = CardLooks.standard().faces(CardStyle.ARTWORK).premium(id -> id == 7);
         var premium = art.look(TestCards.unit(7, 3), 1).premium();
