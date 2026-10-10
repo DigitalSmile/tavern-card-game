@@ -77,6 +77,11 @@ public final class BoardLayout {
     /// Where a row's total is shown: past the right end of the row, on the frame's rail (design system
     /// 2.2, "Row tiles"; ADR 0046), where no card of the row covers it (ADR 0121).
     public static final float ROW_TOTAL_X = HALF_WIDTH + FRAME_RAIL / 2;
+    /// Where a row's emblem tile lies (ADR 0150): past the left end of the row, on the frame's left
+    /// rail, across the board from its total. Nearer the rail's inner edge than the total is to its
+    /// rail, so that the leader slots beside it stay clear of it on the screen too: the tile stands on
+    /// the rail, above the leader cards, and the camera's perspective pushes it outwards.
+    public static final float ROW_EMBLEM_X = -(HALF_WIDTH + 0.03f);
 
     /// A card's centre over the surface: half its thickness and a hair, so it never touches.
     public static final float REST_Y = CardMesh.THICKNESS / 2 + 0.002f;
@@ -230,6 +235,14 @@ public final class BoardLayout {
             throw new IllegalArgumentException(lane + " is not a row");
         }
         return new Vec3(ROW_TOTAL_X, FRAME_RAIL_TOP, laneZ(lane));
+    }
+
+    /// The point on the left rail's top where `lane`'s emblem, its kind, is shown (ADR 0150).
+    ///
+    /// @throws IllegalArgumentException for a hand
+    public static Vec3 rowEmblem(Lane lane) {
+        var total = rowTotal(lane);
+        return new Vec3(ROW_EMBLEM_X, total.y(), total.z());
     }
 
     /// The board row whose area holds `point`, a point on the surface (y = 0); empty off the rows,

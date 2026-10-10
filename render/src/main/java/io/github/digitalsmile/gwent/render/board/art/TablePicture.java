@@ -14,6 +14,9 @@ public enum TablePicture {
     MELEE_FAR("row-melee-red"),
     RANGED_NEAR("row-ranged-blue"),
     RANGED_FAR("row-ranged-red"),
+    /// A row's score tile (ADR 0150): the row tile with its emblem painted out, the count over it.
+    SCORE_NEAR("row-score-blue"),
+    SCORE_FAR("row-score-red"),
     MEDALLION_NEAR("medallion-blue"),
     MEDALLION_FAR("medallion-red"),
     PILE("pile-diamond"),

@@ -5,6 +5,7 @@ import io.github.digitalsmile.gwent.render.board.Lane;
 import io.github.digitalsmile.gwent.render.board.Pile;
 import io.github.digitalsmile.gwent.render.board.art.TablePicture;
 import io.github.digitalsmile.gwent.render.camera.Camera;
+import io.github.digitalsmile.gwent.render.card.CardMesh;
 import io.github.digitalsmile.gwent.render.face.DigitSheetTest;
 import io.github.digitalsmile.gwent.render.math.Vec3;
 import org.junit.jupiter.api.Test;
@@ -122,7 +123,10 @@ class SignArrangementTest {
                 "each medallion its side's picture, the trims their paint");
         var tiles = props(signs, SignShape.TILE).stream().map(SignProp::top).sorted().toList();
         assertEquals(List.of(TablePicture.MELEE_NEAR.layer(), TablePicture.MELEE_FAR.layer(),
-                TablePicture.RANGED_NEAR.layer(), TablePicture.RANGED_FAR.layer()), tiles);
+                TablePicture.RANGED_NEAR.layer(), TablePicture.RANGED_FAR.layer(),
+                TablePicture.SCORE_NEAR.layer(), TablePicture.SCORE_NEAR.layer(),
+                TablePicture.SCORE_FAR.layer(), TablePicture.SCORE_FAR.layer()), tiles,
+                "an emblem and a score tile per row (ADR 0150)");
         assertTrue(props(signs, SignShape.DIAMOND).stream().allMatch(prop -> prop.top() == TablePicture.PILE.layer()));
         assertTrue(props(signs, SignShape.CROWN).isEmpty(), "the crowns are the painted ones");
         var crowns = props(signs, SignShape.SPRITE);
@@ -148,7 +152,7 @@ class SignArrangementTest {
     }
 
     @Test
-    void withPicturesARowsCountLiesBelowItsEmblem() {
+    void aRowsCountIsCentredOnItsScoreTileAndItsEmblemLiesAcrossTheBoard() {
         var signs = SignArrangement.of(SIGNS, 0, PALETTE, Optional.of(DigitSheetTest.sheet()), true);
         for (var tile : props(signs, SignShape.TILE)) {
             var middle = centre(tile);
@@ -156,10 +160,41 @@ class SignArrangementTest {
                     .filter(quad -> Math.abs(quad.model().transformPoint(Vec3.ZERO).x() - middle.x()) < SignArrangement.TILE)
                     .filter(quad -> Math.abs(quad.model().transformPoint(Vec3.ZERO).z() - middle.z()) < SignArrangement.TILE)
                     .toList();
-            assertTrue(!digits.isEmpty(), "the count on its tile");
-            for (var quad : digits) {
-                assertTrue(quad.model().transformPoint(new Vec3(0.5f, 0.5f, 0)).z() > middle.z(), "in the tile's lower part");
+            boolean score = tile.top() == TablePicture.SCORE_NEAR.layer() || tile.top() == TablePicture.SCORE_FAR.layer();
+            assertEquals(score, middle.x() > 0, "the score at the right, the emblem at the left");
+            if (!score) {
+                assertTrue(digits.isEmpty(), "no count on an emblem");
+                continue;
             }
+            assertFalse(digits.isEmpty(), "the count on its tile");
+            float left = Float.MAX_VALUE;
+            float right = -Float.MAX_VALUE;
+            float near = -Float.MAX_VALUE;
+            float far = Float.MAX_VALUE;
+            for (var quad : digits) {
+                var low = quad.model().transformPoint(Vec3.ZERO);
+                var high = quad.model().transformPoint(new Vec3(1, 1, 0));
+                left = Math.min(left, Math.min(low.x(), high.x()));
+                right = Math.max(right, Math.max(low.x(), high.x()));
+                near = Math.max(near, Math.max(low.z(), high.z()));
+                far = Math.min(far, Math.min(low.z(), high.z()));
+            }
+            assertEquals(middle.x(), (left + right) / 2, 1e-4, "centred across");
+            assertEquals(middle.z(), (near + far) / 2, 1e-4, "centred along");
+        }
+    }
+
+    @Test
+    void anEmblemTileLiesOnTheLeftRailClearOfTheLeaders() {
+        var signs = SignArrangement.of(SIGNS, 0, PALETTE, Optional.of(DigitSheetTest.sheet()), true);
+        var emblems = props(signs, SignShape.TILE).stream().filter(tile -> centre(tile).x() < 0).toList();
+        assertEquals(4, emblems.size());
+        // The octagon's flat sides face the leaders: its half-width across is the radius times cos 22.5°.
+        float reach = SignArrangement.TILE * (float) Math.cos(Math.PI / 8);
+        for (boolean players : new boolean[]{true, false}) {
+            var leader = BoardLayout.leader(players);
+            float edge = leader.position().x() + CardMesh.WIDTH / 2 * leader.scale();
+            assertTrue(BoardLayout.ROW_EMBLEM_X - reach > edge + 0.05f, "clear of the leader: " + edge);
         }
     }
 
@@ -200,6 +235,12 @@ class SignArrangementTest {
         assertEquals(4, tiles.size());
         for (var lane : List.of(Lane.PLAYER_MELEE, Lane.OPPONENT_RANGED)) {
             assertTrue(tiles.stream().anyMatch(tile -> centre(tile).near(BoardLayout.rowTotal(lane), 1e-5f)), lane.toString());
+        }
+        var pictured = props(SignArrangement.of(SIGNS, 0, PALETTE, Optional.empty(), true), SignShape.TILE);
+        assertEquals(8, pictured.size(), "with the pictures, an emblem tile at each row's other end");
+        for (var lane : List.of(Lane.PLAYER_RANGED, Lane.OPPONENT_MELEE)) {
+            assertTrue(pictured.stream().anyMatch(tile -> centre(tile).near(BoardLayout.rowEmblem(lane), 1e-5f)),
+                    lane.toString());
         }
         var diamonds = props(signs, SignShape.DIAMOND);
         assertEquals(Pile.values().length, diamonds.size());

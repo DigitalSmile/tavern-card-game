@@ -268,9 +268,22 @@ class BoardLayoutTest {
         assertEquals(Optional.empty(), BoardLayout.laneAt(point), "a click there is not on the row");
     }
 
+    @ParameterizedTest
+    @EnumSource(value = Lane.class, names = {"OPPONENT_RANGED", "OPPONENT_MELEE", "PLAYER_MELEE", "PLAYER_RANGED"})
+    void aRowsEmblemLiesOnTheLeftRailAcrossFromItsTotal(Lane lane) {
+        var emblem = BoardLayout.rowEmblem(lane);
+        var total = BoardLayout.rowTotal(lane);
+        assertEquals(total.y(), emblem.y(), 1e-6);
+        assertEquals(total.z(), emblem.z(), 1e-6);
+        assertTrue(emblem.x() < -BoardLayout.HALF_WIDTH && emblem.x() > -BoardLayout.HALF_WIDTH - BoardLayout.FRAME_RAIL,
+                "on the left rail");
+        assertEquals(Optional.empty(), BoardLayout.laneAt(emblem), "a click there is not on the row");
+    }
+
     @Test
     void aHandHasNoTotal() {
         assertThrows(IllegalArgumentException.class, () -> BoardLayout.rowTotal(Lane.PLAYER_HAND));
+        assertThrows(IllegalArgumentException.class, () -> BoardLayout.rowEmblem(Lane.OPPONENT_HAND));
     }
 
     @ParameterizedTest

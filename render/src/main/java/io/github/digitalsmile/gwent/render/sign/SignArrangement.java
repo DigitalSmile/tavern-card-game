@@ -43,13 +43,11 @@ public final class SignArrangement {
     static final float COIN_TOSS = 0.35f;
     /// The turn ring's glow: the card mark's (card.frag, `GLOW_MARK` 2.2 over the sign shader's 2).
     static final float RING_GLOW = 1.1f;
-    /// A row tile's half-width: on the rail, large enough that its emblem shows round its count
-    /// (ADR 0121).
+    /// A row tile's half-width, on the rail (ADR 0121): the score tile at the right end of each row
+    /// and, with the pictures, the emblem tile at its left end (ADR 0150).
     static final float TILE = 0.22f;
-    static final float ROW_DIGITS = 0.11f;
-    /// How far towards the viewer a row's count lies from its tile's middle, over the tile's
-    /// half-width: in its lower part, so the row's emblem shows above it (ADR 0121).
-    static final float ROW_COUNT_DOWN = 0.5f;
+    /// A row count's height: centred on its score tile, which has no emblem to leave room for.
+    static final float ROW_DIGITS = 0.14f;
     static final float DIAMOND = 0.2f;
     static final float PILE_DIGITS = 0.12f;
     /// How far a count floats over its sign's top, so the two never fight for depth.
@@ -96,13 +94,7 @@ public final class SignArrangement {
         coin(signs, coinAt(), seconds, palette, pictures, props);
         for (var lane : Lane.values()) {
             if (lane.isRow()) {
-                var side = lane == Lane.PLAYER_MELEE || lane == Lane.PLAYER_RANGED ? Side.NEAR : Side.FAR;
-                var at = BoardLayout.rowTotal(lane);
-                props.add(new SignProp(SignShape.TILE, place(at, 0, TILE), Paint.of(palette.ground()),
-                        Paint.of(palette.side(side)), Paint.of(palette.side(side)),
-                        pictures ? tile(lane).layer() : TablePicture.NONE, TablePicture.NONE));
-                var count = top(at, SignShape.TILE, TILE).plus(new Vec3(0, 0, pictures ? ROW_COUNT_DOWN * TILE : 0));
-                digits.ifPresent(sheet -> number(quads, sheet, signs.row(lane), count, ROW_DIGITS, Paint.of(palette.text())));
+                rowTiles(lane, signs.row(lane), palette, digits, pictures, props, quads);
             }
         }
         for (var pile : Pile.values()) {
@@ -117,7 +109,27 @@ public final class SignArrangement {
         return new Signs(props, quads);
     }
 
-    /// The picture of `lane`'s tile: its row's emblem in its side's colour.
+    /// `lane`'s tiles (ADR 0150): its score at the right end, the count centred on a tile in its
+    /// side's colour; with the pictures, its emblem at the left end, on a tile of its own. Without
+    /// the pictures there is no emblem to show, so no left tile.
+    private static void rowTiles(Lane lane, int count, SignPalette palette, Optional<DigitSheet> digits,
+                                 boolean pictures, List<SignProp> props, List<DigitQuad> quads) {
+        var side = lane == Lane.PLAYER_MELEE || lane == Lane.PLAYER_RANGED ? Side.NEAR : Side.FAR;
+        var ground = Paint.of(palette.ground());
+        var edge = Paint.of(palette.side(side));
+        var score = BoardLayout.rowTotal(lane);
+        var blank = side == Side.NEAR ? TablePicture.SCORE_NEAR : TablePicture.SCORE_FAR;
+        props.add(new SignProp(SignShape.TILE, place(score, 0, TILE), ground, edge, edge,
+                pictures ? blank.layer() : TablePicture.NONE, TablePicture.NONE));
+        digits.ifPresent(sheet -> number(quads, sheet, count, top(score, SignShape.TILE, TILE), ROW_DIGITS,
+                Paint.of(palette.text())));
+        if (pictures) {
+            props.add(new SignProp(SignShape.TILE, place(BoardLayout.rowEmblem(lane), 0, TILE), ground, edge, edge,
+                    tile(lane).layer(), TablePicture.NONE));
+        }
+    }
+
+    /// The picture of `lane`'s emblem tile: its row's emblem in its side's colour.
     static TablePicture tile(Lane lane) {
         return switch (lane) {
             case PLAYER_MELEE -> TablePicture.MELEE_NEAR;
