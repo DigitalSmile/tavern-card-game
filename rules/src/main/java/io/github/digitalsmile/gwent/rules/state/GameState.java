@@ -68,6 +68,10 @@ public final class GameState {
     public static final int DEFAULT_CREATE_OFFERS = 3;
 
     private static final int ZONES = Zone.values().length;
+    /// The zones and row effects by ordinal: `values()` copies its array on every call, and the zone of a
+    /// card is asked for after almost every effect (ADR 0176).
+    private static final Zone[] ZONE_VALUES = Zone.values();
+    private static final RowEffect[] ROW_EFFECT_VALUES = RowEffect.values();
 
     private final RuleSet rules;
     private Pcg32 rng;
@@ -137,6 +141,9 @@ public final class GameState {
 
     private final ResolutionQueue queue;
     private PendingChoice pendingChoice;
+    /// What the engine works out from the instances' definitions alone (ADR 0176), until an instance
+    /// is added or a definition replaced; copies share it, so it must not change once kept.
+    private Object definitionsMemo;
 
     private GameState(RuleSet rules, Pcg32 rng, int capacity) {
         this.rules = Objects.requireNonNull(rules, "rules");
@@ -206,6 +213,7 @@ public final class GameState {
         rng = other.rng.copy();
         instanceCount = other.instanceCount;
         defs = other.defs.clone();
+        definitionsMemo = other.definitionsMemo;
         owner = other.owner.clone();
         power = other.power.clone();
         basePower = other.basePower.clone();
@@ -556,7 +564,7 @@ public final class GameState {
     /// Zone currently holding the instance.
     public Zone zoneOf(int id) {
         checkId(id);
-        return Zone.values()[zone[id]];
+        return ZONE_VALUES[zone[id]];
     }
 
     /// Position of the instance within its zone.
@@ -610,7 +618,7 @@ public final class GameState {
     /// graveyard"); empty for a unit that was not played (summoned, spawned) or is off the board.
     public Optional<Zone> playedFrom(int id) {
         checkId(id);
-        return playedFrom[id] == 0 ? Optional.empty() : Optional.of(Zone.values()[playedFrom[id] - 1]);
+        return playedFrom[id] == 0 ? Optional.empty() : Optional.of(ZONE_VALUES[playedFrom[id] - 1]);
     }
 
     public int marks(int id) {
@@ -700,7 +708,7 @@ public final class GameState {
     /// The row effect on `row` of `side`, if any.
     public Optional<RowEffect> rowEffect(int side, Row row) {
         int value = rowEffects[rowIndex(side, row)];
-        return value == 0 ? Optional.empty() : Optional.of(RowEffect.values()[value - 1]);
+        return value == 0 ? Optional.empty() : Optional.of(ROW_EFFECT_VALUES[value - 1]);
     }
 
     /// Turns left of the row effect on `row` of `side`; 0 without one.
@@ -792,6 +800,7 @@ public final class GameState {
         }
         int id = instanceCount++;
         defs[id] = def;
+        definitionsMemo = null;
         this.owner[id] = owner;
         power[id] = def.power();
         basePower[id] = def.power();
@@ -1031,6 +1040,19 @@ public final class GameState {
         checkId(id);
         defs[id] = Objects.requireNonNull(def, "def");
         basePower[id] = def.power();
+        definitionsMemo = null;
+    }
+
+    /// What the engine kept with [#setDefinitionsMemo], or `null` when an instance was added or a
+    /// definition replaced since (ADR 0176).
+    public Object definitionsMemo() {
+        return definitionsMemo;
+    }
+
+    /// Keeps `memo`, worked out from the instances' definitions alone, until one of them changes. A copy
+    /// of this state shares it, so it must never change.
+    public void setDefinitionsMemo(Object memo) {
+        definitionsMemo = memo;
     }
 
     public void setCardPlayed(boolean value) {

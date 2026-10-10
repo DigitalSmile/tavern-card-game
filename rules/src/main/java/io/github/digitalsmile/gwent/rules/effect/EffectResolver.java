@@ -172,6 +172,7 @@ public final class EffectResolver {
     private final CardCatalog catalog;
     private final CardScript[] infusions;
     private final Set<Zone> infusionZones;
+    private final long[] infusionsHear;
 
     /// @param scripts card scripts by card id, and the infusions
     /// @param catalog card definitions, for spawned cards
@@ -183,9 +184,16 @@ public final class EffectResolver {
             CardScripts.checkInfusion(id);
             infusions[id] = script;
         });
-        // an EnumSet: `contains` runs for every zone after every event (ADR 0103)
+        // the zones some infusion reacts from: none, and the scans of the hands and decks are left out
         this.infusionZones = EnumSet.noneOf(Zone.class);
         infusionZones.addAll(CardScripts.reactionZones(scripts.infusions().values()));
+        // by zone ordinal, the reactions some infusion hears there: the scan of a hand or a deck for
+        // infused cards is spared after the other events (ADR 0176)
+        this.infusionsHear = new long[Zone.values().length];
+        for (var script : scripts.infusions().values()) {
+            script.zoneReactions().forEach((zone, byReaction) -> byReaction.keySet()
+                    .forEach(reaction -> infusionsHear[zone.ordinal()] |= ScriptTable.bit(reaction)));
+        }
     }
 
     /// The script of an instance's card, if it has one.
@@ -459,6 +467,9 @@ public final class EffectResolver {
     /// Queues the Grace abilities whose threshold a board unit's power has reached for the first
     /// time during its stay on the board, and marks them as triggered. A Locked unit's Graces wait.
     public void graces(GameState state, List<Effect> out) {
+        if (!matchScripts(state).graces()) {
+            return;
+        }
         for (int side = 0; side < GameState.PLAYERS; side++) {
             for (var row : Row.values()) {
                 var zone = row.zone();
@@ -507,10 +518,16 @@ public final class EffectResolver {
         if (zones.isEmpty() && infusionZones.isEmpty()) {
             return;
         }
+        long[] heard = null;
+        long bit = ScriptTable.bit(reaction);
         for (int side = 0; side < GameState.PLAYERS; side++) {
             for (var zone : CardScript.REACTION_ZONES) {
                 boolean scripted = scripts.heardIn(zone, reaction);
-                boolean infused = infusionZones.contains(zone);
+                if (scripted) {
+                    heard = heard == null ? matchScripts(state).heard() : heard;
+                    scripted = (heard[zone.ordinal()] & bit) != 0;
+                }
+                boolean infused = (infusionsHear[zone.ordinal()] & bit) != 0;
                 if (!scripted && !infused) {
                     continue;
                 }
@@ -527,6 +544,35 @@ public final class EffectResolver {
                 }
             }
         }
+    }
+
+    /// What the scripts of the match's cards do, worked out once and kept in the state until an instance
+    /// is added or a definition replaced (ADR 0176).
+    private MatchScripts matchScripts(GameState state) {
+        if (state.definitionsMemo() instanceof MatchScripts memo && memo.table() == scripts) {
+            return memo;
+        }
+        long[] heard = new long[Zone.values().length];
+        boolean graces = false;
+        for (int id = 0, count = state.instanceCount(); id < count; id++) {
+            int cardId = state.def(id).id();
+            for (var zone : CardScript.REACTION_ZONES) {
+                heard[zone.ordinal()] |= scripts.zoneReactions(cardId, zone);
+            }
+            graces |= scripts.has(cardId, Trigger.GRACE);
+        }
+        var memo = new MatchScripts(scripts, heard, graces);
+        state.setDefinitionsMemo(memo);
+        return memo;
+    }
+
+    /// What the scripts of one match's cards do, for `table`'s scripts.
+    ///
+    /// @param heard  what some card of the match hears from each zone ([ScriptTable#zoneReactions]), by
+    ///               zone ordinal: a reaction no card hears from a zone spares the scan of that zone
+    /// @param graces whether a card of the match has a Grace: without one, the board is not scanned for
+    ///               Graces after every event
+    private record MatchScripts(ScriptTable table, long[] heard, boolean graces) {
     }
 
     /// Queues the infused abilities of `id` (in `zone`) that react to `reaction`.

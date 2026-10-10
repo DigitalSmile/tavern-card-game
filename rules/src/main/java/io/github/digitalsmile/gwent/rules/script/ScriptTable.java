@@ -133,6 +133,17 @@ public final class ScriptTable {
         return slot >= 0 && (masks[slot] & bit(reaction)) != 0;
     }
 
+    /// The reactions the card's script hears from `zone` as a mask of [#bit]s; 0 without a script, or
+    /// for a zone not of [CardScript#REACTION_ZONES].
+    public long zoneReactions(int cardId, Zone zone) {
+        long[] masks = zoneReactions[zone.ordinal()];
+        if (masks == null) {
+            return 0;
+        }
+        int slot = slot(cardId);
+        return slot < 0 ? 0 : masks[slot];
+    }
+
     /// Whether any script reacts to `reaction` from `zone` (infusions not counted).
     public boolean heardIn(Zone zone, Reaction reaction) {
         return (heardIn[zone.ordinal()] & bit(reaction)) != 0;
@@ -208,7 +219,7 @@ public final class ScriptTable {
     }
 
     /// A reaction's bit in a `long` mask (ADR 0113: more than 32 reactions).
-    private static long bit(Reaction reaction) {
+    public static long bit(Reaction reaction) {
         return 1L << reaction.ordinal();
     }
 

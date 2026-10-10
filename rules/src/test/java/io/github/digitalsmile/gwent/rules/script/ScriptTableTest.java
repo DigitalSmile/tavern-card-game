@@ -124,6 +124,16 @@ class ScriptTableTest {
     }
 
     @Test
+    void aCardsZoneReactionsAreAMaskOfBits() {
+        var table = ScriptTable.of(CardScripts.of(Map.of(112103, DEPLOY, 203262, REACTOR)));
+        assertEquals(ScriptTable.bit(Reaction.UNIT_PLAYED), table.zoneReactions(203262, Zone.HAND));
+        assertEquals(0, table.zoneReactions(203262, Zone.DECK), "it hears nothing from the deck");
+        assertEquals(0, table.zoneReactions(203262, Zone.MELEE), "a row is no reaction zone");
+        assertEquals(0, table.zoneReactions(112103, Zone.HAND), "no zone reaction");
+        assertEquals(0, table.zoneReactions(1, Zone.HAND), "no script");
+    }
+
+    @Test
     void everyReactionHasItsOwnBitWhateverItsOrdinal() {
         // ADR 0113: the masks are longs, so reactions past the 32nd are told apart too
         assertTrue(Reaction.values().length <= ScriptTable.MAX_REACTIONS);

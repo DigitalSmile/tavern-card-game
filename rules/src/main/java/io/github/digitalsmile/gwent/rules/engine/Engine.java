@@ -138,7 +138,7 @@ public final class Engine {
 
     /// Legal actions of the active player in a deterministic order; empty once the match is over.
     public List<Action> legalActions(GameState state) {
-        var actions = new ArrayList<Action>();
+        var actions = new ArrayList<Action>(32);
         int player = state.activePlayer();
         switch (state.phase()) {
             case MULLIGAN -> {
@@ -186,9 +186,13 @@ public final class Engine {
                         }
                     }
                 }
-                for (int id : Board.cards(state, player)) {
-                    if (checkOrder(state, player, id).isEmpty()) {
-                        actions.add(new UseOrder(id));
+                for (var row : Row.values()) {
+                    var zone = row.zone();
+                    for (int index = 0, size = state.zoneSize(player, zone); index < size; index++) {
+                        int id = state.cardAt(player, zone, index);
+                        if (orderRefusal(state, player, id) == OrderRefusal.NONE) {
+                            actions.add(new UseOrder(id));
+                        }
                     }
                 }
                 if (checkLeader(state, player).isEmpty()) {
@@ -355,32 +359,39 @@ public final class Engine {
 
     /// Why `player` cannot use the order of `id` now, or empty when they can.
     private Optional<String> checkOrder(GameState state, int player, int id) {
+        var refusal = orderRefusal(state, player, id);
+        return refusal == OrderRefusal.NONE ? Optional.empty() : Optional.of(refusal.message(state, player, id));
+    }
+
+    /// Why `player` cannot use the order of `id` now, [OrderRefusal#NONE] when they can; no message is
+    /// written, for the loops over the board (ADR 0176).
+    private OrderRefusal orderRefusal(GameState state, int player, int id) {
         if (id < 0 || id >= state.instanceCount()) {
-            return Optional.of("no card instance " + id);
+            return OrderRefusal.NO_INSTANCE;
         }
         if (state.sideOf(id) != player || !state.zoneOf(id).isRow()) {
-            return Optional.of("card " + id + " is not on the board of player " + player);
+            return OrderRefusal.NOT_ON_BOARD;
         }
         var order = resolver.script(state, id).flatMap(s -> s.order());
         if (order.isEmpty()) {
-            return Optional.of("card " + id + " has no order");
+            return OrderRefusal.NO_ORDER;
         }
         if (state.hasStatus(id, Status.LOCK)) {
-            return Optional.of("card " + id + " is locked");
+            return OrderRefusal.LOCKED;
         }
         if (state.charges(id) == 0) {
-            return Optional.of("card " + id + " has no charges left");
+            return OrderRefusal.NO_CHARGES;
         }
         if (state.cooldown(id) > 0) {
-            return Optional.of("card " + id + " is on cooldown for " + state.cooldown(id) + " more turn(s)");
+            return OrderRefusal.COOLDOWN;
         }
         if (state.enteredTurn(id) == state.turn() && !state.hasStatus(id, Status.ZEAL)) {
-            return Optional.of("card " + id + " was placed this turn and has no Zeal");
+            return OrderRefusal.PLACED_THIS_TURN;
         }
         if (!order.get().available().test(state, id)) {
-            return Optional.of("the order of card " + id + " is not available on its row");
+            return OrderRefusal.UNAVAILABLE;
         }
-        return Optional.empty();
+        return OrderRefusal.NONE;
     }
 
     /// Why `player` cannot use their leader ability now, or empty when they can. Leader orders
@@ -832,9 +843,12 @@ public final class Engine {
 
     /// A usable board order or leader ability keeps the turn open after the card.
     private boolean hasUsableOrder(GameState state, int player) {
-        for (int id : Board.cards(state, player)) {
-            if (checkOrder(state, player, id).isEmpty()) {
-                return true;
+        for (var row : Row.values()) {
+            var zone = row.zone();
+            for (int index = 0, size = state.zoneSize(player, zone); index < size; index++) {
+                if (orderRefusal(state, player, state.cardAt(player, zone, index)) == OrderRefusal.NONE) {
+                    return true;
+                }
             }
         }
         return checkLeader(state, player).isEmpty();

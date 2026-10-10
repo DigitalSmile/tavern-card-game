@@ -149,18 +149,19 @@ The Characters' strengths are calibrated with headless round-robins (game-flow 2
 ./gradlew -q :sim:calibrationZip -Pgwent.windowsJdk=$HOME/.jdks/windows/jdk25.0.4_8   # sim/build/distributions/gwent-calibration.zip
 ```
 
-`-Pgwent.windowsJdk` names an unpacked Windows x64 JDK of exactly the build's Java version, whose jmods jlink links the runtime from (today [Corretto 25.0.4.8.1](https://corretto.aws/downloads/resources/25.0.4.8.1/amazon-corretto-25.0.4.8.1-windows-x64-jdk.zip)); without it the bundle has no runtime and needs a JDK 25 where it runs. `./gradlew :sim:calibrationBundle` makes only the folder, `sim/build/calibration/gwent-calibration`. Unpacked, `calibrate.cmd` (Windows) or `calibrate.sh` runs the decks' round-robin, the tuning, the final round-robins at the tuned Budgets, then writes the Budgets into its `roster/character` and `calibration.json` into its `roster`; its `README.md` lists the options. Bring back its `roster` and `run` folders.
+`-Pgwent.windowsJdk` names an unpacked Windows x64 JDK of exactly the build's Java version, whose jmods jlink links the runtime from (today [Corretto 25.0.4.8.1](https://corretto.aws/downloads/resources/25.0.4.8.1/amazon-corretto-25.0.4.8.1-windows-x64-jdk.zip)); without it the bundle has no runtime and needs a JDK 25 where it runs. `./gradlew :sim:calibrationBundle` makes only the folder, `sim/build/calibration/gwent-calibration`. Unpacked, `calibrate.cmd` (Windows) or `calibrate.sh` runs the decks' round-robin, the tuning, and the final Characters' round-robin at the tuned Budgets with the decks played once (a `run/decks.json` put back from an earlier run is reused when it was played on the same cards, decks and code, [ADR 0175](docs/adr/0175-the-decks-played-once.md)), then writes the Budgets into its `roster/character` and `calibration.json` into its `roster`; its `README.md` lists the options. Bring back its `roster` and `run` folders. A full run took 8¼ hours on a Ryzen 7 5800X (2026-10-10). With each game a task and the dearest first ([ADR 0174](docs/adr/0174-calibration-games-one-a-task-dearest-first.md)), the decks played once (ADR 0175) and the engine's hot spots under the search fixed ([ADR 0176](docs/adr/0176-engine-hot-spots-of-the-search.md)), it should take about 4¾ hours, or about 2 with the decks reused.
 
 The steps one by one, from the repository's root:
 
 ```bash
-./gradlew -q :sim:calibrate --args='decks 20 1 /tmp/decks.json'          # the decks' strengths and card ratings, a neutral Profile on each
+./gradlew -q :sim:calibrate --args='decks 40 1 /tmp/decks.json'          # the decks' strengths and card ratings, a neutral Profile on each
+./gradlew -q :sim:calibrate --args='check-decks /tmp/decks.json'         # whether that run still stands for these cards, decks and code
 ./gradlew -q :sim:calibrate --args='bench 16 7 /tmp/decks.json my.json'  # a deck variant against the pool, rated against that run
 ./gradlew -q :sim:calibrate --args='probe i1500,d3 i1500,d2 64'          # one Budget against another in mirror matches
 ./gradlew -q :sim:calibrate --args='ladder 16 1 20 25'                   # the Ladder's rungs, each against the one below
 ./gradlew -q :sim:calibrate --args='tune 12 1 8 /tmp/tune.json /tmp/decks.json'   # the Characters moved along the Ladder into their bands (checkpointed; `resume`; `more` for more rounds after a finished one)
 ./gradlew -q :sim:calibrate --args='apply /tmp/tune.json'                # the tuned Budgets written into the Character files
-./gradlew -q :sim:calibrate --args='all 40 40 2 /tmp/calibration.json'   # the final round-robins, the roster's calibration.json
+./gradlew -q :sim:calibrate --args='all 40 40 2 /tmp/calibration.json /tmp/tune.json /tmp/decks.json'   # the final Characters' round-robin with those decks, the roster's calibration.json
 ```
 
 The roster holds the calibration of 2026-10-10: all 56 Characters in their Tiers' bands (`M10ExitTest`), its run kept in `docs/calibration/2026-10-10`. A bundle's results are installed together: the returned `roster/character` files and `roster/calibration.json` into `roster/src/main/resources/io/github/digitalsmile/gwent/roster/`. `InstalledCalibrationTest` fails when a Character file's Budget is not the one `calibration.json` measured.

@@ -15,6 +15,8 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -240,5 +242,21 @@ class GameStateTest {
         assertEquals(Outcome.DRAW, Outcome.compare(2, 2));
         assertEquals(-1, Outcome.DRAW.winner());
         assertEquals(1, Outcome.PLAYER_1_WINS.winner());
+    }
+
+    @Test
+    void theDefinitionsMemoIsSharedByACopyUntilADefinitionChanges() {
+        var state = Given.state().hand(0, unit(1, 1)).hand(1, unit(2, 1)).build();
+        var memo = new Object();
+        state.setDefinitionsMemo(memo);
+        var copy = state.copy();
+        assertSame(memo, copy.definitionsMemo(), "copies share it");
+
+        state.addInstance(unit(3, 1), 0, Zone.DECK);
+        assertNull(state.definitionsMemo(), "a new instance");
+        assertSame(memo, copy.definitionsMemo(), "the copy keeps its own");
+
+        copy.setDef(0, unit(4, 2));
+        assertNull(copy.definitionsMemo(), "a replaced definition");
     }
 }
