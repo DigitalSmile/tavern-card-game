@@ -27,6 +27,7 @@ import java.util.stream.Collectors;
 /// @param premiumFormats `mp4` and/or `webm`
 /// @param cardIds        restrict to these card ids; empty for all
 /// @param factions       restrict to these dump factions (`Monster`, `Northern Realms`, …); empty for all
+/// @param includeExcluded also grab the cards card-import drops (Syndicate and coin cards, ADR 0172)
 /// @param limit          stop after this many cards (after filtering); 0 for no limit
 /// @param force          download again even if the file exists
 /// @param dryRun         fetch pages for planning, report what would be downloaded, write nothing else
@@ -39,6 +40,7 @@ public record GrabberConfig(
         List<String> premiumFormats,
         Set<Integer> cardIds,
         Set<String> factions,
+        boolean includeExcluded,
         int limit,
         URI baseUrl,
         Downloader.Options http,
@@ -56,7 +58,7 @@ public record GrabberConfig(
     private static final Set<String> OPTIONS = Set.of(
             "data", "out", "kinds", "locales", "art-formats", "premium-formats", "cards", "factions",
             "limit", "base-url", "concurrency", "delay-ms", "retries", "retry-delay-ms", "timeout-s", "user-agent");
-    private static final Set<String> FLAGS = Set.of("force", "dry-run");
+    private static final Set<String> FLAGS = Set.of("force", "dry-run", "include-excluded");
 
     public GrabberConfig {
         Objects.requireNonNull(data, "data");
@@ -108,6 +110,7 @@ public record GrabberConfig(
                 args.choices("premium-formats", List.of("mp4"), Set.copyOf(PREMIUM_FORMATS)),
                 cardIds,
                 Set.copyOf(args.list("factions", List.of())),
+                args.flag("include-excluded"),
                 args.integer("limit", 0),
                 URI.create(args.string("base-url", SiteUrls.CANONICAL.toString())),
                 http,
@@ -130,6 +133,7 @@ public record GrabberConfig(
                   --premium-formats <list>   mp4,webm (default: mp4)
                   --cards <ids>              only these card ids
                   --factions <list>          only these dump factions, e.g. "Nilfgaard,Northern Realms,Neutral"
+                  --include-excluded         also the Syndicate and coin cards the game leaves out
                   --limit <n>                only the first n selected cards
                   --concurrency <n>          parallel requests (default: 4)
                   --delay-ms <ms>            minimum spacing of request starts (default: 200)
@@ -141,6 +145,7 @@ public record GrabberConfig(
                   --force                    download again even if files exist
                   --dry-run                  fetch pages only and report the plan
 
+                Cards the game leaves out (Syndicate, coins) are skipped unless --include-excluded.
                 Existing files are skipped, so an interrupted run resumes where it stopped.
                 """;
     }

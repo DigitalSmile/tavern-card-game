@@ -1,6 +1,8 @@
 # Asset grabber and card-import
 
-Design and rationale: [ADR 0002](../adr/0002-asset-grabber.md), [ADR 0003](../adr/0003-card-data-import.md).
+Design and rationale: [ADR 0002](../adr/0002-asset-grabber.md), [ADR 0003](../adr/0003-card-data-import.md), [ADR 0172](../adr/0172-the-grabber-skips-syndicate-and-coin-cards.md).
+
+The grabber skips the cards the game leaves out (Syndicate and every coin card, the rules of `card-import`) unless `--include-excluded` is given.
 
 ## Quick start
 
@@ -38,6 +40,7 @@ tools/build/install/gwent-tools/bin/gwent-tools card-import --help
 | `--art-formats` | `jpg` | `jpg,png` |
 | `--premium-formats` | `mp4` | `mp4,webm` (webm is about 4× smaller) |
 | `--cards`, `--factions`, `--limit` | none | restrict the selection; factions as spelled in the dump |
+| `--include-excluded` | off | also grab the Syndicate and coin cards the game leaves out |
 | `--concurrency` | 4 | requests in flight |
 | `--delay-ms` | 200 | minimum spacing of request starts |
 | `--retries`, `--retry-delay-ms` | 4, 2000 | backoff for 429/5xx/network errors |
@@ -58,7 +61,7 @@ dump/
   pages/{locale}/{cardId}.html cached card pages
   art/max/{artId}.{fmt}         largest size only (992×1424); art/high/… etc. only where max is missing
   premium/{cardId}.{fmt}
-  cardbacks/{factionSlug}.png  monster, neutral, nilfgaard, northern_realms, scoiatael, skellige (+ syndicate)
+  cardbacks/{factionSlug}.png  monster, neutral, nilfgaard, northern_realms, scoiatael, skellige (+ syndicate with --include-excluded)
   audio/{locale}/{lineId}.mp3
   ui/css/*.css                 site stylesheets (frame layout reference for the baker)
   ui/img/assets/{size}/…       frame set: borders, banners, provision plates, digits, rarity, trinkets, ability icons

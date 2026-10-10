@@ -224,13 +224,26 @@ class GrabberTest {
     }
 
     @Test
-    void cardBacksFollowTheSelectedFactionsAndMissingOnesStayOutOfTheIndex() throws Exception {
+    void cardBacksFollowTheSelectedFactions() throws Exception {
         var report = grab("--kinds", "cardback");
+
+        // Skellige's only fixture card refers to coins, so it is skipped and its back with it.
+        assertEquals(4, report.count("cardback", ManifestEntry.OK));
+        assertEquals(0, report.count("cardback", ManifestEntry.MISSING));
+        assertEquals(1, site.requests("/image/assets/cardback/default-monster.png"));
+        var backs = json(out.resolve("index.json")).object("cardBacks");
+        assertEquals(List.of("monster", "neutral", "nilfgaard", "northern_realms"),
+                List.copyOf(backs.members().keySet()));
+        assertEquals(4, site.totalRequests(), "no pages are needed for card backs");
+    }
+
+    @Test
+    void missingCardBacksStayOutOfTheIndex() throws Exception {
+        var report = grab("--kinds", "cardback", "--include-excluded");
 
         assertEquals(5, report.count("cardback", ManifestEntry.OK));
         assertEquals(1, report.count("cardback", ManifestEntry.MISSING));
         assertEquals(0, report.exitCode());
-        assertEquals(1, site.requests("/image/assets/cardback/default-monster.png"));
         var backs = json(out.resolve("index.json")).object("cardBacks");
         assertEquals(List.of("monster", "neutral", "nilfgaard", "northern_realms", "skellige"),
                 List.copyOf(backs.members().keySet()));
@@ -240,10 +253,40 @@ class GrabberTest {
     @Test
     void cardBacksOfEarlierRunsSurviveARestrictedRun() throws Exception {
         grab("--kinds", "cardback", "--factions", "Monster");
-        grab("--kinds", "cardback", "--factions", "Skellige");
+        grab("--kinds", "cardback", "--factions", "Nilfgaard");
 
         var backs = json(out.resolve("index.json")).object("cardBacks");
-        assertEquals(List.of("monster", "skellige"), List.copyOf(backs.members().keySet()));
+        assertEquals(List.of("monster", "nilfgaard"), List.copyOf(backs.members().keySet()));
+    }
+
+    @Test
+    void syndicateAndCoinCardsAreSkippedByDefault() throws Exception {
+        var report = grab("--kinds", "art");
+
+        assertEquals(4, report.cards());
+        assertEquals(0, site.requests("/image/gwent/assets/card/art/max/504.jpg"), "Syndicate");
+        assertEquals(0, site.requests("/image/gwent/assets/card/art/max/506.jpg"), "refers to coins");
+        assertEquals(0, site.requests("/image/assets/cardback/default-syndicate.png"));
+        assertFalse(json(out.resolve("index.json")).object("cards").has("1004"));
+        assertTrue(log().contains("Syndicate and coin cards skipped"), log());
+    }
+
+    @Test
+    void namingAnExcludedCardGrabsNothingWithoutTheFlag() throws Exception {
+        var report = grab("--kinds", "art", "--cards", "1004");
+
+        assertEquals(0, report.cards());
+        assertEquals(0, site.requests("/image/gwent/assets/card/art/max/504.jpg"));
+    }
+
+    @Test
+    void includeExcludedGrabsEveryCardOfTheDump() throws Exception {
+        var report = grab("--kinds", "art", "--include-excluded");
+
+        assertEquals(6, report.cards());
+        assertEquals(1, site.requests("/image/gwent/assets/card/art/max/504.jpg"));
+        assertEquals(1, site.requests("/image/gwent/assets/card/art/max/506.jpg"));
+        assertFalse(log().contains("Syndicate and coin cards skipped"), log());
     }
 
     @Test

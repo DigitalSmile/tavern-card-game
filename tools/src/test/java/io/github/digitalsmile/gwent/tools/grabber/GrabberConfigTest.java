@@ -31,17 +31,19 @@ class GrabberConfigTest {
         assertEquals(Duration.ofMillis(200), config.http().requestInterval());
         assertFalse(config.force());
         assertFalse(config.dryRun());
+        assertFalse(config.includeExcluded(), "the cards card-import drops are skipped");
     }
 
     @Test
     void parsesSelections() {
         var config = GrabberConfig.fromArgs(List.of("--data", "d.json", "--kinds", "art,audio", "--cards", "1,2",
-                "--factions", "Nilfgaard,Northern Realms", "--limit", "3", "--force", "--dry-run"));
+                "--factions", "Nilfgaard,Northern Realms", "--limit", "3", "--force", "--dry-run", "--include-excluded"));
 
         assertEquals(EnumSet.of(AssetKind.ART, AssetKind.AUDIO), EnumSet.copyOf(config.kinds()));
         assertEquals(Set.of(1, 2), config.cardIds());
         assertEquals(Set.of("Nilfgaard", "Northern Realms"), config.factions());
         assertEquals(3, config.limit());
+        assertTrue(config.includeExcluded());
         assertTrue(config.force());
         assertTrue(config.dryRun());
     }

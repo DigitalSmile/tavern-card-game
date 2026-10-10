@@ -1,6 +1,6 @@
 # ADR 0002 — gwent.one asset grabber
 
-Status: Accepted (M0, 2026-10-03; amended the same day: card backs, video/audio on by default, merge-only index, largest picture size only)
+Status: Accepted (M0, 2026-10-03; amended the same day: card backs, video/audio on by default, merge-only index, largest picture size only; on 2026-10-10 the selection narrowed to the cards the game keeps, [ADR 0172](0172-the-grabber-skips-syndicate-and-coin-cards.md))
 
 ## Context
 

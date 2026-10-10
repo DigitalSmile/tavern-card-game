@@ -4,6 +4,7 @@ import io.github.digitalsmile.gwent.json.JsonObject;
 import io.github.digitalsmile.gwent.cards.dump.Dump;
 import io.github.digitalsmile.gwent.cards.dump.DumpCard;
 import io.github.digitalsmile.gwent.cards.dump.DumpReader;
+import io.github.digitalsmile.gwent.cards.dump.ExclusionRules;
 import io.github.digitalsmile.gwent.tools.grabber.css.StylesheetHarvester;
 import io.github.digitalsmile.gwent.tools.grabber.http.Downloader;
 import io.github.digitalsmile.gwent.tools.grabber.http.FetchResult;
@@ -61,9 +62,10 @@ public final class Grabber {
     public GrabReport run() throws IOException, InterruptedException {
         var dump = DumpReader.read(config.data());
         var cards = select(dump);
-        log.printf("Grabbing %d of %d cards (dump %s) from %s into %s, kinds %s%s%n",
+        log.printf("Grabbing %d of %d cards (dump %s) from %s into %s, kinds %s%s%s%n",
                 cards.size(), dump.cards().size(), dump.gameVersion(), urls.base(), layout.root().toAbsolutePath(),
-                config.kinds(), config.dryRun() ? " [dry run]" : "");
+                config.kinds(), config.includeExcluded() ? "" : ", Syndicate and coin cards skipped",
+                config.dryRun() ? " [dry run]" : "");
         // --force re-downloads; it never forgets what earlier runs recorded for other files.
         var manifest = Manifest.resume(layout.manifest());
         var results = new ConcurrentHashMap<Path, FetchResult>();
@@ -82,8 +84,11 @@ public final class Grabber {
         return report;
     }
 
+    /// The cards to grab: those card-import keeps ([ExclusionRules]) unless `--include-excluded`,
+    /// narrowed by `--cards`, `--factions` and `--limit`.
     List<DumpCard> select(Dump dump) {
         var selected = dump.cards().stream()
+                .filter(c -> config.includeExcluded() || ExclusionRules.reason(c).isEmpty())
                 .filter(c -> config.cardIds().isEmpty() || config.cardIds().contains(c.cardId()))
                 .filter(c -> config.factions().isEmpty() || config.factions().contains(c.attributes().faction()))
                 .toList();
