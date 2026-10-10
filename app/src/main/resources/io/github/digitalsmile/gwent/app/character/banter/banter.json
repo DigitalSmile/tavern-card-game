@@ -1,5 +1,5 @@
 {
- "note": "The Characters' lines (ADR 0158): each Character's voice, each voice's lines by situation, and each Character's own greeting. Russian lines avoid the past tense of the speaker or the player, which would say their gender.",
+ "note": "The Characters' lines (ADR 0158, ADR 0162): each Character's voice, each voice's lines by situation, and each Character's own greeting. Russian lines avoid the past tense of the speaker or the player, which would say their gender.",
  "voices": {
   "zyvik": "soldier",
   "adam-pangratt": "soldier",
@@ -179,6 +179,42 @@
      "Эта победа заслужена честно.",
      "Разойдись... это мне, видимо."
     ]
+   },
+   "played": {
+    "en": [
+     "Advance!",
+     "Next rank, step up.",
+     "Hold that line."
+    ],
+    "ru": [
+     "Вперёд!",
+     "Следующая шеренга — шаг вперёд.",
+     "Держать строй."
+    ]
+   },
+   "player-played": {
+    "en": [
+     "Noted. Adjusting.",
+     "That all you've got?",
+     "Bring more than that."
+    ],
+    "ru": [
+     "Принято. Перестраиваюсь.",
+     "Это всё, что есть?",
+     "Маловато будет."
+    ]
+   },
+   "idle": {
+    "en": [
+     "Orders, soldier. Today.",
+     "The enemy won't wait forever.",
+     "Dawdling gets people killed."
+    ],
+    "ru": [
+     "Приказы, солдат. Сегодня.",
+     "Противник ждать не станет.",
+     "Медлительность убивает."
+    ]
    }
   },
   "noble": {
@@ -300,6 +336,42 @@
      "Хм. Не будем об этом.",
      "Очевидно, везение.",
      "Хорошо сыграно. На этот раз."
+    ]
+   },
+   "played": {
+    "en": [
+     "Do take note.",
+     "As is proper.",
+     "A gentleman's move."
+    ],
+    "ru": [
+     "Прошу заметить.",
+     "Как и подобает.",
+     "Ход, достойный благородного."
+    ]
+   },
+   "player-played": {
+    "en": [
+     "How very... earnest.",
+     "I suppose that will do. For you.",
+     "Hm. Peasant tactics."
+    ],
+    "ru": [
+     "Как... старательно.",
+     "Пожалуй, сойдёт. Для тебя.",
+     "Хм. Простонародная тактика."
+    ]
+   },
+   "idle": {
+    "en": [
+     "I haven't all day.",
+     "Do hurry. My tea grows cold.",
+     "Must I wait upon you?"
+    ],
+    "ru": [
+     "У меня не весь день.",
+     "Поторопись. Чай стынет.",
+     "Мне что, ждать тебя?"
     ]
    }
   },
@@ -423,6 +495,42 @@
      "Модель надо доработать.",
      "Хорошо рассуждаешь. Правда."
     ]
+   },
+   "played": {
+    "en": [
+     "Let us see the result.",
+     "Step one of several.",
+     "A small but necessary step."
+    ],
+    "ru": [
+     "Посмотрим на результат.",
+     "Первый шаг из нескольких.",
+     "Скромный, но нужный шаг."
+    ]
+   },
+   "player-played": {
+    "en": [
+     "Interesting choice.",
+     "Hm. Noted for my records.",
+     "I expected something like that."
+    ],
+    "ru": [
+     "Любопытный выбор.",
+     "Хм. Запишу в заметки.",
+     "Чего-то такого и стоило ждать."
+    ]
+   },
+   "idle": {
+    "en": [
+     "Take your time. Think it through.",
+     "Analysis paralysis? It happens.",
+     "The clock is also a variable."
+    ],
+    "ru": [
+     "Не спеши. Обдумай как следует.",
+     "Паралич анализа? Бывает.",
+     "Время — тоже переменная."
+    ]
    }
   },
   "rogue": {
@@ -544,6 +652,42 @@
      "Всё честно. Хорошо сыграно.",
      "Обчистили меня. Уважаю.",
      "В следующий раз сдаю я."
+    ]
+   },
+   "played": {
+    "en": [
+     "Watch the hands, not the face.",
+     "There. Your move, sunshine.",
+     "Easy does it."
+    ],
+    "ru": [
+     "Смотри на руки, а не на лицо.",
+     "Вот. Твой ход, солнышко.",
+     "Тихо, аккуратно."
+    ]
+   },
+   "player-played": {
+    "en": [
+     "Cute.",
+     "Saw that coming a mile off.",
+     "Is that your best trick?"
+    ],
+    "ru": [
+     "Мило.",
+     "Это было видно за версту.",
+     "Это твой лучший фокус?"
+    ]
+   },
+   "idle": {
+    "en": [
+     "Counting your coin? Play.",
+     "Tick tock.",
+     "Don't go to sleep on me."
+    ],
+    "ru": [
+     "Монеты пересчитываешь? Играй.",
+     "Тик-так.",
+     "Только не засни."
     ]
    }
   },
@@ -667,6 +811,42 @@
      "Ну что ж. В другой раз!",
      "Честная победа, признаю."
     ]
+   },
+   "played": {
+    "en": [
+     "There we go!",
+     "Hope that's right...",
+     "How's this, then?"
+    ],
+    "ru": [
+     "Вот так!",
+     "Надеюсь, правильно...",
+     "Ну, как тебе такое?"
+    ]
+   },
+   "player-played": {
+    "en": [
+     "Oh, nice one!",
+     "Huh. Clever.",
+     "You've done this before, eh?"
+    ],
+    "ru": [
+     "О, неплохо!",
+     "Ишь ты. Хитро.",
+     "Ты, видать, не впервые играешь?"
+    ]
+   },
+   "idle": {
+    "en": [
+     "Still with me, friend?",
+     "Want another ale while you think?",
+     "No rush. Well, a little rush."
+    ],
+    "ru": [
+     "Ты ещё здесь, друг?",
+     "Ещё кружку, пока думаешь?",
+     "Не спеши. Ну, разве что чуть-чуть."
+    ]
    }
   },
   "mystic": {
@@ -789,6 +969,42 @@
      "Такого исхода не было в видениях.",
      "Судьба переменчива. Запомни это."
     ]
+   },
+   "played": {
+    "en": [
+     "The pattern unfolds.",
+     "As foreseen.",
+     "Another thread is pulled."
+    ],
+    "ru": [
+     "Узор разворачивается.",
+     "Как и предвиделось.",
+     "Ещё одна нить натянута."
+    ]
+   },
+   "player-played": {
+    "en": [
+     "I felt that coming.",
+     "You fight your fate. Amusing.",
+     "The bones did mention this."
+    ],
+    "ru": [
+     "Это предчувствие сбылось.",
+     "Ты споришь с судьбой. Забавно.",
+     "Кости об этом говорили."
+    ]
+   },
+   "idle": {
+    "en": [
+     "The stars are patient. I am less so.",
+     "Your hesitation is loud.",
+     "Choose. Fate is listening."
+    ],
+    "ru": [
+     "Звёзды терпеливы. Я — меньше.",
+     "Твоё сомнение слышно издалека.",
+     "Выбирай. Судьба слушает."
+    ]
    }
   },
   "brute": {
@@ -910,6 +1126,42 @@
      "Хм. Ты победить.",
      "Мне грустно.",
      "В другой раз я тебя крушить."
+    ]
+   },
+   "played": {
+    "en": [
+     "Take that!",
+     "Me play card. Good card.",
+     "Hah!"
+    ],
+    "ru": [
+     "Получай!",
+     "Я класть карту. Хорошая карта.",
+     "Ха!"
+    ]
+   },
+   "player-played": {
+    "en": [
+     "Hmm?",
+     "That small.",
+     "Me not scared."
+    ],
+    "ru": [
+     "Хм?",
+     "Это маленькое.",
+     "Я не бояться."
+    ]
+   },
+   "idle": {
+    "en": [
+     "Play! PLAY!",
+     "Me bored.",
+     "Why slow?"
+    ],
+    "ru": [
+     "Играй! ИГРАЙ!",
+     "Мне скучно.",
+     "Почему медленно?"
     ]
    }
   }

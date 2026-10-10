@@ -10,22 +10,29 @@ import java.util.random.RandomGenerator;
 
 /// What one Character says in one match (ADR 0158): a line from its voice for each [Situation] the
 /// match comes to, its own greeting first. The round's and the match's ends and the greeting are
-/// always spoken about. The rest only now and then ([#CHANCES]), and never within [#QUIET] seconds of
-/// the last line's end, so it comments without chattering. A line is never the one it said last for
-/// the same situation.
+/// always spoken about. Since ADR 0162 it talks through the whole match: passes, swings and falling
+/// behind are always remarked on too, ordinary moves mostly, and a player who thinks long is
+/// prodded ([#CHANCES]); only within [#GAP] seconds of the last line's start does it keep still, and a
+/// new line then takes the place of the one shown. A line is never the one it said last for the same
+/// situation.
 public final class Banter {
 
     /// How long a line stays by the avatar, in seconds.
-    public static final double SHOWN = 5;
-    /// The quiet after a line before an occasional one, in seconds.
-    public static final double QUIET = 6;
+    public static final double SHOWN = 6;
+    /// The least time between the start of a line and an occasional one after it, in seconds.
+    public static final double GAP = 3.5;
+    /// How long the player thinks over a turn before it is prodded, in seconds.
+    public static final double IDLE_AFTER = 14;
     /// How likely an occasional situation is spoken about.
     static final Map<Situation, Double> CHANCES = Map.of(
-            Situation.PLAYER_PASSED, 0.9,
-            Situation.PASSED, 0.7,
-            Situation.STRONG_PLAY, 0.5,
-            Situation.PLAYER_STRONG_PLAY, 0.6,
-            Situation.FALLING_BEHIND, 0.7);
+            Situation.PLAYER_PASSED, 1.0,
+            Situation.PASSED, 1.0,
+            Situation.STRONG_PLAY, 1.0,
+            Situation.PLAYER_STRONG_PLAY, 1.0,
+            Situation.FALLING_BEHIND, 1.0,
+            Situation.PLAYED, 0.75,
+            Situation.PLAYER_PLAYED, 0.75,
+            Situation.IDLE, 1.0);
 
     private final BanterBook book;
     private final String character;
@@ -67,7 +74,7 @@ public final class Banter {
             greeted = true;
         }
         return text.map(found -> {
-            quietUntil = now + SHOWN + QUIET;
+            quietUntil = now + GAP;
             return new Spoken(found, now + SHOWN);
         });
     }

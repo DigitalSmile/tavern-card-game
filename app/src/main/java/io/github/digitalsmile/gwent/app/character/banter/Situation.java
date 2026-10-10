@@ -19,6 +19,12 @@ public enum Situation {
     PLAYER_STRONG_PLAY("player-strong-play", false),
     /// It has just fallen far behind in the round.
     FALLING_BEHIND("falling-behind", false),
+    /// It made an ordinary move (ADR 0162).
+    PLAYED("played", false),
+    /// The player made an ordinary move.
+    PLAYER_PLAYED("player-played", false),
+    /// The player has been thinking over a turn for a while.
+    IDLE("idle", false),
     /// It won the match.
     MATCH_WON("match-won", true),
     /// It lost the match.

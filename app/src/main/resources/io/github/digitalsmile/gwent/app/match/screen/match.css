@@ -51,9 +51,15 @@
   padding: 8px 12px;
 }
 
+/* The name and title centred on the plate (ADR 0162). */
 .match-opponent-plate {
   padding: 6px 26px;
-  align-items: flex-end;
+  align-items: center;
+}
+
+.match-opponent-plate .match-title,
+.match-opponent-plate .match-opponent-title {
+  text-align: center;
 }
 
 .match-opponent-plate .match-title {
@@ -90,11 +96,6 @@
   margin-bottom: 4px;
 }
 
-#match-opponent .match-title,
-.match-opponent-title {
-  text-align: right;
-}
-
 .match-opponent-title {
   color: #C7C7C7;
 }
@@ -104,9 +105,12 @@
   top: 96px;
   right: 262px;
   max-width: 400px;
+  justify-content: center;
 }
 
+/* Its words centred in the bubble (ADR 0162). */
 .match-speech-line {
+  text-align: center;
   font-size: 21px;
   font-style: italic;
   color: #F2EAD6;

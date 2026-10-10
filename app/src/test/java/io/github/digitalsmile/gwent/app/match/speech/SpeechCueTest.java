@@ -77,7 +77,8 @@ class SpeechCueTest {
     void aMoveThatSwingsTheScoresIsAStrongPlay() {
         var played = new CardPlayed(CHARACTER, 9, 19, Row.MELEE, 0);
         assertEquals(Optional.of(Situation.STRONG_PLAY), cue(EVEN, table(List.of(5), List.of(5, SpeechCue.SWING)), played));
-        assertEquals(Optional.empty(), cue(EVEN, table(List.of(5), List.of(5, SpeechCue.SWING - 1)), played));
+        assertEquals(Optional.of(Situation.PLAYED), cue(EVEN, table(List.of(5), List.of(5, SpeechCue.SWING - 1)), played),
+                "a smaller move is an ordinary one (ADR 0162)");
         var theirs = new CardPlayed(PLAYER, 9, 19, Row.MELEE, 0);
         assertEquals(Optional.of(Situation.PLAYER_STRONG_PLAY), cue(EVEN, table(List.of(5, 4), List.of(0)), theirs),
                 "four points up and five of the Character's gone");
@@ -90,6 +91,8 @@ class SpeechCueTest {
         assertEquals(Optional.of(Situation.FALLING_BEHIND), cue(table(List.of(5, 8), List.of(5)), behind, played),
                 "a seven-point move, not a strong play, that leaves it fifteen behind");
         var further = table(List.of(5, SpeechCue.BEHIND + 2), List.of(5));
-        assertEquals(Optional.empty(), cue(behind, further, played), "already behind");
+        assertEquals(Optional.of(Situation.PLAYER_PLAYED), cue(behind, further, played),
+                "already behind: an ordinary move");
+        assertEquals(Optional.empty(), cue(behind, behind), "no move, nothing to say");
     }
 }

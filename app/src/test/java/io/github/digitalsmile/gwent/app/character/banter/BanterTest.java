@@ -56,11 +56,13 @@ class BanterTest {
         assertTrue(banter.say(Situation.ROUND_WON, Language.ENGLISH, 0).isPresent());
         assertTrue(banter.say(Situation.STRONG_PLAY, Language.ENGLISH, 1).isEmpty(), "over the line just said");
         assertTrue(banter.say(Situation.ROUND_LOST, Language.ENGLISH, 2).isPresent(), "an end is always spoken");
-        double quiet = 2 + Banter.SHOWN + Banter.QUIET;
+        double quiet = 2 + Banter.GAP;
+        assertTrue(Banter.GAP < Banter.SHOWN, "it talks through the match: a new line before the last one goes");
         assertTrue(banter.say(Situation.STRONG_PLAY, Language.ENGLISH, quiet - 0.1).isEmpty());
         assertTrue(banter.say(Situation.STRONG_PLAY, Language.ENGLISH, quiet).isPresent(), "after the quiet");
         var unlucky = new Banter(BOOK, "zyvik", always(0.99));
-        assertTrue(unlucky.say(Situation.STRONG_PLAY, Language.ENGLISH, 0).isEmpty(), "only now and then");
+        assertTrue(unlucky.say(Situation.PLAYED, Language.ENGLISH, 0).isEmpty(), "an ordinary move only mostly");
+        assertTrue(unlucky.say(Situation.STRONG_PLAY, Language.ENGLISH, 0).isPresent(), "a swing always (ADR 0162)");
         assertTrue(unlucky.say(Situation.MATCH_LOST, Language.ENGLISH, 0).isPresent());
     }
 

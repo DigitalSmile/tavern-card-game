@@ -285,6 +285,8 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
         /// What the Character across the table says (ADR 0158), and its latest line while shown.
         private Optional<Banter> banter = Optional.empty();
         private Optional<Spoken> spoken = Optional.empty();
+        /// The position of the match whose idle prod is due, so it is asked for once.
+        private long idleRevision = -1;
         private CardFilter browseFilter = CardFilter.ALL;
         /// The faces of the cards the picker, the browser and the history strip show, and those asked
         /// for.
@@ -1118,9 +1120,29 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
             board = Scoreboard.EMPTY;
             status = controller.status();
             spoken = Optional.empty();
+            idleRevision = -1;
             banter = controller.opponent().map(seated -> new Banter(BanterBook.standard(), seated.character().id(),
                     new SplittableRandom(controller.session().hash())));
             play(controller.opening());
+        }
+
+        /// When the player thinks over a turn for [Banter#IDLE_AFTER] seconds, the Character prods them
+        /// (ADR 0162): once per position of the match.
+        private void prodWhenIdle() {
+            var session = controller.session();
+            if (banter.isEmpty() || !session.humanToAct() || session.snapshot().phase() != Phase.PLAYING
+                    || session.revision() == idleRevision) {
+                return;
+            }
+            long revision = session.revision();
+            idleRevision = revision;
+            var current = controller;
+            later(Banter.IDLE_AFTER, () -> {
+                if (controller == current && current.session().revision() == revision && current.session().humanToAct()
+                        && !busy()) {
+                    speak(Situation.IDLE);
+                }
+            });
         }
 
         /// The Character across the table speaks about `situation`, if it has something to say: the
@@ -1219,6 +1241,7 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
                     && controller.session().snapshot().phase() == Phase.PLAYING) {
                 speak(Situation.GREETING);
             }
+            prodWhenIdle();
             var table = controller.table();
             var cards = Marking.of(table.cards(), table.views(), numbers());
             if (!cards.equals(scene.cards())) {

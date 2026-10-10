@@ -18,6 +18,7 @@ import io.github.digitalsmile.gwent.app.card.face.FaceComposer;
 import io.github.digitalsmile.gwent.app.character.AvatarSet;
 import io.github.digitalsmile.gwent.app.character.AvatarView;
 import io.github.digitalsmile.gwent.app.character.SeatedCharacter;
+import io.github.digitalsmile.gwent.app.character.StandIn;
 import io.github.digitalsmile.gwent.app.cursor.CursorSet;
 import io.github.digitalsmile.gwent.app.flow.FlowController;
 import io.github.digitalsmile.gwent.app.flow.FlowScreen;
@@ -190,9 +191,12 @@ public final class GwentApp implements Application {
         var language = settings.language();
         var controller = new MatchController(session, CardLooks.standard().faces(settings.cards()).premium(videos::has),
                 new Lexicon(Texts.of(language), cardNames(language)));
-        if (opponent instanceof Opponent.OfCharacter(var character, var _, var _)) {
-            controller.seated(SeatedCharacter.of(character, avatars()));
-        }
+        // Every match has a Character across the table (ADR 0162): a plain AI's is a stand-in.
+        var seated = switch (opponent) {
+            case Opponent.OfCharacter(var character, var _, var _) -> Optional.of(character);
+            case Opponent.OfTier _ -> StandIn.of(Roster.standard(), decks.opponent().leader().faction(), seed);
+        };
+        seated.ifPresent(character -> controller.seated(SeatedCharacter.of(character, avatars())));
         return controller;
     }
 

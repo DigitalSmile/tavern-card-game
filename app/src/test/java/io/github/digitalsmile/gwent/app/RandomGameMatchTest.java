@@ -10,6 +10,7 @@ import io.github.digitalsmile.gwent.profile.store.FileProfileStore;
 import io.github.digitalsmile.gwent.profile.store.Loaded.Found;
 import io.github.digitalsmile.gwent.roster.character.Roster;
 import io.github.digitalsmile.gwent.roster.deck.DeckPool;
+import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.replay.DeckList;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -63,7 +64,7 @@ class RandomGameMatchTest {
     }
 
     @Test
-    void aCharactersMatchSeatsItWithItsAvatarAndAPlainAisNone(@TempDir Path dir) {
+    void aCharactersMatchSeatsItWithItsAvatarAndAPlainAiAStandIn(@TempDir Path dir) {
         System.setProperty(PROFILE, dir.resolve("profile.json").toString());
         var app = new GwentApp(CardData.standard(), GameOptions.parse("--autoplay", "--think=0.01"), new SplittableRandom(3));
         var zyvik = Roster.standard().find("zyvik").orElseThrow();
@@ -72,7 +73,10 @@ class RandomGameMatchTest {
         var seated = app.randomGame(start).matches().apply(Settings.DEFAULT).opponent().orElseThrow();
         assertEquals(zyvik, seated.character());
         assertEquals(app.avatars().of(zyvik), seated.avatar(), "its avatar when the art set has one");
-        assertTrue(app.newMatch(Settings.DEFAULT).opponent().isEmpty(), "the tier's AI has no face");
+        // The tier's AI has a stand-in's face (ADR 0162): a Character of its deck's faction, the starter
+        // Nilfgaard deck's here.
+        var standIn = app.newMatch(Settings.DEFAULT).opponent().orElseThrow().character();
+        assertEquals(Faction.NILFGAARD, standIn.faction(), "a face for the tier's AI, of its deck's faction");
         // and an autoplay against a --character seats it with its own deck
         var autoplay = new GwentApp(CardData.standard(), GameOptions.parse("--autoplay", "--character=zyvik",
                 "--think=0.01"), new SplittableRandom(3)).newMatch(Settings.DEFAULT);
