@@ -330,7 +330,8 @@
   color: #F4DB7E;
 }
 
-/* The cards at the left, the pane reading one of them out at the right (ADR 0151). */
+/* The cards at the left, the pane reading one of them out at the right (ADR 0151), always as high,
+   so the panel keeps its size whichever card it reads (ADR 0153). */
 .pick-body {
   gap: 26px;
   align-items: flex-start;
@@ -373,7 +374,7 @@
 
 .pick-read-scroll {
   flex-shrink: 0;
-  max-height: 600px;
+  height: 600px;
 }
 
 #pick-read {
@@ -560,7 +561,7 @@
   }
 
   .pick-read-scroll {
-    max-height: 560px;
+    height: 560px;
   }
 
   #pick-read {
@@ -625,7 +626,7 @@
   }
 
   .pick-read-scroll {
-    max-height: 440px;
+    height: 440px;
   }
 
   #pick-read {

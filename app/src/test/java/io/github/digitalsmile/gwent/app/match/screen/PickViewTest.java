@@ -129,6 +129,35 @@ class PickViewTest {
     }
 
     @Test
+    void thePanelKeepsItsSizeWhicheverCardItReads() {
+        var list = new ArrayList<PickCard>();
+        list.add(new PickCard(0, new CardDetails(0, 100, "Short", "Unit", "", "your hand", STATS, "", "", List.of(),
+                List.of(), ""), Optional.of(new Mulligan(0))));
+        var keywords = new ArrayList<CardDetails.Explained>();
+        for (int i = 0; i < 12; i++) {
+            keywords.add(new CardDetails.Explained("Keyword " + i, "What keyword " + i + " means, at some length."));
+        }
+        list.add(new PickCard(1, new CardDetails(1, 101, "A card with a long name that wraps", "Unit · Gold",
+                "Soldier, Aristocrat", "your hand", STATS, "Deploy: " + "Boost self by 1. ".repeat(20), "", keywords,
+                List.of(), ""), Optional.of(new Mulligan(1))));
+        var pick = new Pick(Pick.Kind.MULLIGAN, "Mulligan", "Click a card to swap it.", list,
+                List.of(new Command("Done", new EndMulligan())));
+        var sizes = new ArrayList<String>();
+        for (int reading : new int[]{0, 1}) {
+            var view = PickView.of(pick, _ -> Optional.empty(), Texts.english(), INKS, false, _ -> {
+            }, () -> {
+            }, reading, _ -> {
+            });
+            try (var session = screen().session(view)) {
+                session.frame();
+                var panel = region(session, session.byId(PickView.PANEL).orElseThrow());
+                sizes.add(panel.left() + " " + panel.top() + " " + panel.width() + " " + panel.height());
+            }
+        }
+        assertEquals(sizes.getFirst(), sizes.getLast(), "no jump between a short card and a long one (ADR 0153)");
+    }
+
+    @Test
     void thePointerOnACardAsksForItToBeReadOut() {
         var read = new ArrayList<Integer>();
         var view = PickView.of(pick(10), _ -> Optional.empty(), Texts.english(), INKS, false, _ -> {
