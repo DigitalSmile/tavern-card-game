@@ -142,9 +142,12 @@
   background-color: rgba(10, 8, 7, 0.6);
 }
 
+/* The result (ADR 0046), larger and laid out since ADR 0159: the verdict, a table of the rounds,
+   the rounds won, and two buttons. */
 #match-banner {
-  padding: 28px 56px;
-  gap: 10px;
+  min-width: 760px;
+  padding: 36px 72px;
+  gap: 14px;
   align-items: center;
   color: #F2F4F6;
 }
@@ -162,13 +165,78 @@
 }
 
 .match-result-title {
-  font-size: 44px;
+  font-size: 76px;
+  font-weight: bold;
+  color: #F7D761;
+}
+
+.match-result-summary {
+  font-size: 26px;
+  color: #F2EAD6;
+}
+
+.match-result-table {
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.match-result-row {
+  gap: 18px;
+  align-items: center;
+  justify-content: center;
+}
+
+.match-result-round {
+  width: 150px;
+  font-size: 22px;
+  color: #D8C078;
+}
+
+.match-result-score,
+.match-result-score-won {
+  width: 60px;
+  font-size: 28px;
+  text-align: center;
+  color: #E8DCC0;
+}
+
+.match-result-score-won {
+  font-weight: bold;
+  color: #F7D761;
+}
+
+.match-result-dash {
+  font-size: 24px;
+  color: #A8A096;
+}
+
+.match-result-won {
+  margin-top: 6px;
+  font-size: 32px;
   font-weight: bold;
   color: #F7D761;
 }
 
 .match-result-line {
+  font-size: 20px;
   color: #F2F4F6;
+}
+
+.match-result-buttons {
+  gap: 16px;
+  margin-top: 14px;
+}
+
+/* The display face draws its figures old style, a 0 like a ring and a 1 like an I: the rounds and
+   the rounds won in the text face. */
+.match-result-won,
+.match-result-round {
+  font-family: Spectral;
+  font-weight: 600;
+}
+
+.match-result-buttons button {
+  font-size: 20px;
 }
 
 /* The menu (ADR 0048): its button in the top left corner, the settings panel on a scrim. */

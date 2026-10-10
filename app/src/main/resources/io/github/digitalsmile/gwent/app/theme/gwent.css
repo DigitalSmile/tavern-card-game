@@ -225,6 +225,8 @@ button.panel-close:hover {
 .inspect-name,
 .match-result-title {
   color: var(--gw-gold-bright);
+  padding-bottom: 6px;
+  border-bottom: 2px solid var(--gw-gold);
 }
 
 /* The card text (ADR 0079): the ability on a darker plate, its keywords in gold (ADR 0108). */

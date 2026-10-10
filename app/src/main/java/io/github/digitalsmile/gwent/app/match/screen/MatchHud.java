@@ -39,6 +39,10 @@ public final class MatchHud {
     public static final String RESULT = "match-result";
     public static final String BANNER = "match-banner";
     public static final String NEW_MATCH = "match-new";
+    /// The result's way back to the main menu (ADR 0159).
+    public static final String LEAVE = "match-result-leave";
+    /// The result's rounds won.
+    public static final String ROUNDS_WON = "match-result-rounds";
     /// The result's booked lines, `-0`, `-1` … (ADR 0101).
     public static final String NOTE = "match-result-note";
     /// The Character across the table (ADR 0136): the column, its avatar, its name and its title.
@@ -58,8 +62,9 @@ public final class MatchHud {
     /// @param playing  whether an action is being shown: the result waits for it to end
     /// @param picking  whether the card picker is up (ADR 0057): it covers the message
     /// @param opponent the Character across the table, if one sits there (ADR 0136)
+    /// @param leave    what the result's Main menu does, when there is a menu to go back to (ADR 0159)
     public static List<Widget> of(MatchStatus status, Texts texts, Runnable newMatch, boolean playing,
-                                  boolean picking, Optional<SeatedCharacter> opponent) {
+                                  boolean picking, Optional<SeatedCharacter> opponent, Optional<Runnable> leave) {
         var widgets = new ArrayList<Widget>();
         opponent.ifPresent(seated -> widgets.add(opponent(seated, texts)));
         widgets.add(new Column(List.of(
@@ -78,7 +83,7 @@ public final class MatchHud {
                     Attributes.NONE.id(MESSAGE))));
         }
         if (!playing) {
-            status.result().ifPresent(result -> widgets.add(result(result, texts, newMatch)));
+            status.result().ifPresent(result -> widgets.add(result(result, texts, newMatch, leave)));
         }
         return widgets;
     }
@@ -102,23 +107,46 @@ public final class MatchHud {
                 Attributes.NONE.id(SPEECH).classes("match-text", "match-speech"));
     }
 
-    /// The result screen: a scrim that stops the pointer, and the banner on it.
-    static Widget result(MatchResult result, Texts texts, Runnable newMatch) {
+    /// The result screen (ADR 0046, ADR 0159): a scrim that stops the pointer, and on it the banner in
+    /// the verdict's cloth: the verdict large over a gold rule, what it means, each round's scores in a
+    /// table with the winner's in gold, the rounds won large, what the match booked, and two ways on:
+    /// play again, or back to the main menu when there is one.
+    static Widget result(MatchResult result, Texts texts, Runnable newMatch, Optional<Runnable> leave) {
         var lines = new ArrayList<Widget>();
         lines.add(new Text(texts.get(result.verdict().title()).toUpperCase(texts.language().locale()),
                 Attributes.NONE.classes("match-result-title")));
-        lines.add(new Text(result.summary(), Attributes.NONE.classes("match-result-line")));
+        lines.add(new Text(result.summary(), Attributes.NONE.classes("match-result-summary")));
+        var rounds = new ArrayList<Widget>();
         for (var round : result.rounds()) {
-            lines.add(new Text(round(round, texts), Attributes.NONE.classes("match-result-line")));
+            rounds.add(new Row(List.of(
+                    new Text(texts.get(Msg.RESULT_ROUND_NAME, round.round()), Attributes.NONE.classes("match-result-round")),
+                    score(round.player(), round.player() > round.opponent()),
+                    new Text("–", Attributes.NONE.classes("match-result-dash")),
+                    score(round.opponent(), round.opponent() > round.player())),
+                    Attributes.NONE.classes("match-result-row")));
+        }
+        if (!rounds.isEmpty()) {
+            lines.add(new Column(rounds, Attributes.NONE.classes("match-result-table")));
         }
         lines.add(new Text(texts.get(Msg.RESULT_ROUNDS_WON, result.playerWins(), result.opponentWins()),
-                Attributes.NONE.classes("match-result-line")));
+                Attributes.NONE.id(ROUNDS_WON).classes("match-result-won")));
         for (int i = 0; i < result.notes().size(); i++) {
             lines.add(new Text(result.notes().get(i), Attributes.NONE.id(NOTE + "-" + i).classes("match-result-line")));
         }
-        lines.add(new Button(texts.get(Msg.NEW_MATCH), newMatch).withAttributes(Attributes.NONE.id(NEW_MATCH)));
+        var buttons = new ArrayList<Widget>();
+        buttons.add(new Button(texts.get(Msg.RESULT_PLAY_AGAIN), newMatch)
+                .withAttributes(Attributes.NONE.id(NEW_MATCH).classes("primary")));
+        leave.ifPresent(back -> buttons.add(new Button(texts.get(Msg.MENU_LEAVE), back)
+                .withAttributes(Attributes.NONE.id(LEAVE))));
+        lines.add(new Row(buttons, Attributes.NONE.classes("match-result-buttons")));
         var banner = new Column(lines, Attributes.NONE.id(BANNER).classes(cloth(result.verdict())));
         return new HudPanel(List.of(banner), Attributes.NONE.id(RESULT));
+    }
+
+    /// A round's score in the table, gold when it took the round.
+    private static Widget score(int points, boolean won) {
+        return new Text(Integer.toString(points), Attributes.NONE.classes(won ? "match-result-score-won"
+                : "match-result-score"));
     }
 
     /// `Round 2   34 – 28`.

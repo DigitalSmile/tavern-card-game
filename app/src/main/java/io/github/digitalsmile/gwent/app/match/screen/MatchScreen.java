@@ -356,7 +356,7 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
                     () -> coinHovered, CoinCaption.Inks.DEFAULT);
             layers.add(new Canvas(caption, null, Attributes.NONE.id(COIN), _ -> true));
             layers.addAll(MatchHud.of(status, texts(), this::restart, busy(), pickUp && !pickHidden,
-                    controller.opponent()));
+                    controller.opponent(), widget().leave()));
             // Its line beside its avatar, unless a panel covers the board (ADR 0158).
             if (!covered && controller.opponent().isPresent()) {
                 spoken.filter(line -> line.shownAt(seconds())).ifPresent(line -> layers.add(MatchHud.speech(line.text())));

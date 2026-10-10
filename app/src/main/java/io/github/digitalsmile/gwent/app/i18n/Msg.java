@@ -143,6 +143,8 @@ public enum Msg {
     RESULT_ROUND,
     RESULT_ROUNDS_WON,
     NEW_MATCH,
+    RESULT_PLAY_AGAIN,
+    RESULT_ROUND_NAME,
 
     // The menu.
     MENU,
