@@ -45,6 +45,25 @@
   color: #F4DB7E;
 }
 
+/* The HUD's blocks on plates (ADR 0160): the round and prompt, the cards played, the log, and the
+   Character's name and title, so they sit on the table as the panels do. */
+.match-plate {
+  padding: 8px 12px;
+}
+
+.match-opponent-plate {
+  padding: 6px 26px;
+  align-items: flex-end;
+}
+
+.match-opponent-plate .match-title {
+  font-size: 19px;
+}
+
+.match-opponent-plate .match-opponent-title {
+  font-size: 16px;
+}
+
 /* The left column (ADR 0137) keeps to the bands the board leaves free, which scale with the window's
    width as the camera does: the round and the prompt left of the far leader, the history strip and
    the log between the two leaders. Each step below narrows and lifts them. */
@@ -54,9 +73,6 @@
   max-width: 195px;
 }
 
-/* The Character across the table (ADR 0136; larger since ADR 0137): its avatar over its name and
-   title in the right column, under the far hand's count, right of the far deck and the far
-   medallion, as wide as the column there is. */
 /* The Character across the table (ADR 0136), larger since ADR 0157: the corner between the far
    deck and the far medallion; the round avatar's lower left corner may pass over the medallion's
    end, which its circle leaves bare. */
@@ -899,6 +915,14 @@
     top: 64px;
     right: 176px;
     max-width: 280px;
+  }
+
+  .match-opponent-plate .match-title {
+    font-size: 15px;
+  }
+
+  .match-opponent-plate .match-opponent-title {
+    font-size: 13px;
   }
 
   .match-speech-line {

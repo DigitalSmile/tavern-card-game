@@ -40,8 +40,17 @@ class MatchHudTest {
             Optional.empty());
     private static final Path AVATAR = Path.of("avatars/zyvik.png");
 
+    /// The texts of `column` and of the columns in it, in order.
     private static List<String> texts(Column column) {
-        return column.children().stream().filter(Text.class::isInstance).map(text -> ((Text) text).content()).toList();
+        var out = new ArrayList<String>();
+        for (var child : column.children()) {
+            if (child instanceof Text text) {
+                out.add(text.content());
+            } else if (child instanceof Column inner) {
+                out.addAll(texts(inner));
+            }
+        }
+        return out;
     }
 
     private static Optional<Widget> opponent(List<Widget> widgets) {
@@ -66,7 +75,7 @@ class MatchHudTest {
         var zyvik = Roster.standard().find("zyvik").orElseThrow();
         var column = assertInstanceOf(Column.class,
                 MatchHud.opponent(new SeatedCharacter(zyvik, Optional.empty()), Texts.of(Language.RUSSIAN)));
-        assertEquals(2, column.children().size(), "no avatar");
+        assertEquals(1, column.children().size(), "no avatar: the plate alone");
         assertEquals(List.of(zyvik.name().in("ru"), zyvik.title().in("ru")), texts(column));
     }
 

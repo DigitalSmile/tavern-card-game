@@ -62,6 +62,6 @@ public final class HistoryView {
             }
             lines.add(new Row(row, Attributes.NONE.classes("history-row")));
         }
-        return Optional.of(new Column(lines, Attributes.NONE.id(ID).classes("match-text")));
+        return Optional.of(new Column(lines, Attributes.NONE.id(ID).classes("match-text", "match-plate")));
     }
 }

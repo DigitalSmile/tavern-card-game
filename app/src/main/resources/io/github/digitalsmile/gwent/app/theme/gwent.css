@@ -186,6 +186,14 @@ button.panel-close:hover {
   color: var(--gw-gold-bright);
 }
 
+/* The HUD's plates (ADR 0160): leather, a dim gold edge. */
+.match-plate {
+  background: linear-gradient(180deg, rgba(36, 26, 18, 0.86) 0%, rgba(14, 10, 7, 0.86) 100%);
+  border: 1px solid var(--gw-gold-faint);
+  border-radius: 4px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
+}
+
 /* What the Character says (ADR 0158): a leather bubble. */
 .match-speech {
   padding: 12px 20px;

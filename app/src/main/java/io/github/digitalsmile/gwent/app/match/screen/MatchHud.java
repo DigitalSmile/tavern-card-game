@@ -70,11 +70,11 @@ public final class MatchHud {
         widgets.add(new Column(List.of(
                 new Text(texts.get(Msg.ROUND, status.round()), Attributes.NONE.classes("match-title")),
                 new Text(status.prompt(), Attributes.NONE.classes("match-prompt"))),
-                Attributes.NONE.id(INFO).classes("match-text")));
+                Attributes.NONE.id(INFO).classes("match-text", "match-plate")));
         // The hint on a line of its own at the bottom left, out of the prompt's way.
         widgets.add(new Text(texts.get(Msg.INSPECT_HINT), Attributes.NONE.id(HINT).classes("match-text", "match-hint")));
         widgets.add(new Column(status.log().stream().<Widget>map(Text::new).toList(),
-                Attributes.NONE.id(LOG).classes("match-text")));
+                Attributes.NONE.id(LOG).classes("match-text", "match-plate")));
         // The hovered card is told by the card itself: its name above it, its ability below (ADR 0123,
         // ADR 0124). Why a click did nothing stands centred at the bottom, large (ADR 0125).
         if (!picking) {
@@ -95,8 +95,11 @@ public final class MatchHud {
         var name = character.name().in(code);
         var lines = new ArrayList<Widget>();
         seated.avatar().ifPresent(file -> lines.add(AvatarView.of(file, name, OPPONENT_AVATAR, "match-avatar")));
-        lines.add(new Text(name, Attributes.NONE.id(OPPONENT_NAME).classes("match-title")));
-        lines.add(new Text(character.title().in(code), Attributes.NONE.id(OPPONENT_TITLE).classes("match-opponent-title")));
+        // Its name and title on a plate (ADR 0160).
+        lines.add(new Column(List.of(
+                new Text(name, Attributes.NONE.id(OPPONENT_NAME).classes("match-title")),
+                new Text(character.title().in(code), Attributes.NONE.id(OPPONENT_TITLE).classes("match-opponent-title"))),
+                Attributes.NONE.classes("match-plate", "match-opponent-plate")));
         return new Column(lines, Attributes.NONE.id(OPPONENT).classes("match-text"));
     }
 

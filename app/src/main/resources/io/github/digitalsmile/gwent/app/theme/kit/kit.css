@@ -183,6 +183,18 @@ text-input:focus {
   background-color: rgba(120, 92, 36, 0.6);
 }
 
+/* The HUD's plates (ADR 0160): the kit's small plain panel; the Character's name on its name plate. */
+.match-plate {
+  background: transparent;
+  border-radius: 0;
+  box-shadow: none;
+  border-image: kit-border(panel-plain-small 0.4);
+}
+
+.match-opponent-plate {
+  border-image: kit-border(name-plate 0.3);
+}
+
 /* What the Character says (ADR 0158): the kit's tooltip turned round, its point towards the
    avatar; the point's side is wider. */
 .match-speech {
