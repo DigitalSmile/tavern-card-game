@@ -85,6 +85,7 @@ import io.github.digitalsmile.gwent.rules.state.Phase;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -256,6 +257,8 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
         /// press being held began on the coin.
         private Optional<Lane> rowHovered = Optional.empty();
         private boolean coinHovered;
+        /// Whether a graveyard is under the pointer (ADR 0163).
+        private boolean graveyardHovered;
         private boolean coinPressed;
         private Settings settings;
         private boolean menuOpen;
@@ -417,8 +420,8 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
                     .anyMatch(card -> card.key() == hovered.getAsInt()
                             && card.placement() instanceof Placement.InLane(var lane) && lane == Lane.PLAYER_HAND);
             return BoardCursor.of(new BoardCursor.Pointer(busy(), dragging || controller.selected().isPresent(),
-                    coinHovered, rowHovered.map(controller.rows()::contains).orElse(false), marked && inHand,
-                    marked && !inHand));
+                    coinHovered || graveyardHovered, rowHovered.map(controller.rows()::contains).orElse(false),
+                    marked && inHand, marked && !inHand));
         }
 
         @Override
@@ -762,6 +765,12 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
                     rowHovered = row;
                 });
             }
+            // A graveyard under the pointer, when no card is, lights up as a card would (ADR 0163).
+            var pile = key.isPresent() ? Optional.<Pile>empty()
+                    : surface.flatMap(BoardLayout::pileAt).filter(found -> !found.isDeck());
+            if (scene.hoverPile(pile)) {
+                setState(() -> graveyardHovered = pile.isPresent());
+            }
         }
 
         /// The row card `key` lies on, if it lies on one.
@@ -814,6 +823,9 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
             if (scene.hovered().isPresent()) {
                 hoveredBeforeMove = scene.hovered();
             }
+            if (scene.hoverPile(Optional.empty())) {
+                setState(() -> graveyardHovered = false);
+            }
             if (controller.hover(OptionalInt.empty())) {
                 setState(() -> {
                     scene.hover(OptionalInt.empty());
@@ -857,6 +869,7 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
                 dragging = true;
                 setState(() -> {
                     scene.marked(Set.of());
+            scene.markedPiles(Set.of());
                     status = controller.status();
                 });
             }
@@ -1177,6 +1190,7 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
             double start = seconds();
             busyUntil = start + timeline.blocking();
             scene.marked(Set.of());
+            scene.markedPiles(Set.of());
             scene.clearSelection();
             status = controller.status();
             portray();
@@ -1216,6 +1230,18 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
             announcements.fire(keyframe.cues(), seconds(), texts());
         }
 
+        /// The graveyards a click opens: the ones with cards in them (ADR 0163).
+        static Set<Pile> graveyards(Scoreboard board) {
+            var out = EnumSet.noneOf(Pile.class);
+            if (board.player().graveyard().count() > 0) {
+                out.add(Pile.PLAYER_GRAVEYARD);
+            }
+            if (board.opponent().graveyard().count() > 0) {
+                out.add(Pile.OPPONENT_GRAVEYARD);
+            }
+            return out;
+        }
+
         /// The scene's piles of `board`.
         static Map<Pile, PileStack> piles(Scoreboard board) {
             var out = new EnumMap<Pile, PileStack>(Pile.class);
@@ -1252,6 +1278,7 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
             scene.piles(piles(board));
             scene.weather(board.weather());
             scene.marked(controller.marks());
+            scene.markedPiles(graveyards(board));
             if (!scene.selected().equals(controller.selected())) {
                 scene.clearSelection();
                 controller.selected().ifPresent(scene::toggleSelected);

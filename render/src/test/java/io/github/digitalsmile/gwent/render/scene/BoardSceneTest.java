@@ -3,6 +3,7 @@ package io.github.digitalsmile.gwent.render.scene;
 import io.github.digitalsmile.gwent.render.anim.CardPose;
 import io.github.digitalsmile.gwent.render.board.BoardLayout;
 import io.github.digitalsmile.gwent.render.board.Lane;
+import io.github.digitalsmile.gwent.render.board.Pile;
 import io.github.digitalsmile.gwent.render.card.CardInstance;
 import io.github.digitalsmile.gwent.render.card.CardLook;
 import io.github.digitalsmile.gwent.render.card.CardMesh;
@@ -15,6 +16,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
 
@@ -299,5 +302,27 @@ class BoardSceneTest {
         assertEquals(BoardLayout.HAND_SCALE, scene.instances().get(0).model().transformDirection(new Vec3(1, 0, 0)).length(),
                 0.02, "back to its size when the pointer leaves");
         assertFalse(scene.animating());
+    }
+
+    @Test
+    void aMarkedGraveyardsTopLayerWearsTheRimAndUnderThePointerIsLitAndLifted() {
+        var scene = BoardScene.board();
+        scene.piles(Map.of(Pile.PLAYER_DECK, new PileStack(10, LOOK), Pile.PLAYER_GRAVEYARD, new PileStack(6, LOOK)));
+        int layers = BoardLayout.layers(6);
+        var graveyard = scene.instances().subList(BoardLayout.layers(10), BoardLayout.layers(10) + layers);
+        assertTrue(graveyard.stream().allMatch(layer -> layer.mark() == 0 && layer.hover() == 0), "plain at first");
+        scene.markedPiles(Set.of(Pile.PLAYER_GRAVEYARD));
+        assertTrue(scene.hoverPile(Optional.of(Pile.PLAYER_GRAVEYARD)));
+        assertFalse(scene.hoverPile(Optional.of(Pile.PLAYER_GRAVEYARD)), "no change");
+        var lit = scene.instances().subList(BoardLayout.layers(10), BoardLayout.layers(10) + layers);
+        var top = lit.getLast();
+        assertEquals(1, top.mark(), 1e-9, "the rim a card a click acts on wears (ADR 0163)");
+        assertEquals(1, top.hover(), 1e-9, "lit under the pointer");
+        var rest = BoardLayout.pileLayer(Pile.PLAYER_GRAVEYARD, layers - 1).position();
+        assertEquals(rest.y() + BoardScene.HOVER_LIFT, top.model().transformPoint(Vec3.ZERO).y(), 1e-5, "and lifted");
+        assertTrue(lit.subList(0, layers - 1).stream().allMatch(layer -> layer.mark() == 0 && layer.hover() == 0),
+                "the layers under it stay plain");
+        assertTrue(scene.instances().subList(0, BoardLayout.layers(10)).stream().allMatch(layer -> layer.mark() == 0),
+                "the deck is not marked");
     }
 }

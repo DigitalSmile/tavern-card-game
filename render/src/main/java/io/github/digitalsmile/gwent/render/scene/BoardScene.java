@@ -123,6 +123,10 @@ public final class BoardScene {
     private OptionalInt selected = OptionalInt.empty();
     private Set<Integer> marked = Set.of();
     private Map<Pile, PileStack> piles = Map.of();
+    /// The piles a click acts on, drawn with the mark rim on their top layer, and the one under the
+    /// pointer, its top layer lit and lifted (ADR 0163).
+    private Set<Pile> markedPiles = Set.of();
+    private Optional<Pile> hoveredPile = Optional.empty();
     private final List<Scheduled> emissions = new ArrayList<>();
     private final SurfaceTracks surfaces = new SurfaceTracks();
     private final CameraShake shake = new CameraShake();
@@ -223,6 +227,35 @@ public final class BoardScene {
             piles = copy;
             revision++;
         }
+    }
+
+    /// The piles a click acts on now: their top layers wear the mark rim, as the cards a click acts on
+    /// do (ADR 0163).
+    public Set<Pile> markedPiles() {
+        return markedPiles;
+    }
+
+    public void markedPiles(Set<Pile> value) {
+        var copy = Set.copyOf(value);
+        if (!copy.equals(markedPiles)) {
+            markedPiles = copy;
+            revision++;
+        }
+    }
+
+    /// The pile under the pointer, if any.
+    public Optional<Pile> hoveredPile() {
+        return hoveredPile;
+    }
+
+    /// Sets the pile under the pointer; returns whether it changed.
+    public boolean hoverPile(Optional<Pile> value) {
+        if (value.equals(hoveredPile)) {
+            return false;
+        }
+        hoveredPile = Objects.requireNonNull(value, "value");
+        revision++;
+        return true;
     }
 
     /// Just over the top of `pile` as it lies now.
@@ -729,7 +762,16 @@ public final class BoardScene {
         for (var pile : Pile.values()) {
             var stack = piles.get(pile);
             for (int layer = 0; stack != null && layer < stack.layers(); layer++) {
-                out.add(new CardInstance(BoardLayout.pileLayer(pile, layer).matrix(), stack.look(), 0, 0, 0));
+                // The top layer is the pile's face: marked when a click acts on it, lit and lifted under the
+                // pointer, as a card on a row is (ADR 0163).
+                boolean top = layer == stack.layers() - 1;
+                boolean lit = top && hoveredPile.equals(Optional.of(pile));
+                var pose = BoardLayout.pileLayer(pile, layer);
+                if (lit) {
+                    pose = new CardPose(pose.position().plus(new Vec3(0, HOVER_LIFT, 0)), pose.pitch(), pose.scale());
+                }
+                out.add(new CardInstance(pose.matrix(), stack.look(), lit ? 1 : 0, 0,
+                        top && markedPiles.contains(pile) ? 1 : 0));
             }
         }
         return out;

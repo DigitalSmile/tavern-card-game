@@ -37,6 +37,8 @@ import io.github.digitalsmile.gwent.render.video.VideoProvider;
 import io.github.digitalsmile.gwent.render.weather.Weather;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import io.github.digitalsmile.gwent.render.board.Pile;
+import io.github.digitalsmile.gwent.render.scene.PileStack;
 import org.junit.jupiter.api.Test;
 
 import java.nio.ByteBuffer;
@@ -893,5 +895,34 @@ class BoardRendererGpuTest {
             colours.add(picture.argb(x, y));
         }
         return colours.size();
+    }
+
+    @Test
+    void aMarkedGraveyardWearsTheGreenRimOnItsTopLayer() {
+        assumeTrue(gpu != null, "no GPU device");
+        // ADR 0163: a graveyard a click opens is marked as a card a click acts on.
+        var stack = new PileStack(6, new CardLook(0x6A5A48, false, 3));
+        int top = BoardLayout.layers(6) - 1;
+        var edge = BoardLayout.pileLayer(Pile.PLAYER_GRAVEYARD, top).matrix()
+                .transformPoint(new Vec3(CardMesh.WIDTH / 2 - 0.012f, 0, CardMesh.THICKNESS / 2));
+        var at = BoardLayout.camera().screen(edge, WIDTH / (double) HEIGHT);
+        int x = (int) (at.x() * WIDTH);
+        int y = (int) (at.y() * HEIGHT);
+        int[] greens = new int[2];
+        for (int marked = 0; marked < 2; marked++) {
+            var scene = BoardScene.board();
+            scene.piles(Map.of(Pile.PLAYER_GRAVEYARD, stack));
+            scene.markedPiles(marked == 1 ? Set.of(Pile.PLAYER_GRAVEYARD) : Set.of());
+            var renderer = new BoardRenderer(scene, _ -> {
+            }, FaceProvider.NONE, Quality.standard());
+            try (var session = Offscreen.of(WIDTH, HEIGHT).gpu(gpu.surface())
+                    .session(new Canvas3d(renderer).continuous(true).depth(renderer.canvasDepth()))) {
+                session.frame();
+                int argb = session.frame().argb(x, y);
+                greens[marked] = ((argb >> 8) & 0xFF) - ((argb >> 16) & 0xFF);
+            }
+        }
+        assertTrue(greens[1] > greens[0] + 30, "green over red at the top layer's edge: " + greens[0] + " plain, "
+                + greens[1] + " marked");
     }
 }

@@ -13,7 +13,7 @@ import java.util.Locale;
 public enum BoardCursor {
 
     DEFAULT(Cursor.DEFAULT),
-    /// The coin, or a row that answers the question asked.
+    /// The coin, a graveyard (ADR 0163), or a row that answers the question asked.
     POINTER(Cursor.POINTER),
     /// A hand card that can be played: it can be picked up.
     GRAB(Cursor.GRAB),
@@ -34,7 +34,8 @@ public enum BoardCursor {
     ///
     /// @param busy       the board plays out a change
     /// @param holding    a card is held
-    /// @param onCoin     the pointer is on the coin, the turn button
+    /// @param onCoin     the pointer is on the coin, the turn button, or on a graveyard, which a click
+    ///                   opens (ADR 0163)
     /// @param onRow      it is on a row that answers the question asked
     /// @param onPlayable it is on a hand card that can be played
     /// @param onTarget   it is on a card on the table that a click chooses

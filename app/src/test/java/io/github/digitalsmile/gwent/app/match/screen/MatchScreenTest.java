@@ -677,6 +677,61 @@ class MatchScreenTest {
     }
 
     @Test
+    void aGraveyardWithCardsIsMarkedAndLightsUnderThePointer() {
+        var match = state.controller().session();
+        answerTheAi();
+        session.key(Key.ENTER);
+        settle();
+        answerTheAi();
+        assertTrue(state.scene().markedPiles().isEmpty(), "empty graveyards are not marked");
+        // The first round played out through the screen, two cards and a pass, fills the graveyards.
+        var router = session.router();
+        int plays = 0;
+        for (int i = 0; i < 80 && match.snapshot().round() < 2 && !match.isOver(); i++) {
+            if (!state.busy() && match.humanToAct()) {
+                if (plays < 2 && match.legalActions().stream().anyMatch(PlayCard.class::isInstance)) {
+                    int card = match.snapshot().cards(MatchSession.HUMAN, Zone.HAND)[0];
+                    var from = cardScreen(card);
+                    var melee = laneScreen(Lane.PLAYER_MELEE);
+                    router.pointerPressed(from[0], from[1], PointerEvent.Button.PRIMARY, 1);
+                    router.pointerMoved(melee[0], melee[1]);
+                    router.pointerReleased(melee[0], melee[1], PointerEvent.Button.PRIMARY, 1);
+                    plays++;
+                } else if (match.legalActions().stream().anyMatch(Pass.class::isInstance)) {
+                    passOnTheCoin();
+                } else {
+                    session.key(Key.ENTER);
+                }
+            }
+            answerTheAi();
+            settle();
+        }
+        assertTrue(match.snapshot().round() >= 2, "a second round reached");
+        // Its mulligan done, so that its picker no longer covers the board.
+        for (int i = 0; i < 4 && match.snapshot().phase() == Phase.MULLIGAN; i++) {
+            if (match.humanToAct()) {
+                session.key(Key.ENTER);
+            }
+            settle();
+            answerTheAi();
+        }
+        settle();
+        assertTrue(state.scene().markedPiles().contains(Pile.PLAYER_GRAVEYARD), "a click opens it: marked (ADR 0163)");
+        var pile = state.scene().camera().screen(BoardLayout.pile(Pile.PLAYER_GRAVEYARD).position(), ASPECT);
+        for (int step = 0; step < 3; step++) {
+            router.pointerMoved(pile.x() * WIDTH + step, pile.y() * HEIGHT);
+            session.advance(Duration.ofMillis(2));
+        }
+        session.frame();
+        assertEquals(Optional.of(Pile.PLAYER_GRAVEYARD), state.scene().hoveredPile(), "lit under the pointer");
+        assertEquals(BoardCursor.POINTER, state.cursor(), "the pointer says a press acts");
+        var middle = laneScreen(Lane.PLAYER_MELEE);
+        router.pointerMoved(middle[0], middle[1] - 200);
+        session.frame();
+        assertTrue(state.scene().hoveredPile().isEmpty(), "and goes out off it");
+    }
+
+    @Test
     void afterARightClickALeftClickStillNeverShowsACardWhole() {
         var match = state.controller().session();
         answerTheAi();
