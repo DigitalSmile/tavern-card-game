@@ -27,6 +27,7 @@ import io.github.digitalsmile.gwent.profile.deck.ShelfCard;
 import io.github.digitalsmile.gwent.rules.card.CardColor;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.card.CardType;
+import io.github.digitalsmile.gwent.rules.deck.OffFaction;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -314,7 +315,9 @@ public final class DeckBuilderView {
             case Refusal.NOT_OWNED -> texts.get(Msg.REFUSAL_NOT_OWNED, name);
             case Refusal.NO_COPIES_LEFT -> texts.get(Msg.REFUSAL_NO_COPIES_LEFT, name);
             case Refusal.DECK_FULL -> texts.get(Msg.REFUSAL_DECK_FULL, DeckBuilder.MAX_CARDS);
-            case Refusal.NO_PROVISIONS -> texts.get(Msg.REFUSAL_NO_PROVISIONS, name, rejected.card().provision(),
+            case Refusal.TOO_MANY_OFF_FACTION -> texts.get(Msg.REFUSAL_TOO_MANY_OFF_FACTION, OffFaction.LIMIT);
+            case Refusal.NO_PROVISIONS -> texts.get(Msg.REFUSAL_NO_PROVISIONS, name,
+                    editor.builder().cost(rejected.card(), editor.draft().faction()),
                     Math.max(0, editor.summary().provisionsLeft()));
         };
     }

@@ -41,6 +41,9 @@ public final class CupResultView {
     }
 
     /// The result of `cup`, the last Cup `run` finished.
+    /// The id of a Modern Run's allowance line (ADR 0184).
+    public static final String ALLOWANCE = "cup-result-allowance";
+
     public static List<Widget> of(FinishedCup cup, Run run, Texts texts, Actions actions) {
         var lines = new ArrayList<Widget>();
         lines.add(new Text(texts.get(Msg.CUP_RESULT_TITLE, TournamentTexts.name(cup.rules(), texts)),
@@ -60,6 +63,8 @@ public final class CupResultView {
         }
         lines.add(new Text(texts.get(Msg.CUP_BONUS, cup.bonus()), Attributes.NONE.id(BONUS).classes("home-label")));
         lines.add(new Text(texts.get(Msg.HUB_SCORE, run.score()), Attributes.NONE.id(SCORE).classes("home-label")));
+        run.allowance(Entrant.PLAYER).ifPresent(allowance -> lines.add(new Text(texts.get(Msg.CUP_RESULT_ALLOWANCE,
+                allowance), Attributes.NONE.id(ALLOWANCE).classes("home-label"))));
         lines.add(new Row(List.of(
                 new Button(texts.get(Msg.CUP_NEXT), actions.next()).withAttributes(Attributes.NONE.id(NEXT).classes("primary")),
                 new Button(texts.get(Msg.CUP_END), actions.end()).withAttributes(Attributes.NONE.id(END).classes("outlined"))),

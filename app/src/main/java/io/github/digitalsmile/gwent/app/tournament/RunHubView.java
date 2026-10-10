@@ -85,6 +85,9 @@ public final class RunHubView {
 
     /// The hub of `run` in `cup`, the player's Series `mine` when one is due, with what the Character's Dossier
     /// holds (`notes`), and the Characters' Series played so far to watch (`watched`, the latest last).
+    /// The id of a Modern Run's Collection line (ADR 0184).
+    public static final String COLLECTION = "hub-collection";
+
     public static List<Widget> of(Run run, Cup cup, Optional<Fixture> mine, Optional<Notes> notes,
                                   Map<Fixture, PlayedSeries> watched, Texts texts, AvatarSet avatars, Actions actions) {
         var code = texts.language().code();
@@ -93,6 +96,7 @@ public final class RunHubView {
                 Attributes.NONE.id(TITLE).classes("home-title")));
         lines.add(new Text(TournamentTexts.rules(cup.rules(), texts), Attributes.NONE.classes("home-note")));
         lines.add(new Text(texts.get(Msg.HUB_SCORE, run.score()), Attributes.NONE.id(SCORE).classes("home-label")));
+        collection(run, texts).ifPresent(lines::add);
         lines.addAll(bracket(cup, texts));
         if (!watched.isEmpty()) {
             lines.addAll(watchable(watched, texts, actions.watch()));
@@ -217,5 +221,16 @@ public final class RunHubView {
         rounds.add(new Column(column, Attributes.NONE.classes(ROUND_CLASS)));
         lines.add(new Row(rounds, Attributes.NONE.classes(BRACKET_CLASS)));
         return lines;
+    }
+
+    /// A Modern Run's line (ADR 0184): the player's Collection, its Bound and Unbound cards, and their
+    /// allowance with what they have gained in the Cup so far; none in Classic.
+    static Optional<Widget> collection(Run run, Texts texts) {
+        return run.holdings().map(holdings -> {
+            var collection = holdings.player().collection();
+            return new Text(texts.get(Msg.HUB_COLLECTION, collection.all().size(), collection.bound().size(),
+                    collection.unbound().size(), run.allowance(Entrant.PLAYER).orElseThrow()),
+                    Attributes.NONE.id(COLLECTION).classes("home-note"));
+        });
     }
 }

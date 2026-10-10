@@ -1,6 +1,7 @@
 package io.github.digitalsmile.gwent.app.flow;
 
 import io.github.digitalsmile.gwent.app.deck.DeckEditor;
+import io.github.digitalsmile.gwent.app.tournament.ModernSource;
 import io.github.digitalsmile.gwent.app.random.RandomGameSetup;
 import io.github.digitalsmile.gwent.app.random.RandomGameStart;
 import io.github.digitalsmile.gwent.cards.pool.CardPool;
@@ -11,6 +12,7 @@ import io.github.digitalsmile.gwent.cards.starter.StarterDecks;
 import io.github.digitalsmile.gwent.profile.Profile;
 import io.github.digitalsmile.gwent.profile.collection.CardCollection;
 import io.github.digitalsmile.gwent.profile.deck.DeckBuilder;
+import io.github.digitalsmile.gwent.profile.deck.DeckDraft;
 import io.github.digitalsmile.gwent.profile.deck.Opened;
 import io.github.digitalsmile.gwent.profile.deck.SavedDecks;
 import io.github.digitalsmile.gwent.profile.random.Roll;
@@ -30,6 +32,7 @@ import io.github.digitalsmile.gwent.roster.deck.PredefinedDeck;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.deck.Deck;
+import io.github.digitalsmile.gwent.rules.deck.OffFaction;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
 import io.github.digitalsmile.gwent.tournament.run.Run;
 import io.github.digitalsmile.gwent.tournament.run.RunServices;
@@ -107,12 +110,36 @@ public final class FlowController {
         runs.delete();
     }
 
+    /// What a Tournament Run works with (ADR 0168).
+    public RunServices services() {
+        return new RunServices(new Engine(ScriptRegistry.standard(), pool), Roster.standard(), DeckPool.standard(),
+                Calibration.standard(), effort, store, runs, pool.collectible().map(PoolEntry::def).toList());
+    }
+
     /// A session of `run`, its Cup's other Series on `executor` (ADR 0168).
     public RunSession session(Run run, ExecutorService executor) {
-        var services = new RunServices(new Engine(ScriptRegistry.standard(), pool), Roster.standard(),
-                DeckPool.standard(), Calibration.standard(), effort, store, runs,
-                pool.collectible().map(PoolEntry::def).toList());
-        return new RunSession(run, services, executor);
+        return new RunSession(run, services(), executor);
+    }
+
+    /// Where the player's Modern decks come from (ADR 0184): for a new Run (`run` empty) the Starter pool at a
+    /// person's starting allowance, else the Run's Collection at the player's allowance.
+    public ModernSource modernSource(Optional<Run> run) {
+        var services = services();
+        var holdings = run.flatMap(Run::holdings);
+        var stock = holdings.map(found -> found.player().collection().all())
+                .orElseGet(() -> services.starterPool().stock(rules));
+        int allowance = holdings.map(found -> found.player().allowance()).orElseGet(() -> services.allowances().person());
+        return new ModernSource(services.modernDecks(), stock, allowance, services.deckCheck());
+    }
+
+    /// The deck builder on a Modern Run's `deck`, called `name`: its cards from `source`, under `offFaction` at
+    /// the source's allowance (ADR 0184).
+    public DeckEditor runDeck(PredefinedDeck deck, ModernSource source, OffFaction offFaction, String name) {
+        var builder = new DeckBuilder(rules, pool, CardCollection.of(source.stock().copies()),
+                source.rules(offFaction));
+        var resolved = deck.deck(pool);
+        return new DeckEditor(builder, new DeckDraft(name, resolved.leader(), resolved.stratagem(), resolved.cards()),
+                OptionalInt.empty());
     }
 
     /// Reads the profile and says where the game opens: the main menu, or the unreadable profile's

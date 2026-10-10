@@ -9,7 +9,10 @@ import io.github.digitalsmile.gwent.profile.fixture.TestPool;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.card.CardType;
 import io.github.digitalsmile.gwent.rules.card.Faction;
+import io.github.digitalsmile.gwent.rules.deck.DeckRules;
+import io.github.digitalsmile.gwent.rules.deck.DeckViolation.ForeignFaction;
 import io.github.digitalsmile.gwent.rules.deck.DeckViolation.ProvisionsExceeded;
+import io.github.digitalsmile.gwent.rules.deck.OffFaction;
 import io.github.digitalsmile.gwent.rules.deck.DeckViolation.TooFewCards;
 import io.github.digitalsmile.gwent.rules.deck.DeckViolation.TooFewUnits;
 import io.github.digitalsmile.gwent.rules.replay.DeckList;
@@ -280,5 +283,38 @@ class DeckBuilderTest {
         assertEquals(1, free.allowed(card(130)));
         var draft = free.start("Free", card(NR_LEADER));
         assertTrue(free.shelf(draft, CardQuery.ALL, TestPool.names()).stream().anyMatch(entry -> entry.card().id() == 119));
+    }
+
+    @Test
+    void underModernRulesTheCardsComeFromAnyFactionAsOffFactionAllows() {
+        var free = new DeckBuilder(RuleSet.STANDARD, pool, collection(), new DeckRules(OffFaction.FREE, 140));
+        var draft = free.start("Mixed", card(NG_LEADER));
+        draft = assertInstanceOf(Done.class, free.add(draft, card(100))).draft();
+        assertEquals(140 + card(NG_LEADER).provision(), free.summary(draft).limit(), "the allowance and the bonus");
+        assertEquals(card(100).provision() + draft.stratagem().provision(), free.summary(draft).provisions());
+        assertTrue(free.stratagems(Faction.NILFGAARD).contains(card(NR_STRATAGEM)));
+        assertTrue(free.shelf(draft, CardQuery.ALL, TestPool.names()).stream().anyMatch(entry -> entry.card().id() == 101));
+        assertEquals(List.of(), free.summary(draft).violations().stream()
+                .filter(violation -> violation instanceof ForeignFaction).toList());
+        var none = new DeckBuilder(RuleSet.STANDARD, pool, collection(), new DeckRules(OffFaction.NONE, 150));
+        assertEquals(Optional.of(Refusal.OTHER_FACTION), none.refusal(none.start("Pure", card(NG_LEADER)), card(100)));
+    }
+
+    @Test
+    void underLimitedSixOffFactionCardsFitAtAProvisionMoreEach() {
+        var limited = new DeckBuilder(RuleSet.STANDARD, pool, collection(), new DeckRules(OffFaction.LIMITED, 150));
+        var draft = limited.start("Limited", card(NG_LEADER));
+        for (int id : new int[]{100, 100, 101, 101, 102, 102}) {
+            draft = assertInstanceOf(Done.class, limited.add(draft, card(id)), "adding " + id).draft();
+        }
+        assertEquals(Optional.of(Refusal.TOO_MANY_OFF_FACTION), limited.refusal(draft, card(103)));
+        assertEquals(Optional.empty(), limited.refusal(draft, card(NG_UNIT)), "the Home faction's cards still fit");
+        assertEquals(card(103).provision() + OffFaction.COST, limited.cost(card(103), Faction.NILFGAARD));
+        assertEquals(card(NG_UNIT).provision(), limited.cost(card(NG_UNIT), Faction.NILFGAARD));
+        int spent = draft.stratagem().provision();
+        for (var card : draft.cards()) {
+            spent += card.provision() + OffFaction.COST;
+        }
+        assertEquals(spent, limited.summary(draft).provisions());
     }
 }

@@ -2,6 +2,8 @@ package io.github.digitalsmile.gwent.app.tournament;
 
 import io.github.digitalsmile.gwent.app.i18n.Msg;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
+import io.github.digitalsmile.gwent.app.random.RandomGameBooking;
+import io.github.digitalsmile.gwent.profile.record.Mode;
 import io.github.digitalsmile.gwent.profile.record.Booking.Booked;
 import io.github.digitalsmile.gwent.roster.character.CharacterProfile;
 import io.github.digitalsmile.gwent.tournament.run.MatchPlan;
@@ -22,11 +24,11 @@ public record TournamentMatch(MatchPlan plan, RunSession session) {
         Objects.requireNonNull(session, "session");
     }
 
-    /// The result banner's lines: the Match's Score against whom, and the Rating's move.
-    public static List<String> lines(Booked booked, CharacterProfile opponent, Texts texts) {
+    /// The result banner's lines: the Match's Score against whom, and the Rating of the Run's `mode` moving.
+    public static List<String> lines(Booked booked, CharacterProfile opponent, Mode mode, Texts texts) {
         var code = texts.language().code();
         return List.of(texts.get(Msg.RESULT_SCORE, booked.score().points(), opponent.name().in(code),
                         opponent.tier().number()),
-                texts.get(Msg.RESULT_RATING, booked.before().elo(), booked.after().elo(), booked.after().band().number()));
+                RandomGameBooking.rating(booked, mode, texts));
     }
 }

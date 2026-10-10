@@ -14,6 +14,8 @@ public enum Refusal {
     NO_COPIES_LEFT,
     /// The deck holds [DeckBuilder#MAX_CARDS] cards.
     DECK_FULL,
+    /// Under `off-faction = limited` the deck holds the most Off-faction cards it may (ADR 0184).
+    TOO_MANY_OFF_FACTION,
     /// The card costs more provisions than the deck has left.
     NO_PROVISIONS
 }

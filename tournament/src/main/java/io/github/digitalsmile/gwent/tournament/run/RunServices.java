@@ -9,11 +9,14 @@ import io.github.digitalsmile.gwent.roster.calibration.Calibration;
 import io.github.digitalsmile.gwent.roster.character.CharacterProfile;
 import io.github.digitalsmile.gwent.roster.character.Roster;
 import io.github.digitalsmile.gwent.roster.deck.DeckPool;
+import io.github.digitalsmile.gwent.roster.deck.PredefinedDeck;
 import io.github.digitalsmile.gwent.roster.dossier.MatchReader;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
+import io.github.digitalsmile.gwent.tournament.collection.AllowanceRules;
 import io.github.digitalsmile.gwent.tournament.collection.CardCollection;
+import io.github.digitalsmile.gwent.tournament.collection.Holdings;
 import io.github.digitalsmile.gwent.tournament.collection.DeckCheck;
 import io.github.digitalsmile.gwent.tournament.lineup.CharacterChoices;
 import io.github.digitalsmile.gwent.tournament.lineup.CharacterLineups;
@@ -67,6 +70,19 @@ public record RunServices(Engine engine, Roster roster, DeckPool decks, Calibrat
     /// Checks the player's decks against their Collection and the Cup's rules (ADR 0183).
     public DeckCheck deckCheck() {
         return new DeckCheck(RuleSet.STANDARD);
+    }
+
+    /// The allowance numbers of a new Modern Run: game-flow 4.4's (ADR 0183).
+    public AllowanceRules allowances() {
+        return AllowanceRules.standard(RuleSet.STANDARD);
+    }
+
+    /// A new Modern Run of `seed` whose player starts with `decks`, built from the Starter pool (ADR 0184): their
+    /// cards are the player's Collection, at a person's starting allowance.
+    public Run modernRun(long seed, List<PredefinedDeck> decks) {
+        var catalog = engine.catalog();
+        return Run.modern(seed, Holdings.start(allowances(), CardCollection.person(decks.stream()
+                .map(deck -> deck.deck(catalog)).toList(), starterPool())));
     }
 
     /// `character`'s Collection when it first enters a Cup of a Modern Run: its Predefined deck and its Unbound

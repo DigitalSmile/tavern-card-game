@@ -11,7 +11,9 @@ import io.github.digitalsmile.gwent.profile.deck.Edit.Refused;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.card.CardType;
 import io.github.digitalsmile.gwent.rules.card.Faction;
+import io.github.digitalsmile.gwent.rules.deck.DeckRules;
 import io.github.digitalsmile.gwent.rules.deck.DeckValidator;
+import io.github.digitalsmile.gwent.rules.deck.OffFaction;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
 
 import java.util.ArrayList;
@@ -31,6 +33,10 @@ import java.util.stream.Stream;
 /// gold ×1) and never more than owned; a card that would overspend the provisions or go past
 /// [#MAX_CARDS] is refused. Leader abilities and stratagems are not collected: every implemented one
 /// may be chosen, also one the dump calls non-ownable. A draft may be kept while it is not legal yet; only a legal deck is played.
+///
+/// Under Modern's deck rules (ADR 0184) the leader ability still fixes the Home faction, but the cards may come
+/// from any faction as `off-faction` allows: `free` any, `limited` at most six Off-faction cards at one provision
+/// more each, `none` as above. The provision limit is the entrant's allowance plus the leader's bonus.
 public final class DeckBuilder {
 
     /// The most main cards a deck may hold (the original's builder stops at 40).
@@ -42,13 +48,26 @@ public final class DeckBuilder {
     private final RuleSet rules;
     private final CardPool pool;
     private final CardCollection collection;
+    private final DeckRules deckRules;
     private final DeckValidator validator;
 
+    /// A builder under Classic's deck rules.
     public DeckBuilder(RuleSet rules, CardPool pool, CardCollection collection) {
+        this(rules, pool, collection, DeckRules.classic(rules));
+    }
+
+    /// A builder under `deckRules`: a Modern Run's `off-faction` value and the entrant's allowance (ADR 0184).
+    public DeckBuilder(RuleSet rules, CardPool pool, CardCollection collection, DeckRules deckRules) {
         this.rules = Objects.requireNonNull(rules, "rules");
         this.pool = Objects.requireNonNull(pool, "pool");
         this.collection = Objects.requireNonNull(collection, "collection");
+        this.deckRules = Objects.requireNonNull(deckRules, "deckRules");
         this.validator = new DeckValidator(rules);
+    }
+
+    /// The deck rules drafts are built and checked under.
+    public DeckRules deckRules() {
+        return deckRules;
     }
 
     public CardCollection collection() {
@@ -72,9 +91,10 @@ public final class DeckBuilder {
                 .sorted(Comparator.comparingInt(CardDef::id)).toList();
     }
 
-    /// The implemented stratagems a deck of `faction` may take (its own and Neutral), by id.
+    /// The implemented stratagems a deck of `faction` may take (its own and Neutral, any under `free` or
+    /// `limited`), by id.
     public List<CardDef> stratagems(Faction faction) {
-        return usable().filter(card -> card.type() == CardType.STRATAGEM && inFaction(card, faction))
+        return usable().filter(card -> card.type() == CardType.STRATAGEM && fits(card, faction))
                 .sorted(Comparator.comparingInt(CardDef::id)).toList();
     }
 
@@ -139,7 +159,10 @@ public final class DeckBuilder {
         if (draft.cards().size() >= MAX_CARDS) {
             return Optional.of(Refusal.DECK_FULL);
         }
-        if (summary(draft).provisionsLeft() < card.provision()) {
+        if (limited() && offFaction(card, draft.faction()) && offFaction(draft) >= OffFaction.LIMIT) {
+            return Optional.of(Refusal.TOO_MANY_OFF_FACTION);
+        }
+        if (summary(draft).provisionsLeft() < cost(card, draft.faction())) {
             return Optional.of(Refusal.NO_PROVISIONS);
         }
         return Optional.empty();
@@ -173,18 +196,28 @@ public final class DeckBuilder {
         if (stratagem.type() != CardType.STRATAGEM) {
             return new Refused(Refusal.WRONG_SLOT);
         }
-        if (!inFaction(stratagem, draft.faction())) {
+        if (!fits(stratagem, draft.faction())) {
             return new Refused(Refusal.OTHER_FACTION);
         }
         return new Done(draft.withStratagem(stratagem));
     }
 
-    /// The counters and the validation line of `draft`.
+    /// The counters and the validation line of `draft`: under `limited` an Off-faction card costs its extra
+    /// provision.
     public DeckSummary summary(DeckDraft draft) {
         int units = (int) draft.cards().stream().filter(card -> card.type() == CardType.UNIT).count();
-        int provisions = draft.stratagem().provision() + draft.cards().stream().mapToInt(CardDef::provision).sum();
-        int limit = rules.baseProvisions() + draft.leader().provision();
-        return new DeckSummary(draft.cards().size(), units, provisions, limit, validator.validate(draft.deck()));
+        var faction = draft.faction();
+        int provisions = cost(draft.stratagem(), faction) + draft.cards().stream()
+                .mapToInt(card -> cost(card, faction)).sum();
+        int limit = deckRules.allowance() + draft.leader().provision();
+        return new DeckSummary(draft.cards().size(), units, provisions, limit,
+                validator.validate(draft.deck(), deckRules));
+    }
+
+    /// What `card` costs in a deck of `faction`: its provisions, and one more for an Off-faction card under
+    /// `limited`.
+    public int cost(CardDef card, Faction faction) {
+        return card.provision() + (limited() && offFaction(card, faction) ? OffFaction.COST : 0);
     }
 
     /// Copies of `card` a deck may hold: the owned ones, at most the rule's limit for its color.
@@ -195,7 +228,7 @@ public final class DeckBuilder {
     /// The grid beside `draft`: the owned main cards of its faction and Neutral that pass `query`,
     /// dearest first, named by `names`.
     public List<ShelfCard> shelf(DeckDraft draft, CardQuery query, IntFunction<String> names) {
-        return usable().filter(card -> MAIN.contains(card.type()) && inFaction(card, draft.faction())
+        return usable().filter(card -> MAIN.contains(card.type()) && fits(card, draft.faction())
                         && collection.owns(card.id()) && query.matches(card, names.apply(card.id())))
                 .sorted(CardOrder.byCost(names))
                 .map(card -> new ShelfCard(card, allowed(card), draft.copies(card.id()), refusal(draft, card)))
@@ -210,7 +243,7 @@ public final class DeckBuilder {
         if (!MAIN.contains(card.type())) {
             return Optional.of(Refusal.WRONG_SLOT);
         }
-        if (!inFaction(card, draft.faction())) {
+        if (!fits(card, draft.faction())) {
             return Optional.of(Refusal.OTHER_FACTION);
         }
         if (!collection.owns(card.id())) {
@@ -237,7 +270,22 @@ public final class DeckBuilder {
         return entry.collectible() || (SLOTS.contains(entry.def().type()) && entry.def().implemented());
     }
 
-    private static boolean inFaction(CardDef card, Faction faction) {
-        return card.faction() == faction || card.faction() == Faction.NEUTRAL;
+    /// Whether a deck of `faction` may take `card` at all: of its faction or Neutral, any card unless
+    /// `off-faction` is `none`.
+    private boolean fits(CardDef card, Faction faction) {
+        return deckRules.offFaction() != OffFaction.NONE || !offFaction(card, faction);
+    }
+
+    private boolean limited() {
+        return deckRules.offFaction() == OffFaction.LIMITED;
+    }
+
+    private static boolean offFaction(CardDef card, Faction faction) {
+        return card.faction() != faction && card.faction() != Faction.NEUTRAL;
+    }
+
+    /// The Off-faction main cards `draft` holds.
+    private static int offFaction(DeckDraft draft) {
+        return (int) draft.cards().stream().filter(card -> offFaction(card, draft.faction())).count();
     }
 }

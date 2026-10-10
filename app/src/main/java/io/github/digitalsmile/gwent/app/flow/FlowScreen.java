@@ -46,6 +46,7 @@ import io.github.digitalsmile.gwent.app.settings.SettingsView;
 import io.github.digitalsmile.gwent.app.tournament.TournamentMatch;
 import io.github.digitalsmile.gwent.app.tournament.CupResultView;
 import io.github.digitalsmile.gwent.app.tournament.FinishedRunsView;
+import io.github.digitalsmile.gwent.app.tournament.ModernSource;
 import io.github.digitalsmile.gwent.app.tournament.RunHubView;
 import io.github.digitalsmile.gwent.app.tournament.RunPlay;
 import io.github.digitalsmile.gwent.app.tournament.SeriesView;
@@ -65,6 +66,7 @@ import io.github.digitalsmile.gwent.roster.deck.PredefinedDeck;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.deck.Deck;
+import io.github.digitalsmile.gwent.rules.replay.DeckList;
 import io.github.digitalsmile.gwent.tournament.bracket.Fixture;
 import io.github.digitalsmile.gwent.tournament.run.FinishedCup;
 import io.github.digitalsmile.gwent.tournament.run.MatchPlan;
@@ -83,6 +85,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.OptionalLong;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -303,6 +306,8 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
         /// The deck in the builder, and whether its last save was refused for the name.
         private Optional<DeckEditor> editor = Optional.empty();
         private boolean nameProblem;
+        /// The place of the Tournament's setup whose Modern deck the builder holds, if it holds one (ADR 0184).
+        private OptionalInt runDeckPlace = OptionalInt.empty();
         /// The grid's portraits, the least recently shown dropped first, and those asked for.
         private final Map<Integer, Image> portraits = new LinkedHashMap<>(16, 0.75f, true) {
             @Override
@@ -529,9 +534,11 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
         /// The Run under way: where it stands, Resume (inside its Match, at the hub, or at the next Cup's
         /// setup) and Delete (given up, nothing booked).
         private List<Widget> savedRun(Run run) {
-            var line = run.current().map(current -> texts().get(Msg.LOAD_RUN,
+            boolean modern = run.mode() == Mode.MODERN;
+            var line = run.current().map(current -> texts().get(modern ? Msg.LOAD_RUN_MODERN : Msg.LOAD_RUN,
                             TournamentTexts.name(current.cup().rules(), texts()), run.finished().size() + 1, run.score()))
-                    .orElse(texts().get(Msg.LOAD_RUN_BETWEEN, run.finished().size(), run.score()));
+                    .orElse(texts().get(modern ? Msg.LOAD_RUN_BETWEEN_MODERN : Msg.LOAD_RUN_BETWEEN,
+                            run.finished().size(), run.score()));
             return List.of(
                     new Text(line, Attributes.NONE.id(SAVED_RUN).classes("home-deck-name")),
                     new Row(List.of(
@@ -669,9 +676,12 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
                 }
             }
             var chosen = setup.orElseGet(() -> {
-                long seed = runPlay.map(open -> open.session().run().seed()).orElseGet(() -> RandomGenerator
-                        .getDefault().nextLong() & Long.MAX_VALUE);
-                var made = new TournamentSetup(DeckPool.standard(), seed);
+                var open = runPlay.map(found -> found.session().run());
+                long seed = open.map(Run::seed).orElseGet(() -> RandomGenerator.getDefault().nextLong() & Long.MAX_VALUE);
+                // a new Run chooses its Mode; an open one keeps it, a Modern one building from its Collection
+                var source = open.isPresent() && open.get().mode() == Mode.CLASSIC ? Optional.<ModernSource>empty()
+                        : Optional.of(flow.modernSource(open));
+                var made = new TournamentSetup(DeckPool.standard(), seed, open.map(Run::mode), source);
                 setup = Optional.of(made);
                 return made;
             });
@@ -682,9 +692,12 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
                     change -> setState(() -> chosen.edit(change)),
                     (place, faction) -> setState(() -> chosen.faction(place, faction)),
                     (place, deck) -> setState(() -> chosen.deck(place, deck)),
-                    () -> setState(() -> enterCup(chosen)));
+                    () -> setState(() -> enterCup(chosen)),
+                    mode -> setState(() -> chosen.mode(mode)),
+                    value -> setState(() -> chosen.offFaction(value)),
+                    place -> setState(() -> openRunDeck(chosen, place)));
             var lines = new ArrayList<>(TournamentSetupView.of(chosen, cup, DeckPool.standard(), Roster.standard(),
-                    Calibration.standard(), texts(), this::faction, actions));
+                    Calibration.standard(), texts(), this::faction, this::name, actions));
             flow.runProblem().ifPresent(problem -> lines.add(new Text(problem, Attributes.NONE.classes("home-warning"))));
             lines.add(backButton());
             return lines;
@@ -697,11 +710,23 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
             }
             if (runPlay.isEmpty()) {
                 var executor = RunPlay.background();
-                runPlay = Optional.of(new RunPlay(flow.session(Run.classic(chosen.seed()), executor), executor));
+                var run = chosen.mode() == Mode.MODERN ? flow.services().modernRun(chosen.seed(), chosen.places())
+                        : Run.classic(chosen.seed());
+                runPlay = Optional.of(new RunPlay(flow.session(run, executor), executor));
             }
-            runPlay.get().session().enter(chosen.rules(), chosen.lineup());
+            runPlay.get().session().enter(chosen.rules(), chosen.offFaction(), chosen.lineup());
             setup = Optional.empty();
             page = new Flow.RunHub();
+        }
+
+        /// Opens place `place`'s Modern deck of `chosen` in the deck builder (ADR 0184); Save puts it back.
+        private void openRunDeck(TournamentSetup chosen, int place) {
+            var deck = chosen.places().get(place);
+            editor = Optional.of(flow.runDeck(deck, chosen.source(), chosen.offFaction(),
+                    deck.name(settings.language().code())));
+            runDeckPlace = OptionalInt.of(place);
+            nameProblem = false;
+            page = new Flow.Building();
         }
 
         /// Takes the saved `run` up: inside its Match when it was left in one, else at the hub, or at the next
@@ -920,7 +945,10 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
                     step -> setState(() -> opened.cycleStratagem(step)),
                     typed -> setState(() -> opened.rename(typed)),
                     () -> setState(() -> {
-                        if (flow.keep(opened)) {
+                        if (runDeckPlace.isPresent()) {
+                            setup.orElseThrow().edited(runDeckPlace.getAsInt(), DeckList.of(opened.draft().deck()));
+                            closeBuilder();
+                        } else if (flow.keep(opened)) {
                             closeBuilder();
                         } else {
                             nameProblem = true;
@@ -931,7 +959,8 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
         }
 
         private void closeBuilder() {
-            page = new Flow.FreePlay();
+            page = runDeckPlace.isPresent() ? new Flow.Tournament() : new Flow.FreePlay();
+            runDeckPlace = OptionalInt.empty();
             editor = Optional.empty();
             nameProblem = false;
         }

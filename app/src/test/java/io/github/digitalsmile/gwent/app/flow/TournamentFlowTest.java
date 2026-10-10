@@ -8,6 +8,7 @@ import dev.goldberry.widgets.controls.button.Button;
 import dev.goldberry.widgets.text.Text;
 import io.github.digitalsmile.gwent.app.card.face.CardFaces;
 import io.github.digitalsmile.gwent.app.character.AvatarSet;
+import io.github.digitalsmile.gwent.app.deck.DeckBuilderView;
 import io.github.digitalsmile.gwent.app.i18n.CardNames;
 import io.github.digitalsmile.gwent.app.match.screen.LabelInks;
 import io.github.digitalsmile.gwent.app.settings.Settings;
@@ -34,8 +35,10 @@ import io.github.digitalsmile.gwent.profile.store.ProfileStore;
 import io.github.digitalsmile.gwent.render.token.ColorTokens;
 import io.github.digitalsmile.gwent.roster.character.CharacterProfile;
 import io.github.digitalsmile.gwent.roster.character.Roster;
+import io.github.digitalsmile.gwent.roster.deck.DeckPool;
 import io.github.digitalsmile.gwent.roster.dossier.Dossier;
 import io.github.digitalsmile.gwent.rules.card.Faction;
+import io.github.digitalsmile.gwent.rules.deck.OffFaction;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
 import io.github.digitalsmile.gwent.rules.engine.MatchSetup;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
@@ -183,7 +186,11 @@ class TournamentFlowTest {
             click(SeriesView.playId("ng-knights"));
             assertTrue(present(MATCH), "the match is on");
             playMatch();
-            assertTrue(present(SeriesView.OVER), "a best of one ends with its Match");
+            // a drawn Match is played again (ADR 0166), the Run's seed being drawn anew every time
+            while (!present(SeriesView.OVER)) {
+                click(SeriesView.playId("ng-knights"));
+                playMatch();
+            }
             assertTrue(present(SeriesView.matchId(0)));
             click(SeriesView.BACK);
             series++;
@@ -329,5 +336,72 @@ class TournamentFlowTest {
         assertTrue(!present(FlowScreen.SAVED_RUN));
         assertEquals("No saved games yet.", text(FlowScreen.SAVES));
         assertTrue(runs.load().isEmpty());
+    }
+
+    @Test
+    void aModernRunStartsFromTheStarterPoolAndCarriesItsCollectionToTheNextCup() {
+        profiles.save(Profile.empty());
+        open();
+        click(FlowScreen.NEW_GAME);
+        click(FlowScreen.TOURNAMENT);
+        // Modern: the decks are built from the Starter pool at the starting allowance
+        click(TournamentSetupView.modeId(Mode.MODERN));
+        assertTrue(text(TournamentSetupView.MODERN_NOTE).startsWith("Modern: you build your decks from the Starter pool, "
+                + "the 94 cards of the starter decks, under a Provision allowance of 130."), text(TournamentSetupView.MODERN_NOTE));
+        assertTrue(present(TournamentSetupView.offFactionId(OffFaction.LIMITED)));
+        click(TournamentSetupView.factionId(0, Faction.NILFGAARD));
+        click(TournamentSetupView.deckId(0, "ng-knights"));
+        assertTrue(text(TournamentSetupView.builtId(0)).matches("25 cards · \\d+ of 1\\d\\d provisions"),
+                text(TournamentSetupView.builtId(0)));
+        click(TournamentSetupView.offFactionId(OffFaction.NONE));
+        assertTrue(text(TournamentSetupView.builtId(0)).startsWith("25 cards"), text(TournamentSetupView.builtId(0)));
+        assertTrue(!disabled(TournamentSetupView.ENTER));
+        // the deck builder on the Starter pool, under the Cup's rules, and back
+        click(TournamentSetupView.buildId(0));
+        int bonus = DATA.pool().require(DeckPool.standard().find("ng-knights").orElseThrow().list().leaderId())
+                .provision();
+        assertTrue(text(DeckBuilderView.PROVISIONS).endsWith(" / " + (130 + bonus)), text(DeckBuilderView.PROVISIONS));
+        assertEquals("Ready to play", text(DeckBuilderView.VALIDATION));
+        click(DeckBuilderView.SAVE);
+        assertTrue(present(TournamentSetupView.ENTER), "back on the setup");
+        assertTrue(text(TournamentSetupView.builtId(0)).startsWith("25 cards"), text(TournamentSetupView.builtId(0)));
+        assertEquals(List.of(), session.overruns().stream().filter(overrun -> overrun.toString().contains("tournament"))
+                .toList());
+        click(TournamentSetupView.ENTER);
+        // the hub: the Collection and the allowance
+        var run = runs.load().orElseThrow();
+        assertEquals(Mode.MODERN, run.mode());
+        var collection = run.holdings().orElseThrow().player().collection();
+        assertEquals("Collection: 25 cards, " + collection.bound().size() + " Bound, " + collection.unbound().size()
+                + " Unbound · Provision allowance 130", text(RunHubView.COLLECTION));
+        // the Cup played to its end
+        while (present(RunHubView.PLAY)) {
+            click(RunHubView.PLAY);
+            click(SeriesView.playId("ng-knights"));
+            playMatch();
+            while (!present(SeriesView.OVER)) {
+                click(SeriesView.playId("ng-knights"));
+                playMatch();
+            }
+            click(SeriesView.BACK);
+            awaitHub(RunHubView.PLAY, RunHubView.RESULT);
+        }
+        click(RunHubView.RESULT);
+        int allowance = runs.load().orElseThrow().holdings().orElseThrow().player().allowance();
+        assertTrue(allowance >= 130 && allowance % 2 == 0, "2 a Series won, 4 more the Cup: " + allowance);
+        assertEquals("Your Provision allowance: " + allowance, text(CupResultView.ALLOWANCE));
+        // the next Cup: the Mode kept, the decks from the Collection
+        click(CupResultView.NEXT);
+        assertTrue(!present(TournamentSetupView.modeId(Mode.CLASSIC)), "the Run's Mode is kept");
+        assertEquals("Modern: your decks come from your Collection of 25 cards, under your Provision allowance of "
+                + allowance + ".", text(TournamentSetupView.MODERN_NOTE));
+        click(TournamentSetupView.factionId(0, Faction.NILFGAARD));
+        click(TournamentSetupView.deckId(0, "ng-knights"));
+        assertTrue(text(TournamentSetupView.builtId(0)).startsWith("25 cards"), text(TournamentSetupView.builtId(0)));
+        click(TournamentSetupView.ENTER);
+        assertTrue(present(RunHubView.COLLECTION));
+        click(RunHubView.SAVE_EXIT);
+        click(FlowScreen.LOAD);
+        assertTrue(text(FlowScreen.SAVED_RUN).startsWith("Modern Tournament: Tavern Cup, Cup 2"), text(FlowScreen.SAVED_RUN));
     }
 }

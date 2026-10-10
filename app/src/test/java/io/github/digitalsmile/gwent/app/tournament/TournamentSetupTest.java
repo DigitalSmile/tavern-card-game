@@ -1,14 +1,29 @@
 package io.github.digitalsmile.gwent.app.tournament;
 
+import io.github.digitalsmile.gwent.cards.data.CardData;
+import io.github.digitalsmile.gwent.cards.pool.PoolEntry;
+import io.github.digitalsmile.gwent.profile.record.Mode;
+import io.github.digitalsmile.gwent.roster.build.CardRatings;
+import io.github.digitalsmile.gwent.roster.build.CharacterDecks;
+import io.github.digitalsmile.gwent.roster.build.ModernDecks;
+import io.github.digitalsmile.gwent.roster.build.StarterPool;
 import io.github.digitalsmile.gwent.roster.character.Roster;
 import io.github.digitalsmile.gwent.roster.deck.DeckPool;
 import io.github.digitalsmile.gwent.rules.card.Faction;
+import io.github.digitalsmile.gwent.rules.deck.DeckViolation;
+import io.github.digitalsmile.gwent.rules.deck.OffFaction;
+import io.github.digitalsmile.gwent.rules.replay.DeckList;
+import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
+import io.github.digitalsmile.gwent.tournament.collection.DeckCheck;
+import io.github.digitalsmile.gwent.tournament.collection.DeckProblem;
 import io.github.digitalsmile.gwent.tournament.cup.CupPreset;
 import io.github.digitalsmile.gwent.tournament.cup.CustomCup;
 import io.github.digitalsmile.gwent.tournament.cup.CustomCup.Opponents;
 import io.github.digitalsmile.gwent.tournament.series.SeriesFormat;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -52,5 +67,74 @@ class TournamentSetupTest {
         assertThrows(IllegalArgumentException.class, setup::rules);
         setup.edit(cup -> cup.withOpponents(Opponents.BY_TIER).withFaction(Optional.of(Faction.SKELLIGE)));
         assertTrue(setup.ready(ROSTER), "three Skellige Characters of T1–T2 for a field of four");
+    }
+
+    private static ModernSource starterSource() {
+        var data = CardData.standard();
+        var modern = new ModernDecks(new CharacterDecks(data.pool(), RuleSet.STANDARD, CardRatings.standard()),
+                data.pool().collectible().map(PoolEntry::def).toList());
+        return new ModernSource(modern, StarterPool.of(DeckPool.standard(), data.pool()).stock(RuleSet.STANDARD), 130,
+                new DeckCheck(RuleSet.STANDARD));
+    }
+
+    @Test
+    void aModernRunsPlacesHoldDecksBuiltFromItsSourceAroundTheirLeaderAbility() {
+        // given: a new Run's setup, Classic first
+        var setup = new TournamentSetup(DeckPool.standard(), 5, Optional.empty(), Optional.of(starterSource()));
+        assertEquals(Mode.CLASSIC, setup.mode());
+        assertEquals(OffFaction.NONE, setup.offFaction());
+        assertFalse(setup.modeFixed());
+        // when: Modern is chosen, with High Stakes' two places
+        setup.mode(Mode.MODERN);
+        setup.choose(CupPreset.HIGH_STAKES);
+        // then: each place a legal deck from the Starter pool around an archetype's leader ability
+        assertEquals(OffFaction.FREE, setup.offFaction());
+        for (int place = 0; place < 2; place++) {
+            var deck = setup.places().get(place);
+            assertFalse(deck.starter(), "the places choose among archetypes");
+            assertEquals(List.of(), setup.problems(place), deck.id());
+            assertFalse(setup.unbuilt(place));
+            assertEquals(DeckPool.standard().find(deck.id()).orElseThrow().list().leaderId(), deck.list().leaderId());
+        }
+        assertTrue(setup.ready(ROSTER));
+        assertTrue(setup.choices(Faction.NILFGAARD).stream().noneMatch(deck -> deck.starter()));
+        // and the off-faction value suggests them anew, within its rule
+        setup.offFaction(OffFaction.NONE);
+        for (var deck : setup.places()) {
+            assertTrue(deck.deck(CardData.standard().pool()).cards().stream().allMatch(card -> card.faction() == deck.faction()
+                    || card.faction() == Faction.NEUTRAL), deck.id());
+        }
+        assertEquals(List.of(), setup.problems(0));
+    }
+
+    @Test
+    void anEditedDeckIsKeptAroundItsLeaderAndItsProblemsSaid() {
+        var setup = new TournamentSetup(DeckPool.standard(), 5, Optional.empty(), Optional.of(starterSource()));
+        setup.mode(Mode.MODERN);
+        var deck = setup.places().getFirst();
+        var cards = new ArrayList<>(deck.list().cardIds());
+        cards.removeLast();
+        var shorter = new DeckList(deck.list().leaderId(), deck.list().stratagemId(), cards);
+        setup.edited(0, shorter);
+        assertEquals(shorter, setup.places().getFirst().list());
+        assertTrue(setup.problems(0).stream().anyMatch(problem -> problem instanceof DeckProblem.Illegal(
+                DeckViolation.TooFewCards _)), setup.problems(0).toString());
+        assertFalse(setup.ready(ROSTER));
+        var pooled = DeckPool.standard().find("ng-knights").orElseThrow();
+        setup.edited(0, pooled.list());
+        assertTrue(setup.unbuilt(0), "the Predefined deck is no deck of the player's");
+    }
+
+    @Test
+    void aRunsModeIsKept() {
+        var classic = new TournamentSetup(DeckPool.standard(), 5);
+        assertTrue(classic.modeFixed());
+        assertThrows(IllegalStateException.class, () -> classic.mode(Mode.MODERN));
+        assertThrows(IllegalStateException.class, classic::source);
+        assertThrows(IllegalArgumentException.class, () -> new TournamentSetup(DeckPool.standard(), 5, Optional.empty(),
+                Optional.empty()));
+        var modern = new TournamentSetup(DeckPool.standard(), 5, Optional.of(Mode.MODERN), Optional.of(starterSource()));
+        assertEquals(Mode.MODERN, modern.mode());
+        assertEquals(List.of(), modern.problems(0));
     }
 }

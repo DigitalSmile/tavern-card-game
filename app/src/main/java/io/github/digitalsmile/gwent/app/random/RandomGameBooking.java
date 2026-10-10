@@ -76,10 +76,10 @@ public final class RandomGameBooking {
             });
             LOG.info("booked {} points against {}, {} rating {} -> {}", booked.get().score().points(),
                     opponent.id(), mode.word(), booked.get().before().elo(), booked.get().after().elo());
-            return new Outcome(booked.get(), true);
+            return new Outcome(booked.get(), true, mode);
         } catch (ProfileStoreException e) {
             LOG.warn("cannot book the match: {}", e.getMessage());
-            return new Outcome(Booking.book(Record.EMPTY, report), false);
+            return new Outcome(Booking.book(Record.EMPTY, report), false, mode);
         }
     }
 
@@ -87,10 +87,12 @@ public final class RandomGameBooking {
     ///
     /// @param booked the Score and the Rating's move
     /// @param kept   whether the Record kept it
-    public record Outcome(Booked booked, boolean kept) {
+    /// @param mode   the Mode it was booked in, whose Rating moved
+    public record Outcome(Booked booked, boolean kept, Mode mode) {
 
         public Outcome {
             Objects.requireNonNull(booked, "booked");
+            Objects.requireNonNull(mode, "mode");
         }
 
         /// The result banner's lines: the Score against whom, the Rating's move, and a profile that
@@ -99,9 +101,14 @@ public final class RandomGameBooking {
             var code = texts.language().code();
             var score = texts.get(Msg.RESULT_SCORE, booked.score().points(), opponent.name().in(code),
                     opponent.tier().number());
-            var rating = texts.get(Msg.RESULT_RATING, booked.before().elo(), booked.after().elo(),
-                    booked.after().band().number());
+            var rating = RandomGameBooking.rating(booked, mode, texts);
             return kept ? List.of(score, rating) : List.of(score, rating, texts.get(Msg.RESULT_NOT_KEPT));
         }
+    }
+
+    /// The Rating's move in words, the Rating of `mode` (ADR 0184: a Modern match moves the Modern Rating).
+    public static String rating(Booked booked, Mode mode, Texts texts) {
+        return texts.get(mode == Mode.MODERN ? Msg.RESULT_RATING_MODERN : Msg.RESULT_RATING, booked.before().elo(),
+                booked.after().elo(), booked.after().band().number());
     }
 }

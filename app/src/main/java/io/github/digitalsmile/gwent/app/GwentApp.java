@@ -521,7 +521,7 @@ public final class GwentApp implements Application {
                 var texts = Texts.of(settings.language());
                 try {
                     return TournamentMatch.lines(session.played(plan, replay, settings.difficulty()), plan.opponent(),
-                            texts);
+                            session.run().mode(), texts);
                 } catch (ProfileStoreException | RunStoreException e) {
                     LOG.warn("cannot book the Tournament's match: {}", e.getMessage());
                     return List.of(texts.get(Msg.RESULT_NOT_KEPT));

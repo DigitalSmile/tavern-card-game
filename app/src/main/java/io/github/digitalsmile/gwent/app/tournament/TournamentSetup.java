@@ -1,9 +1,13 @@
 package io.github.digitalsmile.gwent.app.tournament;
 
+import io.github.digitalsmile.gwent.profile.record.Mode;
 import io.github.digitalsmile.gwent.roster.character.Roster;
 import io.github.digitalsmile.gwent.roster.deck.DeckPool;
 import io.github.digitalsmile.gwent.roster.deck.PredefinedDeck;
 import io.github.digitalsmile.gwent.rules.card.Faction;
+import io.github.digitalsmile.gwent.rules.deck.OffFaction;
+import io.github.digitalsmile.gwent.rules.replay.DeckList;
+import io.github.digitalsmile.gwent.tournament.collection.DeckProblem;
 import io.github.digitalsmile.gwent.tournament.cup.CupPreset;
 import io.github.digitalsmile.gwent.tournament.cup.CupRules;
 import io.github.digitalsmile.gwent.tournament.cup.CustomCup;
@@ -20,20 +24,119 @@ import java.util.function.UnaryOperator;
 /// custom one (ADR 0177), a deck for each place of its Lineup, each of another faction, and the Run's seed.
 /// The places start on the first decks of the first factions, so a preset Cup can be entered at once. The
 /// custom Cup is kept while a preset is chosen, so going back to it finds it as it was.
+///
+/// In Modern (ADR 0184) the Mode is chosen for a Run's first Cup and kept for the next ones, and each Cup has its
+/// `off-faction` value. A place's faction and deck then choose the leader ability the deck is built around:
+/// the place holds the deck the [ModernSource] suggests around it, which the player may edit in the deck
+/// builder. Changing a place, the Mode or the `off-faction` value suggests its decks anew.
 public final class TournamentSetup {
 
     private final DeckPool decks;
     private final long seed;
+    private final boolean modeFixed;
+    private final ModernSource source;
+    private Mode mode;
+    private OffFaction offFaction = OffFaction.FREE;
     private Optional<CupPreset> preset = Optional.of(CupPreset.TAVERN_CUP);
     private CustomCup custom = CustomCup.DEFAULT;
     private final List<PredefinedDeck> lineup = new ArrayList<>();
 
+    /// A Classic setup without Modern decks: a Classic Run's next Cup.
+    ///
     /// @param decks the deck pool
     /// @param seed  the Run's seed, or the next Cup's
     public TournamentSetup(DeckPool decks, long seed) {
+        this(decks, seed, Optional.of(Mode.CLASSIC), Optional.empty());
+    }
+
+    /// @param decks  the deck pool
+    /// @param seed   the Run's seed, or the next Cup's
+    /// @param fixed  the Run's Mode for its next Cup; empty for a new Run, which chooses it
+    /// @param source where Modern decks come from; needed unless the Mode is fixed to Classic
+    public TournamentSetup(DeckPool decks, long seed, Optional<Mode> fixed, Optional<ModernSource> source) {
         this.decks = Objects.requireNonNull(decks, "decks");
         this.seed = seed;
+        this.modeFixed = fixed.isPresent();
+        this.mode = fixed.orElse(Mode.CLASSIC);
+        if (source.isEmpty() && !fixed.equals(Optional.of(Mode.CLASSIC))) {
+            throw new IllegalArgumentException("a setup that may be Modern needs its decks' source");
+        }
+        this.source = source.orElse(null);
         fill();
+    }
+
+    /// Classic or Modern.
+    public Mode mode() {
+        return mode;
+    }
+
+    /// Whether the Mode is the Run's already: only a Run's first Cup chooses it.
+    public boolean modeFixed() {
+        return modeFixed;
+    }
+
+    /// Chooses the Mode of a new Run; the places start again.
+    ///
+    /// @throws IllegalStateException when the Run's Mode is fixed
+    public void mode(Mode value) {
+        if (modeFixed && value != mode) {
+            throw new IllegalStateException("the Run is " + mode);
+        }
+        mode = Objects.requireNonNull(value, "value");
+        lineup.clear();
+        fill();
+    }
+
+    /// The Cup's `off-faction` value: `none` in Classic.
+    public OffFaction offFaction() {
+        return mode == Mode.MODERN ? offFaction : OffFaction.NONE;
+    }
+
+    /// Chooses the Modern Cup's `off-faction` value; its decks are suggested anew.
+    public void offFaction(OffFaction value) {
+        offFaction = Objects.requireNonNull(value, "value");
+        for (int place = 0; place < lineup.size(); place++) {
+            lineup.set(place, suggested(lineup.get(place)));
+        }
+    }
+
+    /// Where Modern decks come from.
+    ///
+    /// @throws IllegalStateException in a Classic Run
+    public ModernSource source() {
+        if (source == null) {
+            throw new IllegalStateException("a Classic Run builds no deck");
+        }
+        return source;
+    }
+
+    /// What keeps the deck of place `place` out of a Modern Cup; empty in Classic or when nothing does.
+    public List<DeckProblem> problems(int place) {
+        return mode == Mode.MODERN ? source().problems(lineup.get(place), offFaction) : List.of();
+    }
+
+    /// Whether place `place` of a Modern Cup holds no deck of the player's: the cards made none around its
+    /// leader ability, so it holds the pool's deck, which cannot be entered.
+    public boolean unbuilt(int place) {
+        var deck = lineup.get(place);
+        return mode == Mode.MODERN && decks.find(deck.id()).map(pooled -> pooled.list().equals(deck.list())).orElse(false)
+                && !problems(place).isEmpty();
+    }
+
+    /// Puts the deck `list`, edited in the deck builder, in place `place`: the deck built around its leader
+    /// ability.
+    ///
+    /// @throws IllegalArgumentException when no deck of the pool has that leader ability, or another place
+    ///                                  holds its faction
+    public void edited(int place, DeckList list) {
+        var archetype = decks.archetype(list.leaderId())
+                .orElseThrow(() -> new IllegalArgumentException("no deck around leader " + list.leaderId()));
+        for (int other = 0; other < lineup.size(); other++) {
+            if (other != place && lineup.get(other).faction() == archetype.faction()) {
+                throw new IllegalArgumentException("place " + other + " holds " + archetype.faction());
+            }
+        }
+        lineup.set(place, archetype.withList(list));
     }
 
     /// The preset chosen; empty when the Cup is custom.
@@ -67,9 +170,14 @@ public final class TournamentSetup {
         return preset.map(found -> found.rules().format()).orElseGet(custom::format);
     }
 
-    /// Whether the Cup can be entered: a preset, or a custom Cup `roster` can fill.
+    /// Whether the Cup can be entered: a preset, or a custom Cup `roster` can fill; in Modern every place's
+    /// deck without a problem.
     public boolean ready(Roster roster) {
-        return preset.isPresent() || custom.ready(roster);
+        boolean decksReady = true;
+        for (int place = 0; place < lineup.size(); place++) {
+            decksReady &= problems(place).isEmpty();
+        }
+        return (preset.isPresent() || custom.ready(roster)) && decksReady;
     }
 
     /// The decks in the Lineup's places, in order.
@@ -97,10 +205,17 @@ public final class TournamentSetup {
 
     /// Puts `faction`'s first deck in place `place`; a faction another place holds swaps with it.
     public void faction(int place, Faction faction) {
-        deck(place, decks.of(faction).getFirst());
+        deck(place, choices(faction).getFirst());
     }
 
-    /// Puts `deck` in place `place`; a place holding its faction takes this place's deck.
+    /// The decks a place of `faction` chooses from: the faction's Predefined decks in Classic; in Modern its
+    /// archetype decks, one for each leader ability (a starter shares its leader with one of them).
+    public List<PredefinedDeck> choices(Faction faction) {
+        return decks.of(faction).stream().filter(deck -> mode == Mode.CLASSIC || !deck.starter()).toList();
+    }
+
+    /// Puts `deck` in place `place`, in Modern the deck suggested around it; a place holding its faction takes
+    /// this place's deck.
     public void deck(int place, PredefinedDeck deck) {
         var before = lineup.get(place);
         for (int other = 0; other < lineup.size(); other++) {
@@ -108,7 +223,7 @@ public final class TournamentSetup {
                 lineup.set(other, before);
             }
         }
-        lineup.set(place, deck);
+        lineup.set(place, suggested(deck));
     }
 
     /// The factions no other place than `place` holds.
@@ -137,8 +252,15 @@ public final class TournamentSetup {
                 break;
             }
             if (lineup.stream().noneMatch(deck -> deck.faction() == faction)) {
-                lineup.add(decks.of(faction).getFirst());
+                lineup.add(suggested(choices(faction).getFirst()));
             }
         }
+    }
+
+    /// `deck` as a place holds it: the pool's deck in Classic, in Modern the deck suggested around it, or the
+    /// pool's deck when the cards make none (its problems say why).
+    private PredefinedDeck suggested(PredefinedDeck deck) {
+        var pooled = decks.find(deck.id()).orElse(deck);
+        return mode == Mode.MODERN ? source().suggest(pooled, offFaction).orElse(pooled) : pooled;
     }
 }

@@ -82,6 +82,19 @@ class RandomGameTest {
     }
 
     @Test
+    void aModernMatchSaysTheModernRatingMoved() {
+        var zyvik = Roster.standard().find("zyvik").orElseThrow();
+        var outcome = booking(ProfileStore.inMemory()).book(finished(3), zyvik, Faction.NILFGAARD, Difficulty.NORMAL,
+                Mode.MODERN);
+        assertEquals(Mode.MODERN, outcome.mode());
+        var lines = outcome.lines(Texts.of(Language.ENGLISH), zyvik);
+        assertTrue(lines.get(1).startsWith("Modern rating: 900 → "), lines.get(1));
+        assertEquals(lines.get(1), RandomGameBooking.rating(outcome.booked(), Mode.MODERN, Texts.of(Language.ENGLISH)));
+        assertTrue(RandomGameBooking.rating(outcome.booked(), Mode.MODERN, Texts.of(Language.RUSSIAN))
+                .startsWith("Рейтинг в Модерне: 900 → "));
+    }
+
+    @Test
     void theDifficultyIsBookedWithTheScore() {
         var zyvik = Roster.standard().find("zyvik").orElseThrow();
         var normal = booking(ProfileStore.inMemory()).book(finished(3), zyvik, Faction.NILFGAARD);
