@@ -1,10 +1,14 @@
 package io.github.digitalsmile.gwent.tournament.run;
 
+import io.github.digitalsmile.gwent.profile.record.FinishedRun;
 import io.github.digitalsmile.gwent.profile.record.Mode;
+import io.github.digitalsmile.gwent.profile.record.RunCup;
 import io.github.digitalsmile.gwent.profile.record.RunMatch;
+import io.github.digitalsmile.gwent.tournament.cup.CupPreset;
 import io.github.digitalsmile.gwent.tournament.cup.Entrant;
 import io.github.digitalsmile.gwent.tournament.play.MatchSeeds;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -91,5 +95,18 @@ public record Run(long seed, Mode mode, List<FinishedCup> finished, Optional<Cur
     /// The Run's Score so far: its Matches' and its Cup bonuses.
     public int score() {
         return matches.stream().mapToInt(RunMatch::points).sum() + bonus();
+    }
+
+    /// The Run as the Record keeps it once the player ends it at `at` (ADR 0173): its Cups with their
+    /// standings, the player's place and bonus, a preset Cup by its word, and its Matches.
+    ///
+    /// @throws IllegalStateException when it is in a Cup
+    public FinishedRun ended(Instant at) {
+        if (current.isPresent()) {
+            throw new IllegalStateException("the Run is in a Cup");
+        }
+        var cups = finished.stream().map(cup -> new RunCup(CupPreset.of(cup.rules()).map(CupPreset::word),
+                cup.standings(), cup.standings().indexOf(Entrant.PLAYER.id()) + 1, cup.bonus())).toList();
+        return new FinishedRun(mode, at, cups, matches);
     }
 }

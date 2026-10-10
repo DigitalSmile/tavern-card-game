@@ -22,6 +22,7 @@ import io.github.digitalsmile.gwent.tournament.series.Series;
 import io.github.digitalsmile.gwent.tournament.series.SeriesMatch;
 import io.github.digitalsmile.gwent.tournament.series.Side;
 
+import java.time.Instant;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.ExecutorService;
@@ -196,15 +197,13 @@ public final class RunSession {
         return run.finished().getLast();
     }
 
-    /// Ends the Run between Cups: its Score goes to the ladder of its Mode, and the Run file is deleted.
+    /// Ends the Run between Cups at `at`: its Score goes to the ladder of its Mode, the Run joins the Record's
+    /// finished Runs (ADR 0173), and the Run file is deleted.
     ///
     /// @return the Record after it
-    public synchronized Record end() {
-        if (run.current().isPresent()) {
-            throw new IllegalStateException("the Run is in a Cup");
-        }
-        var ended = services.profiles().update(profile -> profile.withRecord(profile.record().withLadders(
-                profile.record().ladders().bookRun(run.mode(), run.matches(), run.bonus()))));
+    public synchronized Record end(Instant at) {
+        var finished = run.ended(at);
+        var ended = services.profiles().update(profile -> profile.withRecord(Booking.end(profile.record(), finished)));
         services.runs().delete();
         return ended.record();
     }

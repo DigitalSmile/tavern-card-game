@@ -326,6 +326,12 @@
   max-height: 260px;
 }
 
+/* The Records tab's finished Runs (ADR 0173): a Run's line and its Cups', scrolled under the ladders. */
+.home-runs {
+  gap: 4px;
+  max-height: 180px;
+}
+
 
 /* The loading screen (ADR 0092): the title, the bar and the count; no turning arc since ADR 0134. */
 #loading {

@@ -7,7 +7,6 @@ import dev.goldberry.widgets.core.Row;
 import dev.goldberry.widgets.text.Text;
 import io.github.digitalsmile.gwent.app.i18n.Msg;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
-import io.github.digitalsmile.gwent.roster.character.Roster;
 import io.github.digitalsmile.gwent.tournament.cup.Entrant;
 import io.github.digitalsmile.gwent.tournament.run.FinishedCup;
 import io.github.digitalsmile.gwent.tournament.run.Run;
@@ -43,7 +42,6 @@ public final class CupResultView {
 
     /// The result of `cup`, the last Cup `run` finished.
     public static List<Widget> of(FinishedCup cup, Run run, Texts texts, Actions actions) {
-        var code = texts.language().code();
         var lines = new ArrayList<Widget>();
         lines.add(new Text(texts.get(Msg.CUP_RESULT_TITLE, TournamentTexts.name(cup.rules(), texts)),
                 Attributes.NONE.id(TITLE).classes("home-title")));
@@ -57,10 +55,8 @@ public final class CupResultView {
         lines.add(new Text(placing, Attributes.NONE.id(PLACING).classes("home-label")));
         for (int i = 0; i < cup.standings().size(); i++) {
             var id = cup.standings().get(i);
-            var name = id.equals(Entrant.PLAYER.id()) ? texts.get(Msg.PLAYER_NAME)
-                    : Roster.standard().find(id).map(character -> character.name().in(code)).orElse(id);
-            lines.add(new Text(texts.get(Msg.CUP_STANDING, i + 1, name), Attributes.NONE.id(standingId(i + 1))
-                    .classes(id.equals(Entrant.PLAYER.id()) ? "home-label" : "home-note")));
+            lines.add(new Text(texts.get(Msg.CUP_STANDING, i + 1, TournamentTexts.entrant(id, texts)),
+                    Attributes.NONE.id(standingId(i + 1)).classes(id.equals(Entrant.PLAYER.id()) ? "home-label" : "home-note")));
         }
         lines.add(new Text(texts.get(Msg.CUP_BONUS, cup.bonus()), Attributes.NONE.id(BONUS).classes("home-label")));
         lines.add(new Text(texts.get(Msg.HUB_SCORE, run.score()), Attributes.NONE.id(SCORE).classes("home-label")));

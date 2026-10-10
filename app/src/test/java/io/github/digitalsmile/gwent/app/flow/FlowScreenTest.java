@@ -23,6 +23,7 @@ import io.github.digitalsmile.gwent.app.match.MatchSession;
 import io.github.digitalsmile.gwent.app.match.Opponent;
 import io.github.digitalsmile.gwent.app.match.screen.LabelInks;
 import io.github.digitalsmile.gwent.app.random.RandomGameView;
+import io.github.digitalsmile.gwent.app.tournament.FinishedRunsView;
 import io.github.digitalsmile.gwent.app.settings.AnimationSpeed;
 import io.github.digitalsmile.gwent.app.settings.AudioBus;
 import io.github.digitalsmile.gwent.app.settings.AudioLevels;
@@ -39,9 +40,12 @@ import io.github.digitalsmile.gwent.profile.deck.SavedDeck;
 import io.github.digitalsmile.gwent.profile.random.RandomFilters;
 import io.github.digitalsmile.gwent.profile.record.Booking;
 import io.github.digitalsmile.gwent.profile.record.Difficulty;
+import io.github.digitalsmile.gwent.profile.record.FinishedRun;
 import io.github.digitalsmile.gwent.profile.record.MatchReport;
 import io.github.digitalsmile.gwent.profile.record.Mode;
 import io.github.digitalsmile.gwent.profile.record.Record;
+import io.github.digitalsmile.gwent.profile.record.RunCup;
+import io.github.digitalsmile.gwent.profile.record.RunMatch;
 import io.github.digitalsmile.gwent.profile.save.SavedGame;
 import io.github.digitalsmile.gwent.profile.store.FileProfileStore;
 import io.github.digitalsmile.gwent.profile.store.Loaded.Found;
@@ -378,12 +382,41 @@ class FlowScreenTest {
                 "a win against zyvik at his calibrated 1231");
         assertEquals("Nilfgaard: 162 points · 1 matches, 1 won",
                 text(FlowScreen.ladderId(Mode.CLASSIC) + "-nilfgaard"));
+        assertEquals("No Run has ended yet.", text(FinishedRunsView.NONE));
         assertEquals("Zyvik · 1 matches · remembers when you pass", text(FlowScreen.dossierId("zyvik")));
         click(FlowScreen.dossierId("zyvik") + "-forget");
         assertEquals("No Character has recorded anything about you yet.", text(FlowScreen.DOSSIERS));
         var kept = assertInstanceOf(Found.class, profiles.load()).profile().record();
         assertEquals(Map.of(), kept.dossiers());
         assertEquals(booked.record().ladders(), kept.ladders(), "the ladders stay");
+    }
+
+    @Test
+    void theRecordsTabListsTheFinishedRunsTheLatestFirst() {
+        // given: two Runs ended, the second a won Masters and a custom Cup
+        var first = new FinishedRun(Mode.CLASSIC, Instant.parse("2026-10-09T12:00:00Z"), List.of(
+                new RunCup(Optional.of("tavern-cup"), List.of("velerad", "player", "zyvik", "otto-bamber"), 2, 300)),
+                List.of(new RunMatch(Faction.NILFGAARD, 160, true), new RunMatch(Faction.NILFGAARD, 20, false)));
+        var second = new FinishedRun(Mode.CLASSIC, Instant.parse("2026-10-10T12:00:00Z"), List.of(
+                new RunCup(Optional.of("masters"), List.of("player", "vetala", "zyvik", "velerad"), 1, 625),
+                new RunCup(Optional.empty(), List.of("zyvik", "velerad", "vetala", "player"), 4, 0)),
+                List.of(new RunMatch(Faction.NORTHERN_REALMS, 200, true)));
+        var profiles = ProfileStore.inMemory();
+        profiles.save(Profile.empty().withRecord(Booking.end(Booking.end(Record.EMPTY, first), second)));
+        open(profiles);
+        // when
+        click(FlowScreen.LOAD);
+        // then: the second first, each Cup with the player's place, its winner and bonus
+        assertTrue(text(FinishedRunsView.runId(2)).endsWith(" · 2 Cups · 1 matches, 1 won · Score 825"),
+                text(FinishedRunsView.runId(2)));
+        assertEquals("Masters: place 1 of 4 · won by You · bonus 625", text(FinishedRunsView.cupId(2, 1)));
+        assertEquals("Tournament: place 4 of 4 · won by Zyvik · bonus 0", text(FinishedRunsView.cupId(2, 2)));
+        assertTrue(text(FinishedRunsView.runId(1)).endsWith(" · 1 Cups · 2 matches, 1 won · Score 480"),
+                text(FinishedRunsView.runId(1)));
+        assertEquals("Tavern Cup: place 2 of 4 · won by Velerad · bonus 300", text(FinishedRunsView.cupId(1, 1)));
+        assertTrue(element(FinishedRunsView.runId(2)).indexInParent() < element(FinishedRunsView.runId(1)).indexInParent(),
+                "the latest first");
+        assertTrue(session.byId(FinishedRunsView.NONE).isEmpty());
     }
 
     /// A Random game against Zyvik with Blue Stripes, kept after its first `actions` actions.

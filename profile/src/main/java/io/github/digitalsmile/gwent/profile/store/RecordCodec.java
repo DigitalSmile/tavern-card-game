@@ -4,6 +4,7 @@ import io.github.digitalsmile.gwent.json.JsonArray;
 import io.github.digitalsmile.gwent.json.JsonException;
 import io.github.digitalsmile.gwent.json.JsonObject;
 import io.github.digitalsmile.gwent.json.JsonValue;
+import io.github.digitalsmile.gwent.profile.record.FinishedRun;
 import io.github.digitalsmile.gwent.profile.record.Ladders;
 import io.github.digitalsmile.gwent.profile.record.Mode;
 import io.github.digitalsmile.gwent.profile.record.Rating;
@@ -29,11 +30,13 @@ import java.util.TreeMap;
 ///               "ratings": {"classic": 916}},
 ///   "dossiers": {"zyvik": {"matches": 2, "passPoint": {"1": {"count": 2, "sum": 13}}}},
 ///   "settings": {"language": "en", "cards": "artwork"},
-///   "recent": ["zyvik", "velerad"]
+///   "recent": ["zyvik", "velerad"],
+///   "runs": [{"mode": "classic", "ended": "2026-10-10T18:00:00Z", "cups": […], "matches": […]}]
 /// }
 /// ```
 ///
-/// The Dossiers are [DossierCodec]'s; the settings are the game's names and values, which `:profile`
+/// The finished Runs (ADR 0173) are [FinishedRunCodec]'s, absent when there are none; the Dossiers are
+/// [DossierCodec]'s; the settings are the game's names and values, which `:profile`
 /// keeps without reading them.
 final class RecordCodec {
 
@@ -47,6 +50,9 @@ final class RecordCodec {
         root.put("dossiers", dossiers.build());
         if (!record.recent().isEmpty()) {
             root.put("recent", JsonArray.ofStrings(record.recent()));
+        }
+        if (!record.runs().isEmpty()) {
+            root.put("runs", new JsonArray(record.runs().stream().map(FinishedRunCodec::write).toList()));
         }
         record.settings().ifPresent(settings -> {
             var object = JsonObject.builder();
@@ -65,7 +71,8 @@ final class RecordCodec {
             return (Map<String, String>) values;
         });
         var recent = root.has("recent") ? root.array("recent").map(JsonValue::asText) : List.<String>of();
-        return new Record(ladders(root.object("ladders")), dossiers, settings, recent);
+        var runs = root.has("runs") ? root.array("runs").map(FinishedRunCodec::read) : List.<FinishedRun>of();
+        return new Record(ladders(root.object("ladders")), dossiers, settings, recent, runs);
     }
 
     private static JsonValue ladders(Ladders ladders) {

@@ -15,6 +15,7 @@ import io.github.digitalsmile.gwent.app.settings.SettingsStore;
 import io.github.digitalsmile.gwent.app.theme.GwentStyle;
 import io.github.digitalsmile.gwent.app.theme.font.GameFace;
 import io.github.digitalsmile.gwent.app.tournament.CupResultView;
+import io.github.digitalsmile.gwent.app.tournament.FinishedRunsView;
 import io.github.digitalsmile.gwent.app.tournament.RunHubView;
 import io.github.digitalsmile.gwent.app.tournament.SeriesView;
 import io.github.digitalsmile.gwent.app.tournament.TournamentSetupView;
@@ -186,6 +187,12 @@ class TournamentFlowTest {
         var record = ((Found) profiles.load()).profile().record();
         assertEquals(series, record.ladders().of(Mode.CLASSIC).matches(), "a Match per Series, on the ladder");
         assertTrue(runs.load().isEmpty(), "no Run under way");
+        // and the Records tab lists it (ADR 0173)
+        assertEquals(1, record.runs().size());
+        click(FlowScreen.LOAD);
+        assertTrue(text(FinishedRunsView.runId(1)).endsWith(" · 1 Cups · " + series + " matches, " + record.runs()
+                .getFirst().wins() + " won · Score " + record.runs().getFirst().score()), text(FinishedRunsView.runId(1)));
+        assertTrue(text(FinishedRunsView.cupId(1, 1)).startsWith("Tavern Cup: place "), text(FinishedRunsView.cupId(1, 1)));
     }
 
     @Test

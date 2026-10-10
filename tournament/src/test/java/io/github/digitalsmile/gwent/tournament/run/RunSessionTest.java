@@ -20,6 +20,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -123,7 +124,9 @@ class RunSessionTest {
             // and the Run ends: its Score on the Classic ladder, its Matches having moved the Rating
             var run = session.run();
             assertEquals(matches, run.matches().size());
-            var record = session.end();
+            var at = Instant.parse("2026-10-10T18:00:00Z");
+            var record = session.end(at);
+            assertEquals(List.of(run.ended(at)), record.runs(), "among the finished Runs");
             assertEquals(run.score(), record.ladders().of(Mode.CLASSIC).score());
             assertEquals(matches, record.ladders().of(Mode.CLASSIC).matches());
             assertFalse(Files.exists(store().file()), "an ended Run leaves no file");

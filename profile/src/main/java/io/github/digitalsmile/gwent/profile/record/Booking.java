@@ -54,4 +54,10 @@ public final class Booking {
         }
         return new Booked(next, score, before, after);
     }
+
+    /// `run` ended in `record` (game-flow 4.1, ADR 0168 and 0173): its Matches and Cup bonuses on the ladders
+    /// of its Mode, and the Run among the finished ones.
+    public static Record end(Record record, FinishedRun run) {
+        return record.withLadders(record.ladders().bookRun(run.mode(), run.matches(), run.bonus())).withRun(run);
+    }
 }

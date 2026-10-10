@@ -7,10 +7,13 @@ import io.github.digitalsmile.gwent.json.io.JsonWriter;
 import io.github.digitalsmile.gwent.profile.Profile;
 import io.github.digitalsmile.gwent.profile.deck.SavedDeck;
 import io.github.digitalsmile.gwent.profile.random.RandomFilters;
+import io.github.digitalsmile.gwent.profile.record.FinishedRun;
 import io.github.digitalsmile.gwent.profile.record.Ladders;
 import io.github.digitalsmile.gwent.profile.record.Mode;
 import io.github.digitalsmile.gwent.profile.record.Rating;
 import io.github.digitalsmile.gwent.profile.record.Record;
+import io.github.digitalsmile.gwent.profile.record.RunCup;
+import io.github.digitalsmile.gwent.profile.record.RunMatch;
 import io.github.digitalsmile.gwent.profile.save.SavedGame;
 import io.github.digitalsmile.gwent.roster.character.StrengthTier;
 import io.github.digitalsmile.gwent.roster.dossier.Dossier;
@@ -80,6 +83,32 @@ class ProfileCodecTest {
         var profile = sample().withRecord(record);
         assertEquals(profile, roundTrip(profile));
         assertEquals(Record.EMPTY, roundTrip(Profile.empty()).record());
+        assertFalse(JsonWriter.pretty(ProfileCodec.write(Profile.empty())).contains("runs"));
+    }
+
+    @Test
+    void finishedRunsComeBackAsTheyWereWritten() {
+        var run = new FinishedRun(Mode.CLASSIC, Instant.parse("2026-10-10T18:00:00Z"), List.of(
+                new RunCup(Optional.of("tavern-cup"), List.of("player", "velerad", "zyvik", "otto-bamber"), 1, 625),
+                new RunCup(Optional.empty(), List.of("vetala", "player", "zyvik", "velerad"), 2, 300)),
+                List.of(new RunMatch(Faction.NILFGAARD, 160, true), new RunMatch(Faction.NORTHERN_REALMS, 0, false)));
+        var profile = sample().withRecord(Record.EMPTY.withRun(run).withRun(run));
+        assertEquals(profile, roundTrip(profile));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "{\"mode\": \"chess\", \"ended\": \"2026-10-10T18:00:00Z\", \"cups\": [], \"matches\": []}",
+            "{\"mode\": \"classic\", \"ended\": \"yesterday\", \"cups\": [], \"matches\": []}",
+            "{\"mode\": \"classic\", \"ended\": \"2026-10-10T18:00:00Z\", \"cups\": [{\"standings\": [\"player\"], \"place\": 2, \"bonus\": 0}], \"matches\": []}",
+            "{\"mode\": \"classic\", \"ended\": \"2026-10-10T18:00:00Z\", \"cups\": [], \"matches\": [{\"faction\": \"nilfgaard\", \"points\": 10}]}",
+            "{\"mode\": \"classic\", \"ended\": \"2026-10-10T18:00:00Z\", \"cups\": [], \"matches\": [{\"faction\": \"nilfgaard\", \"points\": -1, \"won\": false}]}"
+    })
+    void aBrokenFinishedRunIsRefused(String run) {
+        var json = "{\"schema\": 2, \"collection\": [], \"decks\": {\"selected\": 0, \"list\": []}, "
+                + "\"freePlay\": {\"selected\": 0, \"list\": []}, \"record\": {\"ladders\": {\"modes\": {}, "
+                + "\"classic\": {}, \"ratings\": {}}, \"dossiers\": {}, \"runs\": [" + run + "]}}";
+        assertThrows(JsonException.class, () -> ProfileCodec.read(JsonReader.parse(json)));
     }
 
     @Test

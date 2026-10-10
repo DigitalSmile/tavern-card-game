@@ -45,6 +45,7 @@ import io.github.digitalsmile.gwent.app.settings.SettingsStore;
 import io.github.digitalsmile.gwent.app.settings.SettingsView;
 import io.github.digitalsmile.gwent.app.tournament.TournamentMatch;
 import io.github.digitalsmile.gwent.app.tournament.CupResultView;
+import io.github.digitalsmile.gwent.app.tournament.FinishedRunsView;
 import io.github.digitalsmile.gwent.app.tournament.RunHubView;
 import io.github.digitalsmile.gwent.app.tournament.RunPlay;
 import io.github.digitalsmile.gwent.app.tournament.SeriesView;
@@ -65,6 +66,7 @@ import io.github.digitalsmile.gwent.tournament.run.FinishedCup;
 import io.github.digitalsmile.gwent.tournament.run.MatchPlan;
 import io.github.digitalsmile.gwent.tournament.run.Run;
 
+import java.time.Instant;
 import java.time.ZoneId;
 import java.time.Duration;
 import java.time.format.DateTimeFormatter;
@@ -534,13 +536,13 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
                             Attributes.NONE.classes("home-row")));
         }
 
-        /// The Record (ADR 0100): each Mode's ladder with its Rating, Classic per faction, and every
-        /// Character's Dossier with a button that forgets it.
+        /// The Record (ADR 0100): each Mode's ladder with its Rating, Classic per faction, the finished Runs
+        /// (ADR 0173), and every Character's Dossier with a button that forgets it.
         private List<Widget> records() {
             var record = flow.record();
             var ladders = record.ladders();
             var lines = new ArrayList<Widget>();
-            if (ladders.modes().isEmpty() && record.dossiers().isEmpty()) {
+            if (ladders.modes().isEmpty() && record.dossiers().isEmpty() && record.runs().isEmpty()) {
                 lines.add(new Text(texts().get(Msg.LOAD_NO_RECORDS), Attributes.NONE.id(RECORDS).classes("home-note")));
                 return lines;
             }
@@ -562,6 +564,7 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
                     });
                 }
             }
+            lines.addAll(FinishedRunsView.of(record.runs(), texts(), ZoneId.systemDefault()));
             lines.add(new Text(texts().get(Msg.RECORDS_DOSSIERS), Attributes.NONE.classes("home-label")));
             var dossiers = new ArrayList<Widget>();
             var code = settings.language().code();
@@ -762,7 +765,7 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
         private void endRun() {
             var open = runPlay.orElseThrow();
             int score = open.session().run().score();
-            open.session().end();
+            open.session().end(Instant.now());
             open.close();
             runPlay = Optional.empty();
             flow.reload();

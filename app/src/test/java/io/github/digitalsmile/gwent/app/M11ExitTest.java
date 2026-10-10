@@ -6,6 +6,7 @@ import io.github.digitalsmile.gwent.app.settings.Settings;
 import io.github.digitalsmile.gwent.app.tournament.TournamentMatch;
 import io.github.digitalsmile.gwent.cards.data.CardData;
 import io.github.digitalsmile.gwent.profile.record.Mode;
+import io.github.digitalsmile.gwent.profile.record.RunCup;
 import io.github.digitalsmile.gwent.profile.store.FileProfileStore;
 import io.github.digitalsmile.gwent.profile.store.Loaded.Found;
 import io.github.digitalsmile.gwent.roster.character.Roster;
@@ -24,7 +25,9 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.SplittableRandom;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -129,7 +132,9 @@ class M11ExitTest {
             // the Run ends: its Score on the Classic ladder, no Run left
             var run = session.run();
             assertEquals(2, run.finished().size());
-            var record = session.end();
+            var record = session.end(Instant.parse("2026-10-10T18:00:00Z"));
+            assertEquals(List.of(Optional.of("tavern-cup"), Optional.of("high-stakes")), record.runs().getFirst().cups()
+                    .stream().map(RunCup::preset).toList(), "the Run among the finished ones");
             assertEquals(run.score(), record.ladders().of(Mode.CLASSIC).score());
             assertEquals(run.matches().size(), record.ladders().of(Mode.CLASSIC).matches());
             assertEquals(record, assertInstanceOf(Found.class, store.load()).profile().record());

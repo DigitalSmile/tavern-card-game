@@ -10,13 +10,16 @@ import io.github.digitalsmile.gwent.rules.state.Outcome;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import org.junit.jupiter.api.Test;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.OptionalDouble;
+import java.util.Optional;
 import java.util.OptionalInt;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class BookingTest {
@@ -135,5 +138,47 @@ class BookingTest {
         assertEquals(new Rating(950), ladders.rating(Mode.CLASSIC), "the Rating moved with each Match");
         assertEquals(Standing.EMPTY, Ladders.EMPTY.bookRun(Mode.MODERN, List.of(new RunMatch(Faction.NILFGAARD, 10,
                 true)), 0).classic(Faction.NILFGAARD), "Modern has no faction ladders");
+    }
+
+    @Test
+    void anEndedRunGoesOnTheLaddersAndAmongTheFinishedRuns() {
+        // given: a Run of a won Tavern Cup and a High Stakes left in the semi-finals
+        var tavern = new RunCup(Optional.of("tavern-cup"), List.of("player", "velerad", "zyvik", "otto-bamber"), 1, 625);
+        var stakes = new RunCup(Optional.of("high-stakes"), List.of("vetala", "zyvik", "player", "velerad"), 3, 120);
+        var run = new FinishedRun(Mode.CLASSIC, Instant.parse("2026-10-10T18:00:00Z"), List.of(tavern, stakes),
+                List.of(new RunMatch(Faction.NILFGAARD, 160, true), new RunMatch(Faction.NILFGAARD, 150, true),
+                        new RunMatch(Faction.NORTHERN_REALMS, 40, false)));
+        assertEquals(745, run.bonus());
+        assertEquals(350 + 745, run.score());
+        assertEquals(2, run.wins());
+
+        // when
+        var ended = Booking.end(Record.EMPTY, run);
+
+        // then: the ladders as bookRun's, the Run kept
+        assertEquals(Ladders.EMPTY.bookRun(Mode.CLASSIC, run.matches(), run.bonus()), ended.ladders());
+        assertEquals(new Standing(1095, 3, 2), ended.ladders().of(Mode.CLASSIC));
+        assertEquals(List.of(run), ended.runs());
+        assertTrue(ended.wonCup("tavern-cup"));
+        assertFalse(ended.wonCup("high-stakes"), "third is not a win");
+        assertFalse(ended.wonCup("masters"));
+        assertEquals(List.of(run, run), Booking.end(ended, run).runs(), "the first first");
+    }
+
+    @Test
+    void aWonCustomCupIsNoPresetsWin() {
+        var custom = new RunCup(Optional.empty(), List.of("player", "velerad", "zyvik", "otto-bamber"), 1, 625);
+        var run = new FinishedRun(Mode.CLASSIC, Instant.EPOCH, List.of(custom), List.of());
+        assertTrue(custom.won());
+        assertEquals("player", custom.winner());
+        assertFalse(Record.EMPTY.withRun(run).wonCup("masters"));
+    }
+
+    @Test
+    void aCupsPlaceIsAmongItsStandings() {
+        var four = List.of("player", "velerad", "zyvik", "otto-bamber");
+        assertThrows(IllegalArgumentException.class, () -> new RunCup(Optional.empty(), four, 0, 0));
+        assertThrows(IllegalArgumentException.class, () -> new RunCup(Optional.empty(), four, 5, 0));
+        assertThrows(IllegalArgumentException.class, () -> new RunCup(Optional.empty(), four, 1, -1));
     }
 }

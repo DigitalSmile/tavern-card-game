@@ -2,13 +2,14 @@ package io.github.digitalsmile.gwent.app.tournament;
 
 import io.github.digitalsmile.gwent.app.i18n.Msg;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
+import io.github.digitalsmile.gwent.profile.record.RunCup;
+import io.github.digitalsmile.gwent.roster.character.Roster;
 import io.github.digitalsmile.gwent.tournament.cup.BracketKind;
 import io.github.digitalsmile.gwent.tournament.cup.CupPreset;
 import io.github.digitalsmile.gwent.tournament.cup.CupRules;
 import io.github.digitalsmile.gwent.tournament.cup.Entrant;
 import io.github.digitalsmile.gwent.tournament.cup.FieldRule;
 
-import java.util.Arrays;
 import java.util.Optional;
 
 /// How the Tournament's pages name things (ADR 0169): entrants, Cups and their rules.
@@ -25,6 +26,13 @@ public final class TournamentTexts {
         };
     }
 
+    /// The name of the entrant `id` of a Cup's standings: "You", or the Character's; the id itself for a
+    /// Character the roster no longer has.
+    public static String entrant(String id, Texts texts) {
+        return id.equals(Entrant.PLAYER.id()) ? texts.get(Msg.PLAYER_NAME)
+                : Roster.standard().find(id).map(character -> character.name().in(texts.language().code())).orElse(id);
+    }
+
     /// The preset's name.
     static String name(CupPreset preset, Texts texts) {
         return texts.get(switch (preset) {
@@ -36,11 +44,16 @@ public final class TournamentTexts {
 
     /// The name of a Cup of `rules`: its preset's, else the Tournament's.
     public static String name(CupRules rules, Texts texts) {
-        return preset(rules).map(preset -> name(preset, texts)).orElse(texts.get(Msg.TOURNAMENT_TITLE));
+        return name(CupPreset.of(rules), texts);
     }
 
-    static Optional<CupPreset> preset(CupRules rules) {
-        return Arrays.stream(CupPreset.values()).filter(preset -> preset.rules().equals(rules)).findFirst();
+    /// The name of a finished Run's Cup (ADR 0173): its preset's, else the Tournament's.
+    public static String name(RunCup cup, Texts texts) {
+        return name(cup.preset().flatMap(CupPreset::parse), texts);
+    }
+
+    private static String name(Optional<CupPreset> preset, Texts texts) {
+        return preset.map(found -> name(found, texts)).orElse(texts.get(Msg.TOURNAMENT_TITLE));
     }
 
     /// What `rules` are: the field, its Tiers, the bracket, the Series, and its Lineups and Bans when it

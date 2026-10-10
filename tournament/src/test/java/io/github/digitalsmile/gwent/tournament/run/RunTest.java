@@ -1,5 +1,8 @@
 package io.github.digitalsmile.gwent.tournament.run;
 
+import io.github.digitalsmile.gwent.profile.record.FinishedRun;
+import io.github.digitalsmile.gwent.profile.record.Mode;
+import io.github.digitalsmile.gwent.profile.record.RunCup;
 import io.github.digitalsmile.gwent.profile.record.RunMatch;
 import io.github.digitalsmile.gwent.roster.calibration.Calibration;
 import io.github.digitalsmile.gwent.roster.character.Roster;
@@ -8,6 +11,7 @@ import io.github.digitalsmile.gwent.tournament.bracket.Placing;
 import io.github.digitalsmile.gwent.tournament.bracket.SeriesOutcome;
 import io.github.digitalsmile.gwent.tournament.control.Cup;
 import io.github.digitalsmile.gwent.tournament.cup.BracketKind;
+import io.github.digitalsmile.gwent.tournament.cup.CupPreset;
 import io.github.digitalsmile.gwent.tournament.cup.CupRules;
 import io.github.digitalsmile.gwent.tournament.cup.Entrant;
 import io.github.digitalsmile.gwent.tournament.cup.FieldRule;
@@ -16,7 +20,9 @@ import io.github.digitalsmile.gwent.tournament.series.SeriesFormat;
 import io.github.digitalsmile.gwent.tournament.series.Side;
 import org.junit.jupiter.api.Test;
 
+import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -65,6 +71,25 @@ class RunTest {
         assertEquals(450 + 160 + finished.bonus(), run.score());
         assertTrue(run.current().isEmpty());
         assertNotEquals(firstSeed, run.nextCupSeed(), "the next Cup's seed comes next in the lineage");
+        assertThrows(IllegalStateException.class, () -> entered.ended(Instant.EPOCH), "a Run in a Cup goes on");
+        // and ended, the Record keeps it with the Cup's standings and the player's place (ADR 0173)
+        var at = Instant.parse("2026-10-10T18:00:00Z");
+        var ended = run.ended(at);
+        assertEquals(new FinishedRun(Mode.CLASSIC, at, List.of(new RunCup(Optional.empty(), finished.standings(), 1,
+                finished.bonus())), run.matches()), ended, "a custom Cup has no preset");
+        assertEquals(run.score(), ended.score());
+    }
+
+    @Test
+    void aPresetCupIsKeptByItsWord() {
+        var cup = Cup.create(CupPreset.TAVERN_CUP.rules(), Roster.standard(), Calibration.standard(), 3);
+        var run = Run.classic(3).enter(CurrentCup.entered(cup, Lineup.of(RunFixtures.decks().find("nr-siege")
+                .orElseThrow())));
+        run = run.withCurrent(run.current().orElseThrow().withCup(won(cup))).finishCup();
+        var kept = run.ended(Instant.EPOCH).cups().getFirst();
+        assertEquals(Optional.of("tavern-cup"), kept.preset());
+        assertTrue(kept.won());
+        assertEquals(8, kept.standings().size());
     }
 
     @Test
