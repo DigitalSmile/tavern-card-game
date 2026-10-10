@@ -419,3 +419,13 @@ Re-checked in `2026.2-20261006.061841-7` (GB-013, GB-014): `State` and the offsc
 
 **Repro.** Search build 9's classes for any way to pass an `Image` to a cursor: `Cursor` is an enum without fields, `BackendWindow.setCursor(Cursor)` is the only call, and `Sdl3Window.toSdl` maps every shape to a system cursor. Read from build 9's sources, not run.
 
+
+## GB-034: `text-align` knows no `left` or `right`
+
+**What's missing.** `dev.goldberry.text.flow.TextAlign` has `START`, `CENTER` and `END`. The stylesheet's `text-align: right` (and `left`) is dropped with a warning: `dev.goldberry.css.ComputedStyle - dropping "text-align": right is not a valid value`. CSS has `left`, `right` and `justify` beside `start`, `center` and `end`. Stylesheets written for the web, and the keywords most authors reach for, use `left` and `right`.
+
+**Where gwent needs it.** The match's name plate under the Character's avatar was set `text-align: right` (ADR 0136). It was dropped silently apart from the log line, and the owner saw the warning (ADR 0162). The plate is centred now, so gwent needs nothing more. In a left-to-right language `end` does what `right` means, which is what gwent would write.
+
+**Expected API.** Accept `left` and `right` (as `START`/`END` in a left-to-right flow, or physical sides when bidirectional text arrives), and `justify` if the flow can do it. Or document the three accepted keywords where `text-align` is listed.
+
+**Repro.** A `text` element with `text-align: right` in an application stylesheet: the warning above in the log, the text set at the start. Seen in build 9 (2026.2-20261008.160943-9), 2026-10-10.
