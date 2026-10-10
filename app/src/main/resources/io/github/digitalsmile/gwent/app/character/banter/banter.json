@@ -1,0 +1,1143 @@
+{
+ "note": "The Characters' lines (ADR 0158): each Character's voice, each voice's lines by situation, and each Character's own greeting. Russian lines avoid the past tense of the speaker or the player, which would say their gender.",
+ "voices": {
+  "zyvik": "soldier",
+  "adam-pangratt": "soldier",
+  "renuald-aep-matsen": "soldier",
+  "thirteen": "soldier",
+  "folan": "soldier",
+  "jorulf": "soldier",
+  "grim": "soldier",
+  "valgard": "soldier",
+  "fergus-graem": "soldier",
+  "seherim": "soldier",
+  "aryan-la-valette": "noble",
+  "count-tybalt": "noble",
+  "matilda-vermentino": "noble",
+  "patrick-de-weyze": "noble",
+  "barnabas-basil-foulty": "noble",
+  "mererid": "noble",
+  "velerad": "noble",
+  "patricia-vegelbud": "noble",
+  "liam-de-coronata": "noble",
+  "cecil-burdon": "noble",
+  "aldert-geert": "scholar",
+  "shakeslock": "scholar",
+  "raymond-maarloeve": "scholar",
+  "joachim-von-gratz": "scholar",
+  "albert-vegelbud": "scholar",
+  "vimme-vivaldi": "scholar",
+  "irina-renarde": "scholar",
+  "chireadan": "scholar",
+  "otto-bamber": "scholar",
+  "bernard-tulle": "rogue",
+  "finneas": "rogue",
+  "patrick-hazelnutt": "rogue",
+  "filibert-fourfingers": "rogue",
+  "haddy-of-midcopse": "rogue",
+  "sjusta": "rogue",
+  "cedric": "rogue",
+  "happen": "rogue",
+  "jonas": "folk",
+  "stjepan": "folk",
+  "elihal": "folk",
+  "willis": "folk",
+  "tobias-hoffman": "folk",
+  "uve-jabberjaw": "folk",
+  "simun-brambling": "folk",
+  "abigail": "mystic",
+  "hjort": "mystic",
+  "josta": "mystic",
+  "corinne-tilly": "mystic",
+  "longlocks": "mystic",
+  "vaska": "mystic",
+  "salma": "mystic",
+  "vetala": "mystic",
+  "eustace": "mystic",
+  "dodger": "brute",
+  "wham-a-wham": "brute",
+  "niellen": "brute"
+ },
+ "lines": {
+  "soldier": {
+   "greeting": {
+    "en": [
+     "Form up. Let's see what you've got.",
+     "Cards on the table, recruit.",
+     "Hold the line or lose it."
+    ],
+    "ru": [
+     "Стройся. Посмотрим, на что ты годен.",
+     "Карты на стол, новобранец.",
+     "Держи строй — или потеряешь его."
+    ]
+   },
+   "round-won": {
+    "en": [
+     "First blood to me.",
+     "That's how a line holds.",
+     "One down. Don't get comfortable."
+    ],
+    "ru": [
+     "Первая кровь за мной.",
+     "Вот так держат строй.",
+     "Один есть. Не расслабляйся."
+    ]
+   },
+   "round-lost": {
+    "en": [
+     "A skirmish, not the war.",
+     "Regroup. We go again.",
+     "Fine. Now I'm awake."
+    ],
+    "ru": [
+     "Это стычка, а не война.",
+     "Перестроимся. Ещё раз.",
+     "Ладно. Теперь всерьёз."
+    ]
+   },
+   "player-passed": {
+    "en": [
+     "Retreating already?",
+     "You fold, I march on.",
+     "Leaving the field to me? Gladly."
+    ],
+    "ru": [
+     "Уже отступаешь?",
+     "Ты сдаёшь позицию, я иду дальше.",
+     "Оставляешь поле мне? С радостью."
+    ]
+   },
+   "passed": {
+    "en": [
+     "Enough. I hold here.",
+     "I'll keep my reserves.",
+     "Your move — I'm dug in."
+    ],
+    "ru": [
+     "Хватит. Держу позицию.",
+     "Резервы оставлю при себе.",
+     "Твой ход — я окопался."
+    ]
+   },
+   "strong-play": {
+    "en": [
+     "Siege engines, forward!",
+     "Now that's a charge.",
+     "Count that, if you can."
+    ],
+    "ru": [
+     "Осадные машины — вперёд!",
+     "Вот это атака.",
+     "Посчитай-ка, если сможешь."
+    ]
+   },
+   "player-strong-play": {
+    "en": [
+     "Hah! Decent hit.",
+     "You fight like you mean it.",
+     "That'll leave a mark."
+    ],
+    "ru": [
+     "Ха! Неплохой удар.",
+     "Дерёшься всерьёз, вижу.",
+     "След останется."
+    ]
+   },
+   "falling-behind": {
+    "en": [
+     "Steady... steady.",
+     "I've been in worse trenches.",
+     "Not over till the horn blows."
+    ],
+    "ru": [
+     "Спокойно... спокойно.",
+     "Бывали окопы и похуже.",
+     "Не конец, пока не протрубили."
+    ]
+   },
+   "match-won": {
+    "en": [
+     "Victory. Dismissed.",
+     "Good drill. Again some time.",
+     "The line held. As it should."
+    ],
+    "ru": [
+     "Победа. Свободен.",
+     "Хорошая муштра. Повторим как-нибудь.",
+     "Строй выстоял. Как и положено."
+    ]
+   },
+   "match-lost": {
+    "en": [
+     "Well fought. I'll want a rematch.",
+     "You've earned that one.",
+     "Dismissed... me, that is."
+    ],
+    "ru": [
+     "Хороший бой. Жду реванша.",
+     "Эта победа заслужена честно.",
+     "Разойдись... это мне, видимо."
+    ]
+   }
+  },
+  "noble": {
+   "greeting": {
+    "en": [
+     "Shall we begin? Do try to keep up.",
+     "A game, then. How quaint.",
+     "I trust you know the rules, at least."
+    ],
+    "ru": [
+     "Начнём? Постарайся не отставать.",
+     "Что ж, партия. Как мило.",
+     "Надеюсь, правила тебе хотя бы известны."
+    ]
+   },
+   "round-won": {
+    "en": [
+     "As expected.",
+     "Breeding tells.",
+     "Mm. Was there any doubt?"
+    ],
+    "ru": [
+     "Как и ожидалось.",
+     "Порода сказывается.",
+     "Хм. Были сомнения?"
+    ]
+   },
+   "round-lost": {
+    "en": [
+     "A trifle. I allowed it.",
+     "How very... common of you.",
+     "Enjoy it. It won't last."
+    ],
+    "ru": [
+     "Мелочь. Пусть так.",
+     "Как это... простонародно с твоей стороны.",
+     "Наслаждайся. Ненадолго."
+    ]
+   },
+   "player-passed": {
+    "en": [
+     "Bowing out? Wise.",
+     "You yield? How sensible.",
+     "Knowing one's place is a virtue."
+    ],
+    "ru": [
+     "Откланиваешься? Мудро.",
+     "Уступаешь? Благоразумно.",
+     "Знать своё место — добродетель."
+    ]
+   },
+   "passed": {
+    "en": [
+     "I have done quite enough.",
+     "The rest is beneath me.",
+     "I shall rest. Do continue."
+    ],
+    "ru": [
+     "Довольно с меня.",
+     "Остальное ниже моего достоинства.",
+     "Я отдохну. Продолжай."
+    ]
+   },
+   "strong-play": {
+    "en": [
+     "Observe how it is done.",
+     "Elegant, wouldn't you say?",
+     "A masterstroke, if I say so myself."
+    ],
+    "ru": [
+     "Смотри, как это делается.",
+     "Изящно, не правда ли?",
+     "Мастерский ход, скажу без ложной скромности."
+    ]
+   },
+   "player-strong-play": {
+    "en": [
+     "Hm. Not entirely without talent.",
+     "How... unexpected.",
+     "Vulgar. But effective."
+    ],
+    "ru": [
+     "Хм. Не совсем бездарно.",
+     "Как... неожиданно.",
+     "Грубо. Но действенно."
+    ]
+   },
+   "falling-behind": {
+    "en": [
+     "This is most irregular.",
+     "I shall have words with my steward.",
+     "Merely a temporary indignity."
+    ],
+    "ru": [
+     "Это крайне неприлично.",
+     "Придётся поговорить с управляющим.",
+     "Всего лишь временное неудобство."
+    ]
+   },
+   "match-won": {
+    "en": [
+     "Naturally.",
+     "You may go.",
+     "A pleasant diversion. Thank you."
+    ],
+    "ru": [
+     "Разумеется.",
+     "Можешь идти.",
+     "Приятное развлечение. Благодарю."
+    ]
+   },
+   "match-lost": {
+    "en": [
+     "Hm. We shall not speak of this.",
+     "Luck, plainly.",
+     "Well played. This once."
+    ],
+    "ru": [
+     "Хм. Не будем об этом.",
+     "Очевидно, везение.",
+     "Хорошо сыграно. На этот раз."
+    ]
+   }
+  },
+  "scholar": {
+   "greeting": {
+    "en": [
+     "A fascinating problem. Shall we?",
+     "Let us test a hypothesis.",
+     "I've read about your style. Let's see."
+    ],
+    "ru": [
+     "Любопытная задача. Приступим?",
+     "Проверим одну гипотезу.",
+     "О твоём стиле много говорят. Посмотрим."
+    ]
+   },
+   "round-won": {
+    "en": [
+     "Precisely as calculated.",
+     "The numbers never lie.",
+     "A satisfying result."
+    ],
+    "ru": [
+     "Ровно по расчёту.",
+     "Числа не лгут.",
+     "Отрадный результат."
+    ]
+   },
+   "round-lost": {
+    "en": [
+     "Interesting. A variable I missed.",
+     "Noted. Adjusting the model.",
+     "An anomaly. Instructive."
+    ],
+    "ru": [
+     "Любопытно. Упущенная переменная.",
+     "Отмечено. Поправим модель.",
+     "Аномалия. Поучительно."
+    ]
+   },
+   "player-passed": {
+    "en": [
+     "You pass? The odds shift.",
+     "A curious decision. Let me think.",
+     "Statistically bold."
+    ],
+    "ru": [
+     "Пас? Шансы меняются.",
+     "Любопытное решение. Дай подумать.",
+     "Статистически смело."
+    ]
+   },
+   "passed": {
+    "en": [
+     "Further play yields nothing.",
+     "I'll stop here. The math is clear.",
+     "Diminishing returns. I pass."
+    ],
+    "ru": [
+     "Дальнейшая игра ничего не даст.",
+     "Остановлюсь. Расчёт ясен.",
+     "Убывающая отдача. Пас."
+    ]
+   },
+   "strong-play": {
+    "en": [
+     "Q.E.D.",
+     "Elementary, really.",
+     "Cause, and effect."
+    ],
+    "ru": [
+     "Что и требовалось доказать.",
+     "Элементарно, право.",
+     "Причина — и следствие."
+    ]
+   },
+   "player-strong-play": {
+    "en": [
+     "Remarkable. I must write that down.",
+     "A clever line. Very clever.",
+     "I did not foresee that."
+    ],
+    "ru": [
+     "Поразительно. Надо записать.",
+     "Хитрый ход. Очень хитрый.",
+     "Этого не было в моих расчётах."
+    ]
+   },
+   "falling-behind": {
+    "en": [
+     "The trend is... unfavourable.",
+     "Recalculating.",
+     "Hm. My premise may be flawed."
+    ],
+    "ru": [
+     "Тенденция... неблагоприятна.",
+     "Пересчитываю.",
+     "Хм. Возможно, посылка неверна."
+    ]
+   },
+   "match-won": {
+    "en": [
+     "Theory confirmed.",
+     "A fine experiment. Thank you.",
+     "I'll publish this one."
+    ],
+    "ru": [
+     "Теория подтверждена.",
+     "Славный опыт. Благодарю.",
+     "Это стоит опубликовать."
+    ]
+   },
+   "match-lost": {
+    "en": [
+     "Fascinating. You've given me much to study.",
+     "My model needs work.",
+     "Well reasoned. Truly."
+    ],
+    "ru": [
+     "Восхитительно. Есть над чем поработать.",
+     "Модель надо доработать.",
+     "Хорошо рассуждаешь. Правда."
+    ]
+   }
+  },
+  "rogue": {
+   "greeting": {
+    "en": [
+     "Stakes are stakes. Shuffle up.",
+     "Fancy your chances? I'd not.",
+     "Let's make this interesting."
+    ],
+    "ru": [
+     "Ставки есть ставки. Тасуй.",
+     "Веришь в удачу? Зря.",
+     "Сделаем игру поинтереснее."
+    ]
+   },
+   "round-won": {
+    "en": [
+     "Pay up, friend.",
+     "Lady Luck likes me.",
+     "Easy coin."
+    ],
+    "ru": [
+     "Плати, приятель.",
+     "Фортуна меня любит.",
+     "Лёгкие деньги."
+    ]
+   },
+   "round-lost": {
+    "en": [
+     "Huh. Didn't see that coming.",
+     "Double or nothing?",
+     "You're luckier than you look."
+    ],
+    "ru": [
+     "Хм. Вот это сюрприз.",
+     "Удваиваем ставку?",
+     "А тебе везёт больше, чем кажется."
+    ]
+   },
+   "player-passed": {
+    "en": [
+     "Folding? Don't mind if I do.",
+     "Cold feet?",
+     "Thanks for the gift."
+    ],
+    "ru": [
+     "Сбрасываешь? Я не против.",
+     "Нервы сдали?",
+     "Спасибо за подарок."
+    ]
+   },
+   "passed": {
+    "en": [
+     "I'll sit this one out. Your bet.",
+     "Keeping my ace up my sleeve.",
+     "Go on. I'm watching."
+    ],
+    "ru": [
+     "Пропущу. Твоя ставка.",
+     "Туз остаётся в рукаве.",
+     "Давай. Я смотрю."
+    ]
+   },
+   "strong-play": {
+    "en": [
+     "Didn't see that coming, eh?",
+     "Sleight of hand.",
+     "Read 'em and weep."
+    ],
+    "ru": [
+     "Сюрприз, а?",
+     "Ловкость рук.",
+     "Смотри и плачь."
+    ]
+   },
+   "player-strong-play": {
+    "en": [
+     "Oi! Where'd that come from?",
+     "Cheeky.",
+     "Alright, you've got tricks too."
+    ],
+    "ru": [
+     "Эй! Откуда это взялось?",
+     "Нахально.",
+     "Ладно, у тебя тоже есть фокусы."
+    ]
+   },
+   "falling-behind": {
+    "en": [
+     "Bad hand. Happens.",
+     "I've bluffed out of worse.",
+     "Not dead yet."
+    ],
+    "ru": [
+     "Плохая раздача. Бывает.",
+     "Выкрутиться можно и не из такого.",
+     "Ещё не конец."
+    ]
+   },
+   "match-won": {
+    "en": [
+     "Pleasure doing business.",
+     "I'll take that, thanks.",
+     "Better luck next table."
+    ],
+    "ru": [
+     "Приятно иметь с тобой дело.",
+     "Это я заберу, спасибо.",
+     "Повезёт за другим столом."
+    ]
+   },
+   "match-lost": {
+    "en": [
+     "Fair's fair. Well played.",
+     "You fleeced me. Respect.",
+     "Next time, I deal."
+    ],
+    "ru": [
+     "Всё честно. Хорошо сыграно.",
+     "Обчистили меня. Уважаю.",
+     "В следующий раз сдаю я."
+    ]
+   }
+  },
+  "folk": {
+   "greeting": {
+    "en": [
+     "Pull up a chair, friend!",
+     "A round of Gwent? Don't mind if I do.",
+     "Go easy on me, eh?"
+    ],
+    "ru": [
+     "Присаживайся, друг!",
+     "Партейку в гвинт? С удовольствием.",
+     "Не слишком жёстко со мной, ладно?"
+    ]
+   },
+   "round-won": {
+    "en": [
+     "Ha! Look at that!",
+     "Well, I'll be.",
+     "Beginner's luck, maybe!"
+    ],
+    "ru": [
+     "Ха! Гляди-ка!",
+     "Вот это да.",
+     "Может, новичкам везёт!"
+    ]
+   },
+   "round-lost": {
+    "en": [
+     "Ah, you got me there.",
+     "Well, that's that one.",
+     "Can't win them all."
+    ],
+    "ru": [
+     "Эх, ловко ты меня.",
+     "Ну, этот не мой.",
+     "Всех не выиграешь."
+    ]
+   },
+   "player-passed": {
+    "en": [
+     "Done already? Suit yourself!",
+     "Passing, eh? Fair enough.",
+     "More for me, then."
+    ],
+    "ru": [
+     "Уже всё? Как знаешь!",
+     "Пас, значит? Справедливо.",
+     "Ну, мне больше достанется."
+    ]
+   },
+   "passed": {
+    "en": [
+     "That'll do me.",
+     "I'll stop while I'm ahead.",
+     "My hand's tired. Pass."
+    ],
+    "ru": [
+     "Мне хватит.",
+     "Остановлюсь, пока везёт.",
+     "Рука устала. Пас."
+    ]
+   },
+   "strong-play": {
+    "en": [
+     "Ooh, did you see that?",
+     "Not bad for a simple soul!",
+     "Ha! That's a good one."
+    ],
+    "ru": [
+     "О, видал?",
+     "Неплохо для простого человека!",
+     "Ха! Вот это ход."
+    ]
+   },
+   "player-strong-play": {
+    "en": [
+     "Oof! Mercy!",
+     "Where'd you learn that?",
+     "Now that's just unfair."
+    ],
+    "ru": [
+     "Ох! Пощади!",
+     "Где такому учат?",
+     "Ну это уже нечестно."
+    ]
+   },
+   "falling-behind": {
+    "en": [
+     "Oh dear, oh dear.",
+     "Gods, I'm getting thrashed.",
+     "Maybe I should've stayed at the bar."
+    ],
+    "ru": [
+     "Ой-ой-ой.",
+     "Боги, меня разносят.",
+     "Лучше бы мне за стойкой сидеть."
+    ]
+   },
+   "match-won": {
+    "en": [
+     "I won? I won!",
+     "Drinks are on me!",
+     "Good game, friend!"
+    ],
+    "ru": [
+     "Победа? Моя победа!",
+     "Выпивка за мой счёт!",
+     "Славная игра, друг!"
+    ]
+   },
+   "match-lost": {
+    "en": [
+     "Good game! You're a natural.",
+     "Ah well. Another time!",
+     "You beat me fair and square."
+    ],
+    "ru": [
+     "Хорошая игра! У тебя талант.",
+     "Ну что ж. В другой раз!",
+     "Честная победа, признаю."
+    ]
+   }
+  },
+  "mystic": {
+   "greeting": {
+    "en": [
+     "The cards whispered your name.",
+     "I have seen how this ends.",
+     "Sit. Fate is already dealt."
+    ],
+    "ru": [
+     "Карты шептали твоё имя.",
+     "Я знаю, чем это кончится.",
+     "Садись. Судьба уже сдана."
+    ]
+   },
+   "round-won": {
+    "en": [
+     "As the omens foretold.",
+     "The threads bend my way.",
+     "So it was written."
+    ],
+    "ru": [
+     "Как и предрекали знамения.",
+     "Нити клонятся ко мне.",
+     "Так было предначертано."
+    ]
+   },
+   "round-lost": {
+    "en": [
+     "The stars waver. For now.",
+     "A shadow passes. It will return.",
+     "Even fate must breathe."
+    ],
+    "ru": [
+     "Звёзды колеблются. Пока.",
+     "Тень проходит. Она вернётся.",
+     "Даже судьбе нужен вдох."
+    ]
+   },
+   "player-passed": {
+    "en": [
+     "You step back from the veil.",
+     "Silence. How fitting.",
+     "You yield to what must be."
+    ],
+    "ru": [
+     "Ты отступаешь от завесы.",
+     "Тишина. Как уместно.",
+     "Ты покоряешься неизбежному."
+    ]
+   },
+   "passed": {
+    "en": [
+     "I need nothing more.",
+     "Let the rest unfold.",
+     "My part is played."
+    ],
+    "ru": [
+     "Мне больше ничего не нужно.",
+     "Пусть остальное свершится само.",
+     "Моя часть сыграна."
+    ]
+   },
+   "strong-play": {
+    "en": [
+     "Feel it stir?",
+     "The dark answers me.",
+     "Behold."
+    ],
+    "ru": [
+     "Чувствуешь, как оно пробуждается?",
+     "Тьма откликается мне.",
+     "Узри."
+    ]
+   },
+   "player-strong-play": {
+    "en": [
+     "Hm. Your fate has teeth.",
+     "The omens did not show that.",
+     "Bold. Foolish, perhaps."
+    ],
+    "ru": [
+     "Хм. У твоей судьбы есть клыки.",
+     "Знамения об этом молчали.",
+     "Дерзко. Быть может, безрассудно."
+    ]
+   },
+   "falling-behind": {
+    "en": [
+     "The bones grow cold...",
+     "Darkness gathers. Mine, I hope.",
+     "Patience. The tide turns."
+    ],
+    "ru": [
+     "Кости холодеют...",
+     "Сгущается тьма. Надеюсь, моя.",
+     "Терпение. Прилив переменится."
+    ]
+   },
+   "match-won": {
+    "en": [
+     "It was always going to end so.",
+     "Fate keeps its promises.",
+     "Go. Your path lies elsewhere."
+    ],
+    "ru": [
+     "Иначе и быть не могло.",
+     "Судьба держит слово.",
+     "Иди. Твой путь лежит иначе."
+    ]
+   },
+   "match-lost": {
+    "en": [
+     "The cards were kinder to you.",
+     "An ending I did not foresee.",
+     "Fate is fickle. Remember that."
+    ],
+    "ru": [
+     "Карты были добрее к тебе.",
+     "Такого исхода не было в видениях.",
+     "Судьба переменчива. Запомни это."
+    ]
+   }
+  },
+  "brute": {
+   "greeting": {
+    "en": [
+     "Play! Smash!",
+     "You. Cards. Now.",
+     "Grr. Me good at this."
+    ],
+    "ru": [
+     "Играть! Крушить!",
+     "Ты. Карты. Быстро.",
+     "Ррр. Я в этом хорош."
+    ]
+   },
+   "round-won": {
+    "en": [
+     "Hah! Me win!",
+     "Crush good.",
+     "More! More!"
+    ],
+    "ru": [
+     "Ха! Я побеждать!",
+     "Крушить хорошо.",
+     "Ещё! Ещё!"
+    ]
+   },
+   "round-lost": {
+    "en": [
+     "Grrr...",
+     "No fair!",
+     "Me angry now."
+    ],
+    "ru": [
+     "Ррр...",
+     "Нечестно!",
+     "Теперь я злой."
+    ]
+   },
+   "player-passed": {
+    "en": [
+     "Run away? Hah!",
+     "You scared!",
+     "Good. Me keep smashing."
+    ],
+    "ru": [
+     "Убегать? Ха!",
+     "Ты бояться!",
+     "Хорошо. Я дальше крушить."
+    ]
+   },
+   "passed": {
+    "en": [
+     "Enough smash.",
+     "Me rest.",
+     "Me done. You go."
+    ],
+    "ru": [
+     "Хватит крушить.",
+     "Я отдыхать.",
+     "Я всё. Ты ходить."
+    ]
+   },
+   "strong-play": {
+    "en": [
+     "SMASH!",
+     "Big rock! Big!",
+     "Hah! Strong!"
+    ],
+    "ru": [
+     "КРУШИТЬ!",
+     "Большой камень! Большой!",
+     "Ха! Сильный!"
+    ]
+   },
+   "player-strong-play": {
+    "en": [
+     "Ow!",
+     "Hey! Stop that!",
+     "Hmph. You strong too."
+    ],
+    "ru": [
+     "Ай!",
+     "Эй! Хватит!",
+     "Хм. Ты тоже сильный."
+    ]
+   },
+   "falling-behind": {
+    "en": [
+     "Numbers bad...",
+     "Why me losing?",
+     "Grr. Think hard."
+    ],
+    "ru": [
+     "Цифры плохо...",
+     "Почему я проигрывать?",
+     "Ррр. Думать сильно."
+    ]
+   },
+   "match-won": {
+    "en": [
+     "ME WIN!",
+     "Hah! Good game! Smash again?",
+     "Me best!"
+    ],
+    "ru": [
+     "Я ПОБЕДИТЬ!",
+     "Ха! Хорошая игра! Ещё крушить?",
+     "Я лучший!"
+    ]
+   },
+   "match-lost": {
+    "en": [
+     "Hmph. You win.",
+     "Me sad now.",
+     "Next time me smash you."
+    ],
+    "ru": [
+     "Хм. Ты победить.",
+     "Мне грустно.",
+     "В другой раз я тебя крушить."
+    ]
+   }
+  }
+ },
+ "greetings": {
+  "zyvik": {
+   "en": "Kaedwen doesn't lose. Not on my watch.",
+   "ru": "Каэдвен не проигрывает. Не при мне."
+  },
+  "adam-pangratt": {
+   "en": "Coin first, then cards. Mercenary rules.",
+   "ru": "Сперва монета, потом карты. Наёмничьи правила."
+  },
+  "renuald-aep-matsen": {
+   "en": "The Empire expects results. So do I.",
+   "ru": "Империя ждёт результатов. Я тоже."
+  },
+  "thirteen": {
+   "en": "Blue Stripes don't miss.",
+   "ru": "Синие Полоски не промахиваются."
+  },
+  "folan": {
+   "en": "Raid's on. Hold onto your cards.",
+   "ru": "Набег начался. Держи карты крепче."
+  },
+  "jorulf": {
+   "en": "Skellige sends its regards. Loudly.",
+   "ru": "Скеллиге шлёт привет. Громкий."
+  },
+  "grim": {
+   "en": "Cards or fists. Your choice.",
+   "ru": "Карты или кулаки. Выбирай."
+  },
+  "valgard": {
+   "en": "Watch closely. This'll be a show.",
+   "ru": "Смотри внимательно. Будет представление."
+  },
+  "fergus-graem": {
+   "en": "Forged this deck myself. Hammer and all.",
+   "ru": "Колоду ковал сам. С молотом и всем прочим."
+  },
+  "seherim": {
+   "en": "Fight fair, and I will too.",
+   "ru": "Играй честно — и я буду честен."
+  },
+  "aryan-la-valette": {
+   "en": "A La Valette never backs down.",
+   "ru": "Ла Валетты не отступают."
+  },
+  "count-tybalt": {
+   "en": "A finalist's table. Mind your manners.",
+   "ru": "Стол финалиста турнира. Не забывай о манерах."
+  },
+  "matilda-vermentino": {
+   "en": "Vermentino wine and Vermentino victories.",
+   "ru": "Вино Верментино и победы Верментино."
+  },
+  "patrick-de-weyze": {
+   "en": "For honour, and a clean game.",
+   "ru": "За честь — и за честную игру."
+  },
+  "barnabas-basil-foulty": {
+   "en": "Shall I fetch refreshments before you lose?",
+   "ru": "Подать прохладительного, пока партия не проиграна?"
+  },
+  "mererid": {
+   "en": "Protocol first. Then I crush you.",
+   "ru": "Сначала протокол. Потом разгром."
+  },
+  "velerad": {
+   "en": "Paperwork after. Cards now.",
+   "ru": "Бумаги потом. Сейчас карты."
+  },
+  "patricia-vegelbud": {
+   "en": "The Vegelbud house plays to win, dear.",
+   "ru": "Дом Вегельбудов играет на победу, дорогуша."
+  },
+  "liam-de-coronata": {
+   "en": "To a fine vintage and a finer game.",
+   "ru": "За добрый урожай и ещё лучшую партию."
+  },
+  "cecil-burdon": {
+   "en": "Novigrad's finest table. Welcome.",
+   "ru": "Лучший стол Новиграда. Добро пожаловать."
+  },
+  "aldert-geert": {
+   "en": "I've studied the theory. Practice, now!",
+   "ru": "Теорию я изучил. Теперь практика!"
+  },
+  "shakeslock": {
+   "en": "I've accounted for everything. Everything.",
+   "ru": "Всё учтено. Абсолютно всё."
+  },
+  "raymond-maarloeve": {
+   "en": "I already know what's in your hand.",
+   "ru": "Я уже знаю, что у тебя в руке."
+  },
+  "joachim-von-gratz": {
+   "en": "I'll stitch you up afterwards. Free.",
+   "ru": "Потом заштопаю. Бесплатно."
+  },
+  "albert-vegelbud": {
+   "en": "Behind the mask, I'm smiling. Mostly.",
+   "ru": "Под маской я улыбаюсь. Почти всегда."
+  },
+  "vimme-vivaldi": {
+   "en": "Interest compounds. So will my lead.",
+   "ru": "Проценты растут. И мой отрыв тоже."
+  },
+  "irina-renarde": {
+   "en": "Every game is a play. You're my audience.",
+   "ru": "Каждая партия — спектакль. Ты мой зритель."
+  },
+  "chireadan": {
+   "en": "Let us keep this civil, and gentle.",
+   "ru": "Сыграем учтиво — и без жестокости."
+  },
+  "otto-bamber": {
+   "en": "Chamomile for the nerves? You'll need it.",
+   "ru": "Ромашки для нервов? Пригодится."
+  },
+  "bernard-tulle": {
+   "en": "Haven't lost a hand since Tuesday.",
+   "ru": "Со вторника ни одной сдачи не проиграно."
+  },
+  "finneas": {
+   "en": "Elves don't lose to humans. Usually.",
+   "ru": "Эльфы людям не проигрывают. Обычно."
+  },
+  "patrick-hazelnutt": {
+   "en": "Wager? No? Pity.",
+   "ru": "Ставку? Нет? Жаль."
+  },
+  "filibert-fourfingers": {
+   "en": "Four fingers, five tricks. Deal.",
+   "ru": "Четыре пальца, пять фокусов. Сдавай."
+  },
+  "haddy-of-midcopse": {
+   "en": "Velen rules: no crying at the table.",
+   "ru": "Правила Велена: за столом не ныть."
+  },
+  "sjusta": {
+   "en": "Measure twice, cut once. Same with cards.",
+   "ru": "Семь раз отмерь, один раз отрежь. С картами так же."
+  },
+  "cedric": {
+   "en": "Mind your step. Traps everywhere.",
+   "ru": "Смотри под ноги. Тут всюду капканы."
+  },
+  "happen": {
+   "en": "Steam's hot, cards are cold. Sit.",
+   "ru": "Пар горячий, карты холодные. Садись."
+  },
+  "jonas": {
+   "en": "Ale's on the house if you beat me!",
+   "ru": "Обыграешь — эль за счёт заведения!"
+  },
+  "stjepan": {
+   "en": "Another traveller! Sit, sit.",
+   "ru": "Ещё один путник! Садись, садись."
+  },
+  "elihal": {
+   "en": "Lovely cut on that coat. Shall we play?",
+   "ru": "Чудный крой у твоего плаща. Сыграем?"
+  },
+  "willis": {
+   "en": "Hammer's down. Let's play a slow one.",
+   "ru": "Молот отложен. Сыграем не спеша."
+  },
+  "tobias-hoffman": {
+   "en": "The whole village is watching. No pressure.",
+   "ru": "Вся деревня смотрит. Без давления."
+  },
+  "uve-jabberjaw": {
+   "en": "Did I tell you about the storm of '68?",
+   "ru": "Я рассказывал про шторм шестьдесят восьмого?"
+  },
+  "simun-brambling": {
+   "en": "P-please be gentle.",
+   "ru": "П-пожалуйста, полегче."
+  },
+  "abigail": {
+   "en": "Come closer. I don't bite... often.",
+   "ru": "Подойди ближе. Я не кусаюсь... почти."
+  },
+  "hjort": {
+   "en": "The runes say this will be short.",
+   "ru": "Руны говорят: это будет недолго."
+  },
+  "josta": {
+   "en": "Freya watch over us both.",
+   "ru": "Да хранит Фрейя нас обоих."
+  },
+  "corinne-tilly": {
+   "en": "I dreamt of this game. You lost.",
+   "ru": "Мне снилась эта партия. Победа была не твоей."
+  },
+  "longlocks": {
+   "en": "The tower is cold. Warm me with your cards.",
+   "ru": "В башне холодно. Согрей меня своими картами."
+  },
+  "vaska": {
+   "en": "The swarm hungers. Deal.",
+   "ru": "Рой голоден. Сдавай."
+  },
+  "salma": {
+   "en": "Such warm hands. Shall we?",
+   "ru": "Какие тёплые руки. Начнём?"
+  },
+  "vetala": {
+   "en": "Fresh meat at my table. Delightful.",
+   "ru": "Свежее мясо за моим столом. Чудесно."
+  },
+  "eustace": {
+   "en": "Everyone ends up with me eventually.",
+   "ru": "Рано или поздно все попадают ко мне."
+  },
+  "dodger": {
+   "en": "Dodger play! Dodger smash!",
+   "ru": "Доджер играть! Доджер крушить!"
+  },
+  "wham-a-wham": {
+   "en": "WHAM! Play now!",
+   "ru": "БАМ! Играть сейчас!"
+  },
+  "niellen": {
+   "en": "The moon's rising. Play fast.",
+   "ru": "Луна восходит. Играй быстрее."
+  }
+ }
+}

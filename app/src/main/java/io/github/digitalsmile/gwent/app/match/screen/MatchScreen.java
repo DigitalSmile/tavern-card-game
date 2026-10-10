@@ -21,6 +21,10 @@ import io.github.digitalsmile.gwent.app.board.ScenePointer;
 import io.github.digitalsmile.gwent.app.card.face.CardFaces;
 import io.github.digitalsmile.gwent.app.card.face.CardStyle;
 import io.github.digitalsmile.gwent.app.card.face.PortraitMarks;
+import io.github.digitalsmile.gwent.app.character.banter.Banter;
+import io.github.digitalsmile.gwent.app.character.banter.BanterBook;
+import io.github.digitalsmile.gwent.app.character.banter.Situation;
+import io.github.digitalsmile.gwent.app.character.banter.Spoken;
 import io.github.digitalsmile.gwent.app.i18n.CardNames;
 import io.github.digitalsmile.gwent.app.i18n.Language;
 import io.github.digitalsmile.gwent.app.i18n.Lexicon;
@@ -45,6 +49,7 @@ import io.github.digitalsmile.gwent.app.match.pick.PickCard;
 import io.github.digitalsmile.gwent.app.match.present.Cue;
 import io.github.digitalsmile.gwent.app.match.present.Keyframe;
 import io.github.digitalsmile.gwent.app.match.present.Presenter;
+import io.github.digitalsmile.gwent.app.match.speech.SpeechCue;
 import io.github.digitalsmile.gwent.app.match.view.CardView;
 import io.github.digitalsmile.gwent.app.match.view.Marking;
 import io.github.digitalsmile.gwent.app.match.view.PileView;
@@ -75,6 +80,7 @@ import io.github.digitalsmile.gwent.rules.action.Action.EndTurn;
 import io.github.digitalsmile.gwent.rules.action.Action.Pass;
 import io.github.digitalsmile.gwent.rules.action.Action.UseLeader;
 import io.github.digitalsmile.gwent.rules.replay.Replay;
+import io.github.digitalsmile.gwent.rules.state.Phase;
 
 import java.time.Duration;
 import java.util.ArrayList;
@@ -87,6 +93,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
+import java.util.SplittableRandom;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -275,6 +282,9 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
         private boolean covered;
         /// The graveyard being browsed and its filter (ADR 0058).
         private Optional<TableSide> browsing = Optional.empty();
+        /// What the Character across the table says (ADR 0158), and its latest line while shown.
+        private Optional<Banter> banter = Optional.empty();
+        private Optional<Spoken> spoken = Optional.empty();
         private CardFilter browseFilter = CardFilter.ALL;
         /// The faces of the cards the picker, the browser and the history strip show, and those asked
         /// for.
@@ -347,6 +357,10 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
             layers.add(new Canvas(caption, null, Attributes.NONE.id(COIN), _ -> true));
             layers.addAll(MatchHud.of(status, texts(), this::restart, busy(), pickUp && !pickHidden,
                     controller.opponent()));
+            // Its line beside its avatar, unless a panel covers the board (ADR 0158).
+            if (!covered && controller.opponent().isPresent()) {
+                spoken.filter(line -> line.shownAt(seconds())).ifPresent(line -> layers.add(MatchHud.speech(line.text())));
+            }
             var shown = new ArrayList<PickCard>();
             var history = controller.history();
             history.forEach(entry -> shown.add(entry.card()));
@@ -1104,7 +1118,24 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
             views = Map.of();
             board = Scoreboard.EMPTY;
             status = controller.status();
+            spoken = Optional.empty();
+            banter = controller.opponent().map(seated -> new Banter(BanterBook.standard(), seated.character().id(),
+                    new SplittableRandom(controller.session().hash())));
             play(controller.opening());
+        }
+
+        /// The Character across the table speaks about `situation`, if it has something to say: the
+        /// line shows for [Banter#SHOWN] seconds.
+        private void speak(Situation situation) {
+            banter.flatMap(found -> found.say(situation, texts().language(), seconds())).ifPresent(line -> {
+                setState(() -> spoken = Optional.of(line));
+                var current = controller;
+                later(Banter.SHOWN, () -> {
+                    if (controller == current && spoken.equals(Optional.of(line))) {
+                        setState(() -> spoken = Optional.empty());
+                    }
+                });
+            });
         }
 
         /// After the controller acted: plays its change, or shows what it says now.
@@ -1114,6 +1145,7 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
                 settle();
                 return;
             }
+            SpeechCue.of(change.get(), MatchSession.HUMAN).ifPresent(this::speak);
             play(change.get());
         }
 
@@ -1182,6 +1214,11 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
         private void settle() {
             if (busy()) {
                 return;
+            }
+            // The greeting once the mulligan is over: the picker would cover it before (ADR 0158).
+            if (banter.isPresent() && !banter.get().greeted()
+                    && controller.session().snapshot().phase() == Phase.PLAYING) {
+                speak(Situation.GREETING);
             }
             var table = controller.table();
             var cards = Marking.of(table.cards(), table.views(), numbers());

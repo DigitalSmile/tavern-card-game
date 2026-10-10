@@ -182,6 +182,16 @@ text-input:focus {
   background-color: rgba(120, 92, 36, 0.6);
 }
 
+/* What the Character says (ADR 0158): the kit's tooltip turned round, its point towards the
+   avatar; the point's side is wider. */
+.match-speech {
+  padding: 16px 34px 16px 22px;
+  background: transparent;
+  border-radius: 0;
+  box-shadow: none;
+  border-image: kit-border(speech 0.34);
+}
+
 /* The special being placed (ADR 0154): the plain panel's frame. */
 .match-focus-plate {
   background: transparent;

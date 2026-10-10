@@ -79,7 +79,7 @@ class UiKitTest {
         var art = Path.of(System.getProperty(BoardArtManifest.PROPERTY, "../assets-local/game"));
         assumeTrue(Files.isRegularFile(art.resolve(BoardArtManifest.FILE)), "no art set at " + art);
         var kit = UiKit.read(art).orElseThrow();
-        assertEquals(87, kit.sprites().size());
+        assertEquals(88, kit.sprites().size(), "the art set's 87 and the speech bubble (ADR 0158)");
         var css = kit.expand(UiKit.template());
         assertFalse(Pattern.compile("kit(-border)?\\(\\s*[a-z0-9-]+[\\s)]").matcher(css).find(), "every placeholder expanded");
         // Strict: a rule this toolkit cannot read would be a control drawn wrong.

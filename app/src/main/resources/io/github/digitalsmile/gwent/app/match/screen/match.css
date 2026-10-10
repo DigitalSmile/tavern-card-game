@@ -83,6 +83,19 @@
   color: #C7C7C7;
 }
 
+/* What the Character says (ADR 0158): a bubble left of the avatar, its point towards it. */
+#match-speech {
+  top: 96px;
+  right: 262px;
+  max-width: 400px;
+}
+
+.match-speech-line {
+  font-size: 21px;
+  font-style: italic;
+  color: #F2EAD6;
+}
+
 /* The log's newest lines at the bottom of its band, the oldest cut off at the top. */
 #match-log {
   top: 450px;
@@ -682,6 +695,16 @@
     width: 200px;
   }
 
+  #match-speech {
+    top: 84px;
+    right: 222px;
+    max-width: 340px;
+  }
+
+  .match-speech-line {
+    font-size: 19px;
+  }
+
   .match-avatar {
     width: 200px;
     height: 200px;
@@ -802,6 +825,16 @@
   #match-opponent {
     top: 30px;
     width: 156px;
+  }
+
+  #match-speech {
+    top: 64px;
+    right: 176px;
+    max-width: 280px;
+  }
+
+  .match-speech-line {
+    font-size: 16px;
   }
 
   .match-avatar {

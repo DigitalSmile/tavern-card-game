@@ -46,6 +46,9 @@ public final class MatchHud {
     public static final String OPPONENT_AVATAR = "match-opponent-avatar";
     public static final String OPPONENT_NAME = "match-opponent-name";
     public static final String OPPONENT_TITLE = "match-opponent-title";
+    /// What the Character across the table says (ADR 0158): the bubble and its line.
+    public static final String SPEECH = "match-speech";
+    public static final String SPEECH_LINE = "match-speech-line";
 
     private MatchHud() {
     }
@@ -90,6 +93,13 @@ public final class MatchHud {
         lines.add(new Text(name, Attributes.NONE.id(OPPONENT_NAME).classes("match-title")));
         lines.add(new Text(character.title().in(code), Attributes.NONE.id(OPPONENT_TITLE).classes("match-opponent-title")));
         return new Column(lines, Attributes.NONE.id(OPPONENT).classes("match-text"));
+    }
+
+    /// What the Character across the table says now, in a bubble beside its avatar pointing at it
+    /// (ADR 0158). Text that lets the pointer through.
+    static Widget speech(String line) {
+        return new Row(List.of(new Text(line, Attributes.NONE.id(SPEECH_LINE).classes("match-speech-line"))),
+                Attributes.NONE.id(SPEECH).classes("match-text", "match-speech"));
     }
 
     /// The result screen: a scrim that stops the pointer, and the banner on it.

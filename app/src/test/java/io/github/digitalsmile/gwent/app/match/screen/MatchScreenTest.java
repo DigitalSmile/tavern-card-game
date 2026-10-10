@@ -20,6 +20,10 @@ import dev.goldberry.widget.semantics.Role;
 import dev.goldberry.widgets.controls.pressable.Pressable;
 import dev.goldberry.widgets.text.Text;
 
+import io.github.digitalsmile.gwent.app.match.MatchController;
+import io.github.digitalsmile.gwent.app.character.SeatedCharacter;
+import io.github.digitalsmile.gwent.app.character.banter.Banter;
+import io.github.digitalsmile.gwent.app.character.banter.BanterBook;
 import io.github.digitalsmile.gwent.app.match.hud.MatchResult;
 import io.github.digitalsmile.gwent.app.theme.GwentStyle;
 import io.github.digitalsmile.gwent.app.theme.font.GameFace;
@@ -54,6 +58,7 @@ import io.github.digitalsmile.gwent.render.scene.Gap;
 import io.github.digitalsmile.gwent.render.sign.SignArrangement;
 import io.github.digitalsmile.gwent.render.token.ColorTokens;
 import io.github.digitalsmile.gwent.render.video.VideoWish;
+import io.github.digitalsmile.gwent.roster.character.Roster;
 import io.github.digitalsmile.gwent.rules.action.Action;
 import io.github.digitalsmile.gwent.rules.action.Action.EndTurn;
 import io.github.digitalsmile.gwent.rules.action.Action.Pass;
@@ -78,6 +83,7 @@ import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import java.util.function.UnaryOperator;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -191,13 +197,19 @@ class MatchScreenTest {
 
     /// Opens the screen on the matches `matches` makes, after closing any open one.
     private void open(Supplier<MatchSession> matches) {
+        open(matches, UnaryOperator.identity());
+    }
+
+    /// Opens the screen on the matches `matches` makes, their controllers set up by `setUp`.
+    private void open(Supplier<MatchSession> matches, UnaryOperator<MatchController> setUp) {
         close();
         pending.clear();
         // The game's own cascade, its theme included (ADR 0088).
         var sheets = GwentStyle.stylesheets();
         AiRunner queued = (turn, answer) -> pending.add(new Pending(turn, answer));
         session = Offscreen.of(WIDTH, HEIGHT).stylesheets(sheets).fonts(GameFace.sources()).session(new MatchScreen(
-                _ -> MatchFixture.controller(matches.get()).onEnd(_ -> List.of(BOOKED)), queued, LabelInks.of(ColorTokens.bundled()),
+                _ -> setUp.apply(MatchFixture.controller(matches.get())).onEnd(_ -> List.of(BOOKED)), queued,
+                LabelInks.of(ColorTokens.bundled()),
                 OverlayInks.of(ColorTokens.bundled()), MotionTokens.bundled(), settings, _ -> MatchFixture.names(),
                 faces, Quality.of(Tier.LOW), premium));
         session.frame();
@@ -850,6 +862,33 @@ class MatchScreenTest {
 
     private String paneName() {
         return ((Text) session.byId(PickView.READ_NAME).orElseThrow().widget()).content();
+    }
+
+    @Test
+    void theCharacterGreetsOnceTheMulliganIsOverAndItsLineGoesAfterAWhile() {
+        var zyvik = Roster.standard().find("zyvik").orElseThrow();
+        open(() -> MatchFixture.vanilla(61), controller -> controller.seated(new SeatedCharacter(zyvik, Optional.empty())));
+        answerTheAi();
+        assertTrue(session.byId(MatchHud.SPEECH).isEmpty(), "not over the mulligan's picker");
+        session.key(Key.ENTER);
+        // The clock in short steps, the AI answered as it asks, so the line is caught while shown.
+        for (int step = 0; step < 200 && session.byId(MatchHud.SPEECH).isEmpty(); step++) {
+            var next = pending.poll();
+            if (next != null) {
+                next.answer().accept(next.turn().search().get());
+            }
+            session.advance(Duration.ofMillis(200));
+            session.frame();
+        }
+        var line = ((Text) session.byId(MatchHud.SPEECH_LINE).orElseThrow().widget()).content();
+        assertEquals(BanterBook.standard().greeting("zyvik", Language.ENGLISH).orElseThrow(), line,
+                "its own greeting first (ADR 0158)");
+        var bubble = region(MatchHud.SPEECH);
+        var avatar = region(MatchHud.OPPONENT);
+        assertTrue(bubble.left() + bubble.width() <= avatar.left() + 1, "beside the Character, at its left");
+        session.advance(Duration.ofMillis(Math.round(Banter.SHOWN * 1000) + 200));
+        session.frame();
+        assertTrue(session.byId(MatchHud.SPEECH).isEmpty(), "gone after a while");
     }
 
     @Test
