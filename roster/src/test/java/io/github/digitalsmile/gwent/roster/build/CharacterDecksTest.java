@@ -5,6 +5,7 @@ import io.github.digitalsmile.gwent.cards.pool.PoolEntry;
 import io.github.digitalsmile.gwent.roster.character.CharacterProfile;
 import io.github.digitalsmile.gwent.roster.character.Roster;
 import io.github.digitalsmile.gwent.roster.character.StrengthTier;
+import io.github.digitalsmile.gwent.roster.deck.DeckPool;
 import io.github.digitalsmile.gwent.rules.card.CardColor;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.card.Faction;
@@ -17,6 +18,7 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -66,6 +68,34 @@ class CharacterDecksTest {
             assertEquals(List.of(), VALIDATOR.validate(deck, rules), character.id());
             assertEquals(character.deck().deck(DATA.pool()).leader(), deck.leader(), "the leader stays");
         }
+    }
+
+    @Test
+    void aCharacterRebuildsAnotherArchetypeAroundItsLeaderAbilityWithItsUnboundCards() {
+        int built = 0;
+        for (var character : Roster.standard().all()) {
+            var archetype = DeckPool.standard().all().stream().filter(deck -> deck.faction() != character.faction())
+                    .findFirst().orElseThrow();
+            var stock = CardStock.of(archetype.list()).plus(DECKS.pool(character, COLLECTIBLE).stream()
+                    .map(CardDef::id).toList());
+            var rules = DeckRules.modern(RuleSet.STANDARD).withAllowance(ALLOWANCE.get(character.tier()));
+            var deck = DECKS.deck(character, archetype, stock, rules);
+            var own = archetype.deck(DATA.pool());
+            if (character.tier() == StrengthTier.T1) {
+                assertEquals(Optional.of(own), deck, "a T1 plays the deck as it is");
+                continue;
+            }
+            if (deck.isEmpty()) {
+                continue;
+            }
+            built++;
+            assertEquals(List.of(), VALIDATOR.validate(deck.get(), rules), character.id());
+            assertEquals(own.leader(), deck.get().leader(), character.id());
+            assertEquals(own.stratagem(), deck.get().stratagem(), character.id());
+            var used = CardStock.EMPTY.plus(deck.get().cards().stream().map(CardDef::id).toList());
+            used.copies().forEach((card, copies) -> assertTrue(copies <= stock.of(card), character.id() + " " + card));
+        }
+        assertTrue(built > 0, "the Characters that build rebuild other decks");
     }
 
     @Test

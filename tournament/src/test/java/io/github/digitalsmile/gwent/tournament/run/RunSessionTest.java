@@ -7,8 +7,11 @@ import io.github.digitalsmile.gwent.profile.store.Loaded.Found;
 import io.github.digitalsmile.gwent.profile.store.ProfileStore;
 import io.github.digitalsmile.gwent.roster.calibration.Calibration;
 import io.github.digitalsmile.gwent.roster.character.Roster;
+import io.github.digitalsmile.gwent.rules.deck.OffFaction;
+import io.github.digitalsmile.gwent.tournament.collection.ModernFixtures;
 import io.github.digitalsmile.gwent.tournament.cup.BracketKind;
 import io.github.digitalsmile.gwent.tournament.cup.CupRules;
+import io.github.digitalsmile.gwent.tournament.cup.Entrant;
 import io.github.digitalsmile.gwent.tournament.cup.FieldRule;
 import io.github.digitalsmile.gwent.tournament.run.store.FileRunStore;
 import io.github.digitalsmile.gwent.tournament.run.store.RunCodec;
@@ -27,6 +30,8 @@ import java.util.concurrent.Executors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// A Run of two Cups played through its session (game-flow 7.3, ADR 0168): saved after every Match, left
@@ -52,7 +57,7 @@ class RunSessionTest {
 
     private RunSession session(Run run, ExecutorService executor) {
         var services = new RunServices(RunFixtures.ENGINE, Roster.standard(), RunFixtures.decks(),
-                Calibration.standard(), RunFixtures.EFFORT, profiles, store());
+                Calibration.standard(), RunFixtures.EFFORT, profiles, store(), RunFixtures.COLLECTIBLE);
         return new RunSession(run, services, executor);
     }
 
@@ -132,6 +137,57 @@ class RunSessionTest {
             assertFalse(Files.exists(store().file()), "an ended Run leaves no file");
             var kept = ((Found) profiles.load()).profile().record();
             assertEquals(record, kept);
+        }
+    }
+    /// A Modern Cup: four, knockout, Bo1, the Characters all building (T2, T2, T3).
+    private static final CupRules MODERN = new CupRules(4, new FieldRule.HandPicked(List.of(
+            RunFixtures.character("irina-renarde"), RunFixtures.character("zyvik"), RunFixtures.character("cedric"))),
+            BracketKind.KNOCKOUT, SeriesFormat.BO1);
+
+    @Test
+    void aModernRunPlaysACupOnTheEntrantsCollectionsAndGrowsTheirAllowances() throws Exception {
+        profiles.save(Profile.empty());
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            // given: a Modern Run whose player starts with a deck built from the Starter pool
+            var deck = ModernFixtures.starting("nr-siege", OffFaction.FREE);
+            var session = session(Run.modern(6, ModernFixtures.start(deck)), executor);
+            var predefined = RunFixtures.decks().find("nr-siege").orElseThrow();
+            assertFalse(session.problems(predefined, OffFaction.FREE).isEmpty(), "the Predefined deck is not owned");
+            assertThrows(IllegalArgumentException.class, () -> session.enter(MODERN, OffFaction.FREE,
+                    Lineup.of(predefined)));
+            assertThrows(IllegalArgumentException.class, () -> session(Run.classic(6), executor).enter(MODERN,
+                    OffFaction.FREE, Lineup.of(predefined)), "a Classic Cup is played under none");
+            // when: the player enters the Cup with their deck
+            session.enter(MODERN, OffFaction.FREE, Lineup.of(deck));
+            // then: the Characters hold their Collections and play rebuilt decks
+            var holdings = session.run().holdings().orElseThrow();
+            for (var character : session.run().current().orElseThrow().cup().characters()) {
+                var holding = holdings.of(new Entrant.Seated(character));
+                assertEquals(ModernFixtures.ALLOWANCE.start(character.tier(), 130), holding.allowance());
+            }
+            var opponent = PlayerSeries.opponent(session.playerFixture().orElseThrow());
+            var theirs = session.series().lineup(PlayerSeries.side(session.playerFixture().orElseThrow()).other())
+                    .decks().getFirst();
+            assertEquals(opponent.deck().id(), theirs.id());
+            assertNotEquals(opponent.deck().list(), theirs.list(), "rebuilt from its Collection");
+            // when: the Cup is played to its end
+            playSeries(session, -1);
+            session.awaitOthers();
+            assertTrue(session.cupOver());
+            var bracket = session.run().current().orElseThrow().cup().bracket();
+            var live = session.run().allowance(Entrant.PLAYER).orElseThrow();
+            session.finishCup();
+            // then: every entrant keeps the allowance it gained, and the Run reads back as it is
+            var after = session.run().holdings().orElseThrow();
+            assertEquals(live, after.player().allowance());
+            var winner = bracket.standings().getFirst();
+            assertEquals(holdings.of(winner).allowance() + 2 + 2 + 4, after.of(winner).allowance(), winner.id());
+            assertEquals(session.run(), store().load().orElseThrow());
+            for (var played : session.watched().values()) {
+                assertTrue(played.replays().stream().allMatch(replay -> replay.setup(RunFixtures.ENGINE.catalog())
+                        != null), "the Characters' Series replay");
+            }
+            session.stop();
         }
     }
 }

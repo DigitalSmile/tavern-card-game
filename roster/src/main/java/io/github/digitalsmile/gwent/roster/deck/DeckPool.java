@@ -81,6 +81,18 @@ public final class DeckPool {
         return decks.values().stream().filter(deck -> deck.faction() == faction).toList();
     }
 
+    /// The deck built around the leader ability `leaderId` (ADR 0183): its archetype deck, the starter only when
+    /// no archetype deck has that leader. Game-flow 5 gives every leader ability one archetype deck.
+    public Optional<PredefinedDeck> archetype(int leaderId) {
+        var around = decks.values().stream().filter(deck -> deck.list().leaderId() == leaderId).toList();
+        return around.stream().filter(deck -> !deck.starter()).findFirst().or(() -> around.stream().findFirst());
+    }
+
+    /// The leader abilities of the pool's decks, in the picker's order.
+    public List<Integer> leaders() {
+        return decks.values().stream().map(deck -> deck.list().leaderId()).distinct().toList();
+    }
+
     /// The factions with decks, in the picker's order.
     public List<Faction> factions() {
         return decks.values().stream().map(PredefinedDeck::faction).distinct().toList();

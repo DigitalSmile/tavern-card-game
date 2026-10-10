@@ -5,19 +5,25 @@ import io.github.digitalsmile.gwent.profile.record.Booking;
 import io.github.digitalsmile.gwent.profile.record.Booking.Booked;
 import io.github.digitalsmile.gwent.profile.record.Difficulty;
 import io.github.digitalsmile.gwent.profile.record.MatchReport;
+import io.github.digitalsmile.gwent.profile.record.Mode;
 import io.github.digitalsmile.gwent.profile.record.Record;
 import io.github.digitalsmile.gwent.profile.record.Result;
 import io.github.digitalsmile.gwent.profile.record.RunMatch;
 import io.github.digitalsmile.gwent.profile.record.Score;
 import io.github.digitalsmile.gwent.profile.store.Loaded.Found;
 import io.github.digitalsmile.gwent.roster.deck.PredefinedDeck;
+import io.github.digitalsmile.gwent.rules.deck.OffFaction;
 import io.github.digitalsmile.gwent.rules.replay.Replay;
 import io.github.digitalsmile.gwent.tournament.bracket.Fixture;
 import io.github.digitalsmile.gwent.tournament.bracket.SeriesOutcome;
+import io.github.digitalsmile.gwent.tournament.collection.DeckProblem;
+import io.github.digitalsmile.gwent.tournament.collection.Holdings;
 import io.github.digitalsmile.gwent.tournament.control.Cup;
 import io.github.digitalsmile.gwent.tournament.control.TournamentController;
 import io.github.digitalsmile.gwent.tournament.cup.CupRules;
 import io.github.digitalsmile.gwent.tournament.lineup.DossierDecks.Notes;
+import io.github.digitalsmile.gwent.tournament.lineup.LineupSource;
+import io.github.digitalsmile.gwent.tournament.lineup.ModernLineups;
 import io.github.digitalsmile.gwent.tournament.play.PlayedSeries;
 import io.github.digitalsmile.gwent.tournament.series.Lineup;
 import io.github.digitalsmile.gwent.tournament.series.Series;
@@ -25,6 +31,8 @@ import io.github.digitalsmile.gwent.tournament.series.SeriesMatch;
 import io.github.digitalsmile.gwent.tournament.series.Side;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -36,6 +44,9 @@ import java.util.concurrent.atomic.AtomicReference;
 /// each of the player's Matches into the Record (the Rating and the Dossier at once, the Score with the
 /// Run), and saves the Run after every Match and every Ban, and inside a Match when asked.
 ///
+/// In a Modern Run (ADR 0183) the Characters entering a Cup take up their Collections and allowances, the
+/// player's Lineup is checked against their Collection, and the Characters' Lineups are rebuilt from theirs.
+///
 /// The player sits in the first Seat of each of their Matches.
 public final class RunSession {
 
@@ -44,9 +55,10 @@ public final class RunSession {
 
     private final RunServices services;
     private final ExecutorService executor;
-    private final PlayerSeries series;
     private Run run;
     private Optional<TournamentController> controller = Optional.empty();
+    /// The Characters' Lineups of the current Cup, built once for it.
+    private Optional<LineupSource> lineups = Optional.empty();
     private Optional<FinishedSeries> last = Optional.empty();
 
     /// A session of `run`, its Characters' Series on `executor`; a Run in a Cup starts its other Series.
@@ -54,7 +66,6 @@ public final class RunSession {
         this.run = Objects.requireNonNull(run, "run");
         this.services = Objects.requireNonNull(services, "services");
         this.executor = Objects.requireNonNull(executor, "executor");
-        this.series = new PlayerSeries(services.lineups(), services.choices(), services.dossierDecks());
         run.current().ifPresent(current -> startController(current.cup()));
     }
 
@@ -68,12 +79,51 @@ public final class RunSession {
         services.runs().save(run());
     }
 
-    /// Enters the Run's next Cup, of `rules`, with the player's `lineup`.
+    /// Enters the Classic Run's next Cup, of `rules`, with the player's `lineup`.
     public synchronized void enter(CupRules rules, Lineup lineup) {
+        enter(rules, OffFaction.NONE, lineup);
+    }
+
+    /// Enters the Run's next Cup, of `rules` and played under `offFaction`, with the player's `lineup`. In a
+    /// Modern Run the Characters of its field that hold nothing yet take up their Collections and allowances.
+    ///
+    /// @throws IllegalArgumentException when a Classic Cup is not under `none`, or a deck of a Modern `lineup`
+    ///                                  is not legal for the player or not within their Collection
+    public synchronized void enter(CupRules rules, OffFaction offFaction, Lineup lineup) {
         var cup = Cup.create(rules, services.roster(), services.calibration(), run.nextCupSeed());
-        run = run.enter(CurrentCup.entered(cup, lineup));
+        var next = run;
+        if (run.mode() == Mode.MODERN) {
+            var holdings = run.holdings().orElseThrow().entered(cup.characters(), services::collection);
+            var problems = new ArrayList<String>();
+            for (var deck : lineup.decks()) {
+                var found = problems(holdings, deck, offFaction);
+                if (!found.isEmpty()) {
+                    problems.add(deck.id() + ": " + found);
+                }
+            }
+            if (!problems.isEmpty()) {
+                throw new IllegalArgumentException("the Lineup cannot be registered: " + problems);
+            }
+            next = next.withHoldings(holdings);
+        } else if (offFaction != OffFaction.NONE) {
+            throw new IllegalArgumentException("a Classic Cup is played under none, not " + offFaction.word());
+        }
+        run = next.enter(CurrentCup.entered(cup, lineup, offFaction));
         startController(cup);
         save();
+    }
+
+    /// What keeps the player's `deck` out of a Cup of this Modern Run played under `offFaction`: the deck rules
+    /// at the player's allowance, and their Collection (ADR 0183); empty when nothing does.
+    ///
+    /// @throws IllegalStateException in a Classic Run
+    public synchronized List<DeckProblem> problems(PredefinedDeck deck, OffFaction offFaction) {
+        return problems(run.holdings().orElseThrow(() -> new IllegalStateException("a Classic Run holds no Collection")),
+                deck, offFaction);
+    }
+
+    private List<DeckProblem> problems(Holdings holdings, PredefinedDeck deck, OffFaction offFaction) {
+        return services.deckCheck().problems(deck.deck(services.engine().catalog()), holdings.player(), offFaction);
     }
 
     /// Waits until the Cup's other Series have caught up: the player's Series is due, or the Cup is over.
@@ -108,7 +158,7 @@ public final class RunSession {
         }
         var fixture = fixture();
         var dossier = record().dossier(PlayerSeries.opponent(fixture).id());
-        var begun = series.begin(cup(), fixture, current.lineup(), dossier);
+        var begun = playerSeries().begin(cup(), fixture, current.lineup(), dossier);
         run = run.withCurrent(current.withSeries(begun, 0, 0));
         save();
         return begun;
@@ -131,15 +181,16 @@ public final class RunSession {
         var saved = current().match();
         if (saved.isPresent()) {
             var match = saved.get();
-            var mine = services.decks().find(match.playerDeck()).orElseThrow();
-            var theirs = services.decks().find(match.opponentDeck()).orElseThrow();
+            var side = PlayerSeries.side(fixture);
+            var mine = now.lineup(side).find(match.playerDeck()).orElseThrow();
+            var theirs = now.lineup(side.other()).find(match.opponentDeck()).orElseThrow();
             return new MatchPlan(match.replay().seed(), mine, theirs, PlayerSeries.opponent(fixture).withDeck(theirs),
                     saved);
         }
         if (now.remaining(PlayerSeries.side(fixture)).find(deck.id()).isEmpty()) {
             throw new IllegalArgumentException("the player has no deck " + deck.id() + " left to win with");
         }
-        var theirs = series.opponentDeck(now, fixture);
+        var theirs = playerSeries().opponentDeck(now, fixture);
         return new MatchPlan(PlayerSeries.matchSeed(cup(), fixture, now), deck, theirs,
                 PlayerSeries.opponent(fixture).withDeck(theirs), Optional.empty());
     }
@@ -211,6 +262,7 @@ public final class RunSession {
         run = run().finishCup();
         controller.ifPresent(TournamentController::stop);
         controller = Optional.empty();
+        lineups = Optional.empty();
         save();
         return run.finished().getLast();
     }
@@ -246,9 +298,19 @@ public final class RunSession {
     }
 
     private void startController(Cup cup) {
-        var found = new TournamentController(cup, services.seriesPlayer(), services.points(), executor);
+        var classic = services.lineups();
+        var source = run.holdings().<LineupSource>map(holdings -> new ModernLineups(classic, services.characterDecks(),
+                holdings, current().offFaction())).orElse(classic);
+        lineups = Optional.of(source);
+        var found = new TournamentController(cup, services.seriesPlayer().withLineups(source), services.points(),
+                executor);
         controller = Optional.of(found);
         found.start();
+    }
+
+    private PlayerSeries playerSeries() {
+        var source = lineups.orElseThrow(() -> new IllegalStateException("the Run is in no Cup"));
+        return new PlayerSeries(source, services.choices(), services.dossierDecks());
     }
 
     private CurrentCup current() {

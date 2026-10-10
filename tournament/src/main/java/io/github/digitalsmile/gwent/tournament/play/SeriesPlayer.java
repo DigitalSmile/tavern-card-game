@@ -11,7 +11,7 @@ import io.github.digitalsmile.gwent.rules.engine.MatchSetup;
 import io.github.digitalsmile.gwent.rules.replay.Replay;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
 import io.github.digitalsmile.gwent.tournament.lineup.CharacterChoices;
-import io.github.digitalsmile.gwent.tournament.lineup.CharacterLineups;
+import io.github.digitalsmile.gwent.tournament.lineup.LineupSource;
 import io.github.digitalsmile.gwent.tournament.series.Series;
 import io.github.digitalsmile.gwent.tournament.series.SeriesFormat;
 import io.github.digitalsmile.gwent.tournament.series.SeriesMatch;
@@ -23,17 +23,18 @@ import java.util.Optional;
 import java.util.function.LongSupplier;
 
 /// Plays a Series between two Characters, headless (game-flow 7.3: "Other Series are really played",
-/// ADR 0166). Each Character registers its Lineup ([CharacterLineups]), the Bans are made, A first, and
-/// then each Match is played on a Match Host with both Characters in Character Seats, each on the deck it
-/// chose ([CharacterChoices]) with its Values, Signature rules and Flaws. Entrant A sits in the first Seat
-/// in the first Match, and the Seats change every Match. Everything follows from the Series' seed.
+/// ADR 0166). Each Character registers its Lineup (a [LineupSource]: its Predefined decks in Classic, rebuilt
+/// from its Collection in a Modern Run, ADR 0183), the Bans are made, A first, and then each Match is played
+/// on a Match Host with both Characters in Character Seats, each on the deck it chose ([CharacterChoices])
+/// with its Values, Signature rules and Flaws. Entrant A sits in the first Seat in the first Match, and the
+/// Seats change every Match. Everything follows from the Series' seed.
 ///
 /// @param engine  the rules and the cards
 /// @param lineups the Characters' Lineups
 /// @param choices the Characters' Bans and decks
 /// @param effort  the factor on the Characters' iterations: 1 as in a match against the player
 /// @param clock   the clock the search keeps its time cap by; null for none (tests)
-public record SeriesPlayer(Engine engine, CharacterLineups lineups, CharacterChoices choices, double effort,
+public record SeriesPlayer(Engine engine, LineupSource lineups, CharacterChoices choices, double effort,
                            LongSupplier clock) {
 
     /// The most actions a Match may take before it counts as broken (ADR 0147's games ended long before).
@@ -46,6 +47,11 @@ public record SeriesPlayer(Engine engine, CharacterLineups lineups, CharacterCho
         if (!(effort > 0)) {
             throw new IllegalArgumentException("effort must be positive: " + effort);
         }
+    }
+
+    /// This player with the Lineups of `value` (ADR 0183: a Modern Run's Cup).
+    public SeriesPlayer withLineups(LineupSource value) {
+        return new SeriesPlayer(engine, value, choices, effort, clock);
     }
 
     /// The Series of `format` between `a` (seeded higher) and `b`, from `seed`.

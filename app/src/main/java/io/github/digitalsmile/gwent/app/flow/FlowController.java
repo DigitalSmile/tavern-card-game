@@ -4,6 +4,7 @@ import io.github.digitalsmile.gwent.app.deck.DeckEditor;
 import io.github.digitalsmile.gwent.app.random.RandomGameSetup;
 import io.github.digitalsmile.gwent.app.random.RandomGameStart;
 import io.github.digitalsmile.gwent.cards.pool.CardPool;
+import io.github.digitalsmile.gwent.cards.pool.PoolEntry;
 import io.github.digitalsmile.gwent.cards.script.ScriptRegistry;
 import io.github.digitalsmile.gwent.cards.starter.StarterDeck;
 import io.github.digitalsmile.gwent.cards.starter.StarterDecks;
@@ -109,7 +110,8 @@ public final class FlowController {
     /// A session of `run`, its Cup's other Series on `executor` (ADR 0168).
     public RunSession session(Run run, ExecutorService executor) {
         var services = new RunServices(new Engine(ScriptRegistry.standard(), pool), Roster.standard(),
-                DeckPool.standard(), Calibration.standard(), effort, store, runs);
+                DeckPool.standard(), Calibration.standard(), effort, store, runs,
+                pool.collectible().map(PoolEntry::def).toList());
         return new RunSession(run, services, executor);
     }
 

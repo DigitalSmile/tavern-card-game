@@ -7,8 +7,11 @@ import io.github.digitalsmile.gwent.profile.record.RunMatch;
 import io.github.digitalsmile.gwent.roster.calibration.Calibration;
 import io.github.digitalsmile.gwent.roster.character.Roster;
 import io.github.digitalsmile.gwent.rules.card.Faction;
+import io.github.digitalsmile.gwent.rules.deck.OffFaction;
 import io.github.digitalsmile.gwent.tournament.bracket.Placing;
 import io.github.digitalsmile.gwent.tournament.bracket.SeriesOutcome;
+import io.github.digitalsmile.gwent.tournament.collection.CardCollection;
+import io.github.digitalsmile.gwent.tournament.collection.ModernFixtures;
 import io.github.digitalsmile.gwent.tournament.control.Cup;
 import io.github.digitalsmile.gwent.tournament.cup.BracketKind;
 import io.github.digitalsmile.gwent.tournament.cup.CupPreset;
@@ -98,5 +101,29 @@ class RunTest {
         var two = new Lineup(List.of(RunFixtures.decks().find("nr-siege").orElseThrow(),
                 RunFixtures.decks().find("ng-knights").orElseThrow()));
         assertThrows(IllegalArgumentException.class, () -> CurrentCup.entered(cup, two));
+    }
+    @Test
+    void aModernRunHoldsItsEntrantsAndTheirAllowancesGrowAtTheCupsEnd() {
+        var deck = ModernFixtures.starting("nr-siege", OffFaction.FREE);
+        var start = ModernFixtures.start(deck);
+        var run = Run.modern(9, start);
+        assertEquals(Mode.MODERN, run.mode());
+        assertEquals(Optional.of(130), run.allowance(Entrant.PLAYER));
+        assertThrows(IllegalArgumentException.class, () -> new Run(9, Mode.MODERN, List.of(), Optional.empty(),
+                List.of()), "a Modern Run holds its entrants");
+        assertThrows(IllegalArgumentException.class, () -> Run.classic(9).withHoldings(start));
+        assertEquals(Optional.empty(), Run.classic(9).allowance(Entrant.PLAYER));
+        var cup = Cup.create(FOUR, Roster.standard(), Calibration.standard(), 1);
+        var holdings = start.entered(cup.characters(), character -> CardCollection.character(character.deck().list(),
+                List.of()));
+        run = run.withHoldings(holdings).enter(CurrentCup.entered(cup, Lineup.of(deck), OffFaction.FREE));
+        assertEquals(OffFaction.FREE, run.current().orElseThrow().offFaction());
+        var played = won(cup);
+        run = run.withCurrent(run.current().orElseThrow().withCup(played));
+        assertEquals(Optional.of(130 + 2 + 2 + 4), run.allowance(Entrant.PLAYER), "the Cup's gains as it stands");
+        run = run.finishCup();
+        assertEquals(138, run.holdings().orElseThrow().player().allowance(), "kept once the Cup is over");
+        assertEquals(Optional.of(138), run.allowance(Entrant.PLAYER));
+        assertEquals(Mode.MODERN, run.ended(Instant.EPOCH).mode());
     }
 }

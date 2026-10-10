@@ -7,8 +7,8 @@ import io.github.digitalsmile.gwent.tournament.bracket.Fixture;
 import io.github.digitalsmile.gwent.tournament.control.Cup;
 import io.github.digitalsmile.gwent.tournament.cup.Entrant;
 import io.github.digitalsmile.gwent.tournament.lineup.CharacterChoices;
-import io.github.digitalsmile.gwent.tournament.lineup.CharacterLineups;
 import io.github.digitalsmile.gwent.tournament.lineup.DossierDecks;
+import io.github.digitalsmile.gwent.tournament.lineup.LineupSource;
 import io.github.digitalsmile.gwent.tournament.play.MatchSeeds;
 import io.github.digitalsmile.gwent.tournament.series.Lineup;
 import io.github.digitalsmile.gwent.tournament.series.Series;
@@ -24,7 +24,7 @@ import java.util.Objects;
 /// @param lineups the Characters' Lineups
 /// @param choices the Characters' Bans and decks
 /// @param dossiers the Dossiers' decks read as the pool's
-public record PlayerSeries(CharacterLineups lineups, CharacterChoices choices, DossierDecks dossiers) {
+public record PlayerSeries(LineupSource lineups, CharacterChoices choices, DossierDecks dossiers) {
 
     public PlayerSeries {
         Objects.requireNonNull(lineups, "lineups");

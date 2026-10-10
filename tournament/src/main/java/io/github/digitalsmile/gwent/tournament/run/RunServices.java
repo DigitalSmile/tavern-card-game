@@ -1,11 +1,20 @@
 package io.github.digitalsmile.gwent.tournament.run;
 
 import io.github.digitalsmile.gwent.profile.store.ProfileStore;
+import io.github.digitalsmile.gwent.roster.build.CardRatings;
+import io.github.digitalsmile.gwent.roster.build.CharacterDecks;
+import io.github.digitalsmile.gwent.roster.build.ModernDecks;
+import io.github.digitalsmile.gwent.roster.build.StarterPool;
 import io.github.digitalsmile.gwent.roster.calibration.Calibration;
+import io.github.digitalsmile.gwent.roster.character.CharacterProfile;
 import io.github.digitalsmile.gwent.roster.character.Roster;
 import io.github.digitalsmile.gwent.roster.deck.DeckPool;
 import io.github.digitalsmile.gwent.roster.dossier.MatchReader;
+import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
+import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
+import io.github.digitalsmile.gwent.tournament.collection.CardCollection;
+import io.github.digitalsmile.gwent.tournament.collection.DeckCheck;
 import io.github.digitalsmile.gwent.tournament.lineup.CharacterChoices;
 import io.github.digitalsmile.gwent.tournament.lineup.CharacterLineups;
 import io.github.digitalsmile.gwent.tournament.lineup.DeckStrengths;
@@ -14,6 +23,7 @@ import io.github.digitalsmile.gwent.tournament.play.SeriesPlayer;
 import io.github.digitalsmile.gwent.tournament.run.store.RunStore;
 import io.github.digitalsmile.gwent.tournament.score.SeriesPoints;
 
+import java.util.List;
 import java.util.Objects;
 
 /// What a [RunSession] works with (ADR 0168).
@@ -25,8 +35,9 @@ import java.util.Objects;
 /// @param effort      the factor on the background Characters' iterations: 1 in the game
 /// @param profiles    the player's profile, whose Record each Match moves
 /// @param runs        where the Run is kept
+/// @param collectible the cards that may be in a deck: the Characters' Unbound pools come from them (ADR 0183)
 public record RunServices(Engine engine, Roster roster, DeckPool decks, Calibration calibration, double effort,
-                          ProfileStore profiles, RunStore runs) {
+                          ProfileStore profiles, RunStore runs, List<CardDef> collectible) {
 
     public RunServices {
         Objects.requireNonNull(engine, "engine");
@@ -35,6 +46,33 @@ public record RunServices(Engine engine, Roster roster, DeckPool decks, Calibrat
         Objects.requireNonNull(calibration, "calibration");
         Objects.requireNonNull(profiles, "profiles");
         Objects.requireNonNull(runs, "runs");
+        collectible = List.copyOf(collectible);
+    }
+
+    /// How Characters build in a Modern Run, rated by the calibration's cards (ADR 0181).
+    public CharacterDecks characterDecks() {
+        return new CharacterDecks(engine.catalog(), RuleSet.STANDARD, CardRatings.of(calibration));
+    }
+
+    /// The decks built for the player: the starting deck a Modern Run suggests (ADR 0183).
+    public ModernDecks modernDecks() {
+        return new ModernDecks(characterDecks(), collectible);
+    }
+
+    /// The Starter pool of the deck pool's starter decks (ADR 0183).
+    public StarterPool starterPool() {
+        return StarterPool.of(decks, engine.catalog());
+    }
+
+    /// Checks the player's decks against their Collection and the Cup's rules (ADR 0183).
+    public DeckCheck deckCheck() {
+        return new DeckCheck(RuleSet.STANDARD);
+    }
+
+    /// `character`'s Collection when it first enters a Cup of a Modern Run: its Predefined deck and its Unbound
+    /// pool (game-flow 4.3, ADR 0181).
+    public CardCollection collection(CharacterProfile character) {
+        return CardCollection.character(character.deck().list(), characterDecks().pool(character, collectible));
     }
 
     CharacterLineups lineups() {

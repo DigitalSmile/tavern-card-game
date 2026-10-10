@@ -9,8 +9,11 @@ import io.github.digitalsmile.gwent.roster.character.Roster;
 import io.github.digitalsmile.gwent.roster.character.StrengthTier;
 import io.github.digitalsmile.gwent.roster.deck.DeckPool;
 import io.github.digitalsmile.gwent.rules.card.Faction;
+import io.github.digitalsmile.gwent.rules.deck.OffFaction;
 import io.github.digitalsmile.gwent.rules.replay.Replay;
 import io.github.digitalsmile.gwent.tournament.bracket.SeriesOutcome;
+import io.github.digitalsmile.gwent.tournament.collection.CardCollection;
+import io.github.digitalsmile.gwent.tournament.collection.ModernFixtures;
 import io.github.digitalsmile.gwent.tournament.control.Cup;
 import io.github.digitalsmile.gwent.tournament.cup.BracketKind;
 import io.github.digitalsmile.gwent.tournament.cup.CupPreset;
@@ -84,10 +87,56 @@ class RunCodecTest {
         assertEquals(hub, CODEC.read(CODEC.write(hub)), "at the hub, no Match in progress");
     }
 
+    /// A Modern Run in its first Cup under `free`: the Characters' Collections taken up, a Series of built decks
+    /// half played and a Match in progress.
+    static Run modern() {
+        var siege = ModernFixtures.starting("nr-siege", OffFaction.FREE);
+        var knights = ModernFixtures.starting("ng-knights", OffFaction.FREE);
+        var cup = Cup.create(CupPreset.HIGH_STAKES.rules(), Roster.standard(), Calibration.standard(), 5);
+        var holdings = ModernFixtures.start(siege, knights).entered(cup.characters(), character ->
+                CardCollection.character(character.deck().list(), ModernFixtures.DECKS.pool(character,
+                        ModernFixtures.COLLECTIBLE)));
+        var lineup = new Lineup(List.of(siege, knights));
+        var theirs = new Lineup(List.of(ModernFixtures.starting("mo-swarm", OffFaction.FREE),
+                DeckPool.standard().find("sk-pirates").orElseThrow()));
+        var series = Series.of(SeriesFormat.BO3, theirs, lineup)
+                .play(new SeriesMatch("mo-swarm", "nr-siege", Optional.of(Side.B)));
+        var replay = new Replay(99, knights.list(), theirs.decks().getFirst().list(), List.of());
+        var current = CurrentCup.entered(cup, lineup, OffFaction.FREE).withSeries(series, 160, 0)
+                .withMatch(Optional.of(new MatchInProgress("ng-knights", "mo-swarm", replay)));
+        return Run.modern(77, holdings).enter(current).played(new RunMatch(Faction.NORTHERN_REALMS, 160, true));
+    }
+
+    @Test
+    void aModernRunReadsBackWithItsCollectionsAllowancesAndBuiltDecks() {
+        var run = modern();
+        var json = JsonWriter.pretty(CODEC.write(run));
+        assertTrue(json.contains("\"offFaction\": \"free\""), json);
+        assertTrue(json.contains("\"modern\""), json);
+        var read = CODEC.read(JsonReader.parse(json));
+        assertEquals(run, read);
+        assertEquals(run.holdings(), read.holdings());
+        assertEquals(run.current().orElseThrow().series().orElseThrow().lineupA().decks().getFirst().list(),
+                read.current().orElseThrow().series().orElseThrow().lineupA().decks().getFirst().list(),
+                "a built deck keeps its list and order");
+        var limited = run.withCurrent(new CurrentCup(
+                run.current().orElseThrow().cup(), run.current().orElseThrow().lineup(), Optional.empty(), 0, 0,
+                Optional.empty(), OffFaction.LIMITED));
+        assertEquals(limited, CODEC.read(CODEC.write(limited)));
+    }
+
+    @Test
+    void aSchemaOneRunStillReads() {
+        var json = JsonWriter.compact(CODEC.write(sample()));
+        assertTrue(json.contains("\"schema\":2"), json);
+        assertEquals(sample(), CODEC.read(JsonReader.parse(json.replace("\"schema\":2", "\"schema\":1"))));
+        assertTrue(!json.contains("offFaction") && !json.contains("modern"), "a Classic Run writes as before");
+    }
+
     @Test
     void aBrokenRunIsRefused() {
         var json = JsonWriter.compact(CODEC.write(sample()));
-        for (var broken : List.of(json.replace("\"schema\": 1", "\"schema\": 9").replace("\"schema\":1", "\"schema\":9"),
+        for (var broken : List.of(json.replace("\"schema\": 2", "\"schema\": 9").replace("\"schema\":2", "\"schema\":9"),
                 json.replace("nr-siege", "nr-nowhere"), json.replace("\"velerad\"", "\"nobody\""))) {
             if (!broken.equals(json)) {
                 assertThrows(JsonException.class, () -> CODEC.read(JsonReader.parse(broken)), broken);

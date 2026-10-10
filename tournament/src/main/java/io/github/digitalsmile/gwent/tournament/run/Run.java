@@ -4,6 +4,7 @@ import io.github.digitalsmile.gwent.profile.record.FinishedRun;
 import io.github.digitalsmile.gwent.profile.record.Mode;
 import io.github.digitalsmile.gwent.profile.record.RunCup;
 import io.github.digitalsmile.gwent.profile.record.RunMatch;
+import io.github.digitalsmile.gwent.tournament.collection.Holdings;
 import io.github.digitalsmile.gwent.tournament.cup.CupPreset;
 import io.github.digitalsmile.gwent.tournament.cup.Entrant;
 import io.github.digitalsmile.gwent.tournament.play.MatchSeeds;
@@ -17,29 +18,56 @@ import java.util.Optional;
 /// A Tournament Run (game-flow glossary, 7.3; ADR 0168): its seed and Mode, the Cups it has played, the one
 /// it is in, and the player's Matches, whose Score the Run adds to its Mode's ladder when it ends. A
 /// value: each step returns the next one. Each Cup's seed comes from the Run's, so the seed lineage
-/// carries over from Cup to Cup.
+/// carries over from Cup to Cup. A Modern Run holds its world besides (ADR 0183): every entrant's Collection
+/// and allowance, carried from Cup to Cup.
 ///
 /// @param seed     the Run's seed
-/// @param mode     Classic; Modern comes with M12
+/// @param mode     Classic or Modern
 /// @param finished the Cups played, the first first
 /// @param current  the Cup the Run is in, if it is in one
 /// @param matches  the player's Matches, the first first
+/// @param holdings what every entrant holds, in a Modern Run only
 public record Run(long seed, Mode mode, List<FinishedCup> finished, Optional<CurrentCup> current,
-                  List<RunMatch> matches) {
+                  List<RunMatch> matches, Optional<Holdings> holdings) {
 
     public Run {
         Objects.requireNonNull(mode, "mode");
         finished = List.copyOf(finished);
         Objects.requireNonNull(current, "current");
         matches = List.copyOf(matches);
-        if (mode != Mode.CLASSIC) {
-            throw new IllegalArgumentException("a Modern Run comes with M12");
+        Objects.requireNonNull(holdings, "holdings");
+        if (holdings.isPresent() != (mode == Mode.MODERN)) {
+            throw new IllegalArgumentException("a Modern Run holds its entrants' Collections, a Classic Run none");
         }
+    }
+
+    /// A Classic Run.
+    public Run(long seed, Mode mode, List<FinishedCup> finished, Optional<CurrentCup> current, List<RunMatch> matches) {
+        this(seed, mode, finished, current, matches, Optional.empty());
     }
 
     /// A Classic Run about to enter its first Cup.
     public static Run classic(long seed) {
         return new Run(seed, Mode.CLASSIC, List.of(), Optional.empty(), List.of());
+    }
+
+    /// A Modern Run about to enter its first Cup, the player holding their starting Collection in `holdings`.
+    public static Run modern(long seed, Holdings holdings) {
+        return new Run(seed, Mode.MODERN, List.of(), Optional.empty(), List.of(), Optional.of(holdings));
+    }
+
+    /// The Run with its entrants now holding `value`.
+    ///
+    /// @throws IllegalArgumentException when it is a Classic Run
+    public Run withHoldings(Holdings value) {
+        return new Run(seed, mode, finished, current, matches, Optional.of(value));
+    }
+
+    /// `entrant`'s Provision allowance now, with what it has gained in the current Cup (game-flow 4.4); empty in
+    /// a Classic Run.
+    public Optional<Integer> allowance(Entrant entrant) {
+        return holdings.map(found -> current.map(cup -> found.allowance(entrant, cup.cup().bracket()))
+                .orElseGet(() -> found.of(entrant).allowance()));
     }
 
     /// The seed of the next Cup.
@@ -54,7 +82,7 @@ public record Run(long seed, Mode mode, List<FinishedCup> finished, Optional<Cur
         if (current.isPresent()) {
             throw new IllegalStateException("the Run is in a Cup already");
         }
-        return new Run(seed, mode, finished, Optional.of(cup), matches);
+        return new Run(seed, mode, finished, Optional.of(cup), matches, holdings);
     }
 
     /// The Run with its current Cup now `cup`.
@@ -62,17 +90,18 @@ public record Run(long seed, Mode mode, List<FinishedCup> finished, Optional<Cur
         if (current.isEmpty()) {
             throw new IllegalStateException("the Run is in no Cup");
         }
-        return new Run(seed, mode, finished, Optional.of(cup), matches);
+        return new Run(seed, mode, finished, Optional.of(cup), matches, holdings);
     }
 
     /// The Run with the player's Match `match` played.
     public Run played(RunMatch match) {
         var next = new ArrayList<>(matches);
         next.add(match);
-        return new Run(seed, mode, finished, current, next);
+        return new Run(seed, mode, finished, current, next, holdings);
     }
 
-    /// The Run with its current Cup, which is over, among the finished ones.
+    /// The Run with its current Cup, which is over, among the finished ones; in Modern every entrant of the Cup
+    /// keeps the allowance it gained in it.
     ///
     /// @throws IllegalStateException when it is in no Cup, or the Cup is not over
     public Run finishCup() {
@@ -84,7 +113,8 @@ public record Run(long seed, Mode mode, List<FinishedCup> finished, Optional<Cur
         var done = new ArrayList<>(finished);
         done.add(new FinishedCup(cup.rules(), cup.seed(), standings, cup.bracket().placing(Entrant.PLAYER),
                 cup.bonus(Entrant.PLAYER)));
-        return new Run(seed, mode, done, Optional.empty(), matches);
+        return new Run(seed, mode, done, Optional.empty(), matches,
+                holdings.map(found -> found.afterCup(cup.bracket())));
     }
 
     /// The Cup bonuses so far.

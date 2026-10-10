@@ -5,18 +5,21 @@ import io.github.digitalsmile.gwent.cards.data.CardData;
 import io.github.digitalsmile.gwent.json.io.JsonReader;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.deck.DeckValidator;
+import io.github.digitalsmile.gwent.rules.replay.DeckList;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// The deck pool of the first release (game-flow 5, ADR 0098) on the real dump.
@@ -119,6 +122,34 @@ class DeckPoolTest {
                 }
             }
         }
+    }
+
+    @Test
+    void everyLeaderAbilityHasItsArchetypeDeckAndAStarterLeadsWithOneOfThem() {
+        var pool = DeckPool.standard();
+        assertEquals(35, pool.leaders().size(), "one archetype deck per leader ability");
+        for (int leader : pool.leaders()) {
+            var archetype = pool.archetype(leader).orElseThrow();
+            assertEquals(leader, archetype.list().leaderId());
+            assertFalse(archetype.starter(), archetype.id());
+        }
+        assertTrue(pool.archetype(-1).isEmpty());
+        var siege = pool.find("nr-siege").orElseThrow();
+        assertEquals(siege, pool.archetype(pool.find("nr-starter").orElseThrow().list().leaderId()).orElseThrow());
+    }
+
+    @Test
+    void aDeckWithAnotherListKeepsItsIdentityAndItsLeaderAbility() {
+        var siege = DeckPool.standard().find("nr-siege").orElseThrow();
+        var cards = new ArrayList<>(siege.list().cardIds());
+        Collections.reverse(cards);
+        var list = new DeckList(siege.list().leaderId(), siege.list().stratagemId(), cards);
+        var built = siege.withList(list);
+        assertEquals(list, built.list());
+        assertEquals(List.of(siege.id(), siege.faction(), siege.names(), siege.plan(), siege.habits()),
+                List.of(built.id(), built.faction(), built.names(), built.plan(), built.habits()));
+        var other = DeckPool.standard().find("ng-knights").orElseThrow().list();
+        assertThrows(IllegalArgumentException.class, () -> siege.withList(other));
     }
 
     @Test

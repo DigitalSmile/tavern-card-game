@@ -17,7 +17,7 @@ import java.util.Objects;
 ///
 /// @param decks     the deck pool
 /// @param strengths the decks' strengths
-public record CharacterLineups(DeckPool decks, DeckStrengths strengths) {
+public record CharacterLineups(DeckPool decks, DeckStrengths strengths) implements LineupSource {
 
     public CharacterLineups {
         Objects.requireNonNull(decks, "decks");
@@ -32,6 +32,7 @@ public record CharacterLineups(DeckPool decks, DeckStrengths strengths) {
     /// `character`'s Lineup of `size` decks.
     ///
     /// @throws IllegalArgumentException when the pool has fewer factions than that
+    @Override
     public Lineup of(CharacterProfile character, int size) {
         var own = character.deck();
         int strength = strengths.of(own);

@@ -54,6 +54,18 @@ public record PredefinedDeck(String id, Faction faction, Map<String, String> nam
         return Prior.of(habits);
     }
 
+    /// The same deck holding `value` instead (ADR 0183): a Modern deck built around this one, which keeps its
+    /// id, faction, names, Plan and Habits. Its leader ability must stay, so the Home faction does.
+    ///
+    /// @throws IllegalArgumentException when `value` has another leader ability
+    public PredefinedDeck withList(DeckList value) {
+        if (value.leaderId() != list.leaderId()) {
+            throw new IllegalArgumentException(id + " is built around leader " + list.leaderId() + ", not "
+                    + value.leaderId());
+        }
+        return new PredefinedDeck(id, faction, names, plan, habits, value);
+    }
+
     /// The deck with `catalog`'s definitions.
     public Deck deck(CardCatalog catalog) {
         return list.resolve(catalog);

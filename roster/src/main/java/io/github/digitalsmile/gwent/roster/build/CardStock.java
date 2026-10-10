@@ -44,6 +44,13 @@ public record CardStock(Map<Integer, Integer> copies) {
         return new CardStock(next);
     }
 
+    /// This stock and `other`'s copies more.
+    public CardStock plus(CardStock other) {
+        var next = new TreeMap<>(copies);
+        other.copies.forEach((card, count) -> next.merge(card, count, Integer::sum));
+        return new CardStock(next);
+    }
+
     /// The copies of `card` held.
     public int of(int card) {
         return copies.getOrDefault(card, 0);

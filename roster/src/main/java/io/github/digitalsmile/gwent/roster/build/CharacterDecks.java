@@ -1,6 +1,7 @@
 package io.github.digitalsmile.gwent.roster.build;
 
 import io.github.digitalsmile.gwent.roster.character.CharacterProfile;
+import io.github.digitalsmile.gwent.roster.deck.PredefinedDeck;
 import io.github.digitalsmile.gwent.rules.card.CardColor;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.card.CardType;
@@ -44,21 +45,34 @@ public record CharacterDecks(CardCatalog catalog, RuleSet rules, CardRatings rat
 
     /// What `character` ranks a card by: its rating in the Character's archetype and `μ` times its taste.
     public ToDoubleFunction<CardDef> value(CharacterProfile character) {
-        var taste = taste(character);
+        return value(character, character.deck());
+    }
+
+    /// What `character` ranks a card by when it builds around `archetype`, one of its Lineup's decks (ADR 0183):
+    /// the card's rating in that archetype and the Character's `μ` times that deck's taste.
+    public ToDoubleFunction<CardDef> value(CharacterProfile character, PredefinedDeck archetype) {
+        var taste = Taste.of(archetype.deck(catalog));
         double mu = DeckBuilding.of(character.tier()).mu() * DeckBuilding.TASTE_SCALE;
-        var archetype = character.deck().id();
-        return card -> ratings.of(archetype, card.id()) + mu * taste.of(card);
+        return card -> ratings.of(archetype.id(), card.id()) + mu * taste.of(card);
     }
 
     /// The deck `character` plays from `stock` under `deckRules`: its Predefined deck when its Tier does not
     /// build (game-flow 2.3: T1 "plays the Predefined deck"); none when the stock cannot fill a legal deck.
     public Optional<Deck> deck(CharacterProfile character, CardStock stock, DeckRules deckRules) {
-        var predefined = character.deck().deck(catalog);
+        return deck(character, character.deck(), stock, deckRules);
+    }
+
+    /// The deck `character` plays around `archetype`'s leader ability and stratagem, built from `stock` under
+    /// `deckRules` (ADR 0183: a Lineup's deck in a Modern Run); `archetype` as it is when the Character's Tier
+    /// does not build, none when the stock cannot fill a legal deck.
+    public Optional<Deck> deck(CharacterProfile character, PredefinedDeck archetype, CardStock stock,
+                               DeckRules deckRules) {
+        var predefined = archetype.deck(catalog);
         if (!DeckBuilding.of(character.tier()).builds()) {
             return Optional.of(predefined);
         }
         return new GreedyBuilder(catalog, rules).build(predefined.leader(), predefined.stratagem(), stock, deckRules,
-                value(character));
+                value(character, archetype));
     }
 
     /// `character`'s Collection outside a Run (game-flow 3.3): its Predefined deck and its Unbound pool.

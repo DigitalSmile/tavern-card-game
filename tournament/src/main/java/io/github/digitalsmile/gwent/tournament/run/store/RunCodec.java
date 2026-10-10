@@ -3,18 +3,27 @@ package io.github.digitalsmile.gwent.tournament.run.store;
 import io.github.digitalsmile.gwent.json.JsonArray;
 import io.github.digitalsmile.gwent.json.JsonException;
 import io.github.digitalsmile.gwent.json.JsonObject;
+import io.github.digitalsmile.gwent.json.JsonString;
 import io.github.digitalsmile.gwent.json.JsonValue;
 import io.github.digitalsmile.gwent.profile.record.Mode;
 import io.github.digitalsmile.gwent.profile.record.RunMatch;
+import io.github.digitalsmile.gwent.roster.build.CardStock;
 import io.github.digitalsmile.gwent.roster.character.CharacterProfile;
 import io.github.digitalsmile.gwent.roster.character.Roster;
 import io.github.digitalsmile.gwent.roster.character.StrengthTier;
 import io.github.digitalsmile.gwent.roster.deck.DeckPool;
+import io.github.digitalsmile.gwent.roster.deck.PredefinedDeck;
 import io.github.digitalsmile.gwent.rules.card.Faction;
+import io.github.digitalsmile.gwent.rules.deck.OffFaction;
+import io.github.digitalsmile.gwent.rules.replay.DeckList;
 import io.github.digitalsmile.gwent.rules.replay.ReplayFormat;
 import io.github.digitalsmile.gwent.tournament.bracket.Bracket;
 import io.github.digitalsmile.gwent.tournament.bracket.Placing;
 import io.github.digitalsmile.gwent.tournament.bracket.SeriesOutcome;
+import io.github.digitalsmile.gwent.tournament.collection.AllowanceRules;
+import io.github.digitalsmile.gwent.tournament.collection.CardCollection;
+import io.github.digitalsmile.gwent.tournament.collection.Holding;
+import io.github.digitalsmile.gwent.tournament.collection.Holdings;
 import io.github.digitalsmile.gwent.tournament.control.Cup;
 import io.github.digitalsmile.gwent.tournament.cup.BracketKind;
 import io.github.digitalsmile.gwent.tournament.cup.CupRules;
@@ -32,10 +41,14 @@ import io.github.digitalsmile.gwent.tournament.series.SeriesMatch;
 import io.github.digitalsmile.gwent.tournament.series.Side;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.TreeMap;
 
-/// A Run as the Run file holds it (ADR 0168), schema 1:
+/// A Run as the Run file holds it (ADR 0168), schema 2:
 ///
 /// ```json
 /// {"schema": 1, "seed": 7, "mode": "classic",
@@ -53,10 +66,17 @@ import java.util.Locale;
 /// "rule": {"kind": "tier", "low": "T1", "high": "T2", "faction": "nilfgaard"}}`, the rule's kind also
 /// `picked` with `characters`, or `anyone`. The entrants are kept in seed order and the Series as played,
 /// so a Run reads the same after the calibration or the Lineups' rules change.
+///
+/// Schema 2 adds a Modern Run's world (ADR 0183): `"modern": {"allowance": {"person": 130, "T1": 130, "T2": 138,
+/// "T3": 145, "T4": 150, "perSeries": 2, "perCup": 4, "ceiling": 160}, "entrants": [{"id": "player",
+/// "allowance": 130, "bound": [[122310, 2]], "unbound": [[122301, 2]]}]}`; a Cup's `"offFaction": "free"`
+/// when it is not `none`; and a deck built around a Predefined deck, written as `{"deck": "nr-siege", "leader":
+/// 202148, "stratagem": 202140, "cards": [122301, …]}` in a Lineup where the pool's deck is written as its id.
+/// Schema 1 files read as before.
 public final class RunCodec {
 
     /// The schema this game writes, and the newest it reads.
-    public static final int SCHEMA = 1;
+    public static final int SCHEMA = 2;
 
     private final Roster roster;
     private final DeckPool decks;
@@ -85,6 +105,7 @@ public final class RunCodec {
         }
         root.put("finished", new JsonArray(finished));
         run.current().ifPresent(current -> root.put("current", current(current)));
+        run.holdings().ifPresent(holdings -> root.put("modern", holdings(holdings)));
         return root.build();
     }
 
@@ -110,8 +131,9 @@ public final class RunCodec {
                         Placing.valueOf(cup.string("placing").toUpperCase(Locale.ROOT)), cup.integer("bonus"));
             });
             var current = root.find("current").map(value -> current(value.asObject()));
+            var holdings = root.find("modern").map(value -> holdings(value.asObject()));
             return new Run(root.longInteger("seed"), Mode.valueOf(root.string("mode").toUpperCase(Locale.ROOT)),
-                    finished, current, matches);
+                    finished, current, matches, holdings);
         } catch (IllegalArgumentException | IllegalStateException | IndexOutOfBoundsException e) {
             throw new JsonException("not a Run: " + e.getMessage(), e);
         }
@@ -129,8 +151,11 @@ public final class RunCodec {
         }
         var root = JsonObject.builder().put("rules", rules(cup.rules())).put("seed", cup.seed())
                 .put("entrants", JsonArray.ofStrings(cup.bracket().seeded().stream().map(Entrant::id).toList()))
-                .put("played", new JsonArray(played)).put("lineup", ids(current.lineup()))
+                .put("played", new JsonArray(played)).put("lineup", lineup(current.lineup()))
                 .put("points", JsonArray.ofLongs(List.of(current.playerPoints(), current.opponentPoints())));
+        if (current.offFaction() != OffFaction.NONE) {
+            root.put("offFaction", current.offFaction().word());
+        }
         current.series().ifPresent(series -> root.put("series", series(series)));
         current.match().ifPresent(match -> root.put("match", JsonObject.builder().put("player", match.playerDeck())
                 .put("opponent", match.opponentDeck()).put("replay", ReplayFormat.write(match.replay())).build()));
@@ -159,8 +184,9 @@ public final class RunCodec {
         var points = root.array("points");
         var match = root.find("match").map(JsonValue::asObject).map(object -> new MatchInProgress(
                 object.string("player"), object.string("opponent"), ReplayFormat.parse(object.string("replay"))));
+        var offFaction = root.find("offFaction").map(value -> OffFaction.parse(value.asText())).orElse(OffFaction.NONE);
         return new CurrentCup(cup, lineup(root.array("lineup")), series, points.get(0).asInt(), points.get(1).asInt(),
-                match);
+                match, offFaction);
     }
 
     private JsonValue series(Series series) {
@@ -170,7 +196,7 @@ public final class RunCodec {
             match.winner().ifPresent(side -> object.put("winner", side == Side.A ? "a" : "b"));
             matches.add(object.build());
         }
-        return JsonObject.builder().put("a", ids(series.lineupA())).put("b", ids(series.lineupB()))
+        return JsonObject.builder().put("a", lineup(series.lineupA())).put("b", lineup(series.lineupB()))
                 .put("bannedA", JsonArray.ofStrings(series.bannedA()))
                 .put("bannedB", JsonArray.ofStrings(series.bannedB())).put("matches", new JsonArray(matches)).build();
     }
@@ -220,13 +246,80 @@ public final class RunCodec {
                 new SeriesFormat(series.integer("length"), series.integer("lineup"), series.integer("bans")));
     }
 
-    private static JsonArray ids(Lineup lineup) {
-        return JsonArray.ofStrings(lineup.decks().stream().map(deck -> deck.id()).toList());
+    private JsonArray lineup(Lineup lineup) {
+        return new JsonArray(lineup.decks().stream().map(this::deck).toList());
+    }
+
+    /// The pool's deck as its id; a deck built around it with its list.
+    private JsonValue deck(PredefinedDeck deck) {
+        var pooled = decks.find(deck.id()).orElseThrow(() -> new IllegalArgumentException("no deck " + deck.id()));
+        if (pooled.list().equals(deck.list())) {
+            return new JsonString(deck.id());
+        }
+        var list = deck.list();
+        return JsonObject.builder().put("deck", deck.id()).put("leader", list.leaderId())
+                .put("stratagem", list.stratagemId()).put("cards", JsonArray.ofLongs(list.cardIds())).build();
     }
 
     private Lineup lineup(JsonArray ids) {
-        return new Lineup(ids.map(value -> decks.find(value.asText())
-                .orElseThrow(() -> new JsonException("no deck " + value.asText()))));
+        return new Lineup(ids.map(this::deck));
+    }
+
+    private PredefinedDeck deck(JsonValue value) {
+        if (value instanceof JsonString(var id)) {
+            return pooled(id);
+        }
+        var object = value.asObject();
+        return pooled(object.string("deck")).withList(new DeckList(object.integer("leader"), object.integer("stratagem"),
+                object.array("cards").map(JsonValue::asInt)));
+    }
+
+    private PredefinedDeck pooled(String id) {
+        return decks.find(id).orElseThrow(() -> new JsonException("no deck " + id));
+    }
+
+    private static JsonValue holdings(Holdings holdings) {
+        var rules = holdings.rules();
+        var allowance = JsonObject.builder().put("person", rules.person());
+        rules.characters().entrySet().stream().sorted(Map.Entry.comparingByKey())
+                .forEach(entry -> allowance.put(entry.getKey().name(), entry.getValue()));
+        allowance.put("perSeries", rules.perSeries()).put("perCup", rules.perCup()).put("ceiling", rules.ceiling());
+        var entrants = new ArrayList<JsonValue>();
+        holdings.entrants().forEach((id, holding) -> entrants.add(JsonObject.builder().put("id", id)
+                .put("allowance", holding.allowance()).put("bound", stock(holding.collection().bound()))
+                .put("unbound", stock(holding.collection().unbound())).build()));
+        return JsonObject.builder().put("allowance", allowance.build()).put("entrants", new JsonArray(entrants)).build();
+    }
+
+    private static Holdings holdings(JsonObject root) {
+        var allowance = root.object("allowance");
+        var tiers = new EnumMap<StrengthTier, Integer>(StrengthTier.class);
+        for (var tier : StrengthTier.values()) {
+            allowance.find(tier.name()).ifPresent(value -> tiers.put(tier, value.asInt()));
+        }
+        var rules = new AllowanceRules(allowance.integer("person"), tiers, allowance.integer("perSeries"),
+                allowance.integer("perCup"), allowance.integer("ceiling"));
+        var entrants = new LinkedHashMap<String, Holding>();
+        for (var value : root.array("entrants").values()) {
+            var entrant = value.asObject();
+            entrants.put(entrant.string("id"), new Holding(new CardCollection(stock(entrant.array("bound")),
+                    stock(entrant.array("unbound"))), entrant.integer("allowance")));
+        }
+        return new Holdings(rules, entrants);
+    }
+
+    private static JsonArray stock(CardStock stock) {
+        return new JsonArray(stock.copies().entrySet().stream()
+                .<JsonValue>map(entry -> JsonArray.ofLongs(List.of(entry.getKey(), entry.getValue()))).toList());
+    }
+
+    private static CardStock stock(JsonArray pairs) {
+        var copies = new TreeMap<Integer, Integer>();
+        for (var value : pairs.values()) {
+            var pair = value.asArray();
+            copies.put(pair.get(0).asInt(), pair.get(1).asInt());
+        }
+        return new CardStock(copies);
     }
 
     private Entrant entrant(String id) {
