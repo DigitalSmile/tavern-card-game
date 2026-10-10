@@ -17,6 +17,8 @@ import dev.goldberry.widgets.core.Row;
 import dev.goldberry.widgets.core.Stack;
 import dev.goldberry.widgets.core.canvas.Canvas;
 import dev.goldberry.widgets.core.image.Fit;
+import dev.goldberry.widgets.core.scroll.Scroll;
+import dev.goldberry.widgets.core.scroll.ScrollAxis;
 import dev.goldberry.widgets.text.RichText;
 import dev.goldberry.widgets.text.Run;
 import dev.goldberry.widgets.text.Text;
@@ -109,8 +111,10 @@ public final class InspectView {
                                 Attributes.NONE.classes("inspect-overlay"))),
                         Attributes.NONE.id(FACE)))
                 .orElseGet(() -> new Canvas(new Portrait(portrait, details.stats(), inks), null, Attributes.NONE.id(FACE)));
-        var panel = new Row(List.of(face, new Column(lines, Attributes.NONE.id(TEXT)), CloseCross.of(CLOSE, close)),
-                Attributes.NONE.id(PANEL));
+        // The text scrolls when a card says more than the window's height holds (ADR 0156).
+        var text = new Scroll(List.of(new Column(lines, Attributes.NONE.id(TEXT))), ScrollAxis.VERTICAL,
+                Attributes.NONE.classes("inspect-scroll"));
+        var panel = new Row(List.of(face, text, CloseCross.of(CLOSE, close)), Attributes.NONE.id(PANEL));
         return new HudPanel(List.of(panel), Attributes.NONE.id(SCRIM));
     }
 

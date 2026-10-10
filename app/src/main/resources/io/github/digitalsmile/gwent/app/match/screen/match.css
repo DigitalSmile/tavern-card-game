@@ -228,7 +228,7 @@
 #inspect-panel {
   gap: 28px;
   padding: 24px;
-  max-width: 1100px;
+  max-width: 1240px;
 }
 
 #inspect-face {
@@ -244,20 +244,33 @@
   height: 100%;
 }
 
+/* The text larger than the HUD's (ADR 0156): it is what the view is for; it scrolls past the
+   window's room. */
+.inspect-scroll {
+  flex-shrink: 0;
+  max-height: 820px;
+}
+
 #inspect-text {
-  width: 520px;
-  gap: 8px;
+  width: 600px;
+  gap: 10px;
+  font-size: 21px;
   color: #E0E0E0;
 }
 
 .inspect-name {
-  font-size: 30px;
+  font-size: 36px;
   font-weight: bold;
   color: #F7D761;
 }
 
 .inspect-kind {
+  font-size: 18px;
   color: #D8C078;
+}
+
+#inspect-text .inspect-ability {
+  font-size: 22px;
 }
 
 .inspect-categories,
@@ -581,6 +594,32 @@
 /* The HUD's steps (ADR 0137), after every rule they change: 1600 wide and 1280 wide. The picker
    steps with them (ADR 0151). */
 @media (max-width: 1799px) {
+  #inspect-face {
+    width: 330px;
+    height: 474px;
+  }
+
+  #inspect-text {
+    width: 520px;
+    font-size: 19px;
+  }
+
+  .inspect-scroll {
+    max-height: 700px;
+  }
+
+  .inspect-name {
+    font-size: 32px;
+  }
+
+  .inspect-kind {
+    font-size: 16px;
+  }
+
+  #inspect-text .inspect-ability {
+    font-size: 20px;
+  }
+
   .match-focus-plate {
     width: 240px;
     font-size: 16px;
@@ -647,6 +686,37 @@
 }
 
 @media (max-width: 1399px) {
+  #inspect-panel {
+    gap: 20px;
+    padding: 18px;
+  }
+
+  #inspect-face {
+    width: 260px;
+    height: 373px;
+  }
+
+  #inspect-text {
+    width: 450px;
+    font-size: 17px;
+  }
+
+  .inspect-scroll {
+    max-height: 560px;
+  }
+
+  .inspect-name {
+    font-size: 26px;
+  }
+
+  .inspect-kind {
+    font-size: 14px;
+  }
+
+  #inspect-text .inspect-ability {
+    font-size: 18px;
+  }
+
   #match-focus {
     top: 130px;
   }

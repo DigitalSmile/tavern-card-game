@@ -90,6 +90,35 @@ class InspectViewTest {
     }
 
     @Test
+    void aLongCardStaysInsideASmallWindowAndItsTextGrowsWithTheWindow() {
+        var keywords = new ArrayList<Explained>();
+        for (int i = 0; i < 14; i++) {
+            keywords.add(new Explained("Keyword " + i, "What keyword " + i + " means, said at some length."));
+        }
+        var talkative = new CardDetails(3, 112101, "Ciri", CIRI.kind(), "Witcher", "your melee", CIRI.stats(),
+                "Deploy: " + "Damage an enemy unit by 1. ".repeat(12), "", keywords, CIRI.effects(), CIRI.flavor());
+        var sizes = new ArrayList<Double>();
+        for (var window : new int[][]{{1280, 720}, {1920, 1080}}) {
+            var view = InspectView.of(talkative, Optional.empty(), Texts.english(), INKS, () -> {
+            });
+            try (var session = Offscreen.of(window[0], window[1]).stylesheets(GwentStyle.stylesheets())
+                    .fonts(GameFace.sources()).session(view)) {
+                session.frame();
+                var panel = session.regions().stream()
+                        .filter(region -> region.owner() == session.byId(InspectView.PANEL).orElseThrow())
+                        .findFirst().orElseThrow();
+                assertTrue(panel.top() >= 0 && panel.top() + panel.height() <= window[1],
+                        "inside the window, the text scrolled (ADR 0156): " + panel);
+                var name = session.byId(InspectView.TEXT).orElseThrow().children().getFirst();
+                sizes.add((double) session.regions().stream().filter(region -> region.owner() == name).findFirst()
+                        .orElseThrow().height());
+            }
+        }
+        assertTrue(sizes.getLast() > sizes.getFirst() * 1.25, "the name larger in the larger window: " + sizes);
+        assertTrue(sizes.getLast() >= 36, "a 36 px line at least at 1920: " + sizes);
+    }
+
+    @Test
     void theCardIsShownWholeAndClosedWithItsButton() throws IOException {
         var closed = new AtomicBoolean();
         var sheets = GwentStyle.stylesheets();
