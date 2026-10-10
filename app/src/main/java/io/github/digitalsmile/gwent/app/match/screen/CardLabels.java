@@ -32,7 +32,7 @@ import java.util.function.Supplier;
 /// In the artwork style the faces draw the power and armor themselves, in gwent.one's digits (ADR
 /// 0053); `numbers` says so, and the labels then leave out what the faces show. The hovered card's
 /// name shows in a plate just above it (ADR 0053), large enough to read, and its ability in a box
-/// just below it ([AbilityBox], ADR 0124).
+/// just below it, or beside it where there is no room below ([AbilityBox], ADR 0124, ADR 0152).
 ///
 /// The canvas paints the numbers, in the toolkit's Inter (ADR 0132); the name plate and the ability
 /// are painted by [CardTags] on a canvas of their own, in the game's text face. Neither handles the
@@ -58,11 +58,16 @@ public record CardLabels(Supplier<BoardScene> scene, Supplier<Map<Integer, CardV
             new Vec3(CardMesh.WIDTH / 2, -CardMesh.HEIGHT / 2, CardMesh.THICKNESS / 2),
             new Vec3(CardMesh.WIDTH / 2, CardMesh.HEIGHT / 2, CardMesh.THICKNESS / 2),
             new Vec3(-CardMesh.WIDTH / 2, CardMesh.HEIGHT / 2, CardMesh.THICKNESS / 2));
-    /// The ability's box: at least this share of the view's width, the gap between it and the card,
-    /// and its margin from the view's bottom, over the view's height.
-    static final double ABILITY_WIDTH = 0.16;
+    /// The ability's type (ADR 0152): this share of the view's height, and never below
+    /// [#ABILITY_SMALLEST] pixels, about the name plate's; the box is [#ABILITY_EMS] times that wide,
+    /// or as wide as the card when it is wider.
+    static final double ABILITY_SIZE = 0.021;
+    static final double ABILITY_SMALLEST = 16;
+    static final double ABILITY_EMS = 20;
+    /// The gap between the box and the card, and the box's margin from the view's edges, over the
+    /// view's height: clear of the hint line at the bottom, so a hand card's box stands beside it.
     static final double ABILITY_GAP = 0.008;
-    static final double ABILITY_MARGIN = 0.01;
+    static final double ABILITY_MARGIN = 0.04;
 
     public CardLabels {
         Objects.requireNonNull(scene, "scene");
@@ -81,7 +86,7 @@ public record CardLabels(Supplier<BoardScene> scene, Supplier<Map<Integer, CardV
     }
 
     /// The hovered card's ability and the card's bounds on the screen as drawn now (fractions of the
-    /// view): its box stands below them.
+    /// view): its box stands below them, or beside them.
     public record AbilityTag(float left, float top, float right, float bottom, String text) {
     }
 
@@ -122,16 +127,39 @@ public record CardLabels(Supplier<BoardScene> scene, Supplier<Map<Integer, CardV
                 .map(anchor -> new NameTag(anchor.fx(), anchor.fy(), view.card().orElseThrow().name()));
     }
 
-    /// The box of `tag` on a view `width` × `height` pixels: centred under the card, as wide as it or
-    /// [#ABILITY_WIDTH] of the view, whichever is wider, kept inside the view, and moved up over the
-    /// card only as far as keeps it on the screen.
+    /// The box of `tag` on a view `width` × `height` pixels (ADR 0152), its text at
+    /// [#abilitySize]: centred under the card when it fits above the view's bottom margin; else beside
+    /// the card, at its right or else at its left, level with the card's top as far as the view lets
+    /// it; else, where neither side has room, under the card and moved up over it just as far as
+    /// keeps it on the screen (ADR 0124).
     static AbilityBox abilityBox(AbilityTag tag, double width, double height, AbilityBox.Measure measure) {
-        double boxWidth = Math.min(width, Math.max((tag.right() - tag.left()) * width, ABILITY_WIDTH * width));
-        double centre = (tag.left() + tag.right()) / 2 * width;
-        double left = Math.clamp(centre - boxWidth / 2, 0, width - boxWidth);
-        double top = tag.bottom() * height + ABILITY_GAP * height;
-        double limit = height * (1 - ABILITY_MARGIN);
-        return AbilityBox.fit(tag.text(), left, top, boxWidth, Math.max(0, limit - top), measure).above(limit);
+        double size = abilitySize(height);
+        double cardLeft = tag.left() * width;
+        double cardRight = tag.right() * width;
+        double boxWidth = Math.min(width - 2 * ABILITY_MARGIN * height, Math.max(cardRight - cardLeft, size * ABILITY_EMS));
+        var box = AbilityBox.set(tag.text(), 0, 0, boxWidth, size, measure);
+        double gap = ABILITY_GAP * height;
+        double margin = ABILITY_MARGIN * height;
+        double limit = height - margin;
+        double centred = Math.clamp((cardLeft + cardRight) / 2 - boxWidth / 2, margin,
+                Math.max(margin, width - margin - boxWidth));
+        double below = tag.bottom() * height + gap;
+        if (below + box.height() <= limit) {
+            return box.at(centred, below);
+        }
+        double level = Math.clamp(tag.top() * height, margin, Math.max(margin, limit - box.height()));
+        if (cardRight + gap + boxWidth <= width - margin) {
+            return box.at(cardRight + gap, level);
+        }
+        if (cardLeft - gap - boxWidth >= margin) {
+            return box.at(cardLeft - gap - boxWidth, level);
+        }
+        return box.at(centred, below).above(limit);
+    }
+
+    /// The ability's font size on a view `height` pixels high.
+    static double abilitySize(double height) {
+        return Math.max(ABILITY_SMALLEST, height * ABILITY_SIZE);
     }
 
     /// The hovered card's ability, if it can be seen and has one, with the card's bounds on a view of

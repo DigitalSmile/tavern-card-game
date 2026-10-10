@@ -137,20 +137,57 @@ class CardLabelsTest {
         var bottom = scene.anchors(new Vec3(0, -CardMesh.HEIGHT / 2, CardMesh.THICKNESS / 2), 16 / 9.0).getFirst();
         assertTrue(tag.top() < centre.fy() && tag.bottom() >= bottom.fy() - 1e-4, "the card's bounds");
         assertTrue(tag.left() < centre.fx() && tag.right() > centre.fx());
-        // In a tall view there is room below the card: the box stands there, centred, at least the
-        // view's share wide (ADR 0124).
-        var box = CardLabels.abilityBox(tag, 1600, 4000, (text, size) -> text.length() * size / 2);
-        assertTrue(box.top() >= tag.bottom() * 4000, "below the card");
-        assertEquals((tag.left() + tag.right()) / 2 * 1600, box.left() + box.width() / 2, 1e-3, "centred under it");
-        assertTrue(box.width() >= CardLabels.ABILITY_WIDTH * 1600 - 1e-9);
-        // In a short one it moves up only as far as keeps it on the screen.
-        var low = CardLabels.abilityBox(new CardLabels.AbilityTag(0.4f, 0.7f, 0.5f, 0.98f, tag.text()), 1600, 900,
-                (text, size) -> text.length() * size / 2);
-        assertEquals(900 * (1 - CardLabels.ABILITY_MARGIN), low.top() + low.height(), 1e-6);
+        // A row card has room below it: the box stands there, centred, twenty ems wide (ADR 0124,
+        // ADR 0152).
+        var row = new CardLabels.AbilityTag(0.45f, 0.3f, 0.52f, 0.5f, tag.text());
+        var box = CardLabels.abilityBox(row, 1920, 1080, (text, size) -> text.length() * size / 2);
+        assertTrue(box.top() >= row.bottom() * 1080, "below the card");
+        assertEquals((row.left() + row.right()) / 2 * 1920, box.left() + box.width() / 2, 1e-3, "centred under it");
+        assertEquals(CardLabels.abilitySize(1080) * CardLabels.ABILITY_EMS, box.width(), 1e-9);
         scene.hover(OptionalInt.of(2));
         assertTrue(labels.abilityTag(16 / 9.0).isEmpty(), "no ability, no box");
         scene.hover(OptionalInt.of(4));
         assertTrue(labels.abilityTag(16 / 9.0).isEmpty(), "a hidden card keeps its text");
+    }
+
+    @Test
+    void theAbilitysTypeGrowsWithTheViewAndNeverShrinksToFit() {
+        assertEquals(CardLabels.ABILITY_SMALLEST, CardLabels.abilitySize(720), 1e-9, "16 px at 720");
+        assertEquals(1080 * CardLabels.ABILITY_SIZE, CardLabels.abilitySize(1080), 1e-9);
+        assertTrue(CardLabels.abilitySize(1080) > 22, "about the name plate's at 1080: " + CardLabels.abilitySize(1080));
+        AbilityBox.Measure half = (text, size) -> text.length() * size / 2;
+        var text = "Deploy: Damage an enemy unit by 3. If it was Spying, damage it by 5 instead.";
+        // A hand card near the bottom: no room below, whatever the size.
+        for (var view : new int[][]{{1920, 1080}, {1600, 900}, {1280, 720}}) {
+            var hand = new CardLabels.AbilityTag(0.45f, 0.62f, 0.53f, 0.99f, text);
+            var box = CardLabels.abilityBox(hand, view[0], view[1], half);
+            assertEquals(CardLabels.abilitySize(view[1]), box.size(), 1e-9, "never shrunk");
+        }
+    }
+
+    @Test
+    void withoutRoomBelowTheBoxStandsBesideTheCardAtItsRightElseItsLeft() {
+        AbilityBox.Measure half = (text, size) -> text.length() * size / 2;
+        var text = "Deploy: Damage an enemy unit by 3. If it was Spying, damage it by 5 instead.";
+        double margin = CardLabels.ABILITY_MARGIN * 1080;
+        double gap = CardLabels.ABILITY_GAP * 1080;
+        var middle = new CardLabels.AbilityTag(0.45f, 0.62f, 0.53f, 0.99f, text);
+        var right = CardLabels.abilityBox(middle, 1920, 1080, half);
+        assertEquals(0.53 * 1920 + gap, right.left(), 1e-3, "at the card's right");
+        assertEquals(0.62 * 1080, right.top(), 1e-3, "level with its top");
+        assertTrue(right.top() + right.height() <= 1080 - margin + 1e-9);
+        var edge = new CardLabels.AbilityTag(0.86f, 0.62f, 0.94f, 0.99f, text);
+        var left = CardLabels.abilityBox(edge, 1920, 1080, half);
+        assertEquals(0.86 * 1920 - gap, left.left() + left.width(), 1e-3, "at its left by the view's right edge");
+        assertEquals(0.62 * 1080, left.top(), 1e-3);
+        var low = new CardLabels.AbilityTag(0.45f, 0.95f, 0.53f, 0.99f, text);
+        var lifted = CardLabels.abilityBox(low, 1920, 1080, half);
+        assertEquals(1080 - margin, lifted.top() + lifted.height(), 1e-6, "kept on the screen, level as far as it can");
+        // A card as wide as the view leaves no side: the box goes under it and moves up (ADR 0124).
+        var wide = new CardLabels.AbilityTag(0.0f, 0.62f, 1.0f, 0.99f, text);
+        var over = CardLabels.abilityBox(wide, 1920, 1080, half);
+        assertEquals(1080 - margin, over.top() + over.height(), 1e-6);
+        assertTrue(over.top() < 0.99 * 1080, "over the card's lower part");
     }
 
     private static CardView known(int id, CardDef def, int power, int armor, Zone zone) {
