@@ -1,0 +1,53 @@
+package io.github.digitalsmile.gwent.net.lobby;
+
+import io.github.digitalsmile.gwent.host.clock.TimerRules;
+import io.github.digitalsmile.gwent.profile.record.Mode;
+import io.github.digitalsmile.gwent.rules.deck.OffFaction;
+import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
+import io.github.digitalsmile.gwent.tournament.series.SeriesFormat;
+import org.junit.jupiter.api.Test;
+
+import java.time.Duration;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class GameSetupTest {
+
+    private static final SeriesFormat BO3_ONE_BAN = new SeriesFormat(3, 3, 1);
+
+    @Test
+    void aSeriesOfTwoHasTheDefaultTimers() {
+        var setup = GameSetup.series(Mode.MODERN, BO3_ONE_BAN);
+        assertTrue(setup.oneSeries());
+        assertEquals(MultiplayerRules.OPEN, setup.rules());
+        assertEquals(Optional.of(Duration.ofSeconds(90)), setup.timers().turn());
+        assertEquals(Optional.of(TimerRules.MULLIGAN), setup.timers().mulligan());
+        assertEquals(Optional.of(Duration.ofMinutes(5)), setup.deckTimer());
+        assertEquals(OffFaction.FREE, setup.offFaction());
+        assertEquals(OffFaction.NONE, GameSetup.series(Mode.CLASSIC, SeriesFormat.BO1).offFaction());
+    }
+
+    @Test
+    void theDeckRulesAreTheModesAtTheStandardAllowance() {
+        var rules = RuleSet.STANDARD;
+        assertEquals(OffFaction.NONE, GameSetup.series(Mode.CLASSIC, SeriesFormat.BO1).deckRules(rules).offFaction());
+        var limited = GameSetup.series(Mode.MODERN, SeriesFormat.BO1).withOffFaction(OffFaction.LIMITED).deckRules(rules);
+        assertEquals(OffFaction.LIMITED, limited.offFaction());
+        assertEquals(rules.baseProvisions(), limited.allowance());
+    }
+
+    @Test
+    void aSetupThatCannotBeIsRefused() {
+        var series = GameSetup.series(Mode.MODERN, SeriesFormat.BO1);
+        assertThrows(IllegalArgumentException.class, () -> new GameSetup(Mode.CLASSIC, MultiplayerRules.RUN, 4,
+                SeriesFormat.BO1, TimerRules.NONE, Optional.empty(), OffFaction.NONE));
+        assertThrows(IllegalArgumentException.class, () -> new GameSetup(Mode.MODERN, MultiplayerRules.OPEN, 17,
+                SeriesFormat.BO1, TimerRules.NONE, Optional.empty(), OffFaction.FREE));
+        assertThrows(IllegalArgumentException.class, () -> GameSetup.series(Mode.CLASSIC, SeriesFormat.BO1)
+                .withOffFaction(OffFaction.FREE));
+        assertThrows(IllegalArgumentException.class, () -> series.withDeckTimer(Optional.of(Duration.ZERO)));
+    }
+}

@@ -39,8 +39,6 @@ import io.github.digitalsmile.gwent.rules.replay.ReplayFormat;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
-import java.net.ServerSocket;
-import java.net.SocketException;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
@@ -56,10 +54,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.RejectedExecutionException;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.ScheduledThreadPoolExecutor;
-import java.util.concurrent.TimeUnit;
 
 /// One match served over the network (M13, ADR 0197): a [MatchHost] whose player Seats are taken by
 /// clients that connect, and whose Character Seats it runs itself. The match starts when every
@@ -97,8 +91,8 @@ public final class MatchServer implements AutoCloseable {
     private final InstantSource time;
     private final SeatClocks clocks;
     private final WireCodec codec;
-    private final ServerSocket socket;
-    private final ScheduledExecutorService match;
+    private final Acceptor acceptor;
+    private final HostThread match;
     private final Set<Connection<ClientMessage, ServerMessage>> guests = new HashSet<>();
     private final List<Connection<ClientMessage, ServerMessage>> spectators = new ArrayList<>();
     private final CompletableFuture<Replay> finished = new CompletableFuture<>();
@@ -120,13 +114,23 @@ public final class MatchServer implements AutoCloseable {
         remotes = new EnumMap<>(Seat.class);
         builder.remotes.forEach((seat, expected) -> remotes.put(seat, new RemoteSeat(seat, expected, clock)));
         codec = Protocol.codec(engine.catalog());
-        var executor = new ScheduledThreadPoolExecutor(1, Thread.ofVirtual().name("match").factory());
-        // a closed server's timers and graces do not run, nor hold a thread
-        executor.setExecuteExistingDelayedTasksAfterShutdownPolicy(false);
-        executor.setRemoveOnCancelPolicy(true);
-        match = executor;
-        socket = builder.transport.listen(builder.address);
-        Thread.ofVirtual().name("accept " + socket.getLocalSocketAddress()).start(this::acceptLoop);
+        match = new HostThread("match", this::broke);
+        acceptor = new Acceptor(builder.transport, builder.address, codec, match, new Acceptor.Guests() {
+            @Override
+            public void opened(Connection<ClientMessage, ServerMessage> guest) {
+                guests.add(guest);
+            }
+
+            @Override
+            public void received(Connection<ClientMessage, ServerMessage> guest, ClientMessage message) {
+                heard(guest, message);
+            }
+
+            @Override
+            public void closed(Connection<ClientMessage, ServerMessage> guest) {
+                left(guest);
+            }
+        });
         later(builder.showUp, this::called);
     }
 
@@ -137,7 +141,7 @@ public final class MatchServer implements AutoCloseable {
 
     /// Where clients connect.
     public InetSocketAddress address() {
-        return (InetSocketAddress) socket.getLocalSocketAddress();
+        return acceptor.address();
     }
 
     /// Completes with the replay once the match is over; fails with a [NoShowException] when nobody
@@ -155,67 +159,20 @@ public final class MatchServer implements AutoCloseable {
             spectators.forEach(Connection::close);
             finished.completeExceptionally(new IllegalStateException("the server closed"));
         });
-        match.shutdown();
+        match.close();
     }
 
     // ---------------------------------------------------------------- connections
 
-    private void acceptLoop() {
-        while (!socket.isClosed()) {
-            try {
-                var peer = socket.accept();
-                var connection = new Connection<>(peer, codec, ClientMessage.class, ServerMessage.class,
-                        Protocol.CLIENT_FRAME_LIMIT);
-                post(() -> guests.add(connection));
-                connection.start(new Connection.Listener<>() {
-                    @Override
-                    public void received(ClientMessage message) {
-                        post(() -> heard(connection, message));
-                    }
-
-                    @Override
-                    public void closed(Optional<Throwable> why) {
-                        post(() -> left(connection));
-                    }
-                });
-            } catch (SocketException _) {
-                return;
-            } catch (IOException _) {
-                // one failed handshake; keep accepting
-            }
-        }
-    }
-
-    /// Runs `task` on the match's thread; nothing once the server closed.
     private void post(Runnable task) {
-        try {
-            match.execute(() -> guarded(task));
-        } catch (RejectedExecutionException _) {
-            // closed
-        }
+        match.post(task);
     }
 
-    /// Runs `task` on the match's thread after `delay`.
     private void later(Duration delay, Runnable task) {
-        try {
-            match.schedule(() -> guarded(task), delay.toNanos(), TimeUnit.NANOSECONDS);
-        } catch (RejectedExecutionException _) {
-            // closed
-        }
-    }
-
-    private void guarded(Runnable task) {
-        try {
-            task.run();
-        } catch (RuntimeException e) {
-            broke(e);
-        }
+        match.later(delay, task);
     }
 
     private void heard(Connection<ClientMessage, ServerMessage> from, ClientMessage message) {
-        if (from.closed()) {
-            return;
-        }
         var seat = seatOf(from);
         switch (message) {
             case Hello hello when seat.isEmpty() && !spectators.contains(from) -> welcome(from, hello);
@@ -230,12 +187,9 @@ public final class MatchServer implements AutoCloseable {
     }
 
     private void welcome(Connection<ClientMessage, ServerMessage> guest, Hello hello) {
-        if (hello.protocol() != Protocol.VERSION) {
-            guest.sendAndClose(new Refused("protocol " + hello.protocol() + ", the host speaks " + Protocol.VERSION));
-            return;
-        }
-        if (!hello.cards().equals(cards)) {
-            guest.sendAndClose(new Refused("other cards than the host's"));
+        var refusal = Acceptor.refusal(hello, cards);
+        if (refusal.isPresent()) {
+            guest.sendAndClose(new Refused(refusal.get()));
             return;
         }
         if (finished.isDone()) {
@@ -385,11 +339,7 @@ public final class MatchServer implements AutoCloseable {
     }
 
     private void closeSocket() {
-        try {
-            socket.close();
-        } catch (IOException _) {
-            // closing anyway
-        }
+        acceptor.close();
     }
 
     /// The deadlines of the remote Seats' prompts, each with its timeout scheduled.

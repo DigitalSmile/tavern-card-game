@@ -13,15 +13,36 @@ import io.github.digitalsmile.gwent.json.JsonValue;
 import io.github.digitalsmile.gwent.json.io.JsonReader;
 import io.github.digitalsmile.gwent.json.io.JsonWriter;
 import io.github.digitalsmile.gwent.net.fixture.Tables;
+import io.github.digitalsmile.gwent.net.lobby.EntrantView;
+import io.github.digitalsmile.gwent.net.lobby.GameSetup;
+import io.github.digitalsmile.gwent.net.lobby.LobbyPhase;
+import io.github.digitalsmile.gwent.net.lobby.LobbyView;
+import io.github.digitalsmile.gwent.net.lobby.deck.DeckChoice.Built;
+import io.github.digitalsmile.gwent.net.lobby.deck.DeckChoice.Predefined;
+import io.github.digitalsmile.gwent.net.lobby.deck.LineupProblem.Invalid;
+import io.github.digitalsmile.gwent.net.lobby.deck.LineupProblem.NotPredefined;
+import io.github.digitalsmile.gwent.net.lobby.deck.LineupProblem.SameFaction;
+import io.github.digitalsmile.gwent.net.lobby.deck.LineupProblem.UnknownCard;
+import io.github.digitalsmile.gwent.net.lobby.deck.LineupProblem.UnknownDeck;
+import io.github.digitalsmile.gwent.net.lobby.deck.LineupProblem.WrongCount;
+import io.github.digitalsmile.gwent.net.protocol.ClientMessage;
+import io.github.digitalsmile.gwent.net.protocol.ClientMessage.SubmitLineup;
 import io.github.digitalsmile.gwent.net.protocol.Protocol;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.Asked;
+import io.github.digitalsmile.gwent.net.protocol.ServerMessage.LineupChecked;
+import io.github.digitalsmile.gwent.net.protocol.ServerMessage.Lobby;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.Shown;
+import io.github.digitalsmile.gwent.profile.record.Mode;
 import io.github.digitalsmile.gwent.rules.action.Action;
+import io.github.digitalsmile.gwent.rules.card.Faction;
+import io.github.digitalsmile.gwent.rules.deck.DeckViolation.ProvisionsExceeded;
 import io.github.digitalsmile.gwent.rules.engine.MatchSetup;
 import io.github.digitalsmile.gwent.rules.event.Event;
+import io.github.digitalsmile.gwent.rules.replay.DeckList;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
 import io.github.digitalsmile.gwent.rules.state.Zone;
+import io.github.digitalsmile.gwent.tournament.series.SeriesFormat;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
@@ -172,6 +193,22 @@ class WireCodecTest {
         }
         assertTrue(messages > 1_000, messages + " messages");
         assertTrue(events.size() > 25, events.size() + " kinds of event");
+    }
+
+    @Test
+    void theLobbysMessagesGoThereAndBack() {
+        var setup = GameSetup.series(Mode.MODERN, new SeriesFormat(3, 3, 1));
+        var view = new LobbyView(Optional.of("01234-56789"), setup, LobbyPhase.DECKS,
+                List.of(new EntrantView("Ann", true, true, true, false), new EntrantView("Bob", false, false, true, true)),
+                1, Optional.of(Duration.ofSeconds(200)));
+        assertEquals(new Lobby(view), roundTrip(codec, ServerMessage.class, new Lobby(view)));
+        var problems = new LineupChecked(List.of(new WrongCount(2, 3), new UnknownDeck(0, "x"), new NotPredefined(1),
+                new UnknownCard(1, 7), new SameFaction(2, Faction.SKELLIGE),
+                new Invalid(0, new ProvisionsExceeded(170, 165))));
+        assertEquals(problems, roundTrip(codec, ServerMessage.class, problems));
+        var lineup = new SubmitLineup(List.of(new Predefined("nr-siege"),
+                new Built("Mine", new DeckList(1, 2, List.of(3, 3, 4)))));
+        assertEquals(lineup, roundTrip(codec, ClientMessage.class, lineup));
     }
 
     private <T> T read(Class<T> type, String text) {

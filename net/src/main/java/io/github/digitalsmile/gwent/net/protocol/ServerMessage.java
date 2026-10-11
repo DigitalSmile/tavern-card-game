@@ -4,8 +4,11 @@ import io.github.digitalsmile.gwent.host.match.Verdict;
 import io.github.digitalsmile.gwent.host.seat.Prompt;
 import io.github.digitalsmile.gwent.host.view.View;
 import io.github.digitalsmile.gwent.host.view.Viewer;
+import io.github.digitalsmile.gwent.net.lobby.LobbyView;
+import io.github.digitalsmile.gwent.net.lobby.deck.LineupProblem;
 
 import java.time.Duration;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -65,6 +68,22 @@ public sealed interface ServerMessage {
 
         public Released {
             Objects.requireNonNull(replay, "replay");
+        }
+    }
+
+    /// The lobby as it stands now (ADR 0199): sent on every change.
+    record Lobby(LobbyView view) implements ServerMessage {
+
+        public Lobby {
+            Objects.requireNonNull(view, "view");
+        }
+    }
+
+    /// The host's Deck validator's answer to the client's Lineup: no problem, or why it is refused.
+    record LineupChecked(List<LineupProblem> problems) implements ServerMessage {
+
+        public LineupChecked {
+            problems = List.copyOf(problems);
         }
     }
 }

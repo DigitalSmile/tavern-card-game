@@ -1,0 +1,139 @@
+package io.github.digitalsmile.gwent.net.lobby.deck;
+
+import io.github.digitalsmile.gwent.net.lobby.GameSetup;
+import io.github.digitalsmile.gwent.net.lobby.deck.DeckChoice.Built;
+import io.github.digitalsmile.gwent.net.lobby.deck.DeckChoice.Predefined;
+import io.github.digitalsmile.gwent.net.lobby.deck.LineupProblem.Invalid;
+import io.github.digitalsmile.gwent.net.lobby.deck.LineupProblem.NotPredefined;
+import io.github.digitalsmile.gwent.net.lobby.deck.LineupProblem.SameFaction;
+import io.github.digitalsmile.gwent.net.lobby.deck.LineupProblem.UnknownCard;
+import io.github.digitalsmile.gwent.net.lobby.deck.LineupProblem.UnknownDeck;
+import io.github.digitalsmile.gwent.net.lobby.deck.LineupProblem.WrongCount;
+import io.github.digitalsmile.gwent.profile.record.Mode;
+import io.github.digitalsmile.gwent.roster.deck.DeckPool;
+import io.github.digitalsmile.gwent.roster.deck.PredefinedDeck;
+import io.github.digitalsmile.gwent.rules.card.Faction;
+import io.github.digitalsmile.gwent.rules.deck.CardCatalog;
+import io.github.digitalsmile.gwent.rules.deck.DeckValidator;
+import io.github.digitalsmile.gwent.rules.replay.DeckList;
+import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
+import io.github.digitalsmile.gwent.tournament.series.Lineup;
+
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+
+/// The host's Deck validator for a person's Lineup (game-flow section 8 and 7.5, ADR 0199): Predefined
+/// deck ids in Classic; in Modern also decks built from the full card pool, each checked against the
+/// game's deck rules (its `off-faction` value at the standard allowance). A Lineup holds the format's
+/// count of decks, each of another Home faction. It runs on the host, so no client can play a deck the
+/// rules refuse.
+public final class LineupCheck {
+
+    private final CardCatalog catalog;
+    private final DeckPool pool;
+    private final RuleSet rules;
+    private final DeckValidator validator;
+
+    public LineupCheck(CardCatalog catalog, DeckPool pool, RuleSet rules) {
+        this.catalog = Objects.requireNonNull(catalog, "catalog");
+        this.pool = Objects.requireNonNull(pool, "pool");
+        this.rules = Objects.requireNonNull(rules, "rules");
+        validator = new DeckValidator(rules);
+    }
+
+    /// `choices` as a Lineup of `setup`'s game, or every problem found.
+    public Checked check(GameSetup setup, List<DeckChoice> choices) {
+        var problems = new ArrayList<LineupProblem>();
+        if (choices.size() != setup.format().lineup()) {
+            problems.add(new WrongCount(choices.size(), setup.format().lineup()));
+        }
+        var deckRules = setup.deckRules(rules);
+        var factions = EnumSet.noneOf(Faction.class);
+        var decks = new ArrayList<PredefinedDeck>();
+        for (int i = 0; i < choices.size(); i++) {
+            var deck = resolve(setup, i, choices.get(i), problems);
+            if (deck.isEmpty()) {
+                continue;
+            }
+            if (!factions.add(deck.get().faction())) {
+                problems.add(new SameFaction(i, deck.get().faction()));
+            }
+            for (var violation : validator.validate(deck.get().deck(catalog), deckRules)) {
+                problems.add(new Invalid(i, violation));
+            }
+            decks.add(deck.get());
+        }
+        return problems.isEmpty() ? new Checked.Legal(new Lineup(decks)) : new Checked.Illegal(problems);
+    }
+
+    /// The Lineup of a person who built none in time: the pool's starter decks, one per faction in the
+    /// pool's order, as many as the format asks.
+    public List<DeckChoice> fallback(GameSetup setup) {
+        var factions = EnumSet.noneOf(Faction.class);
+        return pool.all().stream().filter(PredefinedDeck::starter).filter(deck -> factions.add(deck.faction()))
+                .limit(setup.format().lineup()).<DeckChoice>map(deck -> new Predefined(deck.id())).toList();
+    }
+
+    private Optional<PredefinedDeck> resolve(GameSetup setup, int index, DeckChoice choice,
+                                             List<LineupProblem> problems) {
+        return switch (choice) {
+            case Predefined(var id) -> {
+                var found = pool.find(id);
+                if (found.isEmpty()) {
+                    problems.add(new UnknownDeck(index, id));
+                }
+                yield found;
+            }
+            case Built _ when setup.mode() == Mode.CLASSIC -> {
+                problems.add(new NotPredefined(index));
+                yield Optional.empty();
+            }
+            case Built(var name, var list) -> {
+                var unknown = unknown(list);
+                if (!unknown.isEmpty()) {
+                    unknown.forEach(id -> problems.add(new UnknownCard(index, id)));
+                    yield Optional.empty();
+                }
+                var faction = catalog.require(list.leaderId()).faction();
+                yield Optional.of(new PredefinedDeck("built-" + faction.name().toLowerCase(Locale.ROOT), faction,
+                        Map.of(PredefinedDeck.ENGLISH, name), Optional.empty(), List.of(), list));
+            }
+        };
+    }
+
+    private List<Integer> unknown(DeckList list) {
+        var ids = new ArrayList<Integer>();
+        ids.add(list.leaderId());
+        ids.add(list.stratagemId());
+        ids.addAll(list.cardIds());
+        return ids.stream().filter(id -> catalog.find(id).isEmpty()).distinct().toList();
+    }
+
+    /// The validator's answer.
+    public sealed interface Checked {
+
+        /// The Lineup is legal.
+        record Legal(Lineup lineup) implements Checked {
+
+            public Legal {
+                Objects.requireNonNull(lineup, "lineup");
+            }
+        }
+
+        /// It is not, for every reason in `problems`.
+        record Illegal(List<LineupProblem> problems) implements Checked {
+
+            public Illegal {
+                problems = List.copyOf(problems);
+                if (problems.isEmpty()) {
+                    throw new IllegalArgumentException("refused for no reason");
+                }
+            }
+        }
+    }
+}

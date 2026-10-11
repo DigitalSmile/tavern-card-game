@@ -14,6 +14,8 @@ import io.github.digitalsmile.gwent.net.protocol.ServerMessage;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.Answered;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.Asked;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.Expired;
+import io.github.digitalsmile.gwent.net.protocol.ServerMessage.LineupChecked;
+import io.github.digitalsmile.gwent.net.protocol.ServerMessage.Lobby;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.Refused;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.Released;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.Shown;
@@ -157,6 +159,9 @@ public final class MatchClient implements AutoCloseable {
                 if (waiting != null) {
                     waiting.complete(verdict);
                 }
+            }
+            case Lobby _, LineupChecked _ -> {
+                // a lobby's: a MatchClient plays one match served alone
             }
             case Released(var text) -> {
                 closePrompt();

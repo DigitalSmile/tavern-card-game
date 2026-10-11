@@ -134,9 +134,14 @@ class ReconnectTest {
     @Test
     void afterTheGraceTheSeatIsLost() throws Exception {
         var server = server(Duration.ofMillis(200));
-        var a = join(server, ann, new WaitingPlayer());
+        var waiting = new WaitingPlayer();
+        var a = join(server, ann, waiting);
         join(server, bob, new PassivePlayer());
         assertEquals(Viewer.FIRST, await(a.welcome()));
+        // the match is on once Ann sees its opening
+        for (int i = 0; i < Tables.SECONDS * 50 && waiting.views.isEmpty(); i++) {
+            Thread.sleep(20);
+        }
         a.close();
         assertEquals(OptionalInt.of(0), await(server.finished()).conceded());
         // the server takes nobody once its match is over

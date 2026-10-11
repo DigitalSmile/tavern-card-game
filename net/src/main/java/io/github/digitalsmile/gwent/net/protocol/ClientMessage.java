@@ -1,7 +1,9 @@
 package io.github.digitalsmile.gwent.net.protocol;
 
+import io.github.digitalsmile.gwent.net.lobby.deck.DeckChoice;
 import io.github.digitalsmile.gwent.rules.action.Action;
 
+import java.util.List;
 import java.util.Objects;
 
 /// What a client sends a host (game-flow 7.5, ADR 0197).
@@ -33,5 +35,22 @@ public sealed interface ClientMessage {
 
     /// The Seat gives the match up.
     record Concede() implements ClientMessage {
+    }
+
+    /// In the lobby: the entrant is ready, or not any more (ADR 0199).
+    record Ready(boolean ready) implements ClientMessage {
+    }
+
+    /// In the lobby: the host's owner starts the game.
+    record Start() implements ClientMessage {
+    }
+
+    /// In the Deck phase: the entrant's Lineup, which replaces one sent before. The host answers
+    /// [ServerMessage.LineupChecked].
+    record SubmitLineup(List<DeckChoice> decks) implements ClientMessage {
+
+        public SubmitLineup {
+            decks = List.copyOf(decks);
+        }
     }
 }
