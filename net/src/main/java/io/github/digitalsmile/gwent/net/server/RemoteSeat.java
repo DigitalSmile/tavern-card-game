@@ -4,11 +4,9 @@ import io.github.digitalsmile.gwent.host.seat.PlayerOccupant;
 import io.github.digitalsmile.gwent.host.seat.Prompt;
 import io.github.digitalsmile.gwent.host.seat.Seat;
 import io.github.digitalsmile.gwent.host.view.View;
-import io.github.digitalsmile.gwent.net.protocol.ClientMessage;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.Asked;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.Shown;
-import io.github.digitalsmile.gwent.net.transport.Connection;
 import io.github.digitalsmile.gwent.rules.action.Action;
 
 import java.time.Duration;
@@ -18,8 +16,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 /// A Seat played from another process (game-flow section 8's Remote Seat adapter, ADR 0197): the
-/// host's Views and prompts go to the player's connection, and their Intents come back through
-/// [MatchServer]. To the Match Host it is one more [PlayerOccupant] that answers later.
+/// host's Views and prompts go to the player's peer, and their Intents come back through its
+/// [MatchTable]. To the Match Host it is one more [PlayerOccupant] that answers later.
 ///
 /// The Seat belongs to the identity that took it. While that person is away (ADR 0198) it keeps
 /// the latest View and the open prompt, and hands them over when they come back. Used on the match's
@@ -30,7 +28,7 @@ final class RemoteSeat implements PlayerOccupant {
     private final Optional<UUID> expected;
     private final Clock clock;
     private Optional<UUID> holder = Optional.empty();
-    private Connection<ClientMessage, ServerMessage> connection;
+    private Peer connection;
     private Optional<View> latest = Optional.empty();
     private Optional<Prompt> prompt = Optional.empty();
     private Optional<Instant> deadline = Optional.empty();
@@ -65,7 +63,7 @@ final class RemoteSeat implements PlayerOccupant {
     }
 
     /// `id` takes the Seat over `taker`, or comes back to it; an older connection of theirs is closed.
-    void take(UUID id, Connection<ClientMessage, ServerMessage> taker) {
+    void take(UUID id, Peer taker) {
         if (connection != null && connection != taker) {
             connection.close();
         }
@@ -91,7 +89,7 @@ final class RemoteSeat implements PlayerOccupant {
         return connection == null && absences == absence;
     }
 
-    boolean heldBy(Connection<ClientMessage, ServerMessage> peer) {
+    boolean heldBy(Peer peer) {
         return connection == peer;
     }
 
@@ -117,9 +115,11 @@ final class RemoteSeat implements PlayerOccupant {
         }
     }
 
-    void sendAndClose(ServerMessage message) {
+    /// Sends `message` as the last of the table's, and lets the peer go.
+    void sendLast(ServerMessage message) {
         if (connection != null) {
-            connection.sendAndClose(message);
+            connection.send(message);
+            connection.end();
         }
     }
 

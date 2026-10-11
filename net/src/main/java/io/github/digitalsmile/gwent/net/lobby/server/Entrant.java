@@ -2,27 +2,33 @@ package io.github.digitalsmile.gwent.net.lobby.server;
 
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage;
+import io.github.digitalsmile.gwent.net.server.Peer;
 import io.github.digitalsmile.gwent.net.transport.Connection;
+import io.github.digitalsmile.gwent.profile.record.Rating;
 import io.github.digitalsmile.gwent.tournament.series.Lineup;
 
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
-/// A person in a lobby (ADR 0199): who they are, their connection while they are here, whether they
-/// are ready and their Lineup once checked. Used on the lobby's thread only.
+/// A person in a lobby (ADR 0199): who they are, their connection while they are here and the peer a
+/// match table writes to over it, whether they are ready, their multiplayer rating and their Lineup
+/// once checked. Used on the lobby's thread only.
 final class Entrant {
 
     private final UUID id;
     private final String name;
     private Connection<ClientMessage, ServerMessage> connection;
+    private Peer peer;
     private boolean ready;
+    private int rating = Rating.START.elo();
     private Optional<Lineup> lineup = Optional.empty();
+    private Optional<Boolean> again = Optional.empty();
 
     Entrant(UUID id, String name, Connection<ClientMessage, ServerMessage> connection) {
         this.id = Objects.requireNonNull(id, "id");
         this.name = Objects.requireNonNull(name, "name");
-        this.connection = Objects.requireNonNull(connection, "connection");
+        connect(connection);
     }
 
     UUID id() {
@@ -37,20 +43,30 @@ final class Entrant {
         return connection != null;
     }
 
-    boolean heldBy(Connection<ClientMessage, ServerMessage> peer) {
-        return connection == peer;
+    boolean heldBy(Connection<ClientMessage, ServerMessage> other) {
+        return connection == other;
+    }
+
+    /// The peer a match table writes to; empty while away.
+    Optional<Peer> peer() {
+        return Optional.ofNullable(peer);
     }
 
     /// They come back, or open a newer connection: an older one is closed.
-    void connect(Connection<ClientMessage, ServerMessage> peer) {
-        if (connection != null && connection != peer) {
+    void connect(Connection<ClientMessage, ServerMessage> other) {
+        if (connection != null && connection != other) {
             connection.close();
         }
-        connection = Objects.requireNonNull(peer, "peer");
+        connection = Objects.requireNonNull(other, "other");
+        peer = Peer.staying(other);
     }
 
-    void disconnect() {
+    /// They left; returns the peer they left from.
+    Optional<Peer> disconnect() {
+        var left = Optional.ofNullable(peer);
         connection = null;
+        peer = null;
+        return left;
     }
 
     /// Closes their connection, if any.
@@ -68,6 +84,14 @@ final class Entrant {
         ready = value;
     }
 
+    int rating() {
+        return rating;
+    }
+
+    void rating(int value) {
+        rating = value;
+    }
+
     Optional<Lineup> lineup() {
         return lineup;
     }
@@ -78,6 +102,19 @@ final class Entrant {
 
     void lineup(Lineup value) {
         lineup = Optional.of(value);
+    }
+
+    void clearLineup() {
+        lineup = Optional.empty();
+    }
+
+    /// Whether they asked for another Series, and with the same Lineups.
+    Optional<Boolean> again() {
+        return again;
+    }
+
+    void again(Optional<Boolean> value) {
+        again = value;
     }
 
     void send(ServerMessage message) {

@@ -6,6 +6,8 @@ import io.github.digitalsmile.gwent.host.view.View;
 import io.github.digitalsmile.gwent.host.view.Viewer;
 import io.github.digitalsmile.gwent.net.lobby.LobbyView;
 import io.github.digitalsmile.gwent.net.lobby.deck.LineupProblem;
+import io.github.digitalsmile.gwent.net.lobby.series.MatchScore;
+import io.github.digitalsmile.gwent.net.lobby.series.SeriesView;
 
 import java.time.Duration;
 import java.util.List;
@@ -84,6 +86,22 @@ public sealed interface ServerMessage {
 
         public LineupChecked {
             problems = List.copyOf(problems);
+        }
+    }
+
+    /// The Series as it stands now (ADR 0200): sent on every change.
+    record SeriesState(SeriesView view) implements ServerMessage {
+
+        public SeriesState {
+            Objects.requireNonNull(view, "view");
+        }
+    }
+
+    /// What the client's last Match earned them.
+    record Scored(MatchScore score) implements ServerMessage {
+
+        public Scored {
+            Objects.requireNonNull(score, "score");
         }
     }
 }

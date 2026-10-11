@@ -199,7 +199,7 @@ class WireCodecTest {
     void theLobbysMessagesGoThereAndBack() {
         var setup = GameSetup.series(Mode.MODERN, new SeriesFormat(3, 3, 1));
         var view = new LobbyView(Optional.of("01234-56789"), setup, LobbyPhase.DECKS,
-                List.of(new EntrantView("Ann", true, true, true, false), new EntrantView("Bob", false, false, true, true)),
+                List.of(new EntrantView("Ann", true, true, true, false, 900), new EntrantView("Bob", false, false, true, true, 1210)),
                 1, Optional.of(Duration.ofSeconds(200)));
         assertEquals(new Lobby(view), roundTrip(codec, ServerMessage.class, new Lobby(view)));
         var problems = new LineupChecked(List.of(new WrongCount(2, 3), new UnknownDeck(0, "x"), new NotPredefined(1),

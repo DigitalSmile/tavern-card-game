@@ -1,12 +1,24 @@
 package io.github.digitalsmile.gwent.net.lobby.client;
 
+import io.github.digitalsmile.gwent.host.match.Verdict;
+import io.github.digitalsmile.gwent.host.seat.PlayerOccupant;
+import io.github.digitalsmile.gwent.host.seat.Prompt;
+import io.github.digitalsmile.gwent.host.view.View;
+import io.github.digitalsmile.gwent.host.view.Viewer;
 import io.github.digitalsmile.gwent.net.client.Joining;
 import io.github.digitalsmile.gwent.net.client.RefusedException;
+import io.github.digitalsmile.gwent.net.client.SeatPlay;
 import io.github.digitalsmile.gwent.net.lobby.LobbyView;
 import io.github.digitalsmile.gwent.net.lobby.deck.DeckChoice;
 import io.github.digitalsmile.gwent.net.lobby.deck.LineupProblem;
+import io.github.digitalsmile.gwent.net.lobby.series.MatchScore;
+import io.github.digitalsmile.gwent.net.lobby.series.SeriesView;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage;
+import io.github.digitalsmile.gwent.net.protocol.ClientMessage.Again;
+import io.github.digitalsmile.gwent.net.protocol.ClientMessage.Ban;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage.Hello;
+import io.github.digitalsmile.gwent.net.protocol.ClientMessage.Pick;
+import io.github.digitalsmile.gwent.net.protocol.ClientMessage.Rating;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage.Ready;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage.Start;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage.SubmitLineup;
@@ -15,9 +27,14 @@ import io.github.digitalsmile.gwent.net.protocol.ServerMessage;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.LineupChecked;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.Lobby;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.Refused;
+import io.github.digitalsmile.gwent.net.protocol.ServerMessage.Scored;
+import io.github.digitalsmile.gwent.net.protocol.ServerMessage.SeriesState;
 import io.github.digitalsmile.gwent.net.transport.Connection;
+import io.github.digitalsmile.gwent.rules.action.Action;
+import io.github.digitalsmile.gwent.rules.replay.Replay;
 
 import java.io.IOException;
+import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -26,22 +43,45 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.function.Consumer;
 
-/// A person's, or a spectator's, connection to a lobby (game-flow 7.5, ADR 0199). Every change of the
-/// lobby reaches the listener as a [LobbyView], on the connection's reading thread.
+/// A person's, or a spectator's, connection to a lobby (game-flow 7.5, ADR 0199, ADR 0200). The
+/// lobby's and the Series' changes, each Match's Score and replay reach the [Listener]; the Matches
+/// themselves are played by a [PlayerOccupant], as on a Match Host in-process ([SeatPlay]). Everything
+/// arrives on the connection's reading thread, in the host's order.
+///
+/// To come back after a lost connection, join again with the same identity: the person gets their
+/// place, the Series as it stands, and their Seat in a Match under way with its latest View.
 public final class LobbyClient implements AutoCloseable {
 
     private final Connection<ServerMessage, ClientMessage> connection;
-    private final Consumer<LobbyView> listener;
+    private final Listener listener;
+    private final SeatPlay play;
     private final CompletableFuture<LobbyView> first = new CompletableFuture<>();
     private final CompletableFuture<Void> closed = new CompletableFuture<>();
     private final Queue<CompletableFuture<List<LineupProblem>>> checks = new ConcurrentLinkedQueue<>();
     private volatile Optional<LobbyView> latest = Optional.empty();
+    private volatile Optional<SeriesView> series = Optional.empty();
 
-    private LobbyClient(Joining joining, Consumer<LobbyView> listener, boolean watch) throws IOException {
+    private LobbyClient(Joining joining, Optional<Integer> rating, Listener listener, PlayerOccupant player,
+                        boolean watch) throws IOException {
         this.listener = Objects.requireNonNull(listener, "listener");
         var socket = joining.transport().connect(joining.address(), joining.timeout());
         connection = new Connection<>(socket, Protocol.codec(joining.catalog()), ServerMessage.class,
                 ClientMessage.class, Protocol.SERVER_FRAME_LIMIT);
+        play = new SeatPlay(player, connection::send, new SeatPlay.Events() {
+            @Override
+            public void welcomed(Viewer viewer) {
+            }
+
+            @Override
+            public void released(Replay replay) {
+                listener.released(replay);
+            }
+
+            @Override
+            public void broken(Exception e) {
+                connection.close();
+            }
+        });
         connection.start(new Connection.Listener<>() {
             @Override
             public void received(ServerMessage message) {
@@ -54,16 +94,24 @@ public final class LobbyClient implements AutoCloseable {
             }
         });
         connection.send(new Hello(Protocol.VERSION, joining.identity(), joining.fingerprint(), watch));
+        rating.ifPresent(elo -> connection.send(new Rating(elo)));
     }
 
-    /// Enters the lobby `joining` names as an entrant, or comes back to one's place in it.
+    /// Enters the lobby `joining` names as an entrant with the multiplayer rating `rating` of their
+    /// Record, or comes back to one's place in it; `player` plays the Series' Matches.
+    public static LobbyClient join(Joining joining, int rating, Listener listener, PlayerOccupant player)
+            throws IOException {
+        return new LobbyClient(joining, Optional.of(rating), listener, player, false);
+    }
+
+    /// Enters the lobby to gather and build only: at the starting rating, with nobody to play a Match.
     public static LobbyClient join(Joining joining, Consumer<LobbyView> listener) throws IOException {
-        return new LobbyClient(joining, listener, false);
+        return new LobbyClient(joining, Optional.empty(), listener::accept, Idle.PLAYER, false);
     }
 
     /// Watches the lobby `joining` names; its owner may start the game from here.
     public static LobbyClient watch(Joining joining, Consumer<LobbyView> listener) throws IOException {
-        return new LobbyClient(joining, listener, true);
+        return new LobbyClient(joining, Optional.empty(), listener::accept, Idle.PLAYER, true);
     }
 
     /// Completes with the first view of the lobby; fails if the host refused ([RefusedException]) or
@@ -80,6 +128,11 @@ public final class LobbyClient implements AutoCloseable {
     /// The lobby as last seen.
     public Optional<LobbyView> latest() {
         return latest;
+    }
+
+    /// The Series as last seen.
+    public Optional<SeriesView> series() {
+        return series;
     }
 
     public void ready(boolean ready) {
@@ -99,16 +152,54 @@ public final class LobbyClient implements AutoCloseable {
         return answer;
     }
 
+    /// Bans the deck `deck` of the other's Lineup.
+    public void ban(String deck) {
+        connection.send(new Ban(deck));
+    }
+
+    /// Plays the deck `deck` in the next Match.
+    public void pick(String deck) {
+        connection.send(new Pick(deck));
+    }
+
+    /// Asks for another Series after this one, with the same Lineups or new ones.
+    public void again(boolean sameDecks) {
+        connection.send(new Again(sameDecks));
+    }
+
+    /// The prompt of the Match under way that the person has not answered yet.
+    public Optional<Prompt> prompt() {
+        return play.prompt();
+    }
+
+    /// When the open prompt's time runs out, by this machine's clock.
+    public Optional<Instant> deadline() {
+        return play.deadline();
+    }
+
+    /// Answers the open prompt; completes with the host's verdict.
+    public CompletableFuture<Verdict> submit(Action action) {
+        return play.submit(action);
+    }
+
+    /// Gives the Match under way up.
+    public void concede() {
+        play.concede();
+    }
+
     @Override
     public void close() {
         connection.close();
     }
 
     private void heard(ServerMessage message) {
+        if (play.heard(message)) {
+            return;
+        }
         switch (message) {
             case Lobby(var view) -> {
                 latest = Optional.of(view);
-                listener.accept(view);
+                listener.lobby(view);
                 first.complete(view);
             }
             case LineupChecked(var problems) -> {
@@ -117,10 +208,13 @@ public final class LobbyClient implements AutoCloseable {
                     waiting.complete(problems);
                 }
             }
-            case Refused(var reason) -> first.completeExceptionally(new RefusedException(reason));
-            default -> {
-                // a match's: the Series' matches come with slice 3b
+            case SeriesState(var view) -> {
+                series = Optional.of(view);
+                listener.series(view);
             }
+            case Scored(var score) -> listener.scored(score);
+            case Refused(var reason) -> first.completeExceptionally(new RefusedException(reason));
+            default -> throw new IllegalStateException("a match's message the seat did not take: " + message);
         }
     }
 
@@ -130,6 +224,35 @@ public final class LobbyClient implements AutoCloseable {
         for (var waiting = checks.poll(); waiting != null; waiting = checks.poll()) {
             waiting.completeExceptionally(cause);
         }
+        play.closed(cause);
         closed.complete(null);
+    }
+
+    /// What a lobby tells its client besides the Matches' Views and prompts.
+    public interface Listener {
+
+        /// The lobby changed.
+        void lobby(LobbyView view);
+
+        /// The Series changed.
+        default void series(SeriesView view) {
+        }
+
+        /// What the last Match earned the person.
+        default void scored(MatchScore score) {
+        }
+
+        /// A Match is over: its replay, released to both players.
+        default void released(Replay replay) {
+        }
+    }
+
+    /// Nobody to play a Match: a client that only gathers, builds or watches.
+    private enum Idle implements PlayerOccupant {
+        PLAYER;
+
+        @Override
+        public void see(View view) {
+        }
     }
 }

@@ -53,4 +53,29 @@ public sealed interface ClientMessage {
             decks = List.copyOf(decks);
         }
     }
+
+    /// In the lobby: the person's multiplayer rating, as their Record holds it (ADR 0200). It sets
+    /// Score's `E`; the host takes it as given, as it takes the identity.
+    record Rating(int elo) implements ClientMessage {
+    }
+
+    /// In a Series: the entrant bans the deck `deck` of the other's Lineup.
+    record Ban(String deck) implements ClientMessage {
+
+        public Ban {
+            Objects.requireNonNull(deck, "deck");
+        }
+    }
+
+    /// In a Series: the entrant plays the deck `deck` of their Lineup in the next Match.
+    record Pick(String deck) implements ClientMessage {
+
+        public Pick {
+            Objects.requireNonNull(deck, "deck");
+        }
+    }
+
+    /// After a Series: the entrant plays another, with the same Lineups or building new ones.
+    record Again(boolean sameDecks) implements ClientMessage {
+    }
 }

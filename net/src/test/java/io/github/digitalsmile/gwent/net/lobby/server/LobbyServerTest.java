@@ -61,7 +61,7 @@ class LobbyServerTest {
     }
 
     private LobbyServer lobby(GameSetup setup) throws IOException {
-        var server = LobbyServer.builder(setup, Tables.DATA.pool(), DeckPool.standard(), RuleSet.STANDARD, ann.id())
+        var server = LobbyServer.builder(setup, Tables.engine(), DeckPool.standard(), RuleSet.STANDARD, ann.id())
                 .cards(Tables.FINGERPRINT).start();
         open.add(server);
         return server;
@@ -110,13 +110,13 @@ class LobbyServerTest {
         var a = join(server, ann, annSees);
         var first = await(a.entered());
         assertEquals(LobbyPhase.GATHERING, first.phase());
-        assertEquals(List.of(new EntrantView("Ann", true, true, false, false)), first.entrants());
+        assertEquals(List.of(new EntrantView("Ann", true, true, false, false, 900)), first.entrants());
         assertEquals(0, first.you());
         assertEquals(server.code(), first.code());
         var b = join(server, bob, bobSees);
         var both = bobSees.await(view -> view.entrants().size() == 2);
         assertEquals(1, both.you());
-        assertEquals(new EntrantView("Bob", false, true, false, false), both.entrants().get(1));
+        assertEquals(new EntrantView("Bob", false, true, false, false, 900), both.entrants().get(1));
         // nobody starts before everyone is ready, and only the owner starts
         a.start();
         a.ready(true);
@@ -218,7 +218,7 @@ class LobbyServerTest {
 
     @Test
     void theOwnerMayStartFromTheStands() throws Exception {
-        var server = LobbyServer.builder(GameSetup.series(Mode.CLASSIC, BO3_ONE_BAN), Tables.DATA.pool(),
+        var server = LobbyServer.builder(GameSetup.series(Mode.CLASSIC, BO3_ONE_BAN), Tables.engine(),
                 DeckPool.standard(), RuleSet.STANDARD, ann.id()).cards(Tables.FINGERPRINT).start();
         open.add(server);
         var host = LobbyClient.watch(Tables.joining(server.address(), ann), new LobbyViews());
@@ -248,7 +248,7 @@ class LobbyServerTest {
     void cupsAndRunsComeLater() {
         var cup = new GameSetup(Mode.MODERN, MultiplayerRules.OPEN, 4, SeriesFormat.BO1,
                 GameSetup.series(Mode.MODERN, SeriesFormat.BO1).timers(), Optional.empty(), OffFaction.FREE);
-        assertThrows(UnsupportedOperationException.class, () -> LobbyServer.builder(cup, Tables.DATA.pool(),
+        assertThrows(UnsupportedOperationException.class, () -> LobbyServer.builder(cup, Tables.engine(),
                 DeckPool.standard(), RuleSet.STANDARD, ann.id()).cards(Tables.FINGERPRINT).start());
     }
 

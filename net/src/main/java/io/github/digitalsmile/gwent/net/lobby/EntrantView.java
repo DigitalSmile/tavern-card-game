@@ -10,7 +10,8 @@ import java.util.Objects;
 /// @param present whether they are connected
 /// @param ready   whether they said they are ready
 /// @param lineup  whether their Lineup is in
-public record EntrantView(String name, boolean owner, boolean present, boolean ready, boolean lineup) {
+/// @param rating  their multiplayer rating, as they gave it (ADR 0200)
+public record EntrantView(String name, boolean owner, boolean present, boolean ready, boolean lineup, int rating) {
 
     public EntrantView {
         Objects.requireNonNull(name, "name");
