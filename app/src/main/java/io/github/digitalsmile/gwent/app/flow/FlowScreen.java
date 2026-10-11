@@ -773,13 +773,15 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
             }
         }
 
-        /// The Run hub; while the other Series play, it looks again every half second.
+        /// The Run hub; while the other Series play, or the Character met next builds its deck, it looks again every
+        /// half second.
         private List<Widget> hub() {
             var session = runPlay.orElseThrow().session();
             var run = session.run();
             var cup = run.current().orElseThrow().cup();
             var mine = session.playerFixture();
-            if (mine.isEmpty() && !cup.over()) {
+            boolean building = !session.opponentReady();
+            if (mine.isEmpty() && !cup.over() || building) {
                 lookAgain();
             }
             var actions = new RunHubView.Actions(
@@ -795,7 +797,7 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
                     }),
                     id -> setState(() -> openHubDeck(run, id)));
             var lines = new ArrayList<>(RunHubView.of(run, cup, mine, session.notes(), session.watched(), texts(),
-                    widget().avatars(), session.flagged(), this::name, actions));
+                    widget().avatars(), session.flagged(), building, this::name, actions));
             runDeckProblem.ifPresent(problem -> lines.add(1, new Text(problem,
                     Attributes.NONE.id(RUN_DECK_PROBLEM).classes("home-warning"))));
             return lines;

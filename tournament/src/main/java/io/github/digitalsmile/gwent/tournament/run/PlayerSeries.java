@@ -48,11 +48,12 @@ public record PlayerSeries(LineupSource lineups, CharacterChoices choices, Dossi
         return ((Entrant.Seated) fixture.entrant(side(fixture).other())).character();
     }
 
-    /// The player's Series of `fixture` in `cup` begun with `lineup`: both Lineups registered and the
-    /// Character's Bans made, by what its `dossier` says of the player's decks.
+    /// The player's Series of `fixture` in `cup` begun with `lineup`: both Lineups registered (the Character's
+    /// against the player its `dossier` describes, ADR 0187) and the Character's Bans made, by what its `dossier`
+    /// says of the player's decks.
     public Series begin(Cup cup, Fixture fixture, Lineup lineup, Dossier dossier) {
         var side = side(fixture);
-        var theirs = lineups.of(opponent(fixture), cup.rules().format().lineup());
+        var theirs = lineups.against(opponent(fixture), cup.rules().format().lineup(), dossier);
         var series = side == Side.A ? Series.of(cup.rules().format(), lineup, theirs)
                 : Series.of(cup.rules().format(), theirs, lineup);
         while (series.bansLeft(side.other())) {

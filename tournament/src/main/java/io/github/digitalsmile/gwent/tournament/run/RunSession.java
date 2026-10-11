@@ -11,6 +11,7 @@ import io.github.digitalsmile.gwent.profile.record.Result;
 import io.github.digitalsmile.gwent.profile.record.RunMatch;
 import io.github.digitalsmile.gwent.profile.record.Score;
 import io.github.digitalsmile.gwent.profile.store.Loaded.Found;
+import io.github.digitalsmile.gwent.roster.build.search.DeckSearch;
 import io.github.digitalsmile.gwent.roster.deck.PredefinedDeck;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.deck.DeckRules;
@@ -72,6 +73,7 @@ public final class RunSession {
 
     private final RunServices services;
     private final ExecutorService executor;
+    private final Optional<DeckSearch> search;
     private Run run;
     private Optional<TournamentController> controller = Optional.empty();
     private Optional<FinishedSeries> last = Optional.empty();
@@ -81,6 +83,7 @@ public final class RunSession {
         this.run = Objects.requireNonNull(run, "run");
         this.services = Objects.requireNonNull(services, "services");
         this.executor = Objects.requireNonNull(executor, "executor");
+        this.search = run.mode() == Mode.MODERN ? services.deckSearch(run.seed()) : Optional.empty();
         run.current().ifPresent(current -> startController(current.cup()));
     }
 
@@ -203,6 +206,19 @@ public final class RunSession {
     public synchronized Optional<Notes> notes() {
         return playerFixture().map(fixture -> services.dossierDecks().notes(
                 record().dossier(PlayerSeries.opponent(fixture).id()), current().lineup()));
+    }
+
+    /// Whether the Lineup of the Character the player meets next is built, so beginning the Series would not wait
+    /// for its Deck builder (ADR 0187); starts building it if not. True in Classic, while no Series of the
+    /// player's is due, and once it has begun.
+    public synchronized boolean opponentReady() {
+        var fixture = playerFixture();
+        if (search.isEmpty() || fixture.isEmpty() || current().series().isPresent()) {
+            return true;
+        }
+        var opponent = PlayerSeries.opponent(fixture.get());
+        return modern().lineups(holdings()).ready(opponent, cup().rules().format().lineup(),
+                record().dossier(opponent.id()));
     }
 
     /// The player's Series as it stands, begun if it was not: the Lineups registered and the Character's
@@ -460,9 +476,11 @@ public final class RunSession {
         return ended.record();
     }
 
-    /// Stops the Cup's other Series, as when the game closes; the Run as saved goes on next time.
+    /// Stops the Cup's other Series and the Deck builder's Matches, as when the game closes; the Run as saved goes
+    /// on next time.
     public synchronized void stop() {
         controller.ifPresent(TournamentController::stop);
+        search.ifPresent(DeckSearch::close);
     }
 
     private Booked rate(MatchReport report) {
@@ -490,7 +508,8 @@ public final class RunSession {
     /// The current Modern Cup's Series.
     private ModernSeries modern() {
         var current = current();
-        return services.modernSeries(current.offFaction(), current.stakes().map(CupStakes::rules).orElse(StakeRules.OFF));
+        return services.modernSeries(current.offFaction(), current.stakes().map(CupStakes::rules).orElse(StakeRules.OFF),
+                search);
     }
 
     /// What everyone holds now: the controller's while a Cup is open.

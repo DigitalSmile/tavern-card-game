@@ -43,6 +43,8 @@ public final class RunHubView {
     public static final String NEXT = "hub-next";
     public static final String PLAY = "hub-play";
     public static final String WAITING = "hub-waiting";
+    /// The note that the Character met next is still building its deck (ADR 0187).
+    public static final String BUILDING = "hub-building";
     public static final String OUT = "hub-out";
     public static final String RESULT = "hub-result";
     public static final String SAVE_EXIT = "hub-save-exit";
@@ -107,14 +109,15 @@ public final class RunHubView {
     /// holds (`notes`), and the Characters' Series played so far to watch (`watched`, the latest last).
     public static List<Widget> of(Run run, Cup cup, Optional<Fixture> mine, Optional<Notes> notes,
                                   Map<Fixture, PlayedSeries> watched, Texts texts, AvatarSet avatars, Actions actions) {
-        return of(run, cup, mine, notes, watched, texts, avatars, List.of(), String::valueOf, actions);
+        return of(run, cup, mine, notes, watched, texts, avatars, List.of(), false, String::valueOf, actions);
     }
 
     /// Like the hub above, a Modern Run's with the Pot, the player's Lineup and its decks `flagged` (ADR 0186),
-    /// the cards named by `names`; the Series cannot begin while a deck is flagged.
+    /// the cards named by `names`; the Series cannot begin while a deck is flagged, nor while the Character met
+    /// next is still `building` its decks (ADR 0187).
     public static List<Widget> of(Run run, Cup cup, Optional<Fixture> mine, Optional<Notes> notes,
                                   Map<Fixture, PlayedSeries> watched, Texts texts, AvatarSet avatars,
-                                  List<String> flagged, IntFunction<String> names, Actions actions) {
+                                  List<String> flagged, boolean building, IntFunction<String> names, Actions actions) {
         var code = texts.language().code();
         var lines = new ArrayList<Widget>();
         lines.add(new Text(texts.get(Msg.HUB_TITLE, TournamentTexts.name(cup.rules(), texts), run.finished().size() + 1),
@@ -135,7 +138,11 @@ public final class RunHubView {
             next.add(new Text(texts.get(Msg.HUB_NEXT, opponent.name().in(code), opponent.tier().number(), decks),
                     Attributes.NONE.id(NEXT).classes("home-deck-name")));
             notes.ifPresent(found -> next.addAll(dossier(opponent.name().in(code), found, texts)));
-            next.add(new Button(texts.get(Msg.HUB_PLAY), actions.play()).disabled(!flagged.isEmpty())
+            if (building) {
+                next.add(new Text(texts.get(Msg.HUB_BUILDING, opponent.name().in(code)),
+                        Attributes.NONE.id(BUILDING).classes("home-note")));
+            }
+            next.add(new Button(texts.get(Msg.HUB_PLAY), actions.play()).disabled(!flagged.isEmpty() || building)
                     .withAttributes(Attributes.NONE.id(PLAY).classes("primary")));
             var avatar = avatars.of(opponent);
             lines.add(avatar.isEmpty() ? new Column(next, Attributes.NONE.classes(NEXT_CLASS))

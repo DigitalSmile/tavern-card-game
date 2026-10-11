@@ -474,6 +474,7 @@ public enum Msg {
     WATCH_PLAY,
     WATCH_BACK,
     HUB_WAITING,
+    HUB_BUILDING,
     HUB_OUT,
     HUB_RESULT,
     HUB_SAVE_EXIT,

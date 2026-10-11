@@ -122,9 +122,10 @@ class TournamentFlowTest {
         session.frame();
     }
 
-    /// Lets the other Series play on while the hub looks again, until the hub offers `either` or `or`.
+    /// Lets the other Series play on while the hub looks again, until the hub offers `either` or `or`, and the
+    /// Character met next has built its deck (ADR 0187).
     private void awaitHub(String either, String or) {
-        for (int i = 0; i < 600 && !present(either) && !present(or); i++) {
+        for (int i = 0; i < 600 && (!present(either) && !present(or) || present(RunHubView.BUILDING)); i++) {
             session.advance(Duration.ofMillis(500));
             session.frame();
         }

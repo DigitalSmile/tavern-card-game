@@ -6,6 +6,7 @@ import io.github.digitalsmile.gwent.profile.record.Mode;
 import io.github.digitalsmile.gwent.profile.store.Loaded.Found;
 import io.github.digitalsmile.gwent.profile.store.ProfileStore;
 import io.github.digitalsmile.gwent.roster.calibration.Calibration;
+import io.github.digitalsmile.gwent.roster.build.search.SearchSettings;
 import io.github.digitalsmile.gwent.roster.character.Roster;
 import io.github.digitalsmile.gwent.rules.deck.OffFaction;
 import io.github.digitalsmile.gwent.tournament.collection.ModernFixtures;
@@ -30,6 +31,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -64,8 +66,12 @@ class RunSessionTest {
     }
 
     private RunSession session(Run run, ExecutorService executor) {
+        return session(run, executor, SearchSettings.OFF);
+    }
+
+    private RunSession session(Run run, ExecutorService executor, SearchSettings search) {
         var services = new RunServices(RunFixtures.ENGINE, Roster.standard(), RunFixtures.decks(),
-                Calibration.standard(), RunFixtures.EFFORT, profiles, store(), RunFixtures.COLLECTIBLE);
+                Calibration.standard(), RunFixtures.EFFORT, profiles, store(), RunFixtures.COLLECTIBLE, search);
         return new RunSession(run, services, executor);
     }
 
@@ -195,6 +201,31 @@ class RunSessionTest {
                 assertTrue(played.replays().stream().allMatch(replay -> replay.setup(RunFixtures.ENGINE.catalog())
                         != null), "the Characters' Series replay");
             }
+            session.stop();
+        }
+    }
+
+    @Test
+    void aModernCupsCharactersSearchTheirDecksAndTheHubWaitsForTheNextOpponents() throws Exception {
+        profiles.save(Profile.empty());
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            // given: a Modern Cup whose T3 searches its swaps
+            var deck = ModernFixtures.starting("nr-siege", OffFaction.FREE);
+            var session = session(Run.modern(6, ModernFixtures.start(deck)), executor, new SearchSettings(2, 0, 20, 2, 0));
+            session.enter(MODERN, OffFaction.FREE, Lineup.of(deck));
+            // when: the hub waits until the player's opponent has built its deck
+            long deadline = System.nanoTime() + Duration.ofMinutes(3).toNanos();
+            while (!session.opponentReady()) {
+                assertTrue(System.nanoTime() < deadline, "the opponent's deck is built in time");
+                Thread.sleep(20);
+            }
+            // then: the Series begins at once, and the Cup plays to its end
+            session.series();
+            assertTrue(session.opponentReady(), "a Series begun waits for nothing");
+            playSeries(session, -1);
+            session.awaitOthers();
+            assertTrue(session.cupOver());
+            assertEquals(4, session.finishCup().standings().size());
             session.stop();
         }
     }

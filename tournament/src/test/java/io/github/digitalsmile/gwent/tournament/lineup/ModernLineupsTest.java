@@ -1,12 +1,21 @@
 package io.github.digitalsmile.gwent.tournament.lineup;
 
+import io.github.digitalsmile.gwent.cards.script.ScriptRegistry;
 import io.github.digitalsmile.gwent.roster.build.CardStock;
 import io.github.digitalsmile.gwent.roster.build.DeckBuilding;
+import io.github.digitalsmile.gwent.roster.build.search.DeckSearch;
+import io.github.digitalsmile.gwent.roster.build.search.SearchSettings;
 import io.github.digitalsmile.gwent.roster.character.CharacterProfile;
 import io.github.digitalsmile.gwent.roster.character.Roster;
+import io.github.digitalsmile.gwent.roster.character.StrengthTier;
+import io.github.digitalsmile.gwent.roster.deck.DeckPool;
+import io.github.digitalsmile.gwent.roster.dossier.Dossier;
+import io.github.digitalsmile.gwent.roster.dossier.MemoryKey;
 import io.github.digitalsmile.gwent.rules.deck.DeckRules;
 import io.github.digitalsmile.gwent.rules.deck.DeckValidator;
 import io.github.digitalsmile.gwent.rules.deck.OffFaction;
+import io.github.digitalsmile.gwent.rules.engine.Engine;
+import io.github.digitalsmile.gwent.rules.replay.DeckList;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
 import io.github.digitalsmile.gwent.tournament.collection.CardCollection;
 import io.github.digitalsmile.gwent.tournament.collection.Holding;
@@ -17,13 +26,16 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/// The Characters' Lineups in a Modern Run's Cup (game-flow 7.3, ADR 0183).
+/// The Characters' Lineups in a Modern Run's Cup (game-flow 7.3, ADR 0183), built by the Deck builder in full
+/// (ADR 0187).
 class ModernLineupsTest {
 
     private static final DeckValidator VALIDATOR = new DeckValidator(RuleSet.STANDARD);
@@ -87,5 +99,48 @@ class ModernLineupsTest {
         var rich = new ModernLineups(CharacterLineups.standard(), ModernFixtures.DECKS, holdings, OffFaction.FREE)
                 .of(builder, 1);
         assertNotEquals(builder.deck().list(), rich.decks().getFirst().list(), "at its allowance it rebuilds");
+    }
+
+    @Test
+    void withASearchTheDecksAreTheDeckBuildersAndAT4BuildsAgainstThePlayersKnownDeck() {
+        // given: a T3, and a T4 that remembers the player's deck, in a Cup whose Characters search
+        var t3 = Roster.standard().all().stream().filter(found -> found.tier() == StrengthTier.T3).findFirst()
+                .orElseThrow();
+        var t4 = Roster.standard().all().stream().filter(found -> found.tier() == StrengthTier.T4
+                && found.memory().contains(MemoryKey.DECKLIST)).findFirst().orElseThrow();
+        var holdings = ModernFixtures.start(ModernFixtures.starting("nr-siege", OffFaction.FREE))
+                .entered(List.of(t3, t4), ModernLineupsTest::collection);
+        var known = DeckList.of(ModernFixtures.starting("nr-siege", OffFaction.FREE).deck(ModernFixtures.DATA.pool()));
+        var e = Dossier.EMPTY;
+        var dossier = new Dossier(1, Optional.of(known), e.passPoint(), e.bleedRate(), e.maxBurst(), e.rowPreference(),
+                e.engineList(), e.mulliganPattern(), e.decks());
+        var settings = new SearchSettings(2, 0, 20, 2, 3);
+        try (var search = new DeckSearch(new Engine(ScriptRegistry.standard(), ModernFixtures.DATA.pool()),
+                Roster.standard(), DeckPool.standard(), ModernFixtures.DECKS, settings, 5, DeckSearch.background())) {
+            var lineups = new ModernLineups(CharacterLineups.standard(), ModernFixtures.DECKS, holdings, OffFaction.FREE,
+                    Optional.of(search));
+            // when
+            var lineup = lineups.of(t3, 1);
+            // then: the T3's deck is what the Deck builder made of its cards, and it builds nothing new for the player
+            var deck = CharacterLineups.standard().of(t3, 1).decks().getFirst();
+            var holding = holdings.of(new Entrant.Seated(t3));
+            var request = new DeckSearch.Request(t3, deck, CardStock.of(deck.list()).plus(holding.collection().unbound()),
+                    new DeckRules(OffFaction.FREE, holding.allowance()));
+            assertEquals(DeckList.of(search.deck(request).orElseThrow()), lineup.decks().getFirst().list());
+            assertTrue(lineups.ready(t3, 1, dossier));
+            assertSame(lineup, lineups.against(t3, 1, dossier), "a T3 fits no tech slots");
+            // and the T4 builds against the player once its Dossier holds their deck
+            var plain = lineups.of(t4, 1);
+            assertFalse(lineups.ready(t4, 1, dossier), "the tech slots are another build");
+            var teched = lineups.against(t4, 1, dossier);
+            assertTrue(lineups.ready(t4, 1, dossier));
+            var t4Deck = CharacterLineups.standard().of(t4, 1).decks().getFirst();
+            var t4Holding = holdings.of(new Entrant.Seated(t4));
+            var against = new DeckSearch.Request(t4, t4Deck, CardStock.of(t4Deck.list())
+                    .plus(t4Holding.collection().unbound()), new DeckRules(OffFaction.FREE, t4Holding.allowance()),
+                    Optional.of(known));
+            assertEquals(DeckList.of(search.deck(against).orElseThrow()), teched.decks().getFirst().list());
+            assertSame(plain, lineups.against(t4, 1, Dossier.EMPTY), "no known deck, no tech slots");
+        }
     }
 }

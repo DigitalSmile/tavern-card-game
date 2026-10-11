@@ -3,6 +3,7 @@ package io.github.digitalsmile.gwent.tournament.stake;
 import io.github.digitalsmile.gwent.roster.build.CardStock;
 import io.github.digitalsmile.gwent.roster.build.CharacterDecks;
 import io.github.digitalsmile.gwent.roster.build.DeckBuilding;
+import io.github.digitalsmile.gwent.roster.build.search.DeckSearch;
 import io.github.digitalsmile.gwent.roster.character.CharacterProfile;
 import io.github.digitalsmile.gwent.rules.deck.OffFaction;
 import io.github.digitalsmile.gwent.tournament.bracket.Fixture;
@@ -10,7 +11,6 @@ import io.github.digitalsmile.gwent.tournament.bracket.SeriesOutcome;
 import io.github.digitalsmile.gwent.tournament.collection.Holdings;
 import io.github.digitalsmile.gwent.tournament.cup.Entrant;
 import io.github.digitalsmile.gwent.tournament.lineup.CharacterLineups;
-import io.github.digitalsmile.gwent.tournament.lineup.LineupSource;
 import io.github.digitalsmile.gwent.tournament.lineup.ModernLineups;
 import io.github.digitalsmile.gwent.tournament.series.Lineup;
 import io.github.digitalsmile.gwent.tournament.series.Side;
@@ -35,13 +35,21 @@ import java.util.Optional;
 /// @param decks      how Characters build and value cards
 /// @param offFaction the Cup's `off-faction` value
 /// @param stakes     the Cup's Stakes
-public record ModernSeries(CharacterLineups classic, CharacterDecks decks, OffFaction offFaction, StakeRules stakes) {
+/// @param search     the Deck builder's search pass and tech slots, when the Characters search (ADR 0187)
+public record ModernSeries(CharacterLineups classic, CharacterDecks decks, OffFaction offFaction, StakeRules stakes,
+                           Optional<DeckSearch> search) {
 
     public ModernSeries {
         Objects.requireNonNull(classic, "classic");
         Objects.requireNonNull(decks, "decks");
         Objects.requireNonNull(offFaction, "offFaction");
         Objects.requireNonNull(stakes, "stakes");
+        Objects.requireNonNull(search, "search");
+    }
+
+    /// The Series of a Cup whose Characters build by the greedy pass alone.
+    public ModernSeries(CharacterLineups classic, CharacterDecks decks, OffFaction offFaction, StakeRules stakes) {
+        this(classic, decks, offFaction, stakes, Optional.empty());
     }
 
     /// A Series between two Characters, ready to play: both Lineups and what it is played for.
@@ -73,8 +81,8 @@ public record ModernSeries(CharacterLineups classic, CharacterDecks decks, OffFa
     }
 
     /// The Characters' Lineups out of `holdings`.
-    public LineupSource lineups(Holdings holdings) {
-        return new ModernLineups(classic, decks, holdings, offFaction);
+    public ModernLineups lineups(Holdings holdings) {
+        return new ModernLineups(classic, decks, holdings, offFaction, search);
     }
 
     /// The Series between `a` and `b`, Lineups of `size`, as `holdings` stand.

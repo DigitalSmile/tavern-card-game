@@ -5,6 +5,8 @@ import io.github.digitalsmile.gwent.roster.build.CardRatings;
 import io.github.digitalsmile.gwent.roster.build.CharacterDecks;
 import io.github.digitalsmile.gwent.roster.build.ModernDecks;
 import io.github.digitalsmile.gwent.roster.build.StarterPool;
+import io.github.digitalsmile.gwent.roster.build.search.DeckSearch;
+import io.github.digitalsmile.gwent.roster.build.search.SearchSettings;
 import io.github.digitalsmile.gwent.roster.calibration.Calibration;
 import io.github.digitalsmile.gwent.roster.character.CharacterProfile;
 import io.github.digitalsmile.gwent.roster.character.Roster;
@@ -33,6 +35,7 @@ import io.github.digitalsmile.gwent.tournament.stake.StakeRules;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 /// What a [RunSession] works with (ADR 0168).
 ///
@@ -44,8 +47,9 @@ import java.util.Objects;
 /// @param profiles    the player's profile, whose Record each Match moves
 /// @param runs        where the Run is kept
 /// @param collectible the cards that may be in a deck: the Characters' Unbound pools come from them (ADR 0183)
+/// @param search      how hard the Characters' Deck builder tests its swaps in a Modern Run (ADR 0187)
 public record RunServices(Engine engine, Roster roster, DeckPool decks, Calibration calibration, double effort,
-                          ProfileStore profiles, RunStore runs, List<CardDef> collectible) {
+                          ProfileStore profiles, RunStore runs, List<CardDef> collectible, SearchSettings search) {
 
     public RunServices {
         Objects.requireNonNull(engine, "engine");
@@ -55,6 +59,7 @@ public record RunServices(Engine engine, Roster roster, DeckPool decks, Calibrat
         Objects.requireNonNull(profiles, "profiles");
         Objects.requireNonNull(runs, "runs");
         collectible = List.copyOf(collectible);
+        Objects.requireNonNull(search, "search");
     }
 
     /// How Characters build in a Modern Run, rated by the calibration's cards (ADR 0181).
@@ -82,9 +87,23 @@ public record RunServices(Engine engine, Roster roster, DeckPool decks, Calibrat
         return new StakeChoices(characterDecks());
     }
 
-    /// The Series of a Modern Cup under `offFaction` with `stakes` (ADR 0185).
+    /// The Series of a Modern Cup under `offFaction` with `stakes` (ADR 0185), its Characters building by the
+    /// greedy pass alone.
     public ModernSeries modernSeries(OffFaction offFaction, StakeRules stakes) {
-        return new ModernSeries(lineups(), characterDecks(), offFaction, stakes);
+        return modernSeries(offFaction, stakes, Optional.empty());
+    }
+
+    /// The Series of a Modern Cup under `offFaction` with `stakes`, its Characters' decks built by `search`
+    /// (ADR 0187).
+    public ModernSeries modernSeries(OffFaction offFaction, StakeRules stakes, Optional<DeckSearch> search) {
+        return new ModernSeries(lineups(), characterDecks(), offFaction, stakes, search);
+    }
+
+    /// The Deck builder in full for a Modern Run seeded `seed`, its Matches on threads of its own (ADR 0187); none
+    /// when the settings search nothing.
+    public Optional<DeckSearch> deckSearch(long seed) {
+        return search.on() ? Optional.of(new DeckSearch(engine, roster, decks, characterDecks(), search, seed,
+                DeckSearch.background())) : Optional.empty();
     }
 
     /// The repair of the player's decks that lost cards (ADR 0185).
