@@ -49,6 +49,7 @@ import io.github.digitalsmile.gwent.app.tournament.FinishedRunsView;
 import io.github.digitalsmile.gwent.app.tournament.ModernSource;
 import io.github.digitalsmile.gwent.app.tournament.RunHubView;
 import io.github.digitalsmile.gwent.app.tournament.RunPlay;
+import io.github.digitalsmile.gwent.app.tournament.SeriesStakes;
 import io.github.digitalsmile.gwent.app.tournament.SeriesView;
 import io.github.digitalsmile.gwent.app.tournament.TournamentSetup;
 import io.github.digitalsmile.gwent.app.tournament.TournamentSetupView;
@@ -71,6 +72,9 @@ import io.github.digitalsmile.gwent.tournament.bracket.Fixture;
 import io.github.digitalsmile.gwent.tournament.run.FinishedCup;
 import io.github.digitalsmile.gwent.tournament.run.MatchPlan;
 import io.github.digitalsmile.gwent.tournament.run.Run;
+import io.github.digitalsmile.gwent.tournament.run.RunSession;
+import io.github.digitalsmile.gwent.tournament.stake.Band;
+import io.github.digitalsmile.gwent.tournament.stake.StakeChoices;
 
 import java.time.Instant;
 import java.time.ZoneId;
@@ -85,7 +89,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.OptionalInt;
 import java.util.OptionalLong;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -139,6 +142,8 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
     public static final String CLOSE = "home-close";
     public static final String RANDOM_GAME = "new-random-game";
     public static final String TOURNAMENT = "new-tournament";
+    /// Why the Run refused a deck the hub's builder kept (ADR 0186).
+    public static final String RUN_DECK_PROBLEM = "hub-deck-problem";
     public static final String MULTIPLAYER = "new-multiplayer";
     public static final String FREE_PLAY = "new-free-play";
     public static final String SAVES = "load-saves";
@@ -294,6 +299,17 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
         return new FlowState();
     }
 
+    /// A Modern deck the builder holds (ADR 0184, ADR 0186): a place of the Tournament's setup, or a deck of the
+    /// player's Lineup the hub edits.
+    sealed interface RunDeck {
+
+        record Place(int place) implements RunDeck {
+        }
+
+        record Hub(String id) implements RunDeck {
+        }
+    }
+
     static final class FlowState extends State<FlowScreen> {
 
         private FlowController flow;
@@ -306,8 +322,16 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
         /// The deck in the builder, and whether its last save was refused for the name.
         private Optional<DeckEditor> editor = Optional.empty();
         private boolean nameProblem;
-        /// The place of the Tournament's setup whose Modern deck the builder holds, if it holds one (ADR 0184).
-        private OptionalInt runDeckPlace = OptionalInt.empty();
+        /// The Modern deck the builder holds, if it holds one: a place of the Tournament's setup (ADR 0184) or a
+        /// deck of the Lineup the hub edits (ADR 0186).
+        private Optional<RunDeck> runDeck = Optional.empty();
+        /// Why the Run refused the deck the hub's builder kept last, until the next one it keeps.
+        private Optional<String> runDeckProblem = Optional.empty();
+        /// The Series page's Stake as the player chooses it (ADR 0186): the band and the option.
+        private Optional<Band> stakeBand = Optional.empty();
+        private int stakeOption;
+        /// How Stakes are chosen, made on first use.
+        private Optional<StakeChoices> stakeChoices = Optional.empty();
         /// The grid's portraits, the least recently shown dropped first, and those asked for.
         private final Map<Integer, Image> portraits = new LinkedHashMap<>(16, 0.75f, true) {
             @Override
@@ -695,7 +719,9 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
                     () -> setState(() -> enterCup(chosen)),
                     mode -> setState(() -> chosen.mode(mode)),
                     value -> setState(() -> chosen.offFaction(value)),
-                    place -> setState(() -> openRunDeck(chosen, place)));
+                    place -> setState(() -> openRunDeck(chosen, place)),
+                    stakes -> setState(() -> chosen.stakes(stakes)),
+                    step -> setState(() -> chosen.potStep(step)));
             var lines = new ArrayList<>(TournamentSetupView.of(chosen, cup, DeckPool.standard(), Roster.standard(),
                     Calibration.standard(), texts(), this::faction, this::name, actions));
             flow.runProblem().ifPresent(problem -> lines.add(new Text(problem, Attributes.NONE.classes("home-warning"))));
@@ -714,7 +740,8 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
                         : Run.classic(chosen.seed());
                 runPlay = Optional.of(new RunPlay(flow.session(run, executor), executor));
             }
-            runPlay.get().session().enter(chosen.rules(), chosen.offFaction(), chosen.lineup());
+            runPlay.get().session().enter(chosen.rules(), chosen.offFaction(), chosen.stakes(), chosen.lineup(),
+                    chosen.pot());
             setup = Optional.empty();
             page = new Flow.RunHub();
         }
@@ -724,7 +751,7 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
             var deck = chosen.places().get(place);
             editor = Optional.of(flow.runDeck(deck, chosen.source(), chosen.offFaction(),
                     deck.name(settings.language().code())));
-            runDeckPlace = OptionalInt.of(place);
+            runDeck = Optional.of(new RunDeck.Place(place));
             nameProblem = false;
             page = new Flow.Building();
         }
@@ -765,9 +792,41 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
                     fixture -> setState(() -> {
                         watchedSeries = Optional.of(fixture);
                         page = new Flow.RunWatch();
-                    }));
-            return RunHubView.of(run, cup, mine, session.notes(), session.watched(), texts(), widget().avatars(),
-                    actions);
+                    }),
+                    id -> setState(() -> openHubDeck(run, id)));
+            var lines = new ArrayList<>(RunHubView.of(run, cup, mine, session.notes(), session.watched(), texts(),
+                    widget().avatars(), session.flagged(), this::name, actions));
+            runDeckProblem.ifPresent(problem -> lines.add(1, new Text(problem,
+                    Attributes.NONE.id(RUN_DECK_PROBLEM).classes("home-warning"))));
+            return lines;
+        }
+
+        /// Opens the deck `id` of the player's Lineup in the deck builder on their Collection (ADR 0186); Save
+        /// repairs it.
+        private void openHubDeck(Run run, String id) {
+            var current = run.current().orElseThrow();
+            var deck = current.lineup().find(id).orElseThrow();
+            editor = Optional.of(flow.runDeck(deck, flow.modernSource(Optional.of(run)), current.offFaction(),
+                    deck.name(settings.language().code())));
+            runDeck = Optional.of(new RunDeck.Hub(id));
+            nameProblem = false;
+            page = new Flow.Building();
+        }
+
+        /// Puts the deck `list` the builder kept where it belongs: a place of the setup, or the Lineup's deck it
+        /// repairs; a deck the Run refuses says why on the hub.
+        private void keepRunDeck(RunDeck target, DeckList list) {
+            switch (target) {
+                case RunDeck.Place(int place) -> setup.orElseThrow().edited(place, list);
+                case RunDeck.Hub(var id) -> {
+                    try {
+                        runPlay.orElseThrow().session().repair(id, list);
+                        runDeckProblem = Optional.empty();
+                    } catch (IllegalArgumentException | IllegalStateException e) {
+                        runDeckProblem = Optional.of(e.getMessage());
+                    }
+                }
+            }
         }
 
         private void lookAgain() {
@@ -790,11 +849,44 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
             var live = session.playerFixture().filter(fixture::equals).isPresent();
             var series = live ? session.series() : session.lastSeries().filter(last -> last.fixture().equals(fixture))
                     .orElseThrow().series();
-            return SeriesView.of(series, fixture, DeckPool.standard(), Calibration.standard(), texts(),
+            var stakes = live ? seriesStakes(session) : SeriesStakes.NONE;
+            return SeriesView.of(series, fixture, DeckPool.standard(), Calibration.standard(), texts(), stakes, this::name,
                     new SeriesView.Actions(
                             deck -> setState(() -> session.ban(deck)),
                             deck -> setState(() -> startTournamentMatch(session.nextMatch(deck))),
-                            () -> go(new Flow.RunHub())));
+                            () -> go(new Flow.RunHub()),
+                            band -> setState(() -> {
+                                stakeBand = Optional.of(band);
+                                stakeOption = 0;
+                            }),
+                            option -> setState(() -> stakeOption = option),
+                            () -> setState(() -> stakes.chosen().ifPresent(stake -> {
+                                session.stake(stakes.band(), stake);
+                                stakeBand = Optional.empty();
+                                stakeOption = 0;
+                            })),
+                            () -> setState(() -> {
+                                session.declineStake();
+                                stakeBand = Optional.empty();
+                                stakeOption = 0;
+                            })));
+        }
+
+        /// The Stakes of the player's Series under way as the page shows them (ADR 0186).
+        private SeriesStakes seriesStakes(RunSession session) {
+            var offer = session.stakeOffer();
+            if (offer.isEmpty()) {
+                return new SeriesStakes(List.of(), Band.I, List.of(), 0, session.escrow());
+            }
+            var bands = offer.get().bands();
+            var band = stakeBand.filter(bands::contains).orElse(bands.getFirst());
+            var choices = stakeChoices.orElseGet(() -> {
+                var made = flow.services().stakeChoices();
+                stakeChoices = Optional.of(made);
+                return made;
+            });
+            return new SeriesStakes(bands, band, choices.options(band, offer.get().offered()), stakeOption,
+                    Optional.empty());
         }
 
         /// Starts the player's Match of `plan`; leaving it goes back to its Series.
@@ -840,7 +932,7 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
         /// The Cup just finished, then the next Cup or the Run's end.
         private List<Widget> cupResult() {
             var session = runPlay.orElseThrow().session();
-            return CupResultView.of(shownCup.orElseThrow(), session.run(), texts(), new CupResultView.Actions(
+            return CupResultView.of(shownCup.orElseThrow(), session.run(), texts(), this::name, new CupResultView.Actions(
                     () -> go(new Flow.Tournament()),
                     () -> setState(this::endRun)));
         }
@@ -945,8 +1037,8 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
                     step -> setState(() -> opened.cycleStratagem(step)),
                     typed -> setState(() -> opened.rename(typed)),
                     () -> setState(() -> {
-                        if (runDeckPlace.isPresent()) {
-                            setup.orElseThrow().edited(runDeckPlace.getAsInt(), DeckList.of(opened.draft().deck()));
+                        if (runDeck.isPresent()) {
+                            keepRunDeck(runDeck.get(), DeckList.of(opened.draft().deck()));
                             closeBuilder();
                         } else if (flow.keep(opened)) {
                             closeBuilder();
@@ -959,8 +1051,12 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
         }
 
         private void closeBuilder() {
-            page = runDeckPlace.isPresent() ? new Flow.Tournament() : new Flow.FreePlay();
-            runDeckPlace = OptionalInt.empty();
+            page = switch (runDeck.orElse(null)) {
+                case RunDeck.Place _ -> new Flow.Tournament();
+                case RunDeck.Hub _ -> new Flow.RunHub();
+                case null -> new Flow.FreePlay();
+            };
+            runDeck = Optional.empty();
             editor = Optional.empty();
             nameProblem = false;
         }

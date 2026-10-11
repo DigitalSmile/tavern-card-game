@@ -2,6 +2,7 @@ package io.github.digitalsmile.gwent.app.tournament;
 
 import io.github.digitalsmile.gwent.roster.build.CardStock;
 import io.github.digitalsmile.gwent.roster.build.ModernDecks;
+import io.github.digitalsmile.gwent.roster.build.StarterPool;
 import io.github.digitalsmile.gwent.roster.deck.PredefinedDeck;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.deck.Deck;
@@ -12,6 +13,9 @@ import io.github.digitalsmile.gwent.tournament.collection.CardCollection;
 import io.github.digitalsmile.gwent.tournament.collection.DeckCheck;
 import io.github.digitalsmile.gwent.tournament.collection.DeckProblem;
 import io.github.digitalsmile.gwent.tournament.collection.Holding;
+import io.github.digitalsmile.gwent.tournament.stake.Band;
+import io.github.digitalsmile.gwent.tournament.stake.Stake;
+import io.github.digitalsmile.gwent.tournament.stake.StakeChoices;
 
 import java.util.List;
 import java.util.Objects;
@@ -21,18 +25,36 @@ import java.util.stream.Stream;
 /// Where the player's Modern decks come from on the Tournament's setup (game-flow 7.3, ADR 0184): the Starter
 /// pool under the starting allowance for a Run's first Cup, the player's Collection under their allowance for
 /// a later one. It suggests a deck around a Predefined deck's leader ability, as the Deck builder would build
-/// it, and checks a deck against the cards and the allowance.
+/// it, and checks a deck against the cards and the allowance. It says which Unbound cards the player may pay
+/// into a Pot (ADR 0186): those of the Collection the places' decks make for a new Run, the Collection's later.
 ///
 /// @param decks     the Deck builder
 /// @param stock     the cards the decks may hold
 /// @param allowance the player's Provision allowance
 /// @param check     the deck check
-public record ModernSource(ModernDecks decks, CardStock stock, int allowance, DeckCheck check) {
+/// @param starter   the Starter pool, for a new Run whose Collection its decks make
+/// @param unbound   the Collection's Unbound cards, for a later Cup
+public record ModernSource(ModernDecks decks, CardStock stock, int allowance, DeckCheck check,
+                           Optional<StarterPool> starter, CardStock unbound) {
 
     public ModernSource {
         Objects.requireNonNull(decks, "decks");
         Objects.requireNonNull(stock, "stock");
         Objects.requireNonNull(check, "check");
+        Objects.requireNonNull(starter, "starter");
+        Objects.requireNonNull(unbound, "unbound");
+    }
+
+    /// The Unbound cards the player holds when entering with `decks`: a new Run's Collection is its decks.
+    public CardStock unbound(List<PredefinedDeck> decks) {
+        var catalog = this.decks.decks().catalog();
+        return starter.map(pool -> CardCollection.person(decks.stream().map(deck -> deck.deck(catalog)).toList(), pool)
+                .unbound()).orElse(unbound);
+    }
+
+    /// The payments the player may choose among for a Pot of `band` when entering with `decks`.
+    public List<Stake> potOptions(List<PredefinedDeck> decks, Band band) {
+        return new StakeChoices(this.decks.decks()).options(band, unbound(decks));
     }
 
     /// The deck rules under `offFaction`.

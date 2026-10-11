@@ -10,8 +10,11 @@ import io.github.digitalsmile.gwent.tournament.cup.CupRules;
 import io.github.digitalsmile.gwent.tournament.cup.Entrant;
 import io.github.digitalsmile.gwent.tournament.cup.FieldRule;
 import io.github.digitalsmile.gwent.tournament.series.SeriesFormat;
+import io.github.digitalsmile.gwent.tournament.stake.Stake;
 
 import java.util.Optional;
+import java.util.function.IntFunction;
+import java.util.stream.Collectors;
 
 /// How the Tournament's pages name things (ADR 0169): entrants, Cups and their rules.
 public final class TournamentTexts {
@@ -82,5 +85,10 @@ public final class TournamentTexts {
             text.append(texts.get(Msg.CUP_RULES_BANS, format.bans()));
         }
         return text.toString();
+    }
+
+    /// `stake`'s cards by name, two of a trade-up joined (ADR 0186).
+    public static String stake(Stake stake, IntFunction<String> names) {
+        return stake.cards().stream().map(names::apply).collect(Collectors.joining(" + "));
     }
 }

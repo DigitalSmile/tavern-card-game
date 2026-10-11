@@ -4,6 +4,7 @@ import io.github.digitalsmile.gwent.cards.data.CardData;
 import io.github.digitalsmile.gwent.cards.pool.PoolEntry;
 import io.github.digitalsmile.gwent.profile.record.Mode;
 import io.github.digitalsmile.gwent.roster.build.CardRatings;
+import io.github.digitalsmile.gwent.roster.build.CardStock;
 import io.github.digitalsmile.gwent.roster.build.CharacterDecks;
 import io.github.digitalsmile.gwent.roster.build.ModernDecks;
 import io.github.digitalsmile.gwent.roster.build.StarterPool;
@@ -16,6 +17,9 @@ import io.github.digitalsmile.gwent.rules.replay.DeckList;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
 import io.github.digitalsmile.gwent.tournament.collection.DeckCheck;
 import io.github.digitalsmile.gwent.tournament.collection.DeckProblem;
+import io.github.digitalsmile.gwent.tournament.stake.Band;
+import io.github.digitalsmile.gwent.tournament.stake.Payout;
+import io.github.digitalsmile.gwent.tournament.stake.StakeRules;
 import io.github.digitalsmile.gwent.tournament.cup.CupPreset;
 import io.github.digitalsmile.gwent.tournament.cup.CustomCup;
 import io.github.digitalsmile.gwent.tournament.cup.CustomCup.Opponents;
@@ -73,8 +77,9 @@ class TournamentSetupTest {
         var data = CardData.standard();
         var modern = new ModernDecks(new CharacterDecks(data.pool(), RuleSet.STANDARD, CardRatings.standard()),
                 data.pool().collectible().map(PoolEntry::def).toList());
-        return new ModernSource(modern, StarterPool.of(DeckPool.standard(), data.pool()).stock(RuleSet.STANDARD), 130,
-                new DeckCheck(RuleSet.STANDARD));
+        var starter = StarterPool.of(DeckPool.standard(), data.pool());
+        return new ModernSource(modern, starter.stock(RuleSet.STANDARD), 130, new DeckCheck(RuleSet.STANDARD),
+                Optional.of(starter), CardStock.EMPTY);
     }
 
     @Test
@@ -136,5 +141,35 @@ class TournamentSetupTest {
         var modern = new TournamentSetup(DeckPool.standard(), 5, Optional.of(Mode.MODERN), Optional.of(starterSource()));
         assertEquals(Mode.MODERN, modern.mode());
         assertEquals(List.of(), modern.problems(0));
+    }
+
+    @Test
+    void aModernCupsStakesFollowThePresetAndThePlayerChoosesTheirPotCard() {
+        var setup = new TournamentSetup(DeckPool.standard(), 5, Optional.empty(), Optional.of(starterSource()));
+        assertEquals(StakeRules.OFF, setup.stakes(), "none in Classic");
+        assertTrue(setup.pot().isEmpty());
+        setup.mode(Mode.MODERN);
+        assertEquals(new StakeRules(true, Band.I, Payout.SPLIT), setup.stakes(), "the Tavern Cup's");
+        setup.choose(CupPreset.HIGH_STAKES);
+        assertEquals(Band.II, setup.stakes().pot(), "High Stakes' band");
+        setup.choose(CupPreset.TAVERN_CUP);
+        // the Pot: a card of band I out of the Collection the place's deck makes, the cheapest first
+        var options = setup.potOptions();
+        assertFalse(options.isEmpty());
+        assertEquals(Optional.of(options.getFirst()), setup.pot());
+        var unbound = setup.source().unbound(setup.places());
+        for (var option : options) {
+            option.cards().forEach(card -> assertTrue(unbound.of(card) > 0, "an Unbound card of the deck"));
+        }
+        if (options.size() > 1) {
+            setup.potStep(1);
+            assertEquals(Optional.of(options.get(1)), setup.pot());
+            setup.potStep(-2);
+            assertEquals(Optional.of(options.getLast()), setup.pot(), "going round");
+        }
+        setup.stakes(setup.stakes().withOn(false));
+        assertTrue(setup.pot().isEmpty(), "no Pot without Stakes");
+        setup.stakes(setup.stakes().withOn(true).withPot(Band.IV).withPayout(Payout.WINNER_TAKES_ALL));
+        assertEquals(new StakeRules(true, Band.IV, Payout.WINNER_TAKES_ALL), setup.stakes());
     }
 }

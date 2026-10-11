@@ -8,6 +8,8 @@ import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.deck.OffFaction;
 import io.github.digitalsmile.gwent.rules.replay.DeckList;
 import io.github.digitalsmile.gwent.tournament.collection.DeckProblem;
+import io.github.digitalsmile.gwent.tournament.stake.Stake;
+import io.github.digitalsmile.gwent.tournament.stake.StakeRules;
 import io.github.digitalsmile.gwent.tournament.cup.CupPreset;
 import io.github.digitalsmile.gwent.tournament.cup.CupRules;
 import io.github.digitalsmile.gwent.tournament.cup.CustomCup;
@@ -29,6 +31,10 @@ import java.util.function.UnaryOperator;
 /// `off-faction` value. A place's faction and deck then choose the leader ability the deck is built around:
 /// the place holds the deck the [ModernSource] suggests around it, which the player may edit in the deck
 /// builder. Changing a place, the Mode or the `off-faction` value suggests its decks anew.
+///
+/// A Modern Cup has its Stakes (ADR 0186): on or off, the Pot's band (the preset's, until the player picks
+/// another) and the payout; and the player chooses the card they pay into the Pot among their Unbound cards of
+/// its band.
 public final class TournamentSetup {
 
     private final DeckPool decks;
@@ -37,6 +43,8 @@ public final class TournamentSetup {
     private final ModernSource source;
     private Mode mode;
     private OffFaction offFaction = OffFaction.FREE;
+    private StakeRules stakes = StakeRules.standard(CupPreset.TAVERN_CUP.rules());
+    private int potChoice;
     private Optional<CupPreset> preset = Optional.of(CupPreset.TAVERN_CUP);
     private CustomCup custom = CustomCup.DEFAULT;
     private final List<PredefinedDeck> lineup = new ArrayList<>();
@@ -98,6 +106,33 @@ public final class TournamentSetup {
         for (int place = 0; place < lineup.size(); place++) {
             lineup.set(place, suggested(lineup.get(place)));
         }
+    }
+
+    /// The Modern Cup's Stakes; off in Classic.
+    public StakeRules stakes() {
+        return mode == Mode.MODERN ? stakes : StakeRules.OFF;
+    }
+
+    /// Sets the Modern Cup's Stakes.
+    public void stakes(StakeRules value) {
+        stakes = Objects.requireNonNull(value, "value");
+    }
+
+    /// The payments the player may choose among for the Pot; none in Classic or with Stakes off.
+    public List<Stake> potOptions() {
+        var rules = stakes();
+        return rules.on() ? source().potOptions(lineup, rules.pot()) : List.of();
+    }
+
+    /// The payment chosen; empty when the player has none to make.
+    public Optional<Stake> pot() {
+        var options = potOptions();
+        return options.isEmpty() ? Optional.empty() : Optional.of(options.get(Math.floorMod(potChoice, options.size())));
+    }
+
+    /// Steps the payment chosen by `step`, going round.
+    public void potStep(int step) {
+        potChoice += step;
     }
 
     /// Where Modern decks come from.
@@ -188,6 +223,7 @@ public final class TournamentSetup {
     /// Chooses `value`, keeping as many of the chosen decks as its Lineup holds.
     public void choose(CupPreset value) {
         preset = Optional.of(value);
+        stakes = stakes.withPot(StakeRules.standard(value.rules()).pot());
         fill();
     }
 

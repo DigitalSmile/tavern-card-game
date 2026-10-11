@@ -30,6 +30,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
+import java.util.function.IntFunction;
 import java.util.stream.Collectors;
 
 /// The Run hub (game-flow 7.3, ADR 0169), shown between Series: the Cup's Bracket or league table, the
@@ -65,7 +66,23 @@ public final class RunHubView {
     /// @param result   shows the Cup's result
     /// @param saveExit leaves for the main menu, the Run kept
     /// @param watch    opens a Characters' Series to watch (ADR 0179)
-    public record Actions(Runnable play, Runnable result, Runnable saveExit, Consumer<Fixture> watch) {
+    /// @param edit     opens a deck of the player's Modern Lineup in the deck builder, by its id (ADR 0186)
+    public record Actions(Runnable play, Runnable result, Runnable saveExit, Consumer<Fixture> watch,
+                          Consumer<String> edit) {
+
+        /// A Classic hub's actions: no deck to edit.
+        public Actions(Runnable play, Runnable result, Runnable saveExit, Consumer<Fixture> watch) {
+            this(play, result, saveExit, watch, _ -> {
+            });
+        }
+    }
+
+    /// The Pot's line (ADR 0186).
+    public static final String POT = "hub-pot";
+
+    /// The id of the line of the Lineup's deck `id`; its Edit button adds `-edit`.
+    public static String deckId(String id) {
+        return "hub-deck-" + id;
     }
 
     /// The id of the line of the Characters' Series `fixture` to watch; its button adds `-play`.
@@ -83,13 +100,21 @@ public final class RunHubView {
         return "hub-row-" + place;
     }
 
-    /// The hub of `run` in `cup`, the player's Series `mine` when one is due, with what the Character's Dossier
-    /// holds (`notes`), and the Characters' Series played so far to watch (`watched`, the latest last).
     /// The id of a Modern Run's Collection line (ADR 0184).
     public static final String COLLECTION = "hub-collection";
 
+    /// The hub of `run` in `cup`, the player's Series `mine` when one is due, with what the Character's Dossier
+    /// holds (`notes`), and the Characters' Series played so far to watch (`watched`, the latest last).
     public static List<Widget> of(Run run, Cup cup, Optional<Fixture> mine, Optional<Notes> notes,
                                   Map<Fixture, PlayedSeries> watched, Texts texts, AvatarSet avatars, Actions actions) {
+        return of(run, cup, mine, notes, watched, texts, avatars, List.of(), String::valueOf, actions);
+    }
+
+    /// Like the hub above, a Modern Run's with the Pot, the player's Lineup and its decks `flagged` (ADR 0186),
+    /// the cards named by `names`; the Series cannot begin while a deck is flagged.
+    public static List<Widget> of(Run run, Cup cup, Optional<Fixture> mine, Optional<Notes> notes,
+                                  Map<Fixture, PlayedSeries> watched, Texts texts, AvatarSet avatars,
+                                  List<String> flagged, IntFunction<String> names, Actions actions) {
         var code = texts.language().code();
         var lines = new ArrayList<Widget>();
         lines.add(new Text(texts.get(Msg.HUB_TITLE, TournamentTexts.name(cup.rules(), texts), run.finished().size() + 1),
@@ -97,6 +122,7 @@ public final class RunHubView {
         lines.add(new Text(TournamentTexts.rules(cup.rules(), texts), Attributes.NONE.classes("home-note")));
         lines.add(new Text(texts.get(Msg.HUB_SCORE, run.score()), Attributes.NONE.id(SCORE).classes("home-label")));
         collection(run, texts).ifPresent(lines::add);
+        lines.addAll(modern(run, flagged, texts, names, actions));
         lines.addAll(bracket(cup, texts));
         if (!watched.isEmpty()) {
             lines.addAll(watchable(watched, texts, actions.watch()));
@@ -109,7 +135,7 @@ public final class RunHubView {
             next.add(new Text(texts.get(Msg.HUB_NEXT, opponent.name().in(code), opponent.tier().number(), decks),
                     Attributes.NONE.id(NEXT).classes("home-deck-name")));
             notes.ifPresent(found -> next.addAll(dossier(opponent.name().in(code), found, texts)));
-            next.add(new Button(texts.get(Msg.HUB_PLAY), actions.play())
+            next.add(new Button(texts.get(Msg.HUB_PLAY), actions.play()).disabled(!flagged.isEmpty())
                     .withAttributes(Attributes.NONE.id(PLAY).classes("primary")));
             var avatar = avatars.of(opponent);
             lines.add(avatar.isEmpty() ? new Column(next, Attributes.NONE.classes(NEXT_CLASS))
@@ -232,5 +258,33 @@ public final class RunHubView {
                     collection.unbound().size(), run.allowance(Entrant.PLAYER).orElseThrow()),
                     Attributes.NONE.id(COLLECTION).classes("home-note"));
         });
+    }
+
+    /// A Modern Cup's lines: the Pot, and the player's Lineup with Edit between Series, a deck that lost cards
+    /// marked; none in Classic.
+    static List<Widget> modern(Run run, List<String> flagged, Texts texts, IntFunction<String> names, Actions actions) {
+        var current = run.current();
+        if (run.holdings().isEmpty() || current.isEmpty()) {
+            return List.of();
+        }
+        var lines = new ArrayList<Widget>();
+        current.get().stakes().filter(stakes -> stakes.rules().on()).ifPresent(stakes -> {
+            var pot = stakes.pot();
+            var paid = Optional.ofNullable(pot.paid().get(Entrant.PLAYER.id()));
+            lines.add(new Text(paid.map(stake -> texts.get(Msg.HUB_POT, pot.cards().size(), TournamentTexts.stake(stake, names)))
+                    .orElse(texts.get(Msg.HUB_POT_NONE, pot.cards().size())), Attributes.NONE.id(POT).classes("home-note")));
+        });
+        boolean between = current.get().series().isEmpty();
+        var code = texts.language().code();
+        for (var deck : current.get().lineup().decks()) {
+            boolean lost = flagged.contains(deck.id());
+            lines.add(new Row(List.of(
+                    new Text(texts.get(lost ? Msg.HUB_DECK_FLAGGED : Msg.HUB_DECK, deck.name(code)),
+                            Attributes.NONE.id(deckId(deck.id())).classes(lost ? "home-warning" : "home-note")),
+                    new Button(texts.get(Msg.HUB_EDIT_DECK), () -> actions.edit().accept(deck.id())).disabled(!between)
+                            .withAttributes(Attributes.NONE.id(deckId(deck.id()) + "-edit").classes("outlined"))),
+                    Attributes.NONE.classes("home-row")));
+        }
+        return lines;
     }
 }

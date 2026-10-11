@@ -24,6 +24,8 @@ import io.github.digitalsmile.gwent.profile.store.Loaded.Missing;
 import io.github.digitalsmile.gwent.profile.store.Loaded.Unreadable;
 import io.github.digitalsmile.gwent.profile.store.ProfileStore;
 import io.github.digitalsmile.gwent.profile.store.ProfileStoreException;
+import io.github.digitalsmile.gwent.roster.build.CardStock;
+import io.github.digitalsmile.gwent.roster.build.StarterPool;
 import io.github.digitalsmile.gwent.roster.character.CharacterProfile;
 import io.github.digitalsmile.gwent.roster.calibration.Calibration;
 import io.github.digitalsmile.gwent.roster.character.Roster;
@@ -129,7 +131,9 @@ public final class FlowController {
         var stock = holdings.map(found -> found.player().collection().all())
                 .orElseGet(() -> services.starterPool().stock(rules));
         int allowance = holdings.map(found -> found.player().allowance()).orElseGet(() -> services.allowances().person());
-        return new ModernSource(services.modernDecks(), stock, allowance, services.deckCheck());
+        var starter = holdings.isPresent() ? Optional.<StarterPool>empty() : Optional.of(services.starterPool());
+        var unbound = holdings.map(found -> found.player().collection().unbound()).orElse(CardStock.EMPTY);
+        return new ModernSource(services.modernDecks(), stock, allowance, services.deckCheck(), starter, unbound);
     }
 
     /// The deck builder on a Modern Run's `deck`, called `name`: its cards from `source`, under `offFaction` at

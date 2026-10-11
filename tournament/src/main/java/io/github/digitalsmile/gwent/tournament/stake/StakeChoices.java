@@ -111,6 +111,14 @@ public record StakeChoices(CharacterDecks decks) {
                 .or(() -> two(offered, band, cheap));
     }
 
+    /// The Stakes a person may choose among for `band` out of `offered` (ADR 0186): each card of the band, the
+    /// cheapest first; when there is none, the two cheapest of the band below.
+    public List<Stake> options(Band band, CardStock offered) {
+        var cheap = Comparator.comparingInt(CardDef::provision).thenComparingInt(CardDef::id);
+        var single = cards(offered, band).stream().sorted(cheap).map(card -> Stake.of(card.id())).toList();
+        return single.isEmpty() ? two(offered, band, cheap).map(List::of).orElse(List.of()) : single;
+    }
+
     /// The band of the card `id`.
     public Optional<Band> bandOf(int id) {
         return decks.catalog().find(id).flatMap(card -> Band.of(card.provision()));

@@ -2,6 +2,7 @@ package io.github.digitalsmile.gwent.tournament.stake;
 
 import io.github.digitalsmile.gwent.roster.character.CharacterProfile;
 import io.github.digitalsmile.gwent.roster.character.Roster;
+import io.github.digitalsmile.gwent.roster.character.StrengthTier;
 import io.github.digitalsmile.gwent.rules.deck.OffFaction;
 import io.github.digitalsmile.gwent.tournament.bracket.Fixture;
 import io.github.digitalsmile.gwent.tournament.bracket.SeriesOutcome;
@@ -81,5 +82,19 @@ class ModernSeriesTest {
         var prepared = series(StakeRules.OFF).prepare(holdings, a, b, 1);
         assertEquals(new Escrow.Unstaked(Escrow.Why.STAKES_OFF), prepared.escrow());
         assertTrue(series(StakeRules.OFF).offer(holdings, prepared.a(), b, prepared.b()).isEmpty());
+    }
+
+    @Test
+    void aCharacterThatDoesNotBuildStakesOutOfAllItsUnboundCards() {
+        var t1 = Roster.standard().all().stream().filter(found -> found.tier() == StrengthTier.T1).findFirst().orElseThrow();
+        var t2 = character("irina-renarde");
+        var holdings = holdings(List.of(t1, t2));
+        var series = series(StakeRules.standard(CustomCup.DEFAULT.rules()));
+        var lineup = series.lineups(holdings).of(t1, 1);
+        assertEquals(holdings.of(t1.id()).collection().unbound(), series.offered(holdings, t1, lineup),
+                "its pool, its Signature card first to win");
+        var t2Lineup = series.lineups(holdings).of(t2, 1);
+        assertEquals(series.choices().offered(holdings.of(t2.id()).collection(), t2Lineup),
+                series.offered(holdings, t2, t2Lineup), "a Character that builds stakes from its Lineup");
     }
 }

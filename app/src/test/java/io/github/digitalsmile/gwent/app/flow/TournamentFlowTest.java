@@ -10,6 +10,8 @@ import io.github.digitalsmile.gwent.app.card.face.CardFaces;
 import io.github.digitalsmile.gwent.app.character.AvatarSet;
 import io.github.digitalsmile.gwent.app.deck.DeckBuilderView;
 import io.github.digitalsmile.gwent.app.i18n.CardNames;
+import io.github.digitalsmile.gwent.app.i18n.Language;
+import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.match.screen.LabelInks;
 import io.github.digitalsmile.gwent.app.settings.Settings;
 import io.github.digitalsmile.gwent.app.settings.SettingsStore;
@@ -20,6 +22,7 @@ import io.github.digitalsmile.gwent.app.tournament.CustomCupView;
 import io.github.digitalsmile.gwent.app.tournament.FinishedRunsView;
 import io.github.digitalsmile.gwent.app.tournament.RunHubView;
 import io.github.digitalsmile.gwent.app.tournament.SeriesView;
+import io.github.digitalsmile.gwent.app.tournament.TournamentTexts;
 import io.github.digitalsmile.gwent.app.tournament.TournamentSetupView;
 import io.github.digitalsmile.gwent.app.tournament.WatchSeriesView;
 import io.github.digitalsmile.gwent.cards.data.CardData;
@@ -47,6 +50,8 @@ import io.github.digitalsmile.gwent.tournament.cup.CupPreset;
 import io.github.digitalsmile.gwent.tournament.cup.CustomCup.Opponents;
 import io.github.digitalsmile.gwent.tournament.run.MatchPlan;
 import io.github.digitalsmile.gwent.tournament.run.store.RunStore;
+import io.github.digitalsmile.gwent.tournament.stake.Band;
+import io.github.digitalsmile.gwent.tournament.stake.Payout;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -349,6 +354,8 @@ class TournamentFlowTest {
         assertTrue(text(TournamentSetupView.MODERN_NOTE).startsWith("Modern: you build your decks from the Starter pool, "
                 + "the 94 cards of the starter decks, under a Provision allowance of 130."), text(TournamentSetupView.MODERN_NOTE));
         assertTrue(present(TournamentSetupView.offFactionId(OffFaction.LIMITED)));
+        click(TournamentSetupView.stakesId(false));
+        assertTrue(!present(TournamentSetupView.POT), "no Pot without Stakes");
         click(TournamentSetupView.factionId(0, Faction.NILFGAARD));
         click(TournamentSetupView.deckId(0, "ng-knights"));
         assertTrue(text(TournamentSetupView.builtId(0)).matches("25 cards · \\d+ of 1\\d\\d provisions"),
@@ -395,6 +402,7 @@ class TournamentFlowTest {
         assertTrue(!present(TournamentSetupView.modeId(Mode.CLASSIC)), "the Run's Mode is kept");
         assertEquals("Modern: your decks come from your Collection of 25 cards, under your Provision allowance of "
                 + allowance + ".", text(TournamentSetupView.MODERN_NOTE));
+        click(TournamentSetupView.stakesId(false));
         click(TournamentSetupView.factionId(0, Faction.NILFGAARD));
         click(TournamentSetupView.deckId(0, "ng-knights"));
         assertTrue(text(TournamentSetupView.builtId(0)).startsWith("25 cards"), text(TournamentSetupView.builtId(0)));
@@ -403,5 +411,82 @@ class TournamentFlowTest {
         click(RunHubView.SAVE_EXIT);
         click(FlowScreen.LOAD);
         assertTrue(text(FlowScreen.SAVED_RUN).startsWith("Modern Tournament: Tavern Cup, Cup 2"), text(FlowScreen.SAVED_RUN));
+    }
+
+    @Test
+    void aModernCupWithStakesIsStakedDeclinedAndPaidOutThroughThePages() {
+        profiles.save(Profile.empty());
+        open();
+        click(FlowScreen.NEW_GAME);
+        click(FlowScreen.TOURNAMENT);
+        click(TournamentSetupView.modeId(Mode.MODERN));
+        click(TournamentSetupView.factionId(0, Faction.NILFGAARD));
+        click(TournamentSetupView.deckId(0, "ng-knights"));
+        // the Stakes: on, the Tavern Cup's Pot of band I, the player's card for it
+        assertTrue(disabled(TournamentSetupView.stakesId(true)), "on by default");
+        assertTrue(disabled(TournamentSetupView.potBandId(Band.I)));
+        assertTrue(text(TournamentSetupView.POT).startsWith("You pay into the Pot: "), text(TournamentSetupView.POT));
+        if (present(TournamentSetupView.POT + "-next")) {
+            var first = text(TournamentSetupView.POT);
+            click(TournamentSetupView.POT + "-next");
+            assertTrue(!first.equals(text(TournamentSetupView.POT)), "another card");
+        }
+        click(TournamentSetupView.payoutId(Payout.WINNER_TAKES_ALL));
+        assertEquals(List.of(), session.overruns().stream().filter(overrun -> overrun.toString().contains("tournament"))
+                .toList());
+        click(TournamentSetupView.ENTER);
+        // the hub: the Pot, the deck with Edit
+        assertTrue(text(RunHubView.POT).startsWith("Pot: "), text(RunHubView.POT));
+        assertTrue(text(RunHubView.POT).contains("; you paid "), text(RunHubView.POT));
+        assertEquals("Deck: " + DeckPool.standard().find("ng-knights").orElseThrow().name("en"),
+                text(RunHubView.deckId("ng-knights")));
+        click(RunHubView.deckId("ng-knights") + "-edit");
+        assertTrue(present(DeckBuilderView.SAVE), "the deck builder on the Collection");
+        click(DeckBuilderView.SAVE);
+        assertTrue(present(RunHubView.PLAY), "back at the hub");
+        assertTrue(!present(FlowScreen.RUN_DECK_PROBLEM), "the deck kept");
+        // the Series: staked first, declined after
+        int series = 0;
+        int staked = 0;
+        boolean firstHadStake = false;
+        while (present(RunHubView.PLAY)) {
+            assertTrue(!disabled(RunHubView.PLAY), "no deck to repair");
+            click(RunHubView.PLAY);
+            if (present(SeriesView.STAKE)) {
+                assertTrue(present(SeriesView.optionId(0)));
+                assertTrue(!present(SeriesView.playId("ng-knights")), "the Stake first");
+                if (series == 0) {
+                    firstHadStake = true;
+                    click(SeriesView.optionId(0));
+                    click(SeriesView.STAKE);
+                    assertTrue(text(SeriesView.STAKES).startsWith("Stakes, band "), text(SeriesView.STAKES));
+                    staked++;
+                } else {
+                    click(SeriesView.DECLINE);
+                    assertEquals("You declined the Stake: the Series pays half Score.", text(SeriesView.STAKES));
+                }
+            } else if (present(SeriesView.STAKES)) {
+                assertEquals("No Stakes: you share no band, so the Series pays full Score.", text(SeriesView.STAKES));
+            }
+            click(SeriesView.playId("ng-knights"));
+            playMatch();
+            while (!present(SeriesView.OVER)) {
+                click(SeriesView.playId("ng-knights"));
+                playMatch();
+            }
+            click(SeriesView.BACK);
+            series++;
+            awaitHub(RunHubView.PLAY, RunHubView.RESULT);
+        }
+        assertEquals(firstHadStake ? 1 : 0, staked, "the first Series staked when it could be");
+        // the result: the Pot paid out, all of it to the winner
+        click(RunHubView.RESULT);
+        assertTrue(present(CupResultView.potId(0)), "the payout");
+        assertTrue(!present(CupResultView.potId(1)), "winner takes all");
+        var finished = runs.load().orElseThrow().finished().getLast();
+        var taker = finished.pot().getFirst().to();
+        assertTrue(finished.pot().stream().allMatch(transfer -> transfer.to().equals(taker)), "one taker");
+        assertTrue(text(CupResultView.potId(0)).startsWith(taker.equals("player") ? "You take from the Pot: "
+                : TournamentTexts.entrant(taker, Texts.of(Language.ENGLISH)) + " takes "), text(CupResultView.potId(0)));
     }
 }

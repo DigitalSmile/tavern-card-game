@@ -3,6 +3,7 @@ package io.github.digitalsmile.gwent.app.tournament;
 import dev.goldberry.widget.Widget;
 import dev.goldberry.widget.attr.Attributes;
 import dev.goldberry.widgets.controls.button.Button;
+import dev.goldberry.widgets.core.Column;
 import dev.goldberry.widgets.core.Row;
 import dev.goldberry.widgets.text.Text;
 import io.github.digitalsmile.gwent.app.deck.DeckTexts;
@@ -17,6 +18,9 @@ import io.github.digitalsmile.gwent.roster.deck.PredefinedDeck;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.deck.OffFaction;
 import io.github.digitalsmile.gwent.tournament.collection.DeckProblem;
+import io.github.digitalsmile.gwent.tournament.stake.Band;
+import io.github.digitalsmile.gwent.tournament.stake.Payout;
+import io.github.digitalsmile.gwent.tournament.stake.StakeRules;
 import io.github.digitalsmile.gwent.tournament.cup.CupPreset;
 import io.github.digitalsmile.gwent.tournament.cup.CustomCup;
 import io.github.digitalsmile.gwent.tournament.run.Run;
@@ -45,6 +49,10 @@ public final class TournamentSetupView {
     public static final String RULES = "tournament-rules";
     public static final String SEED = "tournament-seed";
     public static final String ENTER = "tournament-enter";
+    /// The setup's two sides (flow.css, ADR 0186): the Cup and its rules, and the Lineup.
+    static final String SETUP = "tournament-setup";
+    static final String CUP_SIDE = "tournament-cup-side";
+    static final String LINEUP_SIDE = "tournament-lineup-side";
     /// A Modern Run's note: where its decks come from (ADR 0184).
     public static final String MODERN_NOTE = "tournament-modern-note";
 
@@ -62,10 +70,31 @@ public final class TournamentSetupView {
     /// @param mode      chooses a new Run's Mode
     /// @param offFaction chooses a Modern Cup's `off-faction` value
     /// @param build     opens a place's Modern deck in the deck builder
+    /// @param stakes    sets a Modern Cup's Stakes (ADR 0186)
+    /// @param potStep   steps the card paid into the Pot
     public record Actions(Consumer<CupPreset> preset, Runnable customise, Consumer<UnaryOperator<CustomCup>> edit,
                           BiConsumer<Integer, Faction> faction, BiConsumer<Integer, PredefinedDeck> deck,
-                          Runnable enter, Consumer<Mode> mode, Consumer<OffFaction> offFaction, IntConsumer build) {
+                          Runnable enter, Consumer<Mode> mode, Consumer<OffFaction> offFaction, IntConsumer build,
+                          Consumer<StakeRules> stakes, IntConsumer potStep) {
     }
+
+    /// The id of the Stakes' on or off button.
+    public static String stakesId(boolean on) {
+        return "tournament-stakes-" + (on ? "on" : "off");
+    }
+
+    /// The id of the Pot band's button.
+    public static String potBandId(Band band) {
+        return "tournament-pot-" + band.name().toLowerCase(Locale.ROOT);
+    }
+
+    /// The id of the payout's button.
+    public static String payoutId(Payout payout) {
+        return "tournament-payout-" + payout.word();
+    }
+
+    /// The Pot's payment line.
+    public static final String POT = "tournament-pot";
 
     /// The id of the Mode's button.
     public static String modeId(Mode mode) {
@@ -132,9 +161,10 @@ public final class TournamentSetupView {
         if (cup > 1) {
             lines.add(new Text(texts.get(Msg.TOURNAMENT_NEXT_CUP, cup), Attributes.NONE.classes("home-label")));
         }
+        var side = new ArrayList<Widget>();
         boolean modern = setup.mode() == Mode.MODERN;
         if (!setup.modeFixed()) {
-            lines.add(new Row(List.of(
+            side.add(new Row(List.of(
                     new Text(texts.get(Msg.TOURNAMENT_MODE), Attributes.NONE.classes("home-label")),
                     choice(texts.get(Msg.RANDOM_CLASSIC), modeId(Mode.CLASSIC), !modern,
                             () -> actions.mode().accept(Mode.CLASSIC)),
@@ -142,30 +172,32 @@ public final class TournamentSetupView {
                             () -> actions.mode().accept(Mode.MODERN))),
                     Attributes.NONE.classes("home-row")));
         }
-        lines.add(new Text(texts.get(Msg.TOURNAMENT_CUP), Attributes.NONE.classes("home-label")));
+        side.add(new Text(texts.get(Msg.TOURNAMENT_CUP), Attributes.NONE.classes("home-label")));
         var presets = new ArrayList<Widget>();
         for (var preset : CupPreset.values()) {
             presets.add(choice(TournamentTexts.name(preset, texts), presetId(preset),
                     setup.preset().equals(Optional.of(preset)), () -> actions.preset().accept(preset)));
         }
         presets.add(choice(texts.get(Msg.CUP_CUSTOM), CUSTOM, setup.customised(), actions.customise()));
-        lines.add(new Row(presets, Attributes.NONE.classes("home-row")));
+        side.add(new Row(presets, Attributes.NONE.classes("home-row")));
         if (setup.customised()) {
-            lines.addAll(CustomCupView.of(setup.custom(), roster, texts, actions.edit()));
+            side.addAll(CustomCupView.of(setup.custom(), roster, texts, actions.edit()));
         }
         var custom = setup.custom();
         var rules = setup.preset().map(found -> TournamentTexts.rules(found.rules(), texts))
                 .orElseGet(() -> TournamentTexts.rules(custom.field(), custom.rule(), custom.bracket(), custom.format(),
                         texts));
-        lines.add(new Text(rules, Attributes.NONE.id(RULES).classes("home-note")));
+        side.add(new Text(rules, Attributes.NONE.id(RULES).classes("home-note")));
         if (modern) {
-            lines.add(offFaction(setup, texts, actions));
+            side.add(offFaction(setup, texts, actions));
+            side.addAll(stakes(setup, texts, actions));
             var source = setup.source();
-            lines.add(new Text(cup == 1 ? texts.get(Msg.TOURNAMENT_MODERN_START, source.stock().copies().size(),
+            side.add(new Text(cup == 1 ? texts.get(Msg.TOURNAMENT_MODERN_START, source.stock().copies().size(),
                     source.allowance()) : texts.get(Msg.TOURNAMENT_MODERN_NEXT, source.stock().size(),
                     source.allowance()), Attributes.NONE.id(MODERN_NOTE).classes("home-note")));
         }
-        lines.add(new Text(texts.get(Msg.TOURNAMENT_LINEUP), Attributes.NONE.classes("home-label")));
+        var lineup = new ArrayList<Widget>();
+        lineup.add(new Text(texts.get(Msg.TOURNAMENT_LINEUP), Attributes.NONE.classes("home-label")));
         for (int place = 0; place < setup.places().size(); place++) {
             int at = place;
             var chosen = setup.places().get(place);
@@ -175,19 +207,25 @@ public final class TournamentSetupView {
                 row.add(choice(factions.apply(faction), factionId(place, faction), chosen.faction() == faction,
                         () -> actions.faction().accept(at, faction)));
             }
-            lines.add(new Row(row, Attributes.NONE.classes("home-row")));
+            lineup.add(new Row(row, Attributes.NONE.classes("home-row")));
             var deckRow = new ArrayList<Widget>();
             for (var deck : setup.choices(chosen.faction())) {
                 var label = modern ? deck.name(texts.language().code()) : RandomGameView.deckLabel(deck, calibration, texts);
                 deckRow.add(choice(label, deckId(place, deck.id()), deck.id().equals(chosen.id()),
                         () -> actions.deck().accept(at, deck)));
             }
-            lines.add(new Row(deckRow, Attributes.NONE.classes("home-leaders")));
+            lineup.add(new Row(deckRow, Attributes.NONE.classes("home-leaders")));
             if (modern) {
-                lines.addAll(built(setup, place, texts, names, actions));
+                lineup.addAll(built(setup, place, texts, names, actions));
             }
         }
-        lines.add(new Text(texts.get(Msg.TOURNAMENT_SEED, setup.seed()), Attributes.NONE.id(SEED).classes("home-note")));
+        if (modern && setup.stakes().on()) {
+            side.add(pot(setup, texts, names, actions));
+        }
+        side.add(new Text(texts.get(Msg.TOURNAMENT_SEED, setup.seed()), Attributes.NONE.id(SEED).classes("home-note")));
+        // the Cup and its rules at the left, the Lineup at the right (ADR 0186): one column overran the window
+        lines.add(new Row(List.of(new Column(side, Attributes.NONE.classes(CUP_SIDE)),
+                new Column(lineup, Attributes.NONE.classes(LINEUP_SIDE))), Attributes.NONE.classes(SETUP)));
         lines.add(new Button(texts.get(Msg.TOURNAMENT_ENTER), actions.enter()).disabled(!setup.ready(roster))
                 .withAttributes(Attributes.NONE.id(ENTER).classes("primary", "home-wide")));
         return lines;
@@ -207,6 +245,54 @@ public final class TournamentSetupView {
                     () -> actions.offFaction().accept(value)));
         }
         return new Row(row, Attributes.NONE.classes("home-row"));
+    }
+
+    /// The Modern Cup's Stakes: on or off, and with them on the Pot's band and the payout.
+    private static List<Widget> stakes(TournamentSetup setup, Texts texts, Actions actions) {
+        var rules = setup.stakes();
+        var lines = new ArrayList<Widget>();
+        var row = new ArrayList<Widget>();
+        row.add(new Text(texts.get(Msg.TOURNAMENT_STAKES), Attributes.NONE.classes("home-label")));
+        row.add(choice(texts.get(Msg.STAKES_ON), stakesId(true), rules.on(), () -> actions.stakes().accept(rules.withOn(true))));
+        row.add(choice(texts.get(Msg.STAKES_OFF), stakesId(false), !rules.on(),
+                () -> actions.stakes().accept(rules.withOn(false))));
+        if (rules.on()) {
+            row.add(new Text(texts.get(Msg.TOURNAMENT_POT_BAND), Attributes.NONE.classes("home-label")));
+            for (var band : Band.values()) {
+                row.add(choice(band.name(), potBandId(band), rules.pot() == band,
+                        () -> actions.stakes().accept(rules.withPot(band))));
+            }
+        }
+        lines.add(new Row(row, Attributes.NONE.classes("home-row")));
+        if (rules.on()) {
+            var payout = new ArrayList<Widget>();
+            payout.add(new Text(texts.get(Msg.TOURNAMENT_PAYOUT), Attributes.NONE.classes("home-label")));
+            for (var value : Payout.values()) {
+                payout.add(choice(texts.get(value == Payout.SPLIT ? Msg.PAYOUT_SPLIT : Msg.PAYOUT_WINNER_TAKES_ALL),
+                        payoutId(value), rules.payout() == value, () -> actions.stakes().accept(rules.withPayout(value))));
+            }
+            lines.add(new Row(payout, Attributes.NONE.classes("home-row")));
+        }
+        return lines;
+    }
+
+    /// The card the player pays into the Pot, stepped through with ◀ ▶; or that they have none to pay.
+    private static Widget pot(TournamentSetup setup, Texts texts, IntFunction<String> names, Actions actions) {
+        var paid = setup.pot();
+        if (paid.isEmpty()) {
+            return new Text(texts.get(Msg.TOURNAMENT_POT_NONE, setup.stakes().pot().name()),
+                    Attributes.NONE.id(POT).classes("home-warning"));
+        }
+        var line = new Text(texts.get(Msg.TOURNAMENT_POT_PAY, TournamentTexts.stake(paid.get(), names)),
+                Attributes.NONE.id(POT).classes("home-note"));
+        if (setup.potOptions().size() < 2) {
+            return line;
+        }
+        return new Row(List.of(
+                new Button("◀", () -> actions.potStep().accept(-1)).withAttributes(Attributes.NONE.id(POT + "-previous")),
+                line,
+                new Button("▶", () -> actions.potStep().accept(1)).withAttributes(Attributes.NONE.id(POT + "-next"))),
+                Attributes.NONE.classes("home-row"));
     }
 
     /// Place `place`'s Modern deck: its cards and provisions, or why it cannot be entered, and Edit.

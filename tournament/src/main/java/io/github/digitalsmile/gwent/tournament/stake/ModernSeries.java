@@ -2,6 +2,7 @@ package io.github.digitalsmile.gwent.tournament.stake;
 
 import io.github.digitalsmile.gwent.roster.build.CardStock;
 import io.github.digitalsmile.gwent.roster.build.CharacterDecks;
+import io.github.digitalsmile.gwent.roster.build.DeckBuilding;
 import io.github.digitalsmile.gwent.roster.character.CharacterProfile;
 import io.github.digitalsmile.gwent.rules.deck.OffFaction;
 import io.github.digitalsmile.gwent.tournament.bracket.Fixture;
@@ -22,7 +23,10 @@ import java.util.Optional;
 /// A Series of a Modern Cup (game-flow 4.3 and 7.3, ADR 0185): the Lineups the Characters rebuild from what they
 /// hold when it begins ("a new deck takes effect only between Series"), its Stakes, and what its end moves.
 ///
-/// Characters never decline a Stake. A Series between two Characters is staked at the highest band both cover,
+/// Characters never decline a Stake. A Character whose Tier does not build (T1) never puts its Unbound cards in a
+/// deck, so it stakes out of all of them (ADR 0186): else its Signature card, "the first thing to win in that
+/// band", could never be won.
+/// A Series between two Characters is staked at the highest band both cover,
 /// each Character choosing by its staking order ([StakeChoices#character]). Its winner keeps its own Stake,
 /// takes the other and gains a Series of allowance. Series end with a winner (a drawn Match is played again),
 /// so no Stake is ever returned.
@@ -82,8 +86,8 @@ public record ModernSeries(CharacterLineups classic, CharacterDecks decks, OffFa
             return new Prepared(lineupA, lineupB, new Escrow.Unstaked(Escrow.Why.STAKES_OFF));
         }
         var choices = choices();
-        var offeredA = choices.offered(holdings.of(a.id()).collection(), lineupA);
-        var offeredB = choices.offered(holdings.of(b.id()).collection(), lineupB);
+        var offeredA = offered(holdings, a, lineupA);
+        var offeredB = offered(holdings, b, lineupB);
         var bands = choices.bands(offeredA, offeredB);
         if (bands.isEmpty()) {
             return new Prepared(lineupA, lineupB, new Escrow.Unstaked(Escrow.Why.NO_SHARED_BAND));
@@ -102,7 +106,7 @@ public record ModernSeries(CharacterLineups classic, CharacterDecks decks, OffFa
         }
         var choices = choices();
         var mine = choices.offered(holdings.player().collection(), lineup);
-        var bands = choices.bands(mine, choices.offered(holdings.of(opponent.id()).collection(), theirs));
+        var bands = choices.bands(mine, offered(holdings, opponent, theirs));
         return bands.isEmpty() ? Optional.empty() : Optional.of(new Offer(bands, mine));
     }
 
@@ -111,9 +115,16 @@ public record ModernSeries(CharacterLineups classic, CharacterDecks decks, OffFa
     /// @throws IllegalStateException when it covers no Stake of the band
     public Stake opponentStake(Holdings holdings, CharacterProfile opponent, Lineup theirs, Band band) {
         var choices = choices();
-        var offered = choices.offered(holdings.of(opponent.id()).collection(), theirs);
+        var offered = offered(holdings, opponent, theirs);
         return choices.character(opponent, band, offered, holdings.wonFrom(opponent.id(), Entrant.PLAYER.id()))
                 .orElseThrow(() -> new IllegalStateException(opponent.id() + " covers no Stake of band " + band));
+    }
+
+    /// What `character` may stake with `lineup`: its Unbound cards the Lineup holds, or all of them when its Tier
+    /// does not build.
+    public CardStock offered(Holdings holdings, CharacterProfile character, Lineup lineup) {
+        var collection = holdings.of(character.id()).collection();
+        return DeckBuilding.of(character.tier()).builds() ? choices().offered(collection, lineup) : collection.unbound();
     }
 
     /// `holdings` once `fixture` ended as `outcome`, played for `escrow`: the loser's Stake to the winner, and

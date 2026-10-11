@@ -170,6 +170,29 @@
   max-width: 900px;
 }
 
+/* The Tournament's setup (ADR 0186): the Cup and its rules at the left, the Lineup at the right; their rows wrap. */
+.tournament-setup {
+  gap: 28px;
+  align-items: flex-start;
+}
+
+.tournament-cup-side {
+  gap: 10px;
+  width: 500px;
+  flex-shrink: 0;
+}
+
+.tournament-lineup-side {
+  gap: 10px;
+  width: 600px;
+  flex-shrink: 0;
+}
+
+.tournament-cup-side .home-row,
+.tournament-lineup-side .home-row {
+  flex-wrap: wrap;
+}
+
 /* The deck builder (ADR 0077): the grid at the left, the deck at the right, on the whole window. */
 
 #home.home-building {
