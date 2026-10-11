@@ -28,7 +28,7 @@ public final class CardTip {
     public static final String ID = "builder-tip";
     public static final String NAME = "builder-tip-name";
     /// Its width, as `flow.css` gives it, and its gap from the card.
-    static final double WIDTH = 400;
+    static final double WIDTH = 460;
     static final double GAP = 12;
     /// How near the page's top or foot it may come.
     static final double MARGIN = 8;

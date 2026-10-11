@@ -333,7 +333,9 @@ public final class DeckBuilderView {
             pips.add(new Column(List.of(), Attributes.NONE.classes(copy < card.inDeck() ? "builder-pip-on" : "builder-pip")));
         }
         var pressable = new Pressable(names.apply(def.id()), () -> actions.add().accept(def), false,
-                List.of(face, name, new Row(pips, Attributes.NONE.id(id + "-pips").classes("builder-pips"))),
+                // the name and the copies on one line under the face (ADR 0195), so the larger faces keep their rows
+                List.of(face, new Row(List.of(name, new Row(pips, Attributes.NONE.id(id + "-pips").classes("builder-pips"))),
+                        Attributes.NONE.classes("builder-card-foot"))),
                 Attributes.NONE.id(id).classes(card.addable() ? "builder-card" : "builder-card-off")
                         .onPointerEnter(() -> actions.pointed().accept(def))
                         .onPointerExit(() -> actions.left().accept(def.id())));

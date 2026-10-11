@@ -273,7 +273,17 @@
 #builder-deck {
   width: 430px;
   flex-shrink: 0;
-  font-size: 17px;
+  font-size: 20px;
+}
+
+/* The builder's commands at its reading size (ADR 0195). */
+#builder button {
+  height: 44px;
+  font-size: 18px;
+}
+
+#builder button.arrow {
+  font-size: 15px;
 }
 
 #builder-grid > *,
@@ -288,7 +298,20 @@
 }
 
 .builder-search {
-  width: 250px;
+  width: 180px;
+  font-size: 16px;
+}
+
+/* The refusal and the notes at the builder's reading size (ADR 0195). */
+#builder-grid .builder-warning,
+#builder-grid .builder-note {
+  font-size: 17px;
+}
+
+/* The filters' words at the builder's reading size (ADR 0195). */
+#builder-grid segmented.choice-bar option {
+  padding: 0 6px;
+  font-size: 15px;
 }
 
 segmented.builder-types {
@@ -296,11 +319,11 @@ segmented.builder-types {
 }
 
 segmented.builder-colors {
-  width: 210px;
+  width: 250px;
 }
 
 segmented.builder-costs {
-  width: 270px;
+  width: 280px;
 }
 
 segmented.builder-powers {
@@ -313,7 +336,7 @@ segmented.builder-powers {
 }
 
 .builder-filter-caption {
-  font-size: 13px;
+  font-size: 14px;
   color: #BFAF8C;
 }
 
@@ -376,16 +399,25 @@ pressable.builder-card-off {
 }
 
 .builder-face {
-  width: 160px;
-  height: 230px;
+  width: 168px;
+  height: 241px;
+}
+
+/* The name and the copies' pips on one line under the face (ADR 0195). */
+.builder-card-foot {
+  width: 100%;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
 }
 
 .builder-card-name {
-  max-width: 174px;
+  flex-shrink: 1;
+  min-width: 0;
   white-space: nowrap;
   text-overflow: ellipsis;
   overflow: hidden;
-  font-size: 14px;
+  font-size: 16px;
   color: #F0E2B6;
 }
 
@@ -420,11 +452,12 @@ pressable.builder-card-off {
   min-width: 120px;
   text-align: center;
   color: #D8C078;
+  font-size: 18px;
 }
 
 /* The deck: the leader's banner between its arrows, the stratagem, the name. */
 #builder-deck text-input.builder-name {
-  font-size: 17px;
+  font-size: 20px;
 }
 
 .builder-leader-row {
@@ -441,14 +474,14 @@ stack.builder-leader-banner > .art-panel-art {
 }
 
 .builder-banner-caption {
-  font-size: 14px;
+  font-size: 16px;
   color: #D8C078;
 }
 
 .builder-banner-name {
   font-family: "Spectral SC";
   font-weight: 700;
-  font-size: 24px;
+  font-size: 27px;
   color: #FFF2C8;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -480,7 +513,7 @@ stack.builder-leader-banner > .art-panel-art {
   background: rgba(26, 18, 12, 0.8);
   text-align: center;
   white-space: nowrap;
-  font-size: 15px;
+  font-size: 17px;
   color: #F0E2B6;
 }
 
@@ -535,7 +568,7 @@ pressable.builder-entry-gold {
 
 stack.builder-strip,
 stack.builder-strip-gold {
-  height: 42px;
+  height: 46px;
   border-radius: 4px;
   border: 1px solid #5A4A30;
   box-shadow: none;
@@ -547,7 +580,7 @@ stack.builder-strip-gold {
 
 stack.builder-strip > .art-panel-art,
 stack.builder-strip-gold > .art-panel-art {
-  height: 42px;
+  height: 46px;
 }
 
 stack.builder-strip .art-panel-over,
@@ -568,19 +601,19 @@ pressable.builder-entry-gold:hover stack.builder-strip-gold {
 }
 
 .builder-entry-cost {
-  min-width: 28px;
+  min-width: 32px;
   padding: 1px 0;
   border-radius: 12px;
   border: 1px solid #B8924A;
   background: rgba(16, 11, 8, 0.9);
   text-align: center;
-  font-size: 15px;
+  font-size: 17px;
   font-weight: bold;
   color: #F7D761;
 }
 
 .builder-entry-name {
-  font-size: 17px;
+  font-size: 20px;
   flex-grow: 1;
   flex-shrink: 1;
   white-space: nowrap;
@@ -593,7 +626,7 @@ stack.builder-strip-gold .builder-entry-name {
 }
 
 .builder-entry-copies {
-  font-size: 17px;
+  font-size: 20px;
   font-weight: bold;
   color: #F7D761;
 }
@@ -675,91 +708,87 @@ stack.builder-strip-gold .builder-entry-name {
 /* The middle cards. */
 @media (max-height: 999px) {
   .builder-face {
-    width: 120px;
-    height: 172px;
+    width: 126px;
+    height: 181px;
   }
 
   pressable.builder-card,
   pressable.builder-card-off {
-    width: 140px;
-  }
-
-  .builder-card-name {
-    max-width: 138px;
+    width: 134px;
   }
 }
 
 @media (max-width: 1871px) {
   .builder-face {
-    width: 120px;
-    height: 172px;
+    width: 126px;
+    height: 181px;
   }
 
   pressable.builder-card,
   pressable.builder-card-off {
-    width: 140px;
-  }
-
-  .builder-card-name {
-    max-width: 138px;
+    width: 134px;
   }
 }
 
 /* The small cards, and a smaller banner and strips on a short window. */
 @media (max-height: 871px) {
   .builder-face {
-    width: 92px;
-    height: 132px;
+    width: 96px;
+    height: 138px;
   }
 
   pressable.builder-card,
   pressable.builder-card-off {
-    width: 106px;
-  }
-
-  .builder-card-name {
-    max-width: 104px;
+    width: 104px;
   }
 }
 
 @media (max-width: 1463px) {
   .builder-face {
-    width: 92px;
-    height: 132px;
+    width: 96px;
+    height: 138px;
   }
 
   pressable.builder-card,
   pressable.builder-card-off {
-    width: 106px;
-  }
-
-  .builder-card-name {
-    max-width: 104px;
+    width: 104px;
   }
 }
 
 @media (max-height: 799px) {
   .builder-card-name {
-    font-size: 12px;
+    font-size: 13px;
   }
 
   #builder-deck,
-  .builder-entry-name,
-  .builder-entry-copies,
   .tip,
   .tip .inspect-ability-text {
+    font-size: 16px;
+  }
+
+  #builder button {
+    height: 36px;
     font-size: 15px;
+  }
+
+  #builder-grid segmented.choice-bar option {
+    font-size: 13px;
+  }
+
+  .builder-entry-name,
+  .builder-entry-copies {
+    font-size: 16px;
   }
 
   .builder-stat,
   .builder-stat-wrong,
   .tip .inspect-line,
   .tip .inspect-term {
-    font-size: 13px;
+    font-size: 14px;
   }
 
   .tip-room {
-    width: 340px;
+    width: 360px;
   }
 
   stack.builder-leader-banner,
@@ -789,7 +818,7 @@ spot.builder-stage-spot,
   position: absolute;
   top: 0;
   bottom: 0;
-  width: 400px;
+  width: 460px;
 }
 
 .tip-right > .tip-room {
@@ -803,6 +832,7 @@ spot.builder-stage-spot,
 .tip {
   flex-shrink: 0;
   max-height: 100%;
+  font-size: 20px;
   padding: 14px 16px;
   gap: 6px;
   border-radius: 8px;
@@ -821,29 +851,29 @@ spot.builder-stage-spot,
 .tip-name {
   font-family: "Spectral SC";
   font-weight: 700;
-  font-size: 24px;
+  font-size: 28px;
   color: #F7D761;
 }
 
 .tip-kind,
 .tip-stats {
-  font-size: 15px;
+  font-size: 17px;
   color: #D8C078;
 }
 
 /* The ability and the keywords in the description: the deck builder's reading size (ADR 0194). */
 .tip .inspect-ability-text {
-  font-size: 17px;
+  font-size: 20px;
 }
 
 .tip .inspect-line,
 .tip .inspect-term,
 .tip .inspect-effect {
-  font-size: 15px;
+  font-size: 17px;
 }
 
 .tip-categories {
-  font-size: 15px;
+  font-size: 17px;
   font-style: italic;
   color: #BFAF8C;
 }
