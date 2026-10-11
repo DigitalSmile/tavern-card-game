@@ -5,6 +5,7 @@ import dev.goldberry.widget.attr.Attributes;
 import dev.goldberry.widgets.controls.button.Button;
 import dev.goldberry.widgets.core.Row;
 import dev.goldberry.widgets.text.Text;
+import io.github.digitalsmile.gwent.app.control.ChoiceBar;
 import io.github.digitalsmile.gwent.app.i18n.Msg;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.random.RandomGameView;
@@ -68,7 +69,10 @@ public final class SeriesView {
         }
     }
 
-    /// The id of the Stake band's button.
+    /// The bar of the Stake's bands (ADR 0189).
+    public static final String BANDS = "series-stake-bands";
+
+    /// The id of the Stake band's segment.
     public static String bandId(Band band) {
         return "series-band-" + band.name().toLowerCase(Locale.ROOT);
     }
@@ -173,20 +177,17 @@ public final class SeriesView {
     private static List<Widget> stakeChoice(SeriesStakes stakes, Texts texts, IntFunction<String> names, Actions actions) {
         var lines = new ArrayList<Widget>();
         lines.add(new Text(texts.get(Msg.SERIES_STAKE), Attributes.NONE.classes("home-label")));
-        var bands = new ArrayList<Widget>();
-        for (var band : stakes.bands()) {
-            bands.add(TournamentSetupView.choice(band.name(), bandId(band), band == stakes.band(),
-                    () -> actions.band().accept(band)));
-        }
-        lines.add(new Row(bands, Attributes.NONE.classes("home-row")));
+        lines.add(ChoiceBar.of(BANDS, ChoiceBar.choices(stakes.bands(), SeriesView::bandId, Band::name), stakes.band(),
+                actions.band(), "choice-bands"));
         lines.add(new Text(texts.get(Msg.SERIES_STAKE_CARD), Attributes.NONE.classes("home-label")));
         var options = new ArrayList<Widget>();
         var chosen = stakes.chosen();
         for (int i = 0; i < stakes.options().size(); i++) {
             int at = i;
             var option = stakes.options().get(i);
-            options.add(TournamentSetupView.choice(TournamentTexts.stake(option, names), optionId(i),
-                    chosen.equals(Optional.of(option)), () -> actions.option().accept(at)));
+            boolean on = chosen.equals(Optional.of(option));
+            options.add(new Button(TournamentTexts.stake(option, names), () -> actions.option().accept(at)).disabled(on)
+                    .withAttributes(Attributes.NONE.id(optionId(i)).classes(on ? "primary" : "outlined")));
         }
         lines.add(new Row(options, Attributes.NONE.classes("home-leaders")));
         lines.add(new Row(List.of(

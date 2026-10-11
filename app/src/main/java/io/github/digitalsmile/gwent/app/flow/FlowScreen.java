@@ -16,11 +16,16 @@ import dev.goldberry.widgets.form.textinput.TextFilter;
 import dev.goldberry.widgets.form.textinput.TextInput;
 import dev.goldberry.widgets.text.Text;
 import io.github.digitalsmile.gwent.ai.agent.Tier;
+import io.github.digitalsmile.gwent.app.art.MenuArt;
 import io.github.digitalsmile.gwent.app.backdrop.Backdrops;
 import io.github.digitalsmile.gwent.app.card.face.CardFaces;
 import io.github.digitalsmile.gwent.app.character.AvatarSet;
 import io.github.digitalsmile.gwent.app.character.AvatarView;
+import io.github.digitalsmile.gwent.app.control.ChoiceBar;
+import io.github.digitalsmile.gwent.app.control.CrestPicker;
+import io.github.digitalsmile.gwent.app.control.FactionCrests;
 import io.github.digitalsmile.gwent.app.deck.CardGrid;
+import io.github.digitalsmile.gwent.app.deck.DeckCarousel;
 import io.github.digitalsmile.gwent.app.deck.DeckBuilderView;
 import io.github.digitalsmile.gwent.app.deck.DeckEditor;
 import io.github.digitalsmile.gwent.app.deck.DeckTexts;
@@ -120,10 +125,11 @@ import java.util.random.RandomGenerator;
 /// @param display    puts the window in a display mode the Settings page chose (ADR 0097)
 /// @param backdrop   the menus' animated backdrop under every page (ADR 0130), when the art set has one
 /// @param avatars    the Characters' avatars on free play and the Random game (ADR 0136)
+/// @param art        the factions' crests and the leaders' art on the pages before a game (ADR 0189)
 public record FlowScreen(Supplier<FlowController> controller, SettingsStore settings,
                          Function<Language, CardNames> cardNames, Function<MatchStart, Widget> match, CardFaces faces,
                          LabelInks inks, Runnable exit, Consumer<DisplayMode> display,
-                         Optional<Canvas3dRenderer> backdrop, AvatarSet avatars)
+                         Optional<Canvas3dRenderer> backdrop, AvatarSet avatars, MenuArt art)
         implements Widget.Stateful {
 
     public static final String ROOT = "home";
@@ -175,6 +181,8 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
     /// Free play's two sides (ADR 0137).
     public static final String FREE_YOURS = "free-side-yours";
     public static final String FREE_THEIRS = "free-side-theirs";
+    /// The bar of the AI that plays the opponent (ADR 0189).
+    public static final String FREE_AI = "free-ai";
     /// The avatar of the Character the stepper shows (ADR 0136).
     public static final String FREE_CHARACTER_AVATAR = "free-character-avatar";
     /// Portraits kept for the builder's grid: a few pages' worth.
@@ -191,6 +199,15 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
         Objects.requireNonNull(display, "display");
         Objects.requireNonNull(backdrop, "backdrop");
         Objects.requireNonNull(avatars, "avatars");
+        Objects.requireNonNull(art, "art");
+    }
+
+    /// The flow without the crests and the art.
+    public FlowScreen(Supplier<FlowController> controller, SettingsStore settings,
+                      Function<Language, CardNames> cardNames, Function<MatchStart, Widget> match, CardFaces faces,
+                      LabelInks inks, Runnable exit, Consumer<DisplayMode> display,
+                      Optional<Canvas3dRenderer> backdrop, AvatarSet avatars) {
+        this(controller, settings, cardNames, match, faces, inks, exit, display, backdrop, avatars, MenuArt.NONE);
     }
 
     /// The flow without the Characters' avatars.
@@ -263,12 +280,18 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
         return "leader-" + cardId;
     }
 
-    /// The id of free play's button that puts choice `index` on `side` (`yours` or `theirs`).
+    /// The id of free play's slide of choice `index` on `side` (`yours` or `theirs`): only the deck shown is
+    /// built (ADR 0189).
     public static String choiceId(String side, int index) {
         return "free-" + side + "-" + index;
     }
 
-    /// The id of free play's button that shows `faction`'s decks for `side`.
+    /// The id of free play's carousel of decks for `side` (ADR 0189).
+    public static String decksId(String side) {
+        return "free-" + side + "-decks";
+    }
+
+    /// The id of free play's crest that shows `faction`'s decks for `side`.
     public static String factionId(String side, Faction faction) {
         return "free-" + side + "-faction-" + faction.name().toLowerCase(Locale.ROOT).replace('_', '-');
     }
@@ -283,7 +306,7 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
         return "records-dossier-" + id;
     }
 
-    /// The id of free play's button that picks `tier`.
+    /// The id of free play's segment that picks `tier` on the AI's bar ([#FREE_AI]).
     public static String tierId(Tier tier) {
         return "free-ai-" + tier.name().toLowerCase(Locale.ROOT);
     }
@@ -723,7 +746,7 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
                     stakes -> setState(() -> chosen.stakes(stakes)),
                     step -> setState(() -> chosen.potStep(step)));
             var lines = new ArrayList<>(TournamentSetupView.of(chosen, cup, DeckPool.standard(), Roster.standard(),
-                    Calibration.standard(), texts(), this::faction, this::name, actions));
+                    Calibration.standard(), texts(), this::faction, this::name, widget().art(), actions));
             flow.runProblem().ifPresent(problem -> lines.add(new Text(problem, Attributes.NONE.classes("home-warning"))));
             lines.add(backButton());
             return lines;
@@ -977,8 +1000,8 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
                     () -> setState(setup::reroll),
                     () -> setState(() -> setup.start().ifPresent(start -> startRandom(start, new Flow.RandomGame()))));
             var lines = new ArrayList<>(RandomGameView.of(setup, Roster.standard(), DeckPool.standard(),
-                    Calibration.standard(), texts(),
-                    this::faction, widget().avatars(), actions));
+                    Calibration.standard(), texts(), this::faction, this::name, widget().avatars(), widget().art(),
+                    actions));
             lines.add(backButton());
             return lines;
         }
@@ -1076,34 +1099,41 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
                 theirs = FlowController.opponent(choices, yours);
             }
             // The two sides apart (ADR 0137): the player's deck at the left in blue, the opponent's
-            // deck and who plays it at the right in red.
+            // deck and who plays it at the right in red. Each deck is chosen by its faction's crest and on a
+            // carousel of that faction's decks (ADR 0189).
+            // The seed under the player's deck (ADR 0189), where the side has room.
             var mine = List.of(
                     new Text(texts().get(Msg.FREE_YOURS), Attributes.NONE.classes("home-label")),
-                    factionRow("yours", choices, yours, index -> yours = index),
-                    choiceRow("yours", choices, yours, index -> yours = index));
+                    deckPicker("yours", choices, yours, index -> yours = index),
+                    new Column(List.of(new Text(texts().get(Msg.FREE_SEED), Attributes.NONE.classes("home-label")),
+                            new TextInput(seed, typed -> seed = typed).filter(TextFilter.DIGITS).maxLength(18)
+                                    .placeholder(texts().get(Msg.FREE_SEED_HINT))
+                                    .withAttributes(Attributes.NONE.id(FREE_SEED).classes("home-seed"))),
+                            Attributes.NONE.classes("home-field")));
             var other = new ArrayList<Widget>();
             other.add(new Text(texts().get(Msg.FREE_OPPONENT), Attributes.NONE.classes("home-label")));
-            other.add(factionRow("theirs", choices, theirs, index -> theirs = index));
-            other.add(choiceRow("theirs", choices, theirs, index -> theirs = index));
-            // Who plays it: the tiers, then the Character stepper and its note, the shown Character's
+            other.add(deckPicker("theirs", choices, theirs, index -> theirs = index));
+            // Who plays it: the AI's bar, then the Character stepper and its note, the shown Character's
             // avatar (ADR 0136) beside them all.
+            other.add(new Text(texts().get(Msg.FREE_AI), Attributes.NONE.classes("home-label")));
             var played = new ArrayList<Widget>();
-            played.add(new Text(texts().get(Msg.FREE_AI), Attributes.NONE.classes("home-label")));
-            var opponents = new ArrayList<Widget>();
-            for (var option : Tier.values()) {
-                boolean on = opponent.equals(Opponent.of(option));
-                opponents.add(new Button(texts().get(switch (option) {
+            var tiers = ChoiceBar.choices(List.of(Tier.values()), FlowScreen::tierId, option -> texts().get(switch (option) {
+                case RANDOM -> Msg.FREE_AI_RANDOM_SHORT;
+                case LOOKAHEAD -> Msg.FREE_AI_LOOKAHEAD_SHORT;
+                case SEARCH -> Msg.FREE_AI_SEARCH_SHORT;
+            }));
+            var tier = opponent instanceof Opponent.OfTier(var chosenTier) ? chosenTier : null;
+            other.add(ChoiceBar.of(FREE_AI, tiers, tier, option -> setState(() -> opponent = Opponent.of(option))));
+            if (tier != null) {
+                other.add(new Text(texts().get(switch (tier) {
                     case RANDOM -> Msg.FREE_AI_RANDOM;
                     case LOOKAHEAD -> Msg.FREE_AI_LOOKAHEAD;
                     case SEARCH -> Msg.FREE_AI_SEARCH;
-                }),
-                        () -> setState(() -> opponent = Opponent.of(option))).disabled(on)
-                        .withAttributes(Attributes.NONE.id(tierId(option)).classes(on ? "primary" : "outlined")));
+                }), Attributes.NONE.id(FREE_AI + "-note").classes("home-note")));
             }
-            played.add(new Row(opponents, Attributes.NONE.classes("home-row")));
             // The Characters' names are long (Barnabas-Basil Foulty): beside the tiers they overran
             // the row, so the stepper has one of its own.
-            played.add(new Row(characterStepper(choices), Attributes.NONE.classes("home-row")));
+            played.add(new Row(characterStepper(choices), Attributes.NONE.classes("home-row", "home-stepper")));
             characterNote().ifPresent(played::add);
             var shown = flow.characters().get(browsed);
             var avatar = widget().avatars().of(shown);
@@ -1118,15 +1148,8 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
             }
             lines.add(Versus.of(Versus.side(Versus.Side.YOURS, FREE_YOURS, texts(), mine),
                     Versus.side(Versus.Side.THEIRS, FREE_THEIRS, texts(), other), texts()));
-            // The seed beside Play, a line saved for the two sides.
-            lines.add(new Row(List.of(
-                    new Text(texts().get(Msg.FREE_SEED), Attributes.NONE.classes("home-label")),
-                    new TextInput(seed, typed -> seed = typed).filter(TextFilter.DIGITS).maxLength(18)
-                            .placeholder(texts().get(Msg.FREE_SEED_HINT))
-                            .withAttributes(Attributes.NONE.id(FREE_SEED).classes("home-seed")),
-                    new Button(texts().get(Msg.FREE_PLAY), () -> setState(() -> freePlay(choices)))
-                            .withAttributes(Attributes.NONE.id(FREE_START).classes("primary", "home-grow"))),
-                    Attributes.NONE.classes("home-row")));
+            lines.add(new Button(texts().get(Msg.FREE_PLAY), () -> setState(() -> freePlay(choices)))
+                    .withAttributes(Attributes.NONE.id(FREE_START).classes("primary", "home-wide")));
             lines.add(new Text(texts().get(Msg.FREE_DECKS), Attributes.NONE.classes("home-label")));
             var rows = new ArrayList<Widget>();
             for (var row : flow.decks()) {
@@ -1154,12 +1177,12 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
             boolean seated = opponent.equals(Opponent.of(shown));
             return List.of(
                     new Button("◀", () -> setState(() -> step(choices, -1)))
-                            .withAttributes(Attributes.NONE.id(FREE_CHARACTER_PREVIOUS).classes("outlined")),
+                            .withAttributes(Attributes.NONE.id(FREE_CHARACTER_PREVIOUS).classes("arrow")),
                     new Button(shown.name().in(settings.language().code()), () -> setState(() -> seat(choices, shown)))
                             .disabled(seated).withAttributes(Attributes.NONE.id(FREE_CHARACTER_SEAT)
-                                    .classes(seated ? "primary" : "outlined")),
+                                    .classes(seated ? "primary" : "outlined", "home-grow")),
                     new Button("▶", () -> setState(() -> step(choices, 1)))
-                            .withAttributes(Attributes.NONE.id(FREE_CHARACTER_NEXT).classes("outlined")));
+                            .withAttributes(Attributes.NONE.id(FREE_CHARACTER_NEXT).classes("arrow")));
         }
 
         /// Who the seated Character is, if one is.
@@ -1185,40 +1208,39 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
             FlowController.deckOf(choices, character).ifPresent(index -> theirs = index);
         }
 
-        /// The factions with decks for `side`; pressing one puts its first deck on that side.
-        private Widget factionRow(String side, List<DeckChoice> choices, int chosen, IntConsumer choose) {
-            var buttons = new ArrayList<Widget>();
+        /// The deck for `side` (ADR 0189): the crests of the factions with decks, a crest putting its
+        /// faction's first deck on that side, and the chosen deck's faction's decks on a carousel, a
+        /// Predefined deck with its strength, a deck of the player's with where it comes from.
+        private Widget deckPicker(String side, List<DeckChoice> choices, int chosen, IntConsumer choose) {
+            var factions = choices.stream().map(DeckChoice::faction).distinct().toList();
+            var firsts = choices.stream().map(DeckChoice::faction).toList();
             var current = choices.get(chosen).faction();
-            for (var faction : choices.stream().map(DeckChoice::faction).distinct().toList()) {
-                boolean on = faction == current;
-                int first = choices.stream().map(DeckChoice::faction).toList().indexOf(faction);
-                buttons.add(new Button(faction(faction), () -> setState(() -> choose.accept(first))).disabled(on)
-                        .withAttributes(Attributes.NONE.id(factionId(side, faction)).classes(on ? "primary" : "outlined")));
-            }
-            return new Row(buttons, Attributes.NONE.classes("home-row"));
-        }
-
-        /// The decks of the chosen deck's faction for `side`: a Predefined deck by its name, a deck
-        /// of the player's with where it comes from.
-        private Widget choiceRow(String side, List<DeckChoice> choices, int chosen, IntConsumer choose) {
-            var buttons = new ArrayList<Widget>();
-            var faction = choices.get(chosen).faction();
+            var crests = CrestPicker.of(FactionCrests.of(factions, faction -> factionId(side, faction), this::faction,
+                    widget().art()), current, faction -> setState(() -> choose.accept(firsts.indexOf(faction))));
+            var indices = new ArrayList<Integer>();
+            var slides = new ArrayList<DeckCarousel.Slide>();
             for (int i = 0; i < choices.size(); i++) {
-                int index = i;
                 var choice = choices.get(i);
-                if (choice.faction() != faction) {
+                if (choice.faction() != current) {
                     continue;
                 }
-                boolean on = i == chosen;
-                var label = switch (choice.origin()) {
-                    case PREDEFINED -> choice.name();
-                    case FREE_PLAY -> texts().get(Msg.FREE_CHOICE, choice.name(), texts().get(Msg.FREE_FROM_FREE_PLAY));
-                    case COLLECTION -> texts().get(Msg.FREE_CHOICE, choice.name(), texts().get(Msg.FREE_FROM_COLLECTION));
+                indices.add(i);
+                int leader = choice.deck().leader().id();
+                var strength = choice.poolId().flatMap(id -> {
+                    var measured = Calibration.standard().deck(id);
+                    return measured.isPresent() ? Optional.of(Integer.toString(measured.getAsInt())) : Optional.empty();
+                });
+                var note = switch (choice.origin()) {
+                    case PREDEFINED -> Optional.<String>empty();
+                    case FREE_PLAY -> Optional.of(texts().get(Msg.FREE_FROM_FREE_PLAY));
+                    case COLLECTION -> Optional.of(texts().get(Msg.FREE_FROM_COLLECTION));
                 };
-                buttons.add(new Button(label, () -> setState(() -> choose.accept(index))).disabled(on)
-                        .withAttributes(Attributes.NONE.id(choiceId(side, i)).classes(on ? "primary" : "outlined")));
+                int cover = widget().art().cover(leader, choice.deck().cards().stream().map(CardDef::id).toList());
+                slides.add(new DeckCarousel.Slide(choiceId(side, i), choice.name(), cover, name(leader), strength, note));
             }
-            return new Row(buttons, Attributes.NONE.classes("home-leaders"));
+            return new Column(List.of(crests, DeckCarousel.of(decksId(side), slides, indices.indexOf(chosen),
+                    index -> setState(() -> choose.accept(indices.get(index))), widget().art())),
+                    Attributes.NONE.classes("home-deck-picker"));
         }
 
         private Widget freePlayRow(DeckRow row) {

@@ -348,6 +348,10 @@ public enum Msg {
     FREE_AI_RANDOM,
     FREE_AI_LOOKAHEAD,
     FREE_AI_SEARCH,
+    // The AI's bar's short words; the chosen one is said in full under it (ADR 0189).
+    FREE_AI_RANDOM_SHORT,
+    FREE_AI_LOOKAHEAD_SHORT,
+    FREE_AI_SEARCH_SHORT,
     FREE_CHARACTER_NOTE,
     // The two sides before a game (ADR 0137).
     SIDE_YOU,
@@ -415,6 +419,8 @@ public enum Msg {
     TOURNAMENT_OFF_FACTION,
     OFF_FACTION_FREE,
     OFF_FACTION_LIMITED,
+    // The `off-faction` bar's short word for LIMITED; the rule itself is said under the bar (ADR 0189).
+    OFF_FACTION_LIMITED_SHORT,
     OFF_FACTION_NONE,
     TOURNAMENT_MODERN_START,
     TOURNAMENT_MODERN_NEXT,

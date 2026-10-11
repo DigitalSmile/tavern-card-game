@@ -8,6 +8,7 @@ import dev.goldberry.widgets.controls.button.Button;
 import dev.goldberry.widgets.text.Text;
 import io.github.digitalsmile.gwent.app.card.face.CardFaces;
 import io.github.digitalsmile.gwent.app.character.AvatarSet;
+import io.github.digitalsmile.gwent.app.control.ControlProbe;
 import io.github.digitalsmile.gwent.app.deck.DeckBuilderView;
 import io.github.digitalsmile.gwent.app.i18n.CardNames;
 import io.github.digitalsmile.gwent.app.i18n.Language;
@@ -113,8 +114,9 @@ class TournamentFlowTest {
         return ((Text) element(id).widget()).content();
     }
 
+    /// Whether the control `id` cannot be pressed: a button, a bar's segment (ADR 0189).
     private boolean disabled(String id) {
-        return ((Button) element(id).widget()).disabled();
+        return ControlProbe.unavailable(session, id);
     }
 
     private void click(String id) {
@@ -169,7 +171,7 @@ class TournamentFlowTest {
         assertTrue(present(TournamentSetupView.factionId(1, Faction.MONSTERS)), "a second place for High Stakes");
         click(TournamentSetupView.presetId(CupPreset.TAVERN_CUP));
         click(TournamentSetupView.factionId(0, Faction.NILFGAARD));
-        click(TournamentSetupView.deckId(0, "ng-knights"));
+        ControlProbe.bring(session, TournamentSetupView.placeId(0), TournamentSetupView.deckId(0, "ng-knights"));
         assertEquals(List.of(), session.overruns().stream().filter(overrun -> overrun.toString().contains("tournament"))
                 .toList());
         click(TournamentSetupView.ENTER);
@@ -370,10 +372,10 @@ class TournamentFlowTest {
         assertTrue(text(TournamentSetupView.MODERN_NOTE).startsWith("Modern: you build your decks from the Starter pool, "
                 + "the 94 cards of the starter decks, under a Provision allowance of 130."), text(TournamentSetupView.MODERN_NOTE));
         assertTrue(present(TournamentSetupView.offFactionId(OffFaction.LIMITED)));
-        click(TournamentSetupView.stakesId(false));
+        click(TournamentSetupView.STAKES);
         assertTrue(!present(TournamentSetupView.POT), "no Pot without Stakes");
         click(TournamentSetupView.factionId(0, Faction.NILFGAARD));
-        click(TournamentSetupView.deckId(0, "ng-knights"));
+        ControlProbe.bring(session, TournamentSetupView.placeId(0), TournamentSetupView.deckId(0, "ng-knights"));
         assertTrue(text(TournamentSetupView.builtId(0)).matches("25 cards · \\d+ of 1\\d\\d provisions"),
                 text(TournamentSetupView.builtId(0)));
         click(TournamentSetupView.offFactionId(OffFaction.NONE));
@@ -418,9 +420,9 @@ class TournamentFlowTest {
         assertTrue(!present(TournamentSetupView.modeId(Mode.CLASSIC)), "the Run's Mode is kept");
         assertEquals("Modern: your decks come from your Collection of 25 cards, under your Provision allowance of "
                 + allowance + ".", text(TournamentSetupView.MODERN_NOTE));
-        click(TournamentSetupView.stakesId(false));
+        click(TournamentSetupView.STAKES);
         click(TournamentSetupView.factionId(0, Faction.NILFGAARD));
-        click(TournamentSetupView.deckId(0, "ng-knights"));
+        ControlProbe.bring(session, TournamentSetupView.placeId(0), TournamentSetupView.deckId(0, "ng-knights"));
         assertTrue(text(TournamentSetupView.builtId(0)).startsWith("25 cards"), text(TournamentSetupView.builtId(0)));
         click(TournamentSetupView.ENTER);
         assertTrue(present(RunHubView.COLLECTION));
@@ -437,10 +439,10 @@ class TournamentFlowTest {
         click(FlowScreen.TOURNAMENT);
         click(TournamentSetupView.modeId(Mode.MODERN));
         click(TournamentSetupView.factionId(0, Faction.NILFGAARD));
-        click(TournamentSetupView.deckId(0, "ng-knights"));
+        ControlProbe.bring(session, TournamentSetupView.placeId(0), TournamentSetupView.deckId(0, "ng-knights"));
         // the Stakes: on, the Tavern Cup's Pot of band I, the player's card for it
-        assertTrue(disabled(TournamentSetupView.stakesId(true)), "on by default");
-        assertTrue(disabled(TournamentSetupView.potBandId(Band.I)));
+        assertTrue(ControlProbe.chosen(session, TournamentSetupView.STAKES), "on by default");
+        assertTrue(ControlProbe.chosen(session, TournamentSetupView.potBandId(Band.I)));
         assertTrue(text(TournamentSetupView.POT).startsWith("You pay into the Pot: "), text(TournamentSetupView.POT));
         if (present(TournamentSetupView.POT + "-next")) {
             var first = text(TournamentSetupView.POT);

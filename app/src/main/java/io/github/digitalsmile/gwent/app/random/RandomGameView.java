@@ -8,6 +8,12 @@ import dev.goldberry.widgets.core.Row;
 import dev.goldberry.widgets.text.Text;
 import io.github.digitalsmile.gwent.app.character.AvatarSet;
 import io.github.digitalsmile.gwent.app.character.AvatarView;
+import io.github.digitalsmile.gwent.app.art.MenuArt;
+import io.github.digitalsmile.gwent.app.control.ChoiceBar;
+import io.github.digitalsmile.gwent.app.control.ChoiceBar.Choice;
+import io.github.digitalsmile.gwent.app.control.CrestPicker;
+import io.github.digitalsmile.gwent.app.control.FactionCrests;
+import io.github.digitalsmile.gwent.app.deck.DeckCarousel;
 import io.github.digitalsmile.gwent.app.i18n.Msg;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.panel.Versus;
@@ -26,13 +32,18 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.IntFunction;
 
-/// The Random game page (game-flow 7.4, ADR 0101): Classic (Modern to come), the player's rating, the
-/// Tier and faction filters, the rolled opponent beside its avatar (ADR 0136) with its Signature rules
-/// and Flaws, the player's deck by faction and name (adjust), Reroll and Play. The player's rating and
-/// deck and the opponent's filters, Character and Reroll stand on two sides (ADR 0137).
+/// The Random game page (game-flow 7.4, ADR 0101): Classic or Modern, the player's rating, the Tier and
+/// faction filters, the rolled opponent beside its avatar (ADR 0136) with its Signature rules and Flaws, the
+/// player's deck by faction and name (adjust), Reroll and Play. The player's rating and deck and the
+/// opponent's filters, Character and Reroll stand on two sides (ADR 0137). Since ADR 0189 the Mode and the
+/// Tier are [ChoiceBar]s, the factions [CrestPicker]s and the player's decks a [DeckCarousel] over their
+/// leaders' art.
 public final class RandomGameView {
 
+    /// The Mode's bar and its segments (ADR 0189).
+    public static final String MODE = "random-mode";
     public static final String MODE_CLASSIC = "random-mode-classic";
     public static final String MODE_MODERN = "random-mode-modern";
     public static final String RATING = "random-rating";
@@ -44,6 +55,9 @@ public final class RandomGameView {
     public static final String AVATAR = "random-avatar";
     public static final String NONE = "random-none";
     public static final String REROLL = "random-reroll";
+    /// The Tier filter's bar and the player's decks' carousel (ADR 0189).
+    public static final String TIERS = "random-tiers";
+    public static final String DECKS = "random-decks";
     public static final String PLAY = "random-play";
     /// The line that says what the decks' numbers are.
     public static final String STRENGTH = "random-deck-strength";
@@ -76,22 +90,22 @@ public final class RandomGameView {
     private RandomGameView() {
     }
 
-    /// The id of the Tier filter's button for `tier`, `any` for none.
+    /// The id of the Tier filter's segment for `tier`, `any` for none.
     public static String tierId(Optional<StrengthTier> tier) {
         return "random-tier-" + tier.map(found -> found.name().toLowerCase(Locale.ROOT)).orElse("any");
     }
 
-    /// The id of the faction filter's button for `faction`, `any` for none.
+    /// The id of the faction filter's crest for `faction`, `any` for none.
     public static String factionId(Optional<Faction> faction) {
         return "random-faction-" + faction.map(RandomGameView::word).orElse("any");
     }
 
-    /// The id of the button that gives the player the faction's first deck.
+    /// The id of the crest that gives the player the faction's first deck.
     public static String deckFactionId(Faction faction) {
         return "random-deck-faction-" + word(faction);
     }
 
-    /// The id of the button that gives the player the Predefined deck `id`.
+    /// The id of the carousel's slide of the Predefined deck `id`: only the deck shown is built.
     public static String deckId(String id) {
         return "random-deck-" + id;
     }
@@ -104,48 +118,41 @@ public final class RandomGameView {
     /// The page's lines.
     ///
     /// @param factions    the factions' names
+    /// @param names       the cards' names: the decks' leader abilities
     /// @param avatars     the Characters' avatars: the rolled one's stands beside its lines
-    /// @param calibration the decks' strengths, shown on their buttons (ADR 0165)
+    /// @param calibration the decks' strengths, shown on their banners (ADR 0165)
+    /// @param art         the factions' crests and the leaders' art (ADR 0189)
     public static List<Widget> of(RandomGameSetup setup, Roster roster, DeckPool decks, Calibration calibration,
-                                  Texts texts, Function<Faction, String> factions, AvatarSet avatars, Actions actions) {
+                                  Texts texts, Function<Faction, String> factions, IntFunction<String> names,
+                                  AvatarSet avatars, MenuArt art, Actions actions) {
         var code = texts.language().code();
         var lines = new ArrayList<Widget>();
-        lines.add(new Text(texts.get(Msg.RANDOM_TITLE), Attributes.NONE.classes("home-title")));
         var mode = setup.mode();
-        lines.add(new Row(List.of(
-                choice(texts.get(Msg.RANDOM_CLASSIC), MODE_CLASSIC, mode == Mode.CLASSIC,
-                        () -> actions.mode().accept(Mode.CLASSIC)),
-                choice(texts.get(Msg.RANDOM_MODERN), MODE_MODERN, mode == Mode.MODERN,
-                        () -> actions.mode().accept(Mode.MODERN))),
-                Attributes.NONE.classes("home-row")));
+        // the Mode beside the title (ADR 0189): one bar, not two buttons
+        lines.add(new Row(List.of(new Text(texts.get(Msg.RANDOM_TITLE), Attributes.NONE.classes("home-title")),
+                ChoiceBar.of(MODE, List.of(new Choice<>(Mode.CLASSIC, MODE_CLASSIC, texts.get(Msg.RANDOM_CLASSIC)),
+                        new Choice<>(Mode.MODERN, MODE_MODERN, texts.get(Msg.RANDOM_MODERN))), mode,
+                        actions.mode(), "choice-mode")), Attributes.NONE.classes("home-title-row")));
         // The two sides apart (ADR 0137): the player's rating and deck at the left in blue, the
         // opponent's filters, the rolled Character and Reroll at the right in red.
         var yours = new ArrayList<Widget>();
         var rating = setup.record().ladders().rating(mode);
         yours.add(new Text(texts.get(mode == Mode.CLASSIC ? Msg.RANDOM_RATING : Msg.RANDOM_RATING_MODERN, rating.elo(),
                 rating.band().number()),
-                Attributes.NONE.id(RATING).classes("home-label")));
+                Attributes.NONE.id(RATING).classes("home-plaque")));
         var theirs = new ArrayList<Widget>();
         var filters = setup.filters();
-        var tiers = new ArrayList<Widget>();
-        tiers.add(new Text(texts.get(Msg.RANDOM_TIER), Attributes.NONE.classes("home-label")));
         var present = roster.all().stream().map(character -> character.tier()).distinct().sorted().toList();
-        tiers.add(choice(texts.get(Msg.RANDOM_ANY), tierId(Optional.empty()), filters.tier().isEmpty(),
-                () -> actions.tier().accept(Optional.empty())));
+        var tiers = new ArrayList<Choice<Optional<StrengthTier>>>();
+        tiers.add(new Choice<>(Optional.empty(), tierId(Optional.empty()), texts.get(Msg.RANDOM_ANY)));
         for (var tier : present) {
-            tiers.add(choice(tier.name(), tierId(Optional.of(tier)), filters.tier().equals(Optional.of(tier)),
-                    () -> actions.tier().accept(Optional.of(tier))));
+            tiers.add(new Choice<>(Optional.of(tier), tierId(Optional.of(tier)), tier.name()));
         }
-        theirs.add(new Row(tiers, Attributes.NONE.classes("home-row")));
-        theirs.add(new Text(texts.get(Msg.RANDOM_FACTION), Attributes.NONE.classes("home-label")));
-        var sides = new ArrayList<Widget>();
-        sides.add(choice(texts.get(Msg.RANDOM_ANY), factionId(Optional.empty()), filters.faction().isEmpty(),
-                () -> actions.faction().accept(Optional.empty())));
-        for (var faction : roster.factions()) {
-            sides.add(choice(factions.apply(faction), factionId(Optional.of(faction)),
-                    filters.faction().equals(Optional.of(faction)), () -> actions.faction().accept(Optional.of(faction))));
-        }
-        theirs.add(new Row(sides, Attributes.NONE.classes("home-row")));
+        theirs.add(labelled(texts.get(Msg.RANDOM_TIER), ChoiceBar.of(TIERS, tiers, filters.tier(), actions.tier(),
+                "choice-tiers")));
+        theirs.add(labelled(texts.get(Msg.RANDOM_FACTION), CrestPicker.of(FactionCrests.withAny(
+                texts.get(Msg.RANDOM_ANY), roster.factions(), RandomGameView::factionId, factions, art),
+                filters.faction(), actions.faction())));
         if (setup.roll().isEmpty()) {
             theirs.add(new Text(texts.get(Msg.RANDOM_NONE), Attributes.NONE.id(NONE).classes("home-warning")));
             lines.add(Versus.of(Versus.side(Versus.Side.YOURS, YOURS, texts, yours),
@@ -175,25 +182,19 @@ public final class RandomGameView {
             theirs.add(new Row(List.of(AvatarView.of(avatar.get(), opponent.name().in(code), AVATAR, "home-avatar"),
                     new Column(who, Attributes.NONE.classes("home-character"))), Attributes.NONE.classes("home-avatar-row")));
         }
-        yours.add(new Text(texts.get(Msg.RANDOM_YOUR_DECK), Attributes.NONE.classes("home-label")));
         var mine = roll.deck();
-        var factionRow = new ArrayList<Widget>();
-        for (var faction : decks.factions()) {
-            factionRow.add(choice(factions.apply(faction), deckFactionId(faction), mine.faction() == faction,
-                    () -> actions.deck().accept(decks.of(faction).getFirst())));
-        }
-        yours.add(new Row(factionRow, Attributes.NONE.classes("home-row")));
-        var deckRow = new ArrayList<Widget>();
-        for (var deck : decks.of(mine.faction())) {
-            deckRow.add(choice(deckLabel(deck, calibration, texts), deckId(deck.id()), deck.id().equals(mine.id()),
-                    () -> actions.deck().accept(deck)));
-        }
-        yours.add(new Row(deckRow, Attributes.NONE.classes("home-leaders")));
+        yours.add(labelled(texts.get(Msg.RANDOM_YOUR_DECK), CrestPicker.of(FactionCrests.of(decks.factions(),
+                RandomGameView::deckFactionId, factions, art), mine.faction(),
+                faction -> actions.deck().accept(decks.of(faction).getFirst()))));
+        var shelf = decks.of(mine.faction());
+        var slides = shelf.stream().map(deck -> slide(deck, deckId(deck.id()), calibration, texts, names, art)).toList();
+        yours.add(DeckCarousel.of(DECKS, slides, shelf.indexOf(mine), index -> actions.deck().accept(shelf.get(index)),
+                art));
         if (mode == Mode.MODERN) {
             yours.add(new Text(texts.get(Msg.RANDOM_MODERN_DECK, mine.name(code)), Attributes.NONE.id(MODERN_DECK)
                     .classes("home-note")));
         }
-        if (decks.of(mine.faction()).stream().anyMatch(deck -> calibration.deck(deck.id()).isPresent())) {
+        if (shelf.stream().anyMatch(deck -> calibration.deck(deck.id()).isPresent())) {
             yours.add(new Text(texts.get(Msg.RANDOM_DECK_STRENGTH, AVERAGE_DECK),
                     Attributes.NONE.id(STRENGTH).classes("home-note")));
         }
@@ -204,16 +205,29 @@ public final class RandomGameView {
         return lines;
     }
 
+    /// `deck` on a carousel's slide `id`: its cover's art, its name, its leader ability, and its strength
+    /// when the calibration measured it (ADR 0189).
+    public static DeckCarousel.Slide slide(PredefinedDeck deck, String id, Calibration calibration, Texts texts,
+                                           IntFunction<String> names, MenuArt art) {
+        var strength = calibration.deck(deck.id());
+        int leader = deck.list().leaderId();
+        return new DeckCarousel.Slide(id, deck.name(texts.language().code()), art.cover(leader, deck.list().cardIds()),
+                names.apply(leader),
+                strength.isPresent() ? Optional.of(Integer.toString(strength.getAsInt())) : Optional.empty(),
+                Optional.empty());
+    }
+
+    /// A control under its label (ADR 0189).
+    static Widget labelled(String label, Widget control) {
+        return new Column(List.of(new Text(label, Attributes.NONE.classes("home-label")), control),
+                Attributes.NONE.classes("home-field"));
+    }
+
     /// The button's words for `deck`: its name, and its strength when the calibration measured it.
     public static String deckLabel(PredefinedDeck deck, Calibration calibration, Texts texts) {
         var name = deck.name(texts.language().code());
         var strength = calibration.deck(deck.id());
         return strength.isPresent() ? texts.get(Msg.RANDOM_DECK, name, strength.getAsInt()) : name;
-    }
-
-    private static Widget choice(String label, String id, boolean on, Runnable press) {
-        return new Button(label, press).disabled(on).withAttributes(Attributes.NONE.id(id)
-                .classes(on ? "primary" : "outlined"));
     }
 
     private static String word(Faction faction) {

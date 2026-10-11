@@ -15,6 +15,7 @@ import io.github.digitalsmile.gwent.app.backdrop.BackdropsTest;
 import io.github.digitalsmile.gwent.app.card.face.CardFaces;
 import io.github.digitalsmile.gwent.app.character.AvatarSet;
 import io.github.digitalsmile.gwent.app.character.AvatarView;
+import io.github.digitalsmile.gwent.app.control.ControlProbe;
 import io.github.digitalsmile.gwent.app.deck.DeckBuilderView;
 import io.github.digitalsmile.gwent.app.i18n.CardNames;
 import io.github.digitalsmile.gwent.app.i18n.Language;
@@ -154,8 +155,19 @@ class FlowScreenTest {
         return ((Button) element(id).widget()).label();
     }
 
+    /// Whether the control `id` cannot be pressed: a button, a bar's segment (ADR 0189).
     private boolean disabled(String id) {
-        return ((Button) element(id).widget()).disabled();
+        return ControlProbe.unavailable(session, id);
+    }
+
+    /// Whether the control `id` stands chosen: a segment, a crest, a switch (ADR 0189).
+    private boolean chosen(String id) {
+        return ControlProbe.chosen(session, id);
+    }
+
+    /// Whether the element `id` is built: a carousel builds the slide it shows alone (ADR 0189).
+    private boolean present(String id) {
+        return session.byId(id).isPresent();
     }
 
     private void click(String id) {
@@ -218,13 +230,15 @@ class FlowScreenTest {
         assertEquals("Random game", ((Button) element(FlowScreen.RANDOM_GAME).widget()).label());
         assertFalse(disabled(FlowScreen.FREE_PLAY));
         click(FlowScreen.FREE_PLAY);
-        assertTrue(disabled(FlowScreen.choiceId("yours", 0)), "the first starter deck is yours");
-        assertTrue(disabled(FlowScreen.choiceId("theirs", 8)), "against the other faction's");
+        assertTrue(present(FlowScreen.choiceId("yours", 0)), "the first starter deck is yours");
+        assertTrue(present(FlowScreen.choiceId("theirs", 8)), "against the other faction's");
         assertTrue(session.byId(FlowScreen.choiceId("yours", 8)).isEmpty(), "only the chosen faction's decks show");
         click(FlowScreen.factionId("yours", Faction.NILFGAARD));
-        assertTrue(disabled(FlowScreen.choiceId("yours", 8)), "a faction puts its first deck on the side");
-        click(FlowScreen.choiceId("yours", 9));
-        assertTrue(disabled(FlowScreen.choiceId("yours", 9)));
+        assertTrue(present(FlowScreen.choiceId("yours", 8)), "a faction puts its first deck on the side");
+        assertTrue(chosen(FlowScreen.factionId("yours", Faction.NILFGAARD)));
+        ControlProbe.bring(session, FlowScreen.decksId("yours"), FlowScreen.choiceId("yours", 9));
+        assertTrue(present(FlowScreen.choiceId("yours", 9)));
+        assertFalse(present(FlowScreen.choiceId("yours", 8)), "one deck at a time");
     }
 
     @Test
@@ -235,16 +249,16 @@ class FlowScreenTest {
         assertFalse(disabled(FlowScreen.RANDOM_GAME), "the Random game is here");
         click(FlowScreen.RANDOM_GAME);
         assertEquals("Your Classic rating: 900 (T1)", text(RandomGameView.RATING));
-        assertTrue(disabled(RandomGameView.MODE_CLASSIC), "Classic chosen");
+        assertTrue(chosen(RandomGameView.MODE_CLASSIC), "Classic chosen");
         assertTrue(session.byId(RandomGameView.MODERN_DECK).isEmpty());
         // Modern (ADR 0182): its own Rating, and the deck built around the chosen deck's leader ability
         click(RandomGameView.MODE_MODERN);
-        assertTrue(disabled(RandomGameView.MODE_MODERN));
+        assertTrue(chosen(RandomGameView.MODE_MODERN));
         assertEquals("Your Modern rating: 900 (T1)", text(RandomGameView.RATING));
         assertTrue(text(RandomGameView.MODERN_DECK).startsWith("Modern: your deck is built from the whole card pool"),
                 text(RandomGameView.MODERN_DECK));
         click(RandomGameView.MODE_CLASSIC);
-        assertTrue(disabled(RandomGameView.tierId(Optional.empty())));
+        assertTrue(chosen(RandomGameView.tierId(Optional.empty())));
         // when: the filters ask for a Nilfgaard T4
         click(RandomGameView.tierId(Optional.of(StrengthTier.T4)));
         click(RandomGameView.factionId(Optional.of(Faction.NILFGAARD)));
@@ -254,10 +268,11 @@ class FlowScreenTest {
         assertTrue(text(RandomGameView.traitId("flaw", 0)).startsWith("Weakness: "));
         // and the player's deck is adjusted to Blue Stripes
         click(RandomGameView.deckFactionId(Faction.NORTHERN_REALMS));
-        click(RandomGameView.deckId("nr-commandos"));
-        assertTrue(disabled(RandomGameView.deckId("nr-commandos")));
+        ControlProbe.bring(session, RandomGameView.DECKS, RandomGameView.deckId("nr-commandos"));
+        assertTrue(present(RandomGameView.deckId("nr-commandos")));
         // each deck with its strength as the calibration measured it (ADR 0165)
-        assertEquals("Blue Stripes · 1744", label(RandomGameView.deckId("nr-commandos")));
+        assertEquals("Blue Stripes", text(RandomGameView.deckId("nr-commandos") + "-name"));
+        assertEquals("1744", text(RandomGameView.deckId("nr-commandos") + "-badge"));
         assertEquals("Each deck's strength as the calibration measured it; the average deck is 1500.",
                 text(RandomGameView.STRENGTH));
         assertEquals(List.of(), session.overruns().stream().filter(overrun -> overrun.toString().contains("random"))
@@ -515,7 +530,7 @@ class FlowScreenTest {
         click(FlowScreen.SETTINGS);
         click(SettingsView.choiceId("language", Language.RUSSIAN.code()));
         assertEquals(Language.RUSSIAN, settings.load().language());
-        assertTrue(disabled(SettingsView.choiceId("language", Language.RUSSIAN.code())));
+        assertTrue(chosen(SettingsView.choiceId("language", Language.RUSSIAN.code())));
         assertEquals("Скорость, сложность и детализация меняются со следующего матча.", text(SettingsView.NEXT_MATCH), "at once");
         click(FlowScreen.BACK);
         assertEquals("Новая игра", ((Button) element(FlowScreen.NEW_GAME).widget()).label());
@@ -530,8 +545,9 @@ class FlowScreenTest {
         click(SettingsView.choiceId("quality", "high"));
         click(SettingsView.choiceId("speed", "fastest"));
         click(SettingsView.choiceId("difficulty", "hard"));
-        click(SettingsView.volumeId(AudioBus.MUSIC) + "-down");
-        click(SettingsView.choiceId("mute", "off"));
+        ControlProbe.slide(session, SettingsView.volumeId(AudioBus.MUSIC), 50);
+        assertTrue(chosen(SettingsView.MUTE), "muted when unfocused by default");
+        click(SettingsView.MUTE);
         var kept = settings.load();
         assertEquals(DisplayMode.WINDOW, kept.display());
         assertEquals("high", kept.quality().word());
@@ -539,7 +555,7 @@ class FlowScreenTest {
         assertEquals(Difficulty.HARD, kept.difficulty());
         assertEquals(AudioLevels.DEFAULT.level(AudioBus.MUSIC) - AudioLevels.STEP, kept.audio().level(AudioBus.MUSIC));
         assertFalse(kept.audio().muteUnfocused());
-        assertEquals("50", text(SettingsView.volumeId(AudioBus.MUSIC)));
+        assertEquals("50", text(SettingsView.volumeId(AudioBus.MUSIC) + "-level"));
         assertEquals(List.of(DisplayMode.WINDOW), displays, "only a display change moves the window");
     }
 
@@ -592,7 +608,7 @@ class FlowScreenTest {
         open(ProfileStore.inMemory());
         click(FlowScreen.NEW_GAME);
         click(FlowScreen.FREE_PLAY);
-        assertTrue(disabled(FlowScreen.tierId(Tier.LOOKAHEAD)), "tier 1 until a Character is seated");
+        assertTrue(chosen(FlowScreen.tierId(Tier.LOOKAHEAD)), "tier 1 until a Character is seated");
         assertEquals("Aldert Geert", label(FlowScreen.FREE_CHARACTER_SEAT), "the roster's first is shown");
         assertTrue(session.byId(FlowScreen.FREE_CHARACTER).isEmpty(), "but not seated");
         // when: two steps along the roster seat Zyvik
@@ -601,9 +617,9 @@ class FlowScreenTest {
         // then: he plays his own deck, and the page says who he is
         assertEquals("Zyvik", label(FlowScreen.FREE_CHARACTER_SEAT));
         assertTrue(disabled(FlowScreen.FREE_CHARACTER_SEAT));
-        assertFalse(disabled(FlowScreen.tierId(Tier.LOOKAHEAD)));
+        assertFalse(chosen(FlowScreen.tierId(Tier.LOOKAHEAD)));
         int siege = DeckPool.standard().all().indexOf(DeckPool.standard().find("nr-siege").orElseThrow());
-        assertTrue(disabled(FlowScreen.choiceId("theirs", siege)), "Kaedweni Siege is the opponent's deck");
+        assertTrue(present(FlowScreen.choiceId("theirs", siege)), "Kaedweni Siege is the opponent's deck");
         assertEquals("Zyvik, Kaedweni sergeant · T2 · plays Kaedweni Siege", text(FlowScreen.FREE_CHARACTER));
         assertEquals(List.of(), session.overruns().stream().filter(overrun -> overrun.toString().contains("free-character")
                 || overrun.toString().contains("free-ai")).toList());

@@ -1,0 +1,410 @@
+/* The game's own controls before a game (ADR 0189): the choice bars, the faction crests, the deck
+   carousels and the panels over a card's art. Drawn from colours here; `kit.css` lays the UI kit's
+   sprites over the pieces it has. */
+
+/* A choice bar: the toolkit's segmented control as a dark pill in a gold rim, the chosen segment under a
+   travelling gold plate. */
+segmented.choice-bar {
+  height: 36px;
+  padding: 3px;
+  border-radius: 18px;
+  border: 1px solid #8A6A32;
+  background: rgba(16, 11, 8, 0.88);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+}
+
+segmented.choice-bar segmented-indicator {
+  border-radius: 15px;
+  background: linear-gradient(180deg, #E9C878 0%, #C09447 45%, #8E642A 100%);
+  box-shadow: 0 0 12px rgba(247, 215, 97, 0.4);
+}
+
+segmented.choice-bar option {
+  padding: 0 10px;
+  border-radius: 15px;
+  font-family: "Spectral SC";
+  font-weight: 700;
+  font-size: 14px;
+  color: #D8C078;
+}
+
+/* A bar of long words: a smaller type. */
+segmented.choice-small option {
+  padding: 0 6px;
+  font-size: 13px;
+}
+
+segmented.choice-bar option:hover {
+  background: rgba(247, 215, 97, 0.1);
+  color: #F7D761;
+}
+
+segmented.choice-bar option:checked {
+  color: #24170A;
+}
+
+segmented.choice-bar option:disabled {
+  color: #6A5C44;
+}
+
+segmented.choice-bar segmented-divider {
+  background: rgba(138, 106, 50, 0.45);
+}
+
+/* Bars of a few short words keep their own width rather than the line's. */
+segmented.choice-mode {
+  width: 240px;
+}
+
+segmented.choice-tiers {
+  width: 380px;
+}
+
+segmented.choice-bands {
+  width: 220px;
+}
+
+segmented.choice-numbers {
+  width: 200px;
+}
+
+/* Beside another bar, a bar of numbers takes the room it is given. */
+.custom-pair segmented.choice-numbers {
+  width: auto;
+}
+
+/* A control under its label. */
+.home-field {
+  gap: 6px;
+}
+
+.home-field > * {
+  flex-shrink: 0;
+}
+
+/* The title with a bar beside it: the Mode, clear of the page's cross. */
+.home-title-row {
+  gap: 28px;
+  align-items: center;
+  margin-right: 64px;
+}
+
+.home-title-row > .home-title {
+  flex-grow: 1;
+}
+
+/* A line set on a small leather plate: a rating, a Cup's rules. */
+.home-plaque {
+  padding: 6px 14px;
+  border-radius: 6px;
+  border: 1px solid #6E5530;
+  background: rgba(26, 18, 12, 0.8);
+  color: #F0E2B6;
+}
+
+/* Faction crests: emblems in gold rings, the chosen one lit, its name beside the row. */
+.crest-picker {
+  gap: 10px;
+  align-items: center;
+}
+
+pressable.crest {
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: transform 140ms ease-enter;
+}
+
+pressable.crest:hover {
+  transform: translateY(-2px);
+}
+
+.crest-ring {
+  width: 50px;
+  height: 50px;
+  padding: 7px;
+  border-radius: 25px;
+  border: 2px solid #6E5530;
+  background: radial-gradient(circle, rgba(60, 44, 26, 0.95) 0%, rgba(18, 12, 8, 0.95) 100%);
+  align-items: center;
+  justify-content: center;
+  opacity: 0.6;
+  transition: opacity 140ms ease-enter, border-color 140ms ease-enter;
+}
+
+pressable.crest:hover .crest-ring {
+  opacity: 0.9;
+  border-color: #B8924A;
+}
+
+pressable.crest-on .crest-ring {
+  opacity: 1;
+  border-color: #F7D761;
+  box-shadow: 0 0 14px rgba(247, 215, 97, 0.55);
+}
+
+.crest-emblem {
+  width: 32px;
+  height: 32px;
+}
+
+.crest-letter {
+  font-family: "Spectral SC";
+  font-weight: 700;
+  font-size: 20px;
+  color: #E8DCC0;
+}
+
+.crest-chosen {
+  margin-left: 6px;
+  font-family: "Spectral SC";
+  font-weight: 700;
+  font-size: 18px;
+  color: #F0E2B6;
+}
+
+/* Smaller crests in a Lineup's place. */
+.crest-picker-small {
+  gap: 6px;
+}
+
+.crest-picker-small .crest-ring {
+  width: 40px;
+  height: 40px;
+  padding: 5px;
+  border-radius: 20px;
+}
+
+.crest-picker-small .crest-emblem {
+  width: 26px;
+  height: 26px;
+}
+
+/* A panel over a card's art: the picture fills it; the words lie on a shade at its foot. */
+stack.art-panel {
+  border-radius: 8px;
+  border: 2px solid #8A6A32;
+  background-color: #1E1610;
+  overflow: hidden;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.6);
+}
+
+.art-panel-art {
+  width: 100%;
+  height: 100%;
+}
+
+.art-panel-blank {
+  background: linear-gradient(160deg, #3A2B1C 0%, #1A120C 100%);
+}
+
+.art-panel-over {
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: 10px 14px;
+  gap: 2px;
+  justify-content: flex-end;
+  background: linear-gradient(180deg, rgba(10, 7, 5, 0) 35%, rgba(10, 7, 5, 0.92) 100%);
+}
+
+.art-panel-over > * {
+  flex-shrink: 0;
+}
+
+/* A deck's banner on its carousel; under it the arrows, then the dots across the rest of the line. */
+carousel.deck-carousel {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+carousel.deck-carousel carousel-viewport {
+  width: 100%;
+}
+
+carousel.deck-carousel carousel-dots {
+  flex-grow: 1;
+}
+
+stack.deck-slide {
+  height: 150px;
+}
+
+stack.deck-slide > .art-panel-art {
+  height: 150px;
+}
+
+.deck-slide-top {
+  flex-grow: 1;
+  justify-content: flex-end;
+  align-items: flex-start;
+}
+
+.deck-slide-badge {
+  padding: 2px 10px;
+  border-radius: 10px;
+  border: 1px solid #B8924A;
+  background: rgba(16, 11, 8, 0.85);
+  font-size: 14px;
+  font-weight: bold;
+  color: #F7D761;
+}
+
+.deck-slide-name {
+  font-family: "Spectral SC";
+  font-weight: 700;
+  font-size: 22px;
+  color: #FFF2C8;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.deck-slide-leader {
+  font-size: 14px;
+  color: #D8C078;
+}
+
+.deck-slide-note {
+  font-size: 13px;
+  font-style: italic;
+  color: #BFAF8C;
+}
+
+carousel.deck-carousel carousel-step {
+  border-radius: 16px;
+  border: 1px solid #8A6A32;
+  background: rgba(16, 11, 8, 0.85);
+  color: #D8C078;
+}
+
+carousel.deck-carousel carousel-step:hover {
+  border-color: #F7D761;
+  color: #F7D761;
+}
+
+carousel.deck-carousel carousel-dot {
+  background: #5A4A30;
+}
+
+carousel.deck-carousel carousel-dot:checked {
+  background: #F7D761;
+}
+
+/* A switch: Stakes, the mute. A bronze knob on a dark pill that fills with gold when on. */
+toggle.home-switch {
+  gap: 10px;
+  font-size: 17px;
+  color: #D8C078;
+}
+
+toggle.home-switch toggle-track {
+  width: 50px;
+  height: 28px;
+  padding: 3px;
+  border-radius: 14px;
+  border: 1px solid #8A6A32;
+  background: rgba(16, 11, 8, 0.9);
+}
+
+toggle.home-switch toggle-track:checked {
+  border-color: #F7D761;
+  background: linear-gradient(180deg, #C09447 0%, #7A5424 100%);
+}
+
+toggle.home-switch toggle-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 10px;
+  background: radial-gradient(circle, #9C8A6A 0%, #5A4A30 100%);
+}
+
+toggle.home-switch toggle-track:checked toggle-thumb {
+  transform: translate(22px);
+  background: radial-gradient(circle, #FFF2C8 0%, #E2BE6A 60%, #8E642A 100%);
+}
+
+/* A round arrow: a stepper's previous and next, as the carousels' are. */
+#home button.arrow {
+  width: 34px;
+  min-width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 17px;
+  border: 1px solid #8A6A32;
+  border-image: none;
+  background: rgba(16, 11, 8, 0.85);
+  color: #D8C078;
+}
+
+#home button.arrow:hover {
+  border-color: #F7D761;
+  color: #F7D761;
+}
+
+/* The sliders of the volumes: a dark groove filling with gold, a bronze knob. */
+slider.settings-volume {
+  width: 170px;
+}
+
+slider.settings-volume slider-groove {
+  height: 6px;
+  border-radius: 3px;
+  border: 1px solid #5A4A30;
+  background: rgba(16, 11, 8, 0.9);
+}
+
+slider.settings-volume slider-fill {
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #8E642A 0%, #E2BE6A 100%);
+}
+
+slider.settings-volume slider-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 9px;
+  border: 1px solid #F7D761;
+  background: radial-gradient(circle, #FFF2C8 0%, #E2BE6A 55%, #8E642A 100%);
+}
+
+/* The mute's long words beside its switch. */
+toggle#settings-mute {
+  max-width: 320px;
+}
+
+/* A short window: smaller banners and crests, so the pages still fit at 1280 x 720. */
+@media (max-height: 799px) {
+  stack.deck-slide {
+    height: 110px;
+  }
+
+  stack.deck-slide > .art-panel-art {
+    height: 110px;
+  }
+
+  .deck-slide-name {
+    font-size: 18px;
+  }
+
+  .crest-ring {
+    width: 40px;
+    height: 40px;
+    padding: 5px;
+    border-radius: 20px;
+  }
+
+  .crest-emblem {
+    width: 26px;
+    height: 26px;
+  }
+
+  segmented.choice-bar {
+    height: 32px;
+  }
+
+  toggle.home-switch {
+    font-size: var(--gb-font-body);
+  }
+}

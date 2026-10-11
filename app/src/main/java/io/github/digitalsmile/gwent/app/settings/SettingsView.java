@@ -2,11 +2,14 @@ package io.github.digitalsmile.gwent.app.settings;
 
 import dev.goldberry.widget.Widget;
 import dev.goldberry.widget.attr.Attributes;
-import dev.goldberry.widgets.controls.button.Button;
+import dev.goldberry.widgets.controls.Scale;
+import dev.goldberry.widgets.controls.slider.Slider;
+import dev.goldberry.widgets.controls.toggle.Toggle;
 import dev.goldberry.widgets.core.Column;
 import dev.goldberry.widgets.core.Row;
 import dev.goldberry.widgets.text.Text;
 import io.github.digitalsmile.gwent.app.card.face.CardStyle;
+import io.github.digitalsmile.gwent.app.control.ChoiceBar;
 import io.github.digitalsmile.gwent.app.i18n.Language;
 import io.github.digitalsmile.gwent.app.i18n.Msg;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
@@ -29,21 +32,25 @@ import java.util.function.Function;
 /// - **Audio:** the master, music, effects and voice volumes and the mute when unfocused, kept for
 ///   when there is sound.
 ///
-/// Speed and quality apply from the next match. Every press hands the changed [Settings] to `change`.
+/// Speed and quality apply from the next match. Every press hands the changed [Settings] to `change`. Since
+/// ADR 0189 each choice is a [ChoiceBar], each volume a slider and the mute a switch.
 public final class SettingsView {
 
     public static final String NEXT_MATCH = "settings-next-match";
     public static final String NO_SOUND = "settings-no-sound";
+    /// The switch of the mute when unfocused (ADR 0189).
+    public static final String MUTE = "settings-mute";
 
     private SettingsView() {
     }
 
-    /// The id of the button that sets `group` to `word`: `settings-language-ru`, `settings-quality-high`.
+    /// The id of the segment that sets `group` to `word`: `settings-language-ru`, `settings-quality-high`; the
+    /// group's bar is `settings-<group>`.
     public static String choiceId(String group, String word) {
         return "settings-" + group + "-" + word;
     }
 
-    /// The id of `bus`'s volume (`settings-volume-music`), and with `-down` or `-up` its buttons.
+    /// The id of `bus`'s volume slider (`settings-volume-music`), and with `-level` its number.
     public static String volumeId(AudioBus bus) {
         return "settings-volume-" + bus.word();
     }
@@ -119,34 +126,24 @@ public final class SettingsView {
                         case EFFECTS -> Msg.AUDIO_EFFECTS;
                         case VOICE -> Msg.AUDIO_VOICE;
                     }), Attributes.NONE.classes("home-label", "settings-bus")),
-                    new Button("−", () -> change.accept(settings.withAudio(audio.step(bus, -1))))
-                            .disabled(audio.level(bus) == 0)
-                            .withAttributes(Attributes.NONE.id(volumeId(bus) + "-down").classes("outlined")),
-                    new Text(String.valueOf(audio.level(bus)),
-                            Attributes.NONE.id(volumeId(bus)).classes("home-label", "settings-level")),
-                    new Button("+", () -> change.accept(settings.withAudio(audio.step(bus, 1))))
-                            .disabled(audio.level(bus) == AudioLevels.MAX)
-                            .withAttributes(Attributes.NONE.id(volumeId(bus) + "-up").classes("outlined"))),
+                    new Slider(0, AudioLevels.MAX, audio.level(bus), AudioLevels.STEP, 0, null, Scale.LINEAR, null,
+                            level -> change.accept(settings.withAudio(audio.with(bus, (int) Math.round(level)))), false,
+                            Attributes.NONE.id(volumeId(bus)).classes("settings-volume")),
+                    new Text(String.valueOf(audio.level(bus)), Attributes.NONE.id(volumeId(bus) + "-level")
+                            .classes("home-label", "settings-level"))),
                     Attributes.NONE.classes("home-row")));
         }
-        lines.add(label(texts.get(Msg.AUDIO_MUTE_UNFOCUSED)));
-        lines.add(choices("mute", List.of(true, false), audio.muteUnfocused(), on -> on ? "on" : "off",
-                on -> texts.get(on ? Msg.SETTINGS_ON : Msg.SETTINGS_OFF),
-                on -> change.accept(settings.withAudio(audio.withMuteUnfocused(on)))));
+        lines.add(new Toggle(texts.get(Msg.AUDIO_MUTE_UNFOCUSED), audio.muteUnfocused(), null,
+                on -> change.accept(settings.withAudio(audio.withMuteUnfocused(on))), false,
+                Attributes.NONE.id(MUTE).classes("home-switch")));
         lines.add(new Text(texts.get(Msg.AUDIO_NO_SOUND), Attributes.NONE.id(NO_SOUND).classes("home-note")));
         return lines;
     }
 
     private static <T> Widget choices(String group, List<T> values, T current, Function<T, String> word,
                                       Function<T, String> name, Consumer<T> choose) {
-        var buttons = new ArrayList<Widget>();
-        for (var value : values) {
-            boolean on = value.equals(current);
-            buttons.add(new Button(name.apply(value), () -> choose.accept(value)).disabled(on)
-                    .withAttributes(Attributes.NONE.id(choiceId(group, word.apply(value)))
-                            .classes(on ? "primary" : "outlined")));
-        }
-        return new Row(buttons, Attributes.NONE.classes("settings-choices"));
+        return ChoiceBar.of("settings-" + group, ChoiceBar.choices(values, value -> choiceId(group, word.apply(value)),
+                name), current, choose);
     }
 
     private static Widget group(List<Widget> lines) {

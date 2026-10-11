@@ -10,6 +10,7 @@ import dev.goldberry.input.cursor.CursorImage;
 import dev.goldberry.render.model.LogicalSize;
 import dev.goldberry.text.font.FontSource;
 import dev.goldberry.widget.Widget;
+import io.github.digitalsmile.gwent.app.art.MenuArt;
 import io.github.digitalsmile.gwent.app.card.CardLooks;
 import io.github.digitalsmile.gwent.app.card.face.CardFaces;
 import io.github.digitalsmile.gwent.app.card.face.CardStyle;
@@ -385,9 +386,11 @@ public final class GwentApp implements Application {
         var backdrop = backdrop(loader);
         // The Tournament's Run in its own file beside the profile (ADR 0168, ADR 0169).
         var runs = FileRunStore.beside(profiles.file(), new RunCodec(Roster.standard(), DeckPool.standard()));
+        // The factions' crests and the leaders' art of the pages before a game (ADR 0189).
+        var art = MenuArt.of(assets, id -> data.pool().find(id));
         Supplier<Widget> home = () -> new FlowScreen(() -> new FlowController(profiles, data.pool(), RuleSet.STANDARD)
                 .withRuns(runs, 1), settings(), this::cardNames, start -> matchScreen(start, faces), faces,
-                inks, this::exit, this::display, backdrop, avatars());
+                inks, this::exit, this::display, backdrop, avatars(), art);
         var stored = settings().load();
         // Everything the menu and its first match show, read before the menu (ADR 0092, ADR 0134): the
         // cards' faces when they are drawn with art, the backdrops, the boards, the UI kit and the
