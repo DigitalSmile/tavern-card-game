@@ -24,6 +24,7 @@ import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import org.junit.jupiter.api.Test;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -196,7 +197,9 @@ class WireCodecTest {
 
         @Override
         public Optional<Action> act(Prompt prompt) {
-            sent.add(new Asked(prompt));
+            // with and without a timer
+            var timeLeft = prompt.sequence() % 2 == 0 ? Optional.<Duration>empty() : Optional.of(Duration.ofMillis(prompt.sequence() * 997L));
+            sent.add(new Asked(prompt, timeLeft));
             return random.act(prompt);
         }
     }

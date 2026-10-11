@@ -5,13 +5,14 @@ import io.github.digitalsmile.gwent.net.wire.WireCodec;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.deck.CardCatalog;
 
+import java.time.Duration;
 import java.util.UUID;
 
 /// The multiplayer protocol's constants and its codec (ADR 0197).
 public final class Protocol {
 
-    /// The protocol's version; a host refuses a client of another.
-    public static final int VERSION = 1;
+    /// The protocol's version; a host refuses a client of another. 2: the timers (ADR 0198).
+    public static final int VERSION = 2;
     /// The longest frame a host reads: a client sends only small messages.
     public static final int CLIENT_FRAME_LIMIT = 64 * 1024;
     /// The longest frame a client reads: a View with the whole table.
@@ -21,12 +22,13 @@ public final class Protocol {
     }
 
     /// The codec of both message types: a card definition travels as its id, read back from
-    /// `catalog`; an identity's id as its text.
+    /// `catalog`; an identity's id as its text; a time in milliseconds.
     public static WireCodec codec(CardCatalog catalog) {
         var codec = WireCodec.builder()
                 .adapt(CardDef.class, Adapter.ofInt(CardDef::id, id -> catalog.find(id)
                         .orElseThrow(() -> new IllegalArgumentException("unknown card id " + id))))
                 .adapt(UUID.class, Adapter.ofString(UUID::toString, UUID::fromString))
+                .adapt(Duration.class, Adapter.ofLong(Duration::toMillis, Duration::ofMillis))
                 .build();
         codec.check(ClientMessage.class);
         codec.check(ServerMessage.class);

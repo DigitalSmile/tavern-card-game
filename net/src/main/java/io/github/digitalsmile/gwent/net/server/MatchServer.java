@@ -1,6 +1,8 @@
 package io.github.digitalsmile.gwent.net.server;
 
 import io.github.digitalsmile.gwent.ai.agent.Agent;
+import io.github.digitalsmile.gwent.host.clock.SeatClocks;
+import io.github.digitalsmile.gwent.host.clock.TimerRules;
 import io.github.digitalsmile.gwent.host.match.Audit;
 import io.github.digitalsmile.gwent.host.match.Intent;
 import io.github.digitalsmile.gwent.host.match.MatchHost;
@@ -8,18 +10,19 @@ import io.github.digitalsmile.gwent.host.match.Verdict;
 import io.github.digitalsmile.gwent.host.match.Verdict.Applied;
 import io.github.digitalsmile.gwent.host.match.Verdict.Rejected;
 import io.github.digitalsmile.gwent.host.seat.CharacterOccupant;
-import io.github.digitalsmile.gwent.host.seat.Occupant;
+import io.github.digitalsmile.gwent.host.seat.Prompt;
 import io.github.digitalsmile.gwent.host.seat.Seat;
 import io.github.digitalsmile.gwent.host.view.View;
 import io.github.digitalsmile.gwent.host.view.Viewer;
+import io.github.digitalsmile.gwent.net.protocol.CardFingerprint;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage.Act;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage.Concede;
-import io.github.digitalsmile.gwent.net.protocol.CardFingerprint;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage.Hello;
 import io.github.digitalsmile.gwent.net.protocol.Protocol;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.Answered;
+import io.github.digitalsmile.gwent.net.protocol.ServerMessage.Expired;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.Refused;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.Released;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.Shown;
@@ -39,8 +42,12 @@ import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.net.SocketException;
 import java.security.SecureRandom;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.InstantSource;
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -49,34 +56,49 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 
 /// One match served over the network (M13, ADR 0197): a [MatchHost] whose player Seats are taken by
 /// clients that connect, and whose Character Seats it runs itself. The match starts when every
 /// remote Seat is taken; clients then get their Views and prompts and answer with Intents, and
 /// spectators get the public View. When it is over, both players get the replay.
 ///
+/// The rules of the connection (game-flow 7.5, ADR 0198):
+///
+/// - **No-shows.** A Seat nobody took when the match is called plus [Builder#showUp] forfeits it;
+///   when every remote Seat is empty, the match is void ([NoShowException]).
+/// - **Reconnects.** A player who leaves has [Builder#grace] to come back with the same identity:
+///   they get the latest View, whose snapshot is the whole table, and their open prompt with its
+///   time left. After that they forfeit.
+/// - **Timers** ([Builder#timers]): a prompt not answered in time is played by the host
+///   (`Timeout`), and the client is told ([Expired]). They run while the player is away.
+///
 /// Everything that touches the match runs on one thread of its own, so the host stays
-/// single-threaded as it is in-process; the connections only post to it. A player who leaves a
-/// match that is on concedes it (the 120 s grace to reconnect is slice 2's).
+/// single-threaded as it is in-process; the connections and the timers only post to it.
 public final class MatchServer implements AutoCloseable {
 
     /// Most actions applied between two network messages: Characters playing each other's turns.
     private static final int STEP_LIMIT = 10_000;
+    /// Game-flow 7.5's grace and no-show time.
+    public static final Duration GRACE = Duration.ofSeconds(120);
 
     private final Engine engine;
     private final MatchSetup setup;
-    private final Map<Seat, Occupant> characters;
+    private final Map<Seat, CharacterOccupant> characters;
     private final Map<Seat, RemoteSeat> remotes;
     private final String cards;
     private final long viewSeed;
     private final Audit audit;
     private final boolean verifyViews;
+    private final Duration grace;
+    private final InstantSource time;
+    private final SeatClocks clocks;
     private final WireCodec codec;
     private final ServerSocket socket;
-    private final ExecutorService match;
+    private final ScheduledExecutorService match;
     private final Set<Connection<ClientMessage, ServerMessage>> guests = new HashSet<>();
     private final List<Connection<ClientMessage, ServerMessage>> spectators = new ArrayList<>();
     private final CompletableFuture<Replay> finished = new CompletableFuture<>();
@@ -87,16 +109,25 @@ public final class MatchServer implements AutoCloseable {
         engine = builder.engine;
         setup = builder.setup;
         characters = new EnumMap<>(builder.characters);
-        remotes = new EnumMap<>(Seat.class);
-        builder.remotes.forEach((seat, expected) -> remotes.put(seat, new RemoteSeat(seat, expected)));
         cards = builder.cards;
         viewSeed = builder.viewSeed;
         audit = builder.audit;
         verifyViews = builder.verifyViews;
+        grace = builder.grace;
+        time = builder.time;
+        clocks = new SeatClocks(builder.timers);
+        var clock = new PromptClock();
+        remotes = new EnumMap<>(Seat.class);
+        builder.remotes.forEach((seat, expected) -> remotes.put(seat, new RemoteSeat(seat, expected, clock)));
         codec = Protocol.codec(engine.catalog());
-        match = Executors.newSingleThreadExecutor(Thread.ofVirtual().name("match").factory());
+        var executor = new ScheduledThreadPoolExecutor(1, Thread.ofVirtual().name("match").factory());
+        // a closed server's timers and graces do not run, nor hold a thread
+        executor.setExecuteExistingDelayedTasksAfterShutdownPolicy(false);
+        executor.setRemoveOnCancelPolicy(true);
+        match = executor;
         socket = builder.transport.listen(builder.address);
         Thread.ofVirtual().name("accept " + socket.getLocalSocketAddress()).start(this::acceptLoop);
+        later(builder.showUp, this::called);
     }
 
     /// A server for `setup` run by `engine`; every Seat must be remote or a Character.
@@ -109,8 +140,8 @@ public final class MatchServer implements AutoCloseable {
         return (InetSocketAddress) socket.getLocalSocketAddress();
     }
 
-    /// Completes with the replay once the match is over; fails if the server closes first or the match
-    /// breaks.
+    /// Completes with the replay once the match is over; fails with a [NoShowException] when nobody
+    /// came, or otherwise if the server closes first or the match breaks.
     public CompletableFuture<Replay> finished() {
         return finished;
     }
@@ -118,11 +149,7 @@ public final class MatchServer implements AutoCloseable {
     /// Stops accepting, drops every connection and ends the match where it is.
     @Override
     public void close() {
-        try {
-            socket.close();
-        } catch (IOException _) {
-            // closing anyway
-        }
+        closeSocket();
         post(() -> {
             guests.forEach(Connection::close);
             spectators.forEach(Connection::close);
@@ -162,15 +189,26 @@ public final class MatchServer implements AutoCloseable {
     /// Runs `task` on the match's thread; nothing once the server closed.
     private void post(Runnable task) {
         try {
-            match.execute(() -> {
-                try {
-                    task.run();
-                } catch (RuntimeException e) {
-                    broke(e);
-                }
-            });
+            match.execute(() -> guarded(task));
         } catch (RejectedExecutionException _) {
             // closed
+        }
+    }
+
+    /// Runs `task` on the match's thread after `delay`.
+    private void later(Duration delay, Runnable task) {
+        try {
+            match.schedule(() -> guarded(task), delay.toNanos(), TimeUnit.NANOSECONDS);
+        } catch (RejectedExecutionException _) {
+            // closed
+        }
+    }
+
+    private void guarded(Runnable task) {
+        try {
+            task.run();
+        } catch (RuntimeException e) {
+            broke(e);
         }
     }
 
@@ -200,22 +238,32 @@ public final class MatchServer implements AutoCloseable {
             guest.sendAndClose(new Refused("other cards than the host's"));
             return;
         }
+        if (finished.isDone()) {
+            guest.sendAndClose(new Refused("the match is over"));
+            return;
+        }
         if (hello.watch()) {
             spectators.add(guest);
             guest.send(new Welcome(Viewer.SPECTATOR));
             lastPublic.ifPresent(view -> guest.send(new Shown(view)));
             return;
         }
-        var free = remotes.values().stream().filter(remote -> remote.admits(hello.identity().id())).findFirst();
-        if (host != null || free.isEmpty()) {
+        var id = hello.identity().id();
+        // their own Seat first: a player coming back
+        var seat = remotes.values().stream().filter(remote -> remote.taken() && remote.admits(id)).findFirst()
+                .or(() -> host != null ? Optional.empty()
+                        : remotes.values().stream().filter(remote -> !remote.taken() && remote.admits(id)).findFirst());
+        if (seat.isEmpty()) {
             guest.sendAndClose(new Refused("no Seat is free for " + hello.identity().name()));
             return;
         }
-        var remote = free.get();
-        remote.take(guest);
+        var remote = seat.get();
+        remote.take(id, guest);
         guest.send(new Welcome(remote.seat().viewer()));
-        if (remotes.values().stream().allMatch(RemoteSeat::taken)) {
-            begin();
+        if (host != null) {
+            remote.resume(time.instant());
+        } else if (remotes.values().stream().allMatch(RemoteSeat::taken)) {
+            begin(EnumSet.noneOf(Seat.class));
         }
     }
 
@@ -226,8 +274,12 @@ public final class MatchServer implements AutoCloseable {
             if (host == null) {
                 remote.free();
             } else if (!host.over()) {
-                host.concede(remote.seat());
-                settle();
+                int absence = remote.leave();
+                later(grace, () -> {
+                    if (remote.awayIn(absence)) {
+                        forfeit(remote.seat());
+                    }
+                });
             }
         });
     }
@@ -238,7 +290,23 @@ public final class MatchServer implements AutoCloseable {
 
     // ---------------------------------------------------------------- the match
 
-    private void begin() {
+    /// The match was called [Builder#showUp] ago: an empty Seat forfeits it.
+    private void called() {
+        if (host != null || finished.isDone()) {
+            return;
+        }
+        var absent = EnumSet.noneOf(Seat.class);
+        remotes.values().stream().filter(remote -> !remote.taken()).forEach(remote -> absent.add(remote.seat()));
+        if (absent.size() == remotes.size()) {
+            finished.completeExceptionally(new NoShowException(absent));
+            remotes.values().forEach(remote -> remote.sendAndClose(new Refused("nobody came")));
+            closeSocket();
+            return;
+        }
+        begin(absent);
+    }
+
+    private void begin(Set<Seat> absent) {
         var builder = MatchHost.builder(engine, setup)
                 .watch(Viewer.SPECTATOR, this::showPublic)
                 .viewSeed(viewSeed)
@@ -247,7 +315,16 @@ public final class MatchServer implements AutoCloseable {
         characters.forEach(builder::seat);
         remotes.forEach(builder::seat);
         host = builder.start();
+        absent.forEach(this::forfeit);
         settle();
+    }
+
+    /// `seat` forfeits the match: a no-show, or a player who did not come back in time.
+    private void forfeit(Seat seat) {
+        if (!host.over()) {
+            host.concede(seat);
+            settle();
+        }
     }
 
     private void act(RemoteSeat remote, int sequence, Action action) {
@@ -268,6 +345,18 @@ public final class MatchServer implements AutoCloseable {
         }
     }
 
+    /// The time of `remote`'s prompt after View `sequence` ran out: the host plays for it.
+    private void expire(RemoteSeat remote, int sequence) {
+        if (host == null || host.over() || remote.prompt().isEmpty() || remote.prompt().get().sequence() != sequence) {
+            return;
+        }
+        remote.answered();
+        remote.send(new Expired(sequence));
+        if (host.timeout(remote.seat()) instanceof Applied) {
+            settle();
+        }
+    }
+
     /// Lets the Characters play until a player is to act, then ends the match if it is over.
     private void settle() {
         while (!host.over() && host.run(STEP_LIMIT) == STEP_LIMIT) {
@@ -279,21 +368,44 @@ public final class MatchServer implements AutoCloseable {
             remotes.values().forEach(remote -> remote.sendAndClose(new Released(text)));
             spectators.forEach(Connection::closeWhenSent);
             finished.complete(replay);
+            closeSocket();
         }
     }
 
     private void showPublic(View view) {
         lastPublic = Optional.of(view);
+        clocks.observe(view.events());
         spectators.forEach(spectator -> spectator.send(new Shown(view)));
     }
 
     private void broke(RuntimeException e) {
         finished.completeExceptionally(e);
         guests.forEach(Connection::close);
+        closeSocket();
+    }
+
+    private void closeSocket() {
         try {
             socket.close();
         } catch (IOException _) {
             // closing anyway
+        }
+    }
+
+    /// The deadlines of the remote Seats' prompts, each with its timeout scheduled.
+    private final class PromptClock implements RemoteSeat.Clock {
+
+        @Override
+        public Instant now() {
+            return time.instant();
+        }
+
+        @Override
+        public Optional<Instant> asked(RemoteSeat seat, Prompt prompt) {
+            var now = time.instant();
+            var deadline = clocks.asked(seat.seat(), host.phase(), now);
+            deadline.ifPresent(end -> later(Duration.between(now, end), () -> expire(seat, prompt.sequence())));
+            return deadline;
         }
     }
 
@@ -311,6 +423,10 @@ public final class MatchServer implements AutoCloseable {
         private Audit audit = _ -> {
         };
         private boolean verifyViews;
+        private TimerRules timers = TimerRules.NONE;
+        private Duration grace = GRACE;
+        private Duration showUp = GRACE;
+        private InstantSource time = InstantSource.system();
 
         private Builder(Engine engine, MatchSetup setup) {
             this.engine = Objects.requireNonNull(engine, "engine");
@@ -372,6 +488,37 @@ public final class MatchServer implements AutoCloseable {
         public Builder verifyViews(boolean verify) {
             verifyViews = verify;
             return this;
+        }
+
+        /// The players' timers; none unless set.
+        public Builder timers(TimerRules timers) {
+            this.timers = Objects.requireNonNull(timers, "timers");
+            return this;
+        }
+
+        /// How long a player who left may take to come back; [MatchServer#GRACE] unless set.
+        public Builder grace(Duration grace) {
+            this.grace = positive(grace);
+            return this;
+        }
+
+        /// How long after the server starts an empty Seat forfeits; [MatchServer#GRACE] unless set.
+        public Builder showUp(Duration showUp) {
+            this.showUp = positive(showUp);
+            return this;
+        }
+
+        /// The clock of the timers' deadlines; the system's unless set.
+        public Builder time(InstantSource time) {
+            this.time = Objects.requireNonNull(time, "time");
+            return this;
+        }
+
+        private static Duration positive(Duration duration) {
+            if (duration.isNegative() || duration.isZero()) {
+                throw new IllegalArgumentException("a time of " + duration);
+            }
+            return duration;
         }
 
         /// Binds the server and starts accepting.

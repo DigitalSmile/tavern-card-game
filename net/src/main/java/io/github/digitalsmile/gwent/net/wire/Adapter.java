@@ -7,7 +7,9 @@ import io.github.digitalsmile.gwent.json.JsonValue;
 import java.util.Objects;
 import java.util.function.Function;
 import java.util.function.IntFunction;
+import java.util.function.LongFunction;
 import java.util.function.ToIntFunction;
+import java.util.function.ToLongFunction;
 
 /// How a [WireCodec] writes a type that is not a plain record: a card definition by its id, an
 /// identity's id as text. Decoding may refuse a value with a [WireException].
@@ -35,6 +37,26 @@ public interface Adapter<T> {
                     throw new WireException("not a number: " + json);
                 }
                 return of.apply(WireCodec.toInt(number));
+            }
+        };
+    }
+
+    /// A type written as a long: `number` gives it, `of` takes it back.
+    static <T> Adapter<T> ofLong(ToLongFunction<T> number, LongFunction<T> of) {
+        Objects.requireNonNull(number, "number");
+        Objects.requireNonNull(of, "of");
+        return new Adapter<>() {
+            @Override
+            public JsonValue write(T value) {
+                return JsonValue.of(number.applyAsLong(value));
+            }
+
+            @Override
+            public T read(JsonValue json) {
+                if (!(json instanceof JsonNumber value)) {
+                    throw new WireException("not a number: " + json);
+                }
+                return of.apply(WireCodec.toLong(value));
             }
         };
     }

@@ -399,4 +399,37 @@ class MatchHostTest {
                 .viewSeed(viewSeed).start().run(10_000);
         return player.views();
     }
+
+    @Test
+    void aTimeoutPlaysForThePromptedPlayerOnly() {
+        // given a match in its mulligan, nobody prompted yet
+        var host = waiting();
+        var seat = host.toAct();
+        assertInstanceOf(Rejected.class, host.timeout(seat), "not prompted yet");
+        host.step();
+        var player = toAct(host);
+        assertEquals(1, player.prompts.size());
+        // when the other Seat's or the prompted Seat's time runs out
+        assertInstanceOf(Rejected.class, host.timeout(seat.other()));
+        int before = host.applied();
+        assertInstanceOf(Applied.class, host.timeout(seat));
+        // then the host kept the prompted player's hand for them
+        assertEquals(before + 1, host.applied());
+        assertEquals(new EndMulligan(), host.replay().actions().getLast());
+        assertInstanceOf(Rejected.class, host.timeout(seat), "answered");
+    }
+
+    @Test
+    void aMatchOfTimeoutsEnds() {
+        var host = waiting();
+        assertEquals(Phase.MULLIGAN, host.phase());
+        while (!host.over()) {
+            host.step();
+            assertInstanceOf(Applied.class, host.timeout(host.toAct()));
+        }
+        assertEquals(Phase.MATCH_OVER, host.phase());
+        assertInstanceOf(Rejected.class, host.timeout(Seat.FIRST));
+        var replayed = new ReplayRunner(engine, TestCards.standardCatalog()).run(host.replay());
+        assertEquals(host.hash(), replayed.hash());
+    }
 }

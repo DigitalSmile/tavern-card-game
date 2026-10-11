@@ -30,6 +30,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -191,10 +192,6 @@ class MatchServerTest {
         var stranger = join(server, Identity.create("Mallory"), new PassivePlayer());
         var failure = assertThrows(ExecutionException.class, () -> await(stranger.welcome()));
         assertInstanceOf(RefusedException.class, failure.getCause());
-        // nor is a Seat already taken
-        join(server, ann, new WaitingPlayer());
-        var twin = join(server, new Identity("Ann again", ann.id()), new PassivePlayer());
-        assertInstanceOf(RefusedException.class, assertThrows(ExecutionException.class, () -> await(twin.welcome())).getCause());
     }
 
     @Test
@@ -220,14 +217,18 @@ class MatchServerTest {
     }
 
     @Test
-    void aPlayerWhoLeavesTheMatchConcedesIt() throws Exception {
-        var server = twoSeats();
+    void aPlayerWhoLeavesTheMatchForfeitsItAfterTheGrace() throws Exception {
+        var grace = Duration.ofMillis(300);
+        var server = keep(MatchServer.builder(engine, Tables.setup(SEED)).remote(Seat.FIRST, ann.id())
+                .remote(Seat.SECOND, bob.id()).cards(Tables.FINGERPRINT).grace(grace).start());
         var waiting = new WaitingPlayer();
         var a = join(server, ann, waiting);
         var b = join(server, bob, new PassivePlayer());
         waiting.nextPrompt();
+        var left = System.nanoTime();
         a.close();
         var replay = await(server.finished());
+        assertTrue(Duration.ofNanos(System.nanoTime() - left).compareTo(grace) >= 0, "forfeited before the grace ran out");
         assertEquals(OptionalInt.of(0), replay.conceded());
         assertEquals(replay, await(b.replay()));
     }

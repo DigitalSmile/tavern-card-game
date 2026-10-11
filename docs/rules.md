@@ -12,7 +12,7 @@ How the headless rules core in `:rules` works, what actions and events it has, a
 | Devotion | Fails with any Neutral card in the starting deck | Fails with any Neutral or Off-faction card (`Conditions.devotion`, done) | M12 |
 | `off-faction` | `ForeignFaction`: one faction plus Neutral | A rule setting, `deck.OffFaction`: `free` (default, any card), `limited` (at most 6 Off-faction cards, +1 provision each), `none` (Classic's rule) (done) | M12 |
 | Provision limit | 150 + the leader's provision value for every deck | Per entrant, `deck.DeckRules`: its Provision allowance + the leader bonus; 150 outside a Run (done) | M12 |
-| Timers | None | In multiplayer: turn timer (off, 60 s or 90 s), mulligan timer 45 s, deck-building timer | M13 |
+| Timers | None | In multiplayer: turn timer (off, 60 s or 90 s), mulligan timer 45 s, kept by the Match Host, not the engine: a timeout plays an ordinary action (keep the hand, a random option, end the turn, a random card, else pass) that the replay records (`host.clock`, [ADR 0198](adr/0198-m13-slice-2-reconnects-timers-and-no-shows.md), done); the deck-building timer comes with the lobby | M13 |
 
 ## Packages
 

@@ -1,0 +1,145 @@
+package io.github.digitalsmile.gwent.net.server;
+
+import io.github.digitalsmile.gwent.host.match.Verdict.Applied;
+import io.github.digitalsmile.gwent.host.seat.PlayerOccupant;
+import io.github.digitalsmile.gwent.host.seat.Prompt;
+import io.github.digitalsmile.gwent.host.seat.Seat;
+import io.github.digitalsmile.gwent.host.view.Viewer;
+import io.github.digitalsmile.gwent.net.client.MatchClient;
+import io.github.digitalsmile.gwent.net.fixture.PassivePlayer;
+import io.github.digitalsmile.gwent.net.fixture.Tables;
+import io.github.digitalsmile.gwent.net.fixture.WaitingPlayer;
+import io.github.digitalsmile.gwent.net.protocol.Identity;
+import io.github.digitalsmile.gwent.rules.action.Action.EndMulligan;
+import io.github.digitalsmile.gwent.rules.action.Action.Pass;
+import io.github.digitalsmile.gwent.rules.engine.Engine;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+
+import java.io.IOException;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.OptionalInt;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/// A player who loses the connection comes back to their Seat (game-flow 7.5, ADR 0198).
+class ReconnectTest {
+
+    private final Engine engine = Tables.engine();
+    private final Identity ann = Identity.create("Ann");
+    private final Identity bob = Identity.create("Bob");
+    private final List<AutoCloseable> open = new ArrayList<>();
+
+    @AfterEach
+    void closeAll() throws Exception {
+        for (var closeable : open.reversed()) {
+            closeable.close();
+        }
+    }
+
+    private MatchServer server(Duration grace) throws IOException {
+        var server = MatchServer.builder(engine, Tables.setup(11)).remote(Seat.FIRST, ann.id())
+                .remote(Seat.SECOND, bob.id()).cards(Tables.FINGERPRINT).viewSeed(5).verifyViews(true).grace(grace).start();
+        open.add(server);
+        return server;
+    }
+
+    private MatchClient join(MatchServer server, Identity who, PlayerOccupant player) throws IOException {
+        var client = MatchClient.join(Tables.joining(server.address(), who), player);
+        open.add(client);
+        return client;
+    }
+
+    private static <T> T await(CompletableFuture<T> future) throws Exception {
+        return future.get(Tables.SECONDS, TimeUnit.SECONDS);
+    }
+
+    @Test
+    void aPlayerComesBackToTheLatestTableAndTheOpenPrompt() throws Exception {
+        var server = server(Duration.ofSeconds(30));
+        var before = new WaitingPlayer();
+        var first = join(server, ann, before);
+        join(server, bob, new PassivePlayer());
+        var asked = before.nextPrompt();
+        var seen = before.views.getLast();
+        first.close();
+        // when Ann joins again, from a new client
+        var after = new WaitingPlayer();
+        var second = join(server, ann, after);
+        // then she has her Seat, the table as she left it and the same question
+        assertEquals(Viewer.FIRST, await(second.welcome()));
+        var again = after.nextPrompt();
+        assertEquals(asked, again);
+        assertEquals(List.of(seen), after.views);
+        assertInstanceOf(Applied.class, await(second.submit(again.legalActions().getFirst())));
+        second.concede();
+        assertEquals(OptionalInt.of(0), await(server.finished()).conceded());
+    }
+
+    @Test
+    void stepsMissedWhileAwayAreSkippedForTheLatestTable() throws Exception {
+        var server = server(Duration.ofSeconds(30));
+        var before = new WaitingPlayer();
+        var a = join(server, ann, before);
+        join(server, bob, new PassivePlayer());
+        // Ann keeps her hand, then passes and leaves at once: Bob passes too and a new round starts
+        Prompt asked;
+        while (true) {
+            asked = before.nextPrompt();
+            var legal = asked.legalActions();
+            var pass = legal.stream().filter(action -> action instanceof Pass).findFirst();
+            if (pass.isPresent()) {
+                assertInstanceOf(Applied.class, await(a.submit(pass.get())));
+                a.close();
+                break;
+            }
+            var keep = legal.stream().filter(action -> action instanceof EndMulligan).findFirst().orElse(legal.getFirst());
+            assertInstanceOf(Applied.class, await(a.submit(keep)));
+        }
+        // when Ann comes back
+        var after = new WaitingPlayer();
+        join(server, ann, after);
+        var again = after.nextPrompt();
+        // then she gets one View, the newest, past the steps she missed, and the question of round 2
+        assertEquals(1, after.views.size());
+        var latest = after.views.getFirst();
+        assertTrue(latest.sequence() > asked.sequence() + 1, latest.sequence() + " after " + asked.sequence());
+        assertEquals(2, latest.snapshot().round());
+        assertEquals(latest.sequence(), again.sequence());
+    }
+
+    @Test
+    void aNewConnectionOfTheSamePersonReplacesTheOld() throws Exception {
+        var server = server(Duration.ofSeconds(30));
+        var old = join(server, ann, new WaitingPlayer());
+        join(server, bob, new PassivePlayer());
+        assertEquals(Viewer.FIRST, await(old.welcome()));
+        var fresh = new WaitingPlayer();
+        var replacing = join(server, ann, fresh);
+        assertEquals(Viewer.FIRST, await(replacing.welcome()));
+        fresh.nextPrompt();
+        for (int i = 0; i < Tables.SECONDS * 50 && !old.closed(); i++) {
+            Thread.sleep(20);
+        }
+        assertTrue(old.closed(), "the old connection is closed");
+    }
+
+    @Test
+    void afterTheGraceTheSeatIsLost() throws Exception {
+        var server = server(Duration.ofMillis(200));
+        var a = join(server, ann, new WaitingPlayer());
+        join(server, bob, new PassivePlayer());
+        assertEquals(Viewer.FIRST, await(a.welcome()));
+        a.close();
+        assertEquals(OptionalInt.of(0), await(server.finished()).conceded());
+        // the server takes nobody once its match is over
+        assertThrows(IOException.class, () -> join(server, ann, new WaitingPlayer()));
+    }
+}

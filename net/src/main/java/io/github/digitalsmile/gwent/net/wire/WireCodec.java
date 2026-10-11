@@ -328,7 +328,7 @@ public final class WireCodec {
         return (int) value;
     }
 
-    private static long toLong(JsonNumber number) {
+    static long toLong(JsonNumber number) {
         try {
             return Long.parseLong(number.text());
         } catch (NumberFormatException e) {

@@ -1,6 +1,7 @@
 package io.github.digitalsmile.gwent.host.match;
 
 import io.github.digitalsmile.gwent.ai.agent.Agent;
+import io.github.digitalsmile.gwent.host.clock.Timeout;
 import io.github.digitalsmile.gwent.host.match.Verdict.Applied;
 import io.github.digitalsmile.gwent.host.match.Verdict.Rejected;
 import io.github.digitalsmile.gwent.host.seat.CharacterOccupant;
@@ -16,12 +17,14 @@ import io.github.digitalsmile.gwent.rules.engine.Engine;
 import io.github.digitalsmile.gwent.rules.engine.IllegalActionException;
 import io.github.digitalsmile.gwent.rules.engine.MatchSetup;
 import io.github.digitalsmile.gwent.rules.event.Event;
+import io.github.digitalsmile.gwent.rules.random.Pcg32;
 import io.github.digitalsmile.gwent.rules.replay.Replay;
 import io.github.digitalsmile.gwent.rules.replay.ReplayRecorder;
 import io.github.digitalsmile.gwent.rules.resolution.ChoiceKind;
 import io.github.digitalsmile.gwent.rules.resolution.PendingChoice;
 import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Outcome;
+import io.github.digitalsmile.gwent.rules.state.Phase;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -43,6 +46,9 @@ import java.util.function.Consumer;
 /// the owner calls it from one thread.
 public final class MatchHost {
 
+    /// The stream of the timeouts' random picks, apart from the aliases'.
+    private static final long TIMEOUT_STREAM = 0x74696d656f7574L;
+
     private final Engine engine;
     private final Map<Seat, Occupant> occupants;
     private final Map<Viewer, List<Consumer<View>>> watchers;
@@ -51,6 +57,7 @@ public final class MatchHost {
     private final Redactor redactor;
     private final ReplayRecorder recorder;
     private final GameState state;
+    private final Pcg32 timeouts;
     private int sequence;
     private boolean prompted;
 
@@ -70,6 +77,7 @@ public final class MatchHost {
         });
         redactor = new Redactor(builder.setup, builder.viewSeed, served);
         recorder = new ReplayRecorder(builder.setup);
+        timeouts = Pcg32.seeded(builder.viewSeed, TIMEOUT_STREAM);
         var opening = engine.newMatch(builder.setup);
         state = opening.state();
         audit.check(state);
@@ -123,6 +131,20 @@ public final class MatchHost {
         prompted = false;
         audit.check(state);
         publish(redactor.redact(events, state));
+        return new Applied(sequence - 1);
+    }
+
+    /// `seat`'s time ran out (ADR 0198): the host plays [Timeout]'s action for it. Rejected unless
+    /// `seat` is a player who is to act and was prompted.
+    public Verdict timeout(Seat seat) {
+        Objects.requireNonNull(seat, "seat");
+        if (over()) {
+            return new Rejected("the match is over");
+        }
+        if (seat != toAct() || !(occupants.get(seat) instanceof PlayerOccupant) || !prompted) {
+            return new Rejected(seat + " is not asked to act");
+        }
+        apply(Timeout.action(engine.legalActions(state), timeouts));
         return new Applied(sequence - 1);
     }
 
@@ -223,6 +245,11 @@ public final class MatchHost {
 
     public boolean over() {
         return state.isOver();
+    }
+
+    /// The match's phase: a mulligan, the turns, or over.
+    public Phase phase() {
+        return state.phase();
     }
 
     /// The result once the match is over.

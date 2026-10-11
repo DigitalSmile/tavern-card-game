@@ -80,7 +80,7 @@ class WireLeakTest {
                 case Released _ -> {
                     return frames;
                 }
-                case Asked(var prompt) -> raw.send(new Act(prompt.sequence(), random.pick(prompt.legalActions())));
+                case Asked(var prompt, var _) -> raw.send(new Act(prompt.sequence(), random.pick(prompt.legalActions())));
                 default -> {
                 }
             }
