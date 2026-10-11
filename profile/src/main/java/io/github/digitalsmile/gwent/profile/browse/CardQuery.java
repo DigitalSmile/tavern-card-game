@@ -18,13 +18,17 @@ import java.util.Set;
 /// @param colors       colors shown
 /// @param minProvision cheapest provision cost shown
 /// @param maxProvision dearest provision cost shown
+/// @param minPower     weakest printed power shown; with [#maxPower], a range other than every power shows units
+///                     alone, as only they have power (ADR 0193)
+/// @param maxPower     strongest printed power shown
 /// @param text         words the card's name or one of its categories must contain, any case; blank for all
 /// @param ownedOnly    only cards the player owns
 public record CardQuery(Set<Faction> factions, Set<CardType> types, Set<CardColor> colors, int minProvision,
-                        int maxProvision, String text, boolean ownedOnly) {
+                        int maxProvision, int minPower, int maxPower, String text, boolean ownedOnly) {
 
     /// Every card.
-    public static final CardQuery ALL = new CardQuery(Set.of(), Set.of(), Set.of(), 0, Integer.MAX_VALUE, "", false);
+    public static final CardQuery ALL = new CardQuery(Set.of(), Set.of(), Set.of(), 0, Integer.MAX_VALUE, 0,
+            Integer.MAX_VALUE, "", false);
 
     public CardQuery {
         factions = factions.isEmpty() ? Set.of() : Set.copyOf(EnumSet.copyOf(factions));
@@ -33,31 +37,44 @@ public record CardQuery(Set<Faction> factions, Set<CardType> types, Set<CardColo
         if (minProvision < 0 || maxProvision < minProvision) {
             throw new IllegalArgumentException("provisions " + minProvision + " to " + maxProvision);
         }
+        if (minPower < 0 || maxPower < minPower) {
+            throw new IllegalArgumentException("power " + minPower + " to " + maxPower);
+        }
         text = Objects.requireNonNull(text, "text").strip();
     }
 
     public CardQuery withFactions(Set<Faction> value) {
-        return new CardQuery(value, types, colors, minProvision, maxProvision, text, ownedOnly);
+        return new CardQuery(value, types, colors, minProvision, maxProvision, minPower, maxPower, text, ownedOnly);
     }
 
     public CardQuery withTypes(Set<CardType> value) {
-        return new CardQuery(factions, value, colors, minProvision, maxProvision, text, ownedOnly);
+        return new CardQuery(factions, value, colors, minProvision, maxProvision, minPower, maxPower, text, ownedOnly);
     }
 
     public CardQuery withColors(Set<CardColor> value) {
-        return new CardQuery(factions, types, value, minProvision, maxProvision, text, ownedOnly);
+        return new CardQuery(factions, types, value, minProvision, maxProvision, minPower, maxPower, text, ownedOnly);
     }
 
     public CardQuery withProvisions(int min, int max) {
-        return new CardQuery(factions, types, colors, min, max, text, ownedOnly);
+        return new CardQuery(factions, types, colors, min, max, minPower, maxPower, text, ownedOnly);
+    }
+
+    /// Units of printed power `min` to `max`; 0 to `Integer.MAX_VALUE` lets every card through again.
+    public CardQuery withPower(int min, int max) {
+        return new CardQuery(factions, types, colors, minProvision, maxProvision, min, max, text, ownedOnly);
+    }
+
+    /// Whether the power is filtered: then units alone pass.
+    public boolean powerFiltered() {
+        return minPower != 0 || maxPower != Integer.MAX_VALUE;
     }
 
     public CardQuery withText(String value) {
-        return new CardQuery(factions, types, colors, minProvision, maxProvision, value, ownedOnly);
+        return new CardQuery(factions, types, colors, minProvision, maxProvision, minPower, maxPower, value, ownedOnly);
     }
 
     public CardQuery withOwnedOnly(boolean value) {
-        return new CardQuery(factions, types, colors, minProvision, maxProvision, text, value);
+        return new CardQuery(factions, types, colors, minProvision, maxProvision, minPower, maxPower, text, value);
     }
 
     /// Whether `card`, called `name` in the player's language, passes every filter but ownership,
@@ -67,6 +84,7 @@ public record CardQuery(Set<Faction> factions, Set<CardType> types, Set<CardColo
                 && (types.isEmpty() || types.contains(card.type()))
                 && (colors.isEmpty() || colors.contains(card.color()))
                 && card.provision() >= minProvision && card.provision() <= maxProvision
+                && (!powerFiltered() || card.type() == CardType.UNIT && card.power() >= minPower && card.power() <= maxPower)
                 && matchesText(card, name);
     }
 

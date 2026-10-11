@@ -857,6 +857,13 @@ class FlowScreenTest {
                 < Integer.parseInt(all.substring(all.lastIndexOf(' ') + 1)), dear + " of " + all);
         click(DeckBuilderView.filterId("cost", 0));
         assertTrue(chosen(DeckBuilderView.filterId("cost", 0)), "All lets every cost through again");
+        // the power has a bar of its own (ADR 0193): strong units only
+        click(DeckBuilderView.filterId("power", 3));
+        assertTrue(chosen(DeckBuilderView.filterId("power", 3)));
+        var strong = text(DeckBuilderView.PAGE);
+        assertTrue(Integer.parseInt(strong.substring(strong.lastIndexOf(' ') + 1))
+                < Integer.parseInt(all.substring(all.lastIndexOf(' ') + 1)), strong + " of " + all);
+        click(DeckBuilderView.filterId("power", 0));
         assertTrue(text(DeckBuilderView.PROVISIONS).startsWith("Provisions "), text(DeckBuilderView.PROVISIONS));
         assertTrue(present(DeckBuilderView.LEADER_BANNER) && present(DeckBuilderView.PROVISIONS_BAR));
         assertTrue(present(DeckBuilderView.cardId(0) + "-pips"), "a card's copies as pips");
@@ -973,5 +980,28 @@ class FlowScreenTest {
         click(InspectView.CLOSE);
         assertFalse(present(InspectView.SCRIM));
         assertFalse(name.isEmpty());
+    }
+
+    @Test
+    void theLeaderTheStratagemAndADeckCardShowWhole() {
+        open(ProfileStore.inMemory());
+        newDeck();
+        click(DeckBuilderView.LEADER_BANNER);
+        assertTrue(present(InspectView.SCRIM), "the leader ability pressed");
+        assertEquals(text(DeckBuilderView.LEADER), text(InspectView.NAME));
+        click(InspectView.CLOSE);
+        click(DeckBuilderView.STRATAGEM + "-press");
+        assertTrue(present(InspectView.SCRIM), "the stratagem pressed");
+        session.key(Key.ESCAPE).frame();
+        click(DeckBuilderView.cardId(0));
+        var added = ((Pressable) element(DeckBuilderView.cardId(0)).widget()).name();
+        var card = CardData.standard().pool().collectible()
+                .filter(found -> CardNames.of(CardData.standard(), Language.ENGLISH).name().apply(found.def().id())
+                        .equals(added)).findFirst().orElseThrow().def();
+        ControlProbe.rightClick(session, DeckBuilderView.entryId(card.id()));
+        assertTrue(present(InspectView.SCRIM), "a deck card right-clicked");
+        assertEquals(added, text(InspectView.NAME));
+        click(InspectView.CLOSE);
+        assertTrue(present(DeckBuilderView.entryId(card.id())), "and not taken out");
     }
 }

@@ -56,6 +56,8 @@ public final class InspectView {
     public static final String CLOSE = "inspect-close";
     public static final String VIDEO = "inspect-video";
     public static final String ABILITY = "inspect-ability";
+    /// The card's name.
+    public static final String NAME = "inspect-card-name";
 
     /// Where the power and armor badges are on a face, in fractions of it: 171 card-space pixels in
     /// from the top corners (`CardLabels`' badge, 0.12 card units).
@@ -84,7 +86,7 @@ public final class InspectView {
     public static Widget of(CardDetails details, Optional<Image> portrait, Optional<Moving> moving, Texts texts,
                             LabelInks inks, Runnable close) {
         var lines = new ArrayList<Widget>();
-        lines.add(new Text(details.name(), Attributes.NONE.classes("inspect-name")));
+        lines.add(new Text(details.name(), Attributes.NONE.id(NAME).classes("inspect-name")));
         lines.add(new Text(details.kind(), Attributes.NONE.classes("inspect-kind")));
         if (!details.categories().isEmpty()) {
             lines.add(new Text(details.categories(), Attributes.NONE.classes("inspect-categories")));
@@ -97,11 +99,14 @@ public final class InspectView {
             lines.add(new Text(texts.get(Msg.INSPECT_KEYWORDS), Attributes.NONE.classes("inspect-heading")));
             details.keywords().forEach(keyword -> lines.add(explained(keyword)));
         }
-        lines.add(new Text(texts.get(Msg.INSPECT_EFFECTS), Attributes.NONE.classes("inspect-heading")));
-        if (details.effects().isEmpty()) {
-            lines.add(new Text(texts.get(Msg.INSPECT_NO_EFFECTS), Attributes.NONE.classes("inspect-line")));
+        // a card that is nowhere (the deck builder's, ADR 0193) has nothing on it to tell
+        if (!details.where().isEmpty() || !details.effects().isEmpty()) {
+            lines.add(new Text(texts.get(Msg.INSPECT_EFFECTS), Attributes.NONE.classes("inspect-heading")));
+            if (details.effects().isEmpty()) {
+                lines.add(new Text(texts.get(Msg.INSPECT_NO_EFFECTS), Attributes.NONE.classes("inspect-line")));
+            }
+            details.effects().forEach(effect -> lines.add(explained(effect)));
         }
-        details.effects().forEach(effect -> lines.add(explained(effect)));
         if (!details.flavor().isEmpty()) {
             lines.add(new Text(details.flavor(), Attributes.NONE.classes("inspect-flavor")));
         }

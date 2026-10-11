@@ -282,7 +282,7 @@
 
 .builder-toolbar {
   gap: 10px;
-  align-items: center;
+  align-items: flex-end;
   flex-wrap: wrap;
 }
 
@@ -299,7 +299,50 @@ segmented.builder-colors {
 }
 
 segmented.builder-costs {
-  width: 230px;
+  width: 270px;
+}
+
+segmented.builder-powers {
+  width: 220px;
+}
+
+/* A filter's caption over its bar (ADR 0193). */
+.builder-filter {
+  gap: 2px;
+}
+
+.builder-filter-caption {
+  font-size: 11px;
+  color: #BFAF8C;
+}
+
+/* The leader's banner and the stratagem are pressed to show them whole. */
+pressable.builder-leader-press,
+pressable.builder-slot-press {
+  cursor: pointer;
+}
+
+spot.builder-leader-spot {
+  flex-grow: 1;
+  flex-basis: 0;
+}
+
+pressable.builder-leader-press:hover stack.builder-leader-banner {
+  border-color: #F7D761;
+}
+
+pressable.builder-slot-press {
+  flex-grow: 1;
+  flex-shrink: 1;
+  align-items: stretch;
+}
+
+pressable.builder-slot-press:hover .builder-slot {
+  color: #F7D761;
+}
+
+spot.builder-entry-spot {
+  flex-shrink: 0;
 }
 
 #builder-grid > .builder-cards {
@@ -384,8 +427,6 @@ pressable.builder-card-off {
 }
 
 stack.builder-leader-banner {
-  flex-grow: 1;
-  flex-basis: 0;
   height: 112px;
 }
 
@@ -413,9 +454,6 @@ stack.builder-leader-banner > .art-panel-art {
 }
 
 .builder-slot {
-  flex-grow: 1;
-  flex-shrink: 1;
-  flex-basis: 0;
   text-align: center;
   white-space: nowrap;
   text-overflow: ellipsis;

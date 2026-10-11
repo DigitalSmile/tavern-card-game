@@ -47,6 +47,19 @@ class CardQueryTest {
     }
 
     @Test
+    void thePowerFilterLetsUnitsOfThatPowerThroughAndNothingWithoutPower() {
+        var spell = TestPool.card(4, Faction.NEUTRAL, CardType.SPECIAL, CardColor.BRONZE, 0, 5);
+        assertTrue(CardQuery.ALL.withPower(4, 6).matches(KNIGHT, "Kaedweni Knight"), "power " + KNIGHT.power());
+        assertTrue(CardQuery.ALL.withPower(6, 9).matches(GERALT, "Geralt"));
+        assertFalse(CardQuery.ALL.withPower(7, Integer.MAX_VALUE).matches(GERALT, "Geralt"));
+        assertFalse(CardQuery.ALL.withPower(0, 3).matches(spell, "Spell"), "a special has no power to filter by");
+        assertTrue(CardQuery.ALL.withPower(0, 3).withPower(0, Integer.MAX_VALUE).matches(spell, "Spell"),
+                "every power again lets every card through");
+        assertFalse(CardQuery.ALL.powerFiltered());
+        assertThrows(IllegalArgumentException.class, () -> CardQuery.ALL.withPower(3, 2));
+    }
+
+    @Test
     void provisionsMustMakeARange() {
         assertThrows(IllegalArgumentException.class, () -> CardQuery.ALL.withProvisions(6, 5));
         assertThrows(IllegalArgumentException.class, () -> CardQuery.ALL.withProvisions(-1, 5));

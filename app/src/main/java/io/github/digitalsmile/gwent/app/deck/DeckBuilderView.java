@@ -55,6 +55,9 @@ import java.util.function.IntFunction;
 /// The deck builder screen (M7 slice 3, ADR 0077; design system 9.3), laid out as gwent's since ADR 0190: the
 /// collection at the left, the deck at the right.
 ///
+/// - Since ADR 0193 each filter has its caption, the provisions are counted in gwent's bands, and the power has a
+///   bar of its own; the leader's banner and the stratagem pressed, and a deck card right-clicked, show the card
+///   whole.
 /// - The collection shows a page of the cards the deck may take, as many as the window has room for (ADR 0191),
 ///   each its portrait with its printed numbers (its premium video under its frame while the pointer is on it), its name, and its copies in the deck as pips, lit for those in it; a card that cannot be added now
 ///   is dimmed, and pressing it says why. Above it the search and three bars: the type, the color and the cost
@@ -94,9 +97,14 @@ public final class DeckBuilderView {
     /// The deck's cards' scroll.
     public static final String ENTRIES = "builder-entries";
 
-    /// The cost filter's ranges: any, cheap, middling, dear.
-    static final List<int[]> COST_RANGES = List.of(new int[]{0, Integer.MAX_VALUE}, new int[]{0, 5}, new int[]{6, 8},
-            new int[]{9, Integer.MAX_VALUE});
+    /// The provisions filter's ranges (ADR 0193): any, then gwent's cost bands; a card costs 4 at least.
+    static final List<int[]> COST_RANGES = List.of(new int[]{0, Integer.MAX_VALUE}, new int[]{0, 5}, new int[]{6, 7},
+            new int[]{8, 9}, new int[]{10, Integer.MAX_VALUE});
+    /// The power filter's ranges (ADR 0193): any, then weak, middling and strong units.
+    static final List<int[]> POWER_RANGES = List.of(new int[]{0, Integer.MAX_VALUE}, new int[]{0, 3}, new int[]{4, 6},
+            new int[]{7, Integer.MAX_VALUE});
+    /// The power filter's bar (ADR 0193).
+    public static final String POWERS = "builder-powers";
 
     private DeckBuilderView() {
     }
@@ -207,9 +215,10 @@ public final class DeckBuilderView {
         lines.add(new Row(List.of(
                 new TextInput(editor.search(), actions.search()).placeholder(texts.get(Msg.BUILDER_SEARCH))
                         .withAttributes(Attributes.NONE.id(SEARCH).classes("builder-search")),
-                types(query, texts, actions.query()),
-                colors(query, texts, actions.query()),
-                costs(query, texts, actions.query())),
+                filter(texts.get(Msg.BUILDER_FILTER_TYPE), types(query, texts, actions.query())),
+                filter(texts.get(Msg.BUILDER_FILTER_COLOR), colors(query, texts, actions.query())),
+                filter(texts.get(Msg.BUILDER_FILTER_PROVISIONS), costs(query, texts, actions.query())),
+                filter(texts.get(Msg.BUILDER_FILTER_POWER), powers(query, texts, actions.query()))),
                 Attributes.NONE.classes("builder-toolbar")));
         var cards = editor.pageCards(names);
         if (cards.isEmpty()) {
@@ -257,23 +266,40 @@ public final class DeckBuilderView {
                 "choice-small", "builder-colors");
     }
 
-    /// The cost bar: all, then the ranges.
+    /// A filter's bar under its caption: what it filters by, so the provisions are not taken for the power.
+    private static Widget filter(String caption, Widget bar) {
+        return new Column(List.of(new Text(caption, Attributes.NONE.classes("builder-filter-caption")), bar),
+                Attributes.NONE.classes("builder-filter"));
+    }
+
+    /// The provisions bar: all, then the cost bands.
     static Widget costs(CardQuery query, Texts texts, Consumer<CardQuery> filter) {
+        return ranges(COSTS, "cost", COST_RANGES, query.minProvision(), query.maxProvision(), texts,
+                range -> filter.accept(query.withProvisions(range[0], range[1])), "builder-costs");
+    }
+
+    /// The power bar: all, then weak, middling and strong units (ADR 0193).
+    static Widget powers(CardQuery query, Texts texts, Consumer<CardQuery> filter) {
+        return ranges(POWERS, "power", POWER_RANGES, query.minPower(), query.maxPower(), texts,
+                range -> filter.accept(query.withPower(range[0], range[1])), "builder-powers");
+    }
+
+    /// A bar of `ranges`, the first all of them, the one from `min` to `max` chosen.
+    private static Widget ranges(String id, String filter, List<int[]> ranges, int min, int max, Texts texts,
+                                 Consumer<int[]> choose, String type) {
         var choices = new ArrayList<Choice<Integer>>();
         int current = 0;
-        for (int i = 0; i < COST_RANGES.size(); i++) {
-            var range = COST_RANGES.get(i);
+        for (int i = 0; i < ranges.size(); i++) {
+            var range = ranges.get(i);
             var label = i == 0 ? texts.get(Msg.BUILDER_ALL)
-                    : range[1] == Integer.MAX_VALUE ? range[0] + "+" : range[0] + "–" + range[1];
-            choices.add(new Choice<>(i, filterId("cost", i), label));
-            if (query.minProvision() == range[0] && query.maxProvision() == range[1]) {
+                    : range[1] == Integer.MAX_VALUE ? range[0] + "+"
+                    : range[0] == 0 ? "≤" + range[1] : range[0] + "–" + range[1];
+            choices.add(new Choice<>(i, filterId(filter, i), label));
+            if (min == range[0] && max == range[1]) {
                 current = i;
             }
         }
-        return ChoiceBar.of(COSTS, choices, current, option -> {
-            var range = COST_RANGES.get(option);
-            filter.accept(query.withProvisions(range[0], range[1]));
-        }, "choice-small", "builder-costs");
+        return ChoiceBar.of(id, choices, current, option -> choose.accept(ranges.get(option)), "choice-small", type);
     }
 
     /// ◀ "Page 1 of 2" ▶.
@@ -325,16 +351,24 @@ public final class DeckBuilderView {
         var leader = draft.leader();
         lines.add(new Row(List.of(
                 arrow("◀", LEADER + "-previous", () -> actions.leader().accept(-1)),
-                ArtPanel.of(art.art(leader.id(), ArtCrop.BANNER), names.apply(leader.id()), List.of(
-                                new Text(texts.get(Msg.BUILDER_LEADER_ABILITY), Attributes.NONE.classes("builder-banner-caption")),
-                                new Text(names.apply(leader.id()), Attributes.NONE.id(LEADER).classes("builder-banner-name"))),
-                        Attributes.NONE.id(LEADER_BANNER).classes("builder-leader-banner")),
+                // pressed, or right-clicked, the leader ability shows whole (ADR 0193)
+                new Spot(new Pressable(names.apply(leader.id()), () -> actions.inspect().accept(leader), false, List.of(
+                        ArtPanel.of(art.art(leader.id(), ArtCrop.BANNER), names.apply(leader.id()), List.of(
+                                        new Text(texts.get(Msg.BUILDER_LEADER_ABILITY),
+                                                Attributes.NONE.classes("builder-banner-caption")),
+                                        new Text(names.apply(leader.id()),
+                                                Attributes.NONE.id(LEADER).classes("builder-banner-name"))),
+                                Attributes.NONE.classes("builder-leader-banner"))),
+                        Attributes.NONE.id(LEADER_BANNER).classes("builder-leader-press")), _ -> {
+                }, () -> actions.inspect().accept(leader), Attributes.NONE.classes("builder-leader-spot")),
                 arrow("▶", LEADER + "-next", () -> actions.leader().accept(1))),
                 Attributes.NONE.classes("builder-leader-row")));
         lines.add(new Row(List.of(
                 arrow("◀", STRATAGEM + "-previous", () -> actions.stratagem().accept(-1)),
-                new Text(texts.get(Msg.BUILDER_STRATAGEM, names.apply(draft.stratagem().id())),
-                        Attributes.NONE.id(STRATAGEM).classes("builder-slot")),
+                new Pressable(names.apply(draft.stratagem().id()), () -> actions.inspect().accept(draft.stratagem()),
+                        false, List.of(new Text(texts.get(Msg.BUILDER_STRATAGEM, names.apply(draft.stratagem().id())),
+                        Attributes.NONE.id(STRATAGEM).classes("builder-slot"))),
+                        Attributes.NONE.id(STRATAGEM + "-press").classes("builder-slot-press")),
                 arrow("▶", STRATAGEM + "-next", () -> actions.stratagem().accept(1))),
                 Attributes.NONE.classes("builder-stepper")));
         lines.add(new TextInput(draft.name(), actions.rename()).maxLength(SavedDeck.MAX_NAME)
@@ -399,9 +433,11 @@ public final class DeckBuilderView {
         var strip = ArtPanel.of(art.art(card.id(), ArtCrop.STRIP), name,
                 List.of(new Row(line, Attributes.NONE.classes("builder-entry-line"))),
                 Attributes.NONE.classes(card.color() == CardColor.GOLD ? "builder-strip-gold" : "builder-strip"));
-        return new Pressable(name, () -> actions.remove().accept(card.id()), false, List.of(strip),
+        // a right click shows the card whole (ADR 0193)
+        return new Spot(new Pressable(name, () -> actions.remove().accept(card.id()), false, List.of(strip),
                 Attributes.NONE.id(entryId(card.id())).classes(card.color() == CardColor.GOLD
-                        ? "builder-entry-gold" : "builder-entry"));
+                        ? "builder-entry-gold" : "builder-entry")), _ -> {
+        }, () -> actions.inspect().accept(card), Attributes.NONE.classes("builder-entry-spot"));
     }
 
     private static int minUnits(DeckBuilder builder) {

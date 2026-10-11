@@ -340,6 +340,11 @@ public enum Msg {
     // The deck builder's card description (ADR 0192).
     TIP_STATS,
     TIP_UNIT_STATS,
+    // The builder's filters' captions (ADR 0193).
+    BUILDER_FILTER_TYPE,
+    BUILDER_FILTER_COLOR,
+    BUILDER_FILTER_PROVISIONS,
+    BUILDER_FILTER_POWER,
     REFUSAL_NOT_COLLECTIBLE,
     REFUSAL_WRONG_SLOT,
     REFUSAL_OTHER_FACTION,
