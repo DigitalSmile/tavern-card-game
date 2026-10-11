@@ -1,5 +1,6 @@
 package io.github.digitalsmile.gwent.app.control;
 
+import dev.goldberry.input.event.PointerEvent;
 import dev.goldberry.offscreen.Session;
 import dev.goldberry.widget.Element;
 import dev.goldberry.widgets.controls.button.Button;
@@ -87,6 +88,19 @@ public final class ControlProbe {
             }
         }
         throw new AssertionError(id + " is never shown in " + scroll);
+    }
+
+    /// Presses and releases the secondary button on the middle of the element `id`, as a right click does.
+    public static void rightClick(Session session, String id) {
+        var element = element(session, id);
+        var region = session.regions().stream().filter(found -> found.owner() == element).findFirst()
+                .orElseThrow(() -> new AssertionError(id + " is not drawn"));
+        float x = region.left() + region.width() / 2;
+        float y = region.top() + region.height() / 2;
+        session.router().pointerMoved(x, y);
+        session.router().pointerPressed(x, y, PointerEvent.Button.SECONDARY, 1);
+        session.router().pointerReleased(x, y, PointerEvent.Button.SECONDARY, 1);
+        session.frame();
     }
 
     /// Whether some of the element `id` is on the screen, so that a click can reach it.

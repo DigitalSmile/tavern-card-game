@@ -4,6 +4,7 @@ import dev.goldberry.image.Image;
 import dev.goldberry.widget.Widget;
 import dev.goldberry.widget.attr.Attributes;
 import dev.goldberry.media.view.VideoView;
+import dev.goldberry.render.model.LogicalRect;
 import dev.goldberry.widgets.controls.button.Button;
 import dev.goldberry.widgets.controls.progressbar.Progress;
 import dev.goldberry.widgets.controls.pressable.Pressable;
@@ -26,6 +27,7 @@ import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.match.inspect.Inspector;
 import io.github.digitalsmile.gwent.app.match.screen.InspectView;
 import io.github.digitalsmile.gwent.app.match.screen.LabelInks;
+import io.github.digitalsmile.gwent.app.widget.Spot;
 import io.github.digitalsmile.gwent.profile.browse.CardOrder;
 import io.github.digitalsmile.gwent.profile.browse.CardQuery;
 import io.github.digitalsmile.gwent.profile.deck.DeckBuilder;
@@ -44,6 +46,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.IntConsumer;
@@ -112,9 +115,12 @@ public final class DeckBuilderView {
     /// @param discard   leaves without keeping
     /// @param pointed   the pointer came onto a grid card (ADR 0191)
     /// @param left      the pointer left a grid card, by its id
+    /// @param inspect   a grid card was pressed with the secondary button (ADR 0192)
+    /// @param spotted   where the last frame painted a grid card, by its id, in the window's coordinates
     public record Actions(Consumer<CardDef> add, IntConsumer remove, IntConsumer page, Consumer<CardQuery> query,
                           Consumer<String> search, IntConsumer leader, IntConsumer stratagem, Consumer<String> rename,
-                          Runnable save, Runnable discard, Consumer<CardDef> pointed, IntConsumer left) {
+                          Runnable save, Runnable discard, Consumer<CardDef> pointed, IntConsumer left,
+                          Consumer<CardDef> inspect, BiConsumer<Integer, LogicalRect> spotted) {
 
         /// Actions that do nothing when the pointer comes and goes.
         public Actions(Consumer<CardDef> add, IntConsumer remove, IntConsumer page, Consumer<CardQuery> query,
@@ -122,6 +128,8 @@ public final class DeckBuilderView {
                        Runnable save, Runnable discard) {
             this(add, remove, page, query, search, leader, stratagem, rename, save, discard, _ -> {
             }, _ -> {
+            }, _ -> {
+            }, (_, _) -> {
             });
         }
 
@@ -138,6 +146,8 @@ public final class DeckBuilderView {
             Objects.requireNonNull(discard, "discard");
             Objects.requireNonNull(pointed, "pointed");
             Objects.requireNonNull(left, "left");
+            Objects.requireNonNull(inspect, "inspect");
+            Objects.requireNonNull(spotted, "spotted");
         }
     }
 
@@ -296,11 +306,14 @@ public final class DeckBuilderView {
         for (int copy = 0; copy < card.owned(); copy++) {
             pips.add(new Column(List.of(), Attributes.NONE.classes(copy < card.inDeck() ? "builder-pip-on" : "builder-pip")));
         }
-        return new Pressable(names.apply(def.id()), () -> actions.add().accept(def), false,
+        var pressable = new Pressable(names.apply(def.id()), () -> actions.add().accept(def), false,
                 List.of(face, name, new Row(pips, Attributes.NONE.id(id + "-pips").classes("builder-pips"))),
                 Attributes.NONE.id(id).classes(card.addable() ? "builder-card" : "builder-card-off")
                         .onPointerEnter(() -> actions.pointed().accept(def))
                         .onPointerExit(() -> actions.left().accept(def.id())));
+        // where it is painted, for its description beside it, and its right click for its details (ADR 0192)
+        return new Spot(pressable, rect -> actions.spotted().accept(def.id(), rect), () -> actions.inspect().accept(def),
+                Attributes.NONE.id(id + "-spot").classes("builder-spot"));
     }
 
     private static List<Widget> deck(DeckEditor editor, Texts texts, IntFunction<String> names, MenuArt art,

@@ -706,6 +706,66 @@ stack.builder-strip-gold .builder-entry-name {
   }
 }
 
+/* The builder under its floating description and its card details (ADR 0192). */
+spot.builder-stage-spot,
+#builder-stage {
+  width: 100%;
+  height: 100%;
+}
+
+/* The description of the card under the pointer: a dark plate in a gold rim beside the card, hanging from its
+   anchor towards the side with room. */
+.tip {
+  position: absolute;
+  width: 340px;
+  padding: 14px 16px;
+  gap: 6px;
+  border-radius: 8px;
+  border: 1px solid #B8924A;
+  background: rgba(16, 11, 8, 0.96);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.75);
+  color: #E0E0E0;
+}
+
+.tip > * {
+  flex-shrink: 0;
+}
+
+.tip-right > .tip {
+  left: 0;
+}
+
+.tip-left > .tip {
+  right: 0;
+}
+
+.tip-down > .tip {
+  top: 0;
+}
+
+.tip-up > .tip {
+  bottom: 0;
+}
+
+.tip-name {
+  font-family: "Spectral SC";
+  font-weight: 700;
+  font-size: 20px;
+  color: #F7D761;
+}
+
+.tip-kind,
+.tip-stats {
+  font-size: 13px;
+  color: #D8C078;
+}
+
+.tip-categories {
+  font-size: 13px;
+  font-style: italic;
+  color: #BFAF8C;
+}
+
 /* The deck library (ADR 0190): the decks as tall tiles over their covers' art, a new one first; and a new
    deck's leaders as tiles over their art. */
 #home-panel.home-panel-decks {

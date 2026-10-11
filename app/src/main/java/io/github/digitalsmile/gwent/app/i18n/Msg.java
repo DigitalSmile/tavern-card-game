@@ -337,6 +337,9 @@ public enum Msg {
     NEW_DECK_FACTION,
     BUILDER_LEADER_ABILITY,
     FREE_DECK_BUILDER,
+    // The deck builder's card description (ADR 0192).
+    TIP_STATS,
+    TIP_UNIT_STATS,
     REFUSAL_NOT_COLLECTIBLE,
     REFUSAL_WRONG_SLOT,
     REFUSAL_OTHER_FACTION,

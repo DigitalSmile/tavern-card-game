@@ -6,11 +6,13 @@ import dev.goldberry.offscreen.Offscreen;
 import dev.goldberry.offscreen.Session;
 import dev.goldberry.widget.Element;
 import dev.goldberry.widget.attr.Attributes;
+import dev.goldberry.widgets.controls.pressable.Pressable;
 import dev.goldberry.widgets.controls.button.Button;
 import dev.goldberry.widgets.core.image.ImageView;
 import dev.goldberry.widgets.text.Text;
 import io.github.digitalsmile.gwent.ai.agent.Tier;
 import io.github.digitalsmile.gwent.app.art.MenuArt;
+import io.github.digitalsmile.gwent.app.deck.CardTip;
 import io.github.digitalsmile.gwent.app.deck.CardGrid;
 import io.github.digitalsmile.gwent.app.premium.PremiumCards;
 import io.github.digitalsmile.gwent.app.premium.PremiumPolicy;
@@ -31,6 +33,7 @@ import io.github.digitalsmile.gwent.app.i18n.Language;
 import io.github.digitalsmile.gwent.app.match.MatchConfig;
 import io.github.digitalsmile.gwent.app.match.MatchSession;
 import io.github.digitalsmile.gwent.app.match.Opponent;
+import io.github.digitalsmile.gwent.app.match.screen.InspectView;
 import io.github.digitalsmile.gwent.app.match.screen.LabelInks;
 import io.github.digitalsmile.gwent.app.random.RandomGameView;
 import io.github.digitalsmile.gwent.app.tournament.FinishedRunsView;
@@ -934,5 +937,41 @@ class FlowScreenTest {
         session.hover(element(DeckBuilderView.cardId(1)));
         session.frame();
         assertEquals(asked, played.size(), "no premium card plays under Off");
+    }
+
+    @Test
+    void theCardUnderThePointerShowsItsDescriptionBesideItAndLetsThePointerThrough() {
+        open(ProfileStore.inMemory());
+        newDeck();
+        session.hover(element(DeckBuilderView.cardId(0)));
+        session.frame();
+        assertEquals(((Pressable) element(DeckBuilderView.cardId(0)).widget()).name(), text(CardTip.NAME));
+        // the next card lies under the description: the pointer reaches it all the same
+        session.hover(element(DeckBuilderView.cardId(1)));
+        session.frame();
+        assertEquals(((Pressable) element(DeckBuilderView.cardId(1)).widget()).name(), text(CardTip.NAME));
+        session.hover(element(DeckBuilderView.SAVE));
+        session.frame();
+        assertFalse(present(CardTip.ID), "gone when the pointer leaves the cards");
+        assertEquals(List.of(), session.overruns());
+    }
+
+    @Test
+    void aRightClickShowsTheCardWholeAndEscOrTheCrossClosesIt() {
+        open(ProfileStore.inMemory());
+        newDeck();
+        var name = ((Pressable) element(DeckBuilderView.cardId(2)).widget()).name();
+        ControlProbe.rightClick(session, DeckBuilderView.cardId(2));
+        assertTrue(present(InspectView.SCRIM));
+        assertTrue(present(InspectView.ABILITY), "its ability, keywords and flavour");
+        assertFalse(present(CardTip.ID), "no description over the details");
+        assertEquals("0 of at least 25 cards", text(DeckBuilderView.VALIDATION), "a right click adds nothing");
+        session.key(Key.ESCAPE).frame();
+        assertFalse(present(InspectView.SCRIM), "Esc closes the details");
+        assertTrue(present(DeckBuilderView.VALIDATION), "and only them");
+        ControlProbe.rightClick(session, DeckBuilderView.cardId(2));
+        click(InspectView.CLOSE);
+        assertFalse(present(InspectView.SCRIM));
+        assertFalse(name.isEmpty());
     }
 }

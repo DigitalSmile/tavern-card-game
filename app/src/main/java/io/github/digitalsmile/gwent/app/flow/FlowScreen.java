@@ -6,11 +6,13 @@ import dev.goldberry.gpu.view.Canvas3dRenderer;
 import dev.goldberry.widget.BuildContext;
 import dev.goldberry.widget.State;
 import dev.goldberry.render.event.EventLoop;
+import dev.goldberry.render.model.LogicalRect;
 import dev.goldberry.widget.Widget;
 import dev.goldberry.widget.attr.Attributes;
 import dev.goldberry.widgets.controls.button.Button;
 import dev.goldberry.widgets.core.Column;
 import dev.goldberry.widgets.core.Row;
+import dev.goldberry.widgets.core.Stack;
 import dev.goldberry.widgets.core.scroll.Scroll;
 import dev.goldberry.widgets.core.scroll.ScrollAxis;
 import dev.goldberry.widgets.form.textinput.TextFilter;
@@ -26,6 +28,7 @@ import io.github.digitalsmile.gwent.app.control.ChoiceBar;
 import io.github.digitalsmile.gwent.app.control.CrestPicker;
 import io.github.digitalsmile.gwent.app.control.FactionCrests;
 import io.github.digitalsmile.gwent.app.deck.CardGrid;
+import io.github.digitalsmile.gwent.app.deck.CardTip;
 import io.github.digitalsmile.gwent.app.deck.DeckCarousel;
 import io.github.digitalsmile.gwent.app.deck.DeckBuilderView;
 import io.github.digitalsmile.gwent.app.deck.DeckEditor;
@@ -34,12 +37,14 @@ import io.github.digitalsmile.gwent.app.deck.NewDeckView;
 import io.github.digitalsmile.gwent.app.deck.DeckTexts;
 import io.github.digitalsmile.gwent.app.i18n.CardNames;
 import io.github.digitalsmile.gwent.app.i18n.Language;
+import io.github.digitalsmile.gwent.app.i18n.Lexicon;
 import io.github.digitalsmile.gwent.app.i18n.Msg;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.keys.Control;
 import io.github.digitalsmile.gwent.app.keys.KeyBindings;
 import io.github.digitalsmile.gwent.app.match.Opponent;
 import io.github.digitalsmile.gwent.app.match.inspect.Inspector;
+import io.github.digitalsmile.gwent.app.match.inspect.CardDetails;
 import io.github.digitalsmile.gwent.app.match.screen.InspectView;
 import io.github.digitalsmile.gwent.app.match.screen.LabelInks;
 import io.github.digitalsmile.gwent.app.panel.CloseCross;
@@ -66,6 +71,7 @@ import io.github.digitalsmile.gwent.app.tournament.TournamentSetupView;
 import io.github.digitalsmile.gwent.app.tournament.TournamentTexts;
 import io.github.digitalsmile.gwent.app.tournament.WatchSeriesView;
 import io.github.digitalsmile.gwent.app.tournament.WatchedMatch;
+import io.github.digitalsmile.gwent.app.widget.Spot;
 import io.github.digitalsmile.gwent.profile.record.Mode;
 import io.github.digitalsmile.gwent.profile.store.ProfileStoreException;
 import io.github.digitalsmile.gwent.profile.save.SavedGame;
@@ -92,6 +98,7 @@ import java.time.Duration;
 import java.time.format.DateTimeFormatter;
 import java.time.format.FormatStyle;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -216,6 +223,9 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
         Objects.requireNonNull(art, "art");
         Objects.requireNonNull(premium, "premium");
     }
+
+    /// The builder's page under its floating description and its card details (ADR 0192).
+    public static final String BUILDER_STAGE = "builder-stage";
 
     /// The flow without the premium cards' videos.
     public FlowScreen(Supplier<FlowController> controller, SettingsStore settings,
@@ -376,6 +386,16 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
         private Optional<Image> previewOverlay = Optional.empty();
         private boolean previewPlaying;
         private Optional<DeckBuilderView.Preview> moving = Optional.empty();
+        /// The grid card whose description floats beside it, where each grid card and the builder were painted,
+        /// and the card shown whole with its video (ADR 0192).
+        private Optional<CardDef> tipped = Optional.empty();
+        private final Map<Integer, LogicalRect> spots = new HashMap<>();
+        private LogicalRect stage;
+        private Optional<CardDef> inspected = Optional.empty();
+        private Optional<MediaPlayer> inspectPlayer = Optional.empty();
+        private Optional<Image> inspectOverlay = Optional.empty();
+        private boolean inspectPlaying;
+        private Optional<InspectView.Moving> inspectMoving = Optional.empty();
         private boolean nameProblem;
         /// The Modern deck the builder holds, if it holds one: a place of the Tournament's setup (ADR 0184) or a
         /// deck of the Lineup the hub edits (ADR 0186).
@@ -435,10 +455,15 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
             poll.ifPresent(EventLoop.Timer::cancel);
             runPlay.ifPresent(RunPlay::close);
             endPreview();
+            closeInspection();
         }
 
         /// What a key does in the menus (ADR 0087): Esc goes back. A match on answers its keys first.
         boolean key(Control control) {
+            if (control == Control.BACK && inspected.isPresent()) {
+                setState(this::closeInspection);
+                return true;
+            }
             return control == Control.BACK && back();
         }
 
@@ -1137,14 +1162,80 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
                         }
                     }),
                     () -> setState(this::closeBuilder),
-                    this::preview,
-                    cardId -> {
-                        if (previewed.equals(OptionalInt.of(cardId))) {
-                            setState(this::endPreview);
+                    card -> {
+                        setState(() -> tipped = Optional.of(card));
+                        preview(card);
+                    },
+                    cardId -> setState(() -> {
+                        if (tipped.filter(card -> card.id() == cardId).isPresent()) {
+                            tipped = Optional.empty();
                         }
-                    });
-            return DeckBuilderView.of(opened, texts(), names, this::portrait, widget().inks(), widget().art(),
-                    moving, actions, nameProblem);
+                        if (previewed.equals(OptionalInt.of(cardId))) {
+                            endPreview();
+                        }
+                    }),
+                    card -> setState(() -> inspect(card)),
+                    spots::put);
+            var layers = new ArrayList<Widget>();
+            layers.add(DeckBuilderView.of(opened, texts(), names, this::portrait, widget().inks(), widget().art(),
+                    moving, actions, nameProblem));
+            // the description of the card under the pointer beside it, and the card's details over all (ADR 0192)
+            if (inspected.isEmpty()) {
+                tipped.ifPresent(card -> Optional.ofNullable(spots.get(card.id())).filter(_ -> stage != null)
+                        .ifPresent(rect -> layers.add(CardTip.of(details(card), rect, stage, texts()))));
+            }
+            inspected.ifPresent(card -> layers.add(InspectView.of(details(card), portrait(card), inspectMoving, texts(),
+                    widget().inks(), () -> setState(this::closeInspection))));
+            return new Spot(new Stack(layers, Attributes.NONE.id(BUILDER_STAGE)), rect -> stage = rect, () -> {
+            }, Attributes.NONE.classes("builder-stage-spot"));
+        }
+
+        /// What is printed on `card`, in the player's language.
+        private CardDetails details(CardDef card) {
+            return Inspector.printed(0, card, new Lexicon(texts(), widget().cardNames().apply(settings.language())));
+        }
+
+        /// Shows `card` whole over the builder (ADR 0192): the inspect view of the match, its premium video with its
+        /// sound once it plays and its frame is made, whatever the premium policy, as a card shown whole does.
+        private void inspect(CardDef card) {
+            closeInspection();
+            endPreview();
+            tipped = Optional.empty();
+            inspected = Optional.of(card);
+            int cardId = card.id();
+            var marks = InspectView.marks(Inspector.printed(card), widget().inks());
+            widget().faces().portraitOverlay(cardId, marks, overlay -> {
+                if (isMounted() && inspected.filter(shown -> shown.id() == cardId).isPresent() && overlay.isPresent()) {
+                    inspectOverlay = overlay;
+                    showInspected();
+                }
+            });
+            inspectPlayer = widget().premium().inspect(cardId, () -> {
+                if (isMounted() && inspected.filter(shown -> shown.id() == cardId).isPresent()) {
+                    inspectPlaying = true;
+                    showInspected();
+                }
+            });
+        }
+
+        /// Shows the inspected card's video once it plays and its frame is made.
+        private void showInspected() {
+            if (inspectPlaying && inspectOverlay.isPresent() && inspectPlayer.isPresent()) {
+                setState(() -> inspectMoving = Optional.of(new InspectView.Moving(inspectPlayer.get(),
+                        inspectOverlay.get())));
+            }
+        }
+
+        /// Closes the card's details and stops their video.
+        private void closeInspection() {
+            if (inspectPlayer.isPresent()) {
+                widget().premium().endInspect();
+            }
+            inspected = Optional.empty();
+            inspectPlayer = Optional.empty();
+            inspectOverlay = Optional.empty();
+            inspectPlaying = false;
+            inspectMoving = Optional.empty();
         }
 
         /// Plays the premium video of the grid card `card` under the pointer, silent, its frame over it
@@ -1200,6 +1291,9 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
 
         private void closeBuilder() {
             endPreview();
+            closeInspection();
+            tipped = Optional.empty();
+            spots.clear();
             page = switch (runDeck.orElse(null)) {
                 case RunDeck.Place _ -> new Flow.Tournament();
                 case RunDeck.Hub _ -> new Flow.RunHub();

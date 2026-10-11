@@ -134,7 +134,7 @@ public final class InspectView {
     }
 
     /// The ability text in its parts, the column known as `id`.
-    static Widget ability(CardDetails details, String id) {
+    public static Widget ability(CardDetails details, String id) {
         var parts = new ArrayList<Widget>();
         for (var part : details.abilityParts()) {
             parts.add(switch (part) {
@@ -154,7 +154,7 @@ public final class InspectView {
     }
 
     /// `Title` in gold beside its text; either alone when the other is empty.
-    static Widget explained(CardDetails.Explained explained) {
+    public static Widget explained(CardDetails.Explained explained) {
         if (explained.title().isEmpty() || explained.text().isEmpty()) {
             var text = explained.title().isEmpty() ? explained.text() : explained.title();
             return new Text(text, Attributes.NONE.classes(explained.text().isEmpty() ? "inspect-effect" : "inspect-line"));

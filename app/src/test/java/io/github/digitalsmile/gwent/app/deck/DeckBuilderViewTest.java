@@ -73,7 +73,7 @@ class DeckBuilderViewTest {
         session.frame();
         var holders = new ArrayList<String>();
         for (StyleElement at = session.byId(DeckBuilderView.PREVIEW).orElseThrow().parent(); at != null; at = at.parent()) {
-            if (at.id() != null && at.id().startsWith("builder-card-")) {
+            if (at.id() != null && at.id().startsWith("builder-card-") && !at.id().endsWith("-spot")) {
                 holders.add(at.id());
             }
         }
