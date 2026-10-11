@@ -383,10 +383,13 @@ public final class DeckBuilderView {
         var rules = editor.builder();
         boolean over = summary.provisionsLeft() < 0;
         lines.add(new Row(List.of(
-                stat(texts.get(Msg.BUILDER_CARDS, summary.cards(), DeckBuilder.MAX_CARDS), CARDS,
+                stat(texts.get(Msg.BUILDER_CARDS), texts.get(Msg.BUILDER_STAT_VALUE, summary.cards(), DeckBuilder.MAX_CARDS),
+                        CARDS,
                         summary.cards() < rules.rules().minDeckSize() || summary.cards() > DeckBuilder.MAX_CARDS),
-                stat(texts.get(Msg.BUILDER_UNITS, summary.units(), minUnits(rules)), UNITS, summary.units() < minUnits(rules)),
-                stat(texts.get(Msg.BUILDER_PROVISIONS, summary.provisions(), summary.limit()), PROVISIONS, over)),
+                stat(texts.get(Msg.BUILDER_UNITS), texts.get(Msg.BUILDER_STAT_VALUE, summary.units(), minUnits(rules)), UNITS,
+                        summary.units() < minUnits(rules)),
+                stat(texts.get(Msg.BUILDER_PROVISIONS), texts.get(Msg.BUILDER_STAT_VALUE, summary.provisions(),
+                        summary.limit()), PROVISIONS, over)),
                 Attributes.NONE.classes("builder-stats")));
         lines.add(new Progress(Math.min(summary.provisions(), summary.limit()), Math.max(1, summary.limit()), false, null,
                 Attributes.NONE.id(PROVISIONS_BAR).classes(over ? "builder-bar-over" : "builder-bar")));
@@ -417,9 +420,12 @@ public final class DeckBuilderView {
         return new Button(glyph, press).withAttributes(Attributes.NONE.id(id).classes("arrow"));
     }
 
-    /// A count on its plate, red when the deck is outside it.
-    private static Widget stat(String text, String id, boolean wrong) {
-        return new Text(text, Attributes.NONE.id(id).classes(wrong ? "builder-stat-wrong" : "builder-stat"));
+    /// A count on its plate, its caption over its number (ADR 0196), red when the deck is outside it; `id` is the
+    /// number's.
+    private static Widget stat(String caption, String value, String id, boolean wrong) {
+        return new Column(List.of(new Text(caption, Attributes.NONE.classes("builder-stat-caption")),
+                new Text(value, Attributes.NONE.id(id).classes("builder-stat-value"))),
+                Attributes.NONE.classes(wrong ? "builder-stat-wrong" : "builder-stat"));
     }
 
     /// A card of the deck: a strip over its art, its cost in a disc, its name, its copies; a gold card in gold.

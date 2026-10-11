@@ -864,7 +864,7 @@ class FlowScreenTest {
         assertTrue(Integer.parseInt(strong.substring(strong.lastIndexOf(' ') + 1))
                 < Integer.parseInt(all.substring(all.lastIndexOf(' ') + 1)), strong + " of " + all);
         click(DeckBuilderView.filterId("power", 0));
-        assertTrue(text(DeckBuilderView.PROVISIONS).startsWith("Provisions "), text(DeckBuilderView.PROVISIONS));
+        assertTrue(text(DeckBuilderView.PROVISIONS).matches("\\d+ / \\d+"), text(DeckBuilderView.PROVISIONS));
         assertTrue(present(DeckBuilderView.LEADER_BANNER) && present(DeckBuilderView.PROVISIONS_BAR));
         assertTrue(present(DeckBuilderView.cardId(0) + "-pips"), "a card's copies as pips");
         assertEquals(List.of(), session.overruns());

@@ -507,19 +507,37 @@ stack.builder-leader-banner > .art-panel-art {
 .builder-stat,
 .builder-stat-wrong {
   flex-grow: 1;
+  flex-basis: 0;
+  min-width: 0;
+  gap: 0;
   padding: 4px 6px;
   border-radius: 6px;
   border: 1px solid #6E5530;
   background: rgba(26, 18, 12, 0.8);
-  text-align: center;
+  align-items: center;
+}
+
+/* A plate's caption over its number (ADR 0196): the number at the deck's size, the caption small. */
+.builder-stat-caption {
+  font-size: 14px;
   white-space: nowrap;
-  font-size: 17px;
+  text-overflow: ellipsis;
+  color: #BFAF8C;
+}
+
+.builder-stat-value {
+  font-size: 20px;
+  font-weight: bold;
+  white-space: nowrap;
   color: #F0E2B6;
+}
+
+.builder-stat-wrong .builder-stat-value {
+  color: #F08A76;
 }
 
 .builder-stat-wrong {
   border-color: #A8231B;
-  color: #F08A76;
 }
 
 progress.builder-bar,
@@ -780,11 +798,17 @@ stack.builder-strip-gold .builder-entry-name {
     font-size: 16px;
   }
 
-  .builder-stat,
-  .builder-stat-wrong,
   .tip .inspect-line,
   .tip .inspect-term {
     font-size: 14px;
+  }
+
+  .builder-stat-caption {
+    font-size: 12px;
+  }
+
+  .builder-stat-value {
+    font-size: 16px;
   }
 
   .tip-room {

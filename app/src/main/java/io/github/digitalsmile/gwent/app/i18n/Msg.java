@@ -316,6 +316,8 @@ public enum Msg {
     BUILDER_PROVISIONS,
     BUILDER_UNITS,
     BUILDER_CARDS,
+    // A count plate's value under its caption (ADR 0196).
+    BUILDER_STAT_VALUE,
     BUILDER_NAME,
     BUILDER_SEARCH,
     BUILDER_PAGE,
