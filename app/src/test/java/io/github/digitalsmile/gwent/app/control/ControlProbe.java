@@ -9,6 +9,8 @@ import dev.goldberry.widgets.controls.slider.Slider;
 import dev.goldberry.widgets.controls.toggle.Toggle;
 import dev.goldberry.widgets.panel.carousel.Carousel;
 
+import java.util.NoSuchElementException;
+
 /// What the pages' tests read off the game's controls (ADR 0189), and how they drive the ones a click by id
 /// cannot: a carousel's slides, a slider's value.
 public final class ControlProbe {
@@ -68,6 +70,33 @@ public final class ControlProbe {
                 : element.findAncestor(Slider.class).orElseThrow(() -> new AssertionError(id + " is no slider"));
         slider.onChange().accept(value);
         session.frame();
+    }
+
+    /// Turns the wheel over the scroll `scroll` until the element `id` inside it can be clicked.
+    public static void reveal(Session session, String id, String scroll) {
+        for (float notch : new float[]{-3, 3}) {
+            for (int turn = 0; turn < 30; turn++) {
+                if (clickable(session, id)) {
+                    return;
+                }
+                var region = session.regions().stream()
+                        .filter(found -> found.owner() instanceof Element element && scroll.equals(element.id()))
+                        .findFirst().orElseThrow(() -> new AssertionError("no scroll " + scroll));
+                session.wheel(region.left() + region.width() / 2, region.top() + region.height() / 2, 0, notch);
+                session.frame();
+            }
+        }
+        throw new AssertionError(id + " is never shown in " + scroll);
+    }
+
+    /// Whether some of the element `id` is on the screen, so that a click can reach it.
+    public static boolean clickable(Session session, String id) {
+        try {
+            session.hover(element(session, id));
+            return true;
+        } catch (NoSuchElementException e) {
+            return false;
+        }
     }
 
     private static Carousel carousel(Session session, String id) {

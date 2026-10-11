@@ -10,7 +10,9 @@ import java.util.Optional;
 ///            │            ├─ Tournament ── the Run hub ─┬─ a Series ── its Matches   (M11, ADR 0169)
 ///            │            │                            └─ a Cup's result ── the next Cup
 ///            │            ├─ Multiplayer  (M13)
-///            │            └─ Free play ── a deck in the builder
+///            │            └─ Free play
+///            ├─ Decks ─┬─ a deck in the builder                (ADR 0190)
+///            │         └─ New deck: the faction and the leader ── the builder
 ///            ├─ Load       (saves from M9)
 ///            ├─ Settings
 ///            └─ Quit
@@ -24,7 +26,7 @@ public sealed interface Flow {
         }
     }
 
-    /// The main menu: New game, Load, Settings, Quit.
+    /// The main menu: New game, Decks, Load, Settings, Quit.
     record Main() implements Flow {
     }
 
@@ -60,7 +62,11 @@ public sealed interface Flow {
     record CupResult() implements Flow {
     }
 
-    /// A new free-play deck: its leader is chosen first (ADR 0077).
+    /// The deck library on the main menu: the free-play decks as tiles, a new one, the builder (ADR 0190).
+    record Decks() implements Flow {
+    }
+
+    /// A new free-play deck: its faction and its leader are chosen first (ADR 0077, ADR 0190).
     record NewDeck() implements Flow {
     }
 
@@ -88,10 +94,10 @@ public sealed interface Flow {
     /// of the main menu.
     static Optional<Flow> up(Flow flow) {
         return switch (flow) {
-            case NewGame _, Load _, Settings _ -> Optional.of(new Main());
+            case NewGame _, Load _, Settings _, Decks _ -> Optional.of(new Main());
             case FreePlay _, RandomGame _, Tournament _ -> Optional.of(new NewGame());
             case RunSeries _, RunWatch _ -> Optional.of(new RunHub());
-            case NewDeck _ -> Optional.of(new FreePlay());
+            case NewDeck _ -> Optional.of(new Decks());
             case Main _, Unreadable _, Building _, Playing _, RunHub _, CupResult _ -> Optional.empty();
         };
     }

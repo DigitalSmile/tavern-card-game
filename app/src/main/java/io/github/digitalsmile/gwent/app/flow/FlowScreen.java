@@ -28,6 +28,8 @@ import io.github.digitalsmile.gwent.app.deck.CardGrid;
 import io.github.digitalsmile.gwent.app.deck.DeckCarousel;
 import io.github.digitalsmile.gwent.app.deck.DeckBuilderView;
 import io.github.digitalsmile.gwent.app.deck.DeckEditor;
+import io.github.digitalsmile.gwent.app.deck.DeckLibraryView;
+import io.github.digitalsmile.gwent.app.deck.NewDeckView;
 import io.github.digitalsmile.gwent.app.deck.DeckTexts;
 import io.github.digitalsmile.gwent.app.i18n.CardNames;
 import io.github.digitalsmile.gwent.app.i18n.Language;
@@ -104,10 +106,10 @@ import java.util.function.Supplier;
 import java.util.random.RandomGenerator;
 
 /// The game outside a match (ADR 0096; the main menu of ADR 0076 before it), along game-flow's screen
-/// map ([Flow]): the main menu with New game, Load, Settings and Quit; New game's kinds of game, of
-/// which free play, the sandbox, is the one there is so far; free play's setup, its decks and the
-/// deck builder ([DeckBuilderView], ADR 0077) on a deck or on a new one, whose leader is chosen
-/// first; Load, with the Record's ladders and Dossiers (ADR 0100) and no saves yet; and Settings. A
+/// map ([Flow]): the main menu with New game, Decks, Load, Settings and Quit; New game's kinds of game;
+/// free play's setup; the deck library ([DeckLibraryView], ADR 0190) and the deck builder
+/// ([DeckBuilderView], ADR 0077) on a deck or on a new one, whose faction and leader are chosen first
+/// ([NewDeckView]); Load, with the Record's ladders and Dossiers (ADR 0100) and no saves yet; and Settings. A
 /// match replaces the menus, and its own menu leads back here. Every page stands over the menus'
 /// animated backdrop when there is one (ADR 0130), in a column at the window's left, without a
 /// panel; the main menu and New game are lists of words rather than buttons (ADR 0133).
@@ -167,7 +169,11 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
     /// The Records tab's line when no Character keeps a Dossier.
     public static final String DOSSIERS = "load-dossiers";
     public static final String SETTINGS_GROUPS = "settings-groups";
-    public static final String FREE_NEW_DECK = "free-new-deck";
+    /// The deck library's tile that starts a new deck (ADR 0190).
+    public static final String FREE_NEW_DECK = DeckLibraryView.NEW;
+    /// The main menu's Decks, and free play's way to them (ADR 0190).
+    public static final String DECKS = "home-decks";
+    public static final String FREE_DECKS = "free-decks";
     public static final String FREE_SEED = "free-seed";
     public static final String FREE_START = "free-start";
     /// The line that says who the seated Character is (ADR 0099).
@@ -275,9 +281,9 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
         }
     }
 
-    /// The id of the button that starts a new deck led by `cardId`.
+    /// The id of the tile that starts a new deck led by `cardId` ([NewDeckView]).
     public static String leaderId(int cardId) {
-        return "leader-" + cardId;
+        return NewDeckView.leaderId(cardId);
     }
 
     /// The id of free play's slide of choice `index` on `side` (`yours` or `theirs`): only the deck shown is
@@ -312,9 +318,10 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
     }
 
 
-    /// The id of `action`'s control on the free-play deck at `index`.
+    /// The id of `action`'s control on the deck library's tile of the free-play deck at `index`
+    /// ([DeckLibraryView#tileId]).
     public static String freeDeckId(int index, String action) {
-        return "free-deck-" + index + "-" + action;
+        return DeckLibraryView.tileId(index, action);
     }
 
     @Override
@@ -370,6 +377,9 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
         private Opponent opponent = Opponent.of(Tier.LOOKAHEAD);
         /// The Character the stepper shows, by its place in the roster.
         private int browsed;
+        /// The deck library's faction, if it shows one; a new deck's faction (ADR 0190).
+        private Optional<Faction> deckFilter = Optional.empty();
+        private Optional<Faction> newDeckFaction = Optional.empty();
         /// The Random game's page, once visited (ADR 0101).
         private Optional<RandomGameSetup> random = Optional.empty();
         /// The page a match was started from, where leaving it goes back to.
@@ -436,6 +446,7 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
                 case Flow.RunWatch _ -> watchPage();
                 case Flow.CupResult _ -> cupResult();
                 case Flow.NewDeck _ -> newDeck();
+                case Flow.Decks _ -> decks();
                 case Flow.Load _ -> load();
                 case Flow.Settings _ -> settingsPage();
             };
@@ -449,6 +460,7 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
                 case Flow.Settings _, Flow.Tournament _, Flow.RunHub _, Flow.RunSeries _, Flow.RunWatch _,
                      Flow.CupResult _ ->
                         Attributes.NONE.id(PANEL).classes("home-panel-wide");
+                case Flow.Decks _, Flow.NewDeck _ -> Attributes.NONE.id(PANEL).classes(VERSUS_PANEL, "home-panel-decks");
                 case Flow.FreePlay _, Flow.RandomGame _ -> Attributes.NONE.id(PANEL).classes(VERSUS_PANEL);
                 case Flow.Main _, Flow.NewGame _, Flow.Playing _, Flow.Building _ ->
                         Attributes.NONE.id(PANEL).classes(MENU);
@@ -510,6 +522,7 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
             lines.add(new Text(texts().get(Msg.HOME_TITLE), Attributes.NONE.classes("home-title", "home-brand")));
             lines.add(new Column(List.of(
                     item(Msg.HOME_NEW_GAME, NEW_GAME, () -> go(new Flow.NewGame())),
+                    item(Msg.HOME_DECKS, DECKS, () -> go(new Flow.Decks())),
                     item(Msg.HOME_LOAD, LOAD, () -> go(new Flow.Load())),
                     item(Msg.MENU_SETTINGS, SETTINGS, () -> go(new Flow.Settings()))),
                     Attributes.NONE.classes("home-choices")));
@@ -1021,23 +1034,46 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
                     Optional.of(start))));
         }
 
-        /// The leaders of every faction a free-play deck can be built for; choosing one opens the
-        /// builder.
+        /// A new deck (ADR 0190): the faction by its crest, then its leaders as tiles over their art; choosing
+        /// one opens the builder on the new deck.
         private List<Widget> newDeck() {
             var lines = new ArrayList<Widget>();
-            lines.add(title(Msg.BUILDER_CHOOSE_LEADER));
+            lines.add(title(Msg.DECKS_NEW));
             var builder = flow.builder();
-            for (var faction : builder.factions()) {
-                lines.add(new Text(faction(faction), Attributes.NONE.classes("home-label")));
-                var leaders = new ArrayList<Widget>();
-                for (var leader : builder.leaders(faction)) {
-                    leaders.add(new Button(name(leader.id()), () -> setState(() -> open(Optional.of(
-                            flow.create(texts().get(Msg.DECK_NEW_NAME, faction(faction)), leader)))))
-                            .withAttributes(Attributes.NONE.id(leaderId(leader.id())).classes("outlined")));
-                }
-                lines.add(new Row(leaders, Attributes.NONE.classes("home-leaders")));
-            }
+            var factions = builder.factions();
+            var chosen = newDeckFaction.filter(factions::contains).orElse(factions.getFirst());
+            lines.addAll(NewDeckView.of(factions, chosen, builder.leaders(chosen), texts(), this::faction, this::name,
+                    widget().art(), faction -> setState(() -> newDeckFaction = Optional.of(faction)),
+                    leader -> setState(() -> open(Optional.of(flow.create(texts().get(Msg.DECK_NEW_NAME,
+                            faction(chosen)), leader))))));
             lines.add(backButton());
+            return lines;
+        }
+
+        /// The deck library (ADR 0190): the free-play decks as tiles over their covers' art, a new one first.
+        private List<Widget> decks() {
+            var lines = new ArrayList<Widget>();
+            lines.add(title(Msg.DECKS_TITLE));
+            var tiles = new ArrayList<DeckLibraryView.Tile>();
+            for (var row : flow.decks()) {
+                var list = row.deck().list();
+                var counts = row.summary().map(summary -> texts().get(Msg.DECKS_COUNTS, summary.cards(),
+                        summary.provisions(), summary.limit())).orElse("");
+                tiles.add(new DeckLibraryView.Tile(row.index(), row.deck().name(), row.faction(),
+                        widget().art().cover(list.leaderId(), list.cardIds()), status(row), row.playable(),
+                        row.opened().isPresent(), counts));
+            }
+            lines.addAll(DeckLibraryView.of(tiles, deckFilter, flow.builder().factions(), texts(), this::faction,
+                    widget().art(), new DeckLibraryView.Actions(
+                            faction -> setState(() -> deckFilter = faction),
+                            () -> go(new Flow.NewDeck()),
+                            index -> setState(() -> open(flow.edit(index))),
+                            index -> setState(() -> {
+                                flow.delete(index);
+                                theirs = -1;
+                            }))));
+            lines.add(backButton());
+            problem().ifPresent(lines::add);
             return lines;
         }
 
@@ -1072,23 +1108,24 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
                         }
                     }),
                     () -> setState(this::closeBuilder));
-            return DeckBuilderView.of(opened, texts(), names, this::portrait, widget().inks(), actions, nameProblem);
+            return DeckBuilderView.of(opened, texts(), names, this::portrait, widget().inks(), widget().art(), actions,
+                    nameProblem);
         }
 
         private void closeBuilder() {
             page = switch (runDeck.orElse(null)) {
                 case RunDeck.Place _ -> new Flow.Tournament();
                 case RunDeck.Hub _ -> new Flow.RunHub();
-                case null -> new Flow.FreePlay();
+                case null -> new Flow.Decks();
             };
             runDeck = Optional.empty();
             editor = Optional.empty();
             nameProblem = false;
         }
 
-        /// Free play (ADR 0078): both decks, the AI or a Character (ADR 0099) and the seed, Play; the
-        /// free-play decks with New, Edit and Delete. The decks and who plays the opponent stand on the
-        /// two sides, the player's and the opponent's (ADR 0137).
+        /// Free play (ADR 0078): both decks, the AI or a Character (ADR 0099) and the seed, Play, and the
+        /// way to the deck library, where the free-play decks are made (ADR 0190). The decks and who plays
+        /// the opponent stand on the two sides, the player's and the opponent's (ADR 0137).
         private List<Widget> freePlay() {
             var lines = new ArrayList<Widget>();
             lines.add(title(Msg.FREE_TITLE));
@@ -1150,18 +1187,10 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
                     Versus.side(Versus.Side.THEIRS, FREE_THEIRS, texts(), other), texts()));
             lines.add(new Button(texts().get(Msg.FREE_PLAY), () -> setState(() -> freePlay(choices)))
                     .withAttributes(Attributes.NONE.id(FREE_START).classes("primary", "home-wide")));
-            lines.add(new Text(texts().get(Msg.FREE_DECKS), Attributes.NONE.classes("home-label")));
-            var rows = new ArrayList<Widget>();
-            for (var row : flow.decks()) {
-                rows.add(freePlayRow(row));
-            }
-            if (rows.isEmpty()) {
-                rows.add(new Text(texts().get(Msg.FREE_NO_DECKS), Attributes.NONE.classes("home-note")));
-            }
-            lines.add(new Scroll(rows, ScrollAxis.VERTICAL, Attributes.NONE.classes("home-free-decks")));
+            // The free-play decks are made in the deck library on the main menu (ADR 0190).
             lines.add(new Row(List.of(
-                    new Button(texts().get(Msg.FREE_NEW_DECK), () -> go(new Flow.NewDeck()))
-                            .withAttributes(Attributes.NONE.id(FREE_NEW_DECK)),
+                    new Button(texts().get(Msg.FREE_DECK_BUILDER), () -> go(new Flow.Decks()))
+                            .withAttributes(Attributes.NONE.id(FREE_DECKS).classes("outlined")),
                     backButton()),
                     Attributes.NONE.classes("home-row")));
             problem().ifPresent(lines::add);
@@ -1241,24 +1270,6 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
             return new Column(List.of(crests, DeckCarousel.of(decksId(side), slides, indices.indexOf(chosen),
                     index -> setState(() -> choose.accept(indices.get(index))), widget().art())),
                     Attributes.NONE.classes("home-deck-picker"));
-        }
-
-        private Widget freePlayRow(DeckRow row) {
-            int index = row.index();
-            return new Column(List.of(
-                    new Text(row.deck().name(), Attributes.NONE.id(freeDeckId(index, "title")).classes("home-deck-name")),
-                    new Text(status(row), Attributes.NONE.id(freeDeckId(index, "status"))
-                            .classes(row.playable() ? "home-good" : "home-warning")),
-                    new Row(List.of(
-                            new Button(texts().get(Msg.DECKS_EDIT), () -> setState(() -> open(flow.edit(index))))
-                                    .disabled(row.opened().isEmpty())
-                                    .withAttributes(Attributes.NONE.id(freeDeckId(index, "edit")).classes("outlined")),
-                            new Button(texts().get(Msg.DECKS_DELETE), () -> setState(() -> {
-                                flow.delete(index);
-                                theirs = -1;
-                            })).withAttributes(Attributes.NONE.id(freeDeckId(index, "delete")).classes("outlined"))),
-                            Attributes.NONE.classes("home-row"))),
-                    Attributes.NONE.id(freeDeckId(index, "row")).classes("home-deck"));
         }
 
         /// Starts free play's match with the chosen decks, opponent and seed.

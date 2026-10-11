@@ -4,6 +4,7 @@ import dev.goldberry.image.Image;
 import dev.goldberry.widget.Widget;
 import dev.goldberry.widget.attr.Attributes;
 import dev.goldberry.widgets.controls.button.Button;
+import dev.goldberry.widgets.controls.progressbar.Progress;
 import dev.goldberry.widgets.controls.pressable.Pressable;
 import dev.goldberry.widgets.core.Column;
 import dev.goldberry.widgets.core.Row;
@@ -12,6 +13,11 @@ import dev.goldberry.widgets.core.scroll.Scroll;
 import dev.goldberry.widgets.core.scroll.ScrollAxis;
 import dev.goldberry.widgets.form.textinput.TextInput;
 import dev.goldberry.widgets.text.Text;
+import io.github.digitalsmile.gwent.app.art.ArtCrop;
+import io.github.digitalsmile.gwent.app.art.ArtPanel;
+import io.github.digitalsmile.gwent.app.art.MenuArt;
+import io.github.digitalsmile.gwent.app.control.ChoiceBar;
+import io.github.digitalsmile.gwent.app.control.ChoiceBar.Choice;
 import io.github.digitalsmile.gwent.app.i18n.Msg;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.match.inspect.Inspector;
@@ -40,19 +46,19 @@ import java.util.function.Function;
 import java.util.function.IntConsumer;
 import java.util.function.IntFunction;
 
-/// The deck builder screen (M7 slice 3, ADR 0077; design system 9.3): the collection grid at the
-/// left, the deck at the right.
+/// The deck builder screen (M7 slice 3, ADR 0077; design system 9.3), laid out as gwent's since ADR 0190: the
+/// collection at the left, the deck at the right.
 ///
-/// - The grid shows a page of [CardGrid#PAGE] cards the deck may take, each its portrait with its
-///   printed numbers, its name, and its copies in the deck of those that may be used; a card that
-///   cannot be added now is dimmed, and pressing it says why. Above it the filters: the type (one of
-///   all, units, specials, artifacts), the color and the cost (each pressed again to let every card
-///   through), and the search; under it the pages.
-/// - The deck: its name, the leader and the stratagem (stepped through with ◀ ▶), the provision
-///   meter, the unit and card counts, the validation line, and the cards, dearest first, each
+/// - The collection shows a page of [CardGrid#PAGE] cards the deck may take, each its portrait with its printed
+///   numbers, its name, and its copies in the deck as pips, lit for those in it; a card that cannot be added now
+///   is dimmed, and pressing it says why. Above it the search and three bars: the type, the color and the cost
+///   ([ChoiceBar], each with All); under it the pages between round arrows.
+/// - The deck: its leader ability on a banner over its art, stepped through with the arrows beside it, the
+///   stratagem, the name, the counts as three plates (cards, units, provisions) and the provisions as a gold bar,
+///   the validation line, and the cards, dearest first, each a strip over its art with its cost and its copies,
 ///   pressed to take a copy out. Save and Cancel at the bottom.
 ///
-/// Placed by `home.css`.
+/// Placed by `flow.css`.
 public final class DeckBuilderView {
 
     public static final String ROOT = "builder";
@@ -73,9 +79,17 @@ public final class DeckBuilderView {
     public static final String SAVE = "builder-save";
     public static final String DISCARD = "builder-discard";
     public static final String NAME_PROBLEM = "builder-name-problem";
+    /// The leader's banner over its art, the provisions' bar and the filters' bars (ADR 0190).
+    public static final String LEADER_BANNER = "builder-leader-banner";
+    public static final String PROVISIONS_BAR = "builder-provisions-bar";
+    public static final String TYPES = "builder-types";
+    public static final String COLORS = "builder-colors";
+    public static final String COSTS = "builder-costs";
+    /// The deck's cards' scroll.
+    public static final String ENTRIES = "builder-entries";
 
     /// The cost filter's ranges: any, cheap, middling, dear.
-    static final List<int[]> COSTS = List.of(new int[]{0, Integer.MAX_VALUE}, new int[]{0, 5}, new int[]{6, 8},
+    static final List<int[]> COST_RANGES = List.of(new int[]{0, Integer.MAX_VALUE}, new int[]{0, 5}, new int[]{6, 8},
             new int[]{9, Integer.MAX_VALUE});
 
     private DeckBuilderView() {
@@ -121,7 +135,7 @@ public final class DeckBuilderView {
         return "builder-entry-" + cardId;
     }
 
-    /// The id of a filter button.
+    /// The id of a filter's segment: `type`, `color` or `cost`, and the option, 0 for all.
     public static String filterId(String filter, int option) {
         return "builder-filter-" + filter + "-" + option;
     }
@@ -130,12 +144,13 @@ public final class DeckBuilderView {
     ///
     /// @param names       the cards' names in the player's language
     /// @param portraits   a card's portrait once composed; empty while it is on its way or without art
+    /// @param art         the leader's and the cards' art (ADR 0190)
     /// @param nameProblem whether the last save was refused for the name
     public static Widget of(DeckEditor editor, Texts texts, IntFunction<String> names,
-                            Function<CardDef, Optional<Image>> portraits, LabelInks inks, Actions actions,
+                            Function<CardDef, Optional<Image>> portraits, LabelInks inks, MenuArt art, Actions actions,
                             boolean nameProblem) {
         var grid = new Column(grid(editor, texts, names, portraits, inks, actions), Attributes.NONE.id(GRID));
-        var deck = new Column(deck(editor, texts, names, actions, nameProblem), Attributes.NONE.id(DECK));
+        var deck = new Column(deck(editor, texts, names, art, actions, nameProblem), Attributes.NONE.id(DECK));
         return new Row(List.of(grid, deck), Attributes.NONE.id(ROOT));
     }
 
@@ -143,12 +158,13 @@ public final class DeckBuilderView {
                                      Function<CardDef, Optional<Image>> portraits, LabelInks inks, Actions actions) {
         var lines = new ArrayList<Widget>();
         var query = editor.query();
-        lines.add(new Row(typeAndColor(query, texts, actions.query()), Attributes.NONE.classes("builder-filters")));
-        var second = new ArrayList<Widget>();
-        second.add(new TextInput(editor.search(), actions.search()).placeholder(texts.get(Msg.BUILDER_SEARCH))
-                .withAttributes(Attributes.NONE.id(SEARCH).classes("builder-search")));
-        second.addAll(costs(query, actions.query()));
-        lines.add(new Row(second, Attributes.NONE.classes("builder-filters")));
+        lines.add(new Row(List.of(
+                new TextInput(editor.search(), actions.search()).placeholder(texts.get(Msg.BUILDER_SEARCH))
+                        .withAttributes(Attributes.NONE.id(SEARCH).classes("builder-search")),
+                types(query, texts, actions.query()),
+                colors(query, texts, actions.query()),
+                costs(query, texts, actions.query())),
+                Attributes.NONE.classes("builder-toolbar")));
         var cards = editor.pageCards(names);
         if (cards.isEmpty()) {
             lines.add(new Text(texts.get(Msg.BUILDER_EMPTY), Attributes.NONE.classes("builder-note")));
@@ -168,79 +184,100 @@ public final class DeckBuilderView {
         return lines;
     }
 
-    /// A filter's button, pressed while `on`.
-    static Widget filter(String filter, int option, String label, boolean on, Runnable press) {
-        return new Button(label, press).withAttributes(Attributes.NONE.id(filterId(filter, option))
-                .classes(on ? "primary" : "outlined"));
-    }
-
-    /// The type filters (one of all, units, specials, artifacts) and, after a divider, the color
-    /// filters, each pressed again to let every color through.
-    static List<Widget> typeAndColor(CardQuery query, Texts texts, Consumer<CardQuery> filter) {
-        var buttons = new ArrayList<Widget>();
+    /// The type bar: all, units, specials, artifacts.
+    static Widget types(CardQuery query, Texts texts, Consumer<CardQuery> filter) {
         var types = List.<Set<CardType>>of(Set.of(), Set.of(CardType.UNIT), Set.of(CardType.SPECIAL),
                 Set.of(CardType.ARTIFACT));
         var labels = List.of(Msg.BUILDER_ALL, Msg.BUILDER_UNITS_ONLY, Msg.BUILDER_SPECIALS_ONLY,
                 Msg.BUILDER_ARTIFACTS_ONLY);
+        var choices = new ArrayList<Choice<Set<CardType>>>();
         for (int i = 0; i < types.size(); i++) {
-            var type = types.get(i);
-            buttons.add(filter("type", i, texts.get(labels.get(i)), query.types().equals(type),
-                    () -> filter.accept(query.withTypes(type))));
+            choices.add(new Choice<>(types.get(i), filterId("type", i), texts.get(labels.get(i))));
         }
-        buttons.add(new Text("·", Attributes.NONE.classes("builder-divider")));
-        var colors = List.of(CardColor.GOLD, CardColor.BRONZE);
-        for (int i = 0; i < colors.size(); i++) {
-            var color = Set.of(colors.get(i));
-            boolean on = query.colors().equals(color);
-            buttons.add(filter("color", i + 1, texts.get(Texts.color(colors.get(i))), on,
-                    () -> filter.accept(query.withColors(on ? Set.of() : color))));
-        }
-        return buttons;
+        return ChoiceBar.of(TYPES, choices, query.types(), chosen -> filter.accept(query.withTypes(chosen)),
+                "choice-small", "builder-types");
     }
 
-    /// A divider and the cost filters, each pressed again to let every cost through.
-    static List<Widget> costs(CardQuery query, Consumer<CardQuery> filter) {
-        var buttons = new ArrayList<Widget>();
-        buttons.add(new Text("·", Attributes.NONE.classes("builder-divider")));
-        var any = COSTS.getFirst();
-        for (int i = 1; i < COSTS.size(); i++) {
-            var range = COSTS.get(i);
-            boolean on = query.minProvision() == range[0] && query.maxProvision() == range[1];
-            var label = range[1] == Integer.MAX_VALUE ? range[0] + "+" : range[0] + "–" + range[1];
-            buttons.add(filter("cost", i, label, on, () -> filter.accept(on
-                    ? query.withProvisions(any[0], any[1]) : query.withProvisions(range[0], range[1]))));
+    /// The color bar: all, gold, bronze.
+    static Widget colors(CardQuery query, Texts texts, Consumer<CardQuery> filter) {
+        var choices = new ArrayList<Choice<Set<CardColor>>>();
+        choices.add(new Choice<>(Set.of(), filterId("color", 0), texts.get(Msg.BUILDER_ALL)));
+        var colors = List.of(CardColor.GOLD, CardColor.BRONZE);
+        for (int i = 0; i < colors.size(); i++) {
+            choices.add(new Choice<>(Set.of(colors.get(i)), filterId("color", i + 1), texts.get(Texts.color(colors.get(i)))));
         }
-        return buttons;
+        return ChoiceBar.of(COLORS, choices, query.colors(), chosen -> filter.accept(query.withColors(chosen)),
+                "choice-small", "builder-colors");
+    }
+
+    /// The cost bar: all, then the ranges.
+    static Widget costs(CardQuery query, Texts texts, Consumer<CardQuery> filter) {
+        var choices = new ArrayList<Choice<Integer>>();
+        int current = 0;
+        for (int i = 0; i < COST_RANGES.size(); i++) {
+            var range = COST_RANGES.get(i);
+            var label = i == 0 ? texts.get(Msg.BUILDER_ALL)
+                    : range[1] == Integer.MAX_VALUE ? range[0] + "+" : range[0] + "–" + range[1];
+            choices.add(new Choice<>(i, filterId("cost", i), label));
+            if (query.minProvision() == range[0] && query.maxProvision() == range[1]) {
+                current = i;
+            }
+        }
+        return ChoiceBar.of(COSTS, choices, current, option -> {
+            var range = COST_RANGES.get(option);
+            filter.accept(query.withProvisions(range[0], range[1]));
+        }, "choice-small", "builder-costs");
     }
 
     /// ◀ "Page 1 of 2" ▶.
     static Widget pager(int page, int pages, Texts texts, IntConsumer turn) {
         return new Row(List.of(
                 new Button("◀", () -> turn.accept(page - 1)).disabled(page == 0)
-                        .withAttributes(Attributes.NONE.id(PREVIOUS)),
-                new Text(texts.get(Msg.BUILDER_PAGE, page + 1, pages), Attributes.NONE.id(PAGE)),
+                        .withAttributes(Attributes.NONE.id(PREVIOUS).classes("arrow")),
+                new Text(texts.get(Msg.BUILDER_PAGE, page + 1, pages), Attributes.NONE.id(PAGE).classes("builder-page")),
                 new Button("▶", () -> turn.accept(page + 1)).disabled(page + 1 >= pages)
-                        .withAttributes(Attributes.NONE.id(NEXT))),
+                        .withAttributes(Attributes.NONE.id(NEXT).classes("arrow"))),
                 Attributes.NONE.classes("builder-pager"));
     }
 
+    /// A card of the collection: its portrait, its name, and a pip for each copy that may be used, lit for
+    /// those in the deck.
     private static Widget card(ShelfCard card, IntFunction<String> names, Function<CardDef, Optional<Image>> portraits,
                                LabelInks inks, Actions actions, String id) {
         var def = card.card();
         var face = new Canvas(new InspectView.Portrait(portraits.apply(def), Inspector.printed(def), inks), null,
                 Attributes.NONE.classes("builder-face"));
         var name = new Text(names.apply(def.id()), Attributes.NONE.classes("builder-card-name"));
-        var count = new Text(card.inDeck() + "/" + card.owned() + " · " + def.provision(),
-                Attributes.NONE.classes("builder-card-count"));
-        return new Pressable(names.apply(def.id()), () -> actions.add().accept(def), false, List.of(face, name, count),
+        var pips = new ArrayList<Widget>();
+        for (int copy = 0; copy < card.owned(); copy++) {
+            pips.add(new Column(List.of(), Attributes.NONE.classes(copy < card.inDeck() ? "builder-pip-on" : "builder-pip")));
+        }
+        return new Pressable(names.apply(def.id()), () -> actions.add().accept(def), false,
+                List.of(face, name, new Row(pips, Attributes.NONE.id(id + "-pips").classes("builder-pips"))),
                 Attributes.NONE.id(id).classes(card.addable() ? "builder-card" : "builder-card-off"));
     }
 
-    private static List<Widget> deck(DeckEditor editor, Texts texts, IntFunction<String> names, Actions actions,
-                                     boolean nameProblem) {
+    private static List<Widget> deck(DeckEditor editor, Texts texts, IntFunction<String> names, MenuArt art,
+                                     Actions actions, boolean nameProblem) {
         var draft = editor.draft();
         var summary = editor.summary();
         var lines = new ArrayList<Widget>();
+        // the leader ability on its art, the arrows beside it
+        var leader = draft.leader();
+        lines.add(new Row(List.of(
+                arrow("◀", LEADER + "-previous", () -> actions.leader().accept(-1)),
+                ArtPanel.of(art.art(leader.id(), ArtCrop.BANNER), names.apply(leader.id()), List.of(
+                                new Text(texts.get(Msg.BUILDER_LEADER_ABILITY), Attributes.NONE.classes("builder-banner-caption")),
+                                new Text(names.apply(leader.id()), Attributes.NONE.id(LEADER).classes("builder-banner-name"))),
+                        Attributes.NONE.id(LEADER_BANNER).classes("builder-leader-banner")),
+                arrow("▶", LEADER + "-next", () -> actions.leader().accept(1))),
+                Attributes.NONE.classes("builder-leader-row")));
+        lines.add(new Row(List.of(
+                arrow("◀", STRATAGEM + "-previous", () -> actions.stratagem().accept(-1)),
+                new Text(texts.get(Msg.BUILDER_STRATAGEM, names.apply(draft.stratagem().id())),
+                        Attributes.NONE.id(STRATAGEM).classes("builder-slot")),
+                arrow("▶", STRATAGEM + "-next", () -> actions.stratagem().accept(1))),
+                Attributes.NONE.classes("builder-stepper")));
         lines.add(new TextInput(draft.name(), actions.rename()).maxLength(SavedDeck.MAX_NAME)
                 .placeholder(texts.get(Msg.BUILDER_NAME))
                 .withAttributes(Attributes.NONE.id(NAME).classes("builder-name")));
@@ -248,18 +285,16 @@ public final class DeckBuilderView {
             lines.add(new Text(texts.get(Msg.BUILDER_BAD_NAME, SavedDeck.MAX_NAME),
                     Attributes.NONE.id(NAME_PROBLEM).classes("builder-warning")));
         }
-        lines.add(stepper(LEADER, texts.get(Msg.BUILDER_LEADER, names.apply(draft.leader().id())), actions.leader()));
-        lines.add(stepper(STRATAGEM, texts.get(Msg.BUILDER_STRATAGEM, names.apply(draft.stratagem().id())),
-                actions.stratagem()));
         var rules = editor.builder();
-        lines.add(new Text(texts.get(Msg.BUILDER_PROVISIONS, summary.provisions(), summary.limit()),
-                Attributes.NONE.id(PROVISIONS).classes(summary.provisionsLeft() < 0 ? "builder-warning" : "builder-meter")));
+        boolean over = summary.provisionsLeft() < 0;
         lines.add(new Row(List.of(
-                new Text(texts.get(Msg.BUILDER_UNITS, summary.units(), minUnits(rules)), Attributes.NONE.id(UNITS)
-                        .classes("builder-count")),
-                new Text(texts.get(Msg.BUILDER_CARDS, summary.cards(), DeckBuilder.MAX_CARDS), Attributes.NONE.id(CARDS)
-                        .classes("builder-count"))),
-                Attributes.NONE.classes("builder-counts")));
+                stat(texts.get(Msg.BUILDER_CARDS, summary.cards(), DeckBuilder.MAX_CARDS), CARDS,
+                        summary.cards() < rules.rules().minDeckSize() || summary.cards() > DeckBuilder.MAX_CARDS),
+                stat(texts.get(Msg.BUILDER_UNITS, summary.units(), minUnits(rules)), UNITS, summary.units() < minUnits(rules)),
+                stat(texts.get(Msg.BUILDER_PROVISIONS, summary.provisions(), summary.limit()), PROVISIONS, over)),
+                Attributes.NONE.classes("builder-stats")));
+        lines.add(new Progress(Math.min(summary.provisions(), summary.limit()), Math.max(1, summary.limit()), false, null,
+                Attributes.NONE.id(PROVISIONS_BAR).classes(over ? "builder-bar-over" : "builder-bar")));
         lines.add(new Text(summary.legal() ? texts.get(Msg.DECK_LEGAL)
                 : DeckTexts.violation(summary.violations().getFirst(), texts, names),
                 Attributes.NONE.id(VALIDATION).classes(summary.legal() ? "builder-good" : "builder-warning")));
@@ -267,36 +302,45 @@ public final class DeckBuilderView {
         var sorted = new ArrayList<>(draft.entries());
         sorted.sort(Comparator.comparing(DeckEntry::card, CardOrder.byCost(names)));
         for (var entry : sorted) {
-            entries.add(entry(entry, names, actions));
+            entries.add(entry(entry, names, art, actions));
         }
         if (entries.isEmpty()) {
             entries.add(new Text(texts.get(Msg.BUILDER_DECK_EMPTY), Attributes.NONE.classes("builder-note")));
         }
-        lines.add(new Scroll(entries, ScrollAxis.VERTICAL, Attributes.NONE.classes("builder-entries")));
+        lines.add(new Scroll(entries, ScrollAxis.VERTICAL, Attributes.NONE.id(ENTRIES).classes("builder-entries")));
         lines.add(new Text(texts.get(Msg.BUILDER_HINT), Attributes.NONE.classes("builder-note")));
         lines.add(new Row(List.of(
                 new Button(texts.get(Msg.BUILDER_SAVE), actions.save())
-                        .withAttributes(Attributes.NONE.id(SAVE).classes("primary")),
+                        .withAttributes(Attributes.NONE.id(SAVE).classes("primary", "home-grow")),
                 new Button(texts.get(Msg.BUILDER_DISCARD), actions.discard())
-                        .withAttributes(Attributes.NONE.id(DISCARD))),
+                        .withAttributes(Attributes.NONE.id(DISCARD).classes("home-grow"))),
                 Attributes.NONE.classes("builder-buttons")));
         return lines;
     }
 
-    private static Widget stepper(String id, String label, IntConsumer step) {
-        return new Row(List.of(
-                new Button("◀", () -> step.accept(-1)).withAttributes(Attributes.NONE.id(id + "-previous")),
-                new Text(label, Attributes.NONE.id(id).classes("builder-slot")),
-                new Button("▶", () -> step.accept(1)).withAttributes(Attributes.NONE.id(id + "-next"))),
-                Attributes.NONE.classes("builder-stepper"));
+    private static Widget arrow(String glyph, String id, Runnable press) {
+        return new Button(glyph, press).withAttributes(Attributes.NONE.id(id).classes("arrow"));
     }
 
-    private static Widget entry(DeckEntry entry, IntFunction<String> names, Actions actions) {
+    /// A count on its plate, red when the deck is outside it.
+    private static Widget stat(String text, String id, boolean wrong) {
+        return new Text(text, Attributes.NONE.id(id).classes(wrong ? "builder-stat-wrong" : "builder-stat"));
+    }
+
+    /// A card of the deck: a strip over its art, its cost in a disc, its name, its copies; a gold card in gold.
+    private static Widget entry(DeckEntry entry, IntFunction<String> names, MenuArt art, Actions actions) {
         var card = entry.card();
-        var label = (entry.copies() > 1 ? "×" + entry.copies() + "  " : "") + names.apply(card.id());
-        return new Pressable(names.apply(card.id()), () -> actions.remove().accept(card.id()), false, List.of(
-                new Text(String.valueOf(card.provision()), Attributes.NONE.classes("builder-entry-cost")),
-                new Text(label, Attributes.NONE.classes("builder-entry-name"))),
+        var name = names.apply(card.id());
+        var line = new ArrayList<Widget>();
+        line.add(new Text(String.valueOf(card.provision()), Attributes.NONE.classes("builder-entry-cost")));
+        line.add(new Text(name, Attributes.NONE.classes("builder-entry-name")));
+        if (entry.copies() > 1) {
+            line.add(new Text("×" + entry.copies(), Attributes.NONE.classes("builder-entry-copies")));
+        }
+        var strip = ArtPanel.of(art.art(card.id(), ArtCrop.STRIP), name,
+                List.of(new Row(line, Attributes.NONE.classes("builder-entry-line"))),
+                Attributes.NONE.classes(card.color() == CardColor.GOLD ? "builder-strip-gold" : "builder-strip"));
+        return new Pressable(name, () -> actions.remove().accept(card.id()), false, List.of(strip),
                 Attributes.NONE.id(entryId(card.id())).classes(card.color() == CardColor.GOLD
                         ? "builder-entry-gold" : "builder-entry"));
     }

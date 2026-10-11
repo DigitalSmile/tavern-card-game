@@ -243,7 +243,8 @@
   flex-wrap: wrap;
 }
 
-/* The deck builder (ADR 0077): the grid at the left, the deck at the right, on the whole window. */
+/* The deck builder (ADR 0077), laid out as gwent's since ADR 0190: the collection at the left under its
+   search and filter bars, the deck at the right under its leader's banner, on the whole window. */
 
 #home.home-building {
   padding: 18px;
@@ -266,52 +267,77 @@
 
 #builder-grid {
   flex-grow: 1;
+  flex-shrink: 1;
 }
 
 #builder-deck {
-  width: 380px;
+  width: 430px;
+  flex-shrink: 0;
 }
 
-.builder-filters,
-.builder-pager,
-.builder-buttons,
-.builder-counts,
-.builder-stepper {
-  gap: 8px;
+#builder-grid > *,
+#builder-deck > * {
+  flex-shrink: 0;
+}
+
+.builder-toolbar {
+  gap: 10px;
   align-items: center;
+  flex-wrap: wrap;
 }
 
 .builder-search {
-  width: 360px;
+  width: 250px;
 }
 
-.builder-cards {
-  gap: 10px;
+segmented.builder-types {
+  width: 390px;
+}
+
+segmented.builder-colors {
+  width: 210px;
+}
+
+segmented.builder-costs {
+  width: 230px;
+}
+
+#builder-grid > .builder-cards {
   flex-grow: 1;
-}
-
-.builder-row {
-  gap: 12px;
-}
-
-.builder-card,
-.builder-card-off {
-  width: 150px;
-  gap: 2px;
+  flex-shrink: 1;
+  gap: 10px;
   align-items: center;
 }
 
-.builder-card-off {
+.builder-row {
+  gap: 16px;
+}
+
+/* A card of the collection: its portrait, its name, its copies as pips; it rises under the pointer. */
+pressable.builder-card,
+pressable.builder-card-off {
+  width: 176px;
+  gap: 4px;
+  align-items: center;
+  cursor: pointer;
+  transition: transform 140ms ease-enter;
+}
+
+pressable.builder-card:hover {
+  transform: translateY(-4px);
+}
+
+pressable.builder-card-off {
   opacity: 0.45;
 }
 
 .builder-face {
-  width: 112px;
-  height: 160px;
+  width: 160px;
+  height: 230px;
 }
 
 .builder-card-name {
-  max-width: 148px;
+  max-width: 174px;
   white-space: nowrap;
   text-overflow: ellipsis;
   overflow: hidden;
@@ -319,23 +345,122 @@
   color: #F0E2B6;
 }
 
-.builder-card-count {
+.builder-pips {
+  gap: 5px;
+  justify-content: center;
+}
+
+.builder-pip,
+.builder-pip-on {
+  width: 10px;
+  height: 10px;
+  border-radius: 5px;
+  border: 1px solid #B8924A;
+  background: rgba(16, 11, 8, 0.9);
+}
+
+.builder-pip-on {
+  border-color: #F7D761;
+  background: #F7D761;
+  box-shadow: 0 0 6px rgba(247, 215, 97, 0.7);
+}
+
+.builder-pager {
+  gap: 14px;
+  align-items: center;
+  justify-content: center;
+}
+
+.builder-page {
+  min-width: 120px;
+  text-align: center;
+  color: #D8C078;
+}
+
+/* The deck: the leader's banner between its arrows, the stratagem, the name. */
+.builder-leader-row {
+  gap: 8px;
+  align-items: center;
+}
+
+stack.builder-leader-banner {
+  flex-grow: 1;
+  flex-basis: 0;
+  height: 112px;
+}
+
+stack.builder-leader-banner > .art-panel-art {
+  height: 112px;
+}
+
+.builder-banner-caption {
   font-size: 12px;
   color: #D8C078;
 }
 
-.builder-name {
-  min-width: 300px;
+.builder-banner-name {
+  font-family: "Spectral SC";
+  font-weight: 700;
+  font-size: 20px;
+  color: #FFF2C8;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.builder-stepper {
+  gap: 8px;
+  align-items: center;
 }
 
 .builder-slot {
-  min-width: 250px;
+  flex-grow: 1;
+  flex-shrink: 1;
+  flex-basis: 0;
+  text-align: center;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   color: #F0E2B6;
 }
 
-.builder-meter,
-.builder-count {
-  color: #D8C078;
+/* The counts on three plates, red when the deck is outside one; the provisions as a gold bar. */
+.builder-stats {
+  gap: 6px;
+}
+
+.builder-stat,
+.builder-stat-wrong {
+  flex-grow: 1;
+  padding: 4px 6px;
+  border-radius: 6px;
+  border: 1px solid #6E5530;
+  background: rgba(26, 18, 12, 0.8);
+  text-align: center;
+  white-space: nowrap;
+  font-size: 13px;
+  color: #F0E2B6;
+}
+
+.builder-stat-wrong {
+  border-color: #A8231B;
+  color: #F08A76;
+}
+
+progress.builder-bar,
+progress.builder-bar-over {
+  height: 8px;
+  border-radius: 4px;
+  border: 1px solid #5A4A30;
+  background: rgba(16, 11, 8, 0.9);
+}
+
+progress.builder-bar progress-fill {
+  border-radius: 4px;
+  background: linear-gradient(90deg, #8E642A 0%, #E2BE6A 100%);
+}
+
+progress.builder-bar-over progress-fill {
+  border-radius: 4px;
+  background: #C0392B;
 }
 
 .builder-good {
@@ -351,37 +476,296 @@
   color: #9E9486;
 }
 
-.builder-entries {
-  gap: 3px;
+/* The deck's cards: strips over their art, the cost in a disc, gold cards in a gold rim. */
+#builder-deck > .builder-entries {
+  gap: 4px;
   flex-grow: 1;
+  flex-shrink: 1;
 }
 
-.builder-entry,
-.builder-entry-gold {
-  flex-direction: row;
-  gap: 10px;
-  padding: 3px 8px;
+pressable.builder-entry,
+pressable.builder-entry-gold {
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+stack.builder-strip,
+stack.builder-strip-gold {
+  height: 36px;
   border-radius: 4px;
-  background-color: rgba(70, 56, 40, 0.55);
+  border: 1px solid #5A4A30;
+  box-shadow: none;
 }
 
-.builder-entry-gold {
-  background-color: rgba(120, 92, 36, 0.6);
+stack.builder-strip-gold {
+  border-color: #D6B86C;
+}
+
+stack.builder-strip > .art-panel-art,
+stack.builder-strip-gold > .art-panel-art {
+  height: 36px;
+}
+
+stack.builder-strip .art-panel-over,
+stack.builder-strip-gold .art-panel-over {
+  padding: 0 10px 0 6px;
+  justify-content: center;
+  background: linear-gradient(90deg, rgba(10, 7, 5, 0.95) 0%, rgba(10, 7, 5, 0.8) 45%, rgba(10, 7, 5, 0.25) 100%);
+}
+
+pressable.builder-entry:hover stack.builder-strip,
+pressable.builder-entry-gold:hover stack.builder-strip-gold {
+  border-color: #F7D761;
+}
+
+.builder-entry-line {
+  gap: 10px;
+  align-items: center;
 }
 
 .builder-entry-cost {
-  min-width: 22px;
+  min-width: 24px;
+  padding: 1px 0;
+  border-radius: 12px;
+  border: 1px solid #B8924A;
+  background: rgba(16, 11, 8, 0.9);
+  text-align: center;
+  font-size: 13px;
   font-weight: bold;
   color: #F7D761;
 }
 
 .builder-entry-name {
+  flex-grow: 1;
+  flex-shrink: 1;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   color: #F0E2B6;
 }
 
-.builder-divider {
-  margin: 0 6px;
-  color: #6E5E44;
+stack.builder-strip-gold .builder-entry-name {
+  color: #F7D761;
+}
+
+.builder-entry-copies {
+  font-weight: bold;
+  color: #F7D761;
+}
+
+.builder-buttons {
+  gap: 8px;
+}
+
+/* A tall window (1080 and up) takes larger cards; a window below that the sizes above them. */
+@media (max-height: 999px) {
+  .builder-face {
+    width: 120px;
+    height: 172px;
+  }
+
+  pressable.builder-card,
+  pressable.builder-card-off {
+    width: 140px;
+  }
+
+  .builder-card-name {
+    max-width: 138px;
+  }
+}
+
+/* A short window: smaller cards and banner. */
+@media (max-height: 799px) {
+  .builder-face {
+    width: 92px;
+    height: 132px;
+  }
+
+  pressable.builder-card,
+  pressable.builder-card-off {
+    width: 110px;
+  }
+
+  .builder-card-name {
+    max-width: 108px;
+  }
+
+  stack.builder-leader-banner,
+  stack.builder-leader-banner > .art-panel-art {
+    height: 84px;
+  }
+
+  stack.builder-strip,
+  stack.builder-strip-gold,
+  stack.builder-strip > .art-panel-art,
+  stack.builder-strip-gold > .art-panel-art {
+    height: 30px;
+  }
+}
+
+/* The deck library (ADR 0190): the decks as tall tiles over their covers' art, a new one first; and a new
+   deck's leaders as tiles over their art. */
+#home-panel.home-panel-decks {
+  max-width: 1400px;
+}
+
+.deck-tiles-scroll,
+.leader-tiles-scroll {
+  max-height: 600px;
+  flex-shrink: 0;
+}
+
+.deck-tiles,
+.leader-tiles {
+  gap: 18px;
+  flex-wrap: wrap;
+  padding: 6px 2px;
+}
+
+.deck-tile {
+  width: 190px;
+  gap: 6px;
+}
+
+pressable.deck-tile-press,
+pressable.leader-tile {
+  cursor: pointer;
+  transition: transform 140ms ease-enter;
+}
+
+pressable.deck-tile-press:hover,
+pressable.leader-tile:hover {
+  transform: translateY(-4px);
+}
+
+stack.deck-tile-art,
+stack.deck-tile-art > .art-panel-art {
+  height: 270px;
+}
+
+pressable.deck-tile-press:hover stack.deck-tile-art,
+pressable.leader-tile:hover stack.leader-tile-art {
+  border-color: #F7D761;
+}
+
+.deck-tile-top {
+  flex-grow: 1;
+  align-items: flex-start;
+}
+
+.deck-tile-crest {
+  width: 34px;
+  height: 34px;
+}
+
+.deck-tile-name {
+  font-family: "Spectral SC";
+  font-weight: 700;
+  font-size: 18px;
+  color: #FFF2C8;
+}
+
+.deck-tile-counts {
+  font-size: 12px;
+  color: #D8C078;
+}
+
+.deck-tile-good {
+  font-size: 12px;
+  color: #9CCB7A;
+}
+
+.deck-tile-warning {
+  font-size: 12px;
+  color: #E58A6E;
+}
+
+#home-panel button.deck-tile-delete {
+  height: 30px;
+  font-size: 13px;
+}
+
+pressable.deck-tile-new {
+  width: 190px;
+  height: 270px;
+  gap: 6px;
+  border-radius: 8px;
+  border: 2px solid #6E5530;
+  background: rgba(26, 18, 12, 0.6);
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+pressable.deck-tile-new:hover {
+  border-color: #F7D761;
+  background: rgba(46, 32, 18, 0.7);
+}
+
+.deck-tile-plus {
+  font-size: 64px;
+  color: #D8C078;
+}
+
+.deck-tile-new-name {
+  font-family: "Spectral SC";
+  font-weight: 700;
+  font-size: 18px;
+  color: #D8C078;
+}
+
+pressable.leader-tile {
+  width: 170px;
+}
+
+stack.leader-tile-art,
+stack.leader-tile-art > .art-panel-art {
+  height: 236px;
+}
+
+.leader-tile-name {
+  font-family: "Spectral SC";
+  font-weight: 700;
+  font-size: 16px;
+  color: #FFF2C8;
+}
+
+.crest-picker-large .crest-ring {
+  width: 64px;
+  height: 64px;
+  padding: 10px;
+  border-radius: 32px;
+}
+
+.crest-picker-large .crest-emblem {
+  width: 42px;
+  height: 42px;
+}
+
+@media (max-height: 799px) {
+  .deck-tiles-scroll,
+  .leader-tiles-scroll {
+    max-height: 420px;
+  }
+
+  .deck-tile,
+  pressable.deck-tile-new {
+    width: 150px;
+  }
+
+  stack.deck-tile-art,
+  stack.deck-tile-art > .art-panel-art,
+  pressable.deck-tile-new {
+    height: 212px;
+  }
+
+  pressable.leader-tile {
+    width: 140px;
+  }
+
+  stack.leader-tile-art,
+  stack.leader-tile-art > .art-panel-art {
+    height: 196px;
+  }
 }
 
 /* The collection browser and free play (ADR 0078). */

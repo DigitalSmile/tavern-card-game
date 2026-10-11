@@ -165,22 +165,10 @@ text-input:focus {
   border-image-source: kit(banner-defeat);
 }
 
-/* Lists: a free-play deck, a deck's cards in the builder (gold cards in the brighter frame). */
+/* Lists: a free-play deck. The deck's cards in the builder are strips over their art since ADR 0190. */
 .home-deck {
   border-radius: 0;
   border-image: kit-border(list-entry-normal 0.6);
-}
-
-.builder-entry {
-  background: transparent;
-  border-radius: 0;
-  border-image: kit-border(list-entry-normal 0.35);
-}
-
-/* A gold card's entry: the gold frame without the dark middle, over a gold wash. */
-.builder-entry-gold {
-  border-image: kit(list-entry-hover) 16 20 16 20 / 5.6px 7px 5.6px 7px;
-  background-color: rgba(120, 92, 36, 0.6);
 }
 
 /* The HUD's plates (ADR 0160): the kit's small plain panel; the Character's name on its name plate. */

@@ -208,7 +208,9 @@ class TournamentFlowTest {
         // the Characters' first-round Series, to watch (ADR 0179): the player sits in one of the four
         var watchable = IntStream.range(0, 4).mapToObj(slot -> "hub-watch-0-" + slot).filter(this::present).toList();
         assertEquals(3, watchable.size(), "three first-round Series without the player");
-        click(watchable.getFirst() + "-play");
+        // the Series to watch scroll, the latest first: which are in view depends on how far the others got
+        click(watchable.stream().filter(id -> ControlProbe.clickable(session, id + "-play")).findFirst()
+                .orElseThrow() + "-play");
         assertTrue(text(WatchSeriesView.TITLE).contains(" against "), text(WatchSeriesView.TITLE));
         assertTrue(text(WatchSeriesView.matchId(0)).startsWith("Match 1: "), text(WatchSeriesView.matchId(0)));
         int before = started.size();

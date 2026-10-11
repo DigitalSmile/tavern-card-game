@@ -17,6 +17,8 @@ import io.github.digitalsmile.gwent.app.character.AvatarSet;
 import io.github.digitalsmile.gwent.app.character.AvatarView;
 import io.github.digitalsmile.gwent.app.control.ControlProbe;
 import io.github.digitalsmile.gwent.app.deck.DeckBuilderView;
+import io.github.digitalsmile.gwent.app.deck.DeckLibraryView;
+import io.github.digitalsmile.gwent.app.deck.NewDeckView;
 import io.github.digitalsmile.gwent.app.i18n.CardNames;
 import io.github.digitalsmile.gwent.app.i18n.Language;
 import io.github.digitalsmile.gwent.app.match.MatchConfig;
@@ -194,7 +196,8 @@ class FlowScreenTest {
     @Test
     void theMainMenuOffersNewGameLoadSettingsAndQuit() {
         open(ProfileStore.inMemory());
-        for (var id : List.of(FlowScreen.NEW_GAME, FlowScreen.LOAD, FlowScreen.SETTINGS, FlowScreen.EXIT)) {
+        for (var id : List.of(FlowScreen.NEW_GAME, FlowScreen.DECKS, FlowScreen.LOAD, FlowScreen.SETTINGS,
+                FlowScreen.EXIT)) {
             assertTrue(session.byId(id).isPresent(), id);
         }
         assertTrue(session.byId(FlowScreen.CLOSE).isEmpty(), "nothing to close on the main menu");
@@ -206,7 +209,8 @@ class FlowScreenTest {
     void theMainMenuAndNewGameAreListsOfWordsAndTheOtherPagesHaveNoPanelChrome() {
         open(ProfileStore.inMemory());
         assertTrue(element(FlowScreen.PANEL).classes().contains(FlowScreen.MENU));
-        for (var id : List.of(FlowScreen.NEW_GAME, FlowScreen.LOAD, FlowScreen.SETTINGS, FlowScreen.EXIT)) {
+        for (var id : List.of(FlowScreen.NEW_GAME, FlowScreen.DECKS, FlowScreen.LOAD, FlowScreen.SETTINGS,
+                FlowScreen.EXIT)) {
             var classes = element(id).classes();
             assertTrue(classes.contains(FlowScreen.ITEM), id + ": " + classes);
             assertFalse(classes.contains("primary") || classes.contains("outlined"), id + " is a word, not a button");
@@ -574,18 +578,23 @@ class FlowScreenTest {
     void freePlayBuildsFromEveryCardAndPlaysTheChosenDecksAiAndSeed() {
         var profiles = ProfileStore.inMemory();
         open(profiles);
-        click(FlowScreen.NEW_GAME);
-        click(FlowScreen.FREE_PLAY);
+        click(FlowScreen.DECKS);
         click(FlowScreen.FREE_NEW_DECK);
         var flow = new FlowController(profiles, CardData.standard().pool(), RuleSet.STANDARD);
         flow.open();
         var first = flow.builder().leaders(Faction.NILFGAARD).getFirst();
+        assertTrue(session.byId(FlowScreen.leaderId(first.id())).isEmpty(), "Northern Realms' leaders first");
+        click(NewDeckView.factionId(Faction.NILFGAARD));
+        assertTrue(chosen(NewDeckView.factionId(Faction.NILFGAARD)));
         click(FlowScreen.leaderId(first.id()));
         var pages = text(DeckBuilderView.PAGE);
         assertTrue(Integer.parseInt(pages.substring(pages.lastIndexOf(' ') + 1)) > 10, "every implemented card: " + pages);
         click(DeckBuilderView.SAVE);
-        assertEquals("New Nilfgaard deck", text(FlowScreen.freeDeckId(0, "title")), "back on free play");
+        assertEquals("New Nilfgaard deck", text(FlowScreen.freeDeckId(0, "title")), "back on the deck library");
         assertEquals(1, assertInstanceOf(Found.class, profiles.load()).profile().freePlay().size());
+        click(FlowScreen.CLOSE);
+        click(FlowScreen.NEW_GAME);
+        click(FlowScreen.FREE_PLAY);
 
         click(FlowScreen.factionId("theirs", Faction.NORTHERN_REALMS));
         click(FlowScreen.tierId(Tier.RANDOM));
@@ -678,18 +687,20 @@ class FlowScreenTest {
         var empty = Profile.empty();
         profiles.save(empty.withFreePlay(empty.freePlay().add(new SavedDeck("Formation", StarterDecks.NILFGAARD.list()))));
         open(profiles);
-        click(FlowScreen.NEW_GAME);
-        click(FlowScreen.FREE_PLAY);
+        click(FlowScreen.DECKS);
         click(FlowScreen.freeDeckId(0, "edit"));
         assertEquals("Ready to play", text(DeckBuilderView.VALIDATION));
         var first = StarterDecks.NILFGAARD.list().cardIds().getFirst();
+        ControlProbe.reveal(session, DeckBuilderView.entryId(first), DeckBuilderView.ENTRIES);
         click(DeckBuilderView.entryId(first));
+        ControlProbe.reveal(session, DeckBuilderView.entryId(first), DeckBuilderView.ENTRIES);
         click(DeckBuilderView.entryId(first));
         assertEquals("23 of at least 25 cards", text(DeckBuilderView.VALIDATION));
         click(DeckBuilderView.DISCARD);
         assertEquals("Ready to play", text(FlowScreen.freeDeckId(0, "status")), "cancel keeps the deck");
 
         click(FlowScreen.freeDeckId(0, "edit"));
+        ControlProbe.reveal(session, DeckBuilderView.entryId(first), DeckBuilderView.ENTRIES);
         click(DeckBuilderView.entryId(first));
         click(DeckBuilderView.SAVE);
         assertEquals("24 of at least 25 cards", text(FlowScreen.freeDeckId(0, "status")));
@@ -706,8 +717,7 @@ class FlowScreenTest {
         var empty = Profile.empty();
         profiles.save(empty.withFreePlay(empty.freePlay().add(new SavedDeck("Siege", StarterDecks.NORTHERN_REALMS.list()))));
         open(profiles);
-        click(FlowScreen.NEW_GAME);
-        click(FlowScreen.FREE_PLAY);
+        click(FlowScreen.DECKS);
         click(FlowScreen.freeDeckId(0, "edit"));
         assertTrue(session.byId(DeckBuilderView.REFUSAL).isEmpty());
         click(DeckBuilderView.cardId(0));
@@ -728,15 +738,14 @@ class FlowScreenTest {
         assertTrue(session.byId(FlowScreen.LOAD).isPresent(), "the main menu stays");
         assertEquals(0, exits.get(), "and Esc never quits");
 
-        click(FlowScreen.NEW_GAME);
-        click(FlowScreen.FREE_PLAY);
+        click(FlowScreen.DECKS);
         click(FlowScreen.FREE_NEW_DECK);
         session.key(Key.ESCAPE).frame();
-        assertTrue(session.byId(FlowScreen.FREE_START).isPresent(), "Esc from a new deck: free play");
+        assertTrue(session.byId(FlowScreen.FREE_NEW_DECK).isPresent(), "Esc from a new deck: the deck library");
         session.key(Key.ESCAPE).frame();
-        assertTrue(session.byId(FlowScreen.FREE_PLAY).isPresent(), "Esc from free play: New game");
+        assertTrue(session.byId(FlowScreen.DECKS).isPresent(), "Esc from the deck library: the main menu");
 
-        click(FlowScreen.FREE_PLAY);
+        click(FlowScreen.DECKS);
         click(FlowScreen.FREE_NEW_DECK);
         var flow = new FlowController(ProfileStore.inMemory(), CardData.standard().pool(), RuleSet.STANDARD);
         flow.open();
@@ -745,7 +754,14 @@ class FlowScreenTest {
         assertTrue(session.byId(DeckBuilderView.VALIDATION).isPresent(), "Esc does not lose the builder's changes");
         assertTrue(session.byId(FlowScreen.CLOSE).isEmpty(), "no cross on the builder, whose Cancel loses changes");
         click(DeckBuilderView.DISCARD);
+        assertTrue(session.byId(FlowScreen.FREE_NEW_DECK).isPresent(), "Cancel goes back to the deck library");
 
+        session.key(Key.ESCAPE).frame();
+        click(FlowScreen.NEW_GAME);
+        click(FlowScreen.FREE_PLAY);
+        session.key(Key.ESCAPE).frame();
+        assertTrue(session.byId(FlowScreen.FREE_PLAY).isPresent(), "Esc from free play: New game");
+        click(FlowScreen.FREE_PLAY);
         click(FlowScreen.FREE_START);
         session.key(Key.ESCAPE).frame();
         assertTrue(session.byId(MATCH).isPresent(), "the match takes the keys while it is on");
@@ -766,10 +782,59 @@ class FlowScreenTest {
     void theScreenMapGoesOneStepUp() {
         assertEquals(Optional.of(new Flow.Main()), Flow.up(new Flow.NewGame()));
         assertEquals(Optional.of(new Flow.NewGame()), Flow.up(new Flow.FreePlay()));
-        assertEquals(Optional.of(new Flow.FreePlay()), Flow.up(new Flow.NewDeck()));
+        assertEquals(Optional.of(new Flow.Decks()), Flow.up(new Flow.NewDeck()));
+        assertEquals(Optional.of(new Flow.Main()), Flow.up(new Flow.Decks()));
         assertEquals(Optional.of(new Flow.Main()), Flow.up(new Flow.Load()));
         assertEquals(Optional.of(new Flow.Main()), Flow.up(new Flow.Settings()));
         assertEquals(Optional.empty(), Flow.up(new Flow.Main()));
         assertEquals(Optional.empty(), Flow.up(new Flow.Building()));
+    }
+
+    @Test
+    void theDeckLibraryShowsAFactionsDecksAndFreePlayLeadsToIt() {
+        var profiles = ProfileStore.inMemory();
+        var empty = Profile.empty();
+        profiles.save(empty.withFreePlay(empty.freePlay()
+                .add(new SavedDeck("Siege", StarterDecks.NORTHERN_REALMS.list()))
+                .add(new SavedDeck("Formation", StarterDecks.NILFGAARD.list()))));
+        open(profiles);
+        click(FlowScreen.NEW_GAME);
+        click(FlowScreen.FREE_PLAY);
+        click(FlowScreen.FREE_DECKS);
+        assertTrue(chosen(DeckLibraryView.filterId(Optional.empty())), "every faction's decks");
+        assertTrue(present(FlowScreen.freeDeckId(0, "row")) && present(FlowScreen.freeDeckId(1, "row")));
+        assertEquals("Ready to play", text(FlowScreen.freeDeckId(1, "status")));
+        click(DeckLibraryView.filterId(Optional.of(Faction.NILFGAARD)));
+        assertFalse(present(FlowScreen.freeDeckId(0, "row")), "Northern Realms' deck is not shown");
+        assertTrue(present(FlowScreen.freeDeckId(1, "row")));
+        assertTrue(present(FlowScreen.FREE_NEW_DECK), "a new deck is always offered");
+        assertEquals(List.of(), session.overruns());
+    }
+
+    @Test
+    void theBuildersBarsFilterTheCollection() {
+        var profiles = ProfileStore.inMemory();
+        var empty = Profile.empty();
+        profiles.save(empty.withFreePlay(empty.freePlay().add(new SavedDeck("Siege", StarterDecks.NORTHERN_REALMS.list()))));
+        open(profiles);
+        click(FlowScreen.DECKS);
+        click(FlowScreen.freeDeckId(0, "edit"));
+        assertTrue(chosen(DeckBuilderView.filterId("type", 0)) && chosen(DeckBuilderView.filterId("color", 0))
+                && chosen(DeckBuilderView.filterId("cost", 0)), "everything at first");
+        var all = text(DeckBuilderView.PAGE);
+        click(DeckBuilderView.filterId("cost", 3));
+        assertTrue(chosen(DeckBuilderView.filterId("cost", 3)));
+        click(DeckBuilderView.filterId("color", 1));
+        click(DeckBuilderView.filterId("type", 1));
+        assertTrue(chosen(DeckBuilderView.filterId("type", 1)) && chosen(DeckBuilderView.filterId("color", 1)));
+        var dear = text(DeckBuilderView.PAGE);
+        assertTrue(Integer.parseInt(dear.substring(dear.lastIndexOf(' ') + 1))
+                < Integer.parseInt(all.substring(all.lastIndexOf(' ') + 1)), dear + " of " + all);
+        click(DeckBuilderView.filterId("cost", 0));
+        assertTrue(chosen(DeckBuilderView.filterId("cost", 0)), "All lets every cost through again");
+        assertTrue(text(DeckBuilderView.PROVISIONS).startsWith("Provisions "), text(DeckBuilderView.PROVISIONS));
+        assertTrue(present(DeckBuilderView.LEADER_BANNER) && present(DeckBuilderView.PROVISIONS_BAR));
+        assertTrue(present(DeckBuilderView.cardId(0) + "-pips"), "a card's copies as pips");
+        assertEquals(List.of(), session.overruns());
     }
 }
