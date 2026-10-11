@@ -1,6 +1,6 @@
 # ADR 0107 — M10 slice 4: calibration
 
-Status: **Accepted** (M10, 2026-10-08; replanned 2026-10-09; the first calibration's results installed 2026-10-10, the second's the same day). Slice 4 of the plan in [ADR 0103](0103-m10-plan-and-slice-1-the-search.md). Its work in progress was committed (2026-10-09) without results. The first run on the owner's machine left 54 of 56 Characters in their bands; the second, with the tuner's brackets ([ADR 0148](0148-the-tuners-brackets-and-more-rounds.md)) and the broken games fixed ([ADR 0147](0147-the-calibrations-broken-games.md)), all 56: M10's exit criterion is met.
+Status: **Accepted** (M10, 2026-10-08; replanned 2026-10-09; the first calibration's results installed 2026-10-10, the second's the same day). Slice 4 of the plan in [ADR 0103](0103-m10-plan-and-slice-1-the-search.md). Its work in progress was committed (2026-10-09) without results. The first run on the owner's machine left 54 of 56 Characters in their bands; the second, with the tuner's brackets ([ADR 0148](0148-the-tuners-brackets-and-more-rounds.md)) and the broken games fixed ([ADR 0147](0147-the-calibrations-broken-games.md)), all 56: M10's exit criterion is met. The third (2026-10-11), the first under [ADR 0171](0171-weak-characters-never-pass-at-random.md)'s levers, is installed with twelve outside their bands, ten of them at an end of the Ladder: see [the third calibration](#the-third-calibration-2026-10-11).
 
 ## Context
 
@@ -121,6 +121,65 @@ Installed on 2026-10-10: the six changed Character files and `calibration.json`,
 ## After the second calibration
 
 [ADR 0171](0171-weak-characters-never-pass-at-random.md) changes the slip and blunder: neither is a pass any more. The weak Characters had given rounds away with full hands. The Ladder gains two weaker rungs. The installed Budgets were measured with the old levers, so a third calibration run is due; its numbers will replace the tables above.
+
+## The third calibration (2026-10-11)
+
+**The run.** The owner ran it from a bundle of commit 255cc5c, with ADR 0171's levers, on the same machine and with the same defaults (`-Decks 20 -Tune 12 -Rounds 8 -Final 40 -Seed 1`). Every step was run anew, and the old run folder was not put back. It took 10 h 5 min. The log and the outputs are kept in [docs/calibration/2026-10-11](../calibration/2026-10-11).
+
+| Step | Games | Time | Pace |
+|---|---|---|---|
+| decks: the neutral Profile, 780 pairs × 20 | 15,600 | 1:40:06 | 2.60 a second |
+| tune: 8 rounds, 12 a pair; later rounds only the moved Characters' pairs | 18,480 + 16,848 + 12,528 + 10,044 + 3,780 + 2,568 + 0 + 0 | 4:21:03 | 3–7 a second |
+| final: the Characters, 1,540 pairs × 40 | 61,600 | 6:27:30 | 2.65 a second |
+| final: the decks, 780 pairs × 40 | 31,200 | 3:37:03 | 2.40 a second |
+
+**No game broke** (`failures 0` throughout).
+
+**The tuning.** The Characters outside after each round:
+
+| Round | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---|---|---|---|---|---|---|---|
+| Outside | 40 | 29 | 23 | 14 | 14 | 10 | 10 | 10 |
+
+From round 6 on, all ten left outside sat at an end of the Ladder, so rounds 7 and 8 had nothing to move and played no games.
+
+**The final** put the ratings on the bands' scale with a shift of 1355, and left twelve outside:
+
+| Tier | In its band | Outside |
+|---|---|---|
+| T1 (800–1000) | simun-brambling 867, haddy-of-midcopse 907, willis 954, elihal 955, aldert-geert 980, stjepan 989 | jonas 1005, liam-de-coronata 1028, bernard-tulle 1059, dodger 1091 (all at the weakest rung) |
+| T2 (1100–1300) | irina-renarde 1118, vaska 1131, eustace 1188, folan 1210, zyvik 1213, matilda-vermentino 1232, happen 1239, joachim-von-gratz 1243, uve-jabberjaw 1249, tobias-hoffman 1252, patrick-hazelnutt 1263, wham-a-wham 1265, niellen 1275, thirteen 1276, valgard 1278, fergus-graem 1279 | finneas 1306, otto-bamber 1561 (at the weakest rung) |
+| T3 (1400–1600) | shakeslock 1417, grim 1420, jorulf 1423, filibert-fourfingers 1424, sjusta 1439, seherim 1441, mererid 1463, vetala 1469, barnabas-basil-foulty 1477, corinne-tilly 1484, albert-vegelbud 1489, aryan-la-valette 1499, adam-pangratt 1501, renuald-aep-matsen 1525, vimme-vivaldi 1533, salma 1555, patrick-de-weyze 1556 | cedric 1395 |
+| T4 (1700–1900) | patricia-vegelbud 1720, josta 1731, velerad 1766, abigail 1846, cecil-burdon 1853 | hjort 1528, raymond-maarloeve 1545, count-tybalt 1625, longlocks 1634, chireadan 1682 (all at the strongest rung) |
+
+**The decks** measure as before: 1215–2008, `nr-control` the weakest and `st-symbiosis` the strongest.
+
+**What it showed: the Ladder's ends do not hold the decks.**
+
+- **The weakest rung is stronger since ADR 0171**, because a random or worst action is never a pass. The T1s left above it play the strongest starters or a strong deck:
+  - `ng-starter` (1591): liam-de-coronata and bernard-tulle;
+  - `mo-thrive` (1453): dodger;
+  - `sk-starter` (1406): jonas.
+
+  The T1s inside the band play the weaker starters, `nr-starter` (1300), `st-starter` (1309) and `mo-starter` (1356), or sit higher up the Ladder. otto-bamber plays `st-symbiosis` (2008), far the strongest deck, and stays 261 points above T2 even at the weakest rung.
+- **The strongest rung does not lift a weak deck into T4.** The T4s left below it play four of the five weakest decks of their Tier:
+  - `nr-control` (1215, the weakest deck in the pool): raymond-maarloeve;
+  - `sk-alchemy` (1370): hjort;
+  - `mo-wildhunt` (1403): longlocks;
+  - `ng-status` (1458): count-tybalt.
+
+  The T4s inside the band play decks of 1440–1740. chireadan, on `st-harmony` (1756), misses by 18.
+- **Two sit at a band's edge:** finneas (T2, 1306, rung 9) and cedric (T3, 1395, rung 25). A run on another seed may settle them as the tuner goes on.
+
+**Installed** on 2026-10-11: the 46 changed Character files and `calibration.json`, into the roster's resources. They replace Budgets measured under the old levers, which no longer hold.
+- `InstalledCalibrationTest` passes.
+- `M10ExitTest.everyCharacterSitsInItsTiersBand` is disabled again, naming the twelve.
+- Tests pinned to the old numbers follow the new ones:
+  - zyvik's calibrated Elo is 1213, no longer 1231;
+  - a loss to raymond-maarloeve, now 1545, costs a 900 one point;
+  - `M12ExitTest`'s scenario 3 walks up to 40 seeds rather than 12, because the T1s on strong decks now often beat Irina before the semi-final. A seed whose rebuilt Lineup leaves out the card Irina took counts as not playing the scenario, since she stakes out of her Lineup (game-flow 4.3).
+
+**Next.** The ends of the Ladder or the decks, then a fourth run. STATUS lists the choice.
 
 ## Remaining
 

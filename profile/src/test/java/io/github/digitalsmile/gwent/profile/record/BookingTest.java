@@ -44,7 +44,7 @@ class BookingTest {
         assertEquals(new Standing(162, 1, 1), ladders.classic(Faction.NILFGAARD));
         assertEquals(Standing.EMPTY, ladders.classic(Faction.NORTHERN_REALMS));
         assertEquals(Rating.START, booked.before());
-        assertEquals(Rating.START.after(1231, Result.WIN_2_1), booked.after(), "against his calibrated Elo");
+        assertEquals(Rating.START.after(1213, Result.WIN_2_1), booked.after(), "against his calibrated Elo");
         assertEquals(booked.after(), ladders.rating(Mode.CLASSIC));
         assertEquals(Rating.START, ladders.rating(Mode.MODERN));
     }
@@ -58,7 +58,7 @@ class BookingTest {
         var booked = Booking.book(Record.EMPTY, report);
         // then: the win against a T4's strength counts as one, and his Tier still sets the Score
         assertEquals(Rating.START.after(1900, Result.WIN_2_1), booked.after());
-        assertTrue(booked.after().elo() - 900 > Rating.START.after(1231, Result.WIN_2_1).elo() - 900);
+        assertTrue(booked.after().elo() - 900 > Rating.START.after(1213, Result.WIN_2_1).elo() - 900);
         assertEquals(zyvik.tier(), booked.score().opponent());
     }
 
@@ -96,7 +96,7 @@ class BookingTest {
         assertEquals(new Standing(0, 1, 0), booked.record().ladders().of(Mode.MODERN));
         assertEquals(Map.of(), booked.record().ladders().classic());
         assertEquals(Rating.START, booked.record().ladders().rating(Mode.CLASSIC));
-        assertEquals(Rating.START, booked.after(), "a loss to a T4 costs a 900 nearly nothing");
+        assertTrue(Rating.START.elo() - booked.after().elo() <= 1, "a loss to a T4 costs a 900 nearly nothing");
         var dossier = booked.record().dossier("raymond-maarloeve");
         assertEquals(SEEN.decklist(), dossier.decklist().orElseThrow());
         assertEquals(new DeckRecord(1, 0), dossier.record(SEEN.decklist()), "the lost Match with the deck (ADR 0178)");

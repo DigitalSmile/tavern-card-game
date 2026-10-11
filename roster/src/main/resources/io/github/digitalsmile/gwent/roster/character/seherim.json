@@ -39,11 +39,11 @@
     "row-preference"
   ],
   "budget": {
-    "iterations": 400,
-    "noise": 1,
-    "prior": 0.6,
-    "depth": 1,
-    "slip": 0.6,
+    "iterations": 1500,
+    "noise": 0,
+    "prior": 0.4,
+    "depth": 3,
+    "slip": 0,
     "blunder": 0
   }
 }

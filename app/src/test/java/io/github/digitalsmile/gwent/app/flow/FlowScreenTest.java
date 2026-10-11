@@ -429,8 +429,8 @@ class FlowScreenTest {
         profiles.save(Profile.empty().withRecord(booked.record()));
         open(profiles);
         click(FlowScreen.LOAD);
-        assertEquals("Classic: 162 points · 1 matches, 1 won · Rating 928 (T1)", text(FlowScreen.ladderId(Mode.CLASSIC)),
-                "a win against zyvik at his calibrated 1231");
+        assertEquals("Classic: 162 points · 1 matches, 1 won · Rating 927 (T1)", text(FlowScreen.ladderId(Mode.CLASSIC)),
+                "a win against zyvik at his calibrated 1213");
         assertEquals("Nilfgaard: 162 points · 1 matches, 1 won",
                 text(FlowScreen.ladderId(Mode.CLASSIC) + "-nilfgaard"));
         assertEquals("No Run has ended yet.", text(FinishedRunsView.NONE));

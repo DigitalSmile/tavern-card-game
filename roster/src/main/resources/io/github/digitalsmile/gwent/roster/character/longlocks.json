@@ -36,10 +36,10 @@
     "answer-kept"
   ],
   "budget": {
-    "iterations": 800,
-    "noise": 0.5,
-    "prior": 0.5,
-    "depth": 2,
+    "iterations": 1500,
+    "noise": 0,
+    "prior": 0.4,
+    "depth": 3,
     "slip": 0,
     "blunder": 0
   }

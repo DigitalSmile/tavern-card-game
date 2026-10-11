@@ -85,8 +85,9 @@ class M12ExitTest {
     private static final StakeChoices CHOICES = new StakeChoices(ModernFixtures.DECKS);
     private static final DeckValidator VALIDATOR = new DeckValidator(RuleSet.STANDARD);
     private static final int START = ModernFixtures.ALLOWANCE.person();
-    /// The candidate Run seeds scenario 3 tries, in order, until one plays as the scenario tells.
-    private static final int TRIES = 12;
+    /// The candidate Run seeds scenario 3 tries, in order, until one plays as the scenario tells: 40 since the third
+    /// calibration (2026-10-11), whose T1s on strong decks often beat Irina before the semi-final (ADR 0107).
+    private static final int TRIES = 40;
 
     private RunSession session(Run run, ExecutorService executor, SearchSettings search) {
         var store = FileRunStore.beside(dir.resolve("profile.json"), new RunCodec(Roster.standard(), RunFixtures.decks()));
@@ -414,7 +415,7 @@ class M12ExitTest {
                     return Optional.of("the league never brought Irina");
                 }
                 var opponent = PlayerSeries.opponent(next.get());
-                session.series();
+                var begun = session.series();
                 var stakeOffer = session.stakeOffer();
                 if (!opponent.id().equals(irina.id())) {
                     if (stakeOffer.isPresent()) {
@@ -425,6 +426,11 @@ class M12ExitTest {
                 }
                 if (session.run().holdings().orElseThrow().wonFrom(irina.id(), Entrant.PLAYER.id()).isEmpty()) {
                     return Optional.of("Irina lost the card she took before she met the player again");
+                }
+                // she stakes out of her Lineup (game-flow 4.3: "one Unbound card of that band from its Lineup")
+                var hersLineup = begun.lineup(PlayerSeries.side(next.get()).other());
+                if (hersLineup.decks().stream().noneMatch(held -> held.list().cardIds().contains(lost))) {
+                    return Optional.of("Irina's rebuilt Lineup left out the card she took");
                 }
                 var bands = stakeOffer.orElseThrow().bands();
                 assertTrue(bands.contains(band), "both cover the band of the card she took: " + bands);
