@@ -20,7 +20,7 @@ import java.util.Set;
 /// description beside the card under the pointer.
 ///
 /// The box is placed absolutely against its nearest positioned ancestor, by the edges given, and is itself
-/// of no size: the content hangs from it, and is drawn as scenery, without an owner, so the pointer goes
+/// of no size, or spans between two opposite edges when both are given: the content hangs from it, and is drawn as scenery, without an owner, so the pointer goes
 /// through it to whatever lies under it. A description over the neighbouring cards then never takes the
 /// pointer from them, and never keeps itself open. `content` is laid out absolutely from the box's corner,
 /// so the stylesheet gives it its width.
@@ -69,9 +69,13 @@ public record Floating(Widget content, OptionalDouble left, OptionalDouble top, 
     @Override
     public Box render(ComputedStyle style, List<Box> children, Context context) {
         var scenery = children.stream().map(Floating::scenery).toArray(Box[]::new);
+        // of no size, unless two opposite edges are given: then it spans between them, and its content may be
+        // held within it (a `max-height: 100%`)
+        var width = left.isPresent() && right.isPresent() ? Length.UNDEFINED : Length.points(0);
+        var height = top.isPresent() && bottom.isPresent() ? Length.UNDEFINED : Length.points(0);
         return Box.of().style(style).position(Position.ABSOLUTE)
                 .inset(new Insets(edge(top), edge(right), edge(bottom), edge(left)))
-                .size(Length.points(0), Length.points(0)).children(scenery);
+                .size(width, height).children(scenery);
     }
 
     /// `box` and everything in it without an owner: seen, never hit.
