@@ -390,7 +390,7 @@ public final class GwentApp implements Application {
         var art = MenuArt.of(assets, id -> data.pool().find(id));
         Supplier<Widget> home = () -> new FlowScreen(() -> new FlowController(profiles, data.pool(), RuleSet.STANDARD)
                 .withRuns(runs, 1), settings(), this::cardNames, start -> matchScreen(start, faces), faces,
-                inks, this::exit, this::display, backdrop, avatars(), art);
+                inks, this::exit, this::display, backdrop, avatars(), art, videos);
         var stored = settings().load();
         // Everything the menu and its first match show, read before the menu (ADR 0092, ADR 0134): the
         // cards' faces when they are drawn with art, the backdrops, the boards, the UI kit and the

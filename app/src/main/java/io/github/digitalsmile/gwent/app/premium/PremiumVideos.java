@@ -37,6 +37,7 @@ public final class PremiumVideos implements PremiumCards, AutoCloseable {
     private final LongFunction<Optional<Path>> streams;
     private final StreamPool pool;
     private final InspectVideo inspect;
+    private final InspectVideo preview;
     private final Tier tier;
     private final boolean anyBaked;
     /// Each video's stream, looked up once.
@@ -55,20 +56,31 @@ public final class PremiumVideos implements PremiumCards, AutoCloseable {
     /// @param policy  which cards play
     public PremiumVideos(LongFunction<Optional<Path>> streams, boolean anyBaked, StreamPool pool, InspectVideo inspect,
                          Tier tier, PremiumPolicy policy) {
+        this(streams, anyBaked, pool, inspect, new InspectVideo(_ -> Optional.empty(), () -> {
+            throw new IllegalStateException("no preview player");
+        }, Runnable::run, 0), tier, policy);
+    }
+
+    /// @param preview the deck builder's silent player of the board streams (ADR 0191)
+    public PremiumVideos(LongFunction<Optional<Path>> streams, boolean anyBaked, StreamPool pool, InspectVideo inspect,
+                         InspectVideo preview, Tier tier, PremiumPolicy policy) {
         this.streams = Objects.requireNonNull(streams, "streams");
         this.anyBaked = anyBaked;
         this.pool = Objects.requireNonNull(pool, "pool");
         this.inspect = Objects.requireNonNull(inspect, "inspect");
+        this.preview = Objects.requireNonNull(preview, "preview");
         this.tier = Objects.requireNonNull(tier, "tier");
         policy(policy);
     }
 
-    /// The board streams of `assets` on Goldberry's players, as many at once as `quality` shows, and
-    /// the inspect streams on a player with sound.
+    /// The board streams of `assets` on Goldberry's players, as many at once as `quality` shows, the
+    /// inspect streams on a player with sound, and the deck builder's previews of the board streams on a
+    /// silent one (ADR 0191).
     public static PremiumVideos of(PremiumAssets assets, Quality quality, PremiumPolicy policy) {
         return new PremiumVideos(key -> assets.board(VideoKey.cardId(key)), assets.present(),
                 StreamPool.players(quality.videos()),
                 new InspectVideo(assets::inspect, () -> MediaPlayer.builder().build(), Goldberry.ui()),
+                new InspectVideo(assets::board, () -> MediaPlayer.builder().build(), Goldberry.ui(), 0),
                 quality.tier(), policy);
     }
 
@@ -90,6 +102,16 @@ public final class PremiumVideos implements PremiumCards, AutoCloseable {
     @Override
     public void endInspect() {
         inspect.stop();
+    }
+
+    @Override
+    public Optional<MediaPlayer> preview(int cardId, Runnable onPlaying) {
+        return preview.play(cardId, onPlaying);
+    }
+
+    @Override
+    public void endPreview() {
+        preview.stop();
     }
 
     @Override
@@ -150,5 +172,6 @@ public final class PremiumVideos implements PremiumCards, AutoCloseable {
     public void close() {
         pool.close();
         inspect.close();
+        preview.close();
     }
 }

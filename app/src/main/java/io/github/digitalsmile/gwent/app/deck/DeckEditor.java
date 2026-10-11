@@ -95,7 +95,17 @@ public final class DeckEditor {
 
     /// Pages of the grid, at least one.
     public int pages(IntFunction<String> names) {
-        return CardGrid.pages(shelf(names).size());
+        return grid.pages(shelf(names).size());
+    }
+
+    /// Cards to a row of the grid.
+    public int columns() {
+        return grid.columns();
+    }
+
+    /// Lays the grid out in `columns` × `rows`, as the window has room for (ADR 0191).
+    public void layout(int columns, int rows) {
+        grid.layout(columns, rows);
     }
 
     /// The page shown, from 0.

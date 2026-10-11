@@ -556,7 +556,77 @@ stack.builder-strip-gold .builder-entry-name {
   gap: 8px;
 }
 
-/* A tall window (1080 and up) takes larger cards; a window below that the sizes above them. */
+/* A grid card's premium video under the pointer, its frame over it (ADR 0191). */
+.builder-video {
+  width: 100%;
+  height: 100%;
+}
+
+.builder-overlay {
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+}
+
+/* The grid's columns and rows by the window's size (ADR 0191), read by the screen as lengths: as many cards as
+   the window has room for at the card size its size takes. Goldberry's @media has max-* only, so the largest
+   window comes first and each block below steps down. The large cards need a window 1872 wide and 1000 high,
+   the middle ones 1464 by 872; the columns are counted for the larger card a width may show. */
+:root {
+  --builder-columns: 10px;
+  --builder-rows: 6px;
+}
+
+@media (max-width: 2447px) {
+  :root {
+    --builder-columns: 9px;
+  }
+}
+
+@media (max-width: 2255px) {
+  :root {
+    --builder-columns: 8px;
+  }
+}
+
+@media (max-width: 2063px) {
+  :root {
+    --builder-columns: 7px;
+  }
+}
+
+@media (max-width: 1619px) {
+  :root {
+    --builder-columns: 6px;
+  }
+}
+
+@media (max-width: 1279px) {
+  :root {
+    --builder-columns: 5px;
+  }
+}
+
+@media (max-height: 1879px) {
+  :root {
+    --builder-rows: 5px;
+  }
+}
+
+@media (max-height: 1601px) {
+  :root {
+    --builder-rows: 4px;
+  }
+}
+
+@media (max-height: 1323px) {
+  :root {
+    --builder-rows: 3px;
+  }
+}
+
+/* The middle cards. */
 @media (max-height: 999px) {
   .builder-face {
     width: 120px;
@@ -573,8 +643,24 @@ stack.builder-strip-gold .builder-entry-name {
   }
 }
 
-/* A short window: smaller cards and banner. */
-@media (max-height: 799px) {
+@media (max-width: 1871px) {
+  .builder-face {
+    width: 120px;
+    height: 172px;
+  }
+
+  pressable.builder-card,
+  pressable.builder-card-off {
+    width: 140px;
+  }
+
+  .builder-card-name {
+    max-width: 138px;
+  }
+}
+
+/* The small cards, and a smaller banner and strips on a short window. */
+@media (max-height: 871px) {
   .builder-face {
     width: 92px;
     height: 132px;
@@ -582,13 +668,31 @@ stack.builder-strip-gold .builder-entry-name {
 
   pressable.builder-card,
   pressable.builder-card-off {
-    width: 110px;
+    width: 106px;
   }
 
   .builder-card-name {
-    max-width: 108px;
+    max-width: 104px;
+  }
+}
+
+@media (max-width: 1463px) {
+  .builder-face {
+    width: 92px;
+    height: 132px;
   }
 
+  pressable.builder-card,
+  pressable.builder-card-off {
+    width: 106px;
+  }
+
+  .builder-card-name {
+    max-width: 104px;
+  }
+}
+
+@media (max-height: 799px) {
   stack.builder-leader-banner,
   stack.builder-leader-banner > .art-panel-art {
     height: 84px;

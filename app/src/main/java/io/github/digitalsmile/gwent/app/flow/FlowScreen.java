@@ -1,6 +1,7 @@
 package io.github.digitalsmile.gwent.app.flow;
 
 import dev.goldberry.image.Image;
+import dev.goldberry.media.MediaPlayer;
 import dev.goldberry.gpu.view.Canvas3dRenderer;
 import dev.goldberry.widget.BuildContext;
 import dev.goldberry.widget.State;
@@ -42,6 +43,8 @@ import io.github.digitalsmile.gwent.app.match.inspect.Inspector;
 import io.github.digitalsmile.gwent.app.match.screen.InspectView;
 import io.github.digitalsmile.gwent.app.match.screen.LabelInks;
 import io.github.digitalsmile.gwent.app.panel.CloseCross;
+import io.github.digitalsmile.gwent.app.premium.PremiumCards;
+import io.github.digitalsmile.gwent.app.premium.PremiumPolicy;
 import io.github.digitalsmile.gwent.app.panel.Versus;
 import io.github.digitalsmile.gwent.app.random.RandomGameSetup;
 import io.github.digitalsmile.gwent.app.random.RandomGameStart;
@@ -96,6 +99,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.OptionalLong;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -128,10 +132,11 @@ import java.util.random.RandomGenerator;
 /// @param backdrop   the menus' animated backdrop under every page (ADR 0130), when the art set has one
 /// @param avatars    the Characters' avatars on free play and the Random game (ADR 0136)
 /// @param art        the factions' crests and the leaders' art on the pages before a game (ADR 0189)
+/// @param premium    the premium cards' videos: the deck builder plays the card under the pointer (ADR 0191)
 public record FlowScreen(Supplier<FlowController> controller, SettingsStore settings,
                          Function<Language, CardNames> cardNames, Function<MatchStart, Widget> match, CardFaces faces,
                          LabelInks inks, Runnable exit, Consumer<DisplayMode> display,
-                         Optional<Canvas3dRenderer> backdrop, AvatarSet avatars, MenuArt art)
+                         Optional<Canvas3dRenderer> backdrop, AvatarSet avatars, MenuArt art, PremiumCards premium)
         implements Widget.Stateful {
 
     public static final String ROOT = "home";
@@ -191,8 +196,11 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
     public static final String FREE_AI = "free-ai";
     /// The avatar of the Character the stepper shows (ADR 0136).
     public static final String FREE_CHARACTER_AVATAR = "free-character-avatar";
-    /// Portraits kept for the builder's grid: a few pages' worth.
-    static final int PORTRAITS = 4 * CardGrid.PAGE;
+    /// Portraits kept for the builder's grid: a few of the largest pages' worth (ADR 0191).
+    static final int PORTRAITS = 3 * CardGrid.MAX_COLUMNS * CardGrid.MAX_ROWS;
+    /// The custom properties `flow.css` sets by the window's size: the builder's columns and rows (ADR 0191).
+    static final String COLUMNS = "--builder-columns";
+    static final String ROWS = "--builder-rows";
 
     public FlowScreen {
         Objects.requireNonNull(controller, "controller");
@@ -206,6 +214,16 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
         Objects.requireNonNull(backdrop, "backdrop");
         Objects.requireNonNull(avatars, "avatars");
         Objects.requireNonNull(art, "art");
+        Objects.requireNonNull(premium, "premium");
+    }
+
+    /// The flow without the premium cards' videos.
+    public FlowScreen(Supplier<FlowController> controller, SettingsStore settings,
+                      Function<Language, CardNames> cardNames, Function<MatchStart, Widget> match, CardFaces faces,
+                      LabelInks inks, Runnable exit, Consumer<DisplayMode> display,
+                      Optional<Canvas3dRenderer> backdrop, AvatarSet avatars, MenuArt art) {
+        this(controller, settings, cardNames, match, faces, inks, exit, display, backdrop, avatars, art,
+                PremiumCards.NONE);
     }
 
     /// The flow without the crests and the art.
@@ -351,6 +369,13 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
         private Optional<String> note = Optional.empty();
         /// The deck in the builder, and whether its last save was refused for the name.
         private Optional<DeckEditor> editor = Optional.empty();
+        /// The builder's grid card under the pointer, its premium video's player and frame, whether it plays, and
+        /// the preview shown once it does (ADR 0191).
+        private OptionalInt previewed = OptionalInt.empty();
+        private Optional<MediaPlayer> previewPlayer = Optional.empty();
+        private Optional<Image> previewOverlay = Optional.empty();
+        private boolean previewPlaying;
+        private Optional<DeckBuilderView.Preview> moving = Optional.empty();
         private boolean nameProblem;
         /// The Modern deck the builder holds, if it holds one: a place of the Tournament's setup (ADR 0184) or a
         /// deck of the Lineup the hub edits (ADR 0186).
@@ -409,6 +434,7 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
             keys.ifPresent(KeyBindings.Binding::close);
             poll.ifPresent(EventLoop.Timer::cancel);
             runPlay.ifPresent(RunPlay::close);
+            endPreview();
         }
 
         /// What a key does in the menus (ADR 0087): Esc goes back. A match on answers its keys first.
@@ -1088,6 +1114,9 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
 
         private Widget builder(DeckEditor opened) {
             IntFunction<String> names = this::name;
+            // as many cards as the window has room for (ADR 0191): the stylesheet says how many by its size
+            opened.layout((int) Math.round(context().token(COLUMNS, CardGrid.PER_ROW)),
+                    (int) Math.round(context().token(ROWS, CardGrid.ROWS)));
             var actions = new DeckBuilderView.Actions(
                     card -> setState(() -> opened.add(card)),
                     id -> setState(() -> opened.remove(id)),
@@ -1107,12 +1136,70 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
                             nameProblem = true;
                         }
                     }),
-                    () -> setState(this::closeBuilder));
-            return DeckBuilderView.of(opened, texts(), names, this::portrait, widget().inks(), widget().art(), actions,
-                    nameProblem);
+                    () -> setState(this::closeBuilder),
+                    this::preview,
+                    cardId -> {
+                        if (previewed.equals(OptionalInt.of(cardId))) {
+                            setState(this::endPreview);
+                        }
+                    });
+            return DeckBuilderView.of(opened, texts(), names, this::portrait, widget().inks(), widget().art(),
+                    moving, actions, nameProblem);
+        }
+
+        /// Plays the premium video of the grid card `card` under the pointer, silent, its frame over it
+        /// (ADR 0191), unless the settings play no premium card; the video shows once it plays and its
+        /// frame has been made.
+        private void preview(CardDef card) {
+            int cardId = card.id();
+            if (previewed.equals(OptionalInt.of(cardId)) || settings.premium() == PremiumPolicy.OFF
+                    || !widget().premium().has(cardId)) {
+                return;
+            }
+            setState(() -> {
+                endPreview();
+                previewed = OptionalInt.of(cardId);
+                var marks = InspectView.marks(Inspector.printed(card), widget().inks());
+                widget().faces().portraitOverlay(cardId, marks, overlay -> {
+                    if (isMounted() && previewed.equals(OptionalInt.of(cardId)) && overlay.isPresent()) {
+                        previewOverlay = overlay;
+                        showPreview(cardId);
+                    }
+                });
+                previewPlayer = widget().premium().preview(cardId, () -> {
+                    if (isMounted() && previewed.equals(OptionalInt.of(cardId))) {
+                        previewPlaying = true;
+                        showPreview(cardId);
+                    }
+                });
+                if (previewPlayer.isEmpty()) {
+                    previewed = OptionalInt.empty();
+                }
+            });
+        }
+
+        /// Shows the preview of `cardId` once both its video plays and its frame is made.
+        private void showPreview(int cardId) {
+            if (previewPlaying && previewOverlay.isPresent() && previewPlayer.isPresent()) {
+                setState(() -> moving = Optional.of(new DeckBuilderView.Preview(cardId,
+                        new InspectView.Moving(previewPlayer.get(), previewOverlay.get()))));
+            }
+        }
+
+        /// Stops the preview, if one plays.
+        private void endPreview() {
+            if (previewed.isPresent()) {
+                widget().premium().endPreview();
+            }
+            previewed = OptionalInt.empty();
+            previewPlayer = Optional.empty();
+            previewOverlay = Optional.empty();
+            previewPlaying = false;
+            moving = Optional.empty();
         }
 
         private void closeBuilder() {
+            endPreview();
             page = switch (runDeck.orElse(null)) {
                 case RunDeck.Place _ -> new Flow.Tournament();
                 case RunDeck.Hub _ -> new Flow.RunHub();

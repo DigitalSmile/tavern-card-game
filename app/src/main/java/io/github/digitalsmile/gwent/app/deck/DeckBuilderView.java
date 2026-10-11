@@ -3,11 +3,14 @@ package io.github.digitalsmile.gwent.app.deck;
 import dev.goldberry.image.Image;
 import dev.goldberry.widget.Widget;
 import dev.goldberry.widget.attr.Attributes;
+import dev.goldberry.media.view.VideoView;
 import dev.goldberry.widgets.controls.button.Button;
 import dev.goldberry.widgets.controls.progressbar.Progress;
 import dev.goldberry.widgets.controls.pressable.Pressable;
 import dev.goldberry.widgets.core.Column;
 import dev.goldberry.widgets.core.Row;
+import dev.goldberry.widgets.core.Stack;
+import dev.goldberry.widgets.core.image.Fit;
 import dev.goldberry.widgets.core.canvas.Canvas;
 import dev.goldberry.widgets.core.scroll.Scroll;
 import dev.goldberry.widgets.core.scroll.ScrollAxis;
@@ -49,8 +52,8 @@ import java.util.function.IntFunction;
 /// The deck builder screen (M7 slice 3, ADR 0077; design system 9.3), laid out as gwent's since ADR 0190: the
 /// collection at the left, the deck at the right.
 ///
-/// - The collection shows a page of [CardGrid#PAGE] cards the deck may take, each its portrait with its printed
-///   numbers, its name, and its copies in the deck as pips, lit for those in it; a card that cannot be added now
+/// - The collection shows a page of the cards the deck may take, as many as the window has room for (ADR 0191),
+///   each its portrait with its printed numbers (its premium video under its frame while the pointer is on it), its name, and its copies in the deck as pips, lit for those in it; a card that cannot be added now
 ///   is dimmed, and pressing it says why. Above it the search and three bars: the type, the color and the cost
 ///   ([ChoiceBar], each with All); under it the pages between round arrows.
 /// - The deck: its leader ability on a banner over its art, stepped through with the arrows beside it, the
@@ -107,9 +110,20 @@ public final class DeckBuilderView {
     /// @param rename    the name typed
     /// @param save      keeps the deck
     /// @param discard   leaves without keeping
+    /// @param pointed   the pointer came onto a grid card (ADR 0191)
+    /// @param left      the pointer left a grid card, by its id
     public record Actions(Consumer<CardDef> add, IntConsumer remove, IntConsumer page, Consumer<CardQuery> query,
                           Consumer<String> search, IntConsumer leader, IntConsumer stratagem, Consumer<String> rename,
-                          Runnable save, Runnable discard) {
+                          Runnable save, Runnable discard, Consumer<CardDef> pointed, IntConsumer left) {
+
+        /// Actions that do nothing when the pointer comes and goes.
+        public Actions(Consumer<CardDef> add, IntConsumer remove, IntConsumer page, Consumer<CardQuery> query,
+                       Consumer<String> search, IntConsumer leader, IntConsumer stratagem, Consumer<String> rename,
+                       Runnable save, Runnable discard) {
+            this(add, remove, page, query, search, leader, stratagem, rename, save, discard, _ -> {
+            }, _ -> {
+            });
+        }
 
         public Actions {
             Objects.requireNonNull(add, "add");
@@ -122,8 +136,22 @@ public final class DeckBuilderView {
             Objects.requireNonNull(rename, "rename");
             Objects.requireNonNull(save, "save");
             Objects.requireNonNull(discard, "discard");
+            Objects.requireNonNull(pointed, "pointed");
+            Objects.requireNonNull(left, "left");
         }
     }
+
+    /// The grid card under the pointer playing its premium video (ADR 0191): the card's id, its silent
+    /// board stream's player and its frame without the art, laid over it.
+    public record Preview(int cardId, InspectView.Moving moving) {
+
+        public Preview {
+            Objects.requireNonNull(moving, "moving");
+        }
+    }
+
+    /// The id of the video playing on a grid card's face.
+    public static final String PREVIEW = "builder-preview";
 
     /// The id of the grid's card `index` on the page shown, from 0.
     public static String cardId(int index) {
@@ -149,13 +177,21 @@ public final class DeckBuilderView {
     public static Widget of(DeckEditor editor, Texts texts, IntFunction<String> names,
                             Function<CardDef, Optional<Image>> portraits, LabelInks inks, MenuArt art, Actions actions,
                             boolean nameProblem) {
-        var grid = new Column(grid(editor, texts, names, portraits, inks, actions), Attributes.NONE.id(GRID));
+        return of(editor, texts, names, portraits, inks, art, Optional.empty(), actions, nameProblem);
+    }
+
+    /// The screen for `editor`, `preview`'s card playing its video (ADR 0191).
+    public static Widget of(DeckEditor editor, Texts texts, IntFunction<String> names,
+                            Function<CardDef, Optional<Image>> portraits, LabelInks inks, MenuArt art,
+                            Optional<Preview> preview, Actions actions, boolean nameProblem) {
+        var grid = new Column(grid(editor, texts, names, portraits, inks, preview, actions), Attributes.NONE.id(GRID));
         var deck = new Column(deck(editor, texts, names, art, actions, nameProblem), Attributes.NONE.id(DECK));
         return new Row(List.of(grid, deck), Attributes.NONE.id(ROOT));
     }
 
     private static List<Widget> grid(DeckEditor editor, Texts texts, IntFunction<String> names,
-                                     Function<CardDef, Optional<Image>> portraits, LabelInks inks, Actions actions) {
+                                     Function<CardDef, Optional<Image>> portraits, LabelInks inks,
+                                     Optional<Preview> preview, Actions actions) {
         var lines = new ArrayList<Widget>();
         var query = editor.query();
         lines.add(new Row(List.of(
@@ -170,10 +206,11 @@ public final class DeckBuilderView {
             lines.add(new Text(texts.get(Msg.BUILDER_EMPTY), Attributes.NONE.classes("builder-note")));
         }
         var rows = new ArrayList<Widget>();
-        for (int from = 0; from < cards.size(); from += CardGrid.PER_ROW) {
+        int columns = editor.columns();
+        for (int from = 0; from < cards.size(); from += columns) {
             var row = new ArrayList<Widget>();
-            for (int index = from; index < Math.min(cards.size(), from + CardGrid.PER_ROW); index++) {
-                row.add(card(cards.get(index), names, portraits, inks, actions, cardId(index)));
+            for (int index = from; index < Math.min(cards.size(), from + columns); index++) {
+                row.add(card(cards.get(index), names, portraits, inks, preview, actions, cardId(index)));
             }
             rows.add(new Row(row, Attributes.NONE.classes("builder-row")));
         }
@@ -240,13 +277,20 @@ public final class DeckBuilderView {
                 Attributes.NONE.classes("builder-pager"));
     }
 
-    /// A card of the collection: its portrait, its name, and a pip for each copy that may be used, lit for
-    /// those in the deck.
+    /// A card of the collection: its portrait, or its premium video under its frame while the pointer is on
+    /// it (ADR 0191), its name, and a pip for each copy that may be used, lit for those in the deck.
     private static Widget card(ShelfCard card, IntFunction<String> names, Function<CardDef, Optional<Image>> portraits,
-                               LabelInks inks, Actions actions, String id) {
+                               LabelInks inks, Optional<Preview> preview, Actions actions, String id) {
         var def = card.card();
-        var face = new Canvas(new InspectView.Portrait(portraits.apply(def), Inspector.printed(def), inks), null,
-                Attributes.NONE.classes("builder-face"));
+        var stats = Inspector.printed(def);
+        var face = preview.filter(found -> found.cardId() == def.id()).<Widget>map(found -> new Stack(List.of(
+                        new VideoView(found.moving().player(), Fit.FILL, Attributes.NONE.id(PREVIEW)
+                                .classes("builder-video")),
+                        new Canvas(new InspectView.Portrait(Optional.of(found.moving().overlay()), stats, inks), null,
+                                Attributes.NONE.classes("builder-overlay"))),
+                        Attributes.NONE.classes("builder-face")))
+                .orElseGet(() -> new Canvas(new InspectView.Portrait(portraits.apply(def), stats, inks), null,
+                        Attributes.NONE.classes("builder-face")));
         var name = new Text(names.apply(def.id()), Attributes.NONE.classes("builder-card-name"));
         var pips = new ArrayList<Widget>();
         for (int copy = 0; copy < card.owned(); copy++) {
@@ -254,7 +298,9 @@ public final class DeckBuilderView {
         }
         return new Pressable(names.apply(def.id()), () -> actions.add().accept(def), false,
                 List.of(face, name, new Row(pips, Attributes.NONE.id(id + "-pips").classes("builder-pips"))),
-                Attributes.NONE.id(id).classes(card.addable() ? "builder-card" : "builder-card-off"));
+                Attributes.NONE.id(id).classes(card.addable() ? "builder-card" : "builder-card-off")
+                        .onPointerEnter(() -> actions.pointed().accept(def))
+                        .onPointerExit(() -> actions.left().accept(def.id())));
     }
 
     private static List<Widget> deck(DeckEditor editor, Texts texts, IntFunction<String> names, MenuArt art,

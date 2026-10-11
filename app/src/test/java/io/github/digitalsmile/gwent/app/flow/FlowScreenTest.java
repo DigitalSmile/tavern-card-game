@@ -10,6 +10,13 @@ import dev.goldberry.widgets.controls.button.Button;
 import dev.goldberry.widgets.core.image.ImageView;
 import dev.goldberry.widgets.text.Text;
 import io.github.digitalsmile.gwent.ai.agent.Tier;
+import io.github.digitalsmile.gwent.app.art.MenuArt;
+import io.github.digitalsmile.gwent.app.deck.CardGrid;
+import io.github.digitalsmile.gwent.app.premium.PremiumCards;
+import io.github.digitalsmile.gwent.app.premium.PremiumPolicy;
+import io.github.digitalsmile.gwent.render.video.VideoWish;
+import dev.goldberry.media.MediaPlayer;
+import dev.goldberry.media.picture.Picture;
 import io.github.digitalsmile.gwent.app.backdrop.Backdrops;
 import io.github.digitalsmile.gwent.app.backdrop.BackdropsTest;
 import io.github.digitalsmile.gwent.app.card.face.CardFaces;
@@ -82,6 +89,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -110,16 +118,30 @@ class FlowScreenTest {
     }
 
     private void open(ProfileStore profiles, AvatarSet avatars) {
+        open(profiles, avatars, 1280, 720, CardFaces.NONE, PremiumCards.NONE);
+    }
+
+    private void open(ProfileStore profiles, AvatarSet avatars, int width, int height, CardFaces faces,
+                      PremiumCards premium) {
         var sheets = GwentStyle.stylesheets();
         var data = CardData.standard();
-        session = Offscreen.of(1280, 720).stylesheets(sheets).fonts(GameFace.sources()).session(new FlowScreen(
+        session = Offscreen.of(width, height).stylesheets(sheets).fonts(GameFace.sources()).session(new FlowScreen(
                 () -> new FlowController(profiles, data.pool(), RuleSet.STANDARD), settings,
                 language -> CardNames.of(data, language), start -> {
                     started.add(start);
                     return new Button("Leave", start.leave()).withAttributes(Attributes.NONE.id(MATCH));
-                }, CardFaces.NONE, LabelInks.of(ColorTokens.bundled()), exits::incrementAndGet, displays::add,
-                Optional.empty(), avatars));
+                }, faces, LabelInks.of(ColorTokens.bundled()), exits::incrementAndGet, displays::add,
+                Optional.empty(), avatars, MenuArt.NONE, premium));
         session.frame();
+    }
+
+    /// Opens the builder on a new Northern Realms deck.
+    private void newDeck() {
+        click(FlowScreen.DECKS);
+        click(FlowScreen.FREE_NEW_DECK);
+        var flow = new FlowController(ProfileStore.inMemory(), CardData.standard().pool(), RuleSet.STANDARD);
+        flow.open();
+        click(FlowScreen.leaderId(flow.builder().leaders(Faction.NORTHERN_REALMS).getFirst().id()));
     }
 
     /// Whether the avatar `id` shows `file`: the id is its figure's, inside the view (ADR 0136).
@@ -836,5 +858,81 @@ class FlowScreenTest {
         assertTrue(present(DeckBuilderView.LEADER_BANNER) && present(DeckBuilderView.PROVISIONS_BAR));
         assertTrue(present(DeckBuilderView.cardId(0) + "-pips"), "a card's copies as pips");
         assertEquals(List.of(), session.overruns());
+    }
+
+    @Test
+    void aLargerWindowShowsMoreCardsAPage() {
+        open(ProfileStore.inMemory());
+        newDeck();
+        assertTrue(present(DeckBuilderView.cardId(CardGrid.PAGE - 1)));
+        assertFalse(present(DeckBuilderView.cardId(CardGrid.PAGE)), "six by three at 1280 x 720");
+        session.close();
+        open(ProfileStore.inMemory(), AvatarSet.EMPTY, 2560, 1440, CardFaces.NONE, PremiumCards.NONE);
+        newDeck();
+        assertTrue(present(DeckBuilderView.cardId(39)), "ten by four at 2560 x 1440");
+        assertFalse(present(DeckBuilderView.cardId(40)));
+        assertEquals(List.of(), session.overruns());
+    }
+
+    @Test
+    void theCardUnderThePointerPlaysItsPremiumVideoUnlessTheSettingsPlayNone() {
+        var played = new ArrayList<Integer>();
+        var ended = new AtomicInteger();
+        var premium = new PremiumCards() {
+            @Override
+            public Map<Long, Picture> pictures(List<VideoWish> wishes, int slots, double seconds) {
+                return Map.of();
+            }
+
+            @Override
+            public boolean baked() {
+                return true;
+            }
+
+            @Override
+            public boolean has(int cardId) {
+                return true;
+            }
+
+            @Override
+            public void policy(PremiumPolicy value) {
+            }
+
+            @Override
+            public void stop() {
+            }
+
+            @Override
+            public Optional<MediaPlayer> preview(int cardId, Runnable onPlaying) {
+                played.add(cardId);
+                return Optional.empty();
+            }
+
+            @Override
+            public void endPreview() {
+                ended.incrementAndGet();
+            }
+        };
+        open(ProfileStore.inMemory(), AvatarSet.EMPTY, 1280, 720, CardFaces.NONE, premium);
+        newDeck();
+        int before = played.size();
+        session.hover(element(DeckBuilderView.cardId(0)));
+        session.frame();
+        assertTrue(played.size() > before, "the card under the pointer asks for its video");
+        int first = played.getLast();
+        session.hover(element(DeckBuilderView.cardId(1)));
+        session.frame();
+        assertNotEquals(first, played.getLast(), "and the next one its own");
+        assertTrue(session.byId(DeckBuilderView.PREVIEW).isEmpty(), "nothing shows until a video plays");
+        click(DeckBuilderView.DISCARD);
+        session.close();
+        settings.save(settings.load().withPremium(PremiumPolicy.OFF));
+        open(ProfileStore.inMemory(), AvatarSet.EMPTY, 1280, 720, CardFaces.NONE, premium);
+        newDeck();
+        int asked = played.size();
+        session.hover(element(DeckBuilderView.cardId(0)));
+        session.hover(element(DeckBuilderView.cardId(1)));
+        session.frame();
+        assertEquals(asked, played.size(), "no premium card plays under Off");
     }
 }

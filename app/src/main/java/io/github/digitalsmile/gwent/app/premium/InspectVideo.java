@@ -23,6 +23,7 @@ public final class InspectVideo implements AutoCloseable {
     private final IntFunction<Optional<Path>> streams;
     private final Supplier<MediaPlayer> players;
     private final Executor ui;
+    private final float volume;
     private MediaPlayer player;
     private AutoCloseable listening;
     /// Which showing the player serves: a later one, or a stop, makes an earlier one's news stale.
@@ -34,9 +35,19 @@ public final class InspectVideo implements AutoCloseable {
     /// @param players makes the player, once
     /// @param ui      runs on the UI thread
     public InspectVideo(IntFunction<Optional<Path>> streams, Supplier<MediaPlayer> players, Executor ui) {
+        this(streams, players, ui, VOLUME);
+    }
+
+    /// A player at `volume`, 0 for a silent one: the deck builder's preview (ADR 0191).
+    public InspectVideo(IntFunction<Optional<Path>> streams, Supplier<MediaPlayer> players, Executor ui,
+                        float volume) {
         this.streams = Objects.requireNonNull(streams, "streams");
         this.players = Objects.requireNonNull(players, "players");
         this.ui = Objects.requireNonNull(ui, "ui");
+        if (!(volume >= 0 && volume <= 1)) {
+            throw new IllegalArgumentException("a volume of " + volume);
+        }
+        this.volume = volume;
     }
 
     /// Plays `cardId`'s inspect stream from its start, in place of what played; `onPlaying` runs on
@@ -50,7 +61,7 @@ public final class InspectVideo implements AutoCloseable {
         if (player == null) {
             player = players.get();
             player.setLooping(true);
-            player.setVolume(VOLUME);
+            player.setVolume(volume);
         }
         long current = ++showing;
         announced = false;

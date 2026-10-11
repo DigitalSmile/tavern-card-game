@@ -61,4 +61,15 @@ public interface PremiumCards extends VideoProvider {
     /// Pauses the inspect view's video: the card is no longer shown whole.
     default void endInspect() {
     }
+
+    /// Plays `cardId`'s board stream, silent, for a preview of the card under the pointer in the deck
+    /// builder (ADR 0191), in place of any other preview; `onPlaying` runs on the UI thread once it
+    /// plays. Empty for a card without one.
+    default Optional<MediaPlayer> preview(int cardId, Runnable onPlaying) {
+        return Optional.empty();
+    }
+
+    /// Pauses the preview: the pointer left the card.
+    default void endPreview() {
+    }
 }

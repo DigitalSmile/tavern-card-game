@@ -10,6 +10,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
@@ -53,5 +54,17 @@ class InspectVideoTest {
             assertEquals(1, told.get(), "said once");
             video.stop();
         }
+    }
+
+    @Test
+    void aPreviewPlayerIsSilentAndAVolumeIsBetweenNoneAndFull() {
+        assertThrows(IllegalArgumentException.class, () -> new InspectVideo(_ -> Optional.empty(), () -> {
+            throw new AssertionError("no player");
+        }, Runnable::run, 1.5f));
+        var silent = new InspectVideo(_ -> Optional.empty(), () -> {
+            throw new AssertionError("no player for a card without a stream");
+        }, Runnable::run, 0);
+        assertEquals(Optional.empty(), silent.play(1, () -> {
+        }));
     }
 }

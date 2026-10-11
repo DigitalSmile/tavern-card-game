@@ -43,6 +43,21 @@ class DeckEditorTest {
     }
 
     @Test
+    void aLargerWindowLaysMoreCardsOnAPageAndKeepsTheFirstShown() {
+        var editor = freePlay();
+        editor.page(3, names);
+        var first = editor.pageCards(names).getFirst();
+        editor.layout(10, 4);
+        assertEquals(10, editor.columns());
+        assertEquals(40, editor.pageCards(names).size());
+        assertEquals(1, editor.page(), "the page that holds the card shown first: 54 is on the second page of 40");
+        assertTrue(editor.pageCards(names).contains(first));
+        editor.layout(100, 0);
+        assertEquals(CardGrid.MAX_COLUMNS, editor.columns(), "kept within the most a page takes");
+        assertEquals(CardGrid.MAX_COLUMNS, editor.pageCards(names).size(), "and at least one row");
+    }
+
+    @Test
     void theGridIsPagedAndFiltered() {
         var editor = freePlay();
         int all = editor.shelf(names).size();
