@@ -19,6 +19,7 @@ import io.github.digitalsmile.gwent.tournament.control.Cup;
 import io.github.digitalsmile.gwent.tournament.cup.BracketKind;
 import io.github.digitalsmile.gwent.tournament.cup.CupPreset;
 import io.github.digitalsmile.gwent.tournament.cup.CupRules;
+import io.github.digitalsmile.gwent.tournament.cup.Entrant;
 import io.github.digitalsmile.gwent.tournament.cup.FieldRule;
 import io.github.digitalsmile.gwent.tournament.cup.TierRange;
 import io.github.digitalsmile.gwent.tournament.run.CurrentCup;
@@ -95,6 +96,18 @@ class RunCodecTest {
         assertEquals(run, CODEC.read(JsonReader.parse(JsonWriter.pretty(CODEC.write(run)))));
         var hub = run.withCurrent(run.current().orElseThrow().withMatch(Optional.empty()));
         assertEquals(hub, CODEC.read(CODEC.write(hub)), "at the hub, no Match in progress");
+    }
+
+    @Test
+    void aGatheredCupsPeopleByesAndRuleReadBack() {
+        // a multiplayer Cup (ADR 0202): two people, a Character and a bye, one Series played
+        var josta = new Entrant.Seated(Roster.standard().find("josta").orElseThrow());
+        var seeded = List.<Entrant>of(josta, new Entrant.Person(0), new Entrant.Person(1), Entrant.BYE);
+        var cup = Cup.gathered(new CupRules(4, new FieldRule.Gathered(), BracketKind.KNOCKOUT, SeriesFormat.BO1), 7,
+                seeded);
+        cup = cup.record(cup.peoplesPending().getFirst(), new SeriesOutcome(Side.B, 0, 1, 0, 120));
+        var run = Run.classic(5).enter(CurrentCup.entered(cup, lineup("st-elves")));
+        assertEquals(run, CODEC.read(JsonReader.parse(JsonWriter.pretty(CODEC.write(run)))));
     }
 
     /// A Modern Run in its first Cup under `free`: the Characters' Collections taken up, a Series of built decks

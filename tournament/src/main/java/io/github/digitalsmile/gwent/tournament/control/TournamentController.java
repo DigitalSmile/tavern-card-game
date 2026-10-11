@@ -30,8 +30,9 @@ import java.util.function.UnaryOperator;
 /// Every pending Series between two Characters is handed to `executor` as soon as the Bracket schedules
 /// it; its outcome is recorded when it ends, which may schedule the next round. The player's own Series is
 /// recorded by whoever plays it ([#record]). Once the player is out of a knockout, the rest of the Cup
-/// plays itself. A Series that breaks goes to the higher seed without points and is kept in
-/// [#failures()]; none should (ADR 0147).
+/// plays itself. A multiplayer Cup (ADR 0202) is the same with several people: each Series a person plays is
+/// recorded by the lobby that hosts it, and [#listen] hears every change. A Series that breaks goes to the
+/// higher seed without points and is kept in [#failures()]; none should (ADR 0147).
 ///
 /// In a Modern Cup (ADR 0185) the controller holds what every entrant holds. A Characters' Series is played on
 /// Lineups rebuilt from their cards as it begins, for the Stakes its Characters put on it; its end moves the
@@ -49,6 +50,8 @@ public final class TournamentController {
     private final Optional<ModernSeries> modern;
     private Cup cup;
     private Optional<Holdings> holdings;
+    private Runnable changed = () -> {
+    };
 
     /// A Classic Cup's.
     ///
@@ -98,6 +101,12 @@ public final class TournamentController {
         holdings = Optional.of(change.apply(holdings.orElseThrow(() -> new IllegalStateException("a Classic Cup"))));
     }
 
+    /// Calls `listener` after every Series recorded, while holding the controller: it must not block (a lobby
+    /// posts to its thread).
+    public synchronized void listen(Runnable listener) {
+        changed = Objects.requireNonNull(listener, "listener");
+    }
+
     /// Starts every pending Series between two Characters that is not running yet.
     public synchronized void start() {
         for (var fixture : cup.othersPending()) {
@@ -107,25 +116,26 @@ public final class TournamentController {
         }
     }
 
-    /// Records the player's own Series, and starts what that schedules.
+    /// Records a person's Series (the player's, or one of a multiplayer Cup), and starts what that schedules.
     ///
-    /// @throws IllegalArgumentException when it is not the player's pending Series
+    /// @throws IllegalArgumentException when it is not a person's pending Series
     public synchronized void record(Fixture fixture, SeriesOutcome outcome) {
         record(fixture, outcome, new Escrow.Unstaked(Escrow.Why.STAKES_OFF));
     }
 
-    /// Records the player's own Series, played for `escrow`, and starts what that schedules; in Modern its end
+    /// Records a person's Series, played for `escrow`, and starts what that schedules; in Modern its end
     /// moves the Stake and grows the winner's allowance.
     ///
-    /// @throws IllegalArgumentException when it is not the player's pending Series
+    /// @throws IllegalArgumentException when it is not a person's pending Series
     public synchronized void record(Fixture fixture, SeriesOutcome outcome, Escrow escrow) {
-        if (!cup.playerSeries().equals(Optional.of(fixture))) {
-            throw new IllegalArgumentException("not the player's pending Series: " + fixture);
+        if (!cup.peoplesPending().contains(fixture)) {
+            throw new IllegalArgumentException("not a person's pending Series: " + fixture);
         }
         cup = cup.record(fixture, outcome);
         settle(fixture, escrow, outcome);
         start();
         notifyAll();
+        changed.run();
     }
 
     /// Waits until no Series between Characters is pending or running: the round waits on the player, or
@@ -193,6 +203,7 @@ public final class TournamentController {
             settle(fixture, escrow, outcome);
             start();
             notifyAll();
+            changed.run();
         }
     }
 

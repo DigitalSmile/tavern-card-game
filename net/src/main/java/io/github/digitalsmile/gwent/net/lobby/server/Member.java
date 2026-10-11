@@ -11,10 +11,10 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
-/// A person in a lobby (ADR 0199): who they are, their connection while they are here and the peer a
-/// match table writes to over it, whether they are ready, their multiplayer rating and their Lineup
-/// once checked. Used on the lobby's thread only.
-final class Entrant {
+/// A person in a lobby (ADR 0199; an entrant, named Member since a Cup's entrants are its own, ADR 0202): who
+/// they are, their connection while they are here and the peer a match table writes to over it, whether they
+/// are ready, their multiplayer rating and their Lineup once checked. Used on the lobby's thread only.
+final class Member {
 
     private final UUID id;
     private final String name;
@@ -25,7 +25,7 @@ final class Entrant {
     private Optional<Lineup> lineup = Optional.empty();
     private Optional<Boolean> again = Optional.empty();
 
-    Entrant(UUID id, String name, Connection<ClientMessage, ServerMessage> connection) {
+    Member(UUID id, String name, Connection<ClientMessage, ServerMessage> connection) {
         this.id = Objects.requireNonNull(id, "id");
         this.name = Objects.requireNonNull(name, "name");
         connect(connection);

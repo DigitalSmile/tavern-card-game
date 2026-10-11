@@ -110,13 +110,13 @@ class LobbyServerTest {
         var a = join(server, ann, annSees);
         var first = await(a.entered());
         assertEquals(LobbyPhase.GATHERING, first.phase());
-        assertEquals(List.of(new EntrantView("Ann", true, true, false, false, 900)), first.entrants());
+        assertEquals(List.of(new EntrantView("Ann", true, true, false, false, 900, Optional.empty())), first.entrants());
         assertEquals(0, first.you());
         assertEquals(server.code(), first.code());
         var b = join(server, bob, bobSees);
         var both = bobSees.await(view -> view.entrants().size() == 2);
         assertEquals(1, both.you());
-        assertEquals(new EntrantView("Bob", false, true, false, false, 900), both.entrants().get(1));
+        assertEquals(new EntrantView("Bob", false, true, false, false, 900, Optional.empty()), both.entrants().get(1));
         // nobody starts before everyone is ready, and only the owner starts
         a.start();
         a.ready(true);
@@ -245,10 +245,10 @@ class LobbyServerTest {
     }
 
     @Test
-    void cupsAndRunsComeLater() {
-        var cup = new GameSetup(Mode.MODERN, MultiplayerRules.OPEN, 4, SeriesFormat.BO1,
+    void theRunRuleSetComesLater() {
+        var run = new GameSetup(Mode.MODERN, MultiplayerRules.RUN, 4, SeriesFormat.BO1,
                 GameSetup.series(Mode.MODERN, SeriesFormat.BO1).timers(), Optional.empty(), OffFaction.FREE);
-        assertThrows(UnsupportedOperationException.class, () -> LobbyServer.builder(cup, Tables.engine(),
+        assertThrows(UnsupportedOperationException.class, () -> LobbyServer.builder(run, Tables.engine(),
                 DeckPool.standard(), RuleSet.STANDARD, ann.id()).cards(Tables.FINGERPRINT).start());
     }
 

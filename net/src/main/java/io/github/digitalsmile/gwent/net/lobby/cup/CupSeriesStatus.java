@@ -1,0 +1,13 @@
+package io.github.digitalsmile.gwent.net.lobby.cup;
+
+/// Where one Series of a multiplayer Cup stands (ADR 0202).
+public enum CupSeriesStatus {
+    /// A person plays it on the host's tables: it may be watched.
+    PLAYING,
+    /// Two Characters play it headless; its replays are kept.
+    HEADLESS,
+    /// It is over.
+    PLAYED,
+    /// One side is the bye: the other went through without a Series.
+    BYE
+}

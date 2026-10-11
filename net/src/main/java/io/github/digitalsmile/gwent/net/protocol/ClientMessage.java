@@ -80,6 +80,11 @@ public sealed interface ClientMessage {
     record Again(boolean sameDecks) implements ClientMessage {
     }
 
+    /// A spectator of a multiplayer Cup watches its Series `series`, numbered as the Cup's view lists them,
+    /// from its Match under way and through its next ones (ADR 0202).
+    record Watch(int series) implements ClientMessage {
+    }
+
     /// To a dedicated host's control channel (ADR 0201): host a game of `setup`, its owner the
     /// identity of this connection's `Hello`. `key` is the host's control key. The host answers
     /// [ServerMessage.Hosted].

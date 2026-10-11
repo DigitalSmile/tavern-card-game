@@ -27,6 +27,8 @@ public final class TournamentTexts {
         return switch (entrant) {
             case Entrant.Player() -> texts.get(Msg.PLAYER_NAME);
             case Entrant.Seated(var character) -> character.name().in(texts.language().code());
+            // a multiplayer Cup's (ADR 0202): its pages name people from the lobby (M13 slice 5)
+            case Entrant.Person _, Entrant.Bye _ -> entrant.id();
         };
     }
 
@@ -74,7 +76,7 @@ public final class TournamentTexts {
                             texts.get(Texts.faction(found))))
                     .orElse(texts.get(Msg.CUP_WHO_TIERS, tiers.low().number(), tiers.high().number()));
             case FieldRule.Anyone() -> texts.get(Msg.CUP_WHO_ANYONE);
-            case FieldRule.HandPicked _ -> texts.get(Msg.CUP_WHO_PICKED);
+            case FieldRule.HandPicked _, FieldRule.Gathered _ -> texts.get(Msg.CUP_WHO_PICKED);
         };
         var bracket = texts.get(bracketKind == BracketKind.KNOCKOUT ? Msg.BRACKET_KNOCKOUT : Msg.BRACKET_LEAGUE);
         var text = new StringBuilder(texts.get(Msg.CUP_RULES, field, who, bracket, format.length()));

@@ -88,10 +88,15 @@ import java.util.TreeMap;
 /// [132104], "b": [201604, 201604]}}` (the escrow's kind also `unstaked` with `why`: `stakes-off`,
 /// `no-shared-band`, `declined`); the world's `"ledger": [[122310, "zyvik", "pot"]]`, every card moved; and a
 /// finished Cup's `"pot": [[122310, "pot", "player"]]`, its payout. Older files read as before.
+///
+/// A multiplayer Cup's entrants (ADR 0202) are also `person-<place>` and `bye`, and its field rule `gathered`;
+/// no single-player file holds them, so the schema stays.
 public final class RunCodec {
 
     /// The schema this game writes, and the newest it reads.
     public static final int SCHEMA = 3;
+    /// How a person of a multiplayer Cup is named, before their place.
+    private static final String PERSON = "person-";
 
     private final Roster roster;
     private final DeckPool decks;
@@ -244,6 +249,7 @@ public final class RunCodec {
                 yield object;
             }
             case FieldRule.Anyone() -> JsonObject.builder().put("kind", "anyone");
+            case FieldRule.Gathered() -> JsonObject.builder().put("kind", "gathered");
         };
         var format = rules.format();
         return JsonObject.builder().put("field", rules.field())
@@ -260,6 +266,7 @@ public final class RunCodec {
             case "tier" -> new FieldRule.ByTier(new TierRange(StrengthTier.parse(rule.string("low")),
                     StrengthTier.parse(rule.string("high"))), rule.find("faction").map(value -> faction(value.asText())));
             case "anyone" -> new FieldRule.Anyone();
+            case "gathered" -> new FieldRule.Gathered();
             default -> throw new JsonException("unknown field rule '" + rule.string("kind") + "'");
         };
         var series = root.object("series");
@@ -393,7 +400,20 @@ public final class RunCodec {
     }
 
     private Entrant entrant(String id) {
-        return id.equals(Entrant.PLAYER.id()) ? Entrant.PLAYER : new Entrant.Seated(character(id));
+        if (id.equals(Entrant.PLAYER.id())) {
+            return Entrant.PLAYER;
+        }
+        if (id.equals(Entrant.BYE.id())) {
+            return Entrant.BYE;
+        }
+        if (id.startsWith(PERSON)) {
+            try {
+                return new Entrant.Person(Integer.parseInt(id.substring(PERSON.length())));
+            } catch (IllegalArgumentException e) {
+                throw new JsonException("no entrant " + id);
+            }
+        }
+        return new Entrant.Seated(character(id));
     }
 
     private CharacterProfile character(String id) {

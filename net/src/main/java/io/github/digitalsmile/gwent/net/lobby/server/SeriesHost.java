@@ -14,9 +14,12 @@ import io.github.digitalsmile.gwent.net.server.HostThread;
 import io.github.digitalsmile.gwent.net.server.MatchTable;
 import io.github.digitalsmile.gwent.net.server.NoShowException;
 import io.github.digitalsmile.gwent.net.server.Peer;
+import io.github.digitalsmile.gwent.profile.record.Difficulty;
 import io.github.digitalsmile.gwent.profile.record.Rating;
 import io.github.digitalsmile.gwent.profile.record.RemoteScore;
 import io.github.digitalsmile.gwent.profile.record.Result;
+import io.github.digitalsmile.gwent.profile.record.Score;
+import io.github.digitalsmile.gwent.roster.character.CharacterProfile;
 import io.github.digitalsmile.gwent.roster.deck.PredefinedDeck;
 import io.github.digitalsmile.gwent.roster.dossier.MatchRead;
 import io.github.digitalsmile.gwent.roster.dossier.MatchReader;
@@ -44,9 +47,11 @@ import java.util.Optional;
 import java.util.SplittableRandom;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
+import java.util.stream.Stream;
 
-/// A Series between a lobby's two people over the network (game-flow 7.5, ADR 0200): Conquest as
-/// `tournament.series.Series` counts it, the first entrant as its entrant A at the first Seat.
+/// A Series between a lobby's two people over the network (game-flow 7.5, ADR 0200), or in a Cup between a
+/// person and a person or a Character (ADR 0202): Conquest as `tournament.series.Series` counts it, the first
+/// contender as its entrant A at the first Seat.
 ///
 /// 1. **Bans.** Both Lineups are shown, and each entrant bans the format's count of the other's decks.
 /// 2. **Picks.** Each entrant picks the deck of the next Match from those it has still to win with,
@@ -59,8 +64,13 @@ import java.util.concurrent.CompletionException;
 ///
 /// With a turn timer, a Ban or pick not made in its time ([#CHOICE_TIME] unless the lobby sets
 /// another) is made for the entrant: the other's
-/// first deck still standing, their own first deck left. Used on the lobby's thread only.
-final class SeriesHost {
+/// first deck still standing, their own first deck left.
+///
+/// A Character bans and picks at once, as in a single-player Cup ([CharacterPlay]), and plays its Seat on the
+/// host. Its Score against a person counts the person's rating band as `T`; a person's against it counts its
+/// Tier, and no multiplayer rating moves (ADR 0202). Spectators who [#watch] it see every Match's public View.
+/// Used on the lobby's thread only.
+final class SeriesHost implements Game {
 
     /// The time to ban or pick when the game has a turn timer.
     static final Duration CHOICE_TIME = Duration.ofSeconds(60);
@@ -70,7 +80,8 @@ final class SeriesHost {
     private final Tables tables;
     private final HostThread thread;
     private final InstantSource time;
-    private final List<Entrant> entrants;
+    private final List<Contender> sides;
+    private final CharacterPlay characters;
     private final MatchReader reader;
     private final long seed;
     private final Duration choiceTime;
@@ -81,6 +92,8 @@ final class SeriesHost {
     private final List<PlayedMatch> played = new ArrayList<>();
     private final List<Replay> replays = new ArrayList<>();
     private final int[] forfeits = new int[2];
+    private final int[] points = new int[2];
+    private final List<Peer> watchers = new ArrayList<>();
     private Series series;
     private SeriesStep step;
     private Optional<Instant> deadline = Optional.empty();
@@ -91,20 +104,26 @@ final class SeriesHost {
     private boolean abandoned;
 
     /// @param tables     how the Matches' tables are set: their rules and seeds
+    /// @param sides      entrant A, then B
+    /// @param characters how the Characters among them play
     /// @param seed       the Series' seed, from which every Match's comes
     /// @param choiceTime the time to ban or pick, when the game has a turn timer
     /// @param changed    called when an entrant's rating moved, so the lobby shows it
     SeriesHost(Engine engine, GameSetup setup, Tables tables, HostThread thread, InstantSource time,
-               List<Entrant> entrants, long seed, Duration choiceTime, Runnable changed) {
+               List<Contender> sides, CharacterPlay characters, long seed, Duration choiceTime, Runnable changed) {
         this.engine = Objects.requireNonNull(engine, "engine");
         this.setup = Objects.requireNonNull(setup, "setup");
         this.tables = Objects.requireNonNull(tables, "tables");
         this.thread = Objects.requireNonNull(thread, "thread");
         this.time = Objects.requireNonNull(time, "time");
-        this.entrants = List.copyOf(entrants);
-        if (this.entrants.size() != 2) {
-            throw new IllegalArgumentException("a Series of " + this.entrants.size());
+        this.sides = List.copyOf(sides);
+        if (this.sides.size() != 2) {
+            throw new IllegalArgumentException("a Series of " + this.sides.size());
         }
+        if (this.sides.stream().noneMatch(side -> side instanceof Contender.Person)) {
+            throw new IllegalArgumentException("two Characters play headless");
+        }
+        this.characters = Objects.requireNonNull(characters, "characters");
         this.seed = seed;
         this.choiceTime = Objects.requireNonNull(choiceTime, "choiceTime");
         viewSeeds = new SplittableRandom(seed);
@@ -116,7 +135,16 @@ final class SeriesHost {
     /// Starts the Series: the Bans, or the first picks.
     void start() {
         if (setup.format().bans() > 0) {
-            choose(SeriesStep.BANS);
+            for (var side : Side.values()) {
+                while (character(side).isPresent() && series.bansLeft(side)) {
+                    series = series.ban(side, characters.choices().ban(series.remaining(side.other())).id());
+                }
+            }
+            if (series.bansDone()) {
+                picks();
+            } else {
+                choose(SeriesStep.BANS);
+            }
         } else {
             picks();
         }
@@ -133,7 +161,8 @@ final class SeriesHost {
     // ---------------------------------------------------------------- the entrants
 
     /// `entrant` bans `deck` of the other's Lineup; a Ban that cannot be is answered with the Series.
-    void ban(Entrant entrant, String deck) {
+    @Override
+    public void ban(Member entrant, String deck) {
         var side = side(entrant);
         if (step == SeriesStep.BANS && series.bansLeft(side)) {
             try {
@@ -153,7 +182,8 @@ final class SeriesHost {
     }
 
     /// `entrant` plays `deck` in the next Match; a pick that cannot be is answered with the Series.
-    void pick(Entrant entrant, String deck) {
+    @Override
+    public void pick(Member entrant, String deck) {
         var side = side(entrant);
         if (step == SeriesStep.PICKS && !picks.containsKey(side) && series.remaining(side).find(deck).isPresent()) {
             picks.put(side, deck);
@@ -168,31 +198,52 @@ final class SeriesHost {
     }
 
     /// `entrant` came back, or opened a newer connection: they get the Series and their Seat.
-    void connected(Entrant entrant) {
+    @Override
+    public void connected(Member entrant) {
         entrant.send(new SeriesState(view(entrant)));
         table.filter(open -> !open.done()).ifPresent(open -> join(open, entrant));
     }
 
-    /// `peer` left: their Seat waits for them, for the grace.
-    void left(Peer peer) {
+    /// `peer` left: their Seat waits for them, for the grace; a spectator stops watching.
+    @Override
+    public void left(Peer peer) {
+        watchers.remove(peer);
         table.ifPresent(open -> open.left(peer));
     }
 
     /// Whether `peer` plays the Match on.
-    boolean seats(Peer peer) {
+    @Override
+    public boolean seats(Peer peer) {
         return table.map(open -> open.seats(peer)).orElse(false);
     }
 
-    void act(Peer peer, int sequence, Action action) {
+    @Override
+    public void act(Peer peer, int sequence, Action action) {
         table.orElseThrow().act(peer, sequence, action);
     }
 
-    void concede(Peer peer) {
+    @Override
+    public void concede(Peer peer) {
         table.orElseThrow().concede(peer);
     }
 
+    /// `peer` watches the Series: the Match under way from its latest public View, and every Match after it.
+    void watch(Peer peer) {
+        if (watchers.contains(peer)) {
+            return;
+        }
+        watchers.add(peer);
+        table.filter(open -> !open.done()).ifPresent(open -> open.watch(peer));
+    }
+
+    /// Whether `entrant` plays in this Series.
+    boolean has(Member entrant) {
+        return sides.stream().anyMatch(side -> side instanceof Contender.Person(var person) && person == entrant);
+    }
+
     /// The lobby closed: the Match and the Series end where they are.
-    void abandon(Throwable why) {
+    @Override
+    public void abandon(Throwable why) {
         abandoned = true;
         table.ifPresent(open -> open.abandon(why));
         result.completeExceptionally(why);
@@ -242,12 +293,15 @@ final class SeriesHost {
         }
     }
 
-    /// The picks of the next Match; a single deck left is picked at once.
+    /// The picks of the next Match; a single deck left is picked at once, and a Character picks at once.
     private void picks() {
         picks.clear();
         for (var side : Side.values()) {
             var left = series.remaining(side);
-            if (left.size() == 1) {
+            var character = character(side);
+            if (character.isPresent()) {
+                picks.put(side, characters.choices().play(character.get(), left).id());
+            } else if (left.size() == 1) {
                 picks.put(side, left.decks().getFirst().id());
             }
         }
@@ -263,20 +317,28 @@ final class SeriesHost {
         step = SeriesStep.MATCH;
         choice++;
         deadline = Optional.empty();
-        var matchSetup = new MatchSetup(RuleSet.STANDARD, MatchSeeds.of(seed, called++), deck(Side.A), deck(Side.B));
-        var open = tables.table(engine, matchSetup)
-                .remote(Seat.FIRST, entrants.get(0).id())
-                .remote(Seat.SECOND, entrants.get(1).id())
-                .timers(setup.timers())
-                .viewSeed(viewSeeds.nextLong())
-                .open(thread);
+        long matchSeed = MatchSeeds.of(seed, called++);
+        var matchSetup = new MatchSetup(RuleSet.STANDARD, matchSeed, deck(Side.A), deck(Side.B));
+        var builder = tables.table(engine, matchSetup).timers(setup.timers()).viewSeed(viewSeeds.nextLong())
+                .thinking(characters.thinking());
+        for (var side : Side.values()) {
+            var seat = side == Side.A ? Seat.FIRST : Seat.SECOND;
+            switch (sides.get(side.ordinal())) {
+                case Contender.Person(var entrant) -> builder.remote(seat, entrant.id());
+                case Contender.Character(var character, _) -> builder.character(seat, characters.agent(engine,
+                        character, series.lineup(side).find(picks.get(side)).orElseThrow(),
+                        matchSeed * 31 + 1 + side.ordinal()));
+            }
+        }
+        var open = builder.open(thread);
         table = Optional.of(open);
         broadcast();
-        entrants.stream().filter(Entrant::present).forEach(entrant -> join(open, entrant));
+        people().filter(Member::present).forEach(entrant -> join(open, entrant));
+        watchers.forEach(open::watch);
         open.finished().whenComplete((replay, error) -> thread.post(() -> ended(open, replay, error)));
     }
 
-    private void join(MatchTable open, Entrant entrant) {
+    private void join(MatchTable open, Member entrant) {
         entrant.peer().ifPresent(peer -> open.join(entrant.id(), peer));
     }
 
@@ -319,16 +381,42 @@ final class SeriesHost {
         }
     }
 
-    /// Each person's Score against the other and their ratings' move, from the ratings before it.
+    /// Each side's Score against the other: a person's against a person with `E` and their ratings' move, from
+    /// the ratings before it; against a Character with its Tier, the rating kept (ADR 0202). A Character's
+    /// counts the person's rating band.
     private void score(int index, List<MatchRead> reads) {
-        int[] before = {entrants.get(0).rating(), entrants.get(1).rating()};
+        int[] before = new int[2];
+        for (int i = 0; i < 2; i++) {
+            before[i] = switch (sides.get(i)) {
+                case Contender.Person(var entrant) -> entrant.rating();
+                case Contender.Character _ -> 0;
+            };
+        }
         for (int i = 0; i < 2; i++) {
             var result = Result.of(reads.get(i));
-            var score = new RemoteScore(before[i], before[1 - i], result, reads.get(i).margin());
-            int after = new Rating(before[i]).after(before[1 - i], result).elo();
-            entrants.get(i).rating(after);
-            entrants.get(i).send(new Scored(new MatchScore(index, result, score.points(),
-                    (int) Math.round(100 * score.factor()), before[i], after)));
+            int margin = reads.get(i).margin();
+            switch (sides.get(i)) {
+                case Contender.Person(var entrant) -> {
+                    int earned;
+                    int factor;
+                    int after = before[i];
+                    if (sides.get(1 - i) instanceof Contender.Character(var character, _)) {
+                        var score = new Score(character.tier(), result, Difficulty.NORMAL, false, margin);
+                        earned = score.points();
+                        factor = (int) Math.round(100 * character.tier().scoreFactor());
+                    } else {
+                        var score = new RemoteScore(before[i], before[1 - i], result, margin);
+                        earned = score.points();
+                        factor = (int) Math.round(100 * score.factor());
+                        after = new Rating(before[i]).after(before[1 - i], result).elo();
+                        entrant.rating(after);
+                    }
+                    points[i] += earned;
+                    entrant.send(new Scored(new MatchScore(index, result, earned, factor, before[i], after)));
+                }
+                case Contender.Character _ -> points[i] += new Score(new Rating(before[1 - i]).band(), result,
+                        Difficulty.NORMAL, false, margin).points();
+            }
         }
         changed.run();
     }
@@ -349,7 +437,8 @@ final class SeriesHost {
         step = SeriesStep.OVER;
         deadline = Optional.empty();
         broadcast();
-        result.complete(new SeriesResult(winner(), played, replays, List.of(forfeits[0], forfeits[1])));
+        result.complete(new SeriesResult(winner(), played, replays, List.of(forfeits[0], forfeits[1]),
+                List.of(points[0], points[1])));
     }
 
     private Optional<Integer> winner() {
@@ -362,10 +451,24 @@ final class SeriesHost {
     // ---------------------------------------------------------------- views
 
     void broadcast() {
-        entrants.forEach(entrant -> entrant.send(new SeriesState(view(entrant))));
+        people().forEach(entrant -> entrant.send(new SeriesState(view(entrant))));
     }
 
-    SeriesView view(Entrant you) {
+    private Stream<Member> people() {
+        return sides.stream().<Member>mapMulti((side, into) -> {
+            if (side instanceof Contender.Person(var entrant)) {
+                into.accept(entrant);
+            }
+        });
+    }
+
+    /// The Character at `side`, if one plays it.
+    private Optional<CharacterProfile> character(Side side) {
+        return sides.get(side.ordinal()) instanceof Contender.Character(var character, _) ? Optional.of(character)
+                : Optional.empty();
+    }
+
+    SeriesView view(Member you) {
         var side = side(you);
         List<Boolean> chosen = switch (step) {
             case BANS -> List.of(!series.bansLeft(Side.A), !series.bansLeft(Side.B));
@@ -386,16 +489,17 @@ final class SeriesHost {
         return series.lineup(side).decks().stream().map(DeckLabel::of).toList();
     }
 
-    private Side side(Entrant entrant) {
-        int index = entrants.indexOf(entrant);
-        if (index < 0) {
-            throw new IllegalArgumentException(entrant.name() + " is not in the Series");
+    private Side side(Member entrant) {
+        for (var side : Side.values()) {
+            if (sides.get(side.ordinal()) instanceof Contender.Person(var person) && person == entrant) {
+                return side;
+            }
         }
-        return Side.values()[index];
+        throw new IllegalArgumentException(entrant.name() + " is not in the Series");
     }
 
     private Lineup lineup(Side side) {
-        return entrants.get(side.ordinal()).lineup().orElseThrow();
+        return sides.get(side.ordinal()).lineup();
     }
 
     private Deck deck(Side side) {

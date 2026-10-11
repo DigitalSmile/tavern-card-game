@@ -35,6 +35,16 @@ public record Fixture(int round, int slot, Entrant a, Entrant b) {
         return a.equals(entrant) || b.equals(entrant);
     }
 
+    /// Whether it is between two Characters: a Series the Tournament Controller plays itself.
+    public boolean betweenCharacters() {
+        return a instanceof Entrant.Seated && b instanceof Entrant.Seated;
+    }
+
+    /// Whether one side is the [Entrant#BYE]: the other goes through without a Series (ADR 0202).
+    public boolean bye() {
+        return a instanceof Entrant.Bye || b instanceof Entrant.Bye;
+    }
+
     /// Its number in the Cup, from which its Series' seed is drawn.
     public int index() {
         return round * SLOTS + slot;

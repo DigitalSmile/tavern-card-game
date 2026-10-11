@@ -11,6 +11,9 @@ import java.util.List;
 /// them, and nobody is eliminated. The table orders by Series won, then Match difference, then Score, and
 /// last by seed (ADR 0167).
 ///
+/// A multiplayer league of an odd field has one [Entrant#BYE], seeded last (game-flow 7.5, ADR 0202): whoever
+/// meets it rests that round. It has no row in the table.
+///
 /// @param seeded the entrants in seed order
 /// @param played the Series played
 public record League(List<Entrant> seeded, List<Played> played) implements Bracket {
@@ -21,6 +24,14 @@ public record League(List<Entrant> seeded, List<Played> played) implements Brack
         if (seeded.size() < 2 || seeded.size() % 2 != 0) {
             throw new IllegalArgumentException("a league of an even number of entrants, not " + seeded.size());
         }
+        if (seeded.subList(0, seeded.size() - 1).contains(Entrant.BYE)) {
+            throw new IllegalArgumentException("one bye, seeded last");
+        }
+    }
+
+    /// The entrants who play: all but the bye.
+    private List<Entrant> playing() {
+        return seeded.stream().filter(entrant -> !(entrant instanceof Entrant.Bye)).toList();
     }
 
     public static League of(List<Entrant> seeded) {
@@ -59,7 +70,7 @@ public record League(List<Entrant> seeded, List<Played> played) implements Brack
 
     @Override
     public List<Fixture> pending() {
-        var open = fixtures().stream().filter(fixture -> !isPlayed(fixture)).toList();
+        var open = fixtures().stream().filter(fixture -> !fixture.bye() && !isPlayed(fixture)).toList();
         if (open.isEmpty()) {
             return open;
         }
@@ -79,13 +90,14 @@ public record League(List<Entrant> seeded, List<Played> played) implements Brack
 
     @Override
     public boolean over() {
-        return played.size() == seeded.size() * (seeded.size() - 1) / 2;
+        int size = playing().size();
+        return played.size() == size * (size - 1) / 2;
     }
 
     /// The table as it stands.
     public List<Row> table() {
         var rows = new ArrayList<Row>();
-        for (var entrant : seeded) {
+        for (var entrant : playing()) {
             int series = 0;
             int difference = 0;
             int points = 0;

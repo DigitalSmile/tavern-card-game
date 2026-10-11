@@ -5,6 +5,7 @@ import io.github.digitalsmile.gwent.host.seat.Prompt;
 import io.github.digitalsmile.gwent.host.view.View;
 import io.github.digitalsmile.gwent.host.view.Viewer;
 import io.github.digitalsmile.gwent.net.lobby.LobbyView;
+import io.github.digitalsmile.gwent.net.lobby.cup.CupView;
 import io.github.digitalsmile.gwent.net.lobby.deck.LineupProblem;
 import io.github.digitalsmile.gwent.net.lobby.series.MatchScore;
 import io.github.digitalsmile.gwent.net.lobby.series.SeriesView;
@@ -93,6 +94,14 @@ public sealed interface ServerMessage {
     record SeriesState(SeriesView view) implements ServerMessage {
 
         public SeriesState {
+            Objects.requireNonNull(view, "view");
+        }
+    }
+
+    /// The multiplayer Cup as it stands now (ADR 0202): sent on every change.
+    record CupState(CupView view) implements ServerMessage {
+
+        public CupState {
             Objects.requireNonNull(view, "view");
         }
     }

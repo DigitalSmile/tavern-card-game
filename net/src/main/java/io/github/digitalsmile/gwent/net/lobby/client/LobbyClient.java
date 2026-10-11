@@ -9,6 +9,7 @@ import io.github.digitalsmile.gwent.net.client.Joining;
 import io.github.digitalsmile.gwent.net.client.RefusedException;
 import io.github.digitalsmile.gwent.net.client.SeatPlay;
 import io.github.digitalsmile.gwent.net.lobby.LobbyView;
+import io.github.digitalsmile.gwent.net.lobby.cup.CupView;
 import io.github.digitalsmile.gwent.net.lobby.deck.DeckChoice;
 import io.github.digitalsmile.gwent.net.lobby.deck.LineupProblem;
 import io.github.digitalsmile.gwent.net.lobby.series.MatchScore;
@@ -22,8 +23,10 @@ import io.github.digitalsmile.gwent.net.protocol.ClientMessage.Rating;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage.Ready;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage.Start;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage.SubmitLineup;
+import io.github.digitalsmile.gwent.net.protocol.ClientMessage.Watch;
 import io.github.digitalsmile.gwent.net.protocol.Protocol;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage;
+import io.github.digitalsmile.gwent.net.protocol.ServerMessage.CupState;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.LineupChecked;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.Lobby;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.Refused;
@@ -43,10 +46,11 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.function.Consumer;
 
-/// A person's, or a spectator's, connection to a lobby (game-flow 7.5, ADR 0199, ADR 0200). The
-/// lobby's and the Series' changes, each Match's Score and replay reach the [Listener]; the Matches
-/// themselves are played by a [PlayerOccupant], as on a Match Host in-process ([SeatPlay]). Everything
-/// arrives on the connection's reading thread, in the host's order.
+/// A person's, or a spectator's, connection to a lobby (game-flow 7.5, ADR 0199, ADR 0200, ADR 0202). The
+/// lobby's, the Series' and the Cup's changes, each Match's Score and replay reach the [Listener]; the Matches
+/// themselves are played by a [PlayerOccupant], as on a Match Host in-process ([SeatPlay]). A spectator's
+/// occupant sees the public Views of the Cup's Series it [#watchSeries watches]. Everything arrives on the
+/// connection's reading thread, in the host's order.
 ///
 /// To come back after a lost connection, join again with the same identity: the person gets their
 /// place, the Series as it stands, and their Seat in a Match under way with its latest View.
@@ -60,6 +64,7 @@ public final class LobbyClient implements AutoCloseable {
     private final Queue<CompletableFuture<List<LineupProblem>>> checks = new ConcurrentLinkedQueue<>();
     private volatile Optional<LobbyView> latest = Optional.empty();
     private volatile Optional<SeriesView> series = Optional.empty();
+    private volatile Optional<CupView> cup = Optional.empty();
 
     private LobbyClient(Joining joining, Optional<Integer> rating, Listener listener, PlayerOccupant player,
                         boolean watch) throws IOException {
@@ -114,6 +119,12 @@ public final class LobbyClient implements AutoCloseable {
         return new LobbyClient(joining, Optional.empty(), listener::accept, Idle.PLAYER, true);
     }
 
+    /// Watches the lobby `joining` names, its Cup's Series too: `watcher` sees the public Views of the Series it
+    /// [#watchSeries watches] (ADR 0202), as an eliminated person or an invited spectator.
+    public static LobbyClient watch(Joining joining, Listener listener, PlayerOccupant watcher) throws IOException {
+        return new LobbyClient(joining, Optional.empty(), listener, watcher, true);
+    }
+
     /// Completes with the first view of the lobby; fails if the host refused ([RefusedException]) or
     /// the connection closed first.
     public CompletableFuture<LobbyView> entered() {
@@ -133,6 +144,11 @@ public final class LobbyClient implements AutoCloseable {
     /// The Series as last seen.
     public Optional<SeriesView> series() {
         return series;
+    }
+
+    /// The Cup as last seen.
+    public Optional<CupView> cup() {
+        return cup;
     }
 
     public void ready(boolean ready) {
@@ -160,6 +176,11 @@ public final class LobbyClient implements AutoCloseable {
     /// Plays the deck `deck` in the next Match.
     public void pick(String deck) {
         connection.send(new Pick(deck));
+    }
+
+    /// A spectator watches the Cup's Series `index`, as [CupView#series] numbers them.
+    public void watchSeries(int index) {
+        connection.send(new Watch(index));
     }
 
     /// Asks for another Series after this one, with the same Lineups or new ones.
@@ -213,6 +234,10 @@ public final class LobbyClient implements AutoCloseable {
                 listener.series(view);
             }
             case Scored(var score) -> listener.scored(score);
+            case CupState(var view) -> {
+                cup = Optional.of(view);
+                listener.cup(view);
+            }
             case Refused(var reason) -> first.completeExceptionally(new RefusedException(reason));
             default -> throw new IllegalStateException("a match's message the seat did not take: " + message);
         }
@@ -236,6 +261,10 @@ public final class LobbyClient implements AutoCloseable {
 
         /// The Series changed.
         default void series(SeriesView view) {
+        }
+
+        /// The Cup changed.
+        default void cup(CupView view) {
         }
 
         /// What the last Match earned the person.

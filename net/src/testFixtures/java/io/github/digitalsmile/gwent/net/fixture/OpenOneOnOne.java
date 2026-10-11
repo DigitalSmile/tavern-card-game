@@ -80,11 +80,13 @@ public final class OpenOneOnOne {
                 throw new AssertionError("Bob never reached Round 2");
             }
             var lastSeen = bobPlays.views.getLast();
-            annPlays.lobby.await(view -> !view.entrants().get(1).present());
+            annPlays.lobby.await(view -> view.entrants().size() == 2 && !view.entrants().get(1).present());
             try (var again = LobbyClient.join(Joining.of(transport, address, bob, Tables.CARDS), BOBS_RATING, bobBack,
                     bobBack)) {
                 bobBack.attach(again);
                 var played = result.get().get(Tables.SECONDS, TimeUnit.SECONDS);
+                annPlays.awaitOver();
+                bobBack.awaitOver();
                 return new Played(played, annPlays, bobPlays, bobBack, annsProblems, bobsProblems, lastSeen);
             }
         }

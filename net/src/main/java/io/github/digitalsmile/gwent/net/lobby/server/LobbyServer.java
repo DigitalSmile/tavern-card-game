@@ -1,11 +1,13 @@
 package io.github.digitalsmile.gwent.net.lobby.server;
 
+import io.github.digitalsmile.gwent.net.lobby.CharacterPick;
 import io.github.digitalsmile.gwent.net.lobby.EntrantView;
 import io.github.digitalsmile.gwent.net.lobby.GameSetup;
 import io.github.digitalsmile.gwent.net.lobby.LobbyCode;
 import io.github.digitalsmile.gwent.net.lobby.LobbyPhase;
 import io.github.digitalsmile.gwent.net.lobby.LobbyView;
 import io.github.digitalsmile.gwent.net.lobby.MultiplayerRules;
+import io.github.digitalsmile.gwent.net.lobby.cup.CupResult;
 import io.github.digitalsmile.gwent.net.lobby.deck.DeckChoice;
 import io.github.digitalsmile.gwent.net.lobby.deck.LineupCheck;
 import io.github.digitalsmile.gwent.net.lobby.deck.LineupCheck.Checked.Illegal;
@@ -23,19 +25,29 @@ import io.github.digitalsmile.gwent.net.protocol.ClientMessage.Rating;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage.Ready;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage.Start;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage.SubmitLineup;
+import io.github.digitalsmile.gwent.net.protocol.ClientMessage.Watch;
 import io.github.digitalsmile.gwent.net.protocol.Protocol;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage;
+import io.github.digitalsmile.gwent.net.protocol.ServerMessage.CupState;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.LineupChecked;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.Lobby;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.Refused;
 import io.github.digitalsmile.gwent.net.server.Acceptor;
 import io.github.digitalsmile.gwent.net.server.HostThread;
 import io.github.digitalsmile.gwent.net.server.MatchTable;
+import io.github.digitalsmile.gwent.net.server.Peer;
 import io.github.digitalsmile.gwent.net.transport.Connection;
 import io.github.digitalsmile.gwent.net.transport.Transport;
+import io.github.digitalsmile.gwent.roster.calibration.Calibration;
+import io.github.digitalsmile.gwent.roster.character.CharacterProfile;
+import io.github.digitalsmile.gwent.roster.character.Localized;
+import io.github.digitalsmile.gwent.roster.character.Roster;
 import io.github.digitalsmile.gwent.roster.deck.DeckPool;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
+import io.github.digitalsmile.gwent.tournament.lineup.CharacterChoices;
+import io.github.digitalsmile.gwent.tournament.lineup.CharacterLineups;
+import io.github.digitalsmile.gwent.tournament.lineup.DeckStrengths;
 import io.github.digitalsmile.gwent.tournament.series.Lineup;
 
 import java.io.IOException;
@@ -55,14 +67,17 @@ import java.util.SplittableRandom;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.function.LongSupplier;
 
-/// A multiplayer game's lobby (game-flow 7.5, ADR 0199, ADR 0200): people join by code or address, the
-/// lobby lists them with their ready states and ratings, and the owner starts the game when the field
-/// is full and every person is ready. Then everyone builds their Lineup at the same time, hidden from
-/// the others: the host's Deck validator checks each one ([LineupCheck]), and when the deck timer runs
-/// out a person without one gets the starter decks. When every Lineup is in, the Series is played
-/// ([SeriesHost]) over the same connections; after it the two may play another, with the same Lineups
-/// or new ones.
+/// A multiplayer game's lobby (game-flow 7.5, ADR 0199, ADR 0200, ADR 0202): people join by code or address,
+/// the lobby lists them and the Characters the host added with their ready states and ratings, and the owner
+/// starts the game when every person is ready: a Series once both people are in, a Cup once it has three
+/// entrants. Then everyone builds their Lineup at the same time, hidden from the others: the host's Deck
+/// validator checks each one ([LineupCheck]), and when the deck timer runs out a person without one gets the
+/// starter decks. When every Lineup is in, the Series ([SeriesHost]) or the Cup ([CupHost]) is played over the
+/// same connections; after a Series the two may play another, with the same Lineups or new ones.
 ///
 /// An entrant is known by their identity's id: one who leaves after the start keeps their place and
 /// comes back to it, one who leaves before it frees it. The identities' ids never go to another
@@ -84,15 +99,25 @@ public final class LobbyServer implements AutoCloseable {
     private final HostThread thread;
     private final Acceptor acceptor;
     private final Optional<String> code;
-    private final List<Entrant> entrants = new ArrayList<>();
-    private final Map<Connection<ClientMessage, ServerMessage>, UUID> spectators = new HashMap<>();
+    private final List<CharacterProfile> characters;
+    private final Calibration calibration;
+    private final ExecutorService workers;
+    private final CharacterPlay play;
+    private final List<Member> entrants = new ArrayList<>();
+    private final Map<Connection<ClientMessage, ServerMessage>, Spectator> spectators = new HashMap<>();
     private final CompletableFuture<List<Lineup>> lineups = new CompletableFuture<>();
     private final Map<Integer, CompletableFuture<SeriesResult>> results = new ConcurrentHashMap<>();
+    private final CompletableFuture<CupResult> cupResult = new CompletableFuture<>();
     private LobbyPhase phase = LobbyPhase.GATHERING;
     private Optional<Instant> deckDeadline = Optional.empty();
     private int deckRound;
-    private Optional<SeriesHost> series = Optional.empty();
+    private Optional<Game> game = Optional.empty();
+    private Optional<CupHost> cup = Optional.empty();
     private int seriesPlayed;
+
+    /// A spectator's identity and the peer the tables write to.
+    private record Spectator(UUID id, Peer peer) {
+    }
 
     private LobbyServer(Builder builder) throws IOException {
         engine = builder.engine;
@@ -105,6 +130,13 @@ public final class LobbyServer implements AutoCloseable {
                 .showUp(builder.showUp).verifyViews(builder.verifyViews).time(builder.time);
         seeds = new SplittableRandom(builder.seed);
         choiceTime = builder.choiceTime;
+        characters = characters(setup.characters(), builder.roster, seeds.split());
+        calibration = builder.calibration;
+        workers = Executors.newFixedThreadPool(Math.max(1, Runtime.getRuntime().availableProcessors()),
+                Thread.ofPlatform().daemon().name("lobby-characters-", 0).factory());
+        var strengths = new DeckStrengths(calibration);
+        play = new CharacterPlay(new CharacterLineups(builder.pool, strengths), new CharacterChoices(strengths),
+                builder.effort, builder.clock, workers);
         thread = new HostThread("lobby", this::broke);
         acceptor = new Acceptor(builder.transport, builder.address, Protocol.codec(engine.catalog()), thread,
                 new Acceptor.Guests() {
@@ -152,25 +184,60 @@ public final class LobbyServer implements AutoCloseable {
         return results.computeIfAbsent(number, _ -> new CompletableFuture<>());
     }
 
+    /// Completes with how the lobby's Cup ended.
+    public CompletableFuture<CupResult> cup() {
+        return cupResult;
+    }
+
     @Override
     public void close() {
         acceptor.close();
         thread.post(() -> {
             var closed = new IllegalStateException("the lobby closed");
-            series.ifPresent(host -> host.abandon(closed));
-            entrants.forEach(Entrant::drop);
+            game.ifPresent(host -> host.abandon(closed));
+            entrants.forEach(Member::drop);
             spectators.keySet().forEach(Connection::close);
             lineups.completeExceptionally(closed);
             results.values().forEach(result -> result.completeExceptionally(closed));
+            cupResult.completeExceptionally(closed);
         });
         thread.close();
+        workers.shutdownNow();
+    }
+
+    /// The Characters `picks` name, a Tier's drawn with `random` from those not named.
+    ///
+    /// @throws IllegalArgumentException for an unknown or doubled Character, or a Tier with none left
+    static List<CharacterProfile> characters(List<CharacterPick> picks, Roster roster, SplittableRandom random) {
+        var chosen = new ArrayList<CharacterProfile>();
+        for (var pick : picks) {
+            if (pick instanceof CharacterPick.Named(var id)) {
+                var character = roster.find(id).orElseThrow(() -> new IllegalArgumentException("no Character " + id));
+                if (chosen.contains(character)) {
+                    throw new IllegalArgumentException(id + " is picked twice");
+                }
+                chosen.add(character);
+            }
+        }
+        for (var pick : picks) {
+            if (pick instanceof CharacterPick.OfTier(var tier)) {
+                var left = roster.all().stream().filter(character -> character.tier() == tier)
+                        .filter(character -> !chosen.contains(character)).toList();
+                if (left.isEmpty()) {
+                    throw new IllegalArgumentException("no Character of " + tier + " is left");
+                }
+                chosen.add(left.get(random.nextInt(left.size())));
+            }
+        }
+        return List.copyOf(chosen);
     }
 
     // ---------------------------------------------------------------- clients
 
     private void heard(Connection<ClientMessage, ServerMessage> from, ClientMessage message) {
         var entrant = entrantOf(from);
-        var playing = series.filter(_ -> phase == LobbyPhase.PLAYING);
+        var playing = game.filter(_ -> phase == LobbyPhase.PLAYING);
+        var spectator = Optional.ofNullable(spectators.get(from));
         switch (message) {
             case Hello hello when entrant.isEmpty() && !spectators.containsKey(from) -> welcome(from, hello);
             case Rating(int elo) when entrant.isPresent() && elo >= 0 && elo <= MAX_RATING
@@ -190,15 +257,23 @@ public final class LobbyServer implements AutoCloseable {
             case Act(int sequence, var action) when seated(entrant, playing) ->
                     playing.get().act(entrant.get().peer().orElseThrow(), sequence, action);
             case Concede _ when seated(entrant, playing) -> playing.get().concede(entrant.get().peer().orElseThrow());
-            case Again(boolean sameDecks) when entrant.isPresent() && phase == LobbyPhase.OVER ->
+            case Again(boolean sameDecks) when entrant.isPresent() && phase == LobbyPhase.OVER && setup.oneSeries() ->
                     again(entrant.get(), sameDecks);
-            case Rating _, Ready _, Start _, SubmitLineup _, Ban _, Pick _, Again _
-                    when entrant.isPresent() || spectators.containsKey(from) -> from.send(lobbyView(entrant));
+            case Watch(int index) when spectator.isPresent() && cup.isPresent() && phase == LobbyPhase.PLAYING -> {
+                if (!cup.get().watch(spectator.get().peer(), index)) {
+                    from.send(new CupState(cup.get().view(Optional.empty())));
+                }
+            }
+            case Rating _, Ready _, Start _, SubmitLineup _, Ban _, Pick _, Again _, Watch _
+                    when entrant.isPresent() || spectator.isPresent() -> {
+                from.send(lobbyView(entrant));
+                cup.ifPresent(open -> from.send(new CupState(open.view(entrant))));
+            }
             default -> from.sendAndClose(new Refused("not now: " + message.getClass().getSimpleName()));
         }
     }
 
-    private static boolean seated(Optional<Entrant> entrant, Optional<SeriesHost> playing) {
+    private static boolean seated(Optional<Member> entrant, Optional<Game> playing) {
         return entrant.isPresent() && playing.isPresent() && entrant.get().peer().map(playing.get()::seats).orElse(false);
     }
 
@@ -210,55 +285,61 @@ public final class LobbyServer implements AutoCloseable {
         }
         var id = hello.identity().id();
         if (hello.watch()) {
-            spectators.put(guest, id);
+            spectators.put(guest, new Spectator(id, Peer.staying(guest)));
             guest.send(lobbyView(Optional.empty()));
+            cup.ifPresent(open -> guest.send(new CupState(open.view(Optional.empty()))));
             return;
         }
         var known = entrants.stream().filter(entrant -> entrant.id().equals(id)).findFirst();
         if (known.isPresent()) {
             known.get().connect(guest);
             broadcast();
-            series.ifPresent(host -> host.connected(known.get()));
+            game.ifPresent(host -> host.connected(known.get()));
             return;
         }
         if (phase != LobbyPhase.GATHERING) {
             guest.sendAndClose(new Refused("the game has started"));
             return;
         }
-        if (entrants.size() == setup.field()) {
+        if (entrants.size() == setup.places()) {
             guest.sendAndClose(new Refused("the lobby is full"));
             return;
         }
-        entrants.add(new Entrant(id, hello.identity().name(), guest));
+        entrants.add(new Member(id, hello.identity().name(), guest));
         broadcast();
     }
 
     private void left(Connection<ClientMessage, ServerMessage> peer) {
-        spectators.remove(peer);
+        var spectator = spectators.remove(peer);
+        if (spectator != null) {
+            game.ifPresent(host -> host.left(spectator.peer()));
+        }
         entrantOf(peer).ifPresent(entrant -> {
             if (phase == LobbyPhase.GATHERING) {
                 entrants.remove(entrant);
             } else {
-                entrant.disconnect().ifPresent(gone -> series.ifPresent(host -> host.left(gone)));
+                entrant.disconnect().ifPresent(gone -> game.ifPresent(host -> host.left(gone)));
             }
             broadcast();
         });
     }
 
-    private Optional<Entrant> entrantOf(Connection<ClientMessage, ServerMessage> peer) {
+    private Optional<Member> entrantOf(Connection<ClientMessage, ServerMessage> peer) {
         return entrants.stream().filter(entrant -> entrant.heldBy(peer)).findFirst();
     }
 
     private boolean owns(Connection<ClientMessage, ServerMessage> peer) {
         return entrantOf(peer).map(entrant -> entrant.id().equals(owner))
-                .orElseGet(() -> owner.equals(spectators.get(peer)));
+                .orElseGet(() -> Optional.ofNullable(spectators.get(peer)).map(Spectator::id).filter(owner::equals)
+                        .isPresent());
     }
 
     // ---------------------------------------------------------------- the game
 
     private void start(Connection<ClientMessage, ServerMessage> by) {
-        var everyone = entrants.size() == setup.field()
-                && entrants.stream().allMatch(entrant -> entrant.present() && entrant.ready());
+        var enough = setup.oneSeries() ? entrants.size() == GameSetup.MIN_FIELD
+                : !entrants.isEmpty() && entrants.size() + characters.size() >= GameSetup.MIN_LEAGUE;
+        var everyone = enough && entrants.stream().allMatch(entrant -> entrant.present() && entrant.ready());
         if (!everyone) {
             by.send(lobbyView(entrantOf(by)));
             return;
@@ -269,7 +350,7 @@ public final class LobbyServer implements AutoCloseable {
     /// The Deck phase: everyone builds, under the deck timer.
     private void decks() {
         phase = LobbyPhase.DECKS;
-        entrants.forEach(Entrant::clearLineup);
+        entrants.forEach(Member::clearLineup);
         int round = ++deckRound;
         deckDeadline = Optional.empty();
         setup.deckTimer().ifPresent(timer -> {
@@ -283,12 +364,12 @@ public final class LobbyServer implements AutoCloseable {
         broadcast();
     }
 
-    private void submit(Entrant entrant, List<DeckChoice> decks) {
+    private void submit(Member entrant, List<DeckChoice> decks) {
         switch (check.check(setup, decks)) {
             case Legal(var lineup) -> {
                 entrant.lineup(lineup);
                 entrant.send(new LineupChecked(List.of()));
-                if (entrants.stream().allMatch(Entrant::hasLineup)) {
+                if (entrants.stream().allMatch(Member::hasLineup)) {
                     play();
                 } else {
                     broadcast();
@@ -315,19 +396,37 @@ public final class LobbyServer implements AutoCloseable {
         play();
     }
 
-    /// Every Lineup is in: the Series begins.
+    /// Every Lineup is in: the Series or the Cup begins.
     private void play() {
         phase = LobbyPhase.PLAYING;
         deckDeadline = Optional.empty();
         entrants.forEach(entrant -> entrant.again(Optional.empty()));
-        broadcast();
         lineups.complete(entrants.stream().map(entrant -> entrant.lineup().orElseThrow()).toList());
+        if (!setup.oneSeries()) {
+            var host = new CupHost(engine, setup, tables, thread, time, entrants, characters, calibration,
+                    seeds.nextLong(), play, workers, choiceTime, this::broadcast);
+            game = Optional.of(host);
+            cup = Optional.of(host);
+            host.result().whenComplete((result, error) -> thread.post(() -> {
+                if (error == null) {
+                    phase = LobbyPhase.OVER;
+                    broadcast();
+                    cupResult.complete(result);
+                } else {
+                    cupResult.completeExceptionally(error);
+                }
+            }));
+            host.start();
+            return;
+        }
+        broadcast();
         int number = seriesPlayed++;
-        var host = new SeriesHost(engine, setup, tables, thread, time, entrants, seeds.nextLong(), choiceTime,
+        var host = new SeriesHost(engine, setup, tables, thread, time,
+                entrants.stream().<Contender>map(Contender.Person::new).toList(), play, seeds.nextLong(), choiceTime,
                 this::broadcast);
-        series = Optional.of(host);
+        game = Optional.of(host);
         host.result().whenComplete((result, error) -> thread.post(() -> {
-            if (series.orElse(null) != host) {
+            if (game.orElse(null) != host) {
                 return;
             }
             if (error == null) {
@@ -343,7 +442,7 @@ public final class LobbyServer implements AutoCloseable {
 
     /// `entrant` asks for another Series; when both have, it begins, with the same Lineups if both
     /// want them, else after a new Deck phase.
-    private void again(Entrant entrant, boolean sameDecks) {
+    private void again(Member entrant, boolean sameDecks) {
         entrant.again(Optional.of(sameDecks));
         if (entrants.stream().allMatch(each -> each.again().isPresent())) {
             if (entrants.stream().allMatch(each -> each.again().orElseThrow())) {
@@ -359,13 +458,20 @@ public final class LobbyServer implements AutoCloseable {
     private void broadcast() {
         for (var entrant : entrants) {
             entrant.send(lobbyView(Optional.of(entrant)));
+            cup.ifPresent(open -> entrant.send(new CupState(open.view(Optional.of(entrant)))));
         }
-        spectators.keySet().forEach(spectator -> spectator.send(lobbyView(Optional.empty())));
+        for (var spectator : spectators.keySet()) {
+            spectator.send(lobbyView(Optional.empty()));
+            cup.ifPresent(open -> spectator.send(new CupState(open.view(Optional.empty()))));
+        }
     }
 
-    private Lobby lobbyView(Optional<Entrant> you) {
-        var views = entrants.stream().map(entrant -> new EntrantView(entrant.name(), entrant.id().equals(owner),
-                entrant.present(), entrant.ready(), entrant.hasLineup(), entrant.rating())).toList();
+    private Lobby lobbyView(Optional<Member> you) {
+        var views = new ArrayList<EntrantView>();
+        entrants.forEach(entrant -> views.add(new EntrantView(entrant.name(), entrant.id().equals(owner),
+                entrant.present(), entrant.ready(), entrant.hasLineup(), entrant.rating(), Optional.empty())));
+        characters.forEach(character -> views.add(new EntrantView(character.name().in(Localized.ENGLISH), false,
+                true, true, true, calibration.eloOf(character), Optional.of(character.id()))));
         var left = deckDeadline.map(end -> {
             var remaining = Duration.between(time.instant(), end);
             return remaining.isNegative() ? Duration.ZERO : remaining;
@@ -374,11 +480,12 @@ public final class LobbyServer implements AutoCloseable {
     }
 
     private void broke(RuntimeException e) {
-        series.ifPresent(host -> host.abandon(e));
+        game.ifPresent(host -> host.abandon(e));
         lineups.completeExceptionally(e);
         results.values().forEach(result -> result.completeExceptionally(e));
+        cupResult.completeExceptionally(e);
         acceptor.close();
-        entrants.forEach(Entrant::drop);
+        entrants.forEach(Member::drop);
         spectators.keySet().forEach(Connection::close);
     }
 
@@ -400,6 +507,10 @@ public final class LobbyServer implements AutoCloseable {
         private Duration showUp = MatchTable.GRACE;
         private boolean verifyViews;
         private Duration choiceTime = SeriesHost.CHOICE_TIME;
+        private Roster roster = Roster.standard();
+        private Calibration calibration = Calibration.standard();
+        private double effort = 1;
+        private LongSupplier clock = System::nanoTime;
 
         private Builder(GameSetup setup, Engine engine, DeckPool pool, RuleSet rules, UUID owner) {
             this.setup = Objects.requireNonNull(setup, "setup");
@@ -464,6 +575,29 @@ public final class LobbyServer implements AutoCloseable {
             return this;
         }
 
+        /// The Characters a Cup's host may add; the game's unless set.
+        public Builder roster(Roster roster) {
+            this.roster = Objects.requireNonNull(roster, "roster");
+            return this;
+        }
+
+        /// The Characters' calibrated Elos and the decks' strengths; the game's unless set.
+        public Builder calibration(Calibration calibration) {
+            this.calibration = Objects.requireNonNull(calibration, "calibration");
+            return this;
+        }
+
+        /// The factor on the Characters' iterations, 1 unless set (tests play them weaker), and the clock their
+        /// search keeps its time cap by, the system's unless set (null for none).
+        public Builder characters(double effort, LongSupplier clock) {
+            if (!(effort > 0)) {
+                throw new IllegalArgumentException("effort must be positive: " + effort);
+            }
+            this.effort = effort;
+            this.clock = clock;
+            return this;
+        }
+
         /// Checks after every step that the views follow every card (tests).
         public Builder verifyViews(boolean verify) {
             verifyViews = verify;
@@ -475,8 +609,8 @@ public final class LobbyServer implements AutoCloseable {
             if (cards == null) {
                 throw new IllegalStateException("no card fingerprint");
             }
-            if (setup.rules() == MultiplayerRules.RUN || !setup.oneSeries()) {
-                throw new UnsupportedOperationException("Cups and the run rule set come with M13 slice 4");
+            if (setup.rules() == MultiplayerRules.RUN) {
+                throw new UnsupportedOperationException("the run rule set comes with M13 slice 4b");
             }
             return new LobbyServer(this);
         }

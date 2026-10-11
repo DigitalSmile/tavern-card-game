@@ -11,6 +11,9 @@ import java.util.Optional;
 /// last, and the top two seeds on opposite halves), each round pairs the winners of neighbouring Series,
 /// and losing a Series ends the Cup for that entrant.
 ///
+/// Empty slots of a multiplayer knockout are [Entrant#BYE]s (game-flow 7.5, ADR 0202), seeded last: whoever
+/// meets one goes through the first round without a Series. At most half the slots are byes, so two never meet.
+///
 /// @param seeded the entrants in seed order
 /// @param played the Series played
 public record Knockout(List<Entrant> seeded, List<Played> played) implements Bracket {
@@ -22,6 +25,17 @@ public record Knockout(List<Entrant> seeded, List<Played> played) implements Bra
         if (size < 2 || Integer.bitCount(size) != 1) {
             throw new IllegalArgumentException("a knockout of a power of two entrants, not " + size);
         }
+        int byes = byes(seeded);
+        if (byes > size / 2) {
+            throw new IllegalArgumentException(byes + " byes in a knockout of " + size);
+        }
+        if (seeded.subList(size - byes, size).stream().anyMatch(entrant -> !(entrant instanceof Entrant.Bye))) {
+            throw new IllegalArgumentException("the byes are seeded last");
+        }
+    }
+
+    private static int byes(List<Entrant> seeded) {
+        return (int) seeded.stream().filter(entrant -> entrant instanceof Entrant.Bye).count();
     }
 
     public static Knockout of(List<Entrant> seeded) {
@@ -53,9 +67,9 @@ public record Knockout(List<Entrant> seeded, List<Played> played) implements Bra
             for (int slot = 0; slot < standing.size() / 2; slot++) {
                 var fixture = fixture(round, slot, standing.get(2 * slot), standing.get(2 * slot + 1));
                 fixtures.add(fixture);
-                var outcome = outcome(fixture);
-                if (outcome.isPresent()) {
-                    winners.add(fixture.entrant(outcome.get().winner()));
+                var winner = winner(fixture);
+                if (winner.isPresent()) {
+                    winners.add(winner.get());
                 } else {
                     complete = false;
                 }
@@ -76,9 +90,17 @@ public record Knockout(List<Entrant> seeded, List<Played> played) implements Bra
         return played.stream().filter(done -> done.fixture().equals(fixture)).map(Played::outcome).findFirst();
     }
 
+    /// Who went through `fixture`: whoever met the bye, else its Series' winner once played.
+    private Optional<Entrant> winner(Fixture fixture) {
+        if (fixture.b() instanceof Entrant.Bye) {
+            return Optional.of(fixture.a());
+        }
+        return outcome(fixture).map(outcome -> fixture.entrant(outcome.winner()));
+    }
+
     @Override
     public List<Fixture> pending() {
-        return fixtures().stream().filter(fixture -> outcome(fixture).isEmpty()).toList();
+        return fixtures().stream().filter(fixture -> winner(fixture).isEmpty()).toList();
     }
 
     @Override
@@ -98,7 +120,7 @@ public record Knockout(List<Entrant> seeded, List<Played> played) implements Bra
 
     @Override
     public boolean over() {
-        return played.size() == seeded.size() - 1;
+        return played.size() == seeded.size() - 1 - byes(seeded);
     }
 
     /// The round `entrant` lost in, or the number of rounds for the winner.
@@ -111,8 +133,9 @@ public record Knockout(List<Entrant> seeded, List<Played> played) implements Bra
     @Override
     public List<Entrant> standings() {
         requireOver();
-        return seeded.stream().sorted(Comparator.comparingInt((Entrant entrant) -> reached(entrant)).reversed()
-                .thenComparingInt(this::seed)).toList();
+        return seeded.stream().filter(entrant -> !(entrant instanceof Entrant.Bye))
+                .sorted(Comparator.comparingInt((Entrant entrant) -> reached(entrant)).reversed()
+                        .thenComparingInt(this::seed)).toList();
     }
 
     @Override

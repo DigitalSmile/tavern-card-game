@@ -8,7 +8,7 @@ import java.util.Objects;
 import java.util.Optional;
 
 /// Who the player's opponents in a Cup are (game-flow 7.3, custom Cups): "hand-picked, filled by Tier range
-/// and faction, or random".
+/// and faction, or random"; or who a multiplayer lobby gathered (ADR 0202).
 public sealed interface FieldRule {
 
     /// The Characters the player chose, in their order.
@@ -35,5 +35,9 @@ public sealed interface FieldRule {
 
     /// Drawn from every Character.
     record Anyone() implements FieldRule {
+    }
+
+    /// The people and Characters a multiplayer lobby gathered (game-flow 7.5, ADR 0202): nobody is drawn.
+    record Gathered() implements FieldRule {
     }
 }

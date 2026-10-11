@@ -88,6 +88,8 @@ class SeriesHostTest {
         var b = join(server, bob, 1200, bobPlays);
         gather(server, a, annPlays, b);
         var result = await(server.series(0));
+        annPlays.awaitOver();
+        bobPlays.awaitOver();
         // then someone won three Matches, each with another deck, and both kept every replay and Score
         var winner = result.winner().orElseThrow();
         assertEquals(3, result.matches().stream().filter(match -> match.winner().equals(Optional.of(winner))).count());
@@ -123,6 +125,8 @@ class SeriesHostTest {
         await(a.submit(ANNS.subList(0, 1)));
         await(b.submit(BOBS.subList(0, 1)));
         await(server.series(0));
+        annPlays.awaitOver();
+        bobPlays.awaitOver();
         // 200 points apart: E = 2 × (1 − p)
         double p = 1 / (1 + Math.sqrt(10));
         var anns = annPlays.scores.getFirst();

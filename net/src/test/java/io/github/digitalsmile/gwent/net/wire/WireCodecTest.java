@@ -13,10 +13,16 @@ import io.github.digitalsmile.gwent.json.JsonValue;
 import io.github.digitalsmile.gwent.json.io.JsonReader;
 import io.github.digitalsmile.gwent.json.io.JsonWriter;
 import io.github.digitalsmile.gwent.net.fixture.Tables;
+import io.github.digitalsmile.gwent.net.lobby.CharacterPick;
 import io.github.digitalsmile.gwent.net.lobby.EntrantView;
 import io.github.digitalsmile.gwent.net.lobby.GameSetup;
 import io.github.digitalsmile.gwent.net.lobby.LobbyPhase;
 import io.github.digitalsmile.gwent.net.lobby.LobbyView;
+import io.github.digitalsmile.gwent.net.lobby.cup.CupEntrant;
+import io.github.digitalsmile.gwent.net.lobby.cup.CupRow;
+import io.github.digitalsmile.gwent.net.lobby.cup.CupSeries;
+import io.github.digitalsmile.gwent.net.lobby.cup.CupSeriesStatus;
+import io.github.digitalsmile.gwent.net.lobby.cup.CupView;
 import io.github.digitalsmile.gwent.net.lobby.deck.DeckChoice.Built;
 import io.github.digitalsmile.gwent.net.lobby.deck.DeckChoice.Predefined;
 import io.github.digitalsmile.gwent.net.lobby.deck.LineupProblem.Invalid;
@@ -26,9 +32,11 @@ import io.github.digitalsmile.gwent.net.lobby.deck.LineupProblem.UnknownCard;
 import io.github.digitalsmile.gwent.net.lobby.deck.LineupProblem.UnknownDeck;
 import io.github.digitalsmile.gwent.net.lobby.deck.LineupProblem.WrongCount;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage;
+import io.github.digitalsmile.gwent.net.protocol.ClientMessage.Watch;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage.SubmitLineup;
 import io.github.digitalsmile.gwent.net.protocol.Protocol;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage;
+import io.github.digitalsmile.gwent.net.protocol.ServerMessage.CupState;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.Asked;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.LineupChecked;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.Lobby;
@@ -42,6 +50,9 @@ import io.github.digitalsmile.gwent.rules.event.Event;
 import io.github.digitalsmile.gwent.rules.replay.DeckList;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
 import io.github.digitalsmile.gwent.rules.state.Zone;
+import io.github.digitalsmile.gwent.roster.character.StrengthTier;
+import io.github.digitalsmile.gwent.tournament.bracket.Placing;
+import io.github.digitalsmile.gwent.tournament.cup.BracketKind;
 import io.github.digitalsmile.gwent.tournament.series.SeriesFormat;
 import org.junit.jupiter.api.Test;
 
@@ -197,9 +208,11 @@ class WireCodecTest {
 
     @Test
     void theLobbysMessagesGoThereAndBack() {
-        var setup = GameSetup.series(Mode.MODERN, new SeriesFormat(3, 3, 1));
+        var setup = GameSetup.cup(Mode.MODERN, BracketKind.LEAGUE, 6, new SeriesFormat(3, 3, 1))
+                .withCharacters(List.of(new CharacterPick.Named("josta"), new CharacterPick.OfTier(StrengthTier.T2)));
         var view = new LobbyView(Optional.of("01234-56789"), setup, LobbyPhase.DECKS,
-                List.of(new EntrantView("Ann", true, true, true, false, 900), new EntrantView("Bob", false, false, true, true, 1210)),
+                List.of(new EntrantView("Ann", true, true, true, false, 900, Optional.empty()),
+                        new EntrantView("Josta", false, true, true, true, 1210, Optional.of("josta"))),
                 1, Optional.of(Duration.ofSeconds(200)));
         assertEquals(new Lobby(view), roundTrip(codec, ServerMessage.class, new Lobby(view)));
         var problems = new LineupChecked(List.of(new WrongCount(2, 3), new UnknownDeck(0, "x"), new NotPredefined(1),
@@ -209,6 +222,21 @@ class WireCodecTest {
         var lineup = new SubmitLineup(List.of(new Predefined("nr-siege"),
                 new Built("Mine", new DeckList(1, 2, List.of(3, 3, 4)))));
         assertEquals(lineup, roundTrip(codec, ClientMessage.class, lineup));
+    }
+
+    @Test
+    void theCupsMessagesGoThereAndBack() {
+        // ADR 0202: a league of three under way, a Series played, one on a table, a rest
+        var entrants = List.of(new CupEntrant("Ann", Optional.empty(), false),
+                new CupEntrant("Josta", Optional.of("josta"), false), new CupEntrant("Bob", Optional.empty(), false));
+        var series = List.of(new CupSeries(0, 0, 0, -1, CupSeriesStatus.BYE, Optional.of(0), 0, 0, 0, 0),
+                new CupSeries(0, 1, 1, 2, CupSeriesStatus.PLAYED, Optional.of(1), 0, 1, 0, 140),
+                new CupSeries(1, 0, 0, 2, CupSeriesStatus.PLAYING, Optional.empty(), 0, 0, 0, 0));
+        var table = List.of(new CupRow(2, 1, 1, 140, Optional.of(Placing.WINNER), 500),
+                new CupRow(0, 0, 0, 0, Optional.empty(), 0));
+        var state = new CupState(new CupView(BracketKind.LEAGUE, SeriesFormat.BO1, entrants, series, table, 0, false));
+        assertEquals(state, roundTrip(codec, ServerMessage.class, state));
+        assertEquals(new Watch(2), roundTrip(codec, ClientMessage.class, new Watch(2)));
     }
 
     private <T> T read(Class<T> type, String text) {

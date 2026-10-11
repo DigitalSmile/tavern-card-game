@@ -6,6 +6,7 @@ import io.github.digitalsmile.gwent.host.seat.RandomPlayer;
 import io.github.digitalsmile.gwent.host.view.View;
 import io.github.digitalsmile.gwent.net.lobby.LobbyView;
 import io.github.digitalsmile.gwent.net.lobby.client.LobbyClient;
+import io.github.digitalsmile.gwent.net.lobby.cup.CupView;
 import io.github.digitalsmile.gwent.net.lobby.series.DeckLabel;
 import io.github.digitalsmile.gwent.net.lobby.series.MatchScore;
 import io.github.digitalsmile.gwent.net.lobby.series.SeriesStep;
@@ -17,11 +18,13 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.TimeUnit;
+import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 
 /// A person in a lobby who plays a Series by themselves: bans the other's first deck still standing,
 /// picks their own first deck left, and plays every Match at random. It keeps everything the lobby
-/// tells them.
+/// tells them, a Cup's views too (ADR 0202).
 public final class SeriesPlayer implements LobbyClient.Listener, PlayerOccupant {
 
     public final LobbyViews lobby = new LobbyViews();
@@ -29,10 +32,14 @@ public final class SeriesPlayer implements LobbyClient.Listener, PlayerOccupant 
     public final List<MatchScore> scores = new CopyOnWriteArrayList<>();
     public final List<Replay> replays = new CopyOnWriteArrayList<>();
     public final List<View> views = new CopyOnWriteArrayList<>();
+    public final List<CupView> cups = new CopyOnWriteArrayList<>();
     private final RandomPlayer random;
     private final Predicate<View> leaveAt;
     private volatile LobbyClient client;
     private volatile boolean left;
+    /// The Series (from 0) whose prompts are held until [#release]; −1 for none.
+    private volatile int holdIn = -1;
+    private volatile int seriesStarted = -1;
 
     /// @param leaveAt the View after which the person drops their connection, once
     public SeriesPlayer(long seed, Predicate<View> leaveAt) {
@@ -59,8 +66,27 @@ public final class SeriesPlayer implements LobbyClient.Listener, PlayerOccupant 
         lobby.accept(view);
     }
 
+    /// Holds every prompt of their Series `number` (from 0) until [#release]: a test does something meanwhile.
+    public void holdIn(int number) {
+        holdIn = number;
+    }
+
+    /// Answers the held prompt and the ones after it.
+    public void release() {
+        holdIn = -1;
+        client.prompt().flatMap(random::act).ifPresent(client::submit);
+    }
+
+    /// Whether a prompt is held.
+    public boolean holding() {
+        return holdIn >= 0 && holdIn == seriesStarted && client.prompt().isPresent();
+    }
+
     @Override
     public void series(SeriesView view) {
+        if (view.step() != SeriesStep.OVER && (series.isEmpty() || series.getLast().step() == SeriesStep.OVER)) {
+            seriesStarted++;
+        }
         series.add(view);
         var you = view.you();
         if (you < 0 || view.chosen().get(you) || client == null) {
@@ -93,6 +119,27 @@ public final class SeriesPlayer implements LobbyClient.Listener, PlayerOccupant 
     }
 
     @Override
+    public void cup(CupView view) {
+        cups.add(view);
+    }
+
+    /// Waits until they saw the Series over: its last Score and replay came before.
+    public void awaitOver() throws InterruptedException {
+        await(() -> !series.isEmpty() && series.getLast().step() == SeriesStep.OVER, "the Series over");
+    }
+
+    /// Waits until `done` holds: what the host sent before a result completed may still be on its way.
+    public static void await(BooleanSupplier done, String what) throws InterruptedException {
+        long end = System.nanoTime() + TimeUnit.SECONDS.toNanos(Tables.SECONDS);
+        while (!done.getAsBoolean()) {
+            if (System.nanoTime() > end) {
+                throw new AssertionError("never: " + what);
+            }
+            Thread.sleep(10);
+        }
+    }
+
+    @Override
     public void released(Replay replay) {
         replays.add(replay);
     }
@@ -108,6 +155,6 @@ public final class SeriesPlayer implements LobbyClient.Listener, PlayerOccupant 
 
     @Override
     public Optional<Action> act(Prompt prompt) {
-        return left ? Optional.empty() : random.act(prompt);
+        return left || holdIn == seriesStarted ? Optional.empty() : random.act(prompt);
     }
 }

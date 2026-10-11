@@ -46,6 +46,7 @@ public final class Field {
                     .filter(character -> tiers.contains(character.tier()))
                     .filter(character -> faction.map(found -> character.faction() == found).orElse(true)).toList();
             case FieldRule.Anyone() -> roster.all();
+            case FieldRule.Gathered() -> List.of();
         };
     }
 

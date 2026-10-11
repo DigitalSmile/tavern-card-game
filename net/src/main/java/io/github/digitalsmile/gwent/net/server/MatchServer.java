@@ -27,6 +27,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.concurrent.Executor;
 import java.util.concurrent.CompletableFuture;
 
 /// One match served over the network on a socket of its own (M13, ADR 0197): a [MatchTable] whose
@@ -218,6 +219,12 @@ public final class MatchServer implements AutoCloseable {
         /// The clock of the timers' deadlines; the system's unless set.
         public Builder time(InstantSource time) {
             table.time(time);
+            return this;
+        }
+
+        /// The threads the Character Seats think on; the server's own unless set (ADR 0202).
+        public Builder thinking(Executor threads) {
+            table.thinking(threads);
             return this;
         }
 

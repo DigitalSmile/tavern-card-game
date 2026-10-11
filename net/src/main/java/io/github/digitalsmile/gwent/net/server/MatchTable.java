@@ -4,6 +4,7 @@ import io.github.digitalsmile.gwent.ai.agent.Agent;
 import io.github.digitalsmile.gwent.host.clock.SeatClocks;
 import io.github.digitalsmile.gwent.host.clock.TimerRules;
 import io.github.digitalsmile.gwent.host.match.Audit;
+import io.github.digitalsmile.gwent.host.match.Deliberation;
 import io.github.digitalsmile.gwent.host.match.Intent;
 import io.github.digitalsmile.gwent.host.match.MatchHost;
 import io.github.digitalsmile.gwent.host.match.Verdict;
@@ -36,9 +37,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
 
 /// One match between peers (ADR 0197, ADR 0198, ADR 0200): a [MatchHost] whose player Seats are taken
 /// by clients and whose Character Seats it runs itself, with the rules of the connection of game-flow
@@ -54,6 +57,8 @@ import java.util.concurrent.CompletableFuture;
 ///   client is told ([Expired]). The timers run while the player is away.
 /// - Spectators get the public View, from the latest one on.
 /// - When the match is over both players get the replay ([Released]), and the peers are let go.
+/// - A Character Seat thinks on the table's thread unless [Builder#thinking] gives it other threads (ADR 0202): a
+///   lobby's tables share one thread, which a Character's search would hold up.
 public final class MatchTable {
 
     /// Most actions applied between two network messages: Characters playing each other's turns.
@@ -72,11 +77,14 @@ public final class MatchTable {
     private final InstantSource time;
     private final SeatClocks clocks;
     private final HostThread thread;
+    private final Optional<Executor> thinking;
     private final List<Peer> spectators = new ArrayList<>();
     private final Set<Seat> forfeited = EnumSet.noneOf(Seat.class);
     private final CompletableFuture<Replay> finished = new CompletableFuture<>();
     private MatchHost host;
     private Optional<View> lastPublic = Optional.empty();
+    /// The View sequence a Character's search under way was asked after.
+    private OptionalInt deliberating = OptionalInt.empty();
 
     private MatchTable(Builder builder, HostThread thread) {
         engine = builder.engine;
@@ -88,6 +96,7 @@ public final class MatchTable {
         grace = builder.grace;
         time = builder.time;
         clocks = new SeatClocks(builder.timers);
+        thinking = builder.thinking;
         this.thread = thread;
         var clock = new PromptClock();
         remotes = new EnumMap<>(Seat.class);
@@ -267,8 +276,21 @@ public final class MatchTable {
 
     /// Lets the Characters play until a player is to act, then ends the match if it is over.
     private void settle() {
-        while (!host.over() && host.run(STEP_LIMIT) == STEP_LIMIT) {
-            // a long run of Characters' actions: go on
+        if (thinking.isEmpty()) {
+            while (!host.over() && host.run(STEP_LIMIT) == STEP_LIMIT) {
+                // a long run of Characters' actions: go on
+            }
+        } else {
+            while (!host.over()) {
+                var deliberation = host.deliberation();
+                if (deliberation.isPresent()) {
+                    think(deliberation.get(), thinking.get());
+                    break;
+                }
+                if (!host.step()) {
+                    break;
+                }
+            }
         }
         if (host.over() && !done()) {
             var replay = host.replay();
@@ -277,6 +299,29 @@ public final class MatchTable {
             spectators.forEach(Peer::end);
             finished.complete(replay);
         }
+    }
+
+    /// The Character to act thinks on `threads`; its answer comes back to this table's thread. A step applied
+    /// meanwhile (a player conceding) makes it stale, and the host drops it.
+    private void think(Deliberation deliberation, Executor threads) {
+        if (deliberating.equals(OptionalInt.of(deliberation.sequence()))) {
+            return;
+        }
+        deliberating = OptionalInt.of(deliberation.sequence());
+        CompletableFuture.supplyAsync(deliberation.search(), threads).whenComplete((action, error) -> thread.post(() -> {
+            if (deliberating.equals(OptionalInt.of(deliberation.sequence()))) {
+                deliberating = OptionalInt.empty();
+            }
+            if (done()) {
+                return;
+            }
+            if (error != null) {
+                finished.completeExceptionally(error);
+                return;
+            }
+            host.decide(deliberation, action);
+            settle();
+        }));
     }
 
     private void showPublic(View view) {
@@ -317,6 +362,7 @@ public final class MatchTable {
         private Duration grace = GRACE;
         private Duration showUp = GRACE;
         private InstantSource time = InstantSource.system();
+        private Optional<Executor> thinking = Optional.empty();
 
         private Builder(Engine engine, MatchSetup setup) {
             this.engine = Objects.requireNonNull(engine, "engine");
@@ -383,6 +429,12 @@ public final class MatchTable {
         /// The clock of the timers' deadlines; the system's unless set.
         public Builder time(InstantSource time) {
             this.time = Objects.requireNonNull(time, "time");
+            return this;
+        }
+
+        /// The threads the Character Seats think on; the table's own unless set.
+        public Builder thinking(Executor threads) {
+            thinking = Optional.of(Objects.requireNonNull(threads, "threads"));
             return this;
         }
 

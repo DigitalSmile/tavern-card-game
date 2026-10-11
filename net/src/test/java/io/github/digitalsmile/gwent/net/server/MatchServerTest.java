@@ -38,6 +38,7 @@ import java.util.OptionalInt;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -121,6 +122,23 @@ class MatchServerTest {
         assertEquals(replay, await(client.replay()));
         assertEquals(OptionalInt.empty(), replay.conceded());
         assertTrue(replay.actions().size() > 10);
+    }
+
+    @Test
+    void aCharacterThinkingOnOtherThreadsPlaysAsOnTheServers() throws Exception {
+        // ADR 0202: the same seeds, the same match, wherever the Character's search runs
+        var inline = keep(MatchServer.builder(engine, Tables.setup(SEED)).remote(Seat.FIRST)
+                .character(Seat.SECOND, new RandomAgent(5)).viewSeed(SEED).cards(Tables.FINGERPRINT).start());
+        join(inline, ann, new RandomPlayer(3));
+        var expected = await(inline.finished());
+        try (var threads = Executors.newFixedThreadPool(2)) {
+            var thinking = keep(MatchServer.builder(engine, Tables.setup(SEED)).remote(Seat.FIRST)
+                    .character(Seat.SECOND, new RandomAgent(5)).viewSeed(SEED).thinking(threads)
+                    .cards(Tables.FINGERPRINT).start());
+            var client = join(thinking, ann, new RandomPlayer(3));
+            assertEquals(expected, await(thinking.finished()));
+            assertEquals(expected, await(client.replay()));
+        }
     }
 
     @Test
