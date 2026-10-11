@@ -1,5 +1,6 @@
 plugins {
     `java-library`
+    `java-test-fixtures`
 }
 
 // Multiplayer's transport (M13, ADR 0197): the records of the Intent / View boundary as JSON in
@@ -13,4 +14,7 @@ dependencies {
     implementation(project(":json"))
     testImplementation(testFixtures(project(":rules")))
     testImplementation(project(":cards"))
+    // the cards, the clients and the players the tests and gwent-host's tests share
+    testFixturesApi(project(":cards"))
+    testFixturesImplementation(project(":json"))
 }

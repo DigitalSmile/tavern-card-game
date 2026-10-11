@@ -104,4 +104,13 @@ public sealed interface ServerMessage {
             Objects.requireNonNull(score, "score");
         }
     }
+
+    /// A dedicated host's answer to [ClientMessage.HostGame] and [ClientMessage.CloseGame]: the game's
+    /// lobby listens on `port`, with the code to share; or it was closed, `open` false.
+    record Hosted(int port, Optional<String> code, boolean open) implements ServerMessage {
+
+        public Hosted {
+            Objects.requireNonNull(code, "code");
+        }
+    }
 }

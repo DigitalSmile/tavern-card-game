@@ -1,5 +1,6 @@
 package io.github.digitalsmile.gwent.net.protocol;
 
+import io.github.digitalsmile.gwent.net.lobby.GameSetup;
 import io.github.digitalsmile.gwent.net.lobby.deck.DeckChoice;
 import io.github.digitalsmile.gwent.rules.action.Action;
 
@@ -77,5 +78,24 @@ public sealed interface ClientMessage {
 
     /// After a Series: the entrant plays another, with the same Lineups or building new ones.
     record Again(boolean sameDecks) implements ClientMessage {
+    }
+
+    /// To a dedicated host's control channel (ADR 0201): host a game of `setup`, its owner the
+    /// identity of this connection's `Hello`. `key` is the host's control key. The host answers
+    /// [ServerMessage.Hosted].
+    record HostGame(String key, GameSetup setup) implements ClientMessage {
+
+        public HostGame {
+            Objects.requireNonNull(key, "key");
+            Objects.requireNonNull(setup, "setup");
+        }
+    }
+
+    /// To a dedicated host's control channel: close the game whose lobby listens on `port`.
+    record CloseGame(String key, int port) implements ClientMessage {
+
+        public CloseGame {
+            Objects.requireNonNull(key, "key");
+        }
     }
 }

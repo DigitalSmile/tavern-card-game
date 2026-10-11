@@ -122,7 +122,8 @@ public final class LobbyServer implements AutoCloseable {
                         left(guest);
                     }
                 });
-        code = builder.shared.flatMap(LobbyCode::of).or(() -> LobbyCode.of(acceptor.address()));
+        var bound = acceptor.address();
+        code = LobbyCode.of(builder.shared.map(host -> new InetSocketAddress(host, bound.getPort())).orElse(bound));
     }
 
     /// A lobby for `setup` whose Matches `engine` runs, its decks checked against `pool` under `rules`,
@@ -391,7 +392,7 @@ public final class LobbyServer implements AutoCloseable {
         private final UUID owner;
         private Transport transport = Transport.PLAIN;
         private InetSocketAddress address = new InetSocketAddress(InetAddress.getLoopbackAddress(), 0);
-        private Optional<InetSocketAddress> shared = Optional.empty();
+        private Optional<InetAddress> shared = Optional.empty();
         private String cards;
         private InstantSource time = InstantSource.system();
         private long seed = new SecureRandom().nextLong();
@@ -420,10 +421,10 @@ public final class LobbyServer implements AutoCloseable {
             return this;
         }
 
-        /// The address the code tells others, when it is not the bound one: a LAN address or a
-        /// forwarded port.
-        public Builder shared(InetSocketAddress address) {
-            shared = Optional.of(address);
+        /// The host the code tells others, when it is not the bound address: a LAN address, or the
+        /// router's for a forwarded port. The port is the one the lobby bound.
+        public Builder shared(InetAddress host) {
+            shared = Optional.of(Objects.requireNonNull(host, "host"));
             return this;
         }
 

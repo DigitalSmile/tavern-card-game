@@ -10,6 +10,7 @@ include(
     "ai",
     "host",
     "net",
+    "dedicated",
     "tournament",
     "sim",
     "tools",
