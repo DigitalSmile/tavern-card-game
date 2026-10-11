@@ -1,33 +1,45 @@
 package io.github.digitalsmile.gwent.tournament.collection;
 
+import io.github.digitalsmile.gwent.roster.build.CardStock;
 import io.github.digitalsmile.gwent.roster.character.CharacterProfile;
 import io.github.digitalsmile.gwent.tournament.bracket.Bracket;
 import io.github.digitalsmile.gwent.tournament.cup.Entrant;
+import io.github.digitalsmile.gwent.tournament.stake.Transfer;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.TreeMap;
 import java.util.function.Function;
 
 /// The world a Modern Run holds (game-flow delta 4: "every Character's Collection, deck and Provision allowance
-/// change during play"; ADR 0183): the allowance numbers, and what each entrant met so far holds, by its id.
-/// A Character joins when it first enters a Cup of the Run, with its Collection and its Tier's allowance.
+/// change during play"; ADR 0183): the allowance numbers, what each entrant met so far holds, by its id, and
+/// every card that moved between them (ADR 0185). A Character joins when it first enters a Cup of the Run,
+/// with its Collection and its Tier's allowance.
 ///
-/// Within a Cup the Holdings stand as they were at its start, so the Characters' Lineups for it are fixed by
-/// them; the allowance each entrant gained in the Cup joins at its end ([#afterCup]).
+/// Each Series won adds to its winner's allowance when it ends ([#afterSeries]), and a Cup won when the Cup is
+/// over ([#afterCup]). Stakes and the Pot move Unbound cards ([#move]).
 ///
 /// @param rules    the allowance numbers
 /// @param entrants what each entrant holds, the player first
-public record Holdings(AllowanceRules rules, Map<String, Holding> entrants) {
+/// @param ledger   every card moved, the first first
+public record Holdings(AllowanceRules rules, Map<String, Holding> entrants, List<Transfer> ledger) {
 
     public Holdings {
         Objects.requireNonNull(rules, "rules");
         entrants = Collections.unmodifiableMap(new LinkedHashMap<>(entrants));
+        ledger = List.copyOf(ledger);
         if (!entrants.containsKey(Entrant.PLAYER.id())) {
             throw new IllegalArgumentException("the player holds nothing");
         }
+    }
+
+    /// Holdings before any card moved.
+    public Holdings(AllowanceRules rules, Map<String, Holding> entrants) {
+        this(rules, entrants, List.of());
     }
 
     /// A Run's start: the player with `collection` at a person's starting allowance.
@@ -44,9 +56,16 @@ public record Holdings(AllowanceRules rules, Map<String, Holding> entrants) {
     ///
     /// @throws IllegalArgumentException when it has entered no Cup of the Run
     public Holding of(Entrant entrant) {
-        var found = entrants.get(entrant.id());
+        return of(entrant.id());
+    }
+
+    /// What the entrant `id` holds.
+    ///
+    /// @throws IllegalArgumentException when it has entered no Cup of the Run
+    public Holding of(String id) {
+        var found = entrants.get(id);
         if (found == null) {
-            throw new IllegalArgumentException(entrant.id() + " holds nothing in this Run");
+            throw new IllegalArgumentException(id + " holds nothing in this Run");
         }
         return found;
     }
@@ -59,36 +78,88 @@ public record Holdings(AllowanceRules rules, Map<String, Holding> entrants) {
             next.computeIfAbsent(character.id(), _ -> new Holding(collections.apply(character),
                     rules.start(character.tier(), player().allowance())));
         }
-        return new Holdings(rules, next);
+        return new Holdings(rules, next, ledger);
     }
 
-    /// `entrant`'s allowance with what it has gained in `bracket` so far.
-    public int allowance(Entrant entrant, Bracket bracket) {
-        return rules.grown(of(entrant).allowance(), won(entrant, bracket), cupWon(entrant, bracket));
+    /// The Holdings with `entrant` holding `collection` instead: Conscripts taken (ADR 0185).
+    public Holdings with(Entrant entrant, CardCollection collection) {
+        var next = new LinkedHashMap<>(entrants);
+        next.put(entrant.id(), new Holding(collection, of(entrant).allowance()));
+        return new Holdings(rules, next, ledger);
     }
 
-    /// The Holdings once the Cup of `bracket` is over: each of its entrants' allowance grown by its Series won,
-    /// and the winner's by the Cup.
+    /// The Holdings with `transfers` made: each card leaves its giver's Unbound cards and joins its taker's,
+    /// the Pot holding none of them here.
+    ///
+    /// @throws IllegalArgumentException when a giver lacks an Unbound copy
+    public Holdings move(List<Transfer> transfers) {
+        var next = new LinkedHashMap<>(entrants);
+        for (var transfer : transfers) {
+            if (!transfer.from().equals(Transfer.POT)) {
+                var giver = holding(next, transfer.from());
+                var unbound = giver.collection().unbound();
+                if (unbound.of(transfer.card()) == 0) {
+                    throw new IllegalArgumentException(transfer.from() + " holds no Unbound " + transfer.card());
+                }
+                var copies = new TreeMap<>(unbound.copies());
+                copies.merge(transfer.card(), -1, Integer::sum);
+                copies.values().removeIf(count -> count == 0);
+                next.put(transfer.from(), new Holding(new CardCollection(giver.collection().bound(),
+                        new CardStock(copies)), giver.allowance()));
+            }
+            if (!transfer.to().equals(Transfer.POT)) {
+                var taker = holding(next, transfer.to());
+                next.put(transfer.to(), new Holding(new CardCollection(taker.collection().bound(),
+                        taker.collection().unbound().plus(List.of(transfer.card()))), taker.allowance()));
+            }
+        }
+        var moved = new ArrayList<>(ledger);
+        moved.addAll(transfers);
+        return new Holdings(rules, next, moved);
+    }
+
+    /// The Unbound cards `taker` holds that it won from `giver` (game-flow 4.3: a Character stakes "a card it
+    /// earlier won from this opponent" first), by card id: as many copies as it took and still holds.
+    public Map<Integer, Integer> wonFrom(String taker, String giver) {
+        var won = new TreeMap<Integer, Integer>();
+        for (var transfer : ledger) {
+            if (transfer.from().equals(giver) && transfer.to().equals(taker)) {
+                won.merge(transfer.card(), 1, Integer::sum);
+            }
+        }
+        var unbound = of(taker).collection().unbound();
+        won.replaceAll((card, count) -> Math.min(count, unbound.of(card)));
+        won.values().removeIf(count -> count == 0);
+        return won;
+    }
+
+    /// The Holdings once `winner` has won a Series: its allowance grows by a Series.
+    public Holdings afterSeries(Entrant winner) {
+        return grown(winner, 1, false);
+    }
+
+    /// The Holdings once the Cup of `bracket` is over: its winner's allowance grows by the Cup.
     ///
     /// @throws IllegalStateException when the Cup is not over
     public Holdings afterCup(Bracket bracket) {
         if (!bracket.over()) {
             throw new IllegalStateException("the Cup is not over");
         }
+        return grown(bracket.standings().getFirst(), 0, true);
+    }
+
+    private Holdings grown(Entrant entrant, int series, boolean cup) {
+        var holding = of(entrant);
         var next = new LinkedHashMap<>(entrants);
-        for (var entrant : bracket.seeded()) {
-            var holding = of(entrant);
-            next.put(entrant.id(), new Holding(holding.collection(), allowance(entrant, bracket)));
+        next.put(entrant.id(), new Holding(holding.collection(), rules.grown(holding.allowance(), series, cup)));
+        return new Holdings(rules, next, ledger);
+    }
+
+    private static Holding holding(Map<String, Holding> entrants, String id) {
+        var found = entrants.get(id);
+        if (found == null) {
+            throw new IllegalArgumentException(id + " holds nothing in this Run");
         }
-        return new Holdings(rules, next);
-    }
-
-    private static int won(Entrant entrant, Bracket bracket) {
-        return (int) bracket.played().stream()
-                .filter(done -> done.fixture().entrant(done.outcome().winner()).equals(entrant)).count();
-    }
-
-    private static boolean cupWon(Entrant entrant, Bracket bracket) {
-        return bracket.over() && bracket.standings().getFirst().equals(entrant);
+        return found;
     }
 }

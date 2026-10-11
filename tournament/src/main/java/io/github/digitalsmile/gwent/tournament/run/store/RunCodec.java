@@ -2,6 +2,7 @@ package io.github.digitalsmile.gwent.tournament.run.store;
 
 import io.github.digitalsmile.gwent.json.JsonArray;
 import io.github.digitalsmile.gwent.json.JsonException;
+import io.github.digitalsmile.gwent.json.JsonNumber;
 import io.github.digitalsmile.gwent.json.JsonObject;
 import io.github.digitalsmile.gwent.json.JsonString;
 import io.github.digitalsmile.gwent.json.JsonValue;
@@ -39,6 +40,14 @@ import io.github.digitalsmile.gwent.tournament.series.Series;
 import io.github.digitalsmile.gwent.tournament.series.SeriesFormat;
 import io.github.digitalsmile.gwent.tournament.series.SeriesMatch;
 import io.github.digitalsmile.gwent.tournament.series.Side;
+import io.github.digitalsmile.gwent.tournament.stake.Band;
+import io.github.digitalsmile.gwent.tournament.stake.CupStakes;
+import io.github.digitalsmile.gwent.tournament.stake.Escrow;
+import io.github.digitalsmile.gwent.tournament.stake.Payout;
+import io.github.digitalsmile.gwent.tournament.stake.Pot;
+import io.github.digitalsmile.gwent.tournament.stake.Stake;
+import io.github.digitalsmile.gwent.tournament.stake.StakeRules;
+import io.github.digitalsmile.gwent.tournament.stake.Transfer;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -73,10 +82,16 @@ import java.util.TreeMap;
 /// when it is not `none`; and a deck built around a Predefined deck, written as `{"deck": "nr-siege", "leader":
 /// 202148, "stratagem": 202140, "cards": [122301, …]}` in a Lineup where the pool's deck is written as its id.
 /// Schema 1 files read as before.
+///
+/// Schema 3 adds Stakes and the Pot (ADR 0185): a Modern Cup's `"stakes": {"on": true, "pot": "I", "payout":
+/// "split", "paid": [{"entrant": "zyvik", "cards": [122310]}], "escrow": {"kind": "held", "band": "II", "a":
+/// [132104], "b": [201604, 201604]}}` (the escrow's kind also `unstaked` with `why`: `stakes-off`,
+/// `no-shared-band`, `declined`); the world's `"ledger": [[122310, "zyvik", "pot"]]`, every card moved; and a
+/// finished Cup's `"pot": [[122310, "pot", "player"]]`, its payout. Older files read as before.
 public final class RunCodec {
 
     /// The schema this game writes, and the newest it reads.
-    public static final int SCHEMA = 2;
+    public static final int SCHEMA = 3;
 
     private final Roster roster;
     private final DeckPool decks;
@@ -99,9 +114,13 @@ public final class RunCodec {
         root.put("matches", new JsonArray(matches));
         var finished = new ArrayList<JsonValue>();
         for (var cup : run.finished()) {
-            finished.add(JsonObject.builder().put("rules", rules(cup.rules())).put("seed", cup.seed())
+            var object = JsonObject.builder().put("rules", rules(cup.rules())).put("seed", cup.seed())
                     .put("standings", JsonArray.ofStrings(cup.standings()))
-                    .put("placing", cup.placing().name().toLowerCase(Locale.ROOT)).put("bonus", cup.bonus()).build());
+                    .put("placing", cup.placing().name().toLowerCase(Locale.ROOT)).put("bonus", cup.bonus());
+            if (!cup.pot().isEmpty()) {
+                object.put("pot", transfers(cup.pot()));
+            }
+            finished.add(object.build());
         }
         root.put("finished", new JsonArray(finished));
         run.current().ifPresent(current -> root.put("current", current(current)));
@@ -128,7 +147,8 @@ public final class RunCodec {
                 var cup = value.asObject();
                 return new FinishedCup(rules(cup.object("rules")), cup.longInteger("seed"),
                         cup.array("standings").map(JsonValue::asText),
-                        Placing.valueOf(cup.string("placing").toUpperCase(Locale.ROOT)), cup.integer("bonus"));
+                        Placing.valueOf(cup.string("placing").toUpperCase(Locale.ROOT)), cup.integer("bonus"),
+                        cup.find("pot").map(pot -> transfers(pot.asArray())).orElse(List.of()));
             });
             var current = root.find("current").map(value -> current(value.asObject()));
             var holdings = root.find("modern").map(value -> holdings(value.asObject()));
@@ -156,6 +176,7 @@ public final class RunCodec {
         if (current.offFaction() != OffFaction.NONE) {
             root.put("offFaction", current.offFaction().word());
         }
+        current.stakes().ifPresent(stakes -> root.put("stakes", stakes(stakes)));
         current.series().ifPresent(series -> root.put("series", series(series)));
         current.match().ifPresent(match -> root.put("match", JsonObject.builder().put("player", match.playerDeck())
                 .put("opponent", match.opponentDeck()).put("replay", ReplayFormat.write(match.replay())).build()));
@@ -185,8 +206,9 @@ public final class RunCodec {
         var match = root.find("match").map(JsonValue::asObject).map(object -> new MatchInProgress(
                 object.string("player"), object.string("opponent"), ReplayFormat.parse(object.string("replay"))));
         var offFaction = root.find("offFaction").map(value -> OffFaction.parse(value.asText())).orElse(OffFaction.NONE);
+        var stakes = root.find("stakes").map(value -> stakes(value.asObject()));
         return new CurrentCup(cup, lineup(root.array("lineup")), series, points.get(0).asInt(), points.get(1).asInt(),
-                match, offFaction);
+                match, offFaction, stakes);
     }
 
     private JsonValue series(Series series) {
@@ -288,7 +310,8 @@ public final class RunCodec {
         holdings.entrants().forEach((id, holding) -> entrants.add(JsonObject.builder().put("id", id)
                 .put("allowance", holding.allowance()).put("bound", stock(holding.collection().bound()))
                 .put("unbound", stock(holding.collection().unbound())).build()));
-        return JsonObject.builder().put("allowance", allowance.build()).put("entrants", new JsonArray(entrants)).build();
+        return JsonObject.builder().put("allowance", allowance.build()).put("entrants", new JsonArray(entrants))
+                .put("ledger", transfers(holdings.ledger())).build();
     }
 
     private static Holdings holdings(JsonObject root) {
@@ -305,7 +328,54 @@ public final class RunCodec {
             entrants.put(entrant.string("id"), new Holding(new CardCollection(stock(entrant.array("bound")),
                     stock(entrant.array("unbound"))), entrant.integer("allowance")));
         }
-        return new Holdings(rules, entrants);
+        return new Holdings(rules, entrants, root.find("ledger").map(value -> transfers(value.asArray())).orElse(List.of()));
+    }
+
+    private static JsonValue stakes(CupStakes stakes) {
+        var rules = stakes.rules();
+        var paid = new ArrayList<JsonValue>();
+        stakes.pot().paid().forEach((entrant, stake) -> paid.add(JsonObject.builder().put("entrant", entrant)
+                .put("cards", JsonArray.ofLongs(stake.cards())).build()));
+        var root = JsonObject.builder().put("on", rules.on()).put("pot", rules.pot().name())
+                .put("payout", rules.payout().word()).put("paid", new JsonArray(paid));
+        stakes.escrow().ifPresent(escrow -> root.put("escrow", switch (escrow) {
+            case Escrow.Held(var band, var a, var b) -> JsonObject.builder().put("kind", "held").put("band", band.name())
+                    .put("a", JsonArray.ofLongs(a.cards())).put("b", JsonArray.ofLongs(b.cards())).build();
+            case Escrow.Unstaked(var why) -> JsonObject.builder().put("kind", "unstaked")
+                    .put("why", why.name().toLowerCase(Locale.ROOT).replace('_', '-')).build();
+        }));
+        return root.build();
+    }
+
+    private static CupStakes stakes(JsonObject root) {
+        var rules = new StakeRules(root.bool("on", false), Band.parse(root.string("pot")),
+                Payout.parse(root.string("payout")));
+        var pot = Pot.EMPTY;
+        for (var value : root.array("paid").values()) {
+            var paid = value.asObject();
+            pot = pot.with(paid.string("entrant"), new Stake(paid.array("cards").map(JsonValue::asInt)));
+        }
+        var escrow = root.find("escrow").map(JsonValue::asObject).map(object -> switch (object.string("kind")) {
+            case "held" -> (Escrow) new Escrow.Held(Band.parse(object.string("band")),
+                    new Stake(object.array("a").map(JsonValue::asInt)), new Stake(object.array("b").map(JsonValue::asInt)));
+            case "unstaked" -> new Escrow.Unstaked(Escrow.Why.valueOf(object.string("why").toUpperCase(Locale.ROOT)
+                    .replace('-', '_')));
+            default -> throw new JsonException("unknown escrow '" + object.string("kind") + "'");
+        });
+        return new CupStakes(rules, pot, escrow);
+    }
+
+    private static JsonArray transfers(List<Transfer> transfers) {
+        return new JsonArray(transfers.stream().<JsonValue>map(transfer -> new JsonArray(List.of(
+                new JsonNumber(Integer.toString(transfer.card())), new JsonString(transfer.from()),
+                new JsonString(transfer.to())))).toList());
+    }
+
+    private static List<Transfer> transfers(JsonArray values) {
+        return values.map(value -> {
+            var triple = value.asArray();
+            return new Transfer(triple.get(0).asInt(), triple.get(1).asText(), triple.get(2).asText());
+        });
     }
 
     private static JsonArray stock(CardStock stock) {

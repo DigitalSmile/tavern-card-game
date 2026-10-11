@@ -12,6 +12,7 @@ import io.github.digitalsmile.gwent.tournament.cup.Entrant;
 import io.github.digitalsmile.gwent.tournament.cup.FieldRule;
 import io.github.digitalsmile.gwent.tournament.series.SeriesFormat;
 import io.github.digitalsmile.gwent.tournament.series.Side;
+import io.github.digitalsmile.gwent.tournament.stake.Transfer;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -60,26 +61,48 @@ class HoldingsTest {
     }
 
     @Test
-    void aCupsSeriesAndItsWinAddToTheAllowancesAtItsEnd() {
+    void aSeriesWonAddsToTheAllowanceAsItEndsAndTheCupAtItsEnd() {
         var cup = cup();
         var holdings = ModernFixtures.start(ModernFixtures.starting("nr-siege", OffFaction.FREE))
                 .entered(cup.characters(), HoldingsTest::collection);
         var before = cup.bracket().seeded().stream().map(entrant -> holdings.of(entrant).allowance()).toList();
-        var first = cup.bracket().pending().getFirst();
-        cup = cup.record(first, new SeriesOutcome(Side.A, 1, 0, 100, 0));
-        assertEquals(before.getFirst() + 2, holdings.allowance(first.a(), cup.bracket()), "a Series won counts at once");
+        var after = holdings;
         assertThrows(IllegalStateException.class, () -> holdings.afterCup(cup().bracket()));
         while (!cup.over()) {
             for (var fixture : cup.bracket().pending()) {
                 cup = cup.record(fixture, new SeriesOutcome(Side.A, 1, 0, 100, 0));
+                after = after.afterSeries(fixture.a());
             }
         }
-        var after = holdings.afterCup(cup.bracket());
         var seeded = cup.bracket().seeded();
-        assertEquals(before.get(0) + 2 + 2 + 4, after.of(seeded.get(0)).allowance(), "two Series and the Cup");
+        assertEquals(before.get(0) + 2 + 2, after.of(seeded.get(0)).allowance(), "two Series");
+        after = after.afterCup(cup.bracket());
+        assertEquals(before.get(0) + 2 + 2 + 4, after.of(seeded.get(0)).allowance(), "and the Cup");
         assertEquals(before.get(1) + 2, after.of(seeded.get(1)).allowance(), "the other semi-final");
         assertEquals(before.get(2), after.of(seeded.get(2)).allowance());
         assertEquals(before.get(3), after.of(seeded.get(3)).allowance());
         assertEquals(holdings.of(seeded.get(0)).collection(), after.of(seeded.get(0)).collection());
+    }
+
+    @Test
+    void cardsMoveBetweenUnboundCardsAndTheLedgerRemembersWhoWonWhatFromWhom() {
+        var cup = cup();
+        var holdings = ModernFixtures.start(ModernFixtures.starting("nr-siege", OffFaction.FREE))
+                .entered(cup.characters(), HoldingsTest::collection);
+        var zyvik = character("zyvik");
+        int card = holdings.of(zyvik.id()).collection().unbound().copies().keySet().iterator().next();
+        var moved = holdings.move(List.of(new Transfer(card, zyvik.id(), Entrant.PLAYER.id())));
+        assertEquals(holdings.of(zyvik.id()).collection().unbound().of(card) - 1,
+                moved.of(zyvik.id()).collection().unbound().of(card));
+        assertEquals(holdings.player().collection().unbound().of(card) + 1, moved.player().collection().unbound().of(card));
+        assertEquals(Map.of(card, 1), moved.wonFrom(Entrant.PLAYER.id(), zyvik.id()));
+        assertEquals(Map.of(), moved.wonFrom(zyvik.id(), Entrant.PLAYER.id()));
+        var potted = moved.move(List.of(new Transfer(card, Entrant.PLAYER.id(), Transfer.POT)));
+        assertEquals(holdings.player().collection(), potted.player().collection(), "into the Pot");
+        assertEquals(Map.of(), potted.wonFrom(Entrant.PLAYER.id(), zyvik.id()), "won, but no longer held");
+        assertEquals(2, potted.ledger().size());
+        var bound = holdings.player().collection().bound().copies().keySet().iterator().next();
+        assertThrows(IllegalArgumentException.class, () -> holdings.move(List.of(new Transfer(bound,
+                Entrant.PLAYER.id(), zyvik.id()))), "a Bound card cannot move");
     }
 }

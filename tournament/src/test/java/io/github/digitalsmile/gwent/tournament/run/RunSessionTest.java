@@ -18,6 +18,13 @@ import io.github.digitalsmile.gwent.tournament.run.store.RunCodec;
 import io.github.digitalsmile.gwent.tournament.series.Lineup;
 import io.github.digitalsmile.gwent.tournament.series.SeriesFormat;
 import io.github.digitalsmile.gwent.tournament.series.Side;
+import io.github.digitalsmile.gwent.tournament.stake.Band;
+import io.github.digitalsmile.gwent.tournament.stake.Escrow;
+import io.github.digitalsmile.gwent.tournament.stake.Payout;
+import io.github.digitalsmile.gwent.tournament.stake.Stake;
+import io.github.digitalsmile.gwent.tournament.stake.StakeChoices;
+import io.github.digitalsmile.gwent.tournament.stake.StakeRules;
+import io.github.digitalsmile.gwent.tournament.stake.Transfer;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -25,6 +32,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -179,13 +187,127 @@ class RunSessionTest {
             session.finishCup();
             // then: every entrant keeps the allowance it gained, and the Run reads back as it is
             var after = session.run().holdings().orElseThrow();
-            assertEquals(live, after.player().allowance());
             var winner = bracket.standings().getFirst();
+            assertEquals(live + (winner.equals(Entrant.PLAYER) ? 4 : 0), after.player().allowance());
             assertEquals(holdings.of(winner).allowance() + 2 + 2 + 4, after.of(winner).allowance(), winner.id());
             assertEquals(session.run(), store().load().orElseThrow());
             for (var played : session.watched().values()) {
                 assertTrue(played.replays().stream().allMatch(replay -> replay.setup(RunFixtures.ENGINE.catalog())
                         != null), "the Characters' Series replay");
+            }
+            session.stop();
+        }
+    }
+
+    /// The Unbound cards everyone holds, and the Pot's while it is not paid out: Stakes and the Pot only move them.
+    private static int unboundAndPot(Run run) {
+        int unbound = run.holdings().orElseThrow().entrants().values().stream()
+                .mapToInt(holding -> holding.collection().unbound().size()).sum();
+        int pot = run.current().flatMap(CurrentCup::stakes).map(stakes -> stakes.pot().cards().size()).orElse(0);
+        return unbound + pot;
+    }
+
+    @Test
+    void aModernCupWithStakesPaysThePotMovesStakesAndPaysThePotOut() throws Exception {
+        profiles.save(Profile.empty());
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            var deck = ModernFixtures.starting("nr-siege", OffFaction.FREE);
+            var start = ModernFixtures.start(deck);
+            var session = session(Run.modern(8, start), executor);
+            var choices = new StakeChoices(ModernFixtures.DECKS);
+            var stakes = new StakeRules(true, Band.I, Payout.SPLIT);
+            var pot = choices.cheapest(Band.I, start.player().collection().unbound()).orElseThrow();
+            assertThrows(IllegalArgumentException.class, () -> session.enter(MODERN, OffFaction.FREE, stakes,
+                    Lineup.of(deck), Optional.of(Stake.of(deck.list().leaderId()))), "no card of band I");
+            // when: the player enters, paying the Pot
+            session.enter(MODERN, OffFaction.FREE, stakes, Lineup.of(deck), Optional.of(pot));
+            var entered = session.run();
+            var paid = entered.current().orElseThrow().stakes().orElseThrow().pot();
+            assertEquals(pot, paid.paid().get(Entrant.PLAYER.id()));
+            assertTrue(paid.paid().size() > 1, "the Characters pay in too");
+            int cards = unboundAndPot(entered);
+            assertEquals(List.of(), session.flagged(), "the deck that paid in is repaired");
+            assertEquals(deck.list().cardIds().size(), entered.current().orElseThrow().lineup().decks().getFirst().list()
+                    .cardIds().size());
+            // and the player's Series are played, each staked at the highest band
+            var standIn = RunFixtures.character("aldert-geert");
+            int series = 0;
+            int staked = 0;
+            while (true) {
+                session.awaitOthers();
+                if (session.playerFixture().isEmpty()) {
+                    break;
+                }
+                var begun = session.series();
+                if (session.escrow().isEmpty()) {
+                    var offer = session.stakeOffer().orElseThrow();
+                    var mine = begun.remaining(PlayerSeries.side(session.playerFixture().get())).decks().getFirst();
+                    assertThrows(IllegalStateException.class, () -> session.nextMatch(mine), "stake first");
+                    var band = offer.bands().getFirst();
+                    assertThrows(IllegalArgumentException.class, () -> session.stake(band,
+                            Stake.of(deck.list().leaderId())));
+                    session.stake(band, choices.cheapest(band, offer.offered()).orElseThrow());
+                    assertTrue(session.escrow().orElseThrow() instanceof Escrow.Held, "both Stakes held");
+                    staked++;
+                }
+                var escrow = session.escrow().orElseThrow();
+                var side = PlayerSeries.side(session.playerFixture().get());
+                boolean over = false;
+                while (!over) {
+                    var plan = session.nextMatch(session.series().remaining(side).decks().getFirst());
+                    var host = RunFixtures.host(plan, standIn);
+                    host.run(5_000);
+                    var booked = session.played(plan, host.replay(), Difficulty.NORMAL);
+                    assertEquals(escrow.declined(), booked.score().declinedStake());
+                    over = session.lastSeries().isPresent() && session.escrow().isEmpty()
+                            && !session.run().current().orElseThrow().series().isPresent();
+                }
+                assertEquals(cards, unboundAndPot(session.run()), "Stakes only move cards");
+                series++;
+            }
+            assertTrue(staked >= 1, "the player staked on a Series");
+            session.awaitOthers();
+            assertTrue(session.cupOver());
+            assertEquals(cards, unboundAndPot(session.run()), "the Characters' Stakes only move cards");
+            assertTrue(session.run().holdings().orElseThrow().ledger().stream()
+                    .anyMatch(transfer -> !transfer.from().equals(Transfer.POT) && !transfer.to().equals(Transfer.POT)),
+                    "a Stake changed hands");
+            // then: the Pot is paid out to the first three that paid in
+            var finished = session.finishCup();
+            assertEquals(paid.cards().size(), finished.pot().size());
+            var ended = session.run();
+            assertEquals(cards, unboundAndPot(ended), "the Pot is all paid out");
+            assertTrue(ended.holdings().orElseThrow().ledger().containsAll(finished.pot()));
+            assertEquals(ended, store().load().orElseThrow());
+            session.stop();
+        }
+    }
+
+    @Test
+    void aDeclinedStakeHalvesTheScoreAndMovesNoCard() throws Exception {
+        profiles.save(Profile.empty());
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            var deck = ModernFixtures.starting("nr-siege", OffFaction.FREE);
+            var session = session(Run.modern(8, ModernFixtures.start(deck)), executor);
+            session.enter(MODERN, OffFaction.FREE, new StakeRules(true, Band.I, Payout.SPLIT), Lineup.of(deck),
+                    Optional.empty());
+            assertFalse(session.run().current().orElseThrow().stakes().orElseThrow().pot().eligible(Entrant.PLAYER.id()),
+                    "paid nothing: cannot win the Pot");
+            session.awaitOthers();
+            session.series();
+            assertTrue(session.escrow().isEmpty(), "a band is shared: the Stake is the player's to set");
+            session.declineStake();
+            assertEquals(new Escrow.Unstaked(Escrow.Why.DECLINED), session.escrow().orElseThrow());
+            assertThrows(IllegalStateException.class, session::declineStake, "settled already");
+            var before = session.run().holdings().orElseThrow().player().collection();
+            var side = PlayerSeries.side(session.playerFixture().orElseThrow());
+            var plan = session.nextMatch(session.series().remaining(side).decks().getFirst());
+            var host = RunFixtures.host(plan, RunFixtures.character("aldert-geert"));
+            host.run(5_000);
+            var booked = session.played(plan, host.replay(), Difficulty.NORMAL);
+            assertTrue(booked.score().declinedStake(), "half Score");
+            if (session.escrow().isEmpty()) {
+                assertEquals(before, session.run().holdings().orElseThrow().player().collection(), "no card moved");
             }
             session.stop();
         }

@@ -1,0 +1,131 @@
+package io.github.digitalsmile.gwent.tournament.stake;
+
+import io.github.digitalsmile.gwent.roster.build.CardStock;
+import io.github.digitalsmile.gwent.roster.build.CharacterDecks;
+import io.github.digitalsmile.gwent.roster.character.CharacterProfile;
+import io.github.digitalsmile.gwent.rules.deck.OffFaction;
+import io.github.digitalsmile.gwent.tournament.bracket.Fixture;
+import io.github.digitalsmile.gwent.tournament.bracket.SeriesOutcome;
+import io.github.digitalsmile.gwent.tournament.collection.Holdings;
+import io.github.digitalsmile.gwent.tournament.cup.Entrant;
+import io.github.digitalsmile.gwent.tournament.lineup.CharacterLineups;
+import io.github.digitalsmile.gwent.tournament.lineup.LineupSource;
+import io.github.digitalsmile.gwent.tournament.lineup.ModernLineups;
+import io.github.digitalsmile.gwent.tournament.series.Lineup;
+import io.github.digitalsmile.gwent.tournament.series.Side;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+
+/// A Series of a Modern Cup (game-flow 4.3 and 7.3, ADR 0185): the Lineups the Characters rebuild from what they
+/// hold when it begins ("a new deck takes effect only between Series"), its Stakes, and what its end moves.
+///
+/// Characters never decline a Stake. A Series between two Characters is staked at the highest band both cover,
+/// each Character choosing by its staking order ([StakeChoices#character]). Its winner keeps its own Stake,
+/// takes the other and gains a Series of allowance. Series end with a winner (a drawn Match is played again),
+/// so no Stake is ever returned.
+///
+/// @param classic    the Characters' Classic Lineups, whose decks are rebuilt
+/// @param decks      how Characters build and value cards
+/// @param offFaction the Cup's `off-faction` value
+/// @param stakes     the Cup's Stakes
+public record ModernSeries(CharacterLineups classic, CharacterDecks decks, OffFaction offFaction, StakeRules stakes) {
+
+    public ModernSeries {
+        Objects.requireNonNull(classic, "classic");
+        Objects.requireNonNull(decks, "decks");
+        Objects.requireNonNull(offFaction, "offFaction");
+        Objects.requireNonNull(stakes, "stakes");
+    }
+
+    /// A Series between two Characters, ready to play: both Lineups and what it is played for.
+    public record Prepared(Lineup a, Lineup b, Escrow escrow) {
+
+        public Prepared {
+            Objects.requireNonNull(a, "a");
+            Objects.requireNonNull(b, "b");
+            Objects.requireNonNull(escrow, "escrow");
+        }
+    }
+
+    /// What the player may stake against a Character: the bands both cover, the highest first, and the cards
+    /// the player may stake.
+    public record Offer(List<Band> bands, CardStock offered) {
+
+        public Offer {
+            bands = List.copyOf(bands);
+            Objects.requireNonNull(offered, "offered");
+            if (bands.isEmpty()) {
+                throw new IllegalArgumentException("an Offer has a band");
+            }
+        }
+    }
+
+    /// The choices of Stakes.
+    public StakeChoices choices() {
+        return new StakeChoices(decks);
+    }
+
+    /// The Characters' Lineups out of `holdings`.
+    public LineupSource lineups(Holdings holdings) {
+        return new ModernLineups(classic, decks, holdings, offFaction);
+    }
+
+    /// The Series between `a` and `b`, Lineups of `size`, as `holdings` stand.
+    public Prepared prepare(Holdings holdings, CharacterProfile a, CharacterProfile b, int size) {
+        var lineups = lineups(holdings);
+        var lineupA = lineups.of(a, size);
+        var lineupB = lineups.of(b, size);
+        if (!stakes.on()) {
+            return new Prepared(lineupA, lineupB, new Escrow.Unstaked(Escrow.Why.STAKES_OFF));
+        }
+        var choices = choices();
+        var offeredA = choices.offered(holdings.of(a.id()).collection(), lineupA);
+        var offeredB = choices.offered(holdings.of(b.id()).collection(), lineupB);
+        var bands = choices.bands(offeredA, offeredB);
+        if (bands.isEmpty()) {
+            return new Prepared(lineupA, lineupB, new Escrow.Unstaked(Escrow.Why.NO_SHARED_BAND));
+        }
+        var band = bands.getFirst();
+        var stakeA = choices.character(a, band, offeredA, holdings.wonFrom(a.id(), b.id())).orElseThrow();
+        var stakeB = choices.character(b, band, offeredB, holdings.wonFrom(b.id(), a.id())).orElseThrow();
+        return new Prepared(lineupA, lineupB, new Escrow.Held(band, stakeA, stakeB));
+    }
+
+    /// What the player with `lineup` may stake against `opponent` with `theirs`, as `holdings` stand; empty when
+    /// the Stakes are off or the two share no band.
+    public Optional<Offer> offer(Holdings holdings, Lineup lineup, CharacterProfile opponent, Lineup theirs) {
+        if (!stakes.on()) {
+            return Optional.empty();
+        }
+        var choices = choices();
+        var mine = choices.offered(holdings.player().collection(), lineup);
+        var bands = choices.bands(mine, choices.offered(holdings.of(opponent.id()).collection(), theirs));
+        return bands.isEmpty() ? Optional.empty() : Optional.of(new Offer(bands, mine));
+    }
+
+    /// The Stake `opponent` puts against the player on a Series of `band`, with `theirs`.
+    ///
+    /// @throws IllegalStateException when it covers no Stake of the band
+    public Stake opponentStake(Holdings holdings, CharacterProfile opponent, Lineup theirs, Band band) {
+        var choices = choices();
+        var offered = choices.offered(holdings.of(opponent.id()).collection(), theirs);
+        return choices.character(opponent, band, offered, holdings.wonFrom(opponent.id(), Entrant.PLAYER.id()))
+                .orElseThrow(() -> new IllegalStateException(opponent.id() + " covers no Stake of band " + band));
+    }
+
+    /// `holdings` once `fixture` ended as `outcome`, played for `escrow`: the loser's Stake to the winner, and
+    /// the winner's allowance grown by a Series.
+    public Holdings settle(Holdings holdings, Fixture fixture, Escrow escrow, SeriesOutcome outcome) {
+        var winner = fixture.entrant(outcome.winner());
+        var loser = fixture.entrant(outcome.winner().other());
+        var transfers = new ArrayList<Transfer>();
+        if (escrow instanceof Escrow.Held held) {
+            var lost = outcome.winner() == Side.A ? held.b() : held.a();
+            lost.cards().forEach(card -> transfers.add(new Transfer(card, loser.id(), winner.id())));
+        }
+        return holdings.move(transfers).afterSeries(winner);
+    }
+}

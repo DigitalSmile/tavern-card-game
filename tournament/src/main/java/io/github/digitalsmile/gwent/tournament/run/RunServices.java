@@ -12,12 +12,14 @@ import io.github.digitalsmile.gwent.roster.deck.DeckPool;
 import io.github.digitalsmile.gwent.roster.deck.PredefinedDeck;
 import io.github.digitalsmile.gwent.roster.dossier.MatchReader;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
+import io.github.digitalsmile.gwent.rules.deck.OffFaction;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
 import io.github.digitalsmile.gwent.tournament.collection.AllowanceRules;
 import io.github.digitalsmile.gwent.tournament.collection.CardCollection;
-import io.github.digitalsmile.gwent.tournament.collection.Holdings;
 import io.github.digitalsmile.gwent.tournament.collection.DeckCheck;
+import io.github.digitalsmile.gwent.tournament.collection.Holdings;
+import io.github.digitalsmile.gwent.tournament.collection.Repair;
 import io.github.digitalsmile.gwent.tournament.lineup.CharacterChoices;
 import io.github.digitalsmile.gwent.tournament.lineup.CharacterLineups;
 import io.github.digitalsmile.gwent.tournament.lineup.DeckStrengths;
@@ -25,6 +27,9 @@ import io.github.digitalsmile.gwent.tournament.lineup.DossierDecks;
 import io.github.digitalsmile.gwent.tournament.play.SeriesPlayer;
 import io.github.digitalsmile.gwent.tournament.run.store.RunStore;
 import io.github.digitalsmile.gwent.tournament.score.SeriesPoints;
+import io.github.digitalsmile.gwent.tournament.stake.ModernSeries;
+import io.github.digitalsmile.gwent.tournament.stake.StakeChoices;
+import io.github.digitalsmile.gwent.tournament.stake.StakeRules;
 
 import java.util.List;
 import java.util.Objects;
@@ -70,6 +75,21 @@ public record RunServices(Engine engine, Roster roster, DeckPool decks, Calibrat
     /// Checks the player's decks against their Collection and the Cup's rules (ADR 0183).
     public DeckCheck deckCheck() {
         return new DeckCheck(RuleSet.STANDARD);
+    }
+
+    /// How Characters stake and pay into a Pot (ADR 0185).
+    public StakeChoices stakeChoices() {
+        return new StakeChoices(characterDecks());
+    }
+
+    /// The Series of a Modern Cup under `offFaction` with `stakes` (ADR 0185).
+    public ModernSeries modernSeries(OffFaction offFaction, StakeRules stakes) {
+        return new ModernSeries(lineups(), characterDecks(), offFaction, stakes);
+    }
+
+    /// The repair of the player's decks that lost cards (ADR 0185).
+    public Repair repair() {
+        return new Repair(engine.catalog(), RuleSet.STANDARD, starterPool());
     }
 
     /// The allowance numbers of a new Modern Run: game-flow 4.4's (ADR 0183).

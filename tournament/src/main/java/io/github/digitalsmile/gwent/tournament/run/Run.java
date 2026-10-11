@@ -8,6 +8,7 @@ import io.github.digitalsmile.gwent.tournament.collection.Holdings;
 import io.github.digitalsmile.gwent.tournament.cup.CupPreset;
 import io.github.digitalsmile.gwent.tournament.cup.Entrant;
 import io.github.digitalsmile.gwent.tournament.play.MatchSeeds;
+import io.github.digitalsmile.gwent.tournament.stake.Transfer;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -63,11 +64,10 @@ public record Run(long seed, Mode mode, List<FinishedCup> finished, Optional<Cur
         return new Run(seed, mode, finished, current, matches, Optional.of(value));
     }
 
-    /// `entrant`'s Provision allowance now, with what it has gained in the current Cup (game-flow 4.4); empty in
-    /// a Classic Run.
+    /// `entrant`'s Provision allowance now (game-flow 4.4): each Series won counts as it ends; empty in a Classic
+    /// Run.
     public Optional<Integer> allowance(Entrant entrant) {
-        return holdings.map(found -> current.map(cup -> found.allowance(entrant, cup.cup().bracket()))
-                .orElseGet(() -> found.of(entrant).allowance()));
+        return holdings.map(found -> found.of(entrant).allowance());
     }
 
     /// The seed of the next Cup.
@@ -100,11 +100,16 @@ public record Run(long seed, Mode mode, List<FinishedCup> finished, Optional<Cur
         return new Run(seed, mode, finished, current, next, holdings);
     }
 
-    /// The Run with its current Cup, which is over, among the finished ones; in Modern every entrant of the Cup
-    /// keeps the allowance it gained in it.
+    /// The Run with its current Cup, which is over, among the finished ones; in Modern its winner's allowance
+    /// grows by the Cup.
     ///
     /// @throws IllegalStateException when it is in no Cup, or the Cup is not over
     public Run finishCup() {
+        return finishCup(List.of());
+    }
+
+    /// Like [#finishCup()], the Cup's Pot having been paid out as `pot`, which the Holdings show already.
+    public Run finishCup(List<Transfer> pot) {
         var cup = current.orElseThrow(() -> new IllegalStateException("the Run is in no Cup")).cup();
         if (!cup.over()) {
             throw new IllegalStateException("the Cup is not over");
@@ -112,7 +117,7 @@ public record Run(long seed, Mode mode, List<FinishedCup> finished, Optional<Cur
         var standings = cup.bracket().standings().stream().map(Entrant::id).toList();
         var done = new ArrayList<>(finished);
         done.add(new FinishedCup(cup.rules(), cup.seed(), standings, cup.bracket().placing(Entrant.PLAYER),
-                cup.bonus(Entrant.PLAYER)));
+                cup.bonus(Entrant.PLAYER), pot));
         return new Run(seed, mode, done, Optional.empty(), matches,
                 holdings.map(found -> found.afterCup(cup.bracket())));
     }

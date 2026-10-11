@@ -12,6 +12,7 @@ import io.github.digitalsmile.gwent.rules.replay.Replay;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
 import io.github.digitalsmile.gwent.tournament.lineup.CharacterChoices;
 import io.github.digitalsmile.gwent.tournament.lineup.LineupSource;
+import io.github.digitalsmile.gwent.tournament.series.Lineup;
 import io.github.digitalsmile.gwent.tournament.series.Series;
 import io.github.digitalsmile.gwent.tournament.series.SeriesFormat;
 import io.github.digitalsmile.gwent.tournament.series.SeriesMatch;
@@ -58,7 +59,16 @@ public record SeriesPlayer(Engine engine, LineupSource lineups, CharacterChoices
     ///
     /// @throws IllegalStateException when a Match does not end
     public PlayedSeries play(CharacterProfile a, CharacterProfile b, SeriesFormat format, long seed) {
-        var series = Series.of(format, lineups.of(a, format.lineup()), lineups.of(b, format.lineup()));
+        return play(a, b, lineups.of(a, format.lineup()), lineups.of(b, format.lineup()), format, seed);
+    }
+
+    /// The Series of `format` between `a` on `lineupA` and `b` on `lineupB`, from `seed` (ADR 0185: a Modern
+    /// Cup's Lineups, built as its Characters hold cards when the Series begins).
+    ///
+    /// @throws IllegalStateException when a Match does not end
+    public PlayedSeries play(CharacterProfile a, CharacterProfile b, Lineup lineupA, Lineup lineupB, SeriesFormat format,
+                             long seed) {
+        var series = Series.of(format, lineupA, lineupB);
         while (!series.bansDone()) {
             for (var side : Side.values()) {
                 if (series.bansLeft(side)) {

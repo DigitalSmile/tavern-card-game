@@ -120,10 +120,10 @@ class RunTest {
         assertEquals(OffFaction.FREE, run.current().orElseThrow().offFaction());
         var played = won(cup);
         run = run.withCurrent(run.current().orElseThrow().withCup(played));
-        assertEquals(Optional.of(130 + 2 + 2 + 4), run.allowance(Entrant.PLAYER), "the Cup's gains as it stands");
+        assertEquals(Optional.of(130), run.allowance(Entrant.PLAYER), "the Series' gains come with their ends");
         run = run.finishCup();
-        assertEquals(138, run.holdings().orElseThrow().player().allowance(), "kept once the Cup is over");
-        assertEquals(Optional.of(138), run.allowance(Entrant.PLAYER));
+        assertEquals(134, run.holdings().orElseThrow().player().allowance(), "the Cup won, at its end");
+        assertEquals(Optional.of(134), run.allowance(Entrant.PLAYER));
         assertEquals(Mode.MODERN, run.ended(Instant.EPOCH).mode());
     }
 }
