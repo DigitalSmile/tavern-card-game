@@ -49,12 +49,15 @@ class CustomCupTest {
     }
 
     @Test
-    void aLeagueIsAtMostEight() {
+    void aLeagueIsOfFourSixOrEightAndAKnockoutOfFourEightOrSixteen() {
         assertThrows(IllegalArgumentException.class, () -> CustomCup.DEFAULT.withField(16));
         var sixteen = CustomCup.DEFAULT.withBracket(BracketKind.KNOCKOUT).withField(16);
         assertEquals(16, sixteen.rules().field());
         assertThrows(IllegalArgumentException.class, () -> sixteen.withBracket(BracketKind.LEAGUE));
-        assertThrows(IllegalArgumentException.class, () -> CustomCup.DEFAULT.withField(6));
+        var six = CustomCup.DEFAULT.withField(6);
+        assertEquals(6, six.rules().field(), "a league of six (ADR 0188)");
+        assertThrows(IllegalArgumentException.class, () -> six.withBracket(BracketKind.KNOCKOUT));
+        assertThrows(IllegalArgumentException.class, () -> CustomCup.DEFAULT.withField(5));
     }
 
     @Test

@@ -51,12 +51,7 @@ public record CustomCup(int field, Opponents opponents, TierRange tiers, Optiona
         Objects.requireNonNull(faction, "faction");
         picked = List.copyOf(picked);
         Objects.requireNonNull(bracket, "bracket");
-        if (!CupRules.FIELDS.contains(field)) {
-            throw new IllegalArgumentException("a field of 4, 8 or 16, not " + field);
-        }
-        if (bracket == BracketKind.LEAGUE && field > CupRules.MAX_LEAGUE) {
-            throw new IllegalArgumentException("a league of at most " + CupRules.MAX_LEAGUE + ", not " + field);
-        }
+        CupRules.check(field, bracket);
         if (picked.size() > field - 1 || picked.stream().map(CharacterProfile::id).distinct().count() < picked.size()) {
             throw new IllegalArgumentException("at most " + (field - 1) + " different Characters picked");
         }

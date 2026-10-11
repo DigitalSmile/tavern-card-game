@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -49,6 +50,11 @@ class FieldTest {
         assertThrows(IllegalArgumentException.class, () -> new CupRules(4,
                 new FieldRule.HandPicked(List.of(character("zyvik"))), BracketKind.KNOCKOUT, SeriesFormat.BO1));
         assertEquals(8, new CupRules(8, anyone, BracketKind.LEAGUE, SeriesFormat.BO3).field());
+        assertEquals(6, new CupRules(6, anyone, BracketKind.LEAGUE, SeriesFormat.BO3).field(), "a league of six (ADR 0188)");
+        assertThrows(IllegalArgumentException.class, () -> new CupRules(5, anyone, BracketKind.LEAGUE, SeriesFormat.BO1),
+                "an even league");
+        assertTrue(CupRules.fits(6, BracketKind.LEAGUE));
+        assertFalse(CupRules.fits(6, BracketKind.KNOCKOUT));
     }
 
     @Test

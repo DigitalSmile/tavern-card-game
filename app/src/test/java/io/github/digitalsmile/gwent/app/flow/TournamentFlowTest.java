@@ -345,6 +345,21 @@ class TournamentFlowTest {
     }
 
     @Test
+    void theCustomCupOffersALeagueOfSix() {
+        profiles.save(Profile.empty());
+        open();
+        click(FlowScreen.NEW_GAME);
+        click(FlowScreen.TOURNAMENT);
+        click(TournamentSetupView.CUSTOM);
+        // a league of six (ADR 0188), which a knockout cannot be
+        click(CustomCupView.fieldId(6));
+        assertTrue(text(TournamentSetupView.RULES).startsWith("6 entrants"), text(TournamentSetupView.RULES));
+        assertTrue(disabled(CustomCupView.bracketId(BracketKind.KNOCKOUT)), "no knockout of six");
+        assertEquals(List.of(), session.overruns().stream().filter(overrun -> overrun.toString().contains("custom-field"))
+                .toList());
+    }
+
+    @Test
     void aModernRunStartsFromTheStarterPoolAndCarriesItsCollectionToTheNextCup() {
         profiles.save(Profile.empty());
         open();

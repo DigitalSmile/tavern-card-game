@@ -175,12 +175,12 @@ public final class RunSession {
     }
 
     /// What keeps the player's `deck` out of a Cup of this Modern Run played under `offFaction`: the deck rules
-    /// at the player's allowance, and their Collection (ADR 0183); empty when nothing does.
+    /// at the player's allowance, and their Collection as it stands, the open Cup's (ADR 0183, ADR 0188); empty when
+    /// nothing does.
     ///
     /// @throws IllegalStateException in a Classic Run
     public synchronized List<DeckProblem> problems(PredefinedDeck deck, OffFaction offFaction) {
-        return problems(run.holdings().orElseThrow(() -> new IllegalStateException("a Classic Run holds no Collection")),
-                deck, offFaction);
+        return problems(holdings(), deck, offFaction);
     }
 
     private List<DeckProblem> problems(Holdings holdings, PredefinedDeck deck, OffFaction offFaction) {

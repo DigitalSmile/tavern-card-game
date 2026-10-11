@@ -504,7 +504,7 @@ Rule constants (hand size, mulligans, draws) are those of the plan.
 
 Masters is offered once four factions are released (6).
 
-Custom: field of 4, 8 or 16; opponents hand-picked, filled by Tier range and faction, or random; Bracket knockout or league (league up to 8); Series Bo1, Bo3 or Bo5 Conquest with Lineup size and Bans to match.
+Custom: field of 4, 8 or 16 for a knockout, 4, 6 or 8 for a league (ADR 0188); opponents hand-picked, filled by Tier range and faction, or random; Bracket knockout or league; Series Bo1, Bo3 or Bo5 Conquest with Lineup size and Bans to match.
 3. **Modern rules.** `off-faction`, Stakes on or off, Pot band, `payout`, and the allowance numbers of 4.4.
 4. **Seed.** Shown and editable, so a Cup can be replayed exactly.
 
@@ -669,4 +669,4 @@ Decided on 2026-10-07 for v0.5.1 (ADR 0086; the owner did not answer, so these a
 Still open:
 
 1. Authoring load: 40 Predefined decks and 57 Profiles with pools and tastes; 16 and 24 for the first release.
-2. The Starter pool is the frozen starter decks (house lists, ADR 0013) for the first release. The starting allowance still has to be checked against it.
+2. The Starter pool is the frozen starter decks (house lists, ADR 0013) for the first release. The starting allowance is checked against it: `S − 20` stands (ADR 0188).

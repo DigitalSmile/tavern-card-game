@@ -81,15 +81,15 @@ public final class CustomCupView {
     public static List<Widget> of(CustomCup cup, Roster roster, Texts texts, Consumer<UnaryOperator<CustomCup>> edit) {
         var lines = new ArrayList<Widget>();
         var fields = new ArrayList<Widget>();
-        for (int field : List.of(4, 8, 16)) {
-            boolean fits = cup.bracket() != BracketKind.LEAGUE || field <= CupRules.MAX_LEAGUE;
+        for (int field : List.of(4, 6, 8, 16)) {
+            boolean fits = CupRules.fits(field, cup.bracket());
             fields.add(choice(Integer.toString(field), fieldId(field), cup.field() == field, fits,
                     () -> edit.accept(found -> found.withField(field))));
         }
         lines.add(labelled(texts.get(Msg.CUSTOM_FIELD), fields));
         var brackets = new ArrayList<Widget>();
         for (var bracket : BracketKind.values()) {
-            boolean fits = bracket != BracketKind.LEAGUE || cup.field() <= CupRules.MAX_LEAGUE;
+            boolean fits = CupRules.fits(cup.field(), bracket);
             brackets.add(choice(texts.get(bracket == BracketKind.KNOCKOUT ? Msg.BRACKET_KNOCKOUT : Msg.BRACKET_LEAGUE),
                     bracketId(bracket), cup.bracket() == bracket, fits, () -> edit.accept(found -> found.withBracket(bracket))));
         }
