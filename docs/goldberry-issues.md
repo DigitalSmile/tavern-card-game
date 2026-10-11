@@ -2,7 +2,7 @@
 
 Gaps and bugs in [Goldberry](https://github.com/DigitalSmile/goldberry) met while building the game. House rule: the game does **not** work around them. Each one is filed here to be fixed upstream, and the gwent call site stays written against the intended Goldberry API.
 
-Version in use: `dev.goldberry:*:2026.2-20261010.132757-10` (build 10 of `2026.2-SNAPSHOT`, pinned in `gradle.properties`, [ADR 0164](adr/0164-goldberry-build-10.md)) from Central snapshots ([ADR 0005](adr/0005-goldberry-dependency-and-media-probe.md), [ADR 0026](adr/0026-pinned-goldberry-build.md)).
+Version in use: `dev.goldberry:*:2026.2-20261011.204446-14` (build 14 of `2026.2-SNAPSHOT`, pinned in `gradle.properties`, [ADR 0205](adr/0205-goldberry-build-14.md)) from Central snapshots ([ADR 0005](adr/0005-goldberry-dependency-and-media-probe.md), [ADR 0026](adr/0026-pinned-goldberry-build.md)).
 
 | Id | Module | Summary | Needed by | Priority | State |
 |---|---|---|---|---|---|
@@ -39,7 +39,7 @@ Version in use: `dev.goldberry:*:2026.2-20261010.132757-10` (build 10 of `2026.2
 | GB-031 | goldberry-gpu | A sampler has no anisotropic filtering | the boards' ground and the far rows' cards, seen at a slant (design system 4) | Low | Fixed in `2026.2-20261008.160943-9` |
 | GB-032 | goldberry-core (paint) | A painter cannot draw a picture cut in nine: the nine-slice is the stylesheet's alone | the plates painted over the board: the hovered card's name and ability, the coin's caption (ADR 0127) | Low | Fixed in `2026.2-20261010.132757-10` |
 | GB-033 | goldberry-core | No cursor drawn from a picture; a drag freezes its shape | the owner's cursors (ADR 0135) | Medium | Fixed in `2026.2-20261010.132757-10` |
-| GB-034 | goldberry-core (css) | `text-align` knows no `left` or `right` | nothing now: the name plate is centred (ADR 0162) | Low | Open |
+| GB-034 | goldberry-core (css) | `text-align` knows no `left` or `right` | nothing now: the name plate is centred (ADR 0162) | Low | Fixed in `2026.2-20261011.204446-14` |
 
 ## GB-001: `MediaProbe` reports no frame rate or frame count
 
@@ -434,3 +434,5 @@ Re-checked in `2026.2-20261006.061841-7` (GB-013, GB-014): `State` and the offsc
 **Expected API.** Accept `left` and `right` (as `START`/`END` in a left-to-right flow, or physical sides when bidirectional text arrives), and `justify` if the flow can do it. Or document the three accepted keywords where `text-align` is listed.
 
 **Repro.** A `text` element with `text-align: right` in an application stylesheet: the warning above in the log, the text set at the start. Seen in build 9 (2026.2-20261008.160943-9), 2026-10-10, and still so in build 10 (`TextAlign` has `START`, `CENTER`, `END`).
+
+**Fixed** in build 14: `TextAlign` has `LEFT`, `RIGHT` and `JUSTIFY` beside `START`, `CENTER` and `END`; `left` and `right` are the sides of the box, `start` and `end` the edges a line begins and ends at (Goldberry ADR-0598), and `justify` respaces a line at paint (ADR-0615). Checked against the repro on 2026-10-12: a 400 px `text` with `text-align: right` or `end` sets its ink at x 373–398, `left` or `start` at x 2–27, and nothing is dropped. Gwent adopts nothing: the name plate stays centred ([ADR 0205](adr/0205-goldberry-build-14.md)).

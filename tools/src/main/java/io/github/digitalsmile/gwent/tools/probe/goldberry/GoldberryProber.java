@@ -63,7 +63,7 @@ public final class GoldberryProber implements MediaProber {
     }
 
     private Optional<VideoFacts> video(Track track) {
-        if (track.params() instanceof Video(var width, var height, var pixelFormat, _, _, var bitRate, var rate)) {
+        if (track.params() instanceof Video(var width, var height, var pixelFormat, _, _, var bitRate, var rate, _)) {
             return Optional.of(new VideoFacts(track.codecName(), capabilities.canDecode(track.codec()),
                     width, height, pixelFormat, bitRate, track.duration(),
                     rate.map(r -> new FrameRate(r.num(), r.den())), track.frameCount()));
