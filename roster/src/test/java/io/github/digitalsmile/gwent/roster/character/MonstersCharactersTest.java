@@ -75,7 +75,7 @@ class MonstersCharactersTest {
     @ParameterizedTest
     @CsvSource({
             "haddy-of-midcopse, W3,  mo-starter",
-            "dodger,            W3,  mo-thrive",
+            "dodger,            W3,  mo-starter",
             "niellen,           W3,  mo-thrive",
             "vaska,             W1,  mo-swarm",
             "wham-a-wham,       W3,  mo-wildhunt",

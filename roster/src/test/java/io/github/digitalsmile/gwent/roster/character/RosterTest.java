@@ -110,7 +110,8 @@ class RosterTest {
         }
         var offStarter = roster.all().stream().filter(character -> character.tier() == StrengthTier.T1)
                 .filter(character -> !character.deck().starter()).map(CharacterProfile::id).toList();
-        assertEquals(List.of("dodger"), offStarter, "game-flow seats Dodger at the Tavern with mo-thrive");
+        assertEquals(List.of("bernard-tulle"), offStarter, "ADR 0203 moves Bernard Tulle to ng-tactics and Dodger to"
+                + " mo-starter");
     }
 
     @Test

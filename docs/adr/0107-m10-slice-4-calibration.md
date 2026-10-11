@@ -124,7 +124,7 @@ Installed on 2026-10-10: the six changed Character files and `calibration.json`,
 
 ## The third calibration (2026-10-11)
 
-**The run.** The owner ran it from a bundle of commit 255cc5c, with ADR 0171's levers, on the same machine and with the same defaults (`-Decks 20 -Tune 12 -Rounds 8 -Final 40 -Seed 1`). Every step was run anew, and the old run folder was not put back. It took 10 h 5 min. The log and the outputs are kept in [docs/calibration/2026-10-11](../calibration/2026-10-11).
+**The run.** The owner ran it from a bundle of commit 255cc5c, with ADR 0171's levers, on the same machine and with the same defaults (`-Decks 20 -Tune 12 -Rounds 8 -Final 40 -Seed 1`). Every step was run anew, and the old run folder was not put back. It took 16 h 6 min, twice the second run's 8 h 16 min (the log's `all done in 10:04:34` times the final step alone; [ADR 0203](0203-the-third-calibrations-outsiders.md) explains the rest). The log and the outputs are kept in [docs/calibration/2026-10-11](../calibration/2026-10-11).
 
 | Step | Games | Time | Pace |
 |---|---|---|---|
@@ -179,7 +179,7 @@ From round 6 on, all ten left outside sat at an end of the Ladder, so rounds 7 a
   - a loss to raymond-maarloeve, now 1545, costs a 900 one point;
   - `M12ExitTest`'s scenario 3 walks up to 40 seeds rather than 12, because the T1s on strong decks now often beat Irina before the semi-final. A seed whose rebuilt Lineup leaves out the card Irina took counts as not playing the scenario, since she stakes out of her Lineup (game-flow 4.3).
 
-**Next.** The ends of the Ladder or the decks, then a fourth run. STATUS lists the choice.
+**Next.** [ADR 0203](0203-the-third-calibrations-outsiders.md): six Characters on other decks and two rungs above the top, then a fourth run.
 
 ## Remaining
 

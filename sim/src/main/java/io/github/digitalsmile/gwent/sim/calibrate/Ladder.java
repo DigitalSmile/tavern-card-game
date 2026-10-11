@@ -18,6 +18,11 @@ import java.util.List;
 /// That makes the lowest rungs stronger than they were, so two rungs below them also weaken the search
 /// itself (fewer iterations, more noise), and with it the judgement of when to pass. Their Elos are
 /// guesses until `ladder` measures them.
+///
+/// The third calibration (ADR 0203) found T4s on weak decks below their band at the old top rung, so two rungs
+/// above it think with 4,000 iterations three and then four turns ahead. Their decisions take about 0.2 s, far
+/// under the T4s' 3 s cap in the game; their Elos are guesses from slice 4's discarded measurement (4,000
+/// iterations about +48 at depth 3).
 public final class Ladder {
 
     /// A rung.
@@ -59,7 +64,13 @@ public final class Ladder {
             new Rung(SEARCH, 0),
             new Rung(new Budget(800, 0.5, 0.5).withDepth(2), 80),
             new Rung(new Budget(1_500, 0, 0.4).withDepth(2), 130),
-            new Rung(new Budget(1_500, 0, 0.4).withDepth(3), 250));
+            new Rung(new Budget(1_500, 0, 0.4).withDepth(3), 250),
+            new Rung(new Budget(4_000, 0, 0.4).withDepth(3), 300),
+            new Rung(new Budget(4_000, 0, 0.4).withDepth(4), 360));
+
+    /// The rung the strongest Tier starts the tuning from (ADR 0203): the old top, three turns ahead at 1,500
+    /// iterations. The two above it are reached only by a T4 the tuning finds too weak.
+    public static final int START = 27;
 
     private Ladder() {
     }

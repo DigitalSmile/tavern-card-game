@@ -61,15 +61,15 @@ class TunerTest {
 
     @Test
     void aStrongerDeckStartsItsCharacterLower() {
-        int top = Ladder.RUNGS.size() - 1;
+        int top = Ladder.START;
         int[] plain = tuner.start();
         int raymond = index("raymond-maarloeve");
         int velerad = index("velerad");
-        // given: the strongest Tier at the top, whatever its deck
+        // given: the strongest Tier at the starting top, whatever its deck
         assertEquals(top, plain[raymond]);
         assertEquals(top, plain[velerad]);
         // when: Raymond's deck is weak and Velerad's strong
-        int[] levels = tuner.start(Map.of("nr-control", 1300.0, "nr-orders", 1700.0));
+        int[] levels = tuner.start(Map.of("nr-knights", 1300.0, "nr-orders", 1700.0));
         // then: Raymond alone starts at the top, Velerad lower by about the decks' difference
         assertEquals(top, levels[raymond]);
         assertTrue(Ladder.elo(top) - Ladder.elo(levels[velerad]) >= 300, "rung " + levels[velerad]);

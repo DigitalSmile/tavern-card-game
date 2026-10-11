@@ -85,9 +85,13 @@ class M12ExitTest {
     private static final StakeChoices CHOICES = new StakeChoices(ModernFixtures.DECKS);
     private static final DeckValidator VALIDATOR = new DeckValidator(RuleSet.STANDARD);
     private static final int START = ModernFixtures.ALLOWANCE.person();
-    /// The candidate Run seeds scenario 3 tries, in order, until one plays as the scenario tells: 40 since the third
-    /// calibration (2026-10-11), whose T1s on strong decks often beat Irina before the semi-final (ADR 0107).
+    /// The candidate Run seeds scenario 3 tries, in order, until one plays as the scenario tells. Every change to
+    /// the Characters' strength or decks moves the Cups, so the walk starts at the candidate that played it last
+    /// ([#SCENARIO_3_FROM]) and goes on past it when that one no longer does.
     private static final int TRIES = 40;
+    /// The first candidate that played scenario 3 on the decks and Budgets of ADR 0203 (the 45th from 0); lower
+    /// ones lose Irina to the strong T1s before the semi-final, or her rebuilt Lineup leaves out her card.
+    private static final long SCENARIO_3_FROM = 13_851_445L;
 
     private RunSession session(Run run, ExecutorService executor, SearchSettings search) {
         var store = FileRunStore.beside(dir.resolve("profile.json"), new RunCodec(Roster.standard(), RunFixtures.decks()));
@@ -122,8 +126,13 @@ class M12ExitTest {
     /// The Run seeds whose Tavern Cup draws Zyvik as the player's first opponent and Irina Renarde in the next
     /// quarter-final, and whose whole field can pay a band I card into the Pot.
     static LongStream candidates() {
+        return candidates(0);
+    }
+
+    /// The candidates from `from` on.
+    static LongStream candidates(long from) {
         var holdings = ModernFixtures.start(startingDeck());
-        return LongStream.iterate(0, seed -> seed + 1).filter(seed -> {
+        return LongStream.iterate(from, seed -> seed + 1).filter(seed -> {
             var cup = Cup.create(TAVERN, Roster.standard(), Calibration.standard(), Run.modern(seed, holdings).nextCupSeed());
             var first = cup.bracket().fixtures().stream().filter(fixture -> fixture.round() == 0).toList();
             var mine = first.stream().filter(fixture -> fixture.has(Entrant.PLAYER)).findFirst().orElseThrow();
@@ -286,7 +295,7 @@ class M12ExitTest {
     @Test
     void scenario3ALostSeriesAndTheNextCup() throws Exception {
         var tried = new ArrayList<String>();
-        for (long seed : candidates().limit(TRIES).toArray()) {
+        for (long seed : candidates(SCENARIO_3_FROM).limit(TRIES).toArray()) {
             profiles.save(Profile.empty());
             try (var executor = Executors.newFixedThreadPool(2)) {
                 var why = scenario3(seed, executor);

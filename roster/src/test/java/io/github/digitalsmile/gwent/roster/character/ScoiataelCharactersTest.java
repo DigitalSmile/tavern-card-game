@@ -86,12 +86,12 @@ class ScoiataelCharactersTest {
             "willis            | W3 | st-starter   | 1   | 1   | 1.8 | 1   | 1   | 0    | ",
             "fergus-graem      | W3 | st-dwarves   | 1   | 1   | 1.4 | 1   | 1.4 | 0    | answer-kept",
             "finneas           | W3 | st-elves     | 1.4 | 1   | 1   | 1   | 1   | 0.5  | ",
-            "otto-bamber       | W3 | st-symbiosis | 1   | 1   | 1.4 | 1   | 1   | -0.5 | max-burst",
+            "otto-bamber       | W3 | st-harmony   | 1   | 1   | 1.4 | 1   | 1   | -0.5 | max-burst",
             "patrick-hazelnutt | W3 | st-movement  | 1.4 | 1   | 1   | 1   | 1   | 0    | row-preference",
             "vimme-vivaldi     | W3 | st-handbuff  | 0.6 | 1.4 | 1   | 1   | 1.4 | 0    | pass-point",
             "cedric            | W2 | st-traps     | 1   | 1   | 1   | 1.4 | 1   | 0    | trap-triggers",
             "seherim           | W2 | st-elves     | 1.4 | 1   | 1   | 1   | 1   | 0    | row-preference",
-            "chireadan         | W1 | st-harmony   | 1   | 1.4 | 1.4 | 1   | 1   | 0    | engine-list row-preference",
+            "chireadan         | W1 | st-symbiosis | 1   | 1.4 | 1.4 | 1   | 1   | 0    | engine-list row-preference",
             "cecil-burdon      | W2 | st-dwarves   | 1   | 1.4 | 1.4 | 1   | 1   | 0    | pass-point bleed-rate answer-kept",
     })
     void whoTheyAre(String id, String origin, String deck, double tempo, double cards, double engine, double answers,
@@ -196,7 +196,7 @@ class ScoiataelCharactersTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"st-starter, engine", "st-elves, removal", "st-symbiosis, removal", "st-symbiosis, protect",
+    @CsvSource({"st-starter, engine", "st-elves, removal", "st-harmony, removal", "st-harmony, protect",
             "st-movement, move", "st-dwarves, boost"})
     void theDecksHoldTheClassesTheRulesRead(String deck, String type) {
         assertTrue(count(deck, card -> CLASSES.is(card, CardClass.parse(type))) >= 3, deck + " " + type);
@@ -206,7 +206,7 @@ class ScoiataelCharactersTest {
     void theDecksHoldTheCategoriesAndKeywordsTheRulesRead() {
         assertTrue(count("st-traps", card -> card.categories().contains("Trap")) >= 3, "Cedric's traps");
         assertTrue(count("st-dwarves", card -> card.keywords().contains("armor")) >= 3, "Cecil's armor");
-        assertTrue(count("st-harmony", card -> !card.categories().isEmpty()) >= 3, "Chireadan's categories");
+        assertTrue(count("st-symbiosis", card -> !card.categories().isEmpty()) >= 3, "Chireadan's categories");
         assertTrue(count("st-dwarves", card -> card.color() == CardColor.GOLD) >= 3, "Fergus's finishers");
     }
 

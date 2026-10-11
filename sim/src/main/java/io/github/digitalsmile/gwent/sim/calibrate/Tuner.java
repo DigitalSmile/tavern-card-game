@@ -212,21 +212,20 @@ public final class Tuner {
         return lines.toString();
     }
 
-    /// The rungs to start from: the top for the strongest Tier, and for each other Tier the rung as far
+    /// The rungs to start from: [Ladder#START] for the strongest Tier, and for each other Tier the rung as far
     /// below as its band's middle lies below the strongest's.
     public int[] start() {
         return start(Map.of());
     }
 
     /// The rungs to start from when the decks' strengths are known (`decks`, by deck id; 1500 the
-    /// average): each Character as far below the top as its band's middle less its deck's strength lies
+    /// average): each Character as far below [Ladder#START] as its band's middle less its deck's strength lies
     /// below the highest such target, so a Character on a strong deck starts lower.
     public int[] start(Map<String, Double> decks) {
         double[] targets = characters.stream().mapToDouble(character -> middle(character.tier())
                 - (decks.getOrDefault(character.deck().id(), 1500.0) - 1500)).toArray();
         double highest = DoubleStream.of(targets).max().orElseThrow();
-        int top = Ladder.RUNGS.size() - 1;
-        return DoubleStream.of(targets).mapToInt(target -> Ladder.toward(top, target - highest)).toArray();
+        return DoubleStream.of(targets).mapToInt(target -> Ladder.toward(Ladder.START, target - highest)).toArray();
     }
 
     /// The middle of `tier`'s band; T5's open band is taken as wide as the others.

@@ -1,6 +1,8 @@
 # Gwent clone — characters and game flow
 
-Draft v0.5.1 · 2026-10-07 · companion to `gwent-clone-plan.md` v1.0 and `gwent-design-system.md` v0.7
+Draft v0.5.2 · 2026-10-11 · companion to `gwent-clone-plan.md` v1.0 and `gwent-design-system.md` v0.7
+
+Changes in v0.5.2 (ADR 0203): six Characters play other decks of their faction, so the calibration can hold them in their Tiers (6): Raymond Maarloeve `nr-knights`, Bernard Tulle `ng-tactics`, Dodger `mo-starter`, Hjort `sk-selfwound`, Otto Bamber `st-harmony`, Chireadan `st-symbiosis` (the two swap).
 
 Changes in v0.5.1 (ADR 0086): the header names plan v1.0 and design system v0.7. Masters and the grand master wait until four factions are released (6, 7.3). The single-player Rating is defined (glossary, 4.1, 7.4). Scenario 3 stays in the Tavern Cup with Irina Renarde, and its custom Cup uses Lineups of two (9). Free play stays as a sandbox under New game (7.1, 7.7). The starter decks are the house lists of ADR 0013 (5). Three decisions are added to section 10.
 
@@ -368,14 +370,14 @@ Columns: `Leans` lists the Values that differ from neutral (↑ high, ↓ low). 
 | Shakeslock, professor | HoS | T3 | `nr-control` | answers ↑, cards ↑ | Keeps one answer for the final Round | Paranoia: belief overweights cards the player does not hold, so he plays around nothing | `answer-kept` |
 | Aryan La Valette, baron's heir | W2 | T3 | `nr-siege` | engine ↑, risk + | Never concedes a Round he has put a gold into | Pride; overcommits to a lost Round | `max-burst` |
 | Patrick de Weyze, knight | W1 | T3 | `nr-knights` | engine ↑ | With a Grace unit on the board, his boost comes before any other play | One tall boosted unit feeds tall-unit removal | `answer-kept` |
-| Raymond Maarloeve, detective | W1 | T4 | `nr-control` | cards ↑, answers ↑ | Holds the leader ability until Round 3 unless the Match would be lost; passes when his belief puts the player's winning reply under 20% | Belief assumes a consistent list; an off-archetype tech card beats it once | `decklist`, `pass-point`, `mulligan-pattern`, `bleed-rate` |
+| Raymond Maarloeve, detective | W1 | T4 | `nr-knights` | cards ↑, answers ↑ | Holds the leader ability until Round 3 unless the Match would be lost; passes when his belief puts the player's winning reply under 20% | Belief assumes a consistent list; an off-archetype tech card beats it once | `decklist`, `pass-point`, `mulligan-pattern`, `bleed-rate` |
 | Velerad, burgomeister | W1 | T4 | `nr-orders` | tempo ↑, cards ↑ | Never bleeds past card parity | Bureaucrat: changes Plan at most once per Match | `engine-list`, `decklist` |
 
 ### 6.2 Nilfgaard (12)
 
 | Character | Origin | Tier | Deck | Leans | Signature rule | Flaw | Remembers |
 |---|---|---|---|---|---|---|---|
-| Bernard Tulle, card player | W3 | T1 | `ng-starter` | finisher ↑↑ | Never plays a gold in Round 1 | Hoards; ends short Matches with value in hand | — |
+| Bernard Tulle, card player | W3 | T1 | `ng-tactics` | finisher ↑↑ | Never plays a gold in Round 1 | Hoards; ends short Matches with value in hand | — |
 | Liam de Coronata, vintner | B&W | T1 | `ng-starter` | tempo ↑ | Plays cards in rising provision order | Ordering ignores the board | — |
 | Irina Renarde, theatre director | W3 | T2 | `ng-tactics` | cards ↑, answers ↑ | No leader ability before she has seen one of the player's golds | Greed: waits for a better seize target, may never fire | `engine-list` |
 | Matilda Vermentino, vintner | B&W | T2 | `ng-knights` | tempo ↑, risk + | Riposte: when the player takes the tallest unit, her next play retakes it if any card can | Pride; can be baited into overcommitting a Round | `max-burst` |
@@ -393,7 +395,7 @@ Columns: `Leans` lists the Values that differ from neutral (↑ high, ↓ low). 
 | Character | Origin | Tier | Deck | Leans | Signature rule | Flaw | Remembers |
 |---|---|---|---|---|---|---|---|
 | Haddy of Midcopse | W3 | T1 | `mo-starter` | tempo ↑ | Always fights for Round 1 | Row hazard masked; stacks one row | — |
-| Dodger, rock troll | W3 | T1 | `mo-thrive` | tempo ↑↑ | Always plays his highest-power card | Targets at random among legal targets | — |
+| Dodger, rock troll | W3 | T1 | `mo-starter` | tempo ↑↑ | Always plays his highest-power card | Targets at random among legal targets | — |
 | Niellen, hunter and werewolf | W3 | T2 | `mo-thrive` | tempo ↑, risk + | Ends his turn holding the tallest unit if any play allows | Feeds tall-unit removal | `answer-kept` |
 | Vaska, cult elder | W1 | T2 | `mo-swarm` | engine ↑ | Never passes before playing three cards in a Round | Row hazard halved; wide rows | — |
 | Wham-a-Wham, rock troll | W3 | T2 | `mo-wildhunt` | tempo ↑ | Frost goes on the player's fullest row | `σ` doubled | — |
@@ -417,7 +419,7 @@ Columns: `Leans` lists the Values that differ from neutral (↑ high, ↓ low). 
 | Grim, fist fighter | W3 | T3 | `sk-fury` | cards ↑, finisher ↑ | Plays his finisher only with last say or as his last card | Denied last say, the finisher loses most of its value | `pass-point`, `bleed-rate` |
 | Jorulf the Wolverine | W3 | T3 | `sk-warriors` | tempo ↑, risk +, finisher ↓ | Never concedes Round 1 | Glory: spends his best cards early | `answer-kept` |
 | Josta, priestess of Freya | W3 | T4 | `sk-graveyard` | cards ↑, engine ↑, risk − | Never discards or sacrifices a gold | Caution; avoids the all-in line even when behind | `mulligan-pattern`, `pass-point`, `row-preference` |
-| Hjort, seer | W3 | T4 | `sk-alchemy` | answers ↑ | His biggest finisher is always his last card | Predictable finisher; a kept answer beats it | `answer-kept` (then leads with a decoy) |
+| Hjort, seer | W3 | T4 | `sk-selfwound` | answers ↑ | His biggest finisher is always his last card | Predictable finisher; a kept answer beats it | `answer-kept` (then leads with a decoy) |
 
 ### 6.5 Scoia'tael (11)
 
@@ -427,12 +429,12 @@ Columns: `Leans` lists the Values that differ from neutral (↑ high, ↓ low). 
 | Willis, blacksmith | W3 | T1 | `st-starter` | engine ↑↑ | Opens every Round with an engine | Slow; builds in Rounds too short to pay back | — |
 | Fergus Graem, armorer | W3 | T2 | `st-dwarves` | engine ↑, finisher ↑ | Keeps his best finisher for the final Round; never bleeds Round 2 | Predictable; gives a free long Round 3 | `answer-kept` |
 | Finneas, card player | W3 | T2 | `st-elves` | tempo ↑, risk + | Answers damage with damage on his next play | Temper; wastes damage on irrelevant units | — |
-| Otto Bamber, herbalist | W3 | T2 | `st-symbiosis` | engine ↑, risk − | Protects the most threatened ally first | Never uses removal proactively | `max-burst` |
+| Otto Bamber, herbalist | W3 | T2 | `st-harmony` | engine ↑, risk − | Protects the most threatened ally first | Never uses removal proactively | `max-burst` |
 | Patrick Hazelnutt, gambler | W3 | T2 | `st-movement` | tempo ↑ | Moves a unit out of the player's fullest row whenever he can | Gambler: risk rises after each Round he loses | `row-preference` |
 | Vimme Vivaldi, banker | W3 | T3 | `st-handbuff` | cards ↑, finisher ↑, tempo ↓ | Never goes down a card voluntarily | Undervalues tempo; a hard Round 2 push catches him | `pass-point` |
 | Cedric, trapper | W2 | T3 | `st-traps` | answers ↑, hidden information | Never passes a Round with a playable trap in hand | Trusts his first read: belief about the player's hand freezes after Round 1 | `trap-triggers` |
 | Seherim, hunter | W2 | T3 | `st-elves` | tempo ↑ | Plays a unit over a special card when both are within two points | Idealist; fights Rounds 1 and 2 fully, whatever the card count | `row-preference` |
-| Chireadan, healer | W1 | T4 | `st-harmony` | engine ↑, cards ↑ | Plays a card of a category not yet on his board whenever one is available | Many small engines; open to area damage | `engine-list`, `row-preference` |
+| Chireadan, healer | W1 | T4 | `st-symbiosis` | engine ↑, cards ↑ | Plays a card of a category not yet on his board whenever one is available | Many small engines; open to area damage | `engine-list`, `row-preference` |
 | Cecil Burdon, alderman | W2 | T4 | `st-dwarves` | engine ↑, cards ↑ | After winning Round 1, bleeds exactly to the player's recorded pass point, then stops | Stubborn: keeps building one armored unit | `pass-point`, `bleed-rate`, `answer-kept` |
 
 ### 6.6 Grand master
