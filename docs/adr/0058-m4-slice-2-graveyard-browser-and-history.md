@@ -1,6 +1,6 @@
 # ADR 0058 — M4 slice 2: the graveyard browser and the history strip
 
-Status: Accepted (M4, 2026-10-06). The second slice of the M4 plan in [ADR 0057](0057-m4-slice-1-card-picker.md).
+Status: Accepted (M4, 2026-10-06). The second slice of the M4 plan in [ADR 0057](0057-m4-slice-1-card-picker.md). Amended by [ADR 0163](0163-graveyards-marked-and-lit-like-cards.md).
 
 ## Context
 

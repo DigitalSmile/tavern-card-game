@@ -34,9 +34,9 @@ import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsL
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsStandardCards.BLACK_RAYLA;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsThronebreakerCards.REYNARD_ODO;
 
-/// Two legal decks built around the M2 slice 20 cards (the Thronebreaker set, ADR 0032), so that the
+/// Two legal decks built around the Thronebreaker set (ADR 0032), so that the
 /// fuzzing batch exercises them. Both lead with the set's leader abilities and carry all six Neutral
-/// cards of the slice (Gimpy Gerwin, Elf and Onion Soup, Ivo of Belhaven, Gascon, Count Caldwell and
+/// cards of `NeutralThronebreakerCards` (Gimpy Gerwin, Elf and Onion Soup, Ivo of Belhaven, Gascon, Count Caldwell and
 /// a pair of Strays of Spalla), the set's older Neutral cards (Eyck of Denesle, Prince Villem, Xavier
 /// Lemmens, Bomb Heavers) and Cutthroats, so that Bonded copies feed Gascon.
 ///

@@ -42,12 +42,12 @@ import java.util.Optional;
 /// ([#createOffers], ADR 0031), and the card ids they played this match, in order, with the number
 /// of cards they played this round ([#timesPlayed], [#playsThisRound], ADR 0032), and whether their
 /// last play from the hand took its rightmost card ([#rightmostPlay], ADR 0033).
-/// Since ADR 0034 a card also carries, wherever it is: Order charges banked off the board
-/// ([#bankedCharges]), statuses waiting off the board ([#pendingStatuses]) and the cards it
-/// remembers ([#remembered]); per player the units they gave Spying to ([#spiedBy]); and the match
-/// the cards whose Order was used this turn ([#ordersThisTurn]). Since ADR 0035 each side has a
-/// Patience growth for the current turn ([#patienceGrowth]). Since ADR 0111 a board card may be face
-/// down ([#faceDown], `Ambush`): board data, so it is lost when the card leaves the board.
+/// A card also carries, wherever it is: Order charges banked off the board ([#bankedCharges]),
+/// statuses waiting off the board ([#pendingStatuses]) and the cards it remembers ([#remembered]);
+/// per player the state keeps the units they gave Spying to ([#spiedBy]), and for the match the
+/// cards whose Order was used this turn ([#ordersThisTurn]) (ADR 0034). Each side has a Patience
+/// growth for the current turn ([#patienceGrowth], ADR 0035). A board card may be face down
+/// ([#faceDown], `Ambush`, ADR 0111): board data, so it is lost when the card leaves the board.
 ///
 /// ## Copy and hash
 /// [#copy()] is a deep copy of all mutable data (arrays and lists are cloned, [CardDef]s and

@@ -18,9 +18,8 @@ import io.github.digitalsmile.gwent.rules.status.Status;
 import static io.github.digitalsmile.gwent.cards.script.monsters.MonstersCursedToadCards.SIR_SCRATCH_A_LOT;
 
 /// The Monsters keywords as script pieces (the Monsters starter deck and base set): Thrive, Consume,
-/// Dominance, Predator, Might and Drain; Sabbath (Price of Power, slice 3d); Sir Scratch-a-Lot's widening of Thrive
-/// (Cursed Toad, slice 3e). Definitions follow the client's keyword glossary (dump
-/// 14.4.0).
+/// Dominance, Predator, Might and Drain; Sabbath (Price of Power); Sir Scratch-a-Lot's widening of Thrive
+/// (Cursed Toad). Definitions follow the client's keyword glossary (dump 14.4.0).
 public final class MonstersKeywords {
 
     /// `Order (Dominance)`: usable while the unit's side has the highest-power unit on the battlefield, or
@@ -58,7 +57,7 @@ public final class MonstersKeywords {
 
     /// Whether `played`, a unit `player` just played, triggers the Thrive of the board unit `thriving`: it has higher
     /// power and its controller played it, or it was played onto the other side while `thriving`'s side controls Sir
-    /// Scratch-a-Lot ("Units played on your opponent's side can trigger your Thrive abilities", slice 3e).
+    /// Scratch-a-Lot ("Units played on your opponent's side can trigger your Thrive abilities").
     public static boolean triggersThrive(GameState state, int thriving, int player, int played) {
         int side = state.sideOf(thriving);
         boolean yours = player == side || (Board.isOnBoard(state, played) && state.sideOf(played) != side
@@ -145,7 +144,7 @@ public final class MonstersKeywords {
     }
 
     /// Whether `id` is a Deathwish unit whose Deathwish could run: its card's ([#hasDeathwish]) or one infused by
-    /// Dagon: Promised (slice 3e). Not a Locked unit.
+    /// Dagon: Promised. Not a Locked unit.
     public static boolean deathwishUnit(EffectContext ctx, int id) {
         return ctx.state().def(id).type() == CardType.UNIT && (hasDeathwish(ctx, id)
                 || (!ctx.state().hasStatus(id, Status.LOCK) && (ctx.state().infusions(id) & (1 << Infusions.WORSHIP)) != 0));

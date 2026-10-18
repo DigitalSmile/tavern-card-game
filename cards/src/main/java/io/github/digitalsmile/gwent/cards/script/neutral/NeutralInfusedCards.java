@@ -13,7 +13,7 @@ import java.util.List;
 
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 
-/// Neutral cards of M2 slice 9 (ADR 0019): alchemy and curses that Infuse.
+/// Neutral cards that Infuse (ADR 0019): alchemy and curses.
 public final class NeutralInfusedCards {
 
     public static final int TRIAL_OF_THE_GRASSES = 200078;

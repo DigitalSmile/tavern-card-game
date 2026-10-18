@@ -41,7 +41,7 @@ import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsU
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsUroborosCards.SHIP_BALLISTA;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsUtilityCards.BOTCHLING;
 
-/// Two legal decks built around the M2 slice 18 cards (the Uroboros set, ADR 0030), so that the
+/// Two legal decks built around the Uroboros set (ADR 0030), so that the
 /// fuzzing batch exercises them.
 ///
 /// Nilfgaard "Fleet of Baccalà": Contaminators, Imperial Marines, Imperial Fleets, Toxicologists, Alba

@@ -99,7 +99,7 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
-/// The match on the board (M3 slices 1 to 4, ADR 0043 to ADR 0046): the [BoardScene] of the
+/// The match on the board (ADR 0043 to ADR 0046): the [BoardScene] of the
 /// [MatchController]'s table in a continuous `canvas3d`, the card numbers ([CardLabels]), the board's
 /// signs ([SignPainter]: scores, crowns, the coin, counts, plaques, banners) and the HUD
 /// ([MatchHud]) over it, and a [SceneInput] around all of them that turns the pointer the widgets

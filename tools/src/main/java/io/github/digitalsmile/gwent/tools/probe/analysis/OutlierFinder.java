@@ -18,8 +18,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-/// Finds the files that differ from what the rest of the set has in common (Spike C: codec and
-/// loop length outliers among the premium videos).
+/// Finds the files that differ from what the rest of the set has in common: codec and loop length
+/// outliers among the premium videos.
 ///
 /// The reference is the most common video format, frame rate and audio format and the median
 /// duration, so a set

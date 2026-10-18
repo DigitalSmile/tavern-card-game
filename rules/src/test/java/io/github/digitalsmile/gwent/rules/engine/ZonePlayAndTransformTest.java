@@ -25,7 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// Artifacts on rows, plays from the hand and graveyards, cooldown reduction, creating into the
-/// hand or deck, Transform and the turn's order-used flag (M2 batch 6). Ids: player 0's cards in
+/// hand or deck, Transform and the turn's order-used flag. Ids: player 0's cards in
 /// the order added, then player 1's.
 class ZonePlayAndTransformTest {
 

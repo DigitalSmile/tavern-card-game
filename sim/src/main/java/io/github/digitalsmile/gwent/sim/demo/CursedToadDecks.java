@@ -42,7 +42,7 @@ import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsU
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsUroborosCards.SIGISMUND_DIJKSTRA;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsUtilityCards.WINCH;
 
-/// Two legal decks built around the M2 slice 19 cards (the Cursed Toad set, ADR 0031), so that the
+/// Two legal decks built around the Cursed Toad set (ADR 0031), so that the
 /// fuzzing batch exercises them. Both carry a Vial of Forbidden Knowledge, so the Vials unseal.
 ///
 /// Northern Realms "Melitele's Faithful": Reaver Hunters, Traveling Priestesses, Kaedweni Knights,

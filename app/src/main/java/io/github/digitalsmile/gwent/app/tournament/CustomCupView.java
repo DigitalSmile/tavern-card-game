@@ -35,7 +35,7 @@ import java.util.function.UnaryOperator;
 /// The custom Cup on the Tournament's setup page (game-flow 7.3, ADR 0177): the field, the bracket, the
 /// Series and its Bans, and the opponents: by Tier range and faction, anyone, or hand-picked one by one.
 /// A choice that does not fit what is chosen (a league of sixteen) cannot be pressed; a field the roster
-/// cannot fill says so. Since ADR 0189 the choices are [ChoiceBar]s and the faction a [CrestPicker].
+/// cannot fill says so. The choices are [ChoiceBar]s and the faction a [CrestPicker] (ADR 0189).
 public final class CustomCupView {
 
     /// The line counting the Characters picked.

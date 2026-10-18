@@ -72,3 +72,9 @@ The keyword glossary in the dump's strings defines each one (e.g. "Poison: if a 
 - Eleven new items to verify against the client in docs/rules.md (34–44): Poison credit, Deathblow order and count, Seize placement, Duel order, Grace at entry, Exposed on a killing hit, Crew/Odrin, Bonded, Immunity and random picks, ties for "highest-power".
 - The AI's evaluation knows nothing about Poison yet: a poisoned enemy is worth its full power until the second Poison lands. That is acceptable for tier 1 and a tuning item for later.
 - Still missing: Counter, Transform, Create (needs the full card pool as the engine catalog), Infused, Patience, Echo, Initiative, Flanking, Resupply, "Order (Grace n)" and row effects.
+
+## Reference batches
+
+The batches run when this was built, with their seeds and outcomes (player 0 wins / player 1 wins / draws), moved here from STATUS.md (ADR 0212).
+
+- Batches on the keyword decks, all with 0 failures: random vs. random 10,000 × 2 (seeds 1, 2026); tier 1 mirror 10,000 (seed 1, 6 minutes); tier 1 vs. random 1,000 per seat

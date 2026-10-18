@@ -1,6 +1,6 @@
 # ADR 0096 — M8 slice 4: the flow and the new main menu
 
-Status: Accepted (M8, 2026-10-07). Slice 4 of the plan in ADR 0093.
+Status: Accepted (M8, 2026-10-07). Slice 4 of the plan in ADR 0093. Amended by [ADR 0133](0133-the-menu-at-the-left-without-a-panel.md).
 
 ## Context
 

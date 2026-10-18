@@ -18,7 +18,7 @@ import java.util.Optional;
 import static io.github.digitalsmile.gwent.rules.fixture.TestCards.unit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-/// `CardScript.rowEffectBonus` (Eredin Bréacc Glas, slice 3d): while the card is on the board and not Locked,
+/// `CardScript.rowEffectBonus` (Eredin Bréacc Glas): while the card is on the board and not Locked,
 /// each hit of a row effect's tick deals its bonus more; bonuses add up, other effects are left alone. Ids:
 /// player 0's cards in the order added, then player 1's.
 class RowEffectBonusTest {

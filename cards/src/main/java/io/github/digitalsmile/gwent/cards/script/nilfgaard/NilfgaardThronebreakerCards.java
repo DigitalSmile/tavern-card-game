@@ -15,7 +15,7 @@ import java.util.List;
 
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 
-/// Nilfgaard cards of M2 slice 20 (ADR 0032): the Thronebreaker set's unscripted Nilfgaard cards.
+/// Nilfgaard cards of the Thronebreaker set (ADR 0032).
 public final class NilfgaardThronebreakerCards {
 
     public static final int ISBEL_OF_HAGGE = 202108;

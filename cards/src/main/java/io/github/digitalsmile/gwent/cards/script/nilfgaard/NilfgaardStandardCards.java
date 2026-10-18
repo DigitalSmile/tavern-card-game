@@ -14,7 +14,7 @@ import java.util.List;
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 
 
-/// Nilfgaard cards that need only the engine's existing primitives (M2 batch 5). Each entry
+/// Nilfgaard cards built from the engine's basic primitives alone. Each entry
 /// quotes the card text it implements.
 public final class NilfgaardStandardCards {
 

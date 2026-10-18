@@ -15,8 +15,8 @@ import java.util.stream.Stream;
 
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 
-/// Northern Realms cards of M2 slice 14 (ADR 0024): the Crimson Curse set's unscripted Northern
-/// Realms cards; Cintrian Envoy since optional choices came with slice 22 (ADR 0034).
+/// Northern Realms cards of the Crimson Curse set (ADR 0024); Cintrian Envoy's choice is optional
+/// (ADR 0034).
 public final class NorthernRealmsCrimsonCurseCards {
 
     public static final int QUEEN_ADALIA = 202250;
@@ -60,7 +60,7 @@ public final class NorthernRealmsCrimsonCurseCards {
                                 ctx -> ctx.give(ctx.self(), Status.SHIELD))));
     }
 
-    /// Cards of M2 slice 22 (ADR 0034).
+    /// The last in-scope cards (ADR 0034).
     private static List<ScriptedCard> lastCards() {
         return List.of(
                 // Formation. Order: Look at 3 random cards from your deck. You may move 1 to the top of it.

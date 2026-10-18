@@ -33,8 +33,7 @@ import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsC
 import static io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelMerchantsOfOfirCards.AEN_SEIDHE_SABER;
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeMerchantsOfOfirCards.MASK_OF_UROBOROS;
 
-/// Neutral cards of M2 slice 21 (ADR 0033): the Merchants of Ofir set's unscripted cards and the Desert
-/// Treasure they spawn.
+/// Neutral cards of the Merchants of Ofir set (ADR 0033) and the Desert Treasure they spawn.
 public final class NeutralMerchantsOfOfirCards {
 
     public static final int RADEYAH = 202478;

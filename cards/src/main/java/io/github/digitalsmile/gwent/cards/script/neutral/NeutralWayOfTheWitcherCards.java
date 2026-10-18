@@ -20,8 +20,7 @@ import java.util.stream.Stream;
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralStandardCards.WITCHER_STUDENT;
 
-/// Neutral cards of M2 slice 15 (ADR 0027): the Way of the Witcher set's unscripted Neutral cards
-/// (Maxii van Dekkar since slice 22, ADR 0034).
+/// Neutral cards of the Way of the Witcher set (ADR 0027; Maxii van Dekkar: ADR 0034).
 public final class NeutralWayOfTheWitcherCards {
 
     public static final int SNOWDROP = 202778;
@@ -123,7 +122,7 @@ public final class NeutralWayOfTheWitcherCards {
                         })));
     }
 
-    /// Cards of M2 slice 22 (ADR 0034).
+    /// The last in-scope cards (ADR 0034).
     private static List<ScriptedCard> lastCards() {
         return List.of(
                 // Deploy: Look at your deck in order from top to bottom. You may shuffle your deck, then move a card

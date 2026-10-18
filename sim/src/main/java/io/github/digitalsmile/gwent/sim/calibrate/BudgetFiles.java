@@ -14,9 +14,8 @@ import java.util.Locale;
 import java.util.Map;
 
 /// Writes the Budgets the tuning found into the roster's Character files (ADR 0107), so the measuring
-/// round-robin, the game and the exit test play the Characters as they were tuned. A file keeps
-/// everything else as it was; its `budget` is replaced, or added at its end. The time cap stays the
-/// Tier's.
+/// round-robin and the game play the Characters as they were tuned. A file keeps everything else as it
+/// was; its `budget` is replaced, or added at its end. The time cap stays the Tier's.
 public final class BudgetFiles {
 
     /// The roster's Character files, from the repository's root.

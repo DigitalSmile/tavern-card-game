@@ -9,7 +9,7 @@ import java.util.List;
 
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 
-/// The Monsters cards of the Thronebreaker set (the expansion's slice 3b, ADR 0112): Keltullis and
+/// The Monsters cards of the Thronebreaker set (ADR 0112): Keltullis and
 /// Glustyworp. The set's leader ability, Fruits of Ysgith, is in [MonstersLeaderCards], its Gernichora's
 /// Fruit in [MonstersTokenCards]. Each entry quotes the card text it implements.
 public final class MonstersThronebreakerCards {

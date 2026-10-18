@@ -12,7 +12,7 @@ import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardUtili
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCards.SHIELDWALL;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsUtilityCards.*;
 
-/// Two legal decks built from the M2 batch 6 cards (artifacts, cooldowns and Resupply, plays from
+/// Two legal decks built from utility cards (artifacts, cooldowns and Resupply, plays from
 /// the hand, deck and graveyards, Transform, Initiative), so that the fuzzing batch exercises them.
 ///
 /// Northern Realms: 27 cards, 154 provisions. Nilfgaard: 28 cards, 150 provisions. Both with

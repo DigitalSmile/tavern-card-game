@@ -19,8 +19,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.IntFunction;
 
-/// A board mid-match for Spike A (ADR 0038): the player's deck on the near rows and in hand, the
-/// opponent's on the far rows, its hand face down. No match is played: the spike is about drawing
+/// The demo board of `SpikeA` (ADR 0038), mid-match: the player's deck on the near rows and in hand,
+/// the opponent's on the far rows, its hand face down. No match is played: the demo is about drawing
 /// and input, and the cards are real so the overlay has real names to show.
 ///
 /// @param cards  the scene's cards, in draw order

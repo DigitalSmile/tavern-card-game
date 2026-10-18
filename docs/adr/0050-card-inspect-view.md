@@ -1,6 +1,6 @@
 # ADR 0050 — The inspect view: a card whole, with its description and effects
 
-Status: Accepted (M3, 2026-10-06). Owner's request of 2026-10-06: "full view with description and effects when clicking the card". The plan lists an inspect view under M4. It is pulled forward here because the owner asked for it.
+Status: Accepted (M3, 2026-10-06). Owner's request of 2026-10-06: "full view with description and effects when clicking the card". The plan lists an inspect view under M4. It is pulled forward here because the owner asked for it. Amended by [ADR 0156](0156-larger-text-in-the-inspect-view.md) and [ADR 0161](0161-left-clicks-never-inspect-no-hand-counts-no-hint.md).
 
 ## Context
 

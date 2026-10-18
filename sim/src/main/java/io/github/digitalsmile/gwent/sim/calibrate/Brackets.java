@@ -7,12 +7,10 @@ import java.util.List;
 
 /// What a tuning has learned of each Character's rungs (ADR 0148): the highest rung that left it below
 /// the part of its band the tuning aims at ([Bands#offAim], ADR 0206) and the lowest that left it above,
-/// with how far off each was. A step of the [Tuner] stays
-/// strictly between the two, so a Character no longer swings across its band between the same two
-/// rungs (otto-bamber's rungs in the first calibration were 2, 10, 6, 8, 5, 8, 5, 8: rung 6 too weak,
-/// 8 too strong, and 7 never tried). With no rung left between them, it keeps the one that lay nearer
-/// its band. Rungs are taken to grow stronger
-/// upwards, as the [Ladder] orders them.
+/// with how far off each was. A step of the [Tuner] stays strictly between the two, so a Character does
+/// not swing across its band between the same two rungs (rung 6 too weak, 8 too strong, and 7 never
+/// tried). With no rung left between them, it keeps the one that lay nearer its band. Rungs are taken to
+/// grow stronger upwards, as the [Ladder] orders them.
 public final class Brackets {
 
     private final List<StrengthTier> tiers;

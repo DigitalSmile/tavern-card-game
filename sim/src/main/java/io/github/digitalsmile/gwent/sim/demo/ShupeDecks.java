@@ -57,7 +57,7 @@ import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsS
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsUtilityCards.CURSED_KNIGHT;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsUtilityCards.SIEGE_SUPPORT;
 
-/// Two singleton ("highlander") decks around Shupe's Day Off (M2 slice 12, ADR 0022): no card twice,
+/// Two singleton ("highlander") decks around Shupe's Day Off (ADR 0022): no card twice,
 /// so the Day Off always sends Shupe on an adventure and the fuzzing batch plays every Shupe unit.
 ///
 /// Northern Realms "Shupe's Travels": Shupe's Day Off, Ciri, Geralt: Igni, Regis, Triss Merigold,

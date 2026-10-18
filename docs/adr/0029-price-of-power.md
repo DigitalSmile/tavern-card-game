@@ -67,3 +67,9 @@ and agents) and 4 Northern Realms ones (the Chapter of Wizards). Gaps:
   - crimson-curse 5,140 / 4,546 / 314 → 5,117 / 4,570 / 313
   - way-of-the-witcher 5,290 / 4,438 / 272 → 5,256 / 4,466 / 278
 - Unchanged: the others, including iron-judgment, and the starter tier 1 mirror (548 / 433 / 19).
+
+## Reference batches
+
+The batches run when this was built, with their seeds and outcomes (player 0 wins / player 1 wins / draws), moved here from STATUS.md (ADR 0212).
+
+- Batches with 0 failures: price-of-power random 10,000 × 2 (seeds 1, 2026: 4,961 / 4,772 / 267 and 4,919 / 4,819 / 262), tier 1 vs. random 1,000 per seat (978 and 989 wins), tier 1 mirror 1,000 (182 / 799 / 19)

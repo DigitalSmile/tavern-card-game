@@ -20,7 +20,7 @@ import java.util.stream.Stream;
 
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 
-/// Shupe's Day Off and Shupe's adventures (M2 slice 12, ADR 0022): the special sends Shupe on one
+/// Shupe's Day Off and Shupe's adventures (ADR 0022): the special sends Shupe on one
 /// of three adventures ([Adventure]), each adventure offers five Shupe units, and the chosen unit is
 /// created and played.
 public final class ShupeCards {

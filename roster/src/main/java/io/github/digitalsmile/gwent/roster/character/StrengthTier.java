@@ -9,8 +9,8 @@ import java.util.Optional;
 
 /// A Character's strength band (game-flow 2.3): T1 Tavern to T5 Collector, with its default Budget and
 /// belief.
-/// Calibration (M10) assigns it from measured Elo; until then it is the Profile's. Not the AI's
-/// `Tier`, which names the kind of agent.
+/// The Profile names it; the calibration tunes each Character's Budget until its measured Elo sits in
+/// the band (ADR 0107). Not the AI's `Tier`, which names the kind of agent.
 public enum StrengthTier {
     /// Tavern.
     T1(1.0, 800, 1000, new Budget(150, 3.0, 0.9, 1, Optional.of(Duration.ofMillis(1500))), Source.FACTION, true),
@@ -64,8 +64,8 @@ public enum StrengthTier {
     }
 
     /// The Budget a Character of this Tier thinks with unless its Profile says otherwise: game-flow
-    /// 2.3's starting values (iterations, `σ`, `λ`, the time cap) and a depth (ADR 0103), until the
-    /// calibration moves them.
+    /// 2.3's starting values (iterations, `σ`, `λ`, the time cap) and a depth (ADR 0103). The
+    /// calibration writes its tuned Budgets into the Profiles (ADR 0107).
     public Budget budget() {
         return budget;
     }

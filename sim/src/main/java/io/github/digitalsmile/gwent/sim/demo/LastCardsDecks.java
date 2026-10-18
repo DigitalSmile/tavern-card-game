@@ -44,11 +44,11 @@ import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsP
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsProgressCards.ARETUZA_STUDENT;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsUroborosCards.KING_DEMAVEND_III;
 
-/// Two legal decks built around the M2 slice 22 cards (the last in-scope cards, ADR 0034), so that the
-/// fuzzing batch exercises them.
+/// Two legal decks built around the last Neutral, Northern Realms and Nilfgaard cards scripted
+/// (ADR 0034), so that the fuzzing batch exercises them.
 ///
 /// Northern Realms "Last Stand": Ronvid the Incessant, Tissaia de Vries with Ildiko and Aretuza
-/// Students, King Demavend III, Cintrian Envoys, and every Neutral card of the slice (Summoning Circle,
+/// Students, King Demavend III, Cintrian Envoys, and every Neutral card of ADR 0034 (Summoning Circle,
 /// Ale of the Ancestors with Mahakam Ales, Knickers, Olgierd: Immortal, Living Armor, Maxii van Dekkar,
 /// Mysterious Puzzle Box), with Soldiers for Ronvid; 25 cards (152 of 165 provisions). Nilfgaard
 /// "Torres's Conclave": Combat Engineers with Fire Scorpions and Mangonels, Vypper, Artaud Terranova

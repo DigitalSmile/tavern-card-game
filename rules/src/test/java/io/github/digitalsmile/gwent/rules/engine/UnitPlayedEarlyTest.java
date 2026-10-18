@@ -16,7 +16,7 @@ import java.util.Map;
 import static io.github.digitalsmile.gwent.rules.fixture.TestCards.unit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-/// `Reaction.UNIT_PLAYED_EARLY` (slice 3e): every card hears it before any card hears `UNIT_PLAYED`, so what it does
+/// `Reaction.UNIT_PLAYED_EARLY`: every card hears it before any card hears `UNIT_PLAYED`, so what it does
 /// to the played unit is seen by the `UNIT_PLAYED` reactions, wherever the cards stand. Ids: player 0's cards in the
 /// order added, then player 1's.
 class UnitPlayedEarlyTest {

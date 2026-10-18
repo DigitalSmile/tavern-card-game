@@ -58,7 +58,7 @@ public record CardMarks(int power, Tone tone, int armor, Set<CardStatus> statuse
     }
 
     /// The instance's fourth float: the armor, plus 1000 times the statuses' bits ([CardStatus#mask]):
-    /// 1000 alone is the Shield, as before ADR 0068.
+    /// 1000 alone is the Shield.
     public float packedArmor() {
         return armor + (float) STATUS_STEP * CardStatus.mask(statuses);
     }

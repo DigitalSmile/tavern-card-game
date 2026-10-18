@@ -8,7 +8,7 @@ import io.github.digitalsmile.gwent.rules.card.Faction;
 
 /// Which boards a match is drawn on (design system 2.4, ADR 0117): each side's deck brings its
 /// faction's half-board, the viewer's near and the other's far. A deck of no faction plays at the
-/// Tavern table. The venues are for the Tournament's Cups (M11).
+/// Tavern table. No match is drawn at the other venues.
 public final class MatchBoards {
 
     private MatchBoards() {

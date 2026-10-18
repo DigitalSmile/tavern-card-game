@@ -50,7 +50,7 @@ public record MediaProbeConfig(Path dir, Path out, List<String> extensions, Dura
                 Probes every media file of a directory with Goldberry's MediaProbe (container
                 headers only, nothing is decoded) and reports codecs, sizes, durations, files that
                 need a transcode to royalty-free codecs, and outliers against the most common
-                format and the median duration (plan M0, Spike C).
+                format and the median duration.
 
                   --dir <dir>            directory to probe (default: ./dump/premium)
                   --out <file>           JSON report (default: ./dump/probe/premium.json)

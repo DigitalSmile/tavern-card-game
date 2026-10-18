@@ -1,6 +1,6 @@
 # ADR 0073 — M6 slice 2: the inspect view plays the inspect stream, and the premium border is foil
 
-Status: Accepted (M6, 2026-10-07). The second and last slice of M6's plan (ADR 0072).
+Status: Accepted (M6, 2026-10-07). The second and last slice of M6's plan (ADR 0072). Amended by [ADR 0074](0074-premium-defaults-focus-and-always-inspect.md).
 
 ## Context
 

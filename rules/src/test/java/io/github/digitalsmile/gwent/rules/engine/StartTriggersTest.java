@@ -38,7 +38,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// Turn-start, round-start and game-start abilities, cooldown ticks and row effects through the
-/// engine (M2 batch 7). Ids: player 0's cards in the order added, then player 1's.
+/// engine. Ids: player 0's cards in the order added, then player 1's.
 class StartTriggersTest {
 
     private final EngineHarness harness = EngineHarness.testScripts();

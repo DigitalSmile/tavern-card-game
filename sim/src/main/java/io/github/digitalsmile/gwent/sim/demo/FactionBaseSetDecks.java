@@ -43,8 +43,8 @@ import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsK
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsStandardCards.LYRIAN_SCYTHEMAN;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsStarterCards.BOMBARDMENT;
 
-/// Two legal decks built around the M2 slice 13 cards (the Northern Realms and Nilfgaard base sets,
-/// ADR 0023), so that the fuzzing batch exercises them.
+/// Two legal decks built around the Northern Realms and Nilfgaard base sets (ADR 0023), so that the
+/// fuzzing batch exercises them.
 ///
 /// Northern Realms "Kaedwen Court": King Foltest, Draug, Mad Kiyan, Pavetta, Priscilla, Roche:
 /// Merciless, Sabrina's Inferno, Vandergrift's Blade, Bloody Flail, Ban Ard Tutors with Bombardments;

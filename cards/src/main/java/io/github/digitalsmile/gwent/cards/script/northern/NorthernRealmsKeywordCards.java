@@ -19,7 +19,7 @@ import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 import static io.github.digitalsmile.gwent.rules.card.Faction.NORTHERN_REALMS;
 
 
-/// Northern Realms cards with the keywords of M2 batch 4: Deathblow, Duel, Grace, Exposed,
+/// Northern Realms cards with the keywords Deathblow, Duel, Grace, Exposed,
 /// Barricade, Crew, Adrenaline, Bonded, Devotion, Create. Each entry quotes the card text it implements.
 public final class NorthernRealmsKeywordCards {
 

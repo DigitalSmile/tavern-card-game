@@ -8,8 +8,8 @@ import java.util.List;
 import static io.github.digitalsmile.gwent.rules.state.GameState.opponent;
 
 /// "Passes Round 1 the moment his lead passes his threshold" (Renuald aep Matsen): in round `round`,
-/// while the opponent still plays, a lead above `lead` is banked. Slice 3's Dossier moves the
-/// threshold; until then it is the Profile's.
+/// while the opponent still plays, a lead above `lead` is banked. The threshold is the Profile's; a
+/// Character that remembers the player's `max-burst` raises it to that burst (ADR 0100).
 ///
 /// @param round the round the rule holds in
 /// @param lead  the lead in points above which he passes

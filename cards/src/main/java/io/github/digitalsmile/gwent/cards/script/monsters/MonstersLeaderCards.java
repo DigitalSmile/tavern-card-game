@@ -24,8 +24,8 @@ import static io.github.digitalsmile.gwent.cards.script.monsters.MonstersTokenCa
 import static io.github.digitalsmile.gwent.cards.script.monsters.MonstersTokenCards.WOODLAND_SPIRIT;
 
 /// The Monsters leader abilities of the base set besides Carapace (the starter deck): White Frost,
-/// Arachas Swarm, Force of Nature and Overwhelming Hunger (the expansion's slice 2); Blood Scent of the
-/// Crimson Curse and Fruits of Ysgith of Thronebreaker (slice 3b, ADR 0112). A leader ability's
+/// Arachas Swarm, Force of Nature and Overwhelming Hunger; Blood Scent of the Crimson Curse and
+/// Fruits of Ysgith of Thronebreaker (ADR 0112). A leader ability's
 /// "Whenever …" and "At the start of your turn" listen from the command zone (ADR 0020). Each entry
 /// quotes the card text.
 public final class MonstersLeaderCards {

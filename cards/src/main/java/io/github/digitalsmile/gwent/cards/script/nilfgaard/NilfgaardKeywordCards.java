@@ -19,7 +19,7 @@ import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 import static io.github.digitalsmile.gwent.rules.card.Faction.NILFGAARD;
 
 
-/// Nilfgaard cards with the keywords of M2 batches 4 and 5: Poison, Seize, Conspiracy, Deathblow,
+/// Nilfgaard cards with the keywords Poison, Seize, Conspiracy, Deathblow,
 /// Grace, Exposed, Devotion, Assimilate, Create. Each entry quotes the card text it implements.
 public final class NilfgaardKeywordCards {
 

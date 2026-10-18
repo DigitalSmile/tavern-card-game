@@ -20,7 +20,7 @@ import java.util.List;
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardStandardCards.BUHURT;
 
-/// Nilfgaard cards of M2 slice 10 (ADR 0020): five leader abilities with Morvran Voorhis, and the
+/// Nilfgaard cards around the leader ability (ADR 0020): five leader abilities with Morvran Voorhis, and the
 /// units that reset, copy or follow the leader ability.
 public final class NilfgaardLeaderCards {
 

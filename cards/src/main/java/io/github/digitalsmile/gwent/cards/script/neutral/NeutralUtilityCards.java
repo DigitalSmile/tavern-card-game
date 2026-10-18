@@ -21,7 +21,7 @@ import java.util.List;
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 
 
-/// Neutral cards of M2 batch 6: artifacts, plays from the hand, deck and graveyards, Transform,
+/// Neutral cards for artifacts, plays from the hand, deck and graveyards, Transform and
 /// Initiative. Each entry quotes the card text it implements.
 public final class NeutralUtilityCards {
 

@@ -20,7 +20,7 @@ import java.util.Objects;
 import java.util.OptionalInt;
 import java.util.function.Consumer;
 
-/// The Spike A board (ADR 0038): the [BoardScene] drawn by a [BoardRenderer] in a continuous
+/// The demo board of `SpikeA` (ADR 0038): the [BoardScene] drawn by a [BoardRenderer] in a continuous
 /// `canvas3d`, [BoardHud]'s widgets over it, and a [SceneInput] around both that hands the scene the
 /// pointer the widgets leave alone. Hover lifts a card, a click selects it, a right click or a click
 /// on the surface clears the selection.

@@ -15,8 +15,8 @@ import java.util.Optional;
 /// towards the camera in front of the board; the opponent's hand lies face down behind it. A lane's
 /// cards are centred on it, a slot pitch apart.
 ///
-/// The blockout of Spike A (ADR 0038): the camera keeps the plan's 63° pitch and 38° field of view;
-/// fitting it to the measured layout of the original waits for the reference set.
+/// The camera keeps the plan's 63° pitch and 38° field of view (ADR 0038); fitting it to the
+/// measured layout of the original waits for the reference set.
 public final class BoardLayout {
 
     /// Centre to centre of two neighbours on a row.
@@ -36,8 +36,8 @@ public final class BoardLayout {
     public static final float HAND_Y = 0.30f;
     public static final double HAND_TILT = Math.toRadians(15);
     /// How much larger than a row card a hand card is: at rest it looks a row card's size on the
-    /// screen, as the design system has it, being nearer the camera (ADR 0079; ADR 0055 had made it
-    /// 1.3); [#HAND_ZOOM] on hover.
+    /// screen, as the design system has it, being nearer the camera (ADR 0079); [#HAND_ZOOM] on
+    /// hover.
     public static final float HAND_SCALE = 0.85f;
     /// Centre to centre of two hand cards while they fit side by side, and the width a full hand
     /// overlaps into.

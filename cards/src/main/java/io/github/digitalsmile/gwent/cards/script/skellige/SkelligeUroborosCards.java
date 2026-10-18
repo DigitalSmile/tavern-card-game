@@ -40,7 +40,7 @@ import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeStarter
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeStarterCards.AN_CRAITE_WARRIOR;
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeVeteranCards.AN_CRAITE_GREATSWORD;
 
-/// The Uroboros set's Skellige cards (slice 3e): the beasts of the deep and their Rain and Storm, the an Craite
+/// The Uroboros set's Skellige cards: the beasts of the deep and their Rain and Storm, the an Craite
 /// raiders and Pirates, Otkell and Heulyn. Each entry quotes the card text it implements.
 public final class SkelligeUroborosCards {
 

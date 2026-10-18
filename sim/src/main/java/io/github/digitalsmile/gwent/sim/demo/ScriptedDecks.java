@@ -16,8 +16,8 @@ import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardCards
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCards.*;
 
 /// Two legal decks made of scripted cards (card values from the dump, ADR 0017) for the console and
-/// the fuzzing batch (M2 exit criterion: 10,000 AI-vs-AI matches without invariant violations),
-/// with scripted leaders (Shieldwall, Imprisonment) and Tactical Advantage as the stratagem.
+/// the fuzzing batch (AI-vs-AI matches checked for invariant violations), with scripted leaders
+/// (Shieldwall, Imprisonment) and Tactical Advantage as the stratagem.
 ///
 /// They favour "Whenever …" reactions, plays from the deck, Summon, Disloyal and leader orders so
 /// that the fuzzing batch exercises those rules. Northern Realms: 21 units, 4 specials,

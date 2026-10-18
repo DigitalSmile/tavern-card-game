@@ -1,6 +1,6 @@
 # ADR 0049 — Card artwork beside the simple faces: the face cache, names on the cards
 
-Status: Accepted (M3, 2026-10-06). Owner's request of 2026-10-06: "keep this simple interface alongside with card artwork. Selectable from menu", and "add card names to the view". It is also the M3 face-cache item that Goldberry build 7 unblocked (ADR 0047: texture arrays, GB-005; mip levels, GB-010).
+Status: Accepted (M3, 2026-10-06). Owner's request of 2026-10-06: "keep this simple interface alongside with card artwork. Selectable from menu", and "add card names to the view". It is also the M3 face-cache item that Goldberry build 7 unblocked (ADR 0047: texture arrays, GB-005; mip levels, GB-010). Superseded in part by [ADR 0053](0053-hover-names-zoom-and-card-marks.md).
 
 ## Context
 

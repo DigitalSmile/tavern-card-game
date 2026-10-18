@@ -72,3 +72,9 @@ tokens they make. Most need only existing primitives. A few need more:
 - Round-end abilities exist for Archgriffin and Vypper. Archgriffin also needs to keep its boost
   in the deck, so it is not done yet.
 - The Shupe batch numbers changed with the Shupe: Mage fix.
+
+## Reference batches
+
+The batches run when this was built, with their seeds and outcomes (player 0 wins / player 1 wins / draws), moved here from STATUS.md (ADR 0212).
+
+- Batches with 0 failures: faction-base random 10,000 × 2 (seeds 1, 2026: 5,296 / 4,412 / 292 and 5,306 / 4,391 / 303), tier 1 vs. random 1,000 per seat (986 and 945 wins), tier 1 mirror 1,000 (422 / 543 / 35)

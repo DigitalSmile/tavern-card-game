@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/// Two synthetic, vanilla-only demo decks for the M1 console driver and the batch runner.
+/// Two synthetic, vanilla-only demo decks for the console driver and the batch runner.
 ///
 /// The cards are invented (ids `910000…` and `920000…`, outside the gwent.one id range) so that
 /// `:sim` does not depend on the generated card data of `:cards`. Both decks are legal under

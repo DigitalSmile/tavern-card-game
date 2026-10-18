@@ -73,3 +73,9 @@ existing primitives, but a few need more:
 - The new collectible units join the Create pool, so deck sets with Create effects change their
   numbers again.
 - A "move back to your hand" card may only loop when each loop costs a card.
+
+## Reference batches
+
+The batches run when this was built, with their seeds and outcomes (player 0 wins / player 1 wins / draws), moved here from STATUS.md (ADR 0212).
+
+- Batches with 0 failures: base set random 10,000 × 2 (seeds 1, 2026: 4,464 / 5,263 / 273 and 4,419 / 5,309 / 272), tier 1 vs. random 1,000 per seat (954 and 973 wins), tier 1 mirror 1,000 (385 / 598 / 17)

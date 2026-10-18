@@ -17,8 +17,8 @@ import java.util.List;
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 
 
-/// Nilfgaard cards of M2 batch 7: what the Nilfgaard starter deck still needed (a two-step leader,
-/// game-start spawns, Flanking, triggered turn ends, the top of the deck), plus the reveal cards,
+/// Nilfgaard cards of the starter deck that need a two-step leader, game-start spawns, Flanking,
+/// triggered turn ends or the top of the deck, plus the reveal cards,
 /// Alchemist and Coup de Grâce (Echo). Each entry quotes the card text it implements.
 public final class NilfgaardStarterCards {
 

@@ -17,8 +17,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// The installed calibration belongs to the installed Character files (ADR 0107): each Character's Elo in
 /// `calibration.json` was measured at the Budget its file holds now. A Budget edited by hand, or a run's
-/// `calibration.json` installed without its `apply`, leaves the ratings and so `calibrate check` meaning nothing. Whether the Characters sit in their bands is
-/// `calibrate check`'s question (ADR 0208): it waits on the owner's runs, so no test asks it.
+/// `calibration.json` installed without its `apply`, leaves the ratings and so `calibrate check` meaning
+/// nothing. Whether the Characters sit in their bands is `calibrate check`'s question (ADR 0208): it waits on
+/// the owner's runs, so no test asks it.
 class InstalledCalibrationTest {
 
     /// `budget` without its time cap, which the calibration does not record.

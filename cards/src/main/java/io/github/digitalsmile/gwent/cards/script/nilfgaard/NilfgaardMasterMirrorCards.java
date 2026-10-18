@@ -12,8 +12,7 @@ import java.util.List;
 
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 
-/// Nilfgaard cards of M2 slice 21 (ADR 0033): the Master Mirror set's unscripted Nilfgaard card and its
-/// Duny.
+/// Nilfgaard cards of the Master Mirror set (ADR 0033): its Nilfgaard card and its Duny.
 public final class NilfgaardMasterMirrorCards {
 
     public static final int URCHEON_OF_ERLENWALD = 202661;

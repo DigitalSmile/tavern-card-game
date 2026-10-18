@@ -39,9 +39,9 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/// Leader abilities as full cards (M2 slice 10, ADR 0020): command-zone reactions, replacing a
+/// Leader abilities as full cards (ADR 0020): command-zone reactions, replacing a
 /// leader ability, charges and cooldowns on it, infused leader abilities, use tracking, and the
-/// two small primitives of the slice (drawing a chosen card, armor on a hand card). Ids: player
+/// two small primitives they need (drawing a chosen card, armor on a hand card). Ids: player
 /// 0's cards in the order added, then player 1's, then the leader abilities and stratagems.
 class LeaderMechanicsTest {
 

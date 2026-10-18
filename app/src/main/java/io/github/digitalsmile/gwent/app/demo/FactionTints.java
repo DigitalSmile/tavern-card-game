@@ -5,8 +5,9 @@ import io.github.digitalsmile.gwent.rules.card.CardColor;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 
-/// The art-window tint of each faction while cards have no face cache (Spike A, ADR 0038): a
-/// placeholder colour per faction, not a calibrated token (those come from the reference set).
+/// The art-window tint of each faction on the demo board's cards, which have no face cache
+/// ([DemoBoard], ADR 0038): a placeholder colour per faction, not a calibrated token (those come
+/// from the reference set).
 public final class FactionTints {
 
     private FactionTints() {

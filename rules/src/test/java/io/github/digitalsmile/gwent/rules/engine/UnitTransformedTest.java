@@ -17,7 +17,7 @@ import java.util.Map;
 import static io.github.digitalsmile.gwent.rules.fixture.TestCards.unit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-/// `Reaction.UNIT_TRANSFORMED` (slice 3e): a board card that becomes another card is reported with its side, as
+/// `Reaction.UNIT_TRANSFORMED`: a board card that becomes another card is reported with its side, as
 /// the new card; a transform off the board is not. Ids: player 0's cards in the order added, then player 1's.
 class UnitTransformedTest {
 

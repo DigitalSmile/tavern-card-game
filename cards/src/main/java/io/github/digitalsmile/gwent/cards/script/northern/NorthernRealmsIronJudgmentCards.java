@@ -12,8 +12,7 @@ import java.util.List;
 
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 
-/// Northern Realms cards of M2 slice 16 (ADR 0028): the Iron Judgment set's unscripted Northern
-/// Realms cards.
+/// Northern Realms cards of the Iron Judgment set (ADR 0028).
 public final class NorthernRealmsIronJudgmentCards {
 
     public static final int SHANI = 122106;

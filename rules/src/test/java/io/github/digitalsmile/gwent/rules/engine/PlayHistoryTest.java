@@ -25,7 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/// The primitives of M2 slice 20 (the Thronebreaker set, ADR 0032): the cards each player played this
+/// The primitives of the Thronebreaker set (ADR 0032): the cards each player played this
 /// match and this round, and moving a deck card into a player's hand. Ids: player 0's cards in the
 /// order added, then player 1's.
 class PlayHistoryTest {

@@ -33,8 +33,8 @@ import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeTokenCa
 
 /// The rest of the Skellige base set (`BaseSet` and `Unmillable`) beyond the starter deck: the
 /// Alchemy specials, the Pirates and Ships, the Discard package, the self-wounding Warriors and the
-/// graveyard tricks. Each entry quotes the card text it implements. Deferred (Veteran needs a base
-/// power that changes): An Craite Greatsword, Draig Bon-Dhu, King Bran, Eist Tuirseach.
+/// graveyard tricks. Each entry quotes the card text it implements. The Veteran cards (An Craite
+/// Greatsword, Draig Bon-Dhu, King Bran, Eist Tuirseach) are in [SkelligeVeteranCards].
 public final class SkelligeBaseSetCards {
 
     // specials

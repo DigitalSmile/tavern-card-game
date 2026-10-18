@@ -70,3 +70,9 @@ no reaction covered them.
   5,126 / 4,560 / 314.
 - Unchanged: scripted, starter, keywords, utility, infused, leaders, base-set, and the starter tier 1
   mirror (548 / 433 / 19).
+
+## Reference batches
+
+The batches run when this was built, with their seeds and outcomes (player 0 wins / player 1 wins / draws), moved here from STATUS.md (ADR 0212).
+
+- Batches with 0 failures: way-of-the-witcher random 10,000 × 2 (seeds 1, 2026: 5,235 / 4,499 / 266 and 5,197 / 4,503 / 300), tier 1 vs. random 1,000 per seat (988 and 971 wins), tier 1 mirror 1,000 (570 / 405 / 25)

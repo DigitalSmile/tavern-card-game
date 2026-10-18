@@ -27,7 +27,7 @@ import static io.github.digitalsmile.gwent.rules.fixture.TestCards.unit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/// The primitives of M2 slice 13 (the faction base sets, ADR 0023): moving a unit to the opposite
+/// The primitives of the faction base sets (ADR 0023): moving a unit to the opposite
 /// row, moving a card into the other player's deck, healing by an amount, losing armor and the
 /// "at the end of the round" trigger. Ids: player 0's cards in the order added, then player 1's.
 class FactionBaseSetMechanicsTest {

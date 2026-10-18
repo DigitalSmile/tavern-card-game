@@ -21,11 +21,11 @@ import java.util.OptionalLong;
 
 /// The game's own arguments. Everything else goes to Goldberry's launcher (`--frames=N`,
 /// `--size=WxH`, and `--capture=<png>`, the composited last frame of a `--frames` run; ADR 0047) or,
-/// with `--spike`, to Spike A.
+/// with `--spike`, to the demo board of `SpikeA`.
 ///
-/// @param spike  run M0 Spike A's demo board instead of a match (`--spike`)
+/// @param spike  run the demo board of `SpikeA` instead of a match (`--spike`)
 /// @param seed   the first match's seed (`--seed=N`); a fresh one per run without it
-/// @param tier   the opponent (`--ai=lookahead|1|random|0`), tier 1 by default
+/// @param tier   the opponent (`--ai=random|0`, `lookahead|1` or `search|2`), [Tier#LOOKAHEAD] by default
 /// @param aiPace how long an opponent's search takes at least (`--ai-pace=MS`); none by default, the
 ///               timeline shows the move (ADR 0044)
 /// @param speed  the animation speed of this run (`--speed=1|1.5|2`, design system 1.3), over the

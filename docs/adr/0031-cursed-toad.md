@@ -109,3 +109,9 @@ After Uroboros (ADR 0030), Cursed Toad had the most unscripted in-scope cards by
   give their old numbers exactly. So the engine changes don't change play.
 - Unchanged: scripted, starter, keywords, utility, infused, leaders, base set, crimson-curse,
   iron-judgment, and the starter tier 1 mirror (548 / 433 / 19).
+
+## Reference batches
+
+The batches run when this was built, with their seeds and outcomes (player 0 wins / player 1 wins / draws), moved here from STATUS.md (ADR 0212).
+
+- Batches with 0 failures: cursed-toad random 10,000 × 2 (seeds 1, 2026: 5,218 / 4,468 / 314 and 5,294 / 4,399 / 307), tier 1 vs. random 1,000 per seat (991 and 954 wins), tier 1 mirror 1,000 (386 / 593 / 21)

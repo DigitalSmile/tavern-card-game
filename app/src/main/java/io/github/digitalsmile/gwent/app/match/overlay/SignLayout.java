@@ -16,7 +16,7 @@ import java.util.Locale;
 ///
 /// The "passed" plaques sit at the top centre (the opponent's) and the bottom centre (the player's),
 /// 1080p measurements scaled with the view's height. Banners go across the middle, last, over
-/// everything. The hands' `n/10` counts are gone since ADR 0161: the hands show their cards.
+/// everything. The hands have no `n/10` counts: they show their cards (ADR 0161).
 public final class SignLayout {
 
     /// The reference frame the measurements are in.

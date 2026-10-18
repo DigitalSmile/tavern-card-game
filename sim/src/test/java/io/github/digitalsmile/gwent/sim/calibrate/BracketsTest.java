@@ -18,7 +18,7 @@ class BracketsTest {
 
     @Test
     void ottoBambersSwingIsNarrowedToTheRungsBetween() {
-        // given: otto-bamber's first calibration, rounds 1 to 5 (ADR 0107, ADR 0148)
+        // given: otto-bamber's rungs and Elos of ADR 0148, rounds 1 to 5
         var brackets = new Brackets(List.of(StrengthTier.T2));
         measure(brackets, 2, 517);
         measure(brackets, 10, 1491);

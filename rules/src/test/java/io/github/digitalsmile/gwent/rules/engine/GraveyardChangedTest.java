@@ -20,7 +20,7 @@ import java.util.Map;
 import static io.github.digitalsmile.gwent.rules.fixture.TestCards.unit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-/// `Reaction.GRAVEYARD_CHANGED` (slice 3e): a card entering a graveyard (destroyed, discarded, created there, a
+/// `Reaction.GRAVEYARD_CHANGED`: a card entering a graveyard (destroyed, discarded, created there, a
 /// special played) or leaving it (returned to a hand, Summoned, played) is reported with the graveyard's side and
 /// the direction. Ids: player 0's cards in the order added, then player 1's.
 class GraveyardChangedTest {

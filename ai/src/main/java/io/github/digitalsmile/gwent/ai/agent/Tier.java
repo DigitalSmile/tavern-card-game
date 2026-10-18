@@ -4,7 +4,7 @@ import io.github.digitalsmile.gwent.rules.engine.Engine;
 
 import java.util.Locale;
 
-/// AI tiers of plan section 7 that exist so far.
+/// The AI tiers of plan section 7 that free play's opponent bar and the command lines pick by name.
 public enum Tier implements AgentFactory {
     /// Random legal actions ([RandomAgent]).
     RANDOM,

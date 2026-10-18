@@ -21,9 +21,8 @@ import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 import static io.github.digitalsmile.gwent.rules.card.Faction.NORTHERN_REALMS;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsUtilityCards.VOLUNTEER;
 
-/// Northern Realms cards of M2 batch 7: what the Northern Realms starter deck still needed (leader
-/// charges, cooldown reactions, deck boosts, timers, a hand reaction), plus Runeword and Smoke Them
-/// Out!. Each entry quotes the card text it implements.
+/// Northern Realms cards of the starter deck that need leader charges, cooldown reactions, deck
+/// boosts, timers or a hand reaction, plus Runeword and Smoke Them Out!. Each entry quotes the card text it implements.
 public final class NorthernRealmsStarterCards {
 
     public static final int STOCKPILE = 202148;

@@ -1,6 +1,6 @@
 # ADR 0006: Effect engine, card scripts, orders and choices
 
-Status: Accepted (M2, first slice, 2026-10-03)
+Status: Accepted (M2, first slice, 2026-10-03) Superseded in part by [ADR 0017](0017-card-data-from-the-dump-at-runtime.md).
 
 ## Context
 

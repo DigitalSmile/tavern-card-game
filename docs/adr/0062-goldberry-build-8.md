@@ -1,6 +1,6 @@
 # ADR 0062 — Goldberry build 8: cards receive shadows, sample counts from the device, the match screen on the GPU in tests
 
-Status: Accepted (2026-10-06). Updates the pin of [ADR 0047](0047-goldberry-build-7.md).
+Status: Accepted (2026-10-06). Updates the pin of [ADR 0047](0047-goldberry-build-7.md). Its pin updated by [ADR 0108](0108-goldberry-build-9.md).
 
 ## Context
 

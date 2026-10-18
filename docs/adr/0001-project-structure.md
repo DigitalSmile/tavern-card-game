@@ -1,6 +1,6 @@
 # ADR 0001 — Project structure, build and code conventions
 
-Status: Accepted (M0, 2026-10-03)
+Status: Accepted (M0, 2026-10-03). Amended since: third-party dependencies come in where an ADR takes them up: Goldberry ([ADR 0005](0005-goldberry-dependency-and-media-probe.md)), then SLF4J and Logback ([ADR 0039](0039-logback-and-the-root-run-task.md)); the planned `:meta` module was never created, its work went to `:profile`, `:roster` and `:tournament`; the build has 16 modules (README's module table); test tags, shared fixtures and the `checkDisabled` rule since [ADR 0208](0208-refactoring-phase-1a-retired-tests-and-tags.md).
 
 ## Context
 

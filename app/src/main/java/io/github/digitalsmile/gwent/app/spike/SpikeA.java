@@ -23,11 +23,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-/// M0 Spike A (plan section 11; ADR 0038): the board as an SDL_GPU scene inside a Goldberry window,
-/// with instanced cards, a widget overlay, and the pointer falling through the overlay to the scene.
+/// The demo board of Spike A (plan section 11; ADR 0038), no match played: the board as an SDL_GPU
+/// scene inside a Goldberry window, with instanced cards, a widget overlay, and the pointer falling
+/// through the overlay to the scene.
 ///
-/// `./gradlew :app:run`, or with arguments: `--args='--frames=600 --stress=2000 --capture=board.png'`
-/// ([SpikeOptions]). At the end it prints how the window presented and what the frames cost.
+/// `./gradlew :app:run --args=--spike`, or with more arguments:
+/// `--args='--spike --frames=600 --stress=2000 --capture=board.png'` ([SpikeOptions]). At the end it
+/// prints how the window presented and what the frames cost.
 public final class SpikeA implements Application {
 
     private static final Logger LOG = LoggerFactory.getLogger(SpikeA.class);

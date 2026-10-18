@@ -20,7 +20,7 @@ import java.util.List;
 
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 
-/// Neutral cards of M2 slice 14 (ADR 0024): the Crimson Curse set's unscripted Neutral cards, and
+/// Neutral cards of the Crimson Curse set (ADR 0024), and
 /// Ring of Favor, which like Musicians of Blaviken decides where it starts.
 public final class NeutralCrimsonCurseCards {
 

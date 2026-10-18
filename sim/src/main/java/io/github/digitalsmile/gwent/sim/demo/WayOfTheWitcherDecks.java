@@ -42,7 +42,7 @@ import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsW
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsWayOfTheWitcherCards.KAER_SEREN;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsWayOfTheWitcherCards.KELDAR;
 
-/// Two legal decks built around the M2 slice 15 cards (the Way of the Witcher set, ADR 0027), so
+/// Two legal decks built around the Way of the Witcher set (ADR 0027), so
 /// that the fuzzing batch exercises them.
 ///
 /// Northern Realms "Griffin School": the four Griffin witchers in pairs with Kaer Seren, Erland,

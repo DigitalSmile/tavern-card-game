@@ -23,8 +23,7 @@ public enum Weather {
     RAIN,
     /// "Rain plus lightning flashes with a dynamic light."
     STORM,
-    /// Embers falling through a red light over scorched, glowing ground (it took the design's Blood Moon
-    /// look while the rules had no Blood Moon).
+    /// Embers falling through a red light over scorched, glowing ground.
     CATACLYSM,
     /// "Green gas, ignition burst when triggered."
     DRAGONS_DREAM,

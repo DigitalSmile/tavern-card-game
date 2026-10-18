@@ -1,6 +1,6 @@
 # ADR 0057 — M4 plan, and slice 1: the card picker for the mulligan and card choices
 
-Status: Accepted (M4, 2026-10-06). The owner's "start M4" after ADR 0056.
+Status: Accepted (M4, 2026-10-06). The owner's "start M4" after ADR 0056. Amended by [ADR 0151](0151-the-mulligan-reads-out-its-cards.md).
 
 ## Context
 

@@ -52,11 +52,11 @@ import java.util.function.Function;
 import java.util.function.IntConsumer;
 import java.util.function.IntFunction;
 
-/// The deck builder screen (M7 slice 3, ADR 0077; design system 9.3), laid out as gwent's since ADR 0190: the
+/// The deck builder screen (ADR 0077; design system 9.3), laid out as gwent's (ADR 0190): the
 /// collection at the left, the deck at the right.
 ///
-/// - Since ADR 0193 each filter has its caption, the provisions are counted in gwent's bands, and the power has a
-///   bar of its own; the leader's banner and the stratagem pressed, and a deck card right-clicked, show the card
+/// - Each filter has its caption, the provisions are counted in gwent's bands, and the power has a bar of its
+///   own (ADR 0193); the leader's banner and the stratagem pressed, and a deck card right-clicked, show the card
 ///   whole.
 /// - The collection shows a page of the cards the deck may take, as many as the window has room for (ADR 0191),
 ///   each its portrait with its printed numbers (its premium video under its frame while the pointer is on it), its name, and its copies in the deck as pips, lit for those in it; a card that cannot be added now

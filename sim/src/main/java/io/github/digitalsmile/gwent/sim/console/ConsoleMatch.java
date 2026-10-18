@@ -35,15 +35,14 @@ import java.util.Objects;
 import java.util.Optional;
 
 /// Console driver: a human (player 0, Northern Realms) against an AI (player 1, Nilfgaard), tier 1
-/// (one-turn lookahead) by default or tier 0 (random), with the starter decks by default or one of
-/// the demo deck sets. The application
-/// main class of `:sim` (`./gradlew :sim:run`).
+/// (one-turn lookahead) by default or another [Tier], with the starter decks by default or another
+/// [DeckSet]. The application main class of `:sim` (`./gradlew :sim:run`).
 ///
 /// Input and output are injected, so tests can script a whole session. At the end the final
 /// state hash is printed; with `--save <file>` the replay is written too, and replaying it
-/// reproduces that hash (the M1 exit criterion).
+/// reproduces that hash.
 ///
-/// Arguments: `[--seed <long>] [--save <file>] [--decks starter|scripted|vanilla|keywords|standard|utility] [--ai lookahead|random]
+/// Arguments: `[--seed <long>] [--save <file>] [--decks <deck set>] [--ai lookahead|random|search]
 /// [--variants none|all|<label,…>]` (rule variants, ADR 0036; a saved replay must be run with the same ones).
 public final class ConsoleMatch {
 

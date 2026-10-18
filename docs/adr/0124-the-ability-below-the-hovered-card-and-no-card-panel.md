@@ -1,6 +1,6 @@
 # ADR 0124 — The ability below the hovered card, and no card panel
 
-Status: Accepted (2026-10-09). Supersedes [ADR 0123](0123-the-hovered-cards-ability-on-the-card.md). The owner asked: "move the description below the card" and "remove the right box completely".
+Status: Accepted (2026-10-09). Supersedes [ADR 0123](0123-the-hovered-cards-ability-on-the-card.md). The owner asked: "move the description below the card" and "remove the right box completely". Amended by [ADR 0152](0152-the-hovered-cards-ability-in-larger-type.md).
 
 ## Decision
 

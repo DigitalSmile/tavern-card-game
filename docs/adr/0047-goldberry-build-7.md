@@ -1,6 +1,6 @@
 # ADR 0047 — Goldberry build 7
 
-Status: Accepted (2026-10-06). Updates the pin of [ADR 0026](0026-pinned-goldberry-build.md).
+Status: Accepted (2026-10-06). Updates the pin of [ADR 0026](0026-pinned-goldberry-build.md). Its pin updated by [ADR 0062](0062-goldberry-build-8.md).
 
 ## Context
 

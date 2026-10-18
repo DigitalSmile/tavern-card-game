@@ -170,3 +170,9 @@ The console narrator hides the opponent's hidden cards.
   - choices at the start of a round
   - row-effect manipulation (Vaedermakar, Scepter of Storms)
   - more leaders
+
+## Reference batches
+
+The batches run when this was built, with their seeds and outcomes (player 0 wins / player 1 wins / draws), moved here from STATUS.md (ADR 0212).
+
+- Batches with 0 failures: starter decks random 10,000 × 2 (seeds 1, 2026), tier 1 vs. random 1,000 per seat (992 and 978 wins), tier 1 mirror 2,000 (seed 1, 232 s); regressions: scripted random 10,000 gives the earlier numbers exactly (5,549 / 4,205 / 246), keyword, standard and utility random 10,000 with 0 failures

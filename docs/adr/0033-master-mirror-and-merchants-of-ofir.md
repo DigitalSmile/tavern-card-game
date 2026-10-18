@@ -66,3 +66,9 @@ from your hand", and a play event doesn't say where in the hand the card was.
 - With the new scripts filtered out, all five give their old numbers exactly. So the engine change
   doesn't change play.
 - Unchanged: the other sets and the starter tier 1 mirror (548 / 433 / 19).
+
+## Reference batches
+
+The batches run when this was built, with their seeds and outcomes (player 0 wins / player 1 wins / draws), moved here from STATUS.md (ADR 0212).
+
+- Batches with 0 failures: mirror-and-ofir random 10,000 × 2 (seeds 1, 2026: 5,430 / 4,334 / 236 and 5,362 / 4,417 / 221), tier 1 vs. random 1,000 per seat (996 and 905 wins), tier 1 mirror 1,000 (850 / 135 / 15)

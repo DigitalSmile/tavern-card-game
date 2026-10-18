@@ -21,9 +21,8 @@ import java.util.stream.Stream;
 
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 
-/// Neutral cards of M2 slice 16 (ADR 0028): the Iron Judgment set's unscripted Neutral cards.
-/// Knickers (no mechanic in the text), Olgierd: Immortal and Living Armor (fixed power, power that
-/// follows the armor) since slice 22 (ADR 0034).
+/// Neutral cards of the Iron Judgment set (ADR 0028), with Knickers (no mechanic in the text),
+/// Olgierd: Immortal and Living Armor (fixed power, power that follows the armor; ADR 0034).
 public final class NeutralIronJudgmentCards {
 
     public static final int GERALT_AXII = 202396;
@@ -220,7 +219,7 @@ public final class NeutralIronJudgmentCards {
         return Board.cards(state, player).stream().anyMatch(id -> id != unit && state.def(id).id() == cardId);
     }
 
-    /// Cards of M2 slice 22 (ADR 0034).
+    /// The last in-scope cards (ADR 0034).
     private static List<ScriptedCard> lastCards() {
         return List.of(
                 // This unit may raid the battlefield to aid you in battle. (The text names no mechanic: a unit

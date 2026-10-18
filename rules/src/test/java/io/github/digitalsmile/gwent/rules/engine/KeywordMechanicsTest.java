@@ -29,7 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// Poison, Immunity, Seize, Deathblow, Duel, gaining charges, Grace, Exposed and banishing from
-/// the graveyard (M2 batch 4). Ids: player 0's cards in the order added, then player 1's.
+/// the graveyard. Ids: player 0's cards in the order added, then player 1's.
 class KeywordMechanicsTest {
 
     private final EngineHarness harness = EngineHarness.testScripts();

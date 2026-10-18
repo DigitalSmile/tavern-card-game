@@ -11,7 +11,7 @@ import dev.goldberry.widgets.text.Text;
 
 import java.util.List;
 
-/// The widgets Spike A draws over the board (ADR 0038), each placed by `board.css`:
+/// The widgets the demo board of `SpikeA` draws over the board (ADR 0038), each placed by `board.css`:
 ///
 /// - top left, plain text that lets the pointer through: what is hovered and selected;
 /// - bottom left, plain text: what the last click on the scene hit;

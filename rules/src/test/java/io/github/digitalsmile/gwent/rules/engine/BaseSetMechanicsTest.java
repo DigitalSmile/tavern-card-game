@@ -34,7 +34,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/// The primitives of M2 slice 11 (Neutral base set, ADR 0021): moving a card back to the hand,
+/// The primitives of the Neutral base set (ADR 0021): moving a card back to the hand,
 /// Discard, changing row-effect durations, the turn-ending, destroyed and banished reactions,
 /// summoning for the other player and transforming a graveyard card. Ids: player 0's cards in the
 /// order added, then player 1's.

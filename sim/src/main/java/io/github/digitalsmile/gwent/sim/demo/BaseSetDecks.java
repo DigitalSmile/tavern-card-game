@@ -44,7 +44,7 @@ import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsK
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsKeywordCards.REDANIAN_KNIGHT;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsStandardCards.LYRIAN_SCYTHEMAN;
 
-/// Two legal decks built around the M2 slice 11 cards (the Neutral base set, ADR 0021), so that the
+/// Two legal decks built around the Neutral base set (ADR 0021), so that the
 /// fuzzing batch exercises them.
 ///
 /// Northern Realms "Witcher's Contract": Ciri, Geralt: Igni, both Regises, both Trisses, Vaedermakar

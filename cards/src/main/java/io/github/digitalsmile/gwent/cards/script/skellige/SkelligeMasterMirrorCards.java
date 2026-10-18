@@ -21,7 +21,7 @@ import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeKeyword
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeTokenCards.BEAR_ABOMINATION;
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeTokenCards.HARALD_WARMONGER;
 
-/// The Master Mirror set's Skellige cards (slice 3d): the clans at war, Harald an Craite and his evolutions, the
+/// The Master Mirror set's Skellige cards: the clans at war, Harald an Craite and his evolutions, the
 /// Drummonds and Tuirseach raiders, Veterans and Rupture. Each entry quotes the card text it implements.
 public final class SkelligeMasterMirrorCards {
 

@@ -43,8 +43,8 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/// Infused abilities and categories, and the pass and deck-change reactions (M2 slice 9,
-/// ADR 0019). Ids: player 0's cards in the order added, then player 1's.
+/// Infused abilities and categories, and the pass and deck-change reactions (ADR
+/// 0019). Ids: player 0's cards in the order added, then player 1's.
 class InfusionTest {
 
     /// "Whenever this unit is boosted, damage self by 1."

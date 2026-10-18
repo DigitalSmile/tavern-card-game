@@ -11,7 +11,7 @@ import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardKeywo
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCards.SHIELDWALL;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsKeywordCards.*;
 
-/// Two legal decks built from the M2 batch 4 keyword cards, so that the fuzzing batch exercises
+/// Two legal decks built from keyword cards, so that the fuzzing batch exercises
 /// Poison, Seize, Deathblow, Duel, Grace, Exposed, Barricade, Crew, Adrenaline, Bonded, Devotion
 /// and Assimilate.
 ///

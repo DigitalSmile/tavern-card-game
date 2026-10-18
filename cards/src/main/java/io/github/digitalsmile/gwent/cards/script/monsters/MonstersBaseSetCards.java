@@ -31,7 +31,7 @@ import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 import static io.github.digitalsmile.gwent.cards.script.monsters.MonstersTokenCards.DRONE;
 import static io.github.digitalsmile.gwent.cards.script.monsters.MonstersTokenCards.FRIGHTENER_AWAKENED;
 
-/// The Monsters base set beyond the starter deck (the expansion's slice 2): the Wild Hunt and
+/// The Monsters base set beyond the starter deck: the Wild Hunt and
 /// Dominance, the Crones, the Arachas and their Drones, Deathwish bodies, the base-power growers
 /// (Morvudd, Regis: Reborn, Old Speartip: Asleep, Fiend) and the Monsters specials. Ice Giant and
 /// Old Speartip have no ability (empty scripts, as the pool counts scripted cards); Dettlaff van der

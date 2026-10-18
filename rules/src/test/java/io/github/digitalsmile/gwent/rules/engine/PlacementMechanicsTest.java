@@ -33,7 +33,7 @@ import static io.github.digitalsmile.gwent.rules.fixture.TestCards.unit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/// The primitives of M2 slice 14 (ADR 0024): start placement after the shuffle, moves inside a deck
+/// The primitives of ADR 0024: start placement after the shuffle, moves inside a deck
 /// or hand, sorting a deck, the turn-started reaction and repeating a Deploy. Ids: player 0's cards
 /// in the order added, then player 1's.
 class PlacementMechanicsTest {

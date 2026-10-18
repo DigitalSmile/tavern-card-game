@@ -27,7 +27,7 @@ import static io.github.digitalsmile.gwent.rules.fixture.TestCards.unit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/// The primitives of M2 slice 19 (the Cursed Toad set, ADR 0031): boosts know their source ("a boost
+/// The primitives of the Cursed Toad set (ADR 0031): boosts know their source ("a boost
 /// from other abilities"), units react to their damage, the turn's damage and boost totals, and a
 /// player's Create offers. Ids: player 0's cards in the order added, then player 1's.
 class BoostSourceAndTurnTotalsTest {

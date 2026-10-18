@@ -1,6 +1,6 @@
 # ADR 0056 — The board's signs as 3D props
 
-Status: Accepted (M3, 2026-10-06). The next M3 item in STATUS after ADR 0055: "the HUD's signs as 3D props on the board (score medallions, crowns, the coin, pile counts)".
+Status: Accepted (M3, 2026-10-06). The next M3 item in STATUS after ADR 0055: "the HUD's signs as 3D props on the board (score medallions, crowns, the coin, pile counts)". Replaced in part by [ADR 0066](0066-score-column-by-the-board.md).
 
 ## Context
 

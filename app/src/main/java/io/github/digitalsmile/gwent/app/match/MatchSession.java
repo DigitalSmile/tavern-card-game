@@ -34,10 +34,10 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/// One match on the board (ADR 0043), behind the Match Host since ADR 0094: the human sits at the
-/// first Seat and sees only that Seat's Views; the AI is a Character at the second. With a
-/// stand-in, a Character plays the human's Seat too (`--autoplay`), and the screen still sees only
-/// the first Seat's View.
+/// One match on the board (ADR 0043) behind the Match Host (ADR 0094): the human sits at the first
+/// Seat and sees only that Seat's Views; the opponent, a tier or a Character, sits at the second.
+/// With a stand-in, an agent of the opponent's kind plays the human's Seat too (`--autoplay`), and
+/// the screen still sees only the first Seat's View.
 ///
 /// Confined to one thread (the UI thread). A Character's search runs elsewhere: [#aiTurn()] takes
 /// the host's deliberation here, the search answers with an action, and [#answer] hands it back
@@ -107,7 +107,7 @@ public final class MatchSession {
     }
 
     /// A match of `human`'s deck against `opponent`'s with every scripted card, against `config`'s
-    /// opponent: a tier or a Character (ADR 0076: the profile's selected deck; ADR 0099).
+    /// opponent: a tier or a Character (ADR 0099).
     public static MatchSession of(CardData data, Deck human, Deck opponent, MatchConfig config) {
         return of(data, human, opponent, config, List.of());
     }

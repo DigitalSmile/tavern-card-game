@@ -23,8 +23,7 @@ import java.util.List;
 
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 
-/// Northern Realms cards of M2 slice 19 (ADR 0031): the Cursed Toad set's unscripted Northern Realms
-/// cards and the tokens they create.
+/// Northern Realms cards of the Cursed Toad set (ADR 0031) and the tokens they create.
 public final class NorthernRealmsCursedToadCards {
 
     public static final int THE_MAIDENS_SHIELD = 203076;

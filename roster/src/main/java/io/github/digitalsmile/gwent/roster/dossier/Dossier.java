@@ -17,8 +17,8 @@ import java.util.TreeMap;
 
 /// What one Character has recorded about the player across Matches (game-flow glossary and 2.4, ADR
 /// 0100): the keys of its Memory, each kept as a tally that grows by a match's [Observation]. A
-/// Character records only the keys it remembers; `answer-kept` and `trap-triggers` wait for card
-/// classes and traps (M10, M14).
+/// Character records only the keys it remembers; `answer-kept` and `trap-triggers` are not recorded:
+/// a Character that remembers them keeps nothing for them.
 ///
 /// @param matches         the matches recorded
 /// @param decklist        the player's deck in the last one

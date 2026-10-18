@@ -7,13 +7,13 @@ import java.util.Optional;
 ///
 /// ```
 /// Main menu ─┬─ New game ─┬─ Random game  (Classic, ADR 0101)
-///            │            ├─ Tournament ── the Run hub ─┬─ a Series ── its Matches   (M11, ADR 0169)
+///            │            ├─ Tournament ── the Run hub ─┬─ a Series ── its Matches   (ADR 0169)
 ///            │            │                            └─ a Cup's result ── the next Cup
-///            │            ├─ Multiplayer  (M13)
+///            │            ├─ Multiplayer  (cannot be pressed until M13 slice 5)
 ///            │            └─ Free play
 ///            ├─ Decks ─┬─ a deck in the builder                (ADR 0190)
 ///            │         └─ New deck: the faction and the leader ── the builder
-///            ├─ Load       (saves from M9)
+///            ├─ Load       (ADR 0102, ADR 0170)
 ///            ├─ Settings
 ///            └─ Quit
 /// ```

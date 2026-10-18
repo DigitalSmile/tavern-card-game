@@ -19,7 +19,7 @@ import java.util.function.BiPredicate;
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 
 
-/// Northern Realms cards of M2 batch 6: cooldown reduction and Resupply, gaining charges, plays
+/// Northern Realms cards for cooldown reduction and Resupply, gaining charges, plays
 /// from the deck, Transform. Each entry quotes the card text it implements.
 public final class NorthernRealmsUtilityCards {
 

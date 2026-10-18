@@ -3,7 +3,7 @@ package io.github.digitalsmile.gwent.app.match.input;
 import io.github.digitalsmile.gwent.app.i18n.Msg;
 import io.github.digitalsmile.gwent.rules.action.Action;
 
-/// What a click means for the match (named `ClickMeaning` since ADR 0094; a Seat's Intent is the host's).
+/// What a click means for the match (ADR 0094; a Seat's Intent is the host's).
 public sealed interface ClickMeaning {
 
     /// Apply this legal action.

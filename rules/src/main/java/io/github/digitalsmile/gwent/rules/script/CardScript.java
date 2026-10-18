@@ -33,7 +33,7 @@ import java.util.TreeMap;
 /// @param deathwish     runs when the unit is destroyed and goes to the graveyard
 /// @param turnEnd       runs at the end of its controller's turn ("At the end of your turn, …")
 /// @param timer         `Timer n: …`, counted down at the end of its controller's turns
-/// @param summoned      runs when the card is summoned from the deck
+/// @param summoned      runs when the card is summoned from a deck, hand or graveyard
 /// @param reactions     "Whenever …" abilities while the card is on the board and not Locked
 /// @param choices       questions by step label, asked through `EffectContext.choose(step)`
 /// @param exposed       `Exposed`: runs when damage takes the unit's last armor

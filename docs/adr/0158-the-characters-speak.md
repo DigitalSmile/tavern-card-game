@@ -1,6 +1,6 @@
 # ADR 0158 — The Characters speak
 
-Status: Accepted (2026-10-10). The owner asked: "Create a text that they are telling the player in different situation, depending their character and game situation. Put it near avatar."
+Status: Accepted (2026-10-10). The owner asked: "Create a text that they are telling the player in different situation, depending their character and game situation. Put it near avatar." Amended by [ADR 0162](0162-a-character-in-every-match-talking-throughout.md).
 
 ## Context
 

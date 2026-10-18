@@ -21,7 +21,7 @@ import java.util.stream.Stream;
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 import static io.github.digitalsmile.gwent.cards.script.infusion.Infusions.CULTIST;
 
-/// Nilfgaard cards of M2 slice 9 (ADR 0019): Infused abilities and The Eternal Eclipse's Cultists.
+/// Nilfgaard cards that Infuse (ADR 0019): Infused abilities and The Eternal Eclipse's Cultists.
 public final class NilfgaardInfusedCards {
 
     public static final int TIBOR_EGGEBRACHT = 162107;

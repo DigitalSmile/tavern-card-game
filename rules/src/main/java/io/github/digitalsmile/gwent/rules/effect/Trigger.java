@@ -12,7 +12,7 @@ public enum Trigger {
     TURN_END,
     /// The unit's Timer reached 0.
     TIMER,
-    /// The card was summoned from the deck (not played, so no Deploy).
+    /// The card was summoned from a deck, hand or graveyard (not played, so no Deploy).
     SUMMONED,
     /// `Exposed`: damage took the unit's last armor and it is still on the board.
     EXPOSED,

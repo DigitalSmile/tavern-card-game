@@ -15,7 +15,7 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/// The slice 10 decks (ADR 0020): legal with every leader ability and stratagem, which all show up
+/// The leader decks (ADR 0020): legal with every leader ability and stratagem, which all show up
 /// in a batch's worth of match seeds.
 @Tag("data")
 class LeaderDecksTest {

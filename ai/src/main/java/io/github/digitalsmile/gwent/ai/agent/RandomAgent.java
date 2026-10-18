@@ -9,7 +9,7 @@ import io.github.digitalsmile.gwent.rules.state.GameState;
 import java.util.ArrayList;
 import java.util.List;
 
-/// AI tier 0 (plan section 7): a random legal action, for fuzzing and as the M1 opponent.
+/// AI tier 0 (plan section 7): a random legal action, for fuzzing and as free play's weakest opponent.
 ///
 /// Choosing uniformly among all actions would almost never pass (one Pass against dozens of
 /// card placements), so "stopping" actions — [Pass] and [EndMulligan] — are taken with a fixed

@@ -26,7 +26,8 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Set;
 
-/// Entry point of `gwent-tools`: `grab` (asset grabber), `card-import` (dump → card data),
+/// Entry point of `gwent-tools`: `grab` (asset grabber), `card-import` (a report on what a dump holds
+/// and how much of it is scripted; the game reads the dump itself, ADR 0017),
 /// `probe-media` (codec and loop length survey of the grabbed videos), `premium` (bakes the
 /// premium videos into the game's streams), `premium-coverage` (how the bake covers a pool, ADR 0146),
 /// `atlas` (bakes the frame set into atlases), `cues`
@@ -41,7 +42,7 @@ public final class ToolsMain {
             Commands:
               grab          collect card art, premium videos, voice lines, frame assets and
                             current attributes from gwent.one for the cards in the dump
-              card-import   convert the dump into the game's card data and string tables
+              card-import   report what the dump holds and how much of it is scripted
               probe-media   survey codecs, sizes and durations of grabbed videos, list outliers
               premium       bake the premium videos into the game's board and inspect streams
               premium-coverage

@@ -24,7 +24,7 @@ import static io.github.digitalsmile.gwent.cards.script.monsters.MonstersStarter
 import static io.github.digitalsmile.gwent.cards.script.monsters.MonstersTokenCards.DRONE;
 import static io.github.digitalsmile.gwent.cards.script.monsters.MonstersTokenCards.RAT;
 
-/// The Monsters cards of the Way of the Witcher set (the expansion's slice 3c): Dol Dhu Lokke and the beasts
+/// The Monsters cards of the Way of the Witcher set: Dol Dhu Lokke and the beasts
 /// it spawns, Viy, Koshchey, Idr, Wererat and Spontaneous Evolution. Each entry quotes the card text it
 /// implements.
 ///

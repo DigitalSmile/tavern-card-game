@@ -31,7 +31,7 @@ import static io.github.digitalsmile.gwent.cards.script.monsters.MonstersMasterM
 import static io.github.digitalsmile.gwent.cards.script.monsters.MonstersTokenCards.CALL_OF_THE_DEPTHS;
 import static io.github.digitalsmile.gwent.cards.script.monsters.MonstersTokenCards.DAGON_RISEN;
 
-/// The Monsters cards of the Cursed Toad set (the expansion's slice 3e): the Cursed Thrive units around The Manor's
+/// The Monsters cards of the Cursed Toad set: the Cursed Thrive units around The Manor's
 /// Dark Secret, the Deathwish engine of Necromancer's Tome, Giant Toad and Dagon, and the Wild Hunt's Frost durations.
 /// Dagon: Risen and Call of the Depths are in [MonstersTokenCards]; Dagon's worship is the infusion
 /// [Infusions#WORSHIP], the Slave Trader's mark [Infusions#SLAVE_MARK]. Each entry quotes the card text it implements.

@@ -1,6 +1,6 @@
 # ADR 0046 — M3 slice 4: the full HUD
 
-Status: Accepted (M3, 2026-10-06). The fourth slice of the M3 plan in [ADR 0043](0043-m3-slice-1-match-on-the-board.md).
+Status: Accepted (M3, 2026-10-06). The fourth slice of the M3 plan in [ADR 0043](0043-m3-slice-1-match-on-the-board.md). Amended by [ADR 0159](0159-a-larger-result-with-play-again-and-main-menu.md).
 
 ## Context
 

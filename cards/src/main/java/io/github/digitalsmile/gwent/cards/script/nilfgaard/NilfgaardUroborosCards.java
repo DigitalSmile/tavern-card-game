@@ -25,8 +25,7 @@ import java.util.stream.Stream;
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardInfusedCards.IMPERIAL_FLEET;
 
-/// Nilfgaard cards of M2 slice 18 (ADR 0030): the Uroboros set's unscripted Nilfgaard cards.
-/// Henry var Attre since slice 22 (ADR 0034).
+/// Nilfgaard cards of the Uroboros set (ADR 0030; Henry var Attre: ADR 0034).
 public final class NilfgaardUroborosCards {
 
     public static final int ABDUCTION = 203210;
@@ -209,7 +208,7 @@ public final class NilfgaardUroborosCards {
         return ids.size();
     }
 
-    /// Cards of M2 slice 22 (ADR 0034).
+    /// The last in-scope cards (ADR 0034).
     private static List<ScriptedCard> lastCards() {
         return List.of(
                 // Deploy: If your opponent has not passed and their hand is not full, Create a legendary unit from your

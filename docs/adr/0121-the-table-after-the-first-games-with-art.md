@@ -1,6 +1,6 @@
 # ADR 0121 — The table after the first games with art: coin ring, crowns, row tiles, piles
 
-Status: Accepted (2026-10-09). The owner played with the table objects ([ADR 0119](0119-expansion-slice-5b-the-table-objects-on-the-signs.md)) and the boards ([ADR 0117](0117-expansion-slice-5a-the-boards-art-on-the-table.md)) and asked for five changes: "glowing on coin is too wide, make it the same as for cards", "crowns are not respected perspective", "do not hide row count", "I cannot see bow and sword anywhere", "move stack of cards to the right so it lies on the plank". And one rule: "use neutral card back only for Modern mode (where opponent does not know the faction)".
+Status: Accepted (2026-10-09). The owner played with the table objects ([ADR 0119](0119-expansion-slice-5b-the-table-objects-on-the-signs.md)) and the boards ([ADR 0117](0117-expansion-slice-5a-the-boards-art-on-the-table.md)) and asked for five changes: "glowing on coin is too wide, make it the same as for cards", "crowns are not respected perspective", "do not hide row count", "I cannot see bow and sword anywhere", "move stack of cards to the right so it lies on the plank". And one rule: "use neutral card back only for Modern mode (where opponent does not know the faction)". Amended by [ADR 0150](0150-row-emblems-left-row-scores-right.md).
 
 ## Decision
 

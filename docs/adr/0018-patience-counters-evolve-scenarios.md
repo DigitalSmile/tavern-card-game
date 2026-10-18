@@ -48,3 +48,9 @@ Infused needs abilities granted to single instances, which is an engine change o
 - The golden replay hash changed (the counter joined the hash); the replayed match is the same.
 - The console shows a card's counter as `Counter n`.
 - New collectible scripted cards join the pool's Create offers, so decks with Create cards play differently from before this slice (see STATUS for the batch numbers).
+
+## Reference batches
+
+The batches run when this was built, with their seeds and outcomes (player 0 wins / player 1 wins / draws), moved here from STATUS.md (ADR 0212).
+
+- Batches with 0 failures: progress random 10,000 × 2 (seeds 1, 2026: 6,053 / 3,659 / 288 and 6,017 / 3,692 / 291), tier 1 vs. random 1,000 per seat (1,000 and 851 wins), tier 1 mirror 1,000 (880 / 102 / 18)

@@ -19,7 +19,7 @@ import java.util.List;
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralStandardCards.CLEAR_SKIES;
 
-/// Neutral cards of M2 slice 8 (ADR 0018): a Counter, a Scenario and the mage who turns stories to
+/// Neutral Counter and Scenario cards (ADR 0018): a Counter, a Scenario and the mage who turns stories to
 /// their last page.
 public final class NeutralProgressCards {
 

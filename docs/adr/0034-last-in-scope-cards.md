@@ -113,3 +113,9 @@ tokens were unscripted. No set group was left: almost every card needed a primit
   key, so positions that differ only in which Orders were used are now different positions: the
   rules can tell them apart (Tissaia). Without the new fields in the hash the starter mirror gives
   548 / 433 / 19; random play is unchanged.
+
+## Reference batches
+
+The batches run when this was built, with their seeds and outcomes (player 0 wins / player 1 wins / draws), moved here from STATUS.md (ADR 0212).
+
+- Batches with 0 failures: last-cards random 10,000 × 2 (seeds 1, 2026: 4,609 / 5,183 / 208 and 4,630 / 5,121 / 249), tier 1 vs. random 1,000 per seat (977 and 982 wins), tier 1 mirror 1,000 (656 / 328 / 16); starter tier 1 mirror 10,000 (seed 2026) without failures

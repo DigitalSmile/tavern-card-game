@@ -16,7 +16,7 @@ import java.util.List;
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralStandardCards.WITCHER_STUDENT;
 
-/// Northern Realms cards that need only the engine's existing primitives (M2 batch 5), their
+/// Northern Realms cards built from the engine's basic primitives alone, their
 /// tokens included. Each entry quotes the card text it implements.
 public final class NorthernRealmsStandardCards {
 

@@ -1,6 +1,6 @@
 # ADR 0127 — The owner's UI kit on the widgets
 
-Status: Accepted (2026-10-09). Builds on [ADR 0079](0079-table-and-menus-polish.md) and [ADR 0117](0117-expansion-slice-5a-the-boards-art-on-the-table.md). The owner asked: "let's redo the UI using the assets provided".
+Status: Accepted (2026-10-09). Builds on [ADR 0079](0079-table-and-menus-polish.md) and [ADR 0117](0117-expansion-slice-5a-the-boards-art-on-the-table.md). The owner asked: "let's redo the UI using the assets provided". Amended by [ADR 0160](0160-the-huds-blocks-on-the-kits-plates.md).
 
 ## Context
 

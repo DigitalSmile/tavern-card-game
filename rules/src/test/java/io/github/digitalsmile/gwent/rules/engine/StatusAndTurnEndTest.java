@@ -25,7 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// Turn-end processing, timers, Bleeding/Vitality, Resilience, Disloyal, Summon and multi-pick
-/// choices through the harness.engine(). Ids: player 0's cards in the order added, then player 1's.
+/// choices through the engine. Ids: player 0's cards in the order added, then player 1's.
 class StatusAndTurnEndTest {
 
     private final EngineHarness harness = EngineHarness.testScripts();

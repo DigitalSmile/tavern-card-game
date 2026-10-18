@@ -27,7 +27,7 @@ import java.util.OptionalInt;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/// The fall-through of Spike A in a Goldberry offscreen session, which routes the pointer as a
+/// The demo board's pointer fall-through in a Goldberry offscreen session, which routes the pointer as a
 /// window does (ADR 0038). There is no GPU here, so the canvas paints Goldberry's notice; what is
 /// tested is who hears the pointer.
 class BoardViewTest {
@@ -109,7 +109,7 @@ class BoardViewTest {
         assertTrue(state.scene().hovered().isEmpty());
     }
 
-    /// The point of the spike's routing: text over the board lets the pointer through, a panel
+    /// The point of the fall-through: text over the board lets the pointer through, a panel
     /// does not, and a card behind the panel is not left hovered when the pointer moves onto it.
     @Test
     void thePointerFallsThroughTextButNotThroughAPanel() {

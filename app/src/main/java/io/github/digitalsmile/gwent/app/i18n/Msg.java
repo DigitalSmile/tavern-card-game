@@ -1,6 +1,7 @@
 package io.github.digitalsmile.gwent.app.i18n;
 
-/// Every text of the HUD, the log and the board's signs, by key (ADR 0048). Each language's bundle
+/// Every text the game shows, by key (ADR 0048): the match's HUD, log, signs and panels, the menus,
+/// the Settings page, the deck builder, free play and the Tournament's pages. Each language's bundle
 /// (`texts_<code>.properties`) has a pattern for every key, with the same `%n$s` arguments, which
 /// `TextsTest` checks.
 public enum Msg {
@@ -392,7 +393,7 @@ public enum Msg {
     RANDOM_DECK,
     /// What the decks' numbers are.
     RANDOM_DECK_STRENGTH,
-    // The Tournament (M11, ADR 0169): its setup, the Run hub, a Series and a Cup's result.
+    // The Tournament (ADR 0169): its setup, the Run hub, a Series and a Cup's result.
     TOURNAMENT_TITLE,
     TOURNAMENT_CUP,
     CUP_TAVERN_CUP,

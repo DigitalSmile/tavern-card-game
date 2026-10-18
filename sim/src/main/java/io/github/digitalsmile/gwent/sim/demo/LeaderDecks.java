@@ -52,7 +52,7 @@ import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsS
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsStarterCards.TEMERIAN_INFANTRY;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsUtilityCards.REINFORCEMENTS;
 
-/// Decks for the M2 slice 10 cards (leader abilities, ADR 0020). One deck per faction, whose leader
+/// Decks for the leader abilities of ADR 0020. One deck per faction, whose leader
 /// ability and stratagem rotate with the match seed, so that a batch plays every new leader
 /// ability and Merchants of Ofir stratagem.
 ///
@@ -63,10 +63,10 @@ import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsU
 /// Imposter, one Buhurt; 28 cards, 160 provisions. Leader abilities add 15–17 provisions to the 150.
 public final class LeaderDecks {
 
-    /// Northern Realms leader abilities of the slice, in rotation order.
+    /// Northern Realms leader abilities of ADR 0020, in rotation order.
     public static final List<Integer> NORTHERN_REALMS_LEADERS = List.of(MOBILIZATION, ROYAL_INSPIRATION,
             PINCER_MANEUVER, UPRISING);
-    /// Nilfgaard leader abilities of the slice, in rotation order.
+    /// Nilfgaard leader abilities of ADR 0020, in rotation order.
     public static final List<Integer> NILFGAARD_LEADERS = List.of(TACTICAL_DECISION, TOUSSAINTOIS_HOSPITALITY,
             ENSLAVE, DOUBLE_CROSS, IMPOSTER);
     /// Stratagems both decks rotate through.

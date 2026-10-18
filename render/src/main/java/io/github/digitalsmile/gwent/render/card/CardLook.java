@@ -1,6 +1,6 @@
 package io.github.digitalsmile.gwent.render.card;
 
-/// How a card is drawn: the procedural face (plan section 6, M3) of the faction tint in its art
+/// How a card is drawn: the procedural face (plan section 6) of the faction tint in its art
 /// window, its frame (gold or bronze) and a pattern seed so neighbours differ; over it, the composed
 /// face and back of the face cache (ADR 0049), named by opaque keys the
 /// [io.github.digitalsmile.gwent.render.face.FaceProvider] understands.

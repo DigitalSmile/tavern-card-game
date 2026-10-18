@@ -23,10 +23,9 @@ import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardUtilityCards.AUCKES;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardUtilityCards.SERRIT;
 
-/// Nilfgaard cards of M2 slice 13 (ADR 0023): the base set's unscripted Nilfgaard cards with the
-/// tokens they make (The Guardian, Ace up the Sleeve), and Alba Spearman; Jan Calveit came with the
-/// start placements of slice 14 (ADR 0024), Combat Engineer with the banked charges of slice 22
-/// (ADR 0034).
+/// Nilfgaard cards of the base set (ADR 0023) with the tokens they make (The Guardian, Ace up the
+/// Sleeve), and Alba Spearman; Jan Calveit uses the start placements (ADR 0024), Combat Engineer the
+/// banked charges (ADR 0034).
 public final class NilfgaardBaseSetCards {
 
     public static final int ALBA_SPEARMAN = 162312;
@@ -266,8 +265,8 @@ public final class NilfgaardBaseSetCards {
                         .choice(1, Targets::enemyUnit,
                                 (ctx, target) -> ctx.moveToDeck(target, ctx.side(), DeckPosition.TOP))),
                 // Deploy: Sort the cards in your deck from the highest to the lowest provision cost. At the start of
-                // the game, move self up by one position in the deck for each Tactic in your starting deck. (M2
-                // slice 14, ADR 0024.)
+                // the game, move self up by one position in the deck for each Tactic in your starting deck. (ADR
+                // 0024.)
                 card(JAN_CALVEIT, CardScript.builder()
                         .deploy(ctx -> ctx.sortDeck(ctx.side()))
                         .startPlacement(ctx -> ctx.moveInDeck(ctx.self(), tactics(ctx)))));
@@ -291,7 +290,7 @@ public final class NilfgaardBaseSetCards {
                 .count();
     }
 
-    /// Cards of M2 slice 22 (ADR 0034).
+    /// The last in-scope cards (ADR 0034).
     private static List<ScriptedCard> lastCards() {
         return List.of(
                 // Deploy: Give 1 Charge to all allied Machines in hand, deck, and on the battlefield. (Hand and

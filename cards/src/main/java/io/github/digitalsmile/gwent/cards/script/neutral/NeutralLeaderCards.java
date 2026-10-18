@@ -20,7 +20,7 @@ import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards.CRY
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards.TACTICAL_ADVANTAGE;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralKeywordCards.BASILISK_VENOM;
 
-/// Neutral cards of M2 slice 10 (ADR 0020): Renfri, who replaces the leader ability with a curse
+/// Neutral cards around the leader ability (ADR 0020): Renfri, who replaces the leader ability with a curse
 /// and Infuses it with a blessing, her gang, the curses and blessings, and the Merchants of Ofir
 /// stratagems. A curse is a leader ability (`Order:` without charges: one use); a blessing card
 /// Infuses the leader ability with its text ([Infusions#blessing]).

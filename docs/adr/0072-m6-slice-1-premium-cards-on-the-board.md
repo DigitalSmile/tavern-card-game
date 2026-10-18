@@ -1,6 +1,6 @@
 # ADR 0072 — M6 planned in two slices, and slice 1: premium cards on the board
 
-Status: Accepted (M6, 2026-10-07). Starts M6, "Premium cards" (plan section 11: "Baker video pipeline, decoder pool, playback policies, premium in board and inspect view"). M5's plan is done (ADR 0071), and what it still lacks waits on inputs: the reference set and an audio pack.
+Status: Accepted (M6, 2026-10-07). Starts M6, "Premium cards" (plan section 11: "Baker video pipeline, decoder pool, playback policies, premium in board and inspect view"). M5's plan is done (ADR 0071), and what it still lacks waits on inputs: the reference set and an audio pack. Amended by [ADR 0074](0074-premium-defaults-focus-and-always-inspect.md).
 
 ## Context
 

@@ -27,7 +27,7 @@ import static io.github.digitalsmile.gwent.cards.script.monsters.MonstersTokenCa
 import static io.github.digitalsmile.gwent.cards.script.monsters.MonstersTokenCards.RED_RIDERS_PRECISION;
 import static io.github.digitalsmile.gwent.cards.script.monsters.MonstersTokenCards.RED_RIDERS_SPREAD;
 
-/// The Monsters cards of the Master Mirror set (the expansion's slice 3d): the Wild Hunt and its Frost. Auberon's
+/// The Monsters cards of the Master Mirror set: the Wild Hunt and its Frost. Auberon's
 /// later forms and the three Red Riders options are in [MonstersTokenCards]. Each entry quotes the card text it
 /// implements.
 public final class MonstersMasterMirrorCards {

@@ -16,7 +16,7 @@ import java.util.Map;
 import static io.github.digitalsmile.gwent.rules.fixture.TestCards.unit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-/// `CardScript.blocksBoosts` (Dire Bear, slice 3c): while the card is on the board and not Locked, boosts to
+/// `CardScript.blocksBoosts` (Dire Bear): while the card is on the board and not Locked, boosts to
 /// the board units it names do nothing; cards in hand and other rows are boosted as usual. Ids: player 0's
 /// cards in the order added, then player 1's.
 class BoostBlockTest {

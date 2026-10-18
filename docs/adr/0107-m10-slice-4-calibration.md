@@ -1,6 +1,6 @@
 # ADR 0107 — M10 slice 4: calibration
 
-Status: **Accepted** (M10, 2026-10-08; replanned 2026-10-09; the first calibration's results installed 2026-10-10, the second's the same day). Slice 4 of the plan in [ADR 0103](0103-m10-plan-and-slice-1-the-search.md). Its work in progress was committed (2026-10-09) without results. The first run on the owner's machine left 54 of 56 Characters in their bands; the second, with the tuner's brackets ([ADR 0148](0148-the-tuners-brackets-and-more-rounds.md)) and the broken games fixed ([ADR 0147](0147-the-calibrations-broken-games.md)), all 56: M10's exit criterion is met. The third (2026-10-11), the first under [ADR 0171](0171-weak-characters-never-pass-at-random.md)'s levers, was installed with twelve outside their bands, ten of them at an end of the Ladder: see [the third calibration](#the-third-calibration-2026-10-11). The fourth (2026-10-12), with [ADR 0203](0203-the-third-calibrations-outsiders.md)'s six deck moves and two rungs above the top, is installed with eight outside: see [the fourth calibration](#the-fourth-calibration-2026-10-12).
+Status: Accepted (2026-10-08). Slice 4 of the plan in [ADR 0103](0103-m10-plan-and-slice-1-the-search.md). Each calibration run the owner made has its own section below, with its date and what was installed; the latest is [the fourth](#the-fourth-calibration-2026-10-12). Whether the installed calibration meets M10's exit criterion is `calibrate check`'s question ([ADR 0208](0208-refactoring-phase-1a-retired-tests-and-tags.md)).
 
 ## Context
 

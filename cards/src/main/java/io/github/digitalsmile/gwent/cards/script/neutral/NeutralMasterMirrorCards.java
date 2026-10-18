@@ -16,7 +16,7 @@ import java.util.List;
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralUtilityCards.OFFERING;
 
-/// Neutral cards of M2 slice 21 (ADR 0033): the Master Mirror set's unscripted Neutral cards.
+/// Neutral cards of the Master Mirror set (ADR 0033).
 public final class NeutralMasterMirrorCards {
 
     public static final int MASTER_MIRROR = 202592;

@@ -11,7 +11,7 @@ import java.util.stream.Stream;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/// The game reads a match only through its Seat's Views (ADR 0094, M8's exit): no class of the app
+/// The game reads a match only through its Seat's Views (ADR 0094): no class of the app
 /// names the rules' state, so nothing on the screen can read what the human may not see.
 class ViewsOnlyTest {
 

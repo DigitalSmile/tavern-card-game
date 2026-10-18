@@ -30,7 +30,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/// A unit's base power may change ("increase own base power by 1", the expansion's slice 2):
+/// A unit's base power may change ("increase own base power by 1"):
 /// `GameState.basePower` with `Effect.ChangeBasePower`; healing, resets and "damaged" read the
 /// instance's base.
 class BasePowerTest {

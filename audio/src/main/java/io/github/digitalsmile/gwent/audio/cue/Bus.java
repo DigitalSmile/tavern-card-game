@@ -2,8 +2,8 @@ package io.github.digitalsmile.gwent.audio.cue;
 
 import java.util.Locale;
 
-/// The mixer's buses below `Master` (design system 8.1). Each has its own volume setting; music
-/// ducks under stingers and voice.
+/// The buses below `Master` of the design's mixer (design system 8.1), as the cue map names them.
+/// The design gives each its own volume and ducks music under stingers and voice; no mixer exists.
 public enum Bus {
     MUSIC,
     AMBIENCE,

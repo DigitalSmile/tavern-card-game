@@ -19,7 +19,7 @@ import java.util.List;
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 
 
-/// Neutral cards of M2 batch 7: the row effects (Frost, Fog, Rain, Storm, Dragon's Dream) and the cards
+/// Neutral cards for the row effects (Frost, Fog, Rain, Storm, Dragon's Dream) and the cards
 /// that call them, start-of-turn and start-of-round abilities (Berengar, Phoenix), two-step choices
 /// (Red Haze, Mastercrafted Spear) and the top of the deck. Each entry quotes the card text it implements.
 public final class NeutralStarterCards {

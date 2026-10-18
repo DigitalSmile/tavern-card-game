@@ -20,7 +20,7 @@ import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 import static io.github.digitalsmile.gwent.rules.card.Faction.NEUTRAL;
 
 
-/// Neutral cards with the keywords of M2 batches 4 and 5: Poison, Deathblow, Seize, Adrenaline,
+/// Neutral cards with the keywords Poison, Deathblow, Seize, Adrenaline,
 /// Bonded, Barricade, Create. Each entry quotes the card text it implements.
 public final class NeutralKeywordCards {
 

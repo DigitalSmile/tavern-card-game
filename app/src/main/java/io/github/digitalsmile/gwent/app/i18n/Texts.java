@@ -22,7 +22,7 @@ import java.util.Properties;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.IntFunction;
 
-/// The HUD's texts in one [Language] (ADR 0048): a pattern per [Msg] from the language's bundle,
+/// The game's texts in one [Language] (ADR 0048): a pattern per [Msg] from the language's bundle,
 /// `texts_<code>.properties` (UTF-8) beside this class. Patterns are [String#format] patterns with
 /// numbered arguments (`%1$s`), so a translation may reorder them.
 public final class Texts {

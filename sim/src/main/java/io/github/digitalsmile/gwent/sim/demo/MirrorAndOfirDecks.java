@@ -50,9 +50,9 @@ import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsM
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsStarterCards.BLUE_STRIPES_SCOUT;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsUtilityCards.SIEGE_SUPPORT;
 
-/// Two legal singleton decks built around the M2 slice 21 cards (the Master Mirror and Merchants of Ofir
-/// sets, ADR 0033), so that the fuzzing batch exercises them; singleton, so that Radeyah's condition
-/// holds. Both carry the Neutral cards of the slice: Master Mirror, Oneiromancy, Allgod with an
+/// Two legal singleton decks built around the Master Mirror and Merchants of Ofir sets
+/// (ADR 0033), so that the fuzzing batch exercises them; singleton, so that Radeyah's condition
+/// holds. Both carry the sets' Neutral cards: Master Mirror, Oneiromancy, Allgod with an
 /// Offering, Radeyah, Matta Hu'uri, Dulla kh'Amanni with Runewright and an Ofiri Merchant.
 ///
 /// Northern Realms "Kerack Harbour": Amphibious Assault and King Belohun with fourteen cheap bronze

@@ -18,7 +18,7 @@ import java.util.function.BiFunction;
 
 /// Draws card faces from a baked frame set alone: every piece of a sprite is cut from its page and
 /// stretched over its card-space rectangle, layer by layer. The check that the manifest is enough to compose
-/// a face, done the way the game's face compose pass will (design system, card face layers).
+/// a face, done the way the game's face composer does (design system, card face layers).
 public final class FacePreview {
 
     private final AtlasManifest manifest;

@@ -36,7 +36,8 @@ import java.util.stream.IntStream;
 /// Matches run in parallel; their seeds are drawn up front and the reports are aggregated in
 /// match order, so a batch's summary depends only on its arguments.
 ///
-/// Run with `java … io.github.digitalsmile.gwent.sim.batch.BatchRunner [matches] [seed] [starter|scripted|vanilla|keywords|standard|utility] [seat0] [seat1]`
+/// Run with `java … io.github.digitalsmile.gwent.sim.batch.BatchRunner [matches] [seed] [deck set] [seat0] [seat1]
+/// [variants]`
 /// (`./gradlew :sim:batch --args='10000 1'`, `--args='1000 1 scripted lookahead random'`,
 /// `--args='1000 1 scripted view random'`).
 public final class BatchRunner {
@@ -99,8 +100,9 @@ public final class BatchRunner {
     }
 
     /// Entry point: `[matches = 1000] [seed = 1] [decks = scripted] [seat0 = random] [seat1 = random]
-    /// [variants = none]`; a seat is an AI tier or `view` ([Contender]) (`all` or a comma list such as `random-ties,halves-round-up`, [RuleVariant]);
-    /// exits with status 1 on failures.
+    /// [variants = none]`; a deck set is a [DeckSet], a seat an AI tier or `view` ([Contender]), the variants
+    /// `none`, `all` or a comma list such as `random-ties,halves-round-up` ([RuleVariant]); exits with status 1
+    /// on failures.
     static void main(String[] args) {
         int matches = args.length > 0 ? Integer.parseInt(args[0]) : 1000;
         long seed = args.length > 1 ? Long.parseLong(args[1]) : 1L;

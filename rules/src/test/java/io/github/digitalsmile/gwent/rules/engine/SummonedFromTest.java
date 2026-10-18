@@ -19,7 +19,7 @@ import java.util.Optional;
 import static io.github.digitalsmile.gwent.rules.fixture.TestCards.unit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-/// `EffectContext.summonedFrom()` (slice 3d): a Summoned ability knows the zone the card came from ("when
+/// `EffectContext.summonedFrom()`: a Summoned ability knows the zone the card came from ("when
 /// Summoned from the graveyard", Rioghan the Undying). Ids: player 0's cards in the order added, then player 1's.
 class SummonedFromTest {
 

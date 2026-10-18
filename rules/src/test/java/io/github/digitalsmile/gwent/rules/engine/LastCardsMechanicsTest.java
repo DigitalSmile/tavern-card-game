@@ -50,7 +50,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/// The primitives of M2 slice 22 (the last in-scope cards, ADR 0034): banked charges, the targeted
+/// The primitives of the last in-scope cards (ADR 0034): banked charges, the targeted
 /// reaction, optional and yes/no questions, deck shuffles, remembered cards, fixed power and power that
 /// follows armor, moves into either player's graveyard and hand, the Spying and Order histories, and
 /// statuses that wait off the board. Ids: player 0's cards in the order added, then player 1's.

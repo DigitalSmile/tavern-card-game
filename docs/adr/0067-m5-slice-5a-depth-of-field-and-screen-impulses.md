@@ -1,6 +1,6 @@
 # ADR 0067 — M5 slice 5a: depth of field behind the panels, and the leader ability's screen impulses
 
-Status: Accepted (M5, 2026-10-06). The first part of slice 5 in the plan of ADR 0060.
+Status: Accepted (M5, 2026-10-06). The first part of slice 5 in the plan of ADR 0060. Amended by [ADR 0126](0126-the-leaders-flare-leaves-its-card-readable.md).
 
 ## Context
 

@@ -65,3 +65,9 @@ slice of its own.
   The 15 units are tokens and stay out of it.
 - Name-sharing token families can follow this pattern: an enum of ids checked against the dump's
   `related` lists, instead of public constants.
+
+## Reference batches
+
+The batches run when this was built, with their seeds and outcomes (player 0 wins / player 1 wins / draws), moved here from STATUS.md (ADR 0212).
+
+- Batches with 0 failures: shupe random 10,000 × 2 (seeds 1, 2026: 5,084 / 4,653 / 263 and 5,109 / 4,655 / 236), tier 1 vs. random 1,000 per seat (974 and 944 wins), tier 1 mirror 1,000 (593 / 382 / 25)

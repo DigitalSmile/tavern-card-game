@@ -107,12 +107,10 @@ import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeStarter
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeStarterCards.TUIRSEACH_VETERAN;
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeStarterCards.WILD_BOAR_OF_THE_SEA;
 
-/// The frozen starter decks (M0 exit criterion "starter deck lists transcribed and frozen"). The
-/// original client's lists were not available, so these are house lists, decided in ADR 0013:
-/// base set cards only (sets `BaseSet` and `Unmillable` of dump 14.4.0), one simple faction plan
-/// each, about 140 of the 166 provisions, 25 cards with 22 units, Tactical Advantage as the
-/// stratagem, and a tier 1 mirror close to even (Northern Realms 54–57%: 800 matches with seed 7,
-/// 2,000 with seed 1).
+/// The frozen starter decks. The original client's lists were not available, so these are house
+/// lists, decided in ADR 0013: base set cards only (sets `BaseSet` and `Unmillable` of dump
+/// 14.4.0), one simple faction plan each, about 140 of the 166 provisions, 25 cards with 22 units,
+/// Tactical Advantage as the stratagem, and a tier 1 mirror close to even.
 ///
 /// - Northern Realms, "Siege Engineers": Stockpile; Soldiers and Siege Engines with cooldowns
 ///   (Siege Master, King Henselt, Winch), Formation and Inspired (Bloody Baron, Dandelion, Queen

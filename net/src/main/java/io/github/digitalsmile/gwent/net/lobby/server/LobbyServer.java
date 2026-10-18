@@ -581,7 +581,8 @@ public final class LobbyServer implements AutoCloseable {
             return this;
         }
 
-        /// The seed of the Series' Matches and views, from a secure source unless set (tests).
+        /// The seed of the lobby's draws: the Characters drawn by Tier, and the seed of each Series or Cup it
+        /// starts; from a secure source unless set (tests).
         public Builder seed(long seed) {
             this.seed = seed;
             return this;

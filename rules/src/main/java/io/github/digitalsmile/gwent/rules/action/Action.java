@@ -10,10 +10,9 @@ import java.util.Objects;
 /// `Engine.apply(state, action)` executes one. Actions carry no player: they always belong to
 /// `GameState.activePlayer()`.
 ///
-/// A turn is: any number of [UseOrder], then one [PlayCard] or [PlaySpecial] (more orders may
-/// follow, then [EndTurn]; the turn ends by itself when no order is usable), or [Pass]. While a
-/// choice is pending, [Choose] is the only legal action. [UseLeader] is declared for leader
-/// abilities and not legal yet.
+/// A turn is: any number of [UseOrder] and [UseLeader], then one [PlayCard] or [PlaySpecial]
+/// (more orders may follow, then [EndTurn]; the turn ends by itself when no order is usable), or
+/// [Pass]. While a choice is pending, [Choose] is the only legal action.
 public sealed interface Action {
 
     /// Mulligan phase: return the hand card `instanceId` to the deck and draw a replacement.
@@ -24,8 +23,9 @@ public sealed interface Action {
     record EndMulligan() implements Action {
     }
 
-    /// Turn: play the hand card `instanceId` onto `row` of the own side at position `index`
-    /// (`0` = leftmost, the row size = rightmost). Units only.
+    /// Turn: play the hand unit or artifact `instanceId` onto `row` at position `index` (`0` =
+    /// leftmost, the row size = rightmost). The row is on the own side, or on the opponent's for a
+    /// disloyal card.
     record PlayCard(int instanceId, Row row, int index) implements Action {
 
         public PlayCard {
@@ -50,7 +50,7 @@ public sealed interface Action {
     record UseOrder(int instanceId) implements Action {
     }
 
-    /// Spend a charge of the leader ability (not legal yet).
+    /// Use the leader ability: spends a charge and resolves its order.
     record UseLeader() implements Action {
     }
 

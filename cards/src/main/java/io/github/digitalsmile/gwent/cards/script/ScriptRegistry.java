@@ -127,11 +127,10 @@ public final class ScriptRegistry implements CardScripts, AbilityScripts {
         this.reactionZones = CardScripts.reactionZones(scripts.values());
     }
 
-    /// The scripts shipped with the game: Neutral, Northern Realms and Nilfgaard, the Monsters, Skellige
-    /// and Scoia'tael base sets (starter decks, leaders, Blood Moon, Veteran and Ambush included), the
-    /// three factions' Crimson Curse, Thronebreaker, Way of the Witcher, Iron Judgment, Merchants of Ofir,
-    /// Master Mirror, Price of Power, Uroboros and Cursed Toad sets, and the Monsters, Skellige and Scoia'tael
-    /// tokens their cards create: every card of the five factions and Neutral.
+    /// The scripts shipped with the game: every card of the five factions and Neutral, set by set
+    /// (base set with starter decks, leaders, Blood Moon, Veteran and Ambush, then Crimson Curse,
+    /// Thronebreaker, Way of the Witcher, Iron Judgment, Merchants of Ofir, Master Mirror, Price of
+    /// Power, Uroboros and Cursed Toad), and the tokens their cards create.
     public static ScriptRegistry standard() {
         return of(Stream.of(NeutralCards.all(), NorthernRealmsCards.all(), NilfgaardCards.all(),
                         NeutralKeywordCards.all(), NorthernRealmsKeywordCards.all(), NilfgaardKeywordCards.all(),

@@ -13,7 +13,7 @@ import java.util.Optional;
 import java.util.TreeMap;
 
 /// The game's view of a premium bake (ADR 0072): `manifest.json` of `gwent-tools premium`
-/// (ADR 0016, schema 2 since the posters of ADR 0037), read into the cards whose bake has no error.
+/// (ADR 0016; schema 2, with the posters of ADR 0037), read into the cards whose bake has no error.
 /// The tool writes the manifest; this is the one reader of its format outside the tool.
 public final class PremiumCatalog {
 

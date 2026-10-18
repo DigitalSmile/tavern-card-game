@@ -21,9 +21,8 @@ import java.util.stream.Stream;
 
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 
-/// Northern Realms cards of M2 slice 18 (ADR 0030): the Uroboros set's unscripted Northern Realms
-/// cards, Sigismund Dijkstra since slice 19 knows a boost's source (ADR 0031), and King Demavend III
-/// since slice 22 (ADR 0034).
+/// Northern Realms cards of the Uroboros set (ADR 0030; King Demavend III: ADR 0034). Sigismund
+/// Dijkstra knows a boost's source (ADR 0031).
 public final class NorthernRealmsUroborosCards {
 
     public static final int DRAKENBORG = 203223;
@@ -173,7 +172,7 @@ public final class NorthernRealmsUroborosCards {
         return ctx.counter() / ORDERS == ctx.state().turn() ? ctx.counter() % ORDERS : 0;
     }
 
-    /// Cards of M2 slice 22 (ADR 0034).
+    /// The last in-scope cards (ADR 0034).
     private static List<ScriptedCard> lastCards() {
         return List.of(
                 // Deploy: Banish 3 cards from your deck. Order: Play a base copy of one of them, then remove it from

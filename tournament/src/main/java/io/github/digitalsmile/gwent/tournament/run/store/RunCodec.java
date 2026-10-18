@@ -57,10 +57,10 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
 
-/// A Run as the Run file holds it (ADR 0168), schema 2:
+/// A Run as the Run file holds it (ADR 0168), schema 3:
 ///
 /// ```json
-/// {"schema": 1, "seed": 7, "mode": "classic",
+/// {"schema": 3, "seed": 7, "mode": "classic",
 ///  "matches": [{"faction": "nilfgaard", "points": 162, "won": true}],
 ///  "finished": [{"rules": {…}, "seed": 9, "standings": ["velerad", …, "player"], "placing": "winner", "bonus": 625}],
 ///  "current": {"rules": {…}, "seed": 11, "entrants": ["cedric", …, "player"],
@@ -90,7 +90,7 @@ import java.util.TreeMap;
 /// finished Cup's `"pot": [[122310, "pot", "player"]]`, its payout. Older files read as before.
 ///
 /// A multiplayer Cup's entrants (ADR 0202) are also `person-<place>` and `bye`, and its field rule `gathered`;
-/// no single-player file holds them, so the schema stays.
+/// no single-player file holds them, and they need no schema of their own.
 public final class RunCodec {
 
     /// The schema this game writes, and the newest it reads.

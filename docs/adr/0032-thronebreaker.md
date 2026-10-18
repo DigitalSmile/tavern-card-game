@@ -64,3 +64,9 @@ Nilfgaard, 1 Northern Realms). Most fit the engine. Three did not:
   don't change play.
 - Unchanged: the other sets, including standard and faction-base, and the starter tier 1 mirror
   (548 / 433 / 19).
+
+## Reference batches
+
+The batches run when this was built, with their seeds and outcomes (player 0 wins / player 1 wins / draws), moved here from STATUS.md (ADR 0212).
+
+- Batches with 0 failures: thronebreaker random 10,000 × 2 (seeds 1, 2026: 5,685 / 4,089 / 226 and 5,737 / 4,049 / 214), tier 1 vs. random 1,000 per seat (988 and 882 wins), tier 1 mirror 1,000 (863 / 131 / 6)

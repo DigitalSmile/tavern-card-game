@@ -35,7 +35,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// Two-step choices (memo), continuations, swaps, moving cards to the top or bottom of a deck,
 /// hand reactions, Flanking, triggered turn ends, timers and spawning with power or statuses
-/// (M2 batch 7). Ids: player 0's cards in the order added, then player 1's.
+/// through the engine. Ids: player 0's cards in the order added, then player 1's.
 class ChoiceMemoAndDeckTest {
 
     private final EngineHarness harness = EngineHarness.testScripts();

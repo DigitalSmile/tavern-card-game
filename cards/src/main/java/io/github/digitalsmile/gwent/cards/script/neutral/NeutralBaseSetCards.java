@@ -34,9 +34,9 @@ import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralStarterCa
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralStarterCards.IMPENETRABLE_FOG;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralStarterCards.TORRENTIAL_RAIN;
 
-/// Neutral cards of M2 slice 11 (ADR 0021): the base set's Neutral golds (Witchers, Vampires,
-/// Mages, Dragons, Constructs), its Neutral specials and artifacts, and Scepter of Storms, which
-/// Vaedermakar names; Summoning Circle and Ale of the Ancestors since slice 22 (ADR 0034).
+/// Neutral cards of the base set (ADR 0021): its Neutral golds (Witchers, Vampires, Mages, Dragons,
+/// Constructs), its Neutral specials and artifacts, and Scepter of Storms, which Vaedermakar names;
+/// Summoning Circle and Ale of the Ancestors (ADR 0034).
 public final class NeutralBaseSetCards {
 
     public static final int CIRI = 112101;
@@ -403,7 +403,7 @@ public final class NeutralBaseSetCards {
                         })));
     }
 
-    /// Sunset Wanderers came with the start placements of slice 14 (ADR 0024).
+    /// Sunset Wanderers, which use the start placements (ADR 0024).
     private static List<ScriptedCard> wanderers() {
         return List.of(
                 // This card starts in the leftmost position of your hand. At the start of your turn, while in hand,
@@ -610,7 +610,7 @@ public final class NeutralBaseSetCards {
         return count;
     }
 
-    /// Cards of M2 slice 22 (ADR 0034).
+    /// The last in-scope cards (ADR 0034).
     private static List<ScriptedCard> lastCards() {
         return List.of(
                 // Resilience. Deploy: Look at the units in your deck in order from top to bottom, then choose a unit

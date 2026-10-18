@@ -10,8 +10,7 @@ import java.util.List;
 
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 
-/// Northern Realms cards of M2 slice 20 (ADR 0032): the Thronebreaker set's unscripted Northern Realms
-/// card.
+/// The Northern Realms card of the Thronebreaker set (ADR 0032).
 public final class NorthernRealmsThronebreakerCards {
 
     public static final int REYNARD_ODO = 202112;

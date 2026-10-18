@@ -5,7 +5,7 @@ import java.util.Locale;
 /// How the cards look (ADR 0049), chosen in the menu.
 public enum CardStyle {
 
-    /// The procedural faces of M3 (faction tint, frame, badge), with the card's name on its banner.
+    /// The procedural faces (faction tint, frame, badge), with the card's name on its banner.
     SIMPLE,
     /// The card's art in gwent.one's frame set, with its name on a ribbon; the factions' backs.
     ARTWORK;

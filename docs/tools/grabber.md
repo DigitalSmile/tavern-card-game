@@ -48,6 +48,7 @@ tools/build/install/gwent-tools/bin/gwent-tools card-import --help
 | `--force` | off | download again even if present |
 | `--dry-run` | off | report the plan, write no outputs |
 | `--base-url` | `https://gwent.one` | site root (mirrors, tests) |
+| `--user-agent <text>` | `gwent-clone-asset-grabber/0.1 (personal non-distributed build)` | the User-Agent header the requests send |
 
 Exit codes: `0` when nothing failed (404s are not failures), `2` when some downloads failed (rerun to retry them), `64` for usage errors, `74` for I/O errors.
 

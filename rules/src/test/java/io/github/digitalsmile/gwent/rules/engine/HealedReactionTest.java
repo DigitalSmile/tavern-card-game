@@ -16,7 +16,7 @@ import java.util.Map;
 import static io.github.digitalsmile.gwent.rules.fixture.TestCards.unit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-/// `Reaction.HEALED` (slice 3d): a Heal that restores power is seen with the healer's side and the power
+/// `Reaction.HEALED`: a Heal that restores power is seen with the healer's side and the power
 /// restored; a Heal of an undamaged unit is none. Ids: player 0's cards in the order added, then player 1's.
 class HealedReactionTest {
 

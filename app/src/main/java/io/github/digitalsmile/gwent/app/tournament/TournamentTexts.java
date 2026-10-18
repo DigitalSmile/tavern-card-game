@@ -27,7 +27,8 @@ public final class TournamentTexts {
         return switch (entrant) {
             case Entrant.Player() -> texts.get(Msg.PLAYER_NAME);
             case Entrant.Seated(var character) -> character.name().in(texts.language().code());
-            // a multiplayer Cup's (ADR 0202): its pages name people from the lobby (M13 slice 5)
+            // a multiplayer Cup's (ADR 0202): the id, until the Multiplayer pages (M13 slice 5) name
+            // people from the lobby
             case Entrant.Person _, Entrant.Bye _ -> entrant.id();
         };
     }

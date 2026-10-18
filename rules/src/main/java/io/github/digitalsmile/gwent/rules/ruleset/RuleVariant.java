@@ -5,7 +5,7 @@ import java.util.EnumSet;
 import java.util.Locale;
 import java.util.Set;
 
-/// Rule details where the client research of 2026-10-05 found evidence against the engine's
+/// Rule details where the client research found evidence against the engine's
 /// behaviour, but not strong enough evidence to change it (docs/rules.md D10–D18, ADR 0036). Each
 /// one is off in [RuleSet#STANDARD]; a [RuleSet] with the variant switches to the behaviour the
 /// evidence suggests.

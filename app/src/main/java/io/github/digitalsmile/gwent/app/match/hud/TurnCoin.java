@@ -13,7 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-/// The coin as the match's turn button (ADR 0125), where the HUD's command panel was: a click on it
+/// The coin as the match's turn button (ADR 0125), in place of a command panel: a click on it
 /// submits Done, End turn or Skip, whichever is offered (Enter does the same), and a press held on
 /// it passes, as Space held does (ADR 0091). Its caption says both.
 public final class TurnCoin {

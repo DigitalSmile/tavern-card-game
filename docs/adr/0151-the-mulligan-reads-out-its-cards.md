@@ -1,6 +1,6 @@
 # ADR 0151 — The mulligan reads out its cards
 
-Status: Accepted (2026-10-10). Amends [ADR 0057](0057-m4-slice-1-card-picker.md) (the card picker). The owner asked: "Mulling - let's redo the interface, I cannot see what the card is doing, only name".
+Status: Accepted (2026-10-10). Amends [ADR 0057](0057-m4-slice-1-card-picker.md) (the card picker). The owner asked: "Mulling - let's redo the interface, I cannot see what the card is doing, only name". Amended by [ADR 0153](0153-the-mulligan-panel-keeps-its-size.md).
 
 ## Context
 

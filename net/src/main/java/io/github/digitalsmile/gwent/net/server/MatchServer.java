@@ -30,7 +30,7 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 
-/// One match served over the network on a socket of its own (M13, ADR 0197): a [MatchTable] whose
+/// One match served over the network on a socket of its own (ADR 0197): a [MatchTable] whose
 /// peers are the clients that connect. Clients say `Hello` to take their Seat or to watch; the table
 /// does the rest (the timers, reconnects and no-shows of ADR 0198). Once the match is over the server
 /// takes nobody new and lets every client go.

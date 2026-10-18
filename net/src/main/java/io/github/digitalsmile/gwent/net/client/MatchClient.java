@@ -21,7 +21,7 @@ import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 
-/// A Seat played from this process on a host elsewhere (M13, ADR 0197), or a spectator's seat by
+/// A Seat played from this process on a host elsewhere (ADR 0197), or a spectator's seat by
 /// the table. The client hands the host's Views and prompts to a [PlayerOccupant] ([SeatPlay]), as a
 /// Match Host in-process would: whatever plays a Seat in-process (the match screen's local player, a
 /// `RandomPlayer`) plays it over the network unchanged. An action the occupant answers at once goes

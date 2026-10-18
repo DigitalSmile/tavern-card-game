@@ -17,8 +17,7 @@ import java.util.stream.Stream;
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsStarterCards.RUNEWORD;
 
-/// Northern Realms cards of M2 slice 17 (ADR 0029): the Price of Power set's unscripted Northern
-/// Realms cards; Tissaia de Vries since slice 22 (ADR 0034).
+/// Northern Realms cards of the Price of Power set (ADR 0029; Tissaia de Vries: ADR 0034).
 public final class NorthernRealmsPriceOfPowerCards {
 
     public static final int CASTING_CONTEST = 202919;
@@ -89,7 +88,7 @@ public final class NorthernRealmsPriceOfPowerCards {
                 .allMatch(id -> ctx.state().hasCategory(id, SOLDIER) || ctx.state().hasCategory(id, MAGE));
     }
 
-    /// Cards of M2 slice 22 (ADR 0034).
+    /// The last in-scope cards (ADR 0034).
     private static List<ScriptedCard> lastCards() {
         return List.of(
                 // Deploy: At the end of this turn, reset the Order of all allied Mages that used their Order during

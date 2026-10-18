@@ -45,7 +45,7 @@ import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsP
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsPriceOfPowerCards.CHAPTER_OF_WIZARDS;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsPriceOfPowerCards.RAFFARDS_VENGEANCE;
 
-/// Two legal decks built around the M2 slice 17 cards (the Price of Power set, ADR 0029), so that the
+/// Two legal decks built around the Price of Power set (ADR 0029), so that the
 /// fuzzing batch exercises them.
 ///
 /// Northern Realms "Chapter of Wizards": Chapter of Wizards and Raffard's Vengeance with Casting

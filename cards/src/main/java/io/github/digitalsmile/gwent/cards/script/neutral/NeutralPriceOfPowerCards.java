@@ -18,7 +18,7 @@ import java.util.stream.IntStream;
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards.GOLDEN_FROTH;
 
-/// Neutral cards of M2 slice 17 (ADR 0029): the Price of Power set's unscripted Neutral cards, and
+/// Neutral cards of the Price of Power set (ADR 0029), and
 /// Elder Bear, the card Bearification turns artifacts into.
 public final class NeutralPriceOfPowerCards {
 

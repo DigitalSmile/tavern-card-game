@@ -8,8 +8,8 @@ import io.github.digitalsmile.gwent.render.quality.Tier;
 
 import java.util.Objects;
 
-/// What the player chose in the menus (ADR 0048, ADR 0049, ADR 0072, ADR 0097): kept between runs by
-/// a [SettingsStore], until the Record keeps them (M9).
+/// What the player chose in the menus (ADR 0048, ADR 0049, ADR 0072, ADR 0097): kept between runs in
+/// the Record by a [SettingsStore] (ADR 0100).
 ///
 /// @param language the HUD's and the cards' language (Gameplay)
 /// @param cards    how the cards look (Video)
@@ -38,7 +38,7 @@ public record Settings(Language language, CardStyle cards, PremiumPolicy premium
         Objects.requireNonNull(difficulty, "difficulty");
     }
 
-    /// The settings of M8's screen, at Normal.
+    /// The settings without a difficulty, at Normal.
     public Settings(Language language, CardStyle cards, PremiumPolicy premium, AnimationSpeed speed,
                     DisplayMode display, Tier quality, AudioLevels audio) {
         this(language, cards, premium, speed, display, quality, audio, Difficulty.NORMAL);

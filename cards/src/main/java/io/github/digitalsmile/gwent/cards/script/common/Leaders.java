@@ -6,7 +6,7 @@ import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.EffectContext;
 import io.github.digitalsmile.gwent.rules.script.ReactionAbility;
 
-/// Leader ability text as reusable pieces (M2 slice 10, ADR 0020): "once all leader Charges are
+/// Leader ability text as reusable pieces (ADR 0020): "once all leader Charges are
 /// used up", "the base version of your leader ability", starting deck counts.
 public final class Leaders {
 

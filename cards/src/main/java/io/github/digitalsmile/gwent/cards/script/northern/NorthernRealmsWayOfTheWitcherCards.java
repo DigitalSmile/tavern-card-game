@@ -18,8 +18,7 @@ import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralStandardC
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsKeywordCards.GRIFFIN_WITCHER;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsUtilityCards.GRIFFIN_WITCHER_ADEPT;
 
-/// Northern Realms cards of M2 slice 15 (ADR 0027): the Way of the Witcher set's unscripted
-/// Northern Realms cards.
+/// Northern Realms cards of the Way of the Witcher set (ADR 0027).
 public final class NorthernRealmsWayOfTheWitcherCards {
 
     public static final int ERLAND_OF_LARVIK = 202821;

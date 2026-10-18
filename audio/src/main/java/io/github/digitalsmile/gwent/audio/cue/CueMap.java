@@ -15,12 +15,12 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 
-/// The hand-edited cue map (design system 8.2, ADR 0041): every cue id the game plays, its bus,
+/// The hand-edited cue map (design system 8.2, ADR 0041): every cue id the design names, its bus,
 /// the number of variants the design asks for, and the audio pack files that sound it. Voice lines
 /// are not listed; `voiceLocales` names the locales whose lines the grab supplies.
 ///
-/// The map in the game's resources ([#bundled()]) is the one the game plays; `gwent-tools cues`
-/// checks it against the rules' catalogue and an audio pack.
+/// The map ships in this module's resources ([#bundled()]). Nothing plays it: the game has no sound.
+/// `gwent-tools cues` checks it against the rules' catalogue and an audio pack.
 public record CueMap(List<CueSlot> slots, List<String> voiceLocales) {
 
     public static final int SCHEMA = 1;

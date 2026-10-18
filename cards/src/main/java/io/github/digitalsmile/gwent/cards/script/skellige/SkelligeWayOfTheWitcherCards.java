@@ -25,7 +25,7 @@ import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeKeyword
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeTokenCards.DEAFENING_SIREN;
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeTokenCards.SIREN_STEP;
 
-/// The Way of the Witcher set's Skellige cards (slice 3c): the Bear School, witchers who wound
+/// The Way of the Witcher set's Skellige cards: the Bear School, witchers who wound
 /// themselves for Adrenaline and armor, around their keep Haern Caduch. The Witcher Student is Neutral
 /// (`NeutralStandardCards`). Each entry quotes the card text it implements.
 public final class SkelligeWayOfTheWitcherCards {

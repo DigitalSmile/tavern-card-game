@@ -17,7 +17,7 @@ import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.function.IntFunction;
 
-/// The deck builder screen's model (M7 slice 3, ADR 0077), without widgets: one draft being edited
+/// The deck builder screen's model (ADR 0077), without widgets: one draft being edited
 /// with the [DeckBuilder]'s rules, the grid's filters and page ([CardGrid]), and what the last
 /// refused card was.
 ///

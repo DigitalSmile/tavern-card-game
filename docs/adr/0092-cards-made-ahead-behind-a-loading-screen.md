@@ -1,6 +1,6 @@
 # ADR 0092 — The cards made ahead, side by side, behind a loading screen
 
-Status: Accepted (2026-10-07). The owner's request: "Make all resources loaded on app start (or make them appear faster). You can create a loader animation for that".
+Status: Accepted (2026-10-07). The owner's request: "Make all resources loaded on app start (or make them appear faster). You can create a loader animation for that". Amended by [ADR 0128](0128-the-loading-bar-and-a-wider-menu.md) and [ADR 0134](0134-the-loading-screen-reads-everything.md).
 
 ## Context
 

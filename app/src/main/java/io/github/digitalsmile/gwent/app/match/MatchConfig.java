@@ -17,7 +17,8 @@ public record MatchConfig(long matchSeed, long agentSeed, Opponent opponent, boo
         Objects.requireNonNull(opponent, "opponent");
     }
 
-    /// A tier 1 match whose agent seed follows from the match seed, as the console derives it.
+    /// A match against [Tier#LOOKAHEAD] whose agent seed follows from the match seed, as the console
+    /// derives it; [#withOpponent] puts another opponent in its place.
     public static MatchConfig tier1(long matchSeed) {
         return new MatchConfig(matchSeed, matchSeed * 0x9E3779B97F4A7C15L + 1, Opponent.of(Tier.LOOKAHEAD), false);
     }

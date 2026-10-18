@@ -43,8 +43,8 @@ import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsC
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsKeywordCards.REDANIAN_KNIGHT;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsStandardCards.LYRIAN_SCYTHEMAN;
 
-/// Two legal decks built around the M2 slice 14 cards (the Crimson Curse set and the start
-/// placements, ADR 0024), so that the fuzzing batch exercises them.
+/// Two legal decks built around the Crimson Curse set and the start placements
+/// (ADR 0024), so that the fuzzing batch exercises them.
 ///
 /// Northern Realms "Blood and Wine": Queen Adalia, Windhalm, Hen Gaidth Sword, Lady of the Lake,
 /// Syanna, Vivienne, Tesham Mutna Sword, Sunset Wanderers, Ring of Favor, Regis: Bloodlust, Spring

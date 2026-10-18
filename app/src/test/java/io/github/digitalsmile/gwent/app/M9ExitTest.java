@@ -30,7 +30,7 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// M9's exit criterion (ADR 0098, ADR 0102), as the game runs it on a new player's profile: a Classic
-/// Random game against any of the Characters (24 then, 56 since ADR 0116) is played to its end and its Score booked, each
+/// Random game against any of the Characters (ADR 0116) is played to its end and its Score booked, each
 /// Character that remembers keeps its Dossier, and a match quit halfway is kept, resumed from Load and
 /// booked when it ends. A stand-in plays the player's Seat.
 @Tag("slow")

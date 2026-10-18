@@ -72,9 +72,9 @@ class DeckPoolTest {
 
     @Test
     void theReleasedDecksComeByFactionStarterFirst() {
-        // The first release's 16 (ADR 0098), the three starters of the expansion's slice 1 (ADR 0109) and the
-        // The five Monsters, five Skellige and three Scoia'tael archetypes of slice 2 (ADR 0110), the Traps of
-        // slice 3a (ADR 0111), the six archetypes of slice 3b (ADR 0112) and the Symbiosis of slice 3e.
+        // The first release's 16 (ADR 0098), the expansion's three starters (ADR 0109), its five Monsters,
+        // five Skellige and three Scoia'tael archetypes (ADR 0110), the Traps (ADR 0111), the six archetypes of
+        // ADR 0112 and the Symbiosis (ADR 0115).
         assertEquals(40, pool.all().size());
         assertEquals(List.of(Faction.NORTHERN_REALMS, Faction.NILFGAARD, Faction.MONSTERS, Faction.SKELLIGE,
                 Faction.SCOIATAEL), pool.factions());

@@ -111,7 +111,7 @@ public final class Infusions {
     /// "When this card appears on the battlefield, Spawn Eudora Breckenriggs to the right of self and boost her by 1
     /// for each Zoltan in your starting deck" (Eudora Breckenriggs): after it is played or Summoned.
     public static final int EUDORA = 24;
-    /// "Deathwish: Spawn Cataclysm on this row for 1 turn" (Endless Voyage, slice 3e).
+    /// "Deathwish: Spawn Cataclysm on this row for 1 turn" (Endless Voyage).
     public static final int CATACLYSM_WAKE = 25;
     /// "Deathwish: Spawn Cataclysm on this row for 2 turns" (Deranged Corsair).
     public static final int LONG_CATACLYSM_WAKE = 26;

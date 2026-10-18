@@ -34,7 +34,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// Patience, card counters, order resets, random creation and the Patience/Grace reactions
-/// (M2 slice 8, ADR 0018). Ids: player 0's cards in the order added, then player 1's.
+/// (ADR 0018). Ids: player 0's cards in the order added, then player 1's.
 class ProgressMechanicsTest {
 
     /// Patience. Order: damage an enemy unit by its Patience value.

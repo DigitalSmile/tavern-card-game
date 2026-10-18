@@ -37,9 +37,9 @@ import java.util.function.IntFunction;
 /// The Random game page (game-flow 7.4, ADR 0101): Classic or Modern, the player's rating, the Tier and
 /// faction filters, the rolled opponent beside its avatar (ADR 0136) with its Signature rules and Flaws, the
 /// player's deck by faction and name (adjust), Reroll and Play. The player's rating and deck and the
-/// opponent's filters, Character and Reroll stand on two sides (ADR 0137). Since ADR 0189 the Mode and the
-/// Tier are [ChoiceBar]s, the factions [CrestPicker]s and the player's decks a [DeckCarousel] over their
-/// leaders' art.
+/// opponent's filters, Character and Reroll stand on two sides (ADR 0137). The Mode and the Tier are
+/// [ChoiceBar]s, the factions [CrestPicker]s and the player's decks a [DeckCarousel] over their leaders' art
+/// (ADR 0189).
 public final class RandomGameView {
 
     /// The Mode's bar and its segments (ADR 0189).

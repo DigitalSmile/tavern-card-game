@@ -18,7 +18,7 @@ import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsStandardCards.LYRIAN_SCYTHEMAN;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsUtilityCards.VOLUNTEER;
 
-/// Northern Realms cards of M2 slice 10 (ADR 0020): four leader abilities and the two Radovids,
+/// Northern Realms cards around the leader ability (ADR 0020): four leader abilities and the two Radovids,
 /// who give the leader ability charges or grow with its uses.
 public final class NorthernRealmsLeaderCards {
 

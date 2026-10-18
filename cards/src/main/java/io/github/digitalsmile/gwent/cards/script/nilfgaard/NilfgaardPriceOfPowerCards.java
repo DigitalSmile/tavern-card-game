@@ -26,8 +26,8 @@ import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardBaseSetCards.THE_GUARDIAN;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardUtilityCards.COW_CARCASS;
 
-/// Nilfgaard cards of M2 slice 17 (ADR 0029): the Price of Power set's unscripted Nilfgaard cards.
-/// Artaud Terranova and Vilgefortz: Renegade since slice 22 (ADR 0034).
+/// Nilfgaard cards of the Price of Power set (ADR 0029; Artaud Terranova and Vilgefortz: Renegade:
+/// ADR 0034).
 public final class NilfgaardPriceOfPowerCards {
 
     public static final int RIENCE = 202905;
@@ -177,7 +177,7 @@ public final class NilfgaardPriceOfPowerCards {
         return Board.units(state, side).stream().filter(id -> Conditions.conspiracy(state, id)).toList();
     }
 
-    /// Cards of M2 slice 22 (ADR 0034).
+    /// The last in-scope cards (ADR 0034).
     private static List<ScriptedCard> lastCards() {
         return List.of(
                 // Assimilate. Deploy: Spawn and play a base copy of any non-Disloyal unit you gave Spying to during this

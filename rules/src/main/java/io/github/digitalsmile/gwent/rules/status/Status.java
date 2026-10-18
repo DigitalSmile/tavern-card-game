@@ -1,6 +1,6 @@
 package io.github.digitalsmile.gwent.rules.status;
 
-/// Statuses a board unit can carry (keyword definitions of the client, M2).
+/// Statuses a board unit can carry (keyword definitions of the client).
 ///
 /// Stored as a bit mask per instance in `GameState`; the ordinal is the bit index and part of
 /// the state hash, so append new constants at the end only.

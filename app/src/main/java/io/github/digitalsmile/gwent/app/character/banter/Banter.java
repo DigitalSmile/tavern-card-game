@@ -10,7 +10,7 @@ import java.util.random.RandomGenerator;
 
 /// What one Character says in one match (ADR 0158): a line from its voice for each [Situation] the
 /// match comes to, its own greeting first. The round's and the match's ends and the greeting are
-/// always spoken about. Since ADR 0162 it talks through the whole match: passes, swings and falling
+/// always spoken about. It talks through the whole match (ADR 0162): passes, swings and falling
 /// behind are always remarked on too, ordinary moves mostly, and a player who thinks long is
 /// prodded ([#CHANCES]); only within [#GAP] seconds of the last line's start does it keep still, and a
 /// new line then takes the place of the one shown. A line is never the one it said last for the same

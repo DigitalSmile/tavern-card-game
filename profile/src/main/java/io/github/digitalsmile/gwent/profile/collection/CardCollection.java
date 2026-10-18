@@ -54,7 +54,7 @@ public record CardCollection(SortedMap<Integer, Integer> copies, boolean everyth
         return copies(cardId) > 0;
     }
 
-    /// This collection with one more copy of `cardId` (a reward, M8).
+    /// This collection with one more copy of `cardId`.
     public CardCollection add(int cardId) {
         if (everything) {
             return this;

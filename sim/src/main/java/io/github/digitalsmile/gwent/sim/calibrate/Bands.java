@@ -17,9 +17,8 @@ public final class Bands {
     static final int REACH = 3_000;
 
     /// How far inside its band the tuning puts a Character (ADR 0206). The final measures every Character
-    /// again, at 40 games a pair on another seed. In the fourth calibration it landed within 21 points of the
-    /// tuning's last round on average, and up to 50, so a Character the tuning left near an edge could end
-    /// up outside it.
+    /// again, at 40 games a pair on another seed, and can land up to about 50 points from the tuning's last
+    /// round, so a Character the tuning left near an edge could end up outside it.
     public static final int MARGIN = 40;
 
     private Bands() {

@@ -71,3 +71,9 @@ Trollololo, Donimir). Most fit existing primitives, with three gaps:
   - crimson-curse 5,126 / 4,560 / 314 → 5,140 / 4,546 / 314
   - way-of-the-witcher 5,235 / 4,499 / 266 → 5,290 / 4,438 / 272
 - Unchanged: the others, and the starter tier 1 mirror (548 / 433 / 19).
+
+## Reference batches
+
+The batches run when this was built, with their seeds and outcomes (player 0 wins / player 1 wins / draws), moved here from STATUS.md (ADR 0212).
+
+- Batches with 0 failures: iron-judgment random 10,000 × 2 (seeds 1, 2026: 4,767 / 4,999 / 234 and 4,846 / 4,892 / 262), tier 1 vs. random 1,000 per seat (991 and 993 wins), tier 1 mirror 1,000 (633 / 335 / 32)

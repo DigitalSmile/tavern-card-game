@@ -89,3 +89,9 @@ recorded a leader ability's use.
 - New collectible units (Renfri, Renfri's Gang, the Radovids, Damien, Anna Henrietta, Affan, Ducal
   Guard) join the Create pool, so deck sets with Create effects change their numbers again.
 - The console shows a leader ability's Cooldown and blessing (`[Cooldown 8,Infused]`).
+
+## Reference batches
+
+The batches run when this was built, with their seeds and outcomes (player 0 wins / player 1 wins / draws), moved here from STATUS.md (ADR 0212).
+
+- Batches with 0 failures: leaders random 10,000 × 2 (seeds 1, 2026: 5,132 / 4,620 / 248 and 5,245 / 4,523 / 232), tier 1 vs. random 1,000 per seat (980 and 973 wins), tier 1 mirror 1,000 (445 / 537 / 18)

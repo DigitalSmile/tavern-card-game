@@ -93,7 +93,7 @@ public final class Engine {
     private final EffectResolver resolver;
     private final CardCatalog catalog;
 
-    /// An engine without card scripts: every unit is vanilla, no special is playable (M1).
+    /// An engine without card scripts: every unit is vanilla, no special or artifact is playable.
     public Engine() {
         this(CardScripts.NONE, CardCatalog.of(List.of()));
     }
@@ -463,7 +463,8 @@ public final class Engine {
         return false;
     }
 
-    /// Units always (a unit without a script is a vanilla body); specials when scripted.
+    /// Units always (a unit without a script is a vanilla body); specials with a Deploy, artifacts with
+    /// a script.
     private boolean isPlayable(GameState state, int id) {
         return switch (state.def(id).type()) {
             case UNIT -> true;

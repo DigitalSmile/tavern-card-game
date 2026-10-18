@@ -28,7 +28,7 @@ import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsS
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsStarterCards.BOMBARDMENT;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsUtilityCards.BATTERING_RAM;
 
-/// Northern Realms cards of M2 slice 8 (ADR 0018): the Ban Ard and Aretuza mages with Patience,
+/// Northern Realms Counter and Scenario cards (ADR 0018): the Ban Ard and Aretuza mages with Patience,
 /// a Counter, the evolving Viraxas and two Scenarios. A Patience value is the card's base value
 /// (the number in brackets) plus its counter.
 public final class NorthernRealmsProgressCards {

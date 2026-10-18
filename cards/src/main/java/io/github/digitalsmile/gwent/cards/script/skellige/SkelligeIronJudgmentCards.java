@@ -17,7 +17,7 @@ import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeKeyword
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeKeywords.damaged;
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeKeywords.raidDamage;
 
-/// The Iron Judgment set's Skellige cards (slice 3c): the Terror Crew's pirates and their armored ships.
+/// The Iron Judgment set's Skellige cards: the Terror Crew's pirates and their armored ships.
 /// Each entry quotes the card text it implements.
 public final class SkelligeIronJudgmentCards {
 

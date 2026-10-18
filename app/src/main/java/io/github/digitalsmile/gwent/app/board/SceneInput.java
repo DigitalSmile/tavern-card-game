@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
-/// The fall-through of Spike A (plan section 2, point 4; ADR 0038): a box around the scene's
+/// The pointer's fall-through to the board (plan section 2, point 4; ADR 0038): a box around the scene's
 /// `canvas3d` and the widgets drawn over it, which hands the scene every pointer event the widgets
 /// left alone.
 ///

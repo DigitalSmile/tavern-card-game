@@ -1,6 +1,6 @@
 # ADR 0070 — M5 slice 6a: per-card effect entries and their coverage report
 
-Status: Accepted (M5, 2026-10-06). Slice 6 of ADR 0060, split in two: 6a the entries and their report (this), 6b the VFX lab (ADR 0071).
+Status: Accepted (M5, 2026-10-06). Slice 6 of ADR 0060, split in two: 6a the entries and their report (this), 6b the VFX lab (ADR 0071). Amended by [ADR 0139](0139-expansion-slice-5d-the-new-starters-effect-entries.md).
 
 ## Context
 

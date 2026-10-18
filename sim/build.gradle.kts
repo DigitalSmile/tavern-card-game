@@ -4,7 +4,7 @@ plugins {
     application
 }
 
-// Headless match runners: console driver (M1) and AI-vs-AI batches (M2).
+// Headless match runners: the console driver and AI-vs-AI batches.
 dependencies {
     implementation(project(":json"))
     implementation(project(":rules"))

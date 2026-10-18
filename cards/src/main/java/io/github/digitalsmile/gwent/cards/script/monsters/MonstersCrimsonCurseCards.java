@@ -21,7 +21,7 @@ import java.util.List;
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 import static io.github.digitalsmile.gwent.cards.script.monsters.MonstersTokenCards.EKIMMARA;
 
-/// The Monsters cards of the Crimson Curse set (the expansion's slice 3b, ADR 0112): the Vampires and
+/// The Monsters cards of the Crimson Curse set (ADR 0112): the Vampires and
 /// their Bleeding, the Crimson Curse's Blood Moon and Feast of Blood. "Whenever Bleeding is applied" is the
 /// reaction `BLEEDING_APPLIED`; the set's leader ability, Blood Scent, is in [MonstersLeaderCards]. Each
 /// entry quotes the card text it implements.

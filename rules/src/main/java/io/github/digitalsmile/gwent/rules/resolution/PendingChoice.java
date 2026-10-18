@@ -16,7 +16,7 @@ import java.util.Objects;
 ///
 /// @param player  player who must choose
 /// @param options selectable values, usually instance ids, in a deterministic order
-/// @param source  instance whose script asked (a unit, special card or later a leader)
+/// @param source  instance whose script asked (a unit, special card, artifact or leader ability)
 /// @param step    the script's label for the question, passed back with the answer
 /// @param zone       where the source was when its ability started (the script's "this row")
 /// @param turnPlayer whose turn it is; the active player again once the choice is answered and

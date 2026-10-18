@@ -6,9 +6,8 @@ import java.util.Objects;
 
 /// The lights of a board (ADR 0052; design system 2.3): a warm directional key light that casts the
 /// shadows, a hemisphere fill (sky from above, ground from below) and a cool rim light from behind
-/// that catches edges. Colours are linear RGB already multiplied by their intensity, for a picture
-/// without tone mapping (the HDR pipeline comes later): the design system's ratios, scaled by
-/// `exposure` so the board keeps the brightness it had.
+/// that catches edges. Colours are linear RGB already multiplied by their intensity: the design
+/// system's ratios, the fills scaled by an exposure.
 ///
 /// @param toKey  towards the key light, world space, length 1
 /// @param key    the key light's colour × intensity

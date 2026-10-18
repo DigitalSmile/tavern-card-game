@@ -16,7 +16,7 @@ import java.util.List;
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardStandardCards.BATTLE_PREPARATION;
 
-/// Nilfgaard cards of M2 slice 16 (ADR 0028): the Iron Judgment set's unscripted Nilfgaard cards.
+/// Nilfgaard cards of the Iron Judgment set (ADR 0028).
 public final class NilfgaardIronJudgmentCards {
 
     public static final int RAMON_TYRCONNEL = 202446;

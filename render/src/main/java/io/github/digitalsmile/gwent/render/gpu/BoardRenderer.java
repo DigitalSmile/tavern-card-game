@@ -66,15 +66,15 @@ import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
-/// Draws a [BoardScene] into a Goldberry `canvas3d` (Spike A, ADR 0038): the play surface and the
-/// blockout board's frame ([BlockoutMesh]), then every card in one instanced draw of [CardMesh], the
-/// per-card data uploaded each frame. The cards' composed faces come from a [FaceProvider] into the
+/// Draws a [BoardScene] into a Goldberry `canvas3d` (ADR 0038): the board, then every card in one
+/// instanced draw of [CardMesh], the per-card data uploaded each frame. The cards' composed faces
+/// come from a [FaceProvider] into the
 /// [FaceTextures] array (ADR 0049), which the card shader samples by each instance's layers.
 ///
 /// Everything is lit by a [LightRig] (ADR 0052): the key light, the hemisphere fill and the rim. A
 /// depth-only pass first draws the frame and the cards into a square shadow map seen along
 /// the key light ([ShadowFrustum]); the play surface and the frame read it with a comparison sampler
-/// and 3 × 3 PCF. The cards cast them and, since GB-018 was fixed, receive them too (ADR 0062): the
+/// and 3 × 3 PCF. The cards cast them and receive them too (ADR 0062): the
 /// card shader reads the face array and the shadow map each with its own sampler. The cards' live power
 /// and armor are drawn from the provider's [NumberSheet], a layer of the same array (ADR 0053).
 ///
@@ -93,8 +93,9 @@ import java.util.function.Supplier;
 /// the board's ground, lays frost on cards, lights the rows, and is drawn as volumes by the
 /// [RowEffectPass] after the cards. Premium cards (ADR 0072) play their videos from a [VideoProvider]
 /// into the [VideoSlots], at most the quality's count at once, under the overlay their look names.
-/// A table with art (ADR 0117) draws each half's ground plate and rail in its board's pictures by the
-/// [GroundPass] in place of the blockout's surface and frame, once both halves' boards are uploaded.
+/// The board is the blockout, a plain play surface and [BlockoutMesh]'s frame, until a table with art
+/// (ADR 0117) has both halves' boards uploaded; then the [GroundPass] draws each half's ground plate
+/// and rail in its board's pictures.
 /// With more than one sample (ADR
 /// 0051, 4 on Medium) it draws into multisampled colour and depth targets of its own, made at each
 /// size, and resolves them into the scene texture: the cards' edges are smoothed. With one it draws

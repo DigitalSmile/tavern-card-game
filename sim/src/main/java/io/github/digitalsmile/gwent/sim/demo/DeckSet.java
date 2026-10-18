@@ -13,50 +13,50 @@ import java.util.Locale;
 /// The deck pairs the console and the batch runner can use: player 0 Northern Realms, player 1
 /// Nilfgaard.
 public enum DeckSet {
-    /// M1: synthetic vanilla units only.
+    /// Synthetic vanilla units only.
     VANILLA,
-    /// M2: scripted cards, values from the dump.
+    /// Scripted cards, values from the dump.
     SCRIPTED,
-    /// M2 batch 4: the keyword cards (Poison, Seize, Deathblow, Grace, Crew, …).
+    /// The keyword cards (Poison, Seize, Deathblow, Grace, Crew, …).
     KEYWORDS,
-    /// M2 batch 5: plain-ability cards, row choices and Create.
+    /// Plain-ability cards, row choices and Create.
     STANDARD,
-    /// M2 batch 6: artifacts, cooldowns, plays from other zones, Transform.
+    /// Artifacts, cooldowns, plays from other zones, Transform.
     UTILITY,
     /// The frozen starter decks (`cards.starter.StarterDecks`, ADR 0013).
     STARTER,
-    /// M2 slice 8: Patience, Counters, evolve and Scenarios (ADR 0018).
+    /// Patience, Counters, evolve and Scenarios (ADR 0018).
     PROGRESS,
-    /// M2 slice 9: Infused (ADR 0019).
+    /// Infused (ADR 0019).
     INFUSED,
-    /// M2 slice 10: leader abilities, Renfri, the Merchants of Ofir stratagems (ADR 0020); the leader
+    /// Leader abilities, Renfri, the Merchants of Ofir stratagems (ADR 0020); the leader
     /// abilities and stratagems rotate with the match seed ([#deck0(long)]).
     LEADERS,
-    /// M2 slice 11: the Neutral base set (ADR 0021).
+    /// The Neutral base set (ADR 0021).
     BASE_SET,
-    /// M2 slice 12: singleton decks with Shupe's Day Off (ADR 0022).
+    /// Singleton decks with Shupe's Day Off (ADR 0022).
     SHUPE,
-    /// M2 slice 13: the Northern Realms and Nilfgaard base sets (ADR 0023).
+    /// The Northern Realms and Nilfgaard base sets (ADR 0023).
     FACTION_BASE,
-    /// M2 slice 14: the Crimson Curse set and the start placements (ADR 0024).
+    /// The Crimson Curse set and the start placements (ADR 0024).
     CRIMSON_CURSE,
-    /// M2 slice 15: the Way of the Witcher set (ADR 0027).
+    /// The Way of the Witcher set (ADR 0027).
     WAY_OF_THE_WITCHER,
-    /// M2 slice 16: the Iron Judgment set (ADR 0028).
+    /// The Iron Judgment set (ADR 0028).
     IRON_JUDGMENT,
-    /// M2 slice 17: the Price of Power set (ADR 0029).
+    /// The Price of Power set (ADR 0029).
     PRICE_OF_POWER,
-    /// M2 slice 18: the Uroboros set (ADR 0030).
+    /// The Uroboros set (ADR 0030).
     UROBOROS,
-    /// M2 slice 19: the Cursed Toad set (ADR 0031).
+    /// The Cursed Toad set (ADR 0031).
     CURSED_TOAD,
-    /// M2 slice 20: the Thronebreaker set (ADR 0032).
+    /// The Thronebreaker set (ADR 0032).
     THRONEBREAKER,
-    /// M2 slice 21: the Master Mirror and Merchants of Ofir sets (ADR 0033).
+    /// The Master Mirror and Merchants of Ofir sets (ADR 0033).
     MIRROR_AND_OFIR,
-    /// M2 slice 22: the last in-scope cards (ADR 0034).
+    /// The last Neutral, Northern Realms and Nilfgaard cards scripted (ADR 0034).
     LAST_CARDS,
-    /// M9: game-flow's deck pool (ADR 0098), a Northern Realms deck against a Nilfgaard one, the pair
+    /// Game-flow's deck pool (ADR 0098), a Northern Realms deck against a Nilfgaard one, the pair
     /// rotating with the match seed ([#deck0(long)]).
     ROSTER,
     /// The five factions' starter decks (ADR 0013, ADR 0109), each against each other, the ordered

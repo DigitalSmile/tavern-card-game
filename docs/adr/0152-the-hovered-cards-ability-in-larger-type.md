@@ -1,6 +1,6 @@
 # ADR 0152 — The hovered card's ability in larger type
 
-Status: Accepted (2026-10-10). Amends [ADR 0124](0124-the-ability-below-the-hovered-card-and-no-card-panel.md) (the ability below the hovered card). The owner said: "The description text below cards is usually too small".
+Status: Accepted (2026-10-10). Amends [ADR 0124](0124-the-ability-below-the-hovered-card-and-no-card-panel.md) (the ability below the hovered card). The owner said: "The description text below cards is usually too small". Amended by [ADR 0155](0155-accents-in-the-hovered-cards-ability.md).
 
 ## Context
 

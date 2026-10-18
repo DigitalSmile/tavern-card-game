@@ -7,7 +7,7 @@ import java.util.EnumSet;
 import java.util.Objects;
 import java.util.Set;
 
-/// All constants of a match (plan section 3), verified against the current client in M0.
+/// All constants of a match (plan section 3), verified against the current client.
 ///
 /// The engine and the deck validator read every number from here; nothing is hard-coded elsewhere.
 /// The two rows per side (Melee, Ranged) are structural and modelled by

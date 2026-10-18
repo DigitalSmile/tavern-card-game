@@ -15,7 +15,7 @@ import java.util.List;
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 import static io.github.digitalsmile.gwent.cards.script.monsters.MonstersTokenCards.DRONE;
 
-/// The Monsters cards of the Iron Judgment set (the expansion's slice 3c): the Endregas and Kikimores, their
+/// The Monsters cards of the Iron Judgment set: the Endregas and Kikimores, their
 /// Drones and Armor. Each entry quotes the card text it implements.
 public final class MonstersIronJudgmentCards {
 

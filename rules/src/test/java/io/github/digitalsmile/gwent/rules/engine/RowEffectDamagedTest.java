@@ -21,7 +21,7 @@ import java.util.Optional;
 import static io.github.digitalsmile.gwent.rules.fixture.TestCards.unit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-/// `Reaction.ROW_EFFECT_DAMAGED` and `EffectContext.triggerRowEffect` (slice 3d): a row effect's damage is
+/// `Reaction.ROW_EFFECT_DAMAGED` and `EffectContext.triggerRowEffect`: a row effect's damage is
 /// reported per unit with the effect and the armor and power it took (a Shield's block is none), whether the
 /// effect acts at its row owner's turn start or a card triggers it; a trigger costs the effect a turn. Ids:
 /// player 0's cards in the order added, then player 1's.

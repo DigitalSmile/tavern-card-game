@@ -24,7 +24,7 @@ import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeTokenCa
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeTokenCards.GIGASCORPION_DECOCTION_CONDENSE;
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeTokenCards.GIGASCORPION_DECOCTION_SPREAD;
 
-/// The Merchants of Ofir set's Skellige cards (slice 3c): the Crow Clan's druids, their Crows and Alchemy,
+/// The Merchants of Ofir set's Skellige cards: the Crow Clan's druids, their Crows and Alchemy,
 /// and Mask of Uroboros, the Skellige stratagem. The Crow and Gigascorpion Decoction's two modes are in
 /// [SkelligeTokenCards]. Each entry quotes the card text it implements.
 public final class SkelligeMerchantsOfOfirCards {

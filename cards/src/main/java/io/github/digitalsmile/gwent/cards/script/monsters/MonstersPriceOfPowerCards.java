@@ -24,7 +24,7 @@ import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 import static io.github.digitalsmile.gwent.cards.script.monsters.MonstersTokenCards.GERNICHORA;
 import static io.github.digitalsmile.gwent.cards.script.monsters.MonstersTokenCards.GERNICHORAS_FRUIT;
 
-/// The Monsters cards of the Price of Power set (the expansion's slice 3d): the Relict witches and Sabbath
+/// The Monsters cards of the Price of Power set: the Relict witches and Sabbath
 /// ([MonstersKeywords#sabbath]). Gernichora, which Bloody Mistress becomes, is in [MonstersTokenCards]. Each entry
 /// quotes the card text it implements.
 public final class MonstersPriceOfPowerCards {

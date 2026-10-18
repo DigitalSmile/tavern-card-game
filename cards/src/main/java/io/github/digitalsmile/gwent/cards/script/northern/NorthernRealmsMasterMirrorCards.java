@@ -12,8 +12,7 @@ import java.util.List;
 
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 
-/// Northern Realms cards of M2 slice 21 (ADR 0033): the Master Mirror set's unscripted Northern Realms
-/// cards.
+/// Northern Realms cards of the Master Mirror set (ADR 0033).
 public final class NorthernRealmsMasterMirrorCards {
 
     public static final int AMPHIBIOUS_ASSAULT = 202646;

@@ -1,6 +1,6 @@
 # ADR 0136 — Expansion slice 5c: the Characters' avatars on free play, the Random game and the match HUD
 
-Status: Accepted (2026-10-09). Slice 5 of the expansion ([ADR 0109](0109-expansion-plan-and-slice-1-three-starter-decks.md)), after 5b ([ADR 0119](0119-expansion-slice-5b-the-table-objects-on-the-signs.md)), which split the avatars into a sub-slice of their own. The owner asked: "Let's wire avatars of characters to the game".
+Status: Accepted (2026-10-09). Slice 5 of the expansion ([ADR 0109](0109-expansion-plan-and-slice-1-three-starter-decks.md)), after 5b ([ADR 0119](0119-expansion-slice-5b-the-table-objects-on-the-signs.md)), which split the avatars into a sub-slice of their own. The owner asked: "Let's wire avatars of characters to the game". Amended by [ADR 0137](0137-larger-avatars-the-two-sides-and-the-left-column.md) and [ADR 0157](0157-larger-avatars.md).
 
 ## Context
 

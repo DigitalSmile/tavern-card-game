@@ -1,6 +1,6 @@
 # ADR 0108 — Goldberry build 9: the video slots as one array, keywords as gold runs, held keys fire once, the close crosses in the corner
 
-Status: Accepted (2026-10-09). Updates the pin of [ADR 0062](0062-goldberry-build-8.md).
+Status: Accepted (2026-10-09). Updates the pin of [ADR 0062](0062-goldberry-build-8.md). Its pin updated by [ADR 0164](0164-goldberry-build-10.md).
 
 ## Context
 

@@ -3,8 +3,8 @@ package io.github.digitalsmile.gwent.render.vfx;
 import io.github.digitalsmile.gwent.render.math.Vec3;
 
 /// The flavors of design system 6.1 (ADR 0063): each the palette its effects are drawn in, HDR and
-/// premultiplied, brighter than 1 so they bloom. Particle sprites, trails, decals, lights and sound
-/// sets join them in later slices.
+/// premultiplied, brighter than 1 so they bloom. The [EffectLibrary]'s class effects draw their
+/// sparks, ribbons, glows and lights in them.
 ///
 /// @param spark the light of its sparks, motes and flashes
 /// @param glow  a softer second colour: a sweep, an edge

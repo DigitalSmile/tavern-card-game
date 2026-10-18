@@ -24,7 +24,7 @@ import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 import static io.github.digitalsmile.gwent.cards.script.monsters.MonstersIronJudgmentCards.KIKIMORE_WORKER;
 import static io.github.digitalsmile.gwent.cards.script.monsters.MonstersTokenCards.DRONE;
 
-/// The Monsters cards of the Uroboros set (the expansion's slice 3e): the Kikimores and their Drones, the Ogroids and
+/// The Monsters cards of the Uroboros set: the Kikimores and their Drones, the Ogroids and
 /// Might, Lara Dorren and Vereena. Acid Spit's ability is the infusion [Infusions#ACID]. Each entry quotes the card
 /// text it implements.
 public final class MonstersUroborosCards {

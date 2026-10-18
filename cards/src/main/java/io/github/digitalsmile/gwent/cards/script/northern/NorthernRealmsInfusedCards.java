@@ -11,7 +11,7 @@ import java.util.List;
 
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 
-/// Northern Realms cards of M2 slice 9 (ADR 0019): knights who Infuse their companions.
+/// Northern Realms cards that Infuse (ADR 0019): knights who Infuse their companions.
 public final class NorthernRealmsInfusedCards {
 
     public static final int KNIGHT_ERRANT = 203078;

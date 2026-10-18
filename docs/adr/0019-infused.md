@@ -45,3 +45,9 @@ Until now a card's abilities came only from its card id's script, and its catego
 - 364 scripts; 277 in-scope cards with ability text remain unscripted.
 - Scripts can now query any card's script, which the next slices can use instead of keywords.
 - The console shows `Infused +Category` on board cards.
+
+## Reference batches
+
+The batches run when this was built, with their seeds and outcomes (player 0 wins / player 1 wins / draws), moved here from STATUS.md (ADR 0212).
+
+- Batches with 0 failures: infused random 10,000 × 2 (seeds 1, 2026: 6,212 / 3,563 / 225 and 6,150 / 3,611 / 239), tier 1 vs. random 1,000 per seat (998 and 904 wins), tier 1 mirror 1,000 (653 / 325 / 22)

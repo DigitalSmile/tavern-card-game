@@ -36,7 +36,7 @@ import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsI
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsIronJudgmentCards.SHANI;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsIronJudgmentCards.TROLLOLOLO;
 
-/// Two legal decks built around the M2 slice 16 cards (the Iron Judgment set, ADR 0028), so that
+/// Two legal decks built around the Iron Judgment set (ADR 0028), so that
 /// the fuzzing batch exercises them.
 ///
 /// Northern Realms "Iron Falcons": Shani, Trollololo and Donimir of Troy with the Neutral Bandits in

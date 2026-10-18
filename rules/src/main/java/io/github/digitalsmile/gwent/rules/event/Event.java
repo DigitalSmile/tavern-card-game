@@ -19,7 +19,7 @@ import java.util.Objects;
 /// opponent's cards is the view's job.
 public sealed interface Event {
 
-    /// The coin flip decided who starts round 1 (and gets the stratagem in M2).
+    /// The coin flip decided who starts round 1 and gets the stratagem.
     record CoinFlipped(int firstPlayer) implements Event {
     }
 

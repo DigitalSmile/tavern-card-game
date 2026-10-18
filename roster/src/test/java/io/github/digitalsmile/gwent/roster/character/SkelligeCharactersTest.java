@@ -191,7 +191,7 @@ class SkelligeCharactersTest {
         assertAtLeastThree("sk-pirates", card -> CLASSES.is(card, CardClass.REMOVAL));
         assertAtLeastThree("sk-fury", card -> card.color() == CardColor.GOLD);
         assertAtLeastThree("sk-selfwound", card -> card.color() == CardColor.GOLD);
-        // josta's golds and what could discard or sacrifice them, on Skellige's strongest deck since ADR 0206
+        // josta's golds and what could discard or sacrifice them, on Skellige's strongest deck (ADR 0206)
         assertAtLeastThree("sk-selfwound", card -> card.keywords().contains("discard")
                 || card.keywords().contains("consume") || CLASSES.is(card, CardClass.REMOVAL));
     }

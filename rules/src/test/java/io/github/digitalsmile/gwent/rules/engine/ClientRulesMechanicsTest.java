@@ -36,7 +36,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/// The rules the client research of 2026-10-05 settled from patch notes and tooltips (ADR 0035,
+/// The rules the client research settled from patch notes and tooltips (ADR 0035,
 /// docs/rules.md D1–D7): Timers before every other turn-end effect, Patience per turn, Grace-gated
 /// Orders, Lock against cooldown reductions, Doomed cards leaving the board, and created plays that
 /// wait behind the queue. Ids: player 0's cards in the order added, then player 1's.

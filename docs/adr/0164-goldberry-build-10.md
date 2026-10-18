@@ -1,6 +1,6 @@
 # ADR 0164 — Goldberry build 10: the owner's cursors, a closed hand mid-drag, the kit's plates over the board
 
-Status: Accepted (2026-10-10). Updates the pin of [ADR 0108](0108-goldberry-build-9.md).
+Status: Accepted (2026-10-10). Updates the pin of [ADR 0108](0108-goldberry-build-9.md). Its pin updated by [ADR 0205](0205-goldberry-build-14.md).
 
 ## Context
 

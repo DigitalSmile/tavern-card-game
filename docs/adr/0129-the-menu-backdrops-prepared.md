@@ -1,6 +1,6 @@
 # ADR 0129 — The menu backdrops prepared, with masks of what moves
 
-Status: Accepted (2026-10-09). The owner asked: "use menu images as background, rotate them with animation" and "add animation with GPU to the images, like it is described in readme". This is the first half: the pictures ready for the game. [ADR 0130](0130-the-animated-menu-backdrop.md) draws them.
+Status: Accepted (2026-10-09). The owner asked: "use menu images as background, rotate them with animation" and "add animation with GPU to the images, like it is described in readme". This is the first half: the pictures ready for the game. [ADR 0130](0130-the-animated-menu-backdrop.md) draws them. Amended by [ADR 0131](0131-the-backdrop-finished.md).
 
 ## Context
 

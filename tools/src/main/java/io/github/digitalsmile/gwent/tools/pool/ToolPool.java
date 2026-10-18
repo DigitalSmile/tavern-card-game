@@ -18,7 +18,7 @@ import java.util.stream.Collectors;
 /// `premium-coverage` (ADR 0146) read the same pools.
 public enum ToolPool {
 
-    /// The five starter decks: leaders, stratagems and cards (M5's exit criterion, expansion slice 5d).
+    /// The five starter decks: leaders, stratagems and cards.
     STARTER,
     /// Every scripted card of the dump: every card the game puts on the table.
     SCRIPTED;

@@ -66,3 +66,9 @@ four (Musicians are themselves Crimson Curse) they make a group of about twenty.
 - A card can now act between the shuffle and the coin flip.
 - Mulligans are still not "moves to the deck" (item 87), so a mulliganed Ring of Favor stays in
   the deck.
+
+## Reference batches
+
+The batches run when this was built, with their seeds and outcomes (player 0 wins / player 1 wins / draws), moved here from STATUS.md (ADR 0212).
+
+- Batches with 0 failures: crimson-curse random 10,000 × 2 (seeds 1, 2026: 5,130 / 4,557 / 313 and 5,110 / 4,606 / 284), tier 1 vs. random 1,000 per seat (993 and 972 wins), tier 1 mirror 1,000 (540 / 437 / 23)

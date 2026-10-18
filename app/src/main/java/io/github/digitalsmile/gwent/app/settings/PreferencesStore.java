@@ -8,8 +8,8 @@ import java.util.prefs.BackingStoreException;
 import java.util.prefs.Preferences;
 
 /// The [Settings] in the user's Java preferences (ADR 0048): one node, a value per setting, by name
-/// ([SettingsCodec]). Since ADR 0100 the Record keeps the settings, and this store is read once to
-/// import them ([RecordSettingsStore]).
+/// ([SettingsCodec]). The Record keeps the settings (ADR 0100); this store is read once to import
+/// them ([RecordSettingsStore]).
 public final class PreferencesStore implements SettingsStore {
 
     private static final Logger LOG = LoggerFactory.getLogger(PreferencesStore.class);

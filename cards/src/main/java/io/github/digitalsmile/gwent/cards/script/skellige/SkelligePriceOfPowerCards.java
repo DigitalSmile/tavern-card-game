@@ -25,7 +25,7 @@ import java.util.Optional;
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeTokenCards.DEAFENING_SIREN;
 
-/// The Price of Power set's Skellige cards (slice 3d): the Cult of the Sea, Rain and Storm, the Deafening Sirens
+/// The Price of Power set's Skellige cards: the Cult of the Sea, Rain and Storm, the Deafening Sirens
 /// and Rioghan the Undying. Each entry quotes the card text it implements.
 public final class SkelligePriceOfPowerCards {
 

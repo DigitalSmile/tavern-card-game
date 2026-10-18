@@ -20,7 +20,7 @@ import java.util.Optional;
 import static io.github.digitalsmile.gwent.rules.fixture.TestCards.unit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-/// `Reaction.DAMAGED_BY_CARD` (slice 3e): damage from a card's ability that takes armor or power is reported with
+/// `Reaction.DAMAGED_BY_CARD`: damage from a card's ability that takes armor or power is reported with
 /// the damaging instance and the damage dealt; a Shield's block and damage from nobody (a row effect) are not.
 /// Ids: player 0's cards in the order added, then player 1's.
 class DamagedByCardTest {

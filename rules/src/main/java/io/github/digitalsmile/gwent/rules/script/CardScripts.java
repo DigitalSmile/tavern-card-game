@@ -11,7 +11,7 @@ import java.util.Set;
 /// through a [ScriptTable] it builds from [#byCardId()] once.
 public interface CardScripts {
 
-    /// No card has a script: every card is a vanilla body (M1 behaviour).
+    /// No card has a script: every unit is a vanilla body and no special is playable.
     CardScripts NONE = of(Map.of());
 
     /// Every script, by card id. Must not change after the engine is built.

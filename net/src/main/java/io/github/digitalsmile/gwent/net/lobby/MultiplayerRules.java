@@ -8,7 +8,7 @@ public enum MultiplayerRules {
     /// 1×1 and quick Cups.
     OPEN,
     /// Modern only: the Starter pool, then each entrant's Collection on the host, allowances that grow,
-    /// Stakes and the Pot: Cups of three or more (slice 4).
+    /// Stakes and the Pot: Cups of three or more. A lobby refuses it for now (M13 slice 4b).
     RUN;
 
     /// `open`, `run`.

@@ -49,8 +49,8 @@ import java.util.function.UnaryOperator;
 /// new Run (ADR 0184), the Cup, a preset or a custom one ([CustomCupView], ADR 0177), a Modern Cup's
 /// `off-faction` value, the player's Lineup (a faction and a Predefined deck for every place, with the decks'
 /// strengths; in Modern the deck built around its leader ability, with its provisions, its problems and Edit),
-/// the seed, and Enter. Since ADR 0189 the choices are [ChoiceBar]s, the Stakes a switch, a place's factions
-/// [CrestPicker]s and its decks a [DeckCarousel].
+/// the seed, and Enter. The choices are [ChoiceBar]s, the Stakes a switch, a place's factions [CrestPicker]s
+/// and its decks a [DeckCarousel] (ADR 0189).
 public final class TournamentSetupView {
 
     public static final String UNDER_WAY = "tournament-under-way";

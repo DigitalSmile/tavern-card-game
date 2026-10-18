@@ -22,7 +22,7 @@ import java.util.Optional;
 import static io.github.digitalsmile.gwent.rules.fixture.TestCards.unit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-/// `EffectContext.hearAgain` (slice 3e): one board card hears an event once more, its own reaction and its
+/// `EffectContext.hearAgain`: one board card hears an event once more, its own reaction and its
 /// infusions', no other card; and `EffectContext.playFromGraveyard(target, player)`, a graveyard play for the
 /// opponent. Ids: player 0's cards in the order added, then player 1's.
 class HearAgainTest {

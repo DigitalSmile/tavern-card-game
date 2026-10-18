@@ -22,8 +22,8 @@ import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 /// Skellige tokens that scripted cards create: the Harald's Pals of Harald Houndsnout, the Deafening
 /// Siren of Rage of the Sea, Patricidal Fury and Arnjolf, and the Svalblod cult's Bear Abomination,
 /// Champion of Svalblod and Arnjolf the Patricide (ADR 0112), the Crow Clan's Crow and the two modes
-/// of Gigascorpion Decoction (slice 3c), Harald an Craite's two evolutions (slice 3d), and Bjorn's Drakkar, the
-/// Skellige Wolves and Tyr: Master of An Skellig (slice 3e). Each entry quotes the card text it implements.
+/// of Gigascorpion Decoction, Harald an Craite's two evolutions, and Bjorn's Drakkar, the Skellige
+/// Wolves and Tyr: Master of An Skellig. Each entry quotes the card text it implements.
 public final class SkelligeTokenCards {
 
     /// Harald Houndsnout spawns three of them.

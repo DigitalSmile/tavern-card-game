@@ -17,7 +17,7 @@ import java.util.List;
 
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 
-/// Nilfgaard cards of M2 slice 14 (ADR 0024): the Crimson Curse set's unscripted Nilfgaard cards.
+/// Nilfgaard cards of the Crimson Curse set (ADR 0024).
 public final class NilfgaardCrimsonCurseCards {
 
     public static final int DUCHESS_INFORMANT = 202248;

@@ -14,7 +14,7 @@ import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsC
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsKeywordCards.ZORIA_RUNESTONE;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsStandardCards.*;
 
-/// Two legal decks built from the M2 batch 5 cards (plain abilities, row choices, Create), so that
+/// Two legal decks built from plain-ability cards, row choices and Create, so that
 /// the fuzzing batch exercises them.
 ///
 /// Northern Realms: 26 cards, 158 provisions. Nilfgaard: 26 cards, 146 provisions. Both with

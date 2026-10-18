@@ -62,3 +62,9 @@ primitive these cards need already exists, apart from three gaps:
   - way-of-the-witcher 5,256 / 4,466 / 278 → 5,243 / 4,482 / 275
   - price-of-power 4,961 / 4,772 / 267 → 4,966 / 4,767 / 267
 - Unchanged: the others, including iron-judgment, and the starter tier 1 mirror (548 / 433 / 19).
+
+## Reference batches
+
+The batches run when this was built, with their seeds and outcomes (player 0 wins / player 1 wins / draws), moved here from STATUS.md (ADR 0212).
+
+- Batches with 0 failures: uroboros random 10,000 × 2 (seeds 1, 2026: 4,809 / 4,966 / 225 and 4,721 / 5,027 / 252), tier 1 vs. random 1,000 per seat (974 and 991 wins), tier 1 mirror 1,000 (358 / 620 / 22)

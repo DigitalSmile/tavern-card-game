@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/// `Status.RUPTURE` (slice 3d): at the end of its controller's turn the unit takes damage equal to its base
+/// `Status.RUPTURE`: at the end of its controller's turn the unit takes damage equal to its base
 /// power (armor first, a Shield blocks it), then loses the status; a Locked unit ruptures too, a Veiled one
 /// never gains it. Ids: player 0's cards in the order added, then player 1's.
 class RuptureTest {

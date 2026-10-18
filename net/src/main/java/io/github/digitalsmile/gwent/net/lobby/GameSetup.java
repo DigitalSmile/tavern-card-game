@@ -84,7 +84,7 @@ public record GameSetup(Mode mode, MultiplayerRules rules, int field, SeriesForm
         });
     }
 
-    /// A game of no Characters, a knockout when it is a Cup.
+    /// A game without Characters: one Series for a field of two, else a knockout Cup.
     public GameSetup(Mode mode, MultiplayerRules rules, int field, SeriesFormat format, TimerRules timers,
                      Optional<Duration> deckTimer, OffFaction offFaction) {
         this(mode, rules, field, format, timers, deckTimer, offFaction, BracketKind.KNOCKOUT, List.of());

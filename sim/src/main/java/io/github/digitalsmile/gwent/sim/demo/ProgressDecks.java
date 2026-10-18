@@ -27,7 +27,7 @@ import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsK
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsProgressCards.*;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsUtilityCards.BATTERING_RAM;
 
-/// Two legal decks built from the M2 slice 8 cards (Patience, Counters, evolve, Scenarios), so that
+/// Two legal decks built from Patience, Counter, evolve and Scenario cards, so that
 /// the fuzzing batch exercises them (ADR 0018).
 ///
 /// Northern Realms "Ban Ard": the Patience mages, Hubert, Viraxas and the Siege Scenario with its

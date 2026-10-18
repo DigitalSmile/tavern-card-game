@@ -7,8 +7,8 @@ import java.util.Arrays;
 import java.util.Locale;
 import java.util.Optional;
 
-/// Game-flow 7.3's preset Cups. Masters was held back until four factions were released; five are
-/// (ADR 0116), so it is offered (ADR 0167).
+/// Game-flow 7.3's preset Cups. Masters, which game-flow offers once four factions are released, is
+/// offered: five are (ADR 0116, ADR 0167).
 public enum CupPreset {
     /// 8, T1–T2, knockout, Bo1, one deck.
     TAVERN_CUP(new CupRules(8, new FieldRule.ByTier(new TierRange(StrengthTier.T1, StrengthTier.T2)),

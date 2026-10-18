@@ -22,8 +22,8 @@ import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCards.BLUE_STRIPES_COMMANDO;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsKeywordCards.KAEDWENI_REVENANT;
 
-/// Northern Realms cards of M2 slice 13 (ADR 0023): the base set's unscripted Northern Realms cards;
-/// Ronvid the Incessant (Unmillable set) since slice 22 (ADR 0034).
+/// Northern Realms cards of the base set (ADR 0023) and Ronvid the Incessant (Unmillable set, ADR
+/// 0034).
 public final class NorthernRealmsBaseSetCards {
 
     public static final int BAN_ARD_TUTOR = 200048;
@@ -192,7 +192,7 @@ public final class NorthernRealmsBaseSetCards {
         return Math.max(0, state.power(id) - state.def(id).power());
     }
 
-    /// Cards of M2 slice 22 (ADR 0034): Ronvid the Incessant, of the Unmillable set.
+    /// The last in-scope cards (ADR 0034): Ronvid the Incessant, of the Unmillable set.
     private static List<ScriptedCard> lastCards() {
         return List.of(
                 // Deploy: Boost self by 5. When you play a Soldier, Summon self from your graveyard to a random allied

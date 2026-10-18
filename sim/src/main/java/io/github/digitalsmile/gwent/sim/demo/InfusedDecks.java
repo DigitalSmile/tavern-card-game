@@ -35,7 +35,7 @@ import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsS
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsStandardCards.PRINCE_STENNIS;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsUtilityCards.CURSED_KNIGHT;
 
-/// Two legal decks built from the M2 slice 9 cards (Infused), so that the fuzzing batch exercises
+/// Two legal decks built from the Infused cards, so that the fuzzing batch exercises
 /// infused abilities and categories (ADR 0019).
 ///
 /// Northern Realms "Knights' Oath": Knight-Errant and Squire among Knights, Damsel in Distress,

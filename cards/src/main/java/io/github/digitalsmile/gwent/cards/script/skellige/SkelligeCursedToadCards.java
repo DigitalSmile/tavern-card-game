@@ -41,7 +41,7 @@ import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeTokenCa
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeTokenCards.SKELLIGE_WOLVES;
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeTokenCards.TYR_MASTER_OF_AN_SKELLIG;
 
-/// The Cursed Toad set's Skellige cards (slice 3e): Bjorn's cursed crew and their Cataclysms, the Seagulls, the
+/// The Cursed Toad set's Skellige cards: Bjorn's cursed crew and their Cataclysms, the Seagulls, the
 /// Highland raiders, Sove, Ulula, Svalblod and Tyr. Each entry quotes the card text it implements.
 public final class SkelligeCursedToadCards {
 

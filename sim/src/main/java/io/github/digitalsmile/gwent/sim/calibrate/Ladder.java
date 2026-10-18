@@ -9,24 +9,19 @@ import java.util.List;
 /// ladder` measures them ([Probe] chains).
 ///
 /// The search alone does not spread the Tiers: noise and fewer iterations weaken it little (it still
-/// plays its Habits' favourite cards) and more iterations or depth strengthen it little. So the lowest
+/// plays its Habits' favourite cards) and more iterations or depth strengthen it little. So the low
 /// rungs blunder: every decision is either a random action or the one the search values least, fewer
 /// of the worst ones each rung up; then the search takes over from the random actions, a rung at a time;
-/// at the top it looks two turns ahead, then three.
+/// at the top it looks two turns ahead, then three, then four.
 ///
-/// Since ADR 0171 neither a random action nor the worst one is ever a pass: when to pass is the search's.
-/// That makes the lowest rungs stronger than they were, so two rungs below them also weaken the search
-/// itself (fewer iterations, more noise), and with it the judgement of when to pass. Their Elos are
-/// guesses until `ladder` measures them.
+/// Neither a random action nor the worst one is ever a pass: when to pass is the search's (ADR 0171). So
+/// the two lowest rungs also weaken the search itself (fewer iterations, more noise), and with it the
+/// judgement of when to pass. Their Elos are guesses.
 ///
-/// The third calibration (ADR 0203) found T4s on weak decks below their band at the old top rung, so two rungs
-/// above it think with 4,000 iterations three and then four turns ahead. Their decisions take about 0.2 s, far
-/// under the T4s' 3 s cap in the game; their Elos are guesses from slice 4's discarded measurement (4,000
-/// iterations about +48 at depth 3).
-///
-/// The fourth calibration (ADR 0206) found the step from the plain search to two turns ahead worth +250 for
-/// chireadan on `st-symbiosis`, more than a band's middle. So two rungs between them look two turns ahead
-/// but slip, a little less each rung up. Every other step it measured was worth at most 71.
+/// The step from the plain search to two turns ahead can be worth more than a band is wide, so two rungs
+/// between them look two turns ahead but slip, a little less each rung up (ADR 0206). The two top rungs,
+/// for T4s on weak decks (ADR 0203), think with 4,000 iterations three and four turns ahead. Their
+/// decisions take about 0.2 s, far under the T4s' 3 s cap in the game; their Elos are guesses.
 public final class Ladder {
 
     /// A rung.
@@ -77,9 +72,8 @@ public final class Ladder {
             new Rung(new Budget(4_000, 0, 0.4).withDepth(3), 300),
             new Rung(new Budget(4_000, 0, 0.4).withDepth(4), 360));
 
-    /// The rung the strongest Tier starts the tuning from (ADR 0203): the old top, three turns ahead at 1,500
-    /// iterations. The two above it are reached only by a T4 the tuning finds too weak. 29 since ADR 0206 put
-    /// two rungs below it; the same Budget as ADR 0203's 27.
+    /// The rung the strongest Tier starts the tuning from (ADR 0203): three turns ahead at 1,500 iterations.
+    /// The two above it are reached only by a T4 the tuning finds too weak.
     public static final int START = 29;
 
     private Ladder() {

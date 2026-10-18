@@ -24,8 +24,8 @@ import java.util.stream.Stream;
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralLeaderCards.LAMP_DJINN;
 
-/// Neutral cards of M2 slice 19 (ADR 0031): the Cursed Toad set's unscripted Neutral cards and the
-/// tokens they create; Mysterious Puzzle Box and its Thing from the Box since slice 22 (ADR 0034).
+/// Neutral cards of the Cursed Toad set (ADR 0031) and the tokens they create; Mysterious Puzzle Box
+/// and its Thing from the Box (ADR 0034).
 public final class NeutralCursedToadCards {
 
     public static final int AERONDIGHT = 203102;
@@ -230,7 +230,7 @@ public final class NeutralCursedToadCards {
         return Abilities.half(state, state.def(id).power());
     }
 
-    /// Cards of M2 slice 22 (ADR 0034).
+    /// The last in-scope cards (ADR 0034).
     private static List<ScriptedCard> lastCards() {
         return List.of(
                 // Disloyal. Deploy: Spawn a 7-power Lamp Djinn on the opposite row. If neither player has passed,

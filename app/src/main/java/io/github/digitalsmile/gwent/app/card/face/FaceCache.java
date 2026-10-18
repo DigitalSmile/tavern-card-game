@@ -30,7 +30,7 @@ import java.util.function.IntFunction;
 /// The portraits (ADR 0050, ADR 0053) are composed by the same workers and the latest
 /// [#PORTRAITS] kept, so a portrait made ahead (ADR 0092) or shown before comes back at once.
 ///
-/// Since ADR 0092 the workers are several: composing is most of the wait for a card's art to show
+/// The workers are several (ADR 0092): composing is most of the wait for a card's art to show
 /// (the art decoded from the dump at its largest and scaled, about 40 ms a face), and the composer
 /// keeps no state between faces, so they are made side by side, as many at once as the machine
 /// has cores less one.

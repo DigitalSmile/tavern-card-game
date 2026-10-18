@@ -22,10 +22,10 @@ import static io.github.digitalsmile.gwent.cards.script.monsters.MonstersPriceOf
 /// Monsters tokens that scripted cards create (ADR 0030): the Drone of Sandor de Baccalà, Arachas
 /// Swarm and the Arachas cards, the Harpy of the Harpy Egg (the Monsters starter deck), the Ekimmara
 /// of Overwhelming Hunger, the Woodland Spirit of Force of Nature and the Frightener that Frightener:
-/// Dormant awakens into (the Monsters base set); the Gernichora's Fruit of Fruits of Ysgith (slice 3b,
-/// ADR 0112); the Rat of the Merchants of Ofir Specters and Wererat (slice 3c); Auberon: Invader and Auberon:
-/// Conqueror, the three Red Riders options and Gernichora (Master Mirror and Price of Power, slice 3d); Dagon: Risen
-/// and Call of the Depths (Cursed Toad, slice 3e).
+/// Dormant awakens into (the Monsters base set); the Gernichora's Fruit of Fruits of Ysgith (ADR
+/// 0112); the Rat of the Merchants of Ofir Specters and Wererat; Auberon: Invader and Auberon:
+/// Conqueror, the three Red Riders options and Gernichora (Master Mirror and Price of Power); Dagon: Risen
+/// and Call of the Depths (Cursed Toad).
 public final class MonstersTokenCards {
 
     /// Sandor de Baccalà spawns it into the opponent's deck; Arachas Swarm, Arachas Nest and Arachas

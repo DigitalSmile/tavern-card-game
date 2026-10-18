@@ -1,6 +1,6 @@
 # ADR 0079 — Polish of the table and the menus: marks, hand, hover, premium fade, card text, Gwent styling
 
-Status: Accepted (2026-10-07). The owner's requests after M7 (ADR 0078), in six points.
+Status: Accepted (2026-10-07). The owner's requests after M7 (ADR 0078), in six points. Superseded in part by [ADR 0080](0080-mark-glow-back-softer.md).
 
 ## Context
 

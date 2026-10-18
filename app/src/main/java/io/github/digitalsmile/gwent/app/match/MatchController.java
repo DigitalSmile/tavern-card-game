@@ -337,7 +337,8 @@ public final class MatchController {
         return selected.isPresent() && legal.contains(new Action.PlaySpecial(selected.getAsInt()));
     }
 
-    /// A HUD button: one of the legal actions it was built from.
+    /// Submits a command (a key, the coin or a picker's button) when its action is legal and the
+    /// human is to act.
     public void command(Action action) {
         if (session.humanToAct() && legal.contains(action)) {
             submit(action);

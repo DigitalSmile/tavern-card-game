@@ -7,8 +7,8 @@ import java.util.Objects;
 
 /// The filters and the page of a grid of cards (ADR 0077, ADR 0078): the deck builder's and the
 /// collection browser's. A new filter shows the first page; the page shown always lies within the
-/// grid. Since ADR 0191 the grid has as many columns and rows as the window has room for
-/// ([#layout]): [#PER_ROW] × [#ROWS] until it is told.
+/// grid. The grid has as many columns and rows as the window has room for ([#layout], ADR 0191):
+/// [#PER_ROW] × [#ROWS] until it is told.
 public final class CardGrid {
 
     /// Cards to a row, and rows to a page, until the grid is laid out.

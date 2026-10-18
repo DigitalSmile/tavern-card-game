@@ -29,7 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/// M8's leak test (ADR 0093) on the wire (ADR 0197): the bytes a Seat's client receives, every frame
+/// The leak test of ADR 0093 on the wire (ADR 0197): the bytes a Seat's client receives, every frame
 /// of them, are the same whatever the cards the other Seat keeps hidden. The first Seat plays at
 /// random through a client that reads raw frames; the second keeps its hand and passes.
 @Tag("data")

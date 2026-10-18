@@ -23,8 +23,8 @@ import java.util.stream.Stream;
 
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 
-/// Nilfgaard cards of M2 slice 19 (ADR 0031): the Cursed Toad set's unscripted Nilfgaard cards.
-/// Prophet and Torres var Emreis: Founder with his Highest Priest since slice 22 (ADR 0034).
+/// Nilfgaard cards of the Cursed Toad set (ADR 0031), with Prophet and Torres var Emreis: Founder
+/// and his Highest Priest (ADR 0034).
 public final class NilfgaardCursedToadCards {
 
     public static final int OBSIDIAN_MIRROR = 203110;
@@ -143,7 +143,7 @@ public final class NilfgaardCursedToadCards {
                         })));
     }
 
-    /// Cards of M2 slice 22 (ADR 0034).
+    /// The last in-scope cards (ADR 0034).
     private static List<ScriptedCard> lastCards() {
         return List.of(
                 // Deploy: Damage self by 2, then Lock all units in your opponent's hand until the end of round. The

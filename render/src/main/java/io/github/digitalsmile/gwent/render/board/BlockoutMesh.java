@@ -10,7 +10,7 @@ import java.util.Objects;
 /// The blockout board's frame (ADR 0052; design system 2.4, "a blockout board for the vertical
 /// slice"): a table slab under the play surface, wide enough for the piles, the hands and the signs'
 /// column (ADR 0056), and four rails around the surface. Boxes of flat colour that catch the light
-/// and the shadows, standing in for the faction boards that come later.
+/// and the shadows, standing in for the boards' pictures (ADR 0117) while a table has none on the GPU.
 ///
 /// Each vertex is a position, a normal and a colour, three floats each ([#STRIDE] bytes); every box
 /// is six faces less its bottom, two triangles each, counter-clockwise seen from outside.

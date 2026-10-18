@@ -14,9 +14,9 @@ import java.util.Optional;
 
 /// The player's profile (plan section 6, ADR 0075).
 ///
-/// Since the shell of ADR 0096 a profile begins [#empty()]: the game no longer asks for a starter
-/// deck before the menu, and decks outside free play arrive with Runs. A profile of ADR 0075 keeps
-/// its starter, collection and decks; free play still offers them.
+/// A new profile begins [#empty()] (ADR 0096): the game asks for no starter deck, and decks outside free
+/// play arrive with Runs. A profile that began with a starter (ADR 0075) keeps its starter, collection
+/// and decks; free play still offers them.
 ///
 /// @param starter    the faction of the starter deck the profile began with, if it began with one
 /// @param collection the cards owned

@@ -18,7 +18,7 @@ import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardCards.THIRSTY_DAME;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardKeywordCards.FANGS_OF_THE_EMPIRE;
 
-/// Nilfgaard cards of M2 slice 8 (ADR 0018): a Counter, the evolving Usurper with his Operatives
+/// Nilfgaard Counter and Scenario cards (ADR 0018): a Counter, the evolving Usurper with his Operatives
 /// and the Masquerade Ball Scenario.
 public final class NilfgaardProgressCards {
 

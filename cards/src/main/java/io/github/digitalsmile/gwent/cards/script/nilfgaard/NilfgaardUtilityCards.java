@@ -18,7 +18,7 @@ import java.util.List;
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 
 
-/// Nilfgaard cards of M2 batch 6: plays from the hand, deck and graveyards, Tactic synergies,
+/// Nilfgaard cards for plays from the hand, deck and graveyards, Tactic synergies,
 /// Transform. Each entry quotes the card text it implements.
 public final class NilfgaardUtilityCards {
 

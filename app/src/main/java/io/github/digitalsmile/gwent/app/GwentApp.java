@@ -118,11 +118,12 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.random.RandomGenerator;
 
-/// The game (M3, ADR 0043): a match against a tier 1 opponent on the 3D board. It opens on the main
-/// menu (ADR 0076): a first run chooses a starter deck, Play plays the profile's selected deck.
+/// The game (ADR 0043): matches on the 3D board against a Character or a plain AI. It opens on the
+/// loading screen (ADR 0092), then the main menu (ADR 0096): New game (Random game, Tournament and
+/// Free play; Multiplayer is shown but cannot be pressed yet), Decks, Load, Settings and Quit.
 ///
 /// `./gradlew run`, or with arguments: `--args='--seed=42 --ai=random'` ([GameOptions]);
-/// `--args=--spike` runs M0 Spike A's demo board instead, `--args=--lab` the VFX lab (ADR 0071);
+/// `--args=--spike` runs the demo board of [SpikeA] instead, `--args=--lab` the VFX lab (ADR 0071);
 /// The game opens fullscreen over a maximized window, F11 toggling it; `--windowed` opens a
 /// 1600 × 900 window (ADR 0081). `--autoplay --frames=N --capture=<png>`
 /// lets a match play itself and photographs its last frame, widgets and all (Goldberry's launcher,

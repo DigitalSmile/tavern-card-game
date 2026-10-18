@@ -20,8 +20,8 @@ import java.util.OptionalInt;
 ///
 /// In order: the match's end, the round's end, a pass (the player's not forced by an empty hand, or
 /// its own), a move that swung the round's scores by [#SWING] or more (its own or the player's),
-/// falling [#BEHIND] or more points behind in the round, and since ADR 0162 any other move, its own
-/// or the player's.
+/// falling [#BEHIND] or more points behind in the round, and any other move, its own or the player's
+/// (ADR 0162).
 public final class SpeechCue {
 
     /// How far a move must swing the difference of the scores to be a strong play.

@@ -7,15 +7,15 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
-/// A Series over the network as one client sees it (game-flow 7.5, ADR 0200). Entrants are numbered as
-/// in the lobby, the first being the Series' entrant A.
+/// A Series over the network as one of its entrants sees it (game-flow 7.5, ADR 0200). Entrants are
+/// numbered by their Series side: 0 is side A, 1 is side B.
 ///
 /// @param format   how it is played
 /// @param lineups  both Lineups, shown once every Lineup is in
 /// @param banned   the decks banned from each Lineup
 /// @param matches  the Matches so far
 /// @param step     where it stands
-/// @param you      the client's entrant, −1 for a spectator
+/// @param you      the client's side
 /// @param chosen   whether each entrant made the Ban or pick the step waits for
 /// @param picked   the client's own pick for the next Match, until the Match starts
 /// @param timeLeft the time left to ban or pick, when the game has a turn timer

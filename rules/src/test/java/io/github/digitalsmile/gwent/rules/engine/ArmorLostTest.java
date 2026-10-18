@@ -17,7 +17,7 @@ import java.util.Map;
 import static io.github.digitalsmile.gwent.rules.fixture.TestCards.unit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-/// `Reaction.ARMOR_LOST` (slice 3c): "whenever this unit loses Armor" sees armor that damage took and armor
+/// `Reaction.ARMOR_LOST`: "whenever this unit loses Armor" sees armor that damage took and armor
 /// an effect removed, by the amount lost; not armor gained, nor a reset. Ids: player 0's cards in the order
 /// added, then player 1's.
 class ArmorLostTest {

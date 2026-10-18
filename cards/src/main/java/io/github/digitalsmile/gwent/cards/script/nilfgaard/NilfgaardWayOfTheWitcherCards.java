@@ -25,8 +25,7 @@ import java.util.stream.Stream;
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardUtilityCards.VIPER_WITCHER_ADEPT;
 
-/// Nilfgaard cards of M2 slice 15 (ADR 0027): the Way of the Witcher set's unscripted Nilfgaard
-/// cards (Vypper since slice 22, ADR 0034).
+/// Nilfgaard cards of the Way of the Witcher set (ADR 0027; Vypper: ADR 0034).
 public final class NilfgaardWayOfTheWitcherCards {
 
     public static final int IVAR_EVIL_EYE = 202791;
@@ -168,7 +167,7 @@ public final class NilfgaardWayOfTheWitcherCards {
                 .filter(card -> Targets.unit(ctx.state(), card)).toList();
     }
 
-    /// Cards of M2 slice 22 (ADR 0034).
+    /// The last in-scope cards (ADR 0034).
     private static List<ScriptedCard> lastCards() {
         return List.of(
                 // At the end of the round, move self to your opponent's graveyard. At the end of your turn, while in

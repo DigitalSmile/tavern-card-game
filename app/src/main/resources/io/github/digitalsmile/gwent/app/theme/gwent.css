@@ -78,7 +78,7 @@ button,
   font-weight: 600;
 }
 
-/* The numbers on cards stay in the toolkit's Inter, as they were: the board's labels and every
+/* The numbers on cards are set in the toolkit's Inter: the board's labels and every
    portrait's badges. */
 #match-labels,
 #inspect-face,

@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// The starting allowance checked against the Starter pool (game-flow 10, open point 2: "The starting allowance
-/// still has to be checked against it"; M12's exit, ADR 0188). A person starts at `S − 20`: 130, and with the
+/// still has to be checked against it"; ADR 0188). A person starts at `S − 20`: 130, and with the
 /// leader ability's bonus a limit of 144–148.
 @Tag("data")
 class StartingAllowanceTest {
@@ -59,7 +59,7 @@ class StartingAllowanceTest {
             var start = built(archetype, OffFaction.FREE, START);
             int limit = START + start.leader().provision();
             // then: the start spends nearly all its limit (Monsters' and Scoia'tael's starter leaders fall 16 short on
-            // the fourth calibration's card ratings, the others at most 8)
+            // the installed card ratings, the others at most 8)
             assertTrue(spent(start) > limit - 6 * 3 && spent(start) <= limit, archetype.id() + " spends " + spent(start)
                     + " of " + limit);
             if (spent(built(archetype, OffFaction.FREE, CEILING)) > spent(start)) {

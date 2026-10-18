@@ -4,6 +4,14 @@ Gaps and bugs in [Goldberry](https://github.com/DigitalSmile/goldberry) met whil
 
 Version in use: `dev.goldberry:*:2026.2-20261011.204446-14` (build 14 of `2026.2-SNAPSHOT`, pinned in `gradle.properties`, [ADR 0205](adr/0205-goldberry-build-14.md)) from Central snapshots ([ADR 0005](adr/0005-goldberry-dependency-and-media-probe.md), [ADR 0026](adr/0026-pinned-goldberry-build.md)).
 
+## Open
+
+None. A new issue goes here, with the next id (GB-035) and the same sections as the archived ones below.
+
+## Fixed (archive)
+
+All 34 issues filed so far are fixed upstream; the table and the issues below record what was missing and the build that fixed it.
+
 | Id | Module | Summary | Needed by | Priority | State |
 |---|---|---|---|---|---|
 | GB-001 | goldberry-media | `MediaProbe` has no frame rate or frame count | `gwent-tools probe-media` (Spike C) | High | Fixed in `2026.2-20261004.195802-6` |
@@ -41,7 +49,7 @@ Version in use: `dev.goldberry:*:2026.2-20261011.204446-14` (build 14 of `2026.2
 | GB-033 | goldberry-core | No cursor drawn from a picture; a drag freezes its shape | the owner's cursors (ADR 0135) | Medium | Fixed in `2026.2-20261010.132757-10` |
 | GB-034 | goldberry-core (css) | `text-align` knows no `left` or `right` | nothing now: the name plate is centred (ADR 0162) | Low | Fixed in `2026.2-20261011.204446-14` |
 
-## GB-001: `MediaProbe` reports no frame rate or frame count
+### GB-001: `MediaProbe` reports no frame rate or frame count
 
 **Fixed** in `2026.2-20261004.195802-6`: `TrackParams.Video.frameRate()` (`Optional<FrameRate>`) and `Track.frameCount()`. Checked: `60/1` and 120 frames for the repro clip, `60/1` for all 1,268 premium sources (frame counts as `ffprobe` reports them) and all 2,536 baked streams; WebM records no frame count. `probe-media` and the premium stream check use both (ADR 0026).
 
@@ -61,7 +69,7 @@ record Video(int width, int height, Optional<String> pixelFormat, OptionalInt pr
 
 **Repro.** `MediaProbe.probe(Source.of(Path.of("tools/src/test/resources/probe/tiny-h264-aac.mp4")))` → no way to get 60 fps. `ffprobe -show_entries stream=avg_frame_rate,nb_frames` reports `60/1` and `120`.
 
-## GB-002: no pixel format for H.264 tracks
+### GB-002: no pixel format for H.264 tracks
 
 **Fixed** in `2026.2-20261004.195802-6`: the repro clip and every premium source report `yuv420p`.
 
@@ -71,7 +79,7 @@ record Video(int width, int height, Optional<String> pixelFormat, OptionalInt pr
 
 **Repro.** `tools/src/test/resources/probe/tiny-h264-aac.mp4` (64×96, yuv420p): `pixelFormat()` is `Optional.empty()`.
 
-## GB-003: `MediaPlayer` cannot loop a source seamlessly
+### GB-003: `MediaPlayer` cannot loop a source seamlessly
 
 **Fixed** in `2026.2-20261004.195802-6`: `MediaPlayer.builder().looping(true)` and `setLooping(boolean)`. Checked with the repro clip: 5.5 s of a 2 s loop, timestamps rising across the seam, 330 pictures shown and none late, the state `PLAYING` throughout after the start. No gwent caller yet (M6).
 
@@ -83,7 +91,7 @@ record Video(int width, int height, Optional<String> pixelFormat, OptionalInt pr
 
 **Repro.** Any looping clip, e.g. `ffmpeg -f lavfi -i testsrc2=s=64x96:r=60:d=2 -c:v libvpx-vp9 loop.webm`: there is no way to play it twice without a visible stall.
 
-## GB-004: a paused seek near the end of a source with audio shows no picture
+### GB-004: a paused seek near the end of a source with audio shows no picture
 
 **Fixed** in `2026.2-20261004.195802-6`: the repro's five seeks and the same seeks on a baked inspect stream (AV1 + Opus) all land. `GoldberryFramesTest` covers it with a 6 s clip with audio.
 
@@ -93,7 +101,7 @@ record Video(int width, int height, Optional<String> pixelFormat, OptionalInt pr
 
 **Repro.** `ffmpeg -f lavfi -i testsrc2=s=64x96:r=60:d=20 -f lavfi -i sine=f=440:d=20:r=48000 -c:v libvpx-vp9 -crf 50 -b:v 0 -g 600 -c:a libopus -b:a 24k -shortest repro.webm` (186 KB). Open it, `pause()`, then seek to 5,000, 17,000, 18,500, 19,500 and 10,000 ms, waiting 1.5 s each: the pictures are at 5,000, 17,000, **17,000, 17,000**, 10,000 ms. With `-an`, all five land.
 
-## GB-005: no texture arrays
+### GB-005: no texture arrays
 
 **What's missing.** `TextureSpec` is "a 2D texture with one mip level, one layer and one sample". It has no layer count, and `CopyPass.upload` cannot address a layer. HLSL `Texture2DArray` therefore has nothing to bind.
 
@@ -105,7 +113,7 @@ record Video(int width, int height, Optional<String> pixelFormat, OptionalInt pr
 
 **Fixed** in `2026.2-20261006.061841-7`: `TextureSpec` has `layers` (and `TextureSpec.array`), a `TextureView` (level, layer) is a `RenderTarget`, an upload destination and a read-back source. Checked on the GTX 1660 Ti (Vulkan): a 64², 4-layer texture took an upload into layer 2 and a render pass into layer 3, each read back as written.
 
-## GB-006: no float colour formats
+### GB-006: no float colour formats
 
 **What's missing.** `TextureFormat` has `R8`, `R8G8`, `R8G8B8A8`, `R16`, `R16G16`, `B8G8R8A8` (all UNORM) and the depth formats. There is no `R16G16B16A16_FLOAT` and no `R11G11B10_UFLOAT`.
 
@@ -117,7 +125,7 @@ record Video(int width, int height, Optional<String> pixelFormat, OptionalInt pr
 
 **Fixed** in `2026.2-20261006.061841-7`: `R16G16B16A16_FLOAT`, `R32_FLOAT` and `R11G11B10_UFLOAT`, plus `GpuDevice.supports`. Checked: an `R16G16B16A16_FLOAT` target cleared to 2.5 reads back 2.5; `R11G11B10_UFLOAT` is supported as a colour target on this device.
 
-## GB-007: no multisampling
+### GB-007: no multisampling
 
 **What's missing.** `PipelineSpec` is "one colour target, one sample", and `TextureSpec` has one sample. Nothing resolves a multisampled target.
 
@@ -129,7 +137,7 @@ record Video(int width, int height, Optional<String> pixelFormat, OptionalInt pr
 
 **Fixed** in `2026.2-20261006.061841-7`: `samples` on `TextureSpec` and `PipelineSpec.Builder.samples`, and `GpuFrame.renderPass(target, load, resolveTo[, depth], body)`. Checked: a 4× target with a 4× depth target and a 4× pipeline of the board's shaders resolved its clear colour into a single-sampled texture.
 
-## GB-008: no compute pipelines, storage buffers or additive blending
+### GB-008: no compute pipelines, storage buffers or additive blending
 
 **What's missing.** The API has graphics pipelines only: no compute pipeline, no compute pass, no storage buffer or storage texture usage (`BufferUsage` is `VERTEX` and `INDEX`). `BlendMode` is `REPLACE` and `PREMULTIPLIED_OVER`, with no additive mode.
 
@@ -141,7 +149,7 @@ record Video(int width, int height, Optional<String> pixelFormat, OptionalInt pr
 
 **Fixed** in `2026.2-20261006.061841-7`: `ComputeCode`, `GpuDevice.createComputePipeline`, `GpuFrame.computePass` with `dispatch`, storage buffer and texture usages, `BlendMode.ADDITIVE`. Checked: a DXC-compiled compute shader filled a storage texture that read back as written; a storage buffer and an additive pipeline of the board's shaders were made.
 
-## GB-009: depth textures cannot be sampled, and every pass needs a colour target
+### GB-009: depth textures cannot be sampled, and every pass needs a colour target
 
 **What's missing.** `TextureSpec` refuses a depth format with any usage other than `DEPTH_TARGET` ("can only be a depth target"). `PipelineSpec` requires a colour `targetFormat`. `GpuFrame.renderPass` requires a colour target.
 
@@ -153,7 +161,7 @@ record Video(int width, int height, Optional<String> pixelFormat, OptionalInt pr
 
 **Fixed** in `2026.2-20261006.061841-7`: `TextureSpec.sampledDepth`, `PipelineSpec.depthOnly`, `GpuFrame.renderPass(DepthTarget, body)`, `SamplerSpec.withCompare`. Checked: the repro's 1024² `D32_FLOAT` with `SAMPLER` is made, a pass with no colour target clears it to 0.25 and it reads back 0.25; a depth-only pipeline and a compare sampler are made.
 
-## GB-010: no mip levels
+### GB-010: no mip levels
 
 **What's missing.** One mip level per texture. Uploads fill it whole or by regions. There is no way to create mips or to generate them (`SDL_GenerateMipmapsForGPUTexture`).
 
@@ -165,7 +173,7 @@ record Video(int width, int height, Optional<String> pixelFormat, OptionalInt pr
 
 **Fixed** in `2026.2-20261006.061841-7`: `mipLevels` on `TextureSpec` (`maxMipLevels`), uploads and render passes per level through `TextureView`, `GpuFrame.generateMipmaps`, `SamplerSpec.withMipFilter` and `trilinear()`. Checked: a full 7-level chain generated from layers 2 and 3 reads back each layer's colour at levels 5 and 6.
 
-## GB-011: an application cannot render a `canvas3d` offscreen, or capture a composited window
+### GB-011: an application cannot render a `canvas3d` offscreen, or capture a composited window
 
 **What's missing.** `GpuDevice` "is not made by an application", and `Offscreen.gpu(GpuSurface)` needs a `GpuSurface.ReadBack`. Its implementation, `SdlReadbackSurface`, is in the unexported `dev.goldberry.gpu.composite`, and the `CompositeHarness` test fixture is not published. An application's tests therefore cannot render a `Canvas3dRenderer` and compare its picture. A composited window can't be captured either. GNOME refuses the shell's screenshot call to a script, so Spike A reads back its own scene (`FrameCapture`, through `GpuFrame.readback`), without the widgets over it.
 
@@ -177,7 +185,7 @@ record Video(int width, int height, Optional<String> pixelFormat, OptionalInt pr
 
 **Fixed** in `2026.2-20261006.061841-7`: `dev.goldberry.gpu.offscreen.OffscreenGpu` gives a device and a read-back surface for `Offscreen.gpu`, and `Window.capture()` with the launcher's `--frames=N --capture=PATH` writes the composited last frame. Checked: `Offscreen.of(1600, 900).gpu(gpu.surface()).render(...)` of Spike A's `BoardView` shows the board under its widgets (the repro's notice is gone), and `./gradlew :app:run --args="--autoplay --frames=400 --capture=…"` wrote the match with the card numbers, the board's signs and the panels. A `Session` still ignores the surface: GB-015.
 
-## GB-012: the missing-natives error names an artifact that does not exist
+### GB-012: the missing-natives error names an artifact that does not exist
 
 **What's wrong.** Without libgoldberry on the classpath, `NativeLibrary` says: "Add the goldberry-natives-linux-x64 artifact, or set -Dgoldberry.native.library." No such artifact is published. The natives are classifier jars of `goldberry-natives` (`dev.goldberry:goldberry-natives:<version>:linux-x64`).
 
@@ -189,7 +197,7 @@ record Video(int width, int height, Optional<String> pixelFormat, OptionalInt pr
 
 **Fixed** in `2026.2-20261006.061841-7`: the message reads "Add dev.goldberry:goldberry-natives::linux-x64 as a runtime dependency (goldberry-natives with the linux-x64 classifier)". Seen by running a GPU test in `:render`, which has no natives on its test class path.
 
-## GB-013: a `State` cannot reach its `Host` before its first `build`
+### GB-013: a `State` cannot reach its `Host` before its first `build`
 
 **Fixed** in `2026.2-20261006.124047-8`: `State.context()` answers from `initState`, its `host()` included. `MatchScreen` takes the host there and plays the opening from `initState`; the first build no longer schedules it (ADR 0062).
 
@@ -201,7 +209,7 @@ record Video(int width, int height, Optional<String> pixelFormat, OptionalInt pr
 
 **Repro.** A `Widget.Stateful` whose `initState` needs `Host.after`: there is no host to call it on until `build(BuildContext)` runs.
 
-## GB-014: `Session.advance` fires a timer set during the first build only at the end of the advance
+### GB-014: `Session.advance` fires a timer set during the first build only at the end of the advance
 
 **Fixed** in `2026.2-20261006.124047-8`: `advance` steps to each timer due on the way. `MatchScreenTest` advances 200 ms into the opening instead of 5 ms (ADR 0062).
 
@@ -215,7 +223,7 @@ record Video(int width, int height, Optional<String> pixelFormat, OptionalInt pr
 
 Re-checked in `2026.2-20261006.061841-7` (GB-013, GB-014): `State` and the offscreen `Session` are unchanged from build 6, so both stay open.
 
-## GB-015: `Offscreen.gpu(...)` is ignored by `session(...)`: a session's frames show no GPU layer
+### GB-015: `Offscreen.gpu(...)` is ignored by `session(...)`: a session's frames show no GPU layer
 
 **Fixed** in `2026.2-20261006.124047-8`: a session's frames show GPU layers through the builder's surface. `MatchScreenGpuTest` plays the match screen on the device and sees a played card land on its row (ADR 0062).
 
@@ -227,7 +235,7 @@ Re-checked in `2026.2-20261006.061841-7` (GB-013, GB-014): `State` and the offsc
 
 **Repro.** With `OffscreenGpu.open()`, `Offscreen.of(1600, 900).gpu(gpu.surface())` on Spike A's `BoardView`: `render(view)` has the board (`#8D6D3B` at the board's centre); `session(view).frame()`, also after `advance`, has the theme's background there (`#3B4252`).
 
-## GB-016: in an absolutely positioned box sized by `max-width`, a wrapped `Text` keeps one line's height
+### GB-016: in an absolutely positioned box sized by `max-width`, a wrapped `Text` keeps one line's height
 
 **Fixed** in `2026.2-20261006.124047-8`: such a box is laid out at its cap. Checked on the device: the HUD log's wrapped lines no longer overlap (seed 42 autoplay, ADR 0062).
 
@@ -239,7 +247,7 @@ Re-checked in `2026.2-20261006.061841-7` (GB-013, GB-014): `State` and the offsc
 
 **Repro.** `Offscreen.of(300, 160).render(new Stack(List.of(new Column(List.of(new Text("The opponent plays Slave Hunter on their melee row."), new Text("Lyrian Scytheman 6 to 3 (damage).")), Attributes.NONE.id("log"))), Attributes.NONE))` with `#log { position: absolute; top: 20px; left: 16px; max-width: 220px; }`: "on their melee row." and "Lyrian Scytheman…" share a line. With `width: 220px` they don't.
 
-## GB-017: no way to ask which sample counts a format supports
+### GB-017: no way to ask which sample counts a format supports
 
 **Fixed** in `2026.2-20261006.124047-8`: `GpuDevice.supportsSamples` and `maxSamples`. `BoardRenderer` draws with the most samples the device has for the scene's colour and depth formats, up to the quality's (ADR 0062).
 
@@ -251,7 +259,7 @@ Re-checked in `2026.2-20261006.061841-7` (GB-013, GB-014): `State` and the offsc
 
 **Repro.** None to fail today on the GTX 1660 Ti (Vulkan): `device.createTexture(TextureSpec.depth(TextureFormat.D32_FLOAT, 64, 64).withSamples(8))` succeeds there. The gap is only that the answer cannot be known before trying.
 
-## GB-018: a pass binds one sampler for all of a shader's textures
+### GB-018: a pass binds one sampler for all of a shader's textures
 
 **Fixed** in `2026.2-20261006.124047-8`: `SamplerBinding` and `bindFragmentSamplers(List)`. The card shader reads the face array trilinearly and the shadow map through a comparison sampler: cards receive shadows (ADR 0062).
 
@@ -263,7 +271,7 @@ Re-checked in `2026.2-20261006.061841-7` (GB-013, GB-014): `State` and the offsc
 
 **Repro.** A fragment shader declaring `Texture2DArray faces : register(t0, space2); SamplerState faceSampler : register(s0, space2); Texture2D<float> shadowMap : register(t1, space2); SamplerComparisonState shadowSampler : register(s1, space2);` (combined for SPIR-V) needs two samplers. `pass.bindFragmentSamplers(trilinear, faces, shadowMap)` reads the shadow map without the comparison, and there is no call that binds the comparison sampler to slot 1.
 
-## GB-019: `VideoLayer` draws into a whole texture only, not a layer of an array
+### GB-019: `VideoLayer` draws into a whole texture only, not a layer of an array
 
 **What's missing.** `VideoLayer.render(GpuFrame, GpuTexture target)` draws over the whole of `target`, level 0 of layer 0. A render pass can target one level of one layer (`TextureView`, a `RenderTarget`), but the video layer cannot be told to.
 
@@ -273,7 +281,7 @@ Re-checked in `2026.2-20261006.061841-7` (GB-013, GB-014): `State` and the offsc
 
 **Repro.** `new VideoLayer().render(frame, texture.view(0, 3))` does not compile: there is no overload for a `TextureView`.
 
-## GB-020: no public way to turn a decoded `Picture` into the GPU's `VideoImage`
+### GB-020: no public way to turn a decoded `Picture` into the GPU's `VideoImage`
 
 **What's missing.** `goldberry-media` hands out `Picture`s (`VideoPicture`, `VideoPlanes`); `goldberry-gpu`'s `VideoLayer` shows `VideoImage`s (`Planes`, `Bgra`). The mapping between them (pixel format → `PlaneLayout`, `VideoFrame.ColorMatrix` → `ColorMatrix`, planes and strides borrowed) is `GpuVideoPresenter.image(Picture)`, package-private in `dev.goldberry.media.view.gpu`.
 
@@ -283,7 +291,7 @@ Re-checked in `2026.2-20261006.061841-7` (GB-013, GB-014): `State` and the offsc
 
 **Repro.** `GpuVideoPresenter.image(picture)` from outside `dev.goldberry.media.view.gpu` does not compile.
 
-## GB-021: `Text` has one style: no styled runs inside a paragraph
+### GB-021: `Text` has one style: no styled runs inside a paragraph
 
 **What's missing.** A `Text` paints its whole content in one computed style. There is no way to give part of a paragraph another colour or weight (a keyword in gold and bold in the middle of a sentence) and keep it one wrapped paragraph. A `Row` of `Text`s does not do it: each `Text` wraps inside its own box, so a sentence broken across two widgets wraps as two columns. `dev.goldberry.text.itemize.TextRun` exists inside the text engine, but no widget takes runs.
 
@@ -293,7 +301,7 @@ Re-checked in `2026.2-20261006.061841-7` (GB-013, GB-014): `State` and the offsc
 
 **Repro.** Put `new Row(List.of(new Text("Give it "), new Text("Bleeding", classes("keyword")), new Text(" equal to the amount of boost it lost, then …")))` in a 300 px column: the three parts wrap in three columns instead of one paragraph.
 
-## GB-022: accelerators fire on key auto-repeat, and a binding cannot tell
+### GB-022: accelerators fire on key auto-repeat, and a binding cannot tell
 
 **What's missing.** `PointerRouter.keyPressed(key, modifiers, repeat)` runs the bound accelerator for every press the platform reports, auto-repeats included. The `Runnable` it runs is not told whether the press is a repeat, and there is no way to bind an accelerator that ignores repeats. A widget's `onKey` sees `KeyEvent.isRepeat()`, but only on the focused chain.
 
@@ -303,7 +311,7 @@ Re-checked in `2026.2-20261006.061841-7` (GB-013, GB-014): `State` and the offsc
 
 **Repro.** `host.shortcut(Shortcut.of(Key.ESCAPE), () -> count++)`; hold Esc for a second in a window: `count` rises with every auto-repeat (about 30 a second on GNOME). In an offscreen session, `router.keyPressed(Key.ESCAPE, Modifiers.NONE, true)` runs the action too.
 
-## GB-023: an absolute child is placed against the content box, not the padding box
+### GB-023: an absolute child is placed against the content box, not the padding box
 
 **What's wrong.** `Position.ABSOLUTE` says the box is "placed against its containing block's **padding** box — which is CSS's rule" (and `paint.tree` says it applies that rule where Yoga lacks it, commit `bcc36b5a`). In build 8 an absolutely positioned child is placed against the content box instead: its insets are measured from inside the padding.
 
@@ -320,7 +328,7 @@ Re-checked in `2026.2-20261006.061841-7` (GB-013, GB-014): `State` and the offsc
 
 `Column(#box) { Text("hello"), Button(#pin) }`: the session's regions give `#box` at (0, 0) 300 × 200 with content 220 × 160 at (40, 20), and `#pin` at (230, 20): the content box's corner. Expected: (268, 2), or (270, 0) if the border is not counted.
 
-## GB-024: no nine-slice (`border-image`)
+### GB-024: no nine-slice (`border-image`)
 
 **What's missing.** The stylesheet has no `border-image` (source, slice, width, repeat), and no widget draws a picture in nine parts. A box's edge is a `border` of one colour a side, and its fill is a colour and gradients (`css.Border`, `css.background.Background`). An `image`'s `fit` is `contain`, `cover`, `fill` or `none` over the whole picture, so a framed sprite stretched to a panel's size has its corners stretched with it.
 
@@ -330,7 +338,7 @@ Re-checked in `2026.2-20261006.061841-7` (GB-013, GB-014): `State` and the offsc
 
 **Repro.** `#menu-panel { border-image: url("classpath:/ui/panel.png") 48 fill / 48px stretch; }`: build 8's stylesheet classes (`ComputedStyle`, `StyleResolver`, `BackgroundParser`) name no `border-image` property and no `url(`. Read from build 8's classes, not run.
 
-## GB-025: `background-image` takes gradients only
+### GB-025: `background-image` takes gradients only
 
 **What's missing.** `background` and `background-image` parse `linear-gradient`, `radial-gradient` and their `repeating-` forms (`BackgroundParser`). A `Background` is a colour, gradient layers and a position. There is no `url()` layer, and no `background-size` or `background-repeat`.
 
@@ -340,7 +348,7 @@ Re-checked in `2026.2-20261006.061841-7` (GB-013, GB-014): `State` and the offsc
 
 **Repro.** `#home-panel { background-image: url("classpath:/ui/leather.png"); background-repeat: repeat; }`: `BackgroundParser` knows `none` and the four gradient functions, and `ComputedStyle` has no `background-repeat` or `background-size`. Read from build 8's classes, not run.
 
-## GB-026: an `image` has no source rectangle
+### GB-026: an `image` has no source rectangle
 
 **What's missing.** An `image` draws its whole source. `ImageView` has `src`, `srcset`, `alt`, `decorative`, `fit` and `loader`, and no rectangle of the source to show. `Image` has `scaled` and no crop. A sheet of sprites with a manifest of rectangles cannot be shown piece by piece without cutting it into files first.
 
@@ -350,7 +358,7 @@ Re-checked in `2026.2-20261006.061841-7` (GB-013, GB-014): `State` and the offsc
 
 **Repro.** `ImageView`'s components are `variants`, `alt`, `decorative`, `fit`, `loader` and `attributes`; `ImageSource` has `file`, `resource`, `bytes`, `of` and `supplied`. Read from build 8's classes, not run.
 
-## GB-027: no block-compressed texture formats
+### GB-027: no block-compressed texture formats
 
 **What's missing.** `TextureFormat` has `R8`, `R8G8`, `R8G8B8A8`, `R16`, `R16G16` and `B8G8R8A8` (UNORM), `R16G16B16A16_FLOAT`, `R32_FLOAT`, `R11G11B10_UFLOAT` and the two depth formats. It has no block-compressed format: no BC1, BC3, BC5 or BC7, and no ASTC for Metal on Apple silicon. Every texture is uploaded uncompressed.
 
@@ -360,7 +368,7 @@ Re-checked in `2026.2-20261006.061841-7` (GB-013, GB-014): `State` and the offsc
 
 **Repro.** `TextureFormat.values()` lists the eleven formats above. Read from build 8's classes, not run.
 
-## GB-028: no sRGB texture formats
+### GB-028: no sRGB texture formats
 
 **What's missing.** There is no `R8G8B8A8_UNORM_SRGB` or `B8G8R8A8_UNORM_SRGB`. A colour texture is sampled as it is stored, so linear filtering and `generateMipmaps` average sRGB-encoded values, and a shader converts to linear after the fetch.
 
@@ -370,7 +378,7 @@ Re-checked in `2026.2-20261006.061841-7` (GB-013, GB-014): `State` and the offsc
 
 **Repro.** `TextureFormat.values()` lists no `_SRGB` format. Read from build 8's classes, not run.
 
-## GB-029: no cube map textures
+### GB-029: no cube map textures
 
 **What's missing.** A `TextureSpec` is a 2D texture or a 2D array (`layers`). It has no cube type: six layers cannot be bound to a `TextureCube`, and nothing uploads to or renders into a cube's face.
 
@@ -380,7 +388,7 @@ Re-checked in `2026.2-20261006.061841-7` (GB-013, GB-014): `State` and the offsc
 
 **Repro.** `TextureSpec`'s components are `format`, `width`, `height`, `layers`, `mipLevels`, `samples` and `usages`; no class of `goldberry-gpu` names a cube. Read from build 8's classes, not run.
 
-## GB-030: no 3D textures
+### GB-030: no 3D textures
 
 **What's missing.** There is no 3D (volume) texture. A `TextureSpec` has a width, a height and layers, and an array is not filtered between its layers.
 
@@ -390,7 +398,7 @@ Re-checked in `2026.2-20261006.061841-7` (GB-013, GB-014): `State` and the offsc
 
 **Repro.** `TextureSpec` has no depth. Read from build 8's classes, not run.
 
-## GB-031: a sampler has no anisotropic filtering
+### GB-031: a sampler has no anisotropic filtering
 
 **What's missing.** A `SamplerSpec` is a filter, an address mode, a mip filter and a compare op. It has no maximum anisotropy.
 
@@ -400,7 +408,7 @@ Re-checked in `2026.2-20261006.061841-7` (GB-013, GB-014): `State` and the offsc
 
 **Repro.** `SamplerSpec`'s components are `filter`, `addressMode`, `mipFilter` and `compare`. Read from build 8's classes, not run.
 
-## GB-032: a painter cannot draw a picture cut in nine
+### GB-032: a painter cannot draw a picture cut in nine
 
 **What's missing.** Since build 9 a box's `border-image` draws a sprite in nine pieces (GB-024 fixed): `NineSlice` places them and `NineSlicePainter` draws them. Both serve the stylesheet only: `NineSlicePainter` is package-private in `dev.goldberry.paint`, and `NineSlice.pieces` takes a `BorderImage` and a `Border`, not insets. A `StyledPainter` on a `canvas` has `Frame.drawImage(image, x, y, width, height)` and the source-rectangle form, and nothing that keeps a picture's corners while it stretches its edges.
 
@@ -412,7 +420,7 @@ Re-checked in `2026.2-20261006.061841-7` (GB-013, GB-014): `State` and the offsc
 
 **Repro.** In a `StyledPainter`, try to draw `name_plate.png` (995 × 113, insets 64 22 64 22) as a 300 × 40 plate with its gilt ends whole: `dev.goldberry.paint.NineSlicePainter` is not visible from another package, and `Frame` has no method that takes insets. Read from build 9's classes, not run.
 
-## GB-033: no cursor drawn from a picture
+### GB-033: no cursor drawn from a picture
 
 **What's missing.** `dev.goldberry.render.Cursor` is a closed enum of CSS shapes, and `Sdl3Window.setCursor` maps each to an `SdlSystemCursor`: the platform's own arrows and hands. `grab` and `grabbing` fall back to `move`, as `Cursor`'s own comment says, "until custom image cursors ship". Neither the stylesheet (`cursor: url(…) x y, pointer`) nor the API (`Window.cursor`, `Application`, `Host`) can name a picture, and nothing calls `SDL_CreateColorCursor`. Also: while the pointer is captured (a drag), `PointerRouter.updateCursor` freezes the shape the drag began with, so a drag cannot turn `grab` into `grabbing`.
 
@@ -425,7 +433,7 @@ Re-checked in `2026.2-20261006.061841-7` (GB-013, GB-014): `State` and the offsc
 **Repro.** Search build 9's classes for any way to pass an `Image` to a cursor: `Cursor` is an enum without fields, `BackendWindow.setCursor(Cursor)` is the only call, and `Sdl3Window.toSdl` maps every shape to a system cursor. Read from build 9's sources, not run.
 
 
-## GB-034: `text-align` knows no `left` or `right`
+### GB-034: `text-align` knows no `left` or `right`
 
 **What's missing.** `dev.goldberry.text.flow.TextAlign` has `START`, `CENTER` and `END`. The stylesheet's `text-align: right` (and `left`) is dropped with a warning: `dev.goldberry.css.ComputedStyle - dropping "text-align": right is not a valid value`. CSS has `left`, `right` and `justify` beside `start`, `center` and `end`. Stylesheets written for the web, and the keywords most authors reach for, use `left` and `right`.
 

@@ -17,7 +17,7 @@ import java.util.List;
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 import static io.github.digitalsmile.gwent.cards.script.monsters.MonstersTokenCards.RAT;
 
-/// The Monsters cards of the Merchants of Ofir set (the expansion's slice 3c): the Specters and their Rats,
+/// The Monsters cards of the Merchants of Ofir set: the Specters and their Rats,
 /// Haunt and the Monsters stratagem, Urn of Shadows. Each entry quotes the card text it implements.
 public final class MonstersMerchantsOfOfirCards {
 
