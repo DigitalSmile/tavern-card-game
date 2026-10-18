@@ -7,11 +7,11 @@ import io.github.digitalsmile.gwent.net.protocol.ClientMessage;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage.CloseGame;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage.Hello;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage.HostGame;
-import io.github.digitalsmile.gwent.net.protocol.Protocol;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.Hosted;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.Refused;
 import io.github.digitalsmile.gwent.net.server.Acceptor;
+import io.github.digitalsmile.gwent.net.server.Endpoint;
 import io.github.digitalsmile.gwent.net.server.HostThread;
 import io.github.digitalsmile.gwent.net.transport.Connection;
 import io.github.digitalsmile.gwent.net.transport.Transport;
@@ -49,10 +49,7 @@ public final class ControlServer implements AutoCloseable {
     private final DeckPool pool;
     private final RuleSet rules;
     private final byte[] key;
-    private final String cards;
-    private final Transport transport;
-    private final InetAddress lobbies;
-    private final Optional<InetAddress> shared;
+    private final Endpoint endpoint;
     private final int maxGames;
     private final UnaryOperator<LobbyServer.Builder> configure;
     private final HostThread thread;
@@ -65,29 +62,25 @@ public final class ControlServer implements AutoCloseable {
         pool = builder.pool;
         rules = builder.rules;
         key = builder.key.getBytes(StandardCharsets.UTF_8);
-        cards = builder.cards;
-        transport = builder.transport;
-        lobbies = builder.address.getAddress();
-        shared = builder.shared;
+        endpoint = builder.endpoint;
         maxGames = builder.maxGames;
         configure = builder.configure;
         thread = new HostThread("control", _ -> closeAll());
-        acceptor = new Acceptor(transport, builder.address, Protocol.codec(engine.catalog()), thread,
-                new Acceptor.Guests() {
-                    @Override
-                    public void opened(Connection<ClientMessage, ServerMessage> guest) {
-                    }
+        acceptor = endpoint.accept(engine.catalog(), thread, new Acceptor.Guests() {
+            @Override
+            public void opened(Connection<ClientMessage, ServerMessage> guest) {
+            }
 
-                    @Override
-                    public void received(Connection<ClientMessage, ServerMessage> guest, ClientMessage message) {
-                        heard(guest, message);
-                    }
+            @Override
+            public void received(Connection<ClientMessage, ServerMessage> guest, ClientMessage message) {
+                heard(guest, message);
+            }
 
-                    @Override
-                    public void closed(Connection<ClientMessage, ServerMessage> guest) {
-                        owners.remove(guest);
-                    }
-                });
+            @Override
+            public void closed(Connection<ClientMessage, ServerMessage> guest) {
+                owners.remove(guest);
+            }
+        });
     }
 
     /// A control channel hosting games whose Matches `engine` runs, their decks checked against
@@ -120,7 +113,7 @@ public final class ControlServer implements AutoCloseable {
         var owner = Optional.ofNullable(owners.get(from));
         switch (message) {
             case Hello hello when owner.isEmpty() -> {
-                var refusal = Acceptor.refusal(hello, cards);
+                var refusal = endpoint.refusal(hello);
                 if (refusal.isPresent()) {
                     from.sendAndClose(new Refused(refusal.get()));
                 } else {
@@ -143,9 +136,8 @@ public final class ControlServer implements AutoCloseable {
             return;
         }
         try {
-            var builder = LobbyServer.builder(setup, engine, pool, rules, owner).cards(cards).transport(transport)
-                    .address(new InetSocketAddress(lobbies, 0));
-            shared.ifPresent(builder::shared);
+            var builder = LobbyServer.builder(setup, engine, pool, rules, owner)
+                    .endpoint(endpoint.withAddress(new InetSocketAddress(endpoint.address().getAddress(), 0)));
             var game = configure.apply(builder).start();
             games.add(game);
             game.closed().whenComplete((_, _) -> thread.post(() -> games.remove(game)));
@@ -177,10 +169,7 @@ public final class ControlServer implements AutoCloseable {
         private final DeckPool pool;
         private final RuleSet rules;
         private final String key;
-        private Transport transport = Transport.PLAIN;
-        private InetSocketAddress address = new InetSocketAddress(InetAddress.getLoopbackAddress(), 0);
-        private Optional<InetAddress> shared = Optional.empty();
-        private String cards;
+        private Endpoint endpoint = Endpoint.LOOPBACK;
         private int maxGames = 8;
         private UnaryOperator<LobbyServer.Builder> configure = UnaryOperator.identity();
 
@@ -196,26 +185,26 @@ public final class ControlServer implements AutoCloseable {
 
         /// Plain TCP unless set; the games' lobbies take the same.
         public Builder transport(Transport transport) {
-            this.transport = Objects.requireNonNull(transport, "transport");
+            endpoint = endpoint.withTransport(transport);
             return this;
         }
 
         /// The control channel's address, the loopback on a free port unless set; the games' lobbies
         /// bind the same host on free ports.
         public Builder address(InetSocketAddress address) {
-            this.address = Objects.requireNonNull(address, "address");
+            endpoint = endpoint.withAddress(address);
             return this;
         }
 
         /// The host the games' codes tell the players, when it is not the bound one.
         public Builder shared(InetAddress host) {
-            shared = Optional.of(Objects.requireNonNull(host, "host"));
+            endpoint = endpoint.withShared(host);
             return this;
         }
 
         /// The host's [CardFingerprint].
         public Builder cards(String fingerprint) {
-            cards = Objects.requireNonNull(fingerprint, "fingerprint");
+            endpoint = endpoint.withCards(fingerprint);
             return this;
         }
 
@@ -236,9 +225,7 @@ public final class ControlServer implements AutoCloseable {
 
         /// Binds the control channel and starts accepting.
         public ControlServer start() throws IOException {
-            if (cards == null) {
-                throw new IllegalStateException("no card fingerprint");
-            }
+            endpoint.fingerprint(); // throws when none was set
             return new ControlServer(this);
         }
     }

@@ -214,7 +214,7 @@ of date. "Changed by" lists the later ADRs that amend, supersede, replace or re-
 | [0207](0207-refactoring-phase-0-defects-and-hygiene.md) | Refactoring phase 0: the audit's defects and the repository's hygiene | Accepted (2026-10-18) |
 | [0208](0208-refactoring-phase-1a-retired-tests-and-tags.md) | Refactoring phase 1a: retired and rewritten tests, robust assertions, tags | Accepted (2026-10-18); changed by [0220](0220-refactoring-phase-5b-the-series-rules-and-the-cups-field.md) |
 | [0209](0209-refactoring-phase-1b-deterministic-timing.md) | Refactoring phase 1b: the hosts' clock, cancellable timers, and waits that do not guess | Accepted (2026-10-18) |
-| [0210](0210-refactoring-phase-1c-shared-test-fixtures.md) | Refactoring phase 1c: shared test fixtures | Accepted (2026-10-18) |
+| [0210](0210-refactoring-phase-1c-shared-test-fixtures.md) | Refactoring phase 1c: shared test fixtures | Accepted (2026-10-18); changed by [0223](0223-refactoring-phase-6-7-the-lobby-server-in-parts.md) |
 | [0211](0211-refactoring-phase-1d-the-giant-test-classes-split.md) | Refactoring phase 1d: the giant test classes split | Accepted (2026-10-18) |
 | [0212](0212-refactoring-phase-2-the-documentation.md) | Refactoring phase 2: the documentation says what is | Accepted (2026-10-18) |
 | [0213](0213-refactoring-phase-3-dead-and-test-only-code.md) | Refactoring phase 3: dead and test-only code | Accepted (2026-10-18) |
@@ -227,3 +227,4 @@ of date. "Changed by" lists the later ADRs that amend, supersede, replace or re-
 | [0220](0220-refactoring-phase-5b-the-series-rules-and-the-cups-field.md) | Refactoring phase 5b: the Series rules, the Cup's field and the Series' seat agents | Accepted (2026-10-18) |
 | [0221](0221-refactoring-phase-6-4-the-board-scene-and-the-renderers-frame.md) | Refactoring phase 6.4: the board scene as a facade, the renderer's frame in steps | Accepted (2026-10-18) |
 | [0222](0222-refactoring-phase-6-1-the-effect-resolver-as-a-facade.md) | Refactoring phase 6.1: the effect resolver as a facade over its parts | Accepted (2026-10-18) |
+| [0223](0223-refactoring-phase-6-7-the-lobby-server-in-parts.md) | Refactoring phase 6.7: the lobby server in parts, one endpoint record, the Series host keyed by side | Accepted (2026-10-18) |

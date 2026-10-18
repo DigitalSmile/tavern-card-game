@@ -4,7 +4,7 @@ import io.github.digitalsmile.gwent.host.fixture.Eventually;
 import io.github.digitalsmile.gwent.host.seat.PlayerOccupant;
 import io.github.digitalsmile.gwent.host.view.View;
 import io.github.digitalsmile.gwent.host.view.Viewer;
-import io.github.digitalsmile.gwent.net.fixture.LobbyViews;
+import io.github.digitalsmile.gwent.net.fixture.SeenLobbies;
 import io.github.digitalsmile.gwent.net.fixture.ScriptedLobbyPlayer;
 import io.github.digitalsmile.gwent.net.fixture.Tables;
 import io.github.digitalsmile.gwent.net.lobby.CharacterPick;
@@ -167,7 +167,7 @@ class CupHostTest {
         var who = semis.entrants().get(loser).name().equals("Ann") ? ann : bob;
         var winner = who == ann ? bobPlays : annPlays;
         var watched = new CopyOnWriteArrayList<View>();
-        var watcher = LobbyClient.watch(Tables.joining(server.address(), who), new LobbyViews()::accept,
+        var watcher = LobbyClient.watch(Tables.joining(server.address(), who), new SeenLobbies()::accept,
                 (PlayerOccupant) watched::add);
         open.add(watcher);
         await(watcher.entered());
@@ -207,11 +207,11 @@ class CupHostTest {
                 .withCharacters(List.of(new CharacterPick.Named("josta"), new CharacterPick.OfTier(StrengthTier.T1),
                         new CharacterPick.OfTier(StrengthTier.T1)));
         var server = lobby(setup);
-        var annSees = new LobbyViews();
+        var annSees = new SeenLobbies();
         var a = LobbyClient.join(Tables.joining(server.address(), ann), annSees);
         open.add(a);
         await(a.entered());
-        var b = LobbyClient.join(Tables.joining(server.address(), bob), new LobbyViews());
+        var b = LobbyClient.join(Tables.joining(server.address(), bob), new SeenLobbies());
         open.add(b);
         assertThrows(Exception.class, () -> await(b.entered()), "the lobby is full");
         var listed = annSees.await(view -> view.entrants().size() == 4);
@@ -220,7 +220,7 @@ class CupHostTest {
         // and a league of three with one Character does not start with one person
         var league = lobby(GameSetup.cup(Mode.CLASSIC, BracketKind.LEAGUE, 3, SeriesFormat.BO1)
                 .withCharacters(List.of(new CharacterPick.Named("josta"))));
-        var alone = new LobbyViews();
+        var alone = new SeenLobbies();
         var c = LobbyClient.join(Tables.joining(league.address(), ann), alone);
         open.add(c);
         await(c.entered());

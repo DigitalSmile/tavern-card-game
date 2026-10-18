@@ -9,7 +9,7 @@ import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 /// Keeps the lobby views a client gets, and waits for one.
-public final class LobbyViews implements Consumer<LobbyView> {
+public final class SeenLobbies implements Consumer<LobbyView> {
 
     public final List<LobbyView> seen = new CopyOnWriteArrayList<>();
     private final Object lock = new Object();

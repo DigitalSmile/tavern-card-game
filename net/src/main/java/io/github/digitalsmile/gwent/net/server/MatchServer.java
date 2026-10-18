@@ -9,7 +9,6 @@ import io.github.digitalsmile.gwent.net.protocol.ClientMessage.Act;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage.Concede;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage.Hello;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage;
-import io.github.digitalsmile.gwent.net.protocol.Protocol;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.Refused;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage;
 import io.github.digitalsmile.gwent.net.server.clock.HostClock;
@@ -20,7 +19,6 @@ import io.github.digitalsmile.gwent.rules.engine.MatchSetup;
 import io.github.digitalsmile.gwent.rules.replay.Replay;
 
 import java.io.IOException;
-import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.time.Duration;
 import java.util.HashMap;
@@ -36,36 +34,35 @@ import java.util.concurrent.Executor;
 /// takes nobody new and lets every client go.
 public final class MatchServer implements AutoCloseable {
 
-    private final String cards;
+    private final Endpoint endpoint;
     private final HostThread thread;
     private final MatchTable table;
     private final Acceptor acceptor;
     private final Map<Connection<ClientMessage, ServerMessage>, Peer> peers = new HashMap<>();
 
     private MatchServer(Builder builder) throws IOException {
-        cards = builder.cards;
+        endpoint = builder.endpoint;
         thread = new HostThread("match", this::broke, builder.clock);
         table = builder.table.open(thread);
-        acceptor = new Acceptor(builder.transport, builder.address, Protocol.codec(builder.engine.catalog()), thread,
-                new Acceptor.Guests() {
-                    @Override
-                    public void opened(Connection<ClientMessage, ServerMessage> guest) {
-                        peers.put(guest, Peer.closingAtEnd(guest));
-                    }
+        acceptor = endpoint.accept(builder.engine.catalog(), thread, new Acceptor.Guests() {
+            @Override
+            public void opened(Connection<ClientMessage, ServerMessage> guest) {
+                peers.put(guest, Peer.closingAtEnd(guest));
+            }
 
-                    @Override
-                    public void received(Connection<ClientMessage, ServerMessage> guest, ClientMessage message) {
-                        heard(guest, message);
-                    }
+            @Override
+            public void received(Connection<ClientMessage, ServerMessage> guest, ClientMessage message) {
+                heard(guest, message);
+            }
 
-                    @Override
-                    public void closed(Connection<ClientMessage, ServerMessage> guest) {
-                        var peer = peers.remove(guest);
-                        if (peer != null) {
-                            table.left(peer);
-                        }
-                    }
-                });
+            @Override
+            public void closed(Connection<ClientMessage, ServerMessage> guest) {
+                var peer = peers.remove(guest);
+                if (peer != null) {
+                    table.left(peer);
+                }
+            }
+        });
         table.finished().whenComplete((_, _) -> acceptor.close());
     }
 
@@ -111,7 +108,7 @@ public final class MatchServer implements AutoCloseable {
     }
 
     private void welcome(Connection<ClientMessage, ServerMessage> guest, Peer peer, Hello hello) {
-        var refusal = Acceptor.refusal(hello, cards);
+        var refusal = endpoint.refusal(hello);
         if (refusal.isPresent()) {
             guest.sendAndClose(new Refused(refusal.get()));
         } else if (table.done()) {
@@ -134,9 +131,7 @@ public final class MatchServer implements AutoCloseable {
 
         private final Engine engine;
         private final MatchTable.Builder table;
-        private Transport transport = Transport.PLAIN;
-        private InetSocketAddress address = new InetSocketAddress(InetAddress.getLoopbackAddress(), 0);
-        private String cards;
+        private Endpoint endpoint = Endpoint.LOOPBACK;
         private HostClock clock = HostClock.system();
 
         private Builder(Engine engine, MatchSetup setup) {
@@ -164,19 +159,19 @@ public final class MatchServer implements AutoCloseable {
 
         /// Plain TCP unless set.
         public Builder transport(Transport transport) {
-            this.transport = Objects.requireNonNull(transport, "transport");
+            endpoint = endpoint.withTransport(transport);
             return this;
         }
 
         /// The loopback address on a free port unless set.
         public Builder address(InetSocketAddress address) {
-            this.address = Objects.requireNonNull(address, "address");
+            endpoint = endpoint.withAddress(address);
             return this;
         }
 
         /// The host's [CardFingerprint]; a client with other cards is refused.
         public Builder cards(String fingerprint) {
-            cards = Objects.requireNonNull(fingerprint, "fingerprint");
+            endpoint = endpoint.withCards(fingerprint);
             return this;
         }
 
@@ -229,9 +224,7 @@ public final class MatchServer implements AutoCloseable {
         /// Binds the server and starts accepting.
         public MatchServer start() throws IOException {
             table.check();
-            if (cards == null) {
-                throw new IllegalStateException("no card fingerprint");
-            }
+            endpoint.fingerprint(); // throws when none was set
             return new MatchServer(this);
         }
     }

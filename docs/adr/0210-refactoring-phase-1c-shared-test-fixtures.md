@@ -1,6 +1,6 @@
 # ADR 0210 — Refactoring phase 1c: shared test fixtures
 
-Status: Accepted (2026-10-18). Slice 1c of phase 1 of [ADR 0204](0204-global-refactoring-plan.md), after [ADR 0209](0209-refactoring-phase-1b-deterministic-timing.md).
+Status: Accepted (2026-10-18). Slice 1c of phase 1 of [ADR 0204](0204-global-refactoring-plan.md), after [ADR 0209](0209-refactoring-phase-1b-deterministic-timing.md). Amended by [ADR 0223](0223-refactoring-phase-6-7-the-lobby-server-in-parts.md): the fixture `LobbyViews` is `SeenLobbies`, and a timer test waits for the welcome.
 
 ## Context
 

@@ -28,7 +28,7 @@ import java.util.function.Predicate;
 /// tells them, a Cup's views too (ADR 0202).
 public final class ScriptedLobbyPlayer implements LobbyClient.Listener, PlayerOccupant {
 
-    public final LobbyViews lobby = new LobbyViews();
+    public final SeenLobbies lobby = new SeenLobbies();
     public final List<SeriesView> series = new CopyOnWriteArrayList<>();
     public final List<MatchScore> scores = new CopyOnWriteArrayList<>();
     public final List<Replay> replays = new CopyOnWriteArrayList<>();

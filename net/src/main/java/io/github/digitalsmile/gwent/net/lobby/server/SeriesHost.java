@@ -48,6 +48,7 @@ import java.util.Optional;
 import java.util.SplittableRandom;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
+import java.util.function.Function;
 import java.util.stream.Stream;
 
 /// A Series between a lobby's two people over the network (game-flow 7.5, ADR 0200), or in a Cup between a
@@ -82,7 +83,7 @@ final class SeriesHost implements Game {
     private final Tables tables;
     private final HostThread thread;
     private final InstantSource time;
-    private final List<Contender> sides;
+    private final Map<Side, Contender> sides = new EnumMap<>(Side.class);
     private final CharacterPlay characters;
     private final MatchReader reader;
     private final long seed;
@@ -93,8 +94,8 @@ final class SeriesHost implements Game {
     private final Map<Side, String> picks = new EnumMap<>(Side.class);
     private final List<PlayedMatch> played = new ArrayList<>();
     private final List<Replay> replays = new ArrayList<>();
-    private final int[] forfeits = new int[2];
-    private final int[] points = new int[2];
+    private final Map<Side, Integer> forfeits = zeros();
+    private final Map<Side, Integer> points = zeros();
     private final List<Peer> watchers = new ArrayList<>();
     private Series series;
     private SeriesStep step;
@@ -119,11 +120,13 @@ final class SeriesHost implements Game {
         this.tables = Objects.requireNonNull(tables, "tables");
         this.thread = Objects.requireNonNull(thread, "thread");
         this.time = Objects.requireNonNull(time, "time");
-        this.sides = List.copyOf(sides);
-        if (this.sides.size() != 2) {
-            throw new IllegalArgumentException("a Series of " + this.sides.size());
+        if (sides.size() != 2) {
+            throw new IllegalArgumentException("a Series of " + sides.size());
         }
-        if (this.sides.stream().noneMatch(side -> side instanceof Contender.Person)) {
+        for (var side : Side.values()) {
+            this.sides.put(side, Objects.requireNonNull(sides.get(side.ordinal()), "sides"));
+        }
+        if (this.sides.values().stream().noneMatch(side -> side instanceof Contender.Person)) {
             throw new IllegalArgumentException("two Characters play headless");
         }
         this.characters = Objects.requireNonNull(characters, "characters");
@@ -241,7 +244,8 @@ final class SeriesHost implements Game {
 
     /// Whether `entrant` plays in this Series.
     boolean has(Member entrant) {
-        return sides.stream().anyMatch(side -> side instanceof Contender.Person(var person) && person == entrant);
+        return sides.values().stream()
+                .anyMatch(side -> side instanceof Contender.Person(var person) && person == entrant);
     }
 
     /// The lobby closed: the Match and the Series end where they are.
@@ -326,8 +330,8 @@ final class SeriesHost implements Game {
                 .thinking(characters.thinking());
         var agents = characters.agents(engine);
         for (var side : Side.values()) {
-            var seat = side == Side.A ? Seat.FIRST : Seat.SECOND;
-            switch (sides.get(side.ordinal())) {
+            var seat = seat(side);
+            switch (sides.get(side)) {
                 case Contender.Person(var entrant) -> builder.remote(seat, entrant.id());
                 case Contender.Character(var character, _) -> builder.character(seat, agents.agent(
                         character.withDeck(series.lineup(side).find(picks.get(side)).orElseThrow()),
@@ -354,8 +358,7 @@ final class SeriesHost implements Game {
         var cause = error instanceof CompletionException wrapped ? wrapped.getCause() : error;
         if (cause instanceof NoShowException) {
             // nobody came: a forfeit each, and the Match is called again
-            forfeits[0]++;
-            forfeits[1]++;
+            forfeits.replaceAll((_, count) -> count + 1);
             if (!decided()) {
                 call();
             }
@@ -365,10 +368,13 @@ final class SeriesHost implements Game {
             abandon(cause);
             return;
         }
-        var reads = List.of(reader.read(replay, 0), reader.read(replay, 1));
-        var winner = SeriesRules.winner(Result.of(reads.get(0)), Side.A);
+        var reads = new EnumMap<Side, MatchRead>(Side.class);
+        for (var side : Side.values()) {
+            reads.put(side, reader.read(replay, seat(side).player()));
+        }
+        var winner = SeriesRules.winner(Result.of(reads.get(Side.A)), Side.A);
         var forfeiting = open.forfeited();
-        forfeiting.forEach(seat -> forfeits[seat.player()]++);
+        forfeiting.forEach(seat -> forfeits.merge(side(seat), 1, Integer::sum));
         int index = played.size();
         series = series.play(new SeriesMatch(picks.get(Side.A), picks.get(Side.B), winner));
         played.add(new PlayedMatch(picks.get(Side.A), picks.get(Side.B), winner.map(Side::ordinal),
@@ -387,37 +393,39 @@ final class SeriesHost implements Game {
     /// Each side's Score against the other: a person's against a person with `E` and their ratings' move, from
     /// the ratings before it; against a Character with its Tier, the rating kept (ADR 0202). A Character's
     /// counts the person's rating band.
-    private void score(int index, List<MatchRead> reads) {
-        int[] before = new int[2];
-        for (int i = 0; i < 2; i++) {
-            before[i] = switch (sides.get(i)) {
+    private void score(int index, Map<Side, MatchRead> reads) {
+        var before = new EnumMap<Side, Integer>(Side.class);
+        for (var side : Side.values()) {
+            before.put(side, switch (sides.get(side)) {
                 case Contender.Person(var entrant) -> entrant.rating();
                 case Contender.Character _ -> 0;
-            };
+            });
         }
-        for (int i = 0; i < 2; i++) {
-            var result = Result.of(reads.get(i));
-            int margin = reads.get(i).margin();
-            switch (sides.get(i)) {
+        for (var side : Side.values()) {
+            var read = reads.get(side);
+            var result = Result.of(read);
+            int mine = before.get(side);
+            int theirs = before.get(side.other());
+            switch (sides.get(side)) {
                 case Contender.Person(var entrant) -> {
                     int earned;
                     int factor;
-                    int after = before[i];
-                    if (sides.get(1 - i) instanceof Contender.Character(var character, _)) {
-                        earned = MatchScoring.points(reads.get(i), character.tier());
+                    int after = mine;
+                    if (sides.get(side.other()) instanceof Contender.Character(var character, _)) {
+                        earned = MatchScoring.points(read, character.tier());
                         factor = (int) Math.round(100 * character.tier().scoreFactor());
                     } else {
-                        var score = new RemoteScore(before[i], before[1 - i], result, margin);
+                        var score = new RemoteScore(mine, theirs, result, read.margin());
                         earned = score.points();
                         factor = (int) Math.round(100 * score.factor());
-                        after = new Rating(before[i]).after(before[1 - i], result).elo();
+                        after = new Rating(mine).after(theirs, result).elo();
                         entrant.rating(after);
                     }
-                    points[i] += earned;
-                    entrant.send(new Scored(new MatchScore(index, result, earned, factor, before[i], after)));
+                    points.merge(side, earned, Integer::sum);
+                    entrant.send(new Scored(new MatchScore(index, result, earned, factor, mine, after)));
                 }
-                case Contender.Character _ -> points[i] += MatchScoring.points(reads.get(i),
-                        new Rating(before[1 - i]).band());
+                case Contender.Character _ ->
+                        points.merge(side, MatchScoring.points(read, new Rating(theirs).band()), Integer::sum);
             }
         }
         changed.run();
@@ -425,8 +433,8 @@ final class SeriesHost implements Game {
 
     /// Whether two forfeits decided the Series; it is over then.
     private boolean decided() {
-        boolean a = forfeits[0] >= 2;
-        boolean b = forfeits[1] >= 2;
+        boolean a = forfeits.get(Side.A) >= 2;
+        boolean b = forfeits.get(Side.B) >= 2;
         if (!a && !b) {
             return false;
         }
@@ -439,12 +447,11 @@ final class SeriesHost implements Game {
         step = SeriesStep.OVER;
         deadline = Optional.empty();
         broadcast();
-        result.complete(new SeriesResult(winner(), played, replays, List.of(forfeits[0], forfeits[1]),
-                List.of(points[0], points[1])));
+        result.complete(new SeriesResult(winner(), played, replays, bySide(forfeits::get), bySide(points::get)));
     }
 
     private Optional<Integer> winner() {
-        if (forfeits[0] >= 2 || forfeits[1] >= 2) {
+        if (forfeits.values().stream().anyMatch(count -> count >= 2)) {
             return forfeitedTo.map(Side::ordinal);
         }
         return series.winner().map(Side::ordinal);
@@ -457,7 +464,7 @@ final class SeriesHost implements Game {
     }
 
     private Stream<Member> people() {
-        return sides.stream().<Member>mapMulti((side, into) -> {
+        return sides.values().stream().<Member>mapMulti((side, into) -> {
             if (side instanceof Contender.Person(var entrant)) {
                 into.accept(entrant);
             }
@@ -466,25 +473,25 @@ final class SeriesHost implements Game {
 
     /// The Character at `side`, if one plays it.
     private Optional<CharacterProfile> character(Side side) {
-        return sides.get(side.ordinal()) instanceof Contender.Character(var character, _) ? Optional.of(character)
+        return sides.get(side) instanceof Contender.Character(var character, _) ? Optional.of(character)
                 : Optional.empty();
     }
 
     SeriesView view(Member you) {
         var side = side(you);
         List<Boolean> chosen = switch (step) {
-            case BANS -> List.of(!series.bansLeft(Side.A), !series.bansLeft(Side.B));
-            case PICKS -> List.of(picks.containsKey(Side.A), picks.containsKey(Side.B));
-            case MATCH, OVER -> List.of(true, true);
+            case BANS -> bySide(each -> !series.bansLeft(each));
+            case PICKS -> bySide(picks::containsKey);
+            case MATCH, OVER -> bySide(_ -> true);
         };
         var left = deadline.map(end -> {
             var remaining = Duration.between(time.instant(), end);
             return remaining.isNegative() ? Duration.ZERO : remaining;
         });
-        return new SeriesView(setup.format(), List.of(labels(Side.A), labels(Side.B)),
-                List.of(series.banned(Side.A), series.banned(Side.B)), played, step, side.ordinal(), chosen,
+        return new SeriesView(setup.format(), bySide(this::labels), bySide(series::banned), played, step,
+                side.ordinal(), chosen,
                 step == SeriesStep.PICKS ? Optional.ofNullable(picks.get(side)) : Optional.empty(), left,
-                step == SeriesStep.OVER ? winner() : Optional.empty(), List.of(forfeits[0], forfeits[1]));
+                step == SeriesStep.OVER ? winner() : Optional.empty(), bySide(forfeits::get));
     }
 
     private List<DeckLabel> labels(Side side) {
@@ -493,7 +500,7 @@ final class SeriesHost implements Game {
 
     private Side side(Member entrant) {
         for (var side : Side.values()) {
-            if (sides.get(side.ordinal()) instanceof Contender.Person(var person) && person == entrant) {
+            if (sides.get(side) instanceof Contender.Person(var person) && person == entrant) {
                 return side;
             }
         }
@@ -501,11 +508,33 @@ final class SeriesHost implements Game {
     }
 
     private Lineup lineup(Side side) {
-        return sides.get(side.ordinal()).lineup();
+        return sides.get(side).lineup();
     }
 
     private Deck deck(Side side) {
         return series.lineup(side).find(picks.get(side)).orElseThrow().deck(engine.catalog());
+    }
+
+    /// Entrant A plays the first Seat in every Match, B the second.
+    private static Seat seat(Side side) {
+        return side == Side.A ? Seat.FIRST : Seat.SECOND;
+    }
+
+    private static Side side(Seat seat) {
+        return seat == Seat.FIRST ? Side.A : Side.B;
+    }
+
+    /// `of` A's, then B's: the order of the pairs in the Series' view and result.
+    private static <T> List<T> bySide(Function<Side, T> of) {
+        return List.of(of.apply(Side.A), of.apply(Side.B));
+    }
+
+    private static Map<Side, Integer> zeros() {
+        var counts = new EnumMap<Side, Integer>(Side.class);
+        for (var side : Side.values()) {
+            counts.put(side, 0);
+        }
+        return counts;
     }
 
     /// How the Series' tables are made: the lobby's rules for the grace, the no-show time and the

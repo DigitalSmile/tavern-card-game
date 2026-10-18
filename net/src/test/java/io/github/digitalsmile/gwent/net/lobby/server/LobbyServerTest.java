@@ -2,7 +2,7 @@ package io.github.digitalsmile.gwent.net.lobby.server;
 
 import io.github.digitalsmile.gwent.host.fixture.Eventually;
 import io.github.digitalsmile.gwent.net.client.RefusedException;
-import io.github.digitalsmile.gwent.net.fixture.LobbyViews;
+import io.github.digitalsmile.gwent.net.fixture.SeenLobbies;
 import io.github.digitalsmile.gwent.net.fixture.ManualClock;
 import io.github.digitalsmile.gwent.net.fixture.RawClient;
 import io.github.digitalsmile.gwent.net.fixture.Tables;
@@ -79,7 +79,7 @@ class LobbyServerTest {
         return lobby(GameSetup.series(Mode.CLASSIC, BO3_ONE_BAN));
     }
 
-    private LobbyClient join(LobbyServer server, Identity who, LobbyViews views) throws IOException {
+    private LobbyClient join(LobbyServer server, Identity who, SeenLobbies views) throws IOException {
         var client = LobbyClient.join(Tables.joining(server.address(), who), views);
         open.add(client);
         return client;
@@ -90,13 +90,13 @@ class LobbyServerTest {
     }
 
     /// Ann and Bob in a lobby, both ready, Ann started it: the Deck phase.
-    private record Two(LobbyServer server, LobbyClient a, LobbyViews annSees, LobbyClient b, LobbyViews bobSees) {
+    private record Two(LobbyServer server, LobbyClient a, SeenLobbies annSees, LobbyClient b, SeenLobbies bobSees) {
     }
 
     private Two decks(GameSetup setup) throws Exception {
         var server = lobby(setup);
-        var annSees = new LobbyViews();
-        var bobSees = new LobbyViews();
+        var annSees = new SeenLobbies();
+        var bobSees = new SeenLobbies();
         var a = join(server, ann, annSees);
         var b = join(server, bob, bobSees);
         annSees.await(view -> view.entrants().size() == 2);
@@ -113,8 +113,8 @@ class LobbyServerTest {
     @Test
     void peopleGatherAndTheOwnerStartsWhenAllAreReady() throws Exception {
         var server = lobby();
-        var annSees = new LobbyViews();
-        var bobSees = new LobbyViews();
+        var annSees = new SeenLobbies();
+        var bobSees = new SeenLobbies();
         var a = join(server, ann, annSees);
         var first = await(a.entered());
         assertEquals(LobbyPhase.GATHERING, first.phase());
@@ -152,20 +152,20 @@ class LobbyServerTest {
     @Test
     void aFullLobbyOrAStartedGameTakesNobodyNew() throws Exception {
         var two = decks(GameSetup.series(Mode.CLASSIC, BO3_ONE_BAN));
-        var late = join(two.server(), Identity.create("Cid"), new LobbyViews());
+        var late = join(two.server(), Identity.create("Cid"), new SeenLobbies());
         assertInstanceOf(RefusedException.class, assertThrows(ExecutionException.class, () -> await(late.entered())).getCause());
     }
 
     @Test
     void someoneWhoLeavesBeforeTheStartFreesTheirPlace() throws Exception {
         var server = lobby();
-        var annSees = new LobbyViews();
+        var annSees = new SeenLobbies();
         join(server, ann, annSees);
-        var b = join(server, bob, new LobbyViews());
+        var b = join(server, bob, new SeenLobbies());
         annSees.await(view -> view.entrants().size() == 2);
         b.close();
         annSees.await(view -> view.entrants().size() == 1);
-        var cid = join(server, Identity.create("Cid"), new LobbyViews());
+        var cid = join(server, Identity.create("Cid"), new SeenLobbies());
         assertEquals("Cid", await(cid.entered()).entrants().get(1).name());
     }
 
@@ -221,7 +221,7 @@ class LobbyServerTest {
         var two = decks(GameSetup.series(Mode.CLASSIC, BO3_ONE_BAN));
         two.b().close();
         two.annSees().await(view -> view.entrants().size() == 2 && !view.entrants().get(1).present());
-        var back = new LobbyViews();
+        var back = new SeenLobbies();
         var b = join(two.server(), bob, back);
         var view = await(b.entered());
         assertEquals(1, view.you());
@@ -234,12 +234,12 @@ class LobbyServerTest {
         var server = LobbyServer.builder(GameSetup.series(Mode.CLASSIC, BO3_ONE_BAN), Tables.engine(),
                 DeckPool.standard(), RuleSet.STANDARD, ann.id()).cards(Tables.FINGERPRINT).start();
         open.add(server);
-        var host = LobbyClient.watch(Tables.joining(server.address(), ann), new LobbyViews());
+        var host = LobbyClient.watch(Tables.joining(server.address(), ann), new SeenLobbies());
         open.add(host);
         assertEquals(-1, await(host.entered()).you());
-        var bobSees = new LobbyViews();
+        var bobSees = new SeenLobbies();
         var b = join(server, bob, bobSees);
-        var cid = join(server, Identity.create("Cid"), new LobbyViews());
+        var cid = join(server, Identity.create("Cid"), new SeenLobbies());
         await(cid.entered());
         b.ready(true);
         cid.ready(true);

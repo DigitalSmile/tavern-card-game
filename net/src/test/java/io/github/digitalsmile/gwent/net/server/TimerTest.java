@@ -16,6 +16,7 @@ import io.github.digitalsmile.gwent.net.protocol.Protocol;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.Asked;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.Expired;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.Released;
+import io.github.digitalsmile.gwent.net.protocol.ServerMessage.Welcome;
 import io.github.digitalsmile.gwent.rules.action.Action.EndMulligan;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
 import org.junit.jupiter.api.Tag;
@@ -28,6 +29,7 @@ import java.util.OptionalInt;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// The turn and mulligan timers (game-flow 7.5, ADR 0198).
@@ -49,9 +51,9 @@ class TimerTest {
              var bob = MatchClient.join(Tables.joining(server.address(), Identity.create("Bob")), new WaitingPlayer())) {
             bob.welcome().get(Tables.SECONDS, TimeUnit.SECONDS);
             raw.send(new Hello(Protocol.VERSION, Identity.create("Ann"), Tables.FINGERPRINT, false));
-            // nobody answers: the test moves the clock a mulligan's time on whenever a timer is set (ADR 0209).
-            // Not straight to the next timer: before Ann has sat down, that is the show-up time, which would
-            // forfeit her Seat.
+            // the clock moves only once Ann has sat down: before, the show-up time would forfeit her Seat
+            assertInstanceOf(Welcome.class, raw.next().orElseThrow(() -> new AssertionError("Ann was not seated")));
+            // nobody answers: the test moves the clock a mulligan's time on whenever a timer is set (ADR 0209)
             Thread.ofVirtual().start(() -> {
                 try {
                     while (!server.finished().isDone()) {

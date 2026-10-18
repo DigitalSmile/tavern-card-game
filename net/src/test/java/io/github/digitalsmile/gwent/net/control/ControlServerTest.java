@@ -2,7 +2,7 @@ package io.github.digitalsmile.gwent.net.control;
 
 import io.github.digitalsmile.gwent.host.fixture.Eventually;
 import io.github.digitalsmile.gwent.net.client.RefusedException;
-import io.github.digitalsmile.gwent.net.fixture.LobbyViews;
+import io.github.digitalsmile.gwent.net.fixture.SeenLobbies;
 import io.github.digitalsmile.gwent.net.fixture.ManualClock;
 import io.github.digitalsmile.gwent.net.fixture.Tables;
 import io.github.digitalsmile.gwent.net.lobby.GameSetup;
@@ -77,7 +77,7 @@ class ControlServerTest {
         assertEquals(game.address().getPort(), hosted.port());
         assertEquals(game.address(), LobbyCode.parse(hosted.code().orElseThrow()));
         // its owner is the controller: Ann starts it from the stands
-        var views = new LobbyViews();
+        var views = new SeenLobbies();
         var watching = LobbyClient.watch(Tables.joining(game.address(), ann), views);
         open.add(watching);
         assertEquals(-1, await(watching.entered()).you());
@@ -121,7 +121,7 @@ class ControlServerTest {
         await(client.host(SETUP));
         var game = server.games().getFirst();
         // Ann looks in and leaves: the lobby is empty again
-        var watching = LobbyClient.watch(Tables.joining(game.address(), ann), new LobbyViews());
+        var watching = LobbyClient.watch(Tables.joining(game.address(), ann), new SeenLobbies());
         await(watching.entered());
         watching.close();
 
@@ -145,7 +145,7 @@ class ControlServerTest {
         assertFalse(closed.open());
         assertTrue(server.games().isEmpty());
         assertThrows(IOException.class, () -> LobbyClient.join(Tables.joining(
-                new InetSocketAddress(InetAddress.getLoopbackAddress(), hosted.port()), ann), new LobbyViews()));
+                new InetSocketAddress(InetAddress.getLoopbackAddress(), hosted.port()), ann), new SeenLobbies()));
     }
 
     @Test
