@@ -55,7 +55,8 @@ public final class DedicatedHost implements AutoCloseable {
                 : Transport.PLAIN;
         var builder = ControlServer.builder(engine, DeckPool.standard(), RuleSet.STANDARD, key).cards(cards)
                 .transport(transport).address(new InetSocketAddress(InetAddress.getByName(options.bind()), options.port()))
-                .maxGames(options.maxGames()).lobbies(lobbies);
+                .maxGames(options.maxGames()).collectible(data.pool().collectible().map(PoolEntry::def).toList())
+                .lobbies(lobbies);
         if (options.shared().isPresent()) {
             builder.shared(InetAddress.getByName(options.shared().get()));
         }

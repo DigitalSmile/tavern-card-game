@@ -4,6 +4,8 @@ package io.github.digitalsmile.gwent.net.lobby.cup;
 public enum CupSeriesStatus {
     /// A person plays it on the host's tables: it may be watched.
     PLAYING,
+    /// In a `run`, it waits for a person to repair a deck that lost a card (ADR 0231).
+    REPAIRING,
     /// Two Characters play it headless; its replays are kept.
     HEADLESS,
     /// It is over.

@@ -118,13 +118,13 @@ class DeckPhaseTest {
     void theLastLegalLineupEndsThePhase() throws Exception {
         on(() -> decks.open());
 
-        on(() -> decks.submit(ann, ANNS));
+        on(() -> decks.submit(ann, ANNS, Optional.empty()));
         assertTrue(ann.hasLineup());
         assertEquals(2, changed.get(), "everyone sees that Ann's is in");
-        on(() -> decks.submit(bob, BOBS.subList(0, 2)));
+        on(() -> decks.submit(bob, BOBS.subList(0, 2), Optional.empty()));
         assertFalse(bob.hasLineup(), "two decks are refused");
         assertEquals(2, changed.get(), "only Bob hears of it");
-        on(() -> decks.submit(bob, BOBS));
+        on(() -> decks.submit(bob, BOBS, Optional.empty()));
 
         assertTrue(bob.hasLineup());
         assertEquals(1, done.get());
@@ -137,7 +137,7 @@ class DeckPhaseTest {
     @Test
     void whenTheDeckTimerRunsOutWhoeverHasNoLineupGetsTheStarterDecks() throws Exception {
         on(() -> decks.open());
-        on(() -> decks.submit(ann, ANNS));
+        on(() -> decks.submit(ann, ANNS, Optional.empty()));
         var anns = ann.lineup().orElseThrow();
 
         clock.advance(GameSetup.DECK_TIMER.minusSeconds(1));
@@ -155,7 +155,7 @@ class DeckPhaseTest {
     @Test
     void openingAgainStartsTheTimerAfreshAndForgetsTheLineups() throws Exception {
         on(() -> decks.open());
-        on(() -> decks.submit(ann, ANNS));
+        on(() -> decks.submit(ann, ANNS, Optional.empty()));
         clock.advance(Duration.ofMinutes(4));
 
         on(() -> decks.open());

@@ -11,6 +11,7 @@ import io.github.digitalsmile.gwent.rules.deck.OffFaction;
 import io.github.digitalsmile.gwent.tournament.bracket.Placing;
 import io.github.digitalsmile.gwent.tournament.bracket.SeriesOutcome;
 import io.github.digitalsmile.gwent.tournament.collection.CardCollection;
+import io.github.digitalsmile.gwent.tournament.collection.Holdings;
 import io.github.digitalsmile.gwent.tournament.collection.ModernFixtures;
 import io.github.digitalsmile.gwent.tournament.control.Cup;
 import io.github.digitalsmile.gwent.tournament.cup.BracketKind;
@@ -26,6 +27,7 @@ import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -114,6 +116,8 @@ class RunTest {
         assertThrows(IllegalArgumentException.class, () -> new Run(9, Mode.MODERN, List.of(), Optional.empty(),
                 List.of()), "a Modern Run holds its entrants");
         assertThrows(IllegalArgumentException.class, () -> Run.classic(9).withHoldings(start));
+        assertThrows(IllegalArgumentException.class, () -> Run.modern(9, new Holdings(ModernFixtures.ALLOWANCE,
+                Map.of())), "the player holds their Collection");
         assertEquals(Optional.empty(), Run.classic(9).allowance(Entrant.PLAYER));
         var cup = Cup.create(FOUR, Roster.standard(), Calibration.standard(), 1);
         var holdings = start.entered(cup.characters(), character -> CardCollection.character(character.deck().list(),

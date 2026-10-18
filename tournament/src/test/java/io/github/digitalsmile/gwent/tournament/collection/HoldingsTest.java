@@ -59,7 +59,23 @@ class HoldingsTest {
         assertEquals(141, changed.entered(cup.characters(), HoldingsTest::collection).of(zyvik).allowance(),
                 "a Character met before keeps what it holds");
         assertThrows(IllegalArgumentException.class, () -> start.of(zyvik));
-        assertThrows(IllegalArgumentException.class, () -> new Holdings(ModernFixtures.ALLOWANCE, Map.of()));
+    }
+
+    @Test
+    void aMultiplayerRunsPeopleStartAtAPersonsAllowance() {
+        var ann = new Entrant.Person(0);
+        var bob = new Entrant.Person(1);
+        var siege = ModernFixtures.start(ModernFixtures.starting("nr-siege", OffFaction.FREE)).player().collection();
+        var knights = ModernFixtures.start(ModernFixtures.starting("ng-knights", OffFaction.FREE)).player().collection();
+        var people = Holdings.people(ModernFixtures.ALLOWANCE, Map.of(ann.id(), siege, bob.id(), knights));
+        assertEquals(new Holding(siege, ModernFixtures.ALLOWANCE.person()), people.of(ann));
+        assertEquals(new Holding(knights, ModernFixtures.ALLOWANCE.person()), people.of(bob));
+        assertThrows(IllegalArgumentException.class, people::player, "a multiplayer run has no player");
+        var zyvik = character("zyvik");
+        var entered = people.entered(List.of(zyvik), HoldingsTest::collection, ModernFixtures.ALLOWANCE.person());
+        assertEquals(new Holding(collection(zyvik), ModernFixtures.ALLOWANCE.start(zyvik.tier(), 0)),
+                entered.of(zyvik.id()), "a Character at its Tier's start");
+        assertEquals(people.of(ann), entered.of(ann));
     }
 
     @Test

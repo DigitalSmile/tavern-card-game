@@ -46,7 +46,6 @@ import io.github.digitalsmile.gwent.tournament.stake.Transfer;
 
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -448,18 +447,9 @@ public final class RunSession {
         var stakes = current.stakes();
         if (stakes.isPresent() && stakes.get().rules().on()) {
             var found = controller.orElseThrow();
-            var characters = services.characterDecks();
-            var catalog = services.engine().catalog();
             payout = PotPayout.pay(stakes.get().pot(), stakes.get().rules().payout(),
-                    PotPayout.order(found.cup().bracket()), entrant -> {
-                        if (entrant.equals(Entrant.PLAYER.id())) {
-                            return Comparator.comparingInt((Integer card) -> -catalog.require(card).provision())
-                                    .thenComparingInt(card -> card);
-                        }
-                        var value = characters.value(services.roster().find(entrant).orElseThrow());
-                        return Comparator.comparingDouble((Integer card) -> -value.applyAsDouble(catalog.require(card)))
-                                .thenComparingInt(card -> card);
-                    });
+                    PotPayout.order(found.cup().bracket()),
+                    PotPayout.preferences(services.characterDecks(), services.roster()::find));
             var moved = payout;
             found.update(holdings -> holdings.move(moved));
         }

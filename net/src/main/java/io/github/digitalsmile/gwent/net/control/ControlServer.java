@@ -16,6 +16,7 @@ import io.github.digitalsmile.gwent.net.server.HostThread;
 import io.github.digitalsmile.gwent.net.transport.Connection;
 import io.github.digitalsmile.gwent.net.transport.Transport;
 import io.github.digitalsmile.gwent.roster.deck.DeckPool;
+import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
 
@@ -51,6 +52,7 @@ public final class ControlServer implements AutoCloseable {
     private final byte[] key;
     private final Endpoint endpoint;
     private final int maxGames;
+    private final List<CardDef> collectible;
     private final UnaryOperator<LobbyServer.Builder> configure;
     private final HostThread thread;
     private final Acceptor acceptor;
@@ -64,6 +66,7 @@ public final class ControlServer implements AutoCloseable {
         key = builder.key.getBytes(StandardCharsets.UTF_8);
         endpoint = builder.endpoint;
         maxGames = builder.maxGames;
+        collectible = builder.collectible;
         configure = builder.configure;
         thread = new HostThread("control", _ -> closeAll());
         acceptor = endpoint.accept(engine.catalog(), thread, new Acceptor.Guests() {
@@ -137,7 +140,8 @@ public final class ControlServer implements AutoCloseable {
         }
         try {
             var builder = LobbyServer.builder(setup, engine, pool, rules, owner)
-                    .endpoint(endpoint.withAddress(new InetSocketAddress(endpoint.address().getAddress(), 0)));
+                    .endpoint(endpoint.withAddress(new InetSocketAddress(endpoint.address().getAddress(), 0)))
+                    .collectible(collectible);
             var game = configure.apply(builder).start();
             games.add(game);
             game.closed().whenComplete((_, _) -> thread.post(() -> games.remove(game)));
@@ -171,6 +175,7 @@ public final class ControlServer implements AutoCloseable {
         private final String key;
         private Endpoint endpoint = Endpoint.LOOPBACK;
         private int maxGames = 8;
+        private List<CardDef> collectible = List.of();
         private UnaryOperator<LobbyServer.Builder> configure = UnaryOperator.identity();
 
         private Builder(Engine engine, DeckPool pool, RuleSet rules, String key) {
@@ -214,6 +219,12 @@ public final class ControlServer implements AutoCloseable {
                 throw new IllegalArgumentException("at most " + value + " games");
             }
             maxGames = value;
+            return this;
+        }
+
+        /// The cards that may be in a deck, which a `run`'s lobby needs ([LobbyServer.Builder#collectible]).
+        public Builder collectible(List<CardDef> cards) {
+            collectible = List.copyOf(cards);
             return this;
         }
 

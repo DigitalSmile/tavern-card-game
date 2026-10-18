@@ -20,6 +20,7 @@ import io.github.digitalsmile.gwent.net.lobby.GameSetup;
 import io.github.digitalsmile.gwent.net.lobby.LobbyPhase;
 import io.github.digitalsmile.gwent.net.lobby.LobbyView;
 import io.github.digitalsmile.gwent.net.lobby.cup.CupEntrant;
+import io.github.digitalsmile.gwent.net.lobby.cup.CupPot;
 import io.github.digitalsmile.gwent.net.lobby.cup.CupRow;
 import io.github.digitalsmile.gwent.net.lobby.cup.CupSeries;
 import io.github.digitalsmile.gwent.net.lobby.cup.CupSeriesStatus;
@@ -32,19 +33,26 @@ import io.github.digitalsmile.gwent.net.lobby.deck.LineupProblem.SameFaction;
 import io.github.digitalsmile.gwent.net.lobby.deck.LineupProblem.UnknownCard;
 import io.github.digitalsmile.gwent.net.lobby.deck.LineupProblem.UnknownDeck;
 import io.github.digitalsmile.gwent.net.lobby.deck.LineupProblem.WrongCount;
+import io.github.digitalsmile.gwent.net.lobby.run.HoldingView;
+import io.github.digitalsmile.gwent.net.lobby.run.RunDeck;
+import io.github.digitalsmile.gwent.net.lobby.run.StakeView;
 import io.github.digitalsmile.gwent.net.lobby.series.DeckLabel;
 import io.github.digitalsmile.gwent.net.lobby.series.PlayedMatch;
 import io.github.digitalsmile.gwent.net.lobby.series.SeriesStep;
 import io.github.digitalsmile.gwent.net.lobby.series.SeriesView;
+import io.github.digitalsmile.gwent.net.protocol.ClientMessage.PutStake;
+import io.github.digitalsmile.gwent.net.protocol.ClientMessage.RepairDeck;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage.SubmitLineup;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage.Watch;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.Asked;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.CupState;
+import io.github.digitalsmile.gwent.net.protocol.ServerMessage.HoldingState;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.LineupChecked;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.Lobby;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.SeriesState;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.Shown;
 import io.github.digitalsmile.gwent.profile.record.Mode;
+import io.github.digitalsmile.gwent.roster.build.CardStock;
 import io.github.digitalsmile.gwent.roster.character.StrengthTier;
 import io.github.digitalsmile.gwent.rules.action.Action;
 import io.github.digitalsmile.gwent.rules.card.Faction;
@@ -55,10 +63,14 @@ import io.github.digitalsmile.gwent.rules.replay.DeckList;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
 import io.github.digitalsmile.gwent.tournament.bracket.Placing;
 import io.github.digitalsmile.gwent.tournament.bracket.SeriesOutcome;
+import io.github.digitalsmile.gwent.tournament.collection.CardCollection;
 import io.github.digitalsmile.gwent.tournament.cup.BracketKind;
 import io.github.digitalsmile.gwent.tournament.series.Pair;
 import io.github.digitalsmile.gwent.tournament.series.SeriesFormat;
 import io.github.digitalsmile.gwent.tournament.series.Side;
+import io.github.digitalsmile.gwent.tournament.stake.Band;
+import io.github.digitalsmile.gwent.tournament.stake.Escrow;
+import io.github.digitalsmile.gwent.tournament.stake.Stake;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -66,6 +78,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -153,7 +166,8 @@ class ProtocolCodecTest {
                 new CupSeries(1, 0, 0, 2, CupSeriesStatus.PLAYING, Optional.empty()));
         var table = List.of(new CupRow(2, 1, 1, 140, Optional.of(Placing.WINNER), 500),
                 new CupRow(0, 0, 0, 0, Optional.empty(), 0));
-        var state = new CupState(new CupView(BracketKind.LEAGUE, SeriesFormat.BO1, entrants, series, table, 0, false));
+        var state = new CupState(new CupView(BracketKind.LEAGUE, SeriesFormat.BO1, entrants, series, table, 0, false,
+                Optional.empty()));
         assertEquals(state, roundTrip(codec, ServerMessage.class, state));
         assertEquals(new Watch(2), roundTrip(codec, ClientMessage.class, new Watch(2)));
         var played = JsonWriter.compact(codec.write(ServerMessage.class, state));
@@ -170,7 +184,7 @@ class ProtocolCodecTest {
                 List.of(new PlayedMatch("nr-siege", "mo-swarm", Optional.of(Side.B), false),
                         new PlayedMatch("nr-siege", "mo-swarm", Optional.empty(), true)),
                 SeriesStep.PICKS, Side.B, new Pair<>(true, false), Optional.of("mo-swarm"),
-                Optional.of(Duration.ofSeconds(42)), Optional.empty(), new Pair<>(1, 0));
+                Optional.of(Duration.ofSeconds(42)), Optional.empty(), new Pair<>(1, 0), Optional.empty());
         var state = new SeriesState(view);
         assertEquals(state, roundTrip(codec, ServerMessage.class, state));
         var text = JsonWriter.compact(codec.write(ServerMessage.class, state));
@@ -206,5 +220,39 @@ class ProtocolCodecTest {
             sent.add(new Asked(prompt, timeLeft));
             return random.act(prompt);
         }
+    }
+    @Test
+    void theRunsMessagesGoThereAndBack() {
+        // protocol 8 (ADR 0231): a run's setup, Pot payment, Stakes, repairs and holdings
+        var setup = GameSetup.run(BracketKind.LEAGUE, 4, SeriesFormat.BO1);
+        var view = new LobbyView(Optional.empty(), setup, LobbyPhase.GATHERING, List.of(), -1, Optional.empty());
+        assertEquals(new Lobby(view), roundTrip(codec, ServerMessage.class, new Lobby(view)));
+        var list = new DeckList(1, 2, List.of(3, 3, 4));
+        var lineup = new SubmitLineup(List.of(new Built("Mine", list)), Optional.of(Stake.tradeUp(3, 4)));
+        assertEquals(lineup, roundTrip(codec, ClientMessage.class, lineup));
+        for (var message : List.<ClientMessage>of(new PutStake(Optional.of(Stake.of(7))), new PutStake(Optional.empty()),
+                new RepairDeck("built-northern_realms", list))) {
+            assertEquals(message, roundTrip(codec, ClientMessage.class, message));
+        }
+        var collection = new CardCollection(new CardStock(Map.of(5, 2)), new CardStock(Map.of(3, 1, 4, 2)));
+        var holding = new HoldingState(new HoldingView(collection, 135,
+                List.of(new RunDeck("built-northern_realms", "Mine", list, true))));
+        assertEquals(holding, roundTrip(codec, ServerMessage.class, holding));
+        var stakes = new StakeView(Optional.of(Band.II), new CardStock(Map.of(3, 1)), List.of(Stake.of(3)),
+                Optional.of(Stake.of(3)), new Pair<>(true, true),
+                Optional.of(new Escrow.Held(Band.II, Stake.of(3), Stake.tradeUp(8, 9))));
+        var labels = new Pair<>(List.of(new DeckLabel("nr-siege", "Siege", Faction.NORTHERN_REALMS)),
+                List.of(new DeckLabel("mo-swarm", "Swarm", Faction.MONSTERS)));
+        var series = new SeriesState(new SeriesView(SeriesFormat.BO1, labels, new Pair<>(List.of(), List.of()),
+                List.of(), SeriesStep.STAKES, Side.A, new Pair<>(true, true), Optional.empty(), Optional.empty(),
+                Optional.empty(), new Pair<>(0, 0), Optional.of(stakes)));
+        assertEquals(series, roundTrip(codec, ServerMessage.class, series));
+        var declined = new StakeView(Optional.empty(), CardStock.EMPTY, List.of(), Optional.empty(),
+                new Pair<>(true, false), Optional.of(new Escrow.Unstaked(Escrow.Why.DECLINED)));
+        assertEquals(declined, roundTrip(codec, StakeView.class, declined));
+        var cup = new CupState(new CupView(BracketKind.LEAGUE, SeriesFormat.BO1,
+                List.of(new CupEntrant("Ann", Optional.empty(), false)), List.of(), List.of(), 0, true,
+                Optional.of(new CupPot(List.of(3, 8, 9), List.of(0, 2), Map.of(0, List.of(8, 9), 2, List.of(3))))));
+        assertEquals(cup, roundTrip(codec, ServerMessage.class, cup));
     }
 }

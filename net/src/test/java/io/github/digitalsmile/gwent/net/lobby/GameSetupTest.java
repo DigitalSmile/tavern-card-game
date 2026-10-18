@@ -1,11 +1,15 @@
 package io.github.digitalsmile.gwent.net.lobby;
 
 import io.github.digitalsmile.gwent.host.clock.TimerRules;
+import io.github.digitalsmile.gwent.net.lobby.run.RunTerms;
 import io.github.digitalsmile.gwent.profile.record.Mode;
 import io.github.digitalsmile.gwent.rules.deck.OffFaction;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
 import io.github.digitalsmile.gwent.tournament.cup.BracketKind;
 import io.github.digitalsmile.gwent.tournament.series.SeriesFormat;
+import io.github.digitalsmile.gwent.tournament.stake.Band;
+import io.github.digitalsmile.gwent.tournament.stake.Payout;
+import io.github.digitalsmile.gwent.tournament.stake.StakeRules;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
@@ -46,9 +50,11 @@ class GameSetupTest {
     void aSetupThatCannotBeIsRefused() {
         var series = GameSetup.series(Mode.MODERN, SeriesFormat.BO1);
         assertThrows(IllegalArgumentException.class, () -> new GameSetup(Mode.CLASSIC, MultiplayerRules.RUN, 4,
-                SeriesFormat.BO1, TimerRules.NONE, Optional.empty(), OffFaction.NONE, BracketKind.KNOCKOUT, List.of()));
+                SeriesFormat.BO1, TimerRules.NONE, Optional.empty(), OffFaction.NONE, BracketKind.KNOCKOUT, List.of(),
+                RunTerms.STANDARD));
         assertThrows(IllegalArgumentException.class, () -> new GameSetup(Mode.MODERN, MultiplayerRules.OPEN, 17,
-                SeriesFormat.BO1, TimerRules.NONE, Optional.empty(), OffFaction.FREE, BracketKind.KNOCKOUT, List.of()));
+                SeriesFormat.BO1, TimerRules.NONE, Optional.empty(), OffFaction.FREE, BracketKind.KNOCKOUT, List.of(),
+                RunTerms.STANDARD));
         assertThrows(IllegalArgumentException.class, () -> GameSetup.series(Mode.CLASSIC, SeriesFormat.BO1)
                 .withOffFaction(OffFaction.FREE));
         assertThrows(IllegalArgumentException.class, () -> series.withDeckTimer(Optional.of(Duration.ZERO)));
@@ -70,5 +76,26 @@ class GameSetupTest {
         assertEquals(16, GameSetup.cup(Mode.CLASSIC, BracketKind.KNOCKOUT, 16, SeriesFormat.BO1).field());
         assertThrows(IllegalArgumentException.class, () -> GameSetup.series(Mode.CLASSIC, SeriesFormat.BO1)
                 .withCharacters(List.of(josta)), "a Series is between two people");
+    }
+
+    @Test
+    void aRunIsAModernCupWhoseDecksStartAtAPersonsAllowance() {
+        // ADR 0231
+        var run = GameSetup.run(BracketKind.LEAGUE, 4, SeriesFormat.BO1);
+        assertEquals(MultiplayerRules.RUN, run.rules());
+        assertEquals(Mode.MODERN, run.mode());
+        assertTrue(run.holdsCollections());
+        assertEquals(RunTerms.STANDARD, run.terms());
+        assertEquals(new StakeRules(true, Band.I, Payout.SPLIT), run.terms().stakes());
+        assertEquals(RuleSet.STANDARD.baseProvisions() - 20, run.deckRules(RuleSet.STANDARD).allowance());
+        assertEquals(OffFaction.FREE, run.deckRules(RuleSet.STANDARD).offFaction());
+        assertFalse(GameSetup.cup(Mode.MODERN, BracketKind.LEAGUE, 4, SeriesFormat.BO1).holdsCollections());
+        assertThrows(IllegalArgumentException.class, () -> GameSetup.series(Mode.MODERN, SeriesFormat.BO1)
+                .withRules(MultiplayerRules.RUN), "a run is a Cup");
+        assertThrows(IllegalArgumentException.class, () -> GameSetup.cup(Mode.CLASSIC, BracketKind.LEAGUE, 4,
+                SeriesFormat.BO1).withRules(MultiplayerRules.RUN), "a run is Modern");
+        var off = run.withTerms(run.terms().withStakes(StakeRules.OFF));
+        assertFalse(off.terms().stakes().on());
+        assertEquals(run.terms().allowances(), off.terms().allowances());
     }
 }

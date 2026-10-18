@@ -1,6 +1,6 @@
 # ADR 0183 — M12 slice 3a: Collections in a Modern Run, headless
 
-Status: Accepted (2026-10-11). Part of slice 3 of the plan in [ADR 0180](0180-m12-plan-and-slice-1-the-modern-deck-rules.md), on the Deck builder of [ADR 0181](0181-m12-slice-2a-the-greedy-deck-builder.md) and [ADR 0182](0182-m12-slice-2b-the-modern-random-game.md).
+Status: Accepted (2026-10-11). Part of slice 3 of the plan in [ADR 0180](0180-m12-plan-and-slice-1-the-modern-deck-rules.md), on the Deck builder of [ADR 0181](0181-m12-slice-2a-the-greedy-deck-builder.md) and [ADR 0182](0182-m12-slice-2b-the-modern-random-game.md). Amended by [ADR 0231](0231-m13-slice-4b-the-run-rule-set.md): the Holdings of a multiplayer `run` hold its people, and a Run checks that its own hold the player.
 
 ## Context
 

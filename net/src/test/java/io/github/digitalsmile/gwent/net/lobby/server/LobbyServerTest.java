@@ -258,11 +258,9 @@ class LobbyServerTest {
     }
 
     @Test
-    void theRunRuleSetComesLater() {
-        var run = new GameSetup(Mode.MODERN, MultiplayerRules.RUN, 4, SeriesFormat.BO1,
-                GameSetup.series(Mode.MODERN, SeriesFormat.BO1).timers(), Optional.empty(), OffFaction.FREE,
-                BracketKind.KNOCKOUT, List.of());
-        assertThrows(UnsupportedOperationException.class, () -> LobbyServer.builder(run, Tables.engine(),
+    void aRunNeedsTheCardsThatMayBeInADeck() {
+        var run = GameSetup.run(BracketKind.KNOCKOUT, 4, SeriesFormat.BO1);
+        assertThrows(IllegalStateException.class, () -> LobbyServer.builder(run, Tables.engine(),
                 DeckPool.standard(), RuleSet.STANDARD, ann.id()).cards(Tables.FINGERPRINT).start());
     }
 

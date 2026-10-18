@@ -2,10 +2,16 @@ package io.github.digitalsmile.gwent.net.lobby.server;
 
 import io.github.digitalsmile.gwent.net.server.Peer;
 import io.github.digitalsmile.gwent.rules.action.Action;
+import io.github.digitalsmile.gwent.tournament.stake.Stake;
+
+import java.util.Optional;
 
 /// What a lobby plays once every Lineup is in (ADR 0202): one Series between its two people ([SeriesHost]), or
 /// a Cup ([CupHost]). The lobby hands it its people's messages, on its thread.
 interface Game {
+
+    /// `entrant` stakes `stake` on their Series of a `run`, or declines when empty (ADR 0231).
+    void stake(Member entrant, Optional<Stake> stake);
 
     /// `entrant` bans `deck` of their opponent's Lineup.
     void ban(Member entrant, String deck);

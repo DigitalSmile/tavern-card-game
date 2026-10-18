@@ -40,6 +40,9 @@ public record Run(long seed, Mode mode, List<FinishedCup> finished, Optional<Cur
         if (holdings.isPresent() != (mode == Mode.MODERN)) {
             throw new IllegalArgumentException("a Modern Run holds its entrants' Collections, a Classic Run none");
         }
+        if (holdings.isPresent() && !holdings.get().entrants().containsKey(Entrant.PLAYER.id())) {
+            throw new IllegalArgumentException("the player holds nothing");
+        }
     }
 
     /// A Classic Run.

@@ -36,6 +36,8 @@ import io.github.digitalsmile.gwent.tournament.series.Series;
 import io.github.digitalsmile.gwent.tournament.series.SeriesMatch;
 import io.github.digitalsmile.gwent.tournament.series.SeriesRules;
 import io.github.digitalsmile.gwent.tournament.series.Side;
+import io.github.digitalsmile.gwent.tournament.stake.Escrow;
+import io.github.digitalsmile.gwent.tournament.stake.Stake;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -55,18 +57,20 @@ import java.util.stream.Stream;
 /// person and a person or a Character (ADR 0202): Conquest as `tournament.series.Series` counts it, the first
 /// contender as its entrant A at the first Seat.
 ///
-/// 1. **Bans.** Both Lineups are shown, and each entrant bans the format's count of the other's decks.
-/// 2. **Picks.** Each entrant picks the deck of the next Match from those it has still to win with,
+/// 1. **Stakes.** In a `run` with Stakes (ADR 0231), each entrant stakes a card of the band both cover, or a person
+///    declines ([SeriesStakes]); both Stakes are shown before the first Match.
+/// 2. **Bans.** Both Lineups are shown, and each entrant bans the format's count of the other's decks.
+/// 3. **Picks.** Each entrant picks the deck of the next Match from those it has still to win with,
 ///    hidden from the other until both have; a single deck left is picked for them.
-/// 3. **The Match** is played on a [MatchTable] over the entrants' lobby connections, with the game's
+/// 4. **The Match** is played on a [MatchTable] over the entrants' lobby connections, with the game's
 ///    timers, the grace to reconnect and the no-show time. Each person gets the replay, their Score
-///    against a Remote player and their multiplayer rating's move.
-/// 4. A Match **forfeited** (a no-show, or away past the grace) is lost; two forfeits lose the Series.
+///    against a Remote player and their multiplayer rating's move; a declined Stake halves every Score.
+/// 5. A Match **forfeited** (a no-show, or away past the grace) is lost; two forfeits lose the Series.
 ///    A Match nobody came to is called again, a forfeit for both.
 ///
-/// With a turn timer, a Ban or pick not made in its time ([#CHOICE_TIME] unless the lobby sets
-/// another) is made for the entrant: the other's
-/// first deck still standing, their own first deck left.
+/// With a turn timer, a Stake, Ban or pick not made in its time ([#CHOICE_TIME] unless the lobby sets
+/// another) is made for the entrant: the cheapest Stake, the other's first deck still standing, their own first
+/// deck left.
 ///
 /// A Character bans and picks at once, as in a single-player Cup ([CharacterPlay], [SeriesRules]), and plays its
 /// Seat on the host, seeded as in [MatchSeeds#agent]. Its Score against a person counts the person's rating band
@@ -85,6 +89,7 @@ final class SeriesHost implements Game {
     private final InstantSource time;
     private final Map<Side, Contender> sides = new EnumMap<>(Side.class);
     private final CharacterPlay characters;
+    private final Optional<SeriesStakes> stakes;
     private final MatchReader reader;
     private final long seed;
     private final Duration choiceTime;
@@ -115,6 +120,13 @@ final class SeriesHost implements Game {
     /// @param changed    called when an entrant's rating moved, so the lobby shows it
     SeriesHost(Engine engine, GameSetup setup, Tables tables, HostThread thread, InstantSource time,
                List<Contender> sides, CharacterPlay characters, long seed, Duration choiceTime, Runnable changed) {
+        this(engine, setup, tables, thread, time, sides, characters, Optional.empty(), seed, choiceTime, changed);
+    }
+
+    /// @param stakes the Stake step of a `run`'s Series with Stakes; empty for one played for nothing
+    SeriesHost(Engine engine, GameSetup setup, Tables tables, HostThread thread, InstantSource time,
+               List<Contender> sides, CharacterPlay characters, Optional<SeriesStakes> stakes, long seed,
+               Duration choiceTime, Runnable changed) {
         this.engine = Objects.requireNonNull(engine, "engine");
         this.setup = Objects.requireNonNull(setup, "setup");
         this.tables = Objects.requireNonNull(tables, "tables");
@@ -130,6 +142,7 @@ final class SeriesHost implements Game {
             throw new IllegalArgumentException("two Characters play headless");
         }
         this.characters = Objects.requireNonNull(characters, "characters");
+        this.stakes = Objects.requireNonNull(stakes, "stakes");
         this.seed = seed;
         this.choiceTime = Objects.requireNonNull(choiceTime, "choiceTime");
         viewSeeds = new SplittableRandom(seed);
@@ -138,8 +151,22 @@ final class SeriesHost implements Game {
         series = Series.of(setup.format(), lineup(Side.A), lineup(Side.B));
     }
 
-    /// Starts the Series: the Bans, or the first picks.
+    /// Starts the Series: the Stakes, the Bans, or the first picks.
     void start() {
+        if (stakes.isPresent() && !stakes.get().settled()) {
+            choose(SeriesStep.STAKES);
+        } else {
+            bans();
+        }
+    }
+
+    /// What the Series is played for: both Stakes held, or none and why.
+    Escrow escrow() {
+        return stakes.flatMap(SeriesStakes::escrow).orElse(new Escrow.Unstaked(Escrow.Why.STAKES_OFF));
+    }
+
+    /// The Bans, or the first picks when the format has none.
+    private void bans() {
         if (setup.format().bans() > 0) {
             for (var side : Side.values()) {
                 if (character(side).isPresent()) {
@@ -165,6 +192,21 @@ final class SeriesHost implements Game {
     }
 
     // ---------------------------------------------------------------- the entrants
+
+    /// `entrant` stakes `stake`, or declines when empty; a Stake that cannot be is answered with the Series.
+    @Override
+    public void stake(Member entrant, Optional<Stake> stake) {
+        var side = side(entrant);
+        if (step == SeriesStep.STAKES && stakes.orElseThrow().put(side, stake)) {
+            if (stakes.get().settled()) {
+                bans();
+            } else {
+                broadcast();
+            }
+        } else {
+            entrant.send(new SeriesState(view(entrant)));
+        }
+    }
 
     /// `entrant` bans `deck` of the other's Lineup; a Ban that cannot be is answered with the Series.
     @Override
@@ -277,6 +319,10 @@ final class SeriesHost implements Game {
     /// The time to ban or pick ran out: it is made for whoever has not.
     private void chooseForThem() {
         switch (step) {
+            case STAKES -> {
+                stakes.orElseThrow().timeout();
+                bans();
+            }
             case BANS -> {
                 for (var side : Side.values()) {
                     while (series.bansLeft(side)) {
@@ -391,8 +437,9 @@ final class SeriesHost implements Game {
 
     /// Each side's Score against the other: a person's against a person with `E` and their ratings' move, from
     /// the ratings before it; against a Character with its Tier, the rating kept (ADR 0202). A Character's
-    /// counts the person's rating band.
+    /// counts the person's rating band. A declined Stake halves each (`F`, ADR 0231).
     private void score(int index, Map<Side, MatchRead> reads) {
+        boolean declined = escrow().declined();
         var before = new EnumMap<Side, Integer>(Side.class);
         for (var side : Side.values()) {
             before.put(side, switch (sides.get(side)) {
@@ -411,10 +458,10 @@ final class SeriesHost implements Game {
                     int factor;
                     int after = mine;
                     if (sides.get(side.other()) instanceof Contender.Character(var character, _)) {
-                        earned = MatchScoring.points(read, character.tier());
+                        earned = MatchScoring.score(read, character.tier(), declined).points();
                         factor = (int) Math.round(100 * character.tier().scoreFactor());
                     } else {
-                        var score = new RemoteScore(mine, theirs, result, read.margin());
+                        var score = new RemoteScore(mine, theirs, result, declined, read.margin());
                         earned = score.points();
                         factor = (int) Math.round(100 * score.factor());
                         after = new Rating(mine).after(theirs, result).elo();
@@ -423,8 +470,8 @@ final class SeriesHost implements Game {
                     points.merge(side, earned, Integer::sum);
                     entrant.send(new Scored(new MatchScore(index, result, earned, factor, mine, after)));
                 }
-                case Contender.Character _ ->
-                        points.merge(side, MatchScoring.points(read, new Rating(theirs).band()), Integer::sum);
+                case Contender.Character _ -> points.merge(side,
+                        MatchScoring.score(read, new Rating(theirs).band(), declined).points(), Integer::sum);
             }
         }
         changed.run();
@@ -446,7 +493,8 @@ final class SeriesHost implements Game {
         step = SeriesStep.OVER;
         deadline = Optional.empty();
         broadcast();
-        result.complete(new SeriesResult(winner(), played, replays, Pair.of(forfeits::get), Pair.of(points::get)));
+        result.complete(new SeriesResult(winner(), played, replays, Pair.of(forfeits::get), Pair.of(points::get),
+                escrow()));
     }
 
     private Optional<Side> winner() {
@@ -479,6 +527,7 @@ final class SeriesHost implements Game {
     SeriesView view(Member you) {
         var side = side(you);
         Pair<Boolean> chosen = switch (step) {
+            case STAKES -> Pair.of(each -> stakes.orElseThrow().chosen(each));
             case BANS -> Pair.of(each -> !series.bansLeft(each));
             case PICKS -> Pair.of(picks::containsKey);
             case MATCH, OVER -> new Pair<>(true, true);
@@ -489,7 +538,8 @@ final class SeriesHost implements Game {
         });
         return new SeriesView(setup.format(), Pair.of(this::labels), Pair.of(series::banned), played, step, side,
                 chosen, step == SeriesStep.PICKS ? Optional.ofNullable(picks.get(side)) : Optional.empty(), left,
-                step == SeriesStep.OVER ? winner() : Optional.empty(), Pair.of(forfeits::get));
+                step == SeriesStep.OVER ? winner() : Optional.empty(), Pair.of(forfeits::get),
+                stakes.map(found -> found.view(side)));
     }
 
     private List<DeckLabel> labels(Side side) {

@@ -1,13 +1,16 @@
 package io.github.digitalsmile.gwent.net.lobby.deck;
 
+import io.github.digitalsmile.gwent.net.fixture.RunCards;
 import io.github.digitalsmile.gwent.net.fixture.Tables;
 import io.github.digitalsmile.gwent.net.lobby.GameSetup;
 import io.github.digitalsmile.gwent.net.lobby.deck.DeckChoice.Built;
 import io.github.digitalsmile.gwent.net.lobby.deck.DeckChoice.Predefined;
-import io.github.digitalsmile.gwent.net.lobby.deck.LineupCheck.Checked;
 import io.github.digitalsmile.gwent.net.lobby.deck.LineupCheck.Checked.Illegal;
 import io.github.digitalsmile.gwent.net.lobby.deck.LineupCheck.Checked.Legal;
+import io.github.digitalsmile.gwent.net.lobby.deck.LineupCheck.Checked;
 import io.github.digitalsmile.gwent.net.lobby.deck.LineupProblem.Invalid;
+import io.github.digitalsmile.gwent.net.lobby.deck.LineupProblem.NotAPayment;
+import io.github.digitalsmile.gwent.net.lobby.deck.LineupProblem.NotOwned;
 import io.github.digitalsmile.gwent.net.lobby.deck.LineupProblem.NotPredefined;
 import io.github.digitalsmile.gwent.net.lobby.deck.LineupProblem.SameFaction;
 import io.github.digitalsmile.gwent.net.lobby.deck.LineupProblem.UnknownCard;
@@ -21,15 +24,21 @@ import io.github.digitalsmile.gwent.rules.deck.DeckViolation.TooFewCards;
 import io.github.digitalsmile.gwent.rules.deck.OffFaction;
 import io.github.digitalsmile.gwent.rules.replay.DeckList;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
+import io.github.digitalsmile.gwent.tournament.cup.BracketKind;
 import io.github.digitalsmile.gwent.tournament.series.SeriesFormat;
+import io.github.digitalsmile.gwent.tournament.stake.Band;
+import io.github.digitalsmile.gwent.tournament.stake.Stake;
+import io.github.digitalsmile.gwent.tournament.stake.StakeRules;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @Tag("data")
@@ -119,6 +128,50 @@ class LineupCheckTest {
                 assertTrue(fallback.stream().allMatch(choice -> ((Predefined) choice).id().endsWith("-starter")));
             }
         }
+    }
+
+    @Test
+    void aRunTakesDecksBuiltFromTheStarterPoolAtAPersonsStartingAllowance() {
+        // ADR 0231
+        var run = RunCards.check();
+        for (var offFaction : List.of(OffFaction.FREE, OffFaction.NONE)) {
+            for (var format : List.of(SeriesFormat.BO1, SeriesFormat.BO3)) {
+                var setup = GameSetup.run(BracketKind.LEAGUE, 3, format).withOffFaction(offFaction);
+                var fallback = run.fallback(setup);
+                assertEquals(format.lineup(), fallback.size());
+                assertTrue(fallback.stream().allMatch(choice -> choice instanceof Built), fallback.toString());
+                var legal = assertInstanceOf(Legal.class, run.check(setup, fallback), offFaction + " " + format);
+                assertEquals(Optional.empty(), legal.pot());
+            }
+        }
+        var setup = GameSetup.run(BracketKind.LEAGUE, 3, SeriesFormat.BO1);
+        var siege = problems(run.check(setup, List.of(new Predefined("nr-siege"))));
+        assertTrue(siege.stream().anyMatch(problem -> problem instanceof NotOwned(int deck, int _, int _, int _)
+                && deck == 0), "a Predefined deck holds cards the Starter pool does not: " + siege);
+        assertThrows(IllegalStateException.class, () -> check.check(setup, List.of(new Predefined("nr-siege"))),
+                "a host that plays no run");
+    }
+
+    @Test
+    void aRunsLineupComesWithAPaymentIntoThePotOutOfItsUnboundCards() {
+        var run = RunCards.check();
+        var setup = GameSetup.run(BracketKind.LEAGUE, 3, SeriesFormat.BO1);
+        var decks = List.<DeckChoice>of(RunCards.starting(setup, "nr-siege"));
+        var lineup = assertInstanceOf(Legal.class, run.check(setup, decks)).lineup();
+        var collection = RunCards.SUPPORT.person(lineup);
+        var options = RunCards.SUPPORT.stakeChoices().options(Band.I, collection.unbound());
+        assertTrue(!options.isEmpty(), "a starting deck pays a band I card");
+        var paid = assertInstanceOf(Legal.class, run.check(setup, decks, Optional.of(options.getFirst())));
+        assertEquals(Optional.of(options.getFirst()), paid.pot());
+        var bound = collection.bound().copies().keySet().iterator().next();
+        assertEquals(List.of(new NotAPayment(Stake.of(bound))),
+                problems(run.check(setup, decks, Optional.of(Stake.of(bound)))), "a Conscript is Bound");
+        var off = setup.withTerms(setup.terms().withStakes(StakeRules.OFF));
+        assertEquals(List.of(new NotAPayment(options.getFirst())),
+                problems(run.check(off, decks, Optional.of(options.getFirst()))), "no Pot without Stakes");
+        assertEquals(List.of(new NotAPayment(options.getFirst())), problems(check.check(modern,
+                List.of(new Predefined("nr-siege"), new Predefined("ng-knights"), new Predefined("sk-alchemy")),
+                Optional.of(options.getFirst()))), "no Pot under open");
     }
 
     private static List<Integer> append(List<Integer> ids, int id) {

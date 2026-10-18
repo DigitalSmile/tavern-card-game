@@ -12,6 +12,7 @@ import io.github.digitalsmile.gwent.net.lobby.LobbyView;
 import io.github.digitalsmile.gwent.net.lobby.cup.CupView;
 import io.github.digitalsmile.gwent.net.lobby.deck.DeckChoice;
 import io.github.digitalsmile.gwent.net.lobby.deck.LineupProblem;
+import io.github.digitalsmile.gwent.net.lobby.run.HoldingView;
 import io.github.digitalsmile.gwent.net.lobby.series.MatchScore;
 import io.github.digitalsmile.gwent.net.lobby.series.SeriesView;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage;
@@ -19,14 +20,17 @@ import io.github.digitalsmile.gwent.net.protocol.ClientMessage.Again;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage.Ban;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage.Hello;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage.Pick;
+import io.github.digitalsmile.gwent.net.protocol.ClientMessage.PutStake;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage.Rating;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage.Ready;
+import io.github.digitalsmile.gwent.net.protocol.ClientMessage.RepairDeck;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage.Start;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage.SubmitLineup;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage.Watch;
 import io.github.digitalsmile.gwent.net.protocol.Protocol;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.CupState;
+import io.github.digitalsmile.gwent.net.protocol.ServerMessage.HoldingState;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.LineupChecked;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.Lobby;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.Refused;
@@ -34,7 +38,9 @@ import io.github.digitalsmile.gwent.net.protocol.ServerMessage.Scored;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.SeriesState;
 import io.github.digitalsmile.gwent.net.transport.Connection;
 import io.github.digitalsmile.gwent.rules.action.Action;
+import io.github.digitalsmile.gwent.rules.replay.DeckList;
 import io.github.digitalsmile.gwent.rules.replay.Replay;
+import io.github.digitalsmile.gwent.tournament.stake.Stake;
 
 import java.io.IOException;
 import java.time.Instant;
@@ -47,7 +53,8 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.function.Consumer;
 
 /// A person's, or a spectator's, connection to a lobby (game-flow 7.5, ADR 0199, ADR 0200, ADR 0202). The
-/// lobby's, the Series' and the Cup's changes, each Match's Score and replay reach the [Listener]; the Matches
+/// lobby's, the Series' and the Cup's changes, what a `run`'s person holds (ADR 0231), each Match's Score and
+/// replay reach the [Listener]; the Matches
 /// themselves are played by a [PlayerOccupant], as on a Match Host in-process ([SeatPlay]). A spectator's
 /// occupant sees the public Views of the Cup's Series it [#watchSeries watches]. Everything arrives on the
 /// connection's reading thread, in the host's order.
@@ -64,6 +71,7 @@ public final class LobbyClient implements AutoCloseable {
     private final Queue<CompletableFuture<List<LineupProblem>>> checks = new ConcurrentLinkedQueue<>();
     private volatile Optional<SeriesView> series = Optional.empty();
     private volatile Optional<CupView> cup = Optional.empty();
+    private volatile Optional<HoldingView> holding = Optional.empty();
 
     private LobbyClient(Joining joining, Optional<Integer> rating, Listener listener, PlayerOccupant player,
                         boolean watch) throws IOException {
@@ -145,6 +153,11 @@ public final class LobbyClient implements AutoCloseable {
         return cup;
     }
 
+    /// What the person holds in a `run`, as last seen.
+    public Optional<HoldingView> holding() {
+        return holding;
+    }
+
     public void ready(boolean ready) {
         connection.send(new Ready(ready));
     }
@@ -156,9 +169,30 @@ public final class LobbyClient implements AutoCloseable {
 
     /// Sends the Lineup; completes with the host's problems with it, none when it is taken.
     public CompletableFuture<List<LineupProblem>> submit(List<DeckChoice> decks) {
+        return submit(decks, Optional.empty());
+    }
+
+    /// Sends the Lineup of a `run` and what the person pays into its Pot, none when they will not; completes with
+    /// the host's problems with them, none when they are taken.
+    public CompletableFuture<List<LineupProblem>> submit(List<DeckChoice> decks, Optional<Stake> pot) {
+        return checked(new SubmitLineup(decks, pot));
+    }
+
+    /// Repairs the deck `deck` of the person's Lineup with `list`, between their Series of a `run`; completes with
+    /// the host's problems with it, none when it is taken.
+    public CompletableFuture<List<LineupProblem>> repair(String deck, DeckList list) {
+        return checked(new RepairDeck(deck, list));
+    }
+
+    /// Stakes `stake` on the Series of a `run`, or declines when empty.
+    public void stake(Optional<Stake> stake) {
+        connection.send(new PutStake(stake));
+    }
+
+    private CompletableFuture<List<LineupProblem>> checked(ClientMessage message) {
         var answer = new CompletableFuture<List<LineupProblem>>();
         checks.add(answer);
-        connection.send(new SubmitLineup(decks));
+        connection.send(message);
         return answer;
     }
 
@@ -227,6 +261,10 @@ public final class LobbyClient implements AutoCloseable {
                 listener.series(view);
             }
             case Scored(var score) -> listener.scored(score);
+            case HoldingState(var view) -> {
+                holding = Optional.of(view);
+                listener.holding(view);
+            }
             case CupState(var view) -> {
                 cup = Optional.of(view);
                 listener.cup(view);
@@ -258,6 +296,10 @@ public final class LobbyClient implements AutoCloseable {
 
         /// The Cup changed.
         default void cup(CupView view) {
+        }
+
+        /// What the person holds in a `run` changed.
+        default void holding(HoldingView view) {
         }
 
         /// What the last Match earned the person.

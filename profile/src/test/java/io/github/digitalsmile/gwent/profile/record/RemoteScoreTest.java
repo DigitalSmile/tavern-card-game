@@ -39,4 +39,11 @@ class RemoteScoreTest {
         assertEquals(100 + Score.MARGIN_CAP, new RemoteScore(1200, 1200, Result.WIN_2_1, 80).points());
         assertThrows(IllegalArgumentException.class, () -> new RemoteScore(1, 1, Result.DRAW, -1));
     }
+
+    @Test
+    void aDeclinedStakeHalvesTheBaseButNotTheMargin() {
+        assertEquals(50 + 30, new RemoteScore(1200, 1200, Result.WIN_2_1, true, 30).points());
+        assertEquals(new RemoteScore(1200, 1200, Result.WIN_2_1, 30),
+                new RemoteScore(1200, 1200, Result.WIN_2_1, false, 30));
+    }
 }

@@ -18,13 +18,14 @@ import java.util.function.Function;
 /// The world a Modern Run holds (game-flow delta 4: "every Character's Collection, deck and Provision allowance
 /// change during play"; ADR 0183): the allowance numbers, what each entrant met so far holds, by its id, and
 /// every card that moved between them (ADR 0185). A Character joins when it first enters a Cup of the Run,
-/// with its Collection and its Tier's allowance.
+/// with its Collection and its Tier's allowance. A single-player Run's Holdings hold the player; a multiplayer
+/// `run`'s hold its people by their places (ADR 0231).
 ///
 /// Each Series won adds to its winner's allowance when it ends ([#afterSeries]), and a Cup won when the Cup is
 /// over ([#afterCup]). Stakes and the Pot move Unbound cards ([#move]).
 ///
 /// @param rules    the allowance numbers
-/// @param entrants what each entrant holds, the player first
+/// @param entrants what each entrant holds, the people first
 /// @param ledger   every card moved, the first first
 public record Holdings(AllowanceRules rules, Map<String, Holding> entrants, List<Transfer> ledger) {
 
@@ -32,9 +33,6 @@ public record Holdings(AllowanceRules rules, Map<String, Holding> entrants, List
         Objects.requireNonNull(rules, "rules");
         entrants = Collections.unmodifiableMap(new LinkedHashMap<>(entrants));
         ledger = List.copyOf(ledger);
-        if (!entrants.containsKey(Entrant.PLAYER.id())) {
-            throw new IllegalArgumentException("the player holds nothing");
-        }
     }
 
     /// Holdings before any card moved.
@@ -47,9 +45,19 @@ public record Holdings(AllowanceRules rules, Map<String, Holding> entrants, List
         return new Holdings(rules, Map.of(Entrant.PLAYER.id(), new Holding(collection, rules.person())));
     }
 
+    /// A multiplayer `run`'s start (ADR 0231): each person with their Collection, by their entrant id, at a
+    /// person's starting allowance.
+    public static Holdings people(AllowanceRules rules, Map<String, CardCollection> collections) {
+        var entrants = new LinkedHashMap<String, Holding>();
+        collections.forEach((id, collection) -> entrants.put(id, new Holding(collection, rules.person())));
+        return new Holdings(rules, entrants);
+    }
+
     /// What the player holds.
+    ///
+    /// @throws IllegalArgumentException in a multiplayer `run`, which has no player
     public Holding player() {
-        return entrants.get(Entrant.PLAYER.id());
+        return of(Entrant.PLAYER);
     }
 
     /// What `entrant` holds.
@@ -71,12 +79,19 @@ public record Holdings(AllowanceRules rules, Map<String, Holding> entrants, List
     }
 
     /// The Holdings with `characters` entering a Cup: each that holds nothing yet joins with the Collection
-    /// `collections` gives it and its Tier's starting allowance.
+    /// `collections` gives it and its Tier's starting allowance, a T5 the player's.
     public Holdings entered(List<CharacterProfile> characters, Function<CharacterProfile, CardCollection> collections) {
+        return entered(characters, collections, player().allowance());
+    }
+
+    /// Like [#entered(List, Function)], a T5 starting at `t5` (ADR 0231: a multiplayer `run` has no player, so
+    /// its T5s start at a person's starting allowance).
+    public Holdings entered(List<CharacterProfile> characters, Function<CharacterProfile, CardCollection> collections,
+                            int t5) {
         var next = new LinkedHashMap<>(entrants);
         for (var character : characters) {
             next.computeIfAbsent(character.id(), _ -> new Holding(collections.apply(character),
-                    rules.start(character.tier(), player().allowance())));
+                    rules.start(character.tier(), t5)));
         }
         return new Holdings(rules, next, ledger);
     }

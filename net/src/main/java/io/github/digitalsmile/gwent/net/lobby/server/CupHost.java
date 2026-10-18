@@ -7,6 +7,8 @@ import io.github.digitalsmile.gwent.net.lobby.cup.CupRow;
 import io.github.digitalsmile.gwent.net.lobby.cup.CupSeries;
 import io.github.digitalsmile.gwent.net.lobby.cup.CupSeriesStatus;
 import io.github.digitalsmile.gwent.net.lobby.cup.CupView;
+import io.github.digitalsmile.gwent.net.lobby.deck.LineupProblem;
+import io.github.digitalsmile.gwent.net.lobby.run.RunSupport;
 import io.github.digitalsmile.gwent.net.lobby.series.SeriesResult;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.CupState;
 import io.github.digitalsmile.gwent.net.server.HostThread;
@@ -17,11 +19,13 @@ import io.github.digitalsmile.gwent.roster.character.Localized;
 import io.github.digitalsmile.gwent.roster.dossier.MatchReader;
 import io.github.digitalsmile.gwent.rules.action.Action;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
+import io.github.digitalsmile.gwent.rules.replay.DeckList;
 import io.github.digitalsmile.gwent.tournament.bracket.Bracket;
 import io.github.digitalsmile.gwent.tournament.bracket.Fixture;
 import io.github.digitalsmile.gwent.tournament.bracket.League;
 import io.github.digitalsmile.gwent.tournament.bracket.Played;
 import io.github.digitalsmile.gwent.tournament.bracket.SeriesOutcome;
+import io.github.digitalsmile.gwent.tournament.collection.Holdings;
 import io.github.digitalsmile.gwent.tournament.control.Cup;
 import io.github.digitalsmile.gwent.tournament.control.TournamentController;
 import io.github.digitalsmile.gwent.tournament.cup.BracketKind;
@@ -31,7 +35,10 @@ import io.github.digitalsmile.gwent.tournament.cup.Field;
 import io.github.digitalsmile.gwent.tournament.cup.FieldRule;
 import io.github.digitalsmile.gwent.tournament.play.SeriesPlayer;
 import io.github.digitalsmile.gwent.tournament.score.SeriesPoints;
+import io.github.digitalsmile.gwent.tournament.series.Pair;
 import io.github.digitalsmile.gwent.tournament.series.Side;
+import io.github.digitalsmile.gwent.tournament.stake.Stake;
+import io.github.digitalsmile.gwent.tournament.stake.Transfer;
 
 import java.time.Duration;
 import java.time.InstantSource;
@@ -58,6 +65,9 @@ import java.util.concurrent.ExecutorService;
 ///   the Score each earned.
 /// - **Spectators** watch a Series a person plays ([#watch]); an eliminated person watches from a spectator's
 ///   connection. The Characters' Series are kept as replays ([CupResult#characters]).
+/// - **A `run`** (ADR 0231) holds everyone's cards on the host ([HostedRun]): the Characters' Lineups are rebuilt
+///   from theirs as each Series begins, a person's Series opens with its Stakes ([SeriesStakes]) once their decks
+///   are playable, its end moves the Stake and grows the winner's allowance, and the Cup's end pays the Pot out.
 ///
 /// Used on the lobby's thread only; the controller tells it from its workers through `thread`.
 final class CupHost implements Game {
@@ -75,16 +85,20 @@ final class CupHost implements Game {
     private final Map<Fixture, SeriesHost> hosted = new LinkedHashMap<>();
     private final Map<Fixture, SeriesResult> ended = new LinkedHashMap<>();
     private final CompletableFuture<CupResult> result = new CompletableFuture<>();
+    private final Optional<HostedRun> run;
+    private List<Transfer> payout = List.of();
     private boolean abandoned;
 
     /// @param people     the lobby's people, by their places
     /// @param characters the Characters the host added
     /// @param seed       the Cup's seed, from which every Series' comes
     /// @param workers    where the Characters' Series are played
+    /// @param support    what a `run` works with; empty under `open`
     /// @param changed    called on every change, so the lobby shows it
     CupHost(Engine engine, GameSetup setup, SeriesHost.Tables tables, HostThread thread, InstantSource time,
             List<Member> people, List<CharacterProfile> characters, Calibration calibration, long seed,
-            CharacterPlay play, ExecutorService workers, Duration choiceTime, Runnable changed) {
+            CharacterPlay play, ExecutorService workers, Duration choiceTime, Optional<RunSupport> support,
+            Runnable changed) {
         this.engine = Objects.requireNonNull(engine, "engine");
         this.setup = Objects.requireNonNull(setup, "setup");
         this.tables = Objects.requireNonNull(tables, "tables");
@@ -98,8 +112,16 @@ final class CupHost implements Game {
                 setup.bracket());
         var rules = new CupRules(seeded.size(), new FieldRule.Gathered(), setup.bracket(), setup.format());
         var player = new SeriesPlayer(engine, play.lineups(), play.choices(), play.agents(engine));
-        controller = new TournamentController(Cup.gathered(rules, seed, seeded), player,
-                new SeriesPoints(new MatchReader(engine, engine.catalog())), workers);
+        var cup = Cup.gathered(rules, seed, seeded);
+        var points = new SeriesPoints(new MatchReader(engine, engine.catalog()));
+        if (setup.holdsCollections()) {
+            var hosted = new HostedRun(setup, support.orElseThrow(), play.lineups(), this.people, characters);
+            run = Optional.of(hosted);
+            controller = new TournamentController(cup, hosted.opening(), hosted.modern(), player, points, workers);
+        } else {
+            run = Optional.empty();
+            controller = new TournamentController(cup, player, points, workers);
+        }
     }
 
     /// The field in seed order, byes last ([Field#gathered]): the people at `ratings`, by their places, and
@@ -123,14 +145,20 @@ final class CupHost implements Game {
         return result;
     }
 
-    /// Starts the first round.
+    /// Starts the first round; in a `run` each person hears what they hold.
     void start() {
         controller.listen(() -> thread.post(this::advance));
         controller.start();
+        run.ifPresent(hosted -> people.forEach(member -> hosted.show(controller, member)));
         advance();
     }
 
     // ---------------------------------------------------------------- the people
+
+    @Override
+    public void stake(Member member, Optional<Stake> stake) {
+        seriesOf(member).ifPresentOrElse(host -> host.stake(member, stake), () -> answer(member));
+    }
 
     @Override
     public void ban(Member member, String deck) {
@@ -149,7 +177,22 @@ final class CupHost implements Game {
 
     @Override
     public void connected(Member member) {
+        run.ifPresent(hosted -> hosted.show(controller, member));
         seriesOf(member).ifPresent(host -> host.connected(member));
+    }
+
+    /// `member` repairs the deck `id` of their Lineup with `list` between their Series of a `run`; the problems
+    /// that keep it out, none when it is theirs now and a Series that waited on it opens.
+    List<LineupProblem> repair(Member member, String id, DeckList list) {
+        if (run.isEmpty() || seriesOf(member).isPresent() || result.isDone()) {
+            return List.of(new LineupProblem.NotNow());
+        }
+        var problems = run.get().repair(controller.holdings().orElseThrow(), member, id, list);
+        if (problems.isEmpty()) {
+            run.get().show(controller, member);
+            advance();
+        }
+        return problems;
     }
 
     @Override
@@ -204,19 +247,30 @@ final class CupHost implements Game {
         }
         var cup = controller.cup();
         for (var fixture : cup.peoplesPending()) {
-            if (!hosted.containsKey(fixture)) {
+            if (!hosted.containsKey(fixture) && ready(fixture)) {
                 open(cup, fixture);
             }
         }
         if (cup.over()) {
-            result.complete(new CupResult(cup, ended, controller.watched(), table(cup), controller.failures()));
+            run.ifPresent(found -> payout = found.finish(controller, cup.bracket()));
+            result.complete(new CupResult(cup, ended, controller.watched(), table(cup), controller.failures(),
+                    controller.holdings(), payout));
         }
         changed.run();
     }
 
+    /// Whether `fixture`'s people may play it now: in a `run`, none of their decks is flagged.
+    private boolean ready(Fixture fixture) {
+        return run.map(found -> found.ready(controller.holdings().orElseThrow(), fixture)).orElse(true);
+    }
+
     private void open(Cup cup, Fixture fixture) {
-        var host = new SeriesHost(engine, setup, tables, thread, time, List.of(contender(fixture.a()),
-                contender(fixture.b())), play, cup.seriesSeed(fixture), choiceTime, changed);
+        var holdings = controller.holdings();
+        var contenders = List.of(contender(fixture.a(), holdings), contender(fixture.b(), holdings));
+        var stakes = run.filter(_ -> setup.terms().stakes().on()).map(found -> SeriesStakes.open(found.modern(),
+                holdings.orElseThrow(), fixture, Pair.of(side -> contenders.get(side.ordinal()).lineup())));
+        var host = new SeriesHost(engine, setup, tables, thread, time, contenders, play, stakes,
+                cup.seriesSeed(fixture), choiceTime, changed);
         hosted.put(fixture, host);
         host.result().whenComplete((done, error) -> thread.post(() -> seriesEnded(fixture, done, error)));
         host.start();
@@ -231,7 +285,8 @@ final class CupHost implements Game {
             return;
         }
         ended.put(fixture, done);
-        controller.record(fixture, outcome(done));
+        controller.record(fixture, outcome(done), done.escrow());
+        run.ifPresent(found -> found.afterSeries(controller, fixture));
         hosted.remove(fixture);
     }
 
@@ -241,11 +296,14 @@ final class CupHost implements Game {
                 done.points().a(), done.points().b());
     }
 
-    private Contender contender(Entrant entrant) {
+    /// `entrant` as a side of a Series beginning while everyone holds `holdings`: in a `run` a Character's Lineup
+    /// is rebuilt from its cards.
+    private Contender contender(Entrant entrant, Optional<Holdings> holdings) {
+        int size = setup.format().lineup();
         return switch (entrant) {
             case Entrant.Person(var place) -> new Contender.Person(people.get(place));
-            case Entrant.Seated(var character) -> new Contender.Character(character,
-                    play.lineups().of(character, setup.format().lineup()));
+            case Entrant.Seated(var character) -> new Contender.Character(character, run.isPresent()
+                    ? run.get().lineup(holdings.orElseThrow(), character, size) : play.lineups().of(character, size));
             case Entrant.Player(), Entrant.Bye() -> throw new IllegalArgumentException("not a contender: " + entrant);
         };
     }
@@ -263,7 +321,8 @@ final class CupHost implements Game {
         }, out(bracket, entrant))).toList();
         var series = bracket.fixtures().stream().map(fixture -> series(bracket, field, fixture)).toList();
         int index = you.map(member -> field.indexOf(new Entrant.Person(people.indexOf(member)))).orElse(-1);
-        return new CupView(setup.bracket(), setup.format(), entrants, series, table(cup), index, cup.over());
+        var pot = run.filter(_ -> setup.terms().stakes().on()).map(found -> found.pot(field::indexOf));
+        return new CupView(setup.bracket(), setup.format(), entrants, series, table(cup), index, cup.over(), pot);
     }
 
     private static List<Entrant> field(Bracket bracket) {
@@ -296,7 +355,8 @@ final class CupHost implements Game {
         if (played.isPresent()) {
             return new CupSeries(fixture.round(), fixture.slot(), a, b, CupSeriesStatus.PLAYED, played);
         }
-        var status = fixture.betweenCharacters() ? CupSeriesStatus.HEADLESS : CupSeriesStatus.PLAYING;
+        var status = fixture.betweenCharacters() ? CupSeriesStatus.HEADLESS
+                : hosted.containsKey(fixture) || ready(fixture) ? CupSeriesStatus.PLAYING : CupSeriesStatus.REPAIRING;
         return new CupSeries(fixture.round(), fixture.slot(), a, b, status, Optional.empty());
     }
 

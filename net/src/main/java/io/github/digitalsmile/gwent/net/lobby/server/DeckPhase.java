@@ -9,6 +9,7 @@ import io.github.digitalsmile.gwent.net.lobby.deck.LineupCheck;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.LineupChecked;
 import io.github.digitalsmile.gwent.net.server.HostThread;
 import io.github.digitalsmile.gwent.net.server.clock.Delay;
+import io.github.digitalsmile.gwent.tournament.stake.Stake;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -19,7 +20,8 @@ import java.util.Optional;
 
 /// A lobby's Deck phase (game-flow 7.5, ADR 0199): everyone builds their Lineup at the same time, hidden from
 /// the others, and the host's Deck validator checks each one ([LineupCheck]); each person hears their Lineup's
-/// problems, or none. When the deck timer runs out, a person without a Lineup gets the starter decks. When every
+/// problems, or none. When the deck timer runs out, a person without a Lineup gets the starter decks (in a `run`
+/// those the Deck builder suggests from the Starter pool, with nothing paid into the Pot). When every
 /// Lineup is in, the lobby plays. Used on the lobby's thread only.
 final class DeckPhase {
 
@@ -59,11 +61,12 @@ final class DeckPhase {
         changed.run();
     }
 
-    /// `entrant` submits `decks`: a legal Lineup is theirs, and the last one in ends the phase.
-    void submit(Member entrant, List<DeckChoice> decks) {
-        switch (check.check(setup, decks)) {
-            case Legal(var lineup) -> {
-                entrant.lineup(lineup);
+    /// `entrant` submits `decks` and, in a `run`, their Pot payment `pot`: a legal Lineup is theirs, and the last
+    /// one in ends the phase.
+    void submit(Member entrant, List<DeckChoice> decks, Optional<Stake> pot) {
+        switch (check.check(setup, decks, pot)) {
+            case Legal(var lineup, var payment) -> {
+                entrant.lineup(lineup, payment);
                 entrant.send(new LineupChecked(List.of()));
                 if (gathering.entrants().stream().allMatch(Member::hasLineup)) {
                     close();
@@ -91,7 +94,7 @@ final class DeckPhase {
         for (var entrant : gathering.entrants()) {
             if (!entrant.hasLineup()) {
                 switch (check.check(setup, check.fallback(setup))) {
-                    case Legal(var lineup) -> entrant.lineup(lineup);
+                    case Legal(var lineup, var payment) -> entrant.lineup(lineup, payment);
                     case Illegal(var problems) ->
                             throw new IllegalStateException("the starter decks are refused: " + problems);
                 }

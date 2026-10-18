@@ -28,6 +28,7 @@ import io.github.digitalsmile.gwent.tournament.cup.Entrant;
 import io.github.digitalsmile.gwent.tournament.series.Pair;
 import io.github.digitalsmile.gwent.tournament.series.SeriesFormat;
 import io.github.digitalsmile.gwent.tournament.series.Side;
+import io.github.digitalsmile.gwent.tournament.stake.Escrow;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -270,7 +271,8 @@ class CupHostTest {
 
     @Test
     void anAbandonedSeriesGoesToTheHigherSeed() {
-        var abandoned = new SeriesResult(Optional.empty(), List.of(), List.of(), new Pair<>(2, 2), new Pair<>(0, 40));
+        var abandoned = new SeriesResult(Optional.empty(), List.of(), List.of(), new Pair<>(2, 2), new Pair<>(0, 40),
+                new Escrow.Unstaked(Escrow.Why.STAKES_OFF));
         var outcome = CupHost.outcome(abandoned);
         assertEquals(Side.A, outcome.winner());
         assertEquals(40, outcome.pointsB());

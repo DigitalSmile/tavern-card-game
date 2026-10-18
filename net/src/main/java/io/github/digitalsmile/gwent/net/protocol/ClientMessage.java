@@ -3,9 +3,12 @@ package io.github.digitalsmile.gwent.net.protocol;
 import io.github.digitalsmile.gwent.net.lobby.GameSetup;
 import io.github.digitalsmile.gwent.net.lobby.deck.DeckChoice;
 import io.github.digitalsmile.gwent.rules.action.Action;
+import io.github.digitalsmile.gwent.rules.replay.DeckList;
+import io.github.digitalsmile.gwent.tournament.stake.Stake;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 /// What a client sends a host (game-flow 7.5, ADR 0197).
 public sealed interface ClientMessage {
@@ -46,12 +49,36 @@ public sealed interface ClientMessage {
     record Start() implements ClientMessage {
     }
 
-    /// In the Deck phase: the entrant's Lineup, which replaces one sent before. The host answers
-    /// [ServerMessage.LineupChecked].
-    record SubmitLineup(List<DeckChoice> decks) implements ClientMessage {
+    /// In the Deck phase: the entrant's Lineup, which replaces one sent before, and in a `run` what they pay into
+    /// the Pot with it, none when they will not (ADR 0231). The host answers [ServerMessage.LineupChecked].
+    record SubmitLineup(List<DeckChoice> decks, Optional<Stake> pot) implements ClientMessage {
 
         public SubmitLineup {
             decks = List.copyOf(decks);
+            Objects.requireNonNull(pot, "pot");
+        }
+
+        /// A Lineup without a Pot payment.
+        public SubmitLineup(List<DeckChoice> decks) {
+            this(decks, Optional.empty());
+        }
+    }
+
+    /// In a Series of a `run`: the entrant stakes `stake`, or declines when empty (ADR 0231).
+    record PutStake(Optional<Stake> stake) implements ClientMessage {
+
+        public PutStake {
+            Objects.requireNonNull(stake, "stake");
+        }
+    }
+
+    /// Between the Series of a `run`: the entrant repairs the deck `deck` of their Lineup with `list` (ADR 0231).
+    /// The host answers [ServerMessage.LineupChecked].
+    record RepairDeck(String deck, DeckList list) implements ClientMessage {
+
+        public RepairDeck {
+            Objects.requireNonNull(deck, "deck");
+            Objects.requireNonNull(list, "list");
         }
     }
 

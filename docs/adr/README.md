@@ -187,7 +187,7 @@ of date. "Changed by" lists the later ADRs that amend, supersede, replace or re-
 | [0180](0180-m12-plan-and-slice-1-the-modern-deck-rules.md) | M12 planned, and slice 1: the Modern deck rules | Accepted (2026-10-10) |
 | [0181](0181-m12-slice-2a-the-greedy-deck-builder.md) | M12 slice 2a: the Deck builder's greedy pass, the Characters' pools | Accepted (2026-10-10) |
 | [0182](0182-m12-slice-2b-the-modern-random-game.md) | M12 slice 2b: the Modern Random game | Accepted (2026-10-11) |
-| [0183](0183-m12-slice-3a-collections-in-a-modern-run.md) | M12 slice 3a: Collections in a Modern Run, headless | Accepted (2026-10-11) |
+| [0183](0183-m12-slice-3a-collections-in-a-modern-run.md) | M12 slice 3a: Collections in a Modern Run, headless | Accepted (2026-10-11); changed by [0231](0231-m13-slice-4b-the-run-rule-set.md) |
 | [0184](0184-m12-slice-3b-the-modern-runs-pages.md) | M12 slice 3b: the Modern Run's pages | Accepted (2026-10-11) |
 | [0185](0185-m12-slice-4a-stakes-and-the-pot.md) | M12 slice 4a: Stakes and the Pot, headless | Accepted (2026-10-11) |
 | [0186](0186-m12-slice-4b-the-stakes-pages.md) | M12 slice 4b: the pages of Stakes and the Pot | Accepted (2026-10-11) |
@@ -204,9 +204,9 @@ of date. "Changed by" lists the later ADRs that amend, supersede, replace or re-
 | [0197](0197-m13-plan-and-slice-1-the-wire.md) | M13 planned, and slice 1: the wire, the Remote Seat and the match client | Accepted (2026-10-11) |
 | [0198](0198-m13-slice-2-reconnects-timers-and-no-shows.md) | M13 slice 2: reconnects, the timers and no-shows | Accepted (2026-10-11) |
 | [0199](0199-m13-slice-3a-the-lobby-and-the-deck-phase.md) | M13 slice 3a: the lobby and the Deck phase | Accepted (2026-10-11) |
-| [0200](0200-m13-slice-3b-the-series-over-the-network.md) | M13 slice 3b: the Series over the network, Score with `E`, scenario 4 headless | Accepted (2026-10-11) |
+| [0200](0200-m13-slice-3b-the-series-over-the-network.md) | M13 slice 3b: the Series over the network, Score with `E`, scenario 4 headless | Accepted (2026-10-11); changed by [0231](0231-m13-slice-4b-the-run-rule-set.md) |
 | [0201](0201-m13-slice-3c-gwent-host.md) | M13 slice 3c: `gwent-host`, the dedicated host | Accepted (2026-10-11) |
-| [0202](0202-m13-slice-4a-multiplayer-cups.md) | M13 slice 4a: multiplayer Cups under `open` | Accepted (2026-10-11); changed by [0229](0229-refactoring-phase-7-the-record-codec-protocol-7-and-the-run-file.md) |
+| [0202](0202-m13-slice-4a-multiplayer-cups.md) | M13 slice 4a: multiplayer Cups under `open` | Accepted (2026-10-11); changed by [0229](0229-refactoring-phase-7-the-record-codec-protocol-7-and-the-run-file.md), [0231](0231-m13-slice-4b-the-run-rule-set.md) |
 | [0203](0203-the-third-calibrations-outsiders.md) | The third calibration's outsiders: six Characters on other decks, two rungs above the top | Accepted (2026-10-11) |
 | [0204](0204-global-refactoring-plan.md) | The global refactoring plan: tests, docs, dead code, build, shared code, god classes | Accepted (2026-10-18); changed by [0213](0213-refactoring-phase-3-dead-and-test-only-code.md) |
 | [0205](0205-goldberry-build-14.md) | Goldberry build 14: `text-align` reads left and right, the art panels show their frames | Accepted (2026-10-12) |
@@ -235,3 +235,4 @@ of date. "Changed by" lists the later ADRs that amend, supersede, replace or re-
 | [0228](0228-refactoring-phase-6-3-card-scripts-abilities-rule-set-withers.md) | Refactoring phase 6.3: a card script's abilities by trigger, RuleSet's withers, one effect type, a typed memo | Accepted (2026-10-18) |
 | [0229](0229-refactoring-phase-7-the-record-codec-protocol-7-and-the-run-file.md) | Refactoring phase 7: one record codec in :json, protocol 7, and the Run file on adapters | Accepted (2026-10-18) |
 | [0230](0230-refactoring-phase-8-the-card-files-by-set.md) | Refactoring phase 8: the card files by set, and the target builders | Accepted (2026-10-18) |
+| [0231](0231-m13-slice-4b-the-run-rule-set.md) | M13 slice 4b: the `run` rule set | Accepted (2026-10-19) |

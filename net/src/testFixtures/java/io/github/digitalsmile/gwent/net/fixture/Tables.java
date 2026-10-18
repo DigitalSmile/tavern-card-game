@@ -22,6 +22,8 @@ public final class Tables {
 
     public static final CardData DATA = CardData.standard();
     public static final List<CardDef> CARDS = DATA.pool().entries().map(PoolEntry::def).toList();
+    /// The cards that may be in a deck: a `run`'s Characters' pools come from them (ADR 0231).
+    public static final List<CardDef> COLLECTIBLE = DATA.pool().collectible().map(PoolEntry::def).toList();
     public static final String FINGERPRINT = CardFingerprint.of(CARDS);
     public static final Deck NORTHERN = StarterDecks.NORTHERN_REALMS.deck(DATA.pool());
     public static final Deck NILFGAARD = StarterDecks.NILFGAARD.deck(DATA.pool());

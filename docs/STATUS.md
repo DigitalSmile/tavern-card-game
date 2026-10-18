@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-10-18: the refactoring's phase 5 finished the global refactoring with the card files by set (ADR 0230); what was done is in the ADRs ([index](adr/README.md)) and in git.
+Last updated: 2026-10-19: M13 slice 4b, the `run` rule set with Collections, Stakes and the Pot on the host (ADR 0231); what was done is in the ADRs ([index](adr/README.md)) and in git.
 
 | Milestone | State |
 |---|---|
@@ -17,14 +17,14 @@ Last updated: 2026-10-18: the refactoring's phase 5 finished the global refactor
 | M10 — The search | **Done** (ADR 0103–0107, ADR 0165). The calibration's fifth run is due (Next). |
 | M11 — Classic Tournament | **Done** (ADR 0166–0170, ADR 0173, ADR 0177–0179). |
 | M12 — Modern | **Done** (ADR 0180–0188). |
-| M13 — Multiplayer | **In progress** (ADR 0197–0202): the wire, reconnects and timers, the lobby, Series over the network, `gwent-host` and multiplayer Cups are done. Left: 4b the `run` rule set, 4c pause, save and Load with scenario 5, slice 5 the Multiplayer pages and M13's exit. |
+| M13 — Multiplayer | **In progress** (ADR 0197–0202, ADR 0231): the wire, reconnects and timers, the lobby, Series over the network, `gwent-host`, multiplayer Cups and the `run` rule set are done. Left: 4c pause, save and Load with scenario 5, slice 5 the Multiplayer pages and M13's exit. |
 | M14 — Records, replays and expansion | **Started**: the expansion is done but slice 4b, the Masters and the grand master (ADR 0109–0146). Left: 4b, the replay store and viewer on the Records tab. |
 
 ## Next
 
 0. **The global refactoring is done** ([ADR 0204](adr/0204-global-refactoring-plan.md), phases in ADRs 0207–0230). Left from it, for a later change that spans ai, host, app and net: `Action.Choose` with one index ([ADR 0230](adr/0230-refactoring-phase-8-the-card-files-by-set.md)), and the three texts no code shows (`STAKES_OFF`, `FREE_DECKS`, `FREE_NEW_DECK`, [ADR 0218](adr/0218-refactoring-phase-5f-the-apps-ui-pieces-and-the-msg-split.md)).
 1. **The fifth calibration run** (owner, [ADR 0206](adr/0206-the-fourth-calibrations-outsiders.md)): the tuning aims 40 points inside each band, two new rungs between the plain search and two turns ahead, and four T4s on stronger decks (count-tybalt `ng-knights`, patricia-vegelbud `ng-control`, longlocks `mo-vampires`, josta `sk-selfwound`). A fresh bundle of this commit, a new unzip, `calibrate.cmd` with no options, the 2026-10-12 `run` folder not put back (its `decks.json` would be replayed anyway: the code changed); about 16–18 hours. Then install, run `./gradlew -q :sim:calibrate --args=check` (ADR 0208).
-2. **Multiplayer** ([ADR 0197](adr/0197-m13-plan-and-slice-1-the-wire.md)): slice 4b, the `run` rule set; 4c, pause and save on the host, Load reopening the lobby, game-flow scenario 5 headless; slice 5, the Multiplayer pages and M13's exit.
+2. **Multiplayer** ([ADR 0197](adr/0197-m13-plan-and-slice-1-the-wire.md)): 4c, pause and save on the host with a `run`'s Holdings carried into its next Cup ([ADR 0231](adr/0231-m13-slice-4b-the-run-rule-set.md)), Load reopening the lobby, game-flow scenario 5 headless; slice 5, the Multiplayer pages and M13's exit.
 3. **The expansion's slice 4b** ([ADR 0109](adr/0109-expansion-plan-and-slice-1-three-starter-decks.md)): the Masters and the grand master, Count Monnier's avatar with them. Its check: every scripted ownable card in the Starter pool or some Character's pool (`CoverageTest`'s uncovered cards none).
 4. Premium intro and loop ([ADR 0138](adr/0138-premium-intro-and-loop.md), proposed): the recordings are an intro (art → scene, 0.3–1.5 s) and then about 20 s of a looping scene with random particles; looping the whole file jumps by a median of 15 frames of motion every ~20 s and replays the intro. The owner deferred the choice of playback model on 2026-10-09 (A: intro once then loop, needs a loop range from Goldberry, not filed until A is chosen; B: loop only, buildable now). Then: the baker's `tools.premium.loop` (seam search, 0.5 s cross-fade, manifest schema 3) and a rebake.
 5. Rules: resolve the 577 "to verify against the client" items in [rules.md](rules.md). The client research of 2026-10-05 ([rules.md](rules.md#client-research-sweep-of-2026-10-05)) settled about 25 of them and found 18 differences; D1–D9 (official evidence) are done (ADR 0035); D10–D18 are rule variants (ADR 0036). Next: check the variants and the "not found" items in the client, then make the confirmed variants the rule.
@@ -47,6 +47,7 @@ Smaller things left open by earlier slices, each with the ADR it came from.
 - The per-card infusion mask is full: the next infusion widens it to `long`, with a new golden hash ([ADR 0115](adr/0115-expansion-slice-3e-uroboros-cursed-toad-every-card.md)).
 - Two forms of "Choose one" (Red Riders plays a token special, Shaping Nature runs inline); Eredin's bonus unknown to the AI's row-effect estimate; Cataclysm's hits unreported ([ADR 0114](adr/0114-expansion-slice-3d-master-mirror-and-price-of-power.md)).
 - Hybrid's "a unit was destroyed this turn" is kept by the scripts; the engine keeps no record per turn ([ADR 0113](adr/0113-expansion-slice-3c-witchers-iron-judgment-ofir.md)).
+- A multiplayer `run`'s Characters build by the greedy pass alone, not the Deck builder's search pass, and a flagged deck's repair has no time limit ([ADR 0231](adr/0231-m13-slice-4b-the-run-rule-set.md)).
 - The calibration counts neither the tree's recall nor pondering ([ADR 0106](adr/0106-m10-slice-3-pondering-and-difficulty.md)).
 - Dossier keys the search does not read (`pass-point`, `bleed-rate`, `mulligan-pattern`) or that are not recorded (`row-preference`, ADR 0213), and Barnabas's Modern Flaw ([ADR 0105](adr/0105-m10-slice-2b-card-classes-rules-and-plans.md)); known-but-hidden cards in the beliefs ([ADR 0104](adr/0104-m10-slice-2a-beliefs.md)).
 - Gameplay settings not built yet: the think-time cap and the Dossier reset ([ADR 0097](adr/0097-m8-slice-5-settings-and-m8-done.md)).
@@ -56,7 +57,7 @@ Smaller things left open by earlier slices, each with the ADR it came from.
 
 ## Tests
 
-4,115 tests, all green (`./gradlew build`, `test` and `slowTest`; the parameterized batch test counts each deck set): json 47 · rules 448 · cards 1,337 · profile 114 · roster 230 · ai 227 · host 66 · sim 146 · tools 243 · faces 12 · render 470 · tournament 127 · app 536 · audio 9 · net 99 · dedicated 4
+4,135 tests, all green (`./gradlew build`, `test` and `slowTest`; the parameterized batch test counts each deck set): json 47 · rules 448 · cards 1,337 · profile 115 · roster 230 · ai 227 · host 66 · sim 146 · tools 243 · faces 12 · render 470 · tournament 131 · app 536 · audio 9 · net 114 · dedicated 4
 
 ## Documents
 

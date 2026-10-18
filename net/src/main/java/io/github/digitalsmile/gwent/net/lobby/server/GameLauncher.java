@@ -3,6 +3,7 @@ package io.github.digitalsmile.gwent.net.lobby.server;
 import io.github.digitalsmile.gwent.net.lobby.GameSetup;
 import io.github.digitalsmile.gwent.net.lobby.LobbyPhase;
 import io.github.digitalsmile.gwent.net.lobby.cup.CupResult;
+import io.github.digitalsmile.gwent.net.lobby.run.RunSupport;
 import io.github.digitalsmile.gwent.net.lobby.series.SeriesResult;
 import io.github.digitalsmile.gwent.net.server.HostThread;
 import io.github.digitalsmile.gwent.roster.calibration.Calibration;
@@ -38,6 +39,7 @@ final class GameLauncher {
     private final CharacterPlay play;
     private final ExecutorService workers;
     private final Duration choiceTime;
+    private final Optional<RunSupport> support;
     private final Runnable changed;
     private final CompletableFuture<List<Lineup>> lineups = new CompletableFuture<>();
     private final Map<Integer, CompletableFuture<SeriesResult>> results = new ConcurrentHashMap<>();
@@ -51,10 +53,11 @@ final class GameLauncher {
     /// @param play       how the Characters play
     /// @param workers    where a Cup's Characters' Series are played
     /// @param choiceTime the time to ban or pick, when the game has a turn timer
+    /// @param support    what a `run` works with; empty when the host plays none
     /// @param changed    called when the lobby's view changed, so everyone sees it
     GameLauncher(Engine engine, GameSetup setup, SeriesHost.Tables tables, HostThread thread, InstantSource time,
                  LobbyGathering gathering, Calibration calibration, SplittableRandom seeds, CharacterPlay play,
-                 ExecutorService workers, Duration choiceTime, Runnable changed) {
+                 ExecutorService workers, Duration choiceTime, Optional<RunSupport> support, Runnable changed) {
         this.engine = Objects.requireNonNull(engine, "engine");
         this.setup = Objects.requireNonNull(setup, "setup");
         this.tables = Objects.requireNonNull(tables, "tables");
@@ -66,6 +69,7 @@ final class GameLauncher {
         this.play = Objects.requireNonNull(play, "play");
         this.workers = Objects.requireNonNull(workers, "workers");
         this.choiceTime = Objects.requireNonNull(choiceTime, "choiceTime");
+        this.support = Objects.requireNonNull(support, "support");
         this.changed = Objects.requireNonNull(changed, "changed");
     }
 
@@ -102,7 +106,7 @@ final class GameLauncher {
         lineups.complete(entrants.stream().map(entrant -> entrant.lineup().orElseThrow()).toList());
         if (!setup.oneSeries()) {
             var host = new CupHost(engine, setup, tables, thread, time, entrants, gathering.characters(), calibration,
-                    seeds.nextLong(), play, workers, choiceTime, changed);
+                    seeds.nextLong(), play, workers, choiceTime, support, changed);
             game = Optional.of(host);
             cup = Optional.of(host);
             host.result().whenComplete((result, error) -> thread.post(() -> {

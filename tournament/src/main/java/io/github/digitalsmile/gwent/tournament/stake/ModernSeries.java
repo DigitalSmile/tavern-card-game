@@ -108,7 +108,7 @@ public record ModernSeries(CharacterLineups classic, CharacterDecks decks, OffFa
             return Optional.empty();
         }
         var choices = choices();
-        var mine = choices.offered(holdings.player().collection(), lineup);
+        var mine = offered(holdings, Entrant.PLAYER, lineup);
         var bands = choices.bands(mine, offered(holdings, opponent, theirs));
         return bands.isEmpty() ? Optional.empty() : Optional.of(new Offer(bands, mine));
     }
@@ -117,10 +117,30 @@ public record ModernSeries(CharacterLineups classic, CharacterDecks decks, OffFa
     ///
     /// @throws IllegalStateException when it covers no Stake of the band
     public Stake opponentStake(Holdings holdings, CharacterProfile opponent, Lineup theirs, Band band) {
-        var choices = choices();
-        var offered = offered(holdings, opponent, theirs);
-        return choices.character(opponent, band, offered, holdings.wonFrom(opponent.id(), Entrant.PLAYER.id()))
-                .orElseThrow(() -> new IllegalStateException(opponent.id() + " covers no Stake of band " + band));
+        return stake(holdings, opponent, theirs, Entrant.PLAYER, band);
+    }
+
+    /// The Stake `character` with `lineup` puts against `opponent` on a Series of `band` (ADR 0231: against any
+    /// entrant), a card it won from that opponent first.
+    ///
+    /// @throws IllegalStateException when it covers no Stake of the band
+    public Stake stake(Holdings holdings, CharacterProfile character, Lineup lineup, Entrant opponent, Band band) {
+        return choices().character(character, band, offered(holdings, character, lineup),
+                        holdings.wonFrom(character.id(), opponent.id()))
+                .orElseThrow(() -> new IllegalStateException(character.id() + " covers no Stake of band " + band));
+    }
+
+    /// What `entrant` may stake with `lineup`, as `holdings` stand (ADR 0231): a person's Unbound cards the Lineup
+    /// holds, the player's or those of a person of a multiplayer `run`; a Character's as
+    /// [#offered(Holdings, CharacterProfile, Lineup)].
+    ///
+    /// @throws IllegalArgumentException for the bye
+    public CardStock offered(Holdings holdings, Entrant entrant, Lineup lineup) {
+        return switch (entrant) {
+            case Entrant.Seated(var character) -> offered(holdings, character, lineup);
+            case Entrant.Player(), Entrant.Person _ -> choices().offered(holdings.of(entrant).collection(), lineup);
+            case Entrant.Bye() -> throw new IllegalArgumentException("the bye stakes nothing");
+        };
     }
 
     /// What `character` may stake with `lineup`: its Unbound cards the Lineup holds, or all of them when its Tier

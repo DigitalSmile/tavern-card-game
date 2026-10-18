@@ -7,6 +7,7 @@ import io.github.digitalsmile.gwent.host.view.Viewer;
 import io.github.digitalsmile.gwent.net.lobby.LobbyView;
 import io.github.digitalsmile.gwent.net.lobby.cup.CupView;
 import io.github.digitalsmile.gwent.net.lobby.deck.LineupProblem;
+import io.github.digitalsmile.gwent.net.lobby.run.HoldingView;
 import io.github.digitalsmile.gwent.net.lobby.series.MatchScore;
 import io.github.digitalsmile.gwent.net.lobby.series.SeriesView;
 
@@ -82,7 +83,7 @@ public sealed interface ServerMessage {
         }
     }
 
-    /// The host's Deck validator's answer to the client's Lineup: no problem, or why it is refused.
+    /// The host's Deck validator's answer to the client's Lineup or repair: no problem, or why it is refused.
     record LineupChecked(List<LineupProblem> problems) implements ServerMessage {
 
         public LineupChecked {
@@ -102,6 +103,14 @@ public sealed interface ServerMessage {
     record CupState(CupView view) implements ServerMessage {
 
         public CupState {
+            Objects.requireNonNull(view, "view");
+        }
+    }
+
+    /// What the client holds in a `run` now (ADR 0231): sent to them alone when the Cup starts and on every change.
+    record HoldingState(HoldingView view) implements ServerMessage {
+
+        public HoldingState {
             Objects.requireNonNull(view, "view");
         }
     }

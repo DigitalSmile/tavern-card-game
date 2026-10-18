@@ -1,5 +1,7 @@
 package io.github.digitalsmile.gwent.tournament.stake;
 
+import io.github.digitalsmile.gwent.roster.build.CharacterDecks;
+import io.github.digitalsmile.gwent.roster.character.CharacterProfile;
 import io.github.digitalsmile.gwent.tournament.bracket.Bracket;
 import io.github.digitalsmile.gwent.tournament.bracket.Knockout;
 import io.github.digitalsmile.gwent.tournament.bracket.Placing;
@@ -11,6 +13,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Function;
 
 /// A Pot paid out at the end of its Cup (game-flow 4.3, Pot per Cup; ADR 0185).
@@ -78,6 +81,23 @@ public final class PotPayout {
     static int cupScore(Bracket bracket, Entrant entrant) {
         return bracket.played().stream().filter(done -> done.fixture().has(entrant))
                 .mapToInt(done -> done.outcome().points(done.fixture().a().equals(entrant) ? Side.A : Side.B)).sum();
+    }
+
+    /// How each entrant ranks a Pot's cards (ADR 0185, ADR 0231): a Character by how it values them, the most
+    /// first; a person, the player or a person of a multiplayer `run`, by their provisions, the dearest first.
+    /// Ties go to the lower card id.
+    ///
+    /// @param decks      how Characters value cards
+    /// @param characters the Character an entrant id names; empty for a person
+    public static Function<String, Comparator<Integer>> preferences(CharacterDecks decks,
+                                                                    Function<String, Optional<CharacterProfile>> characters) {
+        var catalog = decks.catalog();
+        return entrant -> characters.apply(entrant).map(character -> {
+            var value = decks.value(character);
+            return Comparator.comparingDouble((Integer card) -> -value.applyAsDouble(catalog.require(card)))
+                    .thenComparingInt(card -> card);
+        }).orElseGet(() -> Comparator.comparingInt((Integer card) -> -catalog.require(card).provision())
+                .thenComparingInt(card -> card));
     }
 
     /// What each entrant took of `transfers`, by its id.

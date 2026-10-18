@@ -14,8 +14,9 @@ public final class Protocol {
     /// The protocol's version; a host refuses a client of another. 2: the timers (ADR 0198); 3: the lobby
     /// (ADR 0199); 4: the Series (ADR 0200); 5: a dedicated host's control channel (ADR 0201); 6: multiplayer
     /// Cups (ADR 0202); 7: a Series' entrants as their `Side` and its pairs as a `Pair`, a Cup's Series with its
-    /// `SeriesOutcome` (ADR 0229).
-    public static final int VERSION = 7;
+    /// `SeriesOutcome` (ADR 0229); 8: the `run` rule set, its Stakes, Pot, repairs and what each person holds
+    /// (ADR 0231).
+    public static final int VERSION = 8;
     /// The longest frame a host reads: a client sends only small messages.
     public static final int CLIENT_FRAME_LIMIT = 64 * 1024;
     /// The longest frame a client reads: a View with the whole table.

@@ -6,6 +6,7 @@ import io.github.digitalsmile.gwent.net.server.Peer;
 import io.github.digitalsmile.gwent.net.transport.Connection;
 import io.github.digitalsmile.gwent.profile.record.Rating;
 import io.github.digitalsmile.gwent.tournament.series.Lineup;
+import io.github.digitalsmile.gwent.tournament.stake.Stake;
 
 import java.util.Objects;
 import java.util.Optional;
@@ -13,7 +14,8 @@ import java.util.UUID;
 
 /// A person in a lobby (ADR 0199; an entrant, named Member since a Cup's entrants are its own, ADR 0202): who
 /// they are, their connection while they are here and the peer a match table writes to over it, whether they
-/// are ready, their multiplayer rating and their Lineup once checked. Used on the lobby's thread only.
+/// are ready, their multiplayer rating and their Lineup once checked, in a `run` with what they pay into the Pot
+/// (ADR 0231). Used on the lobby's thread only.
 final class Member {
 
     private final UUID id;
@@ -23,6 +25,7 @@ final class Member {
     private boolean ready;
     private int rating = Rating.START.elo();
     private Optional<Lineup> lineup = Optional.empty();
+    private Optional<Stake> pot = Optional.empty();
     private Optional<Boolean> again = Optional.empty();
 
     Member(UUID id, String name, Connection<ClientMessage, ServerMessage> connection) {
@@ -100,12 +103,25 @@ final class Member {
         return lineup.isPresent();
     }
 
+    /// Their Lineup as it stands: a `run` repairs it after a Series that took a card of it.
     void lineup(Lineup value) {
         lineup = Optional.of(value);
     }
 
+    /// Their Lineup checked, and what they pay into a `run`'s Pot with it.
+    void lineup(Lineup value, Optional<Stake> payment) {
+        lineup(value);
+        pot = Objects.requireNonNull(payment, "payment");
+    }
+
+    /// What they pay into a `run`'s Pot; none when they cannot win it.
+    Optional<Stake> pot() {
+        return pot;
+    }
+
     void clearLineup() {
         lineup = Optional.empty();
+        pot = Optional.empty();
     }
 
     /// Whether they asked for another Series, and with the same Lineups.

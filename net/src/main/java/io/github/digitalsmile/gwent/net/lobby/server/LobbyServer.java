@@ -4,9 +4,10 @@ import io.github.digitalsmile.gwent.net.lobby.CharacterPick;
 import io.github.digitalsmile.gwent.net.lobby.GameSetup;
 import io.github.digitalsmile.gwent.net.lobby.LobbyCode;
 import io.github.digitalsmile.gwent.net.lobby.LobbyPhase;
-import io.github.digitalsmile.gwent.net.lobby.MultiplayerRules;
 import io.github.digitalsmile.gwent.net.lobby.cup.CupResult;
 import io.github.digitalsmile.gwent.net.lobby.deck.LineupCheck;
+import io.github.digitalsmile.gwent.net.lobby.deck.LineupProblem.NotNow;
+import io.github.digitalsmile.gwent.net.lobby.run.RunSupport;
 import io.github.digitalsmile.gwent.net.lobby.series.SeriesResult;
 import io.github.digitalsmile.gwent.net.protocol.CardFingerprint;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage.Act;
@@ -15,13 +16,16 @@ import io.github.digitalsmile.gwent.net.protocol.ClientMessage.Ban;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage.Concede;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage.Hello;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage.Pick;
+import io.github.digitalsmile.gwent.net.protocol.ClientMessage.PutStake;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage.Rating;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage.Ready;
+import io.github.digitalsmile.gwent.net.protocol.ClientMessage.RepairDeck;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage.Start;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage.SubmitLineup;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage.Watch;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.CupState;
+import io.github.digitalsmile.gwent.net.protocol.ServerMessage.LineupChecked;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.Refused;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage;
 import io.github.digitalsmile.gwent.net.server.Acceptor;
@@ -37,6 +41,7 @@ import io.github.digitalsmile.gwent.roster.character.CharacterProfile;
 import io.github.digitalsmile.gwent.roster.character.Roster;
 import io.github.digitalsmile.gwent.roster.character.StrengthTier;
 import io.github.digitalsmile.gwent.roster.deck.DeckPool;
+import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
 import io.github.digitalsmile.gwent.tournament.cup.Field;
@@ -67,7 +72,8 @@ import java.util.function.LongSupplier;
 /// entrants. Then everyone builds their Lineup at the same time, hidden from the others: the host's Deck
 /// validator checks each one ([LineupCheck]), and when the deck timer runs out a person without one gets the
 /// starter decks. When every Lineup is in, the Series ([SeriesHost]) or the Cup ([CupHost]) is played over the
-/// same connections; after a Series the two may play another, with the same Lineups or new ones.
+/// same connections; after a Series the two may play another, with the same Lineups or new ones. A `run` (ADR 0231)
+/// builds its Lineups from the Starter pool and holds everyone's cards, Stakes and Pot on the host.
 ///
 /// An entrant is known by their identity's id: one who leaves after the start keeps their place and
 /// comes back to it, one who leaves before it frees it. The identities' ids never go to another
@@ -101,7 +107,9 @@ public final class LobbyServer implements AutoCloseable {
         var engine = builder.engine;
         setup = builder.setup;
         endpoint = builder.endpoint;
-        var check = new LineupCheck(engine.catalog(), builder.pool, builder.rules);
+        var support = setup.holdsCollections() ? Optional.of(RunSupport.of(engine.catalog(), builder.rules,
+                builder.pool, builder.calibration, builder.collectible)) : Optional.<RunSupport>empty();
+        var check = new LineupCheck(engine.catalog(), builder.pool, builder.rules, support);
         var time = builder.hostClock;
         grace = builder.grace;
         SeriesHost.Tables tables = (matchEngine, matchSetup) -> MatchTable.builder(matchEngine, matchSetup)
@@ -117,7 +125,7 @@ public final class LobbyServer implements AutoCloseable {
         thread = new HostThread("lobby", this::broke, builder.hostClock);
         gathering = new LobbyGathering(builder.owner, setup, characters);
         launcher = new GameLauncher(engine, setup, tables, thread, time, gathering, calibration, seeds, play, workers,
-                builder.choiceTime, this::broadcast);
+                builder.choiceTime, support, this::broadcast);
         decks = new DeckPhase(setup, check, thread, time, gathering, this::broadcast, launcher::play);
         views = new LobbyViews(this::code, setup, gathering, calibration, decks, launcher);
         acceptor = endpoint.accept(engine.catalog(), thread, new Acceptor.Guests() {
@@ -225,8 +233,12 @@ public final class LobbyServer implements AutoCloseable {
                 broadcast();
             }
             case Start _ when gathering.owns(from) && phase == LobbyPhase.GATHERING -> start(from);
-            case SubmitLineup(var lineup) when entrant.isPresent() && phase == LobbyPhase.DECKS ->
-                    decks.submit(entrant.get(), lineup);
+            case SubmitLineup(var lineup, var pot) when entrant.isPresent() && phase == LobbyPhase.DECKS ->
+                    decks.submit(entrant.get(), lineup, pot);
+            case PutStake(var stake) when entrant.isPresent() && playing.isPresent() ->
+                    playing.get().stake(entrant.get(), stake);
+            case RepairDeck(var deck, var list) when entrant.isPresent() && cup.isPresent() ->
+                    from.send(new LineupChecked(cup.get().repair(entrant.get(), deck, list)));
             case Ban(var deck) when entrant.isPresent() && playing.isPresent() -> playing.get().ban(entrant.get(), deck);
             case Pick(var deck) when entrant.isPresent() && playing.isPresent() -> playing.get().pick(entrant.get(), deck);
             case Act(int sequence, var action) when seated(entrant, playing) ->
@@ -239,7 +251,8 @@ public final class LobbyServer implements AutoCloseable {
                     from.send(new CupState(cup.get().view(Optional.empty())));
                 }
             }
-            case Rating _, Ready _, Start _, SubmitLineup _, Ban _, Pick _, Again _, Watch _
+            case RepairDeck _ when entrant.isPresent() -> from.send(new LineupChecked(List.of(new NotNow())));
+            case Rating _, Ready _, Start _, SubmitLineup _, PutStake _, Ban _, Pick _, Again _, Watch _
                     when entrant.isPresent() || spectator.isPresent() -> views.show(from::send, entrant);
             default -> from.sendAndClose(new Refused("not now: " + message.getClass().getSimpleName()));
         }
@@ -363,6 +376,7 @@ public final class LobbyServer implements AutoCloseable {
         private Calibration calibration = Calibration.standard();
         private double effort = 1;
         private LongSupplier clock = System::nanoTime;
+        private List<CardDef> collectible = List.of();
 
         private Builder(GameSetup setup, Engine engine, DeckPool pool, RuleSet rules, UUID owner) {
             this.setup = Objects.requireNonNull(setup, "setup");
@@ -465,11 +479,20 @@ public final class LobbyServer implements AutoCloseable {
             return this;
         }
 
+        /// The cards that may be in a deck, from which a `run`'s Characters' Unbound pools come (ADR 0231); a
+        /// `run` needs them.
+        public Builder collectible(List<CardDef> cards) {
+            collectible = List.copyOf(cards);
+            return this;
+        }
+
         /// Binds the lobby and starts accepting.
+        ///
+        /// @throws IllegalStateException for a `run` without the collectible cards
         public LobbyServer start() throws IOException {
             endpoint.fingerprint(); // throws when none was set
-            if (setup.rules() == MultiplayerRules.RUN) {
-                throw new UnsupportedOperationException("the run rule set comes with M13 slice 4b");
+            if (setup.holdsCollections() && collectible.isEmpty()) {
+                throw new IllegalStateException("a run needs the cards that may be in a deck");
             }
             return new LobbyServer(this);
         }

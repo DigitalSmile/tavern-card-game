@@ -4,11 +4,14 @@ import io.github.digitalsmile.gwent.net.lobby.GameSetup;
 import io.github.digitalsmile.gwent.net.lobby.deck.DeckChoice.Built;
 import io.github.digitalsmile.gwent.net.lobby.deck.DeckChoice.Predefined;
 import io.github.digitalsmile.gwent.net.lobby.deck.LineupProblem.Invalid;
+import io.github.digitalsmile.gwent.net.lobby.deck.LineupProblem.NotAPayment;
+import io.github.digitalsmile.gwent.net.lobby.deck.LineupProblem.NotOwned;
 import io.github.digitalsmile.gwent.net.lobby.deck.LineupProblem.NotPredefined;
 import io.github.digitalsmile.gwent.net.lobby.deck.LineupProblem.SameFaction;
 import io.github.digitalsmile.gwent.net.lobby.deck.LineupProblem.UnknownCard;
 import io.github.digitalsmile.gwent.net.lobby.deck.LineupProblem.UnknownDeck;
 import io.github.digitalsmile.gwent.net.lobby.deck.LineupProblem.WrongCount;
+import io.github.digitalsmile.gwent.net.lobby.run.RunSupport;
 import io.github.digitalsmile.gwent.profile.record.Mode;
 import io.github.digitalsmile.gwent.roster.deck.DeckPool;
 import io.github.digitalsmile.gwent.roster.deck.PredefinedDeck;
@@ -17,7 +20,9 @@ import io.github.digitalsmile.gwent.rules.deck.CardCatalog;
 import io.github.digitalsmile.gwent.rules.deck.DeckValidator;
 import io.github.digitalsmile.gwent.rules.replay.DeckList;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
+import io.github.digitalsmile.gwent.tournament.collection.DeckProblem;
 import io.github.digitalsmile.gwent.tournament.series.Lineup;
+import io.github.digitalsmile.gwent.tournament.stake.Stake;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -32,22 +37,40 @@ import java.util.Optional;
 /// game's deck rules (its `off-faction` value at the standard allowance). A Lineup holds the format's
 /// count of decks, each of another Home faction. It runs on the host, so no client can play a deck the
 /// rules refuse.
+///
+/// In a `run` (ADR 0231) every deck is built from the Starter pool at a person's starting allowance (game-flow 7.5:
+/// "the Starter pool in `run`"), and with the Lineup comes the person's payment into the Pot: an Unbound card of
+/// its band out of the Lineup's cards, two of the band below, or none, when they cannot win the Pot.
 public final class LineupCheck {
 
     private final CardCatalog catalog;
     private final DeckPool pool;
     private final RuleSet rules;
     private final DeckValidator validator;
+    private final Optional<RunSupport> run;
 
     public LineupCheck(CardCatalog catalog, DeckPool pool, RuleSet rules) {
+        this(catalog, pool, rules, Optional.empty());
+    }
+
+    /// @param run what a `run`'s decks are checked with; empty when the host plays none
+    public LineupCheck(CardCatalog catalog, DeckPool pool, RuleSet rules, Optional<RunSupport> run) {
         this.catalog = Objects.requireNonNull(catalog, "catalog");
         this.pool = Objects.requireNonNull(pool, "pool");
         this.rules = Objects.requireNonNull(rules, "rules");
+        this.run = Objects.requireNonNull(run, "run");
         validator = new DeckValidator(rules);
     }
 
-    /// `choices` as a Lineup of `setup`'s game, or every problem found.
+    /// `choices` as a Lineup of `setup`'s game, without a Pot payment, or every problem found.
     public Checked check(GameSetup setup, List<DeckChoice> choices) {
+        return check(setup, choices, Optional.empty());
+    }
+
+    /// `choices` as a Lineup of `setup`'s game with the Pot payment `pot`, or every problem found.
+    ///
+    /// @throws IllegalStateException for a `run` on a host that plays none
+    public Checked check(GameSetup setup, List<DeckChoice> choices, Optional<Stake> pot) {
         var problems = new ArrayList<LineupProblem>();
         if (choices.size() != setup.format().lineup()) {
             problems.add(new WrongCount(choices.size(), setup.format().lineup()));
@@ -63,20 +86,61 @@ public final class LineupCheck {
             if (!factions.add(deck.get().faction())) {
                 problems.add(new SameFaction(i, deck.get().faction()));
             }
-            for (var violation : validator.validate(deck.get().deck(catalog), deckRules)) {
-                problems.add(new Invalid(i, violation));
+            if (setup.holdsCollections()) {
+                problems.addAll(problems(i, support().deckCheck().problems(deck.get().deck(catalog),
+                        support().starting(setup.terms().allowances()), setup.offFaction())));
+            } else {
+                for (var violation : validator.validate(deck.get().deck(catalog), deckRules)) {
+                    problems.add(new Invalid(i, violation));
+                }
             }
             decks.add(deck.get());
         }
-        return problems.isEmpty() ? new Checked.Legal(new Lineup(decks)) : new Checked.Illegal(problems);
+        pot.ifPresent(payment -> {
+            if (!payable(setup, decks, payment)) {
+                problems.add(new NotAPayment(payment));
+            }
+        });
+        return problems.isEmpty() ? new Checked.Legal(new Lineup(decks), pot) : new Checked.Illegal(problems);
+    }
+
+    /// A Collection's [DeckProblem]s of the Lineup's deck `index`.
+    public static List<LineupProblem> problems(int index, List<DeckProblem> found) {
+        return found.stream().<LineupProblem>map(problem -> switch (problem) {
+            case DeckProblem.Illegal(var violation) -> new Invalid(index, violation);
+            case DeckProblem.NotOwned(int card, int wanted, int held) -> new NotOwned(index, card, wanted, held);
+        }).toList();
+    }
+
+    /// Whether `pot` pays into a `run`'s Pot out of the Unbound cards `decks` make (game-flow 4.3, Pot per Cup).
+    private boolean payable(GameSetup setup, List<PredefinedDeck> decks, Stake pot) {
+        var stakes = setup.terms().stakes();
+        if (!setup.holdsCollections() || !stakes.on() || decks.isEmpty()) {
+            return false;
+        }
+        var unbound = support().person(new Lineup(decks)).unbound();
+        return support().stakeChoices().valid(pot, stakes.pot(), unbound);
     }
 
     /// The Lineup of a person who built none in time: the pool's starter decks, one per faction in the
-    /// pool's order, as many as the format asks.
+    /// pool's order, as many as the format asks; in a `run`, the decks the Deck builder suggests around them from
+    /// the Starter pool at a person's starting allowance.
     public List<DeckChoice> fallback(GameSetup setup) {
         var factions = EnumSet.noneOf(Faction.class);
-        return pool.all().stream().filter(PredefinedDeck::starter).filter(deck -> factions.add(deck.faction()))
-                .limit(setup.format().lineup()).<DeckChoice>map(deck -> new Predefined(deck.id())).toList();
+        var starters = pool.all().stream().filter(PredefinedDeck::starter).filter(deck -> factions.add(deck.faction()))
+                .limit(setup.format().lineup()).toList();
+        if (!setup.holdsCollections()) {
+            return starters.stream().<DeckChoice>map(deck -> new Predefined(deck.id())).toList();
+        }
+        var stock = support().starting(setup.terms().allowances()).collection().all();
+        var deckRules = setup.deckRules(rules);
+        return starters.stream().<DeckChoice>map(deck -> new Built(deck.name(PredefinedDeck.ENGLISH),
+                support().modernDecks().player(deck, stock, deckRules).map(DeckList::of).orElse(deck.list())))
+                .toList();
+    }
+
+    private RunSupport support() {
+        return run.orElseThrow(() -> new IllegalStateException("the host plays no run"));
     }
 
     private Optional<PredefinedDeck> resolve(GameSetup setup, int index, DeckChoice choice,
@@ -117,11 +181,12 @@ public final class LineupCheck {
     /// The validator's answer.
     public sealed interface Checked {
 
-        /// The Lineup is legal.
-        record Legal(Lineup lineup) implements Checked {
+        /// The Lineup is legal, and so is the Pot payment `pot` made with it.
+        record Legal(Lineup lineup, Optional<Stake> pot) implements Checked {
 
             public Legal {
                 Objects.requireNonNull(lineup, "lineup");
+                Objects.requireNonNull(pot, "pot");
             }
         }
 

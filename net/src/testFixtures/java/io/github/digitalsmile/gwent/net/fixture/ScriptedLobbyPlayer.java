@@ -8,6 +8,8 @@ import io.github.digitalsmile.gwent.host.view.View;
 import io.github.digitalsmile.gwent.net.lobby.LobbyView;
 import io.github.digitalsmile.gwent.net.lobby.client.LobbyClient;
 import io.github.digitalsmile.gwent.net.lobby.cup.CupView;
+import io.github.digitalsmile.gwent.net.lobby.run.HoldingView;
+import io.github.digitalsmile.gwent.net.lobby.run.StakeView;
 import io.github.digitalsmile.gwent.net.lobby.series.DeckLabel;
 import io.github.digitalsmile.gwent.net.lobby.series.MatchScore;
 import io.github.digitalsmile.gwent.net.lobby.series.SeriesStep;
@@ -15,6 +17,7 @@ import io.github.digitalsmile.gwent.net.lobby.series.SeriesView;
 import io.github.digitalsmile.gwent.rules.action.Action;
 import io.github.digitalsmile.gwent.rules.replay.Replay;
 import io.github.digitalsmile.gwent.tournament.series.Side;
+import io.github.digitalsmile.gwent.tournament.stake.Stake;
 
 import java.util.HashSet;
 import java.util.List;
@@ -22,11 +25,13 @@ import java.util.Optional;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
+import java.util.function.Function;
 import java.util.function.Predicate;
 
-/// A person in a lobby who plays a Series by themselves: bans the other's first deck still standing,
-/// picks their own first deck left, and plays every Match at random. It keeps everything the lobby
-/// tells them, a Cup's views too (ADR 0202).
+/// A person in a lobby who plays a Series by themselves: in a `run` stakes the cheapest Stake (or as told,
+/// ADR 0231), bans the other's first deck still standing, picks their own first deck left, and plays every Match
+/// at random. It keeps everything the lobby tells them, a Cup's views and what they hold in a `run` too
+/// (ADR 0202).
 public final class ScriptedLobbyPlayer implements LobbyClient.Listener, PlayerOccupant {
 
     public final SeenLobbies lobby = new SeenLobbies();
@@ -35,6 +40,7 @@ public final class ScriptedLobbyPlayer implements LobbyClient.Listener, PlayerOc
     public final List<Replay> replays = new CopyOnWriteArrayList<>();
     public final List<View> views = new CopyOnWriteArrayList<>();
     public final List<CupView> cups = new CopyOnWriteArrayList<>();
+    public final List<HoldingView> holdings = new CopyOnWriteArrayList<>();
     private final RandomPlayer random;
     private final Predicate<View> leaveAt;
     private volatile LobbyClient client;
@@ -42,6 +48,10 @@ public final class ScriptedLobbyPlayer implements LobbyClient.Listener, PlayerOc
     /// The Series (from 0) whose prompts are held until [#release]; −1 for none.
     private volatile int holdIn = -1;
     private volatile int seriesStarted = -1;
+    /// What they stake when a `run`'s Series asks; empty to decline.
+    private volatile Function<StakeView, Optional<Stake>> staking =
+            view -> view.options().stream().findFirst();
+    private volatile boolean ignoreStakes;
 
     /// @param leaveAt the View after which the person drops their connection, once
     public ScriptedLobbyPlayer(long seed, Predicate<View> leaveAt) {
@@ -66,6 +76,16 @@ public final class ScriptedLobbyPlayer implements LobbyClient.Listener, PlayerOc
     @Override
     public void lobby(LobbyView view) {
         lobby.accept(view);
+    }
+
+    /// Stakes as `value` says when a `run`'s Series asks, declining when it answers empty.
+    public void staking(Function<StakeView, Optional<Stake>> value) {
+        staking = value;
+    }
+
+    /// Never answers a `run`'s Stake step: the host's choice time decides for them.
+    public void ignoreStakes() {
+        ignoreStakes = true;
     }
 
     /// Holds every prompt of their Series `number` (from 0) until [#release]: a test does something meanwhile.
@@ -94,7 +114,11 @@ public final class ScriptedLobbyPlayer implements LobbyClient.Listener, PlayerOc
         if (view.chosen().get(you) || client == null) {
             return;
         }
-        if (view.step() == SeriesStep.BANS) {
+        if (view.step() == SeriesStep.STAKES) {
+            if (!ignoreStakes) {
+                view.stakes().ifPresent(stakes -> client.stake(staking.apply(stakes)));
+            }
+        } else if (view.step() == SeriesStep.BANS) {
             var other = you.other();
             view.lineups().get(other).stream().map(DeckLabel::id).filter(id -> !view.banned().get(other).contains(id))
                     .findFirst().ifPresent(client::ban);
@@ -123,6 +147,11 @@ public final class ScriptedLobbyPlayer implements LobbyClient.Listener, PlayerOc
     @Override
     public void cup(CupView view) {
         cups.add(view);
+    }
+
+    @Override
+    public void holding(HoldingView view) {
+        holdings.add(view);
     }
 
     /// Waits until they saw the Series over: its last Score and replay came before.

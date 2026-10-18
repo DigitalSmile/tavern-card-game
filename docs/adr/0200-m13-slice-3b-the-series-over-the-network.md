@@ -1,6 +1,6 @@
 # ADR 0200 — M13 slice 3b: the Series over the network, Score with `E`, scenario 4 headless
 
-Status: Accepted (2026-10-11). The second part of M13's slice 3 ([ADR 0199](0199-m13-slice-3a-the-lobby-and-the-deck-phase.md)).
+Status: Accepted (2026-10-11). The second part of M13's slice 3 ([ADR 0199](0199-m13-slice-3a-the-lobby-and-the-deck-phase.md)). Amended by [ADR 0231](0231-m13-slice-4b-the-run-rule-set.md): a declined Stake of a `run` halves a Score against a Remote player (`F`).
 
 ## Context
 

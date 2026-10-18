@@ -1,6 +1,7 @@
 package io.github.digitalsmile.gwent.net.lobby;
 
 import io.github.digitalsmile.gwent.host.clock.TimerRules;
+import io.github.digitalsmile.gwent.net.lobby.run.RunTerms;
 import io.github.digitalsmile.gwent.profile.record.Mode;
 import io.github.digitalsmile.gwent.rules.deck.DeckRules;
 import io.github.digitalsmile.gwent.rules.deck.OffFaction;
@@ -14,10 +15,10 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
-/// What the host of a multiplayer game sets up (game-flow 7.5, ADR 0199, ADR 0202).
+/// What the host of a multiplayer game sets up (game-flow 7.5, ADR 0199, ADR 0202, ADR 0231).
 ///
 /// @param mode       Classic or Modern
-/// @param rules      the rule set: `open`, or `run` (Modern only)
+/// @param rules      the rule set: `open`, or `run` (Modern Cups only)
 /// @param field      the most entrants: two play one Series; a Cup is a knockout of 4, 8 or 16 or a league of 3
 ///                   to 8
 /// @param format     the Series' format: best of 1, 3 or 5 in Conquest, with its Lineups and Bans
@@ -26,9 +27,10 @@ import java.util.Optional;
 /// @param offFaction how a Modern deck may mix factions; `none` in Classic
 /// @param bracket    a Cup's knockout or league
 /// @param characters the Characters a Cup's field holds besides its people, at least one place left for a person
+/// @param terms      what a `run` plays for: its Stakes, Pot and allowances; unused under `open`
 public record GameSetup(Mode mode, MultiplayerRules rules, int field, SeriesFormat format, TimerRules timers,
                         Optional<Duration> deckTimer, OffFaction offFaction, BracketKind bracket,
-                        List<CharacterPick> characters) {
+                        List<CharacterPick> characters, RunTerms terms) {
 
     /// The fewest and most entrants.
     public static final int MIN_FIELD = 2;
@@ -50,6 +52,7 @@ public record GameSetup(Mode mode, MultiplayerRules rules, int field, SeriesForm
         Objects.requireNonNull(offFaction, "offFaction");
         Objects.requireNonNull(bracket, "bracket");
         characters = List.copyOf(characters);
+        Objects.requireNonNull(terms, "terms");
         if (field < MIN_FIELD || field > MAX_FIELD) {
             throw new IllegalArgumentException("a field of " + field + "; " + MIN_FIELD + " to " + MAX_FIELD);
         }
@@ -68,6 +71,9 @@ public record GameSetup(Mode mode, MultiplayerRules rules, int field, SeriesForm
         }
         if (rules == MultiplayerRules.RUN && mode != Mode.MODERN) {
             throw new IllegalArgumentException("the run rule set is Modern's");
+        }
+        if (rules == MultiplayerRules.RUN && field == MIN_FIELD) {
+            throw new IllegalArgumentException("a run is a Cup of " + MIN_LEAGUE + " or more");
         }
         if (mode == Mode.CLASSIC && offFaction != OffFaction.NONE) {
             throw new IllegalArgumentException("Classic decks are of one faction");
@@ -89,7 +95,13 @@ public record GameSetup(Mode mode, MultiplayerRules rules, int field, SeriesForm
     public static GameSetup cup(Mode mode, BracketKind bracket, int field, SeriesFormat format) {
         return new GameSetup(mode, MultiplayerRules.OPEN, field, format,
                 TimerRules.multiplayer(Optional.of(TURN_TIMER)), Optional.of(DECK_TIMER),
-                mode == Mode.CLASSIC ? OffFaction.NONE : OffFaction.FREE, bracket, List.of());
+                mode == Mode.CLASSIC ? OffFaction.NONE : OffFaction.FREE, bracket, List.of(), RunTerms.STANDARD);
+    }
+
+    /// A Modern Cup of `field` under `run` with the defaults of [#series] and [RunTerms#STANDARD], and no
+    /// Characters yet (ADR 0231).
+    public static GameSetup run(BracketKind bracket, int field, SeriesFormat format) {
+        return cup(Mode.MODERN, bracket, field, format).withRules(MultiplayerRules.RUN);
     }
 
     /// Whether the entrants play one Series rather than a Cup.
@@ -102,22 +114,38 @@ public record GameSetup(Mode mode, MultiplayerRules rules, int field, SeriesForm
         return field - characters.size();
     }
 
-    /// The rules every entrant's decks are checked against: Classic's, or Modern's at the standard
-    /// allowance under `offFaction` (game-flow 4.4: outside a Run everyone plays at `S`).
+    /// Whether the game is a `run`: Collections, allowances, Stakes and the Pot held on the host.
+    public boolean holdsCollections() {
+        return rules == MultiplayerRules.RUN;
+    }
+
+    /// The rules the people's starting decks are checked against: Classic's; Modern's under `offFaction` at the
+    /// standard allowance (game-flow 4.4: outside a Run everyone plays at `S`), or in a `run` at a person's
+    /// starting allowance.
     public DeckRules deckRules(RuleSet ruleSet) {
-        return mode == Mode.CLASSIC ? DeckRules.classic(ruleSet)
-                : new DeckRules(offFaction, ruleSet.baseProvisions());
+        if (mode == Mode.CLASSIC) {
+            return DeckRules.classic(ruleSet);
+        }
+        return new DeckRules(offFaction, holdsCollections() ? terms.allowances().person() : ruleSet.baseProvisions());
+    }
+
+    public GameSetup withRules(MultiplayerRules value) {
+        return new GameSetup(mode, value, field, format, timers, deckTimer, offFaction, bracket, characters, terms);
     }
 
     public GameSetup withDeckTimer(Optional<Duration> value) {
-        return new GameSetup(mode, rules, field, format, timers, value, offFaction, bracket, characters);
+        return new GameSetup(mode, rules, field, format, timers, value, offFaction, bracket, characters, terms);
     }
 
     public GameSetup withOffFaction(OffFaction value) {
-        return new GameSetup(mode, rules, field, format, timers, deckTimer, value, bracket, characters);
+        return new GameSetup(mode, rules, field, format, timers, deckTimer, value, bracket, characters, terms);
     }
 
     public GameSetup withCharacters(List<CharacterPick> value) {
-        return new GameSetup(mode, rules, field, format, timers, deckTimer, offFaction, bracket, value);
+        return new GameSetup(mode, rules, field, format, timers, deckTimer, offFaction, bracket, value, terms);
+    }
+
+    public GameSetup withTerms(RunTerms value) {
+        return new GameSetup(mode, rules, field, format, timers, deckTimer, offFaction, bracket, characters, value);
     }
 }

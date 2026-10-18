@@ -1,5 +1,6 @@
 package io.github.digitalsmile.gwent.net.lobby.series;
 
+import io.github.digitalsmile.gwent.net.lobby.run.StakeView;
 import io.github.digitalsmile.gwent.tournament.series.Pair;
 import io.github.digitalsmile.gwent.tournament.series.SeriesFormat;
 import io.github.digitalsmile.gwent.tournament.series.Side;
@@ -23,10 +24,11 @@ import java.util.Optional;
 /// @param timeLeft the time left to ban or pick, when the game has a turn timer
 /// @param winner   the entrant who took the Series, once over; empty while on, or for one abandoned
 /// @param forfeits the Matches each entrant forfeited
+/// @param stakes   in a `run` with Stakes, what the Series is played for (ADR 0231)
 public record SeriesView(SeriesFormat format, Pair<List<DeckLabel>> lineups, Pair<List<String>> banned,
                          List<PlayedMatch> matches, SeriesStep step, Side you, Pair<Boolean> chosen,
                          Optional<String> picked, Optional<Duration> timeLeft, Optional<Side> winner,
-                         Pair<Integer> forfeits) {
+                         Pair<Integer> forfeits, Optional<StakeView> stakes) {
 
     public SeriesView {
         Objects.requireNonNull(format, "format");
@@ -40,5 +42,6 @@ public record SeriesView(SeriesFormat format, Pair<List<DeckLabel>> lineups, Pai
         Objects.requireNonNull(timeLeft, "timeLeft");
         Objects.requireNonNull(winner, "winner");
         Objects.requireNonNull(forfeits, "forfeits");
+        Objects.requireNonNull(stakes, "stakes");
     }
 }

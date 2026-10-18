@@ -12,15 +12,18 @@ import io.github.digitalsmile.gwent.tournament.collection.ModernFixtures;
 import io.github.digitalsmile.gwent.tournament.cup.CustomCup;
 import io.github.digitalsmile.gwent.tournament.cup.Entrant;
 import io.github.digitalsmile.gwent.tournament.lineup.CharacterLineups;
+import io.github.digitalsmile.gwent.tournament.series.Lineup;
 import io.github.digitalsmile.gwent.tournament.series.Side;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// A Series of a Modern Cup: its Lineups, its Stakes and what its end moves (game-flow 4.3, ADR 0185).
@@ -99,5 +102,26 @@ class ModernSeriesTest {
         var t2Lineup = series.lineups(holdings).of(t2, 1);
         assertEquals(series.choices().offered(holdings.of(t2.id()).collection(), t2Lineup),
                 series.offered(holdings, t2, t2Lineup), "a Character that builds stakes from its Lineup");
+    }
+
+    @Test
+    void aPersonOfAMultiplayerRunStakesFromTheirLineupAndACharacterStakesAgainstThemByItsOrder() {
+        var person = new Entrant.Person(0);
+        var deck = ModernFixtures.starting("nr-siege", OffFaction.FREE);
+        var collection = ModernFixtures.start(deck).player().collection();
+        var irina = character("irina-renarde");
+        var holdings = Holdings.people(ModernFixtures.ALLOWANCE, Map.of(person.id(), collection))
+                .entered(List.of(irina), ModernSeriesTest::collection, ModernFixtures.ALLOWANCE.person());
+        var series = series(StakeRules.standard(CustomCup.DEFAULT.rules()));
+        var lineup = Lineup.of(deck);
+        var mine = series.offered(holdings, person, lineup);
+        assertEquals(series.choices().offered(collection, lineup), mine, "the Unbound cards the Lineup holds");
+        var theirs = series.lineups(holdings).of(irina, 1);
+        var bands = series.choices().bands(mine, series.offered(holdings, new Entrant.Seated(irina), theirs));
+        assertTrue(!bands.isEmpty(), "a starting deck and Irina share a band");
+        var stake = series.stake(holdings, irina, theirs, person, bands.getFirst());
+        assertEquals(series.choices().character(irina, bands.getFirst(), series.offered(holdings, irina, theirs),
+                Map.of()), Optional.of(stake));
+        assertThrows(IllegalArgumentException.class, () -> series.offered(holdings, Entrant.BYE, lineup));
     }
 }
