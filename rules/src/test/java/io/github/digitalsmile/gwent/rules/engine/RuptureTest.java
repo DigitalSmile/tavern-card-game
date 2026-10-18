@@ -1,13 +1,11 @@
 package io.github.digitalsmile.gwent.rules.engine;
 
-import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.deck.CardCatalog;
+import io.github.digitalsmile.gwent.rules.fixture.EngineHarness;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
-import io.github.digitalsmile.gwent.rules.invariant.InvariantChecker;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.CardScripts;
-import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
@@ -33,7 +31,7 @@ class RuptureTest {
             BREACHER.id(), CardScript.builder()
                     .deploy(ctx -> ctx.oppositeRow().forEach(id -> ctx.give(id, Status.RUPTURE))).build()));
 
-    private final Engine engine = new Engine(SCRIPTS, CardCatalog.of(List.of(BREACHER)));
+    private final EngineHarness harness = new EngineHarness(SCRIPTS, CardCatalog.of(List.of(BREACHER)));
 
     @Test
     void theOwnersTurnEndDamagesByTheBasePowerThenTheStatusGoes() {
@@ -41,14 +39,14 @@ class RuptureTest {
         var state = Given.state().hand(0, BREACHER, unit(1, 1), unit(2, 1)).melee(1, unit(3, 4))
                 .hand(1, unit(4, 1), unit(5, 1), unit(6, 1)).build();
         state.setPower(3, 9);
-        play(state, 0);
+        harness.play(state, 0, Row.MELEE);
         assertTrue(state.hasStatus(3, Status.RUPTURE));
         assertEquals(9, state.power(3), "not at the end of the giver's turn");
-        play(state, 4);
+        harness.play(state, 4, Row.MELEE);
         assertEquals(5, state.power(3), "9 less the base power 4");
         assertFalse(state.hasStatus(3, Status.RUPTURE));
-        play(state, 1);
-        play(state, 5);
+        harness.play(state, 1, Row.MELEE);
+        harness.play(state, 5, Row.MELEE);
         assertEquals(5, state.power(3), "once");
     }
 
@@ -59,8 +57,8 @@ class RuptureTest {
                 .build();
         state.setArmor(2, 3);
         state.addStatus(3, Status.LOCK);
-        play(state, 0);
-        play(state, 4);
+        harness.play(state, 0, Row.MELEE);
+        harness.play(state, 4, Row.MELEE);
         assertEquals(List.of(0, 3), List.of(state.armor(2), state.power(2)));
         assertEquals(Zone.GRAVEYARD, state.zoneOf(3), "4 damage to a 4-power unit");
     }
@@ -70,14 +68,9 @@ class RuptureTest {
         // p0: 0 breacher, 1 | p1: 2 (4) melee, 3
         var state = Given.state().hand(0, BREACHER, unit(1, 1)).melee(1, unit(2, 4)).hand(1, unit(3, 1)).build();
         state.addStatus(2, Status.VEIL);
-        play(state, 0);
+        harness.play(state, 0, Row.MELEE);
         assertFalse(state.hasStatus(2, Status.RUPTURE));
-        play(state, 3);
+        harness.play(state, 3, Row.MELEE);
         assertEquals(4, state.power(2));
-    }
-
-    private void play(GameState state, int id) {
-        engine.apply(state, new PlayCard(id, Row.MELEE, state.zoneSize(state.activePlayer(), Row.MELEE.zone())));
-        InvariantChecker.requireValid(state);
     }
 }

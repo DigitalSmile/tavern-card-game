@@ -41,6 +41,7 @@ dependencies {
     // The libraries log through System.Logger (the Tournament Controller's broken Series, ADR 0207).
     runtimeOnly("org.slf4j:slf4j-jdk-platform-logging:$slf4jVersion")
     testImplementation("ch.qos.logback:logback-classic:$logbackVersion")
+    testImplementation(testFixtures(project(":render")))
     testImplementation(testFixtures(project(":rules")))
     testImplementation(testFixtures(project(":host")))
 }

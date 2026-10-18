@@ -2,6 +2,7 @@ package io.github.digitalsmile.gwent.net.server;
 
 import io.github.digitalsmile.gwent.host.clock.TimerRules;
 import io.github.digitalsmile.gwent.host.fixture.Eventually;
+import io.github.digitalsmile.gwent.host.fixture.WaitingPlayer;
 import io.github.digitalsmile.gwent.host.match.MatchHost;
 import io.github.digitalsmile.gwent.host.seat.RandomPlayer;
 import io.github.digitalsmile.gwent.host.seat.Seat;
@@ -9,7 +10,6 @@ import io.github.digitalsmile.gwent.net.client.MatchClient;
 import io.github.digitalsmile.gwent.net.fixture.ManualClock;
 import io.github.digitalsmile.gwent.net.fixture.RawClient;
 import io.github.digitalsmile.gwent.net.fixture.Tables;
-import io.github.digitalsmile.gwent.net.fixture.WaitingPlayer;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage.Hello;
 import io.github.digitalsmile.gwent.net.protocol.Identity;
 import io.github.digitalsmile.gwent.net.protocol.Protocol;
@@ -49,12 +49,14 @@ class TimerTest {
              var bob = MatchClient.join(Tables.joining(server.address(), Identity.create("Bob")), new WaitingPlayer())) {
             bob.welcome().get(Tables.SECONDS, TimeUnit.SECONDS);
             raw.send(new Hello(Protocol.VERSION, Identity.create("Ann"), Tables.FINGERPRINT, false));
-            // nobody answers: the test lets each prompt's time run out as soon as its timer is set (ADR 0209)
+            // nobody answers: the test moves the clock a mulligan's time on whenever a timer is set (ADR 0209).
+            // Not straight to the next timer: before Ann has sat down, that is the show-up time, which would
+            // forfeit her Seat.
             Thread.ofVirtual().start(() -> {
                 try {
                     while (!server.finished().isDone()) {
                         if (clock.awaitWaiting(Duration.ofMillis(20))) {
-                            clock.next();
+                            clock.advance(MULLIGAN);
                         }
                     }
                 } catch (InterruptedException _) {

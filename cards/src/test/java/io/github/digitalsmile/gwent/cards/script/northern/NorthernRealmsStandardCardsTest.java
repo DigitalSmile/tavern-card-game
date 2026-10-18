@@ -2,7 +2,6 @@ package io.github.digitalsmile.gwent.cards.script.northern;
 
 import io.github.digitalsmile.gwent.rules.action.Action.EndTurn;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
-import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
@@ -19,6 +18,7 @@ import static io.github.digitalsmile.gwent.cards.script.Harness.choose;
 import static io.github.digitalsmile.gwent.cards.script.Harness.options;
 import static io.github.digitalsmile.gwent.cards.script.Harness.order;
 import static io.github.digitalsmile.gwent.cards.script.Harness.play;
+import static io.github.digitalsmile.gwent.cards.script.Harness.powers;
 import static io.github.digitalsmile.gwent.cards.script.Harness.special;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralStandardCards.LEO;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralStandardCards.WITCHER_STUDENT;
@@ -33,10 +33,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /// Northern Realms cards of M2 batch 5 (existing primitives).
 @Tag("data")
 class NorthernRealmsStandardCardsTest {
-
-    private static List<Integer> powers(GameState state, int... ids) {
-        return Arrays.stream(ids).map(state::power).boxed().toList();
-    }
 
     @Test
     void poorFuckingInfantryIsFlankedAndBondedCopiesGrow() {

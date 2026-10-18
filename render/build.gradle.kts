@@ -4,9 +4,11 @@ import javax.inject.Inject
 
 plugins {
     `java-library`
+    `java-test-fixtures`
 }
 
 val goldberryVersion: String by project
+val logbackVersion: String by project
 
 // libgoldberry (SDL, Blend2D) for the GPU tests (ADR 0051), one classifier jar per target.
 val nativesTarget: String = run {
@@ -29,6 +31,12 @@ dependencies {
     // The colour tokens (ADR 0042) are JSON.
     implementation(project(":json"))
     testRuntimeOnly("dev.goldberry:goldberry-natives::$nativesTarget")
+    // What the tests of render and the applications share (ADR 0204): @GpuTest with its offscreen GPU, the
+    // pixel reader, and the applications' test logging (logback-test.xml and the check of their logback.xml).
+    // Logback is the applications' backend: they bring it to their tests, the fixtures only compile against it.
+    testFixturesImplementation(platform("org.junit:junit-bom:6.0.0"))
+    testFixturesImplementation("org.junit.jupiter:junit-jupiter-api")
+    testFixturesCompileOnly("ch.qos.logback:logback-classic:$logbackVersion")
 }
 
 // The GPU tests render through OffscreenGpu: SDL and libgoldberry through FFM. Their golden pictures

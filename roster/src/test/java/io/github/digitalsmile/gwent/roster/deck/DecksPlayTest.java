@@ -3,13 +3,9 @@ package io.github.digitalsmile.gwent.roster.deck;
 import io.github.digitalsmile.gwent.ai.agent.RandomAgent;
 import io.github.digitalsmile.gwent.cards.data.CardData;
 import io.github.digitalsmile.gwent.cards.script.ScriptRegistry;
-import io.github.digitalsmile.gwent.host.match.MatchHost;
-import io.github.digitalsmile.gwent.host.seat.CharacterOccupant;
-import io.github.digitalsmile.gwent.host.seat.Seat;
+import io.github.digitalsmile.gwent.host.fixture.AuditedMatch;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
 import io.github.digitalsmile.gwent.rules.engine.MatchSetup;
-import io.github.digitalsmile.gwent.rules.invariant.InvariantChecker;
-import io.github.digitalsmile.gwent.rules.replay.ReplayFormat;
 import io.github.digitalsmile.gwent.rules.replay.ReplayRunner;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
 import org.junit.jupiter.api.Tag;
@@ -19,7 +15,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// Every deck of the pool plays whole matches on a Match Host against each deck of every other
 /// faction: the invariants hold after every step and every replay reaches the live hash (ADR 0098,
@@ -46,15 +41,9 @@ class DecksPlayTest {
                         var first = swap ? theirs : mine;
                         var second = swap ? mine : theirs;
                         try {
-                            var host = MatchHost.builder(engine, new MatchSetup(RuleSet.STANDARD, seed,
-                                            first.deck(data.pool()), second.deck(data.pool())))
-                                    .seat(Seat.FIRST, new CharacterOccupant(new RandomAgent(seed)))
-                                    .seat(Seat.SECOND, new CharacterOccupant(new RandomAgent(~seed)))
-                                    .audit(InvariantChecker::requireValid).start();
-                            host.run(5_000);
-                            assertTrue(host.over(), first.id() + " vs " + second.id());
-                            var replay = ReplayFormat.parse(ReplayFormat.write(host.replay()));
-                            assertEquals(host.hash(), runner.run(replay).hash(), first.id() + " vs " + second.id());
+                            AuditedMatch.play(engine, runner, new MatchSetup(RuleSet.STANDARD, seed,
+                                            first.deck(data.pool()), second.deck(data.pool())), new RandomAgent(seed),
+                                    new RandomAgent(~seed), first.id() + " vs " + second.id());
                         } catch (RuntimeException | AssertionError e) {
                             failures.add(first.id() + " vs " + second.id() + " (seed " + seed + "): " + e);
                         }

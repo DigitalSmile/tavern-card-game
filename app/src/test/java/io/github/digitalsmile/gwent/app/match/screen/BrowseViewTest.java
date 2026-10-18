@@ -1,12 +1,6 @@
 package io.github.digitalsmile.gwent.app.match.screen;
 
-
-
-
-import dev.goldberry.offscreen.Offscreen;
-
-import io.github.digitalsmile.gwent.app.theme.GwentStyle;
-import io.github.digitalsmile.gwent.app.theme.font.GameFace;
+import io.github.digitalsmile.gwent.app.fixture.UiSession;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.match.browse.Browse;
 import io.github.digitalsmile.gwent.app.match.browse.CardFilter;
@@ -35,12 +29,6 @@ class BrowseViewTest {
     private static final LabelInks INKS = LabelInks.of(ColorTokens.bundled());
     private static final CardDetails.Stats STATS = new CardDetails.Stats(true, 5, 4, 0, 6, false);
 
-    private static Offscreen screen() {
-        // The game's own cascade, its theme included (ADR 0088).
-        var sheets = GwentStyle.stylesheets();
-        return Offscreen.of(1600, 900).stylesheets(sheets).fonts(GameFace.sources());
-    }
-
     private static List<PickCard> cards(int count) {
         var out = new ArrayList<PickCard>();
         for (int i = 0; i < count; i++) {
@@ -56,7 +44,7 @@ class BrowseViewTest {
         var closed = new AtomicBoolean();
         var browse = new Browse(TableSide.PLAYER, "Your graveyard (14)", List.of("All (14)", "Units (10)", "Specials (4)",
                 "Artifacts (0)"), CardFilter.ALL, cards(14));
-        try (var session = screen().session(BrowseView.of(browse, _ -> Optional.empty(), Texts.english(), INKS,
+        try (var session = UiSession.open(1600, 900, BrowseView.of(browse, _ -> Optional.empty(), Texts.english(), INKS,
                 filters::add, inspected::add, () -> closed.set(true)))) {
             session.frame();
             assertTrue(session.byId(BrowseView.cardId(13)).isPresent(), "every card");
@@ -76,7 +64,7 @@ class BrowseViewTest {
     void anEmptyFilterSaysSo() {
         var browse = new Browse(TableSide.OPPONENT, "Enemy graveyard (0)", List.of("All (0)", "Units (0)", "Specials (0)",
                 "Artifacts (0)"), CardFilter.ALL, List.of());
-        try (var session = screen().session(BrowseView.of(browse, _ -> Optional.empty(), Texts.english(), INKS, _ -> {
+        try (var session = UiSession.open(1600, 900, BrowseView.of(browse, _ -> Optional.empty(), Texts.english(), INKS, _ -> {
         }, _ -> {
         }, () -> {
         }))) {
@@ -94,7 +82,7 @@ class BrowseViewTest {
         var history = cards(6).stream().map(card -> new HistoryCard(card, card.instance() % 2 == 0 ? TableSide.PLAYER : TableSide.OPPONENT))
                 .toList();
         var strip = HistoryView.of(history, _ -> Optional.empty(), Texts.english(), INKS, inspected::add).orElseThrow();
-        try (var session = screen().session(strip)) {
+        try (var session = UiSession.open(1600, 900, strip)) {
             session.frame();
             assertTrue(session.byId(HistoryView.ID).isPresent());
             assertTrue(session.byId(HistoryView.cardId(5)).isPresent());

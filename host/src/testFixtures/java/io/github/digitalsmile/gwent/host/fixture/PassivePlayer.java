@@ -1,4 +1,4 @@
-package io.github.digitalsmile.gwent.host.match;
+package io.github.digitalsmile.gwent.host.fixture;
 
 import io.github.digitalsmile.gwent.host.seat.PlayerOccupant;
 import io.github.digitalsmile.gwent.host.seat.Prompt;
@@ -11,7 +11,7 @@ import io.github.digitalsmile.gwent.rules.action.Action.Pass;
 import java.util.Optional;
 
 /// Keeps its hand and passes every round: none of its cards ever becomes public.
-final class PassivePlayer implements PlayerOccupant {
+public final class PassivePlayer implements PlayerOccupant {
 
     @Override
     public void see(View view) {

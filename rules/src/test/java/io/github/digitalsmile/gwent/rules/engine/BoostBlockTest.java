@@ -1,13 +1,11 @@
 package io.github.digitalsmile.gwent.rules.engine;
 
-import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.deck.CardCatalog;
+import io.github.digitalsmile.gwent.rules.fixture.EngineHarness;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
-import io.github.digitalsmile.gwent.rules.invariant.InvariantChecker;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.CardScripts;
-import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.status.Status;
 import org.junit.jupiter.api.Test;
@@ -36,14 +34,14 @@ class BoostBlockTest {
             BEAR.id(), CardScript.builder().blocksBoosts((state, self, target) -> state.zoneOf(target) == state.zoneOf(self))
                     .build()));
 
-    private final Engine engine = new Engine(SCRIPTS, CardCatalog.of(List.of(HORN, BEAR)));
+    private final EngineHarness harness = new EngineHarness(SCRIPTS, CardCatalog.of(List.of(HORN, BEAR)));
 
     @Test
     void unitsTheBlockNamesAreNotBoosted() {
         // p0: 0 bear melee, 1 (3) melee, 2 (3) ranged, 3 horn, 4 (3) | p1: 5 (3) melee, 6 (3) ranged, 7
         var state = Given.state().melee(0, BEAR, unit(1, 3)).ranged(0, unit(2, 3)).hand(0, HORN, unit(4, 3))
                 .melee(1, unit(5, 3)).ranged(1, unit(6, 3)).hand(1, unit(7, 1)).build();
-        play(state, 3, Row.RANGED);
+        harness.play(state, 3, Row.RANGED);
         assertEquals(List.of(7, 3, 5, 3, 5), List.of(state.power(0), state.power(1), state.power(2), state.power(5),
                 state.power(6)), "the melee rows are blocked, the ranged rows boosted");
         assertEquals(5, state.power(4), "a hand card is not on a row");
@@ -55,13 +53,8 @@ class BoostBlockTest {
         // p0: 0 bear melee, 1 (3) melee, 2 horn | p1: 3
         var state = Given.state().melee(0, BEAR, unit(1, 3)).hand(0, HORN).hand(1, unit(3, 1)).build();
         state.addStatus(0, Status.LOCK);
-        play(state, 2, Row.RANGED);
+        harness.play(state, 2, Row.RANGED);
         assertEquals(9, state.power(0));
         assertEquals(5, state.power(1));
-    }
-
-    private void play(GameState state, int id, Row row) {
-        engine.apply(state, new PlayCard(id, row, state.zoneSize(state.activePlayer(), row.zone())));
-        InvariantChecker.requireValid(state);
     }
 }

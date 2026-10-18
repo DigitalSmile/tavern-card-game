@@ -4,6 +4,9 @@ import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
 
+import static io.github.digitalsmile.gwent.render.fixture.Pixels.blue;
+import static io.github.digitalsmile.gwent.render.fixture.Pixels.green;
+import static io.github.digitalsmile.gwent.render.fixture.Pixels.red;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -94,17 +97,5 @@ class BackdropMaskTest {
                 picture[y * WIDTH + x] = argb;
             }
         }
-    }
-
-    private static int blue(int argb) {
-        return argb & 0xFF;
-    }
-
-    private static int red(int argb) {
-        return argb >>> 16 & 0xFF;
-    }
-
-    private static int green(int argb) {
-        return argb >>> 8 & 0xFF;
     }
 }

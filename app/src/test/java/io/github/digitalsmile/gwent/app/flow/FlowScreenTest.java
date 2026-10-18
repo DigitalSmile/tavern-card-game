@@ -2,7 +2,6 @@ package io.github.digitalsmile.gwent.app.flow;
 
 import dev.goldberry.css.StyleElement;
 import dev.goldberry.input.key.Key;
-import dev.goldberry.offscreen.Offscreen;
 import dev.goldberry.offscreen.Session;
 import dev.goldberry.widget.Element;
 import dev.goldberry.widget.attr.Attributes;
@@ -11,7 +10,6 @@ import dev.goldberry.widgets.controls.button.Button;
 import dev.goldberry.widgets.core.image.ImageView;
 import dev.goldberry.widgets.text.Text;
 import io.github.digitalsmile.gwent.ai.agent.Tier;
-import io.github.digitalsmile.gwent.app.art.MenuArt;
 import io.github.digitalsmile.gwent.app.deck.CardTip;
 import io.github.digitalsmile.gwent.app.deck.CardGrid;
 import io.github.digitalsmile.gwent.app.premium.PremiumCards;
@@ -24,17 +22,16 @@ import io.github.digitalsmile.gwent.app.backdrop.BackdropsTest;
 import io.github.digitalsmile.gwent.app.card.face.CardFaces;
 import io.github.digitalsmile.gwent.app.character.AvatarSet;
 import io.github.digitalsmile.gwent.app.character.AvatarView;
-import io.github.digitalsmile.gwent.app.control.ControlProbe;
 import io.github.digitalsmile.gwent.app.deck.DeckBuilderView;
 import io.github.digitalsmile.gwent.app.deck.DeckLibraryView;
 import io.github.digitalsmile.gwent.app.deck.NewDeckView;
+import io.github.digitalsmile.gwent.app.fixture.UiSession;
 import io.github.digitalsmile.gwent.app.i18n.CardNames;
 import io.github.digitalsmile.gwent.app.i18n.Language;
 import io.github.digitalsmile.gwent.app.match.MatchConfig;
 import io.github.digitalsmile.gwent.app.match.MatchSession;
 import io.github.digitalsmile.gwent.app.match.Opponent;
 import io.github.digitalsmile.gwent.app.match.screen.InspectView;
-import io.github.digitalsmile.gwent.app.match.screen.LabelInks;
 import io.github.digitalsmile.gwent.app.random.RandomGameView;
 import io.github.digitalsmile.gwent.app.tournament.FinishedRunsView;
 import io.github.digitalsmile.gwent.app.settings.AnimationSpeed;
@@ -44,8 +41,6 @@ import io.github.digitalsmile.gwent.app.settings.DisplayMode;
 import io.github.digitalsmile.gwent.app.settings.Settings;
 import io.github.digitalsmile.gwent.app.settings.SettingsStore;
 import io.github.digitalsmile.gwent.app.settings.SettingsView;
-import io.github.digitalsmile.gwent.app.theme.GwentStyle;
-import io.github.digitalsmile.gwent.app.theme.font.GameFace;
 import io.github.digitalsmile.gwent.cards.data.CardData;
 import io.github.digitalsmile.gwent.cards.starter.StarterDecks;
 import io.github.digitalsmile.gwent.profile.Profile;
@@ -63,7 +58,6 @@ import io.github.digitalsmile.gwent.profile.save.SavedGame;
 import io.github.digitalsmile.gwent.profile.store.FileProfileStore;
 import io.github.digitalsmile.gwent.profile.store.Loaded.Found;
 import io.github.digitalsmile.gwent.profile.store.ProfileStore;
-import io.github.digitalsmile.gwent.render.token.ColorTokens;
 import io.github.digitalsmile.gwent.roster.character.Roster;
 import io.github.digitalsmile.gwent.roster.character.StrengthTier;
 import io.github.digitalsmile.gwent.roster.deck.DeckPool;
@@ -128,15 +122,14 @@ class FlowScreenTest {
 
     private void open(ProfileStore profiles, AvatarSet avatars, int width, int height, CardFaces faces,
                       PremiumCards premium) {
-        var sheets = GwentStyle.stylesheets();
         var data = CardData.standard();
-        session = Offscreen.of(width, height).stylesheets(sheets).fonts(GameFace.sources()).session(new FlowScreen(
-                () -> new FlowController(profiles, data.pool(), RuleSet.STANDARD), settings,
+        session = UiSession.open(width, height, FlowScreens.of(
+                () -> new FlowController(profiles, data.pool(), RuleSet.STANDARD),
                 language -> CardNames.of(data, language), start -> {
                     started.add(start);
                     return new Button("Leave", start.leave()).withAttributes(Attributes.NONE.id(MATCH));
-                }, faces, LabelInks.of(ColorTokens.bundled()), exits::incrementAndGet, displays::add,
-                Optional.empty(), avatars, MenuArt.NONE, premium));
+                }).settings(settings).faces(faces).exit(exits::incrementAndGet).display(displays::add).avatars(avatars)
+                .premium(premium).build());
         session.frame();
     }
 
@@ -186,12 +179,12 @@ class FlowScreenTest {
 
     /// Whether the control `id` cannot be pressed: a button, a bar's segment (ADR 0189).
     private boolean disabled(String id) {
-        return ControlProbe.unavailable(session, id);
+        return UiSession.unavailable(session, id);
     }
 
     /// Whether the control `id` stands chosen: a segment, a crest, a switch (ADR 0189).
     private boolean chosen(String id) {
-        return ControlProbe.chosen(session, id);
+        return UiSession.chosen(session, id);
     }
 
     /// Whether the element `id` is built: a carousel builds the slide it shows alone (ADR 0189).
@@ -207,12 +200,11 @@ class FlowScreenTest {
     @Test
     void everyPageStandsOverTheBackdropWhenThereIsOne() {
         var data = CardData.standard();
-        session = Offscreen.of(1280, 720).stylesheets(GwentStyle.stylesheets())
-                .fonts(GameFace.sources()).session(new FlowScreen(
-                () -> new FlowController(ProfileStore.inMemory(), data.pool(), RuleSet.STANDARD), settings,
-                language -> CardNames.of(data, language), start -> new Button("Leave", start.leave()), CardFaces.NONE,
-                LabelInks.of(ColorTokens.bundled()), exits::incrementAndGet, displays::add,
-                Optional.of(BackdropsTest.NOTHING)));
+        session = UiSession.open(1280, 720, FlowScreens.of(
+                () -> new FlowController(ProfileStore.inMemory(), data.pool(), RuleSet.STANDARD),
+                language -> CardNames.of(data, language), start -> new Button("Leave", start.leave()))
+                .settings(settings).exit(exits::incrementAndGet).display(displays::add)
+                .backdrop(BackdropsTest.NOTHING).build());
         session.frame();
         assertTrue(session.byId(Backdrops.CANVAS).isPresent(), "the main menu");
         assertTrue(element(FlowScreen.ROOT).classes().contains(Backdrops.OVER));
@@ -267,7 +259,7 @@ class FlowScreenTest {
         click(FlowScreen.factionId("yours", Faction.NILFGAARD));
         assertTrue(present(FlowScreen.choiceId("yours", 8)), "a faction puts its first deck on the side");
         assertTrue(chosen(FlowScreen.factionId("yours", Faction.NILFGAARD)));
-        ControlProbe.bring(session, FlowScreen.decksId("yours"), FlowScreen.choiceId("yours", 9));
+        UiSession.bring(session, FlowScreen.decksId("yours"), FlowScreen.choiceId("yours", 9));
         assertTrue(present(FlowScreen.choiceId("yours", 9)));
         assertFalse(present(FlowScreen.choiceId("yours", 8)), "one deck at a time");
     }
@@ -299,7 +291,7 @@ class FlowScreenTest {
         assertTrue(text(RandomGameView.traitId("flaw", 0)).startsWith("Weakness: "));
         // and the player's deck is adjusted to Blue Stripes
         click(RandomGameView.deckFactionId(Faction.NORTHERN_REALMS));
-        ControlProbe.bring(session, RandomGameView.DECKS, RandomGameView.deckId("nr-commandos"));
+        UiSession.bring(session, RandomGameView.DECKS, RandomGameView.deckId("nr-commandos"));
         assertTrue(present(RandomGameView.deckId("nr-commandos")));
         // each deck with its strength as the calibration measured it (ADR 0165)
         assertEquals("Blue Stripes", text(RandomGameView.deckId("nr-commandos") + "-name"));
@@ -576,7 +568,7 @@ class FlowScreenTest {
         click(SettingsView.choiceId("quality", "high"));
         click(SettingsView.choiceId("speed", "fastest"));
         click(SettingsView.choiceId("difficulty", "hard"));
-        ControlProbe.slide(session, SettingsView.volumeId(AudioBus.MUSIC), 50);
+        UiSession.slide(session, SettingsView.volumeId(AudioBus.MUSIC), 50);
         assertTrue(chosen(SettingsView.MUTE), "muted when unfocused by default");
         click(SettingsView.MUTE);
         var kept = settings.load();
@@ -718,16 +710,16 @@ class FlowScreenTest {
         click(FlowScreen.freeDeckId(0, "edit"));
         assertEquals("Ready to play", text(DeckBuilderView.VALIDATION));
         var first = StarterDecks.NILFGAARD.list().cardIds().getFirst();
-        ControlProbe.reveal(session, DeckBuilderView.entryId(first), DeckBuilderView.ENTRIES);
+        UiSession.reveal(session, DeckBuilderView.entryId(first), DeckBuilderView.ENTRIES);
         click(DeckBuilderView.entryId(first));
-        ControlProbe.reveal(session, DeckBuilderView.entryId(first), DeckBuilderView.ENTRIES);
+        UiSession.reveal(session, DeckBuilderView.entryId(first), DeckBuilderView.ENTRIES);
         click(DeckBuilderView.entryId(first));
         assertEquals("23 of at least 25 cards", text(DeckBuilderView.VALIDATION));
         click(DeckBuilderView.DISCARD);
         assertEquals("Ready to play", text(FlowScreen.freeDeckId(0, "status")), "cancel keeps the deck");
 
         click(FlowScreen.freeDeckId(0, "edit"));
-        ControlProbe.reveal(session, DeckBuilderView.entryId(first), DeckBuilderView.ENTRIES);
+        UiSession.reveal(session, DeckBuilderView.entryId(first), DeckBuilderView.ENTRIES);
         click(DeckBuilderView.entryId(first));
         click(DeckBuilderView.SAVE);
         assertEquals("24 of at least 25 cards", text(FlowScreen.freeDeckId(0, "status")));
@@ -970,7 +962,7 @@ class FlowScreenTest {
         open(ProfileStore.inMemory());
         newDeck();
         var name = ((Pressable) element(DeckBuilderView.cardId(2)).widget()).name();
-        ControlProbe.rightClick(session, DeckBuilderView.cardId(2));
+        UiSession.rightClick(session, DeckBuilderView.cardId(2));
         assertTrue(present(InspectView.SCRIM));
         assertTrue(present(InspectView.ABILITY), "its ability, keywords and flavour");
         assertFalse(present(CardTip.ID), "no description over the details");
@@ -978,7 +970,7 @@ class FlowScreenTest {
         session.key(Key.ESCAPE).frame();
         assertFalse(present(InspectView.SCRIM), "Esc closes the details");
         assertTrue(present(DeckBuilderView.VALIDATION), "and only them");
-        ControlProbe.rightClick(session, DeckBuilderView.cardId(2));
+        UiSession.rightClick(session, DeckBuilderView.cardId(2));
         click(InspectView.CLOSE);
         assertFalse(present(InspectView.SCRIM));
         assertFalse(name.isEmpty());
@@ -1000,7 +992,7 @@ class FlowScreenTest {
         var card = CardData.standard().pool().collectible()
                 .filter(found -> CardNames.of(CardData.standard(), Language.ENGLISH).name().apply(found.def().id())
                         .equals(added)).findFirst().orElseThrow().def();
-        ControlProbe.rightClick(session, DeckBuilderView.entryId(card.id()));
+        UiSession.rightClick(session, DeckBuilderView.entryId(card.id()));
         assertTrue(present(InspectView.SCRIM), "a deck card right-clicked");
         assertEquals(added, text(InspectView.NAME));
         click(InspectView.CLOSE);

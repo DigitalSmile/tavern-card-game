@@ -12,7 +12,6 @@ import dev.goldberry.input.key.Modifiers;
 import dev.goldberry.media.MediaPlayer;
 import dev.goldberry.media.audio.SilentAudioSink;
 import dev.goldberry.media.picture.Picture;
-import dev.goldberry.offscreen.Offscreen;
 import dev.goldberry.render.Cursor;
 import dev.goldberry.offscreen.Session;
 import dev.goldberry.widget.Element;
@@ -25,38 +24,31 @@ import io.github.digitalsmile.gwent.app.character.SeatedCharacter;
 import io.github.digitalsmile.gwent.app.character.banter.Banter;
 import io.github.digitalsmile.gwent.app.character.banter.BanterBook;
 import io.github.digitalsmile.gwent.app.match.hud.MatchResult;
-import io.github.digitalsmile.gwent.app.theme.GwentStyle;
-import io.github.digitalsmile.gwent.app.theme.font.GameFace;
 import io.github.digitalsmile.gwent.app.card.face.CardFaces;
 import io.github.digitalsmile.gwent.app.card.face.CardStyle;
 import io.github.digitalsmile.gwent.app.card.face.FaceKey;
 import io.github.digitalsmile.gwent.app.card.face.PortraitMarks;
+import io.github.digitalsmile.gwent.app.fixture.UiSession;
 import io.github.digitalsmile.gwent.app.i18n.Language;
 import io.github.digitalsmile.gwent.app.match.AiTurn;
 import io.github.digitalsmile.gwent.app.match.MatchFixture;
 import io.github.digitalsmile.gwent.app.match.MatchSession;
 import io.github.digitalsmile.gwent.app.match.hold.PassHold;
 import io.github.digitalsmile.gwent.app.match.menu.MatchMenu;
-import io.github.digitalsmile.gwent.app.match.overlay.OverlayInks;
 import io.github.digitalsmile.gwent.app.match.view.TableSide;
 import io.github.digitalsmile.gwent.app.premium.PremiumCards;
 import io.github.digitalsmile.gwent.app.premium.PremiumPolicy;
 import io.github.digitalsmile.gwent.app.settings.Settings;
 import io.github.digitalsmile.gwent.app.settings.SettingsStore;
 import io.github.digitalsmile.gwent.render.board.BoardLayout;
-import io.github.digitalsmile.gwent.render.card.CardMesh;
 import io.github.digitalsmile.gwent.render.board.Lane;
 import io.github.digitalsmile.gwent.render.board.Pile;
 import io.github.digitalsmile.gwent.render.card.CardLook;
 import io.github.digitalsmile.gwent.render.math.Mat4;
 import io.github.digitalsmile.gwent.render.face.FaceImage;
 import io.github.digitalsmile.gwent.render.math.Vec3;
-import io.github.digitalsmile.gwent.render.motion.MotionTokens;
-import io.github.digitalsmile.gwent.render.quality.Quality;
-import io.github.digitalsmile.gwent.render.quality.Tier;
 import io.github.digitalsmile.gwent.render.scene.Gap;
 import io.github.digitalsmile.gwent.render.sign.SignArrangement;
-import io.github.digitalsmile.gwent.render.token.ColorTokens;
 import io.github.digitalsmile.gwent.render.video.VideoWish;
 import io.github.digitalsmile.gwent.roster.character.Roster;
 import io.github.digitalsmile.gwent.rules.action.Action;
@@ -208,14 +200,10 @@ class MatchScreenTest {
     private void open(Supplier<MatchSession> matches, UnaryOperator<MatchController> setUp) {
         close();
         pending.clear();
-        // The game's own cascade, its theme included (ADR 0088).
-        var sheets = GwentStyle.stylesheets();
         AiRunner queued = (turn, answer) -> pending.add(new Pending(turn, answer));
-        session = Offscreen.of(WIDTH, HEIGHT).stylesheets(sheets).fonts(GameFace.sources()).session(new MatchScreen(
-                _ -> setUp.apply(MatchFixture.controller(matches.get())).onEnd(_ -> List.of(BOOKED)), queued,
-                LabelInks.of(ColorTokens.bundled()),
-                OverlayInks.of(ColorTokens.bundled()), MotionTokens.bundled(), settings, _ -> MatchFixture.names(),
-                faces, Quality.of(Tier.LOW), premium));
+        session = UiSession.open(WIDTH, HEIGHT, MatchScreens.of(
+                _ -> setUp.apply(MatchFixture.controller(matches.get())).onEnd(_ -> List.of(BOOKED)), queued)
+                .settings(settings).faces(faces).premium(premium).build());
         session.frame();
         var root = session.byId(MatchScreen.ROOT).orElseThrow();
         state = (MatchScreen.ScreenState) ((Element) root.parent()).state().orElseThrow();

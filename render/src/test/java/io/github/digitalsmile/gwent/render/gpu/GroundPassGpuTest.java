@@ -14,14 +14,12 @@ import io.github.digitalsmile.gwent.render.board.art.GroundMapping;
 import io.github.digitalsmile.gwent.render.board.art.TableBoards;
 import io.github.digitalsmile.gwent.render.card.CardLook;
 import io.github.digitalsmile.gwent.render.face.FaceProvider;
+import io.github.digitalsmile.gwent.render.fixture.GpuTest;
 import io.github.digitalsmile.gwent.render.math.Vec3;
 import io.github.digitalsmile.gwent.render.quality.Quality;
 import io.github.digitalsmile.gwent.render.scene.BoardScene;
 import io.github.digitalsmile.gwent.render.scene.Placement;
 import io.github.digitalsmile.gwent.render.scene.SceneCard;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.nio.ByteBuffer;
@@ -32,15 +30,17 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import static io.github.digitalsmile.gwent.render.fixture.Pixels.blue;
+import static io.github.digitalsmile.gwent.render.fixture.Pixels.luminance;
+import static io.github.digitalsmile.gwent.render.fixture.Pixels.red;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /// A table with art on a real device (ADR 0117): each half in its board's pictures once both are
 /// uploaded, the blockout until then. The pictures are made here: a plate of one colour with its
 /// lanes painted lighter where board-art.md puts them, and a checked frame material.
-@Tag("gpu")
+@GpuTest
 class GroundPassGpuTest {
 
     private static final int WIDTH = 640;
@@ -48,27 +48,14 @@ class GroundPassGpuTest {
     /// A plate at an eighth of the prepared size.
     private static final int PLATE_WIDTH = 344;
     private static final int PLATE_HEIGHT = 192;
-    private static OffscreenGpu gpu;
+    private final OffscreenGpu gpu;
 
-    @BeforeAll
-    static void open() {
-        try {
-            gpu = OffscreenGpu.open();
-        } catch (IllegalStateException | UnsatisfiedLinkError e) {
-            gpu = null;
-        }
-    }
-
-    @AfterAll
-    static void close() {
-        if (gpu != null) {
-            gpu.close();
-        }
+    GroundPassGpuTest(OffscreenGpu gpu) {
+        this.gpu = gpu;
     }
 
     @Test
     void eachHalfIsDrawnInItsBoardsPictures() {
-        assumeTrue(gpu != null, "no GPU device");
         var boards = provider(Map.of(BoardKey.NORTHERN_REALMS, pictures(BoardKey.NORTHERN_REALMS, 0xFF8C2A1E),
                 BoardKey.NILFGAARD, pictures(BoardKey.NILFGAARD, 0xFF1E3C8C)));
         var scene = scene();
@@ -85,7 +72,6 @@ class GroundPassGpuTest {
 
     @Test
     void thePaintedLanesLieUnderTheRows() {
-        assumeTrue(gpu != null, "no GPU device");
         var boards = provider(Map.of(BoardKey.MONSTERS, pictures(BoardKey.MONSTERS, 0xFF404040)));
         var scene = BoardScene.board(() -> 0);
         var renderer = renderer(scene, boards, TableBoards.both(BoardKey.MONSTERS));
@@ -104,7 +90,6 @@ class GroundPassGpuTest {
 
     @Test
     void untilBothHalvesAreUploadedTheBlockoutIsDrawn() {
-        assumeTrue(gpu != null, "no GPU device");
         var boards = provider(Map.of(BoardKey.NORTHERN_REALMS, pictures(BoardKey.NORTHERN_REALMS, 0xFF8C2A1E)));
         var scene = scene();
         var renderer = renderer(scene, boards, new TableBoards(BoardKey.NORTHERN_REALMS, BoardKey.SKELLIGE));
@@ -125,7 +110,7 @@ class GroundPassGpuTest {
     private record Frames(Image picture, boolean boards) {
     }
 
-    private static Frames frames(BoardRenderer renderer, int count) {
+    private Frames frames(BoardRenderer renderer, int count) {
         try (var session = Offscreen.of(WIDTH, HEIGHT).gpu(gpu.surface())
                 .session(new Canvas3d(renderer).continuous(true).depth(renderer.canvasDepth()))) {
             var picture = session.frame();
@@ -207,18 +192,6 @@ class GroundPassGpuTest {
     private static int picture(BoardScene scene, Image picture, Vec3 world) {
         var at = scene.camera().screen(world, WIDTH / (double) HEIGHT);
         return picture.argb((int) (at.x() * WIDTH), (int) (at.y() * HEIGHT));
-    }
-
-    private static int red(int argb) {
-        return argb >>> 16 & 0xFF;
-    }
-
-    private static int blue(int argb) {
-        return argb & 0xFF;
-    }
-
-    private static int luminance(int argb) {
-        return ((argb >>> 16 & 0xFF) * 3 + (argb >>> 8 & 0xFF) * 6 + (argb & 0xFF)) / 10;
     }
 
     @Test

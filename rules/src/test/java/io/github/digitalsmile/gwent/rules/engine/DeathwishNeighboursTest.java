@@ -1,17 +1,15 @@
 package io.github.digitalsmile.gwent.rules.engine;
 
-import io.github.digitalsmile.gwent.rules.action.Action;
 import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.deck.CardCatalog;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Fire;
 import io.github.digitalsmile.gwent.rules.effect.Trigger;
+import io.github.digitalsmile.gwent.rules.fixture.EngineHarness;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
-import io.github.digitalsmile.gwent.rules.invariant.InvariantChecker;
 import io.github.digitalsmile.gwent.rules.resolution.PendingChoice;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.CardScripts;
-import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import org.junit.jupiter.api.Test;
@@ -36,19 +34,14 @@ class DeathwishNeighboursTest {
                     .filter(id -> ctx.state().def(id).id() == MOURNED.id()).forEach(ctx::destroy)).build()));
     private static final CardCatalog CATALOG = CardCatalog.of(List.of(MOURNED, KILLER));
 
-    private final Engine engine = new Engine(SCRIPTS, CATALOG);
-
-    private void apply(GameState state, Action action) {
-        engine.apply(state, action);
-        InvariantChecker.requireValid(state);
-    }
+    private final EngineHarness harness = new EngineHarness(SCRIPTS, CATALOG);
 
     @Test
     void theDeathwishBoostsTheUnitsThatStoodNextToIt() {
         // p0: 0 (4) melee, 1 mourned melee, 2 (4) melee, 3 (4) melee, 4 | p1: 5 killer, 6
         var state = Given.state().melee(0, unit(0, 4), MOURNED, unit(2, 4), unit(3, 4)).hand(0, unit(4, 1))
                 .hand(1, KILLER, unit(6, 1)).turnOf(1).build();
-        apply(state, new PlayCard(5, Row.MELEE, 0));
+        harness.apply(state, new PlayCard(5, Row.MELEE, 0));
         assertEquals(List.of(6, 6, 4), List.of(state.power(0), state.power(2), state.power(3)));
     }
 
@@ -57,7 +50,7 @@ class DeathwishNeighboursTest {
         // p0: 0 mourned melee, 1 (4) melee, 2 | p1: 3 killer, 4
         var state = Given.state().melee(0, MOURNED, unit(1, 4)).hand(0, unit(2, 1)).hand(1, KILLER, unit(4, 1))
                 .turnOf(1).build();
-        apply(state, new PlayCard(3, Row.MELEE, 0));
+        harness.apply(state, new PlayCard(3, Row.MELEE, 0));
         assertEquals(6, state.power(1));
     }
 

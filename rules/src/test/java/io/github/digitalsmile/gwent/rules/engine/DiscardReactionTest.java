@@ -1,17 +1,14 @@
 package io.github.digitalsmile.gwent.rules.engine;
 
-import io.github.digitalsmile.gwent.rules.action.Action;
 import io.github.digitalsmile.gwent.rules.action.Action.Mulligan;
 import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.deck.CardCatalog;
-import io.github.digitalsmile.gwent.rules.event.Event;
+import io.github.digitalsmile.gwent.rules.fixture.EngineHarness;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
-import io.github.digitalsmile.gwent.rules.invariant.InvariantChecker;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.CardScripts;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
-import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import org.junit.jupiter.api.Test;
@@ -49,20 +46,15 @@ class DiscardReactionTest {
                         }
                     }).build()));
 
-    private final Engine engine = new Engine(SCRIPTS, CardCatalog.of(List.of(WATCHER, DISCARDER, RETURNER)));
-
-    private List<Event> apply(GameState state, Action action) {
-        var events = engine.apply(state, action);
-        InvariantChecker.requireValid(state);
-        return events;
-    }
+    private final EngineHarness harness = new EngineHarness(SCRIPTS,
+            CardCatalog.of(List.of(WATCHER, DISCARDER, RETURNER)));
 
     @Test
     void aDiscardIsSeenByItsOwnersBoardAndByTheCardItself() {
         // p0: 0 watcher melee, 1 discarder, 2 returner | p1: 3 watcher melee, 4
         var state = Given.state().melee(0, WATCHER).hand(0, DISCARDER, RETURNER).melee(1, WATCHER)
                 .hand(1, unit(4, 1)).build();
-        apply(state, new PlayCard(1, Row.MELEE, 1));
+        harness.apply(state, new PlayCard(1, Row.MELEE, 1));
         assertEquals(Zone.MELEE, state.zoneOf(2), "discarded, then summoned back from the graveyard");
         assertEquals(2, state.power(0), "the owner's board saw the discard");
         assertEquals(1, state.power(3), "the other side did not");
@@ -73,7 +65,7 @@ class DiscardReactionTest {
         // p0: 0 watcher melee, 1 returner, 2; deck 3 | p1: 4
         var state = Given.state().melee(0, WATCHER).hand(0, RETURNER, unit(2, 1)).deck(0, unit(3, 1))
                 .hand(1, unit(4, 1)).mulliganOf(0, 1).build();
-        apply(state, new Mulligan(1));
+        harness.apply(state, new Mulligan(1));
         assertEquals(Zone.DECK, state.zoneOf(1));
         assertEquals(1, state.power(0), "nothing was discarded");
     }

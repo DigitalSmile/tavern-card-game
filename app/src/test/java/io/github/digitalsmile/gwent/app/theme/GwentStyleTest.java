@@ -12,6 +12,8 @@ import org.junit.jupiter.api.Test;
 import java.time.Duration;
 import java.util.List;
 
+import static io.github.digitalsmile.gwent.render.fixture.Pixels.blue;
+import static io.github.digitalsmile.gwent.render.fixture.Pixels.red;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
@@ -66,13 +68,5 @@ class GwentStyleTest {
         var element = session.byId(id).orElseThrow();
         var region = session.regions().stream().filter(r -> r.owner() == element).findFirst().orElseThrow();
         return picture.argb((int) (region.left() + 5), (int) (region.top() + region.height() / 2));
-    }
-
-    private static int red(int argb) {
-        return argb >>> 16 & 0xFF;
-    }
-
-    private static int blue(int argb) {
-        return argb & 0xFF;
     }
 }

@@ -1,12 +1,12 @@
 package io.github.digitalsmile.gwent.net.server;
 
 import io.github.digitalsmile.gwent.ai.agent.RandomAgent;
+import io.github.digitalsmile.gwent.host.fixture.WaitingPlayer;
 import io.github.digitalsmile.gwent.host.seat.Seat;
 import io.github.digitalsmile.gwent.host.view.Viewer;
 import io.github.digitalsmile.gwent.net.client.MatchClient;
 import io.github.digitalsmile.gwent.net.fixture.ManualClock;
 import io.github.digitalsmile.gwent.net.fixture.Tables;
-import io.github.digitalsmile.gwent.net.fixture.WaitingPlayer;
 import io.github.digitalsmile.gwent.net.protocol.Identity;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
 import org.junit.jupiter.api.Tag;

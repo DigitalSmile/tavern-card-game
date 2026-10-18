@@ -1,16 +1,17 @@
 package io.github.digitalsmile.gwent.render.gpu;
 
 import dev.goldberry.gpu.offscreen.OffscreenGpu;
+import dev.goldberry.gpu.view.Canvas3d;
+import dev.goldberry.image.Image;
 import dev.goldberry.media.codec.PixelFormat;
 import dev.goldberry.media.codec.VideoFrame;
 import dev.goldberry.media.picture.Picture;
 import dev.goldberry.media.picture.VideoPlanes;
-import dev.goldberry.gpu.view.Canvas3d;
-import dev.goldberry.image.Image;
 import dev.goldberry.offscreen.Offscreen;
 import io.github.digitalsmile.gwent.render.anim.CardPose;
 import io.github.digitalsmile.gwent.render.board.BoardLayout;
 import io.github.digitalsmile.gwent.render.board.Lane;
+import io.github.digitalsmile.gwent.render.board.Pile;
 import io.github.digitalsmile.gwent.render.card.CardLook;
 import io.github.digitalsmile.gwent.render.card.CardMarks;
 import io.github.digitalsmile.gwent.render.card.CardMesh;
@@ -20,6 +21,7 @@ import io.github.digitalsmile.gwent.render.face.DigitSheet;
 import io.github.digitalsmile.gwent.render.face.FaceImage;
 import io.github.digitalsmile.gwent.render.face.FaceProvider;
 import io.github.digitalsmile.gwent.render.face.NumberSheet;
+import io.github.digitalsmile.gwent.render.fixture.GpuTest;
 import io.github.digitalsmile.gwent.render.light.LightRig;
 import io.github.digitalsmile.gwent.render.math.Vec3;
 import io.github.digitalsmile.gwent.render.motion.MotionTokens;
@@ -28,6 +30,7 @@ import io.github.digitalsmile.gwent.render.quality.Quality;
 import io.github.digitalsmile.gwent.render.quality.Tier;
 import io.github.digitalsmile.gwent.render.scene.BoardScene;
 import io.github.digitalsmile.gwent.render.scene.Motion;
+import io.github.digitalsmile.gwent.render.scene.PileStack;
 import io.github.digitalsmile.gwent.render.scene.Placement;
 import io.github.digitalsmile.gwent.render.scene.SceneCard;
 import io.github.digitalsmile.gwent.render.vfx.EffectClass;
@@ -35,11 +38,6 @@ import io.github.digitalsmile.gwent.render.vfx.Flavor;
 import io.github.digitalsmile.gwent.render.vfx.VfxCue;
 import io.github.digitalsmile.gwent.render.video.VideoProvider;
 import io.github.digitalsmile.gwent.render.weather.Weather;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
-import io.github.digitalsmile.gwent.render.board.Pile;
-import io.github.digitalsmile.gwent.render.scene.PileStack;
-import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.nio.ByteBuffer;
@@ -55,15 +53,15 @@ import java.util.Set;
 import java.util.function.DoubleSupplier;
 import java.util.function.IntToDoubleFunction;
 
+import static io.github.digitalsmile.gwent.render.fixture.Pixels.luminance;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /// The board renderer on a real device (ADR 0051), through Goldberry's `OffscreenGpu`: the scene a
 /// match shows, compared with golden pictures; MSAA smoothing the cards' edges; a composed face
 /// drawn over its card; the post chain's bloom and vignette (ADR 0060). Skipped where no GPU device
 /// can be made.
-@Tag("gpu")
+@GpuTest
 class BoardRendererGpuTest {
 
     private static final int WIDTH = 640;
@@ -75,27 +73,14 @@ class BoardRendererGpuTest {
     /// Four cells to a row, six rows, with a six-texel gutter: the layout the composer picks.
     private static final NumberSheet.Box STRIDE = new NumberSheet.Box(0, 0, 0.25f, 1 / 6f);
     private static final NumberSheet.Box GUTTER = new NumberSheet.Box(0, 0, 6 / 256f, 6 / 368f);
-    private static OffscreenGpu gpu;
+    private final OffscreenGpu gpu;
 
-    @BeforeAll
-    static void open() {
-        try {
-            gpu = OffscreenGpu.open();
-        } catch (IllegalStateException | UnsatisfiedLinkError e) {
-            gpu = null;
-        }
-    }
-
-    @AfterAll
-    static void close() {
-        if (gpu != null) {
-            gpu.close();
-        }
+    BoardRendererGpuTest(OffscreenGpu gpu) {
+        this.gpu = gpu;
     }
 
     @Test
     void theBoardMatchesItsGoldenPictureWithAndWithoutMsaa() {
-        assumeTrue(gpu != null, "no GPU device");
         var multisampled = render(scene(), 4, FaceProvider.NONE);
         Golden.assertMatches("board-msaa4", multisampled);
         Golden.assertMatches("board-msaa1", render(scene(), 1, FaceProvider.NONE));
@@ -103,7 +88,6 @@ class BoardRendererGpuTest {
 
     @Test
     void aProjectileFliesFromCardToCardWithoutBlackingTheSceneUnderMsaa() {
-        assumeTrue(gpu != null, "no GPU device");
         // With MSAA a ribbon's pixels may sit just outside its strip, where pow of a negative made NaN,
         // which the bloom spread into a black square (ADR 0120).
         double[] now = {0};
@@ -133,7 +117,6 @@ class BoardRendererGpuTest {
 
     @Test
     void msaaBlendsTheCardsEdgesIntoTheBoard() {
-        assumeTrue(gpu != null, "no GPU device");
         var scene = scene();
         // A row across the player's melee row, through the cards' edges.
         int y = (int) (scene.camera().screen(new Vec3(0, 0, BoardLayout.laneZ(Lane.PLAYER_MELEE)), WIDTH / (double) HEIGHT).y() * HEIGHT);
@@ -144,7 +127,6 @@ class BoardRendererGpuTest {
 
     @Test
     void aComposedFaceIsDrawnOverItsCard() {
-        assumeTrue(gpu != null, "no GPU device");
         var scene = BoardScene.board(() -> 0);
         scene.cards(List.of(new SceneCard(1, Placement.in(Lane.PLAYER_MELEE),
                 new CardLook(0x203040, false, 1, RED_FACE, CardLook.NO_FACE))));
@@ -160,7 +142,6 @@ class BoardRendererGpuTest {
 
     @Test
     void aPremiumCardsVideoFadesInUnderItsOverlay() {
-        assumeTrue(gpu != null, "no GPU device");
         long overlay = 0x4000_0000_0000_0002L;
         long video = 77;
         var scene = BoardScene.board(() -> 0);
@@ -197,7 +178,6 @@ class BoardRendererGpuTest {
 
     @Test
     void aPremiumCardsBorderIsFoilAndItsArtIsNot() {
-        assumeTrue(gpu != null, "no GPU device");
         var plainLook = new CardLook(0x203040, false, 1, RED_FACE, CardLook.NO_FACE);
         var plain = BoardScene.board(() -> 0);
         plain.cards(List.of(new SceneCard(1, Placement.in(Lane.PLAYER_MELEE), plainLook)));
@@ -234,7 +214,6 @@ class BoardRendererGpuTest {
 
     @Test
     void aLiftedCardCastsItsShadowOnTheBoard() {
-        assumeTrue(gpu != null, "no GPU device");
         var empty = BoardScene.board(() -> 0);
         empty.cards(List.of());
         var lifted = BoardScene.board(() -> 0);
@@ -257,7 +236,6 @@ class BoardRendererGpuTest {
 
     @Test
     void aCardReceivesTheShadowOfACardAboveIt() {
-        assumeTrue(gpu != null, "no GPU device");
         // A card on the board's centre, and a second floating over it with its shadow falling on the
         // first (GB-018 fixed, ADR 0062).
         var below = new SceneCard(1, Placement.at(CardPose.of(new Vec3(0, 0.01f, 0), -Math.PI / 2)),
@@ -294,7 +272,6 @@ class BoardRendererGpuTest {
 
     @Test
     void aDissolvedCardIsGoneAndAFlashedOneIsLit() {
-        assumeTrue(gpu != null, "no GPU device");
         var empty = BoardScene.board(() -> 0);
         empty.cards(List.of());
         var aspect = WIDTH / (double) HEIGHT;
@@ -323,7 +300,6 @@ class BoardRendererGpuTest {
 
     @Test
     void anImpactsLightBrightensTheBoardAroundItsCardOnMediumButNotOnLow() {
-        assumeTrue(gpu != null, "no GPU device");
         var aspect = WIDTH / (double) HEIGHT;
         var slot = BoardLayout.cardPose(Lane.PLAYER_MELEE, 0, 1, 0).position();
         // Beside the card, on the board.
@@ -345,7 +321,6 @@ class BoardRendererGpuTest {
 
     @Test
     void aScorchDarkensTheTableWhereTheCardBurned() {
-        assumeTrue(gpu != null, "no GPU device");
         var aspect = WIDTH / (double) HEIGHT;
         var slot = BoardLayout.cardPose(Lane.PLAYER_MELEE, 0, 1, 0).position();
         var at = BoardScene.board(() -> 0).camera().screen(new Vec3(slot.x(), 0, slot.z()), aspect);
@@ -368,7 +343,6 @@ class BoardRendererGpuTest {
 
     @Test
     void aShockwaveBendsThePictureOnHigh() {
-        assumeTrue(gpu != null, "no GPU device");
         double[] now = {0};
         var scene = BoardScene.board(() -> now[0]);
         scene.cards(List.of(new SceneCard(1, Placement.in(Lane.PLAYER_MELEE), new CardLook(0x2060C0, false, 1)),
@@ -386,7 +360,6 @@ class BoardRendererGpuTest {
 
     @Test
     void theSamplesAreTheMostTheDeviceHasUpToTheQualitys() {
-        assumeTrue(gpu != null, "no GPU device");
         for (int asked : new int[]{1, 2, 4, 8}) {
             var renderer = new BoardRenderer(BoardScene.board(() -> 0), _ -> {
             }, FaceProvider.NONE, Quality.standard().withSamples(asked));
@@ -398,7 +371,6 @@ class BoardRendererGpuTest {
 
     @Test
     void theFacesDrawTheirPowerFromTheNumberSheetInItsTone() {
-        assumeTrue(gpu != null, "no GPU device");
         // A white sheet: whatever cell is read, the digit is white; its tone tints it.
         var sheet = new NumberSheet(POWER_SHEET, ARMOR_SHEET, ICON_SHEET, 4, STRIDE, GUTTER,
                 new NumberSheet.Box(0.3f, 0.3f, 0.7f, 0.7f), new NumberSheet.Box(0.8f, 0.05f, 0.95f, 0.15f),
@@ -426,7 +398,6 @@ class BoardRendererGpuTest {
 
     @Test
     void aPowerAboveTheSheetsCellsIsWrittenFromTheDigitSheet() {
-        assumeTrue(gpu != null, "no GPU device");
         // The number sheet is transparent, the digit sheet white: a power of 35 is bright only where
         // its digits are written from the digit sheet (ADR 0120).
         var sheet = new NumberSheet(POWER_SHEET, ARMOR_SHEET, ICON_SHEET, 4, STRIDE, GUTTER,
@@ -472,7 +443,6 @@ class BoardRendererGpuTest {
 
     @Test
     void thePackedNumbersReadTheirOwnCellWhereverTheCardIs() {
-        assumeTrue(gpu != null, "no GPU device");
         // Numbers that are multiples of the grid's columns sit at the start of a row: an interpolated
         // 3.9999998 instead of 4 reads column ~4 of row 0, past the grid. The marks reach the shader
         // flat and rounded, and a far or tilted card's mip level stays inside the cell's gutter
@@ -482,7 +452,7 @@ class BoardRendererGpuTest {
         assertReadsItsCell(5, new CardMarks(5, CardMarks.Tone.BASE, 0, false), true);
     }
 
-    private static void assertReadsItsCell(int number, CardMarks marks, boolean power) {
+    private void assertReadsItsCell(int number, CardMarks marks, boolean power) {
         var middle = new NumberSheet.Box(0.3f, 0.35f, 0.7f, 0.65f);
         var corner = new NumberSheet.Box(0.05f, 0.05f, 0.1f, 0.1f);
         var sheet = new NumberSheet(POWER_SHEET, ARMOR_SHEET, ICON_SHEET, 4, STRIDE, GUTTER, power ? middle : corner,
@@ -544,7 +514,6 @@ class BoardRendererGpuTest {
 
     @Test
     void aShieldedCardWearsAGoldenWard() {
-        assumeTrue(gpu != null, "no GPU device");
         int bare = edge(CardMarks.PLAIN);
         int shielded = edge(new CardMarks(CardMarks.NONE, CardMarks.Tone.BASE, 0, true));
         assertTrue((shielded >>> 16 & 0xFF) > (bare >>> 16 & 0xFF) + 40, "golden at the edge: "
@@ -553,7 +522,6 @@ class BoardRendererGpuTest {
 
     @Test
     void theStatusesShowOnTheCardsFace() {
-        assumeTrue(gpu != null, "no GPU device");
         var plain = bigCard(Set.of());
         var locked = bigCard(Set.of(CardStatus.LOCK));
         assertTrue(saturation(locked) < saturation(plain) * 0.92, "steel chains over the blue: " + saturation(locked)
@@ -577,7 +545,6 @@ class BoardRendererGpuTest {
 
     @Test
     void theStatusesMatchTheirGoldenPicture() {
-        assumeTrue(gpu != null, "no GPU device");
         var scene = BoardScene.board(() -> 0);
         var looks = List.of(Set.of(CardStatus.LOCK), Set.of(CardStatus.POISON, CardStatus.DOOMED),
                 Set.of(CardStatus.VEIL, CardStatus.SHIELD), Set.of(CardStatus.SPYING, CardStatus.RESILIENCE));
@@ -593,7 +560,6 @@ class BoardRendererGpuTest {
 
     @Test
     void theRowsWeatherMatchesItsGoldenPicture() {
-        assumeTrue(gpu != null, "no GPU device");
         double[] now = {0};
         var scene = scene(() -> now[0]);
         scene.weather(Map.of(Lane.OPPONENT_RANGED, Weather.FOG, Lane.OPPONENT_MELEE, Weather.CATACLYSM,
@@ -604,7 +570,6 @@ class BoardRendererGpuTest {
 
     @Test
     void weatherChangesTheGroundAndTheCardsUnderIt() {
-        assumeTrue(gpu != null, "no GPU device");
         var aspect = WIDTH / (double) HEIGHT;
         // The table at the right end of the player's melee row, where no card lies.
         var ground = BoardScene.board(() -> 0).camera().screen(new Vec3(3.2f, 0, BoardLayout.MELEE_Z), aspect);
@@ -627,7 +592,7 @@ class BoardRendererGpuTest {
     }
 
     /// A lone melee card under `weather`, 3 s after it came, drawn without effect lights.
-    private static BigCard weathered(Map<Lane, Weather> weather) {
+    private BigCard weathered(Map<Lane, Weather> weather) {
         double[] now = {0};
         var scene = BoardScene.board(() -> now[0]);
         scene.cards(List.of(new SceneCard(1, Placement.in(Lane.PLAYER_MELEE), new CardLook(0x2060C0, false, 1))));
@@ -649,7 +614,7 @@ class BoardRendererGpuTest {
         }
     }
 
-    private static BigCard bigCard(Set<CardStatus> statuses) {
+    private BigCard bigCard(Set<CardStatus> statuses) {
         var scene = BoardScene.board(() -> 0);
         var pose = CardPose.of(new Vec3(0, 0.05f, 0.4f), -Math.PI / 2).scaled(3);
         scene.cards(List.of(new SceneCard(1, Placement.at(pose), new CardLook(0x2060C0, false, 1)
@@ -682,7 +647,6 @@ class BoardRendererGpuTest {
 
     @Test
     void theHoveredHandCardIsZoomedWhole() {
-        assumeTrue(gpu != null, "no GPU device");
         double[] now = {0};
         var scene = BoardScene.board(() -> now[0]);
         var cards = new ArrayList<SceneCard>();
@@ -700,7 +664,6 @@ class BoardRendererGpuTest {
 
     @Test
     void aMarkedCardsRimIsAThinGreenBandWithANarrowGlow() {
-        assumeTrue(gpu != null, "no GPU device");
         var scene = BoardScene.board(() -> 0);
         scene.cards(List.of(new SceneCard(1, Placement.in(Lane.PLAYER_MELEE), new CardLook(0x203040, false, 1))));
         scene.marked(Set.of(1));
@@ -728,7 +691,6 @@ class BoardRendererGpuTest {
 
     @Test
     void theCornersAreDarkerThanTheyWouldBeWithoutTheVignette() {
-        assumeTrue(gpu != null, "no GPU device");
         var empty = BoardScene.board(() -> 0);
         empty.cards(List.of());
         var faded = new BoardRenderer(empty, _ -> {
@@ -747,7 +709,6 @@ class BoardRendererGpuTest {
 
     @Test
     void theBoardBehindAPanelBlursAndDimsOnMediumAndOnlyDimsOnLow() {
-        assumeTrue(gpu != null, "no GPU device");
         double[] now = {0};
         var scene = scene(() -> now[0]);
         var medium = Quality.standard();
@@ -772,7 +733,6 @@ class BoardRendererGpuTest {
 
     @Test
     void aLeadersAbilityDeepensTheVignetteAndSplitsTheColoursOnHigh() {
-        assumeTrue(gpu != null, "no GPU device");
         double[] now = {0};
         var scene = scene(() -> now[0]);
         var high = Quality.of(Tier.HIGH);
@@ -789,7 +749,6 @@ class BoardRendererGpuTest {
 
     @Test
     void aLeadersAbilityLeavesItsCardReadable() {
-        assumeTrue(gpu != null, "no GPU device");
         double[] now = {0};
         var scene = BoardScene.board(() -> now[0]);
         scene.cards(List.of(new SceneCard(1, Placement.in(Lane.PLAYER_MELEE), new CardLook(0x806040, true, 1))));
@@ -851,18 +810,18 @@ class BoardRendererGpuTest {
         return scene;
     }
 
-    private static Image render(BoardScene scene, int samples, FaceProvider faces) {
+    private Image render(BoardScene scene, int samples, FaceProvider faces) {
         return render(scene, Quality.standard().withSamples(samples), faces);
     }
 
-    private static Image render(BoardScene scene, Quality quality, FaceProvider faces) {
+    private Image render(BoardScene scene, Quality quality, FaceProvider faces) {
         var renderer = new BoardRenderer(scene, _ -> {
         }, faces, quality);
         return Offscreen.of(WIDTH, HEIGHT).gpu(gpu.surface()).render(new Canvas3d(renderer).depth(renderer.canvasDepth()));
     }
 
     /// The colour at the centre of a lone melee card with `marks`.
-    private static int centre(CardMarks marks, FaceProvider faces) {
+    private int centre(CardMarks marks, FaceProvider faces) {
         var scene = BoardScene.board(() -> 0);
         scene.cards(List.of(new SceneCard(1, Placement.in(Lane.PLAYER_MELEE), new CardLook(0x203040, false, 1).marks(marks))));
         var at = scene.camera().screen(scene.instances().getFirst().model().transformPoint(Vec3.ZERO), WIDTH / (double) HEIGHT);
@@ -870,16 +829,12 @@ class BoardRendererGpuTest {
     }
 
     /// The colour just inside the left edge of a lone melee card with `marks`.
-    private static int edge(CardMarks marks) {
+    private int edge(CardMarks marks) {
         var scene = BoardScene.board(() -> 0);
         scene.cards(List.of(new SceneCard(1, Placement.in(Lane.PLAYER_MELEE), new CardLook(0x203040, false, 1).marks(marks))));
         var point = scene.instances().getFirst().model().transformPoint(new Vec3(-CardMesh.WIDTH / 2 + 0.02f, 0, 0.01f));
         var at = scene.camera().screen(point, WIDTH / (double) HEIGHT);
         return render(scene, 4, FaceProvider.NONE).argb((int) (at.x() * WIDTH), (int) (at.y() * HEIGHT));
-    }
-
-    private static int luminance(int argb) {
-        return ((argb >>> 16 & 0xFF) * 3 + (argb >>> 8 & 0xFF) * 6 + (argb & 0xFF)) / 10;
     }
 
     /// How many distinct colours row `y` of `picture` has.
@@ -893,7 +848,6 @@ class BoardRendererGpuTest {
 
     @Test
     void aMarkedGraveyardWearsTheGreenRimOnItsTopLayer() {
-        assumeTrue(gpu != null, "no GPU device");
         // ADR 0163: a graveyard a click opens is marked as a card a click acts on.
         var stack = new PileStack(6, new CardLook(0x6A5A48, false, 3));
         int top = BoardLayout.layers(6) - 1;

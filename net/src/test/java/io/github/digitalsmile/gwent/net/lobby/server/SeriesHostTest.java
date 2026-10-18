@@ -2,7 +2,7 @@ package io.github.digitalsmile.gwent.net.lobby.server;
 
 import io.github.digitalsmile.gwent.host.fixture.Eventually;
 import io.github.digitalsmile.gwent.net.fixture.ManualClock;
-import io.github.digitalsmile.gwent.net.fixture.SeriesPlayer;
+import io.github.digitalsmile.gwent.net.fixture.ScriptedLobbyPlayer;
 import io.github.digitalsmile.gwent.net.fixture.Tables;
 import io.github.digitalsmile.gwent.net.lobby.EntrantView;
 import io.github.digitalsmile.gwent.net.lobby.GameSetup;
@@ -66,7 +66,8 @@ class SeriesHostTest {
         return server;
     }
 
-    private LobbyClient join(LobbyServer server, Identity who, int rating, SeriesPlayer player) throws IOException {
+    private LobbyClient join(LobbyServer server, Identity who, int rating, ScriptedLobbyPlayer player)
+            throws IOException {
         var client = LobbyClient.join(Tables.joining(server.address(), who), rating, player, player);
         player.attach(client);
         open.add(client);
@@ -74,7 +75,8 @@ class SeriesHostTest {
     }
 
     /// Both in, ready, started and their Lineups in.
-    private void gather(LobbyServer server, LobbyClient a, SeriesPlayer annPlays, LobbyClient b) throws Exception {
+    private void gather(LobbyServer server, LobbyClient a, ScriptedLobbyPlayer annPlays, LobbyClient b)
+            throws Exception {
         annPlays.lobby.await(view -> view.entrants().size() == 2);
         a.ready(true);
         b.ready(true);
@@ -89,8 +91,8 @@ class SeriesHostTest {
     @Test
     void aBestOfFiveIsPlayedThroughBansPicksAndMatches() throws Exception {
         var server = lobby(GameSetup.series(Mode.CLASSIC, SeriesFormat.BO5), Duration.ofSeconds(30));
-        var annPlays = new SeriesPlayer(1);
-        var bobPlays = new SeriesPlayer(2);
+        var annPlays = new ScriptedLobbyPlayer(1);
+        var bobPlays = new ScriptedLobbyPlayer(2);
         var a = join(server, ann, 1000, annPlays);
         var b = join(server, bob, 1200, bobPlays);
         gather(server, a, annPlays, b);
@@ -119,8 +121,8 @@ class SeriesHostTest {
     @Test
     void theFirstScoreHasTheFactorOfTheRatings() throws Exception {
         var server = lobby(GameSetup.series(Mode.CLASSIC, SeriesFormat.BO1), Duration.ofSeconds(30));
-        var annPlays = new SeriesPlayer(3);
-        var bobPlays = new SeriesPlayer(4);
+        var annPlays = new ScriptedLobbyPlayer(3);
+        var bobPlays = new ScriptedLobbyPlayer(4);
         var a = join(server, ann, 1000, annPlays);
         var b = join(server, bob, 1200, bobPlays);
         annPlays.lobby.await(view -> view.entrants().size() == 2);
@@ -147,8 +149,8 @@ class SeriesHostTest {
     @Test
     void twoForfeitsLoseTheSeries() throws Exception {
         var server = lobby(GameSetup.series(Mode.CLASSIC, SeriesFormat.BO5), Duration.ofMillis(300));
-        var annPlays = new SeriesPlayer(5);
-        var bobPlays = new SeriesPlayer(6);
+        var annPlays = new ScriptedLobbyPlayer(5);
+        var bobPlays = new ScriptedLobbyPlayer(6);
         var a = join(server, ann, 900, annPlays);
         var b = join(server, bob, 900, bobPlays);
         gather(server, a, annPlays, b);
@@ -170,8 +172,8 @@ class SeriesHostTest {
     @Test
     void anotherSeriesWithTheSameLineups() throws Exception {
         var server = lobby(GameSetup.series(Mode.CLASSIC, SeriesFormat.BO1), Duration.ofSeconds(30));
-        var annPlays = new SeriesPlayer(7);
-        var bobPlays = new SeriesPlayer(8);
+        var annPlays = new ScriptedLobbyPlayer(7);
+        var bobPlays = new ScriptedLobbyPlayer(8);
         var a = join(server, ann, 900, annPlays);
         var b = join(server, bob, 900, bobPlays);
         annPlays.lobby.await(view -> view.entrants().size() == 2);

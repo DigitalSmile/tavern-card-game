@@ -1,20 +1,17 @@
 package io.github.digitalsmile.gwent.rules.engine;
 
-import io.github.digitalsmile.gwent.rules.action.Action;
 import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
 import io.github.digitalsmile.gwent.rules.card.CardColor;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.deck.CardCatalog;
 import io.github.digitalsmile.gwent.rules.deck.Deck;
-import io.github.digitalsmile.gwent.rules.effect.Effect;
 import io.github.digitalsmile.gwent.rules.effect.Effect.MoveInDeck;
 import io.github.digitalsmile.gwent.rules.effect.Effect.MoveInHand;
 import io.github.digitalsmile.gwent.rules.effect.Effect.SortDeck;
-import io.github.digitalsmile.gwent.rules.effect.EffectResolver;
-import io.github.digitalsmile.gwent.rules.event.Event;
 import io.github.digitalsmile.gwent.rules.event.Event.CoinFlipped;
 import io.github.digitalsmile.gwent.rules.event.Event.DeckSorted;
+import io.github.digitalsmile.gwent.rules.fixture.EngineHarness;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
 import io.github.digitalsmile.gwent.rules.fixture.TestCards;
 import io.github.digitalsmile.gwent.rules.invariant.InvariantChecker;
@@ -64,21 +61,7 @@ class PlacementMechanicsTest {
 
     private static final CardCatalog CATALOG = CardCatalog.of(List.of(OPENER, WANDERER, GROWER, ECHOER));
 
-    private final Engine engine = new Engine(SCRIPTS, CATALOG);
-    private final EffectResolver resolver = new EffectResolver(SCRIPTS, CATALOG);
-
-    private List<Event> apply(GameState state, Action action) {
-        var events = engine.apply(state, action);
-        InvariantChecker.requireValid(state);
-        return events;
-    }
-
-    private List<Event> resolve(GameState state, Effect effect) {
-        var events = new ArrayList<Event>();
-        resolver.resolve(state, effect, 0, new ArrayList<>(), events);
-        InvariantChecker.requireValid(state);
-        return events;
-    }
+    private final EngineHarness harness = new EngineHarness(SCRIPTS, CATALOG);
 
     @Test
     void aStartPlacementRunsAfterTheShuffleAndBeforeTheCoinFlip() {
@@ -89,7 +72,7 @@ class PlacementMechanicsTest {
             }
             cards.add(OPENER);
             var deck = new Deck(TestCards.LEADER, TestCards.STRATAGEM, cards);
-            var match = engine.newMatch(new MatchSetup(RuleSet.STANDARD, seed, deck, deck));
+            var match = harness.engine().newMatch(new MatchSetup(RuleSet.STANDARD, seed, deck, deck));
             var state = match.state();
             InvariantChecker.requireValid(state);
             for (int player = 0; player < GameState.PLAYERS; player++) {
@@ -106,13 +89,13 @@ class PlacementMechanicsTest {
         // p0: deck 0, 1, 2 (top), hand 3, 4, 5 | p1: 6
         var state = Given.state().deck(0, unit(0, 1), unit(1, 1), unit(2, 1)).hand(0, unit(3, 1), unit(4, 1), unit(5, 1))
                 .hand(1, unit(6, 1)).build();
-        resolve(state, new MoveInDeck(9, 0, 1));
+        harness.resolveAlone(state, new MoveInDeck(9, 0, 1));
         assertEquals(List.of(1, 0, 2), ids(state, Zone.DECK));
-        resolve(state, new MoveInDeck(9, 0, 5));
+        harness.resolveAlone(state, new MoveInDeck(9, 0, 5));
         assertEquals(List.of(1, 2, 0), ids(state, Zone.DECK), "up to the top");
-        resolve(state, new MoveInHand(9, 3, 1));
+        harness.resolveAlone(state, new MoveInHand(9, 3, 1));
         assertEquals(List.of(4, 3, 5), ids(state, Zone.HAND));
-        resolve(state, new MoveInHand(9, 3, -4));
+        harness.resolveAlone(state, new MoveInHand(9, 3, -4));
         assertEquals(List.of(3, 4, 5), ids(state, Zone.HAND), "back to the left end");
     }
 
@@ -124,7 +107,7 @@ class PlacementMechanicsTest {
         var cheap2 = unit(3, 1, Faction.NORTHERN_REALMS, CardColor.BRONZE, 4);
         // p0: deck 0 (4), 1 (10), 2 (6), 3 (4) | p1: 4
         var state = Given.state().deck(0, cheap, dear, mid, cheap2).hand(0, unit(9, 1)).hand(1, unit(4, 1)).build();
-        var events = resolve(state, new SortDeck(9, 0));
+        var events = harness.resolveAlone(state, new SortDeck(9, 0));
         assertEquals(List.of(0, 3, 2, 1), ids(state, Zone.DECK), "bottom to top");
         assertTrue(events.contains(new DeckSorted(0)));
     }
@@ -133,7 +116,7 @@ class PlacementMechanicsTest {
     void aHandCardReactsToTheStartOfItsOwnersTurn() {
         // p0: 0, 1 | p1: 2 wanderer, 3, 4
         var state = Given.state().hand(0, unit(0, 1), unit(1, 1)).hand(1, WANDERER, unit(3, 1), unit(4, 1)).build();
-        apply(state, new PlayCard(0, Row.MELEE, 0));
+        harness.apply(state, new PlayCard(0, Row.MELEE, 0));
         assertEquals(List.of(3, 2, 4), ids(state, 1, Zone.HAND));
     }
 
@@ -141,7 +124,7 @@ class PlacementMechanicsTest {
     void repeatDeployRunsTheOtherUnitsDeployAgain() {
         // p0: 0 grower (1) melee, 1 echoer, 2 | p1: 3
         var state = Given.state().melee(0, GROWER).hand(0, ECHOER, unit(2, 1)).hand(1, unit(3, 1)).build();
-        apply(state, new PlayCard(1, Row.MELEE, 1));
+        harness.apply(state, new PlayCard(1, Row.MELEE, 1));
         assertEquals(3, state.power(0));
     }
 

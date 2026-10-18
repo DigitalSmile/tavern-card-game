@@ -1,6 +1,5 @@
 package io.github.digitalsmile.gwent.rules.engine;
 
-import io.github.digitalsmile.gwent.rules.action.Action;
 import io.github.digitalsmile.gwent.rules.action.Action.Pass;
 import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
 import io.github.digitalsmile.gwent.rules.action.Action.UseOrder;
@@ -10,8 +9,8 @@ import io.github.digitalsmile.gwent.rules.event.Event;
 import io.github.digitalsmile.gwent.rules.event.Event.Passed;
 import io.github.digitalsmile.gwent.rules.event.Event.RoundEnded;
 import io.github.digitalsmile.gwent.rules.event.Event.TurnStarted;
+import io.github.digitalsmile.gwent.rules.fixture.EngineHarness;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
-import io.github.digitalsmile.gwent.rules.invariant.InvariantChecker;
 import io.github.digitalsmile.gwent.rules.query.Board;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleVariant;
@@ -19,7 +18,6 @@ import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.CardScripts;
 import io.github.digitalsmile.gwent.rules.script.OrderSpec;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
-import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
@@ -70,13 +68,7 @@ class RuleVariantMechanicsTest {
     private static final CardCatalog CATALOG = CardCatalog.of(List.of(
             SLEEPER, CHARGER, BLASTER, WATCHER, ENDER, OTHER, DUD));
 
-    private final Engine engine = new Engine(SCRIPTS, CATALOG);
-
-    private List<Event> apply(GameState state, Action action) {
-        var events = engine.apply(state, action);
-        InvariantChecker.requireValid(state);
-        return events;
-    }
+    private final EngineHarness harness = new EngineHarness(SCRIPTS, CATALOG);
 
     private static Given given(boolean on, RuleVariant variant) {
         return Given.state().rules(on ? RuleSet.STANDARD.with(variant) : RuleSet.STANDARD);
@@ -97,12 +89,12 @@ class RuleVariantMechanicsTest {
             // p0 (passed): 0 sleeper melee, 1 | p1: 2, 3
             var state = given(on, RuleVariant.PASSED_PLAYER_TURNS).melee(0, SLEEPER).hand(0, OTHER)
                     .hand(1, OTHER, OTHER).passed(0).turnOf(1).build();
-            var events = apply(state, new PlayCard(2, Row.MELEE, 0));
+            var events = harness.apply(state, new PlayCard(2, Row.MELEE, 0));
             assertEquals(on, events.contains(new TurnStarted(0)), "variant " + on);
             assertEquals(on ? 3 : 2, state.power(0), "the passed player's turn end");
             assertEquals(1, state.activePlayer());
 
-            var last = apply(state, new Pass());
+            var last = harness.apply(state, new Pass());
             int passed = indexOf(last, e -> e instanceof Passed);
             int roundEnded = indexOf(last, e -> e instanceof RoundEnded);
             assertTrue(passed >= 0 && roundEnded > passed);
@@ -117,16 +109,16 @@ class RuleVariantMechanicsTest {
             var state = given(on, RuleVariant.NO_PASS_AFTER_ACTION).melee(0, CHARGER).hand(0, OTHER)
                     .hand(1, OTHER).build();
             state.setCharges(0, 1);
-            assertTrue(engine.isLegal(state, new Pass()), "before the Order");
-            apply(state, new UseOrder(0));
-            assertEquals(!on, engine.isLegal(state, new Pass()), "variant " + on);
-            assertEquals(!on, engine.legalActions(state).contains(new Pass()));
+            assertTrue(harness.engine().isLegal(state, new Pass()), "before the Order");
+            harness.apply(state, new UseOrder(0));
+            assertEquals(!on, harness.engine().isLegal(state, new Pass()), "variant " + on);
+            assertEquals(!on, harness.engine().legalActions(state).contains(new Pass()));
         }
         // p0: 0 charger melee, 1 unplayable special | p1: 2
         var stuck = given(true, RuleVariant.NO_PASS_AFTER_ACTION).melee(0, CHARGER).hand(0, DUD).hand(1, OTHER).build();
         stuck.setCharges(0, 1);
-        apply(stuck, new UseOrder(0));
-        assertTrue(engine.isLegal(stuck, new Pass()), "nothing can be played: the pass stays");
+        harness.apply(stuck, new UseOrder(0));
+        assertTrue(harness.engine().isLegal(stuck, new Pass()), "nothing can be played: the pass stays");
     }
 
     @Test
@@ -135,7 +127,7 @@ class RuleVariantMechanicsTest {
             // p0: 0 blaster, 1 | p1: 2 (3) melee, 3 watcher (5) melee, 4
             var state = given(on, RuleVariant.REACTIONS_AFTER_ABILITY).hand(0, BLASTER, OTHER)
                     .melee(1, OTHER, WATCHER).hand(1, OTHER).build();
-            apply(state, new PlayCard(0, Row.MELEE, 0));
+            harness.apply(state, new PlayCard(0, Row.MELEE, 0));
             assertEquals(List.of(2, 4), List.of(state.power(2), state.power(3)));
             assertEquals(on ? 4 : 5, state.counter(3), "the watcher reacted after the whole Deploy: variant " + on);
         }
@@ -166,8 +158,8 @@ class RuleVariantMechanicsTest {
             // p0: 0 ender (Locked) melee, 1 | p1: 2
             var state = given(on, RuleVariant.LOCKED_ROUND_END).melee(0, ENDER).hand(0, OTHER).hand(1, OTHER).build();
             state.addStatus(0, Status.LOCK);
-            apply(state, new Pass());
-            apply(state, new Pass());
+            harness.apply(state, new Pass());
+            harness.apply(state, new Pass());
             assertEquals(on ? Zone.HAND : Zone.GRAVEYARD, state.zoneOf(0), "variant " + on);
         }
     }

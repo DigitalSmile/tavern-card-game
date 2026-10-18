@@ -200,58 +200,6 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
         Objects.requireNonNull(save, "save");
     }
 
-    /// A screen whose result offers another match.
-    public MatchScreen(Function<Settings, MatchController> newMatch, AiRunner ai, LabelInks inks, OverlayInks signs,
-                       MotionTokens motion, SettingsStore settings, Function<Language, CardNames> cardNames,
-                       CardFaces faces, Quality quality, PremiumCards premium, BoardArtProvider boards,
-                       BoardPlates plates, Optional<Runnable> leave, Optional<Runnable> exit,
-                       Optional<Consumer<Replay>> save) {
-        this(newMatch, ai, inks, signs, motion, settings, cardNames, faces, quality, premium, boards, plates, leave, exit,
-                save, true);
-    }
-
-    /// A screen whose plates are drawn from colours.
-    public MatchScreen(Function<Settings, MatchController> newMatch, AiRunner ai, LabelInks inks, OverlayInks signs,
-                       MotionTokens motion, SettingsStore settings, Function<Language, CardNames> cardNames,
-                       CardFaces faces, Quality quality, PremiumCards premium, BoardArtProvider boards,
-                       Optional<Runnable> leave, Optional<Runnable> exit, Optional<Consumer<Replay>> save) {
-        this(newMatch, ai, inks, signs, motion, settings, cardNames, faces, quality, premium, boards, BoardPlates.NONE,
-                leave, exit, save);
-    }
-
-    /// A screen on the blockout board.
-    public MatchScreen(Function<Settings, MatchController> newMatch, AiRunner ai, LabelInks inks, OverlayInks signs,
-                       MotionTokens motion, SettingsStore settings, Function<Language, CardNames> cardNames,
-                       CardFaces faces, Quality quality, PremiumCards premium, Optional<Runnable> leave,
-                       Optional<Runnable> exit, Optional<Consumer<Replay>> save) {
-        this(newMatch, ai, inks, signs, motion, settings, cardNames, faces, quality, premium, BoardArtProvider.NONE,
-                leave, exit, save);
-    }
-
-    /// A screen whose matches are not kept.
-    public MatchScreen(Function<Settings, MatchController> newMatch, AiRunner ai, LabelInks inks, OverlayInks signs,
-                       MotionTokens motion, SettingsStore settings, Function<Language, CardNames> cardNames,
-                       CardFaces faces, Quality quality, PremiumCards premium, Optional<Runnable> leave,
-                       Optional<Runnable> exit) {
-        this(newMatch, ai, inks, signs, motion, settings, cardNames, faces, quality, premium, leave, exit,
-                Optional.empty());
-    }
-
-    /// A screen with no main menu to go back to.
-    public MatchScreen(Function<Settings, MatchController> newMatch, AiRunner ai, LabelInks inks, OverlayInks signs,
-                       MotionTokens motion, SettingsStore settings, Function<Language, CardNames> cardNames,
-                       CardFaces faces, Quality quality, PremiumCards premium) {
-        this(newMatch, ai, inks, signs, motion, settings, cardNames, faces, quality, premium, Optional.empty(),
-                Optional.empty());
-    }
-
-    /// A screen without premium videos.
-    public MatchScreen(Function<Settings, MatchController> newMatch, AiRunner ai, LabelInks inks, OverlayInks signs,
-                       MotionTokens motion, SettingsStore settings, Function<Language, CardNames> cardNames,
-                       CardFaces faces, Quality quality) {
-        this(newMatch, ai, inks, signs, motion, settings, cardNames, faces, quality, PremiumCards.NONE);
-    }
-
     @Override
     public State<?> createState() {
         return new ScreenState();

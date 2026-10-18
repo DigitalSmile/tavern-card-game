@@ -1,31 +1,25 @@
 package io.github.digitalsmile.gwent.rules.engine;
 
-import io.github.digitalsmile.gwent.rules.action.Action;
 import io.github.digitalsmile.gwent.rules.action.Action.Pass;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.deck.CardCatalog;
 import io.github.digitalsmile.gwent.rules.effect.DeckPosition;
-import io.github.digitalsmile.gwent.rules.effect.Effect;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Heal;
 import io.github.digitalsmile.gwent.rules.effect.Effect.LoseArmor;
 import io.github.digitalsmile.gwent.rules.effect.Effect.MoveAcross;
 import io.github.digitalsmile.gwent.rules.effect.Effect.MoveToDeck;
-import io.github.digitalsmile.gwent.rules.effect.EffectResolver;
-import io.github.digitalsmile.gwent.rules.event.Event;
 import io.github.digitalsmile.gwent.rules.event.Event.CardPutInDeck;
 import io.github.digitalsmile.gwent.rules.event.Event.PowerChanged;
 import io.github.digitalsmile.gwent.rules.event.Event.ShuffledIntoDeck;
+import io.github.digitalsmile.gwent.rules.fixture.EngineHarness;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
-import io.github.digitalsmile.gwent.rules.invariant.InvariantChecker;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.CardScripts;
-import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -51,22 +45,7 @@ class FactionBaseSetMechanicsTest {
 
     private static final CardCatalog CATALOG = CardCatalog.of(List.of(DESERTER, COUNTER, OTHER));
 
-    private final Engine engine = new Engine(SCRIPTS, CATALOG);
-    private final EffectResolver resolver = new EffectResolver(SCRIPTS, CATALOG);
-
-    private List<Event> apply(GameState state, Action action) {
-        var events = engine.apply(state, action);
-        InvariantChecker.requireValid(state);
-        return events;
-    }
-
-    private List<Event> resolve(GameState state, Effect effect) {
-        var events = new ArrayList<Event>();
-        var produced = new ArrayList<Effect>();
-        resolver.resolve(state, effect, 0, produced, events);
-        InvariantChecker.requireValid(state);
-        return events;
-    }
+    private final EngineHarness harness = new EngineHarness(SCRIPTS, CATALOG);
 
     // ---------------------------------------------------------------- opposite row
 
@@ -75,7 +54,7 @@ class FactionBaseSetMechanicsTest {
         // p0: 0 (2) ranged, 1 | p1: 2
         var state = Given.state().ranged(0, OTHER).hand(0, unit(8, 1)).hand(1, unit(1, 1)).build();
         state.addStatus(0, Status.SPYING);
-        resolve(state, new MoveAcross(9, 0));
+        harness.resolveAlone(state, new MoveAcross(9, 0));
         assertEquals(1, state.sideOf(0));
         assertEquals(Zone.RANGED, state.zoneOf(0));
         assertTrue(state.hasStatus(0, Status.SPYING), "unlike Seize, Spying stays");
@@ -90,7 +69,7 @@ class FactionBaseSetMechanicsTest {
             full[i] = unit(100 + i, 1);
         }
         var state = given.melee(1, full).build();
-        resolve(state, new MoveAcross(9, 0));
+        harness.resolveAlone(state, new MoveAcross(9, 0));
         assertEquals(0, state.sideOf(0));
     }
 
@@ -101,7 +80,7 @@ class FactionBaseSetMechanicsTest {
         // p0: 0 (2) melee boosted, 1 | p1: deck 2, 3
         var state = Given.state().melee(0, OTHER).hand(0, unit(1, 1)).deck(1, unit(2, 1)).hand(1, unit(3, 1)).build();
         state.setPower(0, 7);
-        var events = resolve(state, new MoveToDeck(9, 0, 1, DeckPosition.TOP));
+        var events = harness.resolveAlone(state, new MoveToDeck(9, 0, 1, DeckPosition.TOP));
         assertEquals(Zone.DECK, state.zoneOf(0));
         assertEquals(1, state.sideOf(0));
         assertEquals(1, state.owner(0));
@@ -109,7 +88,7 @@ class FactionBaseSetMechanicsTest {
         assertEquals(2, state.power(0), "reset");
         assertTrue(events.contains(new CardPutInDeck(0, 1, Zone.MELEE, true)));
 
-        resolve(state, new MoveToDeck(9, 0, 0, DeckPosition.BOTTOM));
+        harness.resolveAlone(state, new MoveToDeck(9, 0, 0, DeckPosition.BOTTOM));
         assertEquals(0, state.owner(0));
         assertEquals(0, state.cardAt(0, Zone.DECK, 0), "at the bottom of its first owner's deck");
     }
@@ -120,8 +99,8 @@ class FactionBaseSetMechanicsTest {
         var state = Given.state().melee(0, DESERTER, COUNTER, COUNTER).hand(0, unit(3, 1)).melee(1, unit(4, 9))
                 .hand(1, unit(5, 1)).build();
         state.addStatus(2, Status.LOCK);
-        apply(state, new Pass());
-        var events = apply(state, new Pass());
+        harness.apply(state, new Pass());
+        var events = harness.apply(state, new Pass());
         assertEquals(2, state.round());
         assertEquals(1, state.owner(0), "shuffled into the opponent's deck, not the graveyard");
         assertEquals(1, state.sideOf(0));
@@ -143,12 +122,12 @@ class FactionBaseSetMechanicsTest {
         // p0: 0 (2) melee, 1 | p1: 2
         var state = Given.state().melee(0, OTHER).hand(0, unit(8, 1)).hand(1, unit(1, 1)).build();
         state.setPower(0, 1);
-        resolve(state, new Heal(9, 0, 4));
+        harness.resolveAlone(state, new Heal(9, 0, 4));
         assertEquals(2, state.power(0));
         state.setPower(0, 1);
-        resolve(state, new Heal(9, 0, 0));
+        harness.resolveAlone(state, new Heal(9, 0, 0));
         assertEquals(1, state.power(0), "nothing healed");
-        resolve(state, new Heal(9, 0));
+        harness.resolveAlone(state, new Heal(9, 0));
         assertEquals(2, state.power(0), "a full heal");
     }
 
@@ -157,9 +136,9 @@ class FactionBaseSetMechanicsTest {
         // p0: 0 (2) melee, 1 | p1: 2
         var state = Given.state().melee(0, OTHER).hand(0, unit(8, 1)).hand(1, unit(1, 1)).build();
         state.setArmor(0, 5);
-        resolve(state, new LoseArmor(9, 0, 3));
+        harness.resolveAlone(state, new LoseArmor(9, 0, 3));
         assertEquals(2, state.armor(0));
-        resolve(state, new LoseArmor(9, 0, 9));
+        harness.resolveAlone(state, new LoseArmor(9, 0, 9));
         assertEquals(0, state.armor(0));
         assertEquals(2, state.power(0), "power untouched");
     }
@@ -167,7 +146,7 @@ class FactionBaseSetMechanicsTest {
     @Test
     void healOfAnUndamagedUnitDoesNothing() {
         var state = Given.state().melee(0, OTHER).hand(0, unit(8, 1)).hand(1, unit(1, 1)).build();
-        assertEquals(List.of(), resolve(state, new Heal(9, 0, 3)));
+        assertEquals(List.of(), harness.resolveAlone(state, new Heal(9, 0, 3)));
         assertEquals(Row.MELEE.zone(), state.zoneOf(0));
     }
 }

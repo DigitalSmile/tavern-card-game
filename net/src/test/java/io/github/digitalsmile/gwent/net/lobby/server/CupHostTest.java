@@ -5,7 +5,7 @@ import io.github.digitalsmile.gwent.host.seat.PlayerOccupant;
 import io.github.digitalsmile.gwent.host.view.View;
 import io.github.digitalsmile.gwent.host.view.Viewer;
 import io.github.digitalsmile.gwent.net.fixture.LobbyViews;
-import io.github.digitalsmile.gwent.net.fixture.SeriesPlayer;
+import io.github.digitalsmile.gwent.net.fixture.ScriptedLobbyPlayer;
 import io.github.digitalsmile.gwent.net.fixture.Tables;
 import io.github.digitalsmile.gwent.net.lobby.CharacterPick;
 import io.github.digitalsmile.gwent.net.lobby.EntrantView;
@@ -71,7 +71,8 @@ class CupHostTest {
         return server;
     }
 
-    private LobbyClient join(LobbyServer server, Identity who, int rating, SeriesPlayer player) throws IOException {
+    private LobbyClient join(LobbyServer server, Identity who, int rating, ScriptedLobbyPlayer player)
+            throws IOException {
         var client = LobbyClient.join(Tables.joining(server.address(), who), rating, player, player);
         player.attach(client);
         open.add(client);
@@ -79,7 +80,7 @@ class CupHostTest {
     }
 
     /// Ann and Bob in, ready, started, one Predefined deck each.
-    private void gather(LobbyClient a, SeriesPlayer annPlays, LobbyClient b, int entrants) throws Exception {
+    private void gather(LobbyClient a, ScriptedLobbyPlayer annPlays, LobbyClient b, int entrants) throws Exception {
         annPlays.lobby.await(view -> view.entrants().size() == entrants);
         a.ready(true);
         b.ready(true);
@@ -96,8 +97,8 @@ class CupHostTest {
         var setup = GameSetup.cup(Mode.CLASSIC, BracketKind.LEAGUE, 3, SeriesFormat.BO1)
                 .withCharacters(List.of(new CharacterPick.Named("josta")));
         var server = lobby(setup);
-        var annPlays = new SeriesPlayer(1);
-        var bobPlays = new SeriesPlayer(2);
+        var annPlays = new ScriptedLobbyPlayer(1);
+        var bobPlays = new ScriptedLobbyPlayer(2);
         var a = join(server, ann, 1000, annPlays);
         var b = join(server, bob, 1100, bobPlays);
         // the lobby lists the Character as an entrant, present and ready with its Lineup
@@ -122,12 +123,12 @@ class CupHostTest {
                         .sum(), "every Series' Score in the table");
         // against Josta a person plays for her Tier, the multiplayer rating kept
         var tier = Roster.standard().find("josta").orElseThrow().tier();
-        SeriesPlayer.await(() -> annPlays.scores.size() == 2, "Ann's two Scores");
+        ScriptedLobbyPlayer.await(() -> annPlays.scores.size() == 2, "Ann's two Scores");
         var vsJosta = annPlays.scores.stream().filter(score -> score.factorPercent()
                 == Math.round(100 * tier.scoreFactor()) && score.ratingBefore() == score.ratingAfter()).count();
         assertTrue(vsJosta >= 1, "a Score against Josta: " + annPlays.scores);
         // and both clients see the Cup over
-        SeriesPlayer.await(() -> !bobPlays.cups.isEmpty() && bobPlays.cups.getLast().over(), "Bob sees it over");
+        ScriptedLobbyPlayer.await(() -> !bobPlays.cups.isEmpty() && bobPlays.cups.getLast().over(), "Bob sees it over");
         var last = bobPlays.cups.getLast();
         assertEquals("Bob", last.entrants().get(last.you()).name());
         assertTrue(last.series().stream().allMatch(series -> series.status() == CupSeriesStatus.PLAYED
@@ -142,8 +143,8 @@ class CupHostTest {
                 .withCharacters(List.of(new CharacterPick.Named("josta"), new CharacterPick.Named("raymond-maarloeve"),
                         new CharacterPick.Named("zyvik")));
         var server = lobby(setup);
-        var annPlays = new SeriesPlayer(5);
-        var bobPlays = new SeriesPlayer(6);
+        var annPlays = new ScriptedLobbyPlayer(5);
+        var bobPlays = new ScriptedLobbyPlayer(6);
         // whoever reaches the semi-final holds it until the watcher is in
         annPlays.holdIn(1);
         bobPlays.holdIn(1);
@@ -151,14 +152,14 @@ class CupHostTest {
         var b = join(server, bob, 1000, bobPlays);
         // the people are seeded lowest: they meet in the first round
         gather(a, annPlays, b, 5);
-        SeriesPlayer.await(() -> annPlays.cups.size() > 0, "the Cup");
+        ScriptedLobbyPlayer.await(() -> annPlays.cups.size() > 0, "the Cup");
         var first = annPlays.cups.getFirst();
         assertEquals(5, first.entrants().size());
         var opening = first.series().stream().filter(series -> series.status() == CupSeriesStatus.PLAYING).toList();
         assertEquals(1, opening.size(), "the people's Series; the Characters went through their byes");
         assertEquals(3, first.series().stream().filter(series -> series.status() == CupSeriesStatus.BYE).count());
         // when: the loser of the first round watches the semi-final the winner plays
-        SeriesPlayer.await(() -> annPlays.cups.getLast().series().size() > 4, "the semi-finals");
+        ScriptedLobbyPlayer.await(() -> annPlays.cups.getLast().series().size() > 4, "the semi-finals");
         var semis = annPlays.cups.getLast();
         var peoples = semis.series().stream().filter(series -> series.round() == 0
                 && series.status() == CupSeriesStatus.PLAYED).findFirst().orElseThrow();
@@ -177,9 +178,9 @@ class CupHostTest {
             }
         }
         assertTrue(index >= 0, "a semi-final with a person: " + semis.series());
-        SeriesPlayer.await(winner::holding, "the semi-final held");
+        ScriptedLobbyPlayer.await(winner::holding, "the semi-final held");
         watcher.watchSeries(index);
-        SeriesPlayer.await(() -> !watched.isEmpty(), "the watcher in");
+        ScriptedLobbyPlayer.await(() -> !watched.isEmpty(), "the watcher in");
         winner.release();
         var result = await(server.cup());
         // then: four Series were played, the Characters' headless (the final too when the person lost the
@@ -193,7 +194,7 @@ class CupHostTest {
         assertTrue(result.cup().bracket().played().stream().allMatch(played -> !played.fixture().bye()));
         assertTrue(watched.size() > 1, "the watcher saw the semi-final played");
         assertTrue(watched.stream().allMatch(view -> view.viewer() == Viewer.SPECTATOR));
-        SeriesPlayer.await(() -> annPlays.cups.getLast().over(), "Ann sees it over");
+        ScriptedLobbyPlayer.await(() -> annPlays.cups.getLast().over(), "Ann sees it over");
         var over = annPlays.cups.getLast();
         assertTrue(over.entrants().get(loser).out());
         assertEquals(5, over.table().size());

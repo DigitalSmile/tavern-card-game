@@ -3,6 +3,7 @@ package io.github.digitalsmile.gwent.ai.agent;
 import io.github.digitalsmile.gwent.ai.belief.Belief;
 import io.github.digitalsmile.gwent.ai.card.CardClasses;
 import io.github.digitalsmile.gwent.ai.eval.RoundPlan;
+import io.github.digitalsmile.gwent.ai.fixture.AgentMatch;
 import io.github.digitalsmile.gwent.ai.policy.ActionFilter;
 import io.github.digitalsmile.gwent.ai.tree.Budget;
 import io.github.digitalsmile.gwent.ai.tree.Conduct;
@@ -20,11 +21,8 @@ import io.github.digitalsmile.gwent.rules.card.CardType;
 import io.github.digitalsmile.gwent.rules.card.Rarity;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
-import io.github.digitalsmile.gwent.rules.engine.MatchSetup;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
 import io.github.digitalsmile.gwent.rules.fixture.TestCards;
-import io.github.digitalsmile.gwent.rules.invariant.InvariantChecker;
-import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
 import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Outcome;
 import io.github.digitalsmile.gwent.rules.state.Zone;
@@ -50,27 +48,14 @@ class SearchAgentTest {
 
     private final Engine engine = new Engine();
 
-    /// Plays a vanilla match between two agents and returns the final state.
-    private GameState play(long seed, Agent agent0, Agent agent1) {
-        var state = engine.newMatch(new MatchSetup(RuleSet.STANDARD, seed, TestCards.standardDeck0(),
-                TestCards.standardDeck1())).state();
-        var agents = new Agent[]{agent0, agent1};
-        while (!state.isOver()) {
-            var legal = engine.legalActions(state);
-            var action = agents[state.activePlayer()].choose(state.copy(), legal);
-            assertTrue(legal.contains(action), action::toString);
-            engine.apply(state, action);
-            InvariantChecker.requireValid(state);
-        }
-        return state;
-    }
-
     @Test
     void beatsTheRandomAgentFromEitherSeat() {
         int wins = 0;
         for (int seed = 0; seed < 5; seed++) {
-            var first = play(seed, new SearchAgent(engine, seed, SMALL), new RandomAgent(seed));
-            var second = play(seed, new RandomAgent(seed), new SearchAgent(engine, seed, SMALL));
+            var first = AgentMatch.play(engine, seed, new SearchAgent(engine, seed, SMALL),
+                    new RandomAgent(seed));
+            var second = AgentMatch.play(engine, seed, new RandomAgent(seed),
+                    new SearchAgent(engine, seed, SMALL));
             wins += first.result().orElseThrow() == Outcome.PLAYER_0_WINS ? 1 : 0;
             wins += second.result().orElseThrow() == Outcome.PLAYER_1_WINS ? 1 : 0;
         }
@@ -79,15 +64,16 @@ class SearchAgentTest {
 
     @Test
     void sameSeedSamePlay() {
-        var a = play(4, new SearchAgent(engine, 1, SMALL), new SearchAgent(engine, 2, SMALL));
-        var b = play(4, new SearchAgent(engine, 1, SMALL), new SearchAgent(engine, 2, SMALL));
+        var a = AgentMatch.play(engine, 4, new SearchAgent(engine, 1, SMALL), new SearchAgent(engine, 2, SMALL));
+        var b = AgentMatch.play(engine, 4, new SearchAgent(engine, 1, SMALL), new SearchAgent(engine, 2, SMALL));
         assertEquals(a.hash(), b.hash());
     }
 
     @Test
     void aClockKeepsTheMatchWithinTheRules() {
         var capped = SMALL.withBudget(SMALL.budget().capped(Duration.ofMillis(5)));
-        var state = play(3, new SearchAgent(engine, 1, capped, System::nanoTime), new RandomAgent(2));
+        var state = AgentMatch.play(engine, 3, new SearchAgent(engine, 1, capped, System::nanoTime),
+                new RandomAgent(2));
         assertTrue(state.isOver());
     }
 
@@ -179,8 +165,8 @@ class SearchAgentTest {
         var keeping = SMALL.withRecall(Recall.TREE);
         assertTrue(new SearchAgent(engine, 1, keeping).watches());
         assertFalse(new SearchAgent(engine, 1, SMALL).watches(), "a batch's agent starts afresh");
-        var a = playWatched(4, new SearchAgent(engine, 1, keeping), new SearchAgent(engine, 2, SMALL));
-        var b = playWatched(4, new SearchAgent(engine, 1, keeping), new SearchAgent(engine, 2, SMALL));
+        var a = AgentMatch.play(engine, 4, new SearchAgent(engine, 1, keeping), new SearchAgent(engine, 2, SMALL));
+        var b = AgentMatch.play(engine, 4, new SearchAgent(engine, 1, keeping), new SearchAgent(engine, 2, SMALL));
         assertEquals(a.hash(), b.hash());
     }
 
@@ -192,25 +178,6 @@ class SearchAgentTest {
         assertEquals(0, looks[0], "keeping the tree is not pondering");
         new SearchAgent(engine, 1, SMALL.withRecall(Recall.PONDER)).ponder(state, 0, () -> looks[0]++ > 10);
         assertEquals(12, looks[0]);
-    }
-
-    /// Like [#play], telling every watching agent each action.
-    private GameState playWatched(long seed, Agent agent0, Agent agent1) {
-        var state = engine.newMatch(new MatchSetup(RuleSet.STANDARD, seed, TestCards.standardDeck0(),
-                TestCards.standardDeck1())).state();
-        var agents = new Agent[]{agent0, agent1};
-        while (!state.isOver()) {
-            var legal = engine.legalActions(state);
-            var action = agents[state.activePlayer()].choose(state.copy(), legal);
-            var before = state.copy();
-            engine.apply(state, action);
-            for (var agent : agents) {
-                if (agent.watches()) {
-                    agent.observed(before, action, state);
-                }
-            }
-        }
-        return state;
     }
 
     @Test

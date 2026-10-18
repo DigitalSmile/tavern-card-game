@@ -3,11 +3,10 @@ package io.github.digitalsmile.gwent.rules.engine;
 import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.deck.CardCatalog;
+import io.github.digitalsmile.gwent.rules.fixture.EngineHarness;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
-import io.github.digitalsmile.gwent.rules.invariant.InvariantChecker;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.CardScripts;
-import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.status.Status;
 import org.junit.jupiter.api.Test;
@@ -29,7 +28,7 @@ class DefenderTest {
                     .choice(1, ctx -> ctx.otherUnits(), (ctx, target) -> ctx.damage(target, 1))
                     .build()));
 
-    private final Engine engine = new Engine(SCRIPTS, CardCatalog.of(List.of(PICKER)));
+    private final EngineHarness harness = new EngineHarness(SCRIPTS, CardCatalog.of(List.of(PICKER)));
 
     @Test
     void theOpponentCanPickOnlyTheDefenderOnItsRow() {
@@ -37,7 +36,7 @@ class DefenderTest {
         var state = Given.state().hand(0, PICKER, unit(1, 1)).ranged(0, unit(2, 5))
                 .melee(1, unit(3, 5), unit(4, 5)).ranged(1, unit(5, 5)).hand(1, unit(6, 1)).build();
         state.addStatus(3, Status.DEFENDER);
-        play(state, new PlayCard(0, Row.MELEE, 0));
+        harness.apply(state, new PlayCard(0, Row.MELEE, 0));
         assertEquals(List.of(2, 3, 5), state.pendingChoice().orElseThrow().options(),
                 "the ally, the Defender and the enemy's other row");
     }
@@ -48,12 +47,7 @@ class DefenderTest {
         var state = Given.state().hand(0, PICKER, unit(1, 1)).ranged(0, unit(2, 5), unit(3, 5))
                 .melee(1, unit(4, 5)).hand(1, unit(5, 1)).build();
         state.addStatus(2, Status.DEFENDER);
-        play(state, new PlayCard(0, Row.MELEE, 0));
+        harness.apply(state, new PlayCard(0, Row.MELEE, 0));
         assertEquals(List.of(2, 3, 4), state.pendingChoice().orElseThrow().options());
-    }
-
-    private void play(GameState state, PlayCard action) {
-        engine.apply(state, action);
-        InvariantChecker.requireValid(state);
     }
 }

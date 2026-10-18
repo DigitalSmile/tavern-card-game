@@ -1,25 +1,38 @@
-package io.github.digitalsmile.gwent.app.control;
+package io.github.digitalsmile.gwent.app.fixture;
 
 import dev.goldberry.input.event.PointerEvent;
+import dev.goldberry.offscreen.Offscreen;
 import dev.goldberry.offscreen.Session;
 import dev.goldberry.widget.Element;
+import dev.goldberry.widget.Widget;
 import dev.goldberry.widgets.controls.button.Button;
 import dev.goldberry.widgets.controls.option.Option;
 import dev.goldberry.widgets.controls.pressable.Pressable;
 import dev.goldberry.widgets.controls.slider.Slider;
 import dev.goldberry.widgets.controls.toggle.Toggle;
 import dev.goldberry.widgets.panel.carousel.Carousel;
+import io.github.digitalsmile.gwent.app.control.CrestPicker;
+import io.github.digitalsmile.gwent.app.theme.GwentStyle;
+import io.github.digitalsmile.gwent.app.theme.font.GameFace;
 
 import java.util.NoSuchElementException;
 
-/// What the pages' tests read off the game's controls (ADR 0189), and how they drive the ones a click by id
-/// cannot: a carousel's slides, a slider's value.
-public final class ControlProbe {
+/// The game's widgets in a Goldberry offscreen session, as the tests open them: the game's own cascade, its
+/// theme included (ADR 0088), and its fonts. Also what the pages' tests read off the game's controls
+/// (ADR 0189), and how they drive the ones a click by id cannot: a carousel's slides, a slider's value.
+public final class UiSession {
 
     /// How many steps [#bring] takes before it gives up.
     private static final int MOST_SLIDES = 64;
 
-    private ControlProbe() {
+    private UiSession() {
+    }
+
+    /// A session of `root` in an offscreen window of `width` by `height` pixels, with the game's stylesheets
+    /// and fonts.
+    public static Session open(int width, int height, Widget root) {
+        return Offscreen.of(width, height).stylesheets(GwentStyle.stylesheets()).fonts(GameFace.sources())
+                .session(root);
     }
 
     /// Whether the control `id` stands chosen: a bar's segment selected, a crest lit, a switch on, or a

@@ -1,12 +1,9 @@
 package io.github.digitalsmile.gwent.app.deck;
 
-import dev.goldberry.offscreen.Offscreen;
 import dev.goldberry.offscreen.Session;
 import dev.goldberry.widgets.text.Text;
 import io.github.digitalsmile.gwent.app.art.MenuArt;
-import io.github.digitalsmile.gwent.app.control.ControlProbe;
-import io.github.digitalsmile.gwent.app.theme.GwentStyle;
-import io.github.digitalsmile.gwent.app.theme.font.GameFace;
+import io.github.digitalsmile.gwent.app.fixture.UiSession;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -39,14 +36,13 @@ class DeckCarouselTest {
 
     @Test
     void onlyTheDeckShownIsBuiltWithItsNameAndStrength() {
-        session = Offscreen.of(600, 260).stylesheets(GwentStyle.stylesheets()).fonts(GameFace.sources())
-                .session(DeckCarousel.of("decks", slides(), 0, shown::add, MenuArt.NONE));
+        session = UiSession.open(600, 260, DeckCarousel.of("decks", slides(), 0, shown::add, MenuArt.NONE));
         session.frame();
         assertTrue(session.byId("deck-a").isPresent());
         assertFalse(session.byId("deck-b").isPresent(), "one deck at a time");
         assertEquals("Alpha", ((Text) session.byId("deck-a-name").orElseThrow().widget()).content());
         assertEquals("1500", ((Text) session.byId("deck-a-badge").orElseThrow().widget()).content());
-        ControlProbe.show(session, "decks", 1);
+        UiSession.show(session, "decks", 1);
         assertEquals(List.of(1), shown, "the dot asks for its deck");
         assertEquals(List.of(), session.overruns());
     }

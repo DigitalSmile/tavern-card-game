@@ -17,6 +17,7 @@ import io.github.digitalsmile.gwent.render.face.DigitSheet;
 import io.github.digitalsmile.gwent.render.face.FaceImage;
 import io.github.digitalsmile.gwent.render.face.FaceProvider;
 import io.github.digitalsmile.gwent.render.face.NumberSheet;
+import io.github.digitalsmile.gwent.render.fixture.GpuTest;
 import io.github.digitalsmile.gwent.render.math.Vec3;
 import io.github.digitalsmile.gwent.render.quality.Quality;
 import io.github.digitalsmile.gwent.render.scene.BoardScene;
@@ -24,9 +25,6 @@ import io.github.digitalsmile.gwent.render.sign.Side;
 import io.github.digitalsmile.gwent.render.sign.SideSigns;
 import io.github.digitalsmile.gwent.render.sign.SignArrangement;
 import io.github.digitalsmile.gwent.render.sign.TableSigns;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.nio.ByteBuffer;
@@ -36,13 +34,16 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import static io.github.digitalsmile.gwent.render.fixture.Pixels.blue;
+import static io.github.digitalsmile.gwent.render.fixture.Pixels.green;
+import static io.github.digitalsmile.gwent.render.fixture.Pixels.luminance;
+import static io.github.digitalsmile.gwent.render.fixture.Pixels.red;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /// The board's signs on a real device (ADR 0056), through Goldberry's `OffscreenGpu`: the column, the
 /// tiles and the diamonds against a golden picture, the coin's face by whose turn it is, and the
 /// counts written from the digit layer. Skipped where no GPU device can be made.
-@Tag("gpu")
+@GpuTest
 class SignPassGpuTest {
 
     private static final int WIDTH = 640;
@@ -53,33 +54,19 @@ class SignPassGpuTest {
             Optional.of(Side.NEAR), 1,
             Map.of(Lane.OPPONENT_RANGED, 4, Lane.OPPONENT_MELEE, 9, Lane.PLAYER_MELEE, 14, Lane.PLAYER_RANGED, 6),
             Map.of(Pile.PLAYER_DECK, 12, Pile.PLAYER_GRAVEYARD, 5, Pile.OPPONENT_DECK, 10));
-    private static OffscreenGpu gpu;
+    private final OffscreenGpu gpu;
 
-    @BeforeAll
-    static void open() {
-        try {
-            gpu = OffscreenGpu.open();
-        } catch (IllegalStateException | UnsatisfiedLinkError e) {
-            gpu = null;
-        }
-    }
-
-    @AfterAll
-    static void close() {
-        if (gpu != null) {
-            gpu.close();
-        }
+    SignPassGpuTest(OffscreenGpu gpu) {
+        this.gpu = gpu;
     }
 
     @Test
     void theSignsMatchTheirGoldenPicture() {
-        assumeTrue(gpu != null, "no GPU device");
         Golden.assertMatches("signs", render(SIGNS, digits()));
     }
 
     @Test
     void theCoinShowsTheColourOfTheSideToAct() {
-        assumeTrue(gpu != null, "no GPU device");
         var coin = SignArrangement.coinAt();
         var at = BoardLayout.camera().screen(coin.plus(new Vec3(0, 0.03f, 0)), ASPECT);
         int x = (int) (at.x() * WIDTH);
@@ -93,7 +80,6 @@ class SignPassGpuTest {
 
     @Test
     void withTheTableObjectsTheSignsWearTheirPictures() {
-        assumeTrue(gpu != null, "no GPU device");
         var coin = BoardLayout.camera().screen(SignArrangement.coinAt().plus(new Vec3(0, 0.03f, 0)), ASPECT);
         var pictured = render(SIGNS, digits(), pictures());
         int top = pictured.argb((int) (coin.x() * WIDTH), (int) (coin.y() * HEIGHT));
@@ -108,7 +94,6 @@ class SignPassGpuTest {
 
     @Test
     void countsAreWrittenFromTheDigitLayer() {
-        assumeTrue(gpu != null, "no GPU device");
         // A row tile's middle: the digit's white over the tile's dark ground, which shows without it.
         var tile = BoardLayout.rowTotal(Lane.PLAYER_MELEE).plus(new Vec3(0, 0.05f, 0));
         var at = BoardLayout.camera().screen(tile, ASPECT);
@@ -140,12 +125,12 @@ class SignPassGpuTest {
     }
 
     /// An empty board with `signs`.
-    private static Image render(TableSigns signs, FaceProvider faces) {
+    private Image render(TableSigns signs, FaceProvider faces) {
         return render(signs, faces, BoardArtProvider.NONE);
     }
 
     /// An empty board with `signs`, the table objects' pictures from `art`.
-    private static Image render(TableSigns signs, FaceProvider faces, BoardArtProvider art) {
+    private Image render(TableSigns signs, FaceProvider faces, BoardArtProvider art) {
         var scene = BoardScene.board(() -> 0);
         scene.cards(List.of());
         var renderer = new BoardRenderer(scene, _ -> {
@@ -201,21 +186,5 @@ class SignPassGpuTest {
             }
         }
         return new BoardPicture(TablePicture.SIZE, TablePicture.SIZE, texels.flip());
-    }
-
-    private static int green(int argb) {
-        return argb >>> 8 & 0xFF;
-    }
-
-    private static int red(int argb) {
-        return argb >>> 16 & 0xFF;
-    }
-
-    private static int blue(int argb) {
-        return argb & 0xFF;
-    }
-
-    private static int luminance(int argb) {
-        return ((argb >>> 16 & 0xFF) * 3 + (argb >>> 8 & 0xFF) * 6 + (argb & 0xFF)) / 10;
     }
 }

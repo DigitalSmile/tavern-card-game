@@ -5,9 +5,7 @@ import dev.goldberry.gpu.view.Canvas3d;
 import dev.goldberry.image.Image;
 import dev.goldberry.offscreen.Offscreen;
 import io.github.digitalsmile.gwent.render.board.art.BoardPicture;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Tag;
+import io.github.digitalsmile.gwent.render.fixture.GpuTest;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Path;
@@ -16,34 +14,24 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
 
+import static io.github.digitalsmile.gwent.render.fixture.Pixels.blue;
+import static io.github.digitalsmile.gwent.render.fixture.Pixels.luminance709;
+import static io.github.digitalsmile.gwent.render.fixture.Pixels.red;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /// The menus' backdrop drawn by the GPU (ADR 0130): dark until a picture is there, coming out of
 /// black, its flames moving while the rest holds nearly still, and the next room fading in; a big
 /// fire's light breathing otherwise than a candle's, and a still under reduced motion (ADR 0131).
-@Tag("gpu")
+@GpuTest
 class MenuBackdropGpuTest {
 
     private static final int WIDTH = 320;
     private static final int HEIGHT = 180;
-    private static OffscreenGpu gpu;
+    private final OffscreenGpu gpu;
 
-    @BeforeAll
-    static void open() {
-        try {
-            gpu = OffscreenGpu.open();
-        } catch (IllegalStateException | UnsatisfiedLinkError e) {
-            gpu = null;
-        }
-    }
-
-    @AfterAll
-    static void close() {
-        if (gpu != null) {
-            gpu.close();
-        }
+    MenuBackdropGpuTest(OffscreenGpu gpu) {
+        this.gpu = gpu;
     }
 
     /// Two rooms: a brown one with a flame in its right half, a blue one without fire.
@@ -84,7 +72,7 @@ class MenuBackdropGpuTest {
     }
 
     /// Frames of the backdrop at the given seconds (after a first frame at 0).
-    private static List<Image> frames(MenuBackdrop backdrop, double... seconds) {
+    private List<Image> frames(MenuBackdrop backdrop, double... seconds) {
         var out = new ArrayList<Image>();
         try (var session = Offscreen.of(WIDTH, HEIGHT).gpu(gpu.surface())
                 .session(new Canvas3d(backdrop).continuous(true))) {
@@ -101,7 +89,6 @@ class MenuBackdropGpuTest {
 
     @Test
     void theCanvasIsTheMenusDarkUntilAPictureIsThere() {
-        assumeTrue(gpu != null, "no GPU device");
         var waiting = new BackdropManifest(List.of(new Backdrop("warm", "Warm", Path.of("w.jpg"), Path.of("m.png"))));
         var never = new BackdropLoader(waiting, _ -> {
         }, MenuBackdropGpuTest::picture, Throwable::printStackTrace);
@@ -111,10 +98,9 @@ class MenuBackdropGpuTest {
 
     @Test
     void theRoomComesOutOfBlackAndItsFlameMovesWhileTheRestHoldsStill() {
-        assumeTrue(gpu != null, "no GPU device");
         var shots = frames(new MenuBackdrop(loader(MenuBackdropGpuTest::picture), true), 0.05, 3.0, 3.2, 3.4, 3.6);
-        int dark = luminance(shots.get(0).argb(WIDTH / 3, HEIGHT / 2));
-        int lit = luminance(shots.get(1).argb(WIDTH / 3, HEIGHT / 2));
+        int dark = luminance709(shots.get(0).argb(WIDTH / 3, HEIGHT / 2));
+        int lit = luminance709(shots.get(1).argb(WIDTH / 3, HEIGHT / 2));
         assertTrue(dark < lit / 3, "out of black: " + dark + " then " + lit);
         double flame = 0;
         double bare = 0;
@@ -124,12 +110,12 @@ class MenuBackdropGpuTest {
         }
         assertTrue(flame > 4 * bare + 3, "the flame moves: " + flame + ", the bare wall: " + bare);
         int warm = shots.get(1).argb(WIDTH * 3 / 4, HEIGHT / 2);
-        assertTrue(luminance(warm) > lit, "the flame glows over the wall: " + luminance(warm) + " against " + lit);
+        assertTrue(luminance709(warm) > lit, "the flame glows over the wall: " + luminance709(warm) + " against "
+                + lit);
     }
 
     @Test
     void theNextRoomFadesInAtTheEndOfTheHold() {
-        assumeTrue(gpu != null, "no GPU device");
         double middle = BackdropCycle.HOLD - BackdropCycle.FADE / 2;
         var shots = frames(new MenuBackdrop(loader(MenuBackdropGpuTest::picture), false), 2.0, middle,
                 BackdropCycle.HOLD + 1);
@@ -143,12 +129,11 @@ class MenuBackdropGpuTest {
 
     @Test
     void aStillShowsTheFirstRoomAtOnceAndNothingMoves() {
-        assumeTrue(gpu != null, "no GPU device");
         var backdrop = new MenuBackdrop(loader(MenuBackdropGpuTest::picture), true, true);
         assertTrue(backdrop.still());
         var shots = frames(backdrop, 0.05, 1.0, BackdropCycle.HOLD + 1);
-        int lit = luminance(shots.get(1).argb(WIDTH / 3, HEIGHT / 2));
-        assertTrue(luminance(shots.get(0).argb(WIDTH / 3, HEIGHT / 2)) >= lit - 2, "no fade out of black");
+        int lit = luminance709(shots.get(1).argb(WIDTH / 3, HEIGHT / 2));
+        assertTrue(luminance709(shots.get(0).argb(WIDTH / 3, HEIGHT / 2)) >= lit - 2, "no fade out of black");
         assertEquals(0, change(shots.get(1), shots.get(2), WIDTH * 3 / 4, HEIGHT / 2), 0.01, "the flame at rest");
         int warm = shots.get(2).argb(WIDTH / 3, HEIGHT / 2);
         assertTrue(red(warm) > blue(warm), "still the first room after a hold: " + Integer.toHexString(warm));
@@ -156,7 +141,6 @@ class MenuBackdropGpuTest {
 
     @Test
     void aBigFiresLightBreathesOtherwiseThanACandles() {
-        assumeTrue(gpu != null, "no GPU device");
         double[] times = {3.0, 3.25, 3.5, 3.75, 4.0, 4.25};
         var candle = frames(new MenuBackdrop(loader(path -> picture(path, 0)), false), times);
         var hearth = frames(new MenuBackdrop(loader(path -> picture(path, 255)), false), times);
@@ -165,7 +149,7 @@ class MenuBackdropGpuTest {
         int y = HEIGHT / 2;
         double apart = 0;
         for (int i = 0; i < times.length; i++) {
-            apart += Math.abs(luminance(candle.get(i).argb(x, y)) - luminance(hearth.get(i).argb(x, y)));
+            apart += Math.abs(luminance709(candle.get(i).argb(x, y)) - luminance709(hearth.get(i).argb(x, y)));
         }
         assertTrue(apart > 3, "the hearth's light keeps another rhythm: " + apart);
     }
@@ -174,21 +158,9 @@ class MenuBackdropGpuTest {
         double sum = 0;
         for (int y = cy - 6; y <= cy + 6; y++) {
             for (int x = cx - 6; x <= cx + 6; x++) {
-                sum += Math.abs(luminance(a.argb(x, y)) - luminance(b.argb(x, y)));
+                sum += Math.abs(luminance709(a.argb(x, y)) - luminance709(b.argb(x, y)));
             }
         }
         return sum / 169;
-    }
-
-    private static int luminance(int argb) {
-        return (int) Math.round(0.2126 * (argb >>> 16 & 0xFF) + 0.7152 * (argb >>> 8 & 0xFF) + 0.0722 * (argb & 0xFF));
-    }
-
-    private static int red(int argb) {
-        return argb >>> 16 & 0xFF;
-    }
-
-    private static int blue(int argb) {
-        return argb & 0xFF;
     }
 }

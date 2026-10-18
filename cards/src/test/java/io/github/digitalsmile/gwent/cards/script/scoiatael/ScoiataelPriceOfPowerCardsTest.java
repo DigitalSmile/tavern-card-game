@@ -11,7 +11,6 @@ import io.github.digitalsmile.gwent.rules.fixture.TestCards;
 import io.github.digitalsmile.gwent.rules.invariant.InvariantChecker;
 import io.github.digitalsmile.gwent.rules.resolution.PendingChoice;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
-import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
@@ -23,12 +22,15 @@ import java.util.Arrays;
 import java.util.List;
 
 import static io.github.digitalsmile.gwent.cards.script.Harness.ENGINE;
+import static io.github.digitalsmile.gwent.cards.script.Harness.answerFirst;
 import static io.github.digitalsmile.gwent.cards.script.Harness.canUseOrder;
 import static io.github.digitalsmile.gwent.cards.script.Harness.card;
+import static io.github.digitalsmile.gwent.cards.script.Harness.cardIds;
 import static io.github.digitalsmile.gwent.cards.script.Harness.choose;
 import static io.github.digitalsmile.gwent.cards.script.Harness.options;
 import static io.github.digitalsmile.gwent.cards.script.Harness.order;
 import static io.github.digitalsmile.gwent.cards.script.Harness.play;
+import static io.github.digitalsmile.gwent.cards.script.Harness.row;
 import static io.github.digitalsmile.gwent.cards.script.Harness.special;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards.ALZURS_THUNDER;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards.SWALLOW;
@@ -48,21 +50,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /// player 1's; created cards follow.
 @Tag("data")
 class ScoiataelPriceOfPowerCardsTest {
-
-    private static List<Integer> row(GameState state, int side, Row row) {
-        return Arrays.stream(state.cards(side, row.zone())).boxed().toList();
-    }
-
-    private static List<Integer> cardIds(GameState state, List<Integer> ids) {
-        return ids.stream().map(id -> state.def(id).id()).toList();
-    }
-
-    /// Answers every pending question of the player to act with its first option.
-    private static void answerFirst(GameState state) {
-        while (state.pendingChoice().isPresent()) {
-            choose(state, options(state).getFirst());
-        }
-    }
 
     @Test
     void francescaSpawnsAndPlaysACopyOfTheSecondSpecialCard() {

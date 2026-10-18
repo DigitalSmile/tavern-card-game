@@ -4,8 +4,8 @@ import io.github.digitalsmile.gwent.rules.action.Action.Pass;
 import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.deck.CardCatalog;
+import io.github.digitalsmile.gwent.rules.fixture.EngineHarness;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
-import io.github.digitalsmile.gwent.rules.invariant.InvariantChecker;
 import io.github.digitalsmile.gwent.rules.roweffect.RowEffect;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.CardScripts;
@@ -35,7 +35,7 @@ class BloodMoonAndExcessDamageTest {
             TALLY.id(), CardScript.builder().wheneverIn(Zone.HAND, Reaction.EXCESS_DAMAGE,
                     (ctx, side, _, amount) -> ctx.addCounter(ctx.self(), side == ctx.enemy() ? amount : 100)).build()));
 
-    private final Engine engine = new Engine(SCRIPTS, CardCatalog.of(List.of(HAMMER, TALLY)));
+    private final EngineHarness harness = new EngineHarness(SCRIPTS, CardCatalog.of(List.of(HAMMER, TALLY)));
 
     @Test
     void bloodMoonMakesAUnitBleedThenDamagesItWhileItBleeds() {
@@ -43,12 +43,11 @@ class BloodMoonAndExcessDamageTest {
         var state = Given.state().melee(0, unit(0, 5)).hand(0, unit(1, 1), unit(2, 1))
                 .hand(1, unit(3, 1), unit(4, 1)).turnOf(1).build();
         state.setRowEffect(0, Row.MELEE, Optional.of(RowEffect.BLOOD_MOON), 3);
-        engine.apply(state, new PlayCard(3, Row.MELEE, 0));
-        InvariantChecker.requireValid(state);
+        harness.apply(state, new PlayCard(3, Row.MELEE, 0));
         assertEquals(-2, state.vitality(0), "Bleeding (2) at the start of the owner's turn");
         assertEquals(5, state.power(0));
-        engine.apply(state, new PlayCard(1, Row.RANGED, 0));
-        engine.apply(state, new PlayCard(4, Row.MELEE, 0));
+        harness.engine().apply(state, new PlayCard(1, Row.RANGED, 0));
+        harness.engine().apply(state, new PlayCard(4, Row.MELEE, 0));
         // turn end bled 1, then the Moon found it bleeding: 2 damage
         assertEquals(2, state.power(0));
         assertEquals(1, state.rowEffectTurns(0, Row.MELEE));
@@ -59,11 +58,10 @@ class BloodMoonAndExcessDamageTest {
     void excessDamageIsReactedToWithTheExcess() {
         // p0: 0 hammer, 1 tally, 2 | p1: 3 (1) melee, 4
         var state = Given.state().hand(0, HAMMER, TALLY, unit(2, 1)).melee(1, unit(3, 1)).hand(1, unit(4, 1)).build();
-        engine.apply(state, new PlayCard(0, Row.MELEE, 0));
-        InvariantChecker.requireValid(state);
+        harness.apply(state, new PlayCard(0, Row.MELEE, 0));
         assertEquals(Zone.GRAVEYARD, state.zoneOf(3));
         assertEquals(3, state.counter(1), "4 damage on 1 power");
-        engine.apply(state, new Pass());
+        harness.engine().apply(state, new Pass());
         assertEquals(3, state.counter(1));
     }
 }

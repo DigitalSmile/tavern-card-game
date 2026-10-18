@@ -4,11 +4,9 @@ import dev.goldberry.gpu.GpuDevice;
 import dev.goldberry.gpu.GpuFrame;
 import dev.goldberry.gpu.view.Canvas3dRenderer;
 import dev.goldberry.gpu.view.Canvas3dTarget;
-import dev.goldberry.offscreen.Offscreen;
 import dev.goldberry.widget.attr.Attributes;
 import dev.goldberry.widgets.text.Text;
-import io.github.digitalsmile.gwent.app.theme.GwentStyle;
-import io.github.digitalsmile.gwent.app.theme.font.GameFace;
+import io.github.digitalsmile.gwent.app.fixture.UiSession;
 import org.junit.jupiter.api.Test;
 
 import java.util.Optional;
@@ -40,8 +38,7 @@ public class BackdropsTest {
     void aPageStandsOverTheCanvasAndDropsItsColour() {
         var backdrop = Optional.of(NOTHING);
         var page = new Text("page", Attributes.NONE.id("page").classes(Backdrops.classes(backdrop, "home-building")));
-        try (var session = Offscreen.of(800, 450).stylesheets(GwentStyle.stylesheets()).fonts(GameFace.sources())
-                .session(Backdrops.under(backdrop, page))) {
+        try (var session = UiSession.open(800, 450, Backdrops.under(backdrop, page))) {
             session.frame();
             assertTrue(session.byId(Backdrops.STAGE).isPresent());
             assertTrue(session.byId(Backdrops.CANVAS).isPresent(), "the canvas under it");

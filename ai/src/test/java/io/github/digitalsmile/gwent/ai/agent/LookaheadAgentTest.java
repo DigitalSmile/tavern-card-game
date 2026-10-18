@@ -1,6 +1,7 @@
 package io.github.digitalsmile.gwent.ai.agent;
 
 import io.github.digitalsmile.gwent.ai.eval.Weights;
+import io.github.digitalsmile.gwent.ai.fixture.AgentMatch;
 import io.github.digitalsmile.gwent.ai.policy.ActionFilter;
 import io.github.digitalsmile.gwent.ai.policy.MulliganPolicy;
 import io.github.digitalsmile.gwent.ai.policy.PassPolicy;
@@ -14,13 +15,9 @@ import io.github.digitalsmile.gwent.rules.action.Action.PlaySpecial;
 import io.github.digitalsmile.gwent.rules.card.CardColor;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
-import io.github.digitalsmile.gwent.rules.engine.MatchSetup;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
 import io.github.digitalsmile.gwent.rules.fixture.TestCards;
 import io.github.digitalsmile.gwent.rules.fixture.TestScripts;
-import io.github.digitalsmile.gwent.rules.invariant.InvariantChecker;
-import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
-import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Outcome;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import org.junit.jupiter.api.Test;
@@ -41,27 +38,12 @@ class LookaheadAgentTest {
 
     private final Engine engine = new Engine();
 
-    /// Plays a vanilla match between two agents and returns the final state.
-    private GameState play(long seed, Agent agent0, Agent agent1) {
-        var state = engine.newMatch(new MatchSetup(RuleSet.STANDARD, seed, TestCards.standardDeck0(),
-                TestCards.standardDeck1())).state();
-        var agents = new Agent[]{agent0, agent1};
-        while (!state.isOver()) {
-            var legal = engine.legalActions(state);
-            var action = agents[state.activePlayer()].choose(state.copy(), legal);
-            assertTrue(legal.contains(action), action::toString);
-            engine.apply(state, action);
-            InvariantChecker.requireValid(state);
-        }
-        return state;
-    }
-
     @Test
     void beatsTheRandomAgentFromEitherSeat() {
         int wins = 0;
         for (int seed = 0; seed < 10; seed++) {
-            var first = play(seed, new LookaheadAgent(engine, seed), new RandomAgent(seed));
-            var second = play(seed, new RandomAgent(seed), new LookaheadAgent(engine, seed));
+            var first = AgentMatch.play(engine, seed, new LookaheadAgent(engine, seed), new RandomAgent(seed));
+            var second = AgentMatch.play(engine, seed, new RandomAgent(seed), new LookaheadAgent(engine, seed));
             wins += first.result().orElseThrow() == Outcome.PLAYER_0_WINS ? 1 : 0;
             wins += second.result().orElseThrow() == Outcome.PLAYER_1_WINS ? 1 : 0;
         }
@@ -70,8 +52,8 @@ class LookaheadAgentTest {
 
     @Test
     void sameSeedSamePlay() {
-        var a = play(4, new LookaheadAgent(engine, 1), new LookaheadAgent(engine, 2));
-        var b = play(4, new LookaheadAgent(engine, 1), new LookaheadAgent(engine, 2));
+        var a = AgentMatch.play(engine, 4, new LookaheadAgent(engine, 1), new LookaheadAgent(engine, 2));
+        var b = AgentMatch.play(engine, 4, new LookaheadAgent(engine, 1), new LookaheadAgent(engine, 2));
         assertEquals(a.hash(), b.hash());
     }
 
@@ -79,14 +61,16 @@ class LookaheadAgentTest {
     void samplingPerDecisionStillBeatsTheRandomAgentAndReproduces() {
         int wins = 0;
         for (int seed = 0; seed < 10; seed++) {
-            var first = play(seed, new LookaheadAgent(engine, seed, PER_DECISION), new RandomAgent(seed));
-            var second = play(seed, new RandomAgent(seed), new LookaheadAgent(engine, seed, PER_DECISION));
+            var first = AgentMatch.play(engine, seed, new LookaheadAgent(engine, seed, PER_DECISION),
+                    new RandomAgent(seed));
+            var second = AgentMatch.play(engine, seed, new RandomAgent(seed),
+                    new LookaheadAgent(engine, seed, PER_DECISION));
             wins += first.result().orElseThrow() == Outcome.PLAYER_0_WINS ? 1 : 0;
             wins += second.result().orElseThrow() == Outcome.PLAYER_1_WINS ? 1 : 0;
         }
         assertTrue(wins >= 17, "tier 1 won only " + wins + " of 20");
-        var a = play(4, new LookaheadAgent(engine, 1, PER_DECISION), new LookaheadAgent(engine, 2));
-        var b = play(4, new LookaheadAgent(engine, 1, PER_DECISION), new LookaheadAgent(engine, 2));
+        var a = AgentMatch.play(engine, 4, new LookaheadAgent(engine, 1, PER_DECISION), new LookaheadAgent(engine, 2));
+        var b = AgentMatch.play(engine, 4, new LookaheadAgent(engine, 1, PER_DECISION), new LookaheadAgent(engine, 2));
         assertEquals(a.hash(), b.hash());
     }
 

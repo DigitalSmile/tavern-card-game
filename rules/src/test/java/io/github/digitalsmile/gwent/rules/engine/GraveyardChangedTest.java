@@ -4,9 +4,9 @@ import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
 import io.github.digitalsmile.gwent.rules.action.Action.PlaySpecial;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.deck.CardCatalog;
+import io.github.digitalsmile.gwent.rules.fixture.EngineHarness;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
 import io.github.digitalsmile.gwent.rules.fixture.TestCards;
-import io.github.digitalsmile.gwent.rules.invariant.InvariantChecker;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.CardScripts;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
@@ -55,15 +55,15 @@ class GraveyardChangedTest {
                             (direction > 0 ? ENTERED : 1) + (side == ctx.side() ? 0 : OPPONENTS)))
                     .build()));
 
-    private final Engine engine = new Engine(SCRIPTS, CardCatalog.of(List.of(DIGGER, WATCHER, BEAST, RITE)));
+    private final EngineHarness harness = new EngineHarness(SCRIPTS,
+            CardCatalog.of(List.of(DIGGER, WATCHER, BEAST, RITE)));
 
     @Test
     void cardsEnteringAndLeavingAreReported() {
         // p0: 0 watcher ranged, 1 digger, 2, graveyard 3, 4 | p1: 5 (3) melee, 6
         var state = Given.state().ranged(0, WATCHER).hand(0, DIGGER, unit(2, 1)).graveyard(0, unit(3, 2), unit(4, 2))
                 .melee(1, unit(5, 3)).hand(1, unit(6, 1)).build();
-        engine.apply(state, new PlayCard(1, Row.MELEE, 0));
-        InvariantChecker.requireValid(state);
+        harness.apply(state, new PlayCard(1, Row.MELEE, 0));
         assertEquals(List.of(Zone.GRAVEYARD, Zone.GRAVEYARD, Zone.HAND, Zone.RANGED),
                 List.of(state.zoneOf(5), state.zoneOf(2), state.zoneOf(3), state.zoneOf(4)));
         assertEquals(1 + (ENTERED + OPPONENTS) + ENTERED + ENTERED + 1 + 1, state.power(0),
@@ -74,8 +74,7 @@ class GraveyardChangedTest {
     void aPlayedSpecialEntersTheGraveyard() {
         // p0: 0 watcher ranged, 1 rite, 2 | p1: 3
         var state = Given.state().ranged(0, WATCHER).hand(0, RITE, unit(2, 1)).hand(1, unit(3, 1)).build();
-        engine.apply(state, new PlaySpecial(1));
-        InvariantChecker.requireValid(state);
+        harness.apply(state, new PlaySpecial(1));
         assertEquals(1 + ENTERED, state.power(0));
     }
 }

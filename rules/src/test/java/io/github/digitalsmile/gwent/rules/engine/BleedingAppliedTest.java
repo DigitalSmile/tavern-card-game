@@ -3,8 +3,8 @@ package io.github.digitalsmile.gwent.rules.engine;
 import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.deck.CardCatalog;
+import io.github.digitalsmile.gwent.rules.fixture.EngineHarness;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
-import io.github.digitalsmile.gwent.rules.invariant.InvariantChecker;
 import io.github.digitalsmile.gwent.rules.roweffect.RowEffect;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.CardScripts;
@@ -34,7 +34,7 @@ class BleedingAppliedTest {
             TALLY.id(), CardScript.builder().wheneverIn(Zone.HAND, Reaction.BLEEDING_APPLIED,
                     (ctx, side, _, amount) -> ctx.addCounter(ctx.self(), side == ctx.enemy() ? amount : 100)).build()));
 
-    private final Engine engine = new Engine(SCRIPTS, CardCatalog.of(List.of(BLEEDER, TALLY)));
+    private final EngineHarness harness = new EngineHarness(SCRIPTS, CardCatalog.of(List.of(BLEEDER, TALLY)));
 
     @Test
     void bleedingAppliedIsReactedToWithTheTurnsUnlessAVitalityCancelsIt() {
@@ -43,11 +43,10 @@ class BleedingAppliedTest {
                 .melee(1, unit(3, 5), unit(4, 5), unit(5, 5)).hand(1, unit(6, 1)).build();
         state.setVitality(4, 5);
         state.setVitality(5, 1);
-        engine.apply(state, new PlayCard(0, Row.MELEE, 0));
-        InvariantChecker.requireValid(state);
+        harness.apply(state, new PlayCard(0, Row.MELEE, 0));
         assertEquals(List.of(-3, 2, -2), List.of(state.vitality(3), state.vitality(4), state.vitality(5)));
         assertEquals(6, state.counter(1), "3 on the plain unit, 3 on the one whose Vitality 1 it cancelled");
-        engine.apply(state, new PlayCard(6, Row.RANGED, 0));
+        harness.engine().apply(state, new PlayCard(6, Row.RANGED, 0));
         // p1's turn end ticked the Bleeding and the Vitality: no application
         assertEquals(List.of(-2, 1, -1), List.of(state.vitality(3), state.vitality(4), state.vitality(5)));
         assertEquals(6, state.counter(1));
@@ -59,8 +58,7 @@ class BleedingAppliedTest {
         var state = Given.state().melee(0, unit(0, 5)).hand(0, TALLY, unit(2, 1))
                 .hand(1, unit(3, 1), unit(4, 1)).turnOf(1).build();
         state.setRowEffect(0, Row.MELEE, Optional.of(RowEffect.BLOOD_MOON), 3);
-        engine.apply(state, new PlayCard(3, Row.MELEE, 0));
-        InvariantChecker.requireValid(state);
+        harness.apply(state, new PlayCard(3, Row.MELEE, 0));
         assertEquals(-2, state.vitality(0));
         assertEquals(100, state.counter(1), "an allied unit: the tally's other branch");
     }

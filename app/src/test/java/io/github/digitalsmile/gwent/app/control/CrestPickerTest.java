@@ -1,6 +1,5 @@
 package io.github.digitalsmile.gwent.app.control;
 
-import dev.goldberry.offscreen.Offscreen;
 import dev.goldberry.offscreen.Session;
 import dev.goldberry.widget.Element;
 import dev.goldberry.widget.attr.Attributes;
@@ -8,8 +7,7 @@ import dev.goldberry.widgets.core.Column;
 import dev.goldberry.widgets.text.Text;
 import io.github.digitalsmile.gwent.app.art.MenuArt;
 import io.github.digitalsmile.gwent.app.control.CrestPicker.Crest;
-import io.github.digitalsmile.gwent.app.theme.GwentStyle;
-import io.github.digitalsmile.gwent.app.theme.font.GameFace;
+import io.github.digitalsmile.gwent.app.fixture.UiSession;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -37,8 +35,8 @@ class CrestPickerTest {
     }
 
     private <T> void open(List<Crest<T>> crests, T current, Consumer<T> choose, boolean named) {
-        session = Offscreen.of(700, 120).stylesheets(GwentStyle.stylesheets()).fonts(GameFace.sources())
-                .session(new Column(List.of(CrestPicker.of(crests, current, choose, named)), Attributes.NONE.id("root")));
+        session = UiSession.open(700, 120,
+                new Column(List.of(CrestPicker.of(crests, current, choose, named)), Attributes.NONE.id("root")));
         session.frame();
     }
 
@@ -47,8 +45,8 @@ class CrestPickerTest {
         var crests = FactionCrests.of(List.of(Faction.NORTHERN_REALMS, Faction.NILFGAARD), f -> "crest-" + f.ordinal(),
                 Faction::name, MenuArt.NONE);
         open(crests, Faction.NILFGAARD, chosen::add, true);
-        assertTrue(ControlProbe.chosen(session, "crest-1"));
-        assertFalse(ControlProbe.chosen(session, "crest-0"));
+        assertTrue(UiSession.chosen(session, "crest-1"));
+        assertFalse(UiSession.chosen(session, "crest-0"));
         var names = new ArrayList<String>();
         collect(session.byId("root").orElseThrow(), names);
         assertEquals(List.of("N", "N", "NILFGAARD"), names, "the crests' letters, the chosen one's name beside them");
@@ -73,7 +71,7 @@ class CrestPickerTest {
         assertEquals(List.of("any", "MONSTERS"), crests.stream().map(Crest::id).toList());
         assertEquals(Optional.empty(), crests.getFirst().value());
         open(crests, Optional.empty(), chosen::add, true);
-        assertTrue(ControlProbe.chosen(session, "any"));
+        assertTrue(UiSession.chosen(session, "any"));
     }
 
     private static void collect(Element element, List<String> texts) {

@@ -45,8 +45,9 @@ public final class OpenOneOnOne {
     /// @param annsProblems what the validator found in Ann's Lineup
     /// @param bobsProblems and in Bob's
     /// @param lastSeen     the last View Bob saw before he dropped
-    public record Played(SeriesResult result, SeriesPlayer ann, SeriesPlayer bob, SeriesPlayer bobBack,
-                         List<LineupProblem> annsProblems, List<LineupProblem> bobsProblems, View lastSeen) {
+    public record Played(SeriesResult result, ScriptedLobbyPlayer ann, ScriptedLobbyPlayer bob,
+                         ScriptedLobbyPlayer bobBack, List<LineupProblem> annsProblems,
+                         List<LineupProblem> bobsProblems, View lastSeen) {
     }
 
     /// Plays it on the lobby at `address` with `code`, whose first Series `result` gives; Ann is `ann`,
@@ -54,9 +55,9 @@ public final class OpenOneOnOne {
     public static Played play(InetSocketAddress address, String code, Supplier<CompletableFuture<SeriesResult>> result,
                               Identity ann, Identity bob, Transport transport) throws Exception {
         var pool = DeckPool.standard();
-        var annPlays = new SeriesPlayer(41);
-        var bobPlays = new SeriesPlayer(42, view -> view.snapshot().round() == 2);
-        var bobBack = new SeriesPlayer(43);
+        var annPlays = new ScriptedLobbyPlayer(41);
+        var bobPlays = new ScriptedLobbyPlayer(42, view -> view.snapshot().round() == 2);
+        var bobBack = new ScriptedLobbyPlayer(43);
         try (var annClient = LobbyClient.join(Joining.of(transport, address, ann, Tables.CARDS), ANNS_RATING, annPlays,
                 annPlays);
              var bobClient = LobbyClient.join(Joining.of(transport, LobbyCode.parse(code), bob, Tables.CARDS),

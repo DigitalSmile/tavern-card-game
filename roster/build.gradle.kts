@@ -9,5 +9,6 @@ dependencies {
     api(project(":cards"))
     api(project(":ai"))
     testImplementation(testFixtures(project(":rules")))
+    testImplementation(testFixtures(project(":host")))
     testImplementation(project(":host"))
 }

@@ -5,9 +5,7 @@ import dev.goldberry.media.codec.PixelFormat;
 import dev.goldberry.media.codec.VideoFrame;
 import dev.goldberry.media.picture.Picture;
 import dev.goldberry.media.picture.VideoPlanes;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Tag;
+import io.github.digitalsmile.gwent.render.fixture.GpuTest;
 import org.junit.jupiter.api.Test;
 
 import java.nio.ByteBuffer;
@@ -17,36 +15,16 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /// The video slots on a real device (ADR 0072, ADR 0108), through Goldberry's `OffscreenGpu`: a
 /// picture's planes converted into its slot, a layer of the array, by Goldberry's `PictureRenderer`,
 /// the layer's mips filled, the other layers left alone, an unchanged picture not drawn again.
 /// Skipped where no GPU device can be made.
-@Tag("gpu")
+@GpuTest
 class VideoSlotsGpuTest {
 
-    private static OffscreenGpu gpu;
-
-    @BeforeAll
-    static void open() {
-        try {
-            gpu = OffscreenGpu.open();
-        } catch (IllegalStateException | UnsatisfiedLinkError e) {
-            gpu = null;
-        }
-    }
-
-    @AfterAll
-    static void close() {
-        if (gpu != null) {
-            gpu.close();
-        }
-    }
-
     @Test
-    void aPictureIsConvertedIntoItsSlotWithItsMips() {
-        assumeTrue(gpu != null, "no GPU device");
+    void aPictureIsConvertedIntoItsSlotWithItsMips(OffscreenGpu gpu) {
         var device = gpu.device();
         try (var slots = new VideoSlots(device, 2)) {
             assertEquals(2, slots.layers());

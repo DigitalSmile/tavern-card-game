@@ -1,14 +1,12 @@
 package io.github.digitalsmile.gwent.rules.engine;
 
-import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.deck.CardCatalog;
+import io.github.digitalsmile.gwent.rules.fixture.EngineHarness;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
-import io.github.digitalsmile.gwent.rules.invariant.InvariantChecker;
 import io.github.digitalsmile.gwent.rules.roweffect.RowEffect;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.CardScripts;
-import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.status.Status;
 import org.junit.jupiter.api.Test;
@@ -32,7 +30,7 @@ class RowEffectBonusTest {
             KING.id(), CardScript.builder().rowEffectBonus((_, _, effect) -> effect == RowEffect.FROST ? 1 : 0)
                     .build()));
 
-    private final Engine engine = new Engine(SCRIPTS, CardCatalog.of(List.of(KING)));
+    private final EngineHarness harness = new EngineHarness(SCRIPTS, CardCatalog.of(List.of(KING)));
 
     @Test
     void frostHitsHarderForEachBonusCard() {
@@ -41,7 +39,7 @@ class RowEffectBonusTest {
                 .melee(1, unit(3, 10)).ranged(1, unit(4, 10)).hand(1, unit(5, 1)).build();
         state.setRowEffect(1, Row.MELEE, Optional.of(RowEffect.FROST), 2);
         state.setRowEffect(1, Row.RANGED, Optional.of(RowEffect.FOG), 2);
-        play(state, 2, Row.MELEE);
+        harness.play(state, 2, Row.MELEE);
         assertEquals(10 - 2 - 2, state.power(3), "Frost by 2, and 1 per card");
         assertEquals(10 - 2, state.power(4), "Fog is not Frost");
     }
@@ -52,12 +50,7 @@ class RowEffectBonusTest {
         var state = Given.state().melee(0, KING).hand(0, unit(1, 1)).melee(1, unit(2, 10)).hand(1, unit(3, 1)).build();
         state.addStatus(0, Status.LOCK);
         state.setRowEffect(1, Row.MELEE, Optional.of(RowEffect.FROST), 2);
-        play(state, 1, Row.MELEE);
+        harness.play(state, 1, Row.MELEE);
         assertEquals(10 - 2, state.power(2));
-    }
-
-    private void play(GameState state, int id, Row row) {
-        engine.apply(state, new PlayCard(id, row, state.zoneSize(state.activePlayer(), row.zone())));
-        InvariantChecker.requireValid(state);
     }
 }

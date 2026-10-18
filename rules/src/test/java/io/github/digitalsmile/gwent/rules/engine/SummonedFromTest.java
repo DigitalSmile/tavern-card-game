@@ -3,8 +3,8 @@ package io.github.digitalsmile.gwent.rules.engine;
 import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.deck.CardCatalog;
+import io.github.digitalsmile.gwent.rules.fixture.EngineHarness;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
-import io.github.digitalsmile.gwent.rules.invariant.InvariantChecker;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.CardScripts;
 import io.github.digitalsmile.gwent.rules.state.GameState;
@@ -45,7 +45,7 @@ class SummonedFromTest {
                             ctx.summonedFrom().equals(Optional.of(Zone.GRAVEYARD)) ? 10 : 1))
                     .build()));
 
-    private final Engine engine = new Engine(SCRIPTS, CardCatalog.of(List.of(CALLER, RISER)));
+    private final EngineHarness harness = new EngineHarness(SCRIPTS, CardCatalog.of(List.of(CALLER, RISER)));
 
     @Test
     void theSummonedAbilityKnowsWhereTheCardCameFrom() {
@@ -58,7 +58,6 @@ class SummonedFromTest {
     }
 
     private void play(GameState state, int id) {
-        engine.apply(state, new PlayCard(id, Row.MELEE, state.zoneSize(state.activePlayer(), Row.MELEE.zone())));
-        InvariantChecker.requireValid(state);
+        harness.apply(state, new PlayCard(id, Row.MELEE, state.zoneSize(state.activePlayer(), Row.MELEE.zone())));
     }
 }

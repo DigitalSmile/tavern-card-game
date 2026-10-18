@@ -1,7 +1,7 @@
 package io.github.digitalsmile.gwent.app;
 
 import io.github.digitalsmile.gwent.app.flow.FlowController;
-import io.github.digitalsmile.gwent.app.match.MatchController;
+import io.github.digitalsmile.gwent.app.match.MatchFixture;
 import io.github.digitalsmile.gwent.app.match.hud.MatchResult;
 import io.github.digitalsmile.gwent.app.random.RandomGameStart;
 import io.github.digitalsmile.gwent.app.settings.Settings;
@@ -43,13 +43,6 @@ class M9ExitTest {
         System.clearProperty(PROFILE);
     }
 
-    private static void finish(MatchController controller, int limit) {
-        for (int i = 0; i < limit && !controller.session().isOver(); i++) {
-            var turn = controller.aiTurnIfDue().orElseThrow();
-            controller.aiAnswered(turn.revision(), turn.search().get());
-        }
-    }
-
     @Test
     void aNewPlayerPlaysEveryCharacterAndAMatchQuitHalfwayResumes(@TempDir Path dir) {
         var file = dir.resolve("profile.json");
@@ -65,7 +58,7 @@ class M9ExitTest {
             remembering += character.memory().isEmpty() ? 0 : 1;
             var start = new RandomGameStart(new Roll(character, decks.get(i % decks.size())), RandomFilters.ANY);
             var controller = app.randomGame(start).matches().apply(Settings.DEFAULT);
-            finish(controller, 2000);
+            MatchFixture.finish(controller);
             var notes = controller.status().result().map(MatchResult::notes).orElse(List.of());
             if (!controller.session().isOver() || notes.size() != 2) {
                 failures.add(character.id() + ": " + notes);
@@ -80,7 +73,7 @@ class M9ExitTest {
         var zyvik = Roster.standard().find("zyvik").orElseThrow();
         var play = app.randomGame(new RandomGameStart(new Roll(zyvik, decks.getFirst()), RandomFilters.ANY));
         var halfway = play.matches().apply(Settings.DEFAULT);
-        finish(halfway, 30);
+        MatchFixture.finish(halfway, 30);
         assertFalse(halfway.session().isOver());
         play.save().accept(halfway.session().replay());
         var flow = new FlowController(store, data.pool(), RuleSet.STANDARD);
@@ -89,7 +82,7 @@ class M9ExitTest {
         assertEquals(halfway.session().replay(), resumed.resume().orElseThrow());
         var again = app.randomGame(resumed).matches().apply(Settings.DEFAULT);
         assertEquals(halfway.session().hash(), again.session().hash(), "it goes on where it stopped");
-        finish(again, 2000);
+        MatchFixture.finish(again);
         assertTrue(again.session().isOver());
         var after = assertInstanceOf(Found.class, store.load()).profile();
         assertEquals(Roster.standard().all().size() + 1, after.record().ladders().of(Mode.CLASSIC).matches());

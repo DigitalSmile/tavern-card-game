@@ -2,7 +2,6 @@ package io.github.digitalsmile.gwent.cards.script.monsters;
 
 import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
-import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
@@ -10,13 +9,14 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import java.util.stream.IntStream;
 
 import static io.github.digitalsmile.gwent.cards.script.Harness.apply;
 import static io.github.digitalsmile.gwent.cards.script.Harness.card;
 import static io.github.digitalsmile.gwent.cards.script.Harness.choose;
+import static io.github.digitalsmile.gwent.cards.script.Harness.instancesOf;
 import static io.github.digitalsmile.gwent.cards.script.Harness.order;
 import static io.github.digitalsmile.gwent.cards.script.Harness.play;
+import static io.github.digitalsmile.gwent.cards.script.Harness.power;
 import static io.github.digitalsmile.gwent.cards.script.Harness.special;
 import static io.github.digitalsmile.gwent.cards.script.monsters.MonstersIronJudgmentCards.*;
 import static io.github.digitalsmile.gwent.cards.script.monsters.MonstersTokenCards.DRONE;
@@ -31,16 +31,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @Tag("data")
 class MonstersIronJudgmentCardsTest {
 
-    private static int power(int cardId) {
-        return card(cardId).power();
-    }
-
     private static int armor(int cardId) {
         return card(cardId).armor();
-    }
-
-    private static List<Integer> instancesOf(GameState state, int cardId) {
-        return IntStream.range(0, state.instanceCount()).filter(id -> state.def(id).id() == cardId).boxed().toList();
     }
 
     @Test

@@ -3,15 +3,13 @@ package io.github.digitalsmile.gwent.app.deck;
 import dev.goldberry.css.StyleElement;
 import dev.goldberry.image.Image;
 import dev.goldberry.media.MediaPlayer;
-import dev.goldberry.offscreen.Offscreen;
 import dev.goldberry.offscreen.Session;
 import io.github.digitalsmile.gwent.app.art.MenuArt;
+import io.github.digitalsmile.gwent.app.fixture.UiSession;
 import io.github.digitalsmile.gwent.app.i18n.Language;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.match.screen.InspectView;
 import io.github.digitalsmile.gwent.app.match.screen.LabelInks;
-import io.github.digitalsmile.gwent.app.theme.GwentStyle;
-import io.github.digitalsmile.gwent.app.theme.font.GameFace;
 import io.github.digitalsmile.gwent.cards.data.CardData;
 import io.github.digitalsmile.gwent.profile.collection.CardCollection;
 import io.github.digitalsmile.gwent.profile.deck.DeckBuilder;
@@ -69,9 +67,9 @@ class DeckBuilderViewTest {
         }, () -> {
         }, () -> {
         });
-        session = Offscreen.of(1600, 900).stylesheets(GwentStyle.stylesheets()).fonts(GameFace.sources())
-                .session(DeckBuilderView.of(editor, Texts.of(Language.ENGLISH), names, _ -> Optional.empty(),
-                        LabelInks.of(ColorTokens.bundled()), MenuArt.NONE, Optional.of(preview), actions, false));
+        session = UiSession.open(1600, 900, DeckBuilderView.of(editor, Texts.of(Language.ENGLISH), names,
+                _ -> Optional.empty(), LabelInks.of(ColorTokens.bundled()), MenuArt.NONE, Optional.of(preview), actions,
+                false));
         session.frame();
         var holders = new ArrayList<String>();
         for (StyleElement at = session.byId(DeckBuilderView.PREVIEW).orElseThrow().parent(); at != null; at = at.parent()) {

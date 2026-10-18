@@ -1,14 +1,12 @@
 package io.github.digitalsmile.gwent.rules.engine;
 
-import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.deck.CardCatalog;
+import io.github.digitalsmile.gwent.rules.fixture.EngineHarness;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
-import io.github.digitalsmile.gwent.rules.invariant.InvariantChecker;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.CardScripts;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
-import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import org.junit.jupiter.api.Test;
 
@@ -36,7 +34,7 @@ class HealedReactionTest {
                             ctx.boost(ctx.self(), healer == ctx.side() ? restored : 100))
                     .build()));
 
-    private final Engine engine = new Engine(SCRIPTS, CardCatalog.of(List.of(MEDIC, WATCHER)));
+    private final EngineHarness harness = new EngineHarness(SCRIPTS, CardCatalog.of(List.of(MEDIC, WATCHER)));
 
     @Test
     void theHealersSideSeesThePowerRestored() {
@@ -45,7 +43,7 @@ class HealedReactionTest {
                 .hand(1, unit(5, 1)).build();
         state.setPower(1, 1);
         state.setPower(2, 4);
-        play(state, 3);
+        harness.play(state, 3, Row.MELEE);
         assertEquals(List.of(4, 5), List.of(state.power(1), state.power(2)));
         assertEquals(1 + 3 + 1, state.power(0), "3 restored, then 1");
     }
@@ -55,7 +53,7 @@ class HealedReactionTest {
         // p0: 0 (5) melee, 1 medic, 2 | p1: 3 watcher ranged, 4
         var state = Given.state().melee(0, unit(0, 5)).hand(0, MEDIC, unit(2, 1)).ranged(1, WATCHER)
                 .hand(1, unit(4, 1)).build();
-        play(state, 1);
+        harness.play(state, 1, Row.MELEE);
         assertEquals(1, state.power(3), "nothing restored");
     }
 
@@ -65,13 +63,8 @@ class HealedReactionTest {
         var state = Given.state().melee(0, unit(0, 5)).hand(0, MEDIC, unit(2, 1)).ranged(1, WATCHER)
                 .hand(1, unit(4, 1)).build();
         state.setPower(0, 2);
-        play(state, 1);
+        harness.play(state, 1, Row.MELEE);
         assertEquals(5, state.power(0));
         assertEquals(1 + 100, state.power(3), "the healer is the other side");
-    }
-
-    private void play(GameState state, int id) {
-        engine.apply(state, new PlayCard(id, Row.MELEE, state.zoneSize(state.activePlayer(), Row.MELEE.zone())));
-        InvariantChecker.requireValid(state);
     }
 }

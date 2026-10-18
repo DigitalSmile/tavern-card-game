@@ -1,6 +1,5 @@
 package io.github.digitalsmile.gwent.rules.engine;
 
-import io.github.digitalsmile.gwent.rules.action.Action;
 import io.github.digitalsmile.gwent.rules.action.Action.Choose;
 import io.github.digitalsmile.gwent.rules.action.Action.EndTurn;
 import io.github.digitalsmile.gwent.rules.action.Action.Pass;
@@ -8,7 +7,6 @@ import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
 import io.github.digitalsmile.gwent.rules.action.Action.PlaySpecial;
 import io.github.digitalsmile.gwent.rules.action.Action.UseOrder;
 import io.github.digitalsmile.gwent.rules.effect.Trigger;
-import io.github.digitalsmile.gwent.rules.event.Event;
 import io.github.digitalsmile.gwent.rules.event.Event.AbilityTriggered;
 import io.github.digitalsmile.gwent.rules.event.Event.CardPlayed;
 import io.github.digitalsmile.gwent.rules.event.Event.ChoiceRequested;
@@ -17,10 +15,9 @@ import io.github.digitalsmile.gwent.rules.event.Event.OrderUsed;
 import io.github.digitalsmile.gwent.rules.event.Event.SpecialPlayed;
 import io.github.digitalsmile.gwent.rules.event.Event.TurnEnded;
 import io.github.digitalsmile.gwent.rules.event.Event.TurnStarted;
+import io.github.digitalsmile.gwent.rules.fixture.EngineHarness;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
 import io.github.digitalsmile.gwent.rules.fixture.TestScripts;
-import io.github.digitalsmile.gwent.rules.invariant.InvariantChecker;
-import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
@@ -37,13 +34,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class EffectFlowTest {
 
-    private final Engine engine = TestScripts.engine();
-
-    private List<Event> apply(GameState state, Action action) {
-        var events = engine.apply(state, action);
-        InvariantChecker.requireValid(state);
-        return events;
-    }
+    private final EngineHarness harness = EngineHarness.testScripts();
 
     @Test
     void aTargetedDeployWaitsForTheChoiceThenResolvesAndEndsTheTurn() {
@@ -51,15 +42,15 @@ class EffectFlowTest {
         var state = Given.state().hand(0, TestScripts.STRIKER, unit(1, 1))
                 .melee(1, unit(2, 5), unit(3, 2)).hand(1, unit(4, 1)).turnOf(0).build();
 
-        var played = apply(state, new PlayCard(0, Row.MELEE, 0));
+        var played = harness.apply(state, new PlayCard(0, Row.MELEE, 0));
         assertEquals(List.of(new CardPlayed(0, 0, TestScripts.STRIKER.id(), Row.MELEE, 0),
                 new AbilityTriggered(0, Trigger.DEPLOY),
                 new ChoiceRequested(0, 0, List.of(2, 3))), played);
-        assertEquals(List.of(new Choose(List.of(2)), new Choose(List.of(3))), engine.legalActions(state));
-        assertThrows(IllegalActionException.class, () -> engine.apply(state, new Pass()));
-        assertThrows(IllegalActionException.class, () -> engine.apply(state, new Choose(List.of(1))));
+        assertEquals(List.of(new Choose(List.of(2)), new Choose(List.of(3))), harness.engine().legalActions(state));
+        assertThrows(IllegalActionException.class, () -> harness.engine().apply(state, new Pass()));
+        assertThrows(IllegalActionException.class, () -> harness.engine().apply(state, new Choose(List.of(1))));
 
-        var chosen = apply(state, new Choose(List.of(3)));
+        var chosen = harness.apply(state, new Choose(List.of(3)));
         assertEquals(new Chosen(0, 0, 3), chosen.getFirst());
         assertEquals(Zone.GRAVEYARD, state.zoneOf(3));
         assertEquals(List.of(new TurnEnded(0), new TurnStarted(1)), chosen.subList(chosen.size() - 2, chosen.size()));
@@ -69,7 +60,7 @@ class EffectFlowTest {
     @Test
     void aDeployWithoutTargetsFizzles() {
         var state = Given.state().hand(0, TestScripts.STRIKER, unit(1, 1)).hand(1, unit(2, 1)).turnOf(0).build();
-        var events = apply(state, new PlayCard(0, Row.MELEE, 0));
+        var events = harness.apply(state, new PlayCard(0, Row.MELEE, 0));
         assertTrue(events.stream().noneMatch(ChoiceRequested.class::isInstance));
         assertEquals(1, state.activePlayer());
     }
@@ -80,7 +71,7 @@ class EffectFlowTest {
         // boosts the other unit (2 -> 3) before that unit's damage resolves, so it survives at 1.
         var state = Given.state().hand(0, TestScripts.BOMBER, unit(1, 1))
                 .melee(1, TestScripts.MARTYR, unit(3, 2)).hand(1, unit(4, 1)).turnOf(0).build();
-        apply(state, new PlayCard(0, Row.MELEE, 0));
+        harness.apply(state, new PlayCard(0, Row.MELEE, 0));
         assertEquals(Zone.GRAVEYARD, state.zoneOf(2));
         assertEquals(Zone.MELEE, state.zoneOf(3));
         assertEquals(1, state.power(3));
@@ -89,15 +80,15 @@ class EffectFlowTest {
     @Test
     void zealOrdersWithChargesKeepTheTurnOpenUntilSpent() {
         var state = Given.state().hand(0, TestScripts.ZEALOT, unit(1, 1)).hand(1, unit(2, 1)).turnOf(0).build();
-        apply(state, new PlayCard(0, Row.RANGED, 0));
+        harness.apply(state, new PlayCard(0, Row.RANGED, 0));
         assertEquals(0, state.activePlayer(), "a usable order keeps the turn open");
-        assertEquals(List.of(new UseOrder(0), new EndTurn()), engine.legalActions(state));
-        assertThrows(IllegalActionException.class, () -> engine.apply(state, new PlayCard(1, Row.MELEE, 0)));
-        assertThrows(IllegalActionException.class, () -> engine.apply(state, new Pass()));
+        assertEquals(List.of(new UseOrder(0), new EndTurn()), harness.engine().legalActions(state));
+        assertThrows(IllegalActionException.class, () -> harness.engine().apply(state, new PlayCard(1, Row.MELEE, 0)));
+        assertThrows(IllegalActionException.class, () -> harness.engine().apply(state, new Pass()));
 
-        assertEquals(new OrderUsed(0, 0, 1), apply(state, new UseOrder(0)).getFirst());
+        assertEquals(new OrderUsed(0, 0, 1), harness.apply(state, new UseOrder(0)).getFirst());
         assertEquals(4, state.power(0));
-        var last = apply(state, new UseOrder(0));
+        var last = harness.apply(state, new UseOrder(0));
         assertEquals(5, state.power(0));
         assertEquals(0, state.charges(0));
         assertTrue(last.contains(new TurnEnded(0)), "spent: the turn ends by itself");
@@ -106,8 +97,8 @@ class EffectFlowTest {
     @Test
     void endTurnEndsAnOpenTurn() {
         var state = Given.state().hand(0, TestScripts.ZEALOT, unit(1, 1)).hand(1, unit(2, 1)).turnOf(0).build();
-        apply(state, new PlayCard(0, Row.RANGED, 0));
-        var events = apply(state, new EndTurn());
+        harness.apply(state, new PlayCard(0, Row.RANGED, 0));
+        var events = harness.apply(state, new EndTurn());
         assertEquals(List.of(new TurnEnded(0), new TurnStarted(1)), events);
         assertEquals(2, state.charges(0));
     }
@@ -117,17 +108,17 @@ class EffectFlowTest {
         // p0: 0 ballista, 1, 2 | p1: 3, 4
         var state = Given.state().hand(0, TestScripts.BALLISTA, unit(1, 1), unit(2, 1))
                 .hand(1, unit(3, 2), unit(4, 2)).turnOf(0).build();
-        apply(state, new PlayCard(0, Row.MELEE, 0));
+        harness.apply(state, new PlayCard(0, Row.MELEE, 0));
         assertEquals(1, state.activePlayer(), "no Zeal: the order is not usable, the turn ends");
-        apply(state, new PlayCard(3, Row.MELEE, 0));
+        harness.apply(state, new PlayCard(3, Row.MELEE, 0));
 
-        assertTrue(engine.legalActions(state).contains(new UseOrder(0)));
-        apply(state, new UseOrder(0));
-        apply(state, new Choose(List.of(3)));
+        assertTrue(harness.engine().legalActions(state).contains(new UseOrder(0)));
+        harness.apply(state, new UseOrder(0));
+        harness.apply(state, new Choose(List.of(3)));
         assertEquals(1, state.power(3));
         assertEquals(0, state.activePlayer(), "orders do not end the turn");
-        assertFalse(engine.legalActions(state).contains(new UseOrder(0)), "spent");
-        assertTrue(engine.legalActions(state).contains(new Pass()));
+        assertFalse(harness.engine().legalActions(state).contains(new UseOrder(0)), "spent");
+        assertTrue(harness.engine().legalActions(state).contains(new Pass()));
     }
 
     @Test
@@ -136,16 +127,16 @@ class EffectFlowTest {
                 .hand(0, unit(1, 1), unit(2, 1)).hand(1, unit(3, 1), unit(4, 1)).turnOf(0).build();
         state.setCharges(0, -1);
         state.setCharges(1, -1);
-        assertFalse(engine.legalActions(state).contains(new UseOrder(1)), "Order (Melee) on the ranged row");
+        assertFalse(harness.engine().legalActions(state).contains(new UseOrder(1)), "Order (Melee) on the ranged row");
 
-        apply(state, new UseOrder(0));
+        harness.apply(state, new UseOrder(0));
         assertEquals(1, state.cooldown(0));
-        assertFalse(engine.legalActions(state).contains(new UseOrder(0)));
-        apply(state, new PlayCard(2, Row.MELEE, 1));
+        assertFalse(harness.engine().legalActions(state).contains(new UseOrder(0)));
+        harness.apply(state, new PlayCard(2, Row.MELEE, 1));
         assertEquals(1, state.cooldown(0), "the opponent's turn does not tick");
-        apply(state, new PlayCard(4, Row.MELEE, 0));
+        harness.apply(state, new PlayCard(4, Row.MELEE, 0));
         assertEquals(0, state.cooldown(0));
-        assertTrue(engine.legalActions(state).contains(new UseOrder(0)));
+        assertTrue(harness.engine().legalActions(state).contains(new UseOrder(0)));
     }
 
     @Test
@@ -153,7 +144,7 @@ class EffectFlowTest {
         var state = Given.state().melee(0, TestScripts.DRILLER).hand(0, unit(1, 1)).hand(1, unit(2, 1)).turnOf(0).build();
         state.setCharges(0, -1);
         state.addStatus(0, Status.LOCK);
-        var error = assertThrows(IllegalActionException.class, () -> engine.apply(state, new UseOrder(0)));
+        var error = assertThrows(IllegalActionException.class, () -> harness.engine().apply(state, new UseOrder(0)));
         assertTrue(error.reason().contains("locked"));
     }
 
@@ -162,16 +153,16 @@ class EffectFlowTest {
         // p0: 0 thunder, 1 unscripted special, 2 | p1: 3 (6), 4
         var state = Given.state().hand(0, TestScripts.THUNDER, TestScripts.UNSCRIPTED_SPECIAL, unit(2, 1))
                 .melee(1, unit(3, 6)).hand(1, unit(4, 1)).turnOf(0).build();
-        var legal = engine.legalActions(state);
+        var legal = harness.engine().legalActions(state);
         assertTrue(legal.contains(new PlaySpecial(0)));
         assertFalse(legal.contains(new PlaySpecial(1)));
         assertFalse(legal.contains(new PlayCard(0, Row.MELEE, 0)), "specials are not placed on rows");
-        assertThrows(IllegalActionException.class, () -> engine.apply(state, new PlaySpecial(1)));
+        assertThrows(IllegalActionException.class, () -> harness.engine().apply(state, new PlaySpecial(1)));
 
-        var events = apply(state, new PlaySpecial(0));
+        var events = harness.apply(state, new PlaySpecial(0));
         assertEquals(new SpecialPlayed(0, 0, TestScripts.THUNDER.id()), events.getFirst());
         assertEquals(Zone.GRAVEYARD, state.zoneOf(0));
-        apply(state, new Choose(List.of(3)));
+        harness.apply(state, new Choose(List.of(3)));
         assertEquals(1, state.power(3));
         assertEquals(1, state.activePlayer());
     }
@@ -179,7 +170,7 @@ class EffectFlowTest {
     @Test
     void spawnedDoomedTokensAreBanishedAtRoundEnd() {
         var state = Given.state().hand(0, TestScripts.SUMMONER).turnOf(0).passed(1).build();
-        apply(state, new PlayCard(0, Row.RANGED, 0));
+        harness.apply(state, new PlayCard(0, Row.RANGED, 0));
         // hand empty: p0 auto-passes, both passed, the round ends
         int token = state.instanceCount() - 1;
         assertEquals(TestScripts.TOKEN, state.def(token));
@@ -193,13 +184,13 @@ class EffectFlowTest {
         // p0: 0 striker, 1 (3), 2 | p1: 3 avenger (2), 4
         var state = Given.state().hand(0, TestScripts.STRIKER).melee(0, unit(1, 3)).hand(0, unit(2, 1))
                 .melee(1, TestScripts.AVENGER).hand(1, unit(4, 1)).turnOf(0).build();
-        apply(state, new PlayCard(0, Row.MELEE, 0));
-        var killed = apply(state, new Choose(List.of(3)));
+        harness.apply(state, new PlayCard(0, Row.MELEE, 0));
+        var killed = harness.apply(state, new Choose(List.of(3)));
         assertEquals(new ChoiceRequested(1, 3, List.of(0, 1)), killed.getLast());
         assertEquals(1, state.activePlayer());
-        assertEquals(List.of(new Choose(List.of(0)), new Choose(List.of(1))), engine.legalActions(state));
+        assertEquals(List.of(new Choose(List.of(0)), new Choose(List.of(1))), harness.engine().legalActions(state));
 
-        var answered = apply(state, new Choose(List.of(1)));
+        var answered = harness.apply(state, new Choose(List.of(1)));
         assertEquals(1, state.power(1));
         assertEquals(List.of(new TurnEnded(0), new TurnStarted(1)), answered.subList(answered.size() - 2, answered.size()));
     }
@@ -208,10 +199,10 @@ class EffectFlowTest {
     void aStateWithAPendingChoiceCopiesAndHashesLikeAnyOther() {
         var state = Given.state().hand(0, TestScripts.STRIKER, unit(1, 1)).melee(1, unit(2, 5)).hand(1, unit(3, 1))
                 .turnOf(0).build();
-        apply(state, new PlayCard(0, Row.MELEE, 0));
+        harness.apply(state, new PlayCard(0, Row.MELEE, 0));
         var copy = state.copy();
         assertEquals(state.hash(), copy.hash());
-        apply(copy, new Choose(List.of(2)));
+        harness.apply(copy, new Choose(List.of(2)));
         assertNotEquals(state.hash(), copy.hash());
         assertEquals(5, state.power(2), "the original is untouched");
         assertTrue(state.pendingChoice().isPresent());

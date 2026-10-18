@@ -1,6 +1,6 @@
 package io.github.digitalsmile.gwent.app;
 
-import io.github.digitalsmile.gwent.app.match.MatchController;
+import io.github.digitalsmile.gwent.app.match.MatchFixture;
 import io.github.digitalsmile.gwent.app.settings.Settings;
 import io.github.digitalsmile.gwent.app.tournament.WatchedMatch;
 import io.github.digitalsmile.gwent.cards.data.CardData;
@@ -32,14 +32,6 @@ class WatchedMatchTest {
 
     private static final CardData DATA = CardData.standard();
 
-    /// Plays `controller`'s Match to its end.
-    private static void finish(MatchController controller) {
-        for (int i = 0; i < 2_000 && !controller.session().isOver(); i++) {
-            var turn = controller.aiTurnIfDue().orElseThrow();
-            controller.aiAnswered(turn.revision(), turn.search().get());
-        }
-    }
-
     @Test
     void eachMatchOfASeriesPlaysBackAsItWasPlayed() {
         // given: Velerad and Zyvik's best of three, played headless
@@ -62,7 +54,7 @@ class WatchedMatchTest {
         var reader = new MatchReader(engine, DATA.pool());
         for (int i = 0; i < matches.size(); i++) {
             var controller = app.watchedMatch(matches.get(i)).apply(Settings.DEFAULT);
-            finish(controller);
+            MatchFixture.finish(controller);
             assertTrue(controller.session().isOver());
             assertEquals(played.replays().get(i).actions(), controller.session().replay().actions());
             int index = i;

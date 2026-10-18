@@ -5,16 +5,13 @@ import io.github.digitalsmile.gwent.ai.agent.RandomAgent;
 import io.github.digitalsmile.gwent.ai.policy.ActionFilter;
 import io.github.digitalsmile.gwent.cards.data.CardData;
 import io.github.digitalsmile.gwent.cards.script.ScriptRegistry;
-import io.github.digitalsmile.gwent.host.match.MatchHost;
-import io.github.digitalsmile.gwent.host.seat.CharacterOccupant;
+import io.github.digitalsmile.gwent.host.fixture.AuditedMatch;
 import io.github.digitalsmile.gwent.host.seat.Seat;
 import io.github.digitalsmile.gwent.roster.card.CardClassifier;
 import io.github.digitalsmile.gwent.roster.deck.DeckPool;
 import io.github.digitalsmile.gwent.roster.dossier.Dossier;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
 import io.github.digitalsmile.gwent.rules.engine.MatchSetup;
-import io.github.digitalsmile.gwent.rules.invariant.InvariantChecker;
-import io.github.digitalsmile.gwent.rules.replay.ReplayFormat;
 import io.github.digitalsmile.gwent.rules.replay.ReplayRunner;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
 import org.junit.jupiter.api.Tag;
@@ -24,7 +21,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// Every Character plays whole matches in a Character Seat on a Match Host (ADR 0099), with the search
 /// (ADR 0103), from either Seat, against a random player on the other faction's starter: the match
@@ -57,14 +53,9 @@ class CharactersPlayTest {
                     var theirs = other.deck(data.pool());
                     var setup = seat == Seat.FIRST ? new MatchSetup(RuleSet.STANDARD, seed, mine, theirs)
                             : new MatchSetup(RuleSet.STANDARD, seed, theirs, mine);
-                    var host = MatchHost.builder(engine, setup)
-                            .seat(seat, new CharacterOccupant(audited))
-                            .seat(seat.other(), new CharacterOccupant(new RandomAgent(~seed)))
-                            .audit(InvariantChecker::requireValid).start();
-                    host.run(5_000);
-                    assertTrue(host.over(), label);
-                    var replay = ReplayFormat.parse(ReplayFormat.write(host.replay()));
-                    assertEquals(host.hash(), runner.run(replay).hash(), label);
+                    Agent random = new RandomAgent(~seed);
+                    AuditedMatch.play(engine, runner, setup, seat == Seat.FIRST ? audited : random,
+                            seat == Seat.FIRST ? random : audited, label);
                 } catch (RuntimeException | AssertionError e) {
                     failures.add(label + ": " + e);
                 }

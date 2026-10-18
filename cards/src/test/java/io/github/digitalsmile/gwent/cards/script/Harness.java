@@ -3,18 +3,19 @@ package io.github.digitalsmile.gwent.cards.script;
 import io.github.digitalsmile.gwent.cards.data.CardData;
 import io.github.digitalsmile.gwent.rules.action.Action;
 import io.github.digitalsmile.gwent.rules.action.Action.Choose;
-import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
 import io.github.digitalsmile.gwent.rules.action.Action.PlaySpecial;
 import io.github.digitalsmile.gwent.rules.action.Action.UseLeader;
 import io.github.digitalsmile.gwent.rules.action.Action.UseOrder;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
 import io.github.digitalsmile.gwent.rules.event.Event;
-import io.github.digitalsmile.gwent.rules.invariant.InvariantChecker;
+import io.github.digitalsmile.gwent.rules.fixture.EngineHarness;
 import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Row;
 
+import java.util.Arrays;
 import java.util.List;
+import java.util.stream.IntStream;
 
 /// Plays scripted cards through the real engine with the standard registry and the card values
 /// of the dump (`data.json`, located by `cards.data.DataFile`).
@@ -22,7 +23,8 @@ public final class Harness {
 
     public static final ScriptRegistry REGISTRY = ScriptRegistry.standard();
     public static final CardData DATA = CardData.standard();
-    public static final Engine ENGINE = new Engine(REGISTRY, DATA.pool());
+    private static final EngineHarness HARNESS = new EngineHarness(REGISTRY, DATA.pool());
+    public static final Engine ENGINE = HARNESS.engine();
 
     private Harness() {
     }
@@ -34,7 +36,7 @@ public final class Harness {
 
     /// Plays hand card `id` at the right end of `row`.
     public static List<Event> play(GameState state, int id, Row row) {
-        return apply(state, new PlayCard(id, row, state.zoneSize(state.activePlayer(), row.zone())));
+        return HARNESS.play(state, id, row);
     }
 
     public static List<Event> special(GameState state, int id) {
@@ -62,9 +64,40 @@ public final class Harness {
         return ENGINE.legalActions(state).contains(new UseOrder(id));
     }
 
+    /// Applies `action`, then checks the invariants.
     public static List<Event> apply(GameState state, Action action) {
-        var events = ENGINE.apply(state, action);
-        InvariantChecker.requireValid(state);
-        return events;
+        return HARNESS.apply(state, action);
+    }
+
+    /// Answers every pending choice with its first option.
+    public static void answerFirst(GameState state) {
+        while (state.pendingChoice().isPresent()) {
+            choose(state, options(state).getFirst());
+        }
+    }
+
+    /// The dump's power of card `cardId`.
+    public static int power(int cardId) {
+        return card(cardId).power();
+    }
+
+    /// The powers of instances `ids`, in order.
+    public static List<Integer> powers(GameState state, int... ids) {
+        return Arrays.stream(ids).map(state::power).boxed().toList();
+    }
+
+    /// The instances on `side`'s `row`, left to right.
+    public static List<Integer> row(GameState state, int side, Row row) {
+        return Arrays.stream(state.cards(side, row.zone())).boxed().toList();
+    }
+
+    /// The card ids of instances `ids`, in order.
+    public static List<Integer> cardIds(GameState state, List<Integer> ids) {
+        return ids.stream().map(id -> state.def(id).id()).toList();
+    }
+
+    /// Every instance of card `cardId`, in id order, wherever it is.
+    public static List<Integer> instancesOf(GameState state, int cardId) {
+        return IntStream.range(0, state.instanceCount()).filter(id -> state.def(id).id() == cardId).boxed().toList();
     }
 }

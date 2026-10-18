@@ -227,38 +227,6 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
     /// The builder's page under its floating description and its card details (ADR 0192).
     public static final String BUILDER_STAGE = "builder-stage";
 
-    /// The flow without the premium cards' videos.
-    public FlowScreen(Supplier<FlowController> controller, SettingsStore settings,
-                      Function<Language, CardNames> cardNames, Function<MatchStart, Widget> match, CardFaces faces,
-                      LabelInks inks, Runnable exit, Consumer<DisplayMode> display,
-                      Optional<Canvas3dRenderer> backdrop, AvatarSet avatars, MenuArt art) {
-        this(controller, settings, cardNames, match, faces, inks, exit, display, backdrop, avatars, art,
-                PremiumCards.NONE);
-    }
-
-    /// The flow without the crests and the art.
-    public FlowScreen(Supplier<FlowController> controller, SettingsStore settings,
-                      Function<Language, CardNames> cardNames, Function<MatchStart, Widget> match, CardFaces faces,
-                      LabelInks inks, Runnable exit, Consumer<DisplayMode> display,
-                      Optional<Canvas3dRenderer> backdrop, AvatarSet avatars) {
-        this(controller, settings, cardNames, match, faces, inks, exit, display, backdrop, avatars, MenuArt.NONE);
-    }
-
-    /// The flow without the Characters' avatars.
-    public FlowScreen(Supplier<FlowController> controller, SettingsStore settings,
-                      Function<Language, CardNames> cardNames, Function<MatchStart, Widget> match, CardFaces faces,
-                      LabelInks inks, Runnable exit, Consumer<DisplayMode> display,
-                      Optional<Canvas3dRenderer> backdrop) {
-        this(controller, settings, cardNames, match, faces, inks, exit, display, backdrop, AvatarSet.EMPTY);
-    }
-
-    /// The flow on its own dark colour.
-    public FlowScreen(Supplier<FlowController> controller, SettingsStore settings,
-                      Function<Language, CardNames> cardNames, Function<MatchStart, Widget> match, CardFaces faces,
-                      LabelInks inks, Runnable exit, Consumer<DisplayMode> display) {
-        this(controller, settings, cardNames, match, faces, inks, exit, display, Optional.empty());
-    }
-
     /// A match to show, and how to come back from it.
     ///
     /// @param decks    the decks it is played with

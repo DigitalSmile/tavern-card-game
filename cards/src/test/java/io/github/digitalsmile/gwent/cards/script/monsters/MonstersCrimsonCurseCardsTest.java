@@ -2,7 +2,6 @@ package io.github.digitalsmile.gwent.cards.script.monsters;
 
 import io.github.digitalsmile.gwent.rules.fixture.Given;
 import io.github.digitalsmile.gwent.rules.roweffect.RowEffect;
-import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.RowRef;
 import io.github.digitalsmile.gwent.rules.state.Zone;
@@ -12,14 +11,15 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.IntStream;
 
 import static io.github.digitalsmile.gwent.cards.script.Harness.canUseOrder;
 import static io.github.digitalsmile.gwent.cards.script.Harness.card;
 import static io.github.digitalsmile.gwent.cards.script.Harness.choose;
+import static io.github.digitalsmile.gwent.cards.script.Harness.instancesOf;
 import static io.github.digitalsmile.gwent.cards.script.Harness.options;
 import static io.github.digitalsmile.gwent.cards.script.Harness.order;
 import static io.github.digitalsmile.gwent.cards.script.Harness.play;
+import static io.github.digitalsmile.gwent.cards.script.Harness.power;
 import static io.github.digitalsmile.gwent.cards.script.Harness.special;
 import static io.github.digitalsmile.gwent.cards.script.monsters.MonstersBaseSetCards.FORKTAIL;
 import static io.github.digitalsmile.gwent.cards.script.monsters.MonstersCrimsonCurseCards.*;
@@ -34,14 +34,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /// turn-end ability is reached by playing a filler.
 @Tag("data")
 class MonstersCrimsonCurseCardsTest {
-
-    private static int power(int cardId) {
-        return card(cardId).power();
-    }
-
-    private static List<Integer> instancesOf(GameState state, int cardId) {
-        return IntStream.range(0, state.instanceCount()).filter(id -> state.def(id).id() == cardId).boxed().toList();
-    }
 
     @Test
     void katakanSpawnsAnEkimmaraOnItsRowAndEnemyBleedingShortensItsCooldown() {

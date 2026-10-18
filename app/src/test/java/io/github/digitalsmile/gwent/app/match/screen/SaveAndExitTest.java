@@ -1,24 +1,14 @@
 package io.github.digitalsmile.gwent.app.match.screen;
 
-import dev.goldberry.offscreen.Offscreen;
 import dev.goldberry.offscreen.Session;
 import dev.goldberry.widget.Element;
 import io.github.digitalsmile.gwent.ai.agent.RandomAgent;
-import io.github.digitalsmile.gwent.app.card.face.CardFaces;
+import io.github.digitalsmile.gwent.app.fixture.UiSession;
 import io.github.digitalsmile.gwent.app.match.MatchController;
 import io.github.digitalsmile.gwent.app.match.MatchFixture;
 import io.github.digitalsmile.gwent.app.match.MatchSession;
 import io.github.digitalsmile.gwent.app.match.menu.MatchMenu;
-import io.github.digitalsmile.gwent.app.match.overlay.OverlayInks;
-import io.github.digitalsmile.gwent.app.premium.PremiumCards;
 import io.github.digitalsmile.gwent.app.settings.Settings;
-import io.github.digitalsmile.gwent.app.settings.SettingsStore;
-import io.github.digitalsmile.gwent.app.theme.GwentStyle;
-import io.github.digitalsmile.gwent.app.theme.font.GameFace;
-import io.github.digitalsmile.gwent.render.motion.MotionTokens;
-import io.github.digitalsmile.gwent.render.quality.Quality;
-import io.github.digitalsmile.gwent.render.quality.Tier;
-import io.github.digitalsmile.gwent.render.token.ColorTokens;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
 import io.github.digitalsmile.gwent.rules.engine.MatchSetup;
 import io.github.digitalsmile.gwent.rules.fixture.TestCards;
@@ -53,13 +43,11 @@ class SaveAndExitTest {
     }
 
     private MatchController open(Function<Settings, MatchController> matches, boolean savable) {
-        var screen = new MatchScreen(matches, AiRunner.immediate(), LabelInks.of(ColorTokens.bundled()),
-                OverlayInks.of(ColorTokens.bundled()), MotionTokens.bundled(), SettingsStore.inMemory(Settings.DEFAULT),
-                _ -> MatchFixture.names(), CardFaces.NONE, Quality.of(Tier.LOW), PremiumCards.NONE,
-                Optional.of(left::incrementAndGet), Optional.empty(),
-                savable ? Optional.of(saved::add) : Optional.empty());
-        session = Offscreen.of(1280, 720).stylesheets(GwentStyle.stylesheets())
-                .fonts(GameFace.sources()).session(screen);
+        var screen = MatchScreens.of(matches, AiRunner.immediate()).leave(left::incrementAndGet);
+        if (savable) {
+            screen.save(saved::add);
+        }
+        session = UiSession.open(1280, 720, screen.build());
         session.frame();
         session.advance(Duration.ofSeconds(8));
         session.frame();

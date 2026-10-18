@@ -4,8 +4,8 @@ import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.deck.CardCatalog;
 import io.github.digitalsmile.gwent.rules.event.Event.CardCreated;
+import io.github.digitalsmile.gwent.rules.fixture.EngineHarness;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
-import io.github.digitalsmile.gwent.rules.invariant.InvariantChecker;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.CardScripts;
 import io.github.digitalsmile.gwent.rules.state.Row;
@@ -31,15 +31,14 @@ class CreateInGraveyardTest {
             // Deploy: Spawn a Corpse in your graveyard.
             GRAVEDIGGER.id(), CardScript.builder().deploy(ctx -> ctx.createInGraveyard(CORPSE.id())).build()));
 
-    private final Engine engine = new Engine(SCRIPTS, CardCatalog.of(List.of(CORPSE, GRAVEDIGGER)));
+    private final EngineHarness harness = new EngineHarness(SCRIPTS, CardCatalog.of(List.of(CORPSE, GRAVEDIGGER)));
 
     @Test
     void theCardAppearsInTheControllersGraveyard() {
         // p0: 0 gravedigger, 1 | p1: 2; the created card is the last instance
         var state = Given.state().hand(0, GRAVEDIGGER, unit(1, 1)).hand(1, unit(2, 1)).build();
         int before = state.instanceCount();
-        var events = engine.apply(state, new PlayCard(0, Row.MELEE, 0));
-        InvariantChecker.requireValid(state);
+        var events = harness.apply(state, new PlayCard(0, Row.MELEE, 0));
         int corpse = state.instanceCount() - 1;
         assertEquals(before + 1, state.instanceCount());
         assertEquals(Zone.GRAVEYARD, state.zoneOf(corpse));

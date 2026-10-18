@@ -8,7 +8,6 @@ import io.github.digitalsmile.gwent.rules.card.CardType;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.card.Rarity;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
-import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.RowRef;
 import io.github.digitalsmile.gwent.rules.state.Zone;
@@ -16,18 +15,19 @@ import io.github.digitalsmile.gwent.rules.status.Status;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
-import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
-import java.util.stream.IntStream;
 
 import static io.github.digitalsmile.gwent.cards.script.Harness.apply;
 import static io.github.digitalsmile.gwent.cards.script.Harness.canUseOrder;
 import static io.github.digitalsmile.gwent.cards.script.Harness.card;
+import static io.github.digitalsmile.gwent.cards.script.Harness.cardIds;
 import static io.github.digitalsmile.gwent.cards.script.Harness.choose;
+import static io.github.digitalsmile.gwent.cards.script.Harness.instancesOf;
 import static io.github.digitalsmile.gwent.cards.script.Harness.options;
 import static io.github.digitalsmile.gwent.cards.script.Harness.order;
 import static io.github.digitalsmile.gwent.cards.script.Harness.play;
+import static io.github.digitalsmile.gwent.cards.script.Harness.row;
 import static io.github.digitalsmile.gwent.cards.script.Harness.special;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards.ALZURS_THUNDER;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards.SWALLOW;
@@ -63,18 +63,6 @@ class ScoiataelCursedToadCardsTest {
     private static CardDef harmonyUnit(int id, String category) {
         return new CardDef(id, Faction.SCOIATAEL, CardType.UNIT, CardColor.BRONZE, Rarity.COMMON, 1, 0, 4,
                 List.of(category), Set.of(ScoiataelKeywords.HARMONY), id, false, true);
-    }
-
-    private static List<Integer> row(GameState state, int side, Row row) {
-        return Arrays.stream(state.cards(side, row.zone())).boxed().toList();
-    }
-
-    private static List<Integer> cardIds(GameState state, List<Integer> ids) {
-        return ids.stream().map(id -> state.def(id).id()).toList();
-    }
-
-    private static List<Integer> instancesOf(GameState state, int cardId) {
-        return IntStream.range(0, state.instanceCount()).filter(id -> state.def(id).id() == cardId).boxed().toList();
     }
 
     @Test

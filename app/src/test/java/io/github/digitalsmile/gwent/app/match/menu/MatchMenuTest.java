@@ -1,22 +1,14 @@
 package io.github.digitalsmile.gwent.app.match.menu;
 
-
-
-
-import dev.goldberry.offscreen.Offscreen;
 import dev.goldberry.offscreen.Session;
 import dev.goldberry.widget.Widget;
 import dev.goldberry.widgets.text.Text;
-
-import io.github.digitalsmile.gwent.app.theme.GwentStyle;
-import io.github.digitalsmile.gwent.app.theme.font.GameFace;
+import io.github.digitalsmile.gwent.app.fixture.UiSession;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
-import io.github.digitalsmile.gwent.app.match.screen.MatchScreen;
 import io.github.digitalsmile.gwent.app.settings.Settings;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -36,9 +28,7 @@ class MatchMenuTest {
     }
 
     private void show(Widget panel) {
-        // The game's own cascade, its theme included (ADR 0088).
-        var sheets = GwentStyle.stylesheets();
-        session = Offscreen.of(1280, 720).stylesheets(sheets).fonts(GameFace.sources()).session(panel);
+        session = UiSession.open(1280, 720, panel);
         session.frame();
     }
 

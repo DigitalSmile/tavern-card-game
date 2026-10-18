@@ -1,23 +1,15 @@
 package io.github.digitalsmile.gwent.app.flow;
 
-import dev.goldberry.offscreen.Offscreen;
 import dev.goldberry.offscreen.Session;
 import dev.goldberry.widget.Element;
 import dev.goldberry.widget.attr.Attributes;
 import dev.goldberry.widgets.controls.button.Button;
 import dev.goldberry.widgets.text.Text;
-import io.github.digitalsmile.gwent.app.card.face.CardFaces;
-import io.github.digitalsmile.gwent.app.character.AvatarSet;
-import io.github.digitalsmile.gwent.app.control.ControlProbe;
 import io.github.digitalsmile.gwent.app.deck.DeckBuilderView;
+import io.github.digitalsmile.gwent.app.fixture.UiSession;
 import io.github.digitalsmile.gwent.app.i18n.CardNames;
 import io.github.digitalsmile.gwent.app.i18n.Language;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
-import io.github.digitalsmile.gwent.app.match.screen.LabelInks;
-import io.github.digitalsmile.gwent.app.settings.Settings;
-import io.github.digitalsmile.gwent.app.settings.SettingsStore;
-import io.github.digitalsmile.gwent.app.theme.GwentStyle;
-import io.github.digitalsmile.gwent.app.theme.font.GameFace;
 import io.github.digitalsmile.gwent.app.tournament.CupResultView;
 import io.github.digitalsmile.gwent.app.tournament.CustomCupView;
 import io.github.digitalsmile.gwent.app.tournament.FinishedRunsView;
@@ -37,7 +29,6 @@ import io.github.digitalsmile.gwent.profile.record.Difficulty;
 import io.github.digitalsmile.gwent.profile.record.Mode;
 import io.github.digitalsmile.gwent.profile.store.Loaded.Found;
 import io.github.digitalsmile.gwent.profile.store.ProfileStore;
-import io.github.digitalsmile.gwent.render.token.ColorTokens;
 import io.github.digitalsmile.gwent.roster.character.CharacterProfile;
 import io.github.digitalsmile.gwent.roster.character.Roster;
 import io.github.digitalsmile.gwent.roster.deck.DeckPool;
@@ -93,15 +84,12 @@ class TournamentFlowTest {
     }
 
     private void open() {
-        session = Offscreen.of(1600, 900).stylesheets(GwentStyle.stylesheets()).fonts(GameFace.sources())
-                .session(new FlowScreen(() -> new FlowController(profiles, DATA.pool(), RuleSet.STANDARD)
-                        .withRuns(runs, EFFORT), SettingsStore.inMemory(Settings.DEFAULT),
-                        language -> CardNames.of(DATA, language), start -> {
+        session = UiSession.open(1600, 900, FlowScreens.of(
+                () -> new FlowController(profiles, DATA.pool(), RuleSet.STANDARD).withRuns(runs, EFFORT),
+                language -> CardNames.of(DATA, language), start -> {
                     started.add(start);
                     return new Button("Leave", start.leave()).withAttributes(Attributes.NONE.id(MATCH));
-                }, CardFaces.NONE, LabelInks.of(ColorTokens.bundled()), () -> {
-                }, _ -> {
-                }, Optional.empty(), AvatarSet.EMPTY));
+                }).build());
         session.frame();
     }
 
@@ -119,7 +107,7 @@ class TournamentFlowTest {
 
     /// Whether the control `id` cannot be pressed: a button, a bar's segment (ADR 0189).
     private boolean disabled(String id) {
-        return ControlProbe.unavailable(session, id);
+        return UiSession.unavailable(session, id);
     }
 
     private void click(String id) {
@@ -176,7 +164,7 @@ class TournamentFlowTest {
         assertTrue(present(TournamentSetupView.factionId(1, Faction.MONSTERS)), "a second place for High Stakes");
         click(TournamentSetupView.presetId(CupPreset.TAVERN_CUP));
         click(TournamentSetupView.factionId(0, Faction.NILFGAARD));
-        ControlProbe.bring(session, TournamentSetupView.placeId(0), TournamentSetupView.deckId(0, "ng-knights"));
+        UiSession.bring(session, TournamentSetupView.placeId(0), TournamentSetupView.deckId(0, "ng-knights"));
         assertEquals(List.of(), session.overruns().stream().filter(overrun -> overrun.toString().contains("tournament"))
                 .toList());
         click(TournamentSetupView.ENTER);
@@ -217,7 +205,7 @@ class TournamentFlowTest {
         var watchable = IntStream.range(0, 4).mapToObj(slot -> "hub-watch-0-" + slot).filter(this::present).toList();
         assertEquals(3, watchable.size(), "three first-round Series without the player");
         // the Series to watch scroll, the latest first: which are in view depends on how far the others got
-        click(watchable.stream().filter(id -> ControlProbe.clickable(session, id + "-play")).findFirst()
+        click(watchable.stream().filter(id -> UiSession.clickable(session, id + "-play")).findFirst()
                 .orElseThrow() + "-play");
         assertTrue(text(WatchSeriesView.TITLE).contains(" against "), text(WatchSeriesView.TITLE));
         assertTrue(text(WatchSeriesView.matchId(0)).startsWith("Match 1: "), text(WatchSeriesView.matchId(0)));
@@ -385,7 +373,7 @@ class TournamentFlowTest {
         click(TournamentSetupView.STAKES);
         assertTrue(!present(TournamentSetupView.POT), "no Pot without Stakes");
         click(TournamentSetupView.factionId(0, Faction.NILFGAARD));
-        ControlProbe.bring(session, TournamentSetupView.placeId(0), TournamentSetupView.deckId(0, "ng-knights"));
+        UiSession.bring(session, TournamentSetupView.placeId(0), TournamentSetupView.deckId(0, "ng-knights"));
         assertTrue(text(TournamentSetupView.builtId(0)).matches("25 cards · \\d+ of 1\\d\\d provisions"),
                 text(TournamentSetupView.builtId(0)));
         click(TournamentSetupView.offFactionId(OffFaction.NONE));
@@ -432,7 +420,7 @@ class TournamentFlowTest {
                 + allowance + ".", text(TournamentSetupView.MODERN_NOTE));
         click(TournamentSetupView.STAKES);
         click(TournamentSetupView.factionId(0, Faction.NILFGAARD));
-        ControlProbe.bring(session, TournamentSetupView.placeId(0), TournamentSetupView.deckId(0, "ng-knights"));
+        UiSession.bring(session, TournamentSetupView.placeId(0), TournamentSetupView.deckId(0, "ng-knights"));
         assertTrue(text(TournamentSetupView.builtId(0)).startsWith("25 cards"), text(TournamentSetupView.builtId(0)));
         click(TournamentSetupView.ENTER);
         assertTrue(present(RunHubView.COLLECTION));
@@ -449,10 +437,10 @@ class TournamentFlowTest {
         click(FlowScreen.TOURNAMENT);
         click(TournamentSetupView.modeId(Mode.MODERN));
         click(TournamentSetupView.factionId(0, Faction.NILFGAARD));
-        ControlProbe.bring(session, TournamentSetupView.placeId(0), TournamentSetupView.deckId(0, "ng-knights"));
+        UiSession.bring(session, TournamentSetupView.placeId(0), TournamentSetupView.deckId(0, "ng-knights"));
         // the Stakes: on, the Tavern Cup's Pot of band I, the player's card for it
-        assertTrue(ControlProbe.chosen(session, TournamentSetupView.STAKES), "on by default");
-        assertTrue(ControlProbe.chosen(session, TournamentSetupView.potBandId(Band.I)));
+        assertTrue(UiSession.chosen(session, TournamentSetupView.STAKES), "on by default");
+        assertTrue(UiSession.chosen(session, TournamentSetupView.potBandId(Band.I)));
         assertTrue(text(TournamentSetupView.POT).startsWith("You pay into the Pot: "), text(TournamentSetupView.POT));
         if (present(TournamentSetupView.POT + "-next")) {
             var first = text(TournamentSetupView.POT);

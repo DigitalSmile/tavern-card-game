@@ -26,7 +26,7 @@ import java.util.function.Predicate;
 /// A person in a lobby who plays a Series by themselves: bans the other's first deck still standing,
 /// picks their own first deck left, and plays every Match at random. It keeps everything the lobby
 /// tells them, a Cup's views too (ADR 0202).
-public final class SeriesPlayer implements LobbyClient.Listener, PlayerOccupant {
+public final class ScriptedLobbyPlayer implements LobbyClient.Listener, PlayerOccupant {
 
     public final LobbyViews lobby = new LobbyViews();
     public final List<SeriesView> series = new CopyOnWriteArrayList<>();
@@ -43,12 +43,12 @@ public final class SeriesPlayer implements LobbyClient.Listener, PlayerOccupant 
     private volatile int seriesStarted = -1;
 
     /// @param leaveAt the View after which the person drops their connection, once
-    public SeriesPlayer(long seed, Predicate<View> leaveAt) {
+    public ScriptedLobbyPlayer(long seed, Predicate<View> leaveAt) {
         random = new RandomPlayer(seed);
         this.leaveAt = leaveAt;
     }
 
-    public SeriesPlayer(long seed) {
+    public ScriptedLobbyPlayer(long seed) {
         this(seed, _ -> false);
     }
 

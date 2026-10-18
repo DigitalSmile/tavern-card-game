@@ -5,6 +5,7 @@ import io.github.digitalsmile.gwent.ai.agent.LookaheadAgent;
 import io.github.digitalsmile.gwent.ai.agent.SearchAgent;
 import io.github.digitalsmile.gwent.ai.character.rule.NeverDryPass;
 import io.github.digitalsmile.gwent.ai.character.rule.NoGoldIn;
+import io.github.digitalsmile.gwent.ai.fixture.AgentMatch;
 import io.github.digitalsmile.gwent.ai.habit.CardTest;
 import io.github.digitalsmile.gwent.ai.habit.Habit;
 import io.github.digitalsmile.gwent.ai.habit.Lean;
@@ -14,11 +15,7 @@ import io.github.digitalsmile.gwent.ai.policy.PassPolicy;
 import io.github.digitalsmile.gwent.ai.tree.Budget;
 import io.github.digitalsmile.gwent.rules.action.Action.Pass;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
-import io.github.digitalsmile.gwent.rules.engine.MatchSetup;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
-import io.github.digitalsmile.gwent.rules.fixture.TestCards;
-import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
-import io.github.digitalsmile.gwent.rules.state.GameState;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -35,24 +32,11 @@ class PersonaTest {
 
     private final Engine engine = new Engine();
 
-    private GameState play(long seed, Agent agent0, Agent agent1) {
-        var state = engine.newMatch(new MatchSetup(RuleSet.STANDARD, seed, TestCards.standardDeck0(),
-                TestCards.standardDeck1())).state();
-        var agents = new Agent[]{agent0, agent1};
-        while (!state.isOver()) {
-            var legal = engine.legalActions(state);
-            var action = agents[state.activePlayer()].choose(state.copy(), legal);
-            assertTrue(legal.contains(action), action::toString);
-            engine.apply(state, action);
-        }
-        return state;
-    }
-
     @Test
     void theNeutralPersonaIsTierOne() {
         assertEquals(LookaheadAgent.Settings.DEFAULT, Persona.NEUTRAL.settings(LookaheadAgent.Settings.DEFAULT));
-        var persona = play(3, Persona.NEUTRAL.agent(engine, 1), new LookaheadAgent(engine, 2));
-        var plain = play(3, new LookaheadAgent(engine, 1), new LookaheadAgent(engine, 2));
+        var persona = AgentMatch.play(engine, 3, Persona.NEUTRAL.agent(engine, 1), new LookaheadAgent(engine, 2));
+        var plain = AgentMatch.play(engine, 3, new LookaheadAgent(engine, 1), new LookaheadAgent(engine, 2));
         assertEquals(plain.hash(), persona.hash());
     }
 
@@ -86,7 +70,7 @@ class PersonaTest {
             assertTrue(rule.apply(state, state.activePlayer(), legal).contains(action), action::toString);
             return action;
         };
-        assertTrue(play(6, audited, new LookaheadAgent(engine, 2)).isOver());
+        assertTrue(AgentMatch.play(engine, 6, audited, new LookaheadAgent(engine, 2)).isOver());
     }
 
     @Test
@@ -112,7 +96,7 @@ class PersonaTest {
                 assertTrue(rules.apply(state, state.activePlayer(), legal).contains(action), action::toString);
                 return action;
             };
-            assertTrue(play(seed, audited, new LookaheadAgent(engine, seed)).isOver());
+            assertTrue(AgentMatch.play(engine, seed, audited, new LookaheadAgent(engine, seed)).isOver());
         }
     }
 }

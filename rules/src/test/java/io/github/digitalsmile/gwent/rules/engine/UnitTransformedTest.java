@@ -3,8 +3,8 @@ package io.github.digitalsmile.gwent.rules.engine;
 import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.deck.CardCatalog;
+import io.github.digitalsmile.gwent.rules.fixture.EngineHarness;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
-import io.github.digitalsmile.gwent.rules.invariant.InvariantChecker;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.CardScripts;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
@@ -39,15 +39,14 @@ class UnitTransformedTest {
                             side == ctx.side() && ctx.state().def(unit).id() == BEAST.id() ? 10 : 1))
                     .build()));
 
-    private final Engine engine = new Engine(SCRIPTS, CardCatalog.of(List.of(SHAPER, WATCHER, BEAST)));
+    private final EngineHarness harness = new EngineHarness(SCRIPTS, CardCatalog.of(List.of(SHAPER, WATCHER, BEAST)));
 
     @Test
     void boardTransformsAreReportedHandOnesNot() {
         // p0: 0 watcher ranged, 1 (3) melee, 2 shaper, 3 | p1: 4 (3) melee, 5
         var state = Given.state().ranged(0, WATCHER).melee(0, unit(1, 3)).hand(0, SHAPER, unit(3, 1))
                 .melee(1, unit(4, 3)).hand(1, unit(5, 1)).build();
-        engine.apply(state, new PlayCard(2, Row.MELEE, state.zoneSize(0, Row.MELEE.zone())));
-        InvariantChecker.requireValid(state);
+        harness.apply(state, new PlayCard(2, Row.MELEE, state.zoneSize(0, Row.MELEE.zone())));
         assertEquals(List.of(BEAST.id(), BEAST.id(), BEAST.id()),
                 List.of(state.def(1).id(), state.def(4).id(), state.def(3).id()));
         assertEquals(1 + 10 + 1, state.power(0), "the allied Beast, the enemy one; not the hand card");

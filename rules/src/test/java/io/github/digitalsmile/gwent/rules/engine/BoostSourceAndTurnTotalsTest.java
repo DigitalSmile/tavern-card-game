@@ -1,20 +1,16 @@
 package io.github.digitalsmile.gwent.rules.engine;
 
-import io.github.digitalsmile.gwent.rules.action.Action;
 import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.deck.CardCatalog;
-import io.github.digitalsmile.gwent.rules.effect.Effect;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Boost;
 import io.github.digitalsmile.gwent.rules.effect.Effect.ChangeVitality;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Damage;
 import io.github.digitalsmile.gwent.rules.effect.Effect.SetCreateOffers;
-import io.github.digitalsmile.gwent.rules.effect.EffectResolver;
-import io.github.digitalsmile.gwent.rules.event.Event;
 import io.github.digitalsmile.gwent.rules.event.Event.PowerChanged;
 import io.github.digitalsmile.gwent.rules.event.PowerChangeCause;
+import io.github.digitalsmile.gwent.rules.fixture.EngineHarness;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
-import io.github.digitalsmile.gwent.rules.invariant.InvariantChecker;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.CardScripts;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
@@ -24,7 +20,6 @@ import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -78,36 +73,13 @@ class BoostSourceAndTurnTotalsTest {
     private static final CardCatalog CATALOG = CardCatalog.of(List.of(ECHO, ILLUSION, RUNIC, OTHER,
             unit(921, 1), unit(922, 1), unit(923, 1), unit(924, 1), unit(925, 1)));
 
-    private final Engine engine = new Engine(SCRIPTS, CATALOG);
-    private final EffectResolver resolver = new EffectResolver(SCRIPTS, CATALOG);
-
-    private List<Event> apply(GameState state, Action action) {
-        var events = engine.apply(state, action);
-        InvariantChecker.requireValid(state);
-        return events;
-    }
-
-    /// Resolves `effect` and everything it causes, reactions included.
-    private List<Event> resolve(GameState state, Effect effect) {
-        var events = new ArrayList<Event>();
-        var queue = new ArrayList<Effect>(List.of(effect));
-        while (!queue.isEmpty()) {
-            var produced = new ArrayList<Effect>();
-            var happened = new ArrayList<Event>();
-            resolver.resolve(state, queue.removeFirst(), 0, produced, happened);
-            resolver.reactions(state, happened, produced);
-            events.addAll(happened);
-            queue.addAll(0, produced);
-        }
-        InvariantChecker.requireValid(state);
-        return events;
-    }
+    private final EngineHarness harness = new EngineHarness(SCRIPTS, CATALOG);
 
     @Test
     void aBoostRecordsItsSource() {
         // p0: 0 echo melee, 1 | p1: 2
         var state = Given.state().melee(0, ECHO).hand(0, OTHER).hand(1, OTHER).build();
-        var events = resolve(state, new Boost(1, 0, 2));
+        var events = harness.resolve(state, new Boost(1, 0, 2));
         assertTrue(events.contains(new PowerChanged(0, 2, 4, PowerChangeCause.BOOST, 1)), events.toString());
     }
 
@@ -115,13 +87,13 @@ class BoostSourceAndTurnTotalsTest {
     void onlyABoostFromAnotherCardIsABoostFromOtherAbilities() {
         // p0: 0 echo melee, 1 | p1: 2
         var state = Given.state().melee(0, ECHO).hand(0, OTHER).hand(1, OTHER).build();
-        resolve(state, new Boost(1, 0, 2));
+        harness.resolve(state, new Boost(1, 0, 2));
         assertEquals(2, state.counter(0));
-        resolve(state, new Boost(0, 0, 3));
+        harness.resolve(state, new Boost(0, 0, 3));
         assertEquals(2, state.counter(0), "its own boost doesn't count");
-        resolve(state, new ChangeVitality(1, 0, 1));
+        harness.resolve(state, new ChangeVitality(1, 0, 1));
         state.setActivePlayer(0);
-        apply(state, new PlayCard(1, Row.RANGED, 0));
+        harness.apply(state, new PlayCard(1, Row.RANGED, 0));
         assertEquals(2 + 1, state.counter(0), "Vitality is another ability's boost");
     }
 
@@ -129,7 +101,7 @@ class BoostSourceAndTurnTotalsTest {
     void aDeckCardHearsItsOwnBoostFromOthers() {
         // p0: 0 echo deck, 1 | p1: 2
         var state = Given.state().deck(0, ECHO).hand(0, OTHER).hand(1, OTHER).build();
-        resolve(state, new Boost(1, 0, 3));
+        harness.resolve(state, new Boost(1, 0, 3));
         assertEquals(3, state.counter(0));
     }
 
@@ -139,10 +111,10 @@ class BoostSourceAndTurnTotalsTest {
         var state = Given.state().melee(0, ILLUSION, ILLUSION, ILLUSION).hand(0, OTHER).hand(1, OTHER).build();
         state.setArmor(1, 2);
         state.addStatus(2, Status.SHIELD);
-        resolve(state, new Damage(4, 1, 2, false));
-        resolve(state, new Damage(4, 2, 1, false));
+        harness.resolve(state, new Damage(4, 1, 2, false));
+        harness.resolve(state, new Damage(4, 2, 1, false));
         assertEquals(List.of(Zone.MELEE, Zone.MELEE), List.of(state.zoneOf(1), state.zoneOf(2)));
-        resolve(state, new Damage(4, 0, 1, false));
+        harness.resolve(state, new Damage(4, 0, 1, false));
         assertEquals(Zone.GRAVEYARD, state.zoneOf(0), "1 damage taken, then destroyed by itself");
     }
 
@@ -151,12 +123,12 @@ class BoostSourceAndTurnTotalsTest {
         // p0: 0 melee, 1, 2 hand | p1: 3 (armor 1) melee, 4
         var state = Given.state().melee(0, OTHER).hand(0, OTHER, OTHER).melee(1, OTHER).hand(1, OTHER).build();
         state.setArmor(3, 1);
-        resolve(state, new Damage(0, 3, 2, false));
-        resolve(state, new Boost(0, 0, 4));
-        resolve(state, new Boost(0, 1, 5));
+        harness.resolve(state, new Damage(0, 3, 2, false));
+        harness.resolve(state, new Boost(0, 0, 4));
+        harness.resolve(state, new Boost(0, 1, 5));
         assertEquals(List.of(0, 2, 4, 0), List.of(state.damageThisTurn(0), state.damageThisTurn(1),
                 state.boostThisTurn(0), state.boostThisTurn(1)), "armor counts, a hand boost doesn't");
-        apply(state, new PlayCard(2, Row.MELEE, 1));
+        harness.apply(state, new PlayCard(2, Row.MELEE, 1));
         assertEquals(1, state.activePlayer());
         assertEquals(List.of(0, 0), List.of(state.damageThisTurn(1), state.boostThisTurn(0)));
     }
@@ -165,10 +137,10 @@ class BoostSourceAndTurnTotalsTest {
     void aPlayersCreateEffectsOfferMoreCardsForTheRestOfTheGame() {
         // p0: 0 runic, 1 | p1: 2
         var state = Given.state().hand(0, RUNIC, OTHER).hand(1, OTHER).build();
-        apply(state, new PlayCard(0, Row.MELEE, 0));
+        harness.apply(state, new PlayCard(0, Row.MELEE, 0));
         assertEquals(5, state.pendingChoice().orElseThrow().options().size());
         assertEquals(List.of(5, GameState.DEFAULT_CREATE_OFFERS), List.of(state.createOffers(0), state.createOffers(1)));
-        resolve(state, new SetCreateOffers(2, 1, 4));
+        harness.resolve(state, new SetCreateOffers(2, 1, 4));
         assertEquals(4, state.createOffers(1));
     }
 }

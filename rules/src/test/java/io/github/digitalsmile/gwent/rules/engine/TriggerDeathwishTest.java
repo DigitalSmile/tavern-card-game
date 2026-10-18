@@ -3,8 +3,8 @@ package io.github.digitalsmile.gwent.rules.engine;
 import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.deck.CardCatalog;
+import io.github.digitalsmile.gwent.rules.fixture.EngineHarness;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
-import io.github.digitalsmile.gwent.rules.invariant.InvariantChecker;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.CardScripts;
 import io.github.digitalsmile.gwent.rules.state.Row;
@@ -34,15 +34,14 @@ class TriggerDeathwishTest {
             PRIEST.id(), CardScript.builder()
                     .deploy(ctx -> ctx.adjacent().stream().findFirst().ifPresent(ctx::triggerDeathwish)).build()));
 
-    private final Engine engine = new Engine(SCRIPTS, CardCatalog.of(List.of(MARTYR, PRIEST)));
+    private final EngineHarness harness = new EngineHarness(SCRIPTS, CardCatalog.of(List.of(MARTYR, PRIEST)));
 
     @Test
     void theDeathwishRunsFromTheUnitsRowAndItStaysOnTheBoard() {
         // p0: 0 martyr ranged, 1 priest, 2 | p1: 3 (5) ranged, 4 (5) melee, 5
         var state = Given.state().ranged(0, MARTYR).hand(0, PRIEST, unit(2, 1))
                 .ranged(1, unit(3, 5)).melee(1, unit(4, 5)).hand(1, unit(5, 1)).build();
-        engine.apply(state, new PlayCard(1, Row.RANGED, 1));
-        InvariantChecker.requireValid(state);
+        harness.apply(state, new PlayCard(1, Row.RANGED, 1));
         assertEquals(3, state.power(3), "the opposite row of the martyr");
         assertEquals(5, state.power(4));
         assertEquals(Zone.RANGED, state.zoneOf(0), "not destroyed");

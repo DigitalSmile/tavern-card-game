@@ -1,4 +1,4 @@
-package io.github.digitalsmile.gwent.net.fixture;
+package io.github.digitalsmile.gwent.host.fixture;
 
 import io.github.digitalsmile.gwent.host.seat.PlayerOccupant;
 import io.github.digitalsmile.gwent.host.seat.Prompt;
@@ -12,11 +12,15 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 
-/// A player who answers later, as clicks do: a test takes its prompts and answers with the client.
+/// A player who answers later, as clicks do: it keeps its Views and prompts, and a test answers for it,
+/// on the host or with a client.
 public final class WaitingPlayer implements PlayerOccupant {
 
     public final List<View> views = new CopyOnWriteArrayList<>();
-    private final BlockingQueue<Prompt> prompts = new LinkedBlockingQueue<>();
+    /// Every prompt it was given, in order.
+    public final List<Prompt> prompts = new CopyOnWriteArrayList<>();
+    /// The prompts [#nextPrompt] has not taken yet.
+    private final BlockingQueue<Prompt> waiting = new LinkedBlockingQueue<>();
 
     @Override
     public void see(View view) {
@@ -26,12 +30,13 @@ public final class WaitingPlayer implements PlayerOccupant {
     @Override
     public Optional<Action> act(Prompt prompt) {
         prompts.add(prompt);
+        waiting.add(prompt);
         return Optional.empty();
     }
 
-    /// The next prompt, waiting for it.
+    /// The next prompt not taken yet, waiting for it up to [Eventually#LIMIT].
     public Prompt nextPrompt() throws InterruptedException {
-        var prompt = prompts.poll(Tables.SECONDS, TimeUnit.SECONDS);
+        var prompt = waiting.poll(Eventually.LIMIT.toSeconds(), TimeUnit.SECONDS);
         if (prompt == null) {
             throw new AssertionError("no prompt came");
         }

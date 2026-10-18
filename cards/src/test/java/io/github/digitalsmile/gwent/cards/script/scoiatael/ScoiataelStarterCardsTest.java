@@ -2,7 +2,6 @@ package io.github.digitalsmile.gwent.cards.script.scoiatael;
 
 import io.github.digitalsmile.gwent.rules.action.Action.Pass;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
-import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.RowRef;
 import io.github.digitalsmile.gwent.rules.state.Zone;
@@ -10,7 +9,6 @@ import io.github.digitalsmile.gwent.rules.status.Status;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
-import java.util.Arrays;
 import java.util.List;
 
 import static io.github.digitalsmile.gwent.cards.script.Harness.apply;
@@ -21,6 +19,7 @@ import static io.github.digitalsmile.gwent.cards.script.Harness.leader;
 import static io.github.digitalsmile.gwent.cards.script.Harness.options;
 import static io.github.digitalsmile.gwent.cards.script.Harness.order;
 import static io.github.digitalsmile.gwent.cards.script.Harness.play;
+import static io.github.digitalsmile.gwent.cards.script.Harness.powers;
 import static io.github.digitalsmile.gwent.cards.script.Harness.special;
 import static io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelStarterCards.*;
 import static io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelTokenCards.ELVEN_DEADEYE;
@@ -37,10 +36,6 @@ class ScoiataelStarterCardsTest {
 
     private static int melee(int side) {
         return new RowRef(side, Row.MELEE).code();
-    }
-
-    private static List<Integer> powers(GameState state, int... ids) {
-        return Arrays.stream(ids).map(state::power).boxed().toList();
     }
 
     // ---------------------------------------------------------------- leader

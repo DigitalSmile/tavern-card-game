@@ -32,6 +32,7 @@ dependencies {
     implementation("org.slf4j:slf4j-api:$slf4jVersion")
     runtimeOnly("ch.qos.logback:logback-classic:$logbackVersion")
     testImplementation("ch.qos.logback:logback-classic:$logbackVersion")
+    testImplementation(testFixtures(project(":render")))
     testImplementation(testFixtures(project(":cards")))
 }
 

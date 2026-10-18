@@ -4,8 +4,8 @@ import io.github.digitalsmile.gwent.rules.action.Action.PlaySpecial;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.deck.CardCatalog;
 import io.github.digitalsmile.gwent.rules.event.Event.MarkedDoomed;
+import io.github.digitalsmile.gwent.rules.fixture.EngineHarness;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
-import io.github.digitalsmile.gwent.rules.invariant.InvariantChecker;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.CardScripts;
 import io.github.digitalsmile.gwent.rules.state.Zone;
@@ -34,14 +34,13 @@ class DoomedCreatedSpecialTest {
             SPARK.id(), CardScript.builder().deploy(ctx -> ctx.enemyUnits().stream().findFirst()
                     .ifPresent(id -> ctx.damage(id, 2))).build()));
 
-    private final Engine engine = new Engine(SCRIPTS, CardCatalog.of(List.of(FORGE, SPARK)));
+    private final EngineHarness harness = new EngineHarness(SCRIPTS, CardCatalog.of(List.of(FORGE, SPARK)));
 
     @Test
     void theCopyIsBanishedAfterItResolves() {
         // p0: 0 forge, 1 | p1: 2 (5) melee, 3
         var state = Given.state().hand(0, FORGE, unit(1, 1)).melee(1, unit(2, 5)).hand(1, unit(3, 1)).build();
-        var events = engine.apply(state, new PlaySpecial(0));
-        InvariantChecker.requireValid(state);
+        var events = harness.apply(state, new PlaySpecial(0));
         int spark = state.instanceCount() - 1;
         assertEquals(SPARK.id(), state.def(spark).id());
         assertEquals(3, state.power(2), "it resolved");

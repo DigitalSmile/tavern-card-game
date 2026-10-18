@@ -82,6 +82,20 @@ public final class MatchFixture {
         return new MatchController(session, CardLooks.standard(), lexicon());
     }
 
+    /// Plays `controller`'s match to its end, as [#finish(MatchController, int)] does.
+    public static void finish(MatchController controller) {
+        finish(controller, 2_000);
+    }
+
+    /// Plays at most `limit` of `controller`'s turns, fewer when the match ends first: each the AI's to
+    /// work out and answer, as when a stand-in plays the player's Seat or a Characters' match is watched.
+    public static void finish(MatchController controller, int limit) {
+        for (int i = 0; i < limit && !controller.session().isOver(); i++) {
+            var turn = controller.aiTurnIfDue().orElseThrow();
+            controller.aiAnswered(turn.revision(), turn.search().get());
+        }
+    }
+
     /// Plays both seats at random until the human is to act and `until` holds for the legal actions;
     /// false when the match ends first.
     public static boolean advance(MatchSession session, Predicate<List<Action>> until, long seed) {

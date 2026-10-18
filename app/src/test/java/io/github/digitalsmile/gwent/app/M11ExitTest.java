@@ -2,6 +2,7 @@ package io.github.digitalsmile.gwent.app;
 
 import io.github.digitalsmile.gwent.app.flow.FlowController;
 import io.github.digitalsmile.gwent.app.match.MatchController;
+import io.github.digitalsmile.gwent.app.match.MatchFixture;
 import io.github.digitalsmile.gwent.app.settings.Settings;
 import io.github.digitalsmile.gwent.app.tournament.TournamentMatch;
 import io.github.digitalsmile.gwent.cards.data.CardData;
@@ -54,13 +55,6 @@ class M11ExitTest {
         System.clearProperty(PROFILE);
     }
 
-    private static void finish(MatchController controller, int limit) {
-        for (int i = 0; i < limit && !controller.session().isOver(); i++) {
-            var turn = controller.aiTurnIfDue().orElseThrow();
-            controller.aiAnswered(turn.revision(), turn.search().get());
-        }
-    }
-
     /// Plays the player's Series of the Cup as long as one is due; leaves the Match after `actions` when
     /// `halfway`, and returns its controller then, else none.
     private static MatchController play(GwentApp app, RunSession session, boolean halfway, int actions)
@@ -76,12 +70,12 @@ class M11ExitTest {
             var plan = session.nextMatch(deck);
             var controller = app.tournamentMatch(new TournamentMatch(plan, session)).apply(Settings.DEFAULT);
             if (halfway) {
-                finish(controller, actions);
+                MatchFixture.finish(controller, actions);
                 assertFalse(controller.session().isOver());
                 session.progress(plan, controller.session().replay());
                 return controller;
             }
-            finish(controller, 2000);
+            MatchFixture.finish(controller);
             assertTrue(controller.session().isOver());
             assertEquals(2, controller.status().result().orElseThrow().notes().size(), "its Score and Rating shown");
         }
@@ -125,7 +119,7 @@ class M11ExitTest {
             var plan = session.nextMatch(decks.find(saved.playerDeck()).orElseThrow());
             var again = app.tournamentMatch(new TournamentMatch(plan, session)).apply(Settings.DEFAULT);
             assertEquals(halfway.session().hash(), again.session().hash(), "it goes on where it stopped");
-            finish(again, 2000);
+            MatchFixture.finish(again);
             assertTrue(again.session().isOver());
             play(app, session, false, 0);
             session.awaitOthers();

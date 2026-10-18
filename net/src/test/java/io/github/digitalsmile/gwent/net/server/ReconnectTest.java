@@ -1,6 +1,8 @@
 package io.github.digitalsmile.gwent.net.server;
 
 import io.github.digitalsmile.gwent.host.fixture.Eventually;
+import io.github.digitalsmile.gwent.host.fixture.PassivePlayer;
+import io.github.digitalsmile.gwent.host.fixture.WaitingPlayer;
 import io.github.digitalsmile.gwent.host.match.Verdict.Applied;
 import io.github.digitalsmile.gwent.host.seat.PlayerOccupant;
 import io.github.digitalsmile.gwent.host.seat.Prompt;
@@ -8,9 +10,7 @@ import io.github.digitalsmile.gwent.host.seat.Seat;
 import io.github.digitalsmile.gwent.host.view.Viewer;
 import io.github.digitalsmile.gwent.net.client.MatchClient;
 import io.github.digitalsmile.gwent.net.fixture.ManualClock;
-import io.github.digitalsmile.gwent.net.fixture.PassivePlayer;
 import io.github.digitalsmile.gwent.net.fixture.Tables;
-import io.github.digitalsmile.gwent.net.fixture.WaitingPlayer;
 import io.github.digitalsmile.gwent.net.protocol.Identity;
 import io.github.digitalsmile.gwent.rules.action.Action.EndMulligan;
 import io.github.digitalsmile.gwent.rules.action.Action.Pass;

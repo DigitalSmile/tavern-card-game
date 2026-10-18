@@ -13,7 +13,6 @@ import io.github.digitalsmile.gwent.rules.fixture.Given;
 import io.github.digitalsmile.gwent.rules.fixture.TestCards;
 import io.github.digitalsmile.gwent.rules.invariant.InvariantChecker;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
-import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.RowRef;
 import io.github.digitalsmile.gwent.rules.state.Zone;
@@ -22,20 +21,21 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
-import java.util.stream.IntStream;
 
 import static io.github.digitalsmile.gwent.cards.script.Harness.DATA;
 import static io.github.digitalsmile.gwent.cards.script.Harness.REGISTRY;
 import static io.github.digitalsmile.gwent.cards.script.Harness.ENGINE;
+import static io.github.digitalsmile.gwent.cards.script.Harness.answerFirst;
 import static io.github.digitalsmile.gwent.cards.script.Harness.apply;
 import static io.github.digitalsmile.gwent.cards.script.Harness.card;
 import static io.github.digitalsmile.gwent.cards.script.Harness.choose;
+import static io.github.digitalsmile.gwent.cards.script.Harness.instancesOf;
 import static io.github.digitalsmile.gwent.cards.script.Harness.options;
 import static io.github.digitalsmile.gwent.cards.script.Harness.order;
 import static io.github.digitalsmile.gwent.cards.script.Harness.play;
+import static io.github.digitalsmile.gwent.cards.script.Harness.row;
 import static io.github.digitalsmile.gwent.cards.script.Harness.special;
 import static io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelAmbushCards.CRUSHING_TRAP;
 import static io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelAmbushCards.MAHAKAM_HORN;
@@ -57,21 +57,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /// cards follow.
 @Tag("data")
 class ScoiataelUroborosCardsTest {
-
-    private static List<Integer> row(GameState state, int side, Row row) {
-        return Arrays.stream(state.cards(side, row.zone())).boxed().toList();
-    }
-
-    private static List<Integer> instancesOf(GameState state, int cardId) {
-        return IntStream.range(0, state.instanceCount()).filter(id -> state.def(id).id() == cardId).boxed().toList();
-    }
-
-    /// Answers every pending question of the player to act with its first option.
-    private static void answerFirst(GameState state) {
-        while (state.pendingChoice().isPresent()) {
-            choose(state, options(state).getFirst());
-        }
-    }
 
     @Test
     void theTrapsAreTheDumpsTrapCards() {

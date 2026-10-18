@@ -1,18 +1,15 @@
 package io.github.digitalsmile.gwent.rules.engine;
 
-import io.github.digitalsmile.gwent.rules.action.Action;
 import io.github.digitalsmile.gwent.rules.action.Action.Choose;
 import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.deck.CardCatalog;
-import io.github.digitalsmile.gwent.rules.event.Event;
+import io.github.digitalsmile.gwent.rules.fixture.EngineHarness;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
-import io.github.digitalsmile.gwent.rules.invariant.InvariantChecker;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.CardScripts;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
 import io.github.digitalsmile.gwent.rules.script.ReactionAbility;
-import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
@@ -55,20 +52,14 @@ class SpawnReactionTest {
 
     private static final CardCatalog CATALOG = CardCatalog.of(List.of(WATCHER, SPAWNER, MINION, CREATOR));
 
-    private final Engine engine = new Engine(SCRIPTS, CATALOG);
-
-    private List<Event> apply(GameState state, Action action) {
-        var events = engine.apply(state, action);
-        InvariantChecker.requireValid(state);
-        return events;
-    }
+    private final EngineHarness harness = new EngineHarness(SCRIPTS, CATALOG);
 
     @Test
     void aSpawnIsSeenOnTheSideItLandsOnAndByTheNewCard() {
         // p0: 0 watcher ranged, 1 spawner, 2 | p1: 3 watcher ranged, 4
         var state = Given.state().ranged(0, WATCHER).hand(0, SPAWNER, unit(2, 1)).ranged(1, WATCHER).hand(1, unit(4, 1))
                 .build();
-        apply(state, new PlayCard(1, Row.MELEE, 0));
+        harness.apply(state, new PlayCard(1, Row.MELEE, 0));
         assertEquals(2, state.power(0), "one Spawn on its side");
         assertEquals(2, state.power(3), "one Spawn on the other side");
         int own = state.cardAt(0, Zone.MELEE, 1);
@@ -80,8 +71,8 @@ class SpawnReactionTest {
     void spawnAndPlayIsNoSpawn() {
         // p0: 0 watcher ranged, 1 creator, 2 | p1: 3
         var state = Given.state().ranged(0, WATCHER).hand(0, CREATOR, unit(2, 1)).hand(1, unit(3, 1)).build();
-        apply(state, new PlayCard(1, Row.MELEE, 0));
-        apply(state, new Choose(List.of(Row.MELEE.ordinal())));
+        harness.apply(state, new PlayCard(1, Row.MELEE, 0));
+        harness.apply(state, new Choose(List.of(Row.MELEE.ordinal())));
         assertEquals(2, state.zoneSize(0, Zone.MELEE));
         assertEquals(1, state.power(0));
     }
@@ -91,7 +82,7 @@ class SpawnReactionTest {
         // p0: 0 watcher ranged, 1 spawner, 2 | p1: 3
         var state = Given.state().ranged(0, WATCHER).hand(0, SPAWNER, unit(2, 1)).hand(1, unit(3, 1)).build();
         state.addStatus(0, Status.LOCK);
-        apply(state, new PlayCard(1, Row.MELEE, 0));
+        harness.apply(state, new PlayCard(1, Row.MELEE, 0));
         assertEquals(1, state.power(0));
     }
 }

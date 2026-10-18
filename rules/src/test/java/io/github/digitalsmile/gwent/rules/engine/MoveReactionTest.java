@@ -1,18 +1,15 @@
 package io.github.digitalsmile.gwent.rules.engine;
 
-import io.github.digitalsmile.gwent.rules.action.Action;
 import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.deck.CardCatalog;
-import io.github.digitalsmile.gwent.rules.event.Event;
+import io.github.digitalsmile.gwent.rules.fixture.EngineHarness;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
-import io.github.digitalsmile.gwent.rules.invariant.InvariantChecker;
 import io.github.digitalsmile.gwent.rules.query.Board;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.CardScripts;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
 import io.github.digitalsmile.gwent.rules.script.ReactionAbility;
-import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
@@ -57,20 +54,14 @@ class MoveReactionTest {
 
     private static final CardCatalog CATALOG = CardCatalog.of(List.of(WATCHER, MOVER, WALKER, SEIZER));
 
-    private final Engine engine = new Engine(SCRIPTS, CATALOG);
-
-    private List<Event> apply(GameState state, Action action) {
-        var events = engine.apply(state, action);
-        InvariantChecker.requireValid(state);
-        return events;
-    }
+    private final EngineHarness harness = new EngineHarness(SCRIPTS, CATALOG);
 
     @Test
     void aMoveIsSeenOnItsSideAndByTheMovedUnit() {
         // p0: 0 watcher melee, 1 walker ranged, 2 mover, 3 | p1: 4 watcher melee, 5
         var state = Given.state().melee(0, WATCHER).ranged(0, WALKER).hand(0, MOVER, unit(3, 1))
                 .melee(1, WATCHER).hand(1, unit(5, 1)).build();
-        apply(state, new PlayCard(2, Row.MELEE, 1));
+        harness.apply(state, new PlayCard(2, Row.MELEE, 1));
         assertEquals(Zone.MELEE, state.zoneOf(1));
         assertEquals(2, state.power(0), "one move on its side");
         assertEquals(1, state.power(4), "none on the other side");
@@ -82,7 +73,7 @@ class MoveReactionTest {
         // p0: 0 watcher melee, 1 seizer, 2 | p1: 3 walker melee, 4 watcher ranged, 5
         var state = Given.state().melee(0, WATCHER).hand(0, SEIZER, unit(2, 1))
                 .melee(1, WALKER).ranged(1, WATCHER).hand(1, unit(5, 1)).build();
-        apply(state, new PlayCard(1, Row.MELEE, 1));
+        harness.apply(state, new PlayCard(1, Row.MELEE, 1));
         assertEquals(0, state.sideOf(3));
         assertEquals(2, state.power(0), "the unit arrived on this side");
         assertEquals(1, state.power(4), "it left the other side");
@@ -95,7 +86,7 @@ class MoveReactionTest {
         var state = Given.state().melee(0, WATCHER).ranged(0, WALKER).hand(0, MOVER, unit(3, 1)).hand(1, unit(4, 1))
                 .build();
         state.addStatus(0, Status.LOCK);
-        apply(state, new PlayCard(2, Row.MELEE, 1));
+        harness.apply(state, new PlayCard(2, Row.MELEE, 1));
         assertEquals(1, state.power(0));
     }
 }

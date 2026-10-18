@@ -1,16 +1,14 @@
 package io.github.digitalsmile.gwent.rules.engine;
 
-import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.deck.CardCatalog;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Damage;
+import io.github.digitalsmile.gwent.rules.fixture.EngineHarness;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
-import io.github.digitalsmile.gwent.rules.invariant.InvariantChecker;
 import io.github.digitalsmile.gwent.rules.roweffect.RowEffect;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.CardScripts;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
-import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.status.Status;
 import org.junit.jupiter.api.Test;
@@ -43,7 +41,7 @@ class DamagedByCardTest {
                             SOURCE_WEIGHT * Damage.sourceOf(packed) + Damage.dealtOf(packed)))
                     .build()));
 
-    private final Engine engine = new Engine(SCRIPTS, CardCatalog.of(List.of(STRIKER, WATCHER)));
+    private final EngineHarness harness = new EngineHarness(SCRIPTS, CardCatalog.of(List.of(STRIKER, WATCHER)));
 
     @Test
     void armorAndPowerCountAKillTooAShieldNot() {
@@ -52,7 +50,7 @@ class DamagedByCardTest {
                 .melee(1, unit(3, 5), unit(4, 5), unit(5, 2), unit(6, 5)).hand(1, unit(7, 1)).build();
         state.setArmor(4, 2);
         state.addStatus(6, Status.SHIELD);
-        play(state, 1);
+        harness.play(state, 1, Row.MELEE);
         assertEquals(List.of(2, 4, 5), List.of(state.power(3), state.power(4), state.power(6)));
         int fromStriker = SOURCE_WEIGHT; // the striker is instance 1
         assertEquals(1 + (fromStriker + 3) + (fromStriker + 3) + (fromStriker + 2), state.power(0),
@@ -65,7 +63,7 @@ class DamagedByCardTest {
         var state = Given.state().ranged(0, WATCHER).hand(0, unit(1, 1)).melee(1, unit(2, 5)).hand(1, unit(3, 1))
                 .build();
         state.setRowEffect(1, Row.MELEE, Optional.of(RowEffect.FROST), 1);
-        play(state, 1);
+        harness.play(state, 1, Row.MELEE);
         assertEquals(3, state.power(2), "Frost hit at the start of player 1's turn");
         assertEquals(1, state.power(0));
     }
@@ -75,10 +73,5 @@ class DamagedByCardTest {
         int packed = Damage.packed(4321, 17);
         assertEquals(4321, Damage.sourceOf(packed));
         assertEquals(17, Damage.dealtOf(packed));
-    }
-
-    private void play(GameState state, int id) {
-        engine.apply(state, new PlayCard(id, Row.MELEE, state.zoneSize(state.activePlayer(), Row.MELEE.zone())));
-        InvariantChecker.requireValid(state);
     }
 }

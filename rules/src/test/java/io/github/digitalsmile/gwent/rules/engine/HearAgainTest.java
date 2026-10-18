@@ -1,17 +1,15 @@
 package io.github.digitalsmile.gwent.rules.engine;
 
-import io.github.digitalsmile.gwent.rules.action.Action;
 import io.github.digitalsmile.gwent.rules.action.Action.Choose;
 import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.deck.CardCatalog;
+import io.github.digitalsmile.gwent.rules.fixture.EngineHarness;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
-import io.github.digitalsmile.gwent.rules.invariant.InvariantChecker;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.CardScripts;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
 import io.github.digitalsmile.gwent.rules.script.ReactionAbility;
-import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
@@ -59,7 +57,7 @@ class HearAgainTest {
                 }
             }).build()));
 
-    private final Engine engine = new Engine(SCRIPTS, CardCatalog.of(List.of(SHOUTER, LISTENER, GIVER)));
+    private final EngineHarness harness = new EngineHarness(SCRIPTS, CardCatalog.of(List.of(SHOUTER, LISTENER, GIVER)));
 
     @Test
     void aCardHearsThePlayAgainWithItsInfusions() {
@@ -67,7 +65,7 @@ class HearAgainTest {
         var state = Given.state().melee(0, LISTENER, unit(1, 5)).hand(0, SHOUTER, unit(3, 1))
                 .melee(1, LISTENER).hand(1, unit(5, 1)).build();
         state.setInfusions(0, 1 << LOUD);
-        apply(state, new PlayCard(2, Row.RANGED, 0));
+        harness.apply(state, new PlayCard(2, Row.RANGED, 0));
         assertEquals(1 + 2 * (1 + 10), state.power(0), "the play, then once more, the infusion each time");
         assertEquals(5, state.power(1), "a unit without the reaction hears nothing");
         assertEquals(1, state.power(4), "the other side's listener is not asked again, and the play was not its own");
@@ -78,7 +76,7 @@ class HearAgainTest {
         // p0: 0 listener melee, 1 shouter, 2 | p1: 3
         var state = Given.state().melee(0, LISTENER).hand(0, SHOUTER, unit(2, 1)).hand(1, unit(3, 1)).build();
         state.addStatus(0, Status.LOCK);
-        apply(state, new PlayCard(1, Row.RANGED, 0));
+        harness.apply(state, new PlayCard(1, Row.RANGED, 0));
         assertEquals(1, state.power(0));
     }
 
@@ -86,16 +84,11 @@ class HearAgainTest {
     void theOpponentPlaysAUnitFromYourGraveyard() {
         // p0: 0 giver, 1, graveyard 2 (4) | p1: 3
         var state = Given.state().hand(0, GIVER, unit(1, 1)).graveyard(0, unit(2, 4)).hand(1, unit(3, 1)).build();
-        apply(state, new PlayCard(0, Row.MELEE, 0));
+        harness.apply(state, new PlayCard(0, Row.MELEE, 0));
         assertEquals(1, state.pendingChoice().orElseThrow().player(), "the opponent places it");
-        apply(state, new Choose(List.of(Row.RANGED.ordinal())));
+        harness.apply(state, new Choose(List.of(Row.RANGED.ordinal())));
         assertEquals(Zone.RANGED, state.zoneOf(2));
         assertEquals(1, state.sideOf(2));
         assertEquals(Optional.of(Zone.GRAVEYARD), state.playedFrom(2));
-    }
-
-    private void apply(GameState state, Action action) {
-        engine.apply(state, action);
-        InvariantChecker.requireValid(state);
     }
 }

@@ -1,7 +1,6 @@
 package io.github.digitalsmile.gwent.app.match.screen;
 
 import dev.goldberry.image.Image;
-import dev.goldberry.offscreen.Offscreen;
 import dev.goldberry.paint.CanvasStyle;
 import dev.goldberry.paint.Frame;
 import dev.goldberry.render.PixelBuffer;
@@ -12,16 +11,14 @@ import dev.goldberry.render.model.PixelFormat;
 import dev.goldberry.widget.Element;
 import dev.goldberry.widgets.text.Run;
 import io.github.digitalsmile.gwent.app.card.face.CardFaces;
-import io.github.digitalsmile.gwent.app.card.face.CardStyle;
 import io.github.digitalsmile.gwent.app.card.face.FaceAssets;
 import io.github.digitalsmile.gwent.app.card.face.FaceComposer;
 import io.github.digitalsmile.gwent.app.card.face.FaceRequest;
 import io.github.digitalsmile.gwent.app.card.face.PortraitMarks;
+import io.github.digitalsmile.gwent.app.fixture.UiSession;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.match.inspect.CardDetails.Explained;
 import io.github.digitalsmile.gwent.app.match.inspect.CardDetails;
-import io.github.digitalsmile.gwent.app.theme.GwentStyle;
-import io.github.digitalsmile.gwent.app.theme.font.GameFace;
 import io.github.digitalsmile.gwent.render.token.ColorTokens;
 import io.github.digitalsmile.gwent.rules.card.CardColor;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
@@ -40,6 +37,8 @@ import java.util.OptionalInt;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import static io.github.digitalsmile.gwent.render.fixture.Pixels.green;
+import static io.github.digitalsmile.gwent.render.fixture.Pixels.red;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -66,10 +65,9 @@ class InspectViewTest {
 
     @Test
     void theAbilitysKeywordsAreGoldRunsInsideTheirSentences() {
-        var sheets = GwentStyle.stylesheets();
         var view = InspectView.of(CIRI, Optional.empty(), Texts.english(), INKS, () -> {
         });
-        try (var session = Offscreen.of(1600, 900).stylesheets(sheets).fonts(GameFace.sources()).session(view)) {
+        try (var session = UiSession.open(1600, 900, view)) {
             session.frame();
             var keywords = new ArrayList<String>();
             var texts = new ArrayList<String>();
@@ -101,8 +99,7 @@ class InspectViewTest {
         for (var window : new int[][]{{1280, 720}, {1920, 1080}}) {
             var view = InspectView.of(talkative, Optional.empty(), Texts.english(), INKS, () -> {
             });
-            try (var session = Offscreen.of(window[0], window[1]).stylesheets(GwentStyle.stylesheets())
-                    .fonts(GameFace.sources()).session(view)) {
+            try (var session = UiSession.open(window[0], window[1], view)) {
                 session.frame();
                 var panel = session.regions().stream()
                         .filter(region -> region.owner() == session.byId(InspectView.PANEL).orElseThrow())
@@ -121,9 +118,8 @@ class InspectViewTest {
     @Test
     void theCardIsShownWholeAndClosedWithItsButton() throws IOException {
         var closed = new AtomicBoolean();
-        var sheets = GwentStyle.stylesheets();
         var view = InspectView.of(CIRI, portrait(), Texts.english(), INKS, () -> closed.set(true));
-        try (var session = Offscreen.of(1600, 900).stylesheets(sheets).fonts(GameFace.sources()).session(view)) {
+        try (var session = UiSession.open(1600, 900, view)) {
             session.frame();
             for (var id : List.of(InspectView.SCRIM, InspectView.PANEL, InspectView.FACE, InspectView.TEXT)) {
                 assertTrue(session.byId(id).isPresent(), id);
@@ -182,14 +178,6 @@ class InspectViewTest {
             frame.end();
         }
         return Image.of(buffer);
-    }
-
-    private static int red(int argb) {
-        return argb >>> 16 & 0xFF;
-    }
-
-    private static int green(int argb) {
-        return argb >>> 8 & 0xFF;
     }
 
     /// Ciri's artwork face when the grab is there, else none.

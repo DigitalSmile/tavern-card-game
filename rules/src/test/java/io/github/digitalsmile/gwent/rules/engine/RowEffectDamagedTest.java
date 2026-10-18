@@ -1,16 +1,14 @@
 package io.github.digitalsmile.gwent.rules.engine;
 
-import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.deck.CardCatalog;
 import io.github.digitalsmile.gwent.rules.effect.Effect.RowEffectHit;
+import io.github.digitalsmile.gwent.rules.fixture.EngineHarness;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
-import io.github.digitalsmile.gwent.rules.invariant.InvariantChecker;
 import io.github.digitalsmile.gwent.rules.roweffect.RowEffect;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.CardScripts;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
-import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.RowRef;
 import io.github.digitalsmile.gwent.rules.status.Status;
@@ -43,7 +41,7 @@ class RowEffectDamagedTest {
                             RowEffectHit.effect(packed) == RowEffect.STORM ? 10 * RowEffectHit.dealt(packed) : 1))
                     .build()));
 
-    private final Engine engine = new Engine(SCRIPTS, CardCatalog.of(List.of(CALLER, SAILOR)));
+    private final EngineHarness harness = new EngineHarness(SCRIPTS, CardCatalog.of(List.of(CALLER, SAILOR)));
 
     @Test
     void aTriggeredStormReportsEachUnitItDamagedAndLosesATurn() {
@@ -53,7 +51,7 @@ class RowEffectDamagedTest {
         state.setRowEffect(1, Row.MELEE, Optional.of(RowEffect.STORM), 3);
         state.setArmor(4, 2);
         state.addStatus(5, Status.SHIELD);
-        play(state, 1);
+        harness.play(state, 1, Row.MELEE);
         assertEquals(List.of(4, 1, 5), List.of(state.power(3), state.armor(4), state.power(5)));
         assertEquals(1 + 10 + 10, state.power(0), "the power and the armor hit count, the Shield's block not");
         assertEquals(2, state.rowEffectTurns(1, Row.MELEE));
@@ -65,7 +63,7 @@ class RowEffectDamagedTest {
         var state = Given.state().ranged(0, SAILOR).hand(0, unit(1, 1)).melee(1, unit(2, 5)).hand(1, unit(3, 1))
                 .build();
         state.setRowEffect(1, Row.MELEE, Optional.of(RowEffect.FROST), 1);
-        play(state, 1);
+        harness.play(state, 1, Row.MELEE);
         assertEquals(3, state.power(2), "Frost at the start of player 1's turn");
         assertEquals(1 + 1, state.power(0));
         assertEquals(Optional.empty(), state.rowEffect(1, Row.MELEE));
@@ -76,7 +74,7 @@ class RowEffectDamagedTest {
         // p0: 0 sailor ranged, 1 caller, 2 | p1 passed: 3 (5) melee, 4
         var state = Given.state().ranged(0, SAILOR).hand(0, CALLER, unit(2, 1)).melee(1, unit(3, 5))
                 .hand(1, unit(4, 1)).passed(1).build();
-        play(state, 1);
+        harness.play(state, 1, Row.MELEE);
         assertEquals(List.of(5, 1), List.of(state.power(3), state.power(0)));
     }
 
@@ -85,10 +83,5 @@ class RowEffectDamagedTest {
         int packed = RowEffectHit.packed(RowEffect.BLOOD_MOON, 3);
         assertEquals(RowEffect.BLOOD_MOON, RowEffectHit.effect(packed));
         assertEquals(3, RowEffectHit.dealt(packed));
-    }
-
-    private void play(GameState state, int id) {
-        engine.apply(state, new PlayCard(id, Row.MELEE, state.zoneSize(state.activePlayer(), Row.MELEE.zone())));
-        InvariantChecker.requireValid(state);
     }
 }

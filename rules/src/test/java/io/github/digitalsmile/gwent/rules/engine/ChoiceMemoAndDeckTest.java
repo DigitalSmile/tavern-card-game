@@ -1,6 +1,5 @@
 package io.github.digitalsmile.gwent.rules.engine;
 
-import io.github.digitalsmile.gwent.rules.action.Action;
 import io.github.digitalsmile.gwent.rules.action.Action.Choose;
 import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
 import io.github.digitalsmile.gwent.rules.action.Action.PlaySpecial;
@@ -16,9 +15,9 @@ import io.github.digitalsmile.gwent.rules.event.Event.CardPutInDeck;
 import io.github.digitalsmile.gwent.rules.event.Event.CardRevealed;
 import io.github.digitalsmile.gwent.rules.event.Event.CardSummoned;
 import io.github.digitalsmile.gwent.rules.event.Event.CardsSwapped;
+import io.github.digitalsmile.gwent.rules.fixture.EngineHarness;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
 import io.github.digitalsmile.gwent.rules.fixture.TestScripts;
-import io.github.digitalsmile.gwent.rules.invariant.InvariantChecker;
 import io.github.digitalsmile.gwent.rules.resolution.PendingChoice;
 import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Row;
@@ -39,20 +38,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /// (M2 batch 7). Ids: player 0's cards in the order added, then player 1's.
 class ChoiceMemoAndDeckTest {
 
-    private final Engine engine = TestScripts.engine();
-
-    private List<Event> apply(GameState state, Action action) {
-        var events = engine.apply(state, action);
-        InvariantChecker.requireValid(state);
-        return events;
-    }
+    private final EngineHarness harness = EngineHarness.testScripts();
 
     private List<Event> choose(GameState state, int option) {
-        return apply(state, new Choose(List.of(option)));
+        return harness.apply(state, new Choose(List.of(option)));
     }
 
     private List<Event> play(GameState state, int id, Row row) {
-        return apply(state, new PlayCard(id, row, state.zoneSize(state.activePlayer(), row.zone())));
+        return harness.apply(state, new PlayCard(id, row, state.zoneSize(state.activePlayer(), row.zone())));
     }
 
     private List<Integer> row(GameState state, int side, Row row) {
@@ -64,7 +57,7 @@ class ChoiceMemoAndDeckTest {
         // p0: 0 shuffler, 1, 2 (melee), 3 (ranged), 4 | p1: 5, 6
         var state = Given.state().hand(0, TestScripts.SHUFFLER).melee(0, unit(1, 1), unit(2, 2)).ranged(0, unit(3, 3))
                 .hand(0, unit(4, 1)).hand(1, unit(5, 1), unit(6, 1)).build();
-        apply(state, new PlaySpecial(0));
+        harness.apply(state, new PlaySpecial(0));
         choose(state, 1);
         var choice = state.pendingChoice().orElseThrow();
         assertEquals(List.of(2, 3), choice.options());
@@ -82,7 +75,7 @@ class ChoiceMemoAndDeckTest {
         // p0: 0 red haze, 1 | p1: 2 (5), 3 (3), 4 (7) melee, 5
         var state = Given.state().hand(0, TestScripts.REDHAZE, unit(1, 1)).melee(1, unit(2, 5), unit(3, 3), unit(4, 7))
                 .hand(1, unit(5, 1)).build();
-        apply(state, new PlaySpecial(0));
+        harness.apply(state, new PlaySpecial(0));
         choose(state, 4);
         assertEquals(List.of(3), state.pendingChoice().orElseThrow().options());
         choose(state, 3);
@@ -112,7 +105,7 @@ class ChoiceMemoAndDeckTest {
         // p0: 0 stacker, 1 lookout, 2; deck 3 | p1: 4
         var state = Given.state().hand(0, TestScripts.STACKER, TestScripts.LOOKOUT, unit(2, 1)).deck(0, unit(3, 1))
                 .hand(1, unit(4, 1)).build();
-        apply(state, new PlaySpecial(0));
+        harness.apply(state, new PlaySpecial(0));
         var events = choose(state, 1);
         assertTrue(events.contains(new CardPutInDeck(1, 0, Zone.HAND, true)));
         assertEquals(1, state.cardAt(0, Zone.DECK, 1));
@@ -138,7 +131,7 @@ class ChoiceMemoAndDeckTest {
         // p0: 0 banisher, 1 | p1: deck 2, 3; 4
         var state = Given.state().hand(0, TestScripts.BANISHER, unit(1, 1)).deck(1, unit(2, 1), unit(3, 1))
                 .hand(1, unit(4, 1)).build();
-        var events = apply(state, new PlaySpecial(0));
+        var events = harness.apply(state, new PlaySpecial(0));
         assertTrue(events.contains(new CardRevealed(3, 3, 1)));
         assertEquals(Zone.BANISHED, state.zoneOf(3));
         assertEquals(Zone.DECK, state.zoneOf(2));
@@ -173,13 +166,13 @@ class ChoiceMemoAndDeckTest {
         var state = Given.state().hand(0, TestScripts.PROMPTER).melee(0, TestScripts.GROWER, TestScripts.GROWER)
                 .hand(0, unit(3, 1)).hand(1, unit(4, 1)).build();
         state.addStatus(2, Status.LOCK);
-        apply(state, new PlaySpecial(0));
+        harness.apply(state, new PlaySpecial(0));
         choose(state, 1);
         assertEquals(5, state.power(1), "triggered once, then its own turn end");
         var locked = Given.state().hand(0, TestScripts.PROMPTER).melee(0, TestScripts.GROWER).hand(0, unit(2, 1))
                 .hand(1, unit(3, 1)).build();
         locked.addStatus(1, Status.LOCK);
-        apply(locked, new PlaySpecial(0));
+        harness.apply(locked, new PlaySpecial(0));
         choose(locked, 1);
         assertEquals(3, locked.power(1));
     }
@@ -202,7 +195,7 @@ class ChoiceMemoAndDeckTest {
     void aCreatedCardGetsItsStatusOnceOnTheBoard() {
         // p0: 0 shieldsmith, 1 | p1: 2
         var state = Given.state().hand(0, TestScripts.SHIELDSMITH, unit(1, 1)).hand(1, unit(2, 1)).build();
-        apply(state, new PlaySpecial(0));
+        harness.apply(state, new PlaySpecial(0));
         choose(state, Row.RANGED.ordinal());
         int grower = state.cardAt(0, Zone.RANGED, 0);
         assertEquals(TestScripts.GROWER.id(), state.def(grower).id());
@@ -213,7 +206,7 @@ class ChoiceMemoAndDeckTest {
     void splitDamageHitsRandomEnemiesPointByPoint() {
         var state = Given.state().hand(0, TestScripts.SPLITTER, unit(1, 1)).melee(1, unit(2, 5), unit(3, 5))
                 .hand(1, unit(4, 1)).build();
-        apply(state, new PlaySpecial(0));
+        harness.apply(state, new PlaySpecial(0));
         assertEquals(7, state.score(1));
     }
 

@@ -1,12 +1,9 @@
 package io.github.digitalsmile.gwent.rules.engine;
 
-import io.github.digitalsmile.gwent.rules.action.Action;
-import io.github.digitalsmile.gwent.rules.action.Action.EndTurn;
 import io.github.digitalsmile.gwent.rules.action.Action.Pass;
 import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.deck.CardCatalog;
-import io.github.digitalsmile.gwent.rules.effect.Effect;
 import io.github.digitalsmile.gwent.rules.effect.Effect.AddCategory;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Boost;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Destroy;
@@ -17,14 +14,12 @@ import io.github.digitalsmile.gwent.rules.effect.Effect.ShuffleIntoDeck;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Spawn;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Summon;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Transform;
-import io.github.digitalsmile.gwent.rules.effect.EffectResolver;
-import io.github.digitalsmile.gwent.rules.event.Event;
 import io.github.digitalsmile.gwent.rules.event.Event.CategoryAdded;
 import io.github.digitalsmile.gwent.rules.event.Event.InfusionRemoved;
 import io.github.digitalsmile.gwent.rules.event.Event.Infused;
 import io.github.digitalsmile.gwent.rules.event.Event.RoundEnded;
+import io.github.digitalsmile.gwent.rules.fixture.EngineHarness;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
-import io.github.digitalsmile.gwent.rules.invariant.InvariantChecker;
 import io.github.digitalsmile.gwent.rules.resolution.PendingChoice;
 import io.github.digitalsmile.gwent.rules.resolution.QueuedEffect;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
@@ -32,7 +27,6 @@ import io.github.digitalsmile.gwent.rules.script.CardScripts;
 import io.github.digitalsmile.gwent.rules.script.EffectContext;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
 import io.github.digitalsmile.gwent.rules.script.ScriptTable;
-import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
@@ -92,29 +86,7 @@ class InfusionTest {
                     .wheneverIn(Zone.HAND, Reaction.DECK_CHANGED, (ctx, _, _, _) -> ctx.boost(ctx.self(), 1))
                     .build()));
 
-    private final Engine engine = new Engine(SCRIPTS, CardCatalog.of(List.of(TOKEN)));
-    private final EffectResolver resolver = new EffectResolver(SCRIPTS, CardCatalog.of(List.of(TOKEN)));
-
-    private List<Event> apply(GameState state, Action action) {
-        var events = engine.apply(state, action);
-        InvariantChecker.requireValid(state);
-        return events;
-    }
-
-    /// Resolves `effect` and everything it causes, reactions included.
-    private List<Event> resolve(GameState state, Effect effect) {
-        var events = new ArrayList<Event>();
-        var queue = new ArrayList<Effect>(List.of(effect));
-        while (!queue.isEmpty()) {
-            var produced = new ArrayList<Effect>();
-            var happened = new ArrayList<Event>();
-            resolver.resolve(state, queue.removeFirst(), 0, produced, happened);
-            resolver.reactions(state, happened, produced);
-            events.addAll(happened);
-            queue.addAll(0, produced);
-        }
-        return events;
-    }
+    private final EngineHarness harness = new EngineHarness(SCRIPTS, CardCatalog.of(List.of(TOKEN)));
 
     @Test
     void infusionsGoOnBoardHandAndDeckCardsButNotVeiledOrGoneOnes() {
@@ -122,12 +94,12 @@ class InfusionTest {
         var state = Given.state().melee(0, unit(1, 5)).hand(0, unit(2, 5)).deck(0, unit(3, 5))
                 .graveyard(0, unit(4, 5)).melee(0, unit(5, 5)).build();
         state.addStatus(4, Status.VEIL);
-        assertEquals(List.of(new Infused(0, SOUR)), resolve(state, new Infuse(9, 0, SOUR)));
-        assertEquals(List.of(), resolve(state, new Infuse(9, 0, SOUR)), "once");
-        resolve(state, new Infuse(9, 1, SOUR));
-        resolve(state, new Infuse(9, 2, SOUR));
-        resolve(state, new Infuse(9, 3, SOUR));
-        resolve(state, new Infuse(9, 4, SOUR));
+        assertEquals(List.of(new Infused(0, SOUR)), harness.resolveUnchecked(state, new Infuse(9, 0, SOUR)));
+        assertEquals(List.of(), harness.resolveUnchecked(state, new Infuse(9, 0, SOUR)), "once");
+        harness.resolveUnchecked(state, new Infuse(9, 1, SOUR));
+        harness.resolveUnchecked(state, new Infuse(9, 2, SOUR));
+        harness.resolveUnchecked(state, new Infuse(9, 3, SOUR));
+        harness.resolveUnchecked(state, new Infuse(9, 4, SOUR));
         assertEquals(List.of(true, true, true, false, false),
                 List.of(state.infused(0), state.infused(1), state.infused(2), state.infused(3), state.infused(4)));
     }
@@ -135,15 +107,15 @@ class InfusionTest {
     @Test
     void anInfusedReactionRunsUnlessLockedAndPurifyRemovesIt() {
         var state = Given.state().melee(0, unit(1, 5)).build();
-        resolve(state, new Infuse(9, 0, SOUR));
-        resolve(state, new Boost(9, 0, 3));
+        harness.resolveUnchecked(state, new Infuse(9, 0, SOUR));
+        harness.resolveUnchecked(state, new Boost(9, 0, 3));
         assertEquals(7, state.power(0), "boost 3, then damage 1");
         state.addStatus(0, Status.LOCK);
-        resolve(state, new Boost(9, 0, 1));
+        harness.resolveUnchecked(state, new Boost(9, 0, 1));
         assertEquals(8, state.power(0), "Lock disables Infused abilities");
         state.removeStatus(0, Status.LOCK);
-        assertTrue(resolve(state, new Purify(9, 0)).contains(new InfusionRemoved(0)));
-        resolve(state, new Boost(9, 0, 1));
+        assertTrue(harness.resolveUnchecked(state, new Purify(9, 0)).contains(new InfusionRemoved(0)));
+        harness.resolveUnchecked(state, new Boost(9, 0, 1));
         assertEquals(9, state.power(0));
     }
 
@@ -151,9 +123,9 @@ class InfusionTest {
     void infusedTurnEndAndDeploy() {
         // p0: 0 (hand, legacy + growing), 1 | p1: 2, 3
         var state = Given.state().hand(0, unit(1, 3), unit(2, 1)).hand(1, unit(3, 1), unit(4, 1)).build();
-        resolve(state, new Infuse(9, 0, LEGACY));
-        resolve(state, new Infuse(9, 0, GROWING));
-        apply(state, new PlayCard(0, Row.MELEE, 0));
+        harness.resolveUnchecked(state, new Infuse(9, 0, LEGACY));
+        harness.resolveUnchecked(state, new Infuse(9, 0, GROWING));
+        harness.apply(state, new PlayCard(0, Row.MELEE, 0));
         assertEquals(6, state.power(0), "played: +2, then turn end: +1");
     }
 
@@ -161,8 +133,8 @@ class InfusionTest {
     void anInfusedDeathwishRunsAfterTheCardLeftAndTheInfusionIsGone() {
         // p0: 0 legacy, 1 (melee)
         var state = Given.state().melee(0, unit(1, 3), unit(2, 3)).build();
-        resolve(state, new Infuse(9, 0, LEGACY));
-        resolve(state, new Destroy(9, 0));
+        harness.resolveUnchecked(state, new Infuse(9, 0, LEGACY));
+        harness.resolveUnchecked(state, new Destroy(9, 0));
         assertEquals(4, state.power(1), "Deathwish boosted the ally");
         assertFalse(state.infused(0), "left the board: infusion lost");
     }
@@ -170,8 +142,8 @@ class InfusionTest {
     @Test
     void anInfusedSummonFiresAfterTheSummon() {
         var state = Given.state().deck(0, unit(1, 3)).build();
-        resolve(state, new Infuse(9, 0, LEGACY));
-        resolve(state, new Summon(9, 0, 0, Row.RANGED));
+        harness.resolveUnchecked(state, new Infuse(9, 0, LEGACY));
+        harness.resolveUnchecked(state, new Summon(9, 0, 0, Row.RANGED));
         assertEquals(5, state.power(0));
         assertTrue(state.infused(0), "the infusion went with the card");
     }
@@ -179,21 +151,22 @@ class InfusionTest {
     @Test
     void shufflingAndTransformingClearTheInfusion() {
         var state = Given.state().melee(0, unit(1, 3)).hand(0, unit(2, 3)).build();
-        resolve(state, new Infuse(9, 0, SOUR));
-        resolve(state, new AddCategory(9, 1, "Cultist"));
-        resolve(state, new ShuffleIntoDeck(9, 0));
-        resolve(state, new Transform(9, 1, TOKEN.id()));
+        harness.resolveUnchecked(state, new Infuse(9, 0, SOUR));
+        harness.resolveUnchecked(state, new AddCategory(9, 1, "Cultist"));
+        harness.resolveUnchecked(state, new ShuffleIntoDeck(9, 0));
+        harness.resolveUnchecked(state, new Transform(9, 1, TOKEN.id()));
         assertEquals(List.of(false, false), List.of(state.infused(0), state.infused(1)));
     }
 
     @Test
     void addedCategoriesCountAsTheCardsOwn() {
         var state = Given.state().melee(0, unit(1, 3)).hand(0, unit(2, 3)).build();
-        assertEquals(List.of(new CategoryAdded(0, "Cultist")), resolve(state, new AddCategory(9, 0, "Cultist")));
-        assertEquals(List.of(), resolve(state, new AddCategory(9, 0, "Cultist")));
+        assertEquals(List.of(new CategoryAdded(0, "Cultist")),
+                harness.resolveUnchecked(state, new AddCategory(9, 0, "Cultist")));
+        assertEquals(List.of(), harness.resolveUnchecked(state, new AddCategory(9, 0, "Cultist")));
         assertTrue(state.hasCategory(0, "Cultist"));
         assertFalse(state.hasCategory(1, "Cultist"));
-        resolve(state, new Spawn(9, TOKEN.id(), 0, Row.MELEE, -1, -1, 0, "Witcher"));
+        harness.resolveUnchecked(state, new Spawn(9, TOKEN.id(), 0, Row.MELEE, -1, -1, 0, "Witcher"));
         int spawned = state.cardAt(0, Zone.MELEE, 1);
         assertTrue(state.hasCategory(spawned, "Witcher"));
         assertEquals(List.of("Witcher"), state.addedCategories(spawned));
@@ -210,17 +183,17 @@ class InfusionTest {
     void reactionsToPassingAndToDeckChanges() {
         // p0: 0 (melee, doom), 1 | p1: 2 passed
         var state = Given.state().melee(0, unit(1, 6)).hand(0, unit(2, 1)).hand(1, unit(3, 1)).passed(1).build();
-        resolve(state, new Infuse(9, 0, DOOM));
+        harness.resolveUnchecked(state, new Infuse(9, 0, DOOM));
         assertEquals(6, state.power(0));
-        var events = apply(state, new Pass());
+        var events = harness.apply(state, new Pass());
         assertEquals(2, state.roundScore(1, 0), "damaged by 4 before the round was scored");
         assertTrue(events.stream().anyMatch(e -> e instanceof RoundEnded));
 
         // p0: 0 watcher (hand), 1 (melee), deck 2
         var watched = Given.state().hand(0, unit(1, 1)).melee(0, unit(2, 1)).deck(0, unit(3, 1)).build();
-        resolve(watched, new Infuse(9, 0, WATCHER));
-        resolve(watched, new ShuffleIntoDeck(9, 1));
-        resolve(watched, new Draw(9, 0));
+        harness.resolveUnchecked(watched, new Infuse(9, 0, WATCHER));
+        harness.resolveUnchecked(watched, new ShuffleIntoDeck(9, 1));
+        harness.resolveUnchecked(watched, new Draw(9, 0));
         assertEquals(3, watched.power(0), "one card in, one out");
     }
 

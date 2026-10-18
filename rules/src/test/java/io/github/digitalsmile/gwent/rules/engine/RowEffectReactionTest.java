@@ -1,16 +1,14 @@
 package io.github.digitalsmile.gwent.rules.engine;
 
-import io.github.digitalsmile.gwent.rules.action.Action;
 import io.github.digitalsmile.gwent.rules.action.Action.PlaySpecial;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.deck.CardCatalog;
+import io.github.digitalsmile.gwent.rules.fixture.EngineHarness;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
-import io.github.digitalsmile.gwent.rules.invariant.InvariantChecker;
 import io.github.digitalsmile.gwent.rules.roweffect.RowEffect;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.CardScripts;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
-import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.RowRef;
 import org.junit.jupiter.api.Test;
@@ -40,19 +38,14 @@ class RowEffectReactionTest {
                     new RowRef(ctx.enemy(), Row.MELEE).code(), RowEffect.FROST, 3)).build()));
     private static final CardCatalog CATALOG = CardCatalog.of(List.of(WEATHERMAN, FROST));
 
-    private final Engine engine = new Engine(SCRIPTS, CATALOG);
-
-    private void apply(GameState state, Action action) {
-        engine.apply(state, action);
-        InvariantChecker.requireValid(state);
-    }
+    private final EngineHarness harness = new EngineHarness(SCRIPTS, CATALOG);
 
     @Test
     void theApplyingSideSeesTheRowEffectWithItsDuration() {
         // p0: 0 weatherman ranged, 1 frost, 2 | p1: 3 weatherman ranged, 4
         var state = Given.state().ranged(0, WEATHERMAN).hand(0, FROST, unit(2, 1)).ranged(1, WEATHERMAN)
                 .hand(1, unit(4, 1)).build();
-        apply(state, new PlaySpecial(1));
+        harness.apply(state, new PlaySpecial(1));
         assertEquals(Optional.of(RowEffect.FROST), state.rowEffect(1, Row.MELEE));
         assertEquals(List.of(1 + 3, 1), List.of(state.power(0), state.power(3)));
     }

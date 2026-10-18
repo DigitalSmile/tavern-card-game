@@ -13,12 +13,12 @@ import dev.goldberry.widgets.core.Stack;
 import io.github.digitalsmile.gwent.app.character.AvatarSet;
 import io.github.digitalsmile.gwent.app.character.AvatarView;
 import io.github.digitalsmile.gwent.app.character.SeatedCharacter;
+import io.github.digitalsmile.gwent.app.fixture.UiSession;
 import io.github.digitalsmile.gwent.app.i18n.Language;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.match.hud.MatchResult;
 import io.github.digitalsmile.gwent.app.match.hud.MatchStatus;
 import io.github.digitalsmile.gwent.app.theme.GwentStyle;
-import io.github.digitalsmile.gwent.app.theme.font.GameFace;
 import io.github.digitalsmile.gwent.roster.character.Roster;
 import org.junit.jupiter.api.Test;
 
@@ -88,8 +88,7 @@ class MatchHudTest {
         for (var window : new int[][]{{1920, 1080}, {1600, 900}, {1280, 720}}) {
             var view = new Stack(List.of(MatchHud.opponent(new SeatedCharacter(zyvik, avatar), Texts.english())),
                     Attributes.NONE);
-            try (var session = Offscreen.of(window[0], window[1]).stylesheets(GwentStyle.stylesheets())
-                    .fonts(GameFace.sources()).session(view)) {
+            try (var session = UiSession.open(window[0], window[1], view)) {
                 session.frame();
                 var picture = session.byId(MatchHud.OPPONENT_AVATAR).orElseThrow();
                 var region = session.regions().stream().filter(found -> found.owner() == picture).findFirst()
@@ -112,8 +111,7 @@ class MatchHudTest {
         for (var window : new int[][]{{1920, 1080}, {1280, 720}}) {
             var view = new Stack(List.of(MatchHud.result(result, Texts.english(), again::incrementAndGet,
                     Optional.of(left::incrementAndGet))), Attributes.NONE);
-            try (var session = Offscreen.of(window[0], window[1]).stylesheets(GwentStyle.stylesheets())
-                    .fonts(GameFace.sources()).session(view)) {
+            try (var session = UiSession.open(window[0], window[1], view)) {
                 session.frame();
                 var banner = region(session, MatchHud.BANNER);
                 assertTrue(banner.top() >= 0 && banner.top() + banner.height() <= window[1], "in the window: " + banner);

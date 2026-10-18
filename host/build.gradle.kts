@@ -11,7 +11,8 @@ dependencies {
     api(project(":ai"))
     testImplementation(testFixtures(project(":rules")))
     testImplementation(project(":cards"))
-    // what the tests of the hosts above share: waiting on another thread (ADR 0209)
+    // what the tests of the hosts above share: waiting on another thread (ADR 0209), and the players who
+    // wait for a test's answer or pass every round
     testFixturesImplementation(platform("org.junit:junit-bom:6.0.0"))
     testFixturesImplementation("org.junit.jupiter:junit-jupiter-api")
 }

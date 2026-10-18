@@ -1,16 +1,12 @@
 package io.github.digitalsmile.gwent.rules.engine;
 
-import io.github.digitalsmile.gwent.rules.action.Action;
 import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.deck.CardCatalog;
-import io.github.digitalsmile.gwent.rules.effect.Effect;
 import io.github.digitalsmile.gwent.rules.effect.Effect.MoveInRow;
-import io.github.digitalsmile.gwent.rules.effect.EffectResolver;
-import io.github.digitalsmile.gwent.rules.event.Event;
 import io.github.digitalsmile.gwent.rules.event.Event.CardMoved;
+import io.github.digitalsmile.gwent.rules.fixture.EngineHarness;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
-import io.github.digitalsmile.gwent.rules.invariant.InvariantChecker;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.CardScripts;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
@@ -19,7 +15,6 @@ import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -46,21 +41,7 @@ class MoveInRowTest {
 
     private static final CardCatalog CATALOG = CardCatalog.of(List.of(WALKER, WATCHER));
 
-    private final Engine engine = new Engine(SCRIPTS, CATALOG);
-    private final EffectResolver resolver = new EffectResolver(SCRIPTS, CATALOG);
-
-    private List<Event> apply(GameState state, Action action) {
-        var events = engine.apply(state, action);
-        InvariantChecker.requireValid(state);
-        return events;
-    }
-
-    private List<Event> resolve(GameState state, Effect effect) {
-        var events = new ArrayList<Event>();
-        resolver.resolve(state, effect, 0, new ArrayList<>(), events);
-        InvariantChecker.requireValid(state);
-        return events;
-    }
+    private final EngineHarness harness = new EngineHarness(SCRIPTS, CATALOG);
 
     private static List<Integer> melee(GameState state, int side) {
         return Arrays.stream(state.cards(side, Zone.MELEE)).boxed().toList();
@@ -71,21 +52,21 @@ class MoveInRowTest {
         // p0: 0, 1, 2 melee, 3 | p1: 4
         var state = Given.state().melee(0, unit(0, 1), unit(1, 1), unit(2, 1)).hand(0, unit(3, 1))
                 .hand(1, unit(4, 1)).build();
-        var events = resolve(state, new MoveInRow(9, 0, 1));
+        var events = harness.resolveAlone(state, new MoveInRow(9, 0, 1));
         assertEquals(List.of(1, 0, 2), melee(state, 0));
         assertEquals(List.of(new CardMoved(0, 0, Zone.MELEE, 0, Zone.MELEE, 1)), events);
-        resolve(state, new MoveInRow(9, 0, 5));
+        harness.resolveAlone(state, new MoveInRow(9, 0, 5));
         assertEquals(List.of(1, 2, 0), melee(state, 0), "up to the right end");
-        resolve(state, new MoveInRow(9, 0, -5));
+        harness.resolveAlone(state, new MoveInRow(9, 0, -5));
         assertEquals(List.of(0, 1, 2), melee(state, 0), "back to the left end");
-        assertTrue(resolve(state, new MoveInRow(9, 3, 1)).isEmpty(), "a hand card does not move");
+        assertTrue(harness.resolveAlone(state, new MoveInRow(9, 3, 1)).isEmpty(), "a hand card does not move");
     }
 
     @Test
     void aMoveInTheRowIsNoRowMove() {
         // p0: 0 walker, 1 watcher melee, 2 | p1: 3
         var state = Given.state().melee(0, WALKER, WATCHER).hand(0, unit(2, 1)).hand(1, unit(3, 1)).build();
-        apply(state, new PlayCard(2, Row.MELEE, 2));
+        harness.apply(state, new PlayCard(2, Row.MELEE, 2));
         assertEquals(List.of(1, 2, 0), melee(state, 0), "the walker moved at the end of the turn");
         assertEquals(WATCHER.power(), state.power(1), "no UNIT_MOVED");
     }

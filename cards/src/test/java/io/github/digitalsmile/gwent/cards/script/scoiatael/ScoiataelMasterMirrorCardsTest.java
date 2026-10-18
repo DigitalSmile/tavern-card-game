@@ -6,23 +6,23 @@ import io.github.digitalsmile.gwent.rules.card.CardColor;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
-import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
-import java.util.Arrays;
 import java.util.List;
 
 import static io.github.digitalsmile.gwent.cards.script.Harness.apply;
 import static io.github.digitalsmile.gwent.cards.script.Harness.canUseOrder;
 import static io.github.digitalsmile.gwent.cards.script.Harness.card;
+import static io.github.digitalsmile.gwent.cards.script.Harness.cardIds;
 import static io.github.digitalsmile.gwent.cards.script.Harness.choose;
 import static io.github.digitalsmile.gwent.cards.script.Harness.options;
 import static io.github.digitalsmile.gwent.cards.script.Harness.order;
 import static io.github.digitalsmile.gwent.cards.script.Harness.play;
+import static io.github.digitalsmile.gwent.cards.script.Harness.row;
 import static io.github.digitalsmile.gwent.cards.script.Harness.special;
 import static io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelMasterMirrorCards.*;
 import static io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelTokenCards.DRYADS_CARESS;
@@ -45,14 +45,6 @@ class ScoiataelMasterMirrorCardsTest {
 
     /// A Neutral unit: a starting deck with it has no Devotion.
     private static final CardDef NEUTRAL = unit(50, 1, Faction.NEUTRAL, CardColor.BRONZE, 4);
-
-    private static List<Integer> row(GameState state, int side, Row row) {
-        return Arrays.stream(state.cards(side, row.zone())).boxed().toList();
-    }
-
-    private static List<Integer> cardIds(GameState state, List<Integer> ids) {
-        return ids.stream().map(id -> state.def(id).id()).toList();
-    }
 
     @Test
     void eithneYoungQueenSpawnsAYoungDryadOnItsRow() {

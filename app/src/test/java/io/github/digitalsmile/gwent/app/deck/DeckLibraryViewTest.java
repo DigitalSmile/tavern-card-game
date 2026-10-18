@@ -1,15 +1,12 @@
 package io.github.digitalsmile.gwent.app.deck;
 
-import dev.goldberry.offscreen.Offscreen;
 import dev.goldberry.offscreen.Session;
 import dev.goldberry.widget.attr.Attributes;
 import dev.goldberry.widgets.core.Column;
 import io.github.digitalsmile.gwent.app.art.MenuArt;
-import io.github.digitalsmile.gwent.app.control.ControlProbe;
+import io.github.digitalsmile.gwent.app.fixture.UiSession;
 import io.github.digitalsmile.gwent.app.i18n.Language;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
-import io.github.digitalsmile.gwent.app.theme.GwentStyle;
-import io.github.digitalsmile.gwent.app.theme.font.GameFace;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -45,9 +42,9 @@ class DeckLibraryViewTest {
                         ""));
         var actions = new DeckLibraryView.Actions(faction -> done.add("filter " + faction), () -> done.add("new"),
                 index -> done.add("edit " + index), index -> done.add("delete " + index));
-        session = Offscreen.of(1400, 800).stylesheets(GwentStyle.stylesheets()).fonts(GameFace.sources())
-                .session(new Column(DeckLibraryView.of(tiles, filter, List.of(Faction.NORTHERN_REALMS, Faction.NILFGAARD),
-                        ENGLISH, Faction::name, MenuArt.NONE, actions), Attributes.NONE.id("home")));
+        session = UiSession.open(1400, 800, new Column(DeckLibraryView.of(tiles, filter,
+                List.of(Faction.NORTHERN_REALMS, Faction.NILFGAARD), ENGLISH, Faction::name, MenuArt.NONE, actions),
+                Attributes.NONE.id("home")));
         session.frame();
     }
 
@@ -59,15 +56,15 @@ class DeckLibraryViewTest {
         session.click(session.byId(DeckLibraryView.NEW).orElseThrow());
         session.frame();
         assertEquals(List.of("edit 0", "delete 1", "new"), done);
-        assertTrue(ControlProbe.unavailable(session, DeckLibraryView.tileId(1, "edit")));
-        assertFalse(ControlProbe.unavailable(session, DeckLibraryView.tileId(0, "edit")));
+        assertTrue(UiSession.unavailable(session, DeckLibraryView.tileId(1, "edit")));
+        assertFalse(UiSession.unavailable(session, DeckLibraryView.tileId(0, "edit")));
         assertTrue(session.byId(DeckLibraryView.EMPTY).isEmpty(), "decks are kept");
     }
 
     @Test
     void aFactionsCrestShowsItsDecksAlone() {
         open(Optional.of(Faction.NILFGAARD));
-        assertTrue(ControlProbe.chosen(session, DeckLibraryView.filterId(Optional.of(Faction.NILFGAARD))));
+        assertTrue(UiSession.chosen(session, DeckLibraryView.filterId(Optional.of(Faction.NILFGAARD))));
         assertTrue(session.byId(DeckLibraryView.tileId(0, "row")).isEmpty());
         assertTrue(session.byId(DeckLibraryView.NEW).isPresent());
         session.click(session.byId(DeckLibraryView.filterId(Optional.empty())).orElseThrow());

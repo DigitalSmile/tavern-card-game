@@ -2,6 +2,7 @@ package io.github.digitalsmile.gwent.host.match;
 
 import io.github.digitalsmile.gwent.ai.agent.Agent;
 import io.github.digitalsmile.gwent.ai.agent.RandomAgent;
+import io.github.digitalsmile.gwent.host.fixture.WaitingPlayer;
 import io.github.digitalsmile.gwent.host.match.Verdict.Applied;
 import io.github.digitalsmile.gwent.host.match.Verdict.Rejected;
 import io.github.digitalsmile.gwent.host.seat.CharacterOccupant;

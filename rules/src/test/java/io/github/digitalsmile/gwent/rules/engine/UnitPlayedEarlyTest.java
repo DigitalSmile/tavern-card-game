@@ -1,14 +1,12 @@
 package io.github.digitalsmile.gwent.rules.engine;
 
-import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.deck.CardCatalog;
+import io.github.digitalsmile.gwent.rules.fixture.EngineHarness;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
-import io.github.digitalsmile.gwent.rules.invariant.InvariantChecker;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.CardScripts;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
-import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import org.junit.jupiter.api.Test;
 
@@ -44,14 +42,14 @@ class UnitPlayedEarlyTest {
                     })
                     .build()));
 
-    private final Engine engine = new Engine(SCRIPTS, CardCatalog.of(List.of(BOOSTER, THRIVER)));
+    private final EngineHarness harness = new EngineHarness(SCRIPTS, CardCatalog.of(List.of(BOOSTER, THRIVER)));
 
     @Test
     void theEarlyBoostIsSeenByAReactionOfACardStandingBefore() {
         // p0: 0 thriver melee, 1 booster ranged, 2 (2), 3 | p1: 4
         var state = Given.state().melee(0, THRIVER).ranged(0, BOOSTER).hand(0, unit(2, 2), unit(3, 1))
                 .hand(1, unit(4, 1)).build();
-        play(state, 2, Row.MELEE);
+        harness.play(state, 2, Row.MELEE);
         assertEquals(4, state.power(2), "boosted by 2 first");
         assertEquals(3 + 1, state.power(0), "4 is more than 3: the thriver in front of the booster saw it");
     }
@@ -60,12 +58,7 @@ class UnitPlayedEarlyTest {
     void aCardDoesNotHearItsOwnPlay() {
         // p0: 0 booster, 1 | p1: 2
         var state = Given.state().hand(0, BOOSTER, unit(1, 1)).hand(1, unit(2, 1)).build();
-        play(state, 0, Row.MELEE);
+        harness.play(state, 0, Row.MELEE);
         assertEquals(1, state.power(0));
-    }
-
-    private void play(GameState state, int id, Row row) {
-        engine.apply(state, new PlayCard(id, row, state.zoneSize(state.activePlayer(), row.zone())));
-        InvariantChecker.requireValid(state);
     }
 }

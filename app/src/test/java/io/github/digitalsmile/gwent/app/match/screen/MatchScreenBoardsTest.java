@@ -1,26 +1,15 @@
 package io.github.digitalsmile.gwent.app.match.screen;
 
-import dev.goldberry.offscreen.Offscreen;
 import dev.goldberry.offscreen.Session;
 import dev.goldberry.widget.Element;
-import io.github.digitalsmile.gwent.app.card.face.CardFaces;
+import io.github.digitalsmile.gwent.app.fixture.UiSession;
 import io.github.digitalsmile.gwent.app.match.MatchFixture;
 import io.github.digitalsmile.gwent.app.match.menu.MatchMenu;
-import io.github.digitalsmile.gwent.app.match.overlay.OverlayInks;
 import io.github.digitalsmile.gwent.app.match.table.MatchBoards;
-import io.github.digitalsmile.gwent.app.premium.PremiumCards;
-import io.github.digitalsmile.gwent.app.settings.Settings;
-import io.github.digitalsmile.gwent.app.settings.SettingsStore;
-import io.github.digitalsmile.gwent.app.theme.GwentStyle;
-import io.github.digitalsmile.gwent.app.theme.font.GameFace;
 import io.github.digitalsmile.gwent.render.board.art.BoardArtProvider;
 import io.github.digitalsmile.gwent.render.board.art.BoardKey;
 import io.github.digitalsmile.gwent.render.board.art.BoardPictures;
 import io.github.digitalsmile.gwent.render.board.art.TableBoards;
-import io.github.digitalsmile.gwent.render.motion.MotionTokens;
-import io.github.digitalsmile.gwent.render.quality.Quality;
-import io.github.digitalsmile.gwent.render.quality.Tier;
-import io.github.digitalsmile.gwent.render.token.ColorTokens;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -66,13 +55,9 @@ class MatchScreenBoardsTest {
                 return false;
             }
         };
-        var screen = new MatchScreen(_ -> MatchFixture.controller(MatchFixture.starter(seeds.incrementAndGet())),
-                AiRunner.immediate(), LabelInks.of(ColorTokens.bundled()), OverlayInks.of(ColorTokens.bundled()),
-                MotionTokens.bundled(), SettingsStore.inMemory(Settings.DEFAULT), _ -> MatchFixture.names(),
-                CardFaces.NONE, Quality.of(Tier.LOW), PremiumCards.NONE, boards, Optional.empty(), Optional.empty(),
-                Optional.empty());
-        session = Offscreen.of(1280, 720).stylesheets(GwentStyle.stylesheets())
-                .fonts(GameFace.sources()).session(screen);
+        var screen = MatchScreens.of(_ -> MatchFixture.controller(MatchFixture.starter(seeds.incrementAndGet())),
+                AiRunner.immediate()).boards(boards).build();
+        session = UiSession.open(1280, 720, screen);
         session.frame();
         var root = session.byId(MatchScreen.ROOT).orElseThrow();
         var state = (MatchScreen.ScreenState) ((Element) root.parent()).state().orElseThrow();

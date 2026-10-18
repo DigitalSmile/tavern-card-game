@@ -1,14 +1,12 @@
 package io.github.digitalsmile.gwent.rules.engine;
 
-import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.deck.CardCatalog;
+import io.github.digitalsmile.gwent.rules.fixture.EngineHarness;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
-import io.github.digitalsmile.gwent.rules.invariant.InvariantChecker;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.CardScripts;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
-import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import org.junit.jupiter.api.Test;
@@ -42,14 +40,15 @@ class ArmorLostTest {
             TURTLE.id(), CardScript.builder()
                     .whenever(Reaction.ARMOR_LOST, (ctx, _, _, lost) -> ctx.boost(ctx.self(), lost)).build()));
 
-    private final Engine engine = new Engine(SCRIPTS, CardCatalog.of(List.of(HAMMER, STRIPPER, SMITH, TURTLE)));
+    private final EngineHarness harness = new EngineHarness(SCRIPTS,
+            CardCatalog.of(List.of(HAMMER, STRIPPER, SMITH, TURTLE)));
 
     @Test
     void damageAbsorbedByArmorCountsTheArmorLost() {
         // p0: 0 hammer, 1 | p1: 2 turtle melee, 3
         var state = Given.state().hand(0, HAMMER, unit(1, 1)).melee(1, TURTLE).hand(1, unit(3, 1)).build();
         state.setArmor(2, 2);
-        play(state, 0);
+        harness.play(state, 0, Row.MELEE);
         assertEquals(0, state.armor(2));
         assertEquals(6, state.power(2), "1 past the armor, then +2 for the armor lost");
     }
@@ -60,11 +59,11 @@ class ArmorLostTest {
         var state = Given.state().hand(0, SMITH, STRIPPER, unit(2, 1)).melee(1, TURTLE).hand(1, unit(4, 1), unit(5, 1))
                 .build();
         state.setArmor(3, 1);
-        play(state, 0);
+        harness.play(state, 0, Row.MELEE);
         assertEquals(3, state.armor(3));
         assertEquals(5, state.power(3), "gaining armor is no loss");
-        play(state, 4);
-        play(state, 1);
+        harness.play(state, 4, Row.MELEE);
+        harness.play(state, 1, Row.MELEE);
         assertEquals(1, state.armor(3));
         assertEquals(7, state.power(3));
     }
@@ -73,13 +72,8 @@ class ArmorLostTest {
     void aUnitWithoutArmorLosesNone() {
         // p0: 0 hammer, 1 | p1: 2 turtle melee, 3
         var state = Given.state().hand(0, HAMMER, unit(1, 1)).melee(1, TURTLE).hand(1, unit(3, 1)).build();
-        play(state, 0);
+        harness.play(state, 0, Row.MELEE);
         assertEquals(2, state.power(2));
         assertEquals(Zone.MELEE, state.zoneOf(2));
-    }
-
-    private void play(GameState state, int id) {
-        engine.apply(state, new PlayCard(id, Row.MELEE, state.zoneSize(state.activePlayer(), Row.MELEE.zone())));
-        InvariantChecker.requireValid(state);
     }
 }

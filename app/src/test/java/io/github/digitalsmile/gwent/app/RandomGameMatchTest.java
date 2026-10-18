@@ -1,5 +1,6 @@
 package io.github.digitalsmile.gwent.app;
 
+import io.github.digitalsmile.gwent.app.match.MatchFixture;
 import io.github.digitalsmile.gwent.app.random.RandomGameStart;
 import io.github.digitalsmile.gwent.app.settings.Settings;
 import io.github.digitalsmile.gwent.cards.data.CardData;
@@ -52,10 +53,7 @@ class RandomGameMatchTest {
                 RandomFilters.ANY);
         var matches = app.randomGame(start).matches();
         var controller = matches.apply(Settings.DEFAULT);
-        for (int i = 0; i < 2000 && !controller.session().isOver(); i++) {
-            var turn = controller.aiTurnIfDue().orElseThrow();
-            controller.aiAnswered(turn.revision(), turn.search().get());
-        }
+        MatchFixture.finish(controller);
         assertTrue(controller.session().isOver());
         var notes = controller.status().result().orElseThrow().notes();
         assertEquals(2, notes.size(), notes.toString());
@@ -84,10 +82,7 @@ class RandomGameMatchTest {
         var replay = controller.session().replay();
         assertEquals(DeckList.of(app.modernDecks().player(siege)), replay.deck0());
         assertEquals(DeckList.of(app.modernDecks().character(irina)), replay.deck1());
-        for (int i = 0; i < 2000 && !controller.session().isOver(); i++) {
-            var turn = controller.aiTurnIfDue().orElseThrow();
-            controller.aiAnswered(turn.revision(), turn.search().get());
-        }
+        MatchFixture.finish(controller);
         assertTrue(controller.session().isOver());
         var record = assertInstanceOf(Found.class, new FileProfileStore(file).load()).profile().record();
         assertEquals(1, record.ladders().of(Mode.MODERN).matches(), "on the Modern ladder");
@@ -102,10 +97,7 @@ class RandomGameMatchTest {
     /// A Modern game's match a few actions in, to keep.
     private static Replay replayHalf(GwentApp app, RandomGameStart start) {
         var controller = app.randomGame(start).matches().apply(Settings.DEFAULT);
-        for (int i = 0; i < 6; i++) {
-            var turn = controller.aiTurnIfDue().orElseThrow();
-            controller.aiAnswered(turn.revision(), turn.search().get());
-        }
+        MatchFixture.finish(controller, 6);
         return controller.session().replay();
     }
 

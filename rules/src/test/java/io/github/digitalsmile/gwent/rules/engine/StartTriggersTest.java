@@ -1,6 +1,5 @@
 package io.github.digitalsmile.gwent.rules.engine;
 
-import io.github.digitalsmile.gwent.rules.action.Action;
 import io.github.digitalsmile.gwent.rules.action.Action.Choose;
 import io.github.digitalsmile.gwent.rules.action.Action.Pass;
 import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
@@ -15,6 +14,7 @@ import io.github.digitalsmile.gwent.rules.event.Event.MarkedDoomed;
 import io.github.digitalsmile.gwent.rules.event.Event.RowEffectEnded;
 import io.github.digitalsmile.gwent.rules.event.Event.RowEffectTriggered;
 import io.github.digitalsmile.gwent.rules.event.Event.TurnStarted;
+import io.github.digitalsmile.gwent.rules.fixture.EngineHarness;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
 import io.github.digitalsmile.gwent.rules.fixture.TestCards;
 import io.github.digitalsmile.gwent.rules.fixture.TestScripts;
@@ -41,16 +41,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /// engine (M2 batch 7). Ids: player 0's cards in the order added, then player 1's.
 class StartTriggersTest {
 
-    private final Engine engine = TestScripts.engine();
-
-    private List<Event> apply(GameState state, Action action) {
-        var events = engine.apply(state, action);
-        InvariantChecker.requireValid(state);
-        return events;
-    }
+    private final EngineHarness harness = EngineHarness.testScripts();
 
     private List<Event> play(GameState state, int id, Row row) {
-        return apply(state, new PlayCard(id, row, state.zoneSize(state.activePlayer(), row.zone())));
+        return harness.apply(state, new PlayCard(id, row, state.zoneSize(state.activePlayer(), row.zone())));
     }
 
     @Test
@@ -81,8 +75,8 @@ class StartTriggersTest {
         // p0: 0 froster, 1, 2 | p1: 3 (5), 4 (3) melee, 5, 6
         var state = Given.state().hand(0, TestScripts.FROSTER, unit(1, 1), unit(2, 1)).melee(1, unit(3, 5), unit(4, 3))
                 .hand(1, unit(5, 1), unit(6, 1)).build();
-        apply(state, new PlaySpecial(0));
-        var events = apply(state, new Choose(List.of(new RowRef(1, Row.MELEE).code())));
+        harness.apply(state, new PlaySpecial(0));
+        var events = harness.apply(state, new Choose(List.of(new RowRef(1, Row.MELEE).code())));
         assertTrue(events.contains(new RowEffectTriggered(1, Row.MELEE, RowEffect.FROST, 1)));
         assertEquals(List.of(3, 3), List.of(state.power(3), state.power(4)));
         play(state, 5, Row.RANGED);
@@ -97,7 +91,7 @@ class StartTriggersTest {
         var state = Given.state().melee(0, unit(0, 3)).hand(0, unit(1, 1)).deck(0, unit(2, 1), unit(3, 1), unit(4, 1))
                 .melee(1, unit(5, 3)).deck(1, unit(6, 1), unit(7, 1), unit(8, 1)).passed(1).build();
         state.setRowEffect(1, Row.MELEE, Optional.of(RowEffect.STORM), 2);
-        var events = apply(state, new Pass());
+        var events = harness.apply(state, new Pass());
         assertTrue(events.contains(new RowEffectEnded(1, Row.MELEE, RowEffect.STORM)));
         assertEquals(Optional.empty(), state.rowEffect(1, Row.MELEE));
     }
@@ -108,7 +102,7 @@ class StartTriggersTest {
         var state = Given.state().graveyard(0, TestScripts.ECHOER).melee(0, unit(1, 5)).hand(0, unit(2, 1))
                 .deck(0, unit(3, 1), unit(4, 1), unit(5, 1)).melee(1, unit(6, 1))
                 .deck(1, unit(7, 1), unit(8, 1), unit(9, 1)).passed(1).build();
-        var events = apply(state, new Pass());
+        var events = harness.apply(state, new Pass());
         assertEquals(2, state.round());
         assertTrue(events.contains(new MarkedDoomed(0)));
         assertEquals(Zone.HAND, state.zoneOf(0), "on top of the deck before the 3 round draws");
@@ -123,8 +117,8 @@ class StartTriggersTest {
         state.setDoomedOffBoard(0, true);
         play(state, 0, Row.MELEE);
         assertTrue(state.hasStatus(0, Status.DOOMED), "it shows Doomed on the board");
-        apply(state, new Pass());
-        apply(state, new Pass());
+        harness.apply(state, new Pass());
+        harness.apply(state, new Pass());
         assertEquals(Zone.BANISHED, state.zoneOf(0));
     }
 
@@ -136,7 +130,7 @@ class StartTriggersTest {
             cards.add(unit(600 + i, 1 + i % 8));
         }
         var deck = new Deck(TestCards.LEADER, TestCards.STRATAGEM, cards);
-        var match = engine.newMatch(new MatchSetup(RuleSet.STANDARD, 3, deck, deck));
+        var match = harness.engine().newMatch(new MatchSetup(RuleSet.STANDARD, 3, deck, deck));
         var state = match.state();
         var created = match.events().stream().filter(CardCreated.class::isInstance).map(CardCreated.class::cast).toList();
         assertEquals(2, created.size(), "one copy per player");
@@ -156,7 +150,7 @@ class StartTriggersTest {
         }
         var armored = new Deck(TestScripts.ARMORER, TestCards.STRATAGEM, cards);
         var plain = new Deck(TestCards.LEADER, TestCards.STRATAGEM, cards);
-        var state = engine.newMatch(new MatchSetup(RuleSet.STANDARD, 3, armored, plain)).state();
+        var state = harness.engine().newMatch(new MatchSetup(RuleSet.STANDARD, 3, armored, plain)).state();
         for (int id = 0; id < 25; id++) {
             assertEquals(1, state.armor(id), "player 0's card " + id + " in " + state.zoneOf(id));
         }

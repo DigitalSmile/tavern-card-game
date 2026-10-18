@@ -1,6 +1,5 @@
 package io.github.digitalsmile.gwent.rules.engine;
 
-import io.github.digitalsmile.gwent.rules.action.Action;
 import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.deck.CardCatalog;
@@ -11,9 +10,9 @@ import io.github.digitalsmile.gwent.rules.effect.Effect.Heal;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Transform;
 import io.github.digitalsmile.gwent.rules.effect.EffectResolver;
 import io.github.digitalsmile.gwent.rules.event.Event;
+import io.github.digitalsmile.gwent.rules.fixture.EngineHarness;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
 import io.github.digitalsmile.gwent.rules.fixture.TestScripts;
-import io.github.digitalsmile.gwent.rules.invariant.InvariantChecker;
 import io.github.digitalsmile.gwent.rules.query.Board;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.CardScripts;
@@ -45,18 +44,13 @@ class BasePowerTest {
                     .deploy(ctx -> ctx.increaseBasePower(ctx.self(), -ctx.oppositeRow().size())).build()));
     private static final CardCatalog CATALOG = CardCatalog.of(List.of(GROWER, SHRINKER));
 
-    private final Engine engine = new Engine(SCRIPTS, CATALOG);
+    private final EngineHarness harness = new EngineHarness(SCRIPTS, CATALOG);
     private final EffectResolver resolver = new EffectResolver(TestScripts.SCRIPTS, TestScripts.CATALOG);
     private final List<Effect> produced = new ArrayList<>();
     private final List<Event> events = new ArrayList<>();
 
     private void resolve(GameState state, Effect effect) {
         resolver.resolve(state, effect, 0, produced, events);
-    }
-
-    private void apply(GameState state, Action action) {
-        engine.apply(state, action);
-        InvariantChecker.requireValid(state);
     }
 
     @Test
@@ -117,10 +111,10 @@ class BasePowerTest {
         // p0: 0 grower, 1 shrinker, 2 | p1: 3 (1) melee, 4 (1) melee, 5
         var state = Given.state().hand(0, GROWER, SHRINKER, unit(2, 1)).melee(1, unit(3, 1), unit(4, 1))
                 .hand(1, unit(5, 1)).build();
-        apply(state, new PlayCard(0, Row.RANGED, 0));
+        harness.apply(state, new PlayCard(0, Row.RANGED, 0));
         assertEquals(List.of(6, 6), List.of(state.basePower(0), state.power(0)));
-        apply(state, new PlayCard(5, Row.RANGED, 0));
-        apply(state, new PlayCard(1, Row.MELEE, 0));
+        harness.apply(state, new PlayCard(5, Row.RANGED, 0));
+        harness.apply(state, new PlayCard(1, Row.MELEE, 0));
         assertEquals(List.of(1, 1), List.of(state.basePower(1), state.power(1)), "3 minus the 2 opposite");
         var copy = state.copy();
         assertEquals(state.hash(), copy.hash());

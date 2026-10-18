@@ -1,6 +1,5 @@
 package io.github.digitalsmile.gwent.rules.engine;
 
-import io.github.digitalsmile.gwent.rules.action.Action;
 import io.github.digitalsmile.gwent.rules.action.Action.Choose;
 import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
 import io.github.digitalsmile.gwent.rules.action.Action.PlaySpecial;
@@ -11,9 +10,9 @@ import io.github.digitalsmile.gwent.rules.event.Event;
 import io.github.digitalsmile.gwent.rules.event.Event.AbilityTriggered;
 import io.github.digitalsmile.gwent.rules.event.Event.ChargesChanged;
 import io.github.digitalsmile.gwent.rules.event.Event.RowChoiceRequested;
+import io.github.digitalsmile.gwent.rules.fixture.EngineHarness;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
 import io.github.digitalsmile.gwent.rules.fixture.TestScripts;
-import io.github.digitalsmile.gwent.rules.invariant.InvariantChecker;
 import io.github.digitalsmile.gwent.rules.resolution.ChoiceKind;
 import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Row;
@@ -33,20 +32,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /// the graveyard (M2 batch 4). Ids: player 0's cards in the order added, then player 1's.
 class KeywordMechanicsTest {
 
-    private final Engine engine = TestScripts.engine();
-
-    private List<Event> apply(GameState state, Action action) {
-        var events = engine.apply(state, action);
-        InvariantChecker.requireValid(state);
-        return events;
-    }
+    private final EngineHarness harness = EngineHarness.testScripts();
 
     private List<Event> play(GameState state, int id, Row row) {
-        return apply(state, new PlayCard(id, row, state.zoneSize(state.activePlayer(), row.zone())));
+        return harness.apply(state, new PlayCard(id, row, state.zoneSize(state.activePlayer(), row.zone())));
     }
 
     private List<Event> choose(GameState state, int option) {
-        return apply(state, new Choose(List.of(option)));
+        return harness.apply(state, new Choose(List.of(option)));
     }
 
     @Test
@@ -75,7 +68,7 @@ class KeywordMechanicsTest {
         assertFalse(state.hasStatus(2, Status.POISON));
         state.addStatus(3, Status.POISON);
         play(state, 4, Row.MELEE);
-        apply(state, new PlaySpecial(1));
+        harness.apply(state, new PlaySpecial(1));
         choose(state, 3);
         assertFalse(state.hasStatus(3, Status.POISON));
     }
@@ -90,7 +83,7 @@ class KeywordMechanicsTest {
         assertEquals(List.of(3), state.pendingChoice().orElseThrow().options());
         choose(state, 3);
         // when only immune units are left, the ability fizzles
-        apply(state, new PlayCard(4, Row.RANGED, 0));
+        harness.apply(state, new PlayCard(4, Row.RANGED, 0));
         for (int id : List.of(3, 4)) {
             state.moveCard(id, 1, Zone.GRAVEYARD);
             state.clearBoardData(id);
@@ -149,7 +142,7 @@ class KeywordMechanicsTest {
                 .melee(1, unit(2, 9)).hand(1, unit(3, 1)).build();
         state.setCharges(0, 1);
         state.addStatus(2, Status.SHIELD);
-        apply(state, new UseOrder(0));
+        harness.apply(state, new UseOrder(0));
         choose(state, 2);
         // shield eats the first 6; 9 hits the duelist (6 → 0)
         assertEquals(Zone.GRAVEYARD, state.zoneOf(0));
@@ -161,7 +154,7 @@ class KeywordMechanicsTest {
         var state = Given.state().melee(0, TestScripts.DUELIST).hand(0, unit(1, 1))
                 .melee(1, unit(2, 9)).hand(1, unit(3, 1)).build();
         state.setCharges(0, 1);
-        apply(state, new UseOrder(0));
+        harness.apply(state, new UseOrder(0));
         choose(state, 2);
         // 6 → 3, 3 → duelist 3, 3 → dead
         assertEquals(Zone.GRAVEYARD, state.zoneOf(2));
@@ -183,15 +176,15 @@ class KeywordMechanicsTest {
                 .hand(0, unit(3, 1)).hand(1, unit(4, 1)).build();
         int leader = state.leaderInstance(0);
         state.setCharges(leader, 3);
-        apply(state, new UseLeader());
+        harness.apply(state, new UseLeader());
         choose(state, 1);
         assertEquals(List.of(2, 6, 2), List.of(state.power(0), state.power(1), state.power(2)), "Grace 6");
         assertFalse(state.hasStatus(1, Status.SHIELD));
-        apply(state, new UseLeader());
+        harness.apply(state, new UseLeader());
         choose(state, 1);
         assertTrue(state.hasStatus(1, Status.SHIELD), "Grace 8");
         state.setPower(1, 5);
-        apply(state, new UseLeader());
+        harness.apply(state, new UseLeader());
         choose(state, 1);
         assertEquals(List.of(2, 7, 2), List.of(state.power(0), state.power(1), state.power(2)), "only the first time");
     }
@@ -212,7 +205,7 @@ class KeywordMechanicsTest {
         var state = Given.state().hand(0, TestScripts.STRIKER).melee(0, TestScripts.BALLISTA)
                 .melee(1, TestScripts.TURTLE).hand(1, unit(3, 1), unit(4, 1)).build();
         state.setCharges(1, 1);
-        apply(state, new UseOrder(1));
+        harness.apply(state, new UseOrder(1));
         choose(state, 2);
         assertEquals(1, state.armor(2));
         assertEquals(3, state.power(2), "armor left: not exposed");
@@ -227,7 +220,7 @@ class KeywordMechanicsTest {
         // p0: 0 squall, 1 (3) melee | p1: 2 (3), 3 (4) melee, 4 (5) ranged, 5
         var state = Given.state().hand(0, TestScripts.SQUALL).melee(0, unit(1, 3))
                 .melee(1, unit(2, 3), unit(3, 4)).ranged(1, unit(4, 5)).hand(1, unit(5, 1)).build();
-        var events = apply(state, new PlaySpecial(0));
+        var events = harness.apply(state, new PlaySpecial(0));
         var choice = state.pendingChoice().orElseThrow();
         assertEquals(ChoiceKind.ROW, choice.kind());
         assertFalse(choice.placement());
@@ -243,7 +236,7 @@ class KeywordMechanicsTest {
     @Test
     void aCardInTheGraveyardCanBeBanished() {
         var state = Given.state().hand(0, TestScripts.GRAVEDIGGER).graveyard(1, unit(1, 3)).hand(1, unit(2, 1)).build();
-        apply(state, new PlaySpecial(0));
+        harness.apply(state, new PlaySpecial(0));
         choose(state, 1);
         assertEquals(Zone.BANISHED, state.zoneOf(1));
     }

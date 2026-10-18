@@ -1,12 +1,10 @@
 package io.github.digitalsmile.gwent.app.control;
 
-import dev.goldberry.offscreen.Offscreen;
 import dev.goldberry.offscreen.Session;
 import dev.goldberry.widgets.controls.option.Option;
 import dev.goldberry.widgets.controls.segmented.Segmented;
 import io.github.digitalsmile.gwent.app.control.ChoiceBar.Choice;
-import io.github.digitalsmile.gwent.app.theme.GwentStyle;
-import io.github.digitalsmile.gwent.app.theme.font.GameFace;
+import io.github.digitalsmile.gwent.app.fixture.UiSession;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -43,19 +41,18 @@ class ChoiceBarTest {
         assertEquals("speed", bar.id());
         assertEquals("speed-fast", bar.resolved(), "the current value is selected");
         assertTrue(bar.attributes().classes().containsAll(List.of(ChoiceBar.CLASS, "choice-mode")));
-        session = Offscreen.of(600, 120).stylesheets(GwentStyle.stylesheets()).fonts(GameFace.sources()).session(bar);
+        session = UiSession.open(600, 120, bar);
         session.frame();
         for (var id : List.of("speed-slow", "speed-fast", "speed-fastest")) {
             assertTrue(session.byId(id).orElseThrow().widget() instanceof Option, id);
         }
-        assertTrue(ControlProbe.unavailable(session, "speed-fastest"), "a value that may not be chosen now");
-        assertTrue(ControlProbe.chosen(session, "speed-fast"));
+        assertTrue(UiSession.unavailable(session, "speed-fastest"), "a value that may not be chosen now");
+        assertTrue(UiSession.chosen(session, "speed-fast"));
     }
 
     @Test
     void aSegmentPressedHandsItsValueOverButNotOneThatMayNotBeChosen() {
-        session = Offscreen.of(600, 120).stylesheets(GwentStyle.stylesheets()).fonts(GameFace.sources())
-                .session(ChoiceBar.of("speed", choices(), Speed.SLOW, chosen::add));
+        session = UiSession.open(600, 120, ChoiceBar.of("speed", choices(), Speed.SLOW, chosen::add));
         session.frame();
         session.click(session.byId("speed-fast").orElseThrow());
         session.frame();
@@ -64,9 +61,9 @@ class ChoiceBarTest {
         bar.onChange().accept("speed-fastest");
         bar.onChange().accept("no-such-segment");
         assertEquals(List.of(Speed.FAST), chosen, "a disabled or unknown segment does nothing");
-        assertTrue(ControlProbe.chosen(session, "speed-slow"), "the bar shows the value it was given");
-        assertFalse(ControlProbe.chosen(session, "speed-fast"));
-        assertTrue(ControlProbe.unavailable(session, "speed-fastest"));
+        assertTrue(UiSession.chosen(session, "speed-slow"), "the bar shows the value it was given");
+        assertFalse(UiSession.chosen(session, "speed-fast"));
+        assertTrue(UiSession.unavailable(session, "speed-fastest"));
     }
 
     @Test

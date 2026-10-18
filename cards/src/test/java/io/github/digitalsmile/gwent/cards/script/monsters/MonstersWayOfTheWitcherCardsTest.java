@@ -9,13 +9,14 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import java.util.stream.IntStream;
 
 import static io.github.digitalsmile.gwent.cards.script.Harness.card;
 import static io.github.digitalsmile.gwent.cards.script.Harness.choose;
+import static io.github.digitalsmile.gwent.cards.script.Harness.instancesOf;
 import static io.github.digitalsmile.gwent.cards.script.Harness.options;
 import static io.github.digitalsmile.gwent.cards.script.Harness.order;
 import static io.github.digitalsmile.gwent.cards.script.Harness.play;
+import static io.github.digitalsmile.gwent.cards.script.Harness.power;
 import static io.github.digitalsmile.gwent.cards.script.Harness.special;
 import static io.github.digitalsmile.gwent.cards.script.monsters.MonstersIronJudgmentCards.ENDREGA_EGGS;
 import static io.github.digitalsmile.gwent.cards.script.monsters.MonstersIronJudgmentCards.ENDREGA_LARVA;
@@ -35,14 +36,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /// ability is reached by playing a filler.
 @Tag("data")
 class MonstersWayOfTheWitcherCardsTest {
-
-    private static int power(int cardId) {
-        return card(cardId).power();
-    }
-
-    private static List<Integer> instancesOf(GameState state, int cardId) {
-        return IntStream.range(0, state.instanceCount()).filter(id -> state.def(id).id() == cardId).boxed().toList();
-    }
 
     /// Player 1 kills `target` (set to 1 power) with Natural Selection, the instance `selection`.
     private static void kill(GameState state, int target, int selection) {

@@ -3,8 +3,8 @@ package io.github.digitalsmile.gwent.rules.engine;
 import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.deck.CardCatalog;
+import io.github.digitalsmile.gwent.rules.fixture.EngineHarness;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
-import io.github.digitalsmile.gwent.rules.invariant.InvariantChecker;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.CardScripts;
 import io.github.digitalsmile.gwent.rules.state.GameState;
@@ -31,7 +31,7 @@ class BleedsInsteadTest {
             HAMMER.id(), CardScript.builder().deploy(ctx -> ctx.oppositeRow().forEach(id -> ctx.damage(id, 3))).build(),
             BLEEDER.id(), CardScript.builder().bleedsInstead().deploy(ctx -> ctx.damage(ctx.self(), 2)).build()));
 
-    private final Engine engine = new Engine(SCRIPTS, CardCatalog.of(List.of(HAMMER, BLEEDER)));
+    private final EngineHarness harness = new EngineHarness(SCRIPTS, CardCatalog.of(List.of(HAMMER, BLEEDER)));
 
     @Test
     void anotherCardsDamageBecomesBleedingWhichThenBleedsAsUsual() {
@@ -55,9 +55,8 @@ class BleedsInsteadTest {
         play(state, 0);
         assertEquals(0, state.armor(3));
         assertEquals(-1, state.vitality(3), "only what passed the armor");
-        engine.apply(state, new PlayCard(5, Row.MELEE, 0));
-        engine.apply(state, new PlayCard(1, Row.RANGED, 0));
-        InvariantChecker.requireValid(state);
+        harness.engine().apply(state, new PlayCard(5, Row.MELEE, 0));
+        harness.apply(state, new PlayCard(1, Row.RANGED, 0));
         assertEquals(4, state.power(4), "Locked: damaged");
         assertEquals(0, state.vitality(4));
     }
@@ -72,7 +71,6 @@ class BleedsInsteadTest {
     }
 
     private void play(GameState state, int id) {
-        engine.apply(state, new PlayCard(id, Row.MELEE, state.zoneSize(state.activePlayer(), Row.MELEE.zone())));
-        InvariantChecker.requireValid(state);
+        harness.apply(state, new PlayCard(id, Row.MELEE, state.zoneSize(state.activePlayer(), Row.MELEE.zone())));
     }
 }

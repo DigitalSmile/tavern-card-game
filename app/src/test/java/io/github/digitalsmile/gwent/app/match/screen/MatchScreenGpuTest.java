@@ -21,6 +21,7 @@ import io.github.digitalsmile.gwent.app.settings.SettingsStore;
 import io.github.digitalsmile.gwent.render.board.BoardLayout;
 import io.github.digitalsmile.gwent.render.board.Lane;
 import io.github.digitalsmile.gwent.render.face.FaceImage;
+import io.github.digitalsmile.gwent.render.fixture.GpuTest;
 import io.github.digitalsmile.gwent.render.math.Vec3;
 import io.github.digitalsmile.gwent.render.motion.MotionTokens;
 import io.github.digitalsmile.gwent.render.quality.Quality;
@@ -28,11 +29,8 @@ import io.github.digitalsmile.gwent.render.token.ColorTokens;
 import io.github.digitalsmile.gwent.rules.action.Action;
 import io.github.digitalsmile.gwent.rules.state.Phase;
 import io.github.digitalsmile.gwent.rules.state.Zone;
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
@@ -43,21 +41,22 @@ import java.util.Deque;
 import java.util.Optional;
 import java.util.function.Consumer;
 
+import static io.github.digitalsmile.gwent.render.fixture.Pixels.blue;
+import static io.github.digitalsmile.gwent.render.fixture.Pixels.red;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /// The match screen in an offscreen session with a GPU under it (ADR 0062; GB-015 fixed): the
 /// session's frames show the board the renderer draws, under the overlay, as a window would. Played
 /// with the mouse as `MatchScreenTest` plays it; skipped where no GPU device can be made.
-@Tag("gpu")
+@GpuTest
 class MatchScreenGpuTest {
 
     private static final int WIDTH = 960;
     private static final int HEIGHT = 540;
     private static final double ASPECT = WIDTH / (double) HEIGHT;
-    private static OffscreenGpu gpu;
 
+    private final OffscreenGpu gpu;
     private final Deque<Pending> pending = new ArrayDeque<>();
     private Session session;
     private MatchScreen.ScreenState state;
@@ -87,32 +86,20 @@ class MatchScreenGpuTest {
         }
     };
 
-    @BeforeAll
-    static void openGpu() {
-        try {
-            gpu = OffscreenGpu.open();
-        } catch (IllegalStateException | UnsatisfiedLinkError e) {
-            gpu = null;
-        }
-    }
-
-    @AfterAll
-    static void closeGpu() {
-        if (gpu != null) {
-            gpu.close();
-        }
+    MatchScreenGpuTest(OffscreenGpu gpu) {
+        this.gpu = gpu;
     }
 
     @BeforeEach
     void open() {
-        assumeTrue(gpu != null, "no GPU device");
         var sheets = new ArrayList<Stylesheet>(Controls.stylesheets(Theme.NORD_DARK));
         sheets.add(Stylesheet.resource(CascadeLayer.APPLICATION, MatchScreen.class, "match.css"));
         AiRunner queued = (turn, answer) -> pending.add(new Pending(turn, answer));
-        session = Offscreen.of(WIDTH, HEIGHT).gpu(gpu.surface()).stylesheets(sheets).session(new MatchScreen(
-                _ -> MatchFixture.controller(MatchFixture.vanilla(61)), queued, LabelInks.of(ColorTokens.bundled()),
-                OverlayInks.of(ColorTokens.bundled()), MotionTokens.bundled(), SettingsStore.inMemory(Settings.DEFAULT),
-                _ -> MatchFixture.names(), FACES, Quality.standard()));
+        session = Offscreen.of(WIDTH, HEIGHT).gpu(gpu.surface()).stylesheets(sheets).session(MatchScreens.of(
+                _ -> MatchFixture.controller(MatchFixture.vanilla(61)), queued).inks(LabelInks.of(ColorTokens.bundled()))
+                .signs(OverlayInks.of(ColorTokens.bundled())).motion(MotionTokens.bundled())
+                .settings(SettingsStore.inMemory(Settings.DEFAULT)).cardNames(_ -> MatchFixture.names()).faces(FACES)
+                .quality(Quality.standard()).build());
         session.frame();
         var root = session.byId(MatchScreen.ROOT).orElseThrow();
         state = (MatchScreen.ScreenState) ((Element) root.parent()).state().orElseThrow();
@@ -178,13 +165,5 @@ class MatchScreenGpuTest {
     private int pixel(Image frame, Vec3 point) {
         var screen = state.scene().camera().screen(point, ASPECT);
         return frame.argb((int) (screen.x() * WIDTH), (int) (screen.y() * HEIGHT));
-    }
-
-    private static int red(int argb) {
-        return argb >>> 16 & 0xFF;
-    }
-
-    private static int blue(int argb) {
-        return argb & 0xFF;
     }
 }

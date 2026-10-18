@@ -16,7 +16,6 @@ import io.github.digitalsmile.gwent.rules.status.Status;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
-import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.IntStream;
@@ -28,6 +27,7 @@ import static io.github.digitalsmile.gwent.cards.script.Harness.choose;
 import static io.github.digitalsmile.gwent.cards.script.Harness.options;
 import static io.github.digitalsmile.gwent.cards.script.Harness.order;
 import static io.github.digitalsmile.gwent.cards.script.Harness.play;
+import static io.github.digitalsmile.gwent.cards.script.Harness.powers;
 import static io.github.digitalsmile.gwent.cards.script.Harness.special;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards.WOLF_PACK;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralStarterCards.BITING_FROST;
@@ -55,10 +55,6 @@ class ScoiataelBaseSetCardsTest {
 
     private static final int OWN_MELEE = new RowRef(0, Row.MELEE).code();
     private static final int ENEMY_MELEE = new RowRef(1, Row.MELEE).code();
-
-    private static List<Integer> powers(GameState state, int... ids) {
-        return Arrays.stream(ids).map(state::power).boxed().toList();
-    }
 
     private static List<Integer> ofCard(GameState state, int cardId) {
         return IntStream.range(0, state.instanceCount()).filter(id -> state.def(id).id() == cardId).boxed().toList();
