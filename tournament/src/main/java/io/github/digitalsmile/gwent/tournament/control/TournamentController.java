@@ -220,9 +220,10 @@ public final class TournamentController {
     }
 
     private static CharacterProfile character(Entrant entrant) {
-        if (entrant instanceof Entrant.Seated(var character)) {
-            return character;
-        }
-        throw new IllegalArgumentException("the player's Series is not played here");
+        return switch (entrant) {
+            case Entrant.Seated(var character) -> character;
+            case Entrant.Player(), Entrant.Person _, Entrant.Bye() ->
+                    throw new IllegalArgumentException("the player's Series is not played here");
+        };
     }
 }

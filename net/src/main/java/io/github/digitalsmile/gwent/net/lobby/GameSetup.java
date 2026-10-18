@@ -6,13 +6,13 @@ import io.github.digitalsmile.gwent.rules.deck.DeckRules;
 import io.github.digitalsmile.gwent.rules.deck.OffFaction;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
 import io.github.digitalsmile.gwent.tournament.cup.BracketKind;
+import io.github.digitalsmile.gwent.tournament.cup.Field;
 import io.github.digitalsmile.gwent.tournament.series.SeriesFormat;
 
 import java.time.Duration;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.Set;
 
 /// What the host of a multiplayer game sets up (game-flow 7.5, ADR 0199, ADR 0202).
 ///
@@ -37,8 +37,6 @@ public record GameSetup(Mode mode, MultiplayerRules rules, int field, SeriesForm
     public static final Duration DECK_TIMER = Duration.ofMinutes(5);
     /// The turn timer unless the host picks another.
     public static final Duration TURN_TIMER = Duration.ofSeconds(90);
-    /// The fields a multiplayer knockout may have; its empty slots are byes.
-    public static final Set<Integer> KNOCKOUT_FIELDS = Set.of(4, 8, 16);
     /// The smallest and largest multiplayer league.
     public static final int MIN_LEAGUE = 3;
     public static final int MAX_LEAGUE = 8;
@@ -56,7 +54,7 @@ public record GameSetup(Mode mode, MultiplayerRules rules, int field, SeriesForm
             throw new IllegalArgumentException("a field of " + field + "; " + MIN_FIELD + " to " + MAX_FIELD);
         }
         if (field > MIN_FIELD) {
-            if (bracket == BracketKind.KNOCKOUT && !KNOCKOUT_FIELDS.contains(field)) {
+            if (bracket == BracketKind.KNOCKOUT && !Field.KNOCKOUTS.contains(field)) {
                 throw new IllegalArgumentException("a knockout of 4, 8 or 16, not " + field);
             }
             if (bracket == BracketKind.LEAGUE && field > MAX_LEAGUE) {

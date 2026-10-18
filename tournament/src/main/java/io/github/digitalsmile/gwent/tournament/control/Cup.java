@@ -38,8 +38,7 @@ public record Cup(CupRules rules, long seed, List<CharacterProfile> characters, 
             throw new IllegalArgumentException("a field of " + rules.field() + " has a Bracket of "
                     + bracket.seeded().size());
         }
-        var seated = bracket.seeded().stream().filter(entrant -> entrant instanceof Entrant.Seated)
-                .map(Entrant::id).toList();
+        var seated = Field.characters(bracket.seeded()).stream().map(CharacterProfile::id).toList();
         if (!seated.equals(characters.stream().map(CharacterProfile::id).toList())) {
             throw new IllegalArgumentException("the Characters " + seated + " in seed order, not " + characters);
         }
@@ -49,16 +48,12 @@ public record Cup(CupRules rules, long seed, List<CharacterProfile> characters, 
     /// Characters are kept in seed order.
     public static Cup create(CupRules rules, Roster roster, Calibration calibration, long seed) {
         var seeded = Field.seeded(Field.draw(rules, roster, seed), calibration, roster);
-        var characters = seeded.stream().filter(entrant -> entrant instanceof Entrant.Seated)
-                .map(entrant -> ((Entrant.Seated) entrant).character()).toList();
-        return new Cup(rules, seed, characters, Bracket.of(rules.bracket(), seeded));
+        return new Cup(rules, seed, Field.characters(seeded), Bracket.of(rules.bracket(), seeded));
     }
 
     /// A multiplayer Cup of `rules` between `seeded`, people, Characters and byes in seed order (ADR 0202).
     public static Cup gathered(CupRules rules, long seed, List<Entrant> seeded) {
-        var characters = seeded.stream().filter(entrant -> entrant instanceof Entrant.Seated)
-                .map(entrant -> ((Entrant.Seated) entrant).character()).toList();
-        return new Cup(rules, seed, characters, Bracket.of(rules.bracket(), seeded));
+        return new Cup(rules, seed, Field.characters(seeded), Bracket.of(rules.bracket(), seeded));
     }
 
     /// The player's pending Series, if they have one now.

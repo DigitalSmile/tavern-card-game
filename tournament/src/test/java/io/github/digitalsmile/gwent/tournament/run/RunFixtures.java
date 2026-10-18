@@ -17,6 +17,7 @@ import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
 import io.github.digitalsmile.gwent.rules.engine.MatchSetup;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
+import io.github.digitalsmile.gwent.tournament.play.SeatAgents;
 import io.github.digitalsmile.gwent.tournament.run.store.FileRunStore;
 import io.github.digitalsmile.gwent.tournament.run.store.RunCodec;
 
@@ -68,6 +69,15 @@ final class RunFixtures {
     static RunSession session(Run run, Path dir, ProfileStore profiles, ExecutorService executor,
                               SearchSettings search) {
         var services = new RunServices(ENGINE, Roster.standard(), decks(), Calibration.standard(), EFFORT, profiles,
+                store(dir), COLLECTIBLE, search);
+        return new RunSession(run, services, executor);
+    }
+
+    /// A session as [#session(Run, Path, ProfileStore, ExecutorService, SearchSettings)] whose Characters' Seats in
+    /// the Cups' other Series are played by `agents`.
+    static RunSession session(Run run, Path dir, ProfileStore profiles, ExecutorService executor,
+                              SearchSettings search, SeatAgents agents) {
+        var services = new RunServices(ENGINE, Roster.standard(), decks(), Calibration.standard(), agents, profiles,
                 store(dir), COLLECTIBLE, search);
         return new RunSession(run, services, executor);
     }

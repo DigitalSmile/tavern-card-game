@@ -12,6 +12,7 @@ import io.github.digitalsmile.gwent.tournament.lineup.LineupSource;
 import io.github.digitalsmile.gwent.tournament.play.MatchSeeds;
 import io.github.digitalsmile.gwent.tournament.series.Lineup;
 import io.github.digitalsmile.gwent.tournament.series.Series;
+import io.github.digitalsmile.gwent.tournament.series.SeriesRules;
 import io.github.digitalsmile.gwent.tournament.series.Side;
 
 import java.util.Objects;
@@ -44,8 +45,13 @@ public record PlayerSeries(LineupSource lineups, CharacterChoices choices, Dossi
     }
 
     /// The Character the player meets in `fixture`.
+    ///
+    /// @throws IllegalArgumentException when the player does not meet a Character in it
     public static CharacterProfile opponent(Fixture fixture) {
-        return ((Entrant.Seated) fixture.entrant(side(fixture).other())).character();
+        return switch (fixture.entrant(side(fixture).other())) {
+            case Entrant.Seated(var character) -> character;
+            case Entrant other -> throw new IllegalArgumentException("the player meets " + other.id() + ", no Character");
+        };
     }
 
     /// The player's Series of `fixture` in `cup` begun with `lineup`: both Lineups registered (the Character's
@@ -56,11 +62,7 @@ public record PlayerSeries(LineupSource lineups, CharacterChoices choices, Dossi
         var theirs = lineups.against(opponent(fixture), cup.rules().format().lineup(), dossier);
         var series = side == Side.A ? Series.of(cup.rules().format(), lineup, theirs)
                 : Series.of(cup.rules().format(), theirs, lineup);
-        while (series.bansLeft(side.other())) {
-            series = series.ban(side.other(), choices.ban(series.remaining(side),
-                    deck -> dossiers.record(dossier, deck)).id());
-        }
-        return series;
+        return SeriesRules.bans(series, side.other(), mine -> choices.ban(mine, deck -> dossiers.record(dossier, deck)));
     }
 
     /// The deck the Character plays in the Series' next Match.

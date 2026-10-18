@@ -30,6 +30,7 @@ import io.github.digitalsmile.gwent.tournament.control.Cup;
 import io.github.digitalsmile.gwent.tournament.cup.BracketKind;
 import io.github.digitalsmile.gwent.tournament.cup.CupRules;
 import io.github.digitalsmile.gwent.tournament.cup.Entrant;
+import io.github.digitalsmile.gwent.tournament.cup.Field;
 import io.github.digitalsmile.gwent.tournament.cup.FieldRule;
 import io.github.digitalsmile.gwent.tournament.cup.TierRange;
 import io.github.digitalsmile.gwent.tournament.run.CurrentCup;
@@ -203,9 +204,7 @@ public final class RunCodec {
             bracket = bracket.record(fixture, new SeriesOutcome(side(done.string("winner")), wins.get(0).asInt(),
                     wins.get(1).asInt(), points.get(0).asInt(), points.get(1).asInt()));
         }
-        var characters = seeded.stream().filter(entrant -> entrant instanceof Entrant.Seated)
-                .map(entrant -> ((Entrant.Seated) entrant).character()).toList();
-        var cup = new Cup(rules, root.longInteger("seed"), characters, bracket);
+        var cup = new Cup(rules, root.longInteger("seed"), Field.characters(seeded), bracket);
         var series = root.find("series").map(value -> series(value.asObject(), rules.format()));
         var points = root.array("points");
         var match = root.find("match").map(JsonValue::asObject).map(object -> new MatchInProgress(

@@ -9,7 +9,6 @@ import io.github.digitalsmile.gwent.profile.record.Mode;
 import io.github.digitalsmile.gwent.profile.record.Record;
 import io.github.digitalsmile.gwent.profile.record.Result;
 import io.github.digitalsmile.gwent.profile.record.RunMatch;
-import io.github.digitalsmile.gwent.profile.record.Score;
 import io.github.digitalsmile.gwent.profile.store.Loaded.Found;
 import io.github.digitalsmile.gwent.roster.build.search.DeckSearch;
 import io.github.digitalsmile.gwent.roster.deck.PredefinedDeck;
@@ -29,9 +28,11 @@ import io.github.digitalsmile.gwent.tournament.cup.Entrant;
 import io.github.digitalsmile.gwent.tournament.lineup.DossierDecks.Notes;
 import io.github.digitalsmile.gwent.tournament.lineup.LineupSource;
 import io.github.digitalsmile.gwent.tournament.play.PlayedSeries;
+import io.github.digitalsmile.gwent.tournament.score.MatchScoring;
 import io.github.digitalsmile.gwent.tournament.series.Lineup;
 import io.github.digitalsmile.gwent.tournament.series.Series;
 import io.github.digitalsmile.gwent.tournament.series.SeriesMatch;
+import io.github.digitalsmile.gwent.tournament.series.SeriesRules;
 import io.github.digitalsmile.gwent.tournament.series.Side;
 import io.github.digitalsmile.gwent.tournament.stake.Band;
 import io.github.digitalsmile.gwent.tournament.stake.CupStakes;
@@ -388,11 +389,9 @@ public final class RunSession {
                 escrow.declined(), services.calibration().eloOf(plan.opponent()));
         var booked = rate(report);
         var band = booked.before().band();
-        int opponentPoints = new Score(band, Result.of(theirs), Difficulty.NORMAL, escrow.declined(), theirs.margin())
-                .points();
+        int opponentPoints = MatchScoring.score(theirs, band, escrow.declined()).points();
         var result = Result.of(mine);
-        Optional<Side> winner = result.won() ? Optional.of(side)
-                : result.lost() ? Optional.of(side.other()) : Optional.empty();
+        var winner = SeriesRules.winner(result, side);
         var match = side == Side.A ? new SeriesMatch(plan.playerDeck().id(), plan.opponentDeck().id(), winner)
                 : new SeriesMatch(plan.opponentDeck().id(), plan.playerDeck().id(), winner);
         var next = series().play(match);

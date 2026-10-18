@@ -35,7 +35,9 @@ import io.github.digitalsmile.gwent.tournament.cup.BracketKind;
 import io.github.digitalsmile.gwent.tournament.cup.CupPreset;
 import io.github.digitalsmile.gwent.tournament.cup.CupRules;
 import io.github.digitalsmile.gwent.tournament.cup.Entrant;
+import io.github.digitalsmile.gwent.tournament.cup.Field;
 import io.github.digitalsmile.gwent.tournament.cup.FieldRule;
+import io.github.digitalsmile.gwent.tournament.play.SeatAgents;
 import io.github.digitalsmile.gwent.tournament.series.Lineup;
 import io.github.digitalsmile.gwent.tournament.series.SeriesFormat;
 import io.github.digitalsmile.gwent.tournament.series.Side;
@@ -44,7 +46,6 @@ import io.github.digitalsmile.gwent.tournament.stake.Escrow;
 import io.github.digitalsmile.gwent.tournament.stake.Stake;
 import io.github.digitalsmile.gwent.tournament.stake.StakeChoices;
 import io.github.digitalsmile.gwent.tournament.stake.StakeRules;
-import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -66,13 +67,17 @@ import static org.junit.jupiter.api.Assertions.fail;
 
 /// M12's exit criterion (plan v1.0, ADR 0188): "game-flow scenarios 2 and 3 run as tests, and a whole Modern Cup
 /// runs headless". The starting allowance is checked against the Starter pool in `StartingAllowanceTest`, the
-/// whole Modern Cup in `RunSessionTest`. Scenario 3 plays a whole Run with the Characters searching, so the class
-/// is `slow` (ADR 0208).
+/// whole Modern Cup in `RunSessionTest`.
 ///
 /// The player's Matches are played on Match Hosts as the match screen plays them. The player's Seat holds a
 /// strong stand-in where the scenario has the player win, and one that passes at once where it has them lose.
-/// The Run is played through its session, as the pages play it.
-@Tag("slow")
+/// The Run is played through its session, as the pages play it, on the first Run seed whose Tavern Cup draws the
+/// field both scenarios start from ([#candidates()]).
+///
+/// Scenario 3 has Irina Renarde win every Series she plays. Its Characters' Series are played by agents the
+/// test chooses ([SeatAgents]): Irina plays her hand, and every other Character passes at once. What the
+/// scenario checks (the decks the Characters' Deck builder assembles, the Stakes, the Pot and the Collections)
+/// comes from the Run as the game plays it.
 class M12ExitTest {
 
     @TempDir
@@ -84,16 +89,29 @@ class M12ExitTest {
     private static final StakeChoices CHOICES = new StakeChoices(ModernFixtures.DECKS);
     private static final DeckValidator VALIDATOR = new DeckValidator(RuleSet.STANDARD);
     private static final int START = ModernFixtures.ALLOWANCE.person();
-    /// The candidate Run seeds scenario 3 tries, in order, until one plays as the scenario tells. Every change to
-    /// the Characters' strength or decks moves the Cups, so the walk starts at the candidate that played it last
-    /// ([#SCENARIO_3_FROM]) and goes on past it when that one no longer does.
-    private static final int TRIES = 40;
-    /// The first candidate that plays scenario 3 on the installed calibration's Budgets and Elos (ADR 0107); in
-    /// the three before it Irina loses before the semi-final.
-    private static final long SCENARIO_3_FROM = 13_858_155L;
+    private static final String IRINA = "irina-renarde";
 
-    private RunSession session(Run run, ExecutorService executor, SearchSettings search) {
-        return RunFixtures.session(run, dir, profiles, executor, search);
+    /// Keeps its hand and passes every Round.
+    private static final Agent PASSES = (state, legal) -> legal.stream().filter(action ->
+            action instanceof Action.EndMulligan || action instanceof Action.Pass).findFirst().orElse(legal.getFirst());
+    /// Keeps its hand and plays a unit whenever it can; it passes only when it has none left.
+    private static final Agent PLAYS_ON = (state, legal) -> {
+        for (var kind : List.<Class<? extends Action>>of(Action.EndMulligan.class, Action.Choose.class,
+                Action.PlayCard.class, Action.EndTurn.class, Action.Pass.class)) {
+            for (var action : legal) {
+                if (kind.isInstance(action)) {
+                    return action;
+                }
+            }
+        }
+        return legal.getFirst();
+    };
+    /// Scenario 3's Characters: Irina plays her hand against the others, who pass at once.
+    private static final SeatAgents IRINA_WINS = (character, _, _) -> character.id().equals(IRINA) ? PLAYS_ON
+            : PASSES;
+
+    private RunSession session(Run run, ExecutorService executor, SearchSettings search, SeatAgents agents) {
+        return RunFixtures.session(run, dir, profiles, executor, search, agents);
     }
 
     private static CardDef card(int id) {
@@ -122,13 +140,8 @@ class M12ExitTest {
     /// The Run seeds whose Tavern Cup draws Zyvik as the player's first opponent and Irina Renarde in the next
     /// quarter-final, and whose whole field can pay a band I card into the Pot.
     static LongStream candidates() {
-        return candidates(0);
-    }
-
-    /// The candidates from `from` on.
-    static LongStream candidates(long from) {
         var holdings = ModernFixtures.start(startingDeck());
-        return LongStream.iterate(from, seed -> seed + 1).filter(seed -> {
+        return LongStream.iterate(0, seed -> seed + 1).filter(seed -> {
             var cup = Cup.create(TAVERN, Roster.standard(), Calibration.standard(), Run.modern(seed, holdings).nextCupSeed());
             var first = cup.bracket().fixtures().stream().filter(fixture -> fixture.round() == 0).toList();
             var mine = first.stream().filter(fixture -> fixture.has(Entrant.PLAYER)).findFirst().orElseThrow();
@@ -136,7 +149,7 @@ class M12ExitTest {
                 return false;
             }
             var next = first.get(mine.slot() ^ 1);
-            if (!next.a().id().equals("irina-renarde") && !next.b().id().equals("irina-renarde")) {
+            if (!next.a().id().equals(IRINA) && !next.b().id().equals(IRINA)) {
                 return false;
             }
             return cup.characters().stream().allMatch(M12ExitTest::pays);
@@ -179,8 +192,7 @@ class M12ExitTest {
 
     /// A Match of `plan` the player loses: they pass at once, every Round.
     private static Replay lost(MatchPlan plan) {
-        var host = host(plan, (state, legal) -> legal.stream().filter(action -> action instanceof Action.EndMulligan
-                || action instanceof Action.Pass).findFirst().orElse(legal.getFirst()));
+        var host = host(plan, PASSES);
         host.run(5_000);
         assertTrue(host.over());
         assertTrue(host.result().orElseThrow().winner() != 0, "the player lost");
@@ -211,11 +223,12 @@ class M12ExitTest {
         return fail("no card of " + deck.id() + " makes room for " + card);
     }
 
-    /// Scenario 2 up to the player's first Series won and the card fitted, on the Run seeded `seed`.
+    /// Scenario 2 up to the player's first Series won and the card fitted, on the Run seeded `seed`, the Cups'
+    /// other Series played by `agents`.
     private record Opening(RunSession session, int stake, int won, PredefinedDeck deck) {
     }
 
-    private Opening opening(long seed, ExecutorService executor) {
+    private Opening opening(long seed, ExecutorService executor, SeatAgents agents) {
         // The player builds a starting deck from the Starter pool under the starting Provision allowance, with Home
         // faction Northern Realms and six Off-faction cards; the Deck validator accepts it under off-faction = free.
         var deck = startingDeck();
@@ -227,7 +240,7 @@ class M12ExitTest {
         // The deck becomes the Collection.
         var start = ModernFixtures.start(deck);
         assertEquals(CardStock.of(deck.list()), start.player().collection().all());
-        var session = session(Run.modern(seed, start), executor, SearchSettings.OFF);
+        var session = session(Run.modern(seed, start), executor, SearchSettings.OFF, agents);
         // All eight entrants pay a band I card into the Pot.
         var stakes = StakeRules.standard(TAVERN);
         assertEquals(Band.I, stakes.pot());
@@ -276,169 +289,154 @@ class M12ExitTest {
     void scenario2TheStartOfAModernRun() {
         profiles.save(Profile.empty());
         try (var executor = Executors.newFixedThreadPool(2)) {
-            opening(candidates().findFirst().orElseThrow(), executor).session().stop();
+            opening(candidates().findFirst().orElseThrow(), executor,
+                    SeatAgents.characters(RunFixtures.ENGINE, RunFixtures.EFFORT, null)).session().stop();
         }
     }
 
     @Test
     void scenario3ALostSeriesAndTheNextCup() throws Exception {
-        var tried = new ArrayList<String>();
-        for (long seed : candidates(SCENARIO_3_FROM).limit(TRIES).toArray()) {
-            profiles.save(Profile.empty());
-            try (var executor = Executors.newFixedThreadPool(2)) {
-                var why = scenario3(seed, executor);
-                if (why.isEmpty()) {
-                    return;
-                }
-                tried.add(seed + ": " + why.get());
+        profiles.save(Profile.empty());
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            var opening = opening(candidates().findFirst().orElseThrow(), executor, IRINA_WINS);
+            var session = opening.session();
+            try {
+                scenario3(opening, session);
+            } finally {
+                session.stop();
             }
         }
-        fail("no Run seed played scenario 3: " + tried);
     }
 
-    /// Scenario 3 on the Run seeded `seed`; why it did not play as the scenario tells, if it did not.
-    private Optional<String> scenario3(long seed, ExecutorService executor) throws InterruptedException {
-        var opening = opening(seed, executor);
-        var session = opening.session();
-        try {
-            // In the semi-final of the same Tavern Cup Irina Renarde plays a deck her Deck builder (AI) assembled
-            // from her Collection.
+    /// Scenario 3 after the opening of scenario 2.
+    private void scenario3(Opening opening, RunSession session) throws InterruptedException {
+        // In the semi-final of the same Tavern Cup Irina Renarde plays a deck her Deck builder (AI) assembled
+        // from her Collection.
+        session.awaitOthers();
+        var fixture = session.playerFixture().orElseThrow();
+        var irina = PlayerSeries.opponent(fixture);
+        assertEquals(IRINA, irina.id(), "the semi-final against Irina");
+        var side = PlayerSeries.side(fixture);
+        var series = session.series();
+        var hers = series.lineup(side.other()).decks().getFirst();
+        var holdings = session.run().holdings().orElseThrow();
+        var holding = holdings.of(irina.id());
+        var stock = CardStock.of(irina.deck().list()).plus(holding.collection().unbound());
+        assertEquals(List.of(), VALIDATOR.validate(hers.deck(RunFixtures.DATA.pool()),
+                new DeckRules(OffFaction.FREE, holding.allowance())), "a legal deck");
+        CardStock.of(hers.list()).copies().forEach((found, copies) -> assertTrue(copies <= stock.of(found),
+                "from her Collection: " + found));
+        // The player loses the Series and the Stake: a card of a cost they hold no spare of, the one Irina values
+        // most.
+        var offer = session.stakeOffer().orElseThrow();
+        var collection = holdings.player().collection();
+        var uses = new HashMap<Integer, Integer>();
+        opening.deck().list().cardIds().forEach(found -> uses.merge(found, 1, Integer::sum));
+        var spareCosts = collection.all().copies().entrySet().stream()
+                .filter(entry -> entry.getValue() > uses.getOrDefault(entry.getKey(), 0))
+                .map(entry -> card(entry.getKey()).provision()).toList();
+        var value = ModernFixtures.DECKS.value(irina);
+        var lost = offer.offered().copies().keySet().stream()
+                .filter(found -> !spareCosts.contains(card(found).provision()))
+                .filter(found -> Band.of(card(found).provision()).filter(offer.bands()::contains).isPresent())
+                .max(Comparator.comparingDouble((Integer found) -> value.applyAsDouble(card(found)))
+                        .thenComparing(Comparator.reverseOrder())).orElseThrow();
+        var band = Band.of(card(lost).provision()).orElseThrow();
+        session.stake(band, Stake.of(lost));
+        var paidIn = session.run().current().orElseThrow().stakes().orElseThrow().pot().paid().get(Entrant.PLAYER.id());
+        playSeries(session, false);
+        // The Cup is over for the player; the entry Stake stays in the Pot, and with no spare card of that cost the
+        // hole in the deck is filled with a Conscript, a Bound card.
+        assertTrue(session.playerFixture().isEmpty(), "out of the Cup");
+        var now = session.run();
+        assertEquals(paidIn, now.current().orElseThrow().stakes().orElseThrow().pot().paid().get(Entrant.PLAYER.id()));
+        assertEquals(1, now.holdings().orElseThrow().wonFrom(irina.id(), Entrant.PLAYER.id()).getOrDefault(lost, 0));
+        var deck = now.current().orElseThrow().lineup().decks().getFirst();
+        assertFalse(deck.list().cardIds().contains(lost), "the lost card left the deck");
+        var bound = now.holdings().orElseThrow().player().collection().bound();
+        var counts = new HashMap<Integer, Integer>();
+        deck.list().cardIds().forEach(found -> counts.merge(found, 1, Integer::sum));
+        opening.deck().list().cardIds().forEach(found -> counts.merge(found, -1, Integer::sum));
+        var conscript = counts.entrySet().stream().filter(entry -> entry.getValue() > 0).map(entry -> entry.getKey())
+                .toList();
+        assertEquals(1, conscript.size(), "one card filled the hole: " + conscript);
+        assertTrue(ModernFixtures.STARTER.isConscript(conscript.getFirst()), "a Conscript");
+        assertTrue(bound.of(conscript.getFirst()) > 0, "Bound");
+        assertEquals(List.of(), session.flagged(), "repaired at once");
+        // The Tournament Controller finishes the other Series; Irina wins the Cup, picks her five cards from the Pot
+        // of eight before the runner-up and third place, and her deck is rebuilt.
+        session.awaitOthers();
+        assertTrue(session.cupOver());
+        var standings = session.run().current().orElseThrow().cup().bracket().standings();
+        assertEquals(irina.id(), standings.getFirst().id(), "Irina won the Cup");
+        var finished = session.finishCup();
+        assertEquals(8, finished.pot().size());
+        assertEquals(irina.id(), finished.pot().getFirst().to(), "the winner picks first");
+        assertEquals(5, finished.pot().stream().filter(transfer -> transfer.to().equals(irina.id())).count());
+        assertEquals(2, finished.pot().stream().filter(transfer -> transfer.to().equals(standings.get(1).id())).count());
+        var ended = session.run().holdings().orElseThrow();
+        var richer = ended.of(irina.id()).collection().unbound();
+        finished.pot().stream().filter(transfer -> transfer.to().equals(irina.id()))
+                .forEach(transfer -> assertTrue(richer.of(transfer.card()) > 0, "her Collection holds " + transfer.card()));
+        var rebuilt = ModernFixtures.lineups(ended, OffFaction.FREE)
+                .of(irina, 1).decks().getFirst();
+        var richerStock = CardStock.of(irina.deck().list()).plus(richer);
+        CardStock.of(rebuilt.list()).copies().forEach((found, copies) -> assertTrue(copies <= richerStock.of(found)));
+        // The player enters a custom Cup in the same Run: a league of six, Bo3 Conquest, Lineups of two decks
+        // (Northern Realms and Nilfgaard) without Bans. Collections and allowances carry over.
+        var field = new ArrayList<CharacterProfile>();
+        field.add(irina);
+        Field.characters(standings).stream().filter(character -> !character.id().equals(irina.id())).limit(4)
+                .forEach(field::add);
+        var custom = new CupRules(6, new FieldRule.HandPicked(field), BracketKind.LEAGUE, SeriesFormat.BO3);
+        assertEquals(0, custom.format().bans());
+        int allowance = session.run().allowance(Entrant.PLAYER).orElseThrow();
+        var mine = session.run().holdings().orElseThrow().player();
+        var nilfgaard = ModernFixtures.MODERN.player(DeckPool.standard().find("ng-starter").orElseThrow(),
+                mine.collection().all(), new DeckRules(OffFaction.FREE, allowance)).orElseThrow();
+        var lineup = new Lineup(List.of(deck, DeckPool.standard().find("ng-starter").orElseThrow()
+                .withList(DeckList.of(nilfgaard))));
+        var customStakes = StakeRules.standard(custom);
+        var pot = CHOICES.cheapest(customStakes.pot(), mine.collection().unbound());
+        var irinaBefore = session.run().holdings().orElseThrow().of(irina.id());
+        session.enter(custom, OffFaction.FREE, customStakes, lineup, pot);
+        var entered = session.run();
+        assertEquals(allowance, entered.allowance(Entrant.PLAYER).orElseThrow(), "the allowance carries over");
+        assertEquals(irinaBefore.allowance(), entered.holdings().orElseThrow().of(irina.id()).allowance());
+        var irinaPaid = entered.current().orElseThrow().stakes().orElseThrow().pot().paid().get(irina.id());
+        var irinaNow = entered.holdings().orElseThrow().of(irina.id()).collection().unbound();
+        var expected = irinaBefore.collection().unbound().copies();
+        expected.forEach((found, copies) -> assertEquals(copies - (irinaPaid == null ? 0
+                : (int) irinaPaid.cards().stream().filter(paid -> paid.equals(found)).count()), irinaNow.of(found),
+                "her Collection carries over: " + found));
+        // And Irina must stake the card she took first.
+        while (true) {
             session.awaitOthers();
-            var fixture = session.playerFixture().orElseThrow();
-            var irina = PlayerSeries.opponent(fixture);
-            if (!irina.id().equals("irina-renarde")) {
-                return Optional.of("the semi-final against " + irina.id());
+            var next = session.playerFixture();
+            assertTrue(next.isPresent(), "the league brings Irina");
+            var opponent = PlayerSeries.opponent(next.get());
+            var begun = session.series();
+            var stakeOffer = session.stakeOffer();
+            if (!opponent.id().equals(irina.id())) {
+                if (stakeOffer.isPresent()) {
+                    session.declineStake();
+                }
+                playSeries(session, false);
+                continue;
             }
-            var side = PlayerSeries.side(fixture);
-            var series = session.series();
-            var hers = series.lineup(side.other()).decks().getFirst();
-            var holdings = session.run().holdings().orElseThrow();
-            var holding = holdings.of(irina.id());
-            var stock = CardStock.of(irina.deck().list()).plus(holding.collection().unbound());
-            assertEquals(List.of(), VALIDATOR.validate(hers.deck(RunFixtures.DATA.pool()),
-                    new DeckRules(OffFaction.FREE, holding.allowance())), "a legal deck");
-            CardStock.of(hers.list()).copies().forEach((found, copies) -> assertTrue(copies <= stock.of(found),
-                    "from her Collection: " + found));
-            // The player loses the Series and the Stake: a card of a cost they hold no spare of, the one Irina values
-            // most.
-            var offer = session.stakeOffer().orElseThrow();
-            var collection = holdings.player().collection();
-            var uses = new HashMap<Integer, Integer>();
-            opening.deck().list().cardIds().forEach(found -> uses.merge(found, 1, Integer::sum));
-            var spareCosts = collection.all().copies().entrySet().stream()
-                    .filter(entry -> entry.getValue() > uses.getOrDefault(entry.getKey(), 0))
-                    .map(entry -> card(entry.getKey()).provision()).toList();
-            var value = ModernFixtures.DECKS.value(irina);
-            var lost = offer.offered().copies().keySet().stream()
-                    .filter(found -> !spareCosts.contains(card(found).provision()))
-                    .filter(found -> Band.of(card(found).provision()).filter(offer.bands()::contains).isPresent())
-                    .max(Comparator.comparingDouble((Integer found) -> value.applyAsDouble(card(found)))
-                            .thenComparing(Comparator.reverseOrder())).orElseThrow();
-            var band = Band.of(card(lost).provision()).orElseThrow();
-            session.stake(band, Stake.of(lost));
-            var paidIn = session.run().current().orElseThrow().stakes().orElseThrow().pot().paid().get(Entrant.PLAYER.id());
-            playSeries(session, false);
-            // The Cup is over for the player; the entry Stake stays in the Pot, and with no spare card of that cost the
-            // hole in the deck is filled with a Conscript, a Bound card.
-            assertTrue(session.playerFixture().isEmpty(), "out of the Cup");
-            var now = session.run();
-            assertEquals(paidIn, now.current().orElseThrow().stakes().orElseThrow().pot().paid().get(Entrant.PLAYER.id()));
-            assertEquals(1, now.holdings().orElseThrow().wonFrom(irina.id(), Entrant.PLAYER.id()).getOrDefault(lost, 0));
-            var deck = now.current().orElseThrow().lineup().decks().getFirst();
-            assertFalse(deck.list().cardIds().contains(lost), "the lost card left the deck");
-            var bound = now.holdings().orElseThrow().player().collection().bound();
-            var counts = new HashMap<Integer, Integer>();
-            deck.list().cardIds().forEach(found -> counts.merge(found, 1, Integer::sum));
-            opening.deck().list().cardIds().forEach(found -> counts.merge(found, -1, Integer::sum));
-            var conscript = counts.entrySet().stream().filter(entry -> entry.getValue() > 0).map(entry -> entry.getKey())
-                    .toList();
-            assertEquals(1, conscript.size(), "one card filled the hole: " + conscript);
-            assertTrue(ModernFixtures.STARTER.isConscript(conscript.getFirst()), "a Conscript");
-            assertTrue(bound.of(conscript.getFirst()) > 0, "Bound");
-            assertEquals(List.of(), session.flagged(), "repaired at once");
-            // The Tournament Controller finishes the other Series; Irina wins the Cup, picks her five cards from the Pot
-            // of eight before the runner-up and third place, and her deck is rebuilt.
-            session.awaitOthers();
-            assertTrue(session.cupOver());
-            var standings = session.run().current().orElseThrow().cup().bracket().standings();
-            if (!standings.getFirst().id().equals(irina.id())) {
-                return Optional.of(standings.getFirst().id() + " won the Cup");
-            }
-            var finished = session.finishCup();
-            assertEquals(8, finished.pot().size());
-            assertEquals(irina.id(), finished.pot().getFirst().to(), "the winner picks first");
-            assertEquals(5, finished.pot().stream().filter(transfer -> transfer.to().equals(irina.id())).count());
-            assertEquals(2, finished.pot().stream().filter(transfer -> transfer.to().equals(standings.get(1).id())).count());
-            var ended = session.run().holdings().orElseThrow();
-            var richer = ended.of(irina.id()).collection().unbound();
-            finished.pot().stream().filter(transfer -> transfer.to().equals(irina.id()))
-                    .forEach(transfer -> assertTrue(richer.of(transfer.card()) > 0, "her Collection holds " + transfer.card()));
-            var rebuilt = ModernFixtures.lineups(ended, OffFaction.FREE)
-                    .of(irina, 1).decks().getFirst();
-            var richerStock = CardStock.of(irina.deck().list()).plus(richer);
-            CardStock.of(rebuilt.list()).copies().forEach((found, copies) -> assertTrue(copies <= richerStock.of(found)));
-            // The player enters a custom Cup in the same Run: a league of six, Bo3 Conquest, Lineups of two decks
-            // (Northern Realms and Nilfgaard) without Bans. Collections and allowances carry over.
-            var field = new ArrayList<CharacterProfile>();
-            field.add(irina);
-            standings.stream().filter(entrant -> entrant instanceof Entrant.Seated && !entrant.id().equals(irina.id()))
-                    .limit(4).forEach(entrant -> field.add(((Entrant.Seated) entrant).character()));
-            var custom = new CupRules(6, new FieldRule.HandPicked(field), BracketKind.LEAGUE, SeriesFormat.BO3);
-            assertEquals(0, custom.format().bans());
-            int allowance = session.run().allowance(Entrant.PLAYER).orElseThrow();
-            var mine = session.run().holdings().orElseThrow().player();
-            var nilfgaard = ModernFixtures.MODERN.player(DeckPool.standard().find("ng-starter").orElseThrow(),
-                    mine.collection().all(), new DeckRules(OffFaction.FREE, allowance)).orElseThrow();
-            var lineup = new Lineup(List.of(deck, DeckPool.standard().find("ng-starter").orElseThrow()
-                    .withList(DeckList.of(nilfgaard))));
-            var customStakes = StakeRules.standard(custom);
-            var pot = CHOICES.cheapest(customStakes.pot(), mine.collection().unbound());
-            var irinaBefore = session.run().holdings().orElseThrow().of(irina.id());
-            session.enter(custom, OffFaction.FREE, customStakes, lineup, pot);
-            var entered = session.run();
-            assertEquals(allowance, entered.allowance(Entrant.PLAYER).orElseThrow(), "the allowance carries over");
-            assertEquals(irinaBefore.allowance(), entered.holdings().orElseThrow().of(irina.id()).allowance());
-            var irinaPaid = entered.current().orElseThrow().stakes().orElseThrow().pot().paid().get(irina.id());
-            var irinaNow = entered.holdings().orElseThrow().of(irina.id()).collection().unbound();
-            var expected = irinaBefore.collection().unbound().copies();
-            expected.forEach((found, copies) -> assertEquals(copies - (irinaPaid == null ? 0
-                    : (int) irinaPaid.cards().stream().filter(paid -> paid.equals(found)).count()), irinaNow.of(found),
-                    "her Collection carries over: " + found));
-            // And Irina must stake the card she took first.
-            while (true) {
-                session.awaitOthers();
-                var next = session.playerFixture();
-                if (next.isEmpty()) {
-                    return Optional.of("the league never brought Irina");
-                }
-                var opponent = PlayerSeries.opponent(next.get());
-                var begun = session.series();
-                var stakeOffer = session.stakeOffer();
-                if (!opponent.id().equals(irina.id())) {
-                    if (stakeOffer.isPresent()) {
-                        session.declineStake();
-                    }
-                    playSeries(session, false);
-                    continue;
-                }
-                if (session.run().holdings().orElseThrow().wonFrom(irina.id(), Entrant.PLAYER.id()).isEmpty()) {
-                    return Optional.of("Irina lost the card she took before she met the player again");
-                }
-                // she stakes out of her Lineup (game-flow 4.3: "one Unbound card of that band from its Lineup")
-                var hersLineup = begun.lineup(PlayerSeries.side(next.get()).other());
-                if (hersLineup.decks().stream().noneMatch(held -> held.list().cardIds().contains(lost))) {
-                    return Optional.of("Irina's rebuilt Lineup left out the card she took");
-                }
-                var bands = stakeOffer.orElseThrow().bands();
-                assertTrue(bands.contains(band), "both cover the band of the card she took: " + bands);
-                session.stake(band, CHOICES.cheapest(band, stakeOffer.get().offered()).orElseThrow());
-                var escrow = (Escrow.Held) session.escrow().orElseThrow();
-                var hersNow = PlayerSeries.side(next.get()) == Side.A ? escrow.b() : escrow.a();
-                assertEquals(Stake.of(lost), hersNow, "Irina stakes the card she took first");
-                return Optional.empty();
-            }
-        } finally {
-            session.stop();
+            assertFalse(session.run().holdings().orElseThrow().wonFrom(irina.id(), Entrant.PLAYER.id()).isEmpty(),
+                    "Irina kept the card she took until she met the player again");
+            // she stakes out of her Lineup (game-flow 4.3: "one Unbound card of that band from its Lineup")
+            var hersLineup = begun.lineup(PlayerSeries.side(next.get()).other());
+            assertTrue(hersLineup.decks().stream().anyMatch(held -> held.list().cardIds().contains(lost)),
+                    "Irina's rebuilt Lineup holds the card she took");
+            var bands = stakeOffer.orElseThrow().bands();
+            assertTrue(bands.contains(band), "both cover the band of the card she took: " + bands);
+            session.stake(band, CHOICES.cheapest(band, stakeOffer.get().offered()).orElseThrow());
+            var escrow = (Escrow.Held) session.escrow().orElseThrow();
+            var hersNow = PlayerSeries.side(next.get()) == Side.A ? escrow.b() : escrow.a();
+            assertEquals(Stake.of(lost), hersNow, "Irina stakes the card she took first");
+            return;
         }
     }
 }

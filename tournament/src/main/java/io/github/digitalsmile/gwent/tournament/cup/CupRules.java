@@ -15,8 +15,6 @@ import java.util.Set;
 /// @param format  every Series of the Cup
 public record CupRules(int field, FieldRule rule, BracketKind bracket, SeriesFormat format) {
 
-    /// The fields a knockout may have.
-    public static final Set<Integer> FIELDS = Set.of(4, 8, 16);
     /// The fields a league may have: an even number, so nobody sits a round out (the circle method without byes).
     public static final Set<Integer> LEAGUE_FIELDS = Set.of(4, 6, 8);
 
@@ -31,9 +29,9 @@ public record CupRules(int field, FieldRule rule, BracketKind bracket, SeriesFor
         }
     }
 
-    /// Whether a Cup of `bracket` may have a field of `field`.
+    /// Whether a Cup of `bracket` may have a field of `field`: a knockout's is one of [Field#KNOCKOUTS].
     public static boolean fits(int field, BracketKind bracket) {
-        return (bracket == BracketKind.LEAGUE ? LEAGUE_FIELDS : FIELDS).contains(field);
+        return (bracket == BracketKind.LEAGUE ? LEAGUE_FIELDS : Field.KNOCKOUTS).contains(field);
     }
 
     /// Checks that a Cup of `bracket` may have a field of `field`.

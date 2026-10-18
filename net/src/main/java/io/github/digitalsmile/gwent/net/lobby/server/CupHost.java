@@ -27,6 +27,7 @@ import io.github.digitalsmile.gwent.tournament.control.TournamentController;
 import io.github.digitalsmile.gwent.tournament.cup.BracketKind;
 import io.github.digitalsmile.gwent.tournament.cup.CupRules;
 import io.github.digitalsmile.gwent.tournament.cup.Entrant;
+import io.github.digitalsmile.gwent.tournament.cup.Field;
 import io.github.digitalsmile.gwent.tournament.cup.FieldRule;
 import io.github.digitalsmile.gwent.tournament.play.SeriesPlayer;
 import io.github.digitalsmile.gwent.tournament.score.SeriesPoints;
@@ -35,7 +36,6 @@ import io.github.digitalsmile.gwent.tournament.series.Side;
 import java.time.Duration;
 import java.time.InstantSource;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -61,9 +61,6 @@ import java.util.concurrent.ExecutorService;
 ///
 /// Used on the lobby's thread only; the controller tells it from its workers through `thread`.
 final class CupHost implements Game {
-
-    /// The knockouts' sizes.
-    private static final List<Integer> KNOCKOUTS = List.of(4, 8, 16);
 
     private final Engine engine;
     private final GameSetup setup;
@@ -100,37 +97,25 @@ final class CupHost implements Game {
         var seeded = seeded(this.people.stream().map(Member::rating).toList(), characters, calibration,
                 setup.bracket());
         var rules = new CupRules(seeded.size(), new FieldRule.Gathered(), setup.bracket(), setup.format());
-        var player = new SeriesPlayer(engine, play.lineups(), play.choices(), play.effort(), play.clock());
+        var player = new SeriesPlayer(engine, play.lineups(), play.choices(), play.agents(engine));
         controller = new TournamentController(Cup.gathered(rules, seed, seeded), player,
                 new SeriesPoints(new MatchReader(engine, engine.catalog())), workers);
     }
 
-    /// The field in seed order, byes last: the people at `ratings`, by their places, and `characters` at their
-    /// calibrated Elos, the strongest first, ties by that order; a knockout filled to 4, 8 or 16, an odd league
-    /// to even.
+    /// The field in seed order, byes last ([Field#gathered]): the people at `ratings`, by their places, and
+    /// `characters` at their calibrated Elos, the strongest first, ties by that order.
     static List<Entrant> seeded(List<Integer> ratings, List<CharacterProfile> characters, Calibration calibration,
                                 BracketKind bracket) {
-        record Seed(Entrant entrant, int elo) {
-        }
-        var seeds = new ArrayList<Seed>();
+        var entrants = new ArrayList<Entrant>();
         for (int place = 0; place < ratings.size(); place++) {
-            seeds.add(new Seed(new Entrant.Person(place), ratings.get(place)));
+            entrants.add(new Entrant.Person(place));
         }
-        for (var character : characters) {
-            seeds.add(new Seed(new Entrant.Seated(character), calibration.eloOf(character)));
-        }
-        seeds.sort(Comparator.comparingInt(Seed::elo).reversed());
-        var seeded = new ArrayList<Entrant>(seeds.stream().map(Seed::entrant).toList());
-        int count = seeded.size();
-        int size = switch (bracket) {
-            case KNOCKOUT -> KNOCKOUTS.stream().filter(slots -> slots >= count).findFirst()
-                    .orElseThrow(() -> new IllegalArgumentException("a knockout of " + count));
-            case LEAGUE -> count + count % 2;
-        };
-        while (seeded.size() < size) {
-            seeded.add(Entrant.BYE);
-        }
-        return List.copyOf(seeded);
+        characters.forEach(character -> entrants.add(new Entrant.Seated(character)));
+        return Field.gathered(entrants, entrant -> switch (entrant) {
+            case Entrant.Person(var place) -> ratings.get(place);
+            case Entrant.Seated(var character) -> calibration.eloOf(character);
+            case Entrant.Player(), Entrant.Bye() -> throw new IllegalArgumentException("not in a lobby: " + entrant);
+        }, bracket);
     }
 
     /// Completes with the Cup once it is over.

@@ -15,11 +15,9 @@ import io.github.digitalsmile.gwent.net.server.MatchTable;
 import io.github.digitalsmile.gwent.net.server.NoShowException;
 import io.github.digitalsmile.gwent.net.server.Peer;
 import io.github.digitalsmile.gwent.net.server.clock.Delay;
-import io.github.digitalsmile.gwent.profile.record.Difficulty;
 import io.github.digitalsmile.gwent.profile.record.Rating;
 import io.github.digitalsmile.gwent.profile.record.RemoteScore;
 import io.github.digitalsmile.gwent.profile.record.Result;
-import io.github.digitalsmile.gwent.profile.record.Score;
 import io.github.digitalsmile.gwent.roster.character.CharacterProfile;
 import io.github.digitalsmile.gwent.roster.deck.PredefinedDeck;
 import io.github.digitalsmile.gwent.roster.dossier.MatchRead;
@@ -31,9 +29,11 @@ import io.github.digitalsmile.gwent.rules.engine.MatchSetup;
 import io.github.digitalsmile.gwent.rules.replay.Replay;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
 import io.github.digitalsmile.gwent.tournament.play.MatchSeeds;
+import io.github.digitalsmile.gwent.tournament.score.MatchScoring;
 import io.github.digitalsmile.gwent.tournament.series.Lineup;
 import io.github.digitalsmile.gwent.tournament.series.Series;
 import io.github.digitalsmile.gwent.tournament.series.SeriesMatch;
+import io.github.digitalsmile.gwent.tournament.series.SeriesRules;
 import io.github.digitalsmile.gwent.tournament.series.Side;
 
 import java.time.Duration;
@@ -67,9 +67,10 @@ import java.util.stream.Stream;
 /// another) is made for the entrant: the other's
 /// first deck still standing, their own first deck left.
 ///
-/// A Character bans and picks at once, as in a single-player Cup ([CharacterPlay]), and plays its Seat on the
-/// host. Its Score against a person counts the person's rating band as `T`; a person's against it counts its
-/// Tier, and no multiplayer rating moves (ADR 0202). Spectators who [#watch] it see every Match's public View.
+/// A Character bans and picks at once, as in a single-player Cup ([CharacterPlay], [SeriesRules]), and plays its
+/// Seat on the host, seeded as in [MatchSeeds#agent]. Its Score against a person counts the person's rating band
+/// as `T`; a person's against it counts its Tier ([MatchScoring]), and no multiplayer rating moves (ADR 0202).
+/// Entrant A keeps the first Seat in every Match. Spectators who [#watch] it see every Match's public View.
 /// Used on the lobby's thread only.
 final class SeriesHost implements Game {
 
@@ -138,8 +139,8 @@ final class SeriesHost implements Game {
     void start() {
         if (setup.format().bans() > 0) {
             for (var side : Side.values()) {
-                while (character(side).isPresent() && series.bansLeft(side)) {
-                    series = series.ban(side, characters.choices().ban(series.remaining(side.other())).id());
+                if (character(side).isPresent()) {
+                    series = SeriesRules.bans(series, side, characters.choices()::ban);
                 }
             }
             if (series.bansDone()) {
@@ -323,13 +324,14 @@ final class SeriesHost implements Game {
         var matchSetup = new MatchSetup(RuleSet.STANDARD, matchSeed, deck(Side.A), deck(Side.B));
         var builder = tables.table(engine, matchSetup).timers(setup.timers()).viewSeed(viewSeeds.nextLong())
                 .thinking(characters.thinking());
+        var agents = characters.agents(engine);
         for (var side : Side.values()) {
             var seat = side == Side.A ? Seat.FIRST : Seat.SECOND;
             switch (sides.get(side.ordinal())) {
                 case Contender.Person(var entrant) -> builder.remote(seat, entrant.id());
-                case Contender.Character(var character, _) -> builder.character(seat, characters.agent(engine,
-                        character, series.lineup(side).find(picks.get(side)).orElseThrow(),
-                        matchSeed * 31 + 1 + side.ordinal()));
+                case Contender.Character(var character, _) -> builder.character(seat, agents.agent(
+                        character.withDeck(series.lineup(side).find(picks.get(side)).orElseThrow()),
+                        MatchSeeds.agent(matchSeed, seat), seat));
             }
         }
         var open = builder.open(thread);
@@ -364,8 +366,7 @@ final class SeriesHost implements Game {
             return;
         }
         var reads = List.of(reader.read(replay, 0), reader.read(replay, 1));
-        Optional<Side> winner = reads.get(0).won() ? Optional.of(Side.A)
-                : reads.get(1).won() ? Optional.of(Side.B) : Optional.empty();
+        var winner = SeriesRules.winner(Result.of(reads.get(0)), Side.A);
         var forfeiting = open.forfeited();
         forfeiting.forEach(seat -> forfeits[seat.player()]++);
         int index = played.size();
@@ -403,8 +404,7 @@ final class SeriesHost implements Game {
                     int factor;
                     int after = before[i];
                     if (sides.get(1 - i) instanceof Contender.Character(var character, _)) {
-                        var score = new Score(character.tier(), result, Difficulty.NORMAL, false, margin);
-                        earned = score.points();
+                        earned = MatchScoring.points(reads.get(i), character.tier());
                         factor = (int) Math.round(100 * character.tier().scoreFactor());
                     } else {
                         var score = new RemoteScore(before[i], before[1 - i], result, margin);
@@ -416,8 +416,8 @@ final class SeriesHost implements Game {
                     points[i] += earned;
                     entrant.send(new Scored(new MatchScore(index, result, earned, factor, before[i], after)));
                 }
-                case Contender.Character _ -> points[i] += new Score(new Rating(before[1 - i]).band(), result,
-                        Difficulty.NORMAL, false, margin).points();
+                case Contender.Character _ -> points[i] += MatchScoring.points(reads.get(i),
+                        new Rating(before[1 - i]).band());
             }
         }
         changed.run();

@@ -1,12 +1,9 @@
 package io.github.digitalsmile.gwent.net.lobby.server;
 
-import io.github.digitalsmile.gwent.ai.agent.Agent;
-import io.github.digitalsmile.gwent.roster.character.CharacterProfile;
-import io.github.digitalsmile.gwent.roster.deck.PredefinedDeck;
-import io.github.digitalsmile.gwent.roster.dossier.Dossier;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
 import io.github.digitalsmile.gwent.tournament.lineup.CharacterChoices;
 import io.github.digitalsmile.gwent.tournament.lineup.CharacterLineups;
+import io.github.digitalsmile.gwent.tournament.play.SeatAgents;
 
 import java.util.Objects;
 import java.util.concurrent.Executor;
@@ -33,8 +30,8 @@ record CharacterPlay(CharacterLineups lineups, CharacterChoices choices, double 
         }
     }
 
-    /// `character`'s agent on `deck` for the Match of `seed`.
-    Agent agent(Engine engine, CharacterProfile character, PredefinedDeck deck, long seed) {
-        return character.withDeck(deck).agent(engine, seed, Dossier.EMPTY, effort, clock);
+    /// The Characters' agents on `engine`, as in a single-player Cup ([SeatAgents#characters]).
+    SeatAgents agents(Engine engine) {
+        return SeatAgents.characters(engine, effort, clock);
     }
 }

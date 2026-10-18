@@ -44,9 +44,11 @@ import io.github.digitalsmile.gwent.roster.calibration.Calibration;
 import io.github.digitalsmile.gwent.roster.character.CharacterProfile;
 import io.github.digitalsmile.gwent.roster.character.Localized;
 import io.github.digitalsmile.gwent.roster.character.Roster;
+import io.github.digitalsmile.gwent.roster.character.StrengthTier;
 import io.github.digitalsmile.gwent.roster.deck.DeckPool;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
+import io.github.digitalsmile.gwent.tournament.cup.Field;
 import io.github.digitalsmile.gwent.tournament.lineup.CharacterChoices;
 import io.github.digitalsmile.gwent.tournament.lineup.CharacterLineups;
 import io.github.digitalsmile.gwent.tournament.lineup.DeckStrengths;
@@ -220,31 +222,19 @@ public final class LobbyServer implements AutoCloseable {
         closed.complete(null);
     }
 
-    /// The Characters `picks` name, a Tier's drawn with `random` from those not named.
+    /// The Characters `picks` name, then a Tier's drawn with `random` from those not chosen ([Field#added]).
     ///
     /// @throws IllegalArgumentException for an unknown or doubled Character, or a Tier with none left
     static List<CharacterProfile> characters(List<CharacterPick> picks, Roster roster, SplittableRandom random) {
-        var chosen = new ArrayList<CharacterProfile>();
+        var named = new ArrayList<String>();
+        var tiers = new ArrayList<StrengthTier>();
         for (var pick : picks) {
-            if (pick instanceof CharacterPick.Named(var id)) {
-                var character = roster.find(id).orElseThrow(() -> new IllegalArgumentException("no Character " + id));
-                if (chosen.contains(character)) {
-                    throw new IllegalArgumentException(id + " is picked twice");
-                }
-                chosen.add(character);
+            switch (pick) {
+                case CharacterPick.Named(var id) -> named.add(id);
+                case CharacterPick.OfTier(var tier) -> tiers.add(tier);
             }
         }
-        for (var pick : picks) {
-            if (pick instanceof CharacterPick.OfTier(var tier)) {
-                var left = roster.all().stream().filter(character -> character.tier() == tier)
-                        .filter(character -> !chosen.contains(character)).toList();
-                if (left.isEmpty()) {
-                    throw new IllegalArgumentException("no Character of " + tier + " is left");
-                }
-                chosen.add(left.get(random.nextInt(left.size())));
-            }
-        }
-        return List.copyOf(chosen);
+        return Field.added(named, tiers, roster, random);
     }
 
     // ---------------------------------------------------------------- clients

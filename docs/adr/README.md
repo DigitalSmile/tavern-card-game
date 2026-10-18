@@ -212,7 +212,7 @@ of date. "Changed by" lists the later ADRs that amend, supersede, replace or re-
 | [0205](0205-goldberry-build-14.md) | Goldberry build 14: `text-align` reads left and right, the art panels show their frames | Accepted (2026-10-12) |
 | [0206](0206-the-fourth-calibrations-outsiders.md) | The fourth calibration's outsiders: the tuning aims inside the bands, two rungs below two turns ahead, four T4s on stronger decks | Accepted (2026-10-18) |
 | [0207](0207-refactoring-phase-0-defects-and-hygiene.md) | Refactoring phase 0: the audit's defects and the repository's hygiene | Accepted (2026-10-18) |
-| [0208](0208-refactoring-phase-1a-retired-tests-and-tags.md) | Refactoring phase 1a: retired and rewritten tests, robust assertions, tags | Accepted (2026-10-18) |
+| [0208](0208-refactoring-phase-1a-retired-tests-and-tags.md) | Refactoring phase 1a: retired and rewritten tests, robust assertions, tags | Accepted (2026-10-18); changed by [0220](0220-refactoring-phase-5b-the-series-rules-and-the-cups-field.md) |
 | [0209](0209-refactoring-phase-1b-deterministic-timing.md) | Refactoring phase 1b: the hosts' clock, cancellable timers, and waits that do not guess | Accepted (2026-10-18) |
 | [0210](0210-refactoring-phase-1c-shared-test-fixtures.md) | Refactoring phase 1c: shared test fixtures | Accepted (2026-10-18) |
 | [0211](0211-refactoring-phase-1d-the-giant-test-classes-split.md) | Refactoring phase 1d: the giant test classes split | Accepted (2026-10-18) |
@@ -224,3 +224,4 @@ of date. "Changed by" lists the later ADRs that amend, supersede, replace or re-
 | [0217](0217-refactoring-phase-5c-words-bundled-json-and-the-tools-common-package.md) | Refactoring phase 5c: enum words, bundled JSON and the tools' common package | Accepted (2026-10-18) |
 | [0218](0218-refactoring-phase-5f-the-apps-ui-pieces-and-the-msg-split.md) | Refactoring phase 5f: the app's video reveal, portrait LRU, Ui and Css, and Msg split by area | Accepted (2026-10-18) |
 | [0219](0219-refactoring-phase-5a-the-headless-core.md) | Refactoring phase 5a: SplitMix, Elo, the tier bands, one headless match, the neutral Profile and waiting on a future | Accepted (2026-10-18) |
+| [0220](0220-refactoring-phase-5b-the-series-rules-and-the-cups-field.md) | Refactoring phase 5b: the Series rules, the Cup's field and the Series' seat agents | Accepted (2026-10-18) |

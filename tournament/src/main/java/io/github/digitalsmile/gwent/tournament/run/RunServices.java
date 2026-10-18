@@ -26,6 +26,7 @@ import io.github.digitalsmile.gwent.tournament.lineup.CharacterChoices;
 import io.github.digitalsmile.gwent.tournament.lineup.CharacterLineups;
 import io.github.digitalsmile.gwent.tournament.lineup.DeckStrengths;
 import io.github.digitalsmile.gwent.tournament.lineup.DossierDecks;
+import io.github.digitalsmile.gwent.tournament.play.SeatAgents;
 import io.github.digitalsmile.gwent.tournament.play.SeriesPlayer;
 import io.github.digitalsmile.gwent.tournament.run.store.RunStore;
 import io.github.digitalsmile.gwent.tournament.score.SeriesPoints;
@@ -43,12 +44,13 @@ import java.util.Optional;
 /// @param roster      the Characters
 /// @param decks       the deck pool
 /// @param calibration the Characters' and decks' strengths
-/// @param effort      the factor on the background Characters' iterations: 1 in the game
+/// @param agents      who plays the Characters' Seats in the Cup's other Series: in the game the Characters
+///                    themselves ([SeatAgents#characters])
 /// @param profiles    the player's profile, whose Record each Match moves
 /// @param runs        where the Run is kept
 /// @param collectible the cards that may be in a deck: the Characters' Unbound pools come from them (ADR 0183)
 /// @param search      how hard the Characters' Deck builder tests its swaps in a Modern Run (ADR 0187)
-public record RunServices(Engine engine, Roster roster, DeckPool decks, Calibration calibration, double effort,
+public record RunServices(Engine engine, Roster roster, DeckPool decks, Calibration calibration, SeatAgents agents,
                           ProfileStore profiles, RunStore runs, List<CardDef> collectible, SearchSettings search) {
 
     public RunServices {
@@ -56,10 +58,19 @@ public record RunServices(Engine engine, Roster roster, DeckPool decks, Calibrat
         Objects.requireNonNull(roster, "roster");
         Objects.requireNonNull(decks, "decks");
         Objects.requireNonNull(calibration, "calibration");
+        Objects.requireNonNull(agents, "agents");
         Objects.requireNonNull(profiles, "profiles");
         Objects.requireNonNull(runs, "runs");
         collectible = List.copyOf(collectible);
         Objects.requireNonNull(search, "search");
+    }
+
+    /// The game's: the Characters play their Seats themselves, their iterations times `effort` (1 in the game),
+    /// by their Budgets alone, without a clock, so a Cup replays exactly from its seed (ADR 0167).
+    public RunServices(Engine engine, Roster roster, DeckPool decks, Calibration calibration, double effort,
+                       ProfileStore profiles, RunStore runs, List<CardDef> collectible, SearchSettings search) {
+        this(engine, roster, decks, calibration, SeatAgents.characters(engine, effort, null), profiles, runs,
+                collectible, search);
     }
 
     /// How Characters build in a Modern Run, rated by the calibration's cards (ADR 0181).
@@ -143,10 +154,9 @@ public record RunServices(Engine engine, Roster roster, DeckPool decks, Calibrat
         return new DossierDecks(engine.catalog(), decks);
     }
 
-    /// The background Series play by their Budgets alone, without a clock, so a Cup replays exactly from its
-    /// seed (ADR 0167).
+    /// The background Series, their Seats played by `agents`.
     SeriesPlayer seriesPlayer() {
-        return new SeriesPlayer(engine, lineups(), choices(), effort, null);
+        return new SeriesPlayer(engine, lineups(), choices(), agents);
     }
 
     MatchReader reader() {

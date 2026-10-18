@@ -1,6 +1,6 @@
 # ADR 0208 — Refactoring phase 1a: retired and rewritten tests, robust assertions, tags
 
-Status: Accepted (2026-10-18). Slice 1a of phase 1 of [ADR 0204](0204-global-refactoring-plan.md).
+Status: Accepted (2026-10-18). Slice 1a of phase 1 of [ADR 0204](0204-global-refactoring-plan.md). Amended by [ADR 0220](0220-refactoring-phase-5b-the-series-rules-and-the-cups-field.md): `M12ExitTest`'s scenario 3 plays one seed on agents the test chooses and is no longer `slow`.
 
 ## Context
 

@@ -1,8 +1,11 @@
 package io.github.digitalsmile.gwent.tournament.play;
 
+import io.github.digitalsmile.gwent.ai.agent.Agent;
 import io.github.digitalsmile.gwent.cards.data.CardData;
 import io.github.digitalsmile.gwent.cards.script.ScriptRegistry;
+import io.github.digitalsmile.gwent.host.seat.Seat;
 import io.github.digitalsmile.gwent.roster.character.Roster;
+import io.github.digitalsmile.gwent.rules.action.Action;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
 import io.github.digitalsmile.gwent.rules.replay.ReplayRunner;
 import io.github.digitalsmile.gwent.tournament.lineup.CharacterChoices;
@@ -13,7 +16,10 @@ import io.github.digitalsmile.gwent.tournament.series.Side;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
+import java.util.Optional;
 import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -77,5 +83,49 @@ class SeriesPlayerTest {
         assertEquals(20, seeds.size());
         assertNotEquals(MatchSeeds.of(1, 0), MatchSeeds.of(1, 1));
         assertEquals(MatchSeeds.of(5, 2), MatchSeeds.of(5, 2));
+    }
+
+    @Test
+    void anAgentsSeedComesFromItsMatchsAndItsSeat() {
+        assertEquals(311, MatchSeeds.agent(10, Seat.FIRST));
+        assertEquals(312, MatchSeeds.agent(10, Seat.SECOND));
+        assertEquals(-30, MatchSeeds.agent(-1, Seat.FIRST));
+    }
+
+    @Test
+    void theSeatsArePlayedByTheAgentsItIsGiven() {
+        // given: Velerad (T4) passes every Round, Zyvik (T2) plays a unit whenever he can
+        var velerad = Roster.standard().find("velerad").orElseThrow();
+        var zyvik = Roster.standard().find("zyvik").orElseThrow();
+        var asked = new ArrayList<String>();
+        Agent passes = (state, legal) -> legal.stream().filter(action -> action instanceof Action.EndMulligan
+                || action instanceof Action.Pass).findFirst().orElse(legal.getFirst());
+        Agent plays = (state, legal) -> {
+            for (var kind : List.<Class<? extends Action>>of(Action.EndMulligan.class, Action.Choose.class,
+                    Action.PlayCard.class, Action.EndTurn.class, Action.Pass.class)) {
+                for (var action : legal) {
+                    if (kind.isInstance(action)) {
+                        return action;
+                    }
+                }
+            }
+            return legal.getFirst();
+        };
+        var player = new SeriesPlayer(ENGINE, CharacterLineups.standard(), new CharacterChoices(DeckStrengths.standard()),
+                (character, seed, seat) -> {
+                    asked.add(character.id() + " " + seed + " " + seat);
+                    return character.id().equals("velerad") ? passes : plays;
+                });
+        // when
+        var played = player.play(velerad, zyvik, SeriesFormat.BO3, 4);
+        // then: Zyvik takes both Matches, each agent asked for on its Seat with its seed, the Seats changing
+        assertEquals(Optional.of(Side.B), played.series().winner());
+        assertEquals(2, played.series().wins(Side.B));
+        long first = MatchSeeds.of(4, 0);
+        long second = MatchSeeds.of(4, 1);
+        assertEquals(List.of("velerad " + MatchSeeds.agent(first, Seat.FIRST) + " FIRST",
+                "zyvik " + MatchSeeds.agent(first, Seat.SECOND) + " SECOND",
+                "zyvik " + MatchSeeds.agent(second, Seat.FIRST) + " FIRST",
+                "velerad " + MatchSeeds.agent(second, Seat.SECOND) + " SECOND"), asked);
     }
 }
