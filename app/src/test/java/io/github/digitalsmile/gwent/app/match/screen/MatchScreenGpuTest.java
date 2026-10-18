@@ -48,7 +48,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// The match screen in an offscreen session with a GPU under it (ADR 0062; GB-015 fixed): the
 /// session's frames show the board the renderer draws, under the overlay, as a window would. Played
-/// with the mouse as `MatchScreenTest` plays it; skipped where no GPU device can be made.
+/// with the mouse as `MatchScreenTestBase` plays it; skipped where no GPU device can be made.
 @GpuTest
 class MatchScreenGpuTest {
 

@@ -8,6 +8,8 @@ import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.util.List;
 import java.util.Optional;
@@ -128,19 +130,15 @@ class MonstersCrimsonCurseCardsTest {
         assertEquals(power(PROTOFLEDER) + 2, vital.power(0), "the Vitality took one turn of it");
     }
 
-    @Test
-    void garkainGrowsWhileAnEnemyBleeds() {
+    @ParameterizedTest
+    @CsvSource({"-2, 1", "0, 0"})
+    void garkainGrowsWhileAnEnemyBleeds(int enemyVitality, int growth) {
         // p0: 0 garkain melee, 1, 2 | p1: 3 (5) melee, 4
-        var given = Given.state().melee(0, card(GARKAIN)).hand(0, unit(1, 1), unit(2, 1))
-                .melee(1, unit(3, 5)).hand(1, unit(4, 1));
-        var bleeding = given.build();
-        bleeding.setVitality(3, -2);
-        play(bleeding, 1, Row.MELEE);
-        assertEquals(power(GARKAIN) + 1, bleeding.power(0));
-
-        var none = given.build();
-        play(none, 1, Row.MELEE);
-        assertEquals(power(GARKAIN), none.power(0));
+        var state = Given.state().melee(0, card(GARKAIN)).hand(0, unit(1, 1), unit(2, 1))
+                .melee(1, unit(3, 5)).hand(1, unit(4, 1)).build();
+        state.setVitality(3, enemyVitality);
+        play(state, 1, Row.MELEE);
+        assertEquals(power(GARKAIN) + growth, state.power(0));
     }
 
     @Test

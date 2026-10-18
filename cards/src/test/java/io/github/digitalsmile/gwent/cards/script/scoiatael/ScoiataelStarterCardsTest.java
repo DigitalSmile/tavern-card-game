@@ -8,6 +8,8 @@ import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.util.List;
 
@@ -191,20 +193,16 @@ class ScoiataelStarterCardsTest {
         assertEquals(1, ranged.zoneSize(0, Zone.RANGED), "no kill, no Deadeye");
     }
 
-    @Test
-    void elvenWardancerHitsHarderWhenAlreadyBoosted() {
-        // p0: 0 wardancer, 1 | p1: 2 (5) melee, 3
-        var given = Given.state().hand(0, card(ELVEN_WARDANCER), unit(1, 1)).melee(1, unit(2, 5)).hand(1, unit(3, 1));
-        var plain = given.build();
-        play(plain, 0, Row.MELEE);
-        choose(plain, 2);
-        assertEquals(4, plain.power(2));
-
-        var boosted = given.build();
-        boosted.setPower(0, 5);
-        play(boosted, 0, Row.MELEE);
-        choose(boosted, 2);
-        assertEquals(2, boosted.power(2), "boosted in hand: damage by 3");
+    @ParameterizedTest
+    @CsvSource({"4, 4, not boosted: damage by 1", "5, 2, boosted in hand: damage by 3"})
+    void elvenWardancerHitsHarderWhenAlreadyBoosted(int wardancerPower, int power, String why) {
+        // p0: 0 wardancer (4), 1 | p1: 2 (5) melee, 3
+        var state = Given.state().hand(0, card(ELVEN_WARDANCER), unit(1, 1)).melee(1, unit(2, 5)).hand(1, unit(3, 1))
+                .build();
+        state.setPower(0, wardancerPower);
+        play(state, 0, Row.MELEE);
+        choose(state, 2);
+        assertEquals(power, state.power(2), why);
     }
 
     @Test
@@ -249,36 +247,26 @@ class ScoiataelStarterCardsTest {
         assertTrue(empty.zoneOf(spawned).isRow());
     }
 
-    @Test
-    void dolBlathannaSentryOnMeleeDamagesEnemiesThatMove() {
+    @ParameterizedTest
+    @CsvSource({"4, 3, '1 from the Dragoon, 1 from the Sentry'", "1, 5, 'the Dragoon''s boost only'"})
+    void dolBlathannaSentryOnMeleeDamagesEnemiesThatMove(int moved, int power, String why) {
         // p0: 0 sentry melee, 1 (3) melee, 2 dragoon, 3 | p1: 4 (5) melee, 5
-        var given = Given.state().melee(0, card(DOL_BLATHANNA_SENTRY), unit(1, 3))
-                .hand(0, card(VRIHEDD_DRAGOON), unit(3, 1)).melee(1, unit(4, 5)).hand(1, unit(5, 1));
-        var enemy = given.build();
-        play(enemy, 2, Row.MELEE);
-        choose(enemy, 4);
-        assertEquals(3, enemy.power(4), "1 from the Dragoon, 1 from the Sentry");
-
-        var ally = given.build();
-        play(ally, 2, Row.MELEE);
-        choose(ally, 1);
-        assertEquals(5, ally.power(1), "the Dragoon's boost only");
+        var state = Given.state().melee(0, card(DOL_BLATHANNA_SENTRY), unit(1, 3))
+                .hand(0, card(VRIHEDD_DRAGOON), unit(3, 1)).melee(1, unit(4, 5)).hand(1, unit(5, 1)).build();
+        play(state, 2, Row.MELEE);
+        choose(state, moved);
+        assertEquals(power, state.power(moved), why);
     }
 
-    @Test
-    void dolBlathannaSentryOnRangedBoostsAlliesThatMove() {
+    @ParameterizedTest
+    @CsvSource({"1, 6, '2 from the Dragoon, 1 from the Sentry'", "4, 4, 'the Dragoon''s damage only'"})
+    void dolBlathannaSentryOnRangedBoostsAlliesThatMove(int moved, int power, String why) {
         // p0: 0 sentry ranged, 1 (3) melee, 2 dragoon, 3 | p1: 4 (5) melee, 5
-        var given = Given.state().ranged(0, card(DOL_BLATHANNA_SENTRY)).melee(0, unit(1, 3))
-                .hand(0, card(VRIHEDD_DRAGOON), unit(3, 1)).melee(1, unit(4, 5)).hand(1, unit(5, 1));
-        var ally = given.build();
-        play(ally, 2, Row.MELEE);
-        choose(ally, 1);
-        assertEquals(6, ally.power(1), "2 from the Dragoon, 1 from the Sentry");
-
-        var enemy = given.build();
-        play(enemy, 2, Row.MELEE);
-        choose(enemy, 4);
-        assertEquals(4, enemy.power(4), "the Dragoon's damage only");
+        var state = Given.state().ranged(0, card(DOL_BLATHANNA_SENTRY)).melee(0, unit(1, 3))
+                .hand(0, card(VRIHEDD_DRAGOON), unit(3, 1)).melee(1, unit(4, 5)).hand(1, unit(5, 1)).build();
+        play(state, 2, Row.MELEE);
+        choose(state, moved);
+        assertEquals(power, state.power(moved), why);
     }
 
     @Test

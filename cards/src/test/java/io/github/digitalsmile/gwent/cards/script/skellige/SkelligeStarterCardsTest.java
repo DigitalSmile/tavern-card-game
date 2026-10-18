@@ -8,6 +8,8 @@ import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.util.List;
 
@@ -51,19 +53,15 @@ class SkelligeStarterCardsTest {
 
     // ---------------------------------------------------------------- bronzes
 
-    @Test
-    void warcrierBoostsAtTurnEndWhileAnEnemyIsDamaged() {
+    @ParameterizedTest
+    @CsvSource({"4, 5, Bloodthirst 1", "5, 4, no damaged enemy"})
+    void warcrierBoostsAtTurnEndWhileAnEnemyIsDamaged(int enemyPower, int power, String why) {
         // p0: 0 warcrier melee, 1 | p1: 2 (5) melee, 3
-        var given = Given.state().melee(0, card(AN_CRAITE_WARCRIER)).hand(0, unit(1, 1)).melee(1, unit(2, 5))
-                .hand(1, unit(3, 1));
-        var damaged = given.build();
-        damaged.setPower(2, 4);
-        apply(damaged, new Pass());
-        assertEquals(5, damaged.power(0), "Bloodthirst 1");
-
-        var whole = given.build();
-        apply(whole, new Pass());
-        assertEquals(4, whole.power(0));
+        var state = Given.state().melee(0, card(AN_CRAITE_WARCRIER)).hand(0, unit(1, 1)).melee(1, unit(2, 5))
+                .hand(1, unit(3, 1)).build();
+        state.setPower(2, enemyPower);
+        apply(state, new Pass());
+        assertEquals(power, state.power(0), why);
     }
 
     @Test
@@ -202,22 +200,17 @@ class SkelligeStarterCardsTest {
         assertEquals(0, graveyard.vitality(0));
     }
 
-    @Test
-    void guttingSlashHitsHarderWithTwoDamagedEnemies() {
+    @ParameterizedTest
+    @CsvSource({"5, 6, no damaged enemy: by 4", "4, 4, Bloodthirst 2: by 6 instead"})
+    void guttingSlashHitsHarderWithTwoDamagedEnemies(int othersPower, int power, String why) {
         // p0: 0 slash, 1 | p1: 2 (10), 3 (5), 4 (5) melee, 5
-        var given = Given.state().hand(0, card(GUTTING_SLASH), unit(1, 1)).melee(1, unit(2, 10), unit(3, 5), unit(4, 5))
-                .hand(1, unit(5, 1));
-        var plain = given.build();
-        special(plain, 0);
-        choose(plain, 2);
-        assertEquals(6, plain.power(2));
-
-        var bloodthirst = given.build();
-        bloodthirst.setPower(3, 4);
-        bloodthirst.setPower(4, 4);
-        special(bloodthirst, 0);
-        choose(bloodthirst, 2);
-        assertEquals(4, bloodthirst.power(2), "Bloodthirst 2: by 6 instead");
+        var state = Given.state().hand(0, card(GUTTING_SLASH), unit(1, 1)).melee(1, unit(2, 10), unit(3, 5), unit(4, 5))
+                .hand(1, unit(5, 1)).build();
+        state.setPower(3, othersPower);
+        state.setPower(4, othersPower);
+        special(state, 0);
+        choose(state, 2);
+        assertEquals(power, state.power(2), why);
     }
 
     @Test
@@ -297,22 +290,17 @@ class SkelligeStarterCardsTest {
         assertEquals(8, state.power(2), "a random enemy unit takes 2");
     }
 
-    @Test
-    void donarHitsHarderWithTwoDamagedEnemies() {
+    @ParameterizedTest
+    @CsvSource({"MELEE, 5, 8, no damaged enemy: by 2", "RANGED, 4, 6, Bloodthirst 2: by 4 instead"})
+    void donarHitsHarderWithTwoDamagedEnemies(Row row, int othersPower, int power, String why) {
         // p0: 0 donar, 1 | p1: 2 (10), 3 (5), 4 (5) melee, 5
-        var given = Given.state().hand(0, card(DONAR_AN_HINDAR), unit(1, 1)).melee(1, unit(2, 10), unit(3, 5), unit(4, 5))
-                .hand(1, unit(5, 1));
-        var plain = given.build();
-        play(plain, 0, Row.MELEE);
-        choose(plain, 2);
-        assertEquals(8, plain.power(2));
-
-        var bloodthirst = given.build();
-        bloodthirst.setPower(3, 4);
-        bloodthirst.setPower(4, 4);
-        play(bloodthirst, 0, Row.RANGED);
-        choose(bloodthirst, 2);
-        assertEquals(6, bloodthirst.power(2), "Bloodthirst 2: by 4 instead");
+        var state = Given.state().hand(0, card(DONAR_AN_HINDAR), unit(1, 1)).melee(1, unit(2, 10), unit(3, 5), unit(4, 5))
+                .hand(1, unit(5, 1)).build();
+        state.setPower(3, othersPower);
+        state.setPower(4, othersPower);
+        play(state, 0, row);
+        choose(state, 2);
+        assertEquals(power, state.power(2), why);
     }
 
     @Test

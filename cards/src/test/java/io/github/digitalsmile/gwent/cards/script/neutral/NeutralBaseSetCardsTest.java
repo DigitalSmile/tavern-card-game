@@ -20,6 +20,8 @@ import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -107,21 +109,16 @@ class NeutralBaseSetCardsTest {
         assertEquals(List.of(ROW_RANGED_1), options(used), "40 or more");
     }
 
-    @Test
-    void regisRepeatsWithInitiativeWhileItDestroys() {
+    @ParameterizedTest
+    @CsvSource({"false, 1, two passes: the second destroyed nothing", "true, 2, no Initiative: one pass"})
+    void regisRepeatsWithInitiativeWhileItDestroys(boolean orderUsed, int power, String why) {
         // p0: 0 regis, 1 | p1: 2 (1), 3 (1), 4 (3) melee, 5
-        var given = Given.state().hand(0, card(REGIS), unit(1, 1)).melee(1, unit(2, 1), unit(3, 1), unit(4, 3))
-                .hand(1, unit(5, 1));
-        var state = given.build();
+        var state = Given.state().hand(0, card(REGIS), unit(1, 1)).melee(1, unit(2, 1), unit(3, 1), unit(4, 3))
+                .hand(1, unit(5, 1)).build();
+        state.setOrderUsed(orderUsed);
         play(state, 0, Row.MELEE);
         choose(state, ROW_MELEE_1);
-        assertEquals(1, state.power(4), "two passes: the second destroyed nothing");
-
-        var used = given.build();
-        used.setOrderUsed(true);
-        play(used, 0, Row.MELEE);
-        choose(used, ROW_MELEE_1);
-        assertEquals(2, used.power(4));
+        assertEquals(power, state.power(4), why);
     }
 
     @Test
