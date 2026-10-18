@@ -13,14 +13,16 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.BiPredicate;
 import java.util.function.Consumer;
+import java.util.function.ToDoubleBiFunction;
 import java.util.stream.DoubleStream;
 import java.util.stream.IntStream;
 
 /// Moves each Character along the [Ladder] until it sits in its Tier's band (game-flow 2.5: "Budget
 /// and noise are tuned until each Character sits in its band", ADR 0107). A round plays the round-robin
 /// at the current rungs (replaying only the pairs whose rungs changed), fits and shifts the ratings, and
-/// moves every Character outside its band to the rung whose estimated Elo ([Ladder.Rung#elo]) is as far
-/// above or below its own as the band's middle is from its rating. Each round can be kept as a [Checkpoint], and a
+/// moves every Character off the part of its band the tuning aims at ([Bands#offAim], ADR 0206) to the rung
+/// whose estimated Elo ([Ladder.Rung#elo]) is as far above or below its own as the band's middle is from its
+/// rating. Each round can be kept as a [Checkpoint], and a
 /// run resumes from one, replaying only the pairs of a Character whose rung now stands for another
 /// Budget.
 public final class Tuner {
@@ -54,9 +56,19 @@ public final class Tuner {
 
         /// How many Characters lie outside their band.
         public int outside(List<CharacterProfile> characters) {
+            return count(characters, Bands::outside);
+        }
+
+        /// How many Characters lie off the part of their band the tuning aims at: outside it, or inside within
+        /// [Bands#MARGIN] of an edge.
+        public int offAim(List<CharacterProfile> characters) {
+            return count(characters, Bands::offAim);
+        }
+
+        private int count(List<CharacterProfile> characters, ToDoubleBiFunction<Double, StrengthTier> distance) {
             int count = 0;
             for (int i = 0; i < elo.length; i++) {
-                count += Bands.outside(elo[i], characters.get(i).tier()) > 0 ? 1 : 0;
+                count += distance.applyAsDouble(elo[i], characters.get(i).tier()) > 0 ? 1 : 0;
             }
             return count;
         }
@@ -125,21 +137,21 @@ public final class Tuner {
         return IntStream.of(levels).mapToObj(Ladder::rung).toList();
     }
 
-    /// The rungs after `step` alone: each Character outside its band towards its middle.
+    /// The rungs after `step` alone: each Character off its aim towards its band's middle.
     public int[] next(Step step) {
         var brackets = brackets();
         brackets.record(step.levels(), step.elo());
         return next(step, brackets);
     }
 
-    /// The rungs after `step`: each Character outside its band towards its middle, within what
+    /// The rungs after `step`: each Character off its aim towards its band's middle, within what
     /// `brackets` has learned of its rungs (ADR 0148).
     public int[] next(Step step, Brackets brackets) {
         int[] levels = step.levels().clone();
         for (int i = 0; i < levels.length; i++) {
             var tier = characters.get(i).tier();
             double elo = step.elo()[i];
-            if (Bands.outside(elo, tier) > 0) {
+            if (Bands.offAim(elo, tier) > 0) {
                 levels[i] = brackets.narrow(i, Ladder.toward(levels[i], middle(tier) - elo));
             }
         }
@@ -151,7 +163,7 @@ public final class Tuner {
         return new Brackets(characters.stream().map(CharacterProfile::tier).toList());
     }
 
-    /// Up to `rounds` rounds from `levels`, stopping once every Character sits in its band; every round.
+    /// Up to `rounds` rounds from `levels`, stopping once every Character sits on its aim; every round.
     /// Each step stays within the rungs the rounds so far have bracketed ([Brackets]).
     public List<Step> tune(int[] levels, int rounds, int matches, long seed, Consumer<String> log) {
         return tune(levels, null, 0, rounds, matches, seed, log, (_, _) -> {
@@ -159,7 +171,7 @@ public final class Tuner {
     }
 
     /// Rounds `from + 1` to `rounds` from `levels`, keeping the games of `last` (`null` for none) whose
-    /// Budgets did not change, stopping once every Character sits in its band; `each` hears every round
+    /// Budgets did not change, stopping once every Character sits on its aim; `each` hears every round
     /// with its number. Returns every round played.
     public List<Step> tune(int[] levels, Step last, int from, int rounds, int matches, long seed, Consumer<String> log,
                            RoundListener each) {
@@ -175,7 +187,7 @@ public final class Tuner {
             var step = round(current, matches, seed, log, previous);
             steps.add(step);
             each.played(round + 1, step);
-            if (step.outside(characters) == 0) {
+            if (step.offAim(characters) == 0) {
                 break;
             }
             brackets.record(step.levels(), step.elo());
@@ -198,18 +210,28 @@ public final class Tuner {
         return new Checkpoint(round, matches, seed, step.levels(), step.budgets(), step.tally());
     }
 
-    /// The step as lines: each Character's Tier, rung, rating, points and whether it is in its band.
+    /// The step as lines: each Character's Tier, rung, rating, points and whether it is in its band (`in`),
+    /// outside it (`OUT`), or inside it within [Bands#MARGIN] of an edge (`edge`).
     public String table(Step step) {
         var lines = new StringBuilder("shift " + Math.round(step.shift()) + ", failures " + step.tally().failures()
-                + ", outside " + step.outside(characters) + "\n");
+                + ", outside " + step.outside(characters) + ", near an edge "
+                + (step.offAim(characters) - step.outside(characters)) + "\n");
         for (int i = 0; i < characters.size(); i++) {
             var character = characters.get(i);
             int games = step.tally().games(i);
             lines.append(String.format("  %-24s %s rung %2d  elo %6.0f  %5.1f%%  %s%n", character.id(), character.tier(),
                     step.levels()[i], step.elo()[i], games == 0 ? 0 : 100 * step.tally().points(i) / games,
-                    Bands.outside(step.elo()[i], character.tier()) > 0 ? "OUT" : "in"));
+                    place(step.elo()[i], character.tier())));
         }
         return lines.toString();
+    }
+
+    /// `OUT` outside `tier`'s band, `edge` inside it off the aim, `in` on the aim.
+    static String place(double elo, StrengthTier tier) {
+        if (Bands.outside(elo, tier) > 0) {
+            return "OUT";
+        }
+        return Bands.offAim(elo, tier) > 0 ? "edge" : "in";
     }
 
     /// The rungs to start from: [Ladder#START] for the strongest Tier, and for each other Tier the rung as far

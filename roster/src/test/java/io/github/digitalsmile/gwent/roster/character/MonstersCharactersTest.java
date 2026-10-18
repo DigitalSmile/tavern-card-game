@@ -84,7 +84,7 @@ class MonstersCharactersTest {
             "salma,             W3,  mo-vampires",
             "corinne-tilly,     W3,  mo-carapace",
             "abigail,           W1,  mo-relicts",
-            "longlocks,         B&W, mo-wildhunt"
+            "longlocks,         B&W, mo-vampires"
     })
     void originsAndDecks(String id, String origin, String deck) {
         var character = character(id);

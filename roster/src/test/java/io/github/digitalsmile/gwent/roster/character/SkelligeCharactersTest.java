@@ -63,7 +63,7 @@ class SkelligeCharactersTest {
                 StrengthTier.T3, StrengthTier.T3, StrengthTier.T3, StrengthTier.T4, StrengthTier.T4),
                 skellige.stream().map(CharacterProfile::tier).toList());
         assertEquals(List.of("sk-starter", "sk-starter", "sk-warriors", "sk-selfwound", "sk-rain", "sk-pirates",
-                "sk-fury", "sk-warriors", "sk-graveyard", "sk-selfwound"),
+                "sk-fury", "sk-warriors", "sk-selfwound", "sk-selfwound"),
                 skellige.stream().map(character -> character.deck().id()).toList());
         assertTrue(skellige.stream().allMatch(character -> character.origin() == Origin.W3));
         assertTrue(skellige.stream().allMatch(character -> character.budget().timeCap()
@@ -189,7 +189,8 @@ class SkelligeCharactersTest {
         assertAtLeastThree("sk-pirates", card -> CLASSES.is(card, CardClass.REMOVAL));
         assertAtLeastThree("sk-fury", card -> card.color() == CardColor.GOLD);
         assertAtLeastThree("sk-selfwound", card -> card.color() == CardColor.GOLD);
-        assertAtLeastThree("sk-graveyard", card -> card.keywords().contains("discard")
+        // josta's golds and what could discard or sacrifice them, on Skellige's strongest deck since ADR 0206
+        assertAtLeastThree("sk-selfwound", card -> card.keywords().contains("discard")
                 || card.keywords().contains("consume") || CLASSES.is(card, CardClass.REMOVAL));
     }
 

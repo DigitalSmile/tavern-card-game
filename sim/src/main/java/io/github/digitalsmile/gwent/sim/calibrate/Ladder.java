@@ -23,6 +23,10 @@ import java.util.List;
 /// above it think with 4,000 iterations three and then four turns ahead. Their decisions take about 0.2 s, far
 /// under the T4s' 3 s cap in the game; their Elos are guesses from slice 4's discarded measurement (4,000
 /// iterations about +48 at depth 3).
+///
+/// The fourth calibration (ADR 0206) found the step from the plain search to two turns ahead worth +250 for
+/// chireadan on `st-symbiosis`, more than a band's middle. So two rungs between them look two turns ahead
+/// but slip, a little less each rung up. Every other step it measured was worth at most 71.
 public final class Ladder {
 
     /// A rung.
@@ -34,6 +38,9 @@ public final class Ladder {
 
     /// The search of the lower rungs: 400 iterations, a little noise, a fair prior.
     static final Budget SEARCH = new Budget(400, 1, 0.6);
+
+    /// The first search two turns ahead: 800 iterations, half the noise.
+    static final Budget TWO_TURNS = new Budget(800, 0.5, 0.5).withDepth(2);
 
     /// The rungs, weakest first.
     public static final List<Rung> RUNGS = List.of(
@@ -62,15 +69,18 @@ public final class Ladder {
             new Rung(SEARCH.withSlip(0.07), -50),
             new Rung(SEARCH.withSlip(0.03), -20),
             new Rung(SEARCH, 0),
-            new Rung(new Budget(800, 0.5, 0.5).withDepth(2), 80),
+            new Rung(TWO_TURNS.withSlip(0.3), 30),
+            new Rung(TWO_TURNS.withSlip(0.15), 55),
+            new Rung(TWO_TURNS, 80),
             new Rung(new Budget(1_500, 0, 0.4).withDepth(2), 130),
             new Rung(new Budget(1_500, 0, 0.4).withDepth(3), 250),
             new Rung(new Budget(4_000, 0, 0.4).withDepth(3), 300),
             new Rung(new Budget(4_000, 0, 0.4).withDepth(4), 360));
 
     /// The rung the strongest Tier starts the tuning from (ADR 0203): the old top, three turns ahead at 1,500
-    /// iterations. The two above it are reached only by a T4 the tuning finds too weak.
-    public static final int START = 27;
+    /// iterations. The two above it are reached only by a T4 the tuning finds too weak. 29 since ADR 0206 put
+    /// two rungs below it; the same Budget as ADR 0203's 27.
+    public static final int START = 29;
 
     private Ladder() {
     }

@@ -1,6 +1,8 @@
 # Gwent clone — characters and game flow
 
-Draft v0.5.2 · 2026-10-11 · companion to `gwent-clone-plan.md` v1.0 and `gwent-design-system.md` v0.7
+Draft v0.5.3 · 2026-10-18 · companion to `gwent-clone-plan.md` v1.0 and `gwent-design-system.md` v0.7
+
+Changes in v0.5.3 (ADR 0206): four T4s play stronger decks of their faction, which the calibration's strongest rung could not lift them on (6): Count Tybalt `ng-knights`, Patricia Vegelbud `ng-control` (her rule now names Tactical Decision), Longlocks `mo-vampires`, Josta `sk-selfwound`.
 
 Changes in v0.5.2 (ADR 0203): six Characters play other decks of their faction, so the calibration can hold them in their Tiers (6): Raymond Maarloeve `nr-knights`, Bernard Tulle `ng-tactics`, Dodger `mo-starter`, Hjort `sk-selfwound`, Otto Bamber `st-harmony`, Chireadan `st-symbiosis` (the two swap).
 
@@ -387,8 +389,8 @@ Columns: `Leans` lists the Values that differ from neutral (↑ high, ↓ low). 
 | Renuald aep Matsen, officer | W2 | T3 | `ng-soldiers` | tempo ↑, risk + | Passes Round 1 the moment his lead passes his threshold (starts at 10) | The gamble loses to burst | `max-burst` (sets the threshold) |
 | Mererid, chamberlain | W3 | T3 | `ng-lockup` | answers ↑, risk − | Locks the first engine the player plays each Round | Protocol is predictable; a decoy played first takes the lock | `engine-list` |
 | Barnabas-Basil Foulty, majordomo | B&W | T3 | `ng-control` | cards ↑, risk − | Between two lines within two points, takes the one with the better worst case | By the book: in Modern his belief ignores Off-faction cards | `pass-point` |
-| Patricia Vegelbud, matriarch | W3 | T4 | `ng-assimilate` | cards ↑, information | Never uses Double Cross before Round 2 | Depends on the player's deck quality; bronze-heavy lists give her little | `decklist` |
-| Count Tybalt, tournament finalist | W3 | T4 | `ng-status` | answers ↑, tempo ↑ | Never loses Round 1 on even cards | Answer-heavy hand has low raw points; wide low-value boards leave nothing to lock | `engine-list`, `decklist` |
+| Patricia Vegelbud, matriarch | W3 | T4 | `ng-control` | cards ↑, information | Never uses Tactical Decision before Round 2 | Plays for card advantage; a fast Round 1 can run away before her hand pays off | `decklist` |
+| Count Tybalt, tournament finalist | W3 | T4 | `ng-knights` | answers ↑, tempo ↑ | Never loses Round 1 on even cards | Answer-heavy hand has low raw points; wide low-value boards leave nothing to lock | `engine-list`, `decklist` |
 
 ### 6.3 Monsters (11)
 
@@ -404,7 +406,7 @@ Columns: `Leans` lists the Values that differ from neutral (↑ high, ↓ low). 
 | Salma, succubus | W3 | T3 | `mo-vampires` | engine ↑, risk −− | Never further ahead than her safety margin | Thin margins lose to a burst finisher | `max-burst` (margin = burst + 2) |
 | Corinne Tilly, oneiromancer | W3 | T3 | `mo-carapace` | engine ↑↑ | Never passes first while her engines still tick | Overstays; pays cards to keep engines running | `pass-point` |
 | Abigail, witch | W1 | T4 | `mo-relicts` | engine ↑, answers ↑ | Holds one answer until the player's last card is played | Ritual order: her engines come down in a fixed sequence | `engine-list`, `row-preference` |
-| Longlocks, tower wraith | B&W | T4 | `mo-wildhunt` | tempo ↑ | After winning Round 1 always bleeds Round 2 | Overbleeds; can enter Round 3 down on cards | `pass-point`, `answer-kept` |
+| Longlocks, tower wraith | B&W | T4 | `mo-vampires` | tempo ↑ | After winning Round 1 always bleeds Round 2 | Overbleeds; can enter Round 3 down on cards | `pass-point`, `answer-kept` |
 
 ### 6.4 Skellige (10)
 
@@ -418,7 +420,7 @@ Columns: `Leans` lists the Values that differ from neutral (↑ high, ↓ low). 
 | Sjusta, tailor | W3 | T3 | `sk-pirates` | tempo ↑ | Finishes a wounded unit whenever her damage reaches it | Kill-greedy; ignores engines when a kill is on offer | `engine-list` |
 | Grim, fist fighter | W3 | T3 | `sk-fury` | cards ↑, finisher ↑ | Plays his finisher only with last say or as his last card | Denied last say, the finisher loses most of its value | `pass-point`, `bleed-rate` |
 | Jorulf the Wolverine | W3 | T3 | `sk-warriors` | tempo ↑, risk +, finisher ↓ | Never concedes Round 1 | Glory: spends his best cards early | `answer-kept` |
-| Josta, priestess of Freya | W3 | T4 | `sk-graveyard` | cards ↑, engine ↑, risk − | Never discards or sacrifices a gold | Caution; avoids the all-in line even when behind | `mulligan-pattern`, `pass-point`, `row-preference` |
+| Josta, priestess of Freya | W3 | T4 | `sk-selfwound` | cards ↑, engine ↑, risk − | Never discards or sacrifices a gold | Caution; avoids the all-in line even when behind | `mulligan-pattern`, `pass-point`, `row-preference` |
 | Hjort, seer | W3 | T4 | `sk-selfwound` | answers ↑ | His biggest finisher is always his last card | Predictable finisher; a kept answer beats it | `answer-kept` (then leads with a decoy) |
 
 ### 6.5 Scoia'tael (11)

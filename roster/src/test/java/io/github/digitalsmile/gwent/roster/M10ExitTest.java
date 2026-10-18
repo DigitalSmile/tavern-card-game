@@ -25,7 +25,7 @@ class M10ExitTest {
     @Disabled("the fourth calibration (2026-10-12) left eight outside their bands: at the Ladder's strongest rung"
             + " longlocks (1576), count-tybalt (1620), josta (1643) and patricia-vegelbud (1678), T4s on decks of"
             + " 1411-1487; near an edge liam-de-coronata (T1, 1031), otto-bamber (T2, 1303), zyvik (T2, 1314) and"
-            + " fergus-graem (T2, 1331). Waits for the fifth run (ADR 0107)")
+            + " fergus-graem (T2, 1331). Waits for the fifth run (ADR 0206)")
     void everyCharacterSitsInItsTiersBand() {
         var calibration = Calibration.standard();
         var outside = new ArrayList<String>();

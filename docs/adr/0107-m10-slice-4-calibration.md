@@ -248,7 +248,7 @@ From round 6 on, all ten left outside sat at an end of the Ladder, so rounds 7 a
   - The Deck builder's suggestions change. Its greedy pass now leaves the Monsters and Scoia'tael starter leaders 16 provisions short of their limit, not 9 (`StartingAllowanceTest`).
   - The `nr-siege` deck it builds holds two copies of its first card, so `CardCollectionTest` now doubles a card other than the one it replaces.
 
-**Next.** The eight outsiders: see `STATUS.md`, Next.
+**Next.** [ADR 0206](0206-the-fourth-calibrations-outsiders.md): the tuning aims 40 points inside each band, two rungs between the plain search and two turns ahead, and four T4s on stronger decks; then a fifth run.
 
 ## Remaining
 

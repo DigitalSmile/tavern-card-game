@@ -36,8 +36,8 @@ import java.util.TreeMap;
 /// - `tune [matches] [seed] [rounds] [out] [rungs | decks.json | resume]`: moves the Characters along the
 ///   [Ladder] from the given rungs (comma-separated, in the roster's order), from rungs that allow for the
 ///   decks' strengths a `decks` run wrote ([Tuner#start(Map)]), or from the Tiers' alone, until
-///   each sits in its band, printing every round and writing it, with a [Checkpoint] beside it
-///   (`out.checkpoint`); `resume` goes on from that checkpoint;
+///   each sits on its aim inside its band ([Bands#offAim]), printing every round and writing it, with a
+///   [Checkpoint] beside it (`out.checkpoint`); `resume` goes on from that checkpoint;
 /// - `apply [tune output]`: writes the Budgets a `tune` found into the roster's Character files
 ///   ([BudgetFiles#characters()]);
 /// - `ladder [games per deck] [seed] [from] [to]`: each rung of the [Ladder] from `from` to `to` against
@@ -77,7 +77,7 @@ public final class CalibrationMain {
         switch (command) {
             case "tune" -> {
                 long seed = args.length > 2 ? Long.parseLong(args[2]) : 1;
-                int rounds = args.length > 3 ? Integer.parseInt(args[3]) : 8;
+                int rounds = args.length > 3 ? Integer.parseInt(args[3]) : 10;
                 var tuner = new Tuner(engine, data.pool(), characters, progress);
                 var out = path(args, 4, "/tmp/tune.json");
                 var kept = out.resolveSibling(out.getFileName() + ".checkpoint");
@@ -93,7 +93,7 @@ public final class CalibrationMain {
                     last = tuner.step(checkpoint);
                     from = checkpoint.round();
                     rounds = lastRound(args[5], rounds, from);
-                    start = last.outside(characters) == 0 ? last.levels() : tuner.next(last);
+                    start = last.offAim(characters) == 0 ? last.levels() : tuner.next(last);
                     IO.println("resumed after round " + from + ", at most " + rounds + " rounds");
                 } else if (args.length > 5 && args[5].endsWith(".json")) {
                     start = tuner.start(deckRatings(Path.of(args[5])));

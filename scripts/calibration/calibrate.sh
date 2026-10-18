@@ -17,7 +17,7 @@
 #                      more: go on with a finished tuning for --rounds more rounds, then final and install
 #   --decks N          games per pair of the decks' round-robin, the final's too (default 40)
 #   --tune N           games per pair while tuning (default 12)
-#   --rounds N         tuning rounds at most (default 8)
+#   --rounds N         tuning rounds at most (default 10)
 #   --final N          games per pair of the final Characters' round-robin (default 40)
 #   --seed N           the tuning's seed; the final run plays seed + 1 (default 1)
 #   --no-install       keep the results in the run directory only
@@ -30,7 +30,7 @@ out=$root/run
 from=""
 deck_games=40
 tune_games=12
-rounds=8
+rounds=10
 final_games=40
 seed=1
 install=1

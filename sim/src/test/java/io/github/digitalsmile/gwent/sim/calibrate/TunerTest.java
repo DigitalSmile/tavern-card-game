@@ -4,6 +4,7 @@ import io.github.digitalsmile.gwent.cards.data.CardData;
 import io.github.digitalsmile.gwent.cards.script.ScriptRegistry;
 import io.github.digitalsmile.gwent.roster.character.CharacterProfile;
 import io.github.digitalsmile.gwent.roster.character.Roster;
+import io.github.digitalsmile.gwent.roster.character.StrengthTier;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
 import org.junit.jupiter.api.Test;
 
@@ -78,6 +79,40 @@ class TunerTest {
 
     private int index(String id) {
         return characters.stream().map(CharacterProfile::id).toList().indexOf(id);
+    }
+
+    @Test
+    void aCharacterNearItsBandsEdgeMovesTowardsItsMiddle() {
+        int[] levels = tuner.start();
+        var elo = new double[levels.length];
+        for (int i = 0; i < elo.length; i++) {
+            elo[i] = Tuner.middle(characters.get(i).tier());
+        }
+        // given: zyvik (T2) in his band at 1290, 10 short of its top, as the final could find him 40 higher
+        int zyvik = index("zyvik");
+        levels[zyvik] = 9;
+        elo[zyvik] = 1290;
+        var step = new Tuner.Step(levels.clone(), Tuner.budgets(levels), elo, 0, tally(
+                characters.stream().map(CharacterProfile::id).toList()));
+        // then: he is in his band but off the aim, and the next round moves him down alone (ADR 0206)
+        assertEquals(0, step.outside(characters));
+        assertEquals(1, step.offAim(characters));
+        int[] next = tuner.next(step);
+        assertTrue(next[zyvik] < 9, "rung " + next[zyvik]);
+        for (int i = 0; i < levels.length; i++) {
+            if (i != zyvik) {
+                assertEquals(levels[i], next[i], characters.get(i).id());
+            }
+        }
+        assertTrue(tuner.table(step).startsWith("shift 0, failures 0, outside 0, near an edge 1\n"), tuner.table(step));
+    }
+
+    @Test
+    void theTableTellsInEdgeAndOut() {
+        assertEquals("in", Tuner.place(1200, StrengthTier.T2));
+        assertEquals("edge", Tuner.place(1290, StrengthTier.T2));
+        assertEquals("edge", Tuner.place(1100, StrengthTier.T2));
+        assertEquals("OUT", Tuner.place(1301, StrengthTier.T2));
     }
 
     @Test

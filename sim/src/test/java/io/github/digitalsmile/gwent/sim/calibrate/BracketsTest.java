@@ -59,6 +59,22 @@ class BracketsTest {
     }
 
     @Test
+    void aRungInTheBandNearItsEdgeBracketsToo() {
+        // given: a T2 measured at 1120 and at 1290, both in the band 1100-1300 but off the aim 1140-1260 (ADR 0206)
+        var brackets = new Brackets(List.of(StrengthTier.T2));
+        measure(brackets, 6, 1120);
+        measure(brackets, 9, 1290);
+        // then: 6 counts as too weak and 9 as too strong, so the tuning tries 7 and 8
+        assertEquals(6, brackets.weak(0));
+        assertEquals(9, brackets.strong(0));
+        assertEquals(7, brackets.narrow(0, 2));
+        assertEquals(8, brackets.narrow(0, 15));
+        // and a rung on the aim brackets nothing
+        measure(brackets, 8, 1250);
+        assertEquals(9, brackets.strong(0));
+    }
+
+    @Test
     void theLadderEndsHoldTheirCharacters() {
         var strong = new Brackets(List.of(StrengthTier.T1));
         measure(strong, 0, 1100);

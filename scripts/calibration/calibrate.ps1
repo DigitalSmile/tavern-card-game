@@ -33,7 +33,7 @@ param(
     # games per pair while tuning
     [int]$Tune = 12,
     # tuning rounds at most
-    [int]$Rounds = 8,
+    [int]$Rounds = 10,
     # games per pair of the final Characters' round-robin
     [int]$Final = 40,
     # the tuning's seed; the final run plays Seed + 1

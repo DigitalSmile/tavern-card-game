@@ -2,7 +2,7 @@
   "id": "patricia-vegelbud",
   "origin": "W3",
   "tier": "T4",
-  "deck": "ng-assimilate",
+  "deck": "ng-control",
   "name": {
     "en": "Patricia Vegelbud",
     "ru": "Патриция Вегельбуд"
@@ -17,8 +17,8 @@
   "signature": [
     {
       "text": {
-        "en": "Never uses Double Cross before Round 2",
-        "ru": "Не применяет Двойную игру до второго раунда"
+        "en": "Never uses Tactical Decision before Round 2",
+        "ru": "Не применяет Тактическое решение до второго раунда"
       },
       "rule": "no-leader-before",
       "round": 2
@@ -27,8 +27,8 @@
   "flaws": [
     {
       "text": {
-        "en": "Depends on the player's deck quality; bronze-heavy lists give her little",
-        "ru": "Зависит от колоды игрока; списки из бронзы мало ей дают"
+        "en": "Plays for card advantage; a fast Round 1 can run away before her hand pays off",
+        "ru": "Копит преимущество в картах; быстрый первый раунд может уйти до того, как её рука окупится"
       }
     }
   ],
