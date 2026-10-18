@@ -1,0 +1,25 @@
+# The build's dependencies (ADR 0214). Goldberry is pinned to one timestamped build of the 2026.2-SNAPSHOT line
+# (https://central.sonatype.com/repository/maven-snapshots/dev/goldberry/, ADR 0005, ADR 0026): to update it, take
+# <timestamp>-<buildNumber> from .../goldberry-media/2026.2-SNAPSHOT/maven-metadata.xml. Every dev.goldberry module
+# resolves to it, also where the BOM or another module asks for 2026.2-SNAPSHOT (the gwent.goldberry plugin).
+# Logback is the applications' SLF4J backend (ADR 0039); 1.6 is built against SLF4J 2.0.19, the version Goldberry uses.
+
+[versions]
+goldberry = "2026.2-20261011.204446-14"
+junit = "6.0.0"
+logback = "1.6.5"
+slf4j = "2.0.19"
+
+[libraries]
+goldberry-bom = { module = "dev.goldberry:goldberry-bom", version.ref = "goldberry" }
+goldberry-gpu = { module = "dev.goldberry:goldberry-gpu" }
+goldberry-media = { module = "dev.goldberry:goldberry-media" }
+goldberry-natives = { module = "dev.goldberry:goldberry-natives" }
+junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
+junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }
+junit-jupiter-api = { module = "org.junit.jupiter:junit-jupiter-api" }
+junit-jupiter-params = { module = "org.junit.jupiter:junit-jupiter-params" }
+junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher" }
+logback-classic = { module = "ch.qos.logback:logback-classic", version.ref = "logback" }
+slf4j-api = { module = "org.slf4j:slf4j-api", version.ref = "slf4j" }
+slf4j-jdk-platform-logging = { module = "org.slf4j:slf4j-jdk-platform-logging", version.ref = "slf4j" }

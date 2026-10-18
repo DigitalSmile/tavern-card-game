@@ -1,5 +1,5 @@
 plugins {
-    `java-library`
+    id("gwent.java-library")
     `java-test-fixtures`
 }
 

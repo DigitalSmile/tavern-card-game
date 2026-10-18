@@ -1,5 +1,5 @@
 plugins {
-    `java-library`
+    id("gwent.java-library")
 }
 
 // Sound (plan section 4, :audio): the cue model and the hand-edited cue map (ADR 0041). It has no

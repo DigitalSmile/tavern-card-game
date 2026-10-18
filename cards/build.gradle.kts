@@ -1,5 +1,6 @@
 plugins {
-    `java-library`
+    id("gwent.java-library")
+    id("gwent.game-data")
     `java-test-fixtures`
 }
 

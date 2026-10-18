@@ -1,6 +1,6 @@
 # ADR 0026: A pinned Goldberry snapshot build; GB-001 to GB-004 fixed
 
-Status: Accepted (M0, 2026-10-05). Amends [ADR 0005](0005-goldberry-dependency-and-media-probe.md), decision 1. Its pin updated by [ADR 0047](0047-goldberry-build-7.md).
+Status: Accepted (M0, 2026-10-05). Amends [ADR 0005](0005-goldberry-dependency-and-media-probe.md), decision 1. Its pin updated by [ADR 0047](0047-goldberry-build-7.md). Amended by [ADR 0214](0214-refactoring-phase-4-build-logic.md): the pin is in `gradle/libs.versions.toml`.
 
 ## Context
 

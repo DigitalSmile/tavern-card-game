@@ -1,5 +1,5 @@
 plugins {
-    `java-library`
+    id("gwent.java-library")
 }
 
 // Card faces from the baked frame set (ADR 0040, ADR 0049): the atlas manifest, the sprite keys and

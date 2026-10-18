@@ -1,5 +1,6 @@
 plugins {
-    application
+    id("gwent.application")
+    id("gwent.game-data")
 }
 
 // gwent-host (ADR 0201): the game's engine started headless as a dedicated host. A launcher and a

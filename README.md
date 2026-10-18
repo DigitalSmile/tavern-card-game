@@ -27,6 +27,8 @@ export JAVA_HOME=~/.jdks/corretto-25.0.4.1
 
 Tests are tagged `slow`, `gpu` and `data` (ADR 0208). A `@Disabled` test names the ADR it waits for, and STATUS.md's Next names that ADR (`checkDisabled`).
 
+The build logic is in `build-logic`'s convention plugins (`gwent.java-library`, `gwent.application`, `gwent.game-data` and others), and the versions are in `gradle/libs.versions.toml`, Goldberry's pinned build among them ([ADR 0214](docs/adr/0214-refactoring-phase-4-build-logic.md)).
+
 ## Modules
 
 | Module | Contents |

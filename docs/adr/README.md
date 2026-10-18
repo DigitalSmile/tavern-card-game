@@ -30,7 +30,7 @@ of date. "Changed by" lists the later ADRs that amend, supersede, replace or re-
 | [0023](0023-faction-base-sets.md) | The Northern Realms and Nilfgaard base sets (M2 slice 13) | Accepted (2026-10-04) |
 | [0024](0024-crimson-curse-and-start-placement.md) | The Crimson Curse set and start placement (M2 slice 14) | Accepted (2026-10-04) |
 | [0025](0025-premium-full-bake-review.md) | ADR 0025: Premium full bake: placeholder art, re-staged loops, the still comes from the video | Accepted (2026-10-04) |
-| [0026](0026-pinned-goldberry-build.md) | ADR 0026: A pinned Goldberry snapshot build; GB-001 to GB-004 fixed | Accepted (2026-10-05); changed by [0047](0047-goldberry-build-7.md) |
+| [0026](0026-pinned-goldberry-build.md) | ADR 0026: A pinned Goldberry snapshot build; GB-001 to GB-004 fixed | Accepted (2026-10-05); changed by [0047](0047-goldberry-build-7.md), [0214](0214-refactoring-phase-4-build-logic.md) |
 | [0027](0027-way-of-the-witcher.md) | The Way of the Witcher set (M2 slice 15) | Accepted (2026-10-05) |
 | [0028](0028-iron-judgment.md) | The Iron Judgment set (M2 slice 16) | Accepted (2026-10-05) |
 | [0029](0029-price-of-power.md) | The Price of Power set (M2 slice 17) | Accepted (2026-10-05) |
@@ -43,7 +43,7 @@ of date. "Changed by" lists the later ADRs that amend, supersede, replace or re-
 | [0036](0036-rule-variants.md) | Rule variants for the weakly sourced client rules (D10–D18) | Accepted (2026-10-05) |
 | [0037](0037-premium-posters.md) | Premium posters: each stream's first frame as the card's still | Accepted (2026-10-05) |
 | [0038](0038-spike-a-gpu-board-in-goldberry.md) | Spike A: the board as an SDL_GPU scene inside Goldberry | Accepted (2026-10-05) |
-| [0039](0039-logback-and-the-root-run-task.md) | Logging through Logback, and `./gradlew run` starts the game | Accepted (2026-10-05) |
+| [0039](0039-logback-and-the-root-run-task.md) | Logging through Logback, and `./gradlew run` starts the game | Accepted (2026-10-05); changed by [0214](0214-refactoring-phase-4-build-logic.md) |
 | [0040](0040-frame-atlases.md) | Frame atlases: the grabbed frame set baked into atlases with a measured layout | Accepted (2026-10-05) |
 | [0041](0041-cue-map-draft.md) | Cue map draft: the cue catalogue, the `:audio` module and the cue map check | Accepted (2026-10-05) |
 | [0042](0042-palette-sampler-and-colour-tokens.md) | The palette sampler, and the colour tokens as data | Accepted (2026-10-05) |
@@ -218,3 +218,4 @@ of date. "Changed by" lists the later ADRs that amend, supersede, replace or re-
 | [0211](0211-refactoring-phase-1d-the-giant-test-classes-split.md) | Refactoring phase 1d: the giant test classes split | Accepted (2026-10-18) |
 | [0212](0212-refactoring-phase-2-the-documentation.md) | Refactoring phase 2: the documentation says what is | Accepted (2026-10-18) |
 | [0213](0213-refactoring-phase-3-dead-and-test-only-code.md) | Refactoring phase 3: dead and test-only code | Accepted (2026-10-18) |
+| [0214](0214-refactoring-phase-4-build-logic.md) | Refactoring phase 4: the build logic in convention plugins and a version catalog | Accepted (2026-10-18) |

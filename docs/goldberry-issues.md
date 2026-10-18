@@ -2,7 +2,7 @@
 
 Gaps and bugs in [Goldberry](https://github.com/DigitalSmile/goldberry) met while building the game. House rule: the game does **not** work around them. Each one is filed here to be fixed upstream, and the gwent call site stays written against the intended Goldberry API.
 
-Version in use: `dev.goldberry:*:2026.2-20261011.204446-14` (build 14 of `2026.2-SNAPSHOT`, pinned in `gradle.properties`, [ADR 0205](adr/0205-goldberry-build-14.md)) from Central snapshots ([ADR 0005](adr/0005-goldberry-dependency-and-media-probe.md), [ADR 0026](adr/0026-pinned-goldberry-build.md)).
+Version in use: `dev.goldberry:*:2026.2-20261011.204446-14` (build 14 of `2026.2-SNAPSHOT`, pinned in `gradle/libs.versions.toml`, [ADR 0205](adr/0205-goldberry-build-14.md)) from Central snapshots ([ADR 0005](adr/0005-goldberry-dependency-and-media-probe.md), [ADR 0026](adr/0026-pinned-goldberry-build.md)).
 
 ## Open
 

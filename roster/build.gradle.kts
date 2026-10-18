@@ -1,5 +1,6 @@
 plugins {
-    `java-library`
+    id("gwent.java-library")
+    id("gwent.game-data")
 }
 
 // The roster (ADR 0098, ADR 0099): game-flow's deck pool and its Characters, as data in this

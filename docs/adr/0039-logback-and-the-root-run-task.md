@@ -1,6 +1,6 @@
 # ADR 0039 — Logging through Logback, and `./gradlew run` starts the game
 
-Status: Accepted (2026-10-05, owner's request after Spike A).
+Status: Accepted (2026-10-05, owner's request after Spike A). Amended by [ADR 0214](0214-refactoring-phase-4-build-logic.md): the versions are in `gradle/libs.versions.toml`.
 
 ## Context
 
