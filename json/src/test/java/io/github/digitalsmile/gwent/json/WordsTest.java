@@ -42,4 +42,14 @@ class WordsTest {
 
         assertEquals("unknown cup preset 'redania'", error.getMessage());
     }
+
+    record HandPicked() {
+    }
+
+    @Test
+    void aTypesWordIsItsSimpleNameInLowerCaseWithDashes() {
+        assertEquals("hand-picked", Words.ofType(HandPicked.class));
+        assertEquals("cup-preset", Words.ofType(CupPreset.class));
+        assertEquals("words-test", Words.ofType(WordsTest.class));
+    }
 }

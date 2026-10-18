@@ -2,11 +2,13 @@ package io.github.digitalsmile.gwent.tournament.run.store;
 
 import io.github.digitalsmile.gwent.json.JsonArray;
 import io.github.digitalsmile.gwent.json.JsonException;
-import io.github.digitalsmile.gwent.json.JsonNumber;
 import io.github.digitalsmile.gwent.json.JsonObject;
 import io.github.digitalsmile.gwent.json.JsonString;
 import io.github.digitalsmile.gwent.json.JsonValue;
-import io.github.digitalsmile.gwent.json.Words;
+import io.github.digitalsmile.gwent.json.codec.Adapter;
+import io.github.digitalsmile.gwent.json.codec.Naming;
+import io.github.digitalsmile.gwent.json.codec.WireCodec;
+import io.github.digitalsmile.gwent.json.codec.WireException;
 import io.github.digitalsmile.gwent.profile.record.Mode;
 import io.github.digitalsmile.gwent.profile.record.RunMatch;
 import io.github.digitalsmile.gwent.roster.build.CardStock;
@@ -18,6 +20,7 @@ import io.github.digitalsmile.gwent.roster.deck.PredefinedDeck;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.deck.OffFaction;
 import io.github.digitalsmile.gwent.rules.replay.DeckList;
+import io.github.digitalsmile.gwent.rules.replay.Replay;
 import io.github.digitalsmile.gwent.rules.replay.ReplayFormat;
 import io.github.digitalsmile.gwent.tournament.bracket.Bracket;
 import io.github.digitalsmile.gwent.tournament.bracket.Placing;
@@ -51,12 +54,11 @@ import io.github.digitalsmile.gwent.tournament.stake.Stake;
 import io.github.digitalsmile.gwent.tournament.stake.StakeRules;
 import io.github.digitalsmile.gwent.tournament.stake.Transfer;
 
-import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.TreeMap;
+import java.util.Optional;
 
 /// A Run as the Run file holds it (ADR 0168), schema 3:
 ///
@@ -82,16 +84,21 @@ import java.util.TreeMap;
 /// "allowance": 130, "bound": [[122310, 2]], "unbound": [[122301, 2]]}]}`; a Cup's `"offFaction": "free"`
 /// when it is not `none`; and a deck built around a Predefined deck, written as `{"deck": "nr-siege", "leader":
 /// 202148, "stratagem": 202140, "cards": [122301, …]}` in a Lineup where the pool's deck is written as its id.
-/// Schema 1 files read as before.
 ///
 /// Schema 3 adds Stakes and the Pot (ADR 0185): a Modern Cup's `"stakes": {"on": true, "pot": "I", "payout":
 /// "split", "paid": [{"entrant": "zyvik", "cards": [122310]}], "escrow": {"kind": "held", "band": "II", "a":
 /// [132104], "b": [201604, 201604]}}` (the escrow's kind also `unstaked` with `why`: `stakes-off`,
 /// `no-shared-band`, `declined`); the world's `"ledger": [[122310, "zyvik", "pot"]]`, every card moved; and a
-/// finished Cup's `"pot": [[122310, "pot", "player"]]`, its payout. Older files read as before.
+/// finished Cup's `"pot": [[122310, "pot", "player"]]`, its payout.
 ///
 /// A multiplayer Cup's entrants (ADR 0202) are also `person-<place>` and `bye`, and its field rule `gathered`;
 /// no single-player file holds them, and they need no schema of their own.
+///
+/// The file's objects are the records below, which a [WireCodec] writes in their members' order (ADR 0229): the
+/// enums and the kinds in words, an empty `Optional` left out. The game's types go via them; a Tier, a band, a
+/// Character, an entrant, a deck, a replay, a Stake, a card moved, a Collection and the allowances by an
+/// [Adapter]. A Collection's cards are written in card id order. A file of schema 1 or 2 is [#migrate]d to schema
+/// 3 before it is read, so every Run file the game wrote reads as it did.
 public final class RunCodec {
 
     /// The schema this game writes, and the newest it reads.
@@ -101,185 +108,296 @@ public final class RunCodec {
 
     private final Roster roster;
     private final DeckPool decks;
+    private final WireCodec codec;
 
     /// @param roster the Characters the file names
     /// @param decks  the decks it names
     public RunCodec(Roster roster, DeckPool decks) {
         this.roster = roster;
         this.decks = decks;
+        codec = WireCodec.builder().naming(Naming.WORDS).typeMember("kind").omitEmpty()
+                .adapt(StrengthTier.class, Adapter.ofString(StrengthTier::name, StrengthTier::parse))
+                .adapt(Band.class, Adapter.ofString(Band::name, Band::parse))
+                .adapt(CharacterProfile.class, Adapter.ofString(CharacterProfile::id, this::character))
+                .adapt(Entrant.class, Adapter.ofString(Entrant::id, this::entrant))
+                .adapt(Replay.class, Adapter.ofString(ReplayFormat::write, ReplayFormat::parse))
+                .adapt(PredefinedDeck.class, Adapter.of(this::deck, this::deck))
+                .adapt(Stake.class, Adapter.of(stake -> JsonArray.ofLongs(stake.cards()),
+                        json -> new Stake(json.asArray().map(JsonValue::asInt))))
+                .adapt(Transfer.class, Adapter.of(RunCodec::transfer, RunCodec::transfer))
+                .adapt(AllowanceRules.class, Adapter.of(RunCodec::allowance, RunCodec::allowance))
+                .via(Run.class, RunFile.class, RunFile::of, RunFile::run)
+                .via(FinishedCup.class, FinishedFile.class, FinishedFile::of, FinishedFile::cup)
+                .via(CupRules.class, RulesFile.class, RulesFile::of, RulesFile::rules)
+                .via(FieldRule.class, RuleFile.class, RuleFile::of, RuleFile::rule)
+                .via(CurrentCup.class, CurrentFile.class, CurrentFile::of, CurrentFile::cup)
+                .via(SeriesMatch.class, PlayFile.class, PlayFile::of, PlayFile::match)
+                .via(MatchInProgress.class, MatchFile.class, MatchFile::of, MatchFile::match)
+                .via(CupStakes.class, StakesFile.class, StakesFile::of, StakesFile::stakes)
+                .via(Holdings.class, ModernFile.class, ModernFile::of, ModernFile::holdings)
+                .build();
+        codec.check(Run.class);
     }
 
     public JsonValue write(Run run) {
-        var root = JsonObject.builder().put("schema", SCHEMA).put("seed", run.seed())
-                .put("mode", run.mode().word());
-        var matches = new ArrayList<JsonValue>();
-        for (var match : run.matches()) {
-            matches.add(JsonObject.builder().put("faction", Words.of(match.faction())).put("points", match.points())
-                    .put("won", match.won()).build());
-        }
-        root.put("matches", new JsonArray(matches));
-        var finished = new ArrayList<JsonValue>();
-        for (var cup : run.finished()) {
-            var object = JsonObject.builder().put("rules", rules(cup.rules())).put("seed", cup.seed())
-                    .put("standings", JsonArray.ofStrings(cup.standings()))
-                    .put("placing", Words.of(cup.placing())).put("bonus", cup.bonus());
-            if (!cup.pot().isEmpty()) {
-                object.put("pot", transfers(cup.pot()));
-            }
-            finished.add(object.build());
-        }
-        root.put("finished", new JsonArray(finished));
-        run.current().ifPresent(current -> root.put("current", current(current)));
-        run.holdings().ifPresent(holdings -> root.put("modern", holdings(holdings)));
-        return root.build();
+        return codec.write(Run.class, run);
     }
 
     /// The Run in `json`.
     ///
     /// @throws JsonException when it is not a Run this game reads
     public Run read(JsonValue json) {
-        var root = json.asObject();
-        int schema = root.integer("schema");
-        if (schema < 1 || schema > SCHEMA) {
-            throw new JsonException("Run schema " + schema + ", this game reads up to " + SCHEMA);
-        }
+        var root = migrate(json.asObject());
         try {
-            var matches = root.array("matches").map(value -> {
-                var match = value.asObject();
-                return new RunMatch(Words.parse(Faction.class, match.string("faction")), match.integer("points"),
-                        match.bool("won", false));
-            });
-            var finished = root.array("finished").map(value -> {
-                var cup = value.asObject();
-                return new FinishedCup(rules(cup.object("rules")), cup.longInteger("seed"),
-                        cup.array("standings").map(JsonValue::asText),
-                        Words.parse(Placing.class, cup.string("placing")), cup.integer("bonus"),
-                        cup.find("pot").map(pot -> transfers(pot.asArray())).orElse(List.of()));
-            });
-            var current = root.find("current").map(value -> current(value.asObject()));
-            var holdings = root.find("modern").map(value -> holdings(value.asObject()));
-            return new Run(root.longInteger("seed"), Mode.parse(root.string("mode")),
-                    finished, current, matches, holdings);
-        } catch (IllegalArgumentException | IllegalStateException | IndexOutOfBoundsException e) {
+            return codec.read(Run.class, root);
+        } catch (WireException e) {
             throw new JsonException("not a Run: " + e.getMessage(), e);
         }
     }
 
-    private JsonValue current(CurrentCup current) {
-        var cup = current.cup();
-        var played = new ArrayList<JsonValue>();
-        for (var done : cup.bracket().played()) {
-            var outcome = done.outcome();
-            played.add(JsonObject.builder().put("round", done.fixture().round()).put("slot", done.fixture().slot())
-                    .put("winner", outcome.winner() == Side.A ? "a" : "b")
-                    .put("wins", JsonArray.ofLongs(List.of(outcome.winsA(), outcome.winsB())))
-                    .put("points", JsonArray.ofLongs(List.of(outcome.pointsA(), outcome.pointsB()))).build());
+    // ---------------------------------------------------------------- the schemas
+
+    /// `root` as schema 3 has it. Each schema only added members: schema 2 the Modern world, a Cup's off-faction
+    /// rule and the built decks, which no schema 1 file holds; schema 3 the Stakes and the Pots, and the world's
+    /// ledger, which a schema 2 file's Modern world lacks: it is empty, no card having moved.
+    static JsonObject migrate(JsonObject root) {
+        int schema = root.integer("schema");
+        if (schema < 1 || schema > SCHEMA) {
+            throw new JsonException("Run schema " + schema + ", this game reads up to " + SCHEMA);
         }
-        var root = JsonObject.builder().put("rules", rules(cup.rules())).put("seed", cup.seed())
-                .put("entrants", JsonArray.ofStrings(cup.bracket().seeded().stream().map(Entrant::id).toList()))
-                .put("played", new JsonArray(played)).put("lineup", lineup(current.lineup()))
-                .put("points", JsonArray.ofLongs(List.of(current.playerPoints(), current.opponentPoints())));
-        if (current.offFaction() != OffFaction.NONE) {
-            root.put("offFaction", current.offFaction().word());
+        if (schema == SCHEMA) {
+            return root;
         }
-        current.stakes().ifPresent(stakes -> root.put("stakes", stakes(stakes)));
-        current.series().ifPresent(series -> root.put("series", series(series)));
-        current.match().ifPresent(match -> root.put("match", JsonObject.builder().put("player", match.playerDeck())
-                .put("opponent", match.opponentDeck()).put("replay", ReplayFormat.write(match.replay())).build()));
-        return root.build();
+        var members = new LinkedHashMap<>(root.members());
+        members.put("schema", JsonValue.of(SCHEMA));
+        if (members.get("modern") instanceof JsonObject modern && !modern.has("ledger")) {
+            var world = new LinkedHashMap<>(modern.members());
+            world.put("ledger", new JsonArray(List.of()));
+            members.put("modern", new JsonObject(world));
+        }
+        return new JsonObject(members);
     }
 
-    private CurrentCup current(JsonObject root) {
-        var rules = rules(root.object("rules"));
-        var seeded = root.array("entrants").map(value -> entrant(value.asText()));
-        Bracket bracket = Bracket.of(rules.bracket(), seeded);
-        for (var value : root.array("played").values()) {
-            var done = value.asObject();
-            int round = done.integer("round");
-            int slot = done.integer("slot");
-            var fixture = bracket.pending().stream().filter(found -> found.round() == round && found.slot() == slot)
-                    .findFirst().orElseThrow(() -> new JsonException("no Series " + round + "/" + slot + " to play"));
-            var wins = done.array("wins");
-            var points = done.array("points");
-            bracket = bracket.record(fixture, new SeriesOutcome(side(done.string("winner")), wins.get(0).asInt(),
-                    wins.get(1).asInt(), points.get(0).asInt(), points.get(1).asInt()));
+    // ---------------------------------------------------------------- the file's objects
+
+    /// The file.
+    private record RunFile(int schema, long seed, Mode mode, List<RunMatch> matches, List<FinishedCup> finished,
+                           Optional<CurrentCup> current, Optional<Holdings> modern) {
+
+        static RunFile of(Run run) {
+            return new RunFile(SCHEMA, run.seed(), run.mode(), run.matches(), run.finished(), run.current(),
+                    run.holdings());
         }
-        var cup = new Cup(rules, root.longInteger("seed"), Field.characters(seeded), bracket);
-        var series = root.find("series").map(value -> series(value.asObject(), rules.format()));
-        var points = root.array("points");
-        var match = root.find("match").map(JsonValue::asObject).map(object -> new MatchInProgress(
-                object.string("player"), object.string("opponent"), ReplayFormat.parse(object.string("replay"))));
-        var offFaction = root.find("offFaction").map(value -> OffFaction.parse(value.asText())).orElse(OffFaction.NONE);
-        var stakes = root.find("stakes").map(value -> stakes(value.asObject()));
-        return new CurrentCup(cup, lineup(root.array("lineup")), series, points.get(0).asInt(), points.get(1).asInt(),
-                match, offFaction, stakes);
-    }
 
-    private JsonValue series(Series series) {
-        var matches = new ArrayList<JsonValue>();
-        for (var match : series.matches()) {
-            var object = JsonObject.builder().put("a", match.deckA()).put("b", match.deckB());
-            match.winner().ifPresent(side -> object.put("winner", side == Side.A ? "a" : "b"));
-            matches.add(object.build());
+        Run run() {
+            return new Run(seed, mode, finished, current, matches, modern);
         }
-        return JsonObject.builder().put("a", lineup(series.lineupA())).put("b", lineup(series.lineupB()))
-                .put("bannedA", JsonArray.ofStrings(series.bannedA()))
-                .put("bannedB", JsonArray.ofStrings(series.bannedB())).put("matches", new JsonArray(matches)).build();
     }
 
-    private Series series(JsonObject root, SeriesFormat format) {
-        var matches = root.array("matches").map(value -> {
-            var match = value.asObject();
-            return new SeriesMatch(match.string("a"), match.string("b"),
-                    match.find("winner").map(winner -> side(winner.asText())));
-        });
-        return new Series(format, lineup(root.array("a")), lineup(root.array("b")),
-                root.array("bannedA").map(JsonValue::asText), root.array("bannedB").map(JsonValue::asText), matches);
+    /// A Cup played; its Pot's payout only when it paid one.
+    private record FinishedFile(CupRules rules, long seed, List<String> standings, Placing placing, int bonus,
+                                Optional<List<Transfer>> pot) {
+
+        static FinishedFile of(FinishedCup cup) {
+            return new FinishedFile(cup.rules(), cup.seed(), cup.standings(), cup.placing(), cup.bonus(),
+                    cup.pot().isEmpty() ? Optional.empty() : Optional.of(cup.pot()));
+        }
+
+        FinishedCup cup() {
+            return new FinishedCup(rules, seed, standings, placing, bonus, pot.orElse(List.of()));
+        }
     }
 
-    private static JsonValue rules(CupRules rules) {
-        var rule = switch (rules.rule()) {
-            case FieldRule.HandPicked(var characters) -> JsonObject.builder().put("kind", "picked")
-                    .put("characters", JsonArray.ofStrings(characters.stream().map(CharacterProfile::id).toList()));
-            case FieldRule.ByTier(var tiers, var faction) -> {
-                var object = JsonObject.builder().put("kind", "tier").put("low", tiers.low().name())
-                        .put("high", tiers.high().name());
-                faction.ifPresent(found -> object.put("faction", Words.of(found)));
-                yield object;
+    private record RulesFile(int field, BracketKind bracket, SeriesFormat series, FieldRule rule) {
+
+        static RulesFile of(CupRules rules) {
+            return new RulesFile(rules.field(), rules.bracket(), rules.format(), rules.rule());
+        }
+
+        CupRules rules() {
+            return new CupRules(field, rule, bracket, series);
+        }
+    }
+
+    /// A field rule, by its kind.
+    private sealed interface RuleFile {
+
+        record Tier(StrengthTier low, StrengthTier high, Optional<Faction> faction) implements RuleFile {
+        }
+
+        record Picked(List<CharacterProfile> characters) implements RuleFile {
+        }
+
+        record Anyone() implements RuleFile {
+        }
+
+        record Gathered() implements RuleFile {
+        }
+
+        static RuleFile of(FieldRule rule) {
+            return switch (rule) {
+                case FieldRule.ByTier(var tiers, var faction) -> new Tier(tiers.low(), tiers.high(), faction);
+                case FieldRule.HandPicked(var characters) -> new Picked(characters);
+                case FieldRule.Anyone() -> new Anyone();
+                case FieldRule.Gathered() -> new Gathered();
+            };
+        }
+
+        default FieldRule rule() {
+            return switch (this) {
+                case Tier(var low, var high, var faction) -> new FieldRule.ByTier(new TierRange(low, high), faction);
+                case Picked(var characters) -> new FieldRule.HandPicked(characters);
+                case Anyone() -> new FieldRule.Anyone();
+                case Gathered() -> new FieldRule.Gathered();
+            };
+        }
+    }
+
+    /// The Cup the Run is in: its entrants in seed order and its Series as played, the Bracket played again from
+    /// them; the player's and their opponent's points, in that order; the off-faction rule unless `none`.
+    private record CurrentFile(CupRules rules, long seed, List<Entrant> entrants, List<PlayedFile> played,
+                               List<PredefinedDeck> lineup, List<Integer> points, Optional<OffFaction> offFaction,
+                               Optional<CupStakes> stakes, Optional<SeriesFile> series,
+                               Optional<MatchInProgress> match) {
+
+        static CurrentFile of(CurrentCup current) {
+            var cup = current.cup();
+            var played = cup.bracket().played().stream().map(done -> PlayedFile.of(done.fixture().round(),
+                    done.fixture().slot(), done.outcome())).toList();
+            return new CurrentFile(cup.rules(), cup.seed(), cup.bracket().seeded(), played, current.lineup().decks(),
+                    List.of(current.playerPoints(), current.opponentPoints()),
+                    Optional.of(current.offFaction()).filter(rule -> rule != OffFaction.NONE), current.stakes(),
+                    current.series().map(SeriesFile::of), current.match());
+        }
+
+        CurrentCup cup() {
+            Bracket bracket = Bracket.of(rules.bracket(), entrants);
+            for (var done : played) {
+                var fixture = bracket.pending().stream()
+                        .filter(found -> found.round() == done.round() && found.slot() == done.slot()).findFirst()
+                        .orElseThrow(() -> new JsonException("no Series " + done.round() + "/" + done.slot()
+                                + " to play"));
+                bracket = bracket.record(fixture, done.outcome());
             }
-            case FieldRule.Anyone() -> JsonObject.builder().put("kind", "anyone");
-            case FieldRule.Gathered() -> JsonObject.builder().put("kind", "gathered");
-        };
-        var format = rules.format();
-        return JsonObject.builder().put("field", rules.field())
-                .put("bracket", Words.of(rules.bracket()))
-                .put("series", JsonObject.builder().put("length", format.length()).put("lineup", format.lineup())
-                        .put("bans", format.bans()).build())
-                .put("rule", rule.build()).build();
+            var cup = new Cup(rules, seed, Field.characters(entrants), bracket);
+            return new CurrentCup(cup, new Lineup(lineup), series.map(found -> found.series(rules.format())),
+                    pair(points).getFirst(), pair(points).getLast(), match, offFaction.orElse(OffFaction.NONE), stakes);
+        }
     }
 
-    private CupRules rules(JsonObject root) {
-        var rule = root.object("rule");
-        FieldRule field = switch (rule.string("kind")) {
-            case "picked" -> new FieldRule.HandPicked(rule.array("characters").map(value -> character(value.asText())));
-            case "tier" -> new FieldRule.ByTier(new TierRange(StrengthTier.parse(rule.string("low")),
-                    StrengthTier.parse(rule.string("high"))),
-                    rule.find("faction").map(value -> Words.parse(Faction.class, value.asText())));
-            case "anyone" -> new FieldRule.Anyone();
-            case "gathered" -> new FieldRule.Gathered();
-            default -> throw new JsonException("unknown field rule '" + rule.string("kind") + "'");
-        };
-        var series = root.object("series");
-        return new CupRules(root.integer("field"), field,
-                Words.parse(BracketKind.class, root.string("bracket")),
-                new SeriesFormat(series.integer("length"), series.integer("lineup"), series.integer("bans")));
+    /// A Series of the Cup played: who took it, and A's then B's wins and points.
+    private record PlayedFile(int round, int slot, Side winner, List<Integer> wins, List<Integer> points) {
+
+        static PlayedFile of(int round, int slot, SeriesOutcome outcome) {
+            return new PlayedFile(round, slot, outcome.winner(), List.of(outcome.winsA(), outcome.winsB()),
+                    List.of(outcome.pointsA(), outcome.pointsB()));
+        }
+
+        SeriesOutcome outcome() {
+            return new SeriesOutcome(winner, pair(wins).getFirst(), pair(wins).getLast(), pair(points).getFirst(),
+                    pair(points).getLast());
+        }
     }
 
-    private JsonArray lineup(Lineup lineup) {
-        return new JsonArray(lineup.decks().stream().map(this::deck).toList());
+    /// The player's Series in progress; its format is the Cup's.
+    private record SeriesFile(List<PredefinedDeck> a, List<PredefinedDeck> b, List<String> bannedA,
+                              List<String> bannedB, List<SeriesMatch> matches) {
+
+        static SeriesFile of(Series series) {
+            return new SeriesFile(series.lineupA().decks(), series.lineupB().decks(), series.bannedA(),
+                    series.bannedB(), series.matches());
+        }
+
+        Series series(SeriesFormat format) {
+            return new Series(format, new Lineup(a), new Lineup(b), bannedA, bannedB, matches);
+        }
     }
 
-    /// The pool's deck as its id; a deck built around it with its list.
+    /// A Match of the Series: A's deck, B's, and who won it.
+    private record PlayFile(String a, String b, Optional<Side> winner) {
+
+        static PlayFile of(SeriesMatch match) {
+            return new PlayFile(match.deckA(), match.deckB(), match.winner());
+        }
+
+        SeriesMatch match() {
+            return new SeriesMatch(a, b, winner);
+        }
+    }
+
+    private record MatchFile(String player, String opponent, Replay replay) {
+
+        static MatchFile of(MatchInProgress match) {
+            return new MatchFile(match.playerDeck(), match.opponentDeck(), match.replay());
+        }
+
+        MatchInProgress match() {
+            return new MatchInProgress(player, opponent, replay);
+        }
+    }
+
+    /// A Modern Cup's Stakes: their rules, the Pot paid in the order paid, and the player's Series' escrow.
+    private record StakesFile(boolean on, Band pot, Payout payout, List<PaidFile> paid, Optional<Escrow> escrow) {
+
+        static StakesFile of(CupStakes stakes) {
+            var rules = stakes.rules();
+            return new StakesFile(rules.on(), rules.pot(), rules.payout(), stakes.pot().paid().entrySet().stream()
+                    .map(entry -> new PaidFile(entry.getKey(), entry.getValue())).toList(), stakes.escrow());
+        }
+
+        CupStakes stakes() {
+            var into = Pot.EMPTY;
+            for (var entrant : paid) {
+                into = into.with(entrant.entrant(), entrant.cards());
+            }
+            return new CupStakes(new StakeRules(on, pot, payout), into, escrow);
+        }
+    }
+
+    private record PaidFile(String entrant, Stake cards) {
+    }
+
+    /// A Modern Run's world: the allowances, every entrant's Collection, the player's first, and every card moved.
+    private record ModernFile(AllowanceRules allowance, List<HoldingFile> entrants, List<Transfer> ledger) {
+
+        static ModernFile of(Holdings holdings) {
+            return new ModernFile(holdings.rules(), holdings.entrants().entrySet().stream()
+                    .map(entry -> HoldingFile.of(entry.getKey(), entry.getValue())).toList(), holdings.ledger());
+        }
+
+        Holdings holdings() {
+            var held = new LinkedHashMap<String, Holding>();
+            for (var entrant : entrants) {
+                held.put(entrant.id(), entrant.holding());
+            }
+            return new Holdings(allowance, held, ledger);
+        }
+    }
+
+    /// An entrant's Collection: each card's copies, as `[card, copies]`.
+    private record HoldingFile(String id, int allowance, Map<Integer, Integer> bound, Map<Integer, Integer> unbound) {
+
+        static HoldingFile of(String id, Holding holding) {
+            return new HoldingFile(id, holding.allowance(), holding.collection().bound().copies(),
+                    holding.collection().unbound().copies());
+        }
+
+        Holding holding() {
+            return new Holding(new CardCollection(new CardStock(bound), new CardStock(unbound)), allowance);
+        }
+    }
+
+    /// `values`, which must be a pair.
+    private static List<Integer> pair(List<Integer> values) {
+        if (values.size() != 2) {
+            throw new IllegalArgumentException("a pair of " + values.size());
+        }
+        return values;
+    }
+
+    // ---------------------------------------------------------------- the adapters
+
+    /// The pool's deck as its id; a deck built around it as `{"deck", "leader", "stratagem", "cards"}`.
     private JsonValue deck(PredefinedDeck deck) {
         var pooled = decks.find(deck.id()).orElseThrow(() -> new IllegalArgumentException("no deck " + deck.id()));
         if (pooled.list().equals(deck.list())) {
@@ -290,112 +408,54 @@ public final class RunCodec {
                 .put("stratagem", list.stratagemId()).put("cards", JsonArray.ofLongs(list.cardIds())).build();
     }
 
-    private Lineup lineup(JsonArray ids) {
-        return new Lineup(ids.map(this::deck));
-    }
-
-    private PredefinedDeck deck(JsonValue value) {
-        if (value instanceof JsonString(var id)) {
+    private PredefinedDeck deck(JsonValue json) {
+        if (json instanceof JsonString(var id)) {
             return pooled(id);
         }
-        var object = value.asObject();
-        return pooled(object.string("deck")).withList(new DeckList(object.integer("leader"), object.integer("stratagem"),
-                object.array("cards").map(JsonValue::asInt)));
+        var object = json.asObject();
+        return pooled(object.string("deck")).withList(new DeckList(object.integer("leader"),
+                object.integer("stratagem"), object.array("cards").map(JsonValue::asInt)));
     }
 
     private PredefinedDeck pooled(String id) {
         return decks.find(id).orElseThrow(() -> new JsonException("no deck " + id));
     }
 
-    private static JsonValue holdings(Holdings holdings) {
-        var rules = holdings.rules();
-        var allowance = JsonObject.builder().put("person", rules.person());
-        rules.characters().entrySet().stream().sorted(Map.Entry.comparingByKey())
-                .forEach(entry -> allowance.put(entry.getKey().name(), entry.getValue()));
-        allowance.put("perSeries", rules.perSeries()).put("perCup", rules.perCup()).put("ceiling", rules.ceiling());
-        var entrants = new ArrayList<JsonValue>();
-        holdings.entrants().forEach((id, holding) -> entrants.add(JsonObject.builder().put("id", id)
-                .put("allowance", holding.allowance()).put("bound", stock(holding.collection().bound()))
-                .put("unbound", stock(holding.collection().unbound())).build()));
-        return JsonObject.builder().put("allowance", allowance.build()).put("entrants", new JsonArray(entrants))
-                .put("ledger", transfers(holdings.ledger())).build();
+    /// A card moved as `[card, from, to]`.
+    private static JsonValue transfer(Transfer transfer) {
+        return new JsonArray(List.of(JsonValue.of(transfer.card()), JsonValue.of(transfer.from()),
+                JsonValue.of(transfer.to())));
     }
 
-    private static Holdings holdings(JsonObject root) {
-        var allowance = root.object("allowance");
+    private static Transfer transfer(JsonValue json) {
+        var triple = json.asArray();
+        if (triple.size() != 3) {
+            throw new IllegalArgumentException("a card moved as " + triple.size() + " values");
+        }
+        return new Transfer(triple.get(0).asInt(), triple.get(1).asText(), triple.get(2).asText());
+    }
+
+    /// The allowances: a person's, each Tier's that has one under its name, in Tier order, and the growth.
+    private static JsonValue allowance(AllowanceRules rules) {
+        var allowance = JsonObject.builder().put("person", rules.person());
+        for (var tier : StrengthTier.values()) {
+            var found = rules.characters().get(tier);
+            if (found != null) {
+                allowance.put(tier.name(), found);
+            }
+        }
+        return allowance.put("perSeries", rules.perSeries()).put("perCup", rules.perCup())
+                .put("ceiling", rules.ceiling()).build();
+    }
+
+    private static AllowanceRules allowance(JsonValue json) {
+        var allowance = json.asObject();
         var tiers = new EnumMap<StrengthTier, Integer>(StrengthTier.class);
         for (var tier : StrengthTier.values()) {
             allowance.find(tier.name()).ifPresent(value -> tiers.put(tier, value.asInt()));
         }
-        var rules = new AllowanceRules(allowance.integer("person"), tiers, allowance.integer("perSeries"),
+        return new AllowanceRules(allowance.integer("person"), tiers, allowance.integer("perSeries"),
                 allowance.integer("perCup"), allowance.integer("ceiling"));
-        var entrants = new LinkedHashMap<String, Holding>();
-        for (var value : root.array("entrants").values()) {
-            var entrant = value.asObject();
-            entrants.put(entrant.string("id"), new Holding(new CardCollection(stock(entrant.array("bound")),
-                    stock(entrant.array("unbound"))), entrant.integer("allowance")));
-        }
-        return new Holdings(rules, entrants, root.find("ledger").map(value -> transfers(value.asArray())).orElse(List.of()));
-    }
-
-    private static JsonValue stakes(CupStakes stakes) {
-        var rules = stakes.rules();
-        var paid = new ArrayList<JsonValue>();
-        stakes.pot().paid().forEach((entrant, stake) -> paid.add(JsonObject.builder().put("entrant", entrant)
-                .put("cards", JsonArray.ofLongs(stake.cards())).build()));
-        var root = JsonObject.builder().put("on", rules.on()).put("pot", rules.pot().name())
-                .put("payout", rules.payout().word()).put("paid", new JsonArray(paid));
-        stakes.escrow().ifPresent(escrow -> root.put("escrow", switch (escrow) {
-            case Escrow.Held(var band, var a, var b) -> JsonObject.builder().put("kind", "held").put("band", band.name())
-                    .put("a", JsonArray.ofLongs(a.cards())).put("b", JsonArray.ofLongs(b.cards())).build();
-            case Escrow.Unstaked(var why) -> JsonObject.builder().put("kind", "unstaked")
-                    .put("why", Words.of(why)).build();
-        }));
-        return root.build();
-    }
-
-    private static CupStakes stakes(JsonObject root) {
-        var rules = new StakeRules(root.bool("on", false), Band.parse(root.string("pot")),
-                Payout.parse(root.string("payout")));
-        var pot = Pot.EMPTY;
-        for (var value : root.array("paid").values()) {
-            var paid = value.asObject();
-            pot = pot.with(paid.string("entrant"), new Stake(paid.array("cards").map(JsonValue::asInt)));
-        }
-        var escrow = root.find("escrow").map(JsonValue::asObject).map(object -> switch (object.string("kind")) {
-            case "held" -> (Escrow) new Escrow.Held(Band.parse(object.string("band")),
-                    new Stake(object.array("a").map(JsonValue::asInt)), new Stake(object.array("b").map(JsonValue::asInt)));
-            case "unstaked" -> new Escrow.Unstaked(Words.parse(Escrow.Why.class, object.string("why")));
-            default -> throw new JsonException("unknown escrow '" + object.string("kind") + "'");
-        });
-        return new CupStakes(rules, pot, escrow);
-    }
-
-    private static JsonArray transfers(List<Transfer> transfers) {
-        return new JsonArray(transfers.stream().<JsonValue>map(transfer -> new JsonArray(List.of(
-                new JsonNumber(Integer.toString(transfer.card())), new JsonString(transfer.from()),
-                new JsonString(transfer.to())))).toList());
-    }
-
-    private static List<Transfer> transfers(JsonArray values) {
-        return values.map(value -> {
-            var triple = value.asArray();
-            return new Transfer(triple.get(0).asInt(), triple.get(1).asText(), triple.get(2).asText());
-        });
-    }
-
-    private static JsonArray stock(CardStock stock) {
-        return new JsonArray(stock.copies().entrySet().stream()
-                .<JsonValue>map(entry -> JsonArray.ofLongs(List.of(entry.getKey(), entry.getValue()))).toList());
-    }
-
-    private static CardStock stock(JsonArray pairs) {
-        var copies = new TreeMap<Integer, Integer>();
-        for (var value : pairs.values()) {
-            var pair = value.asArray();
-            copies.put(pair.get(0).asInt(), pair.get(1).asInt());
-        }
-        return new CardStock(copies);
     }
 
     private Entrant entrant(String id) {
@@ -418,13 +478,4 @@ public final class RunCodec {
     private CharacterProfile character(String id) {
         return roster.find(id).orElseThrow(() -> new JsonException("no Character " + id));
     }
-
-    private static Side side(String word) {
-        return switch (word) {
-            case "a" -> Side.A;
-            case "b" -> Side.B;
-            default -> throw new JsonException("no side '" + word + "'");
-        };
-    }
-
 }

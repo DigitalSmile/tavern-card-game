@@ -1,12 +1,12 @@
 package io.github.digitalsmile.gwent.net.lobby.server;
 
+import io.github.digitalsmile.gwent.json.codec.WireCodec;
 import io.github.digitalsmile.gwent.net.lobby.CharacterPick;
 import io.github.digitalsmile.gwent.net.lobby.GameSetup;
 import io.github.digitalsmile.gwent.net.lobby.LobbyPhase;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage;
 import io.github.digitalsmile.gwent.net.transport.Connection;
-import io.github.digitalsmile.gwent.net.wire.WireCodec;
 import io.github.digitalsmile.gwent.profile.record.Mode;
 import io.github.digitalsmile.gwent.roster.character.Roster;
 import io.github.digitalsmile.gwent.roster.character.StrengthTier;

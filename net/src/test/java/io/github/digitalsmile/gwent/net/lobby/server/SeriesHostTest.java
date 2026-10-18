@@ -8,14 +8,16 @@ import io.github.digitalsmile.gwent.net.lobby.EntrantView;
 import io.github.digitalsmile.gwent.net.lobby.GameSetup;
 import io.github.digitalsmile.gwent.net.lobby.LobbyPhase;
 import io.github.digitalsmile.gwent.net.lobby.client.LobbyClient;
-import io.github.digitalsmile.gwent.net.lobby.deck.DeckChoice.Predefined;
 import io.github.digitalsmile.gwent.net.lobby.deck.DeckChoice;
+import io.github.digitalsmile.gwent.net.lobby.deck.DeckChoice.Predefined;
 import io.github.digitalsmile.gwent.net.lobby.series.SeriesStep;
 import io.github.digitalsmile.gwent.net.protocol.Identity;
 import io.github.digitalsmile.gwent.profile.record.Mode;
 import io.github.digitalsmile.gwent.roster.deck.DeckPool;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
+import io.github.digitalsmile.gwent.tournament.series.Pair;
 import io.github.digitalsmile.gwent.tournament.series.SeriesFormat;
+import io.github.digitalsmile.gwent.tournament.series.Side;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -102,7 +104,7 @@ class SeriesHostTest {
         // then someone won three Matches, each with another deck, and both kept every replay and Score
         var winner = result.winner().orElseThrow();
         assertEquals(3, result.matches().stream().filter(match -> match.winner().equals(Optional.of(winner))).count());
-        assertEquals(List.of(0, 0), result.forfeits());
+        assertEquals(new Pair<>(0, 0), result.forfeits());
         assertEquals(result.replays(), annPlays.replays);
         assertEquals(result.replays(), bobPlays.replays);
         assertEquals(result.matches().size(), annPlays.scores.size());
@@ -110,9 +112,9 @@ class SeriesHostTest {
         // the Bans: one deck of each Lineup, never played
         var last = annPlays.series.getLast();
         assertEquals(SeriesStep.OVER, last.step());
-        assertEquals(1, last.banned().get(0).size());
-        assertEquals(1, last.banned().get(1).size());
-        assertTrue(result.matches().stream().noneMatch(match -> last.banned().get(0).contains(match.deckA())));
+        assertEquals(1, last.banned().a().size());
+        assertEquals(1, last.banned().b().size());
+        assertTrue(result.matches().stream().noneMatch(match -> last.banned().a().contains(match.deckA())));
         // the ratings moved by the Matches, and the lobby shows them
         var annsLast = annPlays.scores.getLast().ratingAfter();
         annPlays.lobby.await(view -> view.phase() == LobbyPhase.OVER && view.entrants().getFirst().rating() == annsLast);
@@ -163,10 +165,10 @@ class SeriesHostTest {
             return server.series(0).isDone();
         }, "the Series lost by two forfeits");
         var result = await(server.series(0));
-        assertEquals(Optional.of(0), result.winner());
-        assertEquals(List.of(0, 2), result.forfeits());
+        assertEquals(Optional.of(Side.A), result.winner());
+        assertEquals(new Pair<>(0, 2), result.forfeits());
         assertEquals(2, result.matches().size());
-        assertTrue(result.matches().stream().allMatch(match -> match.forfeit() && match.winner().equals(Optional.of(0))));
+        assertTrue(result.matches().stream().allMatch(match -> match.forfeit() && match.winner().equals(Optional.of(Side.A))));
     }
 
     @Test

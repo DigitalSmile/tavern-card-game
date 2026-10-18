@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "seed": 42,
+  "mode": "classic",
+  "matches": [
+    {
+      "faction": "scoiatael",
+      "points": 20,
+      "won": false
+    }
+  ],
+  "finished": [
+    {
+      "rules": {
+        "field": 4,
+        "bracket": "league",
+        "series": {
+          "length": 1,
+          "lineup": 1,
+          "bans": 0
+        },
+        "rule": {
+          "kind": "tier",
+          "low": "T1",
+          "high": "T2",
+          "faction": "nilfgaard"
+        }
+      },
+      "seed": 3,
+      "standings": [
+        "matilda-vermentino",
+        "irina-renarde",
+        "bernard-tulle",
+        "player"
+      ],
+      "placing": "semifinalist",
+      "bonus": 133
+    }
+  ]
+}

@@ -237,8 +237,8 @@ final class CupHost implements Game {
 
     /// How a Series ended, as the Bracket counts it: abandoned by both, it goes to the higher seed.
     static SeriesOutcome outcome(SeriesResult done) {
-        var winner = done.winner().map(side -> Side.values()[side]).orElse(Side.A);
-        return new SeriesOutcome(winner, done.wins(0), done.wins(1), done.points().get(0), done.points().get(1));
+        return new SeriesOutcome(done.winner().orElse(Side.A), done.wins(Side.A), done.wins(Side.B),
+                done.points().a(), done.points().b());
     }
 
     private Contender contender(Entrant entrant) {
@@ -288,19 +288,16 @@ final class CupHost implements Game {
         int a = field.indexOf(fixture.a());
         int b = fixture.bye() ? -1 : field.indexOf(fixture.b());
         if (fixture.bye()) {
-            return new CupSeries(fixture.round(), fixture.slot(), a, b, CupSeriesStatus.BYE, Optional.of(0), 0, 0, 0,
-                    0);
+            return new CupSeries(fixture.round(), fixture.slot(), a, b, CupSeriesStatus.BYE,
+                    Optional.of(new SeriesOutcome(Side.A, 0, 0, 0, 0)));
         }
         var played = bracket.played().stream().filter(done -> done.fixture().equals(fixture)).map(Played::outcome)
                 .findFirst();
         if (played.isPresent()) {
-            var outcome = played.get();
-            return new CupSeries(fixture.round(), fixture.slot(), a, b, CupSeriesStatus.PLAYED,
-                    Optional.of(outcome.winner().ordinal()), outcome.winsA(), outcome.winsB(), outcome.pointsA(),
-                    outcome.pointsB());
+            return new CupSeries(fixture.round(), fixture.slot(), a, b, CupSeriesStatus.PLAYED, played);
         }
         var status = fixture.betweenCharacters() ? CupSeriesStatus.HEADLESS : CupSeriesStatus.PLAYING;
-        return new CupSeries(fixture.round(), fixture.slot(), a, b, status, Optional.empty(), 0, 0, 0, 0);
+        return new CupSeries(fixture.round(), fixture.slot(), a, b, status, Optional.empty());
     }
 
     /// The table: a league's order, a knockout's standings once over and its seeds before; with placings and

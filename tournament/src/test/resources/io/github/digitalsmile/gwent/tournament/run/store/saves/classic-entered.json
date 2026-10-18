@@ -1,0 +1,43 @@
+{
+  "schema": 3,
+  "seed": 42,
+  "mode": "classic",
+  "matches": [],
+  "finished": [],
+  "current": {
+    "rules": {
+      "field": 8,
+      "bracket": "knockout",
+      "series": {
+        "length": 3,
+        "lineup": 2,
+        "bans": 0
+      },
+      "rule": {
+        "kind": "tier",
+        "low": "T2",
+        "high": "T3"
+      }
+    },
+    "seed": 9,
+    "entrants": [
+      "patrick-de-weyze",
+      "renuald-aep-matsen",
+      "corinne-tilly",
+      "otto-bamber",
+      "eustace",
+      "happen",
+      "folan",
+      "player"
+    ],
+    "played": [],
+    "lineup": [
+      "nr-siege",
+      "ng-knights"
+    ],
+    "points": [
+      0,
+      0
+    ]
+  }
+}

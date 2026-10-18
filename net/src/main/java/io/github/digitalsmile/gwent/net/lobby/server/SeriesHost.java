@@ -31,6 +31,7 @@ import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
 import io.github.digitalsmile.gwent.tournament.play.MatchSeeds;
 import io.github.digitalsmile.gwent.tournament.score.MatchScoring;
 import io.github.digitalsmile.gwent.tournament.series.Lineup;
+import io.github.digitalsmile.gwent.tournament.series.Pair;
 import io.github.digitalsmile.gwent.tournament.series.Series;
 import io.github.digitalsmile.gwent.tournament.series.SeriesMatch;
 import io.github.digitalsmile.gwent.tournament.series.SeriesRules;
@@ -48,7 +49,6 @@ import java.util.Optional;
 import java.util.SplittableRandom;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
-import java.util.function.Function;
 import java.util.stream.Stream;
 
 /// A Series between a lobby's two people over the network (game-flow 7.5, ADR 0200), or in a Cup between a
@@ -377,8 +377,7 @@ final class SeriesHost implements Game {
         forfeiting.forEach(seat -> forfeits.merge(side(seat), 1, Integer::sum));
         int index = played.size();
         series = series.play(new SeriesMatch(picks.get(Side.A), picks.get(Side.B), winner));
-        played.add(new PlayedMatch(picks.get(Side.A), picks.get(Side.B), winner.map(Side::ordinal),
-                !forfeiting.isEmpty()));
+        played.add(new PlayedMatch(picks.get(Side.A), picks.get(Side.B), winner, !forfeiting.isEmpty()));
         replays.add(replay);
         score(index, reads);
         if (!decided()) {
@@ -447,14 +446,14 @@ final class SeriesHost implements Game {
         step = SeriesStep.OVER;
         deadline = Optional.empty();
         broadcast();
-        result.complete(new SeriesResult(winner(), played, replays, bySide(forfeits::get), bySide(points::get)));
+        result.complete(new SeriesResult(winner(), played, replays, Pair.of(forfeits::get), Pair.of(points::get)));
     }
 
-    private Optional<Integer> winner() {
+    private Optional<Side> winner() {
         if (forfeits.values().stream().anyMatch(count -> count >= 2)) {
-            return forfeitedTo.map(Side::ordinal);
+            return forfeitedTo;
         }
-        return series.winner().map(Side::ordinal);
+        return series.winner();
     }
 
     // ---------------------------------------------------------------- views
@@ -479,19 +478,18 @@ final class SeriesHost implements Game {
 
     SeriesView view(Member you) {
         var side = side(you);
-        List<Boolean> chosen = switch (step) {
-            case BANS -> bySide(each -> !series.bansLeft(each));
-            case PICKS -> bySide(picks::containsKey);
-            case MATCH, OVER -> bySide(_ -> true);
+        Pair<Boolean> chosen = switch (step) {
+            case BANS -> Pair.of(each -> !series.bansLeft(each));
+            case PICKS -> Pair.of(picks::containsKey);
+            case MATCH, OVER -> new Pair<>(true, true);
         };
         var left = deadline.map(end -> {
             var remaining = Duration.between(time.instant(), end);
             return remaining.isNegative() ? Duration.ZERO : remaining;
         });
-        return new SeriesView(setup.format(), bySide(this::labels), bySide(series::banned), played, step,
-                side.ordinal(), chosen,
-                step == SeriesStep.PICKS ? Optional.ofNullable(picks.get(side)) : Optional.empty(), left,
-                step == SeriesStep.OVER ? winner() : Optional.empty(), bySide(forfeits::get));
+        return new SeriesView(setup.format(), Pair.of(this::labels), Pair.of(series::banned), played, step, side,
+                chosen, step == SeriesStep.PICKS ? Optional.ofNullable(picks.get(side)) : Optional.empty(), left,
+                step == SeriesStep.OVER ? winner() : Optional.empty(), Pair.of(forfeits::get));
     }
 
     private List<DeckLabel> labels(Side side) {
@@ -522,11 +520,6 @@ final class SeriesHost implements Game {
 
     private static Side side(Seat seat) {
         return seat == Seat.FIRST ? Side.A : Side.B;
-    }
-
-    /// `of` A's, then B's: the order of the pairs in the Series' view and result.
-    private static <T> List<T> bySide(Function<Side, T> of) {
-        return List.of(of.apply(Side.A), of.apply(Side.B));
     }
 
     private static Map<Side, Integer> zeros() {

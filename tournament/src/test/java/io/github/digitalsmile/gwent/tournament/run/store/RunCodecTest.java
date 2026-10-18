@@ -1,36 +1,18 @@
 package io.github.digitalsmile.gwent.tournament.run.store;
 
+import io.github.digitalsmile.gwent.json.JsonArray;
 import io.github.digitalsmile.gwent.json.JsonException;
+import io.github.digitalsmile.gwent.json.JsonObject;
+import io.github.digitalsmile.gwent.json.JsonValue;
 import io.github.digitalsmile.gwent.json.io.JsonReader;
 import io.github.digitalsmile.gwent.json.io.JsonWriter;
-import io.github.digitalsmile.gwent.profile.record.RunMatch;
-import io.github.digitalsmile.gwent.roster.calibration.Calibration;
 import io.github.digitalsmile.gwent.roster.character.Roster;
-import io.github.digitalsmile.gwent.roster.character.StrengthTier;
 import io.github.digitalsmile.gwent.roster.deck.DeckPool;
-import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.deck.OffFaction;
-import io.github.digitalsmile.gwent.rules.replay.Replay;
 import io.github.digitalsmile.gwent.tournament.bracket.Placing;
-import io.github.digitalsmile.gwent.tournament.bracket.SeriesOutcome;
-import io.github.digitalsmile.gwent.tournament.collection.CardCollection;
-import io.github.digitalsmile.gwent.tournament.collection.ModernFixtures;
-import io.github.digitalsmile.gwent.tournament.control.Cup;
-import io.github.digitalsmile.gwent.tournament.cup.BracketKind;
-import io.github.digitalsmile.gwent.tournament.cup.CupPreset;
-import io.github.digitalsmile.gwent.tournament.cup.CupRules;
-import io.github.digitalsmile.gwent.tournament.cup.Entrant;
-import io.github.digitalsmile.gwent.tournament.cup.FieldRule;
-import io.github.digitalsmile.gwent.tournament.cup.TierRange;
 import io.github.digitalsmile.gwent.tournament.run.CurrentCup;
 import io.github.digitalsmile.gwent.tournament.run.FinishedCup;
-import io.github.digitalsmile.gwent.tournament.run.MatchInProgress;
 import io.github.digitalsmile.gwent.tournament.run.Run;
-import io.github.digitalsmile.gwent.tournament.series.Lineup;
-import io.github.digitalsmile.gwent.tournament.series.Series;
-import io.github.digitalsmile.gwent.tournament.series.SeriesFormat;
-import io.github.digitalsmile.gwent.tournament.series.SeriesMatch;
-import io.github.digitalsmile.gwent.tournament.series.Side;
 import io.github.digitalsmile.gwent.tournament.stake.Band;
 import io.github.digitalsmile.gwent.tournament.stake.CupStakes;
 import io.github.digitalsmile.gwent.tournament.stake.Escrow;
@@ -46,10 +28,12 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -62,34 +46,12 @@ class RunCodecTest {
     @TempDir
     Path dir;
 
-    private static Lineup lineup(String... ids) {
-        return new Lineup(List.of(ids).stream().map(id -> DeckPool.standard().find(id).orElseThrow()).toList());
+    private static Run sample() {
+        return RunSaves.classicMatch();
     }
 
-    /// A Run with a finished Cup, and in a High Stakes Cup with a Series half played and a Match in progress.
-    static Run sample() {
-        var roster = Roster.standard();
-        var calibration = Calibration.standard();
-        var first = Cup.create(new CupRules(4, new FieldRule.ByTier(new TierRange(StrengthTier.T1, StrengthTier.T2),
-                Optional.of(Faction.NILFGAARD)), BracketKind.LEAGUE, SeriesFormat.BO1), roster, calibration, 3);
-        while (!first.over()) {
-            for (var fixture : first.bracket().pending()) {
-                first = first.record(fixture, new SeriesOutcome(Side.A, 1, 0, 150, 20));
-            }
-        }
-        var run = Run.classic(42).enter(CurrentCup.entered(first, lineup("st-elves")))
-                .played(new RunMatch(Faction.SCOIATAEL, 20, false));
-        run = run.withCurrent(run.current().orElseThrow().withCup(first)).finishCup();
-        var cup = Cup.create(CupPreset.HIGH_STAKES.rules(), roster, calibration, run.nextCupSeed());
-        var other = cup.othersPending().getFirst();
-        cup = cup.record(other, new SeriesOutcome(Side.B, 1, 2, 300, 340));
-        var series = Series.of(SeriesFormat.BO3, lineup("mo-swarm", "sk-pirates"), lineup("nr-siege", "ng-knights"))
-                .play(new SeriesMatch("mo-swarm", "nr-siege", Optional.of(Side.B)));
-        var replay = new Replay(99, DeckPool.standard().find("ng-knights").orElseThrow().list(),
-                DeckPool.standard().find("mo-swarm").orElseThrow().list(), List.of());
-        var current = CurrentCup.entered(cup, lineup("nr-siege", "ng-knights")).withSeries(series, 160, 0)
-                .withMatch(Optional.of(new MatchInProgress("ng-knights", "mo-swarm", replay)));
-        return run.enter(current).played(new RunMatch(Faction.NORTHERN_REALMS, 160, true));
+    private static Run modern() {
+        return RunSaves.modernMatch();
     }
 
     @Test
@@ -103,33 +65,8 @@ class RunCodecTest {
     @Test
     void aGatheredCupsPeopleByesAndRuleReadBack() {
         // a multiplayer Cup (ADR 0202): two people, a Character and a bye, one Series played
-        var josta = new Entrant.Seated(Roster.standard().find("josta").orElseThrow());
-        var seeded = List.<Entrant>of(josta, new Entrant.Person(0), new Entrant.Person(1), Entrant.BYE);
-        var cup = Cup.gathered(new CupRules(4, new FieldRule.Gathered(), BracketKind.KNOCKOUT, SeriesFormat.BO1), 7,
-                seeded);
-        cup = cup.record(cup.peoplesPending().getFirst(), new SeriesOutcome(Side.B, 0, 1, 0, 120));
-        var run = Run.classic(5).enter(CurrentCup.entered(cup, lineup("st-elves")));
+        var run = RunSaves.gathered();
         assertEquals(run, CODEC.read(JsonReader.parse(JsonWriter.pretty(CODEC.write(run)))));
-    }
-
-    /// A Modern Run in its first Cup under `free`: the Characters' Collections taken up, a Series of built decks
-    /// half played and a Match in progress.
-    static Run modern() {
-        var siege = ModernFixtures.starting("nr-siege", OffFaction.FREE);
-        var knights = ModernFixtures.starting("ng-knights", OffFaction.FREE);
-        var cup = Cup.create(CupPreset.HIGH_STAKES.rules(), Roster.standard(), Calibration.standard(), 5);
-        var holdings = ModernFixtures.start(siege, knights).entered(cup.characters(), character ->
-                CardCollection.character(character.deck().list(), ModernFixtures.DECKS.pool(character,
-                        ModernFixtures.COLLECTIBLE)));
-        var lineup = new Lineup(List.of(siege, knights));
-        var theirs = new Lineup(List.of(ModernFixtures.starting("mo-swarm", OffFaction.FREE),
-                DeckPool.standard().find("sk-pirates").orElseThrow()));
-        var series = Series.of(SeriesFormat.BO3, theirs, lineup)
-                .play(new SeriesMatch("mo-swarm", "nr-siege", Optional.of(Side.B)));
-        var replay = new Replay(99, knights.list(), theirs.decks().getFirst().list(), List.of());
-        var current = CurrentCup.entered(cup, lineup, OffFaction.FREE).withSeries(series, 160, 0)
-                .withMatch(Optional.of(new MatchInProgress("ng-knights", "mo-swarm", replay)));
-        return Run.modern(77, holdings).enter(current).played(new RunMatch(Faction.NORTHERN_REALMS, 160, true));
     }
 
     @Test
@@ -216,6 +153,29 @@ class RunCodecTest {
                 assertThrows(JsonException.class, () -> CODEC.read(JsonReader.parse(broken)), broken);
             }
         }
+        // read as the record codec reads (ADR 0229): a member it does not know, a pair of three, a kind of none
+        for (var broken : List.of(json.replace("\"seed\":42", "\"seed\":42,\"extra\":1"),
+                json.replace("\"wins\":[1,2]", "\"wins\":[1,2,0]"), json.replace("\"kind\":\"tier\"", "\"kind\":\"rank\""),
+                json.replace("\"winner\":\"b\"", "\"winner\":\"B\""))) {
+            assertTrue(!broken.equals(json), broken);
+            assertThrows(JsonException.class, () -> CODEC.read(JsonReader.parse(broken)), broken);
+        }
+    }
+
+    @Test
+    void anOlderSchemaIsMigratedByWhatItLacks() {
+        var classic = (JsonObject) CODEC.write(sample());
+        var one = new LinkedHashMap<>(classic.members());
+        one.put("schema", JsonValue.of(1));
+        assertEquals(classic, RunCodec.migrate(new JsonObject(one)), "a Classic Run of schema 1 only says so");
+        var modern = (JsonObject) CODEC.write(modern());
+        var two = new LinkedHashMap<>(modern.members());
+        two.put("schema", JsonValue.of(2));
+        var world = new LinkedHashMap<>(modern.object("modern").members());
+        assertEquals(new JsonArray(List.of()), world.remove("ledger"));
+        two.put("modern", new JsonObject(world));
+        assertEquals(modern, RunCodec.migrate(new JsonObject(two)), "a schema 2 world has moved no card");
+        assertSame(modern, RunCodec.migrate(modern));
     }
 
     @Test

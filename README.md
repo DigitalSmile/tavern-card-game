@@ -33,7 +33,7 @@ The build logic is in `build-logic`'s convention plugins (`gwent.java-library`, 
 
 | Module | Contents |
 |---|---|
-| `:json` | dependency-free JSON reader and writer |
+| `:json` | dependency-free JSON reader and writer, and the record codec the wire and the Run file share ([ADR 0229](docs/adr/0229-refactoring-phase-7-the-record-codec-protocol-7-and-the-run-file.md)) |
 | `:rules` | the headless, deterministic rules core: state, actions, events, the effect engine, replays and the deck rules ([docs/rules.md](docs/rules.md)) |
 | `:cards` | the card pool built from the gwent.one dump at runtime, and every card's script ([ADR 0017](docs/adr/0017-card-data-from-the-dump-at-runtime.md)) |
 | `:profile` | the player's profile: collection, decks, settings and the Record of Score, ladders, Dossiers and finished Runs ([ADR 0075](docs/adr/0075-m7-plan-and-slice-1-profile-model.md)) |

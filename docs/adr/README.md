@@ -206,7 +206,7 @@ of date. "Changed by" lists the later ADRs that amend, supersede, replace or re-
 | [0199](0199-m13-slice-3a-the-lobby-and-the-deck-phase.md) | M13 slice 3a: the lobby and the Deck phase | Accepted (2026-10-11) |
 | [0200](0200-m13-slice-3b-the-series-over-the-network.md) | M13 slice 3b: the Series over the network, Score with `E`, scenario 4 headless | Accepted (2026-10-11) |
 | [0201](0201-m13-slice-3c-gwent-host.md) | M13 slice 3c: `gwent-host`, the dedicated host | Accepted (2026-10-11) |
-| [0202](0202-m13-slice-4a-multiplayer-cups.md) | M13 slice 4a: multiplayer Cups under `open` | Accepted (2026-10-11) |
+| [0202](0202-m13-slice-4a-multiplayer-cups.md) | M13 slice 4a: multiplayer Cups under `open` | Accepted (2026-10-11); changed by [0229](0229-refactoring-phase-7-the-record-codec-protocol-7-and-the-run-file.md) |
 | [0203](0203-the-third-calibrations-outsiders.md) | The third calibration's outsiders: six Characters on other decks, two rungs above the top | Accepted (2026-10-11) |
 | [0204](0204-global-refactoring-plan.md) | The global refactoring plan: tests, docs, dead code, build, shared code, god classes | Accepted (2026-10-18); changed by [0213](0213-refactoring-phase-3-dead-and-test-only-code.md) |
 | [0205](0205-goldberry-build-14.md) | Goldberry build 14: `text-align` reads left and right, the art panels show their frames | Accepted (2026-10-12) |
@@ -233,3 +233,4 @@ of date. "Changed by" lists the later ADRs that amend, supersede, replace or re-
 | [0226](0226-refactoring-phase-6-6-the-game-as-a-composition-root.md) | Refactoring phase 6.6: the game as a composition root | Accepted (2026-10-18) |
 | [0227](0227-refactoring-phase-6-2-the-scripts-game-view-and-the-states-column-stores.md) | Refactoring phase 6.2: a read-only GameView for the scripts, and GameState over column stores | Accepted (2026-10-18) |
 | [0228](0228-refactoring-phase-6-3-card-scripts-abilities-rule-set-withers.md) | Refactoring phase 6.3: a card script's abilities by trigger, RuleSet's withers, one effect type, a typed memo | Accepted (2026-10-18) |
+| [0229](0229-refactoring-phase-7-the-record-codec-protocol-7-and-the-run-file.md) | Refactoring phase 7: one record codec in :json, protocol 7, and the Run file on adapters | Accepted (2026-10-18) |

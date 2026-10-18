@@ -17,6 +17,21 @@ public final class Words {
         return value.name().toLowerCase(Locale.ROOT).replace('_', '-');
     }
 
+    /// The word of a type: its simple name in lower case with `-` between its words (`HandPicked` →
+    /// `hand-picked`, `Held` → `held`).
+    public static String ofType(Class<?> type) {
+        var name = type.getSimpleName();
+        var word = new StringBuilder(name.length() + 4);
+        for (int i = 0; i < name.length(); i++) {
+            char c = name.charAt(i);
+            if (Character.isUpperCase(c) && i > 0) {
+                word.append('-');
+            }
+            word.append(Character.toLowerCase(c));
+        }
+        return word.toString();
+    }
+
     /// The constant of `type` whose word is `word`; empty for another word.
     public static <E extends Enum<E>> Optional<E> find(Class<E> type, String word) {
         for (var constant : type.getEnumConstants()) {
@@ -36,15 +51,6 @@ public final class Words {
 
     /// `CupPreset` → `cup preset`.
     private static String noun(Class<?> type) {
-        var name = type.getSimpleName();
-        var noun = new StringBuilder(name.length() + 4);
-        for (int i = 0; i < name.length(); i++) {
-            char c = name.charAt(i);
-            if (Character.isUpperCase(c) && i > 0) {
-                noun.append(' ');
-            }
-            noun.append(Character.toLowerCase(c));
-        }
-        return noun.toString();
+        return ofType(type).replace('-', ' ');
     }
 }

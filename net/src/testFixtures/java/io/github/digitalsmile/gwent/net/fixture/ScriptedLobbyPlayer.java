@@ -14,6 +14,7 @@ import io.github.digitalsmile.gwent.net.lobby.series.SeriesStep;
 import io.github.digitalsmile.gwent.net.lobby.series.SeriesView;
 import io.github.digitalsmile.gwent.rules.action.Action;
 import io.github.digitalsmile.gwent.rules.replay.Replay;
+import io.github.digitalsmile.gwent.tournament.series.Side;
 
 import java.util.HashSet;
 import java.util.List;
@@ -90,11 +91,11 @@ public final class ScriptedLobbyPlayer implements LobbyClient.Listener, PlayerOc
         }
         series.add(view);
         var you = view.you();
-        if (you < 0 || view.chosen().get(you) || client == null) {
+        if (view.chosen().get(you) || client == null) {
             return;
         }
         if (view.step() == SeriesStep.BANS) {
-            var other = 1 - you;
+            var other = you.other();
             view.lineups().get(other).stream().map(DeckLabel::id).filter(id -> !view.banned().get(other).contains(id))
                     .findFirst().ifPresent(client::ban);
         } else if (view.step() == SeriesStep.PICKS && view.picked().isEmpty()) {
@@ -108,7 +109,7 @@ public final class ScriptedLobbyPlayer implements LobbyClient.Listener, PlayerOc
         var gone = new HashSet<>(view.banned().get(you));
         for (var match : view.matches()) {
             if (match.winner().equals(Optional.of(you))) {
-                gone.add(you == 0 ? match.deckA() : match.deckB());
+                gone.add(you == Side.A ? match.deckA() : match.deckB());
             }
         }
         return view.lineups().get(you).stream().map(DeckLabel::id).filter(id -> !gone.contains(id)).toList();

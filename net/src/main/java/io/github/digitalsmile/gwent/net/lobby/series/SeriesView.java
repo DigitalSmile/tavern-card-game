@@ -1,14 +1,16 @@
 package io.github.digitalsmile.gwent.net.lobby.series;
 
+import io.github.digitalsmile.gwent.tournament.series.Pair;
 import io.github.digitalsmile.gwent.tournament.series.SeriesFormat;
+import io.github.digitalsmile.gwent.tournament.series.Side;
 
 import java.time.Duration;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
-/// A Series over the network as one of its entrants sees it (game-flow 7.5, ADR 0200). Entrants are
-/// numbered by their Series side: 0 is side A, 1 is side B.
+/// A Series over the network as one of its entrants sees it (game-flow 7.5, ADR 0200). Entrants are its
+/// sides; a [Pair] holds A's, then B's.
 ///
 /// @param format   how it is played
 /// @param lineups  both Lineups, shown once every Lineup is in
@@ -21,21 +23,22 @@ import java.util.Optional;
 /// @param timeLeft the time left to ban or pick, when the game has a turn timer
 /// @param winner   the entrant who took the Series, once over; empty while on, or for one abandoned
 /// @param forfeits the Matches each entrant forfeited
-public record SeriesView(SeriesFormat format, List<List<DeckLabel>> lineups, List<List<String>> banned,
-                         List<PlayedMatch> matches, SeriesStep step, int you, List<Boolean> chosen,
-                         Optional<String> picked, Optional<Duration> timeLeft, Optional<Integer> winner,
-                         List<Integer> forfeits) {
+public record SeriesView(SeriesFormat format, Pair<List<DeckLabel>> lineups, Pair<List<String>> banned,
+                         List<PlayedMatch> matches, SeriesStep step, Side you, Pair<Boolean> chosen,
+                         Optional<String> picked, Optional<Duration> timeLeft, Optional<Side> winner,
+                         Pair<Integer> forfeits) {
 
     public SeriesView {
         Objects.requireNonNull(format, "format");
-        lineups = lineups.stream().<List<DeckLabel>>map(List::copyOf).toList();
-        banned = banned.stream().<List<String>>map(List::copyOf).toList();
+        lineups = new Pair<>(List.copyOf(lineups.a()), List.copyOf(lineups.b()));
+        banned = new Pair<>(List.copyOf(banned.a()), List.copyOf(banned.b()));
         matches = List.copyOf(matches);
         Objects.requireNonNull(step, "step");
-        chosen = List.copyOf(chosen);
+        Objects.requireNonNull(you, "you");
+        Objects.requireNonNull(chosen, "chosen");
         Objects.requireNonNull(picked, "picked");
         Objects.requireNonNull(timeLeft, "timeLeft");
         Objects.requireNonNull(winner, "winner");
-        forfeits = List.copyOf(forfeits);
+        Objects.requireNonNull(forfeits, "forfeits");
     }
 }

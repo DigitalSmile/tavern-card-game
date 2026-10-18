@@ -1,7 +1,7 @@
 package io.github.digitalsmile.gwent.net.protocol;
 
+import io.github.digitalsmile.gwent.json.codec.WireCodec;
 import io.github.digitalsmile.gwent.json.io.JsonWriter;
-import io.github.digitalsmile.gwent.net.wire.WireCodec;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 
 import java.nio.charset.StandardCharsets;

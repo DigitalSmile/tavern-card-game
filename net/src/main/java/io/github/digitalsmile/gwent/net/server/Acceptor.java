@@ -1,12 +1,12 @@
 package io.github.digitalsmile.gwent.net.server;
 
+import io.github.digitalsmile.gwent.json.codec.WireCodec;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage.Hello;
 import io.github.digitalsmile.gwent.net.protocol.Protocol;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage;
 import io.github.digitalsmile.gwent.net.transport.Connection;
 import io.github.digitalsmile.gwent.net.transport.Transport;
-import io.github.digitalsmile.gwent.net.wire.WireCodec;
 
 import java.io.IOException;
 import java.net.InetSocketAddress;

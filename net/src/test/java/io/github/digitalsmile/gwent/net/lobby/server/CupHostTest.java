@@ -4,8 +4,8 @@ import io.github.digitalsmile.gwent.host.fixture.Eventually;
 import io.github.digitalsmile.gwent.host.seat.PlayerOccupant;
 import io.github.digitalsmile.gwent.host.view.View;
 import io.github.digitalsmile.gwent.host.view.Viewer;
-import io.github.digitalsmile.gwent.net.fixture.SeenLobbies;
 import io.github.digitalsmile.gwent.net.fixture.ScriptedLobbyPlayer;
+import io.github.digitalsmile.gwent.net.fixture.SeenLobbies;
 import io.github.digitalsmile.gwent.net.fixture.Tables;
 import io.github.digitalsmile.gwent.net.lobby.CharacterPick;
 import io.github.digitalsmile.gwent.net.lobby.EntrantView;
@@ -25,7 +25,9 @@ import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
 import io.github.digitalsmile.gwent.tournament.bracket.Placing;
 import io.github.digitalsmile.gwent.tournament.cup.BracketKind;
 import io.github.digitalsmile.gwent.tournament.cup.Entrant;
+import io.github.digitalsmile.gwent.tournament.series.Pair;
 import io.github.digitalsmile.gwent.tournament.series.SeriesFormat;
+import io.github.digitalsmile.gwent.tournament.series.Side;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -119,7 +121,7 @@ class CupHostTest {
         assertEquals(Optional.of(Placing.WINNER), result.table().getFirst().placing());
         assertTrue(result.table().getFirst().bonus() > 0);
         assertEquals(result.table().stream().mapToInt(row -> row.points()).sum(),
-                result.people().values().stream().mapToInt(series -> series.points().stream().mapToInt(i -> i).sum())
+                result.people().values().stream().mapToInt(series -> series.points().a() + series.points().b())
                         .sum(), "every Series' Score in the table");
         // against Josta a person plays for her Tier, the multiplayer rating kept
         var tier = Roster.standard().find("josta").orElseThrow().tier();
@@ -163,7 +165,7 @@ class CupHostTest {
         var semis = annPlays.cups.getLast();
         var peoples = semis.series().stream().filter(series -> series.round() == 0
                 && series.status() == CupSeriesStatus.PLAYED).findFirst().orElseThrow();
-        int loser = peoples.winner().orElseThrow() == 0 ? peoples.b() : peoples.a();
+        int loser = peoples.outcome().orElseThrow().winner() == Side.A ? peoples.b() : peoples.a();
         var who = semis.entrants().get(loser).name().equals("Ann") ? ann : bob;
         var winner = who == ann ? bobPlays : annPlays;
         var watched = new CopyOnWriteArrayList<View>();
@@ -268,9 +270,9 @@ class CupHostTest {
 
     @Test
     void anAbandonedSeriesGoesToTheHigherSeed() {
-        var abandoned = new SeriesResult(Optional.empty(), List.of(), List.of(), List.of(2, 2), List.of(0, 40));
+        var abandoned = new SeriesResult(Optional.empty(), List.of(), List.of(), new Pair<>(2, 2), new Pair<>(0, 40));
         var outcome = CupHost.outcome(abandoned);
-        assertEquals(0, outcome.winner().ordinal());
+        assertEquals(Side.A, outcome.winner());
         assertEquals(40, outcome.pointsB());
     }
 }

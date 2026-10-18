@@ -1,12 +1,12 @@
 package io.github.digitalsmile.gwent.net.fixture;
 
+import io.github.digitalsmile.gwent.json.codec.WireCodec;
 import io.github.digitalsmile.gwent.json.io.JsonReader;
 import io.github.digitalsmile.gwent.json.io.JsonWriter;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage;
 import io.github.digitalsmile.gwent.net.protocol.Protocol;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage;
 import io.github.digitalsmile.gwent.net.transport.Frames;
-import io.github.digitalsmile.gwent.net.wire.WireCodec;
 
 import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;

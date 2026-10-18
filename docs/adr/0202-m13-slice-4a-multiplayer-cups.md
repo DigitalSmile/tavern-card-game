@@ -1,6 +1,6 @@
 # ADR 0202 — M13 slice 4a: multiplayer Cups under `open`
 
-Status: Accepted (2026-10-11). Slice 4 of M13 ([ADR 0197](0197-m13-plan-and-slice-1-the-wire.md)) is split in three; this is the first part.
+Status: Accepted (2026-10-11). Slice 4 of M13 ([ADR 0197](0197-m13-plan-and-slice-1-the-wire.md)) is split in three; this is the first part. Superseded in part by [ADR 0229](0229-refactoring-phase-7-the-record-codec-protocol-7-and-the-run-file.md): protocol 7's `CupSeries` carries a `SeriesOutcome` and the Series' sides by name.
 
 ## Context
 

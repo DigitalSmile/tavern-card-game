@@ -1,10 +1,10 @@
 package io.github.digitalsmile.gwent.net.transport;
 
 import io.github.digitalsmile.gwent.json.JsonException;
+import io.github.digitalsmile.gwent.json.codec.WireCodec;
+import io.github.digitalsmile.gwent.json.codec.WireException;
 import io.github.digitalsmile.gwent.json.io.JsonReader;
 import io.github.digitalsmile.gwent.json.io.JsonWriter;
-import io.github.digitalsmile.gwent.net.wire.WireCodec;
-import io.github.digitalsmile.gwent.net.wire.WireException;
 
 import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;

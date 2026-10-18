@@ -1,9 +1,9 @@
-package io.github.digitalsmile.gwent.net.wire;
+package io.github.digitalsmile.gwent.json.codec;
 
 import java.io.Serial;
 
-/// A value the wire cannot carry, or JSON that is not a value of the type asked for: a peer that
-/// speaks another protocol, or one that sends something it should not.
+/// A value a [WireCodec] cannot carry, or JSON that is not a value of the type asked for: a peer that speaks
+/// another protocol, one that sends something it should not, or a file that is not what it should be.
 public final class WireException extends RuntimeException {
 
     @Serial

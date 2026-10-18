@@ -1,9 +1,9 @@
 package io.github.digitalsmile.gwent.net.fixture;
 
 import io.github.digitalsmile.gwent.net.lobby.series.SeriesStep;
+import io.github.digitalsmile.gwent.tournament.series.Pair;
 
 import java.util.ArrayList;
-import java.util.List;
 
 /// What scenario 4 must leave, however its lobby is hosted (ADR 0200, ADR 0201); each check throws an
 /// [AssertionError] naming what is wrong.
@@ -23,7 +23,7 @@ public final class ScenarioFourChecks {
         // each banned one deck
         var over = played.ann().series.getLast();
         expect(over.step() == SeriesStep.OVER, "the Series is not over: " + over.step());
-        expect(over.banned().get(0).size() == 1 && over.banned().get(1).size() == 1, "Bans " + over.banned());
+        expect(over.banned().a().size() == 1 && over.banned().b().size() == 1, "Bans " + over.banned());
         // both received every replay and their Score with E
         var result = played.result();
         expect(result.winner().isPresent(), "no winner");
@@ -37,7 +37,7 @@ public final class ScenarioFourChecks {
         expect(first.ratingBefore() == OpenOneOnOne.ANNS_RATING, "Ann's rating " + first.ratingBefore());
         expect(first.factorPercent() > 100, "Ann, rated below Bob, plays for E " + first.factorPercent() + "%");
         // nobody forfeited; an open game has no Stake, Collection or Dossier to give
-        expect(result.forfeits().equals(List.of(0, 0)), "forfeits " + result.forfeits());
+        expect(result.forfeits().equals(new Pair<>(0, 0)), "forfeits " + result.forfeits());
     }
 
     private static void expect(boolean holds, String what) {
