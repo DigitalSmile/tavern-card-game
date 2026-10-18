@@ -25,16 +25,18 @@ import static io.github.digitalsmile.gwent.cards.script.Harness.options;
 import static io.github.digitalsmile.gwent.cards.script.Harness.order;
 import static io.github.digitalsmile.gwent.cards.script.Harness.play;
 import static io.github.digitalsmile.gwent.cards.script.Harness.special;
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards.SWALLOW;
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralStandardCards.CURSE_OF_CORRUPTION;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards.SWALLOW;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCrimsonCurseCards.CURSE_OF_CORRUPTION;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCrimsonCurseCards.CINTRIAN_KNIGHT;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCursedToadCards.*;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsPriceOfPowerCards.ARETUZA_STUDENT;
 import static io.github.digitalsmile.gwent.rules.fixture.TestCards.unit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/// Northern Realms cards of M2 slice 19 (the Cursed Toad set, ADR 0031). Ids: player 0's cards in
-/// the order added, then player 1's, then the four command-zone cards; created cards follow.
+/// Tests of [NorthernRealmsCursedToadCards] (the Cursed Toad set, ADR 0031). Ids: player 0's cards in the order added,
+/// then player 1's, then the four command-zone cards; created cards follow.
 @Tag("data")
 class NorthernRealmsCursedToadCardsTest {
 
@@ -270,5 +272,64 @@ class NorthernRealmsCursedToadCardsTest {
         play(state, 0, Row.RANGED);
         choose(state, 2);
         return state;
+    }
+
+    @Test
+    void damselSummonsAKnightAndItsFirstChapterBoostsAroundGrace() {
+        // p0: 0 damsel, deck 1 cintrian knight | p1: 2
+        var state = Given.state().hand(0, card(DAMSEL_IN_DISTRESS)).deck(0, card(CINTRIAN_KNIGHT)).hand(1, unit(2, 1))
+                .build();
+        play(state, 0, Row.MELEE);
+        assertEquals(Zone.MELEE, state.zoneOf(1), "Prologue: Summon a bronze Knight");
+
+        // p0: 0 damsel (chapter 1), 1 knight (5), 2 (melee), 3 aretuza student (ranged) | p1: 4
+        var graced = Given.state().melee(0, card(DAMSEL_IN_DISTRESS), card(CINTRIAN_KNIGHT), unit(2, 1))
+                .ranged(0, card(ARETUZA_STUDENT)).hand(1, unit(4, 1)).build();
+        graced.setCounter(0, 1);
+        graced.setPower(1, 5);
+        graced.setCharges(3, 1);
+        graced.setCounter(3, 1);
+        order(graced, 3);
+        choose(graced, 1);
+        assertEquals(8, graced.power(1), "boost 1, Grace 6: boost self by 2");
+        assertEquals(3, graced.power(2), "Chapter 1: the Grace unit's neighbour gets 2");
+    }
+
+    @Test
+    void knightErrantFollowsItsNeighboursAndShieldsThemAtGraceNine() {
+        // p0: 0 (boosted 4), 1 knight-errant, 2 (damaged 1), 3 | p1: 4
+        var state = Given.state().melee(0, unit(1, 3), card(KNIGHT_ERRANT), unit(3, 3)).hand(0, unit(4, 1))
+                .hand(1, unit(5, 1)).build();
+        state.setPower(0, 4);
+        state.setPower(2, 1);
+        play(state, 3, Row.RANGED);
+        assertEquals(List.of(3, 0), List.of(state.power(1), state.armor(1)),
+                "+1 for the boosted neighbour, 1 damage for the damaged one (taken by its armor)");
+
+        // p0: 0, 1 knight-errant (8), 2 | ...
+        var graced = Given.state().melee(0, unit(1, 3), card(KNIGHT_ERRANT), unit(3, 3)).hand(0, unit(4, 1))
+                .hand(1, unit(5, 1)).build();
+        graced.setPower(1, 8);
+        graced.setPower(0, 4);
+        play(graced, 3, Row.RANGED);
+        assertEquals(9, graced.power(1));
+        assertTrue(graced.hasStatus(0, Status.SHIELD) && graced.hasStatus(2, Status.SHIELD), "Grace 9");
+        assertTrue((graced.infusions(0) & 1 << Infusions.SHIELD_GUARD) != 0);
+    }
+
+    @Test
+    void squireBoostsTheNextUnitAndDrillsAKnight() {
+        // p0: 0 squire (melee), 1 cintrian knight, 2 | p1: 3, 4
+        var state = Given.state().melee(0, card(SQUIRE)).hand(0, card(CINTRIAN_KNIGHT), unit(2, 1))
+                .hand(1, unit(3, 1), unit(4, 1)).build();
+        state.setCharges(0, 1);
+        order(state, 0);
+        play(state, 1, Row.MELEE);
+        assertEquals(8, state.power(1), "3 + 2, the drill at the end of the turn, then its Grace 6: +2");
+        assertEquals(0, state.counter(0), "the boost was used up");
+        play(state, 3, Row.MELEE);
+        play(state, 2, Row.MELEE);
+        assertEquals(1, state.power(2), "only the next unit");
+        assertEquals(9, state.power(1), "drilled again at the end of the turn");
     }
 }

@@ -23,7 +23,7 @@ import static io.github.digitalsmile.gwent.cards.script.Harness.options;
 import static io.github.digitalsmile.gwent.cards.script.Harness.order;
 import static io.github.digitalsmile.gwent.cards.script.Harness.play;
 import static io.github.digitalsmile.gwent.cards.script.Harness.special;
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards.GERALT_OF_RIVIA;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards.GERALT_OF_RIVIA;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralStarterCards.*;
 import static io.github.digitalsmile.gwent.rules.fixture.TestCards.unit;
 import static org.junit.jupiter.api.Assertions.assertEquals;

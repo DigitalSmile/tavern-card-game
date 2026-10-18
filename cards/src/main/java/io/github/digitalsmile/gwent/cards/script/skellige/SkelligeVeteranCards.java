@@ -79,8 +79,7 @@ public final class SkelligeVeteranCards {
                 // ability of a unit in your graveyard. Cooldown: 1
                 card(DRAIG_BON_DHU, CardScript.builder()
                         .statuses(Status.ZEAL)
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, ctx -> Targets.deck(ctx, (s, id) -> Targets.bronze(s, id) && Targets.unit(s, id)
+                        .deployTarget(ctx -> Targets.deck(ctx, (s, id) -> Targets.bronze(s, id) && Targets.unit(s, id)
                                 && s.hasCategory(id, WARRIOR)), EffectContext::discard)
                         .order(OrderSpec.cooldown(DRAIG_COOLDOWN), ctx -> ctx.choose(2))
                         .choice(2, ctx -> Targets.graveyard(ctx, ctx.side(), SkelligeKeywords::veteran),

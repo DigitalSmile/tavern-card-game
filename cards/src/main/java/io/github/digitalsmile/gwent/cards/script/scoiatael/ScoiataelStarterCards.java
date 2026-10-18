@@ -66,8 +66,8 @@ public final class ScoiataelStarterCards {
                 // Order: Move a unit to the other row. If it's an enemy, damage it by 1; if it's an ally, boost it
                 // by 3. Charges: 3
                 card(GUERILLA_TACTICS, CardScript.builder()
-                        .order(OrderSpec.charges(3), ctx -> ctx.choose(1))
-                        .choice(1, Targets::anyUnit, (ctx, target) -> moveAndStrike(ctx, target, 1, 3))));
+                        .orderTarget(OrderSpec.charges(3), Targets::anyUnit,
+                                (ctx, target) -> moveAndStrike(ctx, target, 1, 3))));
     }
 
     private static List<ScriptedCard> bronzes() {
@@ -75,12 +75,10 @@ public final class ScoiataelStarterCards {
                 // Deploy: Move a unit to the other row. If it's an enemy, damage it by 1. If it's allied, boost it
                 // by 2.
                 card(VRIHEDD_DRAGOON, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::anyUnit, (ctx, target) -> moveAndStrike(ctx, target, 1, 2))),
+                        .deployTarget(Targets::anyUnit, (ctx, target) -> moveAndStrike(ctx, target, 1, 2))),
                 // Deploy: Damage an enemy unit by 2. Whenever moved, damage a random enemy unit by 2.
                 card(VRIHEDD_BRIGADE, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit, (ctx, target) -> ctx.damage(target, 2))
+                        .deployTarget(Targets::enemyUnit, (ctx, target) -> ctx.damage(target, 2))
                         .whenever(Reaction.UNIT_MOVED, (ctx, _, unit, _) -> {
                             if (unit == ctx.self()) {
                                 ctx.random(ctx.enemyUnits()).ifPresent(target -> ctx.damage(target, 2));
@@ -101,8 +99,8 @@ public final class ScoiataelStarterCards {
                         .choice(RANGED_STEP, Targets::alliedUnit, (ctx, target) -> ctx.boost(target, 2))),
                 // Deploy: Damage an enemy unit by 1 for each row that separates it from this unit.
                 card(DOL_BLATHANNA_BOWMAN, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit, (ctx, target) -> ctx.damage(target, rowsBetween(ctx, target)))),
+                        .deployTarget(Targets::enemyUnit,
+                                (ctx, target) -> ctx.damage(target, rowsBetween(ctx, target)))),
                 // Deploy (Melee): Boost an allied unit by 2. Deploy (Ranged): Heal an allied unit by 4.
                 card(HAWKER_HEALER, CardScript.builder()
                         .deploy(ScoiataelStarterCards::chooseByRow)
@@ -123,8 +121,7 @@ public final class ScoiataelStarterCards {
                         .deathblow((ctx, _) -> ctx.row().ifPresent(row -> ctx.spawn(ELVEN_DEADEYE, ctx.side(), row)))),
                 // Deploy: Damage an enemy unit by 1. If Elven Wardancer is already boosted, damage by 3 instead.
                 card(ELVEN_WARDANCER, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit, (ctx, target) ->
+                        .deployTarget(Targets::enemyUnit, (ctx, target) ->
                                 ctx.damage(target, Board.isBoosted(ctx.state(), ctx.self()) ? 3 : 1))),
                 // Deploy (Ranged): Damage an enemy unit by 3 if it is the only unit on its row.
                 card(BLUE_MOUNTAIN_ELITE, CardScript.builder()
@@ -162,12 +159,10 @@ public final class ScoiataelStarterCards {
                 // Zeal. Order: Move a unit to the other row. Cooldown: 1
                 card(MALENA, CardScript.builder()
                         .statuses(Status.ZEAL)
-                        .order(OrderSpec.cooldown(1), ctx -> ctx.choose(1))
-                        .choice(1, Targets::anyUnit, ScoiataelStarterCards::moveToOtherRow)),
+                        .orderTarget(OrderSpec.cooldown(1), Targets::anyUnit, ScoiataelStarterCards::moveToOtherRow)),
                 // Deploy: Lock a unit and move it to the other row.
                 card(CIARAN_AEP_EASNILLEN, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::anyUnit, (ctx, target) -> {
+                        .deployTarget(Targets::anyUnit, (ctx, target) -> {
                             ctx.give(target, Status.LOCK);
                             moveToOtherRow(ctx, target);
                         })),
@@ -186,8 +181,8 @@ public final class ScoiataelStarterCards {
                         })),
                 // Deploy: Damage an enemy unit by the number of Elves on this row.
                 card(YAEVINN, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit, (ctx, target) -> ctx.damage(target, elves(ctx, ctx.thisRow())))),
+                        .deployTarget(Targets::enemyUnit,
+                                (ctx, target) -> ctx.damage(target, elves(ctx, ctx.thisRow())))),
                 // Deploy: Boost all allied Elves by 1. Whenever you play an Elf, boost self by 1.
                 card(ISENGRIM_FAOILTIARNA, CardScript.builder()
                         .deploy(ctx -> ctx.allyUnits().stream().filter(id -> ctx.state().hasCategory(id, ELF))

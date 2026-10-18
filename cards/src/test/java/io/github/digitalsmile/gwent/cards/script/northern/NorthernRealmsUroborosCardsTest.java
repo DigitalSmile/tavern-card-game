@@ -21,17 +21,17 @@ import static io.github.digitalsmile.gwent.cards.script.Harness.options;
 import static io.github.digitalsmile.gwent.cards.script.Harness.order;
 import static io.github.digitalsmile.gwent.cards.script.Harness.play;
 import static io.github.digitalsmile.gwent.cards.script.Harness.special;
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards.DIMERITIUM_BOMB;
-import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCards.BALLISTA;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards.DIMERITIUM_BOMB;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsBaseSetCards.BALLISTA;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsBaseSetCards.BOTCHLING;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsUroborosCards.*;
-import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsUtilityCards.BOTCHLING;
 import static io.github.digitalsmile.gwent.rules.fixture.TestCards.unit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/// Northern Realms cards of M2 slice 18 (the Uroboros set, ADR 0030). Ids: player 0's cards in the
-/// order added, then player 1's; created cards follow.
+/// Tests of [NorthernRealmsUroborosCards] (the Uroboros set, ADR 0030). Ids: player 0's cards in the order added, then
+/// player 1's; created cards follow.
 @Tag("data")
 class NorthernRealmsUroborosCardsTest {
 
@@ -182,5 +182,39 @@ class NorthernRealmsUroborosCardsTest {
         choose(state, 2);
         choose(state, Row.RANGED.ordinal());
         assertEquals(Zone.RANGED, state.zoneOf(2));
+    }
+
+    @Test
+    void bernardLoredoDuelsARandomEnemy() {
+        // p0: 0 bernard (5), 1 | p1: 2 (8), 3
+        var state = Given.state().melee(0, card(BERNARD_LOREDO)).hand(0, unit(1, 1)).melee(1, unit(2, 8))
+                .hand(1, unit(3, 1)).build();
+        state.setCharges(0, 1);
+        order(state, 0);
+        // 5 → 3, 3 → bernard 2, 2 → 1, 1 → bernard 1, 1 → 0
+        assertEquals(Zone.GRAVEYARD, state.zoneOf(2));
+        assertEquals(1, state.power(0));
+    }
+
+    @Test
+    void kingDemavendBanishesThreeAndPlaysCopiesOfThem() {
+        // p0: 0 demavend, 1, deck 2, 3, 4, 5 | p1: 6, 7
+        var state = Given.state().hand(0, card(KING_DEMAVEND_III), unit(1, 1))
+                .deck(0, unit(2, 1), unit(3, 2), unit(4, 1), unit(5, 1)).hand(1, unit(6, 1), unit(7, 1)).build();
+        play(state, 0, Row.MELEE);
+        choose(state, 2);
+        choose(state, 3);
+        choose(state, 4);
+        assertEquals(List.of(Zone.BANISHED, Zone.BANISHED, Zone.BANISHED, Zone.DECK),
+                List.of(state.zoneOf(2), state.zoneOf(3), state.zoneOf(4), state.zoneOf(5)));
+        assertEquals(List.of(2, 3, 4), state.remembered(0));
+        play(state, 6, Row.MELEE);
+        order(state, 0);
+        assertEquals(List.of(2, 3, 4), options(state));
+        choose(state, 3);
+        choose(state, Row.RANGED.ordinal());
+        int copy = state.cardAt(0, Zone.RANGED, 0);
+        assertEquals(List.of(3, 2), List.of(state.def(copy).id(), state.power(copy)));
+        assertEquals(List.of(2, 4), state.remembered(0));
     }
 }

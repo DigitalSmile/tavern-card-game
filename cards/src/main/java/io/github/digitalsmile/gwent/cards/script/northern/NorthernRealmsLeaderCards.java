@@ -11,14 +11,15 @@ import io.github.digitalsmile.gwent.rules.script.OrderSpec;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
+import io.github.digitalsmile.gwent.rules.status.Status;
 
 import java.util.List;
 
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
-import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsStandardCards.LYRIAN_SCYTHEMAN;
-import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsUtilityCards.VOLUNTEER;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsBaseSetCards.LYRIAN_SCYTHEMAN;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsMasterMirrorCards.VOLUNTEER;
 
-/// Northern Realms cards around the leader ability (ADR 0020): four leader abilities and the two Radovids,
+/// Northern Realms cards around the leader ability (ADR 0020): six leader abilities and the two Radovids,
 /// who give the leader ability charges or grow with its uses.
 public final class NorthernRealmsLeaderCards {
 
@@ -28,6 +29,8 @@ public final class NorthernRealmsLeaderCards {
     public static final int UPRISING = 202574;
     public static final int KING_RADOVID_V = 203091;
     public static final int RADOVID_JUDGMENT = 203282;
+    public static final int SHIELDWALL = 201595;
+    public static final int INSPIRED_ZEAL = 200168;
 
     private static final String SOLDIER = "Soldier";
     private static final int MOBILIZATION_BOOST = 3;
@@ -43,8 +46,7 @@ public final class NorthernRealmsLeaderCards {
         return List.of(
                 // Order: Spawn a base copy of an allied bronze Soldier on its row and boost both units by 3.
                 card(MOBILIZATION, CardScript.builder()
-                        .order(OrderSpec.once(), ctx -> ctx.choose(1))
-                        .choice(1, Targets.where(Targets::alliedUnit,
+                        .orderTarget(OrderSpec.once(), Targets.where(Targets::alliedUnit,
                                 (s, id) -> Targets.bronze(s, id) && s.hasCategory(id, SOLDIER)), (ctx, soldier) -> {
                             int copy = Leaders.nextInstance(ctx);
                             ctx.spawn(ctx.state().def(soldier).id(), ctx.side(),
@@ -56,8 +58,7 @@ public final class NorthernRealmsLeaderCards {
                 // Order: Boost an allied unit by 5. If it triggered an allied unit's Grace ability, refresh the
                 // Order and reduce the boost by 1. (The reduction is kept in the counter.)
                 card(ROYAL_INSPIRATION, CardScript.builder()
-                        .order(OrderSpec.once(), ctx -> ctx.choose(1))
-                        .choice(1, Targets::alliedUnit, (ctx, target) -> {
+                        .orderTarget(OrderSpec.once(), Targets::alliedUnit, (ctx, target) -> {
                             ctx.boost(target, Math.max(0, ROYAL_BOOST - ctx.counter()));
                             ctx.then(2, target << MARK_BITS | ctx.state().marks(target) & MARK_MASK);
                         })
@@ -111,9 +112,22 @@ public final class NorthernRealmsLeaderCards {
                                 ctx.summon(ctx.self(), Row.MELEE);
                             }
                         }))
-                        .order(OrderSpec.once(), ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit,
-                                (ctx, target) -> ctx.damage(target, ctx.state().leaderUses(ctx.side())))));
+                        .orderTarget(OrderSpec.once(), Targets::enemyUnit,
+                                (ctx, target) -> ctx.damage(target, ctx.state().leaderUses(ctx.side())))),
+                // Order: Boost an allied unit by 2 and give it a Shield. Charges: 3
+                card(SHIELDWALL, CardScript.builder()
+                        .orderTarget(OrderSpec.charges(3), Targets::alliedUnit, (ctx, target) -> {
+                            ctx.boost(target, 2);
+                            ctx.give(target, Status.SHIELD);
+                        })),
+                // Order: Boost an allied unit by 2. If it's a non-Neutral unit, also give it Zeal. Charges: 3
+                card(INSPIRED_ZEAL, CardScript.builder()
+                        .orderTarget(OrderSpec.charges(3), Targets::alliedUnit, (ctx, target) -> {
+                            ctx.boost(target, 2);
+                            if (ctx.state().def(target).faction() != Faction.NEUTRAL) {
+                                ctx.give(target, Status.ZEAL);
+                            }
+                        })));
     }
 
     private static void extraCharge(EffectContext ctx) {

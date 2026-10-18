@@ -173,8 +173,7 @@ public final class MonstersBaseSetCards {
                                 EffectContext::createAndPlay)),
                 // Damage an enemy unit by 6, or boost an allied unit by 6.
                 card(PARASITE, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::anyUnit, (ctx, target) -> {
+                        .deployTarget(Targets::anyUnit, (ctx, target) -> {
                             if (ctx.state().sideOf(target) == ctx.side()) {
                                 ctx.boost(target, 6);
                             } else {
@@ -184,8 +183,7 @@ public final class MonstersBaseSetCards {
                 // Damage an enemy unit by the power of your highest-power unit. If it was on a row with Frost,
                 // destroy it instead.
                 card(IMLERITHS_WRATH, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit, (ctx, target) -> {
+                        .deployTarget(Targets::enemyUnit, (ctx, target) -> {
                             var state = ctx.state();
                             if (rowEffectOf(state, target).equals(Optional.of(RowEffect.FROST))) {
                                 ctx.destroy(target);
@@ -215,8 +213,7 @@ public final class MonstersBaseSetCards {
                         })),
                 // Play a Deathwish unit from your deck.
                 card(WHISPERING_HILLOCK, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, ctx -> Targets.deckUnits(ctx).stream()
+                        .deployTarget(ctx -> Targets.deckUnits(ctx).stream()
                                 .filter(id -> MonstersKeywords.hasDeathwish(ctx, id)).toList(),
                                 (ctx, target) -> ctx.playFromDeck(target))),
                 // Deploy: Decrease own base power by 1 for each unit on the opposite row.
@@ -243,8 +240,7 @@ public final class MonstersBaseSetCards {
                 // Deploy: Damage an enemy unit by 2. Dominance: Also Spawn Frost on its row for 1 turn. (Dominance
                 // is checked as the ability resolves, before the damage.)
                 card(WILD_HUNT_WARRIOR, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit, (ctx, target) -> {
+                        .deployTarget(Targets::enemyUnit, (ctx, target) -> {
                             ctx.damage(target, 2);
                             if (MonstersKeywords.dominance(ctx)) {
                                 ctx.spawnRowEffect(rowCodeOf(ctx.state(), target), RowEffect.FROST, 1);
@@ -259,8 +255,7 @@ public final class MonstersBaseSetCards {
                         })),
                 // Thrive. Deploy: Move an enemy unit to the other row and damage it by 2.
                 card(DROWNER, MonstersKeywords.thrive(CardScript.builder())
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit, (ctx, target) -> {
+                        .deployTarget(Targets::enemyUnit, (ctx, target) -> {
                             ctx.move(target, Board.rowOf(ctx.state(), target).orElseThrow().other());
                             ctx.damage(target, 2);
                         })),
@@ -273,16 +268,14 @@ public final class MonstersBaseSetCards {
                         })),
                 // Deploy: Trigger a bronze allied unit's Deathwish ability.
                 card(MAEROLORN, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, ctx -> ctx.otherAllyUnits().stream()
+                        .deployTarget(ctx -> ctx.otherAllyUnits().stream()
                                         .filter(id -> Targets.bronze(ctx.state(), id) && MonstersKeywords.hasDeathwish(ctx, id))
                                         .toList(),
                                 (ctx, target) -> ctx.triggerDeathwish(target))),
                 // Deploy: Boost an allied unit by the duration of Frost on its opposite row. Dominance: Boost by the
                 // total duration of Frost on your opponent's side instead.
                 card(WILD_HUNT_NAVIGATOR, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::alliedUnit, (ctx, target) -> {
+                        .deployTarget(Targets::alliedUnit, (ctx, target) -> {
                             var state = ctx.state();
                             int turns = MonstersKeywords.dominance(ctx)
                                     ? frostTurns(state, ctx.enemy(), Row.MELEE) + frostTurns(state, ctx.enemy(), Row.RANGED)
@@ -316,8 +309,7 @@ public final class MonstersBaseSetCards {
                         })),
                 // Deploy (Predator): Boost self by an enemy unit's power.
                 card(WEREWOLF, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, MonstersKeywords.predator(Targets::enemyUnit),
+                        .deployTarget(MonstersKeywords.predator(Targets::enemyUnit),
                                 (ctx, target) -> ctx.boost(ctx.self(), ctx.state().power(target)))),
                 // Deploy: Damage all other units by 1.
                 card(FORKTAIL, CardScript.builder()
@@ -328,8 +320,7 @@ public final class MonstersBaseSetCards {
                         .choice(1, Targets::enemyUnit, (ctx, target) -> ctx.damage(target, 2))),
                 // Deploy: Destroy an adjacent allied unit, then damage an enemy unit by the destroyed unit's power.
                 card(CYCLOPS, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, EffectContext::adjacent, (ctx, target) -> {
+                        .deployTarget(EffectContext::adjacent, (ctx, target) -> {
                             int power = ctx.state().power(target);
                             ctx.destroy(target);
                             ctx.choose(2, power);
@@ -337,13 +328,11 @@ public final class MonstersBaseSetCards {
                         .choice(2, Targets::enemyUnit, (ctx, target) -> ctx.damage(target, ctx.memo()))),
                 // Order: Consume an allied unit. Deathwish: Boost adjacent allied units by 2.
                 card(SIREN, CardScript.builder()
-                        .order(OrderSpec.once(), ctx -> ctx.choose(1))
-                        .choice(1, Targets::alliedUnit, MonstersKeywords::consume)
+                        .orderTarget(OrderSpec.once(), Targets::alliedUnit, MonstersKeywords::consume)
                         .deathwish(ctx -> ctx.neighboursAtDeath().forEach(id -> ctx.boost(id, 2)))),
                 // Order: Consume an allied unit. Charges: 2
                 card(BARBEGAZI, CardScript.builder()
-                        .order(OrderSpec.charges(2), ctx -> ctx.choose(1))
-                        .choice(1, Targets::alliedUnit, MonstersKeywords::consume)),
+                        .orderTarget(OrderSpec.charges(2), Targets::alliedUnit, MonstersKeywords::consume)),
                 // Veil. Deploy: Boost self by the total duration of row effects on the opposite side. Whenever you
                 // apply a row effect, boost self by its duration.
                 card(ANCIENT_FOGLET, CardScript.builder()
@@ -365,8 +354,7 @@ public final class MonstersBaseSetCards {
                 // Charges by 1. (Crones played while it waited in the hand or the deck are charges on Deploy.)
                 card(BREWESS, CardScript.builder()
                         .statuses(Status.ZEAL)
-                        .order(OrderSpec.charges(1), ctx -> ctx.choose(1))
-                        .choice(1, Targets::alliedUnit, MonstersKeywords::consume)
+                        .orderTarget(OrderSpec.charges(1), Targets::alliedUnit, MonstersKeywords::consume)
                         .deploy(ctx -> {
                             if (ctx.counter() > 0) {
                                 ctx.gainCharges(ctx.self(), ctx.counter());
@@ -401,14 +389,14 @@ public final class MonstersBaseSetCards {
                         })),
                 // Deploy: Damage an enemy unit by 2. Whenever you play a Crone, increase this damage by 2.
                 card(WHISPESS, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit, (ctx, target) -> ctx.damage(target, 2 + CRONE_STEP * ctx.counter()))
+                        .deployTarget(Targets::enemyUnit,
+                                (ctx, target) -> ctx.damage(target, 2 + CRONE_STEP * ctx.counter()))
                         .wheneverIn(Zone.HAND, Reaction.UNIT_PLAYED, croneCount)
                         .wheneverIn(Zone.DECK, Reaction.UNIT_PLAYED, croneCount)),
                 // Deploy: Boost an allied unit by 2. Whenever you play a Crone, increase this boost by 2.
                 card(WEAVESS, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::alliedUnit, (ctx, target) -> ctx.boost(target, 2 + CRONE_STEP * ctx.counter()))
+                        .deployTarget(Targets::alliedUnit,
+                                (ctx, target) -> ctx.boost(target, 2 + CRONE_STEP * ctx.counter()))
                         .wheneverIn(Zone.HAND, Reaction.UNIT_PLAYED, croneCount)
                         .wheneverIn(Zone.DECK, Reaction.UNIT_PLAYED, croneCount)),
                 // Deathwish: Your opponent Summons the highest-power unit from their deck to the opposite row.
@@ -428,8 +416,7 @@ public final class MonstersBaseSetCards {
                 // Deploy: Play a Wild Hunt special from your deck. Devotion: Play a Wild Hunt card from your deck
                 // instead.
                 card(GEELS, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, ctx -> {
+                        .deployTarget(ctx -> {
                             boolean devotion = Conditions.devotion(ctx);
                             return Targets.deck(ctx, (s, id) -> s.hasCategory(id, WILD_HUNT)
                                     && (devotion || s.def(id).type() == CardType.SPECIAL));
@@ -448,8 +435,7 @@ public final class MonstersBaseSetCards {
                                 .forEach(id -> ctx.boost(id, 1)))),
                 // Order (Melee): Damage a unit by 1. Dominance: Damage by 2 instead. Cooldown: 1
                 card(NITHRAL, CardScript.builder()
-                        .order(OrderSpec.cooldown(1), Abilities.ON_MELEE, ctx -> ctx.choose(1))
-                        .choice(1, Targets::anyUnit,
+                        .orderTarget(OrderSpec.cooldown(1), Abilities.ON_MELEE, Targets::anyUnit,
                                 (ctx, target) -> ctx.damage(target, MonstersKeywords.dominance(ctx) ? 2 : 1))),
                 // Deploy (Melee): Boost a Beast in your hand by the number of cards in your hand. Deploy (Ranged):
                 // Boost all allied Beasts by 1.
@@ -480,8 +466,7 @@ public final class MonstersBaseSetCards {
                 // Deploy: Spawn a 1-power base copy of a non-Neutral unit with a provision cost of 10 or less from
                 // your hand on this row.
                 card(CARANTHIR_AR_FEINIEL, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, ctx -> Targets.hand(ctx, (s, id) -> Targets.unit(s, id)
+                        .deployTarget(ctx -> Targets.hand(ctx, (s, id) -> Targets.unit(s, id)
                                         && s.def(id).faction() != Faction.NEUTRAL
                                         && s.def(id).provision() <= CARANTHIR_PROVISIONS),
                                 (ctx, target) -> ctx.spawnAt(ctx.state().def(target).id(), ctx.side(),
@@ -489,8 +474,8 @@ public final class MonstersBaseSetCards {
                 // Zeal. Order (Predator): Consume a Token. If it was allied, double the boost from it.
                 card(ADDA_STRIGA, CardScript.builder()
                         .statuses(Status.ZEAL)
-                        .order(OrderSpec.once(), ctx -> ctx.choose(1))
-                        .choice(1, MonstersKeywords.predator(Targets.where(Targets::anyUnit, Targets.category(TOKEN))),
+                        .orderTarget(OrderSpec.once(),
+                                MonstersKeywords.predator(Targets.where(Targets::anyUnit, Targets.category(TOKEN))),
                                 (ctx, target) -> {
                                     if (ctx.state().sideOf(target) == ctx.side()) {
                                         int power = ctx.state().power(target);
@@ -514,8 +499,7 @@ public final class MonstersBaseSetCards {
                 // Deathwish ability.
                 card(WEAVESS_INCANTATION, CardScript.builder()
                         .statuses(Status.ZEAL)
-                        .order(OrderSpec.once(), ctx -> ctx.choose(1))
-                        .choice(1, Targets::alliedUnit, MonstersKeywords::consume)
+                        .orderTarget(OrderSpec.once(), Targets::alliedUnit, MonstersKeywords::consume)
                         .whenever(Reaction.UNIT_PLAYED, (ctx, player, unit, _) -> {
                             var state = ctx.state();
                             if (player == ctx.side() && ctx.row().equals(Optional.of(Row.RANGED))
@@ -551,8 +535,7 @@ public final class MonstersBaseSetCards {
                 // Deploy: Consume an allied unit. Order: Spawn and play Arachas Nest. Deathwish: Spawn a base copy of
                 // the Consumed unit on this row.
                 card(ARACHAS_QUEEN, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::alliedUnit, (ctx, target) -> {
+                        .deployTarget(Targets::alliedUnit, (ctx, target) -> {
                             ctx.remember(target);
                             MonstersKeywords.consume(ctx, target);
                         })
@@ -573,8 +556,7 @@ public final class MonstersBaseSetCards {
                 // enemy unit without Bleeding. Devotion: Bleeding on enemy units also triggers at the end of your
                 // turn. (The Bleeding given this turn end does not tick yet.)
                 card(UNSEEN_ELDER, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit, (ctx, target) -> ctx.giveBleeding(target, ELDER_BLEEDING))
+                        .deployTarget(Targets::enemyUnit, (ctx, target) -> ctx.giveBleeding(target, ELDER_BLEEDING))
                         .turnEnd(ctx -> {
                             var state = ctx.state();
                             var bleeding = ctx.enemyUnits().stream().filter(id -> bleeding(state, id)).toList();
@@ -590,8 +572,8 @@ public final class MonstersBaseSetCards {
                 // Deploy: Drain an enemy unit by 3. At the end of your turn, while in hand or deck, if there is an
                 // enemy unit with Bleeding, increase own base power by 1.
                 card(REGIS_REBORN, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit, (ctx, target) -> MonstersKeywords.drain(ctx, target, REGIS_DRAIN))
+                        .deployTarget(Targets::enemyUnit,
+                                (ctx, target) -> MonstersKeywords.drain(ctx, target, REGIS_DRAIN))
                         .wheneverIn(Zone.HAND, Reaction.TURN_ENDED, regisGrows)
                         .wheneverIn(Zone.DECK, Reaction.TURN_ENDED, regisGrows)),
                 // At the end of your turn, while in hand, deck, or graveyard, increase own base power by 1.

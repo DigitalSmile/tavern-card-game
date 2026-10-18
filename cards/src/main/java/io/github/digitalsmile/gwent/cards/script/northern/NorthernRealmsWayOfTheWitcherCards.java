@@ -5,6 +5,7 @@ import io.github.digitalsmile.gwent.cards.script.common.Abilities;
 import io.github.digitalsmile.gwent.cards.script.common.Conditions;
 import io.github.digitalsmile.gwent.cards.script.common.Sources;
 import io.github.digitalsmile.gwent.cards.script.common.Targets;
+import io.github.digitalsmile.gwent.rules.query.Board;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.EffectContext;
 import io.github.digitalsmile.gwent.rules.script.OrderSpec;
@@ -14,9 +15,7 @@ import io.github.digitalsmile.gwent.rules.status.Status;
 import java.util.List;
 
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralStandardCards.WITCHER_STUDENT;
-import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsKeywordCards.GRIFFIN_WITCHER;
-import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsUtilityCards.GRIFFIN_WITCHER_ADEPT;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralWayOfTheWitcherCards.WITCHER_STUDENT;
 
 /// Northern Realms cards of the Way of the Witcher set (ADR 0027).
 public final class NorthernRealmsWayOfTheWitcherCards {
@@ -27,6 +26,10 @@ public final class NorthernRealmsWayOfTheWitcherCards {
     public static final int KELDAR = 202825;
     public static final int GRIFFIN_WITCHER_MENTOR = 202827;
     public static final int GRIFFIN_WITCHER_RANGER = 202828;
+    public static final int GRIFFIN_WITCHER = 202826;
+    public static final int TARGET_PRACTICE = 202830;
+    public static final int COEN = 202824;
+    public static final int GRIFFIN_WITCHER_ADEPT = 202829;
 
     private static final int ERLAND_ADRENALINE = 3;
     private static final int KAER_SEREN_BOOST = 3;
@@ -121,7 +124,44 @@ public final class NorthernRealmsWayOfTheWitcherCards {
                                 ctx.boost(target, boost);
                                 ctx.reset(ctx.self());
                             }
-                        })));
+                        })),
+                // Order (Melee): Damage an enemy unit by 1. Cooldown: 1. Adrenaline 3: At the end of your
+                // turn, damage a random enemy unit by 3 and Lock self.
+                card(GRIFFIN_WITCHER, CardScript.builder()
+                        .orderTarget(OrderSpec.cooldown(1), Abilities.ON_MELEE, Targets::enemyUnit,
+                                (ctx, target) -> ctx.damage(target, 1))
+                        .turnEnd(ctx -> {
+                            if (Conditions.adrenaline(ctx, 3)) {
+                                ctx.random(ctx.enemyUnits()).ifPresent(id -> ctx.damage(id, 3));
+                                ctx.give(ctx.self(), Status.LOCK);
+                            }
+                        })),
+                // Boost an allied unit by 4. If there is a Witcher on the boosted unit's row, also Spawn a
+                // Witcher Student on that row.
+                card(TARGET_PRACTICE, CardScript.builder()
+                        .deployTarget(Targets::alliedUnit, (ctx, target) -> {
+                            ctx.boost(target, 4);
+                            var row = Board.rowOf(ctx.state(), target).orElseThrow();
+                            int side = ctx.state().sideOf(target);
+                            if (Board.row(ctx.state(), side, row).stream()
+                                    .anyMatch(id -> ctx.state().hasCategory(id, "Witcher"))) {
+                                ctx.spawn(WITCHER_STUDENT, side, row);
+                            }
+                        })),
+                // Zeal. Order: Boost all allied units with power equal to Coën by the amount of boost on Coën.
+                card(COEN, CardScript.builder()
+                        .statuses(Status.ZEAL)
+                        .order(OrderSpec.once(), ctx -> {
+                            int power = ctx.state().power(ctx.self());
+                            int boost = power - ctx.state().def(ctx.self()).power();
+                            ctx.otherAllyUnits().stream().filter(id -> ctx.state().power(id) == power)
+                                    .forEach(id -> ctx.boost(id, boost));
+                        })),
+                // Shield. Order: Transform an allied Witcher into a base copy of Griffin Witcher Adept.
+                card(GRIFFIN_WITCHER_ADEPT, CardScript.builder()
+                        .statuses(Status.SHIELD)
+                        .orderTarget(OrderSpec.once(), Targets.where(Targets::alliedUnit, Targets.category("Witcher")),
+                                (ctx, target) -> ctx.transform(target, GRIFFIN_WITCHER_ADEPT))));
     }
 
     /// How far a card's power is above its base power (0 when it isn't).

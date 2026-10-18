@@ -16,17 +16,18 @@ import static io.github.digitalsmile.gwent.cards.script.Harness.options;
 import static io.github.digitalsmile.gwent.cards.script.Harness.order;
 import static io.github.digitalsmile.gwent.cards.script.Harness.play;
 import static io.github.digitalsmile.gwent.cards.script.Harness.special;
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards.DIMERITIUM_BOMB;
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralKeywordCards.IRON_FALCON_INFANTRY;
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralKeywordCards.VESEMIR;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards.DIMERITIUM_BOMB;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards.VESEMIR;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralIronJudgmentCards.IRON_FALCON_INFANTRY;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralPriceOfPowerCards.*;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralWayOfTheWitcherCards.SELECTIVE_MUTATION;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsMerchantsOfOfirCards.SIEGE;
 import static io.github.digitalsmile.gwent.rules.fixture.TestCards.unit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/// Neutral cards of M2 slice 17 (the Price of Power set, ADR 0029). Ids: player 0's cards in the
-/// order added, then player 1's; created cards follow.
+/// Tests of [NeutralPriceOfPowerCards] (the Price of Power set, ADR 0029). Ids: player 0's cards in the order added,
+/// then player 1's; created cards follow.
 @Tag("data")
 class NeutralPriceOfPowerCardsTest {
 
@@ -119,5 +120,18 @@ class NeutralPriceOfPowerCardsTest {
         choose(gold, 2);
         assertEquals(1, gold.zoneSize(0, Zone.DECK));
         assertTrue(gold.pendingChoice().isEmpty());
+    }
+
+    @Test
+    void dwimveandraTurnsAnAlliedScenarioToItsLastChapter() {
+        // p0: 0 siege (melee), 1 dwimveandra | p1: 2
+        var state = Given.state().melee(0, card(SIEGE)).hand(0, card(DWIMVEANDRA)).hand(1, unit(2, 1)).build();
+        play(state, 1, Row.MELEE);
+        choose(state, 0);
+        assertEquals(1, state.counter(0));
+
+        var noLocation = Given.state().hand(0, card(DWIMVEANDRA)).hand(1, unit(2, 1)).build();
+        play(noLocation, 0, Row.RANGED);
+        assertTrue(noLocation.pendingChoice().isEmpty(), "no allied Location: no question");
     }
 }

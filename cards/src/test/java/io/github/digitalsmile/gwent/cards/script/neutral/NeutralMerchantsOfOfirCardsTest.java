@@ -7,6 +7,7 @@ import io.github.digitalsmile.gwent.rules.card.Rarity;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
+import io.github.digitalsmile.gwent.rules.status.Status;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -18,20 +19,20 @@ import static io.github.digitalsmile.gwent.cards.script.Harness.choose;
 import static io.github.digitalsmile.gwent.cards.script.Harness.options;
 import static io.github.digitalsmile.gwent.cards.script.Harness.order;
 import static io.github.digitalsmile.gwent.cards.script.Harness.play;
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards.CEREMONIAL_DAGGER;
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards.CRYSTAL_SKULL;
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralKeywordCards.BASILISK_VENOM;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralLeaderCards.BASILISK_VENOM;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralLeaderCards.CEREMONIAL_DAGGER;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralLeaderCards.CRYSTAL_SKULL;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralLeaderCards.CURSED_SCROLL;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralLeaderCards.ENCHANTED_ARMOR;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralLeaderCards.MAGIC_LAMP;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralMerchantsOfOfirCards.*;
-import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCards.ENGINEERING_SOLUTION;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsMerchantsOfOfirCards.ENGINEERING_SOLUTION;
 import static io.github.digitalsmile.gwent.rules.fixture.TestCards.unit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/// Neutral cards of M2 slice 21 (the Merchants of Ofir set, ADR 0033). Ids: player 0's cards in the
-/// order added, then player 1's, then the four command-zone cards; created cards follow.
+/// Tests of [NeutralMerchantsOfOfirCards] (the Merchants of Ofir set, ADR 0033). Ids: player 0's cards in the order
+/// added, then player 1's, then the four command-zone cards; created cards follow.
 @Tag("data")
 class NeutralMerchantsOfOfirCardsTest {
 
@@ -111,5 +112,68 @@ class NeutralMerchantsOfOfirCardsTest {
         play(state, 0, Row.MELEE);
         assertEquals(List.of(1, 1, 0, 0), List.of(state.sideOf(2), state.owner(2), state.sideOf(3), state.owner(3)));
         assertEquals(List.of(Zone.DECK, Zone.DECK), List.of(state.zoneOf(2), state.zoneOf(3)));
+    }
+
+    @Test
+    void saerQuanDamagesByTheNumberOfOwnUnits() {
+        var state = Given.state().melee(0, unit(1, 1), unit(2, 1)).hand(0, card(SAER_QUAN), unit(3, 1))
+                .melee(1, unit(4, 9)).hand(1, unit(5, 1)).build();
+        play(state, 2, Row.RANGED);
+        choose(state, 4);
+        assertEquals(6, state.power(4), "3 units including Saer'Qu'an");
+    }
+
+    @Test
+    void kingCobraPoisonsAndTheSecondPoisonKills() {
+        // p0: 0 cobra, 1 cobra | p1: 2 (9) board, 3
+        var state = Given.state().hand(0, card(KING_COBRA), card(KING_COBRA)).melee(1, unit(2, 9))
+                .hand(1, unit(3, 1), unit(4, 1)).build();
+        play(state, 0, Row.MELEE);
+        choose(state, 2);
+        assertTrue(state.hasStatus(2, Status.POISON));
+        play(state, 3, Row.MELEE);
+        play(state, 1, Row.MELEE);
+        choose(state, 2);
+        assertEquals(Zone.GRAVEYARD, state.zoneOf(2));
+    }
+
+    @Test
+    void maraalPoisonsOnDeployAndWithItsMeleeOrder() {
+        // p0: 0 maraal, 1 | p1: 2 (9) board, 3
+        var state = Given.state().hand(0, card(MARAAL), unit(1, 1)).melee(1, unit(2, 9))
+                .hand(1, unit(3, 1), unit(4, 1)).build();
+        play(state, 0, Row.MELEE);
+        choose(state, 2);
+        play(state, 3, Row.MELEE);
+        order(state, 0);
+        choose(state, 2);
+        assertEquals(Zone.GRAVEYARD, state.zoneOf(2));
+    }
+
+    @Test
+    void caravanVanguardBoostsOnMeleeSpawnsOnRangedAndDoesBothWhenBonded() {
+        var melee = Given.state().hand(0, card(CARAVAN_VANGUARD), unit(1, 1)).hand(1, unit(2, 1)).build();
+        play(melee, 0, Row.MELEE);
+        assertEquals(6, melee.power(0));
+        assertEquals(1, melee.zoneSize(0, Zone.MELEE));
+        var ranged = Given.state().hand(0, card(CARAVAN_VANGUARD), unit(1, 1)).hand(1, unit(2, 1)).build();
+        play(ranged, 0, Row.RANGED);
+        assertEquals(3, ranged.power(0));
+        assertEquals(2, ranged.zoneSize(0, Zone.RANGED));
+        // p0: 0 vanguard (hand), 1 vanguard (ranged), 2 | p1: 3
+        var bonded = Given.state().hand(0, card(CARAVAN_VANGUARD)).ranged(0, card(CARAVAN_VANGUARD))
+                .hand(0, unit(2, 1)).hand(1, unit(3, 1)).build();
+        play(bonded, 0, Row.MELEE);
+        assertEquals(6, bonded.power(0));
+        assertEquals(2, bonded.zoneSize(0, Zone.MELEE));
+    }
+
+    @Test
+    void caravanGuardHitsHarderOnStrongUnits() {
+        var state = Given.state().hand(0, card(CARAVAN_GUARD), unit(1, 1)).melee(1, unit(2, 9)).hand(1, unit(3, 1))
+                .build();
+        play(state, 0, Row.MELEE);
+        choose(state, 2);
+        assertEquals(5, state.power(2));
     }
 }

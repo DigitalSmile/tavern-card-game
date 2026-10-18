@@ -189,8 +189,7 @@ public final class SkelligeCursedToadCards {
                 // Deploy: Infuse an enemy unit with "Deathwish: Spawn Cataclysm on this row for 2 turns", then Spawn
                 // Cataclysm on its row for 1 turn.
                 card(DERANGED_CORSAIR, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit, (ctx, target) -> {
+                        .deployTarget(Targets::enemyUnit, (ctx, target) -> {
                             ctx.infuse(target, Infusions.LONG_CATACLYSM_WAKE);
                             ctx.spawnRowEffect(new RowRef(ctx.state().sideOf(target), Board.rowOf(ctx.state(), target)
                                     .orElseThrow()).code(), RowEffect.CATACLYSM, CORSAIR_CATACLYSM_TURNS);
@@ -246,8 +245,7 @@ public final class SkelligeCursedToadCards {
                 // Veteran. Deploy: Clash with an enemy unit. Order (Bloodthirst 2): Discard a card, then move self back
                 // to your hand.
                 card(BJORN_STORMURSSON, veteran(CardScript.builder())
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit, (ctx, target) -> clash(ctx, ctx.self(), target))
+                        .deployTarget(Targets::enemyUnit, (ctx, target) -> clash(ctx, ctx.self(), target))
                         .order(OrderSpec.once(), SkelligeKeywords.bloodthirstOrder(BJORN_BLOODTHIRST), ctx -> {
                             ctx.choose(2);
                             ctx.returnToHand(ctx.self());
@@ -276,8 +274,8 @@ public final class SkelligeCursedToadCards {
                 // ignoring its Armor. (Ulula is a Warrior: her Order pings too; her own ping does not, she remembers
                 // the unit until its echo.)
                 card(ULULA, CardScript.builder()
-                        .order(OrderSpec.once(), ctx -> ctx.choose(1))
-                        .choice(1, Targets::anyUnit, (ctx, target) -> ctx.damage(target, ULULA_DAMAGE))
+                        .orderTarget(OrderSpec.once(), Targets::anyUnit,
+                                (ctx, target) -> ctx.damage(target, ULULA_DAMAGE))
                         .whenever(Reaction.DAMAGED_BY_CARD, (ctx, side, unit, packed) -> {
                             var state = ctx.state();
                             int source = Damage.sourceOf(packed);
@@ -323,8 +321,7 @@ public final class SkelligeCursedToadCards {
                 // Deathblow: Gain Resilience. While in hand or deck, evolve after you win a round.
                 card(TYR_SLAYER_OF_YNGVAR, Abilities.evolveAfterWin(TYR_MASTER_OF_AN_SKELLIG, CardScript.builder())
                         .statuses(Status.DOOMED)
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit, (ctx, target) -> {
+                        .deployTarget(Targets::enemyUnit, (ctx, target) -> {
                             int difference = Math.abs(ctx.state().basePower(target) - ctx.state().power(target));
                             if (difference > 0) {
                                 ctx.damage(target, difference);

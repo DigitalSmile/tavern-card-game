@@ -97,8 +97,8 @@ public final class MonstersMasterMirrorCards {
                 // used, boost self by 1.
                 card(THE_APIARIAN_PHANTOM, CardScript.builder()
                         .statuses(Status.VEIL, Status.ZEAL)
-                        .order(OrderSpec.once(), Abilities.ON_MELEE, ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit, (ctx, target) -> ctx.damage(target, PHANTOM_DAMAGE))
+                        .orderTarget(OrderSpec.once(), Abilities.ON_MELEE, Targets::enemyUnit,
+                                (ctx, target) -> ctx.damage(target, PHANTOM_DAMAGE))
                         .turnEnd(ctx -> {
                             if (ctx.state().charges(ctx.self()) > 0) {
                                 ctx.boost(ctx.self(), 1);
@@ -114,8 +114,7 @@ public final class MonstersMasterMirrorCards {
                 // Deploy: Move an enemy unit to the other row. If the target moves to a row affected by Frost, damage
                 // it by 2. (A move to a full row is no move.)
                 card(WILD_HUNT_BRUISER, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit, (ctx, target) -> {
+                        .deployTarget(Targets::enemyUnit, (ctx, target) -> {
                             var to = Board.rowOf(ctx.state(), target).orElseThrow().other();
                             ctx.move(target, to);
                             ctx.then(1, target * Row.values().length + to.ordinal());
@@ -141,8 +140,8 @@ public final class MonstersMasterMirrorCards {
                         })),
                 // Deploy: Purify an enemy unit. Dominance: Purify any unit instead.
                 card(NAGLFAR_TASKMASTER, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, ctx -> MonstersKeywords.dominance(ctx) ? Targets.anyUnit(ctx) : Targets.enemyUnit(ctx),
+                        .deployTarget(
+                                ctx -> MonstersKeywords.dominance(ctx) ? Targets.anyUnit(ctx) : Targets.enemyUnit(ctx),
                                 (ctx, target) -> ctx.purify(target))),
                 // Veil. Deploy: Destroy self. Devotion: Cancel the Deploy ability.
                 card(AEN_ELLE_CONQUEROR, CardScript.builder()

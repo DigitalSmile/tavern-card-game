@@ -78,8 +78,7 @@ public final class SkelligeTokenCards {
                 card(BEAR_ABOMINATION, CardScript.builder().statuses(Status.DOOMED)),
                 // Order: Destroy an allied unit, then Heal self.
                 card(CHAMPION_OF_SVALBLOD, CardScript.builder()
-                        .order(OrderSpec.once(), ctx -> ctx.choose(1))
-                        .choice(1, Targets::alliedUnit, (ctx, target) -> {
+                        .orderTarget(OrderSpec.once(), Targets::alliedUnit, (ctx, target) -> {
                             ctx.destroy(target);
                             ctx.heal(ctx.self());
                         })),
@@ -115,8 +114,7 @@ public final class SkelligeTokenCards {
                 // other abilities, damage self by the same amount". Charge: 1
                 card(BJORNS_DRAKKAR, CardScript.builder()
                         .statuses(Status.DOOMED)
-                        .order(OrderSpec.charges(1), ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit, (ctx, target) -> {
+                        .orderTarget(OrderSpec.charges(1), Targets::enemyUnit, (ctx, target) -> {
                             ctx.damage(target, DRAKKAR_DAMAGE);
                             ctx.infuse(target, Infusions.DRAKKAR_GRAPPLE);
                         })),

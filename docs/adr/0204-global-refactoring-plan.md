@@ -1,6 +1,6 @@
 # ADR 0204 — The global refactoring plan: tests, docs, dead code, build, shared code, god classes
 
-Status: Accepted (2026-10-18), in progress. Phase 0 is done ([ADR 0207](0207-refactoring-phase-0-defects-and-hygiene.md)). Amended by [ADR 0213](0213-refactoring-phase-3-dead-and-test-only-code.md), which records the owner's answers to the open questions. The owner asked for a whole-codebase refactoring plan that also covers stale documentation and unnecessary tests. Each phase below becomes its own ADR and commit when it is taken up.
+Status: Accepted (2026-10-18), done. Its phases are ADRs 0207–0230 ([index](README.md)); phase 8 ([ADR 0230](0230-refactoring-phase-8-the-card-files-by-set.md)) is the last. Amended by [ADR 0213](0213-refactoring-phase-3-dead-and-test-only-code.md), which records the owner's answers to the open questions. The owner asked for a whole-codebase refactoring plan that also covers stale documentation and unnecessary tests. Each phase below becomes its own ADR and commit when it is taken up.
 
 ## Context
 

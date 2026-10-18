@@ -1,12 +1,16 @@
 package io.github.digitalsmile.gwent.cards.script.neutral;
 
+import io.github.digitalsmile.gwent.rules.action.Action.EndTurn;
 import io.github.digitalsmile.gwent.rules.action.Action.Pass;
 import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
 import io.github.digitalsmile.gwent.rules.card.CardColor;
 import io.github.digitalsmile.gwent.rules.card.CardType;
 import io.github.digitalsmile.gwent.rules.card.Faction;
+import io.github.digitalsmile.gwent.rules.event.Event.DeckShuffled;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
+import io.github.digitalsmile.gwent.rules.resolution.ChoiceKind;
 import io.github.digitalsmile.gwent.rules.roweffect.RowEffect;
+import io.github.digitalsmile.gwent.rules.script.EffectContext;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
@@ -23,17 +27,18 @@ import static io.github.digitalsmile.gwent.cards.script.Harness.options;
 import static io.github.digitalsmile.gwent.cards.script.Harness.order;
 import static io.github.digitalsmile.gwent.cards.script.Harness.play;
 import static io.github.digitalsmile.gwent.cards.script.Harness.special;
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards.DIMERITIUM_BOMB;
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards.SWALLOW;
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralStandardCards.WITCHER_STUDENT;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards.DIMERITIUM_BOMB;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards.STAMMELFORDS_TREMORS;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards.SWALLOW;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralWayOfTheWitcherCards.*;
-import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsKeywordCards.GRIFFIN_WITCHER;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsWayOfTheWitcherCards.GRIFFIN_WITCHER;
 import static io.github.digitalsmile.gwent.rules.fixture.TestCards.unit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/// Neutral cards of M2 slice 15 (the Way of the Witcher set, ADR 0027). Ids: player 0's cards in
-/// the order added, then player 1's; created cards follow.
+/// Tests of [NeutralWayOfTheWitcherCards] (the Way of the Witcher set, ADR 0027). Ids: player 0's cards in the order
+/// added, then player 1's; created cards follow.
 @Tag("data")
 class NeutralWayOfTheWitcherCardsTest {
 
@@ -140,5 +145,81 @@ class NeutralWayOfTheWitcherCardsTest {
         assertEquals(Optional.of(RowEffect.CATACLYSM), state.rowEffect(1, Row.RANGED));
         assertEquals(1, state.rowEffectTurns(1, Row.RANGED));
         assertEquals(Zone.GRAVEYARD, state.zoneOf(0));
+    }
+
+    @Test
+    void triangleBoostsAlliesAndDamagesEnemiesByProvision() {
+        // p0: 0 triangle, 1 triangle, 2 (1) melee | p1: 3 (9) melee, 4, 5
+        var state = Given.state().hand(0, card(TRIANGLE_WITHIN_A_TRIANGLE), card(TRIANGLE_WITHIN_A_TRIANGLE))
+                .melee(0, unit(2, 1)).melee(1, unit(3, 9)).hand(1, unit(4, 1), unit(5, 1)).build();
+        special(state, 0);
+        choose(state, 2);
+        assertEquals(5, state.power(2));
+        play(state, 4, Row.MELEE);
+        special(state, 1);
+        choose(state, 3);
+        assertEquals(5, state.power(3));
+    }
+
+    @Test
+    void leoCountsAlliedWitchersHimselfIncluded() {
+        var state = Given.state().hand(0, card(LEO), unit(1, 1)).melee(0, card(LEO)).hand(1, unit(3, 1)).build();
+        play(state, 0, Row.MELEE);
+        assertEquals(6, state.power(0));
+    }
+
+    @Test
+    void geraltQuenPlaysAWitcherAndShieldsIt() {
+        var state = Given.state().hand(0, card(GERALT_QUEN)).deck(0, card(LEO)).hand(1, unit(2, 1)).build();
+        play(state, 0, Row.MELEE);
+        assertTrue(state.hasStatus(0, Status.SHIELD));
+        choose(state, 1);
+        choose(state, Row.RANGED.ordinal());
+        assertTrue(state.hasStatus(1, Status.SHIELD));
+    }
+
+    @Test
+    void alzurSpawnsARandomUnitOfTheSpellsCostThreeTimes() {
+        // p0: 0 alzur (melee), 1 tremors, 2 tremors | p1: 3, 4 (20) ranged
+        var state = Given.state().melee(0, card(ALZUR)).hand(0, card(STAMMELFORDS_TREMORS), card(STAMMELFORDS_TREMORS))
+                .hand(1, unit(3, 1)).ranged(1, unit(4, 20)).build();
+        int spawned = state.instanceCount();
+        special(state, 1);
+        // the first card made is Alzur's; a spawned unit's own abilities may make more (ADR 0115)
+        assertEquals(Zone.MELEE, state.zoneOf(spawned));
+        assertEquals(6, state.def(spawned).provision(), "the Spell's provision cost");
+        assertEquals(1, state.counter(0));
+
+        state.setCounter(0, 3);
+        if (state.activePlayer() == 0) {
+            apply(state, new EndTurn()); // the spawned unit may have a usable Order
+        }
+        play(state, 3, Row.MELEE);
+        int instances = state.instanceCount();
+        special(state, 2);
+        // other cards may make tokens meanwhile (an Endrega Queen's Drones): none of the Spell's cost is new
+        for (int id = instances; id < state.instanceCount(); id++) {
+            assertNotEquals(6, state.def(id).provision(), "no Counter left: nothing spawned");
+        }
+    }
+
+    @Test
+    void maxiiMayShuffleThenSendsACardToTheBottom() {
+        // p0: 0 maxii, 1, deck 2, 3, 4 (top) | p1: 5
+        var keep = Given.state().hand(0, card(MAXII_VAN_DEKKAR), unit(1, 1)).deck(0, unit(2, 1), unit(3, 1), unit(4, 1))
+                .hand(1, unit(5, 1)).build();
+        var shuffle = keep.copy();
+        play(keep, 0, Row.MELEE);
+        assertEquals(List.of(ChoiceKind.OPTION, EffectContext.YES_NO),
+                List.of(keep.pendingChoice().orElseThrow().kind(), options(keep)));
+        choose(keep, 0);
+        assertEquals(List.of(4, 3, 2), options(keep));
+        choose(keep, 4);
+        assertEquals(List.of(4, 2, 3), List.of(keep.cardAt(0, Zone.DECK, 0), keep.cardAt(0, Zone.DECK, 1),
+                keep.cardAt(0, Zone.DECK, 2)));
+        play(shuffle, 0, Row.MELEE);
+        assertTrue(choose(shuffle, 1).contains(new DeckShuffled(0)));
+        choose(shuffle, options(shuffle).getFirst());
+        assertTrue(shuffle.pendingChoice().isEmpty());
     }
 }

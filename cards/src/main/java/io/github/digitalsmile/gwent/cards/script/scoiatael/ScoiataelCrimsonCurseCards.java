@@ -121,8 +121,7 @@ public final class ScoiataelCrimsonCurseCards {
         return List.of(
                 // Deploy: Play a Nature card from your deck.
                 card(FAUVE, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, ctx -> Targets.deck(ctx, Targets.category(NATURE)), EffectContext::playFromDeck)),
+                        .deployTarget(ctx -> Targets.deck(ctx, Targets.category(NATURE)), EffectContext::playFromDeck)),
                 // Deploy: Damage an enemy unit by the number of cards to the left of Great Oak, then boost self by
                 // the number of cards to the right of Great Oak. (Cards of its row, artifacts too; counted when
                 // each part resolves; with no card to the left there is no target to pick.)

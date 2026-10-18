@@ -34,6 +34,8 @@ public final class NorthernRealmsUroborosCards {
     public static final int PRINCESS_ADDA = 203281;
     public static final int SIGISMUND_DIJKSTRA = 203222;
     public static final int KING_DEMAVEND_III = 203258;
+    public static final int ONAGER = 203262;
+    public static final int BERNARD_LOREDO = 203259;
 
     private static final int AGENT_COOLDOWN = 2;
     private static final int DEMAVEND_CARDS = 3;
@@ -68,8 +70,7 @@ public final class NorthernRealmsUroborosCards {
                 // counter keeps that boost.)
                 card(DRAKENBORG, CardScript.builder()
                         .statuses(Status.RESILIENCE)
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::deckUnits, (ctx, unit) -> {
+                        .deployTarget(Targets::deckUnits, (ctx, unit) -> {
                             ctx.addCounter(ctx.self(), boost(ctx.state(), unit) - ctx.counter());
                             ctx.summonFrom(unit, Zone.DECK, ctx.row().orElseThrow(), -1);
                             ctx.give(unit, Status.LOCK);
@@ -80,8 +81,7 @@ public final class NorthernRealmsUroborosCards {
                 // unit gains a status, Summon self from your deck to its row.
                 card(REDANIAN_SECRET_SERVICE, CardScript.builder()
                         .statuses(Status.ZEAL)
-                        .order(OrderSpec.once(), ctx -> ctx.choose(1))
-                        .choice(1, Targets::alliedUnit, (ctx, unit) -> ctx.purify(unit))
+                        .orderTarget(OrderSpec.once(), Targets::alliedUnit, (ctx, unit) -> ctx.purify(unit))
                         .wheneverIn(Zone.DECK, Reaction.STATUS_GAINED, (ctx, side, unit, _) -> {
                             if (side == ctx.side() && !Conditions.controls(ctx, REDANIAN_SECRET_SERVICE)) {
                                 Board.rowOf(ctx.state(), unit).ifPresent(row -> ctx.summonFrom(ctx.self(), Zone.DECK, row, -1));
@@ -90,8 +90,8 @@ public final class NorthernRealmsUroborosCards {
                 // Veil. Order: Boost a unit in your deck by 1. Cooldown: 2
                 card(REDANIAN_AGENT, CardScript.builder()
                         .statuses(Status.VEIL)
-                        .order(OrderSpec.cooldown(AGENT_COOLDOWN), ctx -> ctx.choose(1))
-                        .choice(1, Targets::deckUnits, (ctx, unit) -> ctx.boost(unit, 1))),
+                        .orderTarget(OrderSpec.cooldown(AGENT_COOLDOWN), Targets::deckUnits,
+                                (ctx, unit) -> ctx.boost(unit, 1))),
                 // Deploy: Boost 3 bronze units in your deck by 1. The first time an allied unit uses its Order each
                 // turn, Summon a random unit with the same power from your deck to this row. (Random deck units;
                 // the counter keeps the turn of the last Summon.)
@@ -153,14 +153,24 @@ public final class NorthernRealmsUroborosCards {
                 // Order: Play a boosted unit from your deck. While in deck, whenever this unit receives a boost from
                 // other abilities, boost self by the same amount.
                 card(SIGISMUND_DIJKSTRA, CardScript.builder()
-                        .order(OrderSpec.once(), ctx -> ctx.choose(1))
-                        .choice(1, ctx -> Targets.deck(ctx, (s, id) -> Targets.unit(s, id) && Board.isBoosted(s, id)),
+                        .orderTarget(OrderSpec.once(),
+                                ctx -> Targets.deck(ctx, (s, id) -> Targets.unit(s, id) && Board.isBoosted(s, id)),
                                 (ctx, unit) -> ctx.playFromDeck(unit))
                         .wheneverIn(Zone.DECK, Reaction.BOOSTED_BY_OTHER, (ctx, _, unit, amount) -> {
                             if (unit == ctx.self()) {
                                 ctx.boost(ctx.self(), amount);
                             }
-                        })));
+                        })),
+                // Whenever you use an Order ability, damage a random enemy unit by 1.
+                card(ONAGER, CardScript.builder()
+                        .whenever(Reaction.ORDER_USED, (ctx, player, _, _) -> {
+                            if (player == ctx.side()) {
+                                ctx.random(ctx.enemyUnits()).ifPresent(id -> ctx.damage(id, 1));
+                            }
+                        })),
+                // Order: Duel a random enemy unit.
+                card(BERNARD_LOREDO, CardScript.builder()
+                        .order(OrderSpec.once(), ctx -> ctx.random(ctx.enemyUnits()).ifPresent(ctx::duel))));
     }
 
     /// How far a card's power is above its base power (0 when it isn't).

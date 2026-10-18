@@ -4,15 +4,13 @@ import io.github.digitalsmile.gwent.rules.deck.Deck;
 
 import java.util.List;
 
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards.DIMERITIUM_BOMB;
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards.TACTICAL_ADVANTAGE;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards.DIMERITIUM_BOMB;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralIronJudgmentCards.GERALT_AXII;
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralProgressCards.ALZUR;
-import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardCards.CAHIR_DYFFRYN;
-import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardCards.NILFGAARDIAN_KNIGHT;
-import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardCards.STANDARD_BEARER;
-import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardInfusedCards.IMPERIAL_FLEET;
-import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardInfusedCards.TOXICOLOGIST;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralLeaderCards.TACTICAL_ADVANTAGE;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralWayOfTheWitcherCards.ALZUR;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardBaseSetCards.CAHIR_DYFFRYN;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardBaseSetCards.NILFGAARDIAN_KNIGHT;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardBaseSetCards.STANDARD_BEARER;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardStarterCards.ALBA_PIKEMAN;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardStarterCards.IMPERIAL_FORMATION;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardUroborosCards.ABDUCTION;
@@ -20,26 +18,28 @@ import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardUrobo
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardUroborosCards.BACCALA;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardUroborosCards.BATTLE_STATIONS;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardUroborosCards.CONTAMINATOR;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardUroborosCards.IMPERIAL_FLEET;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardUroborosCards.IMPERIAL_MARINE;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardUroborosCards.ROSA_AND_EDNA_VAR_ATTRE;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardUroborosCards.SANDOR_DE_BACCALA;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardUroborosCards.THE_CATRIONA;
-import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardUtilityCards.VIPER_WITCHER_ADEPT;
-import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCards.BALLISTA;
-import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCards.BLUE_STRIPES_COMMANDO;
-import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCards.FIELD_MEDIC;
-import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCards.ONAGER;
-import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCards.SHIELDWALL;
-import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCards.TRIDAM_INFANTRY;
-import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsKeywordCards.BERNARD_LOREDO;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardUroborosCards.TOXICOLOGIST;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardWayOfTheWitcherCards.VIPER_WITCHER_ADEPT;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsBaseSetCards.BALLISTA;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsBaseSetCards.BLUE_STRIPES_COMMANDO;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsBaseSetCards.BOTCHLING;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsBaseSetCards.FIELD_MEDIC;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsBaseSetCards.TRIDAM_INFANTRY;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsLeaderCards.SHIELDWALL;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsUroborosCards.BERNARD_LOREDO;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsUroborosCards.DRAKENBORG;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsUroborosCards.FLOTSAM;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsUroborosCards.ONAGER;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsUroborosCards.PRINCESS_ADDA;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsUroborosCards.RAVANEN_KIMBOLT;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsUroborosCards.REDANIAN_AGENT;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsUroborosCards.REDANIAN_SECRET_SERVICE;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsUroborosCards.SHIP_BALLISTA;
-import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsUtilityCards.BOTCHLING;
 
 /// Two legal decks built around the Uroboros set (ADR 0030), so that the
 /// fuzzing batch exercises them.

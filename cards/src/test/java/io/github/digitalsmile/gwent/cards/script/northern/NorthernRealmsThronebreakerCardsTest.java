@@ -9,15 +9,16 @@ import java.util.List;
 
 import static io.github.digitalsmile.gwent.cards.script.Harness.canUseOrder;
 import static io.github.digitalsmile.gwent.cards.script.Harness.card;
+import static io.github.digitalsmile.gwent.cards.script.Harness.choose;
 import static io.github.digitalsmile.gwent.cards.script.Harness.order;
 import static io.github.digitalsmile.gwent.cards.script.Harness.play;
-import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsThronebreakerCards.REYNARD_ODO;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsThronebreakerCards.*;
 import static io.github.digitalsmile.gwent.rules.fixture.TestCards.unit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
-/// Northern Realms card of M2 slice 20 (the Thronebreaker set, ADR 0032). Ids: player 0's cards in the
-/// order added, then player 1's.
+/// Tests of [NorthernRealmsThronebreakerCards] (the Thronebreaker set, ADR 0032). Ids: player 0's cards in the order
+/// added, then player 1's.
 @Tag("data")
 class NorthernRealmsThronebreakerCardsTest {
 
@@ -43,5 +44,16 @@ class NorthernRealmsThronebreakerCardsTest {
         state.setMarks(0, 1); // Grace 12 reached (graceOrder registers it as the first Grace)
         order(state, 0);
         assertEquals(List.of(13, 5, 3), List.of(state.power(0), state.power(1), state.power(2)));
+    }
+
+    @Test
+    void blackRaylaHitsHarderWhenInspired() {
+        var state = Given.state().melee(0, card(BLACK_RAYLA)).hand(0, unit(1, 1)).melee(1, unit(2, 9))
+                .hand(1, unit(3, 1)).build();
+        state.setCharges(0, -1);
+        state.setPower(0, 7);
+        order(state, 0);
+        choose(state, 2);
+        assertEquals(7, state.power(2));
     }
 }

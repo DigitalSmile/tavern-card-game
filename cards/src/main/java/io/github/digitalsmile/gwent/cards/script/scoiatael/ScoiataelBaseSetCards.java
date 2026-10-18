@@ -130,8 +130,7 @@ public final class ScoiataelBaseSetCards {
                                 })),
                 // Play a non-Neutral unit from your deck and boost it by 1.
                 card(CALL_OF_THE_FOREST, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, ctx -> Targets.deck(ctx, (s, id) -> Targets.unit(s, id) && !neutral(s, id)),
+                        .deployTarget(ctx -> Targets.deck(ctx, (s, id) -> Targets.unit(s, id) && !neutral(s, id)),
                                 (ctx, unit) -> {
                                     ctx.playFromDeck(unit);
                                     ctx.boost(unit, 1);
@@ -143,8 +142,7 @@ public final class ScoiataelBaseSetCards {
                 // Deploy: Purify an allied unit. If you control an Elf, Purify any unit instead. (Sappers are an
                 // Elf themselves, so on the board the second reading always holds.)
                 card(VRIHEDD_SAPPERS, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, ctx -> Targets.alliedWithCategory(ctx, ELF).isEmpty()
+                        .deployTarget(ctx -> Targets.alliedWithCategory(ctx, ELF).isEmpty()
                                 ? Targets.alliedUnit(ctx) : Targets.anyUnit(ctx), (ctx, target) -> ctx.purify(target))),
                 // Deploy (Melee): Damage an enemy unit by 3. If it survived, gain 1 Armor. Order (Barricade):
                 // Damage an enemy unit by 3.
@@ -174,8 +172,7 @@ public final class ScoiataelBaseSetCards {
                                 .filter(id -> !ctx.state().hasCategory(id, DWARF)).count()))),
                 // Deploy: Boost a unit in your hand by 1. If that unit was already boosted, boost by 3 instead.
                 card(HAWKER_SUPPORT, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, ctx -> Board.handUnits(ctx.state(), ctx.side()),
+                        .deployTarget(ctx -> Board.handUnits(ctx.state(), ctx.side()),
                                 (ctx, unit) -> ctx.boost(unit, Board.isBoosted(ctx.state(), unit) ? 3 : 1))),
                 // Deploy: Boost self by the number of allied Dwarves on this row. (The Guard counts itself.)
                 card(MAHAKAM_GUARD, CardScript.builder()
@@ -184,8 +181,7 @@ public final class ScoiataelBaseSetCards {
                 // Deadeye. (The Neophyte may transform itself.)
                 card(SCOIATAEL_NEOPHYTE, CardScript.builder()
                         .deploy(ctx -> ctx.row().ifPresent(row -> ctx.spawn(SCOIATAEL_NEOPHYTE, ctx.side(), row.other())))
-                        .order(OrderSpec.once(), ctx -> ctx.choose(1))
-                        .choice(1, ctx -> Targets.alliedWithCategory(ctx, ELF),
+                        .orderTarget(OrderSpec.once(), ctx -> Targets.alliedWithCategory(ctx, ELF),
                                 (ctx, elf) -> ctx.transform(elf, ELVEN_DEADEYE))),
                 // Order: Damage a random enemy unit and self by 4.
                 card(PYROTECHNICIAN, CardScript.builder()
@@ -221,8 +217,8 @@ public final class ScoiataelBaseSetCards {
                 // Order (Melee): Damage an enemy unit by 1. Cooldown: 2. Whenever you play an Elf, decrease the
                 // Cooldown by 1.
                 card(ELVEN_SWORDMASTER, CardScript.builder()
-                        .order(OrderSpec.cooldown(2), Abilities.ON_MELEE, ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit, (ctx, target) -> ctx.damage(target, 1))
+                        .orderTarget(OrderSpec.cooldown(2), Abilities.ON_MELEE, Targets::enemyUnit,
+                                (ctx, target) -> ctx.damage(target, 1))
                         .whenever(Reaction.UNIT_PLAYED, (ctx, player, unit, _) -> {
                             if (player == ctx.side() && ctx.state().hasCategory(unit, ELF)) {
                                 ctx.reduceCooldown(ctx.self(), 1);
@@ -246,8 +242,7 @@ public final class ScoiataelBaseSetCards {
                         .deploy(ctx -> ctx.random(ctx.enemyUnits(), 2).forEach(target -> ctx.damage(target, 2)))),
                 // Deploy: Gain Vitality equal to an allied unit's Armor. Barricade: Boost self by that amount instead.
                 card(MAHAKAM_MARAUDER, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::alliedUnit, (ctx, target) -> {
+                        .deployTarget(Targets::alliedUnit, (ctx, target) -> {
                             int armor = ctx.state().armor(target);
                             if (Conditions.barricade(ctx)) {
                                 ctx.boost(ctx.self(), armor);
@@ -264,8 +259,7 @@ public final class ScoiataelBaseSetCards {
                         })),
                 // Deploy: Boost an unboosted unit in your hand by the number of boosted units in your hand.
                 card(FARSEER, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, ctx -> Board.handUnits(ctx.state(), ctx.side()).stream()
+                        .deployTarget(ctx -> Board.handUnits(ctx.state(), ctx.side()).stream()
                                         .filter(id -> !Board.isBoosted(ctx.state(), id)).toList(),
                                 (ctx, unit) -> ctx.boost(unit, (int) Board.handUnits(ctx.state(), ctx.side()).stream()
                                         .filter(id -> Board.isBoosted(ctx.state(), id)).count()))));
@@ -281,8 +275,7 @@ public final class ScoiataelBaseSetCards {
                                 ctx.give(ctx.self(), Status.ZEAL);
                             }
                         })
-                        .order(OrderSpec.charges(3), ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit, (ctx, target) -> ctx.damage(target, 1))),
+                        .orderTarget(OrderSpec.charges(3), Targets::enemyUnit, (ctx, target) -> ctx.damage(target, 1))),
                 // Deploy (Melee): Damage an enemy unit by 2. Deploy (Ranged): Lock a unit.
                 card(MORENN, CardScript.builder()
                         .deploy(ScoiataelStarterCards::chooseByRow)
@@ -297,8 +290,7 @@ public final class ScoiataelBaseSetCards {
                         })),
                 // Deploy: Move a unit to the other row. Order: Give an allied unit 2 Armor.
                 card(PAULIE_DAHLBERG, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::anyUnit, ScoiataelStarterCards::moveToOtherRow)
+                        .deployTarget(Targets::anyUnit, ScoiataelStarterCards::moveToOtherRow)
                         .order(OrderSpec.once(), ctx -> ctx.choose(2))
                         .choice(2, Targets::alliedUnit, (ctx, target) -> ctx.gainArmor(target, 2))),
                 // Deploy: Give each allied Dwarf 1 Armor. If they already had Armor, boost them by 1 instead.
@@ -340,8 +332,7 @@ public final class ScoiataelBaseSetCards {
                 // Deploy: Damage an enemy unit by 3. Barricade: At the end of your turn, lose Armor and boost self by
                 // that much.
                 card(YARPEN_ZIGRIN, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit, (ctx, target) -> ctx.damage(target, 3))
+                        .deployTarget(Targets::enemyUnit, (ctx, target) -> ctx.damage(target, 3))
                         .turnEnd(ctx -> {
                             int armor = ctx.state().armor(ctx.self());
                             if (armor > 0) {
@@ -351,8 +342,7 @@ public final class ScoiataelBaseSetCards {
                         })),
                 // Deploy: Destroy an allied unit, then Spawn 2 Elven Deadeyes on this row.
                 card(ELEYAS, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::alliedUnit, (ctx, target) -> {
+                        .deployTarget(Targets::alliedUnit, (ctx, target) -> {
                             ctx.destroy(target);
                             ctx.row().ifPresent(row -> {
                                 ctx.spawn(ELVEN_DEADEYE, ctx.side(), row);
@@ -362,8 +352,8 @@ public final class ScoiataelBaseSetCards {
                 // Harmony. Order (Ranged): Damage a unit by 1. If you control only non-Neutral units, damage by 2
                 // instead. Cooldown: 1
                 card(PAVKO_GALE, ScoiataelKeywords.harmony(CardScript.builder()
-                        .order(OrderSpec.cooldown(1), Abilities.ON_RANGED, ctx -> ctx.choose(1))
-                        .choice(1, Targets::anyUnit, (ctx, target) -> ctx.damage(target,
+                        .orderTarget(OrderSpec.cooldown(1), Abilities.ON_RANGED, Targets::anyUnit,
+                                (ctx, target) -> ctx.damage(target,
                                 ctx.allyUnits().stream().noneMatch(id -> neutral(ctx.state(), id)) ? 2 : 1)))),
                 // Immunity. Order: Remove this unit's Immunity until the start of your next turn. (The counter
                 // marks an Immunity to give back.)
@@ -396,8 +386,7 @@ public final class ScoiataelBaseSetCards {
                         })),
                 // Deploy: Boost a non-Neutral unit in hand by 4.
                 card(ITHLINNE_AEGLI, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, ctx -> Targets.hand(ctx, (s, id) -> Targets.unit(s, id) && !neutral(s, id)),
+                        .deployTarget(ctx -> Targets.hand(ctx, (s, id) -> Targets.unit(s, id) && !neutral(s, id)),
                                 (ctx, unit) -> ctx.boost(unit, 4))),
                 // Deploy: Spawn an Elven Deadeye, Rowdy Dwarf, or Young Dryad on this row. Gain an Order ability
                 // based on the unit you Spawned: Elven Deadeye - Order: Spawn and play Waylay. Rowdy Dwarf - Order:
@@ -428,8 +417,7 @@ public final class ScoiataelBaseSetCards {
                 // by 1. (The opposite row: the row of the controller facing the one the unit moved to.)
                 card(MILVA_SHARPSHOOTER, CardScript.builder()
                         .statuses(Status.ZEAL)
-                        .order(OrderSpec.once(), ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit, (ctx, target) -> ctx.damage(target, 1))
+                        .orderTarget(OrderSpec.once(), Targets::enemyUnit, (ctx, target) -> ctx.damage(target, 1))
                         .deathblow((ctx, _) -> ctx.shuffleIntoDeck(ctx.self()))
                         .wheneverIn(Zone.DECK, Reaction.UNIT_MOVED, (ctx, side, unit, _) -> {
                             if (side == ctx.enemy() && ctx.state().activePlayer() == ctx.side()) {

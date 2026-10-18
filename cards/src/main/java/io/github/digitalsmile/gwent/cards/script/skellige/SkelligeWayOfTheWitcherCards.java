@@ -18,7 +18,7 @@ import java.util.List;
 import java.util.stream.Stream;
 
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralStandardCards.WITCHER_STUDENT;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralWayOfTheWitcherCards.WITCHER_STUDENT;
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeKeywords.clash;
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeKeywords.damaged;
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeKeywords.raidDamage;
@@ -27,7 +27,7 @@ import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeTokenCa
 
 /// The Way of the Witcher set's Skellige cards: the Bear School, witchers who wound
 /// themselves for Adrenaline and armor, around their keep Haern Caduch. The Witcher Student is Neutral
-/// (`NeutralStandardCards`). Each entry quotes the card text it implements.
+/// (`NeutralWayOfTheWitcherCards`). Each entry quotes the card text it implements.
 public final class SkelligeWayOfTheWitcherCards {
 
     // specials and artifacts
@@ -64,8 +64,7 @@ public final class SkelligeWayOfTheWitcherCards {
                 // Damage an enemy unit by 2. Spawn 3 Witcher Students on the opposite row, damage them by 1, then
                 // give them 1 Armor. (The allied row facing the target's row; without an enemy unit, nothing.)
                 card(ARMOR_UP, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit, (ctx, target) -> {
+                        .deployTarget(Targets::enemyUnit, (ctx, target) -> {
                             var row = Board.rowOf(ctx.state(), target).orElseThrow();
                             ctx.damage(target, raidDamage(ctx, ARMOR_UP_DAMAGE));
                             int first = Leaders.nextInstance(ctx);
@@ -114,8 +113,7 @@ public final class SkelligeWayOfTheWitcherCards {
                 // Zeal. Order: Damage an allied unit by 1, then Spawn a Witcher Student on this row. Charges: 2
                 card(BEAR_WITCHER_QUARTERMASTER, CardScript.builder()
                         .statuses(Status.ZEAL)
-                        .order(OrderSpec.charges(QUARTERMASTER_CHARGES), ctx -> ctx.choose(1))
-                        .choice(1, Targets::alliedUnit, (ctx, target) -> {
+                        .orderTarget(OrderSpec.charges(QUARTERMASTER_CHARGES), Targets::alliedUnit, (ctx, target) -> {
                             ctx.damage(target, 1);
                             ctx.spawn(WITCHER_STUDENT, ctx.side(), ctx.row().orElseThrow());
                         })),
@@ -165,8 +163,7 @@ public final class SkelligeWayOfTheWitcherCards {
                         .step(SIREN_STEP, SkelligeTokenCards::damageSiren)),
                 // Deploy: Destroy a damaged enemy unit.
                 card(JUNOD_OF_BELHAVEN, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets.where(Targets::enemyUnit, SkelligeKeywords::damaged),
+                        .deployTarget(Targets.where(Targets::enemyUnit, SkelligeKeywords::damaged),
                                 (ctx, target) -> ctx.destroy(target))));
     }
 

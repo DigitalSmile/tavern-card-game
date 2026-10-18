@@ -16,14 +16,17 @@ import static io.github.digitalsmile.gwent.cards.script.Harness.choose;
 import static io.github.digitalsmile.gwent.cards.script.Harness.options;
 import static io.github.digitalsmile.gwent.cards.script.Harness.order;
 import static io.github.digitalsmile.gwent.cards.script.Harness.play;
+import static io.github.digitalsmile.gwent.cards.script.Harness.special;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCrimsonCurseCards.DANCING_STAR;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardBaseSetCards.STANDARD_BEARER;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardIronJudgmentCards.*;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardStarterCards.ALBA_PIKEMAN;
 import static io.github.digitalsmile.gwent.rules.fixture.TestCards.unit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/// Nilfgaard cards of M2 slice 16 (the Iron Judgment set, ADR 0028). Ids: player 0's cards in the
-/// order added, then player 1's; created cards follow.
+/// Tests of [NilfgaardIronJudgmentCards] (the Iron Judgment set, ADR 0028). Ids: player 0's cards in the order added,
+/// then player 1's; created cards follow.
 @Tag("data")
 class NilfgaardIronJudgmentCardsTest {
 
@@ -117,5 +120,42 @@ class NilfgaardIronJudgmentCardsTest {
         assertEquals(2, state.power(2));
         assertEquals(0, state.armor(0));
         assertTrue(state.hasStatus(0, Status.LOCK));
+    }
+
+    @Test
+    void assimilateBoostsForCardsFromOutsideTheStartingDeck() {
+        // p0: 0 glynnis (melee), 1 (starting deck), then a created card | p1: 2, 3
+        var state = Given.state().melee(0, card(GLYNNIS_AEP_LOERNACH)).hand(0, unit(1, 1)).hand(1, unit(2, 1), unit(3, 1))
+                .build();
+        int created = state.addInstance(unit(9, 1), 0, Zone.HAND);
+        play(state, 1, Row.MELEE);
+        assertEquals(4, state.power(0), "a starting-deck card does nothing");
+        play(state, 2, Row.MELEE);
+        play(state, created, Row.MELEE);
+        assertEquals(6, state.power(0));
+    }
+
+    @Test
+    void ardFeainnTortoiseBoostsTheStrongestEnemyWhenExposed() {
+        // p0: 0 tortoise (melee, armor 2), 1 | p1: 2 (6) melee, 3 dancing star, 4
+        var state = Given.state().melee(0, card(ARD_FEAINN_TORTOISE)).hand(0, unit(1, 1)).melee(1, unit(2, 6))
+                .hand(1, card(DANCING_STAR), unit(4, 1)).build();
+        play(state, 1, Row.RANGED);
+        special(state, 3);
+        choose(state, 0);
+        assertEquals(7 - 1, state.power(0));
+        assertEquals(6 + 3, state.power(2), "a drawback: the opponent's strongest unit grows");
+    }
+
+    @Test
+    void battlePreparationFavoursSoldiers() {
+        // p0: 0 prep, 1 standard bearer (Soldier) melee | p1: 2
+        var state = Given.state().hand(0, card(BATTLE_PREPARATION)).melee(0, card(STANDARD_BEARER)).hand(1, unit(2, 1))
+                .build();
+        int base = state.power(1);
+        special(state, 0);
+        choose(state, 1);
+        assertEquals(base + 6, state.power(1));
+        assertEquals(2, state.armor(1));
     }
 }

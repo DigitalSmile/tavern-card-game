@@ -16,17 +16,21 @@ import static io.github.digitalsmile.gwent.cards.script.Harness.DATA;
 import static io.github.digitalsmile.gwent.cards.script.Harness.card;
 import static io.github.digitalsmile.gwent.cards.script.Harness.choose;
 import static io.github.digitalsmile.gwent.cards.script.Harness.options;
+import static io.github.digitalsmile.gwent.cards.script.Harness.order;
 import static io.github.digitalsmile.gwent.cards.script.Harness.play;
 import static io.github.digitalsmile.gwent.cards.script.Harness.special;
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralKeywordCards.CUTTHROAT;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards.LACERATE;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCrimsonCurseCards.CUTTHROAT;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralMasterMirrorCards.SQUIRREL;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralThronebreakerCards.*;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralWayOfTheWitcherCards.LEO;
 import static io.github.digitalsmile.gwent.rules.fixture.TestCards.unit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/// Neutral cards of M2 slice 20 (the Thronebreaker set, ADR 0032). Ids: player 0's cards in the order
-/// added, then player 1's, then the four command-zone cards; created cards follow.
+/// Tests of [NeutralThronebreakerCards] (the Thronebreaker set, ADR 0032). Ids: player 0's cards in the order added,
+/// then player 1's, then the four command-zone cards; created cards follow.
 @Tag("data")
 class NeutralThronebreakerCardsTest {
 
@@ -130,5 +134,51 @@ class NeutralThronebreakerCardsTest {
         play(bonded, 1, Row.MELEE);
         assertTrue(bonded.pendingChoice().isEmpty());
         assertEquals(List.of(8, Zone.HAND, Zone.DECK), List.of(bonded.power(1), bonded.zoneOf(2), bonded.zoneOf(3)));
+    }
+
+    @Test
+    void eyckExecutesBigUnits() {
+        var state = Given.state().melee(0, card(EYCK_OF_DENESLE)).hand(0, unit(1, 1)).melee(1, unit(2, 9), unit(3, 8))
+                .hand(1, unit(4, 1)).build();
+        state.setCharges(0, 1);
+        order(state, 0);
+        assertEquals(List.of(2), options(state));
+    }
+
+    @Test
+    void princeVillemPlaysAGoldFromTheDeckForItsOwner() {
+        // p0: 0 villem; deck 1 leo (gold) | p1: 2
+        var state = Given.state().hand(0, card(PRINCE_VILLEM)).deck(0, card(LEO)).hand(1, unit(2, 1)).build();
+        play(state, 0, Row.MELEE);
+        assertEquals(1, state.sideOf(0), "Disloyal");
+        choose(state, Row.MELEE.ordinal());
+        assertEquals(0, state.sideOf(1));
+        assertEquals(Zone.MELEE, state.zoneOf(1));
+    }
+
+    @Test
+    void xavierAndSquirrelBanishFromGraveyards() {
+        var xavier = Given.state().melee(0, card(XAVIER_LEMMENS)).hand(0, unit(1, 1)).graveyard(0, unit(2, 1))
+                .graveyard(1, unit(3, 1)).hand(1, unit(4, 1)).build();
+        xavier.setCharges(0, -1);
+        order(xavier, 0);
+        assertEquals(List.of(3), options(xavier));
+        choose(xavier, 3);
+        assertEquals(Zone.BANISHED, xavier.zoneOf(3));
+        var squirrel = Given.state().hand(0, card(SQUIRREL), unit(1, 1)).graveyard(1, unit(2, 1)).hand(1, unit(3, 1))
+                .build();
+        play(squirrel, 0, Row.MELEE);
+        choose(squirrel, 2);
+        assertEquals(Zone.BANISHED, squirrel.zoneOf(2));
+    }
+
+    @Test
+    void bombHeaverHitsHarderWithABombInHand() {
+        // Lacerate is no Bomb; Harness has none scripted as Bomb in this hand, so damage 1
+        var state = Given.state().hand(0, card(BOMB_HEAVER), card(LACERATE)).melee(1, unit(2, 9)).hand(1, unit(3, 1))
+                .build();
+        play(state, 0, Row.MELEE);
+        choose(state, 2);
+        assertEquals(8, state.power(2));
     }
 }

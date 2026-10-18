@@ -43,8 +43,8 @@ public final class ScoiataelLeaderCards {
                         .choice(1, Targets::anyUnit, (ctx, target) -> ctx.damage(target, 1))),
                 // Symbiosis. Order: Give an allied unit Vitality (2). Charges: 3
                 card(NATURES_GIFT, ScoiataelKeywords.leaderSymbiosis(CardScript.builder()
-                        .order(OrderSpec.charges(3), ctx -> ctx.choose(1))
-                        .choice(1, Targets::alliedUnit, (ctx, target) -> ctx.giveVitality(target, 2)))),
+                        .orderTarget(OrderSpec.charges(3), Targets::alliedUnit,
+                                (ctx, target) -> ctx.giveVitality(target, 2)))),
                 // Order: Boost 4 units in your hand by 1. Charges: 3
                 card(INVIGORATE, CardScript.builder()
                         .order(OrderSpec.charges(3), ctx -> ctx.chooseUpTo(1, INVIGORATE_CARDS))

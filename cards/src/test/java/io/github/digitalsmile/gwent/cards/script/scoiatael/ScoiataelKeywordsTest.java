@@ -23,7 +23,7 @@ import static io.github.digitalsmile.gwent.cards.script.Harness.card;
 import static io.github.digitalsmile.gwent.cards.script.Harness.choose;
 import static io.github.digitalsmile.gwent.cards.script.Harness.play;
 import static io.github.digitalsmile.gwent.cards.script.Harness.special;
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards.WOLF_PACK;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards.WOLF_PACK;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralStarterCards.BITING_FROST;
 import static io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelBaseSetCards.MAHAKAM_DEFENDER;
 import static io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelBaseSetCards.MAHAKAM_GUARD;

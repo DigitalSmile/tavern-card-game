@@ -61,8 +61,8 @@ public final class SkelligeLeaderCards {
                 // Pirates and Ships in your hand 1 Armor. (A unit becomes damaged when damage takes it below its
                 // base power while it was at or above it; a unit the damage destroys never becomes damaged.)
                 card(ONSLAUGHT, CardScript.builder()
-                        .order(OrderSpec.charges(2), ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit, (ctx, target) -> ctx.damage(target, ONSLAUGHT_DAMAGE))
+                        .orderTarget(OrderSpec.charges(2), Targets::enemyUnit,
+                                (ctx, target) -> ctx.damage(target, ONSLAUGHT_DAMAGE))
                         .wheneverIn(Zone.COMMAND, Reaction.UNIT_DAMAGED, (ctx, player, unit, amount) -> {
                             var state = ctx.state();
                             if (player != ctx.enemy() || !Board.isOnBoard(state, unit)) {
@@ -87,8 +87,7 @@ public final class SkelligeLeaderCards {
                 // Order: Move a non-Neutral unit from your deck to your graveyard, then damage an enemy unit by its
                 // power.
                 card(BLAZE_OF_GLORY, CardScript.builder()
-                        .order(OrderSpec.once(), ctx -> ctx.choose(1))
-                        .choice(1, ctx -> Targets.deck(ctx, (s, id) -> Targets.unit(s, id)
+                        .orderTarget(OrderSpec.once(), ctx -> Targets.deck(ctx, (s, id) -> Targets.unit(s, id)
                                 && s.def(id).faction() != Faction.NEUTRAL), (ctx, unit) -> {
                             ctx.moveToGraveyard(unit);
                             ctx.choose(2, ctx.state().power(unit));

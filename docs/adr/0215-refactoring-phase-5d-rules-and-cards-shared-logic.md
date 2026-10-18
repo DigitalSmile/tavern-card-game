@@ -1,6 +1,6 @@
 # ADR 0215 — Refactoring phase 5d: one home for the board's neighbours, the card statuses and the script list
 
-Status: Accepted (2026-10-18). Part of phase 5 of [ADR 0204](0204-global-refactoring-plan.md), after [ADR 0214](0214-refactoring-phase-4-build-logic.md).
+Status: Accepted (2026-10-18). Part of phase 5 of [ADR 0204](0204-global-refactoring-plan.md), after [ADR 0214](0214-refactoring-phase-4-build-logic.md). Amended by [ADR 0230](0230-refactoring-phase-8-the-card-files-by-set.md): the scripts are filed by set and `ScriptSources`' new order is pinned.
 
 ## Context
 

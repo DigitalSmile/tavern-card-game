@@ -24,17 +24,17 @@ import static io.github.digitalsmile.gwent.cards.script.Harness.options;
 import static io.github.digitalsmile.gwent.cards.script.Harness.order;
 import static io.github.digitalsmile.gwent.cards.script.Harness.play;
 import static io.github.digitalsmile.gwent.cards.script.Harness.special;
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards.DIMERITIUM_BOMB;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards.DIMERITIUM_BOMB;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards.SWALLOW;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards.VESEMIR;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralIronJudgmentCards.*;
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralKeywordCards.IRON_FALCON_INFANTRY;
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralKeywordCards.VESEMIR;
 import static io.github.digitalsmile.gwent.rules.fixture.TestCards.unit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/// Neutral cards of M2 slice 16 (the Iron Judgment set, ADR 0028). Ids: player 0's cards in the
-/// order added, then player 1's; created cards follow.
+/// Tests of [NeutralIronJudgmentCards] (the Iron Judgment set, ADR 0028). Ids: player 0's cards in the order added,
+/// then player 1's; created cards follow.
 @Tag("data")
 class NeutralIronJudgmentCardsTest {
 
@@ -244,5 +244,71 @@ class NeutralIronJudgmentCardsTest {
                 .build();
         assertTrue(Targets.bondedUnit(state, 0));
         assertFalse(Targets.bondedUnit(state, 1));
+    }
+
+    @Test
+    void ironFalconInfantryGrowsAloneOnItsRowOrWhenBonded() {
+        // p0: 0 infantry, 1 | p1: 2
+        var alone = Given.state().hand(0, card(IRON_FALCON_INFANTRY), unit(1, 1)).hand(1, unit(2, 1)).build();
+        play(alone, 0, Row.MELEE);
+        assertEquals(5, alone.power(0));
+        // p0: 0 infantry (hand), 1 (melee), 2 infantry (ranged), 3 | p1: 4
+        var crowded = Given.state().hand(0, card(IRON_FALCON_INFANTRY)).melee(0, unit(1, 1))
+                .ranged(0, card(IRON_FALCON_INFANTRY)).hand(0, unit(3, 1)).hand(1, unit(4, 1)).build();
+        play(crowded, 0, Row.MELEE);
+        assertEquals(5, crowded.power(0), "bonded: boosts although it shares the row");
+    }
+
+    @Test
+    void wagenburgArmorsItsNeighboursWhileItHasArmor() {
+        // p0: 0 (1), 1 wagenburg (armor 3), 2 (1) melee, 3, 4 | p1: 5, 6
+        var state = Given.state().melee(0, unit(1, 1), card(WAGENBURG), unit(2, 1)).hand(0, unit(3, 1), unit(4, 1))
+                .hand(1, unit(5, 1), unit(6, 1)).build();
+        play(state, 3, Row.RANGED);
+        assertEquals(List.of(1, 1), List.of(state.armor(0), state.armor(2)));
+        state.setArmor(1, 0);
+        play(state, 5, Row.MELEE);
+        play(state, 4, Row.RANGED);
+        assertEquals(List.of(1, 1), List.of(state.armor(0), state.armor(2)), "no armor, no Barricade");
+    }
+
+    @Test
+    void mantletArmorsUnitsPlayedWhileItIsOnTheMeleeRow() {
+        // p0: 0 mantlet (melee, armor 1), 1, 2 | p1: 3, 4
+        var state = Given.state().melee(0, card(MANTLET)).hand(0, unit(1, 1), unit(2, 1)).hand(1, unit(3, 1), unit(4, 1))
+                .build();
+        play(state, 1, Row.RANGED);
+        assertEquals(2, state.armor(1), "Barricade: 2 armor");
+        play(state, 3, Row.MELEE);
+        assertEquals(0, state.armor(3), "only the controller's units");
+        state.setArmor(0, 0);
+        play(state, 2, Row.RANGED);
+        assertEquals(1, state.armor(2));
+    }
+
+    @Test
+    void armoryIsResilientAndArmorsAllies() {
+        var state = Given.state().hand(0, card(ARMORY)).melee(0, unit(1, 1)).hand(0, unit(2, 1))
+                .hand(1, unit(3, 1), unit(4, 1)).build();
+        play(state, 0, Row.RANGED);
+        choose(state, 1);
+        assertTrue(state.hasStatus(0, Status.RESILIENCE));
+        play(state, 3, Row.MELEE);
+        order(state, 0);
+        choose(state, 1);
+        assertEquals(List.of(7, 3), List.of(state.power(1), state.armor(1)));
+    }
+
+    @Test
+    void olgierdIgnoresOtherAbilitiesAndLivingArmorIsItsArmor() {
+        // p0: 0 olgierd melee, 1 swallow, 2 living armor, 3 | p1: 4, 5
+        var state = Given.state().melee(0, card(OLGIERD_IMMORTAL)).hand(0, card(SWALLOW), card(LIVING_ARMOR), unit(3, 1))
+                .hand(1, unit(4, 1), unit(5, 1)).build();
+        special(state, 1);
+        choose(state, 0);
+        assertEquals(10, state.power(0));
+        play(state, 4, Row.MELEE);
+        play(state, 2, Row.MELEE);
+        assertEquals(List.of(10, 10), List.of(state.power(2), state.armor(2)));
     }
 }

@@ -64,16 +64,14 @@ public final class SkelligeIronJudgmentCards {
                 // Give an enemy unit Bleeding (4), then play a random bronze Ship from your deck. (Without an enemy
                 // unit, no Ship, as with the Svalblod Butcher's "then".)
                 card(RAIDING_FLEET, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit, (ctx, target) -> {
+                        .deployTarget(Targets::enemyUnit, (ctx, target) -> {
                             ctx.giveBleeding(target, RAIDING_FLEET_BLEEDING);
                             ctx.random(Targets.deck(ctx, (s, id) -> Targets.unit(s, id) && Targets.bronze(s, id)
                                     && s.hasCategory(id, SHIP))).ifPresent(ctx::playFromDeck);
                         })),
                 // Damage a unit by 5. If it has Armor, damage by 7 instead.
                 card(STUNNING_BLOW, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::anyUnit, (ctx, target) -> ctx.damage(target, raidDamage(ctx,
+                        .deployTarget(Targets::anyUnit, (ctx, target) -> ctx.damage(target, raidDamage(ctx,
                                 ctx.state().armor(target) > 0 ? STUNNING_BLOW_ARMORED_DAMAGE : STUNNING_BLOW_DAMAGE)))),
                 // At the end of your turn, if Armored Drakkar has no Armor, gain 2 Armor. Exposed: Boost self by 1.
                 // Bloodthirst 2: Boost by 2 instead.
@@ -87,8 +85,7 @@ public final class SkelligeIronJudgmentCards {
                                 bloodthirst(ctx, DRAKKAR_BLOODTHIRST) ? DRAKKAR_BLOODTHIRST_BOOST : 1))),
                 // Deploy: Damage a unit by 2. If it's allied, also boost self by 4.
                 card(TERROR_CREW_PLUNDERER, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::anyUnit, (ctx, target) -> {
+                        .deployTarget(Targets::anyUnit, (ctx, target) -> {
                             boolean allied = ctx.state().sideOf(target) == ctx.side();
                             ctx.damage(target, PLUNDERER_DAMAGE);
                             if (allied) {
@@ -109,8 +106,7 @@ public final class SkelligeIronJudgmentCards {
                         .choice(2, Targets::alliedUnit, (ctx, target) -> ctx.gainArmor(target, 1))),
                 // Deploy: Damage an enemy unit by 2. Exposed: Damage a random enemy unit by 2.
                 card(TERROR_CREW_AXE_WIELDER, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit, (ctx, target) -> ctx.damage(target, AXE_WIELDER_DAMAGE))
+                        .deployTarget(Targets::enemyUnit, (ctx, target) -> ctx.damage(target, AXE_WIELDER_DAMAGE))
                         .exposed(ctx -> ctx.random(ctx.enemyUnits()).ifPresent(id -> ctx.damage(id, AXE_WIELDER_DAMAGE)))),
                 // Whenever this unit loses Armor, boost it by the amount of Armor lost. Barricade: At the end of your
                 // turn, gain 1 Armor.
@@ -136,8 +132,7 @@ public final class SkelligeIronJudgmentCards {
                 // Deploy: Damage an enemy unit by 1. Repeat until the target is damaged. (One hit at least; it stops
                 // when the target leaves the board, or after 100 hits.)
                 card(MORKVARG_HEART_OF_TERROR, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit, (ctx, target) -> hit(ctx, target, 1))
+                        .deployTarget(Targets::enemyUnit, (ctx, target) -> hit(ctx, target, 1))
                         .step(2, ctx -> {
                             int target = ctx.memo() % HIT_STRIDE;
                             int hits = ctx.memo() / HIT_STRIDE;

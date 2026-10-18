@@ -6,6 +6,7 @@ import io.github.digitalsmile.gwent.rules.fixture.Given;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.RowRef;
 import io.github.digitalsmile.gwent.rules.state.Zone;
+import io.github.digitalsmile.gwent.rules.status.Status;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -17,17 +18,19 @@ import static io.github.digitalsmile.gwent.cards.script.Harness.leader;
 import static io.github.digitalsmile.gwent.cards.script.Harness.options;
 import static io.github.digitalsmile.gwent.cards.script.Harness.order;
 import static io.github.digitalsmile.gwent.cards.script.Harness.play;
-import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsKeywordCards.CINTRIAN_KNIGHT;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsBaseSetCards.BALLISTA;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsBaseSetCards.LYRIAN_SCYTHEMAN;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCrimsonCurseCards.CINTRIAN_KNIGHT;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsLeaderCards.*;
-import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsStandardCards.LYRIAN_SCYTHEMAN;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsMasterMirrorCards.VOLUNTEER;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsStarterCards.STOCKPILE;
-import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsUtilityCards.VOLUNTEER;
 import static io.github.digitalsmile.gwent.rules.fixture.TestCards.unit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/// Northern Realms cards of M2 slice 10 (leader abilities, ADR 0020). `Given` gives leader
-/// abilities no charges; each test sets them. Ids: player 0's cards, player 1's cards, then
-/// player 0's leader ability and stratagem, then player 1's.
+/// Tests of [NorthernRealmsLeaderCards] (leader abilities, ADR 0020). `Given` gives leader abilities no charges; each
+/// test sets them. Ids: player 0's cards, player 1's cards, then player 0's leader ability and stratagem, then player
+/// 1's.
 @Tag("data")
 class NorthernRealmsLeaderCardsTest {
 
@@ -157,5 +160,24 @@ class NorthernRealmsLeaderCardsTest {
         choose(state, 2);
         assertEquals(7, state.power(2));
         assertEquals(2, state.leaderUses(0));
+    }
+
+    @Test
+    void shieldwallAndInspiredZealLeaders() {
+        var state = Given.state().leader(0, card(SHIELDWALL)).melee(0, card(BALLISTA)).hand(0, unit(1, 1))
+                .hand(1, unit(2, 1)).build();
+        state.setCharges(state.leaderInstance(0), 3);
+        leader(state);
+        choose(state, 0);
+        assertEquals(6, state.power(0));
+        assertTrue(state.hasStatus(0, Status.SHIELD));
+        assertEquals(2, state.charges(state.leaderInstance(0)));
+
+        var zeal = Given.state().leader(0, card(INSPIRED_ZEAL)).melee(0, card(BALLISTA)).hand(0, unit(1, 1))
+                .hand(1, unit(2, 1)).build();
+        zeal.setCharges(zeal.leaderInstance(0), 3);
+        leader(zeal);
+        choose(zeal, 0);
+        assertTrue(zeal.hasStatus(0, Status.ZEAL), "Ballista is not Neutral");
     }
 }

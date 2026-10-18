@@ -120,8 +120,7 @@ public final class SkelligePriceOfPowerCards {
                 // Deafening Siren on this row. (The counter keeps the turn it last did; a Heal that restores nothing
                 // is no Heal.)
                 card(HAVFRUE_SINGER, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::alliedUnit, (ctx, target) -> ctx.heal(target, HAVFRUE_SINGER_HEAL))
+                        .deployTarget(Targets::alliedUnit, (ctx, target) -> ctx.heal(target, HAVFRUE_SINGER_HEAL))
                         .whenever(Reaction.HEALED, (ctx, healer, unit, _) -> {
                             var state = ctx.state();
                             if (healer == ctx.side() && state.sideOf(unit) == ctx.side() && state.activePlayer() == ctx.side()
@@ -201,8 +200,7 @@ public final class SkelligePriceOfPowerCards {
                 // Doomed, then Spawn Rain on the opposite row with a duration equal to unused provisions. (Without a
                 // unit, no Rain.)
                 card(FUCUSYA, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, ctx -> Targets.graveyard(ctx, ctx.side(), (s, id) -> Targets.unit(s, id)
+                        .deployTarget(ctx -> Targets.graveyard(ctx, ctx.side(), (s, id) -> Targets.unit(s, id)
                                 && s.def(id).faction() != Faction.NEUTRAL && s.def(id).provision() <= FUCUSYA_PROVISION),
                                 (ctx, unit) -> {
                                     ctx.give(unit, Status.DOOMED);

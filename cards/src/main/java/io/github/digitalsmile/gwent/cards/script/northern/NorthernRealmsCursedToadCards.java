@@ -3,6 +3,7 @@ package io.github.digitalsmile.gwent.cards.script.northern;
 import io.github.digitalsmile.gwent.cards.script.ScriptedCard;
 import io.github.digitalsmile.gwent.cards.script.common.Abilities;
 import io.github.digitalsmile.gwent.cards.script.common.Conditions;
+import io.github.digitalsmile.gwent.cards.script.common.Scenarios;
 import io.github.digitalsmile.gwent.cards.script.common.Sources;
 import io.github.digitalsmile.gwent.cards.script.common.Targets;
 import io.github.digitalsmile.gwent.cards.script.infusion.Infusions;
@@ -22,8 +23,10 @@ import java.util.Arrays;
 import java.util.List;
 
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsIronJudgmentCards.MAD_CHARGE;
 
-/// Northern Realms cards of the Cursed Toad set (ADR 0031) and the tokens they create.
+/// Northern Realms cards of the Cursed Toad set (ADR 0031) and the tokens they create; the knights who Infuse
+/// their companions (ADR 0019).
 public final class NorthernRealmsCursedToadCards {
 
     public static final int THE_MAIDENS_SHIELD = 203076;
@@ -36,6 +39,10 @@ public final class NorthernRealmsCursedToadCards {
     public static final int MELITELE = 203197;
     public static final int TEMPLE_OF_MELITELE_CONGREGATION = 203198;
     public static final int TEMPLE_OF_MELITELE_PILGRIMAGE = 203207;
+    public static final int REAVER_SCOUT = 203157;
+    public static final int DAMSEL_IN_DISTRESS = 203075;
+    public static final int KNIGHT_ERRANT = 203078;
+    public static final int SQUIRE = 203079;
 
     private static final String SOLDIER = "Soldier";
     private static final int SHIELD_SPAWN_GRACE = 8;
@@ -54,6 +61,7 @@ public final class NorthernRealmsCursedToadCards {
     private static final int MELITELE_PHASES = 3;
     private static final int MAIDEN = 0;
     private static final int MOTHER = 1;
+    private static final String KNIGHT = "Knight";
 
     private NorthernRealmsCursedToadCards() {
     }
@@ -94,8 +102,7 @@ public final class NorthernRealmsCursedToadCards {
                 card(TRAVELING_PRIESTESS, CardScript.builder()
                         .statuses(Status.VEIL)
                         .deploy(ctx -> ctx.gainCharges(ctx.self(), 1))
-                        .order(OrderSpec.charges(0), ctx -> ctx.choose(1))
-                        .choice(1, Targets::alliedUnit, (ctx, unit) -> ctx.boost(unit, 1))
+                        .orderTarget(OrderSpec.charges(0), Targets::alliedUnit, (ctx, unit) -> ctx.boost(unit, 1))
                         .wheneverIn(Zone.DECK, Reaction.DECK_CHANGED, (ctx, _, card, _) -> {
                             if (card == ctx.self()) {
                                 ctx.gainCharges(ctx.self(), PRIESTESS_DECK_CHARGES);
@@ -110,8 +117,8 @@ public final class NorthernRealmsCursedToadCards {
                 // Soldier, boost self by 2.
                 card(BOHOLT, CardScript.builder()
                         .deploy(Abilities.formation())
-                        .order(OrderSpec.once(), ctx -> ctx.choose(1))
-                        .choice(1, Targets.where(Targets::alliedUnit, (s, id) -> Targets.bronze(s, id) && s.hasCategory(id, SOLDIER)),
+                        .orderTarget(OrderSpec.once(),
+                                Targets.where(Targets::alliedUnit, (s, id) -> Targets.bronze(s, id) && s.hasCategory(id, SOLDIER)),
                                 (ctx, soldier) -> ctx.spawn(ctx.state().def(soldier).id(), ctx.side(),
                                         Board.rowOf(ctx.state(), soldier).orElseThrow()))
                         .whenever(Reaction.UNIT_SPAWNED, soldierSpawned(ctx -> ctx.boost(ctx.self(), BOHOLT_BOOST)))),
@@ -119,8 +126,7 @@ public final class NorthernRealmsCursedToadCards {
                 // the limit by 1. (The counter keeps the increase.)
                 card(KENNET_AND_GAR, CardScript.builder()
                         .deploy(Abilities.formation())
-                        .order(OrderSpec.once(), ctx -> ctx.choose(1))
-                        .choice(1, ctx -> ctx.enemyUnits().stream()
+                        .orderTarget(OrderSpec.once(), ctx -> ctx.enemyUnits().stream()
                                         .filter(id -> ctx.state().power(id) <= KENNET_LIMIT + ctx.counter()).toList(),
                                 (ctx, unit) -> ctx.destroy(unit))
                         .whenever(Reaction.UNIT_SPAWNED, soldierSpawned(ctx -> ctx.addCounter(ctx.self(), 1)))),
@@ -145,8 +151,8 @@ public final class NorthernRealmsCursedToadCards {
                 // Northern Realms unit on a random row where you control a unit. Crone - Boost self by 1, then
                 // increase ability values by 1. (Every number of her abilities but the provision cost grows.)
                 card(MELITELE, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::alliedUnit, (ctx, unit) -> ctx.boost(unit, MELITELE_DEPLOY + meliteleBonus(ctx)))
+                        .deployTarget(Targets::alliedUnit,
+                                (ctx, unit) -> ctx.boost(unit, MELITELE_DEPLOY + meliteleBonus(ctx)))
                         .wheneverIn(Zone.DECK, Reaction.DECK_CHANGED, (ctx, _, card, _) -> {
                             if (card != ctx.self()) {
                                 return;
@@ -207,8 +213,7 @@ public final class NorthernRealmsCursedToadCards {
                 // from your deck. (The counter keeps the allied unit's instance id + 1.)
                 card(TEMPLE_OF_MELITELE_PILGRIMAGE, CardScript.builder()
                         .statuses(Status.DOOMED, Status.IMMUNITY, Status.RESILIENCE)
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::alliedUnit, (ctx, unit) -> {
+                        .deployTarget(Targets::alliedUnit, (ctx, unit) -> {
                             ctx.addCounter(ctx.self(), unit + 1 - ctx.counter());
                             ctx.shuffleIntoDeck(unit);
                             ctx.choose(2, ctx.state().power(unit));
@@ -220,6 +225,66 @@ public final class NorthernRealmsCursedToadCards {
                             var state = ctx.state();
                             if (unit >= 0 && state.zoneOf(unit) == Zone.DECK && state.sideOf(unit) == ctx.side()) {
                                 ctx.playFromDeck(unit);
+                            }
+                        })),
+                // Order: Spawn and play a base copy of an allied Bronze Soldier, excluding self.
+                card(REAVER_SCOUT, CardScript.builder()
+                        .orderTarget(OrderSpec.once(),
+                                Targets.where(Targets::alliedUnit, (s, id) -> Targets.bronze(s, id)
+                                        && s.hasCategory(id, "Soldier")),
+                                (ctx, target) -> ctx.createAndPlay(ctx.state().def(target).id()))),
+                // Doomed. Scenario: Progress whenever you play a Knight. Prologue: Summon a bronze Knight from
+                // your deck to this row. Chapter 1: Whenever an allied unit triggers Grace, boost its adjacent
+                // units by 2. Chapter 2: Spawn and play Mad Charge.
+                card(DAMSEL_IN_DISTRESS, Scenarios.scenario(
+                                (ctx, unit) -> ctx.state().hasCategory(unit, KNIGHT),
+                                ctx -> Targets.topOfDeck(ctx, ctx.side(),
+                                                (s, id) -> Targets.unit(s, id) && Targets.bronze(s, id)
+                                                        && s.hasCategory(id, KNIGHT))
+                                        .ifPresent(knight -> ctx.summon(knight, ctx.row().orElseThrow())),
+                                _ -> {
+                                },
+                                ctx -> ctx.createAndPlay(MAD_CHARGE))
+                        .statuses(Status.DOOMED)
+                        .whenever(Reaction.GRACE_TRIGGERED, (ctx, _, unit, _) -> {
+                            if (ctx.counter() >= 1 && ctx.state().sideOf(unit) == ctx.side()) {
+                                Board.adjacent(ctx.state(), unit).forEach(id -> ctx.boost(id, 2));
+                            }
+                        })),
+                // At the end of your turn, boost self by 1 for each adjacent boosted unit and damage self by 1
+                // for each adjacent damaged unit. Grace 9: Give adjacent units Shield, then Infuse them with
+                // "Whenever this unit loses Shield, boost it by 2".
+                card(KNIGHT_ERRANT, CardScript.builder()
+                        .turnEnd(ctx -> {
+                            var state = ctx.state();
+                            int boosted = 0;
+                            int damaged = 0;
+                            for (int id : ctx.adjacent()) {
+                                int base = state.def(id).power();
+                                boosted += state.power(id) > base ? 1 : 0;
+                                damaged += state.power(id) < base ? 1 : 0;
+                            }
+                            ctx.boost(ctx.self(), boosted);
+                            if (damaged > 0) {
+                                ctx.damage(ctx.self(), damaged);
+                            }
+                        })
+                        .grace(9, ctx -> ctx.adjacent().forEach(id -> {
+                            ctx.give(id, Status.SHIELD);
+                            ctx.infuse(id, Infusions.SHIELD_GUARD);
+                        }))),
+                // Order: Boost the next unit you play by 2. If it is a Knight, also Infuse it with "At the end of
+                // your turn, boost self by 1". (The counter marks the waiting boost.)
+                card(SQUIRE, CardScript.builder()
+                        .order(OrderSpec.once(), ctx -> ctx.addCounter(ctx.self(), 1))
+                        .whenever(Reaction.UNIT_PLAYED, (ctx, player, unit, _) -> {
+                            if (player != ctx.side() || ctx.counter() == 0) {
+                                return;
+                            }
+                            ctx.addCounter(ctx.self(), -1);
+                            ctx.boost(unit, 2);
+                            if (ctx.state().hasCategory(unit, "Knight")) {
+                                ctx.infuse(unit, Infusions.SQUIRE_DRILL);
                             }
                         })));
     }

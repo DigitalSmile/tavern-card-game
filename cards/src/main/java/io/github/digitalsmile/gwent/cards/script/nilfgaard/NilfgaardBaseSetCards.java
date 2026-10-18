@@ -3,14 +3,19 @@ package io.github.digitalsmile.gwent.cards.script.nilfgaard;
 import io.github.digitalsmile.gwent.cards.script.ScriptedCard;
 import io.github.digitalsmile.gwent.cards.script.common.Abilities;
 import io.github.digitalsmile.gwent.cards.script.common.Conditions;
-import io.github.digitalsmile.gwent.cards.script.common.Targets;
+import io.github.digitalsmile.gwent.cards.script.common.Sources;
 import io.github.digitalsmile.gwent.cards.script.common.Statuses;
+import io.github.digitalsmile.gwent.cards.script.common.Targets;
+import io.github.digitalsmile.gwent.cards.script.infusion.Infusions;
+import io.github.digitalsmile.gwent.rules.card.CardColor;
 import io.github.digitalsmile.gwent.rules.effect.DeckPosition;
 import io.github.digitalsmile.gwent.rules.query.Board;
+import io.github.digitalsmile.gwent.rules.script.Ability;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.EffectContext;
 import io.github.digitalsmile.gwent.rules.script.OrderSpec;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
+import io.github.digitalsmile.gwent.rules.script.ReactionAbility;
 import io.github.digitalsmile.gwent.rules.state.GameView;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
@@ -20,12 +25,12 @@ import java.util.List;
 import java.util.stream.Stream;
 
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
-import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardUtilityCards.AUCKES;
-import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardUtilityCards.SERRIT;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardIronJudgmentCards.BATTLE_PREPARATION;
+import static io.github.digitalsmile.gwent.rules.card.Faction.NILFGAARD;
 
-/// Nilfgaard cards of the base set (ADR 0023) with the tokens they make (The Guardian, Ace up the
-/// Sleeve), and Alba Spearman; Jan Calveit uses the start placements (ADR 0024), Combat Engineer the
-/// banked charges (ADR 0034).
+/// Nilfgaard cards of the base set (ADR 0023), its Unmillable cards included, with the tokens they make (The Guardian,
+/// Ace up the Sleeve, Cow Carcass), and Alba Spearman; Jan Calveit uses the start placements (ADR 0024), Combat
+/// Engineer the banked charges (ADR 0034).
 public final class NilfgaardBaseSetCards {
 
     public static final int ALBA_SPEARMAN = 162312;
@@ -48,6 +53,45 @@ public final class NilfgaardBaseSetCards {
     public static final int YENNEFERS_INVOCATION = 201601;
     public static final int JAN_CALVEIT = 203092;
     public static final int COMBAT_ENGINEER = 162313;
+    public static final int PETER_SAAR_GWYNLEVE = 162204;
+    public static final int VANHEMAR = 162207;
+    public static final int NILFGAARDIAN_KNIGHT = 162318;
+    public static final int STANDARD_BEARER = 200294;
+    public static final int ALBA_ARMORED_CAVALRY = 200296;
+    public static final int IMPERA_BRIGADE = 162307;
+    public static final int EMISSARY = 162314;
+    public static final int MASTER_OF_DISGUISE = 201616;
+    public static final int CAHIR_DYFFRYN = 162104;
+    public static final int RECRUIT = 201617;
+    public static final int CADAVERINE = 201662;
+    public static final int IMPERA_ENFORCERS = 162308;
+    public static final int SWEERS = 162206;
+    public static final int VATTIER_DE_RIDEAUX = 162103;
+    public static final int IMPERIAL_DIPLOMACY = 162315;
+    public static final int BRIBERY = 163201;
+    public static final int DAZHBOG_RUNESTONE = 201583;
+    public static final int MANGONEL = 162317;
+    public static final int ASSASSINATION = 200115;
+    public static final int NAUZICAA_SERGEANT = 162309;
+    public static final int CEALLACH_DYFFRYN = 162213;
+    public static final int TREASON = 163101;
+    public static final int LEO_BONHART = 200031;
+    public static final int RAINFARN_OF_ATTRE = 200032;
+    public static final int VREEMDE = 200050;
+    public static final int EXPERIMENTAL_REMEDY = 162304;
+    public static final int ROT_TOSSER = 162302;
+    public static final int COW_CARCASS = 162402;
+    public static final int FIRE_SCORPION = 162306;
+    public static final int HEFTY_HELGE = 200041;
+    public static final int MAGNE_DIVISION = 200044;
+    public static final int VENENDAL_ELITE = 200518;
+    public static final int MENNO_COEHOORN = 162102;
+    public static final int SERRIT = 162209;
+    public static final int AUCKES = 162208;
+    public static final int LETHO_KINGSLAYER = 201603;
+    public static final int SLAVE_INFANTRY = 201610;
+    public static final int DEITHWEN_ARBALEST = 162305;
+    public static final int TIBOR_EGGEBRACHT = 162107;
 
     private static final String SOLDIER = "Soldier";
     private static final String MACHINE = "Machine";
@@ -59,6 +103,17 @@ public final class NilfgaardBaseSetCards {
     private static final int ARDAL_POWER = 2;
     private static final int TACTICS_PER_ACE = 3;
     private static final int FALSE_CIRI_GRACE = 8;
+    private static final int DEITHWEN_COUNTER = 6;
+    /// Tibor Eggebracht: "Whenever this card enters the battlefield, your opponent draws a card. If your
+    /// opponent has already passed or their hand is full, damage self by 12 instead."
+    private static final Ability TIBOR_ENTERS = ctx -> {
+        var state = ctx.state();
+        if (state.hasPassed(ctx.enemy()) || state.zoneSize(ctx.enemy(), Zone.HAND) >= state.rules().handLimit()) {
+            ctx.damage(ctx.self(), 12);
+        } else {
+            ctx.draw(ctx.enemy());
+        }
+    };
 
     private NilfgaardBaseSetCards() {
     }
@@ -98,8 +153,7 @@ public final class NilfgaardBaseSetCards {
                 // Deploy: Damage a bronze allied unit by 1, then Spawn a 1-power copy of it on this row. If it was
                 // a Soldier, Spawn and play the copy instead.
                 card(SLAVE_DRIVER, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets.where(Targets::alliedUnit, Targets::bronze), (ctx, target) -> {
+                        .deployTarget(Targets.where(Targets::alliedUnit, Targets::bronze), (ctx, target) -> {
                             int cardId = ctx.state().def(target).id();
                             ctx.damage(target, 1);
                             if (ctx.state().hasCategory(target, SOLDIER)) {
@@ -113,8 +167,8 @@ public final class NilfgaardBaseSetCards {
                 // choose one and gain Vitality equal to its power. If it's a bronze Soldier, boost self by its
                 // power instead.
                 card(SPOTTER, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, ctx -> Targets.respectingImmunity(ctx, Targets.topUnits(ctx, ctx.enemy(), SPOTTER_LOOK)),
+                        .deployTarget(ctx -> Targets.respectingImmunity(ctx,
+                                        Targets.topUnits(ctx, ctx.enemy(), SPOTTER_LOOK)),
                                 (ctx, unit) -> ctx.gainArmor(ctx.self(), ctx.state().power(unit)))
                         .order(OrderSpec.once(), ctx -> {
                             int armor = ctx.state().armor(ctx.self());
@@ -127,6 +181,113 @@ public final class NilfgaardBaseSetCards {
                                 ctx.boost(ctx.self(), power);
                             } else {
                                 ctx.giveVitality(ctx.self(), power);
+                            }
+                        })),
+                // Deploy: Boost an enemy unit by 2.
+                card(NILFGAARDIAN_KNIGHT, CardScript.builder()
+                        .deployTarget(Targets::enemyUnit, (ctx, target) -> ctx.boost(target, 2))),
+                // Deploy: Boost self by 1 for each boosted enemy unit.
+                card(STANDARD_BEARER, CardScript.builder()
+                        .deploy(ctx -> ctx.boost(ctx.self(),
+                                (int) ctx.enemyUnits().stream().filter(id -> Board.isBoosted(ctx.state(), id)).count()))),
+                // Deploy (Melee): Lock an enemy unit.
+                card(ALBA_ARMORED_CAVALRY, CardScript.builder()
+                        .deploy(Abilities.on(Row.MELEE, ctx -> ctx.choose(1)))
+                        .choice(1, Targets::enemyUnit, (ctx, target) -> ctx.give(target, Status.LOCK))),
+                // Deploy: Damage all Spying units on the opposite row by 1.
+                card(IMPERA_BRIGADE, CardScript.builder()
+                        .deploy(ctx -> ctx.oppositeRow().stream()
+                                .filter(id -> ctx.state().hasStatus(id, Status.SPYING))
+                                .forEach(id -> ctx.damage(id, 1)))),
+                // Disloyal. Deploy: Boost an allied unit by 7.
+                card(EMISSARY, CardScript.builder()
+                        .disloyal()
+                        .deployTarget(Targets::alliedUnit, (ctx, target) -> ctx.boost(target, 7))),
+                // At the end of your turn, if there is a Locked enemy unit, boost self by 1.
+                card(MASTER_OF_DISGUISE, CardScript.builder()
+                        .turnEnd(ctx -> {
+                            if (ctx.enemyUnits().stream().anyMatch(id -> ctx.state().hasStatus(id, Status.LOCK))) {
+                                ctx.boost(ctx.self(), 1);
+                            }
+                        })),
+                // Order: Play a bronze Soldier from your deck, then shuffle self into your deck.
+                card(RECRUIT, CardScript.builder()
+                        .orderTarget(OrderSpec.once(),
+                                Targets.where(Targets::deckUnits, (s, id) -> s.def(id).color() == CardColor.BRONZE
+                                        && s.hasCategory(id, "Soldier")),
+                                (ctx, target) -> {
+                                    ctx.playFromDeck(target);
+                                    ctx.shuffleIntoDeck(ctx.self());
+                                })),
+                // Zeal. Order: Damage an enemy unit by 1. Charge: 1. Deathblow: Gain 1 Armor.
+                // Whenever an enemy unit gains Spying, gain 1 Charge.
+                card(IMPERA_ENFORCERS, CardScript.builder()
+                        .statuses(Status.ZEAL)
+                        .orderTarget(OrderSpec.charges(1), Targets::enemyUnit, (ctx, target) -> ctx.damage(target, 1))
+                        .deathblow((ctx, _) -> ctx.gainArmor(ctx.self(), 1))
+                        .whenever(Reaction.STATUS_GAINED, (ctx, player, _, status) -> {
+                            if (player == ctx.enemy() && status == Status.SPYING.ordinal()) {
+                                ctx.gainCharges(ctx.self(), 1);
+                            }
+                        })),
+                // Create and play a bronze card from your opponent's faction.
+                card(IMPERIAL_DIPLOMACY, CardScript.builder()
+                        .deploy(ctx -> ctx.create(1))
+                        .creation(1, Sources.opponentFaction(Sources.bronze()), EffectContext::createAndPlay)),
+                // Zeal. Order: Damage an enemy unit by 1. For each Spying unit adjacent to it, increase the
+                // damage by 1. Charges: 2.
+                card(MANGONEL, CardScript.builder()
+                        .statuses(Status.ZEAL)
+                        .orderTarget(OrderSpec.charges(2), Targets::enemyUnit, (ctx, target) -> ctx.damage(target, 1
+                                + (int) Board.adjacent(ctx.state(), target).stream()
+                                .filter(id -> ctx.state().hasStatus(id, Status.SPYING)).count()))),
+                // Damage a unit by 6. Decrease the damage by 1 for each adjacent non-Spying unit.
+                card(ASSASSINATION, CardScript.builder()
+                        .deployTarget(Targets::anyUnit, (ctx, target) -> ctx.damage(target, 6
+                                - (int) Board.adjacent(ctx.state(), target).stream()
+                                .filter(id -> !ctx.state().hasStatus(id, Status.SPYING)).count()))),
+                // Deploy: If your opponent has won a round this game, Spawn and play Battle Preparation.
+                card(NAUZICAA_SERGEANT, CardScript.builder()
+                        .deploy(ctx -> {
+                            if (ctx.state().roundWins(ctx.enemy()) > 0) {
+                                ctx.createAndPlay(BATTLE_PREPARATION);
+                            }
+                        })),
+                // Play a Bronze unit from your opponent's graveyard.
+                card(EXPERIMENTAL_REMEDY, CardScript.builder()
+                        .deployTarget(ctx -> Targets.graveyard(ctx, ctx.enemy(),
+                                        (s, id) -> Targets.unit(s, id) && Targets.bronze(s, id)),
+                                (ctx, target) -> ctx.playFromGraveyard(target))),
+                // Order: Spawn and play a Cow Carcass. Charge: 1.
+                card(ROT_TOSSER, CardScript.builder()
+                        .order(OrderSpec.charges(1), ctx -> ctx.createAndPlay(COW_CARCASS))),
+                // Order: Damage a unit by 1. Charge: 1. Whenever you play a Tactic, gain 1 Charge.
+                card(FIRE_SCORPION, CardScript.builder()
+                        .orderTarget(OrderSpec.charges(1), Targets::anyUnit, (ctx, target) -> ctx.damage(target, 1))
+                        .whenever(Reaction.SPECIAL_PLAYED, chargeOnTactic())),
+                // Deploy: Play a Tactic from your hand, then draw a card.
+                card(MAGNE_DIVISION, CardScript.builder()
+                        .deploy(ctx -> {
+                            ctx.choose(1);
+                            ctx.draw(ctx.side());
+                        })
+                        .choice(1, ctx -> Targets.hand(ctx, Targets.category(TACTIC)), (ctx, target) -> ctx.playFromHand(target))),
+                // Deploy: Boost self by 1 for each Tactic in your hand.
+                card(VENENDAL_ELITE, CardScript.builder()
+                        .deploy(ctx -> ctx.boost(ctx.self(), Targets.hand(ctx, Targets.category(TACTIC)).size()))),
+                // Deploy: Transform an allied unit into Slave Infantry.
+                card(SLAVE_INFANTRY, CardScript.builder()
+                        .deployTarget(Targets::alliedUnit, (ctx, target) -> ctx.transform(target, SLAVE_INFANTRY))),
+                // Whenever an enemy unit gains a status during your turn, damage it by 1. Counter: 6. The
+                // Counter goes first: a unit whose damage is a status (Sigvald's Bleeding) reacts again at
+                // once, and must see the Counter already spent (ADR 0147).
+                card(DEITHWEN_ARBALEST, CardScript.builder()
+                        .whenever(Reaction.STATUS_GAINED, (ctx, _, unit, _) -> {
+                            var state = ctx.state();
+                            if (state.sideOf(unit) != ctx.side() && state.activePlayer() == ctx.side()
+                                    && ctx.counter() < DEITHWEN_COUNTER) {
+                                ctx.addCounter(ctx.self(), 1);
+                                ctx.damage(unit, 1);
                             }
                         })));
     }
@@ -171,8 +332,7 @@ public final class NilfgaardBaseSetCards {
                 // opponent plays a unit, give it Spying. Order: Seize a 1-power enemy unit with Spying. Devotion:
                 // At the end of your turn, refresh this card's Order.
                 card(EMHYR_VAR_EMREIS, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, ctx -> Targets.hand(ctx, (s, id) -> Targets.bronze(s, id)
+                        .deployTarget(ctx -> Targets.hand(ctx, (s, id) -> Targets.bronze(s, id)
                                         && (s.hasCategory(id, SOLDIER) || s.hasCategory(id, ARISTOCRAT))),
                                 (ctx, card) -> {
                                     ctx.playFromHand(card);
@@ -196,8 +356,7 @@ public final class NilfgaardBaseSetCards {
                 // your turn, boost self by 1. Grace 8: Move self to the opposite row and Purify self.
                 card(FALSE_CIRI, CardScript.builder()
                         .disloyal()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, ctx -> Targets.graveyard(ctx, ctx.side(),
+                        .deployTarget(ctx -> Targets.graveyard(ctx, ctx.side(),
                                         (s, id) -> Targets.bronze(s, id) && s.hasCategory(id, TACTIC)),
                                 (ctx, tactic) -> {
                                     ctx.give(tactic, Status.DOOMED);
@@ -261,15 +420,127 @@ public final class NilfgaardBaseSetCards {
                                 .ifPresent(id -> ctx.summon(id, Targets.randomRow(ctx))))),
                 // Move an enemy unit to the top of your deck.
                 card(YENNEFERS_INVOCATION, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit,
+                        .deployTarget(Targets::enemyUnit,
                                 (ctx, target) -> ctx.moveToDeck(target, ctx.side(), DeckPosition.TOP))),
                 // Deploy: Sort the cards in your deck from the highest to the lowest provision cost. At the start of
                 // the game, move self up by one position in the deck for each Tactic in your starting deck. (ADR
                 // 0024.)
                 card(JAN_CALVEIT, CardScript.builder()
                         .deploy(ctx -> ctx.sortDeck(ctx.side()))
-                        .startPlacement(ctx -> ctx.moveInDeck(ctx.self(), tactics(ctx)))));
+                        .startPlacement(ctx -> ctx.moveInDeck(ctx.self(), tactics(ctx)))),
+                // Deploy: Reset the power of a unit.
+                card(PETER_SAAR_GWYNLEVE, CardScript.builder()
+                        .deployTarget(Targets::anyUnit, (ctx, target) -> ctx.reset(target))),
+                // Deploy (Ranged): Destroy a Locked enemy unit.
+                card(VANHEMAR, CardScript.builder()
+                        .deploy(Abilities.on(Row.RANGED, ctx -> ctx.choose(1)))
+                        .choice(1, Targets.where(Targets::enemyUnit, (s, id) -> s.hasStatus(id, Status.LOCK)),
+                                (ctx, target) -> ctx.destroy(target))),
+                // Melee: Whenever an enemy unit receives a boost during your turn, boost self by the same amount.
+                card(CAHIR_DYFFRYN, CardScript.builder()
+                        .whenever(Reaction.BOOSTED, (ctx, player, _, amount) -> {
+                            if (player == ctx.enemy() && ctx.state().activePlayer() == ctx.side()
+                                    && ctx.state().zoneOf(ctx.self()) == Row.MELEE.zone()) {
+                                ctx.boost(ctx.self(), amount);
+                            }
+                        })),
+                // Poison an enemy unit, then Spawn a base copy of it on the opposite row.
+                card(CADAVERINE, CardScript.builder()
+                        .deployTarget(Targets::enemyUnit, (ctx, target) -> {
+                            var row = Board.rowOf(ctx.state(), target);
+                            ctx.poison(target);
+                            row.ifPresent(r -> ctx.spawn(ctx.state().def(target).id(), ctx.side(), r));
+                        })),
+                // Deploy (Melee): Seize an enemy unit with 3 or less power.
+                card(SWEERS, CardScript.builder()
+                        .deploy(Abilities.on(Row.MELEE, ctx -> ctx.choose(1)))
+                        .choice(1, Targets.where(Targets::enemyUnit, (s, id) -> s.power(id) <= 3),
+                                (ctx, target) -> ctx.seize(target))),
+                // Order: Lock an enemy unit. Conspiracy: Seize it instead.
+                card(VATTIER_DE_RIDEAUX, CardScript.builder()
+                        .orderTarget(OrderSpec.once(), Targets::enemyUnit, (ctx, target) -> {
+                            if (Conditions.conspiracy(ctx.state(), target)) {
+                                ctx.seize(target);
+                            } else {
+                                ctx.give(target, Status.LOCK);
+                            }
+                        })),
+                // Create and play a unit from your opponent's starting deck.
+                card(BRIBERY, CardScript.builder()
+                        .deploy(ctx -> ctx.create(1))
+                        .creation(1, Sources.startingDeck(true, Sources.unit()), EffectContext::createAndPlay)),
+                // Create and play a bronze Nilfgaard card.
+                card(DAZHBOG_RUNESTONE, CardScript.builder()
+                        .deploy(ctx -> ctx.create(1))
+                        .creation(1, Sources.catalog(Sources.bronze().and(Sources.faction(NILFGAARD))),
+                                EffectContext::createAndPlay)),
+                // Deploy: Purify all allied units on this row.
+                card(CEALLACH_DYFFRYN, CardScript.builder()
+                        .deploy(ctx -> ctx.thisRow().forEach(ctx::purify))),
+                // Give Spying to an enemy unit and damage adjacent units by its power.
+                card(TREASON, CardScript.builder()
+                        .deployTarget(Targets::enemyUnit, (ctx, target) -> {
+                            int power = ctx.state().power(target);
+                            ctx.give(target, Status.SPYING);
+                            Board.adjacent(ctx.state(), target).forEach(id -> ctx.damage(id, power));
+                        })),
+                // Deploy (Melee): Destroy an enemy unit with 9 or more power. Deploy (Ranged): Destroy an enemy Witcher.
+                card(LEO_BONHART, CardScript.builder()
+                        .deploy(ctx -> ctx.choose(ctx.row().orElseThrow() == Row.MELEE ? 1 : 2))
+                        .choice(1, Targets.where(Targets::enemyUnit, (s, id) -> s.power(id) >= 9),
+                                (ctx, target) -> ctx.destroy(target))
+                        .choice(2, Targets.where(Targets::enemyUnit, (s, id) -> s.hasCategory(id, "Witcher")),
+                                (ctx, target) -> ctx.destroy(target))),
+                // Disloyal. Deploy: Boost an allied unit by the combined power of units adjacent to self.
+                card(RAINFARN_OF_ATTRE, CardScript.builder()
+                        .disloyal()
+                        .deployTarget(Targets::alliedUnit, (ctx, target) -> ctx.boost(target, ctx.adjacent().stream()
+                                .mapToInt(ctx.state()::power).sum()))),
+                // Deploy: Boost an allied Soldier and all copies of it by 2.
+                card(VREEMDE, CardScript.builder()
+                        .deployTarget(Targets.where(Targets::alliedUnit, (s, id) -> s.hasCategory(id, "Soldier")),
+                                (ctx, target) -> ctx.allyUnits().stream()
+                                        .filter(id -> ctx.state().def(id).id() == ctx.state().def(target).id())
+                                        .forEach(id -> ctx.boost(id, 2)))),
+                // Shield. Order: Damage a unit by 2. Charge: 1. Whenever you play a Tactic, gain 1 Charge.
+                card(HEFTY_HELGE, CardScript.builder()
+                        .statuses(Status.SHIELD)
+                        .orderTarget(OrderSpec.charges(1), Targets::anyUnit, (ctx, target) -> ctx.damage(target, 2))
+                        .whenever(Reaction.SPECIAL_PLAYED, chargeOnTactic())),
+                // Deploy (Ranged): Play a Tactic from your deck.
+                card(MENNO_COEHOORN, CardScript.builder()
+                        .deploy(Abilities.on(Row.RANGED, ctx -> ctx.choose(1)))
+                        .choice(1, ctx -> Targets.deck(ctx, Targets.category(TACTIC)), (ctx, target) -> ctx.playFromDeck(target))),
+                // Deploy: Damage an enemy unit by 2. If Auckes is in your hand, damage that unit by 4 instead.
+                card(SERRIT, CardScript.builder()
+                        .deployTarget(Targets::enemyUnit,
+                                (ctx, target) -> ctx.damage(target, Conditions.cardInHand(ctx, AUCKES) ? 4 : 2))),
+                // Deploy: Lock an enemy unit. If Serrit is in your hand, Lock all copies of that unit on your
+                // opponent's side instead.
+                card(AUCKES, CardScript.builder()
+                        .deployTarget(Targets::enemyUnit, (ctx, target) -> {
+                            if (Conditions.cardInHand(ctx, SERRIT)) {
+                                ctx.enemyUnits().stream().filter(id -> ctx.state().def(id).id() == ctx.state().def(target).id())
+                                        .forEach(id -> ctx.give(id, Status.LOCK));
+                            } else {
+                                ctx.give(target, Status.LOCK);
+                            }
+                        })),
+                // Deploy: Transform into a base copy of a unit without changing power.
+                card(LETHO_KINGSLAYER, CardScript.builder()
+                        .deployTarget(Targets::anyUnit, (ctx, target) -> {
+                            int power = ctx.state().power(ctx.self());
+                            ctx.transform(ctx.self(), ctx.state().def(target).id());
+                            ctx.setPower(ctx.self(), power);
+                        })),
+                // Immunity. At the end of your turn, Infuse a random enemy unit with "Whenever this unit receives
+                // a status, damage self by 1". Whenever this card enters the battlefield, your opponent draws a
+                // card. If your opponent has already passed or their hand is full, damage self by 12 instead.
+                card(TIBOR_EGGEBRACHT, CardScript.builder()
+                        .statuses(Status.IMMUNITY)
+                        .turnEnd(ctx -> ctx.random(ctx.enemyUnits()).ifPresent(id -> ctx.infuse(id, Infusions.STATUS_PAIN)))
+                        .deploy(TIBOR_ENTERS)
+                        .summoned(TIBOR_ENTERS)));
     }
 
     private static List<ScriptedCard> tokens() {
@@ -279,8 +550,15 @@ public final class NilfgaardBaseSetCards {
                 // Doomed. Damage an enemy unit by 2.
                 card(ACE_UP_THE_SLEEVE, CardScript.builder()
                         .statuses(Status.DOOMED)
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit, (ctx, target) -> ctx.damage(target, 2))));
+                        .deployTarget(Targets::enemyUnit, (ctx, target) -> ctx.damage(target, 2))),
+                // Doomed. Disloyal. At the end of your turn, Poison adjacent units and destroy self.
+                card(COW_CARCASS, CardScript.builder()
+                        .statuses(Status.DOOMED)
+                        .disloyal()
+                        .turnEnd(ctx -> {
+                            ctx.adjacent().forEach(ctx::poison);
+                            ctx.destroy(ctx.self());
+                        })));
     }
 
     /// Tactics in the controller's starting deck, by definition.
@@ -298,5 +576,14 @@ public final class NilfgaardBaseSetCards {
                 card(COMBAT_ENGINEER, CardScript.builder()
                         .deploy(ctx -> Stream.of(ctx.allyUnits(), ctx.hand(), ctx.deck()).flatMap(List::stream)
                                 .filter(id -> ctx.state().hasCategory(id, MACHINE)).forEach(id -> ctx.gainCharges(id, 1)))));
+    }
+
+    /// "Whenever you play a Tactic, gain 1 Charge."
+    private static ReactionAbility chargeOnTactic() {
+        return (ctx, player, subject, _) -> {
+            if (player == ctx.side() && ctx.state().hasCategory(subject, TACTIC)) {
+                ctx.gainCharges(ctx.self(), 1);
+            }
+        };
     }
 }

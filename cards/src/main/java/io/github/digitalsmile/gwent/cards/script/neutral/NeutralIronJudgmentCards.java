@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.stream.Stream;
 
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
+import static io.github.digitalsmile.gwent.rules.card.Faction.NEUTRAL;
 
 /// Neutral cards of the Iron Judgment set (ADR 0028), with Knickers (no mechanic in the text),
 /// Olgierd: Immortal and Living Armor (fixed power, power that follows the armor; ADR 0034).
@@ -40,6 +41,12 @@ public final class NeutralIronJudgmentCards {
     public static final int KNICKERS = 202397;
     public static final int OLGIERD_IMMORTAL = 202398;
     public static final int LIVING_ARMOR = 202404;
+    public static final int PIERCING_MISSILE = 202411;
+    public static final int IRON_FALCON_INFANTRY = 202409;
+    public static final int WAGENBURG = 202407;
+    public static final int MANTLET = 202413;
+    public static final int GASCON_IRON_FALCON = 202400;
+    public static final int ARMORY = 202405;
 
     private static final String WITCHER = "Witcher";
     private static final String BOMB = "Bomb";
@@ -60,15 +67,13 @@ public final class NeutralIronJudgmentCards {
         return List.of(
                 // Deploy: Seize a unit with power up to the number of allied Witchers on this row.
                 card(GERALT_AXII, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, ctx -> {
+                        .deployTarget(ctx -> {
                             long witchers = ctx.thisRow().stream().filter(id -> ctx.state().hasCategory(id, WITCHER)).count();
                             return ctx.enemyUnits().stream().filter(id -> ctx.state().power(id) <= witchers).toList();
                         }, (ctx, target) -> ctx.seize(target))),
                 // Deploy: Remove a unit's Armor and boost self by that amount.
                 card(IRIS_SHADE, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, ctx -> ctx.otherUnits().stream().filter(id -> ctx.state().armor(id) > 0).toList(),
+                        .deployTarget(ctx -> ctx.otherUnits().stream().filter(id -> ctx.state().armor(id) > 0).toList(),
                                 (ctx, target) -> {
                                     int armor = ctx.state().armor(target);
                                     ctx.loseArmor(target, armor);
@@ -94,8 +99,7 @@ public final class NeutralIronJudgmentCards {
                                 Abilities::replay)),
                 // Deploy: Swap a unit's power with Armor.
                 card(VLODIMIR_VON_EVEREC, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::anyUnit, (ctx, target) -> {
+                        .deployTarget(Targets::anyUnit, (ctx, target) -> {
                             int power = ctx.state().power(target);
                             int armor = ctx.state().armor(target);
                             if (power > armor) {
@@ -107,8 +111,7 @@ public final class NeutralIronJudgmentCards {
                         })),
                 // Order: Choose an allied Bonded unit, then play its top copy from your deck. Cooldown: 3
                 card(FREE_COMPANY, CardScript.builder()
-                        .order(OrderSpec.cooldown(FREE_COMPANY_COOLDOWN), ctx -> ctx.choose(1))
-                        .choice(1, ctx -> ctx.allyUnits().stream()
+                        .orderTarget(OrderSpec.cooldown(FREE_COMPANY_COOLDOWN), ctx -> ctx.allyUnits().stream()
                                         .filter(id -> Targets.bondedUnit(ctx.state(), id) && topCopy(ctx, id) >= 0).toList(),
                                 (ctx, unit) -> ctx.playFromDeck(topCopy(ctx, unit)))),
                 // Remove 2 Armor from all units on a row and damage them by 2.
@@ -181,8 +184,7 @@ public final class NeutralIronJudgmentCards {
                 // Boost 3 adjacent units by 2 and give them 2 Armor. If you have an Armorer's Workshop in your
                 // graveyard, boost 3 adjacent units by 3 and give them 3 Armor instead.
                 card(ARMORERS_WORKSHOP, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::alliedUnit, (ctx, center) -> {
+                        .deployTarget(Targets::alliedUnit, (ctx, center) -> {
                             boolean another = !Targets.graveyard(ctx, ctx.side(),
                                     (s, id) -> id != ctx.self() && s.def(id).id() == ARMORERS_WORKSHOP).isEmpty();
                             int amount = another ? WORKSHOP_WITH_ANOTHER : WORKSHOP;
@@ -192,7 +194,45 @@ public final class NeutralIronJudgmentCards {
                                 ctx.boost(unit, amount);
                                 ctx.gainArmor(unit, amount);
                             });
-                        })));
+                        })),
+                // Damage an enemy unit by 4, ignoring its Armor.
+                card(PIERCING_MISSILE, CardScript.builder()
+                        .deployTarget(Targets::enemyUnit, (ctx, target) -> ctx.damageIgnoringArmor(target, 4))),
+                // At the end of your turn, boost self by 1 if this is the only card on its row.
+                // Bonded: At the end of your turn, boost self by 1 instead.
+                card(IRON_FALCON_INFANTRY, CardScript.builder()
+                        .turnEnd(ctx -> {
+                            if (Conditions.bonded(ctx) || ctx.thisRow().size() == 1) {
+                                ctx.boost(ctx.self(), 1);
+                            }
+                        })),
+                // Barricade: At the end of your turn, give 1 Armor to adjacent units.
+                card(WAGENBURG, CardScript.builder()
+                        .turnEnd(ctx -> {
+                            if (Conditions.barricade(ctx)) {
+                                ctx.adjacent().forEach(id -> ctx.gainArmor(id, 1));
+                            }
+                        })),
+                // Melee: Whenever you play a unit, give it 1 Armor. Barricade: Give it 2 Armor instead.
+                card(MANTLET, CardScript.builder()
+                        .whenever(Reaction.UNIT_PLAYED, (ctx, player, subject, _) -> {
+                            if (player == ctx.side() && ctx.state().zoneOf(ctx.self()) == Row.MELEE.zone()) {
+                                ctx.gainArmor(subject, Conditions.barricade(ctx) ? 2 : 1);
+                            }
+                        })),
+                // Deploy: Create and play a bronze Neutral Bandit unit.
+                card(GASCON_IRON_FALCON, CardScript.builder()
+                        .deploy(ctx -> ctx.create(1))
+                        .creation(1, Sources.catalog(Sources.bronze().and(Sources.unit())
+                                .and(Sources.faction(NEUTRAL)).and(Sources.category("Bandit"))),
+                                EffectContext::createAndPlay)),
+                // Resilience. Deploy: Boost an allied unit by 6. Order: Give an allied unit 3 Armor.
+                card(ARMORY, CardScript.builder()
+                        .statuses(Status.RESILIENCE)
+                        .deploy(ctx -> ctx.choose(1))
+                        .order(OrderSpec.once(), ctx -> ctx.choose(2))
+                        .choice(1, Targets::alliedUnit, (ctx, target) -> ctx.boost(target, 6))
+                        .choice(2, Targets::alliedUnit, (ctx, target) -> ctx.gainArmor(target, 3))));
     }
 
     /// The topmost `n` Bonded units of the controller's deck.

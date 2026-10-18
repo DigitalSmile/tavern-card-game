@@ -15,15 +15,11 @@ import java.util.List;
 import java.util.stream.Stream;
 
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards.CEREMONIAL_DAGGER;
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards.CRYSTAL_SKULL;
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards.TACTICAL_ADVANTAGE;
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralKeywordCards.BASILISK_VENOM;
 
-/// Neutral cards around the leader ability (ADR 0020): Renfri, who replaces the leader ability with a curse
-/// and Infuses it with a blessing, her gang, the curses and blessings, and the Merchants of Ofir
-/// stratagems. A curse is a leader ability (`Order:` without charges: one use); a blessing card
-/// Infuses the leader ability with its text ([Infusions#blessing]).
+/// Neutral cards around the leader ability (ADR 0020): Renfri, who replaces the leader ability with a curse and Infuses
+/// it with a blessing, her gang, the curses and blessings, and the Neutral stratagems (Tactical Advantage and those of
+/// Merchants of Ofir). A curse is a leader ability (`Order:` without charges: one use); a blessing card Infuses the
+/// leader ability with its text ([Infusions#blessing]).
 public final class NeutralLeaderCards {
 
     public static final int RENFRI = 203088;
@@ -46,6 +42,10 @@ public final class NeutralLeaderCards {
     public static final int CURSED_SCROLL = 202498;
     public static final int MAGIC_LAMP = 202501;
     public static final int LAMP_DJINN = 202566;
+    public static final int TACTICAL_ADVANTAGE = 202140;
+    public static final int CRYSTAL_SKULL = 202493;
+    public static final int CEREMONIAL_DAGGER = 202500;
+    public static final int BASILISK_VENOM = 202491;
 
     /// "If your starting deck has at least 25 units".
     private static final int GANG_UNITS = 25;
@@ -104,13 +104,12 @@ public final class NeutralLeaderCards {
         return List.of(
                 // Order: Spawn a base copy of an enemy unit on the opposite row.
                 card(CURSE_OF_LUST, CardScript.builder()
-                        .order(OrderSpec.once(), ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit, (ctx, target) -> ctx.spawn(ctx.state().def(target).id(),
+                        .orderTarget(OrderSpec.once(), Targets::enemyUnit,
+                                (ctx, target) -> ctx.spawn(ctx.state().def(target).id(),
                                 ctx.side(), ctx.state().zoneOf(target).row().orElseThrow()))),
                 // Order: Boost an allied unit by 2. Increase this value by the target's base power.
                 card(CURSE_OF_GLUTTONY, CardScript.builder()
-                        .order(OrderSpec.once(), ctx -> ctx.choose(1))
-                        .choice(1, Targets::alliedUnit,
+                        .orderTarget(OrderSpec.once(), Targets::alliedUnit,
                                 (ctx, target) -> ctx.boost(target, 2 + ctx.state().def(target).power()))),
                 // Order: Spawn your stratagem on your Melee row, then Create a Neutral stratagem and Spawn it on
                 // your Ranged row.
@@ -136,8 +135,7 @@ public final class NeutralLeaderCards {
                         .order(OrderSpec.once(), ctx -> ctx.enemyUnits().forEach(id -> ctx.damage(id, 1)))),
                 // Order: Damage an enemy unit by 6. Deathblow: Deal excess damage to adjacent units.
                 card(CURSE_OF_WRATH, CardScript.builder()
-                        .order(OrderSpec.once(), ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit, (ctx, target) -> ctx.damage(target, 6))
+                        .orderTarget(OrderSpec.once(), Targets::enemyUnit, (ctx, target) -> ctx.damage(target, 6))
                         .deathblow((ctx, kill) -> {
                             if (kill.excess() > 0) {
                                 kill.adjacent().forEach(id -> ctx.damage(id, kill.excess()));
@@ -145,8 +143,8 @@ public final class NeutralLeaderCards {
                         })),
                 // Order: Destroy an enemy unit with 8 or less power.
                 card(CURSE_OF_PRIDE, CardScript.builder()
-                        .order(OrderSpec.once(), ctx -> ctx.choose(1))
-                        .choice(1, Targets.where(Targets::enemyUnit, (s, id) -> s.power(id) <= PRIDE_LIMIT),
+                        .orderTarget(OrderSpec.once(),
+                                Targets.where(Targets::enemyUnit, (s, id) -> s.power(id) <= PRIDE_LIMIT),
                                 (ctx, target) -> ctx.destroy(target))));
     }
 
@@ -163,8 +161,7 @@ public final class NeutralLeaderCards {
         return List.of(
                 // Order: Boost a unit in your hand by 3 and give it 2 Armor.
                 card(ENCHANTED_ARMOR, CardScript.builder()
-                        .order(OrderSpec.once(), ctx -> ctx.choose(1))
-                        .choice(1, ctx -> Targets.hand(ctx, Targets::unit), (ctx, unit) -> {
+                        .orderTarget(OrderSpec.once(), ctx -> Targets.hand(ctx, Targets::unit), (ctx, unit) -> {
                             ctx.boost(unit, 3);
                             ctx.gainArmor(unit, 2);
                         })),
@@ -181,7 +178,25 @@ public final class NeutralLeaderCards {
                 card(MAGIC_LAMP, CardScript.builder()
                         .order(OrderSpec.once(), ctx -> ctx.transform(ctx.self(), LAMP_DJINN))),
                 // Doomed.
-                card(LAMP_DJINN, CardScript.builder().statuses(Status.DOOMED)));
+                card(LAMP_DJINN, CardScript.builder().statuses(Status.DOOMED)),
+                // Order: Boost an allied unit by 5.
+                card(TACTICAL_ADVANTAGE, CardScript.builder()
+                        .orderTarget(OrderSpec.once(), Targets::alliedUnit, (ctx, target) -> ctx.boost(target, 5))),
+                // Order: Boost an allied unit by 4 and give it Veil.
+                card(CRYSTAL_SKULL, CardScript.builder()
+                        .orderTarget(OrderSpec.once(), Targets::alliedUnit, (ctx, target) -> {
+                            ctx.boost(target, 4);
+                            ctx.give(target, Status.VEIL);
+                        })),
+                // Order: Damage an enemy unit by 3 and give it Bleeding (2).
+                card(CEREMONIAL_DAGGER, CardScript.builder()
+                        .orderTarget(OrderSpec.once(), Targets::enemyUnit, (ctx, target) -> {
+                            ctx.damage(target, 3);
+                            ctx.giveBleeding(target, 2);
+                        })),
+                // Order: Poison a unit.
+                card(BASILISK_VENOM, CardScript.builder()
+                        .orderTarget(OrderSpec.once(), Targets::anyUnit, (ctx, target) -> ctx.poison(target))));
     }
 
     /// "the top 3 units from your deck", top first.

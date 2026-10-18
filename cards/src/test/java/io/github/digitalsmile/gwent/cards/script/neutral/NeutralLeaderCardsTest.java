@@ -26,17 +26,16 @@ import static io.github.digitalsmile.gwent.cards.script.Harness.options;
 import static io.github.digitalsmile.gwent.cards.script.Harness.order;
 import static io.github.digitalsmile.gwent.cards.script.Harness.play;
 import static io.github.digitalsmile.gwent.cards.script.Harness.special;
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards.TACTICAL_ADVANTAGE;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralLeaderCards.*;
-import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardStandardCards.BUHURT;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardCursedToadCards.BUHURT;
 import static io.github.digitalsmile.gwent.rules.fixture.TestCards.unit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/// Neutral cards of M2 slice 10 (Renfri, curses, blessings, Merchants of Ofir stratagems,
-/// ADR 0020). `Given` gives leader abilities no charges; each test sets them. Ids: player 0's
-/// cards, player 1's cards, then player 0's leader ability and stratagem, then player 1's.
+/// Tests of [NeutralLeaderCards] (Renfri, curses, blessings, the Neutral stratagems, ADR 0020). `Given` gives leader
+/// abilities no charges; each test sets them. Ids: player 0's cards, player 1's cards, then player 0's leader ability
+/// and stratagem, then player 1's.
 @Tag("data")
 class NeutralLeaderCardsTest {
 
@@ -315,5 +314,38 @@ class NeutralLeaderCardsTest {
         assertEquals(5, state.power(0));
         assertTrue(state.hasStatus(0, Status.DOOMED));
         assertFalse(canUseOrder(state, 0));
+    }
+
+    @Test
+    void basiliskVenomPoisonsAnyUnit() {
+        // p0: 0 venom (melee), 1 | p1: 2 (5) poisoned, 3
+        var state = Given.state().melee(0, card(BASILISK_VENOM)).hand(0, unit(1, 1)).melee(1, unit(2, 5))
+                .hand(1, unit(3, 1)).build();
+        state.setCharges(0, 1);
+        state.addStatus(2, Status.POISON);
+        order(state, 0);
+        choose(state, 2);
+        assertEquals(Zone.GRAVEYARD, state.zoneOf(2));
+    }
+
+    @Test
+    void stratagemsBoostShieldVeilOrHurt() {
+        // p0: 0 advantage, 1 skull (melee), 2 (2) melee, 3 | p1: 4 dagger (melee), 5 (6) melee, 6
+        var state = Given.state().melee(0, card(TACTICAL_ADVANTAGE), card(CRYSTAL_SKULL), unit(2, 2)).hand(0, unit(3, 1))
+                .melee(1, card(CEREMONIAL_DAGGER), unit(5, 6)).hand(1, unit(6, 1)).build();
+        state.setCharges(0, 1);
+        state.setCharges(1, 1);
+        state.setCharges(4, 1);
+        order(state, 0);
+        choose(state, 2);
+        order(state, 1);
+        choose(state, 2);
+        assertEquals(11, state.power(2));
+        assertTrue(state.hasStatus(2, Status.VEIL));
+        play(state, 3, Row.RANGED);
+        order(state, 4);
+        choose(state, 2);
+        assertEquals(8, state.power(2));
+        assertEquals(0, state.vitality(2), "Veil blocks the Bleeding");
     }
 }

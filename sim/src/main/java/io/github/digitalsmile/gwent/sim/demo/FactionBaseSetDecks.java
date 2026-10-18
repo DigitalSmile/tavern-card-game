@@ -4,7 +4,7 @@ import io.github.digitalsmile.gwent.rules.deck.Deck;
 
 import java.util.List;
 
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards.TACTICAL_ADVANTAGE;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralLeaderCards.TACTICAL_ADVANTAGE;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardBaseSetCards.ALBA_SPEARMAN;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardBaseSetCards.ARDAL_AEP_DAHY;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardBaseSetCards.ASSIRE_VAR_ANAHID;
@@ -13,6 +13,7 @@ import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardBaseS
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardBaseSetCards.EMHYR_VAR_EMREIS;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardBaseSetCards.FALSE_CIRI;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardBaseSetCards.FRINGILLA_VIGO;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardBaseSetCards.IMPERIAL_DIPLOMACY;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardBaseSetCards.INFILTRATOR;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardBaseSetCards.LETHO_OF_GULET;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardBaseSetCards.NAUZICAA_BRIGADE;
@@ -21,26 +22,25 @@ import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardBaseS
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardBaseSetCards.STEFAN_SKELLEN;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardBaseSetCards.VILGEFORTZ;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardBaseSetCards.YENNEFERS_INVOCATION;
-import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardKeywordCards.IMPERIAL_DIPLOMACY;
-import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardStandardCards.BATTLE_PREPARATION;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardIronJudgmentCards.BATTLE_PREPARATION;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardStarterCards.IMPERIAL_FORMATION;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsBaseSetCards.BAN_ARD_TUTOR;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsBaseSetCards.BLOODY_FLAIL;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsBaseSetCards.BLUE_STRIPES_COMMANDO;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsBaseSetCards.DRAUG;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsBaseSetCards.FIELD_MEDIC;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsBaseSetCards.KAEDWENI_KNIGHT;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsBaseSetCards.KING_FOLTEST;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsBaseSetCards.LYRIAN_SCYTHEMAN;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsBaseSetCards.MAD_KIYAN;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsBaseSetCards.PRINCESS_PAVETTA;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsBaseSetCards.PRISCILLA;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsBaseSetCards.ROCHE_MERCILESS;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsBaseSetCards.SABRINAS_INFERNO;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsBaseSetCards.TRIDAM_INFANTRY;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsBaseSetCards.VANDERGRIFTS_BLADE;
-import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCards.BLUE_STRIPES_COMMANDO;
-import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCards.FIELD_MEDIC;
-import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCards.KAEDWENI_KNIGHT;
-import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCards.SHIELDWALL;
-import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCards.TRIDAM_INFANTRY;
-import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsKeywordCards.REDANIAN_KNIGHT;
-import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsStandardCards.LYRIAN_SCYTHEMAN;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsIronJudgmentCards.REDANIAN_KNIGHT;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsLeaderCards.SHIELDWALL;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsStarterCards.BOMBARDMENT;
 
 /// Two legal decks built around the Northern Realms and Nilfgaard base sets (ADR 0023), so that the

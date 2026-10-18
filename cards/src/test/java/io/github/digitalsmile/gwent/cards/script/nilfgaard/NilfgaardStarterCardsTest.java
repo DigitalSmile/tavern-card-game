@@ -3,6 +3,8 @@ package io.github.digitalsmile.gwent.cards.script.nilfgaard;
 import io.github.digitalsmile.gwent.cards.starter.StarterDecks;
 import io.github.digitalsmile.gwent.rules.action.Action.EndTurn;
 import io.github.digitalsmile.gwent.rules.action.Action.Pass;
+import io.github.digitalsmile.gwent.rules.card.Faction;
+import io.github.digitalsmile.gwent.rules.card.Rarity;
 import io.github.digitalsmile.gwent.rules.engine.MatchSetup;
 import io.github.digitalsmile.gwent.rules.event.Event.CardRevealed;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
@@ -16,8 +18,8 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 import java.util.stream.IntStream;
 
-import static io.github.digitalsmile.gwent.cards.script.Harness.ENGINE;
 import static io.github.digitalsmile.gwent.cards.script.Harness.DATA;
+import static io.github.digitalsmile.gwent.cards.script.Harness.ENGINE;
 import static io.github.digitalsmile.gwent.cards.script.Harness.apply;
 import static io.github.digitalsmile.gwent.cards.script.Harness.canUseOrder;
 import static io.github.digitalsmile.gwent.cards.script.Harness.card;
@@ -28,10 +30,11 @@ import static io.github.digitalsmile.gwent.cards.script.Harness.order;
 import static io.github.digitalsmile.gwent.cards.script.Harness.play;
 import static io.github.digitalsmile.gwent.cards.script.Harness.row;
 import static io.github.digitalsmile.gwent.cards.script.Harness.special;
-import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardCards.EMISSARY;
-import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardCards.RECRUIT;
-import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardStandardCards.ASSASSINATION;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardBaseSetCards.ASSASSINATION;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardBaseSetCards.EMISSARY;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardBaseSetCards.RECRUIT;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardStarterCards.*;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardUroborosCards.HENRY_VAR_ATTRE;
 import static io.github.digitalsmile.gwent.rules.fixture.TestCards.unit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -259,5 +262,25 @@ class NilfgaardStarterCardsTest {
         apply(state, new Pass());
         assertEquals(Zone.HAND, state.zoneOf(0));
         assertTrue(state.doomedOffBoard(0));
+    }
+
+    @Test
+    void henryTradesNewLegendariesBetweenTheHands() {
+        // p0 (Nilfgaard): 0 henry, 1 | p1 (Northern Realms): 2
+        var state = Given.state().leader(0, card(IMPERIAL_FORMATION)).hand(0, card(HENRY_VAR_ATTRE), unit(1, 1))
+                .hand(1, unit(2, 1)).build();
+        play(state, 0, Row.MELEE);
+        var first = options(state);
+        first.forEach(id -> assertEquals(List.of(Faction.NILFGAARD, Rarity.LEGENDARY),
+                List.of(DATA.pool().require(id).faction(), DATA.pool().require(id).rarity())));
+        choose(state, first.getFirst());
+        assertEquals(first.getFirst(), (Integer) state.def(state.cardAt(1, Zone.HAND, 1)).id());
+        assertEquals(first.size() - 1, state.zoneSize(1, Zone.DECK));
+        var second = options(state);
+        second.forEach(id -> assertEquals(Faction.NORTHERN_REALMS, DATA.pool().require(id).faction()));
+        choose(state, second.getFirst());
+        assertEquals(second.getFirst(), (Integer) state.def(state.cardAt(0, Zone.HAND, 1)).id());
+        assertEquals(second.size() - 1, state.zoneSize(0, Zone.DECK));
+        assertFalse(state.pendingChoice().isPresent());
     }
 }

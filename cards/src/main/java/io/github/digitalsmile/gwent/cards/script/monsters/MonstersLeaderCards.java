@@ -62,8 +62,7 @@ public final class MonstersLeaderCards {
                 // Order: Move an enemy unit to the other row and Spawn Frost on its row for 2 turns. Charges: 2.
                 // Whenever you play a Wild Hunt unit, if there's Frost on the opposite row, boost it by 1.
                 card(WHITE_FROST, CardScript.builder()
-                        .order(OrderSpec.charges(2), ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit, (ctx, target) -> {
+                        .orderTarget(OrderSpec.charges(2), Targets::enemyUnit, (ctx, target) -> {
                             var state = ctx.state();
                             var row = Board.rowOf(state, target).orElseThrow().other();
                             ctx.move(target, row);
@@ -92,8 +91,7 @@ public final class MonstersLeaderCards {
                 // unit's power. Charges: 2. (The Ekimmara is found again on the row after the Spawn, as a
                 // Deathwish of the destroyed unit may Spawn first.)
                 card(OVERWHELMING_HUNGER, CardScript.builder()
-                        .order(OrderSpec.charges(2), ctx -> ctx.choose(1))
-                        .choice(1, Targets::alliedUnit, (ctx, target) -> {
+                        .orderTarget(OrderSpec.charges(2), Targets::alliedUnit, (ctx, target) -> {
                             var state = ctx.state();
                             var row = Board.rowOf(state, target).orElseThrow();
                             int power = state.power(target);

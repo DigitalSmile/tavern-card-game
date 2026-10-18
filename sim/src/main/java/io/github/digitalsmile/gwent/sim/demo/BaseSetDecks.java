@@ -20,6 +20,7 @@ import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCa
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards.REGIS;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards.REGIS_HIGHER_VAMPIRE;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards.ROACH;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards.ROCK_BARRAGE;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards.SAESENTHESSIS_BLAZE;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards.SCEPTER_OF_STORMS;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards.SIHIL;
@@ -29,20 +30,19 @@ import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCa
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards.VAEDERMAKAR;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards.VILLENTRETENMERTH;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards.WYVERN_SCALE_SHIELD;
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards.TACTICAL_ADVANTAGE;
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralStandardCards.ROCK_BARRAGE;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralLeaderCards.TACTICAL_ADVANTAGE;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralStarterCards.BITING_FROST;
-import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardCards.IMPERA_BRIGADE;
-import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardCards.RECRUIT;
-import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardKeywordCards.FANGS_OF_THE_EMPIRE;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardBaseSetCards.IMPERA_BRIGADE;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardBaseSetCards.RECRUIT;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardCrimsonCurseCards.FANGS_OF_THE_EMPIRE;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardStarterCards.DAERLAN_SOLDIER;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardStarterCards.IMPERIAL_FORMATION;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardStarterCards.SLAVE_HUNTER;
-import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCards.KAEDWENI_KNIGHT;
-import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCards.SHIELDWALL;
-import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsKeywordCards.CINTRIAN_KNIGHT;
-import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsKeywordCards.REDANIAN_KNIGHT;
-import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsStandardCards.LYRIAN_SCYTHEMAN;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsBaseSetCards.KAEDWENI_KNIGHT;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsBaseSetCards.LYRIAN_SCYTHEMAN;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCrimsonCurseCards.CINTRIAN_KNIGHT;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsIronJudgmentCards.REDANIAN_KNIGHT;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsLeaderCards.SHIELDWALL;
 
 /// Two legal decks built around the Neutral base set (ADR 0021), so that the
 /// fuzzing batch exercises them.

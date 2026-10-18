@@ -22,7 +22,6 @@ import java.util.Optional;
 import java.util.stream.Stream;
 
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
-import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardUtilityCards.VIPER_WITCHER_ADEPT;
 
 /// Nilfgaard cards of the Way of the Witcher set (ADR 0027; Vypper: ADR 0034).
 public final class NilfgaardWayOfTheWitcherCards {
@@ -36,6 +35,7 @@ public final class NilfgaardWayOfTheWitcherCards {
     public static final int VIPER_WITCHER_ALCHEMIST = 202798;
     public static final int COATED_WEAPONS = 202800;
     public static final int VYPPER = 202792;
+    public static final int VIPER_WITCHER_ADEPT = 202799;
 
     private static final int VYPPER_SPYING = 80;
 
@@ -123,12 +123,18 @@ public final class NilfgaardWayOfTheWitcherCards {
                 // Damage an enemy unit by 5. Deathblow: If it wasn't a Token, Banish it and Spawn a base copy of it
                 // on top of opponent's deck.
                 card(COATED_WEAPONS, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit, (ctx, target) -> ctx.damage(target, COATED_DAMAGE))
+                        .deployTarget(Targets::enemyUnit, (ctx, target) -> ctx.damage(target, COATED_DAMAGE))
                         .deathblow((ctx, kill) -> {
                             if (!ctx.state().hasCategory(kill.victim(), TOKEN)) {
                                 ctx.banish(kill.victim());
                                 ctx.createInDeck(ctx.state().def(kill.victim()).id(), ctx.enemy(), DeckPosition.TOP);
+                            }
+                        })),
+                // At the end of your turn, boost self by 1 if your opponent has more cards in the deck than you.
+                card(VIPER_WITCHER_ADEPT, CardScript.builder()
+                        .turnEnd(ctx -> {
+                            if (ctx.state().zoneSize(ctx.enemy(), Zone.DECK) > ctx.state().zoneSize(ctx.side(), Zone.DECK)) {
+                                ctx.boost(ctx.self(), 1);
                             }
                         })));
     }

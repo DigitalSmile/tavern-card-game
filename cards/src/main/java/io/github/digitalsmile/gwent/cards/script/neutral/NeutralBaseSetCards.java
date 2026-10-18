@@ -3,6 +3,7 @@ package io.github.digitalsmile.gwent.cards.script.neutral;
 import io.github.digitalsmile.gwent.cards.script.ScriptedCard;
 import io.github.digitalsmile.gwent.cards.script.common.Abilities;
 import io.github.digitalsmile.gwent.cards.script.common.Conditions;
+import io.github.digitalsmile.gwent.cards.script.common.Scenarios;
 import io.github.digitalsmile.gwent.cards.script.common.Sources;
 import io.github.digitalsmile.gwent.cards.script.common.Targets;
 import io.github.digitalsmile.gwent.cards.script.infusion.Infusions;
@@ -10,6 +11,7 @@ import io.github.digitalsmile.gwent.rules.card.CardColor;
 import io.github.digitalsmile.gwent.rules.card.CardType;
 import io.github.digitalsmile.gwent.rules.query.Board;
 import io.github.digitalsmile.gwent.rules.roweffect.RowEffect;
+import io.github.digitalsmile.gwent.rules.script.Ability;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.EffectContext;
 import io.github.digitalsmile.gwent.rules.script.OrderSpec;
@@ -29,14 +31,15 @@ import java.util.Optional;
 import java.util.stream.Stream;
 
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralStandardCards.ROCK_BARRAGE;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralStarterCards.BITING_FROST;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralStarterCards.IMPENETRABLE_FOG;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralStarterCards.TORRENTIAL_RAIN;
 
-/// Neutral cards of the base set (ADR 0021): its Neutral golds (Witchers, Vampires, Mages, Dragons,
-/// Constructs), its Neutral specials and artifacts, and Scepter of Storms, which Vaedermakar names;
-/// Summoning Circle and Ale of the Ancestors (ADR 0034).
+/// Neutral cards of the base set (ADR 0021) beyond the starter decks, its Unmillable cards included: the
+/// Witchers and Vampires, Mages, Dragons, Constructs and the other units, the specials and artifacts, with the
+/// tokens they make (Cow, Chort, Duda: Agitator and Companion); Scepter of Storms, which Vaedermakar names;
+/// Ragh Nar Roog's Scenario (ADR 0018), Trial of the Grasses' and Tainted Ale's Infusions (ADR 0019),
+/// Summoning Circle and Ale of the Ancestors (ADR 0034). Each entry quotes the card text it implements.
 public final class NeutralBaseSetCards {
 
     public static final int CIRI = 112101;
@@ -75,6 +78,88 @@ public final class NeutralBaseSetCards {
     public static final int SUNSET_WANDERERS = 202953;
     public static final int SUMMONING_CIRCLE = 200022;
     public static final int ALE_OF_THE_ANCESTORS = 200532;
+    public static final int GERALT_OF_RIVIA = 112103;
+    public static final int YENNEFER_CONJURER = 112113;
+    public static final int CYPRIAN_WILEY = 112214;
+    public static final int GAUNTER_ODIMM = 132215;
+    public static final int WOLF_PACK = 132403;
+    public static final int DORREGARAY_OF_VOLE = 200087;
+    public static final int SCOUT = 201704;
+    public static final int STAMMELFORDS_TREMORS = 113204;
+    public static final int ALZURS_THUNDER = 113301;
+    public static final int SWALLOW = 113310;
+    public static final int DIMERITIUM_SHACKLES = 113319;
+    public static final int WOLFSBANE = 200226;
+    public static final int BONE_TALISMAN = 201598;
+    public static final int BEKKERS_ROCKSLIDE = 201634;
+    public static final int SPORES = 201744;
+    public static final int CIRI_DASH = 112110;
+    public static final int GERALT_AARD = 112111;
+    public static final int OLGIERD_VON_EVEREC = 112207;
+    public static final int FRANCIS_BEDLAM = 112213;
+    public static final int MERIGOLDS_HAILSTORM = 113202;
+    public static final int DIMERITIUM_BOMB = 113205;
+    public static final int MANTICORE_VENOM = 113306;
+    public static final int ARTEFACT_COMPRESSION = 200053;
+    public static final int CROWS_EYE = 200224;
+    public static final int MAHAKAM_ALE = 200519;
+    public static final int GOLDEN_FROTH = 201749;
+    public static final int JOHNNY = 112211;
+    public static final int SARAH = 112212;
+    public static final int PEASANT_MILITIA = 201753;
+    public static final int ALZURS_DOUBLE_CROSS = 113209;
+    public static final int MARCHING_ORDERS = 200019;
+    public static final int ROYAL_DECREE = 200154;
+    public static final int ARACHAS_VENOM = 200023;
+    public static final int VIGOS_MUZZLE = 200225;
+    public static final int ESKEL = 112202;
+    public static final int VESEMIR = 112203;
+    public static final int LAMBERT = 112204;
+    public static final int UMAS_CURSE = 200058;
+    public static final int AGUARA_TRUE_FORM = 200056;
+    public static final int TRISS_TELEKINESIS = 201773;
+    public static final int CLEAR_SKIES = 113303;
+    public static final int ADRENALINE_RUSH = 113307;
+    public static final int EPIDEMIC = 113308;
+    public static final int LACERATE = 153301;
+    public static final int COW = 201576;
+    public static final int ROCK_BARRAGE = 201647;
+    public static final int YENNEFER_OF_VENGERBERG = 112108;
+    public static final int ZOLTAN_SCOUNDREL = 112109;
+    public static final int DUDA_COMPANION = 112403;
+    public static final int DUDA_AGITATOR = 112404;
+    public static final int CARETAKER = 132106;
+    public static final int KORATHI_HEATWAVE = 200018;
+    public static final int AGUARA = 200062;
+    public static final int NIVELLEN = 200089;
+    public static final int LAMBERT_SWORDMASTER = 200235;
+    public static final int GERMAIN_PIQUANT = 200523;
+    public static final int DANDELION_VAINGLORY = 201774;
+    public static final int THUNDERBOLT = 113311;
+    public static final int PETRIS_PHILTER = 200008;
+    public static final int GARRISON = 201639;
+    public static final int MANDRAKE = 200223;
+    public static final int GLORIOUS_HUNT = 201635;
+    public static final int SCORCH = 113309;
+    public static final int BLIZZARD = 113206;
+    public static final int NECROMANCY = 200020;
+    public static final int RENEW = 113316;
+    public static final int HANMARVYNS_BLUE_DREAM = 200079;
+    public static final int AVALLACH_SAGE = 112112;
+    public static final int DUDU = 112201;
+    public static final int PRIZE_WINNING_COW = 112209;
+    public static final int CHORT = 200320;
+    public static final int UNICORN = 112401;
+    public static final int CHIRONEX = 112402;
+    public static final int CARLO_VARESE = 122216;
+    public static final int VESEMIR_MENTOR = 200237;
+    public static final int GERALT_YRDEN = 201523;
+    public static final int CIRI_NOVA = Conditions.CIRI_NOVA;
+    public static final int GERALT_PROFESSIONAL = 201772;
+    public static final int DANDELION_POET = 201776;
+    public static final int RAGH_NAR_ROOG = 113101;
+    public static final int TRIAL_OF_THE_GRASSES = 200078;
+    public static final int TAINTED_ALE = 200530;
 
     private static final String DRAGON = "Dragon";
     private static final int CIRCLE_CHOICE = 80;
@@ -92,6 +177,7 @@ public final class NeutralBaseSetCards {
     /// Regis's memo: the row code above the number of units the row had.
     private static final int COUNT_BITS = 8;
     private static final int COUNT_MASK = (1 << COUNT_BITS) - 1;
+    private static final String WITCHER = "Witcher";
 
     private NeutralBaseSetCards() {
     }
@@ -141,8 +227,7 @@ public final class NeutralBaseSetCards {
                         })),
                 // Order (Melee): Drain an enemy unit by the amount of boost it has.
                 card(REGIS_HIGHER_VAMPIRE, CardScript.builder()
-                        .order(OrderSpec.once(), Abilities.ON_MELEE, ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit, (ctx, target) -> {
+                        .orderTarget(OrderSpec.once(), Abilities.ON_MELEE, Targets::enemyUnit, (ctx, target) -> {
                             var state = ctx.state();
                             int boost = Math.max(0, state.power(target) - state.def(target).power());
                             int dealt = state.hasStatus(target, Status.SHIELD) ? 0 : Math.min(boost, state.power(target));
@@ -151,14 +236,85 @@ public final class NeutralBaseSetCards {
                         })),
                 // Deploy: Destroy an enemy unit with a primary category that is not in your starting deck.
                 card(ESKEL_PATHFINDER, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, ctx -> {
+                        .deployTarget(ctx -> {
                             var own = new HashSet<String>();
                             ctx.startingDeck(ctx.side()).forEach(id -> own.addAll(ctx.state().def(id).categories()));
                             return ctx.enemyUnits().stream()
                                     .filter(id -> primaryCategory(ctx.state(), id).filter(c -> !own.contains(c)).isPresent())
                                     .toList();
-                        }, (ctx, target) -> ctx.destroy(target))));
+                        }, (ctx, target) -> ctx.destroy(target))),
+                // Deploy: Destroy an enemy unit with 9 or more power.
+                card(GERALT_OF_RIVIA, CardScript.builder()
+                        .deployTarget(Targets.where(Targets::enemyUnit, (s, id) -> s.power(id) >= 9),
+                                (ctx, target) -> ctx.destroy(target))),
+                // Timer 4: Draw a card.
+                card(CIRI_DASH, CardScript.builder()
+                        .timer(4, ctx -> ctx.draw(ctx.side()))),
+                // Deploy (Melee): Damage 3 enemy units by 2, then move them to the Ranged row.
+                card(GERALT_AARD, CardScript.builder()
+                        .deploy(Abilities.on(Row.MELEE, ctx -> ctx.chooseUpTo(1, 3)))
+                        .choice(1, Targets::enemyUnit, (ctx, target) -> {
+                            ctx.damage(target, 2);
+                            ctx.move(target, Row.RANGED);
+                        })),
+                // Deploy (Adrenaline 4): Summon Vesemir and Lambert from your deck.
+                card(ESKEL, CardScript.builder()
+                        .deploy(summonWitchers(VESEMIR, LAMBERT))),
+                // Deploy (Adrenaline 4): Summon Eskel and Lambert from your deck.
+                card(VESEMIR, CardScript.builder()
+                        .deploy(summonWitchers(ESKEL, LAMBERT))),
+                // Deploy (Adrenaline 4): Summon Eskel and Vesemir from your deck.
+                card(LAMBERT, CardScript.builder()
+                        .deploy(summonWitchers(ESKEL, VESEMIR))),
+                // Deploy: Damage an enemy unit and all copies of that unit on your opponent's side by 2.
+                card(LAMBERT_SWORDMASTER, CardScript.builder()
+                        .deployTarget(Targets::enemyUnit, (ctx, target) -> ctx.enemyUnits().stream()
+                                .filter(id -> ctx.state().def(id).id() == ctx.state().def(target).id())
+                                .forEach(id -> ctx.damage(id, 2)))),
+                // Deploy: Boost all Witchers you control by 1. Adrenaline 4: Also boost all Witchers in your hand and deck.
+                card(VESEMIR_MENTOR, CardScript.builder()
+                        .deploy(ctx -> {
+                            Targets.alliedWithCategory(ctx, "Witcher").forEach(id -> ctx.boost(id, 1));
+                            if (Conditions.adrenaline(ctx, 4)) {
+                                Targets.hand(ctx, Targets.category("Witcher")).forEach(id -> ctx.boost(id, 1));
+                                Targets.deck(ctx, Targets.category("Witcher")).forEach(id -> ctx.boost(id, 1));
+                            }
+                        })),
+                // Deploy (Melee): Reset the power of all units on a row. Adrenaline 2: Reset the power of all
+                // units on an allied row instead.
+                card(GERALT_YRDEN, CardScript.builder()
+                        .deploy(Abilities.on(Row.MELEE, ctx -> ctx.chooseRow(1)))
+                        .choice(1, ctx -> Conditions.adrenaline(ctx, 2) ? ctx.rows(ctx.side()) : ctx.allRows(),
+                                (ctx, row) -> ctx.unitsOn(row).forEach(ctx::reset))),
+                // Deploy: If your starting deck does not have cards with a provision cost of 10 or more, gain
+                // Resilience, Shield, and Veil. Ciri: Nova and Golden Nekker are excluded from this condition.
+                card(CIRI_NOVA, CardScript.builder()
+                        .deploy(ctx -> {
+                            if (Conditions.noCardOfTenProvisions(ctx)) {
+                                ctx.give(ctx.self(), Status.RESILIENCE);
+                                ctx.give(ctx.self(), Status.SHIELD);
+                                ctx.give(ctx.self(), Status.VEIL);
+                            }
+                        })),
+                // Deploy: Damage 3 units by 1. If you control another Witcher, also gain Zeal.
+                // Order: Damage an enemy unit by 3. If its power is a multiple of 3, destroy it instead.
+                card(GERALT_PROFESSIONAL, CardScript.builder()
+                        .deploy(ctx -> {
+                            ctx.chooseUpTo(1, 3);
+                            if (ctx.otherAllyUnits().stream()
+                                    .anyMatch(id -> ctx.state().hasCategory(id, "Witcher"))) {
+                                ctx.give(ctx.self(), Status.ZEAL);
+                            }
+                        })
+                        .choice(1, Targets::anyUnit, (ctx, target) -> ctx.damage(target, 1))
+                        .order(OrderSpec.once(), ctx -> ctx.choose(2))
+                        .choice(2, Targets::enemyUnit, (ctx, target) -> {
+                            if (ctx.state().power(target) % 3 == 0) {
+                                ctx.destroy(target);
+                            } else {
+                                ctx.damage(target, 3);
+                            }
+                        })));
     }
 
     private static List<ScriptedCard> mages() {
@@ -217,14 +373,43 @@ public final class NeutralBaseSetCards {
                         })),
                 // Deploy: Spawn a base copy of a bronze unit from your hand on this row and the opposite row.
                 card(OPERATOR, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, ctx -> Targets.hand(ctx, (s, id) -> Targets.unit(s, id) && Targets.bronze(s, id)),
+                        .deployTarget(ctx -> Targets.hand(ctx, (s, id) -> Targets.unit(s, id) && Targets.bronze(s, id)),
                                 (ctx, unit) -> {
                                     int cardId = ctx.state().def(unit).id();
                                     var row = ctx.row().orElseThrow();
                                     ctx.spawn(cardId, ctx.side(), row);
                                     ctx.spawn(cardId, ctx.enemy(), row);
-                                })));
+                                })),
+                // Zeal. Order: Deal 1 damage to the highest-power enemy unit(s). Cooldown: 1
+                card(YENNEFER_CONJURER, CardScript.builder()
+                        .statuses(Status.ZEAL)
+                        .order(OrderSpec.cooldown(1), ctx -> Board.highestPower(ctx.state(), ctx.enemyUnits())
+                                .forEach(id -> ctx.damage(id, 1)))),
+                // Deploy: Lock a unit.
+                card(DORREGARAY_OF_VOLE, CardScript.builder()
+                        .deployTarget(Targets::anyUnit, (ctx, target) -> ctx.give(target, Status.LOCK))),
+                // Deploy (Ranged): Create and play a bronze special card from either player's starting deck.
+                card(TRISS_TELEKINESIS, CardScript.builder()
+                        .deploy(Abilities.on(Row.RANGED, ctx -> ctx.create(1)))
+                        .creation(1, Sources.bothStartingDecks(Sources.bronze().and(Sources.special())),
+                                EffectContext::createAndPlay)),
+                // Deploy (Melee): Damage all other units by 2. Deploy (Ranged): Boost all other units by 2.
+                card(YENNEFER_OF_VENGERBERG, CardScript.builder()
+                        .deploy(ctx -> {
+                            boolean melee = ctx.row().orElseThrow() == Row.MELEE;
+                            ctx.otherUnits().forEach(id -> {
+                                if (melee) {
+                                    ctx.damage(id, 2);
+                                } else {
+                                    ctx.boost(id, 2);
+                                }
+                            });
+                        })),
+                // Deploy (Ranged): Play an artifact from your deck.
+                card(AVALLACH_SAGE, CardScript.builder()
+                        .deploy(Abilities.on(Row.RANGED, ctx -> ctx.choose(1)))
+                        .choice(1, ctx -> Targets.deck(ctx, (s, id) -> s.def(id).type() == CardType.ARTIFACT),
+                                (ctx, target) -> ctx.playFromDeck(target))));
     }
 
     private static List<ScriptedCard> dragons() {
@@ -267,8 +452,7 @@ public final class NeutralBaseSetCards {
                         })
                         .step(2, ctx -> ctx.choose(2))
                         .choice(2, EffectContext::hand, (ctx, card) -> ctx.putOnBottom(card))
-                        .order(OrderSpec.charges(0), ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit, (ctx, target) -> ctx.damage(target, 1))),
+                        .orderTarget(OrderSpec.charges(0), Targets::enemyUnit, (ctx, target) -> ctx.damage(target, 1))),
                 // Lineage. Deploy: Spawn Cataclysm on the opposite row for 2 turns. Timer 3: Damage all enemy units
                 // by 1.
                 card(OCVIST, Abilities.lineage(CardScript.builder())
@@ -286,8 +470,7 @@ public final class NeutralBaseSetCards {
                 // you played this game. Cooldown: 3
                 card(COLOSSAL_IFRIT, CardScript.builder()
                         .statuses(Status.ZEAL)
-                        .order(OrderSpec.cooldown(3), ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit, (ctx, target) -> {
+                        .orderTarget(OrderSpec.cooldown(3), Targets::enemyUnit, (ctx, target) -> {
                             int damage = constructsPlayed(ctx);
                             var targets = new ArrayList<>(List.of(target));
                             targets.addAll(Board.adjacent(ctx.state(), target));
@@ -301,8 +484,7 @@ public final class NeutralBaseSetCards {
                 // Deploy: Damage an enemy unit by [5]. Increase this value by 1 for each Construct you played this
                 // game.
                 card(ENRAGED_IFRIT, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit,
+                        .deployTarget(Targets::enemyUnit,
                                 (ctx, target) -> ctx.damage(target, ENRAGED_DAMAGE + constructsPlayed(ctx)))),
                 // Deploy: Play [1] Rock Barrage(s) from your deck. Increase this value by 1 for each Construct you
                 // played this game. If no Rock Barrages are available, move an enemy unit to the other row
@@ -400,7 +582,130 @@ public final class NeutralBaseSetCards {
                             var category = primaryCategory(ctx.state(), chosen);
                             ctx.boost(ctx.self(), category.isEmpty() ? 0 : (int) handUnits(ctx).stream()
                                     .filter(id -> primaryCategory(ctx.state(), id).equals(category)).count());
-                        })));
+                        })),
+                // Deploy: Banish a unit with power 4 or less.
+                card(CYPRIAN_WILEY, CardScript.builder()
+                        .deployTarget(Targets.where(Targets::anyUnit, (s, id) -> s.power(id) <= 4),
+                                (ctx, target) -> ctx.banish(target))),
+                // Deploy: Give an enemy unit Doomed. Order: Destroy a Doomed enemy unit.
+                card(GAUNTER_ODIMM, CardScript.builder()
+                        .deployTarget(Targets::enemyUnit, (ctx, target) -> ctx.give(target, Status.DOOMED))
+                        .order(OrderSpec.once(), ctx -> ctx.choose(2))
+                        .choice(2, Targets.where(Targets::enemyUnit, (s, id) -> s.hasStatus(id, Status.DOOMED)),
+                                (ctx, target) -> ctx.destroy(target))),
+                // Deploy: Boost self by 1 for each allied unit on this row.
+                card(WOLF_PACK, CardScript.builder()
+                        .deploy(ctx -> ctx.boost(ctx.self(),
+                                (int) ctx.thisRow().stream().filter(id -> id != ctx.self()).count()))),
+                // Deploy: Move a unit to the other row.
+                card(SCOUT, CardScript.builder()
+                        .deployTarget(Targets::anyUnit, (ctx, target) -> Board.rowOf(ctx.state(), target)
+                                .ifPresent(row -> ctx.move(target, row.other())))),
+                // Order: Heal self. Cooldown: 1
+                card(OLGIERD_VON_EVEREC, CardScript.builder()
+                        .order(OrderSpec.cooldown(1), ctx -> ctx.heal(ctx.self()))),
+                // At the end of your turn, boost the lowest-power unit in your hand by 1.
+                card(FRANCIS_BEDLAM, CardScript.builder()
+                        .turnEnd(ctx -> ctx.lowestOne(Board.handUnits(ctx.state(), ctx.side())).ifPresent(id -> ctx.boost(id, 1)))),
+                // Whenever you play a special card, damage a random enemy unit by 2.
+                card(JOHNNY, CardScript.builder()
+                        .whenever(Reaction.SPECIAL_PLAYED, (ctx, player, _, _) -> {
+                            if (player == ctx.side()) {
+                                ctx.random(ctx.enemyUnits()).ifPresent(id -> ctx.damage(id, 2));
+                            }
+                        })),
+                // Whenever you play a special card, boost a random allied unit by 2.
+                card(SARAH, CardScript.builder()
+                        .whenever(Reaction.SPECIAL_PLAYED, (ctx, player, _, _) -> {
+                            if (player == ctx.side()) {
+                                ctx.random(ctx.allyUnits()).ifPresent(id -> ctx.boost(id, 2));
+                            }
+                        })),
+                // Whenever you play a unit with Deploy, boost self by 1.
+                card(PEASANT_MILITIA, CardScript.builder()
+                        .whenever(Reaction.UNIT_PLAYED, (ctx, player, subject, _) -> {
+                            if (player == ctx.side() && ctx.state().def(subject).keywords().contains("deploy")) {
+                                ctx.boost(ctx.self(), 1);
+                            }
+                        })),
+                // Deploy (Ranged): Create and play a special card from any faction.
+                card(AGUARA_TRUE_FORM, CardScript.builder()
+                        .deploy(Abilities.on(Row.RANGED, ctx -> ctx.create(1)))
+                        .creation(1, Sources.catalog(Sources.special()), EffectContext::createAndPlay)),
+                // Doomed.
+                card(COW, CardScript.builder().statuses(Status.DOOMED)),
+                // Deploy (Melee): Spawn and play Duda: Agitator. Deploy (Ranged): Spawn and play Duda: Companion.
+                card(ZOLTAN_SCOUNDREL, CardScript.builder()
+                        .deploy(ctx -> ctx.createAndPlay(ctx.row().orElseThrow() == Row.MELEE ? DUDA_AGITATOR
+                                : DUDA_COMPANION))),
+                // Zeal. Order: Purify a unit. Cooldown: 2.
+                card(CARETAKER, CardScript.builder()
+                        .statuses(Status.ZEAL)
+                        .orderTarget(OrderSpec.cooldown(2), Targets::anyUnit, (ctx, target) -> ctx.purify(target))),
+                // Deploy (Melee): Lock a unit. Deploy (Ranged): Remove a unit's Lock.
+                card(AGUARA, CardScript.builder()
+                        .deploy(ctx -> ctx.choose(ctx.row().orElseThrow() == Row.MELEE ? 1 : 2))
+                        .choice(1, Targets::anyUnit, (ctx, target) -> ctx.give(target, Status.LOCK))
+                        .choice(2, Targets.where(Targets::anyUnit, (s, id) -> s.hasStatus(id, Status.LOCK)),
+                                (ctx, target) -> ctx.remove(target, Status.LOCK))),
+                // Deploy: Move all units on an enemy row to the other row.
+                card(NIVELLEN, CardScript.builder()
+                        .deploy(ctx -> ctx.chooseRow(1))
+                        .choice(1, ctx -> ctx.rows(ctx.enemy()), (ctx, row) -> ctx.unitsOn(row)
+                                .forEach(id -> ctx.move(id, Board.rowOf(ctx.state(), id).orElseThrow().other())))),
+                // Deploy: Spawn 2 Cows to the right, then Spawn 2 Cows to the left of this unit.
+                // Order: Spawn a Cow on this row. Cooldown: 3.
+                card(GERMAIN_PIQUANT, CardScript.builder()
+                        .deploy(ctx -> {
+                            var row = ctx.row().orElseThrow();
+                            int side = ctx.state().sideOf(ctx.self());
+                            int index = ctx.state().indexOf(ctx.self());
+                            for (int i = 0; i < 2; i++) {
+                                ctx.spawnAt(COW, side, row, index + 1);
+                            }
+                            for (int i = 0; i < 2; i++) {
+                                ctx.spawnAt(COW, side, row, index);
+                            }
+                        })
+                        .order(OrderSpec.cooldown(3), ctx -> ctx.row()
+                                .ifPresent(row -> ctx.spawn(COW, ctx.state().sideOf(ctx.self()), row)))),
+                // Deploy: Destroy an enemy Beast.
+                card(DANDELION_VAINGLORY, CardScript.builder()
+                        .deployTarget(Targets.where(Targets::enemyUnit, (s, id) -> s.hasCategory(id, "Beast")),
+                                (ctx, target) -> ctx.destroy(target))),
+                // Deploy: Transform into a base copy of an enemy unit.
+                card(DUDU, CardScript.builder()
+                        .deployTarget(Targets::enemyUnit,
+                                (ctx, target) -> ctx.transform(ctx.self(), ctx.state().def(target).id()))),
+                // Order: Transform into Chort.
+                card(PRIZE_WINNING_COW, CardScript.builder()
+                        .order(OrderSpec.once(), ctx -> ctx.transform(ctx.self(), CHORT))),
+                // No ability.
+                card(CHORT, CardScript.builder()),
+                // Deploy: Boost an allied unit by 3. If you control Chironex, boost it by 6 instead. If you have
+                // Chironex in your hand, also play it, then draw a card.
+                card(UNICORN, CardScript.builder()
+                        .deploy(ctx -> pair(ctx, CHIRONEX))
+                        .choice(1, Targets::alliedUnit,
+                                (ctx, target) -> ctx.boost(target, Conditions.controls(ctx, CHIRONEX) ? 6 : 3))),
+                // Deploy: Damage an enemy unit by 3. If you control Unicorn, damage it by 6 instead. If you have
+                // Unicorn in your hand, also play it, then draw a card.
+                card(CHIRONEX, CardScript.builder()
+                        .deploy(ctx -> pair(ctx, UNICORN))
+                        .choice(1, Targets::enemyUnit,
+                                (ctx, target) -> ctx.damage(target, Conditions.controls(ctx, UNICORN) ? 6 : 3))),
+                // Deploy (Melee): Damage an enemy unit by 1 for each card in your hand.
+                card(CARLO_VARESE, CardScript.builder()
+                        .deploy(Abilities.on(Row.MELEE, ctx -> ctx.choose(1)))
+                        .choice(1, Targets::enemyUnit, (ctx, target) -> ctx.damage(target, ctx.hand().size()))),
+                // Deploy: Draw a card, then play a card.
+                card(DANDELION_POET, CardScript.builder()
+                        .deploy(ctx -> {
+                            ctx.draw(ctx.side());
+                            ctx.choose(1);
+                        })
+                        .choice(1, ctx -> Targets.hand(ctx, NeutralBaseSetCards::playable),
+                                (ctx, target) -> ctx.playFromHand(target))));
     }
 
     /// Sunset Wanderers, which use the start placements (ADR 0024).
@@ -441,8 +746,7 @@ public final class NeutralBaseSetCards {
                 // Boost 5 adjacent units by 2. Boost bronze units by an additional 1 for each gold unit adjacent to
                 // them.
                 card(COMMANDERS_HORN, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::alliedUnit, (ctx, center) -> {
+                        .deployTarget(Targets::alliedUnit, (ctx, center) -> {
                             var state = ctx.state();
                             var row = Board.row(state, state.sideOf(center), state.zoneOf(center).row().orElseThrow());
                             int index = row.indexOf(center);
@@ -459,8 +763,7 @@ public final class NeutralBaseSetCards {
                 // Choose a unit. If it's boosted, damage it by double the amount boosted. If it's damaged, boost
                 // it by double the amount damaged.
                 card(BEKKERS_DARK_MIRROR, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::anyUnit, (ctx, target) -> {
+                        .deployTarget(Targets::anyUnit, (ctx, target) -> {
                             int difference = ctx.state().power(target) - ctx.state().def(target).power();
                             if (difference > 0) {
                                 ctx.damage(target, 2 * difference);
@@ -471,8 +774,7 @@ public final class NeutralBaseSetCards {
                 // Boost an allied unit by 4 and give it a Shield. While in your graveyard, when you play a unit,
                 // give it a Shield, then Banish self.
                 card(WYVERN_SCALE_SHIELD, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::alliedUnit, (ctx, target) -> {
+                        .deployTarget(Targets::alliedUnit, (ctx, target) -> {
                             ctx.boost(target, 4);
                             ctx.give(target, Status.SHIELD);
                         })
@@ -530,7 +832,225 @@ public final class NeutralBaseSetCards {
                                             var ref = RowRef.of(code);
                                             return ctx.state().rowEffect(ref.side(), ref.row()).isPresent();
                                         }).toList(),
-                                (ctx, code) -> ctx.changeRowEffect(code, 1))));
+                                (ctx, code) -> ctx.changeRowEffect(code, 1))),
+                // Damage all enemy units by 1.
+                card(STAMMELFORDS_TREMORS, CardScript.builder()
+                        .deploy(ctx -> ctx.enemyUnits().forEach(id -> ctx.damage(id, 1)))),
+                // Damage a unit by 5.
+                card(ALZURS_THUNDER, CardScript.builder()
+                        .deployTarget(Targets::anyUnit, (ctx, target) -> ctx.damage(target, 5))),
+                // Boost a unit by 6.
+                card(SWALLOW, CardScript.builder()
+                        .deployTarget(Targets::anyUnit, (ctx, target) -> ctx.boost(target, 6))),
+                // Lock a unit and damage it by 3.
+                card(DIMERITIUM_SHACKLES, CardScript.builder()
+                        .deployTarget(Targets::anyUnit, (ctx, target) -> {
+                            ctx.give(target, Status.LOCK);
+                            ctx.damage(target, 3);
+                        })),
+                // Set an enemy unit's power to 1.
+                card(WOLFSBANE, CardScript.builder()
+                        .deployTarget(Targets::enemyUnit, (ctx, target) -> ctx.setPower(target, 1))),
+                // Boost all allied units by 1.
+                card(BONE_TALISMAN, CardScript.builder()
+                        .deploy(ctx -> ctx.allyUnits().forEach(id -> ctx.boost(id, 1)))),
+                // Damage a unit by 8.
+                card(BEKKERS_ROCKSLIDE, CardScript.builder()
+                        .deployTarget(Targets::anyUnit, (ctx, target) -> ctx.damage(target, 8))),
+                // Reset the power of a unit.
+                card(SPORES, CardScript.builder()
+                        .deployTarget(Targets::anyUnit, (ctx, target) -> ctx.reset(target))),
+                // Damage 5 enemy units by 2.
+                card(MERIGOLDS_HAILSTORM, CardScript.builder()
+                        .deploy(ctx -> ctx.chooseUpTo(1, 5))
+                        .choice(1, Targets::enemyUnit, (ctx, target) -> ctx.damage(target, 2))),
+                // Damage a unit by 4 and give it Veil.
+                card(DIMERITIUM_BOMB, CardScript.builder()
+                        .deployTarget(Targets::anyUnit, (ctx, target) -> {
+                            ctx.damage(target, 4);
+                            ctx.give(target, Status.VEIL);
+                        })),
+                // Damage 3 enemy units by 3.
+                card(MANTICORE_VENOM, CardScript.builder()
+                        .deploy(ctx -> ctx.chooseUpTo(1, 3))
+                        .choice(1, Targets::enemyUnit, (ctx, target) -> ctx.damage(target, 3))),
+                // Lock a unit and reset its power.
+                card(ARTEFACT_COMPRESSION, CardScript.builder()
+                        .deployTarget(Targets::anyUnit, (ctx, target) -> {
+                            ctx.give(target, Status.LOCK);
+                            ctx.reset(target);
+                        })),
+                // Purify an allied unit and boost it by 4.
+                card(CROWS_EYE, CardScript.builder()
+                        .deployTarget(Targets::alliedUnit, (ctx, target) -> {
+                            ctx.purify(target);
+                            ctx.boost(target, 4);
+                        })),
+                // Boost a unit by 5 and remove its Lock.
+                card(MAHAKAM_ALE, CardScript.builder()
+                        .deployTarget(Targets::anyUnit, (ctx, target) -> {
+                            ctx.boost(target, 5);
+                            ctx.remove(target, Status.LOCK);
+                        })),
+                // Boost 3 adjacent units by 2.
+                card(GOLDEN_FROTH, CardScript.builder()
+                        .deployTarget(Targets::anyUnit, (ctx, target) -> {
+                            ctx.boost(target, 2);
+                            Board.adjacent(ctx.state(), target).forEach(id -> ctx.boost(id, 2));
+                        })),
+                // Play the highest-power unit from your deck.
+                card(ALZURS_DOUBLE_CROSS, CardScript.builder()
+                        .deploy(ctx -> ctx.highestOne(Targets.deckUnits(ctx))
+                                .ifPresent(ctx::playFromDeck))),
+                // Play the lowest-power unit from your deck.
+                card(MARCHING_ORDERS, CardScript.builder()
+                        .deploy(ctx -> ctx.lowestOne(Targets.deckUnits(ctx))
+                                .ifPresent(ctx::playFromDeck))),
+                // Play a unit from your deck.
+                card(ROYAL_DECREE, CardScript.builder()
+                        .deployTarget(Targets::deckUnits, (ctx, target) -> ctx.playFromDeck(target))),
+                // Damage a unit by 3. Deathblow: Also damage adjacent units by 3.
+                card(ARACHAS_VENOM, CardScript.builder()
+                        .deployTarget(Targets::anyUnit, (ctx, target) -> ctx.damage(target, 3))
+                        .deathblow((ctx, kill) -> kill.adjacent().forEach(id -> ctx.damage(id, 3)))),
+                // Lock an enemy unit with 6 or less power and Seize it.
+                card(VIGOS_MUZZLE, CardScript.builder()
+                        .deployTarget(Targets.where(Targets::enemyUnit, (s, id) -> s.power(id) <= 6), (ctx, target) -> {
+                            ctx.give(target, Status.LOCK);
+                            ctx.seize(target);
+                        })),
+                // Create and play a gold unit from any faction.
+                card(UMAS_CURSE, CardScript.builder()
+                        .deploy(ctx -> ctx.create(1))
+                        .creation(1, Sources.catalog(Sources.gold().and(Sources.unit())), EffectContext::createAndPlay)),
+                // Boost all units on an allied row by 1.
+                card(CLEAR_SKIES, CardScript.builder()
+                        .deploy(ctx -> ctx.chooseRow(1))
+                        .choice(1, ctx -> ctx.rows(ctx.side()), (ctx, row) -> ctx.unitsOn(row).forEach(id -> ctx.boost(id, 1)))),
+                // Boost an allied unit by 8 if there are no other units on that row.
+                card(ADRENALINE_RUSH, CardScript.builder()
+                        .deployTarget(Targets::alliedUnit, (ctx, target) -> {
+                            var row = Board.rowOf(ctx.state(), target).orElseThrow();
+                            if (Board.row(ctx.state(), ctx.state().sideOf(target), row).size() == 1) {
+                                ctx.boost(target, 8);
+                            }
+                        })),
+                // Destroy a 4-provision cost unit.
+                card(EPIDEMIC, CardScript.builder()
+                        .deployTarget(Targets.where(Targets::anyUnit, (s, id) -> s.def(id).provision() == 4),
+                                (ctx, target) -> ctx.destroy(target))),
+                // Damage all units on a row by 2.
+                card(LACERATE, CardScript.builder()
+                        .deploy(ctx -> ctx.chooseRow(1))
+                        .choice(1, EffectContext::allRows, (ctx, row) -> ctx.unitsOn(row).forEach(id -> ctx.damage(id, 2)))),
+                // Damage an enemy unit by 4 and move it to the other row.
+                card(ROCK_BARRAGE, CardScript.builder()
+                        .deployTarget(Targets::enemyUnit, (ctx, target) -> {
+                            var row = Board.rowOf(ctx.state(), target).orElseThrow();
+                            ctx.damage(target, 4);
+                            ctx.move(target, row.other());
+                        })),
+                // Doomed. Boost all units on a row by 1.
+                card(DUDA_COMPANION, CardScript.builder()
+                        .statuses(Status.DOOMED)
+                        .deploy(ctx -> ctx.chooseRow(1))
+                        .choice(1, EffectContext::allRows, (ctx, row) -> ctx.unitsOn(row).forEach(id -> ctx.boost(id, 1)))),
+                // Doomed. Damage all units on a row by 1.
+                card(DUDA_AGITATOR, CardScript.builder()
+                        .statuses(Status.DOOMED)
+                        .deploy(ctx -> ctx.chooseRow(1))
+                        .choice(1, EffectContext::allRows, (ctx, row) -> ctx.unitsOn(row).forEach(id -> ctx.damage(id, 1)))),
+                // Banish a unit or an artifact.
+                card(KORATHI_HEATWAVE, CardScript.builder()
+                        .deployTarget(ctx -> {
+                            var cards = new ArrayList<>(Board.cards(ctx.state(), 0));
+                            cards.addAll(Board.cards(ctx.state(), 1));
+                            return cards.stream().filter(id -> ctx.state().def(id).type() == CardType.UNIT
+                                    || ctx.state().def(id).type() == CardType.ARTIFACT).toList();
+                        }, (ctx, target) -> ctx.banish(target))),
+                // Deploy: Boost an allied unit by 3. Order: Boost an allied unit by 3.
+                card(THUNDERBOLT, CardScript.builder()
+                        .deploy(ctx -> ctx.choose(1))
+                        .order(OrderSpec.once(), ctx -> ctx.choose(1))
+                        .choice(1, Targets::alliedUnit, (ctx, target) -> ctx.boost(target, 3))),
+                // Deploy: Boost an allied unit by 3. Order: Give an allied unit Zeal.
+                card(PETRIS_PHILTER, CardScript.builder()
+                        .deploy(ctx -> ctx.choose(1))
+                        .order(OrderSpec.once(), ctx -> ctx.choose(2))
+                        .choice(1, Targets::alliedUnit, (ctx, target) -> ctx.boost(target, 3))
+                        .choice(2, Targets::alliedUnit, (ctx, target) -> ctx.give(target, Status.ZEAL))),
+                // Resilience. Deploy: Spawn and play a base copy of a bronze Soldier from your starting deck.
+                // Order: Boost an allied Soldier and all its copies by 1 and give them 1 Armor.
+                card(GARRISON, CardScript.builder()
+                        .statuses(Status.RESILIENCE)
+                        .deploy(ctx -> ctx.chooseCard(1))
+                        .creation(1, Sources.startingDeck(false, Sources.bronze().and(Sources.unit())
+                                .and(Sources.category("Soldier"))), EffectContext::createAndPlay)
+                        .order(OrderSpec.once(), ctx -> ctx.choose(2))
+                        .choice(2, Targets.where(Targets::alliedUnit, Targets.category("Soldier")),
+                                (ctx, target) -> ctx.allyUnits().stream()
+                                        .filter(id -> ctx.state().def(id).id() == ctx.state().def(target).id())
+                                        .forEach(id -> {
+                                            ctx.boost(id, 1);
+                                            ctx.gainArmor(id, 1);
+                                        }))),
+                // Reset a unit.
+                card(MANDRAKE, CardScript.builder()
+                        .deployTarget(Targets::anyUnit, (ctx, target) -> ctx.reset(target))),
+                // Destroy the unit with the highest base power.
+                card(GLORIOUS_HUNT, CardScript.builder()
+                        .deploy(ctx -> ctx.allUnits().stream()
+                                .max(Comparator.comparingInt(id -> ctx.state().def(id).power()))
+                                .ifPresent(ctx::destroy))),
+                // Destroy the highest-power unit. Initiative: Destroy all highest-power units instead.
+                card(SCORCH, CardScript.builder()
+                        .deploy(ctx -> extremes(ctx, Board.highestPower(ctx.state(), ctx.allUnits())))),
+                // Destroy the lowest-power unit. Initiative: Destroy all lowest-power units instead.
+                card(BLIZZARD, CardScript.builder()
+                        .deploy(ctx -> extremes(ctx, Board.lowestPower(ctx.state(), ctx.allUnits())))),
+                // Play a bronze unit from your graveyard and give it Doomed.
+                card(NECROMANCY, CardScript.builder()
+                        .deployTarget(ctx -> Targets.graveyard(ctx, ctx.side(),
+                                        (s, id) -> Targets.unit(s, id) && Targets.bronze(s, id)),
+                                NeutralBaseSetCards::playDoomed)),
+                // Play a unit from your graveyard with a provision cost of 9 or less and give it Doomed.
+                card(RENEW, CardScript.builder()
+                        .deployTarget(ctx -> Targets.graveyard(ctx, ctx.side(),
+                                (s, id) -> Targets.unit(s, id) && s.def(id).provision() <= 9),
+                                NeutralBaseSetCards::playDoomed)),
+                // Play a unit from your opponent's graveyard with a provision cost of 9 or less and give it Doomed.
+                card(HANMARVYNS_BLUE_DREAM, CardScript.builder()
+                        .deployTarget(ctx -> Targets.graveyard(ctx, ctx.enemy(),
+                                (s, id) -> Targets.unit(s, id) && s.def(id).provision() <= 9),
+                                NeutralBaseSetCards::playDoomed)),
+                // Doomed. Scenario: Progress whenever you play a gold unit. Prologue: Spawn Cataclysm on both
+                // enemy rows for 2 turns. Chapter 1: Damage an enemy unit by 5. Chapter 2: Spawn and play Clear
+                // Skies.
+                card(RAGH_NAR_ROOG, Scenarios.scenario(
+                                (ctx, unit) -> ctx.state().def(unit).color() == CardColor.GOLD,
+                                ctx -> ctx.rows(ctx.enemy()).forEach(row -> ctx.spawnRowEffect(row, RowEffect.CATACLYSM, 2)),
+                                ctx -> ctx.choose(1),
+                                ctx -> ctx.createAndPlay(CLEAR_SKIES))
+                        .statuses(Status.DOOMED)
+                        .choice(1, Targets::enemyUnit, (ctx, target) -> ctx.damage(target, 5))),
+                // Set a unit's power to 13. If it's not a Witcher, damage it by 6 and Infuse it with the Witcher
+                // category first.
+                card(TRIAL_OF_THE_GRASSES, CardScript.builder()
+                        .deployTarget(Targets::anyUnit, (ctx, target) -> {
+                            if (!ctx.state().hasCategory(target, WITCHER)) {
+                                ctx.infuseCategory(target, WITCHER);
+                                ctx.damage(target, 6);
+                            }
+                            ctx.setPower(target, 13);
+                        })),
+                // Zeal. Order: Damage an enemy unit by 2 and Infuse it with "Whenever this unit receives a
+                // boost, damage self by 1".
+                card(TAINTED_ALE, CardScript.builder()
+                        .statuses(Status.ZEAL)
+                        .orderTarget(OrderSpec.once(), Targets::enemyUnit, (ctx, target) -> {
+                            ctx.damage(target, 2);
+                            ctx.infuse(target, Infusions.BOOST_PAIN);
+                        })));
     }
 
     /// One pass of Regis: 1 damage to every unit on the row; with Initiative, a continuation checks
@@ -652,5 +1172,52 @@ public final class NeutralBaseSetCards {
                             ctx.boost(unit, ALE_BOOST);
                             ctx.infuse(unit, Infusions.ANCESTRAL_ALE);
                         })));
+    }
+
+    /// `Deploy (Adrenaline 4): Summon … from your deck` to this unit's row.
+    private static Ability summonWitchers(int first, int second) {
+        return ctx -> {
+            if (!Conditions.adrenaline(ctx, 4)) {
+                return;
+            }
+            Optional<Row> row = ctx.row();
+            for (int cardId : List.of(first, second)) {
+                deckCopy(ctx, cardId).ifPresent(id -> row.ifPresent(r -> ctx.summon(id, r)));
+            }
+        };
+    }
+
+    private static Optional<Integer> deckCopy(EffectContext ctx, int cardId) {
+        return ctx.deck().stream().filter(id -> ctx.state().def(id).id() == cardId).findFirst();
+    }
+
+    /// Scorch and Blizzard: the first of `units` (board order), or all of them with Initiative.
+    private static void extremes(EffectContext ctx, List<Integer> units) {
+        if (Conditions.initiative(ctx)) {
+            units.forEach(ctx::destroy);
+        } else if (!units.isEmpty()) {
+            ctx.destroy(units.getFirst());
+        }
+    }
+
+    private static void playDoomed(EffectContext ctx, int target) {
+        ctx.playFromGraveyard(target);
+        ctx.give(target, Status.DOOMED);
+    }
+
+    /// Unicorn and Chironex: their own choice, then the partner from the hand and a draw.
+    private static void pair(EffectContext ctx, int partner) {
+        ctx.choose(1);
+        ctx.hand().stream().filter(id -> ctx.state().def(id).id() == partner).findFirst().ifPresent(id -> {
+            ctx.playFromHand(id);
+            ctx.draw(ctx.side());
+        });
+    }
+
+    /// Cards an ability may play: units, specials and artifacts. Deck cards are implemented (the
+    /// coverage gate), so their specials and artifacts have scripts.
+    static boolean playable(GameView state, int id) {
+        return state.def(id).type() == CardType.UNIT || state.def(id).type() == CardType.SPECIAL
+                || state.def(id).type() == CardType.ARTIFACT;
     }
 }

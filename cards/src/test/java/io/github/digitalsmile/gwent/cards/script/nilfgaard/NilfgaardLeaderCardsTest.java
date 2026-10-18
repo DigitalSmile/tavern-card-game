@@ -15,19 +15,18 @@ import static io.github.digitalsmile.gwent.cards.script.Harness.leader;
 import static io.github.digitalsmile.gwent.cards.script.Harness.options;
 import static io.github.digitalsmile.gwent.cards.script.Harness.order;
 import static io.github.digitalsmile.gwent.cards.script.Harness.play;
-import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardCards.IMPRISONMENT;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardCursedToadCards.BUHURT;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardLeaderCards.*;
-import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardStandardCards.BUHURT;
-import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardCards.VINCENT_VAN_MOORLEHEM;
-import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsStandardCards.LYRIAN_SCYTHEMAN;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardMerchantsOfOfirCards.COLLAR;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardMerchantsOfOfirCards.VINCENT_VAN_MOORLEHEM;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsBaseSetCards.LYRIAN_SCYTHEMAN;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsStarterCards.STOCKPILE;
 import static io.github.digitalsmile.gwent.rules.fixture.TestCards.unit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/// Nilfgaard cards of M2 slice 10 (leader abilities, ADR 0020). `Given` gives leader abilities no
-/// charges; each test sets them. Ids: player 0's cards, player 1's cards, then player 0's leader
-/// ability and stratagem, then player 1's.
+/// Tests of [NilfgaardLeaderCards] (leader abilities, ADR 0020). `Given` gives leader abilities no charges; each test
+/// sets them. Ids: player 0's cards, player 1's cards, then player 0's leader ability and stratagem, then player 1's.
 @Tag("data")
 class NilfgaardLeaderCardsTest {
 
@@ -201,5 +200,20 @@ class NilfgaardLeaderCardsTest {
         play(state, 3, Row.MELEE);
         play(state, 2, Row.RANGED);
         assertEquals(6, state.power(0), "no leader ability this turn");
+    }
+
+    @Test
+    void imprisonmentAndCollarLockAndDamage() {
+        // p0: 0 collar (melee), 1 | p1: 2 (9), 3 (9) board, 4 | leader p0 imprisonment
+        var state = Given.state().leader(0, card(IMPRISONMENT)).melee(0, card(COLLAR)).hand(0, unit(1, 1))
+                .melee(1, unit(2, 9), unit(3, 9)).hand(1, unit(4, 1)).build();
+        state.setCharges(state.leaderInstance(0), 2);
+        state.setCharges(0, 1);
+        leader(state);
+        choose(state, 2);
+        order(state, 0);
+        choose(state, 3);
+        assertEquals(List.of(6, 6), List.of(state.power(2), state.power(3)));
+        assertTrue(state.hasStatus(2, Status.LOCK) && state.hasStatus(3, Status.LOCK));
     }
 }

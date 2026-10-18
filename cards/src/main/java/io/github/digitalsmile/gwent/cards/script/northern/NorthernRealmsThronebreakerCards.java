@@ -1,6 +1,8 @@
 package io.github.digitalsmile.gwent.cards.script.northern;
 
 import io.github.digitalsmile.gwent.cards.script.ScriptedCard;
+import io.github.digitalsmile.gwent.cards.script.common.Abilities;
+import io.github.digitalsmile.gwent.cards.script.common.Targets;
 import io.github.digitalsmile.gwent.rules.query.Board;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.OrderSpec;
@@ -10,10 +12,11 @@ import java.util.List;
 
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 
-/// The Northern Realms card of the Thronebreaker set (ADR 0032).
+/// The Northern Realms cards of the Thronebreaker set (ADR 0032).
 public final class NorthernRealmsThronebreakerCards {
 
     public static final int REYNARD_ODO = 202112;
+    public static final int BLACK_RAYLA = 202113;
 
     private static final int REYNARD_GRACE = 12;
 
@@ -30,6 +33,10 @@ public final class NorthernRealmsThronebreakerCards {
                             }
                         })
                         .graceOrder(REYNARD_GRACE, OrderSpec.once(), ctx -> ctx.allyUnits().stream()
-                                .filter(id -> Board.isBoosted(ctx.state(), id)).forEach(id -> ctx.boost(id, 1)))));
+                                .filter(id -> Board.isBoosted(ctx.state(), id)).forEach(id -> ctx.boost(id, 1)))),
+                // Order (Melee): Damage a unit by 1. Inspired: Damage by 2 instead. Cooldown: 1.
+                card(BLACK_RAYLA, CardScript.builder()
+                        .orderTarget(OrderSpec.cooldown(1), Abilities.ON_MELEE, Targets::anyUnit,
+                                (ctx, target) -> ctx.damage(target, Abilities.inspired(ctx) ? 2 : 1))));
     }
 }

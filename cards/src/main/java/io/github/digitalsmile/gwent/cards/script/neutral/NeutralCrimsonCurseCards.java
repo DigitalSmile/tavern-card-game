@@ -3,12 +3,14 @@ package io.github.digitalsmile.gwent.cards.script.neutral;
 import io.github.digitalsmile.gwent.cards.script.ScriptedCard;
 import io.github.digitalsmile.gwent.cards.script.common.Abilities;
 import io.github.digitalsmile.gwent.cards.script.common.Conditions;
-import io.github.digitalsmile.gwent.cards.script.common.Targets;
 import io.github.digitalsmile.gwent.cards.script.common.Statuses;
+import io.github.digitalsmile.gwent.cards.script.common.Targets;
+import io.github.digitalsmile.gwent.cards.script.infusion.Infusions;
 import io.github.digitalsmile.gwent.rules.card.CardType;
 import io.github.digitalsmile.gwent.rules.effect.Trigger;
 import io.github.digitalsmile.gwent.rules.query.Board;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
+import io.github.digitalsmile.gwent.rules.script.EffectContext;
 import io.github.digitalsmile.gwent.rules.script.OrderSpec;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
 import io.github.digitalsmile.gwent.rules.state.GameView;
@@ -34,6 +36,23 @@ public final class NeutralCrimsonCurseCards {
     public static final int TESHAM_MUTNA_SWORD = 202191;
     public static final int VIVIENNE_ORIOLE = 202198;
     public static final int RING_OF_FAVOR = 203106;
+    public static final int WATCHMAN = 201661;
+    public static final int PELLAR = 202216;
+    public static final int MOON_DUST = 202209;
+    public static final int THAW = 202213;
+    public static final int UNDYING_THIRST = 202227;
+    public static final int DEVILS_PUFFBALL = 202207;
+    public static final int DANCING_STAR = 202206;
+    public static final int NORTHERN_WIND = 202208;
+    public static final int SAMUM = 202210;
+    public static final int GREGOIRE_DE_GORGON = 202199;
+    public static final int CUTTHROAT = 202217;
+    public static final int SANDSTORM = 202205;
+    public static final int INSPIRATIONAL_BALLAD = 202212;
+    public static final int CURSE_OF_CORRUPTION = 202204;
+    public static final int PORTAL = 202201;
+    public static final int OXENFURT_SCHOLAR = 202218;
+    public static final int SANGREAL = 202202;
 
     private static final String NATURE = "Nature";
     private static final String ECHO = "echo";
@@ -42,6 +61,7 @@ public final class NeutralCrimsonCurseCards {
     private static final int BLOODLUST_BANISH = 3;
     private static final int RING_BOOST = 3;
     private static final int RING_GROWTH = 2;
+    private static final List<String> BALLAD_CATEGORIES = List.of("Witcher", "Dwarf", "Human", "Vampire");
 
     private NeutralCrimsonCurseCards() {
     }
@@ -52,8 +72,7 @@ public final class NeutralCrimsonCurseCards {
                 // Equinox in your starting deck.
                 card(SPRING_EQUINOX, CardScript.builder()
                         .statuses(Status.DOOMED)
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::alliedUnit, (ctx, target) -> ctx.boost(target,
+                        .deployTarget(Targets::alliedUnit, (ctx, target) -> ctx.boost(target,
                                 (int) ctx.startingDeck(ctx.side()).stream()
                                         .filter(id -> ctx.state().def(id).id() != SPRING_EQUINOX
                                                 && ctx.state().def(id).categories().contains(NATURE)).count()))),
@@ -74,14 +93,13 @@ public final class NeutralCrimsonCurseCards {
                         })),
                 // Deploy: Play an Echo card from your deck.
                 card(LADY_OF_THE_LAKE, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, ctx -> Targets.deck(ctx, Targets.keyword(ECHO)), (ctx, card) -> ctx.playFromDeck(card))),
+                        .deployTarget(ctx -> Targets.deck(ctx, Targets.keyword(ECHO)),
+                                (ctx, card) -> ctx.playFromDeck(card))),
                 // Resilience. Deploy: Play a special card from your deck. Order: Transform a special card in your
                 // hand into a random unit of the same provision cost from the same faction.
                 card(LAND_OF_A_THOUSAND_FABLES, CardScript.builder()
                         .statuses(Status.RESILIENCE)
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, ctx -> Targets.deck(ctx, NeutralCrimsonCurseCards::special),
+                        .deployTarget(ctx -> Targets.deck(ctx, NeutralCrimsonCurseCards::special),
                                 (ctx, card) -> ctx.playFromDeck(card))
                         .order(OrderSpec.once(), ctx -> ctx.choose(2))
                         .choice(2, ctx -> Targets.hand(ctx, NeutralCrimsonCurseCards::special),
@@ -128,8 +146,7 @@ public final class NeutralCrimsonCurseCards {
                 // Damage an enemy unit by 5. Repeat once for each status it has. (Counted before the first hit;
                 // Bleeding and Vitality only with rule variant BLEEDING_AND_VITALITY_ARE_STATUSES, ADR 0036.)
                 card(TESHAM_MUTNA_SWORD, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit, (ctx, target) -> {
+                        .deployTarget(Targets::enemyUnit, (ctx, target) -> {
                             int hits = 1 + Statuses.count(ctx.state(), target);
                             for (int i = 0; i < hits; i++) {
                                 ctx.damage(target, SWORD_DAMAGE);
@@ -144,8 +161,8 @@ public final class NeutralCrimsonCurseCards {
                 // moved to the deck, Banish self. (It starts on top of the deck; the counter keeps the increase.)
                 card(RING_OF_FAVOR, CardScript.builder()
                         .startPlacement(ctx -> ctx.putOnTop(ctx.self()))
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::alliedUnit, (ctx, target) -> ctx.boost(target, RING_BOOST + ctx.counter()))
+                        .deployTarget(Targets::alliedUnit,
+                                (ctx, target) -> ctx.boost(target, RING_BOOST + ctx.counter()))
                         .wheneverIn(Zone.HAND, Reaction.TURN_ENDED, (ctx, player, _, _) -> {
                             if (player == ctx.side()) {
                                 ctx.addCounter(ctx.self(), RING_GROWTH);
@@ -161,10 +178,105 @@ public final class NeutralCrimsonCurseCards {
                             if (card == ctx.self()) {
                                 ctx.banish(ctx.self());
                             }
+                        })),
+                // Shield. Order: Give an allied unit a Shield.
+                card(WATCHMAN, CardScript.builder()
+                        .statuses(Status.SHIELD)
+                        .orderTarget(OrderSpec.once(), Targets::alliedUnit,
+                                (ctx, target) -> ctx.give(target, Status.SHIELD))),
+                // Deploy: Purify a unit.
+                card(PELLAR, CardScript.builder()
+                        .deployTarget(Targets::anyUnit, (ctx, target) -> ctx.purify(target))),
+                // Purify a unit and damage it by 4.
+                card(MOON_DUST, CardScript.builder()
+                        .deployTarget(Targets::anyUnit, (ctx, target) -> {
+                            ctx.purify(target);
+                            ctx.damage(target, 4);
+                        })),
+                // Boost an allied unit by 5 and give it Veil.
+                card(THAW, CardScript.builder()
+                        .deployTarget(Targets::alliedUnit, (ctx, target) -> {
+                            ctx.boost(target, 5);
+                            ctx.give(target, Status.VEIL);
+                        })),
+                // Give an enemy unit Bleeding (6).
+                card(UNDYING_THIRST, CardScript.builder()
+                        .deployTarget(Targets::enemyUnit, (ctx, target) -> ctx.giveBleeding(target, 6))),
+                // Damage an enemy unit by 3. Deathblow: Poison adjacent enemy units.
+                card(DEVILS_PUFFBALL, CardScript.builder()
+                        .deployTarget(Targets::enemyUnit, (ctx, target) -> ctx.damage(target, 3))
+                        .deathblow((ctx, kill) -> kill.adjacent().forEach(ctx::poison))),
+                // Damage an enemy unit by 3. Deathblow: Damage the unit to the right by 1 less.
+                card(DANCING_STAR, CardScript.builder()
+                        .deployTarget(Targets::enemyUnit, (ctx, target) -> ctx.damage(target, 3))
+                        .deathblow((ctx, kill) -> kill.rightUnit().ifPresent(id -> ctx.damage(id, 2)))),
+                // Damage a unit by 4. Deathblow: Banish it.
+                card(NORTHERN_WIND, CardScript.builder()
+                        .deployTarget(Targets::anyUnit, (ctx, target) -> ctx.damage(target, 4))
+                        .deathblow((ctx, kill) -> ctx.banish(kill.victim()))),
+                // Damage a unit by 3. Deathblow: Move the adjacent units to the other row.
+                card(SAMUM, CardScript.builder()
+                        .deployTarget(Targets::anyUnit, (ctx, target) -> ctx.damage(target, 3))
+                        .deathblow((ctx, kill) -> kill.adjacent().forEach(id -> ctx.move(id, kill.row().other())))),
+                // Deploy (Melee): Damage an enemy unit by 1. Deathblow: Boost self by 8 and gain a Shield.
+                card(GREGOIRE_DE_GORGON, CardScript.builder()
+                        .deploy(Abilities.on(Row.MELEE, ctx -> ctx.choose(1)))
+                        .choice(1, Targets::enemyUnit, (ctx, target) -> ctx.damage(target, 1))
+                        .deathblow((ctx, _) -> {
+                            ctx.boost(ctx.self(), 8);
+                            ctx.give(ctx.self(), Status.SHIELD);
+                        })),
+                // Deploy: Destroy an enemy unit with 2 or less power. Bonded: … with 4 or less power instead.
+                card(CUTTHROAT, CardScript.builder()
+                        .deployTarget(ctx -> {
+                            int limit = Conditions.bonded(ctx) ? 4 : 2;
+                            return ctx.enemyUnits().stream().filter(id -> ctx.state().power(id) <= limit).toList();
+                        }, (ctx, target) -> ctx.destroy(target))),
+                // Damage units at both ends of an enemy row by 3.
+                card(SANDSTORM, CardScript.builder()
+                        .deploy(ctx -> ctx.chooseRow(1))
+                        .choice(1, ctx -> ctx.rows(ctx.enemy()), (ctx, row) -> {
+                            var units = ctx.unitsOn(row);
+                            if (!units.isEmpty()) {
+                                ctx.damage(units.getFirst(), 3);
+                                if (units.size() > 1) {
+                                    ctx.damage(units.getLast(), 3);
+                                }
+                            }
+                        })),
+                // Give Vitality (6) to a random allied Witcher, Dwarf, Human, and Vampire.
+                card(INSPIRATIONAL_BALLAD, CardScript.builder()
+                        .deploy(ctx -> BALLAD_CATEGORIES.forEach(category -> ctx.random(
+                                Targets.alliedWithCategory(ctx, category)).ifPresent(id -> ctx.giveVitality(id, 6))))),
+                // Destroy the highest-power unit.
+                card(CURSE_OF_CORRUPTION, CardScript.builder()
+                        .deploy(ctx -> ctx.highestOne(ctx.allUnits())
+                                .ifPresent(ctx::destroy))),
+                // Deploy: Summon a random 4-provision cost unit from your deck to the left of this card.
+                // Timer 3: Summon a random 4-provision cost unit from your deck to the right of this card.
+                card(PORTAL, CardScript.builder()
+                        .deploy(NeutralCrimsonCurseCards::summonFourProvisionUnit)
+                        .timer(3, NeutralCrimsonCurseCards::summonFourProvisionUnit)),
+                // Deploy: Boost self by 1 for each card with a provision cost of 11 or higher in your starting deck.
+                card(OXENFURT_SCHOLAR, CardScript.builder()
+                        .deploy(ctx -> ctx.boost(ctx.self(), (int) ctx.startingDeck(ctx.side()).stream()
+                                .filter(id -> ctx.state().def(id).provision() >= 11).count()))),
+                // Purify and boost a unit by 12, then Infuse it with "Once both players have passed, damage
+                // self by 12".
+                card(SANGREAL, CardScript.builder()
+                        .deployTarget(Targets::anyUnit, (ctx, target) -> {
+                            ctx.purify(target);
+                            ctx.boost(target, 12);
+                            ctx.infuse(target, Infusions.SANGREAL_DOOM);
                         })));
     }
 
     private static boolean special(GameView state, int id) {
         return state.def(id).type() == CardType.SPECIAL;
+    }
+
+    private static void summonFourProvisionUnit(EffectContext ctx) {
+        ctx.random(Targets.deck(ctx, (s, id) -> Targets.unit(s, id) && s.def(id).provision() == 4))
+                .ifPresent(id -> ctx.row().ifPresent(row -> ctx.summon(id, row)));
     }
 }

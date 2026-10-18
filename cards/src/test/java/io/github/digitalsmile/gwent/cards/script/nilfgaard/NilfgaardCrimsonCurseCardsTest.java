@@ -5,6 +5,7 @@ import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
+import io.github.digitalsmile.gwent.rules.status.Status;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -16,17 +17,19 @@ import static io.github.digitalsmile.gwent.cards.script.Harness.choose;
 import static io.github.digitalsmile.gwent.cards.script.Harness.options;
 import static io.github.digitalsmile.gwent.cards.script.Harness.order;
 import static io.github.digitalsmile.gwent.cards.script.Harness.play;
+import static io.github.digitalsmile.gwent.cards.script.Harness.special;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCrimsonCurseCards.SYANNA;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCrimsonCurseCards.VIVIENNE_ORIOLE;
-import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardCards.EMISSARY;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardBaseSetCards.EMISSARY;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardCrimsonCurseCards.*;
-import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCards.BLUE_STRIPES_COMMANDO;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsBaseSetCards.BLUE_STRIPES_COMMANDO;
 import static io.github.digitalsmile.gwent.rules.fixture.TestCards.unit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/// Nilfgaard cards of M2 slice 14 (the Crimson Curse set, ADR 0024). Ids: player 0's cards in the
-/// order added, then player 1's; created cards follow.
+/// Tests of [NilfgaardCrimsonCurseCards] (the Crimson Curse set, ADR 0024). Ids: player 0's cards in the order added,
+/// then player 1's; created cards follow.
 @Tag("data")
 class NilfgaardCrimsonCurseCardsTest {
 
@@ -112,5 +115,59 @@ class NilfgaardCrimsonCurseCardsTest {
                 .hand(0, unit(3, 1)).hand(1, unit(4, 1)).build();
         play(ranged, 0, Row.RANGED);
         assertEquals(5 + 2, ranged.power(0), "one foreign ally besides itself");
+    }
+
+    @Test
+    void fangsOfTheEmpirePoisons() {
+        var state = Given.state().hand(0, card(FANGS_OF_THE_EMPIRE), unit(1, 1)).melee(1, unit(2, 9))
+                .hand(1, unit(3, 1)).build();
+        state.addStatus(2, Status.POISON);
+        play(state, 0, Row.MELEE);
+        choose(state, 2);
+        assertEquals(Zone.GRAVEYARD, state.zoneOf(2));
+    }
+
+    @Test
+    void imperialDivinerPurifies() {
+        var state = Given.state().hand(0, card(IMPERIAL_DIVINER), unit(1, 1)).melee(1, unit(2, 2)).hand(1, unit(3, 1))
+                .build();
+        state.addStatus(2, Status.SHIELD);
+        play(state, 0, Row.MELEE);
+        choose(state, 2);
+        assertFalse(state.hasStatus(2, Status.SHIELD));
+    }
+
+    @Test
+    void tourneyJoustHurtsEnemiesAndShieldsAllies() {
+        // p0: 0 joust, 1 joust, 2 (2) melee | p1: 3 (9) shielded, 4, 5
+        var state = Given.state().hand(0, card(TOURNEY_JOUST), card(TOURNEY_JOUST)).melee(0, unit(2, 2))
+                .melee(1, unit(3, 9)).hand(1, unit(4, 1), unit(5, 1)).build();
+        state.addStatus(3, Status.SHIELD);
+        special(state, 0);
+        choose(state, 3);
+        assertEquals(5, state.power(3));
+        play(state, 4, Row.MELEE);
+        special(state, 1);
+        choose(state, 2);
+        assertEquals(6, state.power(2));
+        assertTrue(state.hasStatus(2, Status.SHIELD));
+    }
+
+    @Test
+    void toussaintoisKnightErrantHitsBigUnitsForFour() {
+        var state = Given.state().hand(0, card(TOUSSAINTOIS_KNIGHT_ERRANT), unit(1, 1)).melee(1, unit(2, 6), unit(3, 5))
+                .hand(1, unit(4, 1), unit(5, 1)).build();
+        play(state, 0, Row.MELEE);
+        choose(state, 2);
+        assertEquals(2, state.power(2));
+    }
+
+    @Test
+    void vivienneSetsPowerToProvisionCost() {
+        var state = Given.state().hand(0, card(VIVIENNE_DE_TABRIS), unit(1, 1)).melee(1, unit(2, 9)).hand(1, unit(3, 1))
+                .build();
+        play(state, 0, Row.MELEE);
+        choose(state, 2);
+        assertEquals(4, state.power(2));
     }
 }

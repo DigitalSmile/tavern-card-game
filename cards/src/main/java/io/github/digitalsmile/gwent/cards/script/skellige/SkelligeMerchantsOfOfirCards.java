@@ -106,11 +106,11 @@ public final class SkelligeMerchantsOfOfirCards {
                 // it Doomed.
                 card(CROW_CLAN_DRUID, CardScript.builder()
                         .statuses(Status.ZEAL)
-                        .order(OrderSpec.once(), ctx -> ctx.choose(1))
-                        .choice(1, Targets.where(Targets::alliedUnit, (s, id) -> s.def(id).id() == CROW), (ctx, crow) -> {
-                            ctx.banish(crow);
-                            ctx.choose(2);
-                        })
+                        .orderTarget(OrderSpec.once(),
+                                Targets.where(Targets::alliedUnit, (s, id) -> s.def(id).id() == CROW), (ctx, crow) -> {
+                                    ctx.banish(crow);
+                                    ctx.choose(2);
+                                })
                         .choice(2, ctx -> Targets.graveyard(ctx, ctx.side(), SkelligeMerchantsOfOfirCards::druidAlchemy),
                                 (ctx, alchemy) -> {
                                     ctx.give(alchemy, Status.DOOMED);

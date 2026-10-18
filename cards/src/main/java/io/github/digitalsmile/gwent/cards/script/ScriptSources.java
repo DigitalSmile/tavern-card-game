@@ -15,56 +15,40 @@ import io.github.digitalsmile.gwent.cards.script.monsters.MonstersTokenCards;
 import io.github.digitalsmile.gwent.cards.script.monsters.MonstersUroborosCards;
 import io.github.digitalsmile.gwent.cards.script.monsters.MonstersWayOfTheWitcherCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards;
-import io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralCrimsonCurseCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralCursedToadCards;
-import io.github.digitalsmile.gwent.cards.script.neutral.NeutralInfusedCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralIronJudgmentCards;
-import io.github.digitalsmile.gwent.cards.script.neutral.NeutralKeywordCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralLeaderCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralMasterMirrorCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralMerchantsOfOfirCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralPriceOfPowerCards;
-import io.github.digitalsmile.gwent.cards.script.neutral.NeutralProgressCards;
-import io.github.digitalsmile.gwent.cards.script.neutral.NeutralStandardCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralStarterCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralThronebreakerCards;
-import io.github.digitalsmile.gwent.cards.script.neutral.NeutralUtilityCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralWayOfTheWitcherCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.shupe.ShupeCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardBaseSetCards;
-import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardCrimsonCurseCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardCursedToadCards;
-import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardInfusedCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardIronJudgmentCards;
-import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardKeywordCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardLeaderCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardMasterMirrorCards;
+import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardMerchantsOfOfirCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardPriceOfPowerCards;
-import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardProgressCards;
-import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardStandardCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardStarterCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardThronebreakerCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardUroborosCards;
-import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardUtilityCards;
 import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardWayOfTheWitcherCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsBaseSetCards;
-import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCrimsonCurseCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCursedToadCards;
-import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsInfusedCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsIronJudgmentCards;
-import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsKeywordCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsLeaderCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsMasterMirrorCards;
+import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsMerchantsOfOfirCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsPriceOfPowerCards;
-import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsProgressCards;
-import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsStandardCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsStarterCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsThronebreakerCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsUroborosCards;
-import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsUtilityCards;
 import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsWayOfTheWitcherCards;
 import io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelAmbushCards;
 import io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelBaseSetCards;
@@ -112,27 +96,9 @@ public final class ScriptSources {
 
     /// Every script class, in registration order.
     public static final List<Source> ALL = List.of(
-            new Source(NeutralCards.class, Faction.NEUTRAL, NeutralCards::all),
-            new Source(NorthernRealmsCards.class, Faction.NORTHERN_REALMS, NorthernRealmsCards::all),
-            new Source(NilfgaardCards.class, Faction.NILFGAARD, NilfgaardCards::all),
-            new Source(NeutralKeywordCards.class, Faction.NEUTRAL, NeutralKeywordCards::all),
-            new Source(NorthernRealmsKeywordCards.class, Faction.NORTHERN_REALMS, NorthernRealmsKeywordCards::all),
-            new Source(NilfgaardKeywordCards.class, Faction.NILFGAARD, NilfgaardKeywordCards::all),
-            new Source(NeutralStandardCards.class, Faction.NEUTRAL, NeutralStandardCards::all),
-            new Source(NorthernRealmsStandardCards.class, Faction.NORTHERN_REALMS, NorthernRealmsStandardCards::all),
-            new Source(NilfgaardStandardCards.class, Faction.NILFGAARD, NilfgaardStandardCards::all),
-            new Source(NeutralUtilityCards.class, Faction.NEUTRAL, NeutralUtilityCards::all),
-            new Source(NorthernRealmsUtilityCards.class, Faction.NORTHERN_REALMS, NorthernRealmsUtilityCards::all),
-            new Source(NilfgaardUtilityCards.class, Faction.NILFGAARD, NilfgaardUtilityCards::all),
             new Source(NeutralStarterCards.class, Faction.NEUTRAL, NeutralStarterCards::all),
             new Source(NorthernRealmsStarterCards.class, Faction.NORTHERN_REALMS, NorthernRealmsStarterCards::all),
             new Source(NilfgaardStarterCards.class, Faction.NILFGAARD, NilfgaardStarterCards::all),
-            new Source(NeutralProgressCards.class, Faction.NEUTRAL, NeutralProgressCards::all),
-            new Source(NorthernRealmsProgressCards.class, Faction.NORTHERN_REALMS, NorthernRealmsProgressCards::all),
-            new Source(NilfgaardProgressCards.class, Faction.NILFGAARD, NilfgaardProgressCards::all),
-            new Source(NeutralInfusedCards.class, Faction.NEUTRAL, NeutralInfusedCards::all),
-            new Source(NorthernRealmsInfusedCards.class, Faction.NORTHERN_REALMS, NorthernRealmsInfusedCards::all),
-            new Source(NilfgaardInfusedCards.class, Faction.NILFGAARD, NilfgaardInfusedCards::all),
             new Source(NeutralLeaderCards.class, Faction.NEUTRAL, NeutralLeaderCards::all),
             new Source(NorthernRealmsLeaderCards.class, Faction.NORTHERN_REALMS, NorthernRealmsLeaderCards::all),
             new Source(NilfgaardLeaderCards.class, Faction.NILFGAARD, NilfgaardLeaderCards::all),
@@ -172,6 +138,9 @@ public final class ScriptSources {
                     NorthernRealmsMasterMirrorCards::all),
             new Source(NilfgaardMasterMirrorCards.class, Faction.NILFGAARD, NilfgaardMasterMirrorCards::all),
             new Source(NeutralMerchantsOfOfirCards.class, Faction.NEUTRAL, NeutralMerchantsOfOfirCards::all),
+            new Source(NorthernRealmsMerchantsOfOfirCards.class, Faction.NORTHERN_REALMS,
+                    NorthernRealmsMerchantsOfOfirCards::all),
+            new Source(NilfgaardMerchantsOfOfirCards.class, Faction.NILFGAARD, NilfgaardMerchantsOfOfirCards::all),
             new Source(MonstersStarterCards.class, Faction.MONSTERS, MonstersStarterCards::all),
             new Source(MonstersLeaderCards.class, Faction.MONSTERS, MonstersLeaderCards::all),
             new Source(MonstersBaseSetCards.class, Faction.MONSTERS, MonstersBaseSetCards::all),

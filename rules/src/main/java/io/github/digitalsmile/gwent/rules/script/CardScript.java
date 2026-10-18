@@ -26,6 +26,9 @@ import java.util.TreeMap;
 ///         .build();
 /// ```
 ///
+/// The Deploy asks question 1 and the choice answers it; `deployTarget(ctx -> ctx.enemyUnits(), …)` says the
+/// same in one call, and `orderTarget` does it for an Order.
+///
 /// @param statuses      statuses the card has whenever it enters the board (e.g. Shield, Zeal)
 /// @param disloyal      played onto the opponent's side, where it gains Spying; its abilities still
 ///                      belong to the player who played it
@@ -216,6 +219,11 @@ public record CardScript(
 
     public static final class Builder {
 
+        /// The question [#deployTarget] and [#orderTarget] register and their ability asks.
+        public static final int TARGET_STEP = 1;
+
+        private static final Ability ASK_TARGET = ctx -> ctx.choose(TARGET_STEP);
+
         private int statuses;
         private boolean disloyal;
         private final Map<Trigger, Ability> abilities = new EnumMap<>(Trigger.class);
@@ -296,6 +304,25 @@ public record CardScript(
         public Builder order(OrderSpec spec, Availability available, Ability ability) {
             order = new Order(spec, available, ability);
             return this;
+        }
+
+        /// "Deploy: … a unit": the Deploy asks question [#TARGET_STEP], which offers `targets` and hands the
+        /// pick to `chosen`; short for `deploy(ctx -> ctx.choose(1)).choice(1, targets, chosen)`.
+        public Builder deployTarget(Choice.Targets targets, Choice.Chosen chosen) {
+            return deploy(ASK_TARGET).choice(TARGET_STEP, targets, chosen);
+        }
+
+        /// "Order: … a unit": the Order asks question [#TARGET_STEP], which offers `targets` and hands the
+        /// pick to `chosen`; short for `order(spec, ctx -> ctx.choose(1)).choice(1, targets, chosen)`.
+        public Builder orderTarget(OrderSpec spec, Choice.Targets targets, Choice.Chosen chosen) {
+            return orderTarget(spec, Availability.ALWAYS, targets, chosen);
+        }
+
+        /// [#orderTarget(OrderSpec, Choice.Targets, Choice.Chosen)] for an Order usable while `available`
+        /// holds, e.g. `Order (Melee)`.
+        public Builder orderTarget(OrderSpec spec, Availability available, Choice.Targets targets,
+                                   Choice.Chosen chosen) {
+            return order(spec, available, ASK_TARGET).choice(TARGET_STEP, targets, chosen);
         }
 
         /// `Order (Grace n)`: the Order can't be used before the unit's power has reached `threshold`

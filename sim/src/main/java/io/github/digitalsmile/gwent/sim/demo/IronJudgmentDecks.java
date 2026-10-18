@@ -4,13 +4,16 @@ import io.github.digitalsmile.gwent.rules.deck.Deck;
 
 import java.util.List;
 
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards.DIMERITIUM_BOMB;
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards.TACTICAL_ADVANTAGE;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards.DIMERITIUM_BOMB;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards.ESKEL;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards.LAMBERT;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards.VESEMIR;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralIronJudgmentCards.ARMORERS_WORKSHOP;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralIronJudgmentCards.FREE_COMPANY;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralIronJudgmentCards.GERALT_AXII;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralIronJudgmentCards.HIGHWAYMEN;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralIronJudgmentCards.IRIS_SHADE;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralIronJudgmentCards.IRON_FALCON_INFANTRY;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralIronJudgmentCards.IRON_FALCON_KNIFE_JUGGLER;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralIronJudgmentCards.IRON_FALCON_TROUBADOUR;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralIronJudgmentCards.ONE_EYED_BETSY;
@@ -18,23 +21,20 @@ import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralIronJudgm
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralIronJudgmentCards.SURRENDER;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralIronJudgmentCards.VLODIMIR_VON_EVEREC;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralIronJudgmentCards.WAGON;
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralKeywordCards.ESKEL;
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralKeywordCards.IRON_FALCON_INFANTRY;
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralKeywordCards.LAMBERT;
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralKeywordCards.VESEMIR;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralLeaderCards.TACTICAL_ADVANTAGE;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardIronJudgmentCards.ARD_FEAINN_CROSSBOWMAN;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardIronJudgmentCards.ARD_FEAINN_HEAVY_CAVALRY;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardIronJudgmentCards.ARD_FEAINN_LIGHT_CAVALRY;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardIronJudgmentCards.BATTLE_PREPARATION;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardIronJudgmentCards.FFION_VAR_GAERNEL;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardIronJudgmentCards.RAMON_TYRCONNEL;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardIronJudgmentCards.WAR_COUNCIL;
-import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardStandardCards.BATTLE_PREPARATION;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardStarterCards.ALBA_PIKEMAN;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardStarterCards.IMPERIAL_FORMATION;
-import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCards.SHIELDWALL;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsIronJudgmentCards.DONIMIR_OF_TROY;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsIronJudgmentCards.SHANI;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsIronJudgmentCards.TROLLOLOLO;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsLeaderCards.SHIELDWALL;
 
 /// Two legal decks built around the Iron Judgment set (ADR 0028), so that
 /// the fuzzing batch exercises them.

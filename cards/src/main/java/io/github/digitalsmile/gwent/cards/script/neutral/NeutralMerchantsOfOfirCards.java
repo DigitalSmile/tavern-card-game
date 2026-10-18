@@ -1,6 +1,7 @@
 package io.github.digitalsmile.gwent.cards.script.neutral;
 
 import io.github.digitalsmile.gwent.cards.script.ScriptedCard;
+import io.github.digitalsmile.gwent.cards.script.common.Abilities;
 import io.github.digitalsmile.gwent.cards.script.common.Conditions;
 import io.github.digitalsmile.gwent.cards.script.common.Sources;
 import io.github.digitalsmile.gwent.cards.script.common.Targets;
@@ -22,18 +23,19 @@ import java.util.Optional;
 
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
 import static io.github.digitalsmile.gwent.cards.script.monsters.MonstersMerchantsOfOfirCards.URN_OF_SHADOWS;
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards.CEREMONIAL_DAGGER;
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards.CRYSTAL_SKULL;
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralKeywordCards.BASILISK_VENOM;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralLeaderCards.BASILISK_VENOM;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralLeaderCards.CEREMONIAL_DAGGER;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralLeaderCards.CRYSTAL_SKULL;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralLeaderCards.CURSED_SCROLL;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralLeaderCards.ENCHANTED_ARMOR;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralLeaderCards.MAGIC_LAMP;
-import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardCards.COLLAR;
-import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCards.ENGINEERING_SOLUTION;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardMerchantsOfOfirCards.COLLAR;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsMerchantsOfOfirCards.ENGINEERING_SOLUTION;
 import static io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelMerchantsOfOfirCards.AEN_SEIDHE_SABER;
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeMerchantsOfOfirCards.MASK_OF_UROBOROS;
 
-/// Neutral cards of the Merchants of Ofir set (ADR 0033) and the Desert Treasure they spawn.
+/// Neutral cards of the Merchants of Ofir set (ADR 0033) and the Desert Treasure they spawn; the set's
+/// Neutral stratagems are in [NeutralLeaderCards].
 public final class NeutralMerchantsOfOfirCards {
 
     public static final int RADEYAH = 202478;
@@ -42,6 +44,11 @@ public final class NeutralMerchantsOfOfirCards {
     public static final int RUNEWRIGHT = 202482;
     public static final int OFIRI_MERCHANT = 202487;
     public static final int DESERT_TREASURE = 202569;
+    public static final int SAER_QUAN = 202483;
+    public static final int KING_COBRA = 202486;
+    public static final int MARAAL = 202479;
+    public static final int CARAVAN_VANGUARD = 202484;
+    public static final int CARAVAN_GUARD = 202485;
 
     /// Each scripted faction's stratagem (Merchants of Ofir).
     private static final Map<Faction, Integer> FACTION_STRATAGEMS = Map.of(
@@ -105,7 +112,35 @@ public final class NeutralMerchantsOfOfirCards {
                         .statuses(Status.DOOMED, Status.ZEAL)
                         .order(OrderSpec.once(), ctx -> ctx.createRandom(1, 0))
                         .creation(1, Sources.catalog(Sources.legendary().and(Sources.unit())),
-                                (ctx, unit) -> ctx.createAndPlay(unit))));
+                                (ctx, unit) -> ctx.createAndPlay(unit))),
+                // Deploy: Damage an enemy unit by the number of units you control.
+                card(SAER_QUAN, CardScript.builder()
+                        .deployTarget(Targets::enemyUnit, (ctx, target) -> ctx.damage(target, ctx.allyUnits().size()))),
+                // Deploy: Poison an enemy unit.
+                card(KING_COBRA, CardScript.builder()
+                        .deployTarget(Targets::enemyUnit, (ctx, target) -> ctx.poison(target))),
+                // Deploy: Poison an enemy unit. Order (Melee): Poison an enemy unit.
+                card(MARAAL, CardScript.builder()
+                        .deploy(ctx -> ctx.choose(1))
+                        .order(OrderSpec.once(), Abilities.ON_MELEE, ctx -> ctx.choose(1))
+                        .choice(1, Targets::enemyUnit, (ctx, target) -> ctx.poison(target))),
+                // Deploy (Melee): Boost self by 3. Deploy (Ranged): Spawn a base copy of self on this
+                // row. Bonded: Combine both abilities instead.
+                card(CARAVAN_VANGUARD, CardScript.builder()
+                        .deploy(ctx -> {
+                            boolean bonded = Conditions.bonded(ctx);
+                            var row = ctx.row().orElseThrow();
+                            if (bonded || row == Row.MELEE) {
+                                ctx.boost(ctx.self(), 3);
+                            }
+                            if (bonded || row == Row.RANGED) {
+                                ctx.spawn(ctx.state().def(ctx.self()).id(), ctx.state().sideOf(ctx.self()), row);
+                            }
+                        })),
+                // Deploy: Damage an enemy unit by 1. Increase this damage by 1 for every 3 power the target has.
+                card(CARAVAN_GUARD, CardScript.builder()
+                        .deployTarget(Targets::enemyUnit,
+                                (ctx, target) -> ctx.damage(target, 1 + ctx.state().power(target) / 3))));
     }
 
     /// "If you control `partner`, Spawn Desert Treasure on this row."

@@ -18,9 +18,9 @@ import java.util.Arrays;
 import java.util.List;
 
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
-import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardStandardCards.BUHURT;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardCursedToadCards.BUHURT;
 
-/// Nilfgaard cards around the leader ability (ADR 0020): five leader abilities with Morvran Voorhis, and the
+/// Nilfgaard cards around the leader ability (ADR 0020): six leader abilities with Morvran Voorhis, and the
 /// units that reset, copy or follow the leader ability.
 public final class NilfgaardLeaderCards {
 
@@ -34,6 +34,7 @@ public final class NilfgaardLeaderCards {
     public static final int ANNA_HENRIETTA = 202880;
     public static final int AFFAN_HILLERGRAND = 202445;
     public static final int DUCAL_GUARD = 202244;
+    public static final int IMPRISONMENT = 200162;
 
     private static final String SOLDIER = "Soldier";
     private static final String TACTIC = "Tactic";
@@ -84,8 +85,7 @@ public final class NilfgaardLeaderCards {
                 // Order: Seize an enemy unit with 3 power or less. This value is raised by 1 for every 4 Tactic
                 // cards in your starting deck.
                 card(ENSLAVE, CardScript.builder()
-                        .order(OrderSpec.once(), ctx -> ctx.choose(1))
-                        .choice(1, ctx -> {
+                        .orderTarget(OrderSpec.once(), ctx -> {
                             int limit = ENSLAVE_POWER + Leaders.startingDeckCards(ctx, TACTIC) / TACTICS_PER_POWER;
                             return ctx.enemyUnits().stream().filter(id -> ctx.state().power(id) <= limit).toList();
                         }, (ctx, target) -> ctx.seize(target))),
@@ -100,8 +100,7 @@ public final class NilfgaardLeaderCards {
                 // side of the battlefield, if there are at least 4 different statuses on your opponent's side of
                 // the battlefield, boost it by 1.
                 card(IMPOSTER, CardScript.builder()
-                        .order(OrderSpec.once(), ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit, (ctx, target) -> {
+                        .orderTarget(OrderSpec.once(), Targets::enemyUnit, (ctx, target) -> {
                             ctx.give(target, Status.LOCK);
                             ctx.then(2, target);
                         })
@@ -157,6 +156,12 @@ public final class NilfgaardLeaderCards {
                             if (ctx.state().leaderUsedThisTurn(ctx.side())) {
                                 ctx.boost(ctx.self(), 1);
                             }
+                        })),
+                // Order: Lock an enemy unit and damage it by 3. Charges: 2
+                card(IMPRISONMENT, CardScript.builder()
+                        .orderTarget(OrderSpec.charges(2), Targets::enemyUnit, (ctx, target) -> {
+                            ctx.give(target, Status.LOCK);
+                            ctx.damage(target, 3);
                         })));
     }
 

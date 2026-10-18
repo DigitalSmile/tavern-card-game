@@ -118,8 +118,8 @@ public final class MonstersPriceOfPowerCards {
                 // Sabbath is checked after the boost.)
                 card(MAMMUNA, CardScript.builder()
                         .statuses(Status.ZEAL)
-                        .order(OrderSpec.once(), ctx -> ctx.choose(1))
-                        .choice(1, ctx -> Targets.graveyard(ctx, ctx.side(), MonstersPriceOfPowerCards::bronzeUnit),
+                        .orderTarget(OrderSpec.once(),
+                                ctx -> Targets.graveyard(ctx, ctx.side(), MonstersPriceOfPowerCards::bronzeUnit),
                                 (ctx, target) -> {
                                     ctx.banish(target);
                                     ctx.boost(ctx.self(), ctx.state().basePower(target));
@@ -165,8 +165,7 @@ public final class MonstersPriceOfPowerCards {
                 // Banish a bronze unit from your opponent's graveyard, then boost an allied unit by its power. If you
                 // control Bloody Mistress or Gernichora, you may also target gold units. (Its base power.)
                 card(BLEEDING_EFFIGY, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, ctx -> {
+                        .deployTarget(ctx -> {
                             boolean gold = Conditions.controls(ctx, BLOODY_MISTRESS) || Conditions.controls(ctx, GERNICHORA);
                             return Targets.graveyard(ctx, ctx.enemy(),
                                     (s, id) -> Targets.unit(s, id) && (gold || Targets.bronze(s, id)));
@@ -183,8 +182,7 @@ public final class MonstersPriceOfPowerCards {
                                 ctx.give(ctx.self(), Status.ZEAL);
                             }
                         })
-                        .order(OrderSpec.cooldown(YAGA_COOLDOWN), ctx -> ctx.choose(1))
-                        .choice(1, ctx -> ctx.otherUnits().stream()
+                        .orderTarget(OrderSpec.cooldown(YAGA_COOLDOWN), ctx -> ctx.otherUnits().stream()
                                 .filter(id -> ctx.state().def(id).provision() == YAGA_PROVISION + ctx.counter()).toList(),
                                 (ctx, target) -> {
                                     MonstersKeywords.consume(ctx, target);
@@ -212,8 +210,7 @@ public final class MonstersPriceOfPowerCards {
                 // Deploy: Summon a bronze unit from your opponent's graveyard to the opposite row, then Summon a bronze
                 // unit of equal or less provisions from your graveyard to this row. (Both chosen.)
                 card(INCUBUS, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, ctx -> Targets.graveyard(ctx, ctx.enemy(), MonstersPriceOfPowerCards::bronzeUnit),
+                        .deployTarget(ctx -> Targets.graveyard(ctx, ctx.enemy(), MonstersPriceOfPowerCards::bronzeUnit),
                                 (ctx, target) -> {
                                     ctx.summonFrom(target, Zone.GRAVEYARD, ctx.enemy(), ctx.row().orElseThrow());
                                     ctx.choose(2, ctx.state().def(target).provision());

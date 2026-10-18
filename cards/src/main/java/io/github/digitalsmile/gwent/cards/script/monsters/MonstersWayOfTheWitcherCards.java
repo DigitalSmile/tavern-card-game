@@ -176,8 +176,7 @@ public final class MonstersWayOfTheWitcherCards {
                 // Deploy: Consume an allied unit. Adrenaline 5: Also boost all copies of the Consumed unit on that
                 // unit's row by 1. (Copies: the same card, read before the meal.)
                 card(CHIMERA, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::alliedUnit, (ctx, target) -> {
+                        .deployTarget(Targets::alliedUnit, (ctx, target) -> {
                             var state = ctx.state();
                             var copies = Board.rowOf(state, target)
                                     .map(row -> Board.row(state, state.sideOf(target), row)).orElse(List.of()).stream()
@@ -191,8 +190,7 @@ public final class MonstersWayOfTheWitcherCards {
                 // Spawn 3 drones on the boosted unit's row. Beast - Boost that unit by 9 instead. Ogroid - Spawn a
                 // Nekker on the boosted unit's row. (A unit of several categories gets each effect.)
                 card(SPONTANEOUS_EVOLUTION, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::alliedUnit, (ctx, target) -> {
+                        .deployTarget(Targets::alliedUnit, (ctx, target) -> {
                             var state = ctx.state();
                             int side = state.sideOf(target);
                             var row = Board.rowOf(state, target).orElseThrow();

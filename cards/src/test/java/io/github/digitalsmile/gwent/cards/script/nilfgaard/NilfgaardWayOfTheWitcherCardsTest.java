@@ -1,5 +1,6 @@
 package io.github.digitalsmile.gwent.cards.script.nilfgaard;
 
+import io.github.digitalsmile.gwent.rules.action.Action.Pass;
 import io.github.digitalsmile.gwent.rules.card.CardColor;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.card.Faction;
@@ -9,26 +10,27 @@ import io.github.digitalsmile.gwent.rules.fixture.TestCards;
 import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
+import io.github.digitalsmile.gwent.rules.status.Status;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static io.github.digitalsmile.gwent.cards.script.Harness.apply;
 import static io.github.digitalsmile.gwent.cards.script.Harness.card;
 import static io.github.digitalsmile.gwent.cards.script.Harness.choose;
 import static io.github.digitalsmile.gwent.cards.script.Harness.options;
 import static io.github.digitalsmile.gwent.cards.script.Harness.order;
 import static io.github.digitalsmile.gwent.cards.script.Harness.play;
 import static io.github.digitalsmile.gwent.cards.script.Harness.special;
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralStandardCards.WITCHER_STUDENT;
-import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardUtilityCards.VIPER_WITCHER_ADEPT;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralWayOfTheWitcherCards.WITCHER_STUDENT;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardWayOfTheWitcherCards.*;
 import static io.github.digitalsmile.gwent.rules.fixture.TestCards.unit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/// Nilfgaard cards of M2 slice 15 (the Way of the Witcher set, ADR 0027). Ids: player 0's cards in
-/// the order added, then player 1's; created cards follow.
+/// Tests of [NilfgaardWayOfTheWitcherCards] (the Way of the Witcher set, ADR 0027). Ids: player 0's cards in the order
+/// added, then player 1's; created cards follow.
 @Tag("data")
 class NilfgaardWayOfTheWitcherCardsTest {
 
@@ -186,5 +188,39 @@ class NilfgaardWayOfTheWitcherCardsTest {
 
     private static int top(GameState state, int player) {
         return state.cardAt(player, Zone.DECK, state.zoneSize(player, Zone.DECK) - 1);
+    }
+
+    @Test
+    void viperWitcherAdeptGrowsWhenTheOpponentHasMoreDeck() {
+        var state = Given.state().melee(0, card(VIPER_WITCHER_ADEPT)).hand(0, unit(1, 1)).hand(1, unit(2, 1))
+                .deck(1, unit(3, 1)).build();
+        play(state, 1, Row.MELEE);
+        assertEquals(5, state.power(0));
+    }
+
+    @Test
+    void vypperMovesToTheOpponentsGraveyardAtTheEndOfTheRound() {
+        // p0: 0 vypper melee, 1 | p1: 2 (passed)
+        var state = Given.state().melee(0, card(VYPPER)).hand(0, unit(1, 1)).hand(1, unit(2, 1)).passed(1).build();
+        apply(state, new Pass());
+        assertEquals(List.of(Zone.GRAVEYARD, 1, 1), List.of(state.zoneOf(0), state.sideOf(0), state.owner(0)));
+    }
+
+    @Test
+    void vypperEatsTheCheapestCardThenReturnsAsASpy() {
+        // p0: 0 | p1: graveyard 1 vypper, 2 (cost 5), 3 (cost 4), 4
+        var state = Given.state().hand(0, unit(0, 1)).graveyard(1, card(VYPPER),
+                unit(2, 1, Faction.NILFGAARD, CardColor.BRONZE, 5), unit(3, 1)).hand(1, unit(4, 1), unit(5, 1))
+                .turnOf(1).build();
+        play(state, 4, Row.MELEE);
+        assertEquals(List.of(Zone.GRAVEYARD, Zone.BANISHED), List.of(state.zoneOf(2), state.zoneOf(3)));
+
+        // p0: 0 | p1: graveyard 1 vypper, 2
+        var alone = Given.state().hand(0, unit(0, 1)).graveyard(1, card(VYPPER)).hand(1, unit(2, 1), unit(3, 1))
+                .turnOf(1).build();
+        play(alone, 2, Row.MELEE);
+        assertEquals(0, alone.sideOf(1));
+        assertTrue(alone.zoneOf(1).isRow());
+        assertTrue(alone.hasStatus(1, Status.SPYING) && alone.hasStatus(1, Status.DOOMED));
     }
 }

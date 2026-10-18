@@ -23,8 +23,8 @@ import java.util.Optional;
 import java.util.stream.Stream;
 
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardBaseSetCards.COW_CARCASS;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardBaseSetCards.THE_GUARDIAN;
-import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardUtilityCards.COW_CARCASS;
 
 /// Nilfgaard cards of the Price of Power set (ADR 0029; Artaud Terranova and Vilgefortz: Renegade:
 /// ADR 0034).
@@ -41,6 +41,7 @@ public final class NilfgaardPriceOfPowerCards {
     public static final int ILLUSIONIST = 203040;
     public static final int ARTAUD_TERRANOVA = 202943;
     public static final int VILGEFORTZ_RENEGADE = 203037;
+    public static final int FERCART = 202978;
 
     private static final int ARTAUD_PICK = 80;
     private static final int VILGEFORTZ_GRAVEYARD = 81;
@@ -65,8 +66,7 @@ public final class NilfgaardPriceOfPowerCards {
                 // unit with power equal to that unit's power. Order: Set the power of a unit to match the number
                 // of cards in your deck.
                 card(RIENCE, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, ctx -> Targets.topUnits(ctx, ctx.side(), RIENCE_LOOK), (ctx, unit) -> {
+                        .deployTarget(ctx -> Targets.topUnits(ctx, ctx.side(), RIENCE_LOOK), (ctx, unit) -> {
                             ctx.moveToGraveyard(unit);
                             ctx.choose(2, ctx.state().power(unit));
                         })
@@ -78,8 +78,7 @@ public final class NilfgaardPriceOfPowerCards {
                 // Banish a card from your deck. If it was a bronze, Banish another bronze card from your deck. Boost
                 // an allied unit by the combined provision cost of Banished cards. (The memo carries the sum.)
                 card(DEAD_MANS_TONGUE, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, EffectContext::deck, (ctx, card) -> {
+                        .deployTarget(EffectContext::deck, (ctx, card) -> {
                             int cost = cost(ctx.state(), card);
                             ctx.banish(card);
                             boolean another = Targets.bronze(ctx.state(), card)
@@ -94,8 +93,7 @@ public final class NilfgaardPriceOfPowerCards {
                 // Deploy: Move a card in your deck to the top of it. If it was a Mage, Spawn The Guardian on this
                 // row. If it was a special card, Spawn and play a Cow Carcass.
                 card(BLIGHTMAKER, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, EffectContext::deck, (ctx, card) -> {
+                        .deployTarget(EffectContext::deck, (ctx, card) -> {
                             var state = ctx.state();
                             ctx.putOnTop(card);
                             if (state.hasCategory(card, MAGE)) {
@@ -108,8 +106,7 @@ public final class NilfgaardPriceOfPowerCards {
                 // Deploy: Damage an enemy unit by 2. When moved to the top of your deck during your turn, Summon self
                 // to a random allied row and damage a random enemy unit by 2.
                 card(MAGE_ASSASSIN, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit, (ctx, target) -> ctx.damage(target, ASSASSIN_DAMAGE))
+                        .deployTarget(Targets::enemyUnit, (ctx, target) -> ctx.damage(target, ASSASSIN_DAMAGE))
                         .topOfDeck(ctx -> {
                             if (ctx.state().activePlayer() == ctx.side()) {
                                 ctx.summonFrom(ctx.self(), Zone.DECK, Targets.randomRow(ctx), -1);
@@ -118,16 +115,15 @@ public final class NilfgaardPriceOfPowerCards {
                         })),
                 // Order: Seize a bronze enemy unit, then move self to the opposite row. Cooldown: 2
                 card(MASTER_OF_PUPPETS, CardScript.builder()
-                        .order(OrderSpec.cooldown(PUPPETS_COOLDOWN), ctx -> ctx.choose(1))
-                        .choice(1, Targets.where(Targets::enemyUnit, Targets::bronze), (ctx, target) -> {
-                            ctx.seize(target);
-                            ctx.moveAcross(ctx.self());
-                        })),
+                        .orderTarget(OrderSpec.cooldown(PUPPETS_COOLDOWN),
+                                Targets.where(Targets::enemyUnit, Targets::bronze), (ctx, target) -> {
+                                    ctx.seize(target);
+                                    ctx.moveAcross(ctx.self());
+                                })),
                 // Deploy: Give an enemy unit Spying. Order (Conspiracy): Damage an enemy unit by 1. Whenever an enemy
                 // unit gains Spying, reduce the Cooldown by 1. Cooldown: 2
                 card(THANEDD_TURNCOAT, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit, (ctx, target) -> ctx.give(target, Status.SPYING))
+                        .deployTarget(Targets::enemyUnit, (ctx, target) -> ctx.give(target, Status.SPYING))
                         .order(OrderSpec.cooldown(TURNCOAT_COOLDOWN),
                                 (state, self) -> !spies(state, 1 - state.sideOf(self)).isEmpty(), ctx -> ctx.choose(2))
                         .choice(2, ctx -> spies(ctx.state(), ctx.enemy()), (ctx, target) -> ctx.damage(target, 1))
@@ -165,7 +161,23 @@ public final class NilfgaardPriceOfPowerCards {
                         .deploy(ctx -> ctx.choose(1, Conditions.bonded(ctx) ? 1 : 0))
                         .choice(1, ctx -> Targets.graveyard(ctx, ctx.enemy(), (s, id) -> Targets.unit(s, id) && Targets.bronze(s, id)),
                                 (ctx, unit) -> ctx.spawnAt(ctx.state().def(unit).id(), ctx.side(), ctx.row().orElseThrow(),
-                                        ctx.state().indexOf(ctx.self()) + 1, ctx.memo() == 1 ? -1 : 1))));
+                                        ctx.state().indexOf(ctx.self()) + 1, ctx.memo() == 1 ? -1 : 1))),
+                // Deploy: Play a special card from your hand, then draw a card. Whenever you play a special
+                // card, give Spying to a random non-Spying enemy unit.
+                card(FERCART, CardScript.builder()
+                        .deploy(ctx -> {
+                            ctx.choose(1);
+                            ctx.draw(ctx.side());
+                        })
+                        .choice(1, ctx -> Targets.hand(ctx, (s, id) -> s.def(id).type() == CardType.SPECIAL),
+                                (ctx, target) -> ctx.playFromHand(target))
+                        .whenever(Reaction.SPECIAL_PLAYED, (ctx, player, _, _) -> {
+                            if (player == ctx.side()) {
+                                ctx.random(ctx.enemyUnits().stream()
+                                        .filter(id -> !ctx.state().hasStatus(id, Status.SPYING)).toList())
+                                        .ifPresent(id -> ctx.give(id, Status.SPYING));
+                            }
+                        })));
     }
 
     private static int cost(GameView state, int card) {

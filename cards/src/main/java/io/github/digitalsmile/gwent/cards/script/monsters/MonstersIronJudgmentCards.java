@@ -73,8 +73,7 @@ public final class MonstersIronJudgmentCards {
                 // your turn, damage self by 1, then Spawn a Drone on this row. (The printed provision cost; a
                 // token's is 0.)
                 card(ENDREGA_QUEEN, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::alliedUnit, (ctx, target) -> {
+                        .deployTarget(Targets::alliedUnit, (ctx, target) -> {
                             int provision = ctx.state().def(target).provision();
                             MonstersKeywords.consume(ctx, target);
                             if (provision > 0) {
@@ -124,8 +123,7 @@ public final class MonstersIronJudgmentCards {
                 // Damage an enemy unit by 4, then Spawn a Drone on a random allied row for each point of excess
                 // damage dealt.
                 card(NATURAL_SELECTION, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit, (ctx, target) -> ctx.damage(target, NATURAL_SELECTION_DAMAGE))
+                        .deployTarget(Targets::enemyUnit, (ctx, target) -> ctx.damage(target, NATURAL_SELECTION_DAMAGE))
                         .deathblow((ctx, kill) -> {
                             for (int i = 0; i < kill.excess(); i++) {
                                 ctx.spawn(DRONE, ctx.side(), Targets.randomRow(ctx));

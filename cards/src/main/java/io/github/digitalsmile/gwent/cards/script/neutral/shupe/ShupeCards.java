@@ -158,8 +158,7 @@ public final class ShupeCards {
                                 .forEach(unit -> ctx.damage(unit, HUNTER_DAMAGE_AMOUNT)))),
                 // Deploy: Destroy an enemy artifact.
                 card(HUNTER_ARTIFACT, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, ctx -> Board.cards(ctx.state(), ctx.enemy()).stream()
+                        .deployTarget(ctx -> Board.cards(ctx.state(), ctx.enemy()).stream()
                                 .filter(id -> ctx.state().def(id).type() == CardType.ARTIFACT).toList(),
                                 (ctx, artifact) -> ctx.destroy(artifact))),
                 // Deploy: Destroy a random enemy unit.
@@ -176,12 +175,10 @@ public final class ShupeCards {
         return List.of(
                 // Deploy: Damage an enemy unit by 4.
                 card(KNIGHT_DAMAGE, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit, (ctx, target) -> ctx.damage(target, KNIGHT_DAMAGE_AMOUNT))),
+                        .deployTarget(Targets::enemyUnit, (ctx, target) -> ctx.damage(target, KNIGHT_DAMAGE_AMOUNT))),
                 // Deploy: Lock a unit.
                 card(KNIGHT_LOCK, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::anyUnit, (ctx, target) -> ctx.give(target, Status.LOCK))),
+                        .deployTarget(Targets::anyUnit, (ctx, target) -> ctx.give(target, Status.LOCK))),
                 // Deploy: Boost a random unit in your hand by 2.
                 card(KNIGHT_HAND_BOOST, CardScript.builder()
                         .deploy(ctx -> ctx.random(Targets.hand(ctx, Targets::unit))
@@ -191,8 +188,7 @@ public final class ShupeCards {
                         .deploy(ctx -> ctx.give(ctx.self(), Status.RESILIENCE))),
                 // Deploy: Boost an allied unit by 4.
                 card(KNIGHT_BOOST, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::alliedUnit, (ctx, target) -> ctx.boost(target, KNIGHT_BOOST_AMOUNT))));
+                        .deployTarget(Targets::alliedUnit, (ctx, target) -> ctx.boost(target, KNIGHT_BOOST_AMOUNT))));
     }
 
     /// The controller first, then the opponent ("each player", "each side").

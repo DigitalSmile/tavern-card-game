@@ -3,7 +3,7 @@ package io.github.digitalsmile.gwent.cards.data;
 import io.github.digitalsmile.gwent.cards.fixture.FixtureDump;
 import io.github.digitalsmile.gwent.cards.script.AbilityScripts;
 import io.github.digitalsmile.gwent.cards.script.ScriptRegistry;
-import io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards;
+import io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -44,7 +44,7 @@ class CardDataTest {
 
         assertSame(data, CardData.standard(), "loaded once");
         assertTrue(data.pool().size() > 1000, "the full pool, not a fixture");
-        assertEquals("Swallow", data.name(NeutralCards.SWALLOW));
+        assertEquals("Swallow", data.name(NeutralBaseSetCards.SWALLOW));
         assertEquals(ScriptRegistry.standard().cards().size(),
                 data.pool().entries().filter(e -> e.def().implemented()).count());
     }

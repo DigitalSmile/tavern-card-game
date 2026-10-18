@@ -1,10 +1,12 @@
 package io.github.digitalsmile.gwent.cards.script.nilfgaard;
 
+import io.github.digitalsmile.gwent.cards.script.infusion.Infusions;
 import io.github.digitalsmile.gwent.cards.script.monsters.MonstersTokenCards;
 import io.github.digitalsmile.gwent.rules.card.CardColor;
 import io.github.digitalsmile.gwent.rules.card.CardType;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
+import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
@@ -19,16 +21,16 @@ import static io.github.digitalsmile.gwent.cards.script.Harness.options;
 import static io.github.digitalsmile.gwent.cards.script.Harness.order;
 import static io.github.digitalsmile.gwent.cards.script.Harness.play;
 import static io.github.digitalsmile.gwent.cards.script.Harness.special;
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralKeywordCards.IRON_FALCON_INFANTRY;
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralStandardCards.WITCHER_STUDENT;
-import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardInfusedCards.IMPERIAL_FLEET;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralIronJudgmentCards.IRON_FALCON_INFANTRY;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralWayOfTheWitcherCards.WITCHER_STUDENT;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardStarterCards.ALBA_PIKEMAN;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardUroborosCards.*;
 import static io.github.digitalsmile.gwent.rules.fixture.TestCards.unit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/// Nilfgaard cards of M2 slice 18 (the Uroboros set, ADR 0030). Ids: player 0's cards in the order
-/// added, then player 1's; created cards follow.
+/// Tests of [NilfgaardUroborosCards] (the Uroboros set, ADR 0030). Ids: player 0's cards in the order added, then
+/// player 1's; created cards follow.
 @Tag("data")
 class NilfgaardUroborosCardsTest {
 
@@ -206,5 +208,35 @@ class NilfgaardUroborosCardsTest {
         var state = Given.state().hand(0, card(MonstersTokenCards.DRONE), unit(1, 1)).hand(1, unit(2, 1)).build();
         play(state, 0, Row.MELEE);
         assertTrue(state.hasStatus(0, Status.DOOMED));
+    }
+
+    @Test
+    void toxicologistPoisonsTheDeckWithACopy() {
+        // p0: 0 toxicologist, 1 | p1: 2 (5) melee, deck 3, 4
+        var state = Given.state().hand(0, card(TOXICOLOGIST), unit(9, 1)).melee(1, unit(2, 5)).deck(1, unit(3, 1))
+                .hand(1, unit(4, 1)).build();
+        play(state, 0, Row.MELEE);
+        choose(state, 2);
+        assertTrue(has(state, 2, Infusions.TOXIN));
+        assertEquals(2, state.zoneSize(1, Zone.DECK));
+        assertEquals(2, state.def(state.cardAt(1, Zone.DECK, 0)).id(), "a base copy at the bottom");
+        assertEquals(4, state.power(2), "the copy entered its deck");
+    }
+
+    @Test
+    void imperialFleetPunishesActiveFlankingOpposite() {
+        // p0: 0 fleet (melee), 1 pikeman (melee), 2, 3 | p1: 4 (6) melee, 5, 6
+        var state = Given.state().melee(0, card(IMPERIAL_FLEET), card(ALBA_PIKEMAN)).hand(0, unit(2, 1), unit(3, 1))
+                .melee(1, unit(4, 6)).hand(1, unit(5, 1), unit(6, 1)).build();
+        state.setCharges(0, 1);
+        order(state, 0);
+        choose(state, 4);
+        play(state, 2, Row.RANGED);
+        play(state, 5, Row.RANGED);
+        assertEquals(5, state.power(4), "one active Flanking unit faces it (the Fleet only mentions Flanking)");
+    }
+
+    private static boolean has(GameState state, int id, int infusion) {
+        return (state.infusions(id) & 1 << infusion) != 0;
     }
 }

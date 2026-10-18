@@ -4,43 +4,43 @@ import io.github.digitalsmile.gwent.rules.deck.Deck;
 
 import java.util.List;
 
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards.DIMERITIUM_BOMB;
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards.MOON_DUST;
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards.TACTICAL_ADVANTAGE;
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralKeywordCards.ESKEL;
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralKeywordCards.LAMBERT;
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralKeywordCards.VESEMIR;
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralProgressCards.ALZUR;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards.DIMERITIUM_BOMB;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards.ESKEL;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards.LAMBERT;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards.VESEMIR;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCrimsonCurseCards.MOON_DUST;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralLeaderCards.TACTICAL_ADVANTAGE;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralStarterCards.RED_HAZE;
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralUtilityCards.GERALT_QUEN;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralWayOfTheWitcherCards.ALZUR;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralWayOfTheWitcherCards.COSIMO_MALASPINA;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralWayOfTheWitcherCards.GERALT_QUEN;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralWayOfTheWitcherCards.IDARRAN_OF_ULIVO;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralWayOfTheWitcherCards.MADOC;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralWayOfTheWitcherCards.SELECTIVE_MUTATION;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralWayOfTheWitcherCards.SNOWDROP;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardStarterCards.ALBA_PIKEMAN;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardStarterCards.IMPERIAL_FORMATION;
-import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardUtilityCards.VIPER_WITCHER_ADEPT;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardWayOfTheWitcherCards.COATED_WEAPONS;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardWayOfTheWitcherCards.GORTHUR_GVAED;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardWayOfTheWitcherCards.IVAR_EVIL_EYE;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardWayOfTheWitcherCards.KOLGRIM;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardWayOfTheWitcherCards.VIPER_WITCHER;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardWayOfTheWitcherCards.VIPER_WITCHER_ADEPT;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardWayOfTheWitcherCards.VIPER_WITCHER_ALCHEMIST;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardWayOfTheWitcherCards.VIPER_WITCHER_MENTOR;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardWayOfTheWitcherCards.WARRITT_THE_ALL_SEEING;
-import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCards.BLUE_STRIPES_COMMANDO;
-import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCards.SHIELDWALL;
-import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsKeywordCards.GRIFFIN_WITCHER;
-import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsStandardCards.COEN;
-import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsStandardCards.TARGET_PRACTICE;
-import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsUtilityCards.GRIFFIN_WITCHER_ADEPT;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsBaseSetCards.BLUE_STRIPES_COMMANDO;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsLeaderCards.SHIELDWALL;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsWayOfTheWitcherCards.ARCHGRIFFIN;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsWayOfTheWitcherCards.COEN;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsWayOfTheWitcherCards.ERLAND_OF_LARVIK;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsWayOfTheWitcherCards.GRIFFIN_WITCHER;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsWayOfTheWitcherCards.GRIFFIN_WITCHER_ADEPT;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsWayOfTheWitcherCards.GRIFFIN_WITCHER_MENTOR;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsWayOfTheWitcherCards.GRIFFIN_WITCHER_RANGER;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsWayOfTheWitcherCards.KAER_SEREN;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsWayOfTheWitcherCards.KELDAR;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsWayOfTheWitcherCards.TARGET_PRACTICE;
 
 /// Two legal decks built around the Way of the Witcher set (ADR 0027), so
 /// that the fuzzing batch exercises them.

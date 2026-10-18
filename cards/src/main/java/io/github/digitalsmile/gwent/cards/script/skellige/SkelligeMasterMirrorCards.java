@@ -70,8 +70,7 @@ public final class SkelligeMasterMirrorCards {
                 // less. Deathblow: Play a Warrior from your deck instead. Bloodthirst 3: Always trigger the
                 // Deathblow ability. (Bloodthirst is counted before the blow; without an enemy unit, no Warrior.)
                 card(BLOOD_EAGLE, Abilities.echo(CardScript.builder())
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit, (ctx, target) -> {
+                        .deployTarget(Targets::enemyUnit, (ctx, target) -> {
                             boolean always = bloodthirst(ctx, BLOOD_EAGLE_BLOODTHIRST);
                             ctx.damage(target, raidDamage(ctx, BLOOD_EAGLE_DAMAGE));
                             ctx.then(2, target * ALWAYS_STRIDE + (always ? 1 : 0));
@@ -84,8 +83,7 @@ public final class SkelligeMasterMirrorCards {
                 // Damage an enemy unit by 2. Deathblow: Play a 4-provision cost Warrior from your graveyard and give
                 // it Doomed. Devotion: Always trigger the Deathblow ability.
                 card(WAR_OF_CLANS, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit, (ctx, target) -> {
+                        .deployTarget(Targets::enemyUnit, (ctx, target) -> {
                             ctx.damage(target, raidDamage(ctx, WAR_OF_CLANS_DAMAGE));
                             ctx.then(2, target * ALWAYS_STRIDE + (Conditions.devotion(ctx) ? 1 : 0));
                         })
@@ -108,8 +106,8 @@ public final class SkelligeMasterMirrorCards {
                                 ctx.give(ctx.self(), Status.ZEAL);
                             }
                         })
-                        .order(OrderSpec.once(), ctx -> ctx.choose(1))
-                        .choice(1, Targets::anyUnit, (ctx, target) -> ctx.damage(target, RAIDERS_DAMAGE))),
+                        .orderTarget(OrderSpec.once(), Targets::anyUnit,
+                                (ctx, target) -> ctx.damage(target, RAIDERS_DAMAGE))),
                 // Deploy: Give the unit to the right Bleeding (4), then give an enemy unit Bleeding (4).
                 card(DRUMMOND_VILLAGER, CardScript.builder()
                         .deploy(ctx -> {
@@ -135,12 +133,11 @@ public final class SkelligeMasterMirrorCards {
                         })),
                 // Veteran. Deploy: Give an enemy unit Rupture.
                 card(TYRGGVI_TUIRSEACH, veteran(CardScript.builder())
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit, (ctx, target) -> ctx.give(target, Status.RUPTURE))),
+                        .deployTarget(Targets::enemyUnit, (ctx, target) -> ctx.give(target, Status.RUPTURE))),
                 // Devotion: Veteran. Deploy: Damage an enemy unit by Skjordal's base power.
                 card(SKJORDAL_DRUMMOND, SkelligeKeywords.devotionVeteran(CardScript.builder())
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit, (ctx, target) -> ctx.damage(target, ctx.state().basePower(ctx.self())))),
+                        .deployTarget(Targets::enemyUnit,
+                                (ctx, target) -> ctx.damage(target, ctx.state().basePower(ctx.self())))),
                 // Veil. Zeal. Order (Melee): Split 3 damage randomly between enemy units on a row. At the end of your
                 // turn, if the Order is not used, damage a random enemy unit by 1. (Not used: its charge is left.)
                 card(HERKJA_DRUMMOND, CardScript.builder()

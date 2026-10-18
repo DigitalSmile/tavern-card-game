@@ -220,8 +220,8 @@ public final class MonstersCursedToadCards {
                 // to a full row.)
                 card(NECROMANCERS_TOME, CardScript.builder()
                         .statuses(Status.ZEAL)
-                        .order(OrderSpec.once(), ctx -> ctx.choose(1))
-                        .choice(1, ctx -> ctx.allyUnits().stream().filter(id -> Targets.bronze(ctx.state(), id)
+                        .orderTarget(OrderSpec.once(),
+                                ctx -> ctx.allyUnits().stream().filter(id -> Targets.bronze(ctx.state(), id)
                                 && MonstersKeywords.hasDeathwish(ctx, id)).toList(), (ctx, target) -> ctx.triggerDeathwish(target))
                         .whenever(Reaction.UNIT_PLAYED, (ctx, player, unit, _) -> {
                             var state = ctx.state();
@@ -241,8 +241,7 @@ public final class MonstersCursedToadCards {
                 // Deploy: Consume an allied unit. When you play a Deathwish unit on your Ranged row, Summon self from your
                 // graveyard to the same row, Consume it and gain Doomed.
                 card(GIANT_TOAD, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::alliedUnit, MonstersKeywords::consume)
+                        .deployTarget(Targets::alliedUnit, MonstersKeywords::consume)
                         .wheneverIn(Zone.GRAVEYARD, Reaction.UNIT_PLAYED, (ctx, player, unit, _) -> {
                             var state = ctx.state();
                             if (player == ctx.side() && state.zoneOf(unit) == Row.RANGED.zone() && state.sideOf(unit) == ctx.side()
@@ -296,8 +295,7 @@ public final class MonstersCursedToadCards {
                 // in the counter with the turn, also from the hand or deck; a row's Frost still there is lengthened by
                 // the turn.)
                 card(AEN_ELLE_ARISTOCRAT, CardScript.builder()
-                        .order(OrderSpec.once(), MonstersKeywords.DOMINANCE, ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit, (ctx, target) ->
+                        .orderTarget(OrderSpec.once(), MonstersKeywords.DOMINANCE, Targets::enemyUnit, (ctx, target) ->
                                 ctx.move(target, Board.rowOf(ctx.state(), target).orElseThrow().other()))
                         .turnEnd(ctx -> {
                             if ((ctx.counter() >> ARISTOCRAT_ROW_BITS) != ctx.state().turn()) {
@@ -334,8 +332,7 @@ public final class MonstersCursedToadCards {
                             ctx.random(Targets.deckUnits(ctx), DAGON_INFUSIONS).forEach(id -> ctx.infuse(id, Infusions.WORSHIP));
                             ctx.createInGraveyard(CALL_OF_THE_DEPTHS);
                         })
-                        .order(OrderSpec.once(), ctx -> ctx.choose(1))
-                        .choice(1, Targets::alliedUnit, MonstersKeywords::consume)
+                        .orderTarget(OrderSpec.once(), Targets::alliedUnit, MonstersKeywords::consume)
                         .whenever(Reaction.UNIT_PLAYED, (ctx, player, unit, _) -> {
                             if (player == ctx.side() && Board.isOnBoard(ctx.state(), unit)
                                     && MonstersKeywords.deathwishUnit(ctx, unit)) {

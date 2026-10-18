@@ -67,8 +67,7 @@ public final class SkelligeStarterCards {
                         })),
                 // Deploy: Damage an enemy unit by 2, then damage self by 2.
                 card(HEYMAEY_SPEARMAIDEN, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit, (ctx, target) -> {
+                        .deployTarget(Targets::enemyUnit, (ctx, target) -> {
                             ctx.damage(target, 2);
                             ctx.damage(ctx.self(), 2);
                         })),
@@ -107,13 +106,12 @@ public final class SkelligeStarterCards {
                                 ctx.gainCharges(ctx.self(), bears);
                             }
                         })
-                        .order(OrderSpec.charges(1), ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit, (ctx, target) -> ctx.giveBleeding(target, 2))),
+                        .orderTarget(OrderSpec.charges(1), Targets::enemyUnit,
+                                (ctx, target) -> ctx.giveBleeding(target, 2))),
                 // Deploy: Give an enemy unit Bleeding (3). If played from the graveyard, damage an enemy unit by 3
                 // instead.
                 card(AN_CRAITE_WARRIOR, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit, (ctx, target) -> {
+                        .deployTarget(Targets::enemyUnit, (ctx, target) -> {
                             if (ctx.playedFrom().equals(Optional.of(Zone.GRAVEYARD))) {
                                 ctx.damage(target, 3);
                             } else {
@@ -122,12 +120,11 @@ public final class SkelligeStarterCards {
                         })),
                 // Damage a unit by 4. Bloodthirst 2: Damage by 6 instead.
                 card(GUTTING_SLASH, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::anyUnit, (ctx, target) -> ctx.damage(target, raidDamage(ctx, bloodthirst(ctx, 2) ? 6 : 4)))),
+                        .deployTarget(Targets::anyUnit,
+                                (ctx, target) -> ctx.damage(target, raidDamage(ctx, bloodthirst(ctx, 2) ? 6 : 4)))),
                 // Damage a unit by 3, then boost it by 9.
                 card(MARDROEME, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::anyUnit, (ctx, target) -> {
+                        .deployTarget(Targets::anyUnit, (ctx, target) -> {
                             ctx.damage(target, 3);
                             ctx.boost(target, 9);
                         })),
@@ -171,8 +168,8 @@ public final class SkelligeStarterCards {
                         })),
                 // Deploy: Damage an enemy unit by 2. Bloodthirst 2: Damage an enemy unit by 4 instead.
                 card(DONAR_AN_HINDAR, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit, (ctx, target) -> ctx.damage(target, bloodthirst(ctx, 2) ? 4 : 2))),
+                        .deployTarget(Targets::enemyUnit,
+                                (ctx, target) -> ctx.damage(target, bloodthirst(ctx, 2) ? 4 : 2))),
                 // Deploy (Melee): Damage an enemy unit by twice the number of damaged enemies.
                 card(MADMAN_LUGOS, CardScript.builder()
                         .deploy(Abilities.on(Row.MELEE, ctx -> {

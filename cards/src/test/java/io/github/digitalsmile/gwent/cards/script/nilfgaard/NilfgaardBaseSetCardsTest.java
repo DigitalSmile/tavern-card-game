@@ -1,5 +1,7 @@
 package io.github.digitalsmile.gwent.cards.script.nilfgaard;
 
+import io.github.digitalsmile.gwent.cards.script.infusion.Infusions;
+import io.github.digitalsmile.gwent.rules.action.Action.EndTurn;
 import io.github.digitalsmile.gwent.rules.action.Action.Pass;
 import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
@@ -10,6 +12,7 @@ import io.github.digitalsmile.gwent.rules.event.Event.CardMoved;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
 import io.github.digitalsmile.gwent.rules.fixture.TestCards;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
+import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
@@ -28,21 +31,26 @@ import static io.github.digitalsmile.gwent.cards.script.Harness.options;
 import static io.github.digitalsmile.gwent.cards.script.Harness.order;
 import static io.github.digitalsmile.gwent.cards.script.Harness.play;
 import static io.github.digitalsmile.gwent.cards.script.Harness.special;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards.DIMERITIUM_SHACKLES;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards.GAUNTER_ODIMM;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards.SWALLOW;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralMerchantsOfOfirCards.KING_COBRA;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralWayOfTheWitcherCards.LEO;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardBaseSetCards.*;
-import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardKeywordCards.IMPERIAL_DIPLOMACY;
-import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardStandardCards.BATTLE_PREPARATION;
-import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardUtilityCards.AUCKES;
-import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardUtilityCards.SERRIT;
-import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCards.BLUE_STRIPES_COMMANDO;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardCrimsonCurseCards.MENAGERIE_KEEPER;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardCursedToadCards.BUHURT;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardIronJudgmentCards.BATTLE_PREPARATION;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardMasterMirrorCards.MAGE_TORTURER;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsBaseSetCards.BLUE_STRIPES_COMMANDO;
+import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeCrimsonCurseCards.SIGVALD;
 import static io.github.digitalsmile.gwent.rules.fixture.TestCards.special;
 import static io.github.digitalsmile.gwent.rules.fixture.TestCards.unit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/// Nilfgaard cards of M2 slice 13 (the base set, ADR 0023). Ids: player 0's cards in the order
-/// added, then player 1's; created cards follow. Blue Stripes Commando stands in for a bronze
-/// Human Soldier without a Deploy.
+/// Tests of [NilfgaardBaseSetCards] (the base set, ADR 0023). Ids: player 0's cards in the order added, then player
+/// 1's; created cards follow. Blue Stripes Commando stands in for a bronze Human Soldier without a Deploy.
 @Tag("data")
 class NilfgaardBaseSetCardsTest {
 
@@ -383,5 +391,469 @@ class NilfgaardBaseSetCardsTest {
         assertEquals(0, state.sideOf(3));
         assertEquals(0, state.owner(3), "now the player's card");
         assertEquals(3, state.cardAt(0, Zone.DECK, 1), "on top");
+    }
+
+    @Test
+    void peterSaarResetsAUnit() {
+        var state = Given.state().hand(0, card(PETER_SAAR_GWYNLEVE), unit(1, 1)).melee(1, unit(2, 3))
+                .hand(1, unit(3, 1)).build();
+        state.setPower(2, 10);
+        play(state, 0, Row.MELEE);
+        choose(state, 2);
+        assertEquals(3, state.power(2));
+    }
+
+    @Test
+    void vanhemarDestroysALockedEnemyFromTheRangedRowOnly() {
+        // p0: 0 vanhemar, 1 | p1: 2 locked, 3 not, 4
+        var ranged = Given.state().hand(0, card(VANHEMAR), unit(1, 1)).melee(1, unit(2, 5), unit(3, 5))
+                .hand(1, unit(4, 1)).build();
+        ranged.addStatus(2, Status.LOCK);
+        play(ranged, 0, Row.RANGED);
+        assertEquals(List.of(2), options(ranged));
+        choose(ranged, 2);
+        assertEquals(Zone.GRAVEYARD, ranged.zoneOf(2));
+
+        var melee = Given.state().hand(0, card(VANHEMAR), unit(1, 1)).melee(1, unit(2, 5)).hand(1, unit(3, 1)).build();
+        melee.addStatus(2, Status.LOCK);
+        play(melee, 0, Row.MELEE);
+        assertTrue(melee.pendingChoice().isEmpty());
+        assertEquals(Zone.MELEE, melee.zoneOf(2));
+    }
+
+    @Test
+    void nilfgaardianKnightBoostsAnEnemy() {
+        var state = Given.state().hand(0, card(NILFGAARDIAN_KNIGHT), unit(1, 1)).melee(1, unit(2, 3))
+                .hand(1, unit(3, 1)).build();
+        play(state, 0, Row.MELEE);
+        choose(state, 2);
+        assertEquals(5, state.power(2));
+    }
+
+    @Test
+    void standardBearerCountsBoostedEnemies() {
+        var state = Given.state().hand(0, card(STANDARD_BEARER), unit(1, 1)).melee(1, unit(2, 3), unit(3, 3), unit(4, 3))
+                .hand(1, unit(5, 1)).build();
+        state.setPower(2, 4);
+        state.setPower(3, 9);
+        play(state, 0, Row.MELEE);
+        assertEquals(7, state.power(0));
+    }
+
+    @Test
+    void albaCavalryLocksFromTheMeleeRowOnly() {
+        var state = Given.state().hand(0, card(ALBA_ARMORED_CAVALRY), unit(1, 1)).melee(1, unit(2, 3))
+                .hand(1, unit(3, 1)).build();
+        play(state, 0, Row.MELEE);
+        choose(state, 2);
+        assertTrue(state.hasStatus(2, Status.LOCK));
+        assertEquals(1, state.armor(0), "reference armor");
+
+        var ranged = Given.state().hand(0, card(ALBA_ARMORED_CAVALRY), unit(1, 1)).melee(1, unit(2, 3))
+                .hand(1, unit(3, 1)).build();
+        play(ranged, 0, Row.RANGED);
+        assertTrue(ranged.pendingChoice().isEmpty());
+    }
+
+    @Test
+    void cadaverinePoisonsAndCopiesTheUnitOntoTheOppositeRow() {
+        // p0: 0 cadaverine, 1 | p1: 2 king cobra (ranged), 3
+        var state = Given.state().hand(0, card(CADAVERINE), unit(1, 1)).ranged(1, card(KING_COBRA))
+                .hand(1, unit(3, 1)).build();
+        special(state, 0);
+        choose(state, 2);
+        assertTrue(state.hasStatus(2, Status.POISON));
+        int copy = state.cardAt(0, Zone.RANGED, 0);
+        assertEquals(KING_COBRA, state.def(copy).id());
+        assertEquals(3, state.power(copy));
+    }
+
+    @Test
+    void imperaEnforcersArmorUpOnAKillAndRechargeWhenEnemiesGainSpying() {
+        // p0: 0 enforcers (melee, armor 1), 1 torturer | p1: 2 (1), 3 (5), 4
+        var state = Given.state().melee(0, card(IMPERA_ENFORCERS)).hand(0, card(MAGE_TORTURER))
+                .melee(1, unit(2, 1), unit(3, 5)).hand(1, unit(4, 1), unit(5, 1)).build();
+        state.setCharges(0, 1);
+        order(state, 0);
+        choose(state, 2);
+        assertEquals(2, state.armor(0));
+        assertEquals(0, state.charges(0));
+        play(state, 1, Row.RANGED);
+        choose(state, 3);
+        assertEquals(1, state.charges(0));
+    }
+
+    @Test
+    void sweersSeizesAWeakUnitFromTheMeleeRow() {
+        // p0: 0 sweers, 1 | p1: 2 (3), 3 (4), 4
+        var state = Given.state().hand(0, card(SWEERS), unit(1, 1)).melee(1, unit(2, 3), unit(3, 4))
+                .hand(1, unit(4, 1)).build();
+        play(state, 0, Row.MELEE);
+        assertEquals(List.of(2), options(state));
+        choose(state, 2);
+        assertEquals(0, state.sideOf(2));
+        assertTrue(state.hasStatus(2, Status.SPYING));
+    }
+
+    @Test
+    void vattierLocksOrSeizesASpy() {
+        // p0: 0 vattier (melee), 1 | p1: 2 (5), 3 (4) spy, 4
+        var state = Given.state().melee(0, card(VATTIER_DE_RIDEAUX)).hand(0, unit(1, 1))
+                .melee(1, unit(2, 5), unit(3, 4)).hand(1, unit(4, 1)).build();
+        state.setCharges(0, 1);
+        state.addStatus(3, Status.SPYING);
+        order(state, 0);
+        choose(state, 3);
+        assertEquals(0, state.sideOf(3));
+        var plain = Given.state().melee(0, card(VATTIER_DE_RIDEAUX)).hand(0, unit(1, 1)).melee(1, unit(2, 5))
+                .hand(1, unit(3, 1)).build();
+        plain.setCharges(0, 1);
+        order(plain, 0);
+        choose(plain, 2);
+        assertTrue(plain.hasStatus(2, Status.LOCK));
+        assertEquals(1, plain.sideOf(2));
+    }
+
+    @Test
+    void mangonelHitsHarderNextToSpies() {
+        // p0: 0 mangonel (hand), 1 | p1: 2 spy, 3 (9), 4 spy melee, 5
+        var state = Given.state().hand(0, card(MANGONEL), unit(1, 1)).melee(1, unit(2, 1), unit(3, 9), unit(4, 1))
+                .hand(1, unit(5, 1)).build();
+        state.addStatus(2, Status.SPYING);
+        state.addStatus(4, Status.SPYING);
+        play(state, 0, Row.MELEE);
+        order(state, 0);
+        choose(state, 3);
+        assertEquals(6, state.power(3));
+        assertEquals(1, state.charges(0));
+    }
+
+    @Test
+    void assassinationIsWeakerNextToLoyalUnits() {
+        // p1: 2 (1) spy, 3 (9), 4 (1)
+        var state = Given.state().hand(0, card(ASSASSINATION), unit(1, 1)).melee(1, unit(2, 1), unit(3, 9), unit(4, 1))
+                .hand(1, unit(5, 1)).build();
+        state.addStatus(2, Status.SPYING);
+        special(state, 0);
+        choose(state, 3);
+        assertEquals(4, state.power(3));
+    }
+
+    @Test
+    void nauzicaaSergeantPlaysBattlePreparationAfterLosingARound() {
+        // p0: 0 sergeant, 1 (1) melee | p1: 2 | player 1 has won a round
+        var state = Given.state().hand(0, card(NAUZICAA_SERGEANT)).melee(0, unit(1, 1)).hand(1, unit(2, 1))
+                .roundWins(0, 1).round(2, 0).build();
+        play(state, 0, Row.MELEE);
+        choose(state, 1);
+        assertEquals(5, state.power(1));
+        var fresh = Given.state().hand(0, card(NAUZICAA_SERGEANT)).melee(0, unit(1, 1)).hand(1, unit(2, 1)).build();
+        play(fresh, 0, Row.MELEE);
+        assertTrue(fresh.pendingChoice().isEmpty());
+    }
+
+    @Test
+    void ceallachPurifiesHisRow() {
+        // p0: 0 ceallach, 1 (1) melee locked, 2 (1) ranged locked | p1: 3
+        var state = Given.state().hand(0, card(CEALLACH_DYFFRYN)).melee(0, unit(1, 1)).ranged(0, unit(2, 1))
+                .hand(1, unit(3, 1)).build();
+        state.addStatus(1, Status.LOCK);
+        state.addStatus(2, Status.LOCK);
+        play(state, 0, Row.MELEE);
+        assertFalse(state.hasStatus(1, Status.LOCK));
+        assertTrue(state.hasStatus(2, Status.LOCK));
+    }
+
+    @Test
+    void treasonMakesASpyThatHurtsItsNeighbours() {
+        var state = Given.state().hand(0, card(TREASON), unit(1, 1)).melee(1, unit(2, 9), unit(3, 4), unit(4, 9))
+                .hand(1, unit(5, 1)).build();
+        special(state, 0);
+        choose(state, 3);
+        assertTrue(state.hasStatus(3, Status.SPYING));
+        assertEquals(List.of(5, 5), List.of(state.power(2), state.power(4)));
+    }
+
+    @Test
+    void leoBonhartDestroysBigUnitsOrWitchers() {
+        var melee = Given.state().hand(0, card(LEO_BONHART), unit(1, 1)).melee(1, unit(2, 9), unit(3, 8))
+                .hand(1, unit(4, 1)).build();
+        play(melee, 0, Row.MELEE);
+        assertEquals(List.of(2), options(melee));
+        var ranged = Given.state().hand(0, card(LEO_BONHART), unit(1, 1)).melee(1, card(LEO), unit(3, 9))
+                .hand(1, unit(4, 1)).build();
+        play(ranged, 0, Row.RANGED);
+        assertEquals(List.of(2), options(ranged));
+        choose(ranged, 2);
+        assertEquals(Zone.GRAVEYARD, ranged.zoneOf(2));
+    }
+
+    @Test
+    void rainfarnBoostsAnAllyByHisNewNeighbours() {
+        // p0: 0 rainfarn, 1 (1) melee | p1: 2 (4), 3 (5) melee, 4
+        var state = Given.state().hand(0, card(RAINFARN_OF_ATTRE)).melee(0, unit(1, 1)).melee(1, unit(2, 4), unit(3, 5))
+                .hand(1, unit(4, 1)).build();
+        play(state, 0, Row.MELEE);
+        // the Harness plays at index 1 (the size of player 0's row): between the 4 and the 5
+        choose(state, 1);
+        assertEquals(10, state.power(1));
+        assertEquals(1, state.sideOf(0));
+    }
+
+    @Test
+    void vreemdeBoostsASoldierAndItsCopies() {
+        var state = Given.state().hand(0, card(VREEMDE)).melee(0, card(STANDARD_BEARER), card(STANDARD_BEARER))
+                .hand(1, unit(3, 1)).build();
+        int base = state.power(1);
+        play(state, 0, Row.RANGED);
+        choose(state, 1);
+        assertEquals(List.of(base + 2, base + 2), List.of(state.power(1), state.power(2)));
+    }
+
+    @Test
+    void experimentalRemedyPlaysABronzeEnemyUnitFromTheirGraveyard() {
+        var state = Given.state().hand(0, card(EXPERIMENTAL_REMEDY), unit(1, 1)).graveyard(1, unit(2, 4))
+                .hand(1, unit(3, 1)).build();
+        special(state, 0);
+        choose(state, 2);
+        choose(state, Row.MELEE.ordinal());
+        assertEquals(0, state.sideOf(2));
+    }
+
+    @Test
+    void rotTosserLobsACowCarcassThatPoisonsAndDies() {
+        // p0: 0 tosser (melee), 1 | p1: 2 (5), 3 (5) melee, 4, 5
+        var state = Given.state().melee(0, card(ROT_TOSSER)).hand(0, unit(1, 1)).melee(1, unit(2, 5), unit(3, 5))
+                .hand(1, unit(4, 1), unit(5, 1)).build();
+        state.setCharges(0, 1);
+        order(state, 0);
+        choose(state, Row.MELEE.ordinal());
+        int carcass = state.instanceCount() - 1;
+        assertEquals(1, state.sideOf(carcass), "Disloyal");
+        play(state, 1, Row.RANGED);
+        // the carcass sits on player 1's side: its turn end comes with player 1's turn
+        play(state, 4, Row.RANGED);
+        assertTrue(state.hasStatus(3, Status.POISON));
+        assertEquals(Zone.BANISHED, state.zoneOf(carcass), "Doomed");
+    }
+
+    @Test
+    void fireScorpionAndHeftyHelgeRechargeOnTactics() {
+        // p0: 0 scorpion, 1 helge (melee), 2 buhurt | p1: 3 (5) melee, 4
+        var state = Given.state().melee(0, card(FIRE_SCORPION), card(HEFTY_HELGE)).hand(0, card(BUHURT))
+                .melee(1, unit(3, 5)).hand(1, unit(4, 1)).build();
+        special(state, 2);
+        choose(state, 3);
+        choose(state, 0);
+        assertEquals(List.of(1, 1), List.of(state.charges(0), state.charges(1)));
+    }
+
+    @Test
+    void magneDivisionPlaysATacticFromHandAndDraws() {
+        // p0: 0 magne, 1 buhurt (hand), 2 (1) melee; deck 3 | p1: 4 (1) melee, 5
+        var state = Given.state().hand(0, card(MAGNE_DIVISION), card(BUHURT)).melee(0, unit(2, 1)).deck(0, unit(3, 1))
+                .melee(1, unit(4, 1)).hand(1, unit(5, 1)).build();
+        play(state, 0, Row.RANGED);
+        choose(state, 1);
+        choose(state, 4);
+        choose(state, 2);
+        assertEquals(List.of(10, 4), List.of(state.power(2), state.power(4)));
+        assertEquals(Zone.HAND, state.zoneOf(3));
+    }
+
+    @Test
+    void venendalEliteAndMenagerieKeeperReadTacticsInHand() {
+        var elite = Given.state().hand(0, card(VENENDAL_ELITE), card(BUHURT), card(BUHURT)).hand(1, unit(3, 1)).build();
+        play(elite, 0, Row.MELEE);
+        assertEquals(6, elite.power(0));
+        var keeper = Given.state().hand(0, card(MENAGERIE_KEEPER), card(BUHURT)).melee(1, unit(2, 9)).hand(1, unit(3, 1))
+                .build();
+        play(keeper, 0, Row.MELEE);
+        choose(keeper, 2);
+        assertEquals(-2, keeper.vitality(2));
+    }
+
+    @Test
+    void mennoPlaysATacticFromTheDeck() {
+        var state = Given.state().hand(0, card(MENNO_COEHOORN)).melee(0, unit(1, 1)).deck(0, card(BUHURT))
+                .melee(1, unit(3, 1)).hand(1, unit(4, 1)).build();
+        play(state, 0, Row.RANGED);
+        assertEquals(List.of(2), options(state));
+        choose(state, 2);
+        choose(state, 3);
+        choose(state, 1);
+        assertEquals(10, state.power(1));
+    }
+
+    @Test
+    void serritAndAuckesWorkTogether() {
+        var serrit = Given.state().hand(0, card(SERRIT), card(AUCKES)).melee(1, unit(2, 9)).hand(1, unit(3, 1)).build();
+        play(serrit, 0, Row.MELEE);
+        choose(serrit, 2);
+        assertEquals(5, serrit.power(2));
+        // p1: 2 and 3 are copies (card id 7)
+        var auckes = Given.state().hand(0, card(AUCKES), card(SERRIT)).melee(1, unit(7, 9), unit(7, 9))
+                .hand(1, unit(4, 1)).build();
+        play(auckes, 0, Row.MELEE);
+        choose(auckes, 2);
+        assertTrue(auckes.hasStatus(2, Status.LOCK) && auckes.hasStatus(3, Status.LOCK));
+    }
+
+    @Test
+    void lethoKingslayerTakesAShapeButKeepsHisPower() {
+        var state = Given.state().hand(0, card(LETHO_KINGSLAYER), unit(1, 1)).melee(1, card(SERRIT)).hand(1, unit(3, 1))
+                .build();
+        play(state, 0, Row.MELEE);
+        choose(state, 2);
+        assertEquals(SERRIT, state.def(0).id());
+        assertEquals(4, state.power(0));
+    }
+
+    @Test
+    void slaveInfantryEnslavesAnAlly() {
+        var state = Given.state().hand(0, card(SLAVE_INFANTRY)).melee(0, unit(1, 9)).hand(1, unit(2, 1)).build();
+        play(state, 0, Row.MELEE);
+        choose(state, 1);
+        assertEquals(SLAVE_INFANTRY, state.def(1).id());
+        assertEquals(5, state.power(1));
+        assertFalse(Arrays.stream(state.cards(0, Zone.MELEE)).anyMatch(id -> state.def(id).id() == 1));
+    }
+
+    @Test
+    void endTurnIsLegalWhenTheCarcassOrderRemains() {
+        var state = Given.state().melee(0, card(ROT_TOSSER)).hand(0, unit(1, 1)).hand(1, unit(2, 1)).build();
+        state.setCharges(0, 1);
+        play(state, 1, Row.RANGED);
+        apply(state, new EndTurn());
+        assertEquals(1, state.activePlayer());
+    }
+
+    @Test
+    void deithwenPunishesStatusesOnItsTurnUntilTheCounterRunsOut() {
+        // p0: 0 deithwen (ranged), 1 shackles, 2 shackles, 3 | p1: 4 (9) melee, 5 (9) melee, 6, 7
+        var state = Given.state().ranged(0, card(DEITHWEN_ARBALEST))
+                .hand(0, card(DIMERITIUM_SHACKLES), card(DIMERITIUM_SHACKLES), unit(3, 1))
+                .melee(1, unit(4, 9), unit(5, 9)).hand(1, unit(6, 1), unit(7, 1)).build();
+        special(state, 1);
+        choose(state, 4);
+        assertEquals(5, state.power(4), "Shackles 3 and Deithwen 1");
+        assertEquals(1, state.counter(0));
+
+        state.setCounter(0, 6);
+        play(state, 6, Row.RANGED);
+        special(state, 2);
+        choose(state, 5);
+        assertEquals(6, state.power(5), "no Counter left");
+    }
+
+    @Test
+    void deithwenStopsAtItsCounterOnAUnitWhoseDamageIsAStatus() {
+        // p0: 0 deithwen (ranged), 1 menagerie keeper, 2 | p1: 3 sigvald (melee), 4, 5
+        // Sigvald bleeds instead of taking damage, and more Bleeding is a status gained: each of
+        // Deithwen's hits makes Deithwen hit again. It looped for ever while the Counter was spent after
+        // the hit (ADR 0147).
+        var state = Given.state().ranged(0, card(DEITHWEN_ARBALEST)).hand(0, card(MENAGERIE_KEEPER), unit(2, 1))
+                .melee(1, card(SIGVALD)).hand(1, unit(4, 1), unit(5, 1)).build();
+        int power = state.power(3);
+        play(state, 1, Row.MELEE);
+        choose(state, 3);
+        assertEquals(6, state.counter(0), "six hits, then no Counter left");
+        assertEquals(power, state.power(3), "every hit became Bleeding");
+        assertEquals(-8, state.vitality(3), "the Keeper's 2 and Deithwen's six 1s as Bleeding");
+    }
+
+    @Test
+    void tiborFeedsTheOpponentAndInfusesARandomEnemyAtTurnEnd() {
+        // p0: 0 tibor, 1, 2 gaunter | p1: 3 (8) melee, 4, deck 5
+        var state = Given.state().hand(0, card(TIBOR_EGGEBRACHT), unit(1, 1), card(GAUNTER_ODIMM))
+                .melee(1, unit(3, 8)).hand(1, unit(4, 1)).deck(1, unit(5, 1)).build();
+        play(state, 0, Row.MELEE);
+        assertEquals(2, state.zoneSize(1, Zone.HAND), "the opponent drew");
+        assertTrue(state.hasStatus(0, Status.IMMUNITY));
+        assertTrue(has(state, 3, Infusions.STATUS_PAIN), "the only enemy unit, infused at the end of the turn");
+        play(state, 4, Row.RANGED);
+        play(state, 2, Row.RANGED);
+        choose(state, 3);
+        assertEquals(7, state.power(3), "Doomed: the infusion's 1 damage");
+
+        var passed = Given.state().hand(0, card(TIBOR_EGGEBRACHT), unit(1, 1)).hand(1, unit(2, 1)).passed(1).build();
+        play(passed, 0, Row.MELEE);
+        assertEquals(3, passed.power(0), "15 - 12: the opponent had passed");
+    }
+
+    @Test
+    void cahirCopiesEnemyBoostsDuringHisTurnFromTheMeleeRow() {
+        // p0: 0 cahir (melee), 1 swallow, 2 | p1: 3 (2) board, 4
+        var state = Given.state().melee(0, card(CAHIR_DYFFRYN)).hand(0, card(SWALLOW), unit(2, 1))
+                .melee(1, unit(3, 2)).hand(1, unit(4, 1)).build();
+        special(state, 1);
+        choose(state, 3);
+        assertEquals(13, state.power(0));
+    }
+
+    @Test
+    void recruitPlaysABronzeSoldierThenShufflesItselfAway() {
+        // p0: 0 recruit (board), 1, deck 2 alba (bronze Soldier), 3 (not a Soldier) | p1: 4 (3) board, 5
+        var state = Given.state().melee(0, card(RECRUIT)).hand(0, unit(1, 1)).deck(0, card(ALBA_ARMORED_CAVALRY), unit(3, 1))
+                .melee(1, unit(4, 3)).hand(1, unit(5, 1)).build();
+        state.setCharges(0, 1);
+        order(state, 0);
+        assertEquals(List.of(2), options(state));
+        choose(state, 2);
+        choose(state, Row.MELEE.ordinal());
+        choose(state, 4);
+        assertTrue(state.hasStatus(4, Status.LOCK), "Alba's Deploy (Melee) ran");
+        assertEquals(Zone.DECK, state.zoneOf(0));
+    }
+
+    @Test
+    void imperaBrigadeHitsSpiesOnTheOppositeRowOnly() {
+        // p0: 0 brigade, 1 | p1: 2 spy (melee), 3 (melee), 4 spy (ranged), 5
+        var state = Given.state().hand(0, card(IMPERA_BRIGADE), unit(1, 1))
+                .melee(1, unit(2, 3), unit(3, 3)).ranged(1, unit(4, 3)).hand(1, unit(5, 1)).build();
+        state.addStatus(2, Status.SPYING);
+        state.addStatus(4, Status.SPYING);
+        play(state, 0, Row.MELEE);
+        assertEquals(List.of(2, 3, 3), List.of(state.power(2), state.power(3), state.power(4)));
+    }
+
+    @Test
+    void emissarySpiesAndBoostsOneOfItsPlayersUnits() {
+        // p0: 0 emissary, 1, 2 (2) board | p1: 3 (4) board, 4
+        var state = Given.state().hand(0, card(EMISSARY), unit(1, 1)).melee(0, unit(2, 2))
+                .melee(1, unit(3, 4)).hand(1, unit(4, 1)).build();
+        play(state, 0, Row.RANGED);
+        assertEquals(1, state.sideOf(0));
+        assertEquals(List.of(2), options(state));
+        choose(state, 2);
+        assertEquals(9, state.power(2));
+        assertEquals(5, state.score(1));
+    }
+
+    @Test
+    void masterOfDisguiseGrowsWhileAnEnemyIsLocked() {
+        // p0: 0 master (board), 1, 2 | p1: 3 board, 4, 5
+        var state = Given.state().melee(0, card(MASTER_OF_DISGUISE)).hand(0, unit(1, 1), unit(2, 1))
+                .melee(1, unit(3, 3)).hand(1, unit(4, 1), unit(5, 1)).build();
+        play(state, 1, Row.MELEE);
+        assertEquals(4, state.power(0));
+        state.addStatus(3, Status.LOCK);
+        play(state, 4, Row.MELEE);
+        play(state, 2, Row.MELEE);
+        assertEquals(5, state.power(0));
+    }
+
+    @Test
+    void combatEngineerChargesMachinesEverywhere() {
+        // p0: 0 engineer, 1 scorpion hand, deck 2 scorpion, 3 scorpion melee | p1: 4
+        var state = Given.state().hand(0, card(COMBAT_ENGINEER), card(FIRE_SCORPION)).deck(0, card(FIRE_SCORPION))
+                .melee(0, card(FIRE_SCORPION)).hand(1, unit(4, 1)).build();
+        state.setCharges(3, 1);
+        play(state, 0, Row.RANGED);
+        assertEquals(List.of(1, 1, 2), List.of(state.bankedCharges(1), state.bankedCharges(2), state.charges(3)));
+    }
+
+    private static boolean has(GameState state, int id, int infusion) {
+        return (state.infusions(id) & 1 << infusion) != 0;
     }
 }

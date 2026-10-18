@@ -1,6 +1,7 @@
 package io.github.digitalsmile.gwent.cards.script.nilfgaard;
 
 import io.github.digitalsmile.gwent.cards.script.ScriptedCard;
+import io.github.digitalsmile.gwent.cards.script.common.Abilities;
 import io.github.digitalsmile.gwent.cards.script.common.Conditions;
 import io.github.digitalsmile.gwent.cards.script.common.Targets;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
@@ -14,7 +15,6 @@ import io.github.digitalsmile.gwent.rules.status.Status;
 import java.util.List;
 
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
-import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardStandardCards.BATTLE_PREPARATION;
 
 /// Nilfgaard cards of the Iron Judgment set (ADR 0028).
 public final class NilfgaardIronJudgmentCards {
@@ -25,6 +25,9 @@ public final class NilfgaardIronJudgmentCards {
     public static final int ARD_FEAINN_CROSSBOWMAN = 202450;
     public static final int ARD_FEAINN_LIGHT_CAVALRY = 202452;
     public static final int ARD_FEAINN_HEAVY_CAVALRY = 202453;
+    public static final int ARD_FEAINN_TORTOISE = 202451;
+    public static final int GLYNNIS_AEP_LOERNACH = 202449;
+    public static final int BATTLE_PREPARATION = 202454;
 
     private static final String SOLDIER = "Soldier";
     private static final int RAMON_ARMOR = 2;
@@ -39,8 +42,7 @@ public final class NilfgaardIronJudgmentCards {
                 // Deploy: Spawn and play a base copy of a bronze Soldier from your hand and give it 2 Armor. (The
                 // copy is the next instance; the continuation arms it once it is played.)
                 card(RAMON_TYRCONNEL, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, ctx -> Targets.hand(ctx, (s, id) -> Targets.unit(s, id) && Targets.bronze(s, id)
+                        .deployTarget(ctx -> Targets.hand(ctx, (s, id) -> Targets.unit(s, id) && Targets.bronze(s, id)
                                 && s.hasCategory(id, SOLDIER)), (ctx, soldier) -> {
                             int copy = ctx.state().instanceCount();
                             ctx.createAndPlay(ctx.state().def(soldier).id());
@@ -51,8 +53,8 @@ public final class NilfgaardIronJudgmentCards {
                 // Order: Spawn and play Battle Preparation.
                 card(WAR_COUNCIL, CardScript.builder()
                         .statuses(Status.RESILIENCE)
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, ctx -> Targets.topOfDeck(ctx, ctx.side(), WAR_COUNCIL_LOOK), (ctx, card) -> ctx.playFromDeck(card))
+                        .deployTarget(ctx -> Targets.topOfDeck(ctx, ctx.side(), WAR_COUNCIL_LOOK),
+                                (ctx, card) -> ctx.playFromDeck(card))
                         .order(OrderSpec.once(), ctx -> ctx.createAndPlay(BATTLE_PREPARATION))),
                 // Defender. Deploy: Spawn and play Battle Preparation.
                 card(FFION_VAR_GAERNEL, CardScript.builder()
@@ -116,6 +118,17 @@ public final class NilfgaardIronJudgmentCards {
                                 ctx.damage(unit, armor);
                                 ctx.give(ctx.self(), Status.LOCK);
                             }
+                        })),
+                // Exposed: Boost the highest-power enemy unit by 3.
+                card(ARD_FEAINN_TORTOISE, CardScript.builder()
+                        .exposed(ctx -> Targets.highestEnemy(ctx).ifPresent(id -> ctx.boost(id, 3)))),
+                // Assimilate 2.
+                card(GLYNNIS_AEP_LOERNACH, Abilities.assimilate(2, CardScript.builder())),
+                // Boost an allied unit by 4 and give it 2 Armor. If it's a Soldier, boost by 6 and give 2 Armor instead.
+                card(BATTLE_PREPARATION, CardScript.builder()
+                        .deployTarget(Targets::alliedUnit, (ctx, target) -> {
+                            ctx.boost(target, ctx.state().hasCategory(target, "Soldier") ? 6 : 4);
+                            ctx.gainArmor(target, 2);
                         })));
     }
 

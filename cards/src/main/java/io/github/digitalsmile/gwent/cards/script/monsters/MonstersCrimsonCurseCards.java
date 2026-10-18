@@ -94,8 +94,7 @@ public final class MonstersCrimsonCurseCards {
                 // Deploy: Give an enemy unit Bleeding equal to the number of allied Vampires. Ranged: At the end of
                 // your turn, boost self by the number of Bleeding enemy units. (Orianna is an allied Vampire too.)
                 card(ORIANNA, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit, (ctx, target) -> {
+                        .deployTarget(Targets::enemyUnit, (ctx, target) -> {
                             int vampires = Targets.alliedWithCategory(ctx, VAMPIRE).size();
                             if (vampires > 0) {
                                 ctx.giveBleeding(target, vampires);
@@ -113,8 +112,7 @@ public final class MonstersCrimsonCurseCards {
                 // Deploy: Give an enemy unit Bleeding (3), then boost self by the amount of Bleeding on that unit.
                 // (A Vitality the Bleeding cancels leaves less; a Veiled unit none.)
                 card(PROTOFLEDER, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit, (ctx, target) -> {
+                        .deployTarget(Targets::enemyUnit, (ctx, target) -> {
                             ctx.giveBleeding(target, PROTOFLEDER_BLEEDING);
                             ctx.then(2, target);
                         })
@@ -146,8 +144,7 @@ public final class MonstersCrimsonCurseCards {
                         })),
                 // Purify an enemy unit and damage it by 3. If you control a Vampire, also give it Bleeding (3).
                 card(FEAST_OF_BLOOD, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit, (ctx, target) -> {
+                        .deployTarget(Targets::enemyUnit, (ctx, target) -> {
                             ctx.purify(target);
                             ctx.damage(target, FEAST_DAMAGE);
                             if (!Targets.alliedWithCategory(ctx, VAMPIRE).isEmpty()) {
@@ -176,8 +173,7 @@ public final class MonstersCrimsonCurseCards {
                 // Deploy: Give an enemy unit Bleeding (2). Bonded: Give an enemy unit Bleeding equal to its base
                 // power instead. ("Its": the enemy unit's.)
                 card(PLUMARD, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit, (ctx, target) -> {
+                        .deployTarget(Targets::enemyUnit, (ctx, target) -> {
                             int turns = Conditions.bonded(ctx) ? ctx.state().basePower(target) : PLUMARD_BLEEDING;
                             if (turns > 0) {
                                 ctx.giveBleeding(target, turns);
@@ -187,8 +183,8 @@ public final class MonstersCrimsonCurseCards {
                 // reduce the Cooldown by 1.
                 card(NEKURAT, CardScript.builder()
                         .statuses(Status.ZEAL)
-                        .order(OrderSpec.cooldown(NEKURAT_COOLDOWN), Abilities.ON_MELEE, ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit, (ctx, target) -> ctx.giveBleeding(target, NEKURAT_BLEEDING))
+                        .orderTarget(OrderSpec.cooldown(NEKURAT_COOLDOWN), Abilities.ON_MELEE, Targets::enemyUnit,
+                                (ctx, target) -> ctx.giveBleeding(target, NEKURAT_BLEEDING))
                         .whenever(Reaction.UNIT_PLAYED, (ctx, player, unit, _) -> {
                             if (player == ctx.side() && ctx.state().hasCategory(unit, VAMPIRE)) {
                                 ctx.reduceCooldown(ctx.self(), 1);
@@ -196,8 +192,7 @@ public final class MonstersCrimsonCurseCards {
                         })),
                 // Thrive. Deploy: Give an enemy unit Bleeding (2).
                 card(BRUXA, MonstersKeywords.thrive(CardScript.builder())
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit, (ctx, target) -> ctx.giveBleeding(target, BRUXA_BLEEDING))),
+                        .deployTarget(Targets::enemyUnit, (ctx, target) -> ctx.giveBleeding(target, BRUXA_BLEEDING))),
                 // Deathwish: Summon self from your graveyard to the same row. This ability is limited to 2 uses and
                 // does not refresh when leaving the battlefield. (The counter, kept for the match, counts the uses;
                 // a banished Dettlaff uses none.)

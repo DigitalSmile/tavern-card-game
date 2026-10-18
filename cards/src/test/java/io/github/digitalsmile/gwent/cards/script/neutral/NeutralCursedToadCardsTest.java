@@ -31,21 +31,22 @@ import static io.github.digitalsmile.gwent.cards.script.Harness.options;
 import static io.github.digitalsmile.gwent.cards.script.Harness.order;
 import static io.github.digitalsmile.gwent.cards.script.Harness.play;
 import static io.github.digitalsmile.gwent.cards.script.Harness.special;
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards.STAMMELFORDS_TREMORS;
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCursedToadCards.*;
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralUtilityCards.THUNDERBOLT;
 import static io.github.digitalsmile.gwent.cards.script.monsters.MonstersBaseSetCards.DEVANA_RUNESTONE;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards.STAMMELFORDS_TREMORS;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards.THUNDERBOLT;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCursedToadCards.*;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralLeaderCards.LAMP_DJINN;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardBaseSetCards.DAZHBOG_RUNESTONE;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsBaseSetCards.ZORIA_RUNESTONE;
 import static io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelBaseSetCards.MORANA_RUNESTONE;
-import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardKeywordCards.DAZHBOG_RUNESTONE;
-import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsKeywordCards.ZORIA_RUNESTONE;
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeBaseSetCards.STRIBOG_RUNESTONE;
 import static io.github.digitalsmile.gwent.rules.fixture.TestCards.unit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/// Neutral cards of M2 slice 19 (the Cursed Toad set, ADR 0031). Ids: player 0's cards in the order
-/// added, then player 1's; created cards follow.
+/// Tests of [NeutralCursedToadCards] (the Cursed Toad set, ADR 0031). Ids: player 0's cards in the order added, then
+/// player 1's; created cards follow.
 @Tag("data")
 class NeutralCursedToadCardsTest {
 
@@ -260,5 +261,51 @@ class NeutralCursedToadCardsTest {
                 new Deck(TestCards.LEADER, TestCards.STRATAGEM, other))).state();
         InvariantChecker.requireValid(state);
         return state;
+    }
+
+    @Test
+    void eltibaldCursesAnEnemyAndCursedCardsCutItsCooldown() {
+        // p0: 0 eltibald (melee), 1, 2 | p1: 3 (6) melee, 4, 5
+        var state = Given.state().melee(0, card(ELTIBALD)).hand(0, unit(1, 1), unit(2, 1))
+                .melee(1, unit(3, 6)).hand(1, unit(4, 1), unit(5, 1)).build();
+        state.setCharges(0, -1);
+        order(state, 0);
+        choose(state, 3);
+        assertEquals(3, state.cooldown(0));
+        play(state, 1, Row.MELEE);
+        assertEquals(5, state.power(3), "the infused unit's opponent (Eltibald's side) played a card");
+        play(state, 4, Row.MELEE);
+        assertEquals(5, state.power(3), "its own side's plays don't hurt");
+    }
+
+    @Test
+    void thePuzzleBoxTurnsTheDearestChosenCardIntoTheThing() {
+        // p0: 0 box, 1 (cost 10), 2, 3 | p1: 4, 5
+        var state = Given.state().hand(0, card(MYSTERIOUS_PUZZLE_BOX), unit(1, 1, Faction.NEUTRAL, CardColor.GOLD, 10),
+                unit(2, 1), unit(3, 1)).hand(1, unit(4, 1), unit(5, 1)).build();
+        play(state, 0, Row.MELEE);
+        assertEquals(List.of(1, Zone.MELEE), List.of(state.sideOf(0), state.zoneOf(0)), "Disloyal");
+        int djinn = state.cardAt(0, Zone.MELEE, 0);
+        assertEquals(List.of(LAMP_DJINN, 7), List.of(state.def(djinn).id(), state.power(djinn)));
+        assertEquals(List.of(1, 2, 3), options(state));
+        choose(state, 1);
+        assertEquals(1, state.activePlayer());
+        play(state, 4, Row.MELEE);
+        order(state, 0);
+        assertEquals(List.of(5), options(state), "the opponent picks from their own hand");
+        choose(state, 5);
+        assertEquals(List.of(THING_FROM_THE_BOX, 5), List.of(state.def(1).id(), state.def(5).id()),
+                "only the highest provision cost");
+        assertEquals(Zone.BANISHED, state.zoneOf(0));
+    }
+
+    @Test
+    void thePuzzleBoxBreaksWithAdrenaline() {
+        // p0: 0 box, 1 | p1: 2
+        var state = Given.state().hand(0, card(MYSTERIOUS_PUZZLE_BOX), unit(1, 1)).hand(1, unit(2, 1)).build();
+        play(state, 0, Row.MELEE);
+        assertTrue(state.pendingChoice().isEmpty());
+        assertEquals(Zone.GRAVEYARD, state.zoneOf(0));
+        assertEquals(LAMP_DJINN, state.def(state.cardAt(0, Zone.MELEE, 0)).id());
     }
 }

@@ -22,7 +22,7 @@ import static io.github.digitalsmile.gwent.cards.script.Harness.options;
 import static io.github.digitalsmile.gwent.cards.script.Harness.order;
 import static io.github.digitalsmile.gwent.cards.script.Harness.play;
 import static io.github.digitalsmile.gwent.cards.script.Harness.special;
-import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardUtilityCards.EXPERIMENTAL_REMEDY;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardBaseSetCards.EXPERIMENTAL_REMEDY;
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeStarterCards.*;
 import static io.github.digitalsmile.gwent.rules.fixture.TestCards.special;
 import static io.github.digitalsmile.gwent.rules.fixture.TestCards.unit;

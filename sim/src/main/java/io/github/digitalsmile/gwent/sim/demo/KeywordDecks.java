@@ -4,12 +4,23 @@ import io.github.digitalsmile.gwent.rules.deck.Deck;
 
 import java.util.List;
 
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards.TACTICAL_ADVANTAGE;
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralKeywordCards.*;
-import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardCards.IMPRISONMENT;
-import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardKeywordCards.*;
-import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCards.SHIELDWALL;
-import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsKeywordCards.*;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards.*;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCrimsonCurseCards.*;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralLeaderCards.*;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralMerchantsOfOfirCards.*;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardBaseSetCards.*;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardCrimsonCurseCards.*;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardCursedToadCards.*;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardIronJudgmentCards.*;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardLeaderCards.IMPRISONMENT;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardMasterMirrorCards.*;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsBaseSetCards.*;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCrimsonCurseCards.*;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsIronJudgmentCards.*;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsLeaderCards.SHIELDWALL;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsMasterMirrorCards.*;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsMerchantsOfOfirCards.*;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsUroborosCards.*;
 
 /// Two legal decks built from keyword cards, so that the fuzzing batch exercises
 /// Poison, Seize, Deathblow, Duel, Grace, Exposed, Barricade, Crew, Adrenaline, Bonded, Devotion

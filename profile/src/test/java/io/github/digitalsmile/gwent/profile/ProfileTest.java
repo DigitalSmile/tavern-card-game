@@ -1,7 +1,7 @@
 package io.github.digitalsmile.gwent.profile;
 
 import io.github.digitalsmile.gwent.cards.data.CardData;
-import io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards;
+import io.github.digitalsmile.gwent.cards.script.neutral.NeutralLeaderCards;
 import io.github.digitalsmile.gwent.cards.starter.StarterDeck;
 import io.github.digitalsmile.gwent.cards.starter.StarterDecks;
 import io.github.digitalsmile.gwent.profile.collection.CardCollection;
@@ -56,7 +56,7 @@ class ProfileTest {
         var opened = builder.open(profile.decks().get(0)).orElseThrow();
         assertEquals(List.of(), opened.dropped());
         assertEquals(List.of(), builder.summary(opened.draft()).violations());
-        assertEquals(NeutralCards.TACTICAL_ADVANTAGE, builder.defaultStratagem(starter.faction()).id());
+        assertEquals(NeutralLeaderCards.TACTICAL_ADVANTAGE, builder.defaultStratagem(starter.faction()).id());
     }
 
     @Test

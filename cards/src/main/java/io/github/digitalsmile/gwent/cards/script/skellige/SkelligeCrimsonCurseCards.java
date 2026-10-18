@@ -73,8 +73,8 @@ public final class SkelligeCrimsonCurseCards {
         return List.of(
                 // Damage an enemy unit by 2. Deathblow: Also Spawn a Bear Abomination on a random allied row.
                 card(PRIMAL_SAVAGERY, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit, (ctx, target) -> ctx.damage(target, raidDamage(ctx, SAVAGERY_DAMAGE)))
+                        .deployTarget(Targets::enemyUnit,
+                                (ctx, target) -> ctx.damage(target, raidDamage(ctx, SAVAGERY_DAMAGE)))
                         .deathblow((ctx, _) -> ctx.spawn(BEAR_ABOMINATION, ctx.side(), Targets.randomRow(ctx)))),
                 // Deploy (Melee): Damage an enemy unit by 2. Bloodthirst 2: Also give it Bleeding (2).
                 card(SVALBLOD_RAVAGER, CardScript.builder()
@@ -89,8 +89,7 @@ public final class SkelligeCrimsonCurseCards {
                 // Deploy: Damage an allied unit by 2, then give an enemy unit Bleeding (3). (Without an allied unit
                 // to damage, no Bleeding, as with the Priest's "then".)
                 card(SVALBLOD_BUTCHER, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::alliedUnit, (ctx, target) -> {
+                        .deployTarget(Targets::alliedUnit, (ctx, target) -> {
                             ctx.damage(target, BUTCHER_DAMAGE);
                             ctx.choose(2);
                         })
@@ -126,8 +125,7 @@ public final class SkelligeCrimsonCurseCards {
                 // Knut himself, as elsewhere; the half is taken before the damage.)
                 card(KNUT_THE_CALLOUS, CardScript.builder()
                         .statuses(Status.ZEAL)
-                        .order(OrderSpec.once(), ctx -> ctx.choose(1))
-                        .choice(1, Targets::alliedUnit, (ctx, target) -> {
+                        .orderTarget(OrderSpec.once(), Targets::alliedUnit, (ctx, target) -> {
                             int half = Abilities.half(ctx.state(), ctx.state().power(target));
                             if (half > 0) {
                                 ctx.damage(target, half);
@@ -151,14 +149,14 @@ public final class SkelligeCrimsonCurseCards {
                             ctx.spawnAt(SVALBLOD_FANATIC, ctx.side(), row, at);
                             ctx.spawnAt(SVALBLOD_FANATIC, ctx.side(), row, at + 2);
                         })
-                        .order(OrderSpec.cooldown(TOTEM_COOLDOWN), ctx -> ctx.choose(1))
-                        .choice(1, Targets::alliedUnit, (ctx, target) -> ctx.damage(target, TOTEM_DAMAGE))),
+                        .orderTarget(OrderSpec.cooldown(TOTEM_COOLDOWN), Targets::alliedUnit,
+                                (ctx, target) -> ctx.damage(target, TOTEM_DAMAGE))),
                 // Deploy: Play a 4-provision Cultist from your deck. Ranged: Whenever a unit is played, damage it by
                 // half its power. (Either player's unit, the Cultist Artis plays included.)
                 card(ARTIS, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, ctx -> Targets.deck(ctx, (s, id) -> Targets.unit(s, id) && s.hasCategory(id, CULTIST)
-                                && s.def(id).provision() == ARTIS_PROVISION), (ctx, card) -> ctx.playFromDeck(card))
+                        .deployTarget(ctx -> Targets.deck(ctx, (s, id) -> Targets.unit(s, id)
+                                        && s.hasCategory(id, CULTIST) && s.def(id).provision() == ARTIS_PROVISION),
+                                (ctx, card) -> ctx.playFromDeck(card))
                         .whenever(Reaction.UNIT_PLAYED, (ctx, _, unit, _) -> {
                             var state = ctx.state();
                             if (ctx.row().equals(Optional.of(Row.RANGED)) && Board.isOnBoard(state, unit)) {
@@ -174,8 +172,7 @@ public final class SkelligeCrimsonCurseCards {
                                 berserk(VILDKAARL_BERSERK, ctx -> ctx.transform(ctx.self(), CHAMPION_OF_SVALBLOD)))),
                 // Deploy: Transform a damaged allied unit into a Bear Abomination.
                 card(ARNVALD, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets.where(Targets::alliedUnit, SkelligeKeywords::damaged),
+                        .deployTarget(Targets.where(Targets::alliedUnit, SkelligeKeywords::damaged),
                                 (ctx, target) -> ctx.transform(target, BEAR_ABOMINATION))),
                 // Whenever this unit is damaged by other non-status abilities, gain Bleeding for the same duration
                 // instead. Order: Damage a unit by the duration of Bleeding on self, then Purify self. If it was an

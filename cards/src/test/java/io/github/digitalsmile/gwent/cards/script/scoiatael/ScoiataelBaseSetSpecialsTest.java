@@ -16,7 +16,7 @@ import static io.github.digitalsmile.gwent.cards.script.Harness.choose;
 import static io.github.digitalsmile.gwent.cards.script.Harness.instancesOf;
 import static io.github.digitalsmile.gwent.cards.script.Harness.options;
 import static io.github.digitalsmile.gwent.cards.script.Harness.special;
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards.WOLF_PACK;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards.WOLF_PACK;
 import static io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelBaseSetCards.*;
 import static io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelStarterCards.VRIHEDD_BRIGADE;
 import static io.github.digitalsmile.gwent.rules.fixture.TestCards.unit;

@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-10-18: the refactoring's phase 5 moved the record codec to `:json`, raised the protocol to 7 and put the Run file on adapters (ADR 0229); what was done is in the ADRs ([index](adr/README.md)) and in git.
+Last updated: 2026-10-18: the refactoring's phase 5 finished the global refactoring with the card files by set (ADR 0230); what was done is in the ADRs ([index](adr/README.md)) and in git.
 
 | Milestone | State |
 |---|---|
@@ -22,7 +22,7 @@ Last updated: 2026-10-18: the refactoring's phase 5 moved the record codec to `:
 
 ## Next
 
-0. **The global refactoring** ([ADR 0204](adr/0204-global-refactoring-plan.md)), eight phases, each its own ADR and commit. Phases 0–5 are done: tests ([ADR 0207](adr/0207-refactoring-phase-0-defects-and-hygiene.md)–[ADR 0211](adr/0211-refactoring-phase-1d-the-giant-test-classes-split.md)), documentation ([ADR 0212](adr/0212-refactoring-phase-2-the-documentation.md)), dead code with the owner's answers ([ADR 0213](adr/0213-refactoring-phase-3-dead-and-test-only-code.md)), build logic ([ADR 0214](adr/0214-refactoring-phase-4-build-logic.md)) and the shared logic in six parts ([ADR 0215](adr/0215-refactoring-phase-5d-rules-and-cards-shared-logic.md)–[ADR 0220](adr/0220-refactoring-phase-5b-the-series-rules-and-the-cups-field.md)). Phase 6, the god classes, is done, one ADR per item ([ADR 0221](adr/0221-refactoring-phase-6-4-the-board-scene-and-the-renderers-frame.md)–[ADR 0228](adr/0228-refactoring-phase-6-3-card-scripts-abilities-rule-set-withers.md)). Phase 7, the record codec in `:json`, protocol 7 and the Run file on adapters, is done ([ADR 0229](adr/0229-refactoring-phase-7-the-record-codec-protocol-7-and-the-run-file.md)). Next is phase 8, the card files' layout.
+0. **The global refactoring is done** ([ADR 0204](adr/0204-global-refactoring-plan.md), phases in ADRs 0207–0230). Left from it, for a later change that spans ai, host, app and net: `Action.Choose` with one index ([ADR 0230](adr/0230-refactoring-phase-8-the-card-files-by-set.md)), and the three texts no code shows (`STAKES_OFF`, `FREE_DECKS`, `FREE_NEW_DECK`, [ADR 0218](adr/0218-refactoring-phase-5f-the-apps-ui-pieces-and-the-msg-split.md)).
 1. **The fifth calibration run** (owner, [ADR 0206](adr/0206-the-fourth-calibrations-outsiders.md)): the tuning aims 40 points inside each band, two new rungs between the plain search and two turns ahead, and four T4s on stronger decks (count-tybalt `ng-knights`, patricia-vegelbud `ng-control`, longlocks `mo-vampires`, josta `sk-selfwound`). A fresh bundle of this commit, a new unzip, `calibrate.cmd` with no options, the 2026-10-12 `run` folder not put back (its `decks.json` would be replayed anyway: the code changed); about 16–18 hours. Then install, run `./gradlew -q :sim:calibrate --args=check` (ADR 0208).
 2. **Multiplayer** ([ADR 0197](adr/0197-m13-plan-and-slice-1-the-wire.md)): slice 4b, the `run` rule set; 4c, pause and save on the host, Load reopening the lobby, game-flow scenario 5 headless; slice 5, the Multiplayer pages and M13's exit.
 3. **The expansion's slice 4b** ([ADR 0109](adr/0109-expansion-plan-and-slice-1-three-starter-decks.md)): the Masters and the grand master, Count Monnier's avatar with them. Its check: every scripted ownable card in the Starter pool or some Character's pool (`CoverageTest`'s uncovered cards none).
@@ -56,7 +56,7 @@ Smaller things left open by earlier slices, each with the ADR it came from.
 
 ## Tests
 
-4,111 tests, all green (`./gradlew build`, `test` and `slowTest`; the parameterized batch test counts each deck set): json 47 · rules 445 · cards 1,336 · profile 114 · roster 230 · ai 227 · host 66 · sim 146 · tools 243 · faces 12 · render 470 · tournament 127 · app 536 · audio 9 · net 99 · dedicated 4
+4,115 tests, all green (`./gradlew build`, `test` and `slowTest`; the parameterized batch test counts each deck set): json 47 · rules 448 · cards 1,337 · profile 114 · roster 230 · ai 227 · host 66 · sim 146 · tools 243 · faces 12 · render 470 · tournament 127 · app 536 · audio 9 · net 99 · dedicated 4
 
 ## Documents
 

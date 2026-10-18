@@ -5,6 +5,7 @@ import io.github.digitalsmile.gwent.cards.script.common.Abilities;
 import io.github.digitalsmile.gwent.cards.script.common.Conditions;
 import io.github.digitalsmile.gwent.cards.script.common.Sources;
 import io.github.digitalsmile.gwent.cards.script.common.Targets;
+import io.github.digitalsmile.gwent.cards.script.infusion.Infusions;
 import io.github.digitalsmile.gwent.rules.card.CardType;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.EffectContext;
@@ -41,6 +42,7 @@ public final class NeutralCursedToadCards {
     public static final int TRISS_METEOR_SHOWER = 203168;
     public static final int MYSTERIOUS_PUZZLE_BOX = 203104;
     public static final int THING_FROM_THE_BOX = 203124;
+    public static final int ELTIBALD = 203171;
 
     /// The Runestones Runemage can Create (only the scripted ones are creatable).
     private static final Set<Integer> RUNESTONES = Set.of(201581, 201582, 201583, 201584, 201585);
@@ -52,6 +54,12 @@ public final class NeutralCursedToadCards {
     private static final int VIAL_VITALITY = 4;
     private static final int ARCANE_TOME_COOLDOWN = 1;
     private static final int UNSEALED_COOLDOWN = 1;
+    /// Eltibald: "Whenever you play a Cursed card, reduce the Cooldown by 1."
+    private static final ReactionAbility CURSED_PLAYED = (ctx, player, card, _) -> {
+        if (player == ctx.side() && ctx.state().hasCategory(card, "Cursed")) {
+            ctx.reduceCooldown(ctx.self(), 1);
+        }
+    };
 
     private NeutralCursedToadCards() {
     }
@@ -72,8 +80,7 @@ public final class NeutralCursedToadCards {
                 // dealt. At the end of your turn, if you have more points than your opponent, increase the damage
                 // by 1, wherever this card is. (The counter keeps the damage.)
                 card(AERONDIGHT, Abilities.echo(CardScript.builder())
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit, (ctx, target) -> {
+                        .deployTarget(Targets::enemyUnit, (ctx, target) -> {
                             int excess = excess(ctx.state(), target, ctx.counter());
                             ctx.damage(target, ctx.counter());
                             ctx.then(2, excess);
@@ -119,8 +126,7 @@ public final class NeutralCursedToadCards {
                 // players have this card in their deck, Summon self to a random allied row and transform.
                 card(VIAL_OF_FORBIDDEN_KNOWLEDGE, CardScript.builder()
                         .statuses(Status.ZEAL)
-                        .order(OrderSpec.once(), ctx -> ctx.choose(1))
-                        .choice(1, Targets::alliedUnit, (ctx, unit) -> {
+                        .orderTarget(OrderSpec.once(), Targets::alliedUnit, (ctx, unit) -> {
                             ctx.boost(unit, VIAL_BOOST);
                             ctx.giveVitality(unit, VIAL_VITALITY);
                         })
@@ -141,8 +147,7 @@ public final class NeutralCursedToadCards {
                 // Boost an allied unit by the amount of damage dealt to enemy units this turn, or damage an enemy unit
                 // by the amount of boost given to allied units this turn.
                 card(ORNATE_CENSER, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::anyUnit, (ctx, target) -> {
+                        .deployTarget(Targets::anyUnit, (ctx, target) -> {
                             var state = ctx.state();
                             if (state.sideOf(target) == ctx.side()) {
                                 ctx.boost(target, state.damageThisTurn(ctx.enemy()));
@@ -211,7 +216,16 @@ public final class NeutralCursedToadCards {
                         .choice(1, ctx -> ctx.rows(ctx.enemy()), (ctx, row) -> unitsOn(ctx, row)
                                 .forEach(id -> ctx.damage(id, halfBase(ctx.state(), id))))
                         .choice(2, ctx -> ctx.rows(ctx.side()), (ctx, row) -> unitsOn(ctx, row)
-                                .forEach(id -> ctx.boost(id, halfBase(ctx.state(), id))))));
+                                .forEach(id -> ctx.boost(id, halfBase(ctx.state(), id))))),
+                // Zeal. Order: Infuse an enemy unit with "Whenever your opponent plays a card, damage self by
+                // 1". Cooldown: 3. Whenever you play a Cursed card, reduce the Cooldown by 1.
+                card(ELTIBALD, CardScript.builder()
+                        .statuses(Status.ZEAL)
+                        .orderTarget(OrderSpec.cooldown(3), Targets::enemyUnit,
+                                (ctx, target) -> ctx.infuse(target, Infusions.ELTIBALD_CURSE))
+                        .whenever(Reaction.UNIT_PLAYED, CURSED_PLAYED)
+                        .whenever(Reaction.SPECIAL_PLAYED, CURSED_PLAYED)
+                        .whenever(Reaction.ARTIFACT_PLAYED, CURSED_PLAYED)));
     }
 
     /// Damage beyond what destroys `target`: past its armor and power; none through a Shield.

@@ -1,10 +1,17 @@
 package io.github.digitalsmile.gwent.rules.script;
 
+import io.github.digitalsmile.gwent.rules.effect.Effect;
 import io.github.digitalsmile.gwent.rules.effect.Trigger;
+import io.github.digitalsmile.gwent.rules.fixture.Given;
+import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+
+import static io.github.digitalsmile.gwent.rules.fixture.TestCards.unit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -58,6 +65,67 @@ class CardScriptTest {
         assertSame(first, script.ability(Trigger.TURN_END).orElseThrow());
         assertEquals(TriggerAbilities.NONE, CardScript.builder().build().abilities());
         assertThrows(NullPointerException.class, () -> CardScript.builder().deploy(null));
+    }
+
+    @Test
+    void deployTargetAsksTheTargetQuestionItRegisters() {
+        // given
+        Choice.Targets targets = _ -> List.of(7);
+        Choice.Chosen chosen = (_, _) -> {
+        };
+        // when
+        var script = CardScript.builder().deployTarget(targets, chosen).build();
+        // then
+        assertEquals(Set.of(CardScript.Builder.TARGET_STEP), script.choices().keySet());
+        assertSame(targets, script.choices().get(CardScript.Builder.TARGET_STEP).targets());
+        assertSame(chosen, script.choices().get(CardScript.Builder.TARGET_STEP).chosen());
+        assertEquals(List.of(asked(CardScript.Builder.TARGET_STEP)), run(script.ability(Trigger.DEPLOY).orElseThrow()));
+        assertFalse(script.has(Trigger.ORDER));
+        assertEquals(1, CardScript.Builder.TARGET_STEP, "the step the expanded form `choose(1)` used");
+    }
+
+    @Test
+    void orderTargetAsksTheTargetQuestionFromTheOrder() {
+        // given
+        Choice.Targets targets = _ -> List.of(7);
+        Choice.Chosen chosen = (_, _) -> {
+        };
+        CardScript.Availability melee = (_, _) -> false;
+        // when
+        var always = CardScript.builder().orderTarget(OrderSpec.charges(2), targets, chosen).build();
+        var onMelee = CardScript.builder().orderTarget(OrderSpec.cooldown(3), melee, targets, chosen).build();
+        // then
+        var order = always.order().orElseThrow();
+        assertEquals(OrderSpec.charges(2), order.spec());
+        assertSame(CardScript.Availability.ALWAYS, order.available());
+        assertEquals(List.of(asked(CardScript.Builder.TARGET_STEP)), run(order.ability()));
+        assertSame(chosen, always.choices().get(CardScript.Builder.TARGET_STEP).chosen());
+        assertFalse(always.has(Trigger.DEPLOY));
+        assertEquals(OrderSpec.cooldown(3), onMelee.order().orElseThrow().spec());
+        assertSame(melee, onMelee.order().orElseThrow().available());
+        assertSame(targets, onMelee.choices().get(CardScript.Builder.TARGET_STEP).targets());
+    }
+
+    @Test
+    void theTargetQuestionIsRegisteredOnce() {
+        Choice.Targets targets = _ -> List.of();
+        Choice.Chosen chosen = (_, _) -> {
+        };
+        var builder = CardScript.builder().deployTarget(targets, chosen);
+        assertThrows(IllegalArgumentException.class, () -> builder.orderTarget(OrderSpec.once(), targets, chosen));
+    }
+
+    /// What `ability` queues, run for card 0 of player 0 in the hand.
+    private static List<Effect> run(Ability ability) {
+        var out = new ArrayList<Effect>();
+        var state = Given.state().hand(0, unit(1, 1)).hand(1, unit(2, 1)).build();
+        ability.run(new EffectContext(state, 0, 0, Zone.HAND, out));
+        return out;
+    }
+
+    /// The question `step`, asked by card 0 of player 0 from the hand.
+    private static Effect asked(int step) {
+        return new Effect.Choose(0, step, 0, Zone.HAND);
     }
 
     @Test

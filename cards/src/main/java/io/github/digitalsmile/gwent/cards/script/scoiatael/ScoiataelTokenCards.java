@@ -95,8 +95,7 @@ public final class ScoiataelTokenCards {
                 // Deploy: Damage an enemy unit by 2. Deathblow: Also Summon all copies of self from your deck to
                 // this row.
                 card(BROKILON_SENTINEL, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit, (ctx, target) -> ctx.damage(target, 2))
+                        .deployTarget(Targets::enemyUnit, (ctx, target) -> ctx.damage(target, 2))
                         .deathblow((ctx, _) -> {
                             var row = ctx.row().orElse(Row.MELEE);
                             Targets.deck(ctx, (s, id) -> s.def(id).id() == BROKILON_SENTINEL)
@@ -104,8 +103,7 @@ public final class ScoiataelTokenCards {
                         })),
                 // Boost an allied unit by 5. If it's a Dwarf, also give it 2 Armor.
                 card(TEMPERING, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::alliedUnit, (ctx, target) -> {
+                        .deployTarget(Targets::alliedUnit, (ctx, target) -> {
                             ctx.boost(target, 5);
                             if (ctx.state().hasCategory(target, DWARF)) {
                                 ctx.gainArmor(target, 2);
@@ -113,8 +111,7 @@ public final class ScoiataelTokenCards {
                         })),
                 // Purify an allied unit and boost it by 3. If you control a Dryad, also give it Vitality (3).
                 card(DRYADS_CARESS, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::alliedUnit, (ctx, target) -> {
+                        .deployTarget(Targets::alliedUnit, (ctx, target) -> {
                             ctx.purify(target);
                             ctx.boost(target, 3);
                             if (!Targets.alliedWithCategory(ctx, DRYAD).isEmpty()) {

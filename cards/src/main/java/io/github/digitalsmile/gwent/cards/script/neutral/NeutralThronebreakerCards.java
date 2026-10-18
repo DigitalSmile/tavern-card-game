@@ -9,8 +9,10 @@ import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.query.Board;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.EffectContext;
+import io.github.digitalsmile.gwent.rules.script.OrderSpec;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
 import io.github.digitalsmile.gwent.rules.script.ReactionAbility;
+import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
 
@@ -27,6 +29,10 @@ public final class NeutralThronebreakerCards {
     public static final int GASCON = 202099;
     public static final int COUNT_CALDWELL = 202101;
     public static final int STRAYS_OF_SPALLA = 202121;
+    public static final int EYCK_OF_DENESLE = 202098;
+    public static final int PRINCE_VILLEM = 202100;
+    public static final int XAVIER_LEMMENS = 202102;
+    public static final int BOMB_HEAVER = 202122;
 
     private static final int GASCON_BOOST = 3;
     /// "The second copy of a Bonded unit this game".
@@ -58,8 +64,8 @@ public final class NeutralThronebreakerCards {
                 // Destroy 2 allied units of the same border color, then Create and play a unit of the same color
                 // from your faction or neutrals. (The counter keeps the color's ordinal + 1 for the Create.)
                 card(ELF_AND_ONION_SOUP, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, ctx -> ctx.allyUnits().stream().filter(id -> !sameColor(ctx, id, id).isEmpty()).toList(),
+                        .deployTarget(ctx -> ctx.allyUnits().stream()
+                                        .filter(id -> !sameColor(ctx, id, id).isEmpty()).toList(),
                                 (ctx, first) -> ctx.choose(2, first))
                         .choice(2, ctx -> sameColor(ctx, ctx.memo(), ctx.memo()), (ctx, second) -> {
                             int color = ctx.state().def(second).color().ordinal() + 1;
@@ -129,7 +135,32 @@ public final class NeutralThronebreakerCards {
                         .step(2, ctx -> {
                             Targets.topOfDeck(ctx, ctx.side(), Targets::bronze).ifPresent(ctx::drawCard);
                             ctx.boost(ctx.self(), STRAYS_BOOST);
-                        })));
+                        })),
+                // Deploy: If you have a Dragon in your hand, gain Zeal. Order: Destroy an enemy unit with 9 or more power.
+                card(EYCK_OF_DENESLE, CardScript.builder()
+                        .deploy(ctx -> {
+                            if (Conditions.inHand(ctx, "Dragon")) {
+                                ctx.give(ctx.self(), Status.ZEAL);
+                            }
+                        })
+                        .orderTarget(OrderSpec.once(), Targets.where(Targets::enemyUnit, (s, id) -> s.power(id) >= 9),
+                                (ctx, target) -> ctx.destroy(target))),
+                // Disloyal. Deploy: Play a random gold card from your deck.
+                card(PRINCE_VILLEM, CardScript.builder()
+                        .disloyal()
+                        .deploy(ctx -> ctx.random(Targets.deck(ctx, (s, id) -> s.def(id).color() == CardColor.GOLD
+                                && NeutralBaseSetCards.playable(s, id))).ifPresent(ctx::playFromDeck))),
+                // Zeal. Order (Melee): Banish a card from your opponent's graveyard. Order (Ranged): Banish a card
+                // from your graveyard. Cooldown: 1.
+                card(XAVIER_LEMMENS, CardScript.builder()
+                        .statuses(Status.ZEAL)
+                        .order(OrderSpec.cooldown(1), ctx -> ctx.choose(ctx.row().orElseThrow() == Row.MELEE ? 1 : 2))
+                        .choice(1, ctx -> Targets.graveyard(ctx, ctx.enemy(), (_, _) -> true), (ctx, target) -> ctx.banish(target))
+                        .choice(2, ctx -> Targets.graveyard(ctx, ctx.side(), (_, _) -> true), (ctx, target) -> ctx.banish(target))),
+                // Deploy: Damage an enemy unit by 1. If you have a Bomb in your hand, damage by 3 instead.
+                card(BOMB_HEAVER, CardScript.builder()
+                        .deployTarget(Targets::enemyUnit,
+                                (ctx, target) -> ctx.damage(target, Conditions.inHand(ctx, "Bomb") ? 3 : 1))));
     }
 
     /// Allied units other than `excluded` with the border color of `unit`.

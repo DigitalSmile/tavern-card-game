@@ -14,6 +14,7 @@ import io.github.digitalsmile.gwent.rules.invariant.InvariantChecker;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
 import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Row;
+import io.github.digitalsmile.gwent.rules.state.RowRef;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
 import org.junit.jupiter.api.Tag;
@@ -24,23 +25,29 @@ import java.util.List;
 
 import static io.github.digitalsmile.gwent.cards.script.Harness.ENGINE;
 import static io.github.digitalsmile.gwent.cards.script.Harness.apply;
+import static io.github.digitalsmile.gwent.cards.script.Harness.canUseOrder;
 import static io.github.digitalsmile.gwent.cards.script.Harness.card;
 import static io.github.digitalsmile.gwent.cards.script.Harness.choose;
 import static io.github.digitalsmile.gwent.cards.script.Harness.options;
 import static io.github.digitalsmile.gwent.cards.script.Harness.order;
 import static io.github.digitalsmile.gwent.cards.script.Harness.play;
+import static io.github.digitalsmile.gwent.cards.script.Harness.powers;
 import static io.github.digitalsmile.gwent.cards.script.Harness.special;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards.GERALT_YRDEN;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards.SWALLOW;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards.TRISS_BUTTERFLIES;
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards.SWALLOW;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCrimsonCurseCards.*;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralMasterMirrorCards.SIEGFRIED_OF_DENESLE;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralStarterCards.BITING_FROST;
-import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCards.BLUE_STRIPES_COMMANDO;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralWayOfTheWitcherCards.LEO;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsBaseSetCards.BLUE_STRIPES_COMMANDO;
 import static io.github.digitalsmile.gwent.rules.fixture.TestCards.unit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/// Neutral cards of M2 slice 14 (the Crimson Curse set and Ring of Favor, ADR 0024). Ids: player 0's
-/// cards in the order added, then player 1's; created cards follow.
+/// Tests of [NeutralCrimsonCurseCards] (the Crimson Curse set and Ring of Favor, ADR 0024). Ids: player 0's cards in
+/// the order added, then player 1's; created cards follow.
 @Tag("data")
 class NeutralCrimsonCurseCardsTest {
 
@@ -222,5 +229,162 @@ class NeutralCrimsonCurseCardsTest {
         var state = ENGINE.newMatch(new MatchSetup(RuleSet.STANDARD, seed, deck, deck)).state();
         InvariantChecker.requireValid(state);
         return state;
+    }
+
+    @Test
+    void watchmanHasAShieldAndGivesOneOnce() {
+        // p0: 0 (3) on board, 1 watchman, 2, 3 | p1: 4, 5
+        var state = Given.state().melee(0, unit(1, 3)).hand(0, card(WATCHMAN), unit(2, 1), unit(3, 1))
+                .hand(1, unit(4, 1), unit(5, 1)).build();
+        play(state, 1, Row.MELEE);
+        assertTrue(state.hasStatus(1, Status.SHIELD));
+        play(state, 4, Row.MELEE);
+        order(state, 1);
+        choose(state, 0);
+        assertTrue(state.hasStatus(0, Status.SHIELD));
+        assertFalse(canUseOrder(state, 1));
+    }
+
+    @Test
+    void devilsPuffballPoisonsTheVictimsNeighbours() {
+        // p0: 0 puffball, 1 | p1: 2 (5), 3 (3), 4 (5) melee, 5
+        var state = Given.state().hand(0, card(DEVILS_PUFFBALL), unit(1, 1))
+                .melee(1, unit(2, 5), unit(3, 3), unit(4, 5)).hand(1, unit(5, 1)).build();
+        special(state, 0);
+        choose(state, 3);
+        assertEquals(Zone.GRAVEYARD, state.zoneOf(3));
+        assertTrue(state.hasStatus(2, Status.POISON));
+        assertTrue(state.hasStatus(4, Status.POISON));
+    }
+
+    @Test
+    void dancingStarHitsTheUnitToTheRightForOneLess() {
+        var state = Given.state().hand(0, card(DANCING_STAR), unit(1, 1))
+                .melee(1, unit(2, 5), unit(3, 3), unit(4, 6)).hand(1, unit(5, 1)).build();
+        special(state, 0);
+        choose(state, 3);
+        assertEquals(List.of(5, 4), List.of(state.power(2), state.power(4)));
+    }
+
+    @Test
+    void northernWindBanishesItsVictim() {
+        var state = Given.state().hand(0, card(NORTHERN_WIND), unit(1, 1)).melee(1, unit(2, 4))
+                .hand(1, unit(3, 1)).build();
+        special(state, 0);
+        choose(state, 2);
+        assertEquals(Zone.BANISHED, state.zoneOf(2));
+    }
+
+    @Test
+    void samumMovesTheNeighboursToTheOtherRow() {
+        var state = Given.state().hand(0, card(SAMUM), unit(1, 1))
+                .melee(1, unit(2, 5), unit(3, 3), unit(4, 5)).hand(1, unit(5, 1)).build();
+        special(state, 0);
+        choose(state, 3);
+        assertEquals(List.of(Zone.RANGED, Zone.RANGED), List.of(state.zoneOf(2), state.zoneOf(4)));
+    }
+
+    @Test
+    void gregoireGrowsAndShieldsWhenHisMeleeDeployKills() {
+        // p0: 0 gregoire, 1 | p1: 2 (1), 3
+        var state = Given.state().hand(0, card(GREGOIRE_DE_GORGON), unit(1, 1)).melee(1, unit(2, 1))
+                .hand(1, unit(3, 1)).build();
+        play(state, 0, Row.MELEE);
+        choose(state, 2);
+        assertEquals(12, state.power(0));
+        assertTrue(state.hasStatus(0, Status.SHIELD));
+    }
+
+    @Test
+    void cutthroatDestroysAWeakerUnitWhenBonded() {
+        // p0: 0 cutthroat (hand), 1 | p1: 2 (4), 3 (2), 4 (5), 5
+        var lone = Given.state().hand(0, card(CUTTHROAT), unit(1, 1)).melee(1, unit(2, 4), unit(3, 2), unit(4, 5))
+                .hand(1, unit(5, 1)).build();
+        play(lone, 0, Row.MELEE);
+        assertEquals(List.of(3), options(lone));
+        // p0: 0 cutthroat (hand), 1 cutthroat (board) | p1: 2 (4), 3 (2), 4 (5), 5
+        var bonded = Given.state().hand(0, card(CUTTHROAT)).melee(0, card(CUTTHROAT))
+                .melee(1, unit(2, 4), unit(3, 2), unit(4, 5)).hand(1, unit(5, 1)).build();
+        play(bonded, 0, Row.MELEE);
+        assertEquals(List.of(2, 3), options(bonded));
+        choose(bonded, 2);
+        assertEquals(Zone.GRAVEYARD, bonded.zoneOf(2));
+    }
+
+    @Test
+    void sandstormHitsBothEndsOfAnEnemyRow() {
+        var state = Given.state().hand(0, card(SANDSTORM), unit(1, 1)).melee(1, unit(2, 5), unit(3, 5), unit(4, 5))
+                .hand(1, unit(5, 1)).build();
+        special(state, 0);
+        assertEquals(List.of(row(1, Row.MELEE), row(1, Row.RANGED)), options(state));
+        choose(state, row(1, Row.MELEE));
+        assertEquals(List.of(2, 5, 2), powers(state, 2, 3, 4));
+    }
+
+    @Test
+    void inspirationalBalladGivesVitalityPerCategory() {
+        // p0: 0 ballad, 1 leo (Witcher) melee | p1: 2
+        var state = Given.state().hand(0, card(INSPIRATIONAL_BALLAD)).melee(0, card(LEO)).hand(1, unit(2, 1)).build();
+        special(state, 0);
+        // Vitality (6), one tick at the end of the turn
+        assertEquals(5, state.vitality(1));
+    }
+
+    @Test
+    void curseOfCorruptionDestroysTheHighestUnit() {
+        var state = Given.state().hand(0, card(CURSE_OF_CORRUPTION), unit(1, 1)).melee(0, unit(2, 9))
+                .melee(1, unit(3, 5)).hand(1, unit(4, 1)).build();
+        special(state, 0);
+        assertEquals(Zone.GRAVEYARD, state.zoneOf(2), "either side");
+    }
+
+    @Test
+    void portalSummonsAFourProvisionUnitFromTheDeck() {
+        // p0: 0 portal, 1 (provision 4, deck), 2 (provision 5, deck), 3 | p1: 4
+        var state = Given.state().hand(0, card(PORTAL)).deck(0, unit(1, 3),
+                TestCards.unit(2, 3, Faction.NORTHERN_REALMS, CardColor.BRONZE, 5)).hand(0, unit(3, 1))
+                .hand(1, unit(4, 1)).build();
+        play(state, 0, Row.MELEE);
+        assertEquals(Zone.MELEE, state.zoneOf(1));
+        assertEquals(Zone.DECK, state.zoneOf(2));
+    }
+
+    @Test
+    void oxenfurtScholarCountsExpensiveCards() {
+        var state = Given.state().hand(0, card(OXENFURT_SCHOLAR), card(GERALT_YRDEN)).hand(1, unit(2, 1)).build();
+        play(state, 0, Row.MELEE);
+        assertEquals(4, state.power(0));
+    }
+
+    @Test
+    void sangrealBoostsUntilBothPlayersPass() {
+        // p0: 0 sangreal, 1 (3) melee | p1: 2 (20) melee, 3; player 1 passed
+        var state = Given.state().hand(0, card(SANGREAL)).melee(0, unit(1, 3)).melee(1, unit(2, 20))
+                .hand(1, unit(3, 1)).passed(1).build();
+        state.addStatus(1, Status.LOCK);
+        special(state, 0);
+        choose(state, 1);
+        assertFalse(state.hasStatus(1, Status.LOCK), "Purified first");
+        assertEquals(3, state.roundScore(1, 0), "boosted to 15; the empty hand passed, both passed: 12 damage");
+    }
+
+    @Test
+    void pellarAndSiegfriedPurify() {
+        // p0: 0 pellar, 1 siegfried, 2 (board) | p1: 3 (board), 4, 5
+        var state = Given.state().hand(0, card(PELLAR), card(SIEGFRIED_OF_DENESLE)).melee(0, unit(2, 2))
+                .melee(1, unit(3, 3)).hand(1, unit(4, 1), unit(5, 1)).build();
+        state.addStatus(3, Status.LOCK);
+        state.addStatus(2, Status.DOOMED);
+        state.setVitality(3, -2);
+        play(state, 0, Row.MELEE);
+        choose(state, 3);
+        assertEquals(List.of(0, 0), List.of(state.statuses(3), state.vitality(3)));
+        play(state, 4, Row.MELEE);
+        play(state, 1, Row.MELEE);
+        assertEquals(0, state.statuses(2), "Siegfried purifies every other unit");
+    }
+
+    private static int row(int side, Row row) {
+        return new RowRef(side, row).code();
     }
 }

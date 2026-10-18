@@ -110,15 +110,14 @@ public final class MonstersUroborosCards {
                 // units, damage self by 1. When own power reaches 1, Infuse this ability to adjacent units which don't
                 // have it".
                 card(ACID_SPIT, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit, (ctx, target) -> ctx.infuse(target, Infusions.ACID))),
+                        .deployTarget(Targets::enemyUnit, (ctx, target) -> ctx.infuse(target, Infusions.ACID))),
                 // Veil. Zeal. Order (Predator): Damage an enemy unit by 1 or Consume an allied Drone. Charge: 1 Whenever
                 // you Spawn one or more Insectoids, gain a Charge. (Predator narrows both; a Charge per Insectoid
                 // Spawned on your side.)
                 card(KIKIMORE_STALKER, CardScript.builder()
                         .statuses(Status.VEIL, Status.ZEAL)
-                        .order(OrderSpec.charges(1), ctx -> ctx.choose(1))
-                        .choice(1, MonstersKeywords.predator(ctx -> Stream.concat(ctx.enemyUnits().stream(),
+                        .orderTarget(OrderSpec.charges(1),
+                                MonstersKeywords.predator(ctx -> Stream.concat(ctx.enemyUnits().stream(),
                                 ctx.otherAllyUnits().stream().filter(id -> ctx.state().def(id).id() == DRONE)).toList()),
                                 (ctx, target) -> {
                                     if (ctx.state().sideOf(target) == ctx.side()) {
@@ -182,8 +181,7 @@ public final class MonstersUroborosCards {
                 // Boost an allied unit by 10. Might: When you play an Ogroid, play self from your graveyard and gain
                 // Doomed. (Might is checked with the Ogroid on the board; Doomed comes first, so it is banished after.)
                 card(GIRDLE_OF_GIANT_STRENGTH, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::alliedUnit, (ctx, target) -> ctx.boost(target, GIRDLE_BOOST))
+                        .deployTarget(Targets::alliedUnit, (ctx, target) -> ctx.boost(target, GIRDLE_BOOST))
                         .wheneverIn(Zone.GRAVEYARD, Reaction.UNIT_PLAYED, (ctx, player, unit, _) -> {
                             if (player == ctx.side() && ctx.state().hasCategory(unit, OGROID) && MonstersKeywords.might(ctx)) {
                                 ctx.give(ctx.self(), Status.DOOMED);
@@ -233,8 +231,7 @@ public final class MonstersUroborosCards {
                         })),
                 // Deploy: Give an enemy unit Bleeding (4). Bleeding enemy units cannot be boosted.
                 card(VEREENA, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit, (ctx, target) -> ctx.giveBleeding(target, VEREENA_BLEEDING))
+                        .deployTarget(Targets::enemyUnit, (ctx, target) -> ctx.giveBleeding(target, VEREENA_BLEEDING))
                         .blocksBoosts((state, self, target) -> state.sideOf(target) != state.sideOf(self)
                                 && state.vitality(target) < 0)));
     }

@@ -119,8 +119,7 @@ public final class SkelligeUroborosCards {
                 // Damage an enemy unit by 2. Bloodthirst 2: Also play a Pirate from your hand, then draw a card.
                 // (Bloodthirst is counted before the blow; it draws without a Pirate too.)
                 card(ABORDAGE, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit, (ctx, target) -> {
+                        .deployTarget(Targets::enemyUnit, (ctx, target) -> {
                             boolean boarding = bloodthirst(ctx, ABORDAGE_BLOODTHIRST);
                             ctx.damage(target, raidDamage(ctx, ABORDAGE_DAMAGE));
                             if (boarding) {

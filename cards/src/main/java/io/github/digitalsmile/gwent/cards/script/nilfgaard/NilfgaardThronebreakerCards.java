@@ -34,15 +34,13 @@ public final class NilfgaardThronebreakerCards {
                 // Order (Ranged): If your opponent's hand is not full, look at the top card from both decks. Keep one
                 // and give the other to your opponent.
                 card(ISBEL_OF_HAGGE, CardScript.builder()
-                        .order(OrderSpec.once(), ISBEL, ctx -> ctx.choose(1))
-                        .choice(1, NilfgaardThronebreakerCards::tops, (ctx, kept) -> {
+                        .orderTarget(OrderSpec.once(), ISBEL, NilfgaardThronebreakerCards::tops, (ctx, kept) -> {
                             ctx.moveToHand(kept, ctx.side());
                             tops(ctx).stream().filter(id -> id != kept).forEach(other -> ctx.moveToHand(other, ctx.enemy()));
                         })),
                 // Deploy: Look at the top 3 cards in your opponent's deck and move 1 to their graveyard.
                 card(TRAHEAERN_VAR_VDYFFIR, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, ctx -> Targets.topOfDeck(ctx, ctx.enemy(), TRAHEAERN_LOOK),
+                        .deployTarget(ctx -> Targets.topOfDeck(ctx, ctx.enemy(), TRAHEAERN_LOOK),
                                 (ctx, card) -> ctx.moveToGraveyard(card))));
     }
 

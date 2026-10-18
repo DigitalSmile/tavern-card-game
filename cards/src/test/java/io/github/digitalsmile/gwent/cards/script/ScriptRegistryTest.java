@@ -3,13 +3,11 @@ package io.github.digitalsmile.gwent.cards.script;
 import io.github.digitalsmile.gwent.cards.data.CardData;
 import io.github.digitalsmile.gwent.cards.script.monsters.MonstersBaseSetCards;
 import io.github.digitalsmile.gwent.cards.script.monsters.MonstersTokenCards;
-import io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards;
+import io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralIronJudgmentCards;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralPriceOfPowerCards;
-import io.github.digitalsmile.gwent.cards.script.neutral.NeutralUtilityCards;
-import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardCards;
-import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCards;
-import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsKeywordCards;
+import io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardBaseSetCards;
+import io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsBaseSetCards;
 import io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelTokenCards;
 import io.github.digitalsmile.gwent.rules.card.CardType;
 import io.github.digitalsmile.gwent.rules.effect.Trigger;
@@ -43,7 +41,7 @@ class ScriptRegistryTest {
     /// text names no mechanic; Ice Giant and Old Speartip, which Jotunn and Old Speartip: Asleep name;
     /// Treant Mantis: Strike, which Treant Mantis: Stalk becomes; Call of the Depths, which Dagon's worshippers count
     /// on).
-    private static final Set<Integer> PASSIVE = Set.of(NorthernRealmsKeywordCards.ODRIN, NeutralUtilityCards.CHORT,
+    private static final Set<Integer> PASSIVE = Set.of(NorthernRealmsBaseSetCards.ODRIN, NeutralBaseSetCards.CHORT,
             NeutralPriceOfPowerCards.ELDER_BEAR, NeutralIronJudgmentCards.KNICKERS, MonstersBaseSetCards.ICE_GIANT,
             MonstersBaseSetCards.OLD_SPEARTIP, ScoiataelTokenCards.TREANT_MANTIS_STRIKE,
             MonstersTokenCards.CALL_OF_THE_DEPTHS);
@@ -112,15 +110,15 @@ class ScriptRegistryTest {
 
     @Test
     void lookupAndCoverage() {
-        assertTrue(registry.find(NorthernRealmsCards.BALLISTA).isPresent());
+        assertTrue(registry.find(NorthernRealmsBaseSetCards.BALLISTA).isPresent());
         assertEquals(Optional.empty(), registry.find(1));
-        assertTrue(registry.covers(NilfgaardCards.VANHEMAR));
+        assertTrue(registry.covers(NilfgaardBaseSetCards.VANHEMAR));
         assertFalse(registry.covers(1));
     }
 
     @Test
     void theCoverageGateMarksScriptedCardsImplemented() {
-        assertTrue(data.pool().require(NeutralCards.SWALLOW).implemented());
+        assertTrue(data.pool().require(NeutralBaseSetCards.SWALLOW).implemented());
         // ADR 0115: every card of the five factions and Neutral is scripted
         assertEquals(List.of(), data.pool().entries().filter(e -> !e.def().implemented()).map(e -> e.def().id()).toList(),
                 "every card of the pool is scripted");
@@ -130,7 +128,7 @@ class ScriptRegistryTest {
 
     @Test
     void duplicateIdsAreRejected() {
-        var card = NeutralCards.all().getFirst();
+        var card = NeutralBaseSetCards.all().getFirst();
         assertThrows(IllegalArgumentException.class, () -> ScriptRegistry.of(List.of(card, card)));
     }
 

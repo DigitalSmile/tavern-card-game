@@ -19,8 +19,8 @@ import static io.github.digitalsmile.gwent.rules.fixture.TestCards.unit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
-/// Nilfgaard cards of M2 slice 20 (the Thronebreaker set, ADR 0032). Ids: player 0's cards in the
-/// order added, then player 1's.
+/// Tests of [NilfgaardThronebreakerCards] (the Thronebreaker set, ADR 0032). Ids: player 0's cards in the order added,
+/// then player 1's.
 @Tag("data")
 class NilfgaardThronebreakerCardsTest {
 

@@ -138,16 +138,14 @@ public final class SkelligeBaseSetCards {
         return List.of(
                 // Play a bronze non-Neutral unit from your graveyard and give it Doomed.
                 card(FREYAS_BLESSING, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, ctx -> Targets.graveyard(ctx, ctx.side(),
+                        .deployTarget(ctx -> Targets.graveyard(ctx, ctx.side(),
                                 (s, id) -> nonNeutralUnit(s, id) && Targets.bronze(s, id)), (ctx, target) -> {
                             ctx.playFromGraveyard(target);
                             ctx.give(target, Status.DOOMED);
                         })),
                 // Heal an allied unit, then boost it by the amount it was Healed.
                 card(RESTORE, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::alliedUnit, (ctx, target) -> {
+                        .deployTarget(Targets::alliedUnit, (ctx, target) -> {
                             int healed = SkelligeKeywords.damage(ctx.state(), target);
                             ctx.heal(target);
                             if (healed > 0) {
@@ -161,8 +159,7 @@ public final class SkelligeBaseSetCards {
                                 EffectContext::createAndPlay)),
                 // Damage a unit by 5. Bloodthirst 3: Destroy a unit instead.
                 card(CHAMPIONS_CHARGE, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::anyUnit, (ctx, target) -> {
+                        .deployTarget(Targets::anyUnit, (ctx, target) -> {
                             if (bloodthirst(ctx, CHARGE_BLOODTHIRST)) {
                                 ctx.destroy(target);
                             } else {
@@ -196,8 +193,8 @@ public final class SkelligeBaseSetCards {
                 // Cooldown by 1.
                 card(BROKVAR_HUNTER, CardScript.builder()
                         .statuses(Status.ZEAL)
-                        .order(OrderSpec.cooldown(2), Abilities.ON_RANGED, ctx -> ctx.choose(1))
-                        .choice(1, Targets::anyUnit, (ctx, target) -> ctx.damage(target, 1))
+                        .orderTarget(OrderSpec.cooldown(2), Abilities.ON_RANGED, Targets::anyUnit,
+                                (ctx, target) -> ctx.damage(target, 1))
                         .whenever(Reaction.UNIT_PLAYED, ownPlay(BEAST, (ctx, _) -> ctx.reduceCooldown(ctx.self(), 1)))),
                 // Deploy (Bloodthirst 2): Gain Zeal. Order: Damage a unit by 1. Charges: 3
                 card(DIMUN_PIRATE_CAPTAIN, CardScript.builder()
@@ -206,8 +203,7 @@ public final class SkelligeBaseSetCards {
                                 ctx.give(ctx.self(), Status.ZEAL);
                             }
                         })
-                        .order(OrderSpec.charges(3), ctx -> ctx.choose(1))
-                        .choice(1, Targets::anyUnit, (ctx, target) -> ctx.damage(target, 1))),
+                        .orderTarget(OrderSpec.charges(3), Targets::anyUnit, (ctx, target) -> ctx.damage(target, 1))),
                 // Deploy (Ranged): Draw a card, then Discard a card.
                 card(HEYMAEY_SKALD, CardScript.builder()
                         .deploy(Abilities.on(Row.RANGED, SkelligeBaseSetCards::drawThenDiscard))
@@ -215,15 +211,13 @@ public final class SkelligeBaseSetCards {
                 // Zeal. Order (Ranged): Damage self and an enemy unit by 1. Cooldown: 1
                 card(DIMUN_LIGHT_LONGSHIP, CardScript.builder()
                         .statuses(Status.ZEAL)
-                        .order(OrderSpec.cooldown(1), Abilities.ON_RANGED, ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit, (ctx, target) -> {
+                        .orderTarget(OrderSpec.cooldown(1), Abilities.ON_RANGED, Targets::enemyUnit, (ctx, target) -> {
                             ctx.damage(ctx.self(), 1);
                             ctx.damage(target, 1);
                         })),
                 // Order: Boost an allied unit by 1. Charge: 1. Whenever you play a Warrior, gain 1 Charge.
                 card(AN_CRAITE_BLACKSMITH, CardScript.builder()
-                        .order(OrderSpec.charges(1), ctx -> ctx.choose(1))
-                        .choice(1, Targets::alliedUnit, (ctx, target) -> ctx.boost(target, 1))
+                        .orderTarget(OrderSpec.charges(1), Targets::alliedUnit, (ctx, target) -> ctx.boost(target, 1))
                         .whenever(Reaction.UNIT_PLAYED, ownPlay(WARRIOR, (ctx, _) -> ctx.gainCharges(ctx.self(), 1)))),
                 // When this unit is Discarded, Summon it from your graveyard to your Melee row.
                 card(TUIRSEACH_SKIRMISHER, CardScript.builder()
@@ -282,17 +276,16 @@ public final class SkelligeBaseSetCards {
                 // Cooldown: 2. Whenever you play a Ship, decrease the Cooldown by 1.
                 card(DIMUN_CORSAIR, CardScript.builder()
                         .statuses(Status.ZEAL)
-                        .order(OrderSpec.cooldown(2), ctx -> ctx.choose(1))
-                        .choice(1, Targets.where(Targets::alliedUnit, (s, id) -> s.armor(id) > 0), (ctx, target) -> {
-                            int amount = Math.min(CORSAIR_ARMOR, ctx.state().armor(target));
-                            ctx.loseArmor(target, amount);
-                            ctx.boost(ctx.self(), amount);
-                        })
+                        .orderTarget(OrderSpec.cooldown(2),
+                                Targets.where(Targets::alliedUnit, (s, id) -> s.armor(id) > 0), (ctx, target) -> {
+                                    int amount = Math.min(CORSAIR_ARMOR, ctx.state().armor(target));
+                                    ctx.loseArmor(target, amount);
+                                    ctx.boost(ctx.self(), amount);
+                                })
                         .whenever(Reaction.UNIT_PLAYED, ownPlay(SHIP, (ctx, _) -> ctx.reduceCooldown(ctx.self(), 1)))),
                 // Deploy: Move an enemy unit to the other row, then damage it by the number of units on that row.
                 card(WHALE_HARPOONER, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit, (ctx, target) -> {
+                        .deployTarget(Targets::enemyUnit, (ctx, target) -> {
                             ctx.move(target, otherRow(ctx.state().zoneOf(target).row().orElseThrow()));
                             ctx.then(HARPOON_STEP, target);
                         })
@@ -338,8 +331,7 @@ public final class SkelligeBaseSetCards {
                         })),
                 // Deploy: Damage an allied unit by 2.
                 card(RAGING_BEAR, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::alliedUnit, (ctx, target) -> ctx.damage(target, 2))),
+                        .deployTarget(Targets::alliedUnit, (ctx, target) -> ctx.damage(target, 2))),
                 // Deploy: If played next to a Ship, Spawn a base copy of self on this row. Zeal. Order: Damage a unit
                 // by 1.
                 card(DIMUN_SMUGGLER, CardScript.builder()
@@ -349,8 +341,7 @@ public final class SkelligeBaseSetCards {
                                 spawnCopyHere(ctx);
                             }
                         })
-                        .order(OrderSpec.once(), ctx -> ctx.choose(1))
-                        .choice(1, Targets::anyUnit, (ctx, target) -> ctx.damage(target, 1))));
+                        .orderTarget(OrderSpec.once(), Targets::anyUnit, (ctx, target) -> ctx.damage(target, 1))));
     }
 
     private static List<ScriptedCard> golds() {
@@ -373,8 +364,8 @@ public final class SkelligeBaseSetCards {
                 // Zeal. Order (Ranged): Purify a unit. Whenever you play an Alchemy card, refresh this ability.
                 card(GREMIST, CardScript.builder()
                         .statuses(Status.ZEAL)
-                        .order(OrderSpec.once(), Abilities.ON_RANGED, ctx -> ctx.choose(1))
-                        .choice(1, Targets::anyUnit, (ctx, target) -> ctx.purify(target))
+                        .orderTarget(OrderSpec.once(), Abilities.ON_RANGED, Targets::anyUnit,
+                                (ctx, target) -> ctx.purify(target))
                         .whenever(Reaction.SPECIAL_PLAYED, (ctx, player, special, _) -> {
                             if (player == ctx.side() && ctx.state().hasCategory(special, ALCHEMY)) {
                                 ctx.resetOrder(ctx.self());
@@ -382,12 +373,11 @@ public final class SkelligeBaseSetCards {
                         })),
                 // Order (Berserk 7): Set an enemy unit's power to match own power.
                 card(UDALRYK_AN_BROKVAR, CardScript.builder()
-                        .order(OrderSpec.once(), SkelligeKeywords.berserkOrder(UDALRYK_BERSERK), ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit, (ctx, target) -> ctx.setPower(target, ctx.state().power(ctx.self())))),
+                        .orderTarget(OrderSpec.once(), SkelligeKeywords.berserkOrder(UDALRYK_BERSERK),
+                                Targets::enemyUnit, (ctx, target) -> ctx.setPower(target, ctx.state().power(ctx.self())))),
                 // Deploy: Swap this unit's power with a damaged unit's power.
                 card(HYM, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets.where(Targets::anyUnit, SkelligeKeywords::damaged), (ctx, target) -> {
+                        .deployTarget(Targets.where(Targets::anyUnit, SkelligeKeywords::damaged), (ctx, target) -> {
                             int own = ctx.state().power(ctx.self());
                             int theirs = ctx.state().power(target);
                             ctx.setPower(ctx.self(), theirs);
@@ -417,8 +407,7 @@ public final class SkelligeBaseSetCards {
                                 (ctx, target) -> ctx.boost(ctx.self(), SkelligeKeywords.damage(ctx.state(), target)))),
                 // Order: Heal an allied unit by 2. Charge: 1. Whenever an adjacent unit takes damage, gain 1 Charge.
                 card(YOANA, CardScript.builder()
-                        .order(OrderSpec.charges(1), ctx -> ctx.choose(1))
-                        .choice(1, Targets::alliedUnit, (ctx, target) -> ctx.heal(target, 2))
+                        .orderTarget(OrderSpec.charges(1), Targets::alliedUnit, (ctx, target) -> ctx.heal(target, 2))
                         .whenever(Reaction.UNIT_DAMAGED, (ctx, _, unit, _) -> {
                             if (ctx.adjacent().contains(unit)) {
                                 ctx.gainCharges(ctx.self(), 1);
@@ -454,8 +443,8 @@ public final class SkelligeBaseSetCards {
                                 ctx.spawn(HARALDS_PAL, ctx.side(), other);
                             }
                         })
-                        .order(OrderSpec.cooldown(1), ctx -> ctx.choose(1))
-                        .choice(1, Targets::alliedUnit, (ctx, target) -> ctx.damage(target, 1))),
+                        .orderTarget(OrderSpec.cooldown(1), Targets::alliedUnit,
+                                (ctx, target) -> ctx.damage(target, 1))),
                 // Deploy: Draw up to 2 cards, then Discard the same number of cards. (One yes/no question per card;
                 // the counter keeps how many were drawn.)
                 card(BIRNA_BRAN, CardScript.builder()
@@ -493,8 +482,7 @@ public final class SkelligeBaseSetCards {
                 // Deploy: Damage a unit by 2. Whenever you play a Ship, boost it by 1. Whenever you play a Pirate,
                 // damage a random enemy unit by 1.
                 card(HOLGER_BLACKHAND, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::anyUnit, (ctx, target) -> ctx.damage(target, 2))
+                        .deployTarget(Targets::anyUnit, (ctx, target) -> ctx.damage(target, 2))
                         .whenever(Reaction.UNIT_PLAYED, (ctx, player, unit, _) -> {
                             if (!ownUnit(ctx, player, unit)) {
                                 return;
@@ -536,8 +524,7 @@ public final class SkelligeBaseSetCards {
                 // Deploy: Damage an enemy unit by half its power. Bloodthirst 3: Damage an enemy unit and units
                 // adjacent to it by half their power instead.
                 card(ULFHEDINN, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit, (ctx, target) -> {
+                        .deployTarget(Targets::enemyUnit, (ctx, target) -> {
                             var targets = new ArrayList<Integer>();
                             targets.add(target);
                             if (bloodthirst(ctx, ULFHEDINN_BLOODTHIRST)) {
@@ -562,12 +549,12 @@ public final class SkelligeBaseSetCards {
                                 }
                             }
                         })
-                        .order(OrderSpec.cooldown(1), ctx -> ctx.choose(1))
-                        .choice(1, Targets.where(Targets::alliedUnit, SkelligeKeywords::damaged), (ctx, target) -> {
-                            int healed = SkelligeKeywords.damage(ctx.state(), target);
-                            ctx.heal(target);
-                            ctx.choose(2, healed << CERYS_SHIFT | target);
-                        })
+                        .orderTarget(OrderSpec.cooldown(1),
+                                Targets.where(Targets::alliedUnit, SkelligeKeywords::damaged), (ctx, target) -> {
+                                    int healed = SkelligeKeywords.damage(ctx.state(), target);
+                                    ctx.heal(target);
+                                    ctx.choose(2, healed << CERYS_SHIFT | target);
+                                })
                         .choice(2, ctx -> ctx.otherAllyUnits().stream().filter(id -> id != (ctx.memo() & CERYS_MASK)).toList(),
                                 (ctx, target) -> ctx.damage(target, ctx.memo() >>> CERYS_SHIFT))),
                 // Deploy: Discard the rightmost card in your hand, then your opponent Discards the rightmost card in

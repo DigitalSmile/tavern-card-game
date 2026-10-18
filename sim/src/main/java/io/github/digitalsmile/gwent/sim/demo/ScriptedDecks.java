@@ -11,9 +11,19 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards.*;
-import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardCards.*;
-import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCards.*;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards.*;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCrimsonCurseCards.*;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralLeaderCards.*;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardBaseSetCards.*;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardLeaderCards.*;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardMasterMirrorCards.*;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardMerchantsOfOfirCards.*;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsBaseSetCards.*;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCrimsonCurseCards.*;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsLeaderCards.*;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsMasterMirrorCards.*;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsMerchantsOfOfirCards.*;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsUroborosCards.*;
 
 /// Two legal decks made of scripted cards (card values from the dump, ADR 0017) for the console and
 /// the fuzzing batch (AI-vs-AI matches checked for invariant violations), with scripted leaders

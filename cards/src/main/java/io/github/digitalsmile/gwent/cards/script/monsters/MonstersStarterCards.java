@@ -65,8 +65,7 @@ public final class MonstersStarterCards {
         return List.of(
                 // Order: Boost an allied unit by 3. If it's a non-Neutral unit, also give it Veil. Charges: 3
                 card(CARAPACE, CardScript.builder()
-                        .order(OrderSpec.charges(3), ctx -> ctx.choose(1))
-                        .choice(1, Targets::alliedUnit, (ctx, target) -> {
+                        .orderTarget(OrderSpec.charges(3), Targets::alliedUnit, (ctx, target) -> {
                             ctx.boost(target, 3);
                             if (ctx.state().def(target).faction() != Faction.NEUTRAL) {
                                 ctx.give(target, Status.VEIL);
@@ -82,8 +81,8 @@ public final class MonstersStarterCards {
                                 (s, id) -> Targets.unit(s, id) && Targets.bronze(s, id)), MonstersKeywords::consume)),
                 // Order: Consume an allied unit on this row. Cooldown: 1
                 card(SLYZARD, CardScript.builder()
-                        .order(OrderSpec.cooldown(1), ctx -> ctx.choose(1))
-                        .choice(1, MonstersStarterCards::alliesOnThisRow, MonstersKeywords::consume)),
+                        .orderTarget(OrderSpec.cooldown(1), MonstersStarterCards::alliesOnThisRow,
+                                MonstersKeywords::consume)),
                 // Deathwish: Spawn Fog on the opposite row for 3 turns.
                 card(FOGLET, CardScript.builder()
                         .deathwish(ctx -> ctx.spawnRowEffect(new RowRef(ctx.enemy(), ctx.row().orElseThrow()).code(),
@@ -139,8 +138,7 @@ public final class MonstersStarterCards {
                 // Thrive. Deploy: Trigger an allied unit's Deathwish ability. (Not a Locked unit's: a Lock
                 // disables its Deathwish.)
                 card(ABAYA, MonstersKeywords.thrive(CardScript.builder())
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, ctx -> ctx.otherAllyUnits().stream()
+                        .deployTarget(ctx -> ctx.otherAllyUnits().stream()
                                         .filter(id -> !ctx.state().hasStatus(id, Status.LOCK))
                                         .filter(id -> ctx.script(id).map(s -> s.has(Trigger.DEATHWISH)).orElse(false))
                                         .toList(),
@@ -165,8 +163,7 @@ public final class MonstersStarterCards {
                 // Deploy (Melee): Consume a unit from your opponent's graveyard. Deploy (Ranged): Consume a unit
                 // from your graveyard.
                 card(OZZREL, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, ctx -> Targets.graveyard(ctx,
+                        .deployTarget(ctx -> Targets.graveyard(ctx,
                                         ctx.row().equals(Optional.of(Row.MELEE)) ? ctx.enemy() : ctx.side(), Targets::unit),
                                 MonstersKeywords::consume)),
                 // Immunity. Deploy: Consume 3 allied units. (Three picks, one after the other, each applied before

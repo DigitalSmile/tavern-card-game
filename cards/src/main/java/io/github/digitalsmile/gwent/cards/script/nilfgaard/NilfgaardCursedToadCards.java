@@ -3,9 +3,11 @@ package io.github.digitalsmile.gwent.cards.script.nilfgaard;
 import io.github.digitalsmile.gwent.cards.script.ScriptedCard;
 import io.github.digitalsmile.gwent.cards.script.common.Abilities;
 import io.github.digitalsmile.gwent.cards.script.common.Conditions;
+import io.github.digitalsmile.gwent.cards.script.common.Scenarios;
 import io.github.digitalsmile.gwent.cards.script.common.Sources;
-import io.github.digitalsmile.gwent.cards.script.common.Targets;
 import io.github.digitalsmile.gwent.cards.script.common.Statuses;
+import io.github.digitalsmile.gwent.cards.script.common.Targets;
+import io.github.digitalsmile.gwent.cards.script.infusion.Infusions;
 import io.github.digitalsmile.gwent.rules.card.CardColor;
 import io.github.digitalsmile.gwent.rules.query.Board;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
@@ -17,14 +19,16 @@ import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Stream;
 
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
+import static io.github.digitalsmile.gwent.cards.script.infusion.Infusions.CULTIST;
 
 /// Nilfgaard cards of the Cursed Toad set (ADR 0031), with Prophet and Torres var Emreis: Founder
-/// and his Highest Priest (ADR 0034).
+/// and his Highest Priest (ADR 0034), and The Eternal Eclipse's Cultists (Infuse, ADR 0019).
 public final class NilfgaardCursedToadCards {
 
     public static final int OBSIDIAN_MIRROR = 203110;
@@ -34,6 +38,12 @@ public final class NilfgaardCursedToadCards {
     public static final int PROPHET = 203111;
     public static final int TORRES_VAR_EMREIS_FOUNDER = 203192;
     public static final int TORRES_VAR_EMREIS_HIGHEST_PRIEST = 203204;
+    public static final int KNIGHT_CHALLENGER = 203144;
+    public static final int BUHURT = 203143;
+    public static final int THE_ETERNAL_ECLIPSE = 203063;
+    public static final int MASTER_OF_CEREMONIES = 203064;
+    public static final int ETERNAL_ECLIPSE_DEACON = 203065;
+    public static final int ETERNAL_ECLIPSE_INITIATE = 203066;
 
     private static final int MIRROR_COPIES = 3;
     private static final int PROPHET_SELF_DAMAGE = 2;
@@ -53,6 +63,7 @@ public final class NilfgaardCursedToadCards {
     private static final String KNIGHT = "Knight";
     private static final String AGENT = "Agent";
     private static final String ARISTOCRAT = "Aristocrat";
+    private static final int CEREMONY_TARGETS = 2;
 
     private NilfgaardCursedToadCards() {
     }
@@ -117,16 +128,16 @@ public final class NilfgaardCursedToadCards {
                 // Aristocrat, Summon self to your Melee row.
                 card(ARD_FEAINN, CardScript.builder()
                         .statuses(Status.RESILIENCE)
-                        .order(OrderSpec.once(), ctx -> ctx.choose(1))
-                        .choice(1, ctx -> Targets.topOfDeck(ctx, ctx.side(), ARD_FEAINN_LOOK), (ctx, card) -> {
-                            ctx.putOnBottom(card);
-                            if (ctx.state().hasCategory(card, AGENT)) {
-                                ctx.choose(2);
-                            }
-                            if (ctx.state().hasCategory(card, ARISTOCRAT)) {
-                                ctx.choose(3);
-                            }
-                        })
+                        .orderTarget(OrderSpec.once(), ctx -> Targets.topOfDeck(ctx, ctx.side(), ARD_FEAINN_LOOK),
+                                (ctx, card) -> {
+                                    ctx.putOnBottom(card);
+                                    if (ctx.state().hasCategory(card, AGENT)) {
+                                        ctx.choose(2);
+                                    }
+                                    if (ctx.state().hasCategory(card, ARISTOCRAT)) {
+                                        ctx.choose(3);
+                                    }
+                                })
                         .choice(2, Targets::enemyUnit, (ctx, unit) -> ctx.give(unit, Status.SPYING))
                         .choice(3, Targets::enemyUnit, (ctx, unit) -> ctx.giveBleeding(unit, ARD_FEAINN_BLEEDING))
                         .whenever(Reaction.UNIT_PLAYED, (ctx, player, unit, _) -> {
@@ -140,7 +151,66 @@ public final class NilfgaardCursedToadCards {
                                     && state.def(unit).color() == CardColor.GOLD) {
                                 ctx.summon(ctx.self(), Row.MELEE);
                             }
-                        })));
+                        })),
+                // Deploy: Gain Vitality equal to the amount of boost an enemy unit has.
+                // Grace 8: Boost all units by 1.
+                card(KNIGHT_CHALLENGER, CardScript.builder()
+                        .deployTarget(Targets::enemyUnit, (ctx, target) -> ctx.giveVitality(ctx.self(),
+                                Math.max(0, ctx.state().power(target) - ctx.state().def(target).power())))
+                        .grace(8, ctx -> ctx.allUnits().forEach(id -> ctx.boost(id, 1)))),
+                // Boost an enemy unit by 3, then an allied unit by 9.
+                card(BUHURT, CardScript.builder()
+                        .deploy(ctx -> {
+                            ctx.choose(1);
+                            ctx.choose(2);
+                        })
+                        .choice(1, Targets::enemyUnit, (ctx, target) -> ctx.boost(target, 3))
+                        .choice(2, Targets::alliedUnit, (ctx, target) -> ctx.boost(target, 9))),
+                // Doomed. Scenario: Progress whenever you play a gold Cultist. Prologue: Spawn Eternal Eclipse
+                // Initiate on this row. Chapter 1: Infuse all your non-Disloyal Cultists on the battlefield, in
+                // your hand and in your deck with "Whenever you play a Cultist, boost self by 1, then increase
+                // this value by 1 if it was a bronze". Chapter 2: Spawn and play Eternal Eclipse Deacon.
+                card(THE_ETERNAL_ECLIPSE, Scenarios.scenario(
+                                (ctx, unit) -> ctx.state().def(unit).color() == CardColor.GOLD
+                                        && ctx.state().hasCategory(unit, CULTIST),
+                                ctx -> ctx.spawn(ETERNAL_ECLIPSE_INITIATE, ctx.side(), ctx.row().orElseThrow()),
+                                ctx -> Stream.of(Board.units(ctx.state(), ctx.side()), ctx.hand(), ctx.deck())
+                                        .flatMap(List::stream)
+                                        .filter(id -> ctx.state().hasCategory(id, CULTIST)
+                                                && !Targets.keyword("disloyal").test(ctx.state(), id))
+                                        .forEach(id -> ctx.infuse(id, Infusions.CULTIST_FERVOR)),
+                                ctx -> ctx.createAndPlay(ETERNAL_ECLIPSE_DEACON))
+                        .statuses(Status.DOOMED)),
+                // At the start of the game, Infuse 2 random gold non-Cultist units in your starting deck with
+                // Cultist category and Infuse them with "After this card is played or Summoned, if you control 3
+                // or more Cultists, damage the lowest-power Infused enemy unit by 3".
+                card(MASTER_OF_CEREMONIES, CardScript.builder()
+                        .gameStart(ctx -> {
+                            var candidates = new ArrayList<>(ctx.startingDeck(ctx.side()).stream()
+                                    .filter(id -> ctx.state().zoneOf(id) == Zone.DECK
+                                            && Targets.unit(ctx.state(), id)
+                                            && ctx.state().def(id).color() == CardColor.GOLD
+                                            && !ctx.state().hasCategory(id, CULTIST))
+                                    .toList());
+                            for (int i = 0; i < CEREMONY_TARGETS && !candidates.isEmpty(); i++) {
+                                int picked = ctx.random(candidates).orElseThrow();
+                                candidates.remove(Integer.valueOf(picked));
+                                ctx.infuseCategory(picked, CULTIST);
+                                ctx.infuse(picked, Infusions.CEREMONY);
+                            }
+                        })),
+                // Deploy: Infuse a unit in your hand with the Cultist category. Order: Infuse a unit in your deck
+                // with the Cultist category.
+                card(ETERNAL_ECLIPSE_DEACON, CardScript.builder()
+                        .deployTarget(ctx -> Targets.hand(ctx, Targets::unit), NilfgaardCursedToadCards::makeCultist)
+                        .order(OrderSpec.once(), ctx -> ctx.choose(2))
+                        .choice(2, ctx -> Targets.deck(ctx, Targets::unit), NilfgaardCursedToadCards::makeCultist)),
+                // Order: Infuse a bronze enemy unit with "Whenever your opponent plays a Cultist, damage self by
+                // 1. Deathwish: Spawn a base copy of self on the opposite row, Infuse it with the Cultist
+                // category, then set its power to the number of Cultists your opponent controls".
+                card(ETERNAL_ECLIPSE_INITIATE, CardScript.builder()
+                        .orderTarget(OrderSpec.once(), Targets.where(Targets::enemyUnit, Targets::bronze),
+                                (ctx, target) -> ctx.infuse(target, Infusions.INITIATE_MARK))));
     }
 
     /// The last in-scope cards (ADR 0034).
@@ -221,5 +291,9 @@ public final class NilfgaardCursedToadCards {
     private static List<Integer> priestTargets(EffectContext ctx) {
         return ctx.otherAllyUnits().stream().filter(id -> !ctx.state().hasStatus(id, Status.DOOMED)
                 && !ctx.state().fromStartingDeck(id)).toList();
+    }
+
+    private static void makeCultist(EffectContext ctx, int target) {
+        ctx.infuseCategory(target, CULTIST);
     }
 }

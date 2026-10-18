@@ -219,7 +219,7 @@ of date. "Changed by" lists the later ADRs that amend, supersede, replace or re-
 | [0212](0212-refactoring-phase-2-the-documentation.md) | Refactoring phase 2: the documentation says what is | Accepted (2026-10-18) |
 | [0213](0213-refactoring-phase-3-dead-and-test-only-code.md) | Refactoring phase 3: dead and test-only code | Accepted (2026-10-18) |
 | [0214](0214-refactoring-phase-4-build-logic.md) | Refactoring phase 4: the build logic in convention plugins and a version catalog | Accepted (2026-10-18) |
-| [0215](0215-refactoring-phase-5d-rules-and-cards-shared-logic.md) | Refactoring phase 5d: one home for the board's neighbours, the card statuses and the script list | Accepted (2026-10-18) |
+| [0215](0215-refactoring-phase-5d-rules-and-cards-shared-logic.md) | Refactoring phase 5d: one home for the board's neighbours, the card statuses and the script list | Accepted (2026-10-18); changed by [0230](0230-refactoring-phase-8-the-card-files-by-set.md) |
 | [0216](0216-refactoring-phase-5e-gpu-resource-ownership.md) | Refactoring phase 5e: one owner for the GPU's resources, one growing buffer, one stream pass | Accepted (2026-10-18) |
 | [0217](0217-refactoring-phase-5c-words-bundled-json-and-the-tools-common-package.md) | Refactoring phase 5c: enum words, bundled JSON and the tools' common package | Accepted (2026-10-18) |
 | [0218](0218-refactoring-phase-5f-the-apps-ui-pieces-and-the-msg-split.md) | Refactoring phase 5f: the app's video reveal, portrait LRU, Ui and Css, and Msg split by area | Accepted (2026-10-18) |
@@ -234,3 +234,4 @@ of date. "Changed by" lists the later ADRs that amend, supersede, replace or re-
 | [0227](0227-refactoring-phase-6-2-the-scripts-game-view-and-the-states-column-stores.md) | Refactoring phase 6.2: a read-only GameView for the scripts, and GameState over column stores | Accepted (2026-10-18) |
 | [0228](0228-refactoring-phase-6-3-card-scripts-abilities-rule-set-withers.md) | Refactoring phase 6.3: a card script's abilities by trigger, RuleSet's withers, one effect type, a typed memo | Accepted (2026-10-18) |
 | [0229](0229-refactoring-phase-7-the-record-codec-protocol-7-and-the-run-file.md) | Refactoring phase 7: one record codec in :json, protocol 7, and the Run file on adapters | Accepted (2026-10-18) |
+| [0230](0230-refactoring-phase-8-the-card-files-by-set.md) | Refactoring phase 8: the card files by set, and the target builders | Accepted (2026-10-18) |

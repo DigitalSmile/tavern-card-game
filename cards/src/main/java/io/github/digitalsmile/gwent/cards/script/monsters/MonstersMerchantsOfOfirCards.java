@@ -44,8 +44,7 @@ public final class MonstersMerchantsOfOfirCards {
         return List.of(
                 // Order: Trigger an allied unit's Deathwish ability.
                 card(URN_OF_SHADOWS, CardScript.builder()
-                        .order(OrderSpec.once(), ctx -> ctx.choose(1))
-                        .choice(1, ctx -> ctx.allyUnits().stream()
+                        .orderTarget(OrderSpec.once(), ctx -> ctx.allyUnits().stream()
                                         .filter(id -> MonstersKeywords.hasDeathwish(ctx, id)).toList(),
                                 (ctx, target) -> ctx.triggerDeathwish(target))),
                 // Order: Destroy a Rat, then Poison an enemy unit. Cooldown: 1 Deathwish: Spawn 7 Rats on this row.
@@ -90,8 +89,7 @@ public final class MonstersMerchantsOfOfirCards {
                 // Order: Consume an allied unit. Whenever you play a unit with the Deathwish ability, boost self by
                 // 1.
                 card(DESERT_BANSHEE, CardScript.builder()
-                        .order(OrderSpec.once(), ctx -> ctx.choose(1))
-                        .choice(1, Targets::alliedUnit, MonstersKeywords::consume)
+                        .orderTarget(OrderSpec.once(), Targets::alliedUnit, MonstersKeywords::consume)
                         .whenever(Reaction.UNIT_PLAYED, (ctx, player, unit, _) -> {
                             if (player == ctx.side() && MonstersKeywords.hasDeathwish(ctx, unit)) {
                                 ctx.boost(ctx.self(), 1);

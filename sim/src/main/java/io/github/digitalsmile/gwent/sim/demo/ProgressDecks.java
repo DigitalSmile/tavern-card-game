@@ -4,28 +4,29 @@ import io.github.digitalsmile.gwent.rules.deck.Deck;
 
 import java.util.List;
 
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards.ALZURS_THUNDER;
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards.STAMMELFORDS_TREMORS;
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards.TACTICAL_ADVANTAGE;
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralProgressCards.ALZUR;
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralProgressCards.DWIMVEANDRA;
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralProgressCards.RAGH_NAR_ROOG;
-import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardCards.ALBA_ARMORED_CAVALRY;
-import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardCards.IMPERA_BRIGADE;
-import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardCards.IMPRISONMENT;
-import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardCards.RECRUIT;
-import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardCards.SEDITIOUS_ARISTOCRATS;
-import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardCards.THIRSTY_DAME;
-import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardKeywordCards.FANGS_OF_THE_EMPIRE;
-import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardProgressCards.DEITHWEN_ARBALEST;
-import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardProgressCards.MASQUERADE_BALL;
-import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardProgressCards.USURPER_OFFICER;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards.ALZURS_THUNDER;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards.RAGH_NAR_ROOG;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards.STAMMELFORDS_TREMORS;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralLeaderCards.TACTICAL_ADVANTAGE;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralPriceOfPowerCards.DWIMVEANDRA;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralWayOfTheWitcherCards.ALZUR;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardBaseSetCards.ALBA_ARMORED_CAVALRY;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardBaseSetCards.DEITHWEN_ARBALEST;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardBaseSetCards.IMPERA_BRIGADE;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardBaseSetCards.RECRUIT;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardCrimsonCurseCards.FANGS_OF_THE_EMPIRE;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardLeaderCards.IMPRISONMENT;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardMasterMirrorCards.SEDITIOUS_ARISTOCRATS;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardMasterMirrorCards.USURPER_OFFICER;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardMerchantsOfOfirCards.MASQUERADE_BALL;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardMerchantsOfOfirCards.THIRSTY_DAME;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardStarterCards.DAERLAN_SOLDIER;
-import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCards.SHIELDWALL;
-import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsKeywordCards.CINTRIAN_KNIGHT;
-import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsKeywordCards.REINFORCED_TREBUCHET;
-import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsProgressCards.*;
-import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsUtilityCards.BATTERING_RAM;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsBaseSetCards.*;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCrimsonCurseCards.CINTRIAN_KNIGHT;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsLeaderCards.SHIELDWALL;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsMasterMirrorCards.*;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsMerchantsOfOfirCards.*;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsPriceOfPowerCards.*;
 
 /// Two legal decks built from Patience, Counter, evolve and Scenario cards, so that
 /// the fuzzing batch exercises them (ADR 0018).

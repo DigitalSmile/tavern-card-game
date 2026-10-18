@@ -27,7 +27,7 @@ import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralStandardCards.ZOLTAN_SCOUNDREL;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards.ZOLTAN_SCOUNDREL;
 import static io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelAmbushCards.CRUSHING_TRAP;
 import static io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelAmbushCards.INCINERATING_TRAP;
 import static io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelAmbushCards.MAHAKAM_HORN;

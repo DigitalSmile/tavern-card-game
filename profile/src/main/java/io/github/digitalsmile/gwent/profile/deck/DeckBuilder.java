@@ -2,7 +2,7 @@ package io.github.digitalsmile.gwent.profile.deck;
 
 import io.github.digitalsmile.gwent.cards.pool.CardPool;
 import io.github.digitalsmile.gwent.cards.pool.PoolEntry;
-import io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards;
+import io.github.digitalsmile.gwent.cards.script.neutral.NeutralLeaderCards;
 import io.github.digitalsmile.gwent.profile.browse.CardOrder;
 import io.github.digitalsmile.gwent.profile.browse.CardQuery;
 import io.github.digitalsmile.gwent.profile.collection.CardCollection;
@@ -103,7 +103,7 @@ public final class DeckBuilder {
     /// @throws IllegalStateException when the faction has no implemented stratagem
     public CardDef defaultStratagem(Faction faction) {
         var all = stratagems(faction);
-        return all.stream().filter(card -> card.id() == NeutralCards.TACTICAL_ADVANTAGE).findFirst()
+        return all.stream().filter(card -> card.id() == NeutralLeaderCards.TACTICAL_ADVANTAGE).findFirst()
                 .or(() -> all.stream().findFirst())
                 .orElseThrow(() -> new IllegalStateException("no implemented stratagem for " + faction));
     }

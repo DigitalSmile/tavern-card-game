@@ -2,7 +2,7 @@ package io.github.digitalsmile.gwent.profile.fixture;
 
 import io.github.digitalsmile.gwent.cards.pool.CardPool;
 import io.github.digitalsmile.gwent.cards.pool.PoolEntry;
-import io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards;
+import io.github.digitalsmile.gwent.cards.script.neutral.NeutralLeaderCards;
 import io.github.digitalsmile.gwent.rules.card.CardColor;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.card.CardType;
@@ -34,7 +34,7 @@ public final class TestPool {
     public static final int NG_LEADER = 3;
     public static final int NEUTRAL_LEADER = 4;
     public static final int UNIMPLEMENTED_LEADER = 5;
-    public static final int TACTICAL_ADVANTAGE = NeutralCards.TACTICAL_ADVANTAGE;
+    public static final int TACTICAL_ADVANTAGE = NeutralLeaderCards.TACTICAL_ADVANTAGE;
     public static final int NR_STRATAGEM = 11;
     public static final int NG_STRATAGEM = 12;
     public static final int NEUTRAL_SPECIAL = 200;

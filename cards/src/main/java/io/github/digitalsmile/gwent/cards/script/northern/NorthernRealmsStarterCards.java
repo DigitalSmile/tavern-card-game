@@ -18,8 +18,8 @@ import io.github.digitalsmile.gwent.rules.status.Status;
 import java.util.List;
 
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsMasterMirrorCards.VOLUNTEER;
 import static io.github.digitalsmile.gwent.rules.card.Faction.NORTHERN_REALMS;
-import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsUtilityCards.VOLUNTEER;
 
 /// Northern Realms cards of the starter deck that need leader charges, cooldown reactions, deck
 /// boosts, timers or a hand reaction, plus Runeword and Smoke Them Out!. Each entry quotes the card text it implements.
@@ -68,8 +68,8 @@ public final class NorthernRealmsStarterCards {
                 // Order: Reduce an allied unit's Cooldown by 1. When you play a Siege Engine, Summon self from your
                 // hand to the left of it, then draw a card.
                 card(SIEGE_MASTER, CardScript.builder()
-                        .order(OrderSpec.once(), ctx -> ctx.choose(1))
-                        .choice(1, Targets::alliedUnit, (ctx, target) -> ctx.reduceCooldown(target, 1))
+                        .orderTarget(OrderSpec.once(), Targets::alliedUnit,
+                                (ctx, target) -> ctx.reduceCooldown(target, 1))
                         .wheneverIn(Zone.HAND, Reaction.UNIT_PLAYED, (ctx, player, subject, _) -> {
                             var state = ctx.state();
                             if (player == ctx.side() && state.zoneOf(subject).isRow() && state.sideOf(subject) == ctx.side()
@@ -87,8 +87,7 @@ public final class NorthernRealmsStarterCards {
                 // Formation. Order: Boost an allied unit by 2 for each remaining Charge of your leader ability.
                 card(TEMERIAN_INFANTRY, CardScript.builder()
                         .deploy(Abilities.formation())
-                        .order(OrderSpec.once(), ctx -> ctx.choose(1))
-                        .choice(1, Targets::alliedUnit, (ctx, target) -> ctx.boost(target,
+                        .orderTarget(OrderSpec.once(), Targets::alliedUnit, (ctx, target) -> ctx.boost(target,
                                 2 * Math.max(0, ctx.state().charges(ctx.state().leaderInstance(ctx.side())))))),
                 // Split 4 damage randomly between all enemy units. Increase the damage by 1 for each Siege Engine
                 // you control.
@@ -97,8 +96,7 @@ public final class NorthernRealmsStarterCards {
                 // Order: Boost a unit in your deck by 2. Cooldown: 2. Inspired: At the end of your turn, boost the top
                 // unit in your deck by 1.
                 card(DANDELION, CardScript.builder()
-                        .order(OrderSpec.cooldown(2), ctx -> ctx.choose(1))
-                        .choice(1, Targets::deckUnits, (ctx, target) -> ctx.boost(target, 2))
+                        .orderTarget(OrderSpec.cooldown(2), Targets::deckUnits, (ctx, target) -> ctx.boost(target, 2))
                         .turnEnd(ctx -> {
                             if (Abilities.inspired(ctx)) {
                                 Targets.topOfDeck(ctx, ctx.side(), Targets::unit).ifPresent(id -> ctx.boost(id, 1));
@@ -108,8 +106,7 @@ public final class NorthernRealmsStarterCards {
                 // the amount of boost it lost.
                 card(BLOODY_BARON, CardScript.builder()
                         .deploy(Abilities.formation())
-                        .order(OrderSpec.once(), ctx -> ctx.choose(1))
-                        .choice(1, Targets::anyUnit, (ctx, target) -> {
+                        .orderTarget(OrderSpec.once(), Targets::anyUnit, (ctx, target) -> {
                             int boost = ctx.state().power(target) - ctx.state().def(target).power();
                             ctx.reset(target);
                             if (Abilities.inspired(ctx) && boost > 0) {
@@ -138,8 +135,8 @@ public final class NorthernRealmsStarterCards {
                 // Deploy: Play a Crew unit from your deck. Whenever an adjacent unit's Cooldown decreases, boost self
                 // by the same amount.
                 card(KING_HENSELT, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, ctx -> Targets.deck(ctx, (s, id) -> Targets.unit(s, id) && Targets.keyword("crew").test(s, id)),
+                        .deployTarget(ctx -> Targets.deck(ctx,
+                                        (s, id) -> Targets.unit(s, id) && Targets.keyword("crew").test(s, id)),
                                 (ctx, target) -> ctx.playFromDeck(target))
                         .whenever(Reaction.COOLDOWN_REDUCED, (ctx, _, subject, amount) -> {
                             if (ctx.adjacent().contains(subject)) {

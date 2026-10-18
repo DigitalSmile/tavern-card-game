@@ -3,8 +3,9 @@ package io.github.digitalsmile.gwent.cards.script.nilfgaard;
 import io.github.digitalsmile.gwent.cards.script.ScriptedCard;
 import io.github.digitalsmile.gwent.cards.script.common.Abilities;
 import io.github.digitalsmile.gwent.cards.script.common.Sources;
-import io.github.digitalsmile.gwent.cards.script.common.Targets;
 import io.github.digitalsmile.gwent.cards.script.common.Statuses;
+import io.github.digitalsmile.gwent.cards.script.common.Targets;
+import io.github.digitalsmile.gwent.cards.script.infusion.Infusions;
 import io.github.digitalsmile.gwent.cards.script.monsters.MonstersTokenCards;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.deck.CardCatalog;
@@ -23,7 +24,6 @@ import java.util.List;
 import java.util.stream.Stream;
 
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
-import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardInfusedCards.IMPERIAL_FLEET;
 
 /// Nilfgaard cards of the Uroboros set (ADR 0030; Henry var Attre: ADR 0034).
 public final class NilfgaardUroborosCards {
@@ -38,6 +38,8 @@ public final class NilfgaardUroborosCards {
     public static final int IMPERIAL_MARINE = 203244;
     public static final int ROSA_AND_EDNA_VAR_ATTRE = 203276;
     public static final int HENRY_VAR_ATTRE = 203275;
+    public static final int TOXICOLOGIST = 203213;
+    public static final int IMPERIAL_FLEET = 203243;
 
     private static final int ABDUCTION_LIMIT = 10;
     private static final int HENRY_OWN = 80;
@@ -62,8 +64,7 @@ public final class NilfgaardUroborosCards {
                 // Echo. Play a unit that isn't from your opponent's starting deck from their deck with a provision
                 // cost of 10 or less. Boost it by 1 for each provision below the limit.
                 card(ABDUCTION, Abilities.echo(CardScript.builder())
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, ctx -> Arrays.stream(ctx.state().cards(ctx.enemy(), Zone.DECK)).boxed()
+                        .deployTarget(ctx -> Arrays.stream(ctx.state().cards(ctx.enemy(), Zone.DECK)).boxed()
                                         .filter(id -> Targets.unit(ctx.state(), id) && !ctx.state().fromStartingDeck(id)
                                                 && cost(ctx.state(), id) <= ABDUCTION_LIMIT).toList(),
                                 (ctx, unit) -> {
@@ -74,8 +75,8 @@ public final class NilfgaardUroborosCards {
                 // of your opponent's deck and set its power to the difference between the number of cards in the
                 // players' decks. Whenever a card enters or leaves your opponent's deck, boost self by 1.
                 card(SANDOR_DE_BACCALA, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, EffectContext::deck, (ctx, card) -> ctx.moveToDeck(card, ctx.enemy(), DeckPosition.RANDOM))
+                        .deployTarget(EffectContext::deck,
+                                (ctx, card) -> ctx.moveToDeck(card, ctx.enemy(), DeckPosition.RANDOM))
                         .order(OrderSpec.once(), ctx -> {
                             int drone = ctx.state().instanceCount();
                             ctx.createInDeck(MonstersTokenCards.DRONE, ctx.enemy(), DeckPosition.BOTTOM);
@@ -91,13 +92,13 @@ public final class NilfgaardUroborosCards {
                 // Deploy: Banish an enemy unit with 3 or less power, then, if it wasn't a Token, Spawn its base copy
                 // at the bottom of your opponent's deck.
                 card(CONTAMINATOR, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets.where(Targets::enemyUnit, (s, id) -> s.power(id) <= CONTAMINATOR_LIMIT), (ctx, unit) -> {
-                            ctx.banish(unit);
-                            if (!ctx.state().hasCategory(unit, TOKEN)) {
-                                ctx.createInDeck(ctx.state().def(unit).id(), ctx.enemy(), DeckPosition.BOTTOM);
-                            }
-                        })),
+                        .deployTarget(Targets.where(Targets::enemyUnit, (s, id) -> s.power(id) <= CONTAMINATOR_LIMIT),
+                                (ctx, unit) -> {
+                                    ctx.banish(unit);
+                                    if (!ctx.state().hasCategory(unit, TOKEN)) {
+                                        ctx.createInDeck(ctx.state().def(unit).id(), ctx.enemy(), DeckPosition.BOTTOM);
+                                    }
+                                })),
                 // Resilience. Deploy: Spawn Imperial Fleet to the left of self and Imperial Marine to the right of
                 // self. Order: Boost 2 allied units by 2 and swap their positions.
                 card(BACCALA, CardScript.builder()
@@ -108,8 +109,7 @@ public final class NilfgaardUroborosCards {
                             ctx.spawnAt(IMPERIAL_FLEET, ctx.side(), row, index);
                             ctx.spawnAt(IMPERIAL_MARINE, ctx.side(), row, index + 2);
                         })
-                        .order(OrderSpec.once(), ctx -> ctx.choose(1))
-                        .choice(1, Targets::alliedUnit, (ctx, first) -> ctx.choose(2, first))
+                        .orderTarget(OrderSpec.once(), Targets::alliedUnit, (ctx, first) -> ctx.choose(2, first))
                         .choice(2, ctx -> ctx.otherAllyUnits().stream().filter(id -> id != ctx.memo()).toList(),
                                 (ctx, second) -> {
                                     ctx.boost(ctx.memo(), BACCALA_BOOST);
@@ -135,8 +135,8 @@ public final class NilfgaardUroborosCards {
                 // Charge. Charge: 1
                 card(THE_CATRIONA, CardScript.builder()
                         .flanking()
-                        .order(OrderSpec.charges(1), ctx -> ctx.choose(1))
-                        .choice(1, Targets.where(Targets::anyUnit, (s, id) -> !s.hasStatus(id, Status.POISON) && statuses(s, id) > 0),
+                        .orderTarget(OrderSpec.charges(1),
+                                Targets.where(Targets::anyUnit, (s, id) -> !s.hasStatus(id, Status.POISON) && statuses(s, id) > 0),
                                 (ctx, unit) -> ctx.poison(unit))
                         .turnEnd(ctx -> ctx.gainCharges(ctx.self(), 1))),
                 // Play up to 2 bronze cards from your hand, then draw as many cards. (The memo counts the plays.)
@@ -161,8 +161,8 @@ public final class NilfgaardUroborosCards {
                 card(IMPERIAL_MARINE, CardScript.builder()
                         .flanking()
                         .statuses(Status.ZEAL)
-                        .order(OrderSpec.once(), ctx -> ctx.choose(1))
-                        .choice(1, EffectContext::deck, (ctx, card) -> ctx.addCounter(ctx.self(), card + 1 - ctx.counter()))
+                        .orderTarget(OrderSpec.once(), EffectContext::deck,
+                                (ctx, card) -> ctx.addCounter(ctx.self(), card + 1 - ctx.counter()))
                         .turnEnd(ctx -> {
                             int card = ctx.counter() - 1;
                             var state = ctx.state();
@@ -184,7 +184,22 @@ public final class NilfgaardUroborosCards {
                                 (ctx, cardId) -> ctx.spawnAt(cardId, ctx.enemy(), ctx.row().orElseThrow(), -1, -1, Status.SPYING))
                         .order(OrderSpec.once(), ctx -> ctx.choose(2))
                         .choice(2, Targets::enemyUnit, (ctx, unit) -> ctx.damage(unit, aristocrats(ctx)))
-                        .deathblow((ctx, kill) -> ctx.createAndPlay(ctx.state().def(kill.victim()).id(), -1, Status.DOOMED))));
+                        .deathblow((ctx, kill) -> ctx.createAndPlay(ctx.state().def(kill.victim()).id(), -1, Status.DOOMED))),
+                // Deploy: Infuse an enemy unit with "Whenever a card enters or leaves your deck, damage self by
+                // 1", then, if it wasn't a Token, Spawn its base copy at the bottom of your opponent's deck.
+                card(TOXICOLOGIST, CardScript.builder()
+                        .deployTarget(Targets::enemyUnit, (ctx, target) -> {
+                            ctx.infuse(target, Infusions.TOXIN);
+                            if (!ctx.state().hasCategory(target, "Token")) {
+                                ctx.createInDeck(ctx.state().def(target).id(), ctx.enemy(), DeckPosition.BOTTOM);
+                            }
+                        })),
+                // Zeal. Order: Infuse an enemy unit with "At the end of your turn, damage self for each active
+                // Flanking unit on the opposite row". Charge: 1
+                card(IMPERIAL_FLEET, CardScript.builder()
+                        .statuses(Status.ZEAL)
+                        .orderTarget(OrderSpec.charges(1), Targets::enemyUnit,
+                                (ctx, target) -> ctx.infuse(target, Infusions.BLOCKADE))));
     }
 
     private static int cost(GameView state, int card) {

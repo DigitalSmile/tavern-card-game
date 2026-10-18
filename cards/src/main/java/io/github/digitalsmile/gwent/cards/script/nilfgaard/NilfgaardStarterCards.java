@@ -48,8 +48,7 @@ public final class NilfgaardStarterCards {
                 // Order: Boost 2 allied units by 1 and swap their positions, then give 1 Armor to each targeted
                 // Soldier. Charges: 4
                 card(IMPERIAL_FORMATION, CardScript.builder()
-                        .order(OrderSpec.charges(4), ctx -> ctx.choose(1))
-                        .choice(1, Targets::alliedUnit, (ctx, first) -> {
+                        .orderTarget(OrderSpec.charges(4), Targets::alliedUnit, (ctx, first) -> {
                             if (ctx.allyUnits().stream().anyMatch(id -> id != first)) {
                                 ctx.choose(2, first);
                             } else {
@@ -78,8 +77,7 @@ public final class NilfgaardStarterCards {
                 // Deploy: Damage an enemy unit by 1. Increase the damage by 1 for each adjacent Soldier. If the target
                 // is left at 1 power, Spawn a 1-power Locked copy of it to the right of self.
                 card(SLAVE_HUNTER, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit, (ctx, target) -> {
+                        .deployTarget(Targets::enemyUnit, (ctx, target) -> {
                             long soldiers = ctx.adjacent().stream()
                                     .filter(id -> Targets.category(SOLDIER).test(ctx.state(), id)).count();
                             ctx.damage(target, 1 + (int) soldiers);
@@ -98,8 +96,8 @@ public final class NilfgaardStarterCards {
                 // If this unit has at least 3 Charges, gain 1 Armor instead.
                 card(ALBA_PIKEMAN, CardScript.builder()
                         .flanking()
-                        .order(OrderSpec.charges(0), ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit, (ctx, target) -> ctx.giveBleeding(target, 1))
+                        .orderTarget(OrderSpec.charges(0), Targets::enemyUnit,
+                                (ctx, target) -> ctx.giveBleeding(target, 1))
                         .turnEnd(ctx -> {
                             if (ctx.state().charges(ctx.self()) >= 3) {
                                 ctx.gainArmor(ctx.self(), 1);
@@ -109,8 +107,7 @@ public final class NilfgaardStarterCards {
                         })),
                 // Boost an allied unit by 5. If it was a bronze Soldier, trigger its end of turn ability.
                 card(OINTMENT, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::alliedUnit, (ctx, target) -> {
+                        .deployTarget(Targets::alliedUnit, (ctx, target) -> {
                             ctx.boost(target, 5);
                             if (bronzeSoldier(ctx, target)) {
                                 ctx.triggerTurnEnd(target);
@@ -178,8 +175,7 @@ public final class NilfgaardStarterCards {
                 // Echo. Damage an enemy unit by 3. Deathblow: Spawn and play a base copy of it. Conspiracy: Always
                 // trigger the Deathblow ability.
                 card(COUP_DE_GRACE, Abilities.echo(CardScript.builder())
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit, (ctx, target) -> {
+                        .deployTarget(Targets::enemyUnit, (ctx, target) -> {
                             boolean conspiracy = Conditions.conspiracy(ctx.state(), target);
                             ctx.damage(target, 3);
                             if (conspiracy) {

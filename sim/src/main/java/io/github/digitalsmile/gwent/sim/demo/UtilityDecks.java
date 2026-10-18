@@ -4,13 +4,19 @@ import io.github.digitalsmile.gwent.rules.deck.Deck;
 
 import java.util.List;
 
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards.TACTICAL_ADVANTAGE;
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralUtilityCards.*;
-import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardCards.IMPRISONMENT;
-import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardStandardCards.BUHURT;
-import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardUtilityCards.*;
-import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCards.SHIELDWALL;
-import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsUtilityCards.*;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards.*;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralIronJudgmentCards.*;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralLeaderCards.TACTICAL_ADVANTAGE;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardBaseSetCards.*;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardCrimsonCurseCards.*;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardCursedToadCards.BUHURT;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardLeaderCards.IMPRISONMENT;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardMerchantsOfOfirCards.*;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardPriceOfPowerCards.*;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsBaseSetCards.*;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsLeaderCards.SHIELDWALL;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsMasterMirrorCards.*;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsMerchantsOfOfirCards.*;
 
 /// Two legal decks built from utility cards (artifacts, cooldowns and Resupply, plays from
 /// the hand, deck and graveyards, Transform, Initiative), so that the fuzzing batch exercises them.

@@ -1,6 +1,7 @@
 package io.github.digitalsmile.gwent.cards.script.neutral;
 
 import io.github.digitalsmile.gwent.cards.script.ScriptedCard;
+import io.github.digitalsmile.gwent.cards.script.common.Conditions;
 import io.github.digitalsmile.gwent.cards.script.common.Sources;
 import io.github.digitalsmile.gwent.cards.script.common.Targets;
 import io.github.digitalsmile.gwent.rules.roweffect.RowEffect;
@@ -18,9 +19,9 @@ import java.util.List;
 import java.util.stream.Stream;
 
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralStandardCards.WITCHER_STUDENT;
 
-/// Neutral cards of the Way of the Witcher set (ADR 0027; Maxii van Dekkar: ADR 0034).
+/// Neutral cards of the Way of the Witcher set (ADR 0027; Maxii van Dekkar: ADR 0034) and the Witcher
+/// Student that the witcher schools' cards spawn; Alzur's Counter (ADR 0018).
 public final class NeutralWayOfTheWitcherCards {
 
     public static final int SNOWDROP = 202778;
@@ -29,6 +30,11 @@ public final class NeutralWayOfTheWitcherCards {
     public static final int SELECTIVE_MUTATION = 202782;
     public static final int MADOC = 202879;
     public static final int MAXII_VAN_DEKKAR = 202786;
+    public static final int WITCHER_STUDENT = 202787;
+    public static final int TRIANGLE_WITHIN_A_TRIANGLE = 202783;
+    public static final int LEO = 202785;
+    public static final int GERALT_QUEN = 202781;
+    public static final int ALZUR = 202776;
 
     private static final int MAXII_SHUFFLE = 80;
     private static final int MAXII_BOTTOM = 81;
@@ -38,6 +44,15 @@ public final class NeutralWayOfTheWitcherCards {
     private static final String ADRENALINE = "adrenaline";
     private static final String BOMB = "Bomb";
     private static final int CATACLYSM_TURNS = 1;
+    private static final int ALZUR_COUNTER = 3;
+    /// Alzur: "Whenever you play a Spell, Spawn a random unit with the same provision cost on this row."
+    private static final ReactionAbility ALZUR_SPELL = (ctx, player, spell, _) -> {
+        var def = ctx.state().def(spell);
+        if (player == ctx.side() && ctx.state().hasCategory(spell, "Spell") && ctx.counter() < ALZUR_COUNTER) {
+            ctx.createRandom(1, def.provision());
+            ctx.addCounter(ctx.self(), 1);
+        }
+    };
 
     private NeutralWayOfTheWitcherCards() {
     }
@@ -119,7 +134,40 @@ public final class NeutralWayOfTheWitcherCards {
                             ctx.spawnRowEffect(new RowRef(ctx.enemy(), ctx.row().orElseThrow()).code(),
                                     RowEffect.CATACLYSM, CATACLYSM_TURNS);
                             ctx.destroy(ctx.self());
-                        })));
+                        })),
+                // Doomed.
+                card(WITCHER_STUDENT, CardScript.builder()
+                        .statuses(Status.DOOMED)),
+                // Boost an allied unit by its provision cost, or damage an enemy unit by its provision cost.
+                card(TRIANGLE_WITHIN_A_TRIANGLE, CardScript.builder()
+                        .deployTarget(Targets::anyUnit, (ctx, target) -> {
+                            int provision = ctx.state().def(target).provision();
+                            if (ctx.state().sideOf(target) == ctx.side()) {
+                                ctx.boost(target, provision);
+                            } else {
+                                ctx.damage(target, provision);
+                            }
+                        })),
+                // Deploy: Boost self by 1 for each Witcher you control.
+                card(LEO, CardScript.builder()
+                        .deploy(ctx -> ctx.boost(ctx.self(), Targets.alliedWithCategory(ctx, "Witcher").size()))),
+                // Shield. Deploy: Play a Witcher from your deck. Adrenaline 4: Also give it a Shield.
+                card(GERALT_QUEN, CardScript.builder()
+                        .statuses(Status.SHIELD)
+                        .deployTarget(ctx -> Targets.deck(ctx, Targets.category("Witcher")), (ctx, target) -> {
+                            ctx.playFromDeck(target);
+                            if (Conditions.adrenaline(ctx, 4)) {
+                                ctx.give(target, Status.SHIELD);
+                            }
+                        })),
+                // Whenever you play a Spell, Spawn a random unit with the same provision cost on this row.
+                // Counter: 3
+                card(ALZUR, CardScript.builder()
+                        .whenever(Reaction.SPECIAL_PLAYED, ALZUR_SPELL)
+                        .whenever(Reaction.ARTIFACT_PLAYED, ALZUR_SPELL)
+                        .creation(1, (ctx, catalog) -> catalog.creatable().stream()
+                                        .filter(Sources.unit()).filter(def -> def.provision() == ctx.memo()).toList(),
+                                (ctx, cardId) -> ctx.spawn(cardId, ctx.side(), ctx.row().orElseThrow()))));
     }
 
     /// The last in-scope cards (ADR 0034).

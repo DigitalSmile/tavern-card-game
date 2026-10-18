@@ -22,18 +22,19 @@ import static io.github.digitalsmile.gwent.cards.script.Harness.options;
 import static io.github.digitalsmile.gwent.cards.script.Harness.order;
 import static io.github.digitalsmile.gwent.cards.script.Harness.play;
 import static io.github.digitalsmile.gwent.cards.script.Harness.special;
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards.DIMERITIUM_BOMB;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards.DIMERITIUM_BOMB;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardBaseSetCards.COW_CARCASS;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardBaseSetCards.THE_GUARDIAN;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardCursedToadCards.BUHURT;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardPriceOfPowerCards.*;
-import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardUtilityCards.COW_CARCASS;
-import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardUtilityCards.VIPER_WITCHER_ADEPT;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardWayOfTheWitcherCards.VIPER_WITCHER_ADEPT;
 import static io.github.digitalsmile.gwent.rules.fixture.TestCards.unit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/// Nilfgaard cards of M2 slice 17 (the Price of Power set, ADR 0029). Ids: player 0's cards in the
-/// order added, then player 1's; created cards follow.
+/// Tests of [NilfgaardPriceOfPowerCards] (the Price of Power set, ADR 0029). Ids: player 0's cards in the order added,
+/// then player 1's; created cards follow.
 @Tag("data")
 class NilfgaardPriceOfPowerCardsTest {
 
@@ -207,5 +208,42 @@ class NilfgaardPriceOfPowerCardsTest {
             }
         }
         return false;
+    }
+
+    @Test
+    void fercartPlaysASpecialAndMakesSpies() {
+        // p0: 0 fercart, 1 buhurt | p1: 2 (1) melee, 3
+        var state = Given.state().hand(0, card(FERCART), card(BUHURT)).melee(1, unit(2, 1)).hand(1, unit(3, 1)).build();
+        play(state, 0, Row.MELEE);
+        choose(state, 1);
+        choose(state, 2);
+        choose(state, 0);
+        assertTrue(state.hasStatus(2, Status.SPYING));
+    }
+
+    @Test
+    void artaudReplaysAUnitHisSideGaveSpyingTo() {
+        // p0: 0 artaud, 1 | p1: 2 (spied by p0) melee, 3
+        var state = Given.state().hand(0, card(ARTAUD_TERRANOVA), unit(1, 1)).melee(1, unit(2, 3)).hand(1, unit(3, 1))
+                .build();
+        state.recordSpying(0, 2);
+        play(state, 0, Row.MELEE);
+        assertEquals(List.of(2), options(state));
+        choose(state, 2);
+        choose(state, Row.RANGED.ordinal());
+        assertEquals(2, state.def(state.cardAt(0, Zone.RANGED, 0)).id());
+    }
+
+    @Test
+    void vilgefortzSwapsAGraveyardCardWithAHandCard() {
+        // p0: 0 vilgefortz, 1 | p1: graveyard 2, 3
+        var state = Given.state().hand(0, card(VILGEFORTZ_RENEGADE), unit(1, 1)).graveyard(1, unit(2, 1))
+                .hand(1, unit(3, 1)).build();
+        play(state, 0, Row.MELEE);
+        choose(state, 2);
+        assertEquals(List.of(1), options(state));
+        choose(state, 1);
+        assertEquals(List.of(Zone.HAND, 0, Zone.GRAVEYARD, 1), List.of(state.zoneOf(2), state.owner(2),
+                state.zoneOf(1), state.owner(1)));
     }
 }

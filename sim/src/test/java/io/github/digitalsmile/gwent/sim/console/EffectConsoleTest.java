@@ -49,9 +49,9 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 import java.util.Optional;
 
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards.ALZURS_THUNDER;
-import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCards.BALLISTA;
-import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCards.KAEDWENI_SERGEANT;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards.ALZURS_THUNDER;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsBaseSetCards.BALLISTA;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsBaseSetCards.KAEDWENI_SERGEANT;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;

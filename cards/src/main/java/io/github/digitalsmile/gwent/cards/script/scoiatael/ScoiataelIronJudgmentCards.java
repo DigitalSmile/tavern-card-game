@@ -16,7 +16,7 @@ import java.util.Set;
 import java.util.stream.Stream;
 
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralStandardCards.ZOLTAN_SCOUNDREL;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards.ZOLTAN_SCOUNDREL;
 import static io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelBaseSetCards.ZOLTAN_CHIVAY;
 import static io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelStarterCards.MELEE_STEP;
 import static io.github.digitalsmile.gwent.cards.script.scoiatael.ScoiataelStarterCards.RANGED_STEP;

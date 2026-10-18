@@ -4,7 +4,6 @@ import io.github.digitalsmile.gwent.rules.deck.Deck;
 
 import java.util.List;
 
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards.TACTICAL_ADVANTAGE;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCursedToadCards.AERONDIGHT;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCursedToadCards.ARCANE_TOME;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCursedToadCards.ORNATE_CENSER;
@@ -13,34 +12,35 @@ import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCursedToa
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCursedToadCards.TROLL_PORTER;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCursedToadCards.VIAL_OF_FORBIDDEN_KNOWLEDGE;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCursedToadCards.YENNEFER_ILLUSIONIST;
-import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardCards.SEDITIOUS_ARISTOCRATS;
-import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardCards.VAN_MOORLEHEM_HUNTER;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralLeaderCards.TACTICAL_ADVANTAGE;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardBaseSetCards.INFILTRATOR;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardCrimsonCurseCards.FANGS_OF_THE_EMPIRE;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardCrimsonCurseCards.TOUSSAINTOIS_KNIGHT_ERRANT;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardCursedToadCards.ARD_FEAINN;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardCursedToadCards.BEAUCLAIR;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardCursedToadCards.GUILLAUME_DE_LAUNFAL;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardCursedToadCards.KNIGHT_CHALLENGER;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardCursedToadCards.OBSIDIAN_MIRROR;
-import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardBaseSetCards.INFILTRATOR;
-import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardKeywordCards.FANGS_OF_THE_EMPIRE;
-import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardKeywordCards.KNIGHT_CHALLENGER;
-import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardStandardCards.TOUSSAINTOIS_KNIGHT_ERRANT;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardMasterMirrorCards.SEDITIOUS_ARISTOCRATS;
+import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardMerchantsOfOfirCards.VAN_MOORLEHEM_HUNTER;
 import static io.github.digitalsmile.gwent.cards.script.nilfgaard.NilfgaardStarterCards.IMPERIAL_FORMATION;
-import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCards.FIELD_MEDIC;
-import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCards.KAEDWENI_KNIGHT;
-import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCards.SHIELDWALL;
-import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCards.TRIDAM_INFANTRY;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsBaseSetCards.FIELD_MEDIC;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsBaseSetCards.KAEDWENI_KNIGHT;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsBaseSetCards.TRIDAM_INFANTRY;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsBaseSetCards.WINCH;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCursedToadCards.BOHOLT;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCursedToadCards.KENNET_AND_GAR;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCursedToadCards.MELITELE;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCursedToadCards.MUTAGENERATOR;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCursedToadCards.REAVER_HUNTERS;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCursedToadCards.SQUIRE;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCursedToadCards.TEMPLE_OF_MELITELE_CONGREGATION;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCursedToadCards.THE_MAIDENS_SHIELD;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsCursedToadCards.TRAVELING_PRIESTESS;
-import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsInfusedCards.SQUIRE;
-import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsKeywordCards.REDANIAN_KNIGHT;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsIronJudgmentCards.REDANIAN_KNIGHT;
+import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsLeaderCards.SHIELDWALL;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsUroborosCards.REDANIAN_AGENT;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsUroborosCards.SIGISMUND_DIJKSTRA;
-import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsUtilityCards.WINCH;
 
 /// Two legal decks built around the Cursed Toad set (ADR 0031), so that the
 /// fuzzing batch exercises them. Both carry a Vial of Forbidden Knowledge, so the Vials unseal.

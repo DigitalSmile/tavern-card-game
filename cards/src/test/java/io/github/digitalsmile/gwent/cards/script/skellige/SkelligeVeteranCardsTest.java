@@ -22,7 +22,7 @@ import static io.github.digitalsmile.gwent.cards.script.Harness.options;
 import static io.github.digitalsmile.gwent.cards.script.Harness.order;
 import static io.github.digitalsmile.gwent.cards.script.Harness.play;
 import static io.github.digitalsmile.gwent.cards.script.Harness.special;
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards.ALZURS_THUNDER;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards.ALZURS_THUNDER;
 import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralStarterCards.MASTERCRAFTED_SPEAR;
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeVeteranCards.*;
 import static io.github.digitalsmile.gwent.rules.fixture.TestCards.unit;

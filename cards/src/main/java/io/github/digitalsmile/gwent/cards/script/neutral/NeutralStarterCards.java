@@ -94,8 +94,7 @@ public final class NeutralStarterCards {
                         .order(OrderSpec.once(), ctx -> ctx.transform(ctx.self(), PHOENIX))),
                 // Choose an enemy unit, then damage one adjacent enemy unit by its power.
                 card(RED_HAZE, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, ctx -> ctx.enemyUnits().stream()
+                        .deployTarget(ctx -> ctx.enemyUnits().stream()
                                         .filter(id -> !Board.adjacent(ctx.state(), id).isEmpty()).toList(),
                                 (ctx, first) -> ctx.choose(2, first))
                         .choice(2, ctx -> Board.adjacent(ctx.state(), ctx.memo()),
@@ -113,16 +112,14 @@ public final class NeutralStarterCards {
                         .choice(1, EffectContext::hand, (ctx, target) -> ctx.shuffleIntoDeck(target))),
                 // Look at the top 2 cards from your deck, then play one and Banish the other.
                 card(THE_LAST_WISH, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, ctx -> Targets.topOfDeck(ctx, ctx.side(), 2), (ctx, chosen) -> {
+                        .deployTarget(ctx -> Targets.topOfDeck(ctx, ctx.side(), 2), (ctx, chosen) -> {
                             var others = Targets.topOfDeck(ctx, ctx.side(), 2).stream().filter(id -> id != chosen).toList();
                             ctx.playFromDeck(chosen);
                             others.forEach(ctx::banish);
                         })),
                 // Damage an enemy unit by 6. Deathblow: Damage another enemy unit by the excess damage dealt.
                 card(MASTERCRAFTED_SPEAR, CardScript.builder()
-                        .deploy(ctx -> ctx.choose(1))
-                        .choice(1, Targets::enemyUnit, (ctx, target) -> ctx.damage(target, 6))
+                        .deployTarget(Targets::enemyUnit, (ctx, target) -> ctx.damage(target, 6))
                         .deathblow((ctx, kill) -> {
                             if (kill.excess() > 0) {
                                 ctx.choose(2, kill.excess());

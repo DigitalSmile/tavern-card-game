@@ -18,11 +18,11 @@ import static io.github.digitalsmile.gwent.cards.script.Harness.choose;
 import static io.github.digitalsmile.gwent.cards.script.Harness.options;
 import static io.github.digitalsmile.gwent.cards.script.Harness.order;
 import static io.github.digitalsmile.gwent.cards.script.Harness.play;
+import static io.github.digitalsmile.gwent.cards.script.Harness.powers;
 import static io.github.digitalsmile.gwent.cards.script.Harness.special;
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards.SWALLOW;
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralStandardCards.WITCHER_STUDENT;
-import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsKeywordCards.GRIFFIN_WITCHER;
-import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsUtilityCards.GRIFFIN_WITCHER_ADEPT;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralBaseSetCards.SWALLOW;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralWayOfTheWitcherCards.LEO;
+import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralWayOfTheWitcherCards.WITCHER_STUDENT;
 import static io.github.digitalsmile.gwent.cards.script.northern.NorthernRealmsWayOfTheWitcherCards.*;
 import static io.github.digitalsmile.gwent.rules.fixture.TestCards.unit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -30,8 +30,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/// Northern Realms cards of M2 slice 15 (the Way of the Witcher set, ADR 0027). Ids: player 0's
-/// cards in the order added, then player 1's; created cards follow.
+/// Tests of [NorthernRealmsWayOfTheWitcherCards] (the Way of the Witcher set, ADR 0027). Ids: player 0's cards in the
+/// order added, then player 1's; created cards follow.
 @Tag("data")
 class NorthernRealmsWayOfTheWitcherCardsTest {
 
@@ -156,5 +156,57 @@ class NorthernRealmsWayOfTheWitcherCardsTest {
         choose(state, ally);
         assertEquals(3 + 3, state.power(ally));
         assertEquals(1, state.power(ranger));
+    }
+
+    @Test
+    void griffinWitcherStrikesAndLocksItselfWithAdrenaline() {
+        // p0: 0 griffin (melee), 1 | p1: 2 (5), 3
+        var state = Given.state().melee(0, card(GRIFFIN_WITCHER)).hand(0, unit(1, 1)).melee(1, unit(2, 5))
+                .hand(1, unit(3, 1)).build();
+        play(state, 1, Row.RANGED);
+        assertEquals(2, state.power(2));
+        assertTrue(state.hasStatus(0, Status.LOCK));
+    }
+
+    @Test
+    void griffinWitcherWaitsWithAFullerHand() {
+        var state = Given.state().melee(0, card(GRIFFIN_WITCHER)).hand(0, unit(1, 1), unit(2, 1), unit(3, 1), unit(4, 1),
+                unit(5, 1)).melee(1, unit(6, 5)).hand(1, unit(7, 1)).build();
+        state.setCharges(0, -1);
+        order(state, 0);
+        choose(state, 6);
+        assertEquals(4, state.power(6));
+        play(state, 1, Row.RANGED);
+        assertFalse(state.hasStatus(0, Status.LOCK));
+    }
+
+    @Test
+    void targetPracticeSpawnsAStudentNextToWitchers() {
+        var state = Given.state().hand(0, card(TARGET_PRACTICE)).melee(0, card(LEO)).hand(1, unit(2, 1)).build();
+        special(state, 0);
+        choose(state, 1);
+        assertEquals(8, state.power(1));
+        assertEquals(WITCHER_STUDENT, state.def(state.cardAt(0, Zone.MELEE, 1)).id());
+    }
+
+    @Test
+    void coenSharesHisBoostWithEqualUnits() {
+        var state = Given.state().melee(0, card(COEN), unit(1, 5), unit(2, 4)).hand(0, unit(3, 1)).hand(1, unit(4, 1))
+                .build();
+        state.setCharges(0, 1);
+        state.setPower(0, 5);
+        order(state, 0);
+        assertEquals(List.of(8, 4), powers(state, 1, 2));
+    }
+
+    @Test
+    void griffinWitcherAdeptTurnsAWitcherIntoAnAdept() {
+        var state = Given.state().melee(0, card(GRIFFIN_WITCHER_ADEPT), card(LEO)).hand(0, unit(1, 1)).hand(1, unit(2, 1))
+                .build();
+        state.setCharges(0, 1);
+        order(state, 0);
+        choose(state, 1);
+        assertEquals(GRIFFIN_WITCHER_ADEPT, state.def(1).id());
+        assertTrue(state.hasStatus(1, Status.SHIELD));
     }
 }
