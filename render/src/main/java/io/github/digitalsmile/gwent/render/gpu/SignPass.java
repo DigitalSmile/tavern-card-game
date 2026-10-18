@@ -10,7 +10,6 @@ import dev.goldberry.gpu.FrontFace;
 import dev.goldberry.gpu.GpuBuffer;
 import dev.goldberry.gpu.GpuDevice;
 import dev.goldberry.gpu.GpuFrame;
-import dev.goldberry.gpu.GpuResource;
 import dev.goldberry.gpu.GpuSampler;
 import dev.goldberry.gpu.GpuTexture;
 import dev.goldberry.gpu.GraphicsPipeline;
@@ -54,23 +53,21 @@ final class SignPass implements AutoCloseable {
 
     /// The unit square's two triangles, x and y from 0 to 1, counter-clockwise facing +z.
     private static final float[] SQUARE = {0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1};
+    /// The fewest props, and digits, the instance buffers have room for.
     private static final int MINIMUM = 32;
     /// The pictures' format: read as stored, the scene being display-referred (ADR 0118).
     static final TextureFormat PICTURES = TextureFormat.B8G8R8A8_UNORM;
     /// The signs lie at a slant to the camera, as the far rows' faces do.
     static final float ANISOTROPY = 8;
 
-    private final GpuDevice device;
-    private final List<GpuResource> resources = new ArrayList<>();
+    private final GpuOwner owned = new GpuOwner();
     private final GraphicsPipeline signPipeline;
     private final GraphicsPipeline shadowPipeline;
     private final GraphicsPipeline labelPipeline;
     private final GpuBuffer mesh;
     private final GpuBuffer square;
-    private GpuBuffer props;
-    private GpuBuffer digits;
-    private int propCapacity;
-    private int digitCapacity;
+    private final GrowableVertexBuffer props;
+    private final GrowableVertexBuffer digits;
     private boolean meshUploaded;
     private List<Group> groups = List.of();
     private int digitCount;
@@ -92,7 +89,6 @@ final class SignPass implements AutoCloseable {
     /// @param samples       samples per pixel
     SignPass(GpuDevice device, Function<Shaders, Shader> shaders, Shader depthFragment, TextureFormat depthFormat,
              TextureFormat colour, int samples) {
-        this.device = device;
         var vertex = shaders.apply(Shaders.SIGN_VERTEX);
         var signMesh = VertexBufferLayout.perVertex(0, SignMesh.STRIDE,
                 VertexAttribute.of(0, VertexFormat.FLOAT3, 0),
@@ -109,14 +105,15 @@ final class SignPass implements AutoCloseable {
                 VertexAttribute.of(10, VertexFormat.FLOAT4, 80),
                 VertexAttribute.of(11, VertexFormat.FLOAT4, 96));
         var depth = DepthTest.less(depthFormat);
-        signPipeline = keep(device.createPipeline(PipelineSpec.builder(vertex, shaders.apply(Shaders.SIGN_FRAGMENT), colour)
+        signPipeline = owned.own(device.createPipeline(PipelineSpec.builder(vertex,
+                        shaders.apply(Shaders.SIGN_FRAGMENT), colour)
                 .vertexBuffer(signMesh)
                 .vertexBuffer(signInstances)
                 .cull(CullMode.BACK, FrontFace.COUNTER_CLOCKWISE)
                 .depthTest(depth)
                 .samples(samples)
                 .build()));
-        shadowPipeline = keep(device.createPipeline(PipelineSpec.depthOnly(vertex, depthFragment, depth)
+        shadowPipeline = owned.own(device.createPipeline(PipelineSpec.depthOnly(vertex, depthFragment, depth)
                 .vertexBuffer(signMesh)
                 .vertexBuffer(signInstances)
                 .cull(CullMode.BACK, FrontFace.COUNTER_CLOCKWISE)
@@ -130,7 +127,7 @@ final class SignPass implements AutoCloseable {
                 VertexAttribute.of(5, VertexFormat.FLOAT4, 64));
         // Tested against the scene's depth so a card over a sign hides its count, but not written:
         // the digits are transparent around their glyphs.
-        labelPipeline = keep(device.createPipeline(PipelineSpec.builder(shaders.apply(Shaders.LABEL_VERTEX),
+        labelPipeline = owned.own(device.createPipeline(PipelineSpec.builder(shaders.apply(Shaders.LABEL_VERTEX),
                         shaders.apply(Shaders.LABEL_FRAGMENT), colour)
                 .vertexBuffer(corners)
                 .vertexBuffer(quads)
@@ -139,11 +136,13 @@ final class SignPass implements AutoCloseable {
                 .blend(BlendMode.PREMULTIPLIED_OVER)
                 .samples(samples)
                 .build()));
-        mesh = keep(device.createBuffer(BufferUsage.VERTEX, SignMesh.vertexCount() * SignMesh.STRIDE));
-        square = keep(device.createBuffer(BufferUsage.VERTEX, SQUARE.length * Float.BYTES));
-        pictures = keep(device.createTexture(TextureSpec.array(PICTURES, TablePicture.SIZE, TablePicture.SIZE,
+        mesh = owned.own(device.createBuffer(BufferUsage.VERTEX, SignMesh.vertexCount() * SignMesh.STRIDE));
+        square = owned.own(device.createBuffer(BufferUsage.VERTEX, SQUARE.length * Float.BYTES));
+        pictures = owned.own(device.createTexture(TextureSpec.array(PICTURES, TablePicture.SIZE, TablePicture.SIZE,
                 TablePicture.values().length, EnumSet.of(TextureUsage.COLOR_TARGET, TextureUsage.SAMPLER)).withMipChain()));
-        pictureSampler = keep(device.createSampler(SamplerSpec.trilinear().withAnisotropy(ANISOTROPY)));
+        pictureSampler = owned.own(device.createSampler(SamplerSpec.trilinear().withAnisotropy(ANISOTROPY)));
+        props = new GrowableVertexBuffer(device, owned, SignProp.STRIDE, MINIMUM);
+        digits = new GrowableVertexBuffer(device, owned, DigitQuad.STRIDE, MINIMUM);
     }
 
     /// Starts a frame: clears the pictures' array the first time, and uploads the table objects'
@@ -221,11 +220,11 @@ final class SignPass implements AutoCloseable {
             meshUploaded = true;
         }
         if (propData != null) {
-            copy.upload(propsFor(propData.remaining() / SignProp.STRIDE), 0, propData);
+            copy.upload(props.holding(propData.remaining() / SignProp.STRIDE), 0, propData);
             propData = null;
         }
         if (digitData != null) {
-            copy.upload(digitsFor(digitCount), 0, digitData);
+            copy.upload(digits.holding(digitCount), 0, digitData);
             digitData = null;
         }
     }
@@ -263,7 +262,7 @@ final class SignPass implements AutoCloseable {
         pass.pushFragmentUniforms(0, layer, 0, 0, 0);
         pass.bindFragmentSamplers(sampler, faces);
         pass.bindVertexBuffer(0, square);
-        pass.bindVertexBuffer(1, digits);
+        pass.bindVertexBuffer(1, digits.buffer());
         pass.draw(SQUARE.length / 2, digitCount, 0, 0);
     }
 
@@ -275,50 +274,13 @@ final class SignPass implements AutoCloseable {
                 continue;
             }
             var range = SignMesh.range(group.shape());
-            pass.bindVertexBuffer(1, props, group.first() * SignProp.STRIDE);
+            pass.bindVertexBuffer(1, props.buffer(), group.first() * SignProp.STRIDE);
             pass.draw(range.count(), group.count(), range.first(), 0);
         }
     }
 
-    private GpuBuffer propsFor(int count) {
-        if (count > propCapacity || props == null) {
-            props = replace(props, propCapacity = capacity(count), SignProp.STRIDE);
-        }
-        return props;
-    }
-
-    private GpuBuffer digitsFor(int count) {
-        if (count > digitCapacity || digits == null) {
-            digits = replace(digits, digitCapacity = capacity(count), DigitQuad.STRIDE);
-        }
-        return digits;
-    }
-
-    private GpuBuffer replace(GpuBuffer old, int capacity, int stride) {
-        if (old != null) {
-            resources.remove(old);
-            old.close();
-        }
-        return keep(device.createBuffer(BufferUsage.VERTEX, capacity * stride));
-    }
-
-    /// Room for `count`, doubled so a growing table reallocates rarely.
-    private static int capacity(int count) {
-        return Math.max(MINIMUM, Integer.highestOneBit(Math.max(1, count - 1)) << 1);
-    }
-
-    private <T extends GpuResource> T keep(T resource) {
-        resources.add(resource);
-        return resource;
-    }
-
     @Override
     public void close() {
-        for (var resource : resources.reversed()) {
-            if (!resource.isClosed()) {
-                resource.close();
-            }
-        }
-        resources.clear();
+        owned.close();
     }
 }

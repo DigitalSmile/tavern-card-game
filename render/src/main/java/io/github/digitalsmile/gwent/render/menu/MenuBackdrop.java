@@ -2,7 +2,6 @@ package io.github.digitalsmile.gwent.render.menu;
 
 import dev.goldberry.gpu.GpuDevice;
 import dev.goldberry.gpu.GpuFrame;
-import dev.goldberry.gpu.GpuResource;
 import dev.goldberry.gpu.GpuSampler;
 import dev.goldberry.gpu.GpuTexture;
 import dev.goldberry.gpu.GraphicsPipeline;
@@ -15,9 +14,9 @@ import dev.goldberry.gpu.TextureSpec;
 import dev.goldberry.gpu.view.Canvas3dRenderer;
 import dev.goldberry.gpu.view.Canvas3dTarget;
 import io.github.digitalsmile.gwent.render.board.art.BoardPicture;
+import io.github.digitalsmile.gwent.render.gpu.GpuOwner;
 import io.github.digitalsmile.gwent.render.gpu.Shaders;
 
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -49,7 +48,7 @@ public final class MenuBackdrop implements Canvas3dRenderer {
     private final BackdropLoader loader;
     private final boolean motes;
     private final boolean still;
-    private final List<GpuResource> owned = new ArrayList<>();
+    private final GpuOwner owned = new GpuOwner();
     private final Map<Integer, Uploaded> uploaded = new HashMap<>();
     private GpuDevice device;
     private GraphicsPipeline pipeline;
@@ -97,10 +96,10 @@ public final class MenuBackdrop implements Canvas3dRenderer {
     public void init(GpuDevice device) {
         this.device = device;
         loader.start();
-        var vertex = own(device.createShader(Shaders.POST_VERTEX.load()));
-        var fragment = own(device.createShader(Shaders.MENU_BACKDROP_FRAGMENT.load()));
-        pipeline = own(device.createPipeline(PipelineSpec.builder(vertex, fragment, CANVAS).build()));
-        sampler = own(device.createSampler(SamplerSpec.trilinear()));
+        var vertex = owned.own(device.createShader(Shaders.POST_VERTEX.load()));
+        var fragment = owned.own(device.createShader(Shaders.MENU_BACKDROP_FRAGMENT.load()));
+        pipeline = owned.own(device.createPipeline(PipelineSpec.builder(vertex, fragment, CANVAS).build()));
+        sampler = owned.own(device.createSampler(SamplerSpec.trilinear()));
         last = 0;
     }
 
@@ -192,19 +191,9 @@ public final class MenuBackdrop implements Canvas3dRenderer {
         last = 0;
         uploaded.values().forEach(Uploaded::close);
         uploaded.clear();
-        for (var resource : owned.reversed()) {
-            if (!resource.isClosed()) {
-                resource.close();
-            }
-        }
-        owned.clear();
+        owned.close();
         pipeline = null;
         sampler = null;
         device = null;
-    }
-
-    private <T extends GpuResource> T own(T resource) {
-        owned.add(resource);
-        return resource;
     }
 }

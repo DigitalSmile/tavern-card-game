@@ -10,7 +10,6 @@ import dev.goldberry.gpu.FrontFace;
 import dev.goldberry.gpu.GpuBuffer;
 import dev.goldberry.gpu.GpuDevice;
 import dev.goldberry.gpu.GpuFrame;
-import dev.goldberry.gpu.GpuResource;
 import dev.goldberry.gpu.GraphicsPipeline;
 import dev.goldberry.gpu.PipelineSpec;
 import dev.goldberry.gpu.RenderPass;
@@ -41,7 +40,7 @@ final class ParticlePass implements AutoCloseable {
 
     private ParticleField field;
     private final float share;
-    private final List<GpuResource> owned = new ArrayList<>();
+    private final GpuOwner owned = new GpuOwner();
     private final ComputePipeline simulation;
     private final GraphicsPipeline pipeline;
     private final GpuBuffer particles;
@@ -57,15 +56,15 @@ final class ParticlePass implements AutoCloseable {
                  int samples, int capacity, float share) {
         this.field = new ParticleField(capacity);
         this.share = share;
-        simulation = own(device.createComputePipeline(ComputeShaders.PARTICLE_SIM.load()));
-        pipeline = own(device.createPipeline(PipelineSpec.builder(shaders.apply(Shaders.PARTICLE_VERTEX),
+        simulation = owned.own(device.createComputePipeline(ComputeShaders.PARTICLE_SIM.load()));
+        pipeline = owned.own(device.createPipeline(PipelineSpec.builder(shaders.apply(Shaders.PARTICLE_VERTEX),
                         shaders.apply(Shaders.PARTICLE_FRAGMENT), colour)
                 .cull(CullMode.NONE, FrontFace.COUNTER_CLOCKWISE)
                 .depthTest(new DepthTest(depthFormat, CompareOp.LESS_OR_EQUAL, false))
                 .blend(BlendMode.PREMULTIPLIED_OVER)
                 .samples(samples)
                 .build()));
-        particles = own(device.createBuffer(EnumSet.of(BufferUsage.COMPUTE_STORAGE_WRITE,
+        particles = owned.own(device.createBuffer(EnumSet.of(BufferUsage.COMPUTE_STORAGE_WRITE,
                 BufferUsage.GRAPHICS_STORAGE_READ), capacity * Particle.STRIDE));
     }
 
@@ -132,16 +131,6 @@ final class ParticlePass implements AutoCloseable {
 
     @Override
     public void close() {
-        for (var resource : owned.reversed()) {
-            if (!resource.isClosed()) {
-                resource.close();
-            }
-        }
-        owned.clear();
-    }
-
-    private <T extends GpuResource> T own(T resource) {
-        owned.add(resource);
-        return resource;
+        owned.close();
     }
 }

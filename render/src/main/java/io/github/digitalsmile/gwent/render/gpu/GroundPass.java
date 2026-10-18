@@ -8,7 +8,6 @@ import dev.goldberry.gpu.FrontFace;
 import dev.goldberry.gpu.GpuBuffer;
 import dev.goldberry.gpu.GpuDevice;
 import dev.goldberry.gpu.GpuFrame;
-import dev.goldberry.gpu.GpuResource;
 import dev.goldberry.gpu.GpuSampler;
 import dev.goldberry.gpu.GpuTexture;
 import dev.goldberry.gpu.GraphicsPipeline;
@@ -30,7 +29,6 @@ import io.github.digitalsmile.gwent.render.board.art.BoardPictures;
 import io.github.digitalsmile.gwent.render.board.art.GroundMapping;
 import io.github.digitalsmile.gwent.render.board.art.TableBoards;
 
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -60,7 +58,7 @@ final class GroundPass implements AutoCloseable {
     static final int RESIDENT = 4;
 
     private final GpuDevice device;
-    private final List<GpuResource> owned = new ArrayList<>();
+    private final GpuOwner owned = new GpuOwner();
     private final GraphicsPipeline groundPipeline;
     private final GraphicsPipeline railPipeline;
     private final GpuBuffer rail;
@@ -91,7 +89,7 @@ final class GroundPass implements AutoCloseable {
                int samples) {
         this.device = device;
         var depth = DepthTest.less(depthFormat);
-        groundPipeline = own(device.createPipeline(PipelineSpec.builder(shaders.apply(Shaders.GROUND_VERTEX),
+        groundPipeline = owned.own(device.createPipeline(PipelineSpec.builder(shaders.apply(Shaders.GROUND_VERTEX),
                         shaders.apply(Shaders.GROUND_FRAGMENT), colour)
                 .cull(CullMode.NONE, FrontFace.COUNTER_CLOCKWISE)
                 .depthTest(depth)
@@ -103,16 +101,16 @@ final class GroundPass implements AutoCloseable {
                 VertexAttribute.of(2, VertexFormat.FLOAT3, 24),
                 VertexAttribute.of(3, VertexFormat.FLOAT3, 36),
                 VertexAttribute.of(4, VertexFormat.FLOAT2, 48));
-        railPipeline = own(device.createPipeline(PipelineSpec.builder(shaders.apply(Shaders.RAIL_VERTEX),
+        railPipeline = owned.own(device.createPipeline(PipelineSpec.builder(shaders.apply(Shaders.RAIL_VERTEX),
                         shaders.apply(Shaders.RAIL_FRAGMENT), colour)
                 .vertexBuffer(railLayout)
                 .cull(CullMode.BACK, FrontFace.COUNTER_CLOCKWISE)
                 .depthTest(depth)
                 .samples(samples)
                 .build()));
-        rail = own(device.createBuffer(BufferUsage.VERTEX, RailMesh.vertexCount() * RailMesh.STRIDE));
-        plateSampler = own(device.createSampler(SamplerSpec.trilinear().withAnisotropy(ANISOTROPY)));
-        materialSampler = own(device.createSampler(SamplerSpec.trilinear().withAddressMode(AddressMode.REPEAT)
+        rail = owned.own(device.createBuffer(BufferUsage.VERTEX, RailMesh.vertexCount() * RailMesh.STRIDE));
+        plateSampler = owned.own(device.createSampler(SamplerSpec.trilinear().withAnisotropy(ANISOTROPY)));
+        materialSampler = owned.own(device.createSampler(SamplerSpec.trilinear().withAddressMode(AddressMode.REPEAT)
                 .withAnisotropy(ANISOTROPY)));
     }
 
@@ -211,16 +209,6 @@ final class GroundPass implements AutoCloseable {
     public void close() {
         boards.values().forEach(Board::close);
         boards.clear();
-        for (var resource : owned.reversed()) {
-            if (!resource.isClosed()) {
-                resource.close();
-            }
-        }
-        owned.clear();
-    }
-
-    private <T extends GpuResource> T own(T resource) {
-        owned.add(resource);
-        return resource;
+        owned.close();
     }
 }

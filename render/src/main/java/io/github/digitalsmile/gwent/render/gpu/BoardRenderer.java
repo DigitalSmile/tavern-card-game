@@ -9,7 +9,6 @@ import dev.goldberry.gpu.FrontFace;
 import dev.goldberry.gpu.GpuBuffer;
 import dev.goldberry.gpu.GpuDevice;
 import dev.goldberry.gpu.GpuFrame;
-import dev.goldberry.gpu.GpuResource;
 import dev.goldberry.gpu.GpuSampler;
 import dev.goldberry.gpu.GpuTexture;
 import dev.goldberry.gpu.GraphicsPipeline;
@@ -131,7 +130,7 @@ public final class BoardRenderer implements Canvas3dRenderer {
     private final PostParameters post;
     private final LightRig rig;
     private final float[] lightViewProjection;
-    private final List<GpuResource> resources = new ArrayList<>();
+    private final GpuOwner owned = new GpuOwner();
     private final SignPalette palette = SignPalette.bundled();
     private Supplier<Optional<TableSigns>> signs = Optional::empty;
     private VideoProvider videoProvider = VideoProvider.NONE;
@@ -156,13 +155,13 @@ public final class BoardRenderer implements Canvas3dRenderer {
     private GraphicsPipeline propShadowPipeline;
     private GpuBuffer mesh;
     private GpuBuffer props;
-    private GpuBuffer instanceBuffer;
+    /// The cards' instances, made at the first frame and grown as the board does.
+    private GrowableVertexBuffer instanceBuffer;
     private GpuTexture shadowMap;
     private GpuSampler shadowSampler;
     private FaceTextures faces;
     private GpuTexture multisampledColour;
     private GpuTexture sceneDepth;
-    private int instanceCapacity;
     private boolean meshUploaded;
     /// The scene's epoch the particles belong to.
     private long epoch;
@@ -257,17 +256,20 @@ public final class BoardRenderer implements Canvas3dRenderer {
                 VertexAttribute.of(0, VertexFormat.FLOAT3, 0),
                 VertexAttribute.of(1, VertexFormat.FLOAT3, 12),
                 VertexAttribute.of(2, VertexFormat.FLOAT3, 24));
-        boardPipeline = keep(device.createPipeline(PipelineSpec.builder(boardVertex, shader(Shaders.BOARD_FRAGMENT), COLOUR)
+        boardPipeline = owned.own(device.createPipeline(PipelineSpec.builder(boardVertex,
+                        shader(Shaders.BOARD_FRAGMENT), COLOUR)
                 .depthTest(depth)
                 .samples(samples)
                 .build()));
-        propPipeline = keep(device.createPipeline(PipelineSpec.builder(propVertex, shader(Shaders.PROP_FRAGMENT), COLOUR)
+        propPipeline = owned.own(device.createPipeline(PipelineSpec.builder(propVertex,
+                        shader(Shaders.PROP_FRAGMENT), COLOUR)
                 .vertexBuffer(propMesh)
                 .cull(CullMode.BACK, FrontFace.COUNTER_CLOCKWISE)
                 .depthTest(depth)
                 .samples(samples)
                 .build()));
-        cardPipeline = keep(device.createPipeline(PipelineSpec.builder(cardVertex, shader(Shaders.CARD_FRAGMENT), COLOUR)
+        cardPipeline = owned.own(device.createPipeline(PipelineSpec.builder(cardVertex,
+                        shader(Shaders.CARD_FRAGMENT), COLOUR)
                 .vertexBuffer(cardMesh)
                 .vertexBuffer(cardInstances)
                 .cull(CullMode.BACK, FrontFace.COUNTER_CLOCKWISE)
@@ -276,21 +278,21 @@ public final class BoardRenderer implements Canvas3dRenderer {
                 .build()));
         // The shadow pass draws both sides of a card: it is thin, and the light may see its back.
         // A dissolve's burned part casts no shadow (ADR 0063).
-        cardShadowPipeline = keep(device.createPipeline(PipelineSpec.depthOnly(cardVertex,
+        cardShadowPipeline = owned.own(device.createPipeline(PipelineSpec.depthOnly(cardVertex,
                         shader(Shaders.CARD_SHADOW_FRAGMENT), depth)
                 .vertexBuffer(cardMesh)
                 .vertexBuffer(cardInstances)
                 .cull(CullMode.NONE, FrontFace.COUNTER_CLOCKWISE)
                 .build()));
-        propShadowPipeline = keep(device.createPipeline(PipelineSpec.depthOnly(propVertex, depthFragment, depth)
+        propShadowPipeline = owned.own(device.createPipeline(PipelineSpec.depthOnly(propVertex, depthFragment, depth)
                 .vertexBuffer(propMesh)
                 .cull(CullMode.BACK, FrontFace.COUNTER_CLOCKWISE)
                 .build()));
-        mesh = keep(device.createBuffer(BufferUsage.VERTEX, CardMesh.VERTICES * CardMesh.STRIDE));
-        props = keep(device.createBuffer(BufferUsage.VERTEX, BlockoutMesh.vertexCount() * BlockoutMesh.STRIDE));
-        shadowMap = keep(device.createTexture(TextureSpec.sampledDepth(DEPTH_FORMAT, quality.shadowSize(),
+        mesh = owned.own(device.createBuffer(BufferUsage.VERTEX, CardMesh.VERTICES * CardMesh.STRIDE));
+        props = owned.own(device.createBuffer(BufferUsage.VERTEX, BlockoutMesh.vertexCount() * BlockoutMesh.STRIDE));
+        shadowMap = owned.own(device.createTexture(TextureSpec.sampledDepth(DEPTH_FORMAT, quality.shadowSize(),
                 quality.shadowSize())));
-        shadowSampler = keep(device.createSampler(SamplerSpec.linear().withCompare(CompareOp.LESS_OR_EQUAL)));
+        shadowSampler = owned.own(device.createSampler(SamplerSpec.linear().withCompare(CompareOp.LESS_OR_EQUAL)));
         faces = new FaceTextures(device);
         videos = new VideoSlots(device, quality.videos());
         signPass = new SignPass(device, this::shader, depthFragment, DEPTH_FORMAT, COLOUR, samples);
@@ -303,8 +305,7 @@ public final class BoardRenderer implements Canvas3dRenderer {
         particlePass = new ParticlePass(device, this::shader, COLOUR, DEPTH_FORMAT, samples, quality.particles(),
                 quality.particleShare());
         meshUploaded = false;
-        instanceCapacity = 0;
-        instanceBuffer = null;
+        instanceBuffer = new GrowableVertexBuffer(device, owned, CardInstance.STRIDE, MINIMUM_INSTANCES);
     }
 
     @Override
@@ -370,7 +371,7 @@ public final class BoardRenderer implements Canvas3dRenderer {
                 return videos.amount(video, seconds);
             }
         });
-        var buffer = instancesFor(instances.size());
+        var buffer = instanceBuffer.holding(instances.size());
         var vfx = scene.vfx();
         ribbonPass.prepare(vfx.ribbons(), view.eye());
         decalPass.prepare(vfx.decals());
@@ -505,14 +506,8 @@ public final class BoardRenderer implements Canvas3dRenderer {
             videos.close();
             videos = null;
         }
-        for (var resource : resources.reversed()) {
-            if (!resource.isClosed()) {
-                resource.close();
-            }
-        }
-        resources.clear();
+        owned.close();
         instanceBuffer = null;
-        instanceCapacity = 0;
         meshUploaded = false;
         device = null;
     }
@@ -552,7 +547,7 @@ public final class BoardRenderer implements Canvas3dRenderer {
     }
 
     private Shader shader(Shaders which) {
-        return keep(device.createShader(which.load()));
+        return owned.own(device.createShader(which.load()));
     }
 
     private void closeTargets() {
@@ -563,25 +558,6 @@ public final class BoardRenderer implements Canvas3dRenderer {
         }
         multisampledColour = null;
         sceneDepth = null;
-    }
-
-    /// The instance buffer, grown to hold `count` cards: doubled, so a growing board reallocates
-    /// rarely.
-    private GpuBuffer instancesFor(int count) {
-        if (count > instanceCapacity || instanceBuffer == null) {
-            if (instanceBuffer != null) {
-                resources.remove(instanceBuffer);
-                instanceBuffer.close();
-            }
-            instanceCapacity = Math.max(MINIMUM_INSTANCES, Integer.highestOneBit(Math.max(1, count - 1)) << 1);
-            instanceBuffer = keep(device.createBuffer(BufferUsage.VERTEX, instanceCapacity * CardInstance.STRIDE));
-        }
-        return instanceBuffer;
-    }
-
-    private <T extends GpuResource> T keep(T resource) {
-        resources.add(resource);
-        return resource;
     }
 
     static float[] concat(float[] head, float... tail) {

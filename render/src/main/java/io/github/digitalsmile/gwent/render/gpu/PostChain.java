@@ -3,7 +3,6 @@ package io.github.digitalsmile.gwent.render.gpu;
 import dev.goldberry.gpu.BlendMode;
 import dev.goldberry.gpu.GpuDevice;
 import dev.goldberry.gpu.GpuFrame;
-import dev.goldberry.gpu.GpuResource;
 import dev.goldberry.gpu.GpuSampler;
 import dev.goldberry.gpu.GpuTexture;
 import dev.goldberry.gpu.GraphicsPipeline;
@@ -49,7 +48,7 @@ final class PostChain implements AutoCloseable {
     private final GpuDevice device;
     private final boolean bloom;
     private final PostParameters parameters;
-    private final List<GpuResource> owned = new ArrayList<>();
+    private final GpuOwner owned = new GpuOwner();
     private final GraphicsPipeline down;
     private final GraphicsPipeline up;
     private final GraphicsPipeline last;
@@ -78,15 +77,19 @@ final class PostChain implements AutoCloseable {
         this.depthOfField = depthOfField;
         this.parameters = Objects.requireNonNull(parameters, "parameters");
         var vertex = shaders.apply(Shaders.POST_VERTEX);
-        down = own(device.createPipeline(PipelineSpec.builder(vertex, shaders.apply(Shaders.BLOOM_DOWN), HDR).build()));
-        up = own(device.createPipeline(PipelineSpec.builder(vertex, shaders.apply(Shaders.BLOOM_UP), HDR)
+        down = owned.own(device.createPipeline(PipelineSpec.builder(vertex, shaders.apply(Shaders.BLOOM_DOWN), HDR)
+                .build()));
+        up = owned.own(device.createPipeline(PipelineSpec.builder(vertex, shaders.apply(Shaders.BLOOM_UP), HDR)
                 .blend(BlendMode.ADDITIVE)
                 .build()));
-        last = own(device.createPipeline(PipelineSpec.builder(vertex, shaders.apply(Shaders.POST_FINAL), output).build()));
-        distort = own(device.createPipeline(PipelineSpec.builder(vertex, shaders.apply(Shaders.DISTORT_FRAGMENT), HDR)
+        last = owned.own(device.createPipeline(PipelineSpec.builder(vertex, shaders.apply(Shaders.POST_FINAL), output)
                 .build()));
-        blur = own(device.createPipeline(PipelineSpec.builder(vertex, shaders.apply(Shaders.DOF_BLUR), HDR).build()));
-        sampler = own(device.createSampler(SamplerSpec.linear()));
+        distort = owned.own(device.createPipeline(PipelineSpec.builder(vertex,
+                        shaders.apply(Shaders.DISTORT_FRAGMENT), HDR)
+                .build()));
+        blur = owned.own(device.createPipeline(PipelineSpec.builder(vertex, shaders.apply(Shaders.DOF_BLUR), HDR)
+                .build()));
+        sampler = owned.own(device.createSampler(SamplerSpec.linear()));
     }
 
     /// The HDR texture the scene is drawn (or resolved) into, at the last [#resize]'s size.
@@ -206,12 +209,7 @@ final class PostChain implements AutoCloseable {
     @Override
     public void close() {
         closeTargets();
-        for (var resource : owned.reversed()) {
-            if (!resource.isClosed()) {
-                resource.close();
-            }
-        }
-        owned.clear();
+        owned.close();
     }
 
     private void closeTargets() {
@@ -231,10 +229,5 @@ final class PostChain implements AutoCloseable {
         bent = null;
         softA = null;
         softB = null;
-    }
-
-    private <T extends GpuResource> T own(T resource) {
-        owned.add(resource);
-        return resource;
     }
 }

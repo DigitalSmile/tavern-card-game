@@ -71,7 +71,7 @@ public final class Ribbons {
         double t = (now - p.start()) / p.duration();
         float head = t >= 1 ? 1 : (float) (1 - (1 - t) * (1 - t));
         double after = Math.max(0, (now - p.start() - p.duration()) / FADE);
-        float tail = (float) Math.min(1, Math.max(0, head - LENGTH) + after * LENGTH);
+        float tail = (float) Math.clamp(Math.max(0, head - LENGTH) + after * LENGTH, 0.0, 1.0);
         if (head - tail < 1e-4f) {
             return Optional.empty();
         }
