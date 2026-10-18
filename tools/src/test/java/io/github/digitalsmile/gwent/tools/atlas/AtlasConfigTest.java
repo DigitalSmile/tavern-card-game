@@ -1,6 +1,6 @@
 package io.github.digitalsmile.gwent.tools.atlas;
 
-import io.github.digitalsmile.gwent.tools.cli.UsageException;
+import io.github.digitalsmile.gwent.tools.common.UsageException;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Path;

@@ -6,11 +6,13 @@ import io.github.digitalsmile.gwent.cards.script.ScriptRegistry;
 import io.github.digitalsmile.gwent.cards.script.ScriptedCard;
 import io.github.digitalsmile.gwent.cards.starter.StarterDecks;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
-import io.github.digitalsmile.gwent.tools.cli.UsageException;
+import io.github.digitalsmile.gwent.tools.common.Args;
+import io.github.digitalsmile.gwent.tools.common.UsageException;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 
@@ -23,13 +25,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class ToolPoolTest {
 
     @Test
-    void thePoolsParseByTheirWords() {
-        assertEquals(Set.of("starter", "scripted"), ToolPool.NAMES);
+    void thePoolsAreChosenByTheirWords() {
+        assertEquals(List.of("starter", "scripted"), Arrays.stream(ToolPool.values()).map(ToolPool::word).toList());
         for (var pool : ToolPool.values()) {
-            assertEquals(pool, ToolPool.parse(pool.word()));
+            var args = Args.parse(List.of("--pool", pool.word()), Set.of("pool"), Set.of());
+            assertEquals(pool, args.choice("pool", ToolPool.class, ToolPool.STARTER));
         }
-        assertEquals(ToolPool.SCRIPTED, ToolPool.parse(" Scripted "));
-        assertThrows(UsageException.class, () -> ToolPool.parse("elves"));
+        var elves = Args.parse(List.of("--pool", "elves"), Set.of("pool"), Set.of());
+        var error = assertThrows(UsageException.class, () -> elves.choice("pool", ToolPool.class, ToolPool.STARTER));
+        assertEquals("--pool takes one of starter, scripted, got 'elves'", error.getMessage());
     }
 
     @Test

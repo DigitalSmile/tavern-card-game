@@ -4,10 +4,12 @@ import io.github.digitalsmile.gwent.json.JsonArray;
 import io.github.digitalsmile.gwent.json.JsonException;
 import io.github.digitalsmile.gwent.json.JsonObject;
 import io.github.digitalsmile.gwent.json.JsonValue;
+import io.github.digitalsmile.gwent.json.Words;
 import io.github.digitalsmile.gwent.profile.record.FinishedRun;
 import io.github.digitalsmile.gwent.profile.record.Mode;
 import io.github.digitalsmile.gwent.profile.record.RunCup;
 import io.github.digitalsmile.gwent.profile.record.RunMatch;
+import io.github.digitalsmile.gwent.rules.card.Faction;
 
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
@@ -29,7 +31,7 @@ final class FinishedRunCodec {
     static JsonValue write(FinishedRun run) {
         var cups = run.cups().stream().map(FinishedRunCodec::cup).toList();
         var matches = run.matches().stream().map(match -> (JsonValue) JsonObject.builder()
-                .put("faction", ProfileCodec.word(match.faction())).put("points", match.points())
+                .put("faction", Words.of(match.faction())).put("points", match.points())
                 .put("won", match.won()).build()).toList();
         return JsonObject.builder().put("mode", run.mode().word()).put("ended", run.ended().toString())
                 .put("cups", new JsonArray(cups)).put("matches", new JsonArray(matches)).build();
@@ -44,7 +46,7 @@ final class FinishedRunCodec {
                 if (!match.has("won")) {
                     throw new JsonException("a Match without 'won'");
                 }
-                return new RunMatch(ProfileCodec.faction(match.string("faction")), match.integer("points"),
+                return new RunMatch(Words.parse(Faction.class, match.string("faction")), match.integer("points"),
                         match.bool("won", false));
             });
             return new FinishedRun(Mode.parse(root.string("mode")), Instant.parse(root.string("ended")), cups,

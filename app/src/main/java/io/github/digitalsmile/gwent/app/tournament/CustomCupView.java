@@ -15,6 +15,7 @@ import io.github.digitalsmile.gwent.app.control.CrestPicker;
 import io.github.digitalsmile.gwent.app.control.FactionCrests;
 import io.github.digitalsmile.gwent.app.i18n.Msg;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
+import io.github.digitalsmile.gwent.json.Words;
 import io.github.digitalsmile.gwent.roster.character.CharacterProfile;
 import io.github.digitalsmile.gwent.roster.character.Roster;
 import io.github.digitalsmile.gwent.roster.character.StrengthTier;
@@ -26,7 +27,6 @@ import io.github.digitalsmile.gwent.tournament.cup.CustomCup.Opponents;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -59,7 +59,7 @@ public final class CustomCupView {
     }
 
     public static String bracketId(BracketKind bracket) {
-        return "custom-bracket-" + word(bracket.name());
+        return "custom-bracket-" + Words.of(bracket);
     }
 
     public static String lengthId(int length) {
@@ -71,20 +71,20 @@ public final class CustomCupView {
     }
 
     public static String opponentsId(Opponents opponents) {
-        return "custom-opponents-" + word(opponents.name());
+        return "custom-opponents-" + Words.of(opponents);
     }
 
     public static String fromId(StrengthTier tier) {
-        return "custom-from-" + word(tier.name());
+        return "custom-from-" + Words.of(tier);
     }
 
     public static String toId(StrengthTier tier) {
-        return "custom-to-" + word(tier.name());
+        return "custom-to-" + Words.of(tier);
     }
 
     /// The id of a faction's button; empty for any.
     public static String factionId(Optional<Faction> faction) {
-        return "custom-faction-" + faction.map(found -> word(found.name())).orElse("any");
+        return "custom-faction-" + faction.map(Words::of).orElse("any");
     }
 
     /// The id of the Character `id`'s button among those to pick.
@@ -188,9 +188,5 @@ public final class CustomCupView {
         all.addAll(List.of(classes));
         return new Column(List.of(new Text(label, Attributes.NONE.classes("home-label")), control),
                 Attributes.NONE.classes(all.toArray(String[]::new)));
-    }
-
-    private static String word(String name) {
-        return name.toLowerCase(Locale.ROOT).replace('_', '-');
     }
 }

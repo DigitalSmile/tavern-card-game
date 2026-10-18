@@ -5,10 +5,6 @@ import io.github.digitalsmile.gwent.json.JsonObject;
 import io.github.digitalsmile.gwent.json.JsonValue;
 import io.github.digitalsmile.gwent.json.io.JsonReader;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -42,14 +38,7 @@ public final class BanterBook {
     }
 
     private static BanterBook read() {
-        try (InputStream in = BanterBook.class.getResourceAsStream("banter.json")) {
-            if (in == null) {
-                throw new IllegalStateException("banter.json is missing beside " + BanterBook.class.getName());
-            }
-            return new BanterBook(JsonReader.parse(new String(in.readAllBytes(), StandardCharsets.UTF_8)).asObject());
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
+        return new BanterBook(JsonReader.resource(BanterBook.class, "banter.json").asObject());
     }
 
     /// The voice `character` (a roster id) speaks in.

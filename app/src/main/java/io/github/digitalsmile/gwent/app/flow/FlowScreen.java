@@ -72,6 +72,7 @@ import io.github.digitalsmile.gwent.app.tournament.TournamentTexts;
 import io.github.digitalsmile.gwent.app.tournament.WatchSeriesView;
 import io.github.digitalsmile.gwent.app.tournament.WatchedMatch;
 import io.github.digitalsmile.gwent.app.widget.Spot;
+import io.github.digitalsmile.gwent.json.Words;
 import io.github.digitalsmile.gwent.profile.record.Mode;
 import io.github.digitalsmile.gwent.profile.store.ProfileStoreException;
 import io.github.digitalsmile.gwent.profile.save.SavedGame;
@@ -102,7 +103,6 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -293,7 +293,7 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
 
     /// The id of free play's crest that shows `faction`'s decks for `side`.
     public static String factionId(String side, Faction faction) {
-        return "free-" + side + "-faction-" + faction.name().toLowerCase(Locale.ROOT).replace('_', '-');
+        return "free-" + side + "-faction-" + Words.of(faction);
     }
 
     /// The id of the Records tab's line of `mode`'s ladder (ADR 0100).
@@ -308,7 +308,7 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
 
     /// The id of free play's segment that picks `tier` on the AI's bar ([#FREE_AI]).
     public static String tierId(Tier tier) {
-        return "free-ai-" + tier.name().toLowerCase(Locale.ROOT);
+        return "free-ai-" + Words.of(tier);
     }
 
     @Override
@@ -662,8 +662,8 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
                     ladders.classic().keySet().stream().sorted().forEach(faction -> {
                         var mine = ladders.classic(faction);
                         lines.add(new Text(texts().get(Msg.RECORDS_FACTION, faction(faction), mine.score(),
-                                mine.matches(), mine.wins()), Attributes.NONE.id(ladderId(mode) + "-" + faction.name()
-                                .toLowerCase(Locale.ROOT).replace('_', '-')).classes("home-label")));
+                                mine.matches(), mine.wins()),
+                                Attributes.NONE.id(ladderId(mode) + "-" + Words.of(faction)).classes("home-label")));
                     });
                 }
             }

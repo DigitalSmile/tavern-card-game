@@ -1,8 +1,6 @@
 package io.github.digitalsmile.gwent.tools.premium.coverage;
 
-import io.github.digitalsmile.gwent.cards.data.DataFile;
-import io.github.digitalsmile.gwent.tools.cli.Args;
-import io.github.digitalsmile.gwent.tools.cli.UsageException;
+import io.github.digitalsmile.gwent.tools.common.Args;
 import io.github.digitalsmile.gwent.tools.pool.ToolPool;
 
 import java.nio.file.Path;
@@ -31,14 +29,9 @@ public record CoverageConfig(Path dump, Path bake, Path data, ToolPool pool, boo
 
     public static CoverageConfig fromArgs(List<String> argv) {
         var args = Args.parse(argv, OPTIONS, FLAGS);
-        var dump = args.path("dump").orElse(Path.of("dump"));
-        var data = args.dataFile().orElse(DataFile.DEFAULT);
-        var pools = args.choices("pool", List.of("scripted"), ToolPool.NAMES);
-        if (pools.size() > 1) {
-            throw new UsageException("--pool takes one of starter, scripted");
-        }
-        return new CoverageConfig(dump, args.path("bake").orElse(dump.resolve("premium-baked")), data,
-                ToolPool.parse(pools.getFirst()), args.flag("strict"));
+        var dump = args.dump();
+        return new CoverageConfig(dump, args.path("bake").orElse(dump.resolve("premium-baked")),
+                args.dataFileOrDefault(), args.choice("pool", ToolPool.class, ToolPool.SCRIPTED), args.flag("strict"));
     }
 
     public static String usage() {

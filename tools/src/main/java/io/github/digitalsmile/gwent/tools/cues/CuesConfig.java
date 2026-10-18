@@ -1,6 +1,6 @@
 package io.github.digitalsmile.gwent.tools.cues;
 
-import io.github.digitalsmile.gwent.tools.cli.Args;
+import io.github.digitalsmile.gwent.tools.common.Args;
 
 import java.nio.file.Path;
 import java.util.List;
@@ -19,7 +19,7 @@ public record CuesConfig(Optional<Path> map, Path pack, Path dump, Optional<Path
 
     public static CuesConfig fromArgs(List<String> argv) {
         var args = Args.parse(argv, OPTIONS, Set.of());
-        var dump = args.path("dump").orElse(Path.of("dump"));
+        var dump = args.dump();
         return new CuesConfig(
                 args.path("map"),
                 args.path("pack").orElse(dump.resolve("audio-pack")),

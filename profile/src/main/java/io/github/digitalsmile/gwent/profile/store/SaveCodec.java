@@ -3,10 +3,12 @@ package io.github.digitalsmile.gwent.profile.store;
 import io.github.digitalsmile.gwent.json.JsonException;
 import io.github.digitalsmile.gwent.json.JsonObject;
 import io.github.digitalsmile.gwent.json.JsonValue;
+import io.github.digitalsmile.gwent.json.Words;
 import io.github.digitalsmile.gwent.profile.random.RandomFilters;
 import io.github.digitalsmile.gwent.profile.record.Mode;
 import io.github.digitalsmile.gwent.profile.save.SavedGame;
 import io.github.digitalsmile.gwent.roster.character.StrengthTier;
+import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.replay.ReplayFormat;
 
 import java.time.Instant;
@@ -29,7 +31,7 @@ final class SaveCodec {
     static JsonValue write(SavedGame save) {
         var root = JsonObject.builder().put("opponent", save.opponent()).put("deck", save.deck());
         save.filters().tier().ifPresent(tier -> root.put("tier", tier.name()));
-        save.filters().faction().ifPresent(faction -> root.put("faction", ProfileCodec.word(faction)));
+        save.filters().faction().ifPresent(faction -> root.put("faction", Words.of(faction)));
         if (save.mode() != Mode.CLASSIC) {
             root.put("mode", save.mode().word());
         }
@@ -40,7 +42,7 @@ final class SaveCodec {
         try {
             var filters = new RandomFilters(
                     root.find("tier").map(value -> StrengthTier.parse(value.asText())),
-                    root.find("faction").map(value -> ProfileCodec.faction(value.asText())));
+                    root.find("faction").map(value -> Words.parse(Faction.class, value.asText())));
             var mode = root.find("mode").map(value -> Mode.parse(value.asText())).orElse(Mode.CLASSIC);
             return new SavedGame(root.string("opponent"), root.string("deck"), filters, mode,
                     ReplayFormat.parse(root.string("replay")), Instant.parse(root.string("saved")));

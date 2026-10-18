@@ -4,11 +4,6 @@ import io.github.digitalsmile.gwent.json.JsonNumber;
 import io.github.digitalsmile.gwent.json.JsonObject;
 import io.github.digitalsmile.gwent.json.io.JsonReader;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
-
 /// The motion tokens (design system 1.3, ADR 0044) as the game reads them: `motion.json` in this
 /// package's resources. Durations are milliseconds at speed ×1; [#seconds] divides by the speed
 /// setting (×1, ×1.5, ×2), which scales every clip but not hover or drag.
@@ -52,14 +47,7 @@ public record MotionTokens(int instant, int fast, int base, int move, int slow, 
 
     /// The tokens the game ships with, at speed ×1.
     public static MotionTokens bundled() {
-        try (InputStream in = MotionTokens.class.getResourceAsStream(RESOURCE)) {
-            if (in == null) {
-                throw new IllegalStateException("no bundled " + RESOURCE);
-            }
-            return parse(JsonReader.parse(new String(in.readAllBytes(), StandardCharsets.UTF_8)).asObject());
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
+        return parse(JsonReader.resource(MotionTokens.class, RESOURCE).asObject());
     }
 
     static MotionTokens parse(JsonObject root) {

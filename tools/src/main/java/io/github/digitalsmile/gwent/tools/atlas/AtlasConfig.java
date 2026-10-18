@@ -1,7 +1,7 @@
 package io.github.digitalsmile.gwent.tools.atlas;
 
-import io.github.digitalsmile.gwent.tools.cli.Args;
-import io.github.digitalsmile.gwent.tools.cli.UsageException;
+import io.github.digitalsmile.gwent.tools.common.Args;
+import io.github.digitalsmile.gwent.tools.common.UsageException;
 
 import java.nio.file.Path;
 import java.util.List;
@@ -31,7 +31,7 @@ public record AtlasConfig(Path dump, Path out, int pageSize, int gutter) {
 
     public static AtlasConfig fromArgs(List<String> argv) {
         var args = Args.parse(argv, OPTIONS, Set.of());
-        var dump = args.path("dump").orElse(Path.of("dump"));
+        var dump = args.dump();
         return new AtlasConfig(
                 dump,
                 args.path("out").orElse(dump.resolve("atlas")),

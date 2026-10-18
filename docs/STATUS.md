@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-10-18: the refactoring's phase 5 gave the GPU's resources one owner (ADR 0216); what was done is in the ADRs ([index](adr/README.md)) and in git.
+Last updated: 2026-10-18: the refactoring's phase 5 gave enum words, bundled JSON and the tools' options one home (ADR 0217); what was done is in the ADRs ([index](adr/README.md)) and in git.
 
 | Milestone | State |
 |---|---|
@@ -22,7 +22,7 @@ Last updated: 2026-10-18: the refactoring's phase 5 gave the GPU's resources one
 
 ## Next
 
-0. **The global refactoring** ([ADR 0204](adr/0204-global-refactoring-plan.md)), eight phases, each its own ADR and commit. Phases 0 and 1 are done ([ADR 0207](adr/0207-refactoring-phase-0-defects-and-hygiene.md)–[ADR 0211](adr/0211-refactoring-phase-1d-the-giant-test-classes-split.md)). Phase 2, the documentation, is done ([ADR 0212](adr/0212-refactoring-phase-2-the-documentation.md)), and phase 3, dead and test-only code, with the owner's answers to ADR 0204's questions ([ADR 0213](adr/0213-refactoring-phase-3-dead-and-test-only-code.md)). Phase 4 put the build logic into convention plugins and a version catalog ([ADR 0214](adr/0214-refactoring-phase-4-build-logic.md)). Phase 5, one home for shared logic, is in parts: rules and cards ([ADR 0215](adr/0215-refactoring-phase-5d-rules-and-cards-shared-logic.md)) and render's GPU resources ([ADR 0216](adr/0216-refactoring-phase-5e-gpu-resource-ownership.md)) are done; the headless core, json and tools, the app's UI with the `Msg` split the owner chose, and then the Series rules follow. `M12ExitTest`'s stub field waits for phase 5's `HeadlessMatch`.
+0. **The global refactoring** ([ADR 0204](adr/0204-global-refactoring-plan.md)), eight phases, each its own ADR and commit. Phases 0 and 1 are done ([ADR 0207](adr/0207-refactoring-phase-0-defects-and-hygiene.md)–[ADR 0211](adr/0211-refactoring-phase-1d-the-giant-test-classes-split.md)). Phase 2, the documentation, is done ([ADR 0212](adr/0212-refactoring-phase-2-the-documentation.md)), and phase 3, dead and test-only code, with the owner's answers to ADR 0204's questions ([ADR 0213](adr/0213-refactoring-phase-3-dead-and-test-only-code.md)). Phase 4 put the build logic into convention plugins and a version catalog ([ADR 0214](adr/0214-refactoring-phase-4-build-logic.md)). Phase 5, one home for shared logic, is in parts: rules and cards ([ADR 0215](adr/0215-refactoring-phase-5d-rules-and-cards-shared-logic.md)) render's GPU resources ([ADR 0216](adr/0216-refactoring-phase-5e-gpu-resource-ownership.md)), and the enum words, bundled JSON and the tools' common package ([ADR 0217](adr/0217-refactoring-phase-5c-words-bundled-json-and-the-tools-common-package.md)) are done; the headless core, the app's UI with the `Msg` split the owner chose, and then the Series rules follow. `M12ExitTest`'s stub field waits for phase 5's `HeadlessMatch`.
 1. **The fifth calibration run** (owner, [ADR 0206](adr/0206-the-fourth-calibrations-outsiders.md)): the tuning aims 40 points inside each band, two new rungs between the plain search and two turns ahead, and four T4s on stronger decks (count-tybalt `ng-knights`, patricia-vegelbud `ng-control`, longlocks `mo-vampires`, josta `sk-selfwound`). A fresh bundle of this commit, a new unzip, `calibrate.cmd` with no options, the 2026-10-12 `run` folder not put back (its `decks.json` would be replayed anyway: the code changed); about 16–18 hours. Then install, run `./gradlew -q :sim:calibrate --args=check` (ADR 0208), and move `M12ExitTest`'s `SCENARIO_3_FROM` if scenario 3 stops playing first.
 2. **Multiplayer** ([ADR 0197](adr/0197-m13-plan-and-slice-1-the-wire.md)): slice 4b, the `run` rule set; 4c, pause and save on the host, Load reopening the lobby, game-flow scenario 5 headless; slice 5, the Multiplayer pages and M13's exit.
 3. **The expansion's slice 4b** ([ADR 0109](adr/0109-expansion-plan-and-slice-1-three-starter-decks.md)): the Masters and the grand master, Count Monnier's avatar with them. Its check: every scripted ownable card in the Starter pool or some Character's pool (`CoverageTest`'s uncovered cards none).
@@ -56,7 +56,7 @@ Smaller things left open by earlier slices, each with the ADR it came from.
 
 ## Tests
 
-3,932 tests, all green (`./gradlew build`, `test` and `slowTest`; the parameterized batch test counts each deck set): json 22 · rules 409 · cards 1,336 · profile 115 · roster 214 · ai 216 · host 66 · sim 142 · tools 235 · faces 12 · render 452 · tournament 108 · app 503 · audio 9 · net 89 · dedicated 4
+3,953 tests, all green (`./gradlew build`, `test` and `slowTest`; the parameterized batch test counts each deck set): json 35 · rules 409 · cards 1,336 · profile 114 · roster 214 · ai 216 · host 66 · sim 142 · tools 243 · faces 12 · render 452 · tournament 109 · app 503 · audio 9 · net 89 · dedicated 4
 
 ## Documents
 

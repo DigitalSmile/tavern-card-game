@@ -1,10 +1,10 @@
 package io.github.digitalsmile.gwent.tournament.cup;
 
+import io.github.digitalsmile.gwent.json.Words;
 import io.github.digitalsmile.gwent.roster.character.StrengthTier;
 import io.github.digitalsmile.gwent.tournament.series.SeriesFormat;
 
 import java.util.Arrays;
-import java.util.Locale;
 import java.util.Optional;
 
 /// Game-flow 7.3's preset Cups. Masters, which game-flow offers once four factions are released, is
@@ -32,7 +32,7 @@ public enum CupPreset {
 
     /// The word the Record keeps a finished Cup by (ADR 0173): `TAVERN_CUP` → `tavern-cup`.
     public String word() {
-        return name().toLowerCase(Locale.ROOT).replace('_', '-');
+        return Words.of(this);
     }
 
     /// The preset whose rules are `rules`; empty for a custom Cup.
@@ -42,6 +42,6 @@ public enum CupPreset {
 
     /// The preset of `word`, if there is one.
     public static Optional<CupPreset> parse(String word) {
-        return Arrays.stream(values()).filter(preset -> preset.word().equals(word)).findFirst();
+        return Words.find(CupPreset.class, word);
     }
 }

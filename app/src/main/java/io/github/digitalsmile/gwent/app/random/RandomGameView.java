@@ -17,6 +17,7 @@ import io.github.digitalsmile.gwent.app.deck.DeckCarousel;
 import io.github.digitalsmile.gwent.app.i18n.Msg;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.panel.Versus;
+import io.github.digitalsmile.gwent.json.Words;
 import io.github.digitalsmile.gwent.profile.record.Mode;
 import io.github.digitalsmile.gwent.roster.calibration.Calibration;
 import io.github.digitalsmile.gwent.roster.character.Roster;
@@ -27,7 +28,6 @@ import io.github.digitalsmile.gwent.rules.card.Faction;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Consumer;
@@ -92,17 +92,17 @@ public final class RandomGameView {
 
     /// The id of the Tier filter's segment for `tier`, `any` for none.
     public static String tierId(Optional<StrengthTier> tier) {
-        return "random-tier-" + tier.map(found -> found.name().toLowerCase(Locale.ROOT)).orElse("any");
+        return "random-tier-" + tier.map(Words::of).orElse("any");
     }
 
     /// The id of the faction filter's crest for `faction`, `any` for none.
     public static String factionId(Optional<Faction> faction) {
-        return "random-faction-" + faction.map(RandomGameView::word).orElse("any");
+        return "random-faction-" + faction.map(Words::of).orElse("any");
     }
 
     /// The id of the crest that gives the player the faction's first deck.
     public static String deckFactionId(Faction faction) {
-        return "random-deck-faction-" + word(faction);
+        return "random-deck-faction-" + Words.of(faction);
     }
 
     /// The id of the carousel's slide of the Predefined deck `id`: only the deck shown is built.
@@ -228,9 +228,5 @@ public final class RandomGameView {
         var name = deck.name(texts.language().code());
         var strength = calibration.deck(deck.id());
         return strength.isPresent() ? texts.get(Msg.RANDOM_DECK, name, strength.getAsInt()) : name;
-    }
-
-    private static String word(Faction faction) {
-        return faction.name().toLowerCase(Locale.ROOT).replace('_', '-');
     }
 }

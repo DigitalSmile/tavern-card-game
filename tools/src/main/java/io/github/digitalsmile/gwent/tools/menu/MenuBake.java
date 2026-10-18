@@ -5,8 +5,8 @@ import io.github.digitalsmile.gwent.json.JsonObject;
 import io.github.digitalsmile.gwent.json.JsonValue;
 import io.github.digitalsmile.gwent.json.io.JsonWriter;
 import io.github.digitalsmile.gwent.render.menu.BackdropManifest;
-import io.github.digitalsmile.gwent.tools.atlas.bake.PngFiles;
-import io.github.digitalsmile.gwent.tools.cli.UsageException;
+import io.github.digitalsmile.gwent.tools.common.PngFiles;
+import io.github.digitalsmile.gwent.tools.common.UsageException;
 
 import java.awt.image.BufferedImage;
 import java.io.IOException;

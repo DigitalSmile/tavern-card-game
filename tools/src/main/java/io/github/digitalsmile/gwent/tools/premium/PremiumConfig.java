@@ -1,10 +1,9 @@
 package io.github.digitalsmile.gwent.tools.premium;
 
-import io.github.digitalsmile.gwent.tools.cli.Args;
-import io.github.digitalsmile.gwent.tools.cli.UsageException;
+import io.github.digitalsmile.gwent.tools.common.Args;
+import io.github.digitalsmile.gwent.tools.common.UsageException;
 
 import java.nio.file.Path;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -41,19 +40,11 @@ public record PremiumConfig(Path dump, Path out, Set<Integer> cards, int limit, 
 
     public static PremiumConfig fromArgs(List<String> argv) {
         var args = Args.parse(argv, OPTIONS, FLAGS);
-        var cards = new LinkedHashSet<Integer>();
-        for (var id : args.list("cards", List.of())) {
-            try {
-                cards.add(Integer.parseInt(id));
-            } catch (NumberFormatException _) {
-                throw new UsageException("--cards takes numeric card ids, got '" + id + "'");
-            }
-        }
-        var dump = args.path("dump").orElse(Path.of("dump"));
+        var dump = args.dump();
         return new PremiumConfig(
                 dump,
                 args.path("out").orElse(dump.resolve("premium-baked")),
-                cards,
+                args.cardIds("cards"),
                 args.integer("limit", 0),
                 args.integer("jobs", Math.max(1, Runtime.getRuntime().availableProcessors() / 4)),
                 args.string("ffmpeg", "ffmpeg"),

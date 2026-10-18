@@ -1,4 +1,4 @@
-package io.github.digitalsmile.gwent.tools.cli;
+package io.github.digitalsmile.gwent.tools.common;
 
 import io.github.digitalsmile.gwent.cards.data.DataFile;
 import org.junit.jupiter.api.Test;
@@ -45,6 +45,49 @@ class ArgsTest {
 
         assertEquals(Optional.of(Path.of("x.json")), Args.parse(List.of("--data", "x.json"), data, Set.of()).dataFile());
         assertEquals(DataFile.named(), Args.parse(List.of(), data, Set.of()).dataFile());
+        var given = Args.parse(List.of("--data=x.json"), data, Set.of());
+        assertEquals(Path.of("x.json"), given.dataFileOrDefault());
+        assertEquals(Path.of("x.json"), given.requireDataFile());
+        assertEquals(DataFile.named().orElse(DataFile.DEFAULT),
+                Args.parse(List.of(), data, Set.of()).dataFileOrDefault());
+    }
+
+    @Test
+    void theDumpIsTheOptionElseTheGrabbersDefault() {
+        var dump = Set.of("dump");
+
+        assertEquals(Path.of("dump"), Args.parse(List.of(), dump, Set.of()).dump());
+        assertEquals(Path.of("elsewhere"), Args.parse(List.of("--dump", "elsewhere"), dump, Set.of()).dump());
+    }
+
+    private enum Pool {
+        STARTER, ALL_SCRIPTED
+    }
+
+    @Test
+    void aChoiceIsOneWordOfTheEnum() {
+        var pool = Set.of("pool");
+
+        assertEquals(Pool.STARTER, Args.parse(List.of(), pool, Set.of()).choice("pool", Pool.class, Pool.STARTER));
+        var scripted = Args.parse(List.of("--pool", " all-scripted "), pool, Set.of());
+        assertEquals(Pool.ALL_SCRIPTED, scripted.choice("pool", Pool.class, Pool.STARTER));
+        for (var wrong : List.of("all_scripted", "STARTER", "starter,all-scripted", "", "elves")) {
+            var args = Args.parse(List.of("--pool", wrong), pool, Set.of());
+            var error = assertThrows(UsageException.class, () -> args.choice("pool", Pool.class, Pool.STARTER), wrong);
+            assertEquals("--pool takes one of starter, all-scripted, got '" + wrong + "'", error.getMessage());
+        }
+    }
+
+    @Test
+    void cardIdsKeepTheirOrderWithoutRepeats() {
+        var cards = Set.of("cards");
+
+        var given = Args.parse(List.of("--cards", "3, 1,2,3"), cards, Set.of());
+        assertEquals(List.of(3, 1, 2), List.copyOf(given.cardIds("cards")));
+        assertTrue(Args.parse(List.of(), cards, Set.of()).cardIds("cards").isEmpty());
+        var args = Args.parse(List.of("--cards", "1,two"), cards, Set.of());
+        var error = assertThrows(UsageException.class, () -> args.cardIds("cards"));
+        assertEquals("--cards takes numeric card ids, got 'two'", error.getMessage());
     }
 
     @Test

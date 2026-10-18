@@ -4,6 +4,7 @@ import io.github.digitalsmile.gwent.json.JsonArray;
 import io.github.digitalsmile.gwent.json.JsonException;
 import io.github.digitalsmile.gwent.json.JsonObject;
 import io.github.digitalsmile.gwent.json.JsonValue;
+import io.github.digitalsmile.gwent.json.Words;
 import io.github.digitalsmile.gwent.profile.Profile;
 import io.github.digitalsmile.gwent.profile.collection.CardCollection;
 import io.github.digitalsmile.gwent.profile.deck.SavedDeck;
@@ -14,7 +15,6 @@ import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.replay.DeckList;
 
 import java.util.ArrayList;
-import java.util.Locale;
 import java.util.Optional;
 import java.util.TreeMap;
 
@@ -47,7 +47,7 @@ public final class ProfileCodec {
         profile.collection().copies().forEach((card, copies) ->
                 collection.add(JsonObject.builder().put("card", card).put("copies", copies).build()));
         var root = JsonObject.builder().put("schema", SCHEMA);
-        profile.starter().ifPresent(starter -> root.put("starter", word(starter)));
+        profile.starter().ifPresent(starter -> root.put("starter", Words.of(starter)));
         root.put("collection", new JsonArray(collection))
                 .put("decks", decks(profile.decks()))
                 .put("freePlay", decks(profile.freePlay()))
@@ -73,7 +73,8 @@ public final class ProfileCodec {
             }
         }
         try {
-            var starter = root.has("starter") ? Optional.of(faction(root.string("starter"))) : Optional.<Faction>empty();
+            var starter = root.has("starter")
+                    ? Optional.of(Words.parse(Faction.class, root.string("starter"))) : Optional.<Faction>empty();
             var record = schema >= 2 ? RecordCodec.read(root.object("record")) : Record.EMPTY;
             var save = root.has("save") ? Optional.of(SaveCodec.read(root.object("save"))) : Optional.<SavedGame>empty();
             return new Profile(starter, CardCollection.of(copies), decks(root.object("decks")),
@@ -106,17 +107,4 @@ public final class ProfileCodec {
         return new SavedDecks(decks, json.integer("selected"));
     }
 
-    /// `NORTHERN_REALMS` → `northern-realms`.
-    static String word(Faction faction) {
-        return faction.name().toLowerCase(Locale.ROOT).replace('_', '-');
-    }
-
-    static Faction faction(String word) {
-        for (var faction : Faction.values()) {
-            if (word(faction).equals(word)) {
-                return faction;
-            }
-        }
-        throw new JsonException("unknown faction '" + word + "'");
-    }
 }

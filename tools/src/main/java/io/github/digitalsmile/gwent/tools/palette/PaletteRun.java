@@ -2,14 +2,14 @@ package io.github.digitalsmile.gwent.tools.palette;
 
 import io.github.digitalsmile.gwent.render.token.ColorToken;
 import io.github.digitalsmile.gwent.render.token.ColorTokens;
-import io.github.digitalsmile.gwent.tools.cli.UsageException;
+import io.github.digitalsmile.gwent.tools.common.PngFiles;
+import io.github.digitalsmile.gwent.tools.common.UsageException;
 import io.github.digitalsmile.gwent.tools.palette.color.DeltaE;
 import io.github.digitalsmile.gwent.tools.palette.measure.Measurement;
 import io.github.digitalsmile.gwent.tools.palette.measure.RegionSampler;
 import io.github.digitalsmile.gwent.tools.palette.sample.SampleSet;
 import io.github.digitalsmile.gwent.tools.palette.sample.SampleSpec;
 
-import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.PrintStream;
@@ -149,10 +149,7 @@ public final class PaletteRun {
         if (!Files.isRegularFile(file)) {
             throw new NoSuchFileException(file.toString(), null, "reference picture not found");
         }
-        var image = ImageIO.read(file.toFile());
-        if (image == null) {
-            throw new IOException("not a picture: " + file);
-        }
+        var image = PngFiles.read(file);
         images.put(key, image);
         return image;
     }

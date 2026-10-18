@@ -27,7 +27,11 @@ public sealed interface FetchResult {
     record Skipped(Path file) implements FetchResult {
     }
 
+    /// Whether the file is on disk now.
     default boolean available() {
-        return this instanceof Downloaded || this instanceof Cached;
+        return switch (this) {
+            case Downloaded _, Cached _ -> true;
+            case Missing _, Failed _, Skipped _ -> false;
+        };
     }
 }

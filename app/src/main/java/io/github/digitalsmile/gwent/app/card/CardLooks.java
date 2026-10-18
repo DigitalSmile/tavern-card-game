@@ -3,6 +3,7 @@ package io.github.digitalsmile.gwent.app.card;
 import io.github.digitalsmile.gwent.app.card.face.CardStyle;
 import io.github.digitalsmile.gwent.app.card.face.FaceKey;
 import io.github.digitalsmile.gwent.app.premium.VideoKey;
+import io.github.digitalsmile.gwent.json.Words;
 import io.github.digitalsmile.gwent.render.card.CardLook;
 import io.github.digitalsmile.gwent.render.card.CardPremium;
 import io.github.digitalsmile.gwent.render.token.ColorTokens;
@@ -11,7 +12,6 @@ import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 
 import java.util.EnumMap;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -89,7 +89,7 @@ public final class CardLooks {
 
     /// The colour token of a faction: its name in lower case, `-` for `_`.
     public static String token(Faction faction) {
-        return faction.name().toLowerCase(Locale.ROOT).replace('_', '-');
+        return Words.of(faction);
     }
 
     public int tint(Faction faction) {

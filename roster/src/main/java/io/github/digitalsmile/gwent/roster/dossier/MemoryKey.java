@@ -1,7 +1,6 @@
 package io.github.digitalsmile.gwent.roster.dossier;
 
-import java.util.Arrays;
-import java.util.Locale;
+import io.github.digitalsmile.gwent.json.Words;
 
 /// What a Character records about a player after a Match and reads before the next (game-flow 2.4):
 /// the keys of its [Dossier] (ADR 0100).
@@ -27,11 +26,11 @@ public enum MemoryKey {
 
     /// Game-flow's word: `pass-point`.
     public String word() {
-        return name().toLowerCase(Locale.ROOT).replace('_', '-');
+        return Words.of(this);
     }
 
     public static MemoryKey parse(String word) {
-        return Arrays.stream(values()).filter(key -> key.word().equals(word)).findFirst()
+        return Words.find(MemoryKey.class, word)
                 .orElseThrow(() -> new IllegalArgumentException("no Memory key " + word));
     }
 }

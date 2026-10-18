@@ -10,6 +10,8 @@ import io.github.digitalsmile.gwent.json.JsonString;
 import io.github.digitalsmile.gwent.json.JsonValue;
 
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -45,6 +47,23 @@ public final class JsonReader {
 
     public static JsonValue read(Path file) throws IOException {
         return parse(Files.readString(file, StandardCharsets.UTF_8));
+    }
+
+    /// The bundled resource `name`, looked up beside `anchor` as [Class#getResourceAsStream] does
+    /// (a name without a leading `/` is relative to the anchor's package).
+    ///
+    /// @throws IllegalStateException when the resource is not there
+    /// @throws UncheckedIOException  when it cannot be read
+    /// @throws JsonException         when it is not JSON
+    public static JsonValue resource(Class<?> anchor, String name) {
+        try (InputStream in = anchor.getResourceAsStream(name)) {
+            if (in == null) {
+                throw new IllegalStateException("no bundled " + name + " beside " + anchor.getName());
+            }
+            return parse(new String(in.readAllBytes(), StandardCharsets.UTF_8));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     private JsonValue readValue() {

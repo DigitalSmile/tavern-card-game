@@ -1,4 +1,4 @@
-package io.github.digitalsmile.gwent.tools.premium.face;
+package io.github.digitalsmile.gwent.tools.common;
 
 import java.awt.Color;
 import java.awt.RenderingHints;

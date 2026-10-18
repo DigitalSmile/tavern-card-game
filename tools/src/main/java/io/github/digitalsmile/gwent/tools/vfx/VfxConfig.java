@@ -1,8 +1,6 @@
 package io.github.digitalsmile.gwent.tools.vfx;
 
-import io.github.digitalsmile.gwent.cards.data.DataFile;
-import io.github.digitalsmile.gwent.tools.cli.Args;
-import io.github.digitalsmile.gwent.tools.cli.UsageException;
+import io.github.digitalsmile.gwent.tools.common.Args;
 import io.github.digitalsmile.gwent.tools.pool.ToolPool;
 
 import java.nio.file.Path;
@@ -23,12 +21,8 @@ public record VfxConfig(Optional<Path> entries, Path data, ToolPool pool, boolea
 
     public static VfxConfig fromArgs(List<String> argv) {
         var args = Args.parse(argv, OPTIONS, FLAGS);
-        var data = args.dataFile().orElse(DataFile.DEFAULT);
-        var pool = args.choices("pool", List.of("starter"), ToolPool.NAMES).getFirst();
-        if (args.list("pool", List.of()).size() > 1) {
-            throw new UsageException("--pool takes one of starter, scripted");
-        }
-        return new VfxConfig(args.path("entries"), data, ToolPool.parse(pool), args.flag("strict"));
+        return new VfxConfig(args.path("entries"), args.dataFileOrDefault(),
+                args.choice("pool", ToolPool.class, ToolPool.STARTER), args.flag("strict"));
     }
 
     public static String usage() {

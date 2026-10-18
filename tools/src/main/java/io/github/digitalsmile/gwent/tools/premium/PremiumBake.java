@@ -1,6 +1,7 @@
 package io.github.digitalsmile.gwent.tools.premium;
 
-import io.github.digitalsmile.gwent.tools.atlas.bake.PngFiles;
+import io.github.digitalsmile.gwent.tools.common.CardFace;
+import io.github.digitalsmile.gwent.tools.common.PngFiles;
 import io.github.digitalsmile.gwent.tools.premium.align.Alignment;
 import io.github.digitalsmile.gwent.tools.premium.align.ArtAligner;
 import io.github.digitalsmile.gwent.tools.premium.art.PlaceholderArt;
@@ -8,7 +9,6 @@ import io.github.digitalsmile.gwent.tools.premium.check.StreamCheck;
 import io.github.digitalsmile.gwent.tools.premium.encode.Encoder;
 import io.github.digitalsmile.gwent.tools.premium.encode.FfmpegEncoder;
 import io.github.digitalsmile.gwent.tools.premium.encode.StreamProfile;
-import io.github.digitalsmile.gwent.tools.premium.face.CardFace;
 import io.github.digitalsmile.gwent.tools.premium.frames.FrameSource;
 import io.github.digitalsmile.gwent.tools.premium.frames.GoldberryFrames;
 import io.github.digitalsmile.gwent.tools.premium.manifest.BakedCard;

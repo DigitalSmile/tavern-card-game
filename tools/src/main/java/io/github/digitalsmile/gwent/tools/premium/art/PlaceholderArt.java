@@ -1,6 +1,7 @@
 package io.github.digitalsmile.gwent.tools.premium.art;
 
-import javax.imageio.ImageIO;
+import io.github.digitalsmile.gwent.tools.common.PngFiles;
+
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -42,11 +43,7 @@ public final class PlaceholderArt {
         if (Files.isDirectory(dir)) {
             try (var files = Files.list(dir)) {
                 for (var file : files.filter(f -> f.getFileName().toString().endsWith(".png")).sorted().toList()) {
-                    var image = ImageIO.read(file.toFile());
-                    if (image == null) {
-                        throw new IOException("not a picture: " + file);
-                    }
-                    backs.add(image);
+                    backs.add(PngFiles.read(file));
                 }
             }
         }

@@ -4,6 +4,7 @@ import io.github.digitalsmile.gwent.json.JsonArray;
 import io.github.digitalsmile.gwent.json.JsonException;
 import io.github.digitalsmile.gwent.json.JsonObject;
 import io.github.digitalsmile.gwent.json.JsonValue;
+import io.github.digitalsmile.gwent.json.Words;
 import io.github.digitalsmile.gwent.profile.record.FinishedRun;
 import io.github.digitalsmile.gwent.profile.record.Ladders;
 import io.github.digitalsmile.gwent.profile.record.Mode;
@@ -80,7 +81,7 @@ final class RecordCodec {
         new TreeMap<>(ladders.modes()).forEach((mode, standing) -> modes.put(mode.word(), standing(standing)));
         var classic = JsonObject.builder();
         new TreeMap<>(ladders.classic()).forEach((faction, standing) ->
-                classic.put(ProfileCodec.word(faction), standing(standing)));
+                classic.put(Words.of(faction), standing(standing)));
         var ratings = JsonObject.builder();
         new TreeMap<>(ladders.ratings()).forEach((mode, rating) -> ratings.put(mode.word(), rating.elo()));
         return JsonObject.builder().put("modes", modes.build()).put("classic", classic.build())
@@ -92,7 +93,7 @@ final class RecordCodec {
         root.object("modes").members().forEach((mode, standing) -> modes.put(mode(mode), standing(standing)));
         var classic = new EnumMap<Faction, Standing>(Faction.class);
         root.object("classic").members().forEach((faction, standing) ->
-                classic.put(ProfileCodec.faction(faction), standing(standing)));
+                classic.put(Words.parse(Faction.class, faction), standing(standing)));
         var ratings = new EnumMap<Mode, Rating>(Mode.class);
         root.object("ratings").members().forEach((mode, elo) -> ratings.put(mode(mode), new Rating(elo.asInt())));
         return new Ladders(modes, classic, ratings);

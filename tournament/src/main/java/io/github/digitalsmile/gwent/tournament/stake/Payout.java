@@ -1,7 +1,6 @@
 package io.github.digitalsmile.gwent.tournament.stake;
 
-import java.util.Arrays;
-import java.util.Locale;
+import io.github.digitalsmile.gwent.json.Words;
 
 /// How a Cup's Pot is paid out (game-flow 4.3, the `payout` setting).
 public enum Payout {
@@ -12,14 +11,14 @@ public enum Payout {
 
     /// The Run file's word: `split`, `winner-takes-all`.
     public String word() {
-        return name().toLowerCase(Locale.ROOT).replace('_', '-');
+        return Words.of(this);
     }
 
     /// The payout of `word`.
     ///
     /// @throws IllegalArgumentException for another word
     public static Payout parse(String word) {
-        return Arrays.stream(values()).filter(payout -> payout.word().equals(word)).findFirst()
+        return Words.find(Payout.class, word)
                 .orElseThrow(() -> new IllegalArgumentException("no payout '" + word + "'"));
     }
 }

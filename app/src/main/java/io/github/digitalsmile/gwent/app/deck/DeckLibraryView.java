@@ -18,11 +18,11 @@ import io.github.digitalsmile.gwent.app.control.CrestPicker;
 import io.github.digitalsmile.gwent.app.control.FactionCrests;
 import io.github.digitalsmile.gwent.app.i18n.Msg;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
+import io.github.digitalsmile.gwent.json.Words;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Consumer;
@@ -90,7 +90,7 @@ public final class DeckLibraryView {
 
     /// The id of the filter's crest for `faction`, `any` for none.
     public static String filterId(Optional<Faction> faction) {
-        return "decks-faction-" + faction.map(found -> found.name().toLowerCase(Locale.ROOT).replace('_', '-'))
+        return "decks-faction-" + faction.map(Words::of)
                 .orElse("any");
     }
 

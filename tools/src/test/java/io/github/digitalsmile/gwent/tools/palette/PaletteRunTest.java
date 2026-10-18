@@ -4,7 +4,7 @@ import io.github.digitalsmile.gwent.faces.geom.Rect;
 import io.github.digitalsmile.gwent.render.token.ColorSource;
 import io.github.digitalsmile.gwent.render.token.ColorToken;
 import io.github.digitalsmile.gwent.render.token.ColorTokens;
-import io.github.digitalsmile.gwent.tools.cli.UsageException;
+import io.github.digitalsmile.gwent.tools.common.UsageException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 

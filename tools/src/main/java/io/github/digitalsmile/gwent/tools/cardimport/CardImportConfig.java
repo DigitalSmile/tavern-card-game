@@ -1,7 +1,6 @@
 package io.github.digitalsmile.gwent.tools.cardimport;
 
-import io.github.digitalsmile.gwent.tools.cli.Args;
-import io.github.digitalsmile.gwent.tools.cli.UsageException;
+import io.github.digitalsmile.gwent.tools.common.Args;
 
 import java.nio.file.Path;
 import java.util.List;
@@ -16,8 +15,7 @@ public record CardImportConfig(Path data) {
 
     public static CardImportConfig fromArgs(List<String> argv) {
         var args = Args.parse(argv, OPTIONS, Set.of());
-        return new CardImportConfig(args.dataFile()
-                .orElseThrow(() -> new UsageException("--data <data.json> is required (or set -Dgwent.data or GWENT_DATA)")));
+        return new CardImportConfig(args.requireDataFile());
     }
 
     public static String usage() {

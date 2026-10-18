@@ -6,6 +6,7 @@ import io.github.digitalsmile.gwent.json.JsonNumber;
 import io.github.digitalsmile.gwent.json.JsonObject;
 import io.github.digitalsmile.gwent.json.JsonString;
 import io.github.digitalsmile.gwent.json.JsonValue;
+import io.github.digitalsmile.gwent.json.Words;
 import io.github.digitalsmile.gwent.profile.record.Mode;
 import io.github.digitalsmile.gwent.profile.record.RunMatch;
 import io.github.digitalsmile.gwent.roster.build.CardStock;
@@ -53,7 +54,6 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
 
@@ -110,10 +110,10 @@ public final class RunCodec {
 
     public JsonValue write(Run run) {
         var root = JsonObject.builder().put("schema", SCHEMA).put("seed", run.seed())
-                .put("mode", run.mode().name().toLowerCase(Locale.ROOT));
+                .put("mode", run.mode().word());
         var matches = new ArrayList<JsonValue>();
         for (var match : run.matches()) {
-            matches.add(JsonObject.builder().put("faction", word(match.faction())).put("points", match.points())
+            matches.add(JsonObject.builder().put("faction", Words.of(match.faction())).put("points", match.points())
                     .put("won", match.won()).build());
         }
         root.put("matches", new JsonArray(matches));
@@ -121,7 +121,7 @@ public final class RunCodec {
         for (var cup : run.finished()) {
             var object = JsonObject.builder().put("rules", rules(cup.rules())).put("seed", cup.seed())
                     .put("standings", JsonArray.ofStrings(cup.standings()))
-                    .put("placing", cup.placing().name().toLowerCase(Locale.ROOT)).put("bonus", cup.bonus());
+                    .put("placing", Words.of(cup.placing())).put("bonus", cup.bonus());
             if (!cup.pot().isEmpty()) {
                 object.put("pot", transfers(cup.pot()));
             }
@@ -145,19 +145,19 @@ public final class RunCodec {
         try {
             var matches = root.array("matches").map(value -> {
                 var match = value.asObject();
-                return new RunMatch(faction(match.string("faction")), match.integer("points"),
+                return new RunMatch(Words.parse(Faction.class, match.string("faction")), match.integer("points"),
                         match.bool("won", false));
             });
             var finished = root.array("finished").map(value -> {
                 var cup = value.asObject();
                 return new FinishedCup(rules(cup.object("rules")), cup.longInteger("seed"),
                         cup.array("standings").map(JsonValue::asText),
-                        Placing.valueOf(cup.string("placing").toUpperCase(Locale.ROOT)), cup.integer("bonus"),
+                        Words.parse(Placing.class, cup.string("placing")), cup.integer("bonus"),
                         cup.find("pot").map(pot -> transfers(pot.asArray())).orElse(List.of()));
             });
             var current = root.find("current").map(value -> current(value.asObject()));
             var holdings = root.find("modern").map(value -> holdings(value.asObject()));
-            return new Run(root.longInteger("seed"), Mode.valueOf(root.string("mode").toUpperCase(Locale.ROOT)),
+            return new Run(root.longInteger("seed"), Mode.parse(root.string("mode")),
                     finished, current, matches, holdings);
         } catch (IllegalArgumentException | IllegalStateException | IndexOutOfBoundsException e) {
             throw new JsonException("not a Run: " + e.getMessage(), e);
@@ -245,7 +245,7 @@ public final class RunCodec {
             case FieldRule.ByTier(var tiers, var faction) -> {
                 var object = JsonObject.builder().put("kind", "tier").put("low", tiers.low().name())
                         .put("high", tiers.high().name());
-                faction.ifPresent(found -> object.put("faction", word(found)));
+                faction.ifPresent(found -> object.put("faction", Words.of(found)));
                 yield object;
             }
             case FieldRule.Anyone() -> JsonObject.builder().put("kind", "anyone");
@@ -253,7 +253,7 @@ public final class RunCodec {
         };
         var format = rules.format();
         return JsonObject.builder().put("field", rules.field())
-                .put("bracket", rules.bracket().name().toLowerCase(Locale.ROOT))
+                .put("bracket", Words.of(rules.bracket()))
                 .put("series", JsonObject.builder().put("length", format.length()).put("lineup", format.lineup())
                         .put("bans", format.bans()).build())
                 .put("rule", rule.build()).build();
@@ -264,14 +264,15 @@ public final class RunCodec {
         FieldRule field = switch (rule.string("kind")) {
             case "picked" -> new FieldRule.HandPicked(rule.array("characters").map(value -> character(value.asText())));
             case "tier" -> new FieldRule.ByTier(new TierRange(StrengthTier.parse(rule.string("low")),
-                    StrengthTier.parse(rule.string("high"))), rule.find("faction").map(value -> faction(value.asText())));
+                    StrengthTier.parse(rule.string("high"))),
+                    rule.find("faction").map(value -> Words.parse(Faction.class, value.asText())));
             case "anyone" -> new FieldRule.Anyone();
             case "gathered" -> new FieldRule.Gathered();
             default -> throw new JsonException("unknown field rule '" + rule.string("kind") + "'");
         };
         var series = root.object("series");
         return new CupRules(root.integer("field"), field,
-                BracketKind.valueOf(root.string("bracket").toUpperCase(Locale.ROOT)),
+                Words.parse(BracketKind.class, root.string("bracket")),
                 new SeriesFormat(series.integer("length"), series.integer("lineup"), series.integer("bans")));
     }
 
@@ -349,7 +350,7 @@ public final class RunCodec {
             case Escrow.Held(var band, var a, var b) -> JsonObject.builder().put("kind", "held").put("band", band.name())
                     .put("a", JsonArray.ofLongs(a.cards())).put("b", JsonArray.ofLongs(b.cards())).build();
             case Escrow.Unstaked(var why) -> JsonObject.builder().put("kind", "unstaked")
-                    .put("why", why.name().toLowerCase(Locale.ROOT).replace('_', '-')).build();
+                    .put("why", Words.of(why)).build();
         }));
         return root.build();
     }
@@ -365,8 +366,7 @@ public final class RunCodec {
         var escrow = root.find("escrow").map(JsonValue::asObject).map(object -> switch (object.string("kind")) {
             case "held" -> (Escrow) new Escrow.Held(Band.parse(object.string("band")),
                     new Stake(object.array("a").map(JsonValue::asInt)), new Stake(object.array("b").map(JsonValue::asInt)));
-            case "unstaked" -> new Escrow.Unstaked(Escrow.Why.valueOf(object.string("why").toUpperCase(Locale.ROOT)
-                    .replace('-', '_')));
+            case "unstaked" -> new Escrow.Unstaked(Words.parse(Escrow.Why.class, object.string("why")));
             default -> throw new JsonException("unknown escrow '" + object.string("kind") + "'");
         });
         return new CupStakes(rules, pot, escrow);
@@ -409,7 +409,7 @@ public final class RunCodec {
         if (id.startsWith(PERSON)) {
             try {
                 return new Entrant.Person(Integer.parseInt(id.substring(PERSON.length())));
-            } catch (IllegalArgumentException e) {
+            } catch (IllegalArgumentException _) {
                 throw new JsonException("no entrant " + id);
             }
         }
@@ -428,16 +428,4 @@ public final class RunCodec {
         };
     }
 
-    static String word(Faction faction) {
-        return faction.name().toLowerCase(Locale.ROOT).replace('_', '-');
-    }
-
-    static Faction faction(String word) {
-        for (var faction : Faction.values()) {
-            if (word(faction).equals(word)) {
-                return faction;
-            }
-        }
-        throw new JsonException("unknown faction '" + word + "'");
-    }
 }

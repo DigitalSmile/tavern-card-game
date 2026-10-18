@@ -19,6 +19,7 @@ import io.github.digitalsmile.gwent.app.deck.DeckTexts;
 import io.github.digitalsmile.gwent.app.i18n.Msg;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.random.RandomGameView;
+import io.github.digitalsmile.gwent.json.Words;
 import io.github.digitalsmile.gwent.profile.record.Mode;
 import io.github.digitalsmile.gwent.roster.calibration.Calibration;
 import io.github.digitalsmile.gwent.roster.character.Roster;
@@ -36,7 +37,6 @@ import io.github.digitalsmile.gwent.tournament.run.Run;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
@@ -104,7 +104,7 @@ public final class TournamentSetupView {
 
     /// The id of the Pot band's segment.
     public static String potBandId(Band band) {
-        return "tournament-pot-" + band.name().toLowerCase(Locale.ROOT);
+        return "tournament-pot-" + Words.of(band);
     }
 
     /// The id of the payout's segment.
@@ -117,7 +117,7 @@ public final class TournamentSetupView {
 
     /// The id of the Mode's segment.
     public static String modeId(Mode mode) {
-        return "tournament-mode-" + mode.name().toLowerCase(Locale.ROOT);
+        return "tournament-mode-" + Words.of(mode);
     }
 
     /// The id of the `off-faction` value's segment.
@@ -140,12 +140,12 @@ public final class TournamentSetupView {
 
     /// The id of the preset's segment.
     public static String presetId(CupPreset preset) {
-        return "tournament-preset-" + preset.name().toLowerCase(Locale.ROOT).replace('_', '-');
+        return "tournament-preset-" + Words.of(preset);
     }
 
     /// The id of the crest that puts `faction` in place `place`.
     public static String factionId(int place, Faction faction) {
-        return "tournament-place-" + place + "-" + faction.name().toLowerCase(Locale.ROOT).replace('_', '-');
+        return "tournament-place-" + place + "-" + Words.of(faction);
     }
 
     /// The id of the slide of the deck `id` in place `place`'s carousel: only the deck shown is built.

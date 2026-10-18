@@ -6,6 +6,7 @@ import io.github.digitalsmile.gwent.tools.atlas.catalog.SpriteSpec;
 import io.github.digitalsmile.gwent.tools.atlas.image.AlphaBleed;
 import io.github.digitalsmile.gwent.tools.atlas.image.Pixels;
 import io.github.digitalsmile.gwent.tools.atlas.image.Window;
+import io.github.digitalsmile.gwent.tools.common.PngFiles;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -13,7 +14,6 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import javax.imageio.ImageIO;
 
 /// Reads a catalogue sprite from the dump: the first candidate file present, trimmed to its alpha
 /// bounds, with its place in card space and its transparent pixels bled.
@@ -58,10 +58,7 @@ public final class SpriteLoader {
             if (!Files.isRegularFile(file)) {
                 continue;
             }
-            var image = ImageIO.read(file.toFile());
-            if (image == null) {
-                throw new IOException("not a picture: " + file);
-            }
+            var image = PngFiles.read(file);
             var source = slashes(candidate);
             var pixels = Pixels.of(image);
             var bounds = pixels.alphaBounds();

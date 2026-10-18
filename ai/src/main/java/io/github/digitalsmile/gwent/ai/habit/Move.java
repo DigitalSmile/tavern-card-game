@@ -1,7 +1,6 @@
 package io.github.digitalsmile.gwent.ai.habit;
 
-import java.util.Arrays;
-import java.util.Locale;
+import io.github.digitalsmile.gwent.json.Words;
 
 /// The kind of action a [Lean] is about (ADR 0103).
 public enum Move {
@@ -23,11 +22,10 @@ public enum Move {
 
     /// The word in a deck file: `play`, `target-enemy`.
     public String word() {
-        return name().toLowerCase(Locale.ROOT).replace('_', '-');
+        return Words.of(this);
     }
 
     public static Move parse(String word) {
-        return Arrays.stream(values()).filter(move -> move.word().equals(word)).findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("no move " + word));
+        return Words.find(Move.class, word).orElseThrow(() -> new IllegalArgumentException("no move " + word));
     }
 }

@@ -7,7 +7,6 @@ import io.github.digitalsmile.gwent.faces.atlas.BakedSprite;
 import io.github.digitalsmile.gwent.faces.layout.FaceSample;
 import io.github.digitalsmile.gwent.tools.atlas.bake.AtlasPacker;
 import io.github.digitalsmile.gwent.tools.atlas.bake.LoadedSprite;
-import io.github.digitalsmile.gwent.tools.atlas.bake.PngFiles;
 import io.github.digitalsmile.gwent.tools.atlas.bake.SpriteLoader.Blank;
 import io.github.digitalsmile.gwent.tools.atlas.bake.SpriteLoader.Loaded;
 import io.github.digitalsmile.gwent.tools.atlas.bake.SpriteLoader.Missing;
@@ -15,7 +14,8 @@ import io.github.digitalsmile.gwent.tools.atlas.bake.SpriteLoader;
 import io.github.digitalsmile.gwent.tools.atlas.catalog.FrameCatalog;
 import io.github.digitalsmile.gwent.tools.atlas.catalog.SpriteSpec;
 import io.github.digitalsmile.gwent.tools.atlas.preview.FacePreview;
-import io.github.digitalsmile.gwent.tools.premium.face.CardFace;
+import io.github.digitalsmile.gwent.tools.common.CardFace;
+import io.github.digitalsmile.gwent.tools.common.PngFiles;
 
 import java.awt.image.BufferedImage;
 import java.io.IOException;

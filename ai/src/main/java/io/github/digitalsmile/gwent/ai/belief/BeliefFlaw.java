@@ -1,7 +1,6 @@
 package io.github.digitalsmile.gwent.ai.belief;
 
-import java.util.Arrays;
-import java.util.Locale;
+import io.github.digitalsmile.gwent.json.Words;
 
 /// A Flaw in what a Character believes (game-flow 2.1: "a belief the Character ignores", ADR 0104).
 public enum BeliefFlaw {
@@ -20,11 +19,11 @@ public enum BeliefFlaw {
 
     /// The word in a Character file: `no-counting`.
     public String word() {
-        return name().toLowerCase(Locale.ROOT).replace('_', '-');
+        return Words.of(this);
     }
 
     public static BeliefFlaw parse(String word) {
-        return Arrays.stream(values()).filter(flaw -> flaw.word().equals(word)).findFirst()
+        return Words.find(BeliefFlaw.class, word)
                 .orElseThrow(() -> new IllegalArgumentException("no belief flaw " + word));
     }
 }

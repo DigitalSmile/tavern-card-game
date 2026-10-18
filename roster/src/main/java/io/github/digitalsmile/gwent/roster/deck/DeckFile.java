@@ -5,13 +5,13 @@ import io.github.digitalsmile.gwent.cards.starter.StarterDecks;
 import io.github.digitalsmile.gwent.json.JsonException;
 import io.github.digitalsmile.gwent.json.JsonObject;
 import io.github.digitalsmile.gwent.json.JsonValue;
+import io.github.digitalsmile.gwent.json.Words;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.replay.DeckList;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 
 /// A deck file of the pool (ADR 0098):
@@ -73,7 +73,7 @@ public final class DeckFile {
 
     /// `northern-realms` → [Faction#NORTHERN_REALMS].
     static Faction faction(String word) {
-        return Faction.valueOf(word.toUpperCase(Locale.ROOT).replace('-', '_'));
+        return Words.find(Faction.class, word).orElseThrow(() -> new IllegalArgumentException("no faction " + word));
     }
 
     private static int card(JsonObject root, String slot) {

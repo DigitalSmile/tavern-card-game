@@ -1,5 +1,7 @@
 package io.github.digitalsmile.gwent.tools.grabber.layout;
 
+import io.github.digitalsmile.gwent.tools.common.GrabberIndex;
+
 import java.net.URI;
 import java.nio.file.Path;
 import java.util.regex.Pattern;
@@ -34,7 +36,7 @@ public final class AssetLayout {
     }
 
     public Path index() {
-        return root.resolve("index.json");
+        return root.resolve(GrabberIndex.FILE);
     }
 
     public Path manifest() {

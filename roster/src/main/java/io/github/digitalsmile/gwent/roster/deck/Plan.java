@@ -1,9 +1,7 @@
 package io.github.digitalsmile.gwent.roster.deck;
 
 import io.github.digitalsmile.gwent.ai.eval.RoundPlan;
-
-import java.util.Arrays;
-import java.util.Locale;
+import io.github.digitalsmile.gwent.json.Words;
 
 /// A deck's preferred Round strategy (game-flow 2.2): what a Character playing it aims for. The search
 /// reads it as weights by round on a round won and a card kept ([#roundPlan], ADR 0105).
@@ -40,11 +38,10 @@ public enum Plan {
 
     /// Game-flow's word: `r1-all-in`, `cards-first`.
     public String word() {
-        return name().toLowerCase(Locale.ROOT).replace('_', '-');
+        return Words.of(this);
     }
 
     public static Plan parse(String word) {
-        return Arrays.stream(values()).filter(plan -> plan.word().equals(word)).findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("no Plan " + word));
+        return Words.find(Plan.class, word).orElseThrow(() -> new IllegalArgumentException("no Plan " + word));
     }
 }

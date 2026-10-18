@@ -2,7 +2,7 @@ package io.github.digitalsmile.gwent.tools.premium.coverage;
 
 import io.github.digitalsmile.gwent.cards.data.DataFile;
 import io.github.digitalsmile.gwent.cards.starter.StarterDecks;
-import io.github.digitalsmile.gwent.tools.cli.UsageException;
+import io.github.digitalsmile.gwent.tools.common.UsageException;
 import io.github.digitalsmile.gwent.tools.pool.ToolPool;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;

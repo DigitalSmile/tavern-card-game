@@ -1,6 +1,6 @@
 package io.github.digitalsmile.gwent.tools.menu;
 
-import io.github.digitalsmile.gwent.tools.cli.Args;
+import io.github.digitalsmile.gwent.tools.common.Args;
 
 import java.nio.file.Path;
 import java.util.List;

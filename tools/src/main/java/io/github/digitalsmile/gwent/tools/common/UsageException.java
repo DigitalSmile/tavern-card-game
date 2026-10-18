@@ -1,4 +1,4 @@
-package io.github.digitalsmile.gwent.tools.cli;
+package io.github.digitalsmile.gwent.tools.common;
 
 /// Bad command line; the message is shown to the user together with the usage text.
 public final class UsageException extends RuntimeException {

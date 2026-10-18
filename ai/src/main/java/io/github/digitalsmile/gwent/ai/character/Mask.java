@@ -1,7 +1,6 @@
 package io.github.digitalsmile.gwent.ai.character;
 
-import java.util.Arrays;
-import java.util.Locale;
+import io.github.digitalsmile.gwent.json.Words;
 
 /// An evaluation term a Flaw sets to zero (game-flow 2.1: "a Values term set to zero"), as tier 1
 /// has them (ADR 0099), or halves (ADR 0116).
@@ -21,11 +20,10 @@ public enum Mask {
 
     /// The word in a Profile: `cards`, `hazard`, `hazard-halved`.
     public String word() {
-        return name().toLowerCase(Locale.ROOT).replace('_', '-');
+        return Words.of(this);
     }
 
     public static Mask parse(String word) {
-        return Arrays.stream(values()).filter(mask -> mask.word().equals(word)).findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("no masked term " + word));
+        return Words.find(Mask.class, word).orElseThrow(() -> new IllegalArgumentException("no masked term " + word));
     }
 }

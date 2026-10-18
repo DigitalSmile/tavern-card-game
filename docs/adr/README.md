@@ -221,3 +221,4 @@ of date. "Changed by" lists the later ADRs that amend, supersede, replace or re-
 | [0214](0214-refactoring-phase-4-build-logic.md) | Refactoring phase 4: the build logic in convention plugins and a version catalog | Accepted (2026-10-18) |
 | [0215](0215-refactoring-phase-5d-rules-and-cards-shared-logic.md) | Refactoring phase 5d: one home for the board's neighbours, the card statuses and the script list | Accepted (2026-10-18) |
 | [0216](0216-refactoring-phase-5e-gpu-resource-ownership.md) | Refactoring phase 5e: one owner for the GPU's resources, one growing buffer, one stream pass | Accepted (2026-10-18) |
+| [0217](0217-refactoring-phase-5c-words-bundled-json-and-the-tools-common-package.md) | Refactoring phase 5c: enum words, bundled JSON and the tools' common package | Accepted (2026-10-18) |

@@ -1,6 +1,6 @@
 package io.github.digitalsmile.gwent.render.motion;
 
-import java.util.Locale;
+import io.github.digitalsmile.gwent.json.Words;
 
 /// The easing curves of the motion tokens (design system 1.3): time 0..1 to progress 0..1.
 public enum Easing {
@@ -35,15 +35,10 @@ public enum Easing {
 
     /// `cubic-out`, `back-out`, … : the name in `motion.json`.
     public String key() {
-        return name().toLowerCase(Locale.ROOT).replace('_', '-');
+        return Words.of(this);
     }
 
     public static Easing of(String key) {
-        for (var easing : values()) {
-            if (easing.key().equals(key)) {
-                return easing;
-            }
-        }
-        throw new IllegalArgumentException("no easing '" + key + "'");
+        return Words.find(Easing.class, key).orElseThrow(() -> new IllegalArgumentException("no easing '" + key + "'"));
     }
 }

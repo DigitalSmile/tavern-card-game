@@ -1,21 +1,29 @@
-package io.github.digitalsmile.gwent.tools.cli;
+package io.github.digitalsmile.gwent.tools.common;
 
 import io.github.digitalsmile.gwent.cards.data.DataFile;
+import io.github.digitalsmile.gwent.json.Words;
 
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.SequencedSet;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /// Minimal GNU-style option parser: `--name value`, `--name=value` and bare `--flag`.
 ///
 /// Every option must be declared up front, so typos fail fast instead of being ignored.
 public final class Args {
+
+    /// The grabber's output root, which the other tools read from: `./dump`.
+    public static final Path DUMP = Path.of("dump");
 
     private final Map<String, String> values;
 
@@ -89,6 +97,25 @@ public final class Args {
         return path("data").or(DataFile::named);
     }
 
+    /// The gwent.one dump as [#dataFile()] finds it, else `./data.json` ([DataFile#DEFAULT]), as the
+    /// game looks for it ([DataFile#locate()]).
+    public Path dataFileOrDefault() {
+        return dataFile().orElse(DataFile.DEFAULT);
+    }
+
+    /// The gwent.one dump as [#dataFile()] finds it.
+    ///
+    /// @throws UsageException when neither `--data` nor the settings name one
+    public Path requireDataFile() {
+        return dataFile().orElseThrow(
+                () -> new UsageException("--data <data.json> is required (or set -Dgwent.data or GWENT_DATA)"));
+    }
+
+    /// The grabber's output root: `--dump`, else [#DUMP].
+    public Path dump() {
+        return path("dump").orElse(DUMP);
+    }
+
     /// Comma-separated list; blank entries are dropped.
     public List<String> list(String name, List<String> fallback) {
         return find(name)
@@ -105,6 +132,36 @@ public final class Args {
             throw new UsageException("--" + name + " accepts " + allowed + ", got " + unknown);
         }
         return chosen;
+    }
+
+    /// The one constant of `type` the option names by its word ([Words]): `--pool scripted`; `fallback`
+    /// when the option is absent.
+    ///
+    /// @throws UsageException for another word, more than one, or none
+    public <E extends Enum<E>> E choice(String name, Class<E> type, E fallback) {
+        if (find(name).isEmpty()) {
+            return fallback;
+        }
+        var chosen = list(name, List.of());
+        var constant = chosen.size() == 1 ? Words.find(type, chosen.getFirst()) : Optional.<E>empty();
+        return constant.orElseThrow(() -> new UsageException("--" + name + " takes one of "
+                + Arrays.stream(type.getEnumConstants()).map(Words::of).collect(Collectors.joining(", "))
+                + ", got '" + values.get(name) + "'"));
+    }
+
+    /// Comma-separated card ids in the order given, without repeats; empty when the option is absent.
+    ///
+    /// @throws UsageException for an entry that is not a number
+    public SequencedSet<Integer> cardIds(String name) {
+        var ids = new LinkedHashSet<Integer>();
+        for (var id : list(name, List.of())) {
+            try {
+                ids.add(Integer.parseInt(id));
+            } catch (NumberFormatException _) {
+                throw new UsageException("--" + name + " takes numeric card ids, got '" + id + "'");
+            }
+        }
+        return Collections.unmodifiableSequencedSet(ids);
     }
 
     private static int parseInt(String name, String value) {

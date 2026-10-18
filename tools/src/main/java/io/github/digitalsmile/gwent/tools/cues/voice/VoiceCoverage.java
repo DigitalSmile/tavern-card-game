@@ -2,7 +2,7 @@ package io.github.digitalsmile.gwent.tools.cues.voice;
 
 import io.github.digitalsmile.gwent.json.JsonObject;
 import io.github.digitalsmile.gwent.json.JsonValue;
-import io.github.digitalsmile.gwent.json.io.JsonReader;
+import io.github.digitalsmile.gwent.tools.common.GrabberIndex;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -38,11 +38,7 @@ public record VoiceCoverage(int cards, List<Integer> silent, int lines, Map<Stri
     ///
     /// @param scope the cards to look at; every card of the index without one
     public static VoiceCoverage read(Path dump, List<String> locales, Optional<Set<Integer>> scope) throws IOException {
-        var index = dump.resolve("index.json");
-        if (!Files.isRegularFile(index)) {
-            throw new NoSuchFileException(index.toString(), null, "no grabber index; run gwent-tools grab first");
-        }
-        return of(dump, JsonReader.read(index).asObject(), locales, scope);
+        return of(dump, GrabberIndex.read(dump), locales, scope);
     }
 
     static VoiceCoverage of(Path dump, JsonObject index, List<String> locales, Optional<Set<Integer>> scope) {

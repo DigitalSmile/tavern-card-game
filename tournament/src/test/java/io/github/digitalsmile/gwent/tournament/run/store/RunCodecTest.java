@@ -177,6 +177,28 @@ class RunCodecTest {
         assertEquals(paidOut, CODEC.read(CODEC.write(paidOut)));
     }
 
+    /// The enums' words, as every Run file so far has them.
+    @Test
+    void theEnumsAreWrittenAsTheirWords() {
+        var classic = JsonWriter.compact(CODEC.write(sample()));
+        for (var word : List.of("\"mode\":\"classic\"", "\"faction\":\"scoiatael\"", "\"faction\":\"northern-realms\"",
+                "\"faction\":\"nilfgaard\"", "\"bracket\":\"league\"", "\"bracket\":\"knockout\"")) {
+            assertTrue(classic.contains(word), word + " in " + classic);
+        }
+        assertTrue(classic.matches(".*\"placing\":\"(winner|finalist|semifinalist|none)\".*"), classic);
+        var run = modern();
+        var current = run.current().orElseThrow();
+        var staked = run.withCurrent(new CurrentCup(current.cup(), current.lineup(), current.series(),
+                current.playerPoints(), current.opponentPoints(), current.match(), current.offFaction(),
+                Optional.of(new CupStakes(new StakeRules(true, Band.II, Payout.WINNER_TAKES_ALL), Pot.EMPTY,
+                        Optional.of(new Escrow.Unstaked(Escrow.Why.NO_SHARED_BAND))))));
+        var modern = JsonWriter.compact(CODEC.write(staked));
+        for (var word : List.of("\"mode\":\"modern\"", "\"payout\":\"winner-takes-all\"",
+                "\"why\":\"no-shared-band\"")) {
+            assertTrue(modern.contains(word), word + " in " + modern);
+        }
+    }
+
     @Test
     void aSchemaOneRunStillReads() {
         var json = JsonWriter.compact(CODEC.write(sample()));

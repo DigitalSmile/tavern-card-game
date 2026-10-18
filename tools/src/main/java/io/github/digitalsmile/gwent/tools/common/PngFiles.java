@@ -1,4 +1,4 @@
-package io.github.digitalsmile.gwent.tools.atlas.bake;
+package io.github.digitalsmile.gwent.tools.common;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
@@ -7,7 +7,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 
-/// PNG files written through a `.part` file, so an interrupted bake leaves no half-written page.
+/// The tools' pictures: PNG files written through a `.part` file, so an interrupted bake leaves no
+/// half-written page, and pictures read in any format ImageIO reads (PNG, JPEG).
 public final class PngFiles {
 
     private PngFiles() {
@@ -22,6 +23,7 @@ public final class PngFiles {
         Files.move(part, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
     }
 
+    /// @throws IOException when `file` cannot be read or holds no picture ImageIO reads
     public static BufferedImage read(Path file) throws IOException {
         var image = ImageIO.read(file.toFile());
         if (image == null) {

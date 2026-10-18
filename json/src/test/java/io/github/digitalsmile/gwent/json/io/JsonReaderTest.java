@@ -7,6 +7,7 @@ import io.github.digitalsmile.gwent.json.JsonNull;
 import io.github.digitalsmile.gwent.json.JsonNumber;
 import io.github.digitalsmile.gwent.json.JsonObject;
 import io.github.digitalsmile.gwent.json.JsonString;
+import io.github.digitalsmile.gwent.json.JsonValue;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -77,5 +78,22 @@ class JsonReaderTest {
 
         var error = assertThrows(JsonException.class, () -> object.get("id"));
         assertEquals("missing member 'id'", error.getMessage());
+    }
+
+    @Test
+    void readsABundledResourceBesideItsAnchor() {
+        var root = JsonReader.resource(JsonReaderTest.class, "bundled.json").asObject();
+
+        assertEquals(1, root.integer("schema"));
+        assertEquals(List.of("a", "b"), root.array("words").map(JsonValue::asText));
+        assertEquals(root, JsonReader.resource(JsonReader.class, "/io/github/digitalsmile/gwent/json/io/bundled.json"));
+    }
+
+    @Test
+    void aMissingResourceIsReported() {
+        var error = assertThrows(IllegalStateException.class,
+                () -> JsonReader.resource(JsonReaderTest.class, "none.json"));
+
+        assertEquals("no bundled none.json beside " + JsonReaderTest.class.getName(), error.getMessage());
     }
 }

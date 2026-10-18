@@ -6,9 +6,6 @@ import io.github.digitalsmile.gwent.json.JsonValue;
 import io.github.digitalsmile.gwent.json.io.JsonReader;
 
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -47,14 +44,7 @@ public record CueMap(List<CueSlot> slots, List<String> voiceLocales) {
 
     /// The map the game ships with.
     public static CueMap bundled() {
-        try (InputStream in = CueMap.class.getResourceAsStream(RESOURCE)) {
-            if (in == null) {
-                throw new IllegalStateException("no bundled " + RESOURCE);
-            }
-            return parse(JsonReader.parse(new String(in.readAllBytes(), StandardCharsets.UTF_8)).asObject());
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
+        return parse(JsonReader.resource(CueMap.class, RESOURCE).asObject());
     }
 
     public static CueMap read(Path file) throws IOException {

@@ -1,6 +1,6 @@
 package io.github.digitalsmile.gwent.tools.grabber;
 
-import io.github.digitalsmile.gwent.tools.cli.UsageException;
+import io.github.digitalsmile.gwent.tools.common.UsageException;
 import org.junit.jupiter.api.Test;
 
 import java.net.URI;

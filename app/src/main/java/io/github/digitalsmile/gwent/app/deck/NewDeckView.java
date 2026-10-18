@@ -14,12 +14,12 @@ import io.github.digitalsmile.gwent.app.control.CrestPicker;
 import io.github.digitalsmile.gwent.app.control.FactionCrests;
 import io.github.digitalsmile.gwent.app.i18n.Msg;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
+import io.github.digitalsmile.gwent.json.Words;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.IntFunction;
@@ -41,7 +41,7 @@ public final class NewDeckView {
 
     /// The id of the faction's crest.
     public static String factionId(Faction faction) {
-        return "new-deck-" + faction.name().toLowerCase(Locale.ROOT).replace('_', '-');
+        return "new-deck-" + Words.of(faction);
     }
 
     /// The page's lines under its title: the factions, then the chosen faction's leaders.

@@ -2,10 +2,9 @@ package io.github.digitalsmile.gwent.tools.premium;
 
 import io.github.digitalsmile.gwent.json.JsonObject;
 import io.github.digitalsmile.gwent.json.JsonValue;
-import io.github.digitalsmile.gwent.json.io.JsonReader;
+import io.github.digitalsmile.gwent.tools.common.GrabberIndex;
 
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -23,21 +22,14 @@ public final class PremiumSources {
     /// @param dump the grabber's output root (holds `index.json`)
     /// @throws NoSuchFileException without an index
     public static List<PremiumSource> read(Path dump) throws IOException {
-        var index = dump.resolve("index.json");
-        if (!Files.isRegularFile(index)) {
-            throw new NoSuchFileException(index.toString(), null, "no grabber index; run gwent-tools grab first");
-        }
-        return parse(dump, JsonReader.read(index).asObject());
+        return parse(dump, GrabberIndex.read(dump));
     }
 
     static List<PremiumSource> parse(Path dump, JsonObject index) {
         var sources = new ArrayList<PremiumSource>();
         index.object("cards").members().forEach((id, value) -> {
             var card = value.asObject();
-            var video = card.find("premium").map(JsonValue::asObject)
-                    .filter(p -> p.bool("available", false))
-                    .flatMap(p -> p.find("files")).map(JsonValue::asObject)
-                    .flatMap(files -> files.find("mp4")).map(JsonValue::asText);
+            var video = GrabberIndex.premiumVideo(card);
             if (video.isEmpty()) {
                 return;
             }

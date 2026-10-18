@@ -1,7 +1,7 @@
 package io.github.digitalsmile.gwent.tools.grabber;
 
-import io.github.digitalsmile.gwent.tools.cli.Args;
-import io.github.digitalsmile.gwent.tools.cli.UsageException;
+import io.github.digitalsmile.gwent.tools.common.Args;
+import io.github.digitalsmile.gwent.tools.common.UsageException;
 import io.github.digitalsmile.gwent.tools.grabber.http.Downloader;
 import io.github.digitalsmile.gwent.tools.grabber.layout.SiteUrls;
 
@@ -10,7 +10,6 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Collections;
 import java.util.EnumSet;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -79,19 +78,10 @@ public record GrabberConfig(
 
     public static GrabberConfig fromArgs(List<String> argv) {
         var args = Args.parse(argv, OPTIONS, FLAGS);
-        var data = args.dataFile()
-                .orElseThrow(() -> new UsageException("--data <data.json> is required (or set -Dgwent.data or GWENT_DATA)"));
+        var data = args.requireDataFile();
         var kinds = args.choices("kinds", List.copyOf(AssetKind.cliNames()), AssetKind.cliNames()).stream()
                 .map(AssetKind::fromCli)
                 .collect(Collectors.toCollection(() -> EnumSet.noneOf(AssetKind.class)));
-        var cardIds = new LinkedHashSet<Integer>();
-        for (var id : args.list("cards", List.of())) {
-            try {
-                cardIds.add(Integer.parseInt(id));
-            } catch (NumberFormatException _) {
-                throw new UsageException("--cards takes numeric card ids, got '" + id + "'");
-            }
-        }
         var http = new Downloader.Options(
                 args.integer("concurrency", 4),
                 args.millis("delay-ms", Duration.ofMillis(200)),
@@ -101,12 +91,12 @@ public record GrabberConfig(
                 args.string("user-agent", DEFAULT_USER_AGENT));
         return new GrabberConfig(
                 data,
-                args.path("out").orElse(Path.of("dump")),
+                args.path("out").orElse(Args.DUMP),
                 kinds,
                 args.choices("locales", List.of("en", "ru"), Set.copyOf(LOCALES)),
                 args.choices("art-formats", List.of("jpg"), Set.copyOf(ART_FORMATS)),
                 args.choices("premium-formats", List.of("mp4"), Set.copyOf(PREMIUM_FORMATS)),
-                cardIds,
+                args.cardIds("cards"),
                 Set.copyOf(args.list("factions", List.of())),
                 args.flag("include-excluded"),
                 args.integer("limit", 0),

@@ -27,7 +27,7 @@ import io.github.digitalsmile.gwent.rules.replay.Replay;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.time.Instant;
@@ -68,9 +68,15 @@ class ProfileCodecTest {
     }
 
     @ParameterizedTest
-    @EnumSource(Faction.class)
-    void everyFactionHasAWord(Faction faction) {
-        assertEquals(faction, ProfileCodec.faction(ProfileCodec.word(faction)));
+    @CsvSource({"NORTHERN_REALMS, northern-realms", "NILFGAARD, nilfgaard", "MONSTERS, monsters",
+            "SKELLIGE, skellige", "SCOIATAEL, scoiatael"})
+    void theStarterIsKeptByItsFactionsWord(Faction faction, String word) {
+        var base = Profile.empty();
+        var profile = new Profile(Optional.of(faction), base.collection(), base.decks(), base.freePlay(), base.record(),
+                base.save());
+        var file = JsonReader.parse(JsonWriter.pretty(ProfileCodec.write(profile))).asObject();
+        assertEquals(word, file.string("starter"));
+        assertEquals(profile, ProfileCodec.read(file));
     }
 
     @Test

@@ -6,7 +6,7 @@ import io.github.digitalsmile.gwent.render.vfx.card.CardEffects;
 import io.github.digitalsmile.gwent.render.vfx.card.CardMoment;
 import io.github.digitalsmile.gwent.render.vfx.card.Coverage;
 import io.github.digitalsmile.gwent.render.vfx.card.MomentEntry;
-import io.github.digitalsmile.gwent.tools.cli.UsageException;
+import io.github.digitalsmile.gwent.tools.common.UsageException;
 import io.github.digitalsmile.gwent.tools.pool.ToolPool;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
