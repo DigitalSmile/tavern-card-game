@@ -7,6 +7,7 @@ import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.deck.Deck;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Boost;
 import io.github.digitalsmile.gwent.rules.effect.Effect;
+import io.github.digitalsmile.gwent.rules.effect.Trigger;
 import io.github.digitalsmile.gwent.rules.engine.MatchSetup;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
 import io.github.digitalsmile.gwent.rules.fixture.TestCards;
@@ -279,7 +280,7 @@ class NeutralBaseSetCardsTest {
     /// The game-start Boost the card's script queues for `self`.
     private static List<Effect> gameStart(GameState state, int cardId, int self) {
         var out = new ArrayList<Effect>();
-        REGISTRY.find(cardId).orElseThrow().gameStart().orElseThrow()
+        REGISTRY.find(cardId).orElseThrow().ability(Trigger.GAME_START).orElseThrow()
                 .run(new EffectContext(state, self, 0, Zone.DECK, out));
         return out;
     }

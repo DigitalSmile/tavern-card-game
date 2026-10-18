@@ -8,10 +8,10 @@ import io.github.digitalsmile.gwent.rules.hash.Hash64;
 import io.github.digitalsmile.gwent.rules.hash.WordHash64;
 import io.github.digitalsmile.gwent.rules.random.Pcg32;
 import io.github.digitalsmile.gwent.rules.resolution.PendingChoice;
-import io.github.digitalsmile.gwent.rules.resolution.QueuedEffect;
 import io.github.digitalsmile.gwent.rules.resolution.ResolutionQueue;
 import io.github.digitalsmile.gwent.rules.roweffect.RowEffect;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
+import io.github.digitalsmile.gwent.rules.script.MatchScripts;
 import io.github.digitalsmile.gwent.rules.status.Status;
 
 import java.util.Arrays;
@@ -739,13 +739,13 @@ public final class GameState implements GameView {
 
     /// What the engine kept with [#setDefinitionsMemo], or `null` when an instance was added or a
     /// definition replaced since (ADR 0176).
-    public Object definitionsMemo() {
+    public MatchScripts definitionsMemo() {
         return instances.definitionsMemo;
     }
 
     /// Keeps `memo`, worked out from the instances' definitions alone, until one of them changes. A copy
-    /// of this state shares it, so it must never change.
-    public void setDefinitionsMemo(Object memo) {
+    /// of this state shares it, and it never changes.
+    public void setDefinitionsMemo(MatchScripts memo) {
         instances.definitionsMemo = memo;
     }
 
@@ -930,7 +930,7 @@ public final class GameState implements GameView {
         instances.hashCategoryNames(h);
         zones.hashLists(h);
         h.putInt(queue.size());
-        for (QueuedEffect effect : queue) {
+        for (var effect : queue) {
             h.putLong(effect.stableHash());
         }
         if (pendingChoice == null) {

@@ -766,9 +766,7 @@ public final class Engine {
             if (++resolved > MAX_EFFECTS_PER_ACTION) {
                 throw new IllegalStateException("more than " + MAX_EFFECTS_PER_ACTION + " effects in one action");
             }
-            if (!(state.queue().poll() instanceof Effect effect)) {
-                throw new IllegalStateException("the resolution queue holds an effect the engine does not know");
-            }
+            var effect = state.queue().poll();
             var produced = new ArrayList<Effect>();
             var happened = new ArrayList<Event>();
             resolver.resolve(state, effect, turnPlayer, produced, happened);

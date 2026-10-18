@@ -23,11 +23,11 @@ How the headless rules core in `:rules` works, what actions and events it has, a
 | `random` | `Pcg32`, the match PRNG |
 | `hash` | `Fnv1a64`, the stable state hash |
 | `state` | `GameState` (over package-private column stores, ADR 0227), `GameView` (the scripts' read-only view of it), `CardInstance` (snapshot), `Zone`, `Row`, `Phase`, `Outcome` |
-| `resolution` | `ResolutionQueue` (depth-first via `pushFront`), `QueuedEffect`, `PendingChoice` |
+| `resolution` | `ResolutionQueue` of `effect.Effect`s (depth-first via `pushFront`), `PendingChoice` |
 | `status` | `Status` (`SHIELD`, `LOCK`, `DOOMED`, `ZEAL`, `VEIL`, `RESILIENCE`, `SPYING`), stored as a bit mask per instance |
 | `effect` | sealed `Effect` primitives, `Trigger` (Deploy, Order, Deathwish, turn end, Timer, Summoned, Exposed, Deathblow, Grace, turn start, round start, game start, top of deck), `DeckPosition`, `EffectResolver` (a facade over package-private parts, [ADR 0222](adr/0222-refactoring-phase-6-1-the-effect-resolver-as-a-facade.md)) |
 | `roweffect` | `RowEffect` (Frost, Fog, Rain, Storm, Cataclysm, Dragon's Dream, Blood Moon) and its expected damage |
-| `script` | `CardScript` (builder: statuses, disloyal, deploy, order, deathwish, turn end, timer, summoned, `whenever` reactions, choices), `CardScripts`, `EffectContext` (its `state()` a read-only `GameView`; incl. `random` and the random tie picks `highestOne`, `lowestOne`, `pickTied`), `OrderSpec`, `Choice`, `Ability`, `Reaction`, `ReactionAbility` |
+| `script` | `TriggerAbilities` (a script's abilities by trigger), `MatchScripts` (what a match's cards hear, memoized per state), `CardScript` (builder: statuses, disloyal, deploy, order, deathwish, turn end, timer, summoned, `whenever` reactions, choices), `CardScripts`, `EffectContext` (its `state()` a read-only `GameView`; incl. `random` and the random tie picks `highestOne`, `lowestOne`, `pickTied`), `OrderSpec`, `Choice`, `Ability`, `Reaction`, `ReactionAbility` |
 | `query` | `Board`: units, rows, adjacency, highest/lowest power, boosted |
 | `action` | sealed `Action` hierarchy |
 | `event` | sealed `Event` hierarchy, `PowerChangeCause` |

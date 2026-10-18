@@ -8,6 +8,7 @@ import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.card.CardType;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.deck.Deck;
+import io.github.digitalsmile.gwent.rules.effect.Trigger;
 import io.github.digitalsmile.gwent.rules.engine.MatchSetup;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
 import io.github.digitalsmile.gwent.rules.fixture.TestCards;
@@ -110,7 +111,7 @@ class ScoiataelUroborosCardsTest {
         special(state, 0);
         choose(state, new RowRef(0, Row.RANGED).code());
         assertEquals(List.of(CARGO, CARGO, CARGO), row(state, 0, Row.RANGED).stream().map(id -> state.def(id).id()).toList());
-        assertTrue(REGISTRY.find(THE_HEIST).orElseThrow().roundStart().isPresent(), "Echo");
+        assertTrue(REGISTRY.find(THE_HEIST).orElseThrow().has(Trigger.ROUND_START), "Echo");
     }
 
     @Test

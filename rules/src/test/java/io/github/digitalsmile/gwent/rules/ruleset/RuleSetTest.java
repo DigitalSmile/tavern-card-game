@@ -51,14 +51,10 @@ class RuleSetTest {
 
     @Test
     void rejectsInconsistentValues() {
-        assertThrows(IllegalArgumentException.class,
-                () -> new RuleSet(3, 2, 9, 10, 10, 3, 3, 2, 2, 1, true, 25, 13, 150, 2, 1, 1));
-        assertThrows(IllegalArgumentException.class,
-                () -> new RuleSet(2, 3, 0, 10, 10, 3, 3, 2, 2, 1, true, 25, 13, 150, 2, 1, 1));
-        assertThrows(IllegalArgumentException.class,
-                () -> new RuleSet(2, 3, 9, 10, -1, 3, 3, 2, 2, 1, true, 25, 13, 150, 2, 1, 1));
-        assertThrows(IllegalArgumentException.class,
-                () -> new RuleSet(2, 3, 9, 10, 10, 3, 3, 2, 2, 1, true, 25, 13, 150, 0, 1, 1));
+        assertThrows(IllegalArgumentException.class, () -> RuleSet.STANDARD.withRoundsToWin(3).withMaxRounds(2));
+        assertThrows(IllegalArgumentException.class, () -> RuleSet.STANDARD.withRowLimit(0));
+        assertThrows(IllegalArgumentException.class, () -> RuleSet.STANDARD.withInitialDraw(-1));
+        assertThrows(IllegalArgumentException.class, () -> RuleSet.STANDARD.withMaxBronzeCopies(0));
     }
 
     @Test
@@ -71,6 +67,29 @@ class RuleSetTest {
         assertTrue(rules.has(RuleVariant.HALVES_ROUND_UP));
         assertEquals(RuleSet.STANDARD.handLimit(), rules.handLimit(), "every constant is kept");
         assertEquals(rules, RuleSet.STANDARD.with(RuleVariant.HALVES_ROUND_UP, RuleVariant.RANDOM_TIES), "a value");
+    }
+
+    @Test
+    void eachWitherReplacesItsOwnComponent() {
+        // when
+        var changed = RuleSet.STANDARD.withRoundsToWin(3).withMaxRounds(5).withRowLimit(8).withHandLimit(11)
+                .withInitialDraw(9).withRoundDraw(2).withFirstPlayerMulligansRound1(4)
+                .withSecondPlayerMulligansRound1(3).withLaterRoundMulligans(1).withExtraMulligansPerSkippedDraw(0)
+                .withTieGivesBothRoundWin(false).withMinDeckSize(24).withMinUnits(12).withBaseProvisions(160)
+                .withMaxBronzeCopies(3).withMaxGoldCopies(2).withStratagemsPerDeck(0)
+                .withVariants(Set.of(RuleVariant.RANDOM_TIES));
+        // then
+        assertEquals(new RuleSet(3, 5, 8, 11, 9, 2, 4, 3, 1, 0, false, 24, 12, 160, 3, 2, 0,
+                Set.of(RuleVariant.RANDOM_TIES)), changed);
+        assertEquals(RuleSet.STANDARD, RuleSet.STANDARD.withHandLimit(10), "the same value is the same ruleset");
+        assertEquals(RuleSet.STANDARD, changed.withVariants(Set.of()).withRoundsToWin(2).withMaxRounds(3)
+                .withRowLimit(9).withHandLimit(10).withInitialDraw(10).withRoundDraw(3)
+                .withFirstPlayerMulligansRound1(3).withSecondPlayerMulligansRound1(2).withLaterRoundMulligans(2)
+                .withExtraMulligansPerSkippedDraw(1).withTieGivesBothRoundWin(true).withMinDeckSize(25)
+                .withMinUnits(13).withBaseProvisions(150).withMaxBronzeCopies(2).withMaxGoldCopies(1)
+                .withStratagemsPerDeck(1));
+        assertThrows(IllegalArgumentException.class, () -> RuleSet.STANDARD.withMaxRounds(1),
+                "a wither's result is checked");
     }
 
     @Test

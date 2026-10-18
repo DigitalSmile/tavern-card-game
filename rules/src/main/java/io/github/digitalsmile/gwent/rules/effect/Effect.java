@@ -2,7 +2,6 @@ package io.github.digitalsmile.gwent.rules.effect;
 
 import io.github.digitalsmile.gwent.rules.hash.Fnv1a64;
 import io.github.digitalsmile.gwent.rules.resolution.PendingChoice;
-import io.github.digitalsmile.gwent.rules.resolution.QueuedEffect;
 import io.github.digitalsmile.gwent.rules.roweffect.RowEffect;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
 import io.github.digitalsmile.gwent.rules.state.Row;
@@ -19,10 +18,14 @@ import java.util.Objects;
 /// queue and applied by [EffectResolver]. `source` is the instance whose ability produced it.
 /// Unit-affecting effects on a `target` that is no longer on the board fizzle silently: the
 /// state may have changed between queueing and resolution.
-public sealed interface Effect extends QueuedEffect {
+public sealed interface Effect {
 
     /// Instance whose ability produced the effect.
     int source();
+
+    /// Deterministic hash of the effect's data, mixed into the game state hash: no identity or
+    /// `Object.hashCode` goes into it.
+    long stableHash();
 
     /// Runs the `trigger` ability of `source`'s script. `side` and `zone` are where the source was
     /// when the trigger happened (a Deathwish runs after the unit left its row). `memo` reaches the

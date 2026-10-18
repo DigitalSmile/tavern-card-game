@@ -2,6 +2,7 @@ package io.github.digitalsmile.gwent.rules.state;
 
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.hash.Hash64;
+import io.github.digitalsmile.gwent.rules.script.MatchScripts;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -46,9 +47,10 @@ final class InstanceColumns {
     int[] pendingStatuses;
     IntList[] remembered;
     final List<String> categoryNames;
-    /// What the engine works out from the instances' definitions alone (ADR 0176), until an instance
-    /// is added or a definition replaced; copies share it, so it must not change once kept.
-    Object definitionsMemo;
+    /// What the scripts of the match's cards do, worked out from the instances' definitions alone
+    /// ([MatchScripts], ADR 0176), until an instance is added or a definition replaced; copies share it
+    /// (it never changes).
+    MatchScripts definitionsMemo;
 
     InstanceColumns(int capacity) {
         defs = new CardDef[capacity];

@@ -7,7 +7,9 @@ import io.github.digitalsmile.gwent.rules.fixture.EngineHarness;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.CardScripts;
+import io.github.digitalsmile.gwent.rules.script.MatchScripts;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
+import io.github.digitalsmile.gwent.rules.script.ScriptTable;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import org.junit.jupiter.api.Test;
@@ -18,7 +20,9 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static io.github.digitalsmile.gwent.rules.fixture.TestCards.unit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// What the engine keeps of a match's scripts (ADR 0176): the zone reactions and Graces of the match's
 /// cards, worked out once, must follow a card that becomes another (a Transform) after they were kept.
@@ -33,11 +37,31 @@ class MatchScriptsTest {
     // Grace 3.
     private final CardDef graced = unit(972, 1);
 
-    private final EngineHarness harness = new EngineHarness(CardScripts.of(Map.of(
+    private final CardScripts scripts = CardScripts.of(Map.of(
             listener.id(), CardScript.builder()
                     .wheneverIn(Zone.HAND, Reaction.UNIT_PLAYED, (_, _, _, _) -> heard.incrementAndGet()).build(),
-            graced.id(), CardScript.builder().grace(3, _ -> reached.incrementAndGet()).build())),
-            CardCatalog.of(List.of(listener, graced)));
+            graced.id(), CardScript.builder().grace(3, _ -> reached.incrementAndGet()).build()));
+
+    private final EngineHarness harness = new EngineHarness(scripts, CardCatalog.of(List.of(listener, graced)));
+
+    @Test
+    void theMemoHoldsWhatTheMatchsCardsHearFromEachZoneAndWhetherOneHasAGrace() {
+        // given: p0: 0 listener, 1 hand | p1: 2 graced melee
+        var table = ScriptTable.of(scripts);
+        var state = Given.state().hand(0, listener, unit(2, 1)).melee(1, graced).build();
+        // when
+        var memo = MatchScripts.of(table, state);
+        // then
+        assertEquals(ScriptTable.bit(Reaction.UNIT_PLAYED), memo.heardIn(Zone.HAND));
+        assertEquals(0, memo.heardIn(Zone.DECK));
+        assertEquals(0, memo.heardIn(Zone.MELEE), "nothing for a row");
+        assertTrue(memo.graces());
+        assertTrue(memo.isFor(table));
+        assertFalse(memo.isFor(ScriptTable.of(scripts)), "another table, even of the same scripts");
+        var plain = MatchScripts.of(table, Given.state().hand(0, unit(1, 1)).melee(1, unit(2, 1)).build());
+        assertEquals(0, plain.heardIn(Zone.HAND));
+        assertFalse(plain.graces());
+    }
 
     @Test
     void aCardThatBecomesAListenerFromTheHandIsHeard() {

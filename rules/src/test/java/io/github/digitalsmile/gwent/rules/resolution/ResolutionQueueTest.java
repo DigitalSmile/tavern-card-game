@@ -1,5 +1,6 @@
 package io.github.digitalsmile.gwent.rules.resolution;
 
+import io.github.digitalsmile.gwent.rules.effect.Effect;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Boost;
 import org.junit.jupiter.api.Test;
 
@@ -27,7 +28,7 @@ class ResolutionQueueTest {
         var queue = new ResolutionQueue();
         queue.add(new Boost(0, 0, 1));
         queue.pushFront(List.of(new Boost(0, 0, 2)));
-        var seen = new ArrayList<QueuedEffect>();
+        var seen = new ArrayList<Effect>();
         queue.forEach(seen::add);
         assertEquals(queue.snapshot(), seen);
         var iterator = queue.iterator();

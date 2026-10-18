@@ -8,6 +8,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -30,6 +31,33 @@ class CardScriptTest {
         assertEquals(3, script.order().orElseThrow().spec().charges());
         assertTrue(script.choices().containsKey(1));
         assertTrue(script.ability(Trigger.DEATHWISH).isEmpty());
+    }
+
+    @Test
+    void eachPlainBuilderMethodSetsItsTrigger() {
+        // given
+        Ability first = _ -> {
+        };
+        Ability second = _ -> {
+        };
+        // when
+        var script = CardScript.builder()
+                .startPlacement(first).roundEnd(first).topOfDeck(first).gameStart(first).roundStart(first)
+                .turnStart(first).exposed(first).summoned(first).turnEnd(first).deathwish(first)
+                .deploy(first).deploy(second)
+                .build();
+        // then
+        assertEquals(List.copyOf(TriggerAbilities.TRIGGERS), List.copyOf(script.abilities().asMap().keySet()),
+                "in the triggers' order");
+        for (var trigger : Trigger.values()) {
+            boolean plain = TriggerAbilities.TRIGGERS.contains(trigger);
+            assertEquals(plain, script.has(trigger), trigger::name);
+            assertEquals(plain, script.ability(trigger).isPresent(), trigger::name);
+        }
+        assertSame(second, script.ability(Trigger.DEPLOY).orElseThrow(), "a later ability replaces an earlier one");
+        assertSame(first, script.ability(Trigger.TURN_END).orElseThrow());
+        assertEquals(TriggerAbilities.NONE, CardScript.builder().build().abilities());
+        assertThrows(NullPointerException.class, () -> CardScript.builder().deploy(null));
     }
 
     @Test

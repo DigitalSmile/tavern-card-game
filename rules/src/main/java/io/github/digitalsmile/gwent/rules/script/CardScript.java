@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.TreeMap;
 
@@ -28,26 +29,30 @@ import java.util.TreeMap;
 /// @param statuses      statuses the card has whenever it enters the board (e.g. Shield, Zeal)
 /// @param disloyal      played onto the opponent's side, where it gains Spying; its abilities still
 ///                      belong to the player who played it
-/// @param deploy        runs when the card is played
+/// @param abilities     the abilities that run with a context alone, at most one per trigger of
+///                      [TriggerAbilities#TRIGGERS]:
+///                      - `DEPLOY`: runs when the card is played;
+///                      - `DEATHWISH`: runs when the unit is destroyed and goes to the graveyard;
+///                      - `TURN_END`: runs at the end of its controller's turn ("At the end of your turn, …");
+///                      - `SUMMONED`: runs when the card is summoned from a deck, hand or graveyard;
+///                      - `EXPOSED`: `Exposed`, runs when damage takes the unit's last armor;
+///                      - `TURN_START`: "At the start of your turn, …" while on the board and not Locked;
+///                      - `ROUND_START`: "At the start of the round, …" wherever the card is (it checks
+///                        `ctx.zone()`);
+///                      - `GAME_START`: "At the start of the game, …" for a starting deck card;
+///                      - `TOP_OF_DECK`: "When moved to the top of your deck, …";
+///                      - `ROUND_END`: "At the end of the round, …" while on the board and not Locked,
+///                        before the board is cleared;
+///                      - `START_PLACEMENT`: where a starting deck card starts, run after the decks are
+///                        shuffled
 /// @param order         the unit's Order, if it has one
-/// @param deathwish     runs when the unit is destroyed and goes to the graveyard
-/// @param turnEnd       runs at the end of its controller's turn ("At the end of your turn, …")
 /// @param timer         `Timer n: …`, counted down at the end of its controller's turns
-/// @param summoned      runs when the card is summoned from a deck, hand or graveyard
 /// @param reactions     "Whenever …" abilities while the card is on the board and not Locked
 /// @param choices       questions by step label, asked through `EffectContext.choose(step)`
-/// @param exposed       `Exposed`: runs when damage takes the unit's last armor
 /// @param deathblow     `Deathblow`: runs for every unit this card destroys
 /// @param graces        `Grace n`: each runs the first time the unit's power reaches its threshold
 ///                      during a stay on the board
 /// @param creations     `Create` questions by step label, asked through `EffectContext.create(step)`
-/// @param turnStart     "At the start of your turn, …" while on the board and not Locked
-/// @param roundStart    "At the start of the round, …" wherever the card is (it checks `ctx.zone()`)
-/// @param gameStart     "At the start of the game, …" for a starting deck card
-/// @param topOfDeck     "When moved to the top of your deck, …"
-/// @param roundEnd      "At the end of the round, …" while on the board and not Locked, before the
-///                      board is cleared
-/// @param startPlacement where a starting deck card starts: runs after the decks are shuffled
 /// @param flanking      `Flanking`: next to only one card, the turn-end ability runs twice on the
 ///                      melee row, and the unit gains 1 armor at the end of its turn on the ranged row
 /// @param steps         "then …" continuations by step label, queued through `EffectContext.then(step)`
@@ -69,24 +74,14 @@ import java.util.TreeMap;
 public record CardScript(
         int statuses,
         boolean disloyal,
-        Optional<Ability> deploy,
+        TriggerAbilities abilities,
         Optional<Order> order,
-        Optional<Ability> deathwish,
-        Optional<Ability> turnEnd,
         Optional<Timer> timer,
-        Optional<Ability> summoned,
         Map<Reaction, ReactionAbility> reactions,
         Map<Integer, Choice> choices,
-        Optional<Ability> exposed,
         Optional<KillAbility> deathblow,
         List<Grace> graces,
         Map<Integer, Creation> creations,
-        Optional<Ability> turnStart,
-        Optional<Ability> roundStart,
-        Optional<Ability> gameStart,
-        Optional<Ability> topOfDeck,
-        Optional<Ability> roundEnd,
-        Optional<Ability> startPlacement,
         boolean flanking,
         Map<Integer, Ability> steps,
         Map<Zone, Map<Reaction, ReactionAbility>> zoneReactions,
@@ -105,6 +100,7 @@ public record CardScript(
     public static final List<Zone> REACTION_ZONES = List.of(Zone.HAND, Zone.DECK, Zone.GRAVEYARD, Zone.COMMAND);
 
     public CardScript {
+        Objects.requireNonNull(abilities, "abilities");
         reactions = Map.copyOf(reactions);
         choices = Map.copyOf(choices);
         graces = List.copyOf(graces);
@@ -186,21 +182,12 @@ public record CardScript(
     /// Whether the script has an ability for `trigger`.
     public boolean has(Trigger trigger) {
         return switch (trigger) {
-            case DEPLOY -> deploy.isPresent();
             case ORDER -> order.isPresent();
-            case DEATHWISH -> deathwish.isPresent();
-            case TURN_END -> turnEnd.isPresent();
             case TIMER -> timer.isPresent();
-            case SUMMONED -> summoned.isPresent();
-            case EXPOSED -> exposed.isPresent();
             case DEATHBLOW -> deathblow.isPresent();
             case GRACE -> !graces.isEmpty();
-            case TURN_START -> turnStart.isPresent();
-            case ROUND_START -> roundStart.isPresent();
-            case GAME_START -> gameStart.isPresent();
-            case TOP_OF_DECK -> topOfDeck.isPresent();
-            case ROUND_END -> roundEnd.isPresent();
-            case START_PLACEMENT -> startPlacement.isPresent();
+            case DEPLOY, DEATHWISH, TURN_END, SUMMONED, EXPOSED, TURN_START, ROUND_START, GAME_START, TOP_OF_DECK,
+                 ROUND_END, START_PLACEMENT -> abilities.has(trigger);
         };
     }
 
@@ -208,20 +195,11 @@ public record CardScript(
     /// ([#deathblow], [#graces]).
     public Optional<Ability> ability(Trigger trigger) {
         return switch (trigger) {
-            case DEPLOY -> deploy;
             case ORDER -> order.map(Order::ability);
-            case DEATHWISH -> deathwish;
-            case TURN_END -> turnEnd;
             case TIMER -> timer.map(Timer::ability);
-            case SUMMONED -> summoned;
-            case EXPOSED -> exposed;
             case DEATHBLOW, GRACE -> Optional.empty();
-            case TURN_START -> turnStart;
-            case ROUND_START -> roundStart;
-            case GAME_START -> gameStart;
-            case TOP_OF_DECK -> topOfDeck;
-            case ROUND_END -> roundEnd;
-            case START_PLACEMENT -> startPlacement;
+            case DEPLOY, DEATHWISH, TURN_END, SUMMONED, EXPOSED, TURN_START, ROUND_START, GAME_START, TOP_OF_DECK,
+                 ROUND_END, START_PLACEMENT -> abilities.get(trigger);
         };
     }
 
@@ -240,24 +218,14 @@ public record CardScript(
 
         private int statuses;
         private boolean disloyal;
-        private Ability deploy;
+        private final Map<Trigger, Ability> abilities = new EnumMap<>(Trigger.class);
         private Order order;
-        private Ability deathwish;
-        private Ability turnEnd;
         private Timer timer;
-        private Ability summoned;
         private final Map<Reaction, ReactionAbility> reactions = new EnumMap<>(Reaction.class);
         private final Map<Integer, Choice> choices = new TreeMap<>();
-        private Ability exposed;
         private KillAbility deathblow;
         private final List<Grace> graces = new ArrayList<>();
         private final Map<Integer, Creation> creations = new TreeMap<>();
-        private Ability turnStart;
-        private Ability roundStart;
-        private Ability gameStart;
-        private Ability topOfDeck;
-        private Ability roundEnd;
-        private Ability startPlacement;
         private boolean flanking;
         private final Map<Integer, Ability> steps = new TreeMap<>();
         private final Map<Zone, Map<Reaction, ReactionAbility>> zoneReactions = new EnumMap<>(Zone.class);
@@ -284,8 +252,7 @@ public record CardScript(
         }
 
         public Builder turnEnd(Ability ability) {
-            turnEnd = ability;
-            return this;
+            return plain(Trigger.TURN_END, ability);
         }
 
         public Builder timer(int turns, Ability ability) {
@@ -315,13 +282,11 @@ public record CardScript(
         }
 
         public Builder summoned(Ability ability) {
-            summoned = ability;
-            return this;
+            return plain(Trigger.SUMMONED, ability);
         }
 
         public Builder deploy(Ability ability) {
-            deploy = ability;
-            return this;
+            return plain(Trigger.DEPLOY, ability);
         }
 
         public Builder order(OrderSpec spec, Ability ability) {
@@ -344,14 +309,12 @@ public record CardScript(
         }
 
         public Builder deathwish(Ability ability) {
-            deathwish = ability;
-            return this;
+            return plain(Trigger.DEATHWISH, ability);
         }
 
         /// `Exposed: …`: runs when damage takes the unit's last armor.
         public Builder exposed(Ability ability) {
-            exposed = ability;
-            return this;
+            return plain(Trigger.EXPOSED, ability);
         }
 
         /// `Deathblow: …`: runs for every unit this card destroys (by damage, a Duel or Destroy).
@@ -368,39 +331,33 @@ public record CardScript(
 
         /// "At the start of your turn, …" (board, not Locked).
         public Builder turnStart(Ability ability) {
-            turnStart = ability;
-            return this;
+            return plain(Trigger.TURN_START, ability);
         }
 
         /// "At the start of the round, …": runs wherever the card is; check `ctx.zone()`.
         public Builder roundStart(Ability ability) {
-            roundStart = ability;
-            return this;
+            return plain(Trigger.ROUND_START, ability);
         }
 
         /// "At the start of the game, …": runs for a starting deck card before the decks are shuffled.
         public Builder gameStart(Ability ability) {
-            gameStart = ability;
-            return this;
+            return plain(Trigger.GAME_START, ability);
         }
 
         /// "At the end of the round, …" (board, not Locked), before the board is cleared.
         public Builder roundEnd(Ability ability) {
-            roundEnd = ability;
-            return this;
+            return plain(Trigger.ROUND_END, ability);
         }
 
         /// Where a starting deck card starts ("This card starts in your hand"): runs after the decks are
         /// shuffled, before the coin flip and the opening draws; it may not ask for a choice.
         public Builder startPlacement(Ability ability) {
-            startPlacement = ability;
-            return this;
+            return plain(Trigger.START_PLACEMENT, ability);
         }
 
         /// "When moved to the top of your deck, …".
         public Builder topOfDeck(Ability ability) {
-            topOfDeck = ability;
-            return this;
+            return plain(Trigger.TOP_OF_DECK, ability);
         }
 
         /// `Flanking`.
@@ -490,15 +447,17 @@ public record CardScript(
             return this;
         }
 
+        /// Sets the ability of `trigger`, one of [TriggerAbilities#TRIGGERS], in place of an earlier one.
+        private Builder plain(Trigger trigger, Ability ability) {
+            abilities.put(trigger, Objects.requireNonNull(ability, "ability"));
+            return this;
+        }
+
         public CardScript build() {
-            return new CardScript(statuses, disloyal, Optional.ofNullable(deploy), Optional.ofNullable(order),
-                    Optional.ofNullable(deathwish), Optional.ofNullable(turnEnd), Optional.ofNullable(timer),
-                    Optional.ofNullable(summoned), reactions, choices, Optional.ofNullable(exposed),
-                    Optional.ofNullable(deathblow), graces, creations, Optional.ofNullable(turnStart),
-                    Optional.ofNullable(roundStart), Optional.ofNullable(gameStart), Optional.ofNullable(topOfDeck), Optional.ofNullable(roundEnd),
-                    Optional.ofNullable(startPlacement),
-                    flanking, steps, zoneReactions, Optional.ofNullable(patience), fixedPower, powerIsArmor,
-                    ambush, bleedsInstead, Optional.ofNullable(boostBlock), Optional.ofNullable(rowEffectBonus));
+            return new CardScript(statuses, disloyal, TriggerAbilities.of(abilities), Optional.ofNullable(order),
+                    Optional.ofNullable(timer), reactions, choices, Optional.ofNullable(deathblow), graces, creations,
+                    flanking, steps, zoneReactions, Optional.ofNullable(patience), fixedPower, powerIsArmor, ambush,
+                    bleedsInstead, Optional.ofNullable(boostBlock), Optional.ofNullable(rowEffectBonus));
         }
     }
 }

@@ -1,13 +1,16 @@
 package io.github.digitalsmile.gwent.rules.resolution;
 
+import io.github.digitalsmile.gwent.rules.effect.Effect;
+
 import java.util.ArrayDeque;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
 import java.util.function.Predicate;
 
-/// Explicit FIFO of pending effects held in the game state (plan section 4.1: resolution queue
-/// instead of the Java call stack).
+/// Explicit FIFO of pending [Effect]s held in the game state (plan section 4.1: resolution queue
+/// instead of the Java call stack). The effects are immutable records, so a copy of the queue is a
+/// shallow one.
 ///
 /// Triggers push effects here; the engine pops and resolves them until the queue is empty or an
 /// effect needs input (then the state carries a [PendingChoice]). Because the queue is data, a
@@ -17,9 +20,9 @@ import java.util.function.Predicate;
 /// Resolution is depth-first: the effects one effect produces (a destroyed unit's Deathwish, a
 /// Deploy's damage) are pushed to the front with [#pushFront], so they resolve before the
 /// effects that were already waiting.
-public final class ResolutionQueue implements Iterable<QueuedEffect> {
+public final class ResolutionQueue implements Iterable<Effect> {
 
-    private final ArrayDeque<QueuedEffect> effects;
+    private final ArrayDeque<Effect> effects;
 
     public ResolutionQueue() {
         effects = new ArrayDeque<>();
@@ -30,12 +33,12 @@ public final class ResolutionQueue implements Iterable<QueuedEffect> {
     }
 
     /// Appends an effect to resolve after all queued ones.
-    public void add(QueuedEffect effect) {
+    public void add(Effect effect) {
         effects.addLast(effect);
     }
 
     /// Puts `produced` in front of every queued effect, keeping their order.
-    public void pushFront(List<? extends QueuedEffect> produced) {
+    public void pushFront(List<? extends Effect> produced) {
         for (int i = produced.size() - 1; i >= 0; i--) {
             effects.addFirst(produced.get(i));
         }
@@ -44,8 +47,8 @@ public final class ResolutionQueue implements Iterable<QueuedEffect> {
     /// Puts `items` right behind the first queued effect that matches `marker`, keeping their order.
     ///
     /// @return whether a queued effect matched (otherwise nothing changed)
-    public boolean insertAfter(Predicate<? super QueuedEffect> marker, List<? extends QueuedEffect> items) {
-        var before = new ArrayDeque<QueuedEffect>(effects.size() + items.size());
+    public boolean insertAfter(Predicate<? super Effect> marker, List<? extends Effect> items) {
+        var before = new ArrayDeque<Effect>(effects.size() + items.size());
         while (!effects.isEmpty()) {
             var effect = effects.removeFirst();
             before.addLast(effect);
@@ -62,7 +65,7 @@ public final class ResolutionQueue implements Iterable<QueuedEffect> {
     }
 
     /// Removes and returns the next effect.
-    public QueuedEffect poll() {
+    public Effect poll() {
         return effects.removeFirst();
     }
 
@@ -75,13 +78,13 @@ public final class ResolutionQueue implements Iterable<QueuedEffect> {
     }
 
     /// Queued effects in resolution order.
-    public List<QueuedEffect> snapshot() {
+    public List<Effect> snapshot() {
         return List.copyOf(effects);
     }
 
     /// Queued effects in resolution order, without a copy; the queue must not change meanwhile.
     @Override
-    public Iterator<QueuedEffect> iterator() {
+    public Iterator<Effect> iterator() {
         return Collections.unmodifiableCollection(effects).iterator();
     }
 

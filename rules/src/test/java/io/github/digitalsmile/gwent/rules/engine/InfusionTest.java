@@ -4,6 +4,7 @@ import io.github.digitalsmile.gwent.rules.action.Action.Pass;
 import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.deck.CardCatalog;
+import io.github.digitalsmile.gwent.rules.effect.Effect;
 import io.github.digitalsmile.gwent.rules.effect.Effect.AddCategory;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Boost;
 import io.github.digitalsmile.gwent.rules.effect.Effect.Destroy;
@@ -21,7 +22,6 @@ import io.github.digitalsmile.gwent.rules.event.Event.RoundEnded;
 import io.github.digitalsmile.gwent.rules.fixture.EngineHarness;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
 import io.github.digitalsmile.gwent.rules.resolution.PendingChoice;
-import io.github.digitalsmile.gwent.rules.resolution.QueuedEffect;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.CardScripts;
 import io.github.digitalsmile.gwent.rules.script.EffectContext;
@@ -201,7 +201,7 @@ class InfusionTest {
     void infusionIdsAreBounded() {
         assertThrows(IllegalArgumentException.class,
                 () -> CardScripts.of(Map.of(), Map.of(CardScripts.MAX_INFUSIONS, CardScript.builder().build())));
-        QueuedEffect infuse = new Infuse(1, 2, 3);
+        Effect infuse = new Infuse(1, 2, 3);
         assertNotEquals(infuse.stableHash(), new Infuse(1, 2, 4).stableHash());
     }
 

@@ -101,10 +101,136 @@ public record RuleSet(
         var all = EnumSet.noneOf(RuleVariant.class);
         all.addAll(variants);
         all.addAll(Arrays.asList(added));
+        return withVariants(all);
+    }
+
+    /// This ruleset with `roundsToWin` in place of its own (likewise every `withX` below: the other
+    /// components are kept, and the result is checked like any ruleset).
+    public RuleSet withRoundsToWin(int roundsToWin) {
         return new RuleSet(roundsToWin, maxRounds, rowLimit, handLimit, initialDraw, roundDraw,
                 firstPlayerMulligansRound1, secondPlayerMulligansRound1, laterRoundMulligans,
                 extraMulligansPerSkippedDraw, tieGivesBothRoundWin, minDeckSize, minUnits, baseProvisions,
-                maxBronzeCopies, maxGoldCopies, stratagemsPerDeck, all);
+                maxBronzeCopies, maxGoldCopies, stratagemsPerDeck, variants);
+    }
+
+    public RuleSet withMaxRounds(int maxRounds) {
+        return new RuleSet(roundsToWin, maxRounds, rowLimit, handLimit, initialDraw, roundDraw,
+                firstPlayerMulligansRound1, secondPlayerMulligansRound1, laterRoundMulligans,
+                extraMulligansPerSkippedDraw, tieGivesBothRoundWin, minDeckSize, minUnits, baseProvisions,
+                maxBronzeCopies, maxGoldCopies, stratagemsPerDeck, variants);
+    }
+
+    public RuleSet withRowLimit(int rowLimit) {
+        return new RuleSet(roundsToWin, maxRounds, rowLimit, handLimit, initialDraw, roundDraw,
+                firstPlayerMulligansRound1, secondPlayerMulligansRound1, laterRoundMulligans,
+                extraMulligansPerSkippedDraw, tieGivesBothRoundWin, minDeckSize, minUnits, baseProvisions,
+                maxBronzeCopies, maxGoldCopies, stratagemsPerDeck, variants);
+    }
+
+    public RuleSet withHandLimit(int handLimit) {
+        return new RuleSet(roundsToWin, maxRounds, rowLimit, handLimit, initialDraw, roundDraw,
+                firstPlayerMulligansRound1, secondPlayerMulligansRound1, laterRoundMulligans,
+                extraMulligansPerSkippedDraw, tieGivesBothRoundWin, minDeckSize, minUnits, baseProvisions,
+                maxBronzeCopies, maxGoldCopies, stratagemsPerDeck, variants);
+    }
+
+    public RuleSet withInitialDraw(int initialDraw) {
+        return new RuleSet(roundsToWin, maxRounds, rowLimit, handLimit, initialDraw, roundDraw,
+                firstPlayerMulligansRound1, secondPlayerMulligansRound1, laterRoundMulligans,
+                extraMulligansPerSkippedDraw, tieGivesBothRoundWin, minDeckSize, minUnits, baseProvisions,
+                maxBronzeCopies, maxGoldCopies, stratagemsPerDeck, variants);
+    }
+
+    public RuleSet withRoundDraw(int roundDraw) {
+        return new RuleSet(roundsToWin, maxRounds, rowLimit, handLimit, initialDraw, roundDraw,
+                firstPlayerMulligansRound1, secondPlayerMulligansRound1, laterRoundMulligans,
+                extraMulligansPerSkippedDraw, tieGivesBothRoundWin, minDeckSize, minUnits, baseProvisions,
+                maxBronzeCopies, maxGoldCopies, stratagemsPerDeck, variants);
+    }
+
+    public RuleSet withFirstPlayerMulligansRound1(int firstPlayerMulligansRound1) {
+        return new RuleSet(roundsToWin, maxRounds, rowLimit, handLimit, initialDraw, roundDraw,
+                firstPlayerMulligansRound1, secondPlayerMulligansRound1, laterRoundMulligans,
+                extraMulligansPerSkippedDraw, tieGivesBothRoundWin, minDeckSize, minUnits, baseProvisions,
+                maxBronzeCopies, maxGoldCopies, stratagemsPerDeck, variants);
+    }
+
+    public RuleSet withSecondPlayerMulligansRound1(int secondPlayerMulligansRound1) {
+        return new RuleSet(roundsToWin, maxRounds, rowLimit, handLimit, initialDraw, roundDraw,
+                firstPlayerMulligansRound1, secondPlayerMulligansRound1, laterRoundMulligans,
+                extraMulligansPerSkippedDraw, tieGivesBothRoundWin, minDeckSize, minUnits, baseProvisions,
+                maxBronzeCopies, maxGoldCopies, stratagemsPerDeck, variants);
+    }
+
+    public RuleSet withLaterRoundMulligans(int laterRoundMulligans) {
+        return new RuleSet(roundsToWin, maxRounds, rowLimit, handLimit, initialDraw, roundDraw,
+                firstPlayerMulligansRound1, secondPlayerMulligansRound1, laterRoundMulligans,
+                extraMulligansPerSkippedDraw, tieGivesBothRoundWin, minDeckSize, minUnits, baseProvisions,
+                maxBronzeCopies, maxGoldCopies, stratagemsPerDeck, variants);
+    }
+
+    public RuleSet withExtraMulligansPerSkippedDraw(int extraMulligansPerSkippedDraw) {
+        return new RuleSet(roundsToWin, maxRounds, rowLimit, handLimit, initialDraw, roundDraw,
+                firstPlayerMulligansRound1, secondPlayerMulligansRound1, laterRoundMulligans,
+                extraMulligansPerSkippedDraw, tieGivesBothRoundWin, minDeckSize, minUnits, baseProvisions,
+                maxBronzeCopies, maxGoldCopies, stratagemsPerDeck, variants);
+    }
+
+    public RuleSet withTieGivesBothRoundWin(boolean tieGivesBothRoundWin) {
+        return new RuleSet(roundsToWin, maxRounds, rowLimit, handLimit, initialDraw, roundDraw,
+                firstPlayerMulligansRound1, secondPlayerMulligansRound1, laterRoundMulligans,
+                extraMulligansPerSkippedDraw, tieGivesBothRoundWin, minDeckSize, minUnits, baseProvisions,
+                maxBronzeCopies, maxGoldCopies, stratagemsPerDeck, variants);
+    }
+
+    public RuleSet withMinDeckSize(int minDeckSize) {
+        return new RuleSet(roundsToWin, maxRounds, rowLimit, handLimit, initialDraw, roundDraw,
+                firstPlayerMulligansRound1, secondPlayerMulligansRound1, laterRoundMulligans,
+                extraMulligansPerSkippedDraw, tieGivesBothRoundWin, minDeckSize, minUnits, baseProvisions,
+                maxBronzeCopies, maxGoldCopies, stratagemsPerDeck, variants);
+    }
+
+    public RuleSet withMinUnits(int minUnits) {
+        return new RuleSet(roundsToWin, maxRounds, rowLimit, handLimit, initialDraw, roundDraw,
+                firstPlayerMulligansRound1, secondPlayerMulligansRound1, laterRoundMulligans,
+                extraMulligansPerSkippedDraw, tieGivesBothRoundWin, minDeckSize, minUnits, baseProvisions,
+                maxBronzeCopies, maxGoldCopies, stratagemsPerDeck, variants);
+    }
+
+    public RuleSet withBaseProvisions(int baseProvisions) {
+        return new RuleSet(roundsToWin, maxRounds, rowLimit, handLimit, initialDraw, roundDraw,
+                firstPlayerMulligansRound1, secondPlayerMulligansRound1, laterRoundMulligans,
+                extraMulligansPerSkippedDraw, tieGivesBothRoundWin, minDeckSize, minUnits, baseProvisions,
+                maxBronzeCopies, maxGoldCopies, stratagemsPerDeck, variants);
+    }
+
+    public RuleSet withMaxBronzeCopies(int maxBronzeCopies) {
+        return new RuleSet(roundsToWin, maxRounds, rowLimit, handLimit, initialDraw, roundDraw,
+                firstPlayerMulligansRound1, secondPlayerMulligansRound1, laterRoundMulligans,
+                extraMulligansPerSkippedDraw, tieGivesBothRoundWin, minDeckSize, minUnits, baseProvisions,
+                maxBronzeCopies, maxGoldCopies, stratagemsPerDeck, variants);
+    }
+
+    public RuleSet withMaxGoldCopies(int maxGoldCopies) {
+        return new RuleSet(roundsToWin, maxRounds, rowLimit, handLimit, initialDraw, roundDraw,
+                firstPlayerMulligansRound1, secondPlayerMulligansRound1, laterRoundMulligans,
+                extraMulligansPerSkippedDraw, tieGivesBothRoundWin, minDeckSize, minUnits, baseProvisions,
+                maxBronzeCopies, maxGoldCopies, stratagemsPerDeck, variants);
+    }
+
+    public RuleSet withStratagemsPerDeck(int stratagemsPerDeck) {
+        return new RuleSet(roundsToWin, maxRounds, rowLimit, handLimit, initialDraw, roundDraw,
+                firstPlayerMulligansRound1, secondPlayerMulligansRound1, laterRoundMulligans,
+                extraMulligansPerSkippedDraw, tieGivesBothRoundWin, minDeckSize, minUnits, baseProvisions,
+                maxBronzeCopies, maxGoldCopies, stratagemsPerDeck, variants);
+    }
+
+    /// This ruleset with exactly `variants` switched on (see [#with] to add some).
+    public RuleSet withVariants(Set<RuleVariant> variants) {
+        return new RuleSet(roundsToWin, maxRounds, rowLimit, handLimit, initialDraw, roundDraw,
+                firstPlayerMulligansRound1, secondPlayerMulligansRound1, laterRoundMulligans,
+                extraMulligansPerSkippedDraw, tieGivesBothRoundWin, minDeckSize, minUnits, baseProvisions,
+                maxBronzeCopies, maxGoldCopies, stratagemsPerDeck, variants);
     }
 
     /// Copies of one card allowed in a deck; leader abilities count like gold cards.

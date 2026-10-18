@@ -108,7 +108,7 @@ class RoundTest {
 
     @Test
     void tieWithoutTheTieRuleGivesNobodyAWin() {
-        var rules = new RuleSet(2, 3, 9, 10, 10, 3, 3, 2, 2, 1, false, 25, 13, 150, 2, 1, 1);
+        var rules = RuleSet.STANDARD.withTieGivesBothRoundWin(false);
         var state = board(4, 4, 1).rules(rules).build();
         engine.apply(state, new Pass());
         assertEquals(0, state.roundWins(0) + state.roundWins(1));
@@ -186,7 +186,7 @@ class RoundTest {
 
     @Test
     void matchEndsAfterTheLastRoundEvenWithoutEnoughWins() {
-        var rules = new RuleSet(2, 3, 9, 10, 10, 3, 3, 2, 2, 1, false, 25, 13, 150, 2, 1, 1);
+        var rules = RuleSet.STANDARD.withTieGivesBothRoundWin(false);
         var state = board(4, 4, 3).rules(rules).roundWins(1, 0).build();
         List<Event> events = engine.apply(state, new Pass());
         assertEquals(new MatchEnded(Outcome.PLAYER_0_WINS, 1, 0), events.getLast());

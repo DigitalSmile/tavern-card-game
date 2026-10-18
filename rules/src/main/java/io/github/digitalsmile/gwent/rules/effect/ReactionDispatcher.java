@@ -34,6 +34,7 @@ import io.github.digitalsmile.gwent.rules.event.Event.VitalityChanged;
 import io.github.digitalsmile.gwent.rules.event.PowerChangeCause;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.CardScripts;
+import io.github.digitalsmile.gwent.rules.script.MatchScripts;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
 import io.github.digitalsmile.gwent.rules.script.ScriptTable;
 import io.github.digitalsmile.gwent.rules.state.GameState;
@@ -246,14 +247,14 @@ final class ReactionDispatcher extends ResolverPart {
         if (zones.isEmpty() && infusionZones.isEmpty()) {
             return;
         }
-        long[] heard = null;
+        MatchScripts match = null;
         long bit = ScriptTable.bit(reaction);
         for (int side = 0; side < GameState.PLAYERS; side++) {
             for (var zone : CardScript.REACTION_ZONES) {
                 boolean scripted = scripts.heardIn(zone, reaction);
                 if (scripted) {
-                    heard = heard == null ? matchScripts(state).heard() : heard;
-                    scripted = (heard[zone.ordinal()] & bit) != 0;
+                    match = match == null ? matchScripts(state) : match;
+                    scripted = (match.heardIn(zone) & bit) != 0;
                 }
                 boolean infused = (infusionsHear[zone.ordinal()] & bit) != 0;
                 if (!scripted && !infused) {
@@ -276,30 +277,12 @@ final class ReactionDispatcher extends ResolverPart {
     /// What the scripts of the match's cards do, worked out once and kept in the state until an instance
     /// is added or a definition replaced (ADR 0176).
     private MatchScripts matchScripts(GameState state) {
-        if (state.definitionsMemo() instanceof MatchScripts memo && memo.table() == scripts) {
-            return memo;
+        var memo = state.definitionsMemo();
+        if (memo == null || !memo.isFor(scripts)) {
+            memo = MatchScripts.of(scripts, state);
+            state.setDefinitionsMemo(memo);
         }
-        long[] heard = new long[Zone.values().length];
-        boolean graces = false;
-        for (int id = 0, count = state.instanceCount(); id < count; id++) {
-            int cardId = state.def(id).id();
-            for (var zone : CardScript.REACTION_ZONES) {
-                heard[zone.ordinal()] |= scripts.zoneReactions(cardId, zone);
-            }
-            graces |= scripts.has(cardId, Trigger.GRACE);
-        }
-        var memo = new MatchScripts(scripts, heard, graces);
-        state.setDefinitionsMemo(memo);
         return memo;
-    }
-
-    /// What the scripts of one match's cards do, for `table`'s scripts.
-    ///
-    /// @param heard  what some card of the match hears from each zone ([ScriptTable#zoneReactions]), by
-    ///               zone ordinal: a reaction no card hears from a zone spares the scan of that zone
-    /// @param graces whether a card of the match has a Grace: without one, the board is not scanned for
-    ///               Graces after every event
-    private record MatchScripts(ScriptTable table, long[] heard, boolean graces) {
     }
 
     /// Queues the infused abilities of `id` (in `zone`) that react to `reaction`.

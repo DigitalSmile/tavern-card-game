@@ -1,9 +1,14 @@
 package io.github.digitalsmile.gwent.rules.state;
 
+import io.github.digitalsmile.gwent.rules.fixture.Given;
 import io.github.digitalsmile.gwent.rules.hash.Fnv1a64;
+import io.github.digitalsmile.gwent.rules.script.CardScripts;
+import io.github.digitalsmile.gwent.rules.script.MatchScripts;
+import io.github.digitalsmile.gwent.rules.script.ScriptTable;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
 
@@ -39,7 +44,7 @@ class InstanceColumnsTest {
     void aCopyClonesEveryColumnAndListAndSharesTheMemo() {
         // given
         var columns = withTwo();
-        var memo = new Object();
+        var memo = memo();
         columns.definitionsMemo = memo;
         columns.remember(0, 1);
         columns.addCategory(0, "Cultist");
@@ -61,12 +66,12 @@ class InstanceColumnsTest {
     @Test
     void anAddedInstanceOrAReplacedDefinitionDropsTheMemo() {
         var columns = withTwo();
-        columns.definitionsMemo = new Object();
+        columns.definitionsMemo = memo();
         columns.setDef(0, unit(7, 5));
         assertNull(columns.definitionsMemo);
         assertEquals(5, columns.basePower[0]);
 
-        columns.definitionsMemo = new Object();
+        columns.definitionsMemo = memo();
         columns.add(unit(8, 1), 0, Zone.HAND);
         assertNull(columns.definitionsMemo);
     }
@@ -112,6 +117,11 @@ class InstanceColumnsTest {
         columns.add(unit(2, 2), 1, Zone.MELEE);
         columns.startingCards = 2;
         return columns;
+    }
+
+    /// A memo of a match without scripts.
+    private static MatchScripts memo() {
+        return MatchScripts.of(ScriptTable.of(CardScripts.of(Map.of())), Given.state().build());
     }
 
     private static long columnsHash(InstanceColumns columns) {

@@ -3,6 +3,7 @@ package io.github.digitalsmile.gwent.cards.script.monsters;
 import io.github.digitalsmile.gwent.cards.script.infusion.Infusions;
 import io.github.digitalsmile.gwent.rules.effect.Effect;
 import io.github.digitalsmile.gwent.rules.effect.Effect.ChangeBasePower;
+import io.github.digitalsmile.gwent.rules.effect.Trigger;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
 import io.github.digitalsmile.gwent.rules.roweffect.RowEffect;
 import io.github.digitalsmile.gwent.rules.script.EffectContext;
@@ -133,7 +134,7 @@ class MonstersUroborosCardsTest {
         var start = Given.state().deck(0, card(KING_CHRUM), card(OGRE_WARRIOR), card(ENRAGED_CYCLOPS), unit(3, 1))
                 .hand(1, unit(4, 1)).build();
         var out = new ArrayList<Effect>();
-        REGISTRY.find(KING_CHRUM).orElseThrow().gameStart().orElseThrow()
+        REGISTRY.find(KING_CHRUM).orElseThrow().ability(Trigger.GAME_START).orElseThrow()
                 .run(new EffectContext(start, 0, 0, Zone.DECK, out));
         assertEquals(List.of(new ChangeBasePower(0, 0, 3 - power(KING_CHRUM))), out, "three Ogroids");
 

@@ -1,6 +1,7 @@
 package io.github.digitalsmile.gwent.rules.invariant;
 
 import io.github.digitalsmile.gwent.rules.card.CardDef;
+import io.github.digitalsmile.gwent.rules.effect.Effect.Boost;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
 import io.github.digitalsmile.gwent.rules.invariant.InvariantViolation.Kind;
 import io.github.digitalsmile.gwent.rules.resolution.PendingChoice;
@@ -54,7 +55,7 @@ class InvariantCheckerTest {
     @Test
     void queuedEffectsWithoutPendingChoice() {
         var state = Given.state().hand(0, unit(1, 1)).turnOf(0).build();
-        state.queue().add(() -> 1L);
+        state.queue().add(new Boost(0, 0, 1));
         assertEquals(List.of(Kind.QUEUE_NOT_EMPTY), kinds(state));
         state.setPendingChoice(new PendingChoice(0, List.of(0), 0, 1, Zone.MELEE, 0));
         assertEquals(List.of(), kinds(state));

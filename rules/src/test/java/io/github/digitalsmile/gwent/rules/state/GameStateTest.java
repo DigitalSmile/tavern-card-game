@@ -4,9 +4,13 @@ import io.github.digitalsmile.gwent.rules.fixture.Given;
 import io.github.digitalsmile.gwent.rules.fixture.TestCards;
 import io.github.digitalsmile.gwent.rules.random.Pcg32;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
+import io.github.digitalsmile.gwent.rules.script.CardScripts;
+import io.github.digitalsmile.gwent.rules.script.MatchScripts;
+import io.github.digitalsmile.gwent.rules.script.ScriptTable;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 
 import static io.github.digitalsmile.gwent.rules.fixture.TestCards.special;
@@ -255,7 +259,7 @@ class GameStateTest {
     @Test
     void theDefinitionsMemoIsSharedByACopyUntilADefinitionChanges() {
         var state = Given.state().hand(0, unit(1, 1)).hand(1, unit(2, 1)).build();
-        var memo = new Object();
+        var memo = MatchScripts.of(ScriptTable.of(CardScripts.of(Map.of())), state);
         state.setDefinitionsMemo(memo);
         var copy = state.copy();
         assertSame(memo, copy.definitionsMemo(), "copies share it");

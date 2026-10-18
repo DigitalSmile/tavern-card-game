@@ -232,3 +232,4 @@ of date. "Changed by" lists the later ADRs that amend, supersede, replace or re-
 | [0225](0225-refactoring-phase-6-8-the-search-the-calibrations-commands-and-the-deck-sets.md) | Refactoring phase 6.8: the tree search in parts, the calibration's commands, the deck sets as data | Accepted (2026-10-18) |
 | [0226](0226-refactoring-phase-6-6-the-game-as-a-composition-root.md) | Refactoring phase 6.6: the game as a composition root | Accepted (2026-10-18) |
 | [0227](0227-refactoring-phase-6-2-the-scripts-game-view-and-the-states-column-stores.md) | Refactoring phase 6.2: a read-only GameView for the scripts, and GameState over column stores | Accepted (2026-10-18) |
+| [0228](0228-refactoring-phase-6-3-card-scripts-abilities-rule-set-withers.md) | Refactoring phase 6.3: a card script's abilities by trigger, RuleSet's withers, one effect type, a typed memo | Accepted (2026-10-18) |

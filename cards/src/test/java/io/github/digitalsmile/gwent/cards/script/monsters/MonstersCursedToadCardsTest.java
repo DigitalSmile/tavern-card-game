@@ -7,6 +7,7 @@ import io.github.digitalsmile.gwent.rules.card.CardColor;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.effect.Effect;
 import io.github.digitalsmile.gwent.rules.effect.Effect.GiveStatus;
+import io.github.digitalsmile.gwent.rules.effect.Trigger;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
 import io.github.digitalsmile.gwent.rules.query.Board;
 import io.github.digitalsmile.gwent.rules.roweffect.RowEffect;
@@ -112,7 +113,7 @@ class MonstersCursedToadCardsTest {
         assertEquals(1, state.counter(0));
 
         var start = new ArrayList<Effect>();
-        REGISTRY.find(SIR_SCRATCH_A_LOT).orElseThrow().gameStart().orElseThrow()
+        REGISTRY.find(SIR_SCRATCH_A_LOT).orElseThrow().ability(Trigger.GAME_START).orElseThrow()
                 .run(new EffectContext(state, 0, 0, Zone.DECK, start));
         assertEquals(List.of(new GiveStatus(0, 0, Status.IMMUNITY)), start, "at the start of the game");
     }
