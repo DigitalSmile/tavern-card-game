@@ -9,7 +9,7 @@ import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.EffectContext;
 import io.github.digitalsmile.gwent.rules.script.OrderSpec;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
-import io.github.digitalsmile.gwent.rules.state.GameState;
+import io.github.digitalsmile.gwent.rules.state.GameView;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
@@ -161,12 +161,12 @@ public final class NilfgaardLeaderCards {
     }
 
     /// Statuses count Vitality and Bleeding too ("a unit with a status").
-    private static boolean hasStatus(GameState state, int id) {
+    private static boolean hasStatus(GameView state, int id) {
         return state.statuses(id) != 0 || state.vitality(id) != 0;
     }
 
     /// Different statuses among `side`'s units, Vitality and Bleeding included.
-    private static int distinctStatuses(GameState state, int side) {
+    private static int distinctStatuses(GameView state, int side) {
         int mask = 0;
         boolean vitality = false;
         boolean bleeding = false;

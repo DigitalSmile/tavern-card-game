@@ -13,7 +13,7 @@ import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.EffectContext;
 import io.github.digitalsmile.gwent.rules.script.OrderSpec;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
-import io.github.digitalsmile.gwent.rules.state.GameState;
+import io.github.digitalsmile.gwent.rules.state.GameView;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
@@ -239,11 +239,11 @@ public final class NorthernRealmsProgressCards {
                         })));
     }
 
-    private static boolean isSpell(GameState state, int id) {
+    private static boolean isSpell(GameView state, int id) {
         return state.hasCategory(id, SPELL);
     }
 
-    private static boolean isMage(GameState state, int id) {
+    private static boolean isMage(GameView state, int id) {
         return state.hasCategory(id, MAGE);
     }
 

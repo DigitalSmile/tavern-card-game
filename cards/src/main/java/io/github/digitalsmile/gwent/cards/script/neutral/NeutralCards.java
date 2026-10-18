@@ -179,7 +179,7 @@ public final class NeutralCards {
                         .order(OrderSpec.cooldown(1), ctx -> ctx.heal(ctx.self()))),
                 // At the end of your turn, boost the lowest-power unit in your hand by 1.
                 card(FRANCIS_BEDLAM, CardScript.builder()
-                        .turnEnd(ctx -> Board.lowestOne(ctx.state(), Board.handUnits(ctx.state(), ctx.side())).ifPresent(id -> ctx.boost(id, 1)))),
+                        .turnEnd(ctx -> ctx.lowestOne(Board.handUnits(ctx.state(), ctx.side())).ifPresent(id -> ctx.boost(id, 1)))),
                 // Deploy: Purify a unit.
                 card(PELLAR, CardScript.builder()
                         .deploy(ctx -> ctx.choose(1))
@@ -284,11 +284,11 @@ public final class NeutralCards {
                         })),
                 // Play the highest-power unit from your deck.
                 card(ALZURS_DOUBLE_CROSS, CardScript.builder()
-                        .deploy(ctx -> Board.highestOne(ctx.state(), Targets.deckUnits(ctx))
+                        .deploy(ctx -> ctx.highestOne(Targets.deckUnits(ctx))
                                 .ifPresent(ctx::playFromDeck))),
                 // Play the lowest-power unit from your deck.
                 card(MARCHING_ORDERS, CardScript.builder()
-                        .deploy(ctx -> Board.lowestOne(ctx.state(), Targets.deckUnits(ctx))
+                        .deploy(ctx -> ctx.lowestOne(Targets.deckUnits(ctx))
                                 .ifPresent(ctx::playFromDeck))),
                 // Play a unit from your deck.
                 card(ROYAL_DECREE, CardScript.builder()

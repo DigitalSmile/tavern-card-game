@@ -90,7 +90,7 @@ public final class MonstersStarterCards {
                                 RowEffect.FOG, FOG_TURNS))),
                 // Deathwish: Boost the lowest-power allied unit by 4.
                 card(BRIDGE_TROLL, CardScript.builder()
-                        .deathwish(ctx -> Board.lowestOne(ctx.state(), ctx.allyUnits()).ifPresent(id -> ctx.boost(id, 4)))),
+                        .deathwish(ctx -> ctx.lowestOne(ctx.allyUnits()).ifPresent(id -> ctx.boost(id, 4)))),
                 // Deathwish: Damage a random enemy unit by 5.
                 card(ROTFIEND, CardScript.builder()
                         .deathwish(ctx -> ctx.random(ctx.enemyUnits()).ifPresent(id -> ctx.damage(id, 5)))),
@@ -133,7 +133,7 @@ public final class MonstersStarterCards {
                 card(PREDATORY_DIVE, CardScript.builder()
                         .deploy(ctx -> {
                             for (int side : List.of(ctx.side(), ctx.enemy())) {
-                                Board.lowestOne(ctx.state(), Board.units(ctx.state(), side)).ifPresent(ctx::destroy);
+                                ctx.lowestOne(Board.units(ctx.state(), side)).ifPresent(ctx::destroy);
                             }
                         })),
                 // Thrive. Deploy: Trigger an allied unit's Deathwish ability. (Not a Locked unit's: a Lock
@@ -147,7 +147,7 @@ public final class MonstersStarterCards {
                                 (ctx, target) -> ctx.triggerDeathwish(target))),
                 // Deathwish: Destroy the lowest-power enemy unit.
                 card(IMPERIAL_MANTICORE, CardScript.builder()
-                        .deathwish(ctx -> Board.lowestOne(ctx.state(), ctx.enemyUnits()).ifPresent(ctx::destroy))),
+                        .deathwish(ctx -> ctx.lowestOne(ctx.enemyUnits()).ifPresent(ctx::destroy))),
                 // Deathwish: Seize a random enemy unit with 4 or less power.
                 card(MIRUNA, CardScript.builder()
                         .deathwish(ctx -> ctx.random(ctx.enemyUnits().stream()

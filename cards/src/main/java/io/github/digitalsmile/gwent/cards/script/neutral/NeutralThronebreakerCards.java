@@ -92,7 +92,7 @@ public final class NeutralThronebreakerCards {
                 card(COUNT_CALDWELL, CardScript.builder()
                         .turnEnd(ctx -> {
                             var state = ctx.state();
-                            Board.highestOne(state, ctx.otherUnits()).ifPresent(top -> {
+                            ctx.highestOne(ctx.otherUnits()).ifPresent(top -> {
                                 int from = state.sideOf(ctx.self());
                                 var row = Board.rowOf(state, top).orElseThrow();
                                 if (state.sideOf(top) != from) {

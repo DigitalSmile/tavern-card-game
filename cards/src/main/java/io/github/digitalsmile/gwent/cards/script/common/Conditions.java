@@ -3,7 +3,7 @@ package io.github.digitalsmile.gwent.cards.script.common;
 import io.github.digitalsmile.gwent.rules.query.Board;
 import io.github.digitalsmile.gwent.rules.script.EffectContext;
 import io.github.digitalsmile.gwent.rules.script.ReactionAbility;
-import io.github.digitalsmile.gwent.rules.state.GameState;
+import io.github.digitalsmile.gwent.rules.state.GameView;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
 
@@ -111,7 +111,7 @@ public final class Conditions {
     }
 
     /// `Conspiracy`: the target has Spying.
-    public static boolean conspiracy(GameState state, int target) {
+    public static boolean conspiracy(GameView state, int target) {
         return state.hasStatus(target, Status.SPYING);
     }
 

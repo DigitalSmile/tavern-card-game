@@ -11,7 +11,7 @@ import io.github.digitalsmile.gwent.rules.query.Board;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.EffectContext;
 import io.github.digitalsmile.gwent.rules.script.OrderSpec;
-import io.github.digitalsmile.gwent.rules.state.GameState;
+import io.github.digitalsmile.gwent.rules.state.GameView;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.status.Status;
 
@@ -303,7 +303,7 @@ public final class NeutralUtilityCards {
 
     /// Cards an ability may play: units, specials and artifacts. Deck cards are implemented (the
     /// coverage gate), so their specials and artifacts have scripts.
-    static boolean playable(GameState state, int id) {
+    static boolean playable(GameView state, int id) {
         return state.def(id).type() == CardType.UNIT || state.def(id).type() == CardType.SPECIAL
                 || state.def(id).type() == CardType.ARTIFACT;
     }

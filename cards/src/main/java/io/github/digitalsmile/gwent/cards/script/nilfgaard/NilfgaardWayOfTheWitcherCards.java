@@ -5,12 +5,11 @@ import io.github.digitalsmile.gwent.cards.script.common.Conditions;
 import io.github.digitalsmile.gwent.cards.script.common.Sources;
 import io.github.digitalsmile.gwent.cards.script.common.Targets;
 import io.github.digitalsmile.gwent.rules.effect.DeckPosition;
-import io.github.digitalsmile.gwent.rules.query.Board;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.EffectContext;
 import io.github.digitalsmile.gwent.rules.script.OrderSpec;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
-import io.github.digitalsmile.gwent.rules.state.GameState;
+import io.github.digitalsmile.gwent.rules.state.GameView;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
@@ -137,7 +136,7 @@ public final class NilfgaardWayOfTheWitcherCards {
     /// The highest-cost (`highest`) or lowest-cost card of the opponent's deck; the one nearest the top
     /// on a tie.
     /// The highest- or lowest-cost card of the opponent's deck: on a tie the one nearest the top, or
-    /// with rule variant `RANDOM_TIES` a random one ([Board#pickTied]).
+    /// with rule variant `RANDOM_TIES` a random one ([EffectContext#pickTied]).
     private static Optional<Integer> byCost(EffectContext ctx, boolean highest) {
         var state = ctx.state();
         var deck = state.cards(ctx.enemy(), Zone.DECK);
@@ -155,10 +154,10 @@ public final class NilfgaardWayOfTheWitcherCards {
                 tied.add(card);
             }
         }
-        return Board.pickTied(state, tied);
+        return ctx.pickTied(tied);
     }
 
-    private static int cost(GameState state, int card) {
+    private static int cost(GameView state, int card) {
         return state.def(card).provision();
     }
 

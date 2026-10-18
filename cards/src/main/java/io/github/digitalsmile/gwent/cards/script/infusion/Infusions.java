@@ -17,6 +17,7 @@ import io.github.digitalsmile.gwent.rules.script.OrderSpec;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
 import io.github.digitalsmile.gwent.rules.script.ReactionAbility;
 import io.github.digitalsmile.gwent.rules.state.GameState;
+import io.github.digitalsmile.gwent.rules.state.GameView;
 import io.github.digitalsmile.gwent.rules.state.RowRef;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 
@@ -184,7 +185,7 @@ public final class Infusions {
                 .wheneverIn(Zone.DECK, Reaction.UNIT_PLAYED, fervor).build());
         Ability ceremony = ctx -> {
             if (cultists(ctx.state(), ctx.side()) >= CULTISTS_FOR_CEREMONY) {
-                Board.lowestOne(ctx.state(), ctx.enemyUnits().stream().filter(ctx.state()::infused).toList()).ifPresent(target -> ctx.damage(target, 3));
+                ctx.lowestOne(ctx.enemyUnits().stream().filter(ctx.state()::infused).toList()).ifPresent(target -> ctx.damage(target, 3));
             }
         };
         infusions.put(CEREMONY, CardScript.builder().deploy(ceremony).summoned(ceremony).build());
@@ -340,11 +341,11 @@ public final class Infusions {
 
     /// "the lowest-power allied unit": on a tie [Board#pickTied].
     private static Optional<Integer> lowestAlly(EffectContext ctx) {
-        return Board.lowestOne(ctx.state(), ctx.allyUnits());
+        return ctx.lowestOne(ctx.allyUnits());
     }
 
     /// Cultists on `side`'s rows.
-    public static int cultists(GameState state, int side) {
+    public static int cultists(GameView state, int side) {
         return (int) Board.units(state, side).stream().filter(id -> state.hasCategory(id, CULTIST)).count();
     }
 

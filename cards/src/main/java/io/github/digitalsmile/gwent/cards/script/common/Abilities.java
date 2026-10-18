@@ -8,7 +8,7 @@ import io.github.digitalsmile.gwent.rules.script.Reaction;
 import io.github.digitalsmile.gwent.rules.script.ReactionAbility;
 import io.github.digitalsmile.gwent.rules.roweffect.RowEffect;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleVariant;
-import io.github.digitalsmile.gwent.rules.state.GameState;
+import io.github.digitalsmile.gwent.rules.state.GameView;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
@@ -140,7 +140,7 @@ public final class Abilities {
     }
 
     /// "Half of `value`": rounded down, or up with rule variant `HALVES_ROUND_UP` (ADR 0036).
-    public static int half(GameState state, int value) {
+    public static int half(GameView state, int value) {
         return state.rules().has(RuleVariant.HALVES_ROUND_UP) ? (value + 1) / 2 : value / 2;
     }
 

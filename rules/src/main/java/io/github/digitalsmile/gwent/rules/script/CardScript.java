@@ -2,7 +2,7 @@ package io.github.digitalsmile.gwent.rules.script;
 
 import io.github.digitalsmile.gwent.rules.effect.Trigger;
 import io.github.digitalsmile.gwent.rules.roweffect.RowEffect;
-import io.github.digitalsmile.gwent.rules.state.GameState;
+import io.github.digitalsmile.gwent.rules.state.GameView;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
 
@@ -160,9 +160,9 @@ public record CardScript(
         Availability ALWAYS = (_, _) -> true;
 
         /// `Spring`: a face-down card's Order (ADR 0111).
-        Availability SPRING = GameState::faceDown;
+        Availability SPRING = GameView::faceDown;
 
-        boolean test(GameState state, int self);
+        boolean test(GameView state, int self);
     }
 
     /// "… can't be boosted": which board units a card on the board keeps from being boosted.
@@ -170,7 +170,7 @@ public record CardScript(
     public interface BoostBlock {
 
         /// Whether `self`, a board card, keeps the board unit `target` from being boosted.
-        boolean blocks(GameState state, int self, int target);
+        boolean blocks(GameView state, int self, int target);
     }
 
     /// "Increase the damage dealt by Frost by 1": how much more damage a row effect deals per hit while a card
@@ -180,7 +180,7 @@ public record CardScript(
 
         /// The extra damage each hit of `effect`'s tick deals, on either side, for `self`, a board card; 0 for
         /// none.
-        int extra(GameState state, int self, RowEffect effect);
+        int extra(GameView state, int self, RowEffect effect);
     }
 
     /// Whether the script has an ability for `trigger`.

@@ -13,7 +13,7 @@ import io.github.digitalsmile.gwent.rules.script.EffectContext;
 import io.github.digitalsmile.gwent.rules.script.OrderSpec;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
 import io.github.digitalsmile.gwent.rules.script.ReactionAbility;
-import io.github.digitalsmile.gwent.rules.state.GameState;
+import io.github.digitalsmile.gwent.rules.state.GameView;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.RowRef;
 import io.github.digitalsmile.gwent.rules.state.Zone;
@@ -256,7 +256,7 @@ public final class SkelligeBaseSetCards {
                             ctx.damage(ctx.self(), 1);
                             ctx.random(ctx.enemyUnits()).ifPresent(id -> ctx.damage(id, 1));
                         }))
-                        .deathwish(ctx -> Board.highestOne(ctx.state(), Targets.graveyard(ctx, ctx.side(),
+                        .deathwish(ctx -> ctx.highestOne(Targets.graveyard(ctx, ctx.side(),
                                         (s, id) -> Targets.unit(s, id) && Targets.bronze(s, id) && s.hasCategory(id, PIRATE)))
                                 .ifPresent(pirate -> ctx.summonFrom(pirate, Zone.GRAVEYARD, ctx.row().orElseThrow(), -1)))),
                 // Deploy: Boost self by the number of unique allied Beasts. Order: Damage self by own boost, then
@@ -597,7 +597,7 @@ public final class SkelligeBaseSetCards {
                             var state = ctx.state();
                             if (ownUnit(ctx, player, unit) && ctx.adjacent().contains(unit)
                                     && (state.hasCategory(unit, PIRATE) || state.hasCategory(unit, SHIP))) {
-                                Board.lowestOne(state, ctx.enemyUnits()).ifPresent(enemy -> SkelligeKeywords.clash(ctx, unit, enemy));
+                                ctx.lowestOne(ctx.enemyUnits()).ifPresent(enemy -> SkelligeKeywords.clash(ctx, unit, enemy));
                             }
                         })));
     }
@@ -625,7 +625,7 @@ public final class SkelligeBaseSetCards {
         return player == ctx.side() && ctx.state().sideOf(unit) == ctx.side();
     }
 
-    private static boolean nonNeutralUnit(GameState state, int id) {
+    private static boolean nonNeutralUnit(GameView state, int id) {
         return Targets.unit(state, id) && state.def(id).faction() != Faction.NEUTRAL;
     }
 
@@ -661,7 +661,7 @@ public final class SkelligeBaseSetCards {
     }
 
     /// The rightmost card of `player`'s hand.
-    private static Optional<Integer> rightmost(GameState state, int player) {
+    private static Optional<Integer> rightmost(GameView state, int player) {
         int size = state.zoneSize(player, Zone.HAND);
         return size == 0 ? Optional.empty() : Optional.of(state.cardAt(player, Zone.HAND, size - 1));
     }

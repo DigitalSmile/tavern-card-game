@@ -18,6 +18,7 @@ import io.github.digitalsmile.gwent.rules.script.OrderSpec;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
 import io.github.digitalsmile.gwent.rules.script.ReactionAbility;
 import io.github.digitalsmile.gwent.rules.state.GameState;
+import io.github.digitalsmile.gwent.rules.state.GameView;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.RowRef;
 import io.github.digitalsmile.gwent.rules.state.Zone;
@@ -189,7 +190,7 @@ public final class MonstersBaseSetCards {
                             if (rowEffectOf(state, target).equals(Optional.of(RowEffect.FROST))) {
                                 ctx.destroy(target);
                             } else {
-                                Board.highestOne(state, ctx.allyUnits())
+                                ctx.highestOne(ctx.allyUnits())
                                         .ifPresent(highest -> ctx.damage(target, state.power(highest)));
                             }
                         })),
@@ -416,7 +417,7 @@ public final class MonstersBaseSetCards {
                             var state = ctx.state();
                             var theirs = Arrays.stream(state.cards(ctx.enemy(), Zone.DECK)).boxed()
                                     .filter(id -> Targets.unit(state, id)).toList();
-                            Board.highestOne(state, theirs)
+                            ctx.highestOne(theirs)
                                     .ifPresent(id -> ctx.summonFor(id, ctx.enemy(), ctx.row().orElseThrow()));
                         })),
                 // Deploy (Ranged): Play an Organic card from your deck.
@@ -543,7 +544,7 @@ public final class MonstersBaseSetCards {
                             if (Board.isOnBoard(ctx.state(), ctx.self())) {
                                 var others = ctx.otherAllyUnits().stream()
                                         .filter(id -> ctx.state().def(id).id() != RUEHIN).toList();
-                                Board.lowestOne(ctx.state(), others)
+                                ctx.lowestOne(others)
                                         .ifPresent(id -> MonstersKeywords.consume(ctx, id));
                             }
                         })),
@@ -618,17 +619,17 @@ public final class MonstersBaseSetCards {
     }
 
     /// Whether the unit has Thrive: printed, or infused by Nekker Warrior.
-    private static boolean thriveUnit(GameState state, int id) {
+    private static boolean thriveUnit(GameView state, int id) {
         return state.def(id).keywords().contains("thrive") || (state.infusions(id) & 1 << Infusions.THRIVE) != 0;
     }
 
     /// The row effect on the board unit's row.
-    private static Optional<RowEffect> rowEffectOf(GameState state, int unit) {
+    private static Optional<RowEffect> rowEffectOf(GameView state, int unit) {
         return state.rowEffect(state.sideOf(unit), Board.rowOf(state, unit).orElseThrow());
     }
 
     /// The [RowRef] code of the board unit's row.
-    private static int rowCodeOf(GameState state, int unit) {
+    private static int rowCodeOf(GameView state, int unit) {
         return new RowRef(state.sideOf(unit), Board.rowOf(state, unit).orElseThrow()).code();
     }
 }

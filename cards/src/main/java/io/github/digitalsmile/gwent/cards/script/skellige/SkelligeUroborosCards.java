@@ -15,6 +15,7 @@ import io.github.digitalsmile.gwent.rules.script.EffectContext;
 import io.github.digitalsmile.gwent.rules.script.OrderSpec;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
 import io.github.digitalsmile.gwent.rules.state.GameState;
+import io.github.digitalsmile.gwent.rules.state.GameView;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.RowRef;
 import io.github.digitalsmile.gwent.rules.state.Zone;
@@ -333,7 +334,7 @@ public final class SkelligeUroborosCards {
     }
 
     /// "The number of unique allied Beasts": distinct Beast cards on `side`'s rows.
-    private static int uniqueBeasts(GameState state, int side) {
+    private static int uniqueBeasts(GameView state, int side) {
         return (int) Board.units(state, side).stream().filter(id -> state.hasCategory(id, BEAST))
                 .map(id -> state.def(id).id()).distinct().count();
     }

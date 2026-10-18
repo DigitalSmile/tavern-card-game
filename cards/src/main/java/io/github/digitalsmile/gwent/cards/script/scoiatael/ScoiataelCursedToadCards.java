@@ -14,7 +14,7 @@ import io.github.digitalsmile.gwent.rules.script.EffectContext;
 import io.github.digitalsmile.gwent.rules.script.OrderSpec;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
 import io.github.digitalsmile.gwent.rules.script.ReactionAbility;
-import io.github.digitalsmile.gwent.rules.state.GameState;
+import io.github.digitalsmile.gwent.rules.state.GameView;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
 
@@ -295,7 +295,7 @@ public final class ScoiataelCursedToadCards {
         return Targets.unit(state, left) ? Optional.of(left) : Optional.empty();
     }
 
-    private static boolean instance(GameState state, int id) {
+    private static boolean instance(GameView state, int id) {
         return id >= 0 && id < state.instanceCount();
     }
 }

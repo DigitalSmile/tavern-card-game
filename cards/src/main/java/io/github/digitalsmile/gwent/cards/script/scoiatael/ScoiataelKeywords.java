@@ -11,7 +11,7 @@ import io.github.digitalsmile.gwent.rules.script.EffectContext;
 import io.github.digitalsmile.gwent.rules.script.OrderSpec;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
 import io.github.digitalsmile.gwent.rules.script.ReactionAbility;
-import io.github.digitalsmile.gwent.rules.state.GameState;
+import io.github.digitalsmile.gwent.rules.state.GameView;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 
 import java.util.ArrayList;
@@ -134,7 +134,7 @@ public final class ScoiataelKeywords {
     }
 
     /// Whether a card has Harmony: printed, or Infused (Antherion).
-    public static boolean hasHarmony(GameState state, int id) {
+    public static boolean hasHarmony(GameView state, int id) {
         return state.def(id).keywords().contains(HARMONY) || infusedWith(state, id, Infusions.HARMONY);
     }
 
@@ -152,7 +152,7 @@ public final class ScoiataelKeywords {
 
     /// The units directly left and right of a board card, units and artifacts alike ("boost adjacent
     /// units" of an artifact), left first.
-    public static List<Integer> adjacentUnits(GameState state, int id) {
+    public static List<Integer> adjacentUnits(GameView state, int id) {
         var zone = state.zoneOf(id);
         if (!zone.isRow()) {
             return List.of();
@@ -170,7 +170,7 @@ public final class ScoiataelKeywords {
 
     /// The primary category of a card: the first category of its definition; empty for a card
     /// without categories. Chameleon's is the category it Infused itself with ([#chameleonCategory]).
-    public static Optional<String> primaryCategory(GameState state, int id) {
+    public static Optional<String> primaryCategory(GameView state, int id) {
         var infused = chameleonCategory(state, id);
         if (infused.isPresent()) {
             return infused;
@@ -181,7 +181,7 @@ public final class ScoiataelKeywords {
 
     /// The primary category Chameleon Infused itself with: its counter holds the index into
     /// [#PRIMARY_CATEGORIES] plus one, and the category is its own while it is Infused with it (a Purify takes it).
-    public static Optional<String> chameleonCategory(GameState state, int id) {
+    public static Optional<String> chameleonCategory(GameView state, int id) {
         int index = state.counter(id) - 1;
         if (state.def(id).id() != CHAMELEON || index < 0 || index >= PRIMARY_CATEGORIES.size()) {
             return Optional.empty();
@@ -192,7 +192,7 @@ public final class ScoiataelKeywords {
 
     /// The distinct primary categories of `ids`, in first-seen order ("10 different primary
     /// categories in your starting deck", "a primary category that is not on your side").
-    public static Set<String> primaryCategories(GameState state, Collection<Integer> ids) {
+    public static Set<String> primaryCategories(GameView state, Collection<Integer> ids) {
         var categories = new LinkedHashSet<String>();
         for (int id : ids) {
             primaryCategory(state, id).ifPresent(categories::add);
@@ -201,7 +201,7 @@ public final class ScoiataelKeywords {
     }
 
     /// How many Symbioses a unit is: 0 without the keyword, 3 for `Symbiosis 3`, else 1.
-    private static int symbiosesOf(GameState state, int id) {
+    private static int symbiosesOf(GameView state, int id) {
         if (!hasSymbiosis(state, id)) {
             return 0;
         }
@@ -210,12 +210,12 @@ public final class ScoiataelKeywords {
 
     /// Whether a card has Symbiosis: printed (not only named in its text, as by the Naiads), or Infused (Naiad
     /// Pondkeeper).
-    public static boolean hasSymbiosis(GameState state, int id) {
+    public static boolean hasSymbiosis(GameView state, int id) {
         return (state.def(id).keywords().contains(SYMBIOSIS) && !NAMES_SYMBIOSIS.contains(state.def(id).id()))
                 || infusedWith(state, id, Infusions.SYMBIOSIS);
     }
 
-    private static boolean infusedWith(GameState state, int id, int infusion) {
+    private static boolean infusedWith(GameView state, int id, int infusion) {
         return (state.infusions(id) & 1 << infusion) != 0;
     }
 

@@ -130,7 +130,7 @@ public final class NilfgaardStarterCards {
                         })),
                 // Deploy: Set the power of the highest-power unit in your opponent's hand to 1.
                 card(SHILARD_FITZ_OESTERLEN, CardScript.builder()
-                        .deploy(ctx -> Board.highestOne(ctx.state(), Board.handUnits(ctx.state(), ctx.enemy())).ifPresent(id -> ctx.setPower(id, 1)))),
+                        .deploy(ctx -> ctx.highestOne(Board.handUnits(ctx.state(), ctx.enemy())).ifPresent(id -> ctx.setPower(id, 1)))),
                 // Disloyal. Deploy: Play the top non-Disloyal unit from your deck and boost it by 8.
                 card(JOACHIM_DE_WETT, CardScript.builder()
                         .disloyal()

@@ -6,7 +6,7 @@ import io.github.digitalsmile.gwent.rules.query.Board;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleVariant;
 import io.github.digitalsmile.gwent.rules.script.Choice;
 import io.github.digitalsmile.gwent.rules.script.EffectContext;
-import io.github.digitalsmile.gwent.rules.state.GameState;
+import io.github.digitalsmile.gwent.rules.state.GameView;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
@@ -51,28 +51,28 @@ public final class Targets {
     }
 
     /// Cards in the controller's hand matching `filter`, in hand order.
-    public static List<Integer> hand(EffectContext ctx, BiPredicate<GameState, Integer> filter) {
+    public static List<Integer> hand(EffectContext ctx, BiPredicate<GameView, Integer> filter) {
         return ctx.hand().stream().filter(id -> filter.test(ctx.state(), id)).toList();
     }
 
     /// Cards in the controller's deck matching `filter`, bottom to top.
-    public static List<Integer> deck(EffectContext ctx, BiPredicate<GameState, Integer> filter) {
+    public static List<Integer> deck(EffectContext ctx, BiPredicate<GameView, Integer> filter) {
         return ctx.deck().stream().filter(id -> filter.test(ctx.state(), id)).toList();
     }
 
     /// Cards in `side`'s graveyard matching `filter`, oldest first.
-    public static List<Integer> graveyard(EffectContext ctx, int side, BiPredicate<GameState, Integer> filter) {
+    public static List<Integer> graveyard(EffectContext ctx, int side, BiPredicate<GameView, Integer> filter) {
         return Arrays.stream(ctx.state().cards(side, Zone.GRAVEYARD)).boxed()
                 .filter(id -> filter.test(ctx.state(), id)).toList();
     }
 
     /// Whether the card has `category` ("a Tactic", "a Soldier").
-    public static BiPredicate<GameState, Integer> category(String category) {
+    public static BiPredicate<GameView, Integer> category(String category) {
         return (s, id) -> s.hasCategory(id, category);
     }
 
     /// Whether the card's text has `keyword` ("a Crew unit", "a unit with an Inspired ability").
-    public static BiPredicate<GameState, Integer> keyword(String keyword) {
+    public static BiPredicate<GameView, Integer> keyword(String keyword) {
         return (s, id) -> s.def(id).keywords().contains(keyword);
     }
 
@@ -87,7 +87,7 @@ public final class Targets {
     }
 
     /// The topmost card of `player`'s deck matching `filter` ("the top unit from your deck").
-    public static Optional<Integer> topOfDeck(EffectContext ctx, int player, BiPredicate<GameState, Integer> filter) {
+    public static Optional<Integer> topOfDeck(EffectContext ctx, int player, BiPredicate<GameView, Integer> filter) {
         for (int i = ctx.state().zoneSize(player, Zone.DECK) - 1; i >= 0; i--) {
             int id = ctx.state().cardAt(player, Zone.DECK, i);
             if (filter.test(ctx.state(), id)) {
@@ -126,28 +126,28 @@ public final class Targets {
     }
 
     /// Whether the card is bronze.
-    public static boolean bronze(GameState state, int id) {
+    public static boolean bronze(GameView state, int id) {
         return state.def(id).color() == CardColor.BRONZE;
     }
 
     /// "A Bonded unit": a unit whose text has the Bonded keyword (cards that only mention it count
     /// too, as the dump tags them alike; ADR 0028).
-    public static boolean bondedUnit(GameState state, int id) {
+    public static boolean bondedUnit(GameView state, int id) {
         return unit(state, id) && state.def(id).keywords().contains("bonded");
     }
 
     /// Whether the card is a unit.
-    public static boolean unit(GameState state, int id) {
+    public static boolean unit(GameView state, int id) {
         return state.def(id).type() == CardType.UNIT;
     }
 
     /// "the highest-power enemy unit": on a tie [Board#pickTied]; empty without enemies.
     public static Optional<Integer> highestEnemy(EffectContext ctx) {
-        return Board.highestOne(ctx.state(), ctx.enemyUnits());
+        return ctx.highestOne(ctx.enemyUnits());
     }
 
     /// `base` narrowed by `filter`, e.g. "an enemy unit with 9 or more power".
-    public static Choice.Targets where(Choice.Targets base, BiPredicate<GameState, Integer> filter) {
+    public static Choice.Targets where(Choice.Targets base, BiPredicate<GameView, Integer> filter) {
         return ctx -> base.list(ctx).stream().filter(id -> filter.test(ctx.state(), id)).toList();
     }
 }

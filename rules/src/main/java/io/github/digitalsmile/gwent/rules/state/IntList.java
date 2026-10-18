@@ -1,8 +1,10 @@
 package io.github.digitalsmile.gwent.rules.state;
 
+import io.github.digitalsmile.gwent.rules.hash.Hash64;
+
 import java.util.Arrays;
 
-/// Growable list of primitive ints: the storage of one zone or mulligan blacklist.
+/// Growable list of primitive ints: the storage of one zone, mulligan blacklist or history.
 /// Index 0 is the first element; for a deck the last element is the top card.
 final class IntList {
 
@@ -78,6 +80,19 @@ final class IntList {
     /// Exposes the backing array for in-place shuffling of `[0, size)`.
     int[] raw() {
         return data;
+    }
+
+    /// Hashes the size, then the elements in order.
+    void putInto(Hash64 h) {
+        h.putInt(size).putInts(data, size);
+    }
+
+    /// Hashes the size, then the elements sorted: for a list the rules read as a set (the Spying and Order
+    /// histories), so the same position reached in another order meets the same search key.
+    void putSortedInto(Hash64 h) {
+        var values = toArray();
+        Arrays.sort(values);
+        h.putInt(values.length).putInts(values, values.length);
     }
 
     private static void checkIndex(int index, int limit) {

@@ -11,6 +11,7 @@ import io.github.digitalsmile.gwent.rules.script.OrderSpec;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
 import io.github.digitalsmile.gwent.rules.script.ReactionAbility;
 import io.github.digitalsmile.gwent.rules.state.GameState;
+import io.github.digitalsmile.gwent.rules.state.GameView;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
@@ -225,7 +226,7 @@ public final class ScoiataelWayOfTheWitcherCards {
     }
 
     /// The units on a board unit's row.
-    private static List<Integer> rowOf(GameState state, int id) {
+    private static List<Integer> rowOf(GameView state, int id) {
         return Board.row(state, state.sideOf(id), Board.rowOf(state, id).orElseThrow());
     }
 }

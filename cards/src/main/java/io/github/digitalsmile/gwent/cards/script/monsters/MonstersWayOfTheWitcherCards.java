@@ -92,7 +92,7 @@ public final class MonstersWayOfTheWitcherCards {
                         .deploy(ctx -> ctx.chooseCard(1))
                         .creation(1, Sources.cards(SUCCUBUS, PHOOCA, CHIMERA, HYBRID), EffectContext::createAndPlay)
                         .order(OrderSpec.once(), ctx -> {
-                            Board.highestOne(ctx.state(), ctx.allUnits())
+                            ctx.highestOne(ctx.allUnits())
                                     .ifPresent(id -> ctx.moveToDeck(id, ctx.side(), DeckPosition.TOP));
                             ctx.then(2);
                         })

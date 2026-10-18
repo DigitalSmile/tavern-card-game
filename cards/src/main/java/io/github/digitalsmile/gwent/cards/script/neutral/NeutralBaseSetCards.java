@@ -15,7 +15,7 @@ import io.github.digitalsmile.gwent.rules.script.EffectContext;
 import io.github.digitalsmile.gwent.rules.script.OrderSpec;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
 import io.github.digitalsmile.gwent.rules.script.ReactionAbility;
-import io.github.digitalsmile.gwent.rules.state.GameState;
+import io.github.digitalsmile.gwent.rules.state.GameView;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.RowRef;
 import io.github.digitalsmile.gwent.rules.state.Zone;
@@ -556,7 +556,7 @@ public final class NeutralBaseSetCards {
     }
 
     /// A card's primary category: the first of its definition, if it has any.
-    private static Optional<String> primaryCategory(GameState state, int id) {
+    private static Optional<String> primaryCategory(GameView state, int id) {
         var categories = state.def(id).categories();
         return categories.isEmpty() ? Optional.empty() : Optional.of(categories.getFirst());
     }
@@ -566,7 +566,7 @@ public final class NeutralBaseSetCards {
     }
 
     /// Units next to a board card (an artifact too: `Board.adjacent` only sees units' rows).
-    private static int adjacentUnits(GameState state, int id) {
+    private static int adjacentUnits(GameView state, int id) {
         var cards = state.cards(state.sideOf(id), state.zoneOf(id));
         int count = 0;
         for (int i = 0; i < cards.length; i++) {
@@ -583,7 +583,7 @@ public final class NeutralBaseSetCards {
     }
 
     /// Units in `player`'s deck, top first (a tie of the highest or lowest goes to the topmost).
-    private static List<Integer> deckUnitsTopFirst(GameState state, int player) {
+    private static List<Integer> deckUnitsTopFirst(GameView state, int player) {
         var cards = state.cards(player, Zone.DECK);
         var units = new ArrayList<Integer>();
         for (int i = cards.length - 1; i >= 0; i--) {

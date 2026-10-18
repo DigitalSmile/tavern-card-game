@@ -6,13 +6,13 @@ import io.github.digitalsmile.gwent.cards.script.common.Conditions;
 import io.github.digitalsmile.gwent.cards.script.common.Sources;
 import io.github.digitalsmile.gwent.cards.script.common.Targets;
 import io.github.digitalsmile.gwent.rules.card.CardType;
-import io.github.digitalsmile.gwent.rules.query.Board;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.EffectContext;
 import io.github.digitalsmile.gwent.rules.script.OrderSpec;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
 import io.github.digitalsmile.gwent.rules.script.ReactionAbility;
 import io.github.digitalsmile.gwent.rules.state.GameState;
+import io.github.digitalsmile.gwent.rules.state.GameView;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
@@ -80,7 +80,7 @@ public final class NeutralCursedToadCards {
                         })
                         .step(2, ctx -> {
                             if (ctx.memo() > 0) {
-                                Board.lowestOne(ctx.state(), ctx.allyUnits())
+                                ctx.lowestOne(ctx.allyUnits())
                                         .ifPresent(id -> ctx.boost(id, ctx.memo()));
                             }
                         })
@@ -191,7 +191,7 @@ public final class NeutralCursedToadCards {
                                 return;
                             }
                             ctx.addCounter(ctx.self(), state.turn() - ctx.counter());
-                            Board.lowestOne(state, ctx.enemyUnits())
+                            ctx.lowestOne(ctx.enemyUnits())
                                     .ifPresent(target -> ctx.damage(target, state.def(unit).power()));
                         })
                         .deathblow((ctx, _) -> ctx.boost(ctx.self(), 1))),
@@ -215,7 +215,7 @@ public final class NeutralCursedToadCards {
     }
 
     /// Damage beyond what destroys `target`: past its armor and power; none through a Shield.
-    private static int excess(GameState state, int target, int damage) {
+    private static int excess(GameView state, int target, int damage) {
         if (state.hasStatus(target, Status.SHIELD)) {
             return 0;
         }
@@ -226,7 +226,7 @@ public final class NeutralCursedToadCards {
         return ctx.unitsOn(row).stream().filter(id -> Targets.unit(ctx.state(), id)).toList();
     }
 
-    private static int halfBase(GameState state, int id) {
+    private static int halfBase(GameView state, int id) {
         return Abilities.half(state, state.def(id).power());
     }
 

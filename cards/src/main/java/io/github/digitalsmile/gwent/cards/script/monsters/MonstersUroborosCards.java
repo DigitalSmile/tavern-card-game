@@ -166,7 +166,7 @@ public final class MonstersUroborosCards {
                             if (MonstersKeywords.might(ctx)) {
                                 Board.lowestPower(state, ctx.allyUnits()).forEach(id -> ctx.boost(id, 1));
                             } else {
-                                Board.lowestOne(state, ctx.allyUnits()).ifPresent(id -> ctx.boost(id, 1));
+                                ctx.lowestOne(ctx.allyUnits()).ifPresent(id -> ctx.boost(id, 1));
                             }
                         })),
                 // Deploy (Melee): Clash with the highest-power enemy unit. Might: At the end of your turn, while in hand,

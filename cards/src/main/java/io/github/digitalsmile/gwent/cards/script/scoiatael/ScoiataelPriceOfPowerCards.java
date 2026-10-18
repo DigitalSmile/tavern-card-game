@@ -13,7 +13,7 @@ import io.github.digitalsmile.gwent.rules.script.EffectContext;
 import io.github.digitalsmile.gwent.rules.script.OrderSpec;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
 import io.github.digitalsmile.gwent.rules.script.ReactionAbility;
-import io.github.digitalsmile.gwent.rules.state.GameState;
+import io.github.digitalsmile.gwent.rules.state.GameView;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
 
@@ -285,7 +285,7 @@ public final class ScoiataelPriceOfPowerCards {
         return ctx.state().power(ctx.self());
     }
 
-    private static boolean bronzeSpecial(GameState state, int id) {
+    private static boolean bronzeSpecial(GameView state, int id) {
         return Targets.bronze(state, id) && state.def(id).type() == CardType.SPECIAL;
     }
 }

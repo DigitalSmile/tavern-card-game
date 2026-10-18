@@ -2,7 +2,7 @@ package io.github.digitalsmile.gwent.cards.script.common;
 
 import io.github.digitalsmile.gwent.rules.roweffect.RowEffect;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleVariant;
-import io.github.digitalsmile.gwent.rules.state.GameState;
+import io.github.digitalsmile.gwent.rules.state.GameView;
 import io.github.digitalsmile.gwent.rules.state.Row;
 
 import java.util.Optional;
@@ -20,32 +20,32 @@ public final class Statuses {
     }
 
     /// How many statuses the unit has.
-    public static int count(GameState state, int id) {
+    public static int count(GameView state, int id) {
         return Integer.bitCount(state.statuses(id)) + (bleedingOrVitality(state, id) ? 1 : 0);
     }
 
     /// Whether the unit has a status.
-    public static boolean any(GameState state, int id) {
+    public static boolean any(GameView state, int id) {
         return count(state, id) > 0;
     }
 
     /// Whether the unit's Bleeding or Vitality counts as a status under the current rules.
-    public static boolean bleedingOrVitality(GameState state, int id) {
+    public static boolean bleedingOrVitality(GameView state, int id) {
         return state.rules().has(RuleVariant.BLEEDING_AND_VITALITY_ARE_STATUSES) && state.vitality(id) != 0;
     }
 
     /// Whether the unit has Bleeding: its signed Vitality counter is below 0.
-    public static boolean bleeding(GameState state, int id) {
+    public static boolean bleeding(GameView state, int id) {
         return state.vitality(id) < 0;
     }
 
     /// The turns of Bleeding on the unit, 0 without Bleeding.
-    public static int bleedingTurns(GameState state, int id) {
+    public static int bleedingTurns(GameView state, int id) {
         return Math.max(0, -state.vitality(id));
     }
 
     /// Turns of Frost on `row` of `side`; 0 for another row effect or none.
-    public static int frostTurns(GameState state, int side, Row row) {
+    public static int frostTurns(GameView state, int side, Row row) {
         return state.rowEffect(side, row).equals(Optional.of(RowEffect.FROST)) ? state.rowEffectTurns(side, row) : 0;
     }
 }

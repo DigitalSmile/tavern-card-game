@@ -9,7 +9,7 @@ import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.EffectContext;
 import io.github.digitalsmile.gwent.rules.script.OrderSpec;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
-import io.github.digitalsmile.gwent.rules.state.GameState;
+import io.github.digitalsmile.gwent.rules.state.GameView;
 import io.github.digitalsmile.gwent.rules.status.Status;
 
 import java.util.List;
@@ -165,7 +165,7 @@ public final class SkelligeMasterMirrorCards {
     }
 
     /// Whether the card is a Warrior unit.
-    static boolean warrior(GameState state, int id) {
+    static boolean warrior(GameView state, int id) {
         return Targets.unit(state, id) && state.hasCategory(id, WARRIOR);
     }
 

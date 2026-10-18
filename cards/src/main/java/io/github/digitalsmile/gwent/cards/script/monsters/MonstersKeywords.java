@@ -10,7 +10,7 @@ import io.github.digitalsmile.gwent.rules.script.CardScript.Availability;
 import io.github.digitalsmile.gwent.rules.script.Choice;
 import io.github.digitalsmile.gwent.rules.script.EffectContext;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
-import io.github.digitalsmile.gwent.rules.state.GameState;
+import io.github.digitalsmile.gwent.rules.state.GameView;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
@@ -58,7 +58,7 @@ public final class MonstersKeywords {
     /// Whether `played`, a unit `player` just played, triggers the Thrive of the board unit `thriving`: it has higher
     /// power and its controller played it, or it was played onto the other side while `thriving`'s side controls Sir
     /// Scratch-a-Lot ("Units played on your opponent's side can trigger your Thrive abilities").
-    public static boolean triggersThrive(GameState state, int thriving, int player, int played) {
+    public static boolean triggersThrive(GameView state, int thriving, int player, int played) {
         int side = state.sideOf(thriving);
         boolean yours = player == side || (Board.isOnBoard(state, played) && state.sideOf(played) != side
                 && Board.units(state, side).stream().anyMatch(id -> state.def(id).id() == SIR_SCRATCH_A_LOT

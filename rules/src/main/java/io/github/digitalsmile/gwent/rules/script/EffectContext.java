@@ -73,12 +73,14 @@ import io.github.digitalsmile.gwent.rules.query.Board;
 import io.github.digitalsmile.gwent.rules.resolution.PendingChoice;
 import io.github.digitalsmile.gwent.rules.roweffect.RowEffect;
 import io.github.digitalsmile.gwent.rules.state.GameState;
+import io.github.digitalsmile.gwent.rules.state.GameView;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.RowRef;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -135,7 +137,8 @@ public final class EffectContext {
 
     // ---------------------------------------------------------------- reads
 
-    public GameState state() {
+    /// The match, read-only: a script changes it only through the effects this context queues.
+    public GameView state() {
         return state;
     }
 
@@ -289,6 +292,24 @@ public final class EffectContext {
             picks.add(pool.remove(state.rng().nextInt(pool.size())));
         }
         return List.copyOf(picks);
+    }
+
+    /// The unit a single-target "highest-power" effect picks among `ids` ([Board#highestOne]): with rule
+    /// variant `RANDOM_TIES` a tie draws from the match PRNG, which is why it is not a read of [#state()].
+    public Optional<Integer> highestOne(Collection<Integer> ids) {
+        return Board.highestOne(state, ids);
+    }
+
+    /// The unit a single-target "lowest-power" effect picks among `ids` ([Board#lowestOne]); see
+    /// [#highestOne].
+    public Optional<Integer> lowestOne(Collection<Integer> ids) {
+        return Board.lowestOne(state, ids);
+    }
+
+    /// One of `tied` ([Board#pickTied]): the first, or with rule variant `RANDOM_TIES` one drawn from the match
+    /// PRNG.
+    public Optional<Integer> pickTied(List<Integer> tied) {
+        return Board.pickTied(state, tied);
     }
 
     // ---------------------------------------------------------------- queued effects

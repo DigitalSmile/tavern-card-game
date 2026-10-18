@@ -11,7 +11,7 @@ import io.github.digitalsmile.gwent.rules.script.EffectContext;
 import io.github.digitalsmile.gwent.rules.script.OrderSpec;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
 import io.github.digitalsmile.gwent.rules.script.ReactionAbility;
-import io.github.digitalsmile.gwent.rules.state.GameState;
+import io.github.digitalsmile.gwent.rules.state.GameView;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.RowRef;
 import io.github.digitalsmile.gwent.rules.state.Zone;
@@ -71,7 +71,7 @@ public final class MonstersPriceOfPowerCards {
                             var state = ctx.state();
                             int highest = ctx.allyUnits().stream().mapToInt(state::basePower).max().orElse(-1);
                             var tied = ctx.allyUnits().stream().filter(id -> state.basePower(id) == highest).toList();
-                            Board.pickTied(state, tied).ifPresent(id -> ctx.give(id, Status.RESILIENCE));
+                            ctx.pickTied(tied).ifPresent(id -> ctx.give(id, Status.RESILIENCE));
                         })),
                 // Whenever this unit is damaged, reduce its base power by 1. Sabbath: Cancel the ability above.
                 // Whenever you play a Relict, increase this unit's base power by 1.
@@ -241,17 +241,17 @@ public final class MonstersPriceOfPowerCards {
         ctx.setPower(ctx.self(), power);
     }
 
-    private static boolean bronzeUnit(GameState state, int id) {
+    private static boolean bronzeUnit(GameView state, int id) {
         return Targets.unit(state, id) && Targets.bronze(state, id);
     }
 
     /// The `n` graveyard units of the highest base power, the oldest first on a tie.
-    private static List<Integer> highestFirst(GameState state, List<Integer> cards, int n) {
+    private static List<Integer> highestFirst(GameView state, List<Integer> cards, int n) {
         return cards.stream().sorted(Comparator.<Integer>comparingInt(state::basePower).reversed()).limit(Math.max(0, n)).toList();
     }
 
     /// Room left on `row` of `side`.
-    private static int room(GameState state, int side, Row row) {
+    private static int room(GameView state, int side, Row row) {
         return state.rules().rowLimit() - state.zoneSize(side, row.zone());
     }
 }

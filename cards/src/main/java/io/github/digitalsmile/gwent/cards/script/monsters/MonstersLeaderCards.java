@@ -10,6 +10,7 @@ import io.github.digitalsmile.gwent.rules.script.OrderSpec;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
 import io.github.digitalsmile.gwent.rules.script.ReactionAbility;
 import io.github.digitalsmile.gwent.rules.state.GameState;
+import io.github.digitalsmile.gwent.rules.state.GameView;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.RowRef;
 import io.github.digitalsmile.gwent.rules.state.Zone;
@@ -136,13 +137,13 @@ public final class MonstersLeaderCards {
 
     /// Whether `unit` is still on the board (a Trap may have destroyed it since its play, ADR 0111) and the
     /// row facing its row has Frost.
-    private static boolean frostOpposite(GameState state, int unit) {
+    private static boolean frostOpposite(GameView state, int unit) {
         return Board.rowOf(state, unit).map(row -> state.rowEffect(GameState.opponent(state.sideOf(unit)), row)
                 .equals(Optional.of(RowEffect.FROST))).orElse(false);
     }
 
     /// The newest instance of `cardId` among `ids`: the one a Spawn just made.
-    private static Optional<Integer> newest(List<Integer> ids, GameState state, int cardId) {
+    private static Optional<Integer> newest(List<Integer> ids, GameView state, int cardId) {
         return ids.stream().filter(id -> state.def(id).id() == cardId).max(Integer::compare);
     }
 }

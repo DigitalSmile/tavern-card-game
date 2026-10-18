@@ -10,7 +10,7 @@ import io.github.digitalsmile.gwent.rules.script.EffectContext;
 import io.github.digitalsmile.gwent.rules.script.OrderSpec;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
 import io.github.digitalsmile.gwent.rules.script.ReactionAbility;
-import io.github.digitalsmile.gwent.rules.state.GameState;
+import io.github.digitalsmile.gwent.rules.state.GameView;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.RowRef;
 import io.github.digitalsmile.gwent.rules.state.Zone;
@@ -159,7 +159,7 @@ public final class SkelligeMerchantsOfOfirCards {
     }
 
     /// Crow Clan Druid's pick: an Alchemy card of 4 printed provisions.
-    private static boolean druidAlchemy(GameState state, int id) {
+    private static boolean druidAlchemy(GameView state, int id) {
         return state.hasCategory(id, ALCHEMY) && state.def(id).provision() == DRUID_ALCHEMY_PROVISION;
     }
 }

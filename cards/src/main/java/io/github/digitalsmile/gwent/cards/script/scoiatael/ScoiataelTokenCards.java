@@ -10,7 +10,7 @@ import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.EffectContext;
 import io.github.digitalsmile.gwent.rules.script.OrderSpec;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
-import io.github.digitalsmile.gwent.rules.state.GameState;
+import io.github.digitalsmile.gwent.rules.state.GameView;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
@@ -208,7 +208,7 @@ public final class ScoiataelTokenCards {
                             ctx.otherAllyUnits().stream().filter(id -> state.def(id).faction() != Faction.NEUTRAL)
                                     .forEach(id -> ScoiataelKeywords.primaryCategory(state, id).ifPresent(category ->
                                             byCategory.computeIfAbsent(category, _ -> new ArrayList<>()).add(id)));
-                            byCategory.values().forEach(units -> Board.lowestOne(state, units)
+                            byCategory.values().forEach(units -> ctx.lowestOne(units)
                                     .ifPresent(unit -> ctx.boost(unit, CARETAKER_BOOST)));
                         })
                         .whenever(Reaction.UNIT_PLAYED, (ctx, player, unit, _) -> {
@@ -230,7 +230,7 @@ public final class ScoiataelTokenCards {
     }
 
     /// What Cargo replays: a non-Neutral Agent, Bandit or Soldier that was not played this turn.
-    private static boolean cargoTarget(GameState state, int id) {
+    private static boolean cargoTarget(GameView state, int id) {
         boolean playedThisTurn = state.enteredTurn(id) == state.turn() && state.playedFrom(id).isPresent();
         return state.def(id).faction() != Faction.NEUTRAL && !playedThisTurn
                 && CARGO_CATEGORIES.stream().anyMatch(category -> state.hasCategory(id, category));

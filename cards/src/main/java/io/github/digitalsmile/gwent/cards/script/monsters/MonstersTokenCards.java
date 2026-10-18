@@ -151,7 +151,7 @@ public final class MonstersTokenCards {
                         .deathwish(ctx -> {
                             int value = RISEN_SUMMON + ctx.counter();
                             var row = ctx.row().orElseThrow();
-                            Board.lowestOne(ctx.state(), Targets.graveyard(ctx, ctx.side(), (s, id) -> Targets.unit(s, id)
+                            ctx.lowestOne(Targets.graveyard(ctx, ctx.side(), (s, id) -> Targets.unit(s, id)
                                             && Targets.bronze(s, id) && MonstersKeywords.deathwishUnit(ctx, id)))
                                     .ifPresent(id -> ctx.summonFrom(id, Zone.GRAVEYARD, row, -1));
                             if (value >= RISEN_BOOST) {

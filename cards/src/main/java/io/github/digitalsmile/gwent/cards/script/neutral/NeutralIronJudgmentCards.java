@@ -10,7 +10,7 @@ import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.EffectContext;
 import io.github.digitalsmile.gwent.rules.script.OrderSpec;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
-import io.github.digitalsmile.gwent.rules.state.GameState;
+import io.github.digitalsmile.gwent.rules.state.GameView;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
@@ -214,7 +214,7 @@ public final class NeutralIronJudgmentCards {
     }
 
     /// Whether `player` controls another copy of `unit`'s card on the board.
-    private static boolean hasCopy(GameState state, int player, int unit) {
+    private static boolean hasCopy(GameView state, int player, int unit) {
         int cardId = state.def(unit).id();
         return Board.cards(state, player).stream().anyMatch(id -> id != unit && state.def(id).id() == cardId);
     }

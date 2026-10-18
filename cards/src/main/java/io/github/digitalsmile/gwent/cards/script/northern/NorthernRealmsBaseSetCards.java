@@ -11,7 +11,7 @@ import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.EffectContext;
 import io.github.digitalsmile.gwent.rules.script.OrderSpec;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
-import io.github.digitalsmile.gwent.rules.state.GameState;
+import io.github.digitalsmile.gwent.rules.state.GameView;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
 
@@ -188,7 +188,7 @@ public final class NorthernRealmsBaseSetCards {
     }
 
     /// How much a unit's power is above its base power.
-    private static int boosted(GameState state, int id) {
+    private static int boosted(GameView state, int id) {
         return Math.max(0, state.power(id) - state.def(id).power());
     }
 

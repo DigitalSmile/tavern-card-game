@@ -17,7 +17,7 @@ import io.github.digitalsmile.gwent.rules.script.EffectContext;
 import io.github.digitalsmile.gwent.rules.script.OrderSpec;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
 import io.github.digitalsmile.gwent.rules.script.ReactionAbility;
-import io.github.digitalsmile.gwent.rules.state.GameState;
+import io.github.digitalsmile.gwent.rules.state.GameView;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.RowRef;
 import io.github.digitalsmile.gwent.rules.state.Zone;
@@ -141,7 +141,7 @@ public final class MonstersCursedToadCards {
                                 },
                                 _ -> {
                                 },
-                                ctx -> Board.highestOne(ctx.state(), Targets.deck(ctx, (s, id) -> Targets.unit(s, id)
+                                ctx -> ctx.highestOne(Targets.deck(ctx, (s, id) -> Targets.unit(s, id)
                                                 && Targets.bronze(s, id) && s.def(id).faction() != Faction.NEUTRAL).reversed())
                                         .ifPresent(ctx::playFromDeck))
                         .statuses(Status.DOOMED)
@@ -368,7 +368,7 @@ public final class MonstersCursedToadCards {
     public static CardScript worshipper() {
         return CardScript.builder()
                 .deathwish(ctx -> {
-                    Board.lowestOne(ctx.state(), ctx.allyUnits()).ifPresent(id -> ctx.boost(id, WORSHIP_BOOST));
+                    ctx.lowestOne(ctx.allyUnits()).ifPresent(id -> ctx.boost(id, WORSHIP_BOOST));
                     worshipDagon(ctx);
                 })
                 .build();
@@ -425,7 +425,7 @@ public final class MonstersCursedToadCards {
     }
 
     /// "The total duration of Frost" on `side`'s rows.
-    static int frostDuration(GameState state, int side) {
+    static int frostDuration(GameView state, int side) {
         int turns = 0;
         for (var row : Row.values()) {
             turns += frostTurns(state, side, row);
@@ -434,7 +434,7 @@ public final class MonstersCursedToadCards {
     }
 
     /// Room left on `row` of `side`.
-    static int room(GameState state, int side, Row row) {
+    static int room(GameView state, int side, Row row) {
         return state.rules().rowLimit() - state.zoneSize(side, row.zone());
     }
 }

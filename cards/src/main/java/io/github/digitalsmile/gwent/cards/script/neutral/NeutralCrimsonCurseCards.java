@@ -11,7 +11,7 @@ import io.github.digitalsmile.gwent.rules.query.Board;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.OrderSpec;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
-import io.github.digitalsmile.gwent.rules.state.GameState;
+import io.github.digitalsmile.gwent.rules.state.GameView;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
@@ -164,7 +164,7 @@ public final class NeutralCrimsonCurseCards {
                         })));
     }
 
-    private static boolean special(GameState state, int id) {
+    private static boolean special(GameView state, int id) {
         return state.def(id).type() == CardType.SPECIAL;
     }
 }

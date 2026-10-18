@@ -13,7 +13,7 @@ import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.EffectContext;
 import io.github.digitalsmile.gwent.rules.script.OrderSpec;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
-import io.github.digitalsmile.gwent.rules.state.GameState;
+import io.github.digitalsmile.gwent.rules.state.GameView;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
 
@@ -187,12 +187,12 @@ public final class NilfgaardUroborosCards {
                         .deathblow((ctx, kill) -> ctx.createAndPlay(ctx.state().def(kill.victim()).id(), -1, Status.DOOMED))));
     }
 
-    private static int cost(GameState state, int card) {
+    private static int cost(GameView state, int card) {
         return state.def(card).provision();
     }
 
     /// The statuses a unit carries ([Statuses#count]).
-    private static int statuses(GameState state, int unit) {
+    private static int statuses(GameView state, int unit) {
         return Statuses.count(state, unit);
     }
 

@@ -10,7 +10,7 @@ import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.EffectContext;
 import io.github.digitalsmile.gwent.rules.script.OrderSpec;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
-import io.github.digitalsmile.gwent.rules.state.GameState;
+import io.github.digitalsmile.gwent.rules.state.GameView;
 import io.github.digitalsmile.gwent.rules.status.Status;
 
 import java.util.Arrays;
@@ -185,7 +185,7 @@ public final class SkelligeWayOfTheWitcherCards {
 
     /// Dire Bear's aura: the units on its row and the opposite one, or only the opposite one while its power
     /// is 7 or lower (Berserk 7).
-    private static boolean direBearBlocks(GameState state, int self, int target) {
+    private static boolean direBearBlocks(GameView state, int self, int target) {
         if (state.zoneOf(target) != state.zoneOf(self)) {
             return false;
         }

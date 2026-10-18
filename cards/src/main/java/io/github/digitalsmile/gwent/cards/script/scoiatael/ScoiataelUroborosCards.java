@@ -13,7 +13,7 @@ import io.github.digitalsmile.gwent.rules.script.EffectContext;
 import io.github.digitalsmile.gwent.rules.script.OrderSpec;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
 import io.github.digitalsmile.gwent.rules.script.ReactionAbility;
-import io.github.digitalsmile.gwent.rules.state.GameState;
+import io.github.digitalsmile.gwent.rules.state.GameView;
 import io.github.digitalsmile.gwent.rules.state.RowRef;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
@@ -360,7 +360,7 @@ public final class ScoiataelUroborosCards {
     }
 
     /// The cards directly left and right of a board card, artifacts too.
-    private static List<Integer> neighbours(GameState state, int id) {
+    private static List<Integer> neighbours(GameView state, int id) {
         var zone = state.zoneOf(id);
         var ids = new ArrayList<Integer>(2);
         if (!zone.isRow()) {

@@ -9,6 +9,7 @@ import io.github.digitalsmile.gwent.rules.script.EffectContext;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
 import io.github.digitalsmile.gwent.rules.script.ReactionAbility;
 import io.github.digitalsmile.gwent.rules.state.GameState;
+import io.github.digitalsmile.gwent.rules.state.GameView;
 
 import java.util.List;
 
@@ -47,7 +48,7 @@ public final class SkelligeKeywords {
     }
 
     /// Whether the card has the Veteran keyword.
-    public static boolean veteran(GameState state, int id) {
+    public static boolean veteran(GameView state, int id) {
         return state.def(id).keywords().contains(VETERAN);
     }
 
@@ -59,18 +60,18 @@ public final class SkelligeKeywords {
     }
 
     /// Whether the unit's power is below its base power.
-    public static boolean damaged(GameState state, int id) {
+    public static boolean damaged(GameView state, int id) {
         return state.power(id) < state.basePower(id);
     }
 
     /// How far a unit's power is below its base power ("the amount it is already damaged"), 0 if not
     /// damaged.
-    public static int damage(GameState state, int id) {
+    public static int damage(GameView state, int id) {
         return Math.max(0, state.basePower(id) - state.power(id));
     }
 
     /// How far a unit's power is above its base power ("own boost"), 0 if not boosted.
-    public static int boost(GameState state, int id) {
+    public static int boost(GameView state, int id) {
         return Math.max(0, state.power(id) - state.basePower(id));
     }
 

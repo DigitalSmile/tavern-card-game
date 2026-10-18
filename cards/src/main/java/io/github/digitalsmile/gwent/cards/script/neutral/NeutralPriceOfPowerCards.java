@@ -10,6 +10,7 @@ import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.EffectContext;
 import io.github.digitalsmile.gwent.rules.script.OrderSpec;
 import io.github.digitalsmile.gwent.rules.state.GameState;
+import io.github.digitalsmile.gwent.rules.state.GameView;
 import io.github.digitalsmile.gwent.rules.status.Status;
 
 import java.util.List;
@@ -100,7 +101,7 @@ public final class NeutralPriceOfPowerCards {
                 .filter(id -> state.def(id).type() == CardType.ARTIFACT).toList();
     }
 
-    private static boolean special(GameState state, int id) {
+    private static boolean special(GameView state, int id) {
         return state.def(id).type() == CardType.SPECIAL;
     }
 }

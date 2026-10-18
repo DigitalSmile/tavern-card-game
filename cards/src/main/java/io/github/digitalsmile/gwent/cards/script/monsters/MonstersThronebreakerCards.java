@@ -36,7 +36,7 @@ public final class MonstersThronebreakerCards {
                             var own = ctx.allyUnits();
                             var theirs = ctx.enemyUnits();
                             if (own.size() != theirs.size()) {
-                                Board.lowestOne(ctx.state(), own.size() > theirs.size() ? own : theirs)
+                                ctx.lowestOne(own.size() > theirs.size() ? own : theirs)
                                         .ifPresent(ctx::destroy);
                             }
                         })),

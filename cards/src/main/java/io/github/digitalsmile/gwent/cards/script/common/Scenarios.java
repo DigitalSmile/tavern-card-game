@@ -6,7 +6,7 @@ import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.EffectContext;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
 import io.github.digitalsmile.gwent.rules.script.ReactionAbility;
-import io.github.digitalsmile.gwent.rules.state.GameState;
+import io.github.digitalsmile.gwent.rules.state.GameView;
 
 import java.util.List;
 
@@ -62,7 +62,7 @@ public final class Scenarios {
     }
 
     /// Whether `id` is a Scenario artifact on `side`'s rows.
-    public static boolean alliedScenario(GameState state, int side, int id) {
+    public static boolean alliedScenario(GameView state, int side, int id) {
         return state.zoneOf(id).isRow() && state.sideOf(id) == side && state.def(id).type() == CardType.ARTIFACT
                 && state.hasCategory(id, SCENARIO);
     }

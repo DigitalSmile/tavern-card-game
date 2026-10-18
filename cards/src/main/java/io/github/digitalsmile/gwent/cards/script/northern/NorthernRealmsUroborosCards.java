@@ -12,7 +12,7 @@ import io.github.digitalsmile.gwent.rules.script.EffectContext;
 import io.github.digitalsmile.gwent.rules.script.OrderSpec;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
 import io.github.digitalsmile.gwent.rules.script.ReactionAbility;
-import io.github.digitalsmile.gwent.rules.state.GameState;
+import io.github.digitalsmile.gwent.rules.state.GameView;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
 
@@ -164,7 +164,7 @@ public final class NorthernRealmsUroborosCards {
     }
 
     /// How far a card's power is above its base power (0 when it isn't).
-    private static int boost(GameState state, int card) {
+    private static int boost(GameView state, int card) {
         return Math.max(0, state.power(card) - state.def(card).power());
     }
 

@@ -7,7 +7,7 @@ import io.github.digitalsmile.gwent.rules.script.Ability;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.OrderSpec;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
-import io.github.digitalsmile.gwent.rules.state.GameState;
+import io.github.digitalsmile.gwent.rules.state.GameView;
 import io.github.digitalsmile.gwent.rules.status.Status;
 
 import java.util.List;
@@ -149,7 +149,7 @@ public final class MonstersIronJudgmentCards {
     }
 
     /// The cards (units and artifacts) on the board card's row.
-    private static int cardsOnRow(GameState state, int id) {
+    private static int cardsOnRow(GameView state, int id) {
         return state.cards(state.sideOf(id), state.zoneOf(id)).length;
     }
 }

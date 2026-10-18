@@ -9,7 +9,7 @@ import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.EffectContext;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
 import io.github.digitalsmile.gwent.rules.script.ReactionAbility;
-import io.github.digitalsmile.gwent.rules.state.GameState;
+import io.github.digitalsmile.gwent.rules.state.GameView;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.RowRef;
 
@@ -58,8 +58,8 @@ public final class ScoiataelAmbushCards {
         return List.of(
                 // Ambush: When your opponent plays a special card, destroy the highest-power enemy unit.
                 // Spring: Destroy the lowest-power enemy unit.
-                card(SERPENT_TRAP, trap(ctx -> Board.highestOne(ctx.state(), ctx.enemyUnits()).ifPresent(ctx::destroy),
-                        ctx -> Board.lowestOne(ctx.state(), ctx.enemyUnits()).ifPresent(ctx::destroy))
+                card(SERPENT_TRAP, trap(ctx -> ctx.highestOne(ctx.enemyUnits()).ifPresent(ctx::destroy),
+                        ctx -> ctx.lowestOne(ctx.enemyUnits()).ifPresent(ctx::destroy))
                         .whenever(Reaction.SPECIAL_PLAYED, enemyPlays())),
                 // Ambush: When your opponent plays a card face up, split damage equal to its provision cost
                 // randomly between all enemy units. Spring: Split 6 damage randomly between all enemy units.
@@ -174,6 +174,6 @@ public final class ScoiataelAmbushCards {
     }
 
     /// A Trap card: an artifact with the Trap category.
-    static boolean trapCard(GameState state, int id) {
+    static boolean trapCard(GameView state, int id) {
         return state.def(id).type() == CardType.ARTIFACT && state.hasCategory(id, TRAP);
     }}

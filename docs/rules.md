@@ -22,12 +22,12 @@ How the headless rules core in `:rules` works, what actions and events it has, a
 | `ruleset` | `RuleSet` record with every constant, `RuleSet.STANDARD`; `RuleVariant`, the switches for weakly sourced client rules (ADR 0036) |
 | `random` | `Pcg32`, the match PRNG |
 | `hash` | `Fnv1a64`, the stable state hash |
-| `state` | `GameState`, `CardInstance` (snapshot), `Zone`, `Row`, `Phase`, `Outcome` |
+| `state` | `GameState` (over package-private column stores, ADR 0227), `GameView` (the scripts' read-only view of it), `CardInstance` (snapshot), `Zone`, `Row`, `Phase`, `Outcome` |
 | `resolution` | `ResolutionQueue` (depth-first via `pushFront`), `QueuedEffect`, `PendingChoice` |
 | `status` | `Status` (`SHIELD`, `LOCK`, `DOOMED`, `ZEAL`, `VEIL`, `RESILIENCE`, `SPYING`), stored as a bit mask per instance |
 | `effect` | sealed `Effect` primitives, `Trigger` (Deploy, Order, Deathwish, turn end, Timer, Summoned, Exposed, Deathblow, Grace, turn start, round start, game start, top of deck), `DeckPosition`, `EffectResolver` (a facade over package-private parts, [ADR 0222](adr/0222-refactoring-phase-6-1-the-effect-resolver-as-a-facade.md)) |
 | `roweffect` | `RowEffect` (Frost, Fog, Rain, Storm, Cataclysm, Dragon's Dream, Blood Moon) and its expected damage |
-| `script` | `CardScript` (builder: statuses, disloyal, deploy, order, deathwish, turn end, timer, summoned, `whenever` reactions, choices), `CardScripts`, `EffectContext` (incl. `random`), `OrderSpec`, `Choice`, `Ability`, `Reaction`, `ReactionAbility` |
+| `script` | `CardScript` (builder: statuses, disloyal, deploy, order, deathwish, turn end, timer, summoned, `whenever` reactions, choices), `CardScripts`, `EffectContext` (its `state()` a read-only `GameView`; incl. `random` and the random tie picks `highestOne`, `lowestOne`, `pickTied`), `OrderSpec`, `Choice`, `Ability`, `Reaction`, `ReactionAbility` |
 | `query` | `Board`: units, rows, adjacency, highest/lowest power, boosted |
 | `action` | sealed `Action` hierarchy |
 | `event` | sealed `Event` hierarchy, `PowerChangeCause` |
@@ -212,7 +212,7 @@ CardScript.builder()
   - no pass after an action;
   - reactions after the whole ability (`AbilityEnd` markers in the queue);
   - Shupe's 3 of 5;
-  - random ties (`Board.pickTied`, `highestOne`, `lowestOne`);
+  - random ties (`Board.pickTied`, `highestOne`, `lowestOne`, which scripts reach through `EffectContext`'s methods of those names);
   - Bleeding and Vitality as statuses, and the reads of Bleeding and Frost the scripts share (`common.Statuses`);
   - halves rounded up (`Abilities.half`);
   - Locked round-end abilities;

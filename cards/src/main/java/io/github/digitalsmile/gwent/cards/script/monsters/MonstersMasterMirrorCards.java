@@ -13,6 +13,7 @@ import io.github.digitalsmile.gwent.rules.script.EffectContext;
 import io.github.digitalsmile.gwent.rules.script.OrderSpec;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
 import io.github.digitalsmile.gwent.rules.state.GameState;
+import io.github.digitalsmile.gwent.rules.state.GameView;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
@@ -159,7 +160,7 @@ public final class MonstersMasterMirrorCards {
     }
 
     /// Whether the board unit is a bronze Wild Hunt unit ("replay a bronze Wild Hunt unit").
-    static boolean bronzeWildHunt(GameState state, int id) {
+    static boolean bronzeWildHunt(GameView state, int id) {
         return Targets.bronze(state, id) && state.hasCategory(id, WILD_HUNT);
     }
 

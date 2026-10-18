@@ -12,7 +12,7 @@ import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.EffectContext;
 import io.github.digitalsmile.gwent.rules.script.OrderSpec;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
-import io.github.digitalsmile.gwent.rules.state.GameState;
+import io.github.digitalsmile.gwent.rules.state.GameView;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
@@ -182,7 +182,7 @@ public final class NilfgaardCursedToadCards {
                                     ctx.boost(ctx.self(), TORRES_LIMIT - ctx.state().def(unit).provision());
                                 })
                         .order(OrderSpec.once(), ctx -> ctx.chooseUpToOptional(TORRES_BANISH, TORRES_PICKS))
-                        .choice(TORRES_BANISH, ctx -> Targets.deck(ctx, GameState::fromStartingDeck),
+                        .choice(TORRES_BANISH, ctx -> Targets.deck(ctx, GameView::fromStartingDeck),
                                 (ctx, card) -> ctx.banish(card))),
                 // Doomed. Assimilate. Deploy: Move a non-Doomed allied unit that is not from your starting deck,
                 // excluding self, back to your hand, boost it by 2 and give it Doomed, then play a card. If there is

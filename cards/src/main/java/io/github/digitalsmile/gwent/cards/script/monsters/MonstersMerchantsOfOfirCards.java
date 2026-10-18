@@ -8,7 +8,7 @@ import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.EffectContext;
 import io.github.digitalsmile.gwent.rules.script.OrderSpec;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
-import io.github.digitalsmile.gwent.rules.state.GameState;
+import io.github.digitalsmile.gwent.rules.state.GameView;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.status.Status;
 
@@ -107,7 +107,7 @@ public final class MonstersMerchantsOfOfirCards {
     }
 
     /// The Rats on the battlefield, both sides.
-    private static List<Integer> rats(GameState state) {
+    private static List<Integer> rats(GameView state) {
         return Board.units(state).stream().filter(id -> state.def(id).id() == RAT).toList();
     }
 

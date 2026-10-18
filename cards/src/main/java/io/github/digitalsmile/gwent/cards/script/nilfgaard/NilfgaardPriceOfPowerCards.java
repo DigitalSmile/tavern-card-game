@@ -12,7 +12,7 @@ import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.EffectContext;
 import io.github.digitalsmile.gwent.rules.script.OrderSpec;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
-import io.github.digitalsmile.gwent.rules.state.GameState;
+import io.github.digitalsmile.gwent.rules.state.GameView;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
@@ -168,12 +168,12 @@ public final class NilfgaardPriceOfPowerCards {
                                         ctx.state().indexOf(ctx.self()) + 1, ctx.memo() == 1 ? -1 : 1))));
     }
 
-    private static int cost(GameState state, int card) {
+    private static int cost(GameView state, int card) {
         return state.def(card).provision();
     }
 
     /// Units of `side` with Spying (the Conspiracy targets).
-    private static List<Integer> spies(GameState state, int side) {
+    private static List<Integer> spies(GameView state, int side) {
         return Board.units(state, side).stream().filter(id -> Conditions.conspiracy(state, id)).toList();
     }
 

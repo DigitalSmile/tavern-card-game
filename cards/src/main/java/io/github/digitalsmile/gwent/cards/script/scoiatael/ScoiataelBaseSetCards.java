@@ -11,7 +11,7 @@ import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.EffectContext;
 import io.github.digitalsmile.gwent.rules.script.OrderSpec;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
-import io.github.digitalsmile.gwent.rules.state.GameState;
+import io.github.digitalsmile.gwent.rules.state.GameView;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
@@ -292,7 +292,7 @@ public final class ScoiataelBaseSetCards {
                 card(EIBHEAR_HATTORI, CardScript.builder()
                         .whenever(Reaction.ARTIFACT_PLAYED, (ctx, player, _, _) -> {
                             if (player == ctx.side()) {
-                                Board.lowestOne(ctx.state(), ctx.allyUnits()).ifPresent(unit -> ctx.boost(unit, 3));
+                                ctx.lowestOne(ctx.allyUnits()).ifPresent(unit -> ctx.boost(unit, 3));
                             }
                         })),
                 // Deploy: Move a unit to the other row. Order: Give an allied unit 2 Armor.
@@ -477,11 +477,11 @@ public final class ScoiataelBaseSetCards {
     }
 
     /// "The amount `id` is boosted": its power above its base power, 0 if not boosted.
-    private static int boostOn(GameState state, int id) {
+    private static int boostOn(GameView state, int id) {
         return Math.max(0, state.power(id) - state.basePower(id));
     }
 
-    private static boolean neutral(GameState state, int id) {
+    private static boolean neutral(GameView state, int id) {
         return state.def(id).faction() == Faction.NEUTRAL;
     }
 }
