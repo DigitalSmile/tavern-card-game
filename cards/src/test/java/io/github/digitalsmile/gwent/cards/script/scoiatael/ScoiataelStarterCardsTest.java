@@ -7,6 +7,7 @@ import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.RowRef;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
@@ -31,6 +32,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /// Scoia'tael cards of the "Elven Vanguard" starter deck. Ids: player 0's cards in the order
 /// added, then player 1's; created cards follow. Vrihedd Dragoon stands in for "something moves a
 /// unit" where a reaction to a move is under test.
+@Tag("data")
 class ScoiataelStarterCardsTest {
 
     private static int melee(int side) {

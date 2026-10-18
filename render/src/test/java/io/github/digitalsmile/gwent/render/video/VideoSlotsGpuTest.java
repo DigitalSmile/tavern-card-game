@@ -7,6 +7,7 @@ import dev.goldberry.media.picture.Picture;
 import dev.goldberry.media.picture.VideoPlanes;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.nio.ByteBuffer;
@@ -22,6 +23,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 /// picture's planes converted into its slot, a layer of the array, by Goldberry's `PictureRenderer`,
 /// the layer's mips filled, the other layers left alone, an unchanged picture not drawn again.
 /// Skipped where no GPU device can be made.
+@Tag("gpu")
 class VideoSlotsGpuTest {
 
     private static OffscreenGpu gpu;

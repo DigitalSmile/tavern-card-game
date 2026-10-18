@@ -11,6 +11,7 @@ import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.RowRef;
 import io.github.digitalsmile.gwent.rules.state.Zone;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -43,6 +44,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// The Scoia'tael leader abilities of the base set. Ids: player 0's cards in the order added, then
 /// player 1's; created cards follow. A leader gets its charges on the built state.
+@Tag("data")
 class ScoiataelLeaderCardsTest {
 
     private static final int OWN_MELEE = new RowRef(0, Row.MELEE).code();

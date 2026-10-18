@@ -6,6 +6,9 @@ import io.github.digitalsmile.gwent.cards.script.ScriptRegistry;
 import io.github.digitalsmile.gwent.host.match.MatchHost;
 import io.github.digitalsmile.gwent.host.seat.CharacterOccupant;
 import io.github.digitalsmile.gwent.host.seat.Seat;
+import io.github.digitalsmile.gwent.profile.store.ProfileStore;
+import io.github.digitalsmile.gwent.roster.build.search.SearchSettings;
+import io.github.digitalsmile.gwent.roster.calibration.Calibration;
 import io.github.digitalsmile.gwent.roster.character.CharacterProfile;
 import io.github.digitalsmile.gwent.roster.character.Roster;
 import io.github.digitalsmile.gwent.roster.deck.DeckPool;
@@ -14,8 +17,12 @@ import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
 import io.github.digitalsmile.gwent.rules.engine.MatchSetup;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
+import io.github.digitalsmile.gwent.tournament.run.store.FileRunStore;
+import io.github.digitalsmile.gwent.tournament.run.store.RunCodec;
 
+import java.nio.file.Path;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
 
 /// The headless table the Run tests play the player's Matches on: a Character stands in for the player in
 /// the first Seat, at a fiftieth of its Budget like the Characters across.
@@ -50,5 +57,26 @@ final class RunFixtures {
 
     static DeckPool decks() {
         return DeckPool.standard();
+    }
+
+    /// The Run store beside a profile in `dir`.
+    static FileRunStore store(Path dir) {
+        return FileRunStore.beside(dir.resolve("profile.json"), new RunCodec(Roster.standard(), decks()));
+    }
+
+    /// A session of `run` on the game's roster and calibration, keeping its Run in `dir`.
+    static RunSession session(Run run, Path dir, ProfileStore profiles, ExecutorService executor,
+                              SearchSettings search) {
+        var services = new RunServices(ENGINE, Roster.standard(), decks(), Calibration.standard(), EFFORT, profiles,
+                store(dir), COLLECTIBLE, search);
+        return new RunSession(run, services, executor);
+    }
+
+    /// The Unbound cards everyone holds, and the Pot's while it is not paid out: Stakes and the Pot only move them.
+    static int unboundAndPot(Run run) {
+        int unbound = run.holdings().orElseThrow().entrants().values().stream()
+                .mapToInt(holding -> holding.collection().unbound().size()).sum();
+        int pot = run.current().flatMap(CurrentCup::stakes).map(stakes -> stakes.pot().cards().size()).orElse(0);
+        return unbound + pot;
     }
 }

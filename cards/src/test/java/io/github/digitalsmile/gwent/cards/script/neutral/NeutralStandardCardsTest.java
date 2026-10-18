@@ -6,6 +6,7 @@ import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.RowRef;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
@@ -24,6 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// Neutral cards of M2 batch 5 (existing primitives and row choices).
+@Tag("data")
 class NeutralStandardCardsTest {
 
     private static int row(int side, Row row) {

@@ -38,8 +38,6 @@ import io.github.digitalsmile.gwent.tournament.cup.Entrant;
 import io.github.digitalsmile.gwent.tournament.cup.FieldRule;
 import io.github.digitalsmile.gwent.tournament.lineup.CharacterLineups;
 import io.github.digitalsmile.gwent.tournament.lineup.ModernLineups;
-import io.github.digitalsmile.gwent.tournament.run.store.FileRunStore;
-import io.github.digitalsmile.gwent.tournament.run.store.RunCodec;
 import io.github.digitalsmile.gwent.tournament.series.Lineup;
 import io.github.digitalsmile.gwent.tournament.series.SeriesFormat;
 import io.github.digitalsmile.gwent.tournament.series.Side;
@@ -48,7 +46,7 @@ import io.github.digitalsmile.gwent.tournament.stake.Escrow;
 import io.github.digitalsmile.gwent.tournament.stake.Stake;
 import io.github.digitalsmile.gwent.tournament.stake.StakeChoices;
 import io.github.digitalsmile.gwent.tournament.stake.StakeRules;
-import io.github.digitalsmile.gwent.tournament.stake.Transfer;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -69,11 +67,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
 /// M12's exit criterion (plan v1.0, ADR 0188): "game-flow scenarios 2 and 3 run as tests, and a whole Modern Cup
-/// runs headless". The starting allowance is checked against the Starter pool in `StartingAllowanceTest`.
+/// runs headless". The starting allowance is checked against the Starter pool in `StartingAllowanceTest`, the
+/// whole Modern Cup in `RunSessionTest`. Scenario 3 plays a whole Run with the Characters searching, so the class
+/// is `slow` (ADR 0208).
 ///
 /// The player's Matches are played on Match Hosts as the match screen plays them. The player's Seat holds a
 /// strong stand-in where the scenario has the player win, and one that passes at once where it has them lose.
 /// The Run is played through its session, as the pages play it.
+@Tag("slow")
 class M12ExitTest {
 
     @TempDir
@@ -95,10 +96,7 @@ class M12ExitTest {
     private static final long SCENARIO_3_FROM = 13_858_155L;
 
     private RunSession session(Run run, ExecutorService executor, SearchSettings search) {
-        var store = FileRunStore.beside(dir.resolve("profile.json"), new RunCodec(Roster.standard(), RunFixtures.decks()));
-        var services = new RunServices(RunFixtures.ENGINE, Roster.standard(), RunFixtures.decks(), Calibration.standard(),
-                RunFixtures.EFFORT, profiles, store, RunFixtures.COLLECTIBLE, search);
-        return new RunSession(run, services, executor);
+        return RunFixtures.session(run, dir, profiles, executor, search);
     }
 
     private static CardDef card(int id) {
@@ -202,14 +200,6 @@ class M12ExitTest {
         }
     }
 
-    /// The Unbound cards everyone holds, and the Pot's while it is not paid out: Stakes and the Pot only move them.
-    private static int unboundAndPot(Run run) {
-        int unbound = run.holdings().orElseThrow().entrants().values().stream()
-                .mapToInt(holding -> holding.collection().unbound().size()).sum();
-        int pot = run.current().flatMap(CurrentCup::stakes).map(stakes -> stakes.pot().cards().size()).orElse(0);
-        return unbound + pot;
-    }
-
     /// The player's deck `deck` with `card` fitted in for the first card it can replace legally.
     private static DeckList fitted(RunSession session, PredefinedDeck deck, int card) {
         var list = deck.list();
@@ -269,13 +259,13 @@ class M12ExitTest {
         var theirs = side == Side.A ? held.b() : held.a();
         var signature = ModernFixtures.DECKS.signature(zyvik, ModernFixtures.COLLECTIBLE).orElseThrow().id();
         assertEquals(Stake.of(signature), theirs, "Zyvik stakes his Signature card");
-        int cards = unboundAndPot(session.run());
+        int cards = RunFixtures.unboundAndPot(session.run());
         // The player wins the Series: Zyvik's Stake moves into the player's Collection, the allowance rises by 2.
         playSeries(session, true);
         var after = session.run();
         assertEquals(1, after.holdings().orElseThrow().player().collection().unbound().of(signature));
         assertEquals(START + 2, after.allowance(Entrant.PLAYER).orElseThrow());
-        assertEquals(cards, unboundAndPot(after), "the Stake only moved");
+        assertEquals(cards, RunFixtures.unboundAndPot(after), "the Stake only moved");
         // Back in the Run hub the player fits the new card into the deck.
         var lineup = after.current().orElseThrow().lineup().decks().getFirst();
         session.repair(lineup.id(), fitted(session, lineup, signature));
@@ -451,65 +441,6 @@ class M12ExitTest {
                 return Optional.empty();
             }
         } finally {
-            session.stop();
-        }
-    }
-
-    @Test
-    void aWholeModernCupRunsHeadless() throws Exception {
-        profiles.save(Profile.empty());
-        try (var executor = Executors.newFixedThreadPool(2)) {
-            // given: a Modern Run whose player starts with two decks from the Starter pool, entering High Stakes with
-            // Stakes, its T3 Characters searching their swaps
-            var northern = ModernFixtures.starting("nr-siege", OffFaction.FREE);
-            var nilfgaard = ModernFixtures.starting("ng-tactics", OffFaction.FREE);
-            var start = ModernFixtures.start(northern, nilfgaard);
-            var session = session(Run.modern(12, start), executor, new SearchSettings(2, 0.1, 20, 2, 2));
-            var rules = CupPreset.HIGH_STAKES.rules();
-            var stakes = StakeRules.standard(rules);
-            var pot = CHOICES.cheapest(stakes.pot(), start.player().collection().unbound());
-            session.enter(rules, OffFaction.FREE, stakes, new Lineup(List.of(northern, nilfgaard)), pot);
-            assertTrue(session.run().current().orElseThrow().cup().characters().stream()
-                    .anyMatch(character -> character.tier() == StrengthTier.T3), "a T3 searches");
-            int cards = unboundAndPot(session.run());
-            var standIn = RunFixtures.character("aldert-geert");
-            // when: the player's Series are played, each staked at the highest band, and the Cup to its end
-            while (true) {
-                session.awaitOthers();
-                if (session.playerFixture().isEmpty()) {
-                    break;
-                }
-                assertTrue(session.flagged().isEmpty(), "the player's decks are repaired");
-                var fixture = session.playerFixture().get();
-                var side = PlayerSeries.side(fixture);
-                session.series();
-                session.stakeOffer().ifPresent(offer -> session.stake(offer.bands().getFirst(),
-                        CHOICES.cheapest(offer.bands().getFirst(), offer.offered()).orElseThrow()));
-                while (session.playerFixture().filter(fixture::equals).isPresent()) {
-                    var plan = session.nextMatch(session.series().remaining(side).decks().getFirst());
-                    var host = RunFixtures.host(plan, standIn);
-                    host.run(5_000);
-                    assertTrue(host.over());
-                    session.played(plan, host.replay(), Difficulty.NORMAL);
-                }
-                assertEquals(cards, unboundAndPot(session.run()), "Stakes only move cards");
-            }
-            session.awaitOthers();
-            assertTrue(session.cupOver());
-            assertEquals(cards, unboundAndPot(session.run()), "the Characters' Stakes only move cards");
-            assertTrue(session.run().holdings().orElseThrow().ledger().stream()
-                    .anyMatch(transfer -> !transfer.from().equals(Transfer.POT) && !transfer.to().equals(Transfer.POT)),
-                    "Stakes changed hands");
-            // then: the Pot is paid out, every card is where the ledger says, and the Run reads back as it is
-            for (var played : session.watched().values()) {
-                assertFalse(played.replays().isEmpty());
-            }
-            var paid = session.run().current().orElseThrow().stakes().orElseThrow().pot();
-            var finished = session.finishCup();
-            assertEquals(paid.cards().size(), finished.pot().size());
-            assertEquals(cards, unboundAndPot(session.run()), "the Pot is all paid out");
-            var store = FileRunStore.beside(dir.resolve("profile.json"), new RunCodec(Roster.standard(), RunFixtures.decks()));
-            assertEquals(session.run(), store.load().orElseThrow());
             session.stop();
         }
     }

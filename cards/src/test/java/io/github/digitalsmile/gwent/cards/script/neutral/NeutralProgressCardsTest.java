@@ -5,6 +5,7 @@ import io.github.digitalsmile.gwent.rules.fixture.Given;
 import io.github.digitalsmile.gwent.rules.roweffect.RowEffect;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.Optional;
@@ -24,6 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// Neutral cards of M2 slice 8 (Counter, Scenario, Dwimveandra).
+@Tag("data")
 class NeutralProgressCardsTest {
 
     @Test

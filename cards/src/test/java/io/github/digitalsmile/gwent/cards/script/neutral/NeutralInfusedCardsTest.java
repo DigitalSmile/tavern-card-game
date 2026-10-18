@@ -4,6 +4,7 @@ import io.github.digitalsmile.gwent.cards.script.infusion.Infusions;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.status.Status;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import static io.github.digitalsmile.gwent.cards.script.Harness.card;
@@ -20,6 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// Neutral cards of M2 slice 9 (Infused).
+@Tag("data")
 class NeutralInfusedCardsTest {
 
     @Test

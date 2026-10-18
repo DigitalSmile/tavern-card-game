@@ -4,6 +4,7 @@ import io.github.digitalsmile.gwent.rules.fixture.Given;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -20,6 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /// The Monsters cards of the Thronebreaker set and the Gernichora's Fruit (slice 3b, ADR 0112). Ids:
 /// player 0's cards in the order added, then player 1's. Playing a card ends the turn, so a turn-end
 /// ability is reached by playing a filler.
+@Tag("data")
 class MonstersThronebreakerCardsTest {
 
     @Test

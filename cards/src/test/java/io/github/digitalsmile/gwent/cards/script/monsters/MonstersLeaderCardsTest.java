@@ -7,6 +7,7 @@ import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.RowRef;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -41,6 +42,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /// Ysgith (slice 3b, ADR 0112). `Given` gives leader
 /// abilities no charges; each test sets them. Ids: player 0's cards, player 1's cards, then the
 /// leaders; a created card is the newest instance.
+@Tag("data")
 class MonstersLeaderCardsTest {
 
     @Test

@@ -98,6 +98,7 @@ import io.github.digitalsmile.gwent.cards.script.skellige.SkelligeUroborosCards;
 import io.github.digitalsmile.gwent.rules.card.CardType;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.effect.Trigger;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Field;
@@ -120,6 +121,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// The scripts against the dump: since card values are no longer written next to the scripts
 /// (ADR 0017), these checks make sure each script id names the card the script was written for.
+@Tag("data")
 class ScriptRegistryTest {
 
     /// One script class: the faction its cards belong to and its scripts.

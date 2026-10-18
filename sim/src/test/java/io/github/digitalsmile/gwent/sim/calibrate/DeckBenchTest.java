@@ -4,6 +4,7 @@ import io.github.digitalsmile.gwent.cards.data.CardData;
 import io.github.digitalsmile.gwent.cards.script.ScriptRegistry;
 import io.github.digitalsmile.gwent.roster.deck.DeckPool;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.Collections;
@@ -15,6 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+@Tag("data")
 class DeckBenchTest {
 
     private final CardData data = CardData.standard();

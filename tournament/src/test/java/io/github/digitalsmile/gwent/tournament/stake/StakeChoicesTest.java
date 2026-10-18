@@ -7,6 +7,7 @@ import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.tournament.collection.CardCollection;
 import io.github.digitalsmile.gwent.tournament.collection.ModernFixtures;
 import io.github.digitalsmile.gwent.tournament.series.Lineup;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.Comparator;
@@ -20,6 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// Who may stake what, and how Characters stake and pay into a Pot (game-flow 4.3, ADR 0185).
+@Tag("data")
 class StakeChoicesTest {
 
     private static final StakeChoices CHOICES = new StakeChoices(ModernFixtures.DECKS);

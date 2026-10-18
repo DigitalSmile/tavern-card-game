@@ -23,6 +23,7 @@ import io.github.digitalsmile.gwent.roster.dossier.MatchReader;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
 import io.github.digitalsmile.gwent.rules.replay.Replay;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -39,6 +40,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// The Classic Random game without widgets (ADR 0101): the page's setup, the run of rolls, and the
 /// booking of a finished match.
+@Tag("data")
 class RandomGameTest {
 
     private static final CardData DATA = CardData.standard();

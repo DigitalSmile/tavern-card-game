@@ -4,6 +4,7 @@ import io.github.digitalsmile.gwent.rules.card.CardColor;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
 import io.github.digitalsmile.gwent.rules.state.Row;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -19,6 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /// Northern Realms cards of M2 slice 21 (the Master Mirror set, ADR 0033). Ids: player 0's cards in the
 /// order added, then player 1's.
+@Tag("data")
 class NorthernRealmsMasterMirrorCardsTest {
 
     @Test

@@ -11,6 +11,7 @@ import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -36,6 +37,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /// Neutral cards of M2 slice 10 (Renfri, curses, blessings, Merchants of Ofir stratagems,
 /// ADR 0020). `Given` gives leader abilities no charges; each test sets them. Ids: player 0's
 /// cards, player 1's cards, then player 0's leader ability and stratagem, then player 1's.
+@Tag("data")
 class NeutralLeaderCardsTest {
 
     /// `count` vanilla units with ids from `firstId`.

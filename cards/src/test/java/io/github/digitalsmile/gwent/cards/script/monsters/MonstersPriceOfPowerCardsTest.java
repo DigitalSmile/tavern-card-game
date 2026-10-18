@@ -11,6 +11,7 @@ import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.RowRef;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -36,6 +37,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /// The Monsters cards of the Price of Power set and Gernichora (slice 3d). Sabbath: a row of 25 or more points.
 /// Ids: player 0's cards in the order added, then player 1's; a spawned card is the newest instance. Playing a
 /// card ends the turn, so a turn-end ability is reached by playing a filler.
+@Tag("data")
 class MonstersPriceOfPowerCardsTest {
 
     private static final int ENEMY_MELEE = new RowRef(1, Row.MELEE).code();

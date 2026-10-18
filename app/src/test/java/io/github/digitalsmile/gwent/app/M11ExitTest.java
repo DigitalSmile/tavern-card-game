@@ -20,6 +20,7 @@ import io.github.digitalsmile.gwent.tournament.run.store.FileRunStore;
 import io.github.digitalsmile.gwent.tournament.run.store.RunCodec;
 import io.github.digitalsmile.gwent.tournament.series.Lineup;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -41,6 +42,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /// resumed at the Run hub and inside a Match. The player's Matches are the game's own match controllers
 /// with a stand-in in the player's Seat, booked into the Run as the match screen books them; the Run is
 /// driven as the Tournament's pages drive it, and taken up from its file as Load does.
+@Tag("slow")
 class M11ExitTest {
 
     private static final String PROFILE = "gwent.profile";

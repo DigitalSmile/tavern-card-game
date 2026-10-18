@@ -1,12 +1,14 @@
 package io.github.digitalsmile.gwent.cards.script.common;
 
 import io.github.digitalsmile.gwent.cards.data.CardData;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+@Tag("data")
 class ScenariosTest {
 
     @Test

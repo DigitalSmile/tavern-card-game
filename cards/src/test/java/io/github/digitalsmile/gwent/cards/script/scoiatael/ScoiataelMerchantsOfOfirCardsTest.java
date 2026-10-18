@@ -5,6 +5,7 @@ import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.RowRef;
 import io.github.digitalsmile.gwent.rules.state.Zone;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
@@ -29,6 +30,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /// The Scoia'tael cards of the Merchants of Ofir set. Ids: player 0's cards in the order added, then
 /// player 1's; created cards follow.
+@Tag("data")
 class ScoiataelMerchantsOfOfirCardsTest {
 
     private static final int OWN_MELEE = new RowRef(0, Row.MELEE).code();

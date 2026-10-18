@@ -7,6 +7,7 @@ import io.github.digitalsmile.gwent.rules.roweffect.RowEffect;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -31,6 +32,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /// The Monsters starter deck "Hungry Hollow". Ids: player 0's cards in the order added, then
 /// player 1's; a created card is the newest instance. Griffin stands in for "destroy an allied unit" where a
 /// Deathwish needs a death.
+@Tag("data")
 class MonstersStarterCardsTest {
 
     // ---------------------------------------------------------------- leader

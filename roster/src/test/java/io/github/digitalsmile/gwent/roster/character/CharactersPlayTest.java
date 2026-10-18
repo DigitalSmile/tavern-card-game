@@ -17,6 +17,7 @@ import io.github.digitalsmile.gwent.rules.invariant.InvariantChecker;
 import io.github.digitalsmile.gwent.rules.replay.ReplayFormat;
 import io.github.digitalsmile.gwent.rules.replay.ReplayRunner;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -29,6 +30,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /// (ADR 0103), from either Seat, against a random player on the other faction's starter: the match
 /// ends, its replay reaches the live hash, and every action the Character took is one its Signature
 /// rules allow.
+@Tag("slow")
 class CharactersPlayTest {
 
     /// The rules and the replays are checked, not the strength: a twentieth of each Budget.

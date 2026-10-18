@@ -6,6 +6,7 @@ import io.github.digitalsmile.gwent.rules.card.CardColor;
 import io.github.digitalsmile.gwent.rules.deck.DeckRules;
 import io.github.digitalsmile.gwent.rules.deck.OffFaction;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -17,6 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// A person's deck repaired after it lost cards (game-flow 4.3 and scenario 3, ADR 0185).
+@Tag("data")
 class RepairTest {
 
     private static final Repair REPAIR = new Repair(ModernFixtures.DATA.pool(), RuleSet.STANDARD, ModernFixtures.STARTER);

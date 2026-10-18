@@ -9,6 +9,7 @@ import io.github.digitalsmile.gwent.net.fixture.Tables;
 import io.github.digitalsmile.gwent.net.protocol.Identity;
 import io.github.digitalsmile.gwent.net.server.MatchServer;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -23,6 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /// A match under TLS, with a self-signed certificate made by the JDK's `keytool`.
+@Tag("data")
 class TlsTest {
 
     private static final char[] PASSWORD = "changeit".toCharArray();

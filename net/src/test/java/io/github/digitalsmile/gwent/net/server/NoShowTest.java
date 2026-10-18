@@ -8,6 +8,7 @@ import io.github.digitalsmile.gwent.net.fixture.Tables;
 import io.github.digitalsmile.gwent.net.fixture.WaitingPlayer;
 import io.github.digitalsmile.gwent.net.protocol.Identity;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
@@ -21,6 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /// A Seat nobody takes in time forfeits the match (game-flow 7.5, ADR 0198).
+@Tag("data")
 class NoShowTest {
 
     private static final Duration SHOW_UP = Duration.ofMillis(300);

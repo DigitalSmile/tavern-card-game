@@ -12,6 +12,7 @@ import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.deck.DeckRules;
 import io.github.digitalsmile.gwent.rules.deck.DeckValidator;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -26,6 +27,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// The Characters' pools and built decks on the game's cards and calibration (game-flow 2.3, 3.3, 4.4; ADR
 /// 0181).
+@Tag("data")
 class CharacterDecksTest {
 
     private static final CardData DATA = CardData.standard();

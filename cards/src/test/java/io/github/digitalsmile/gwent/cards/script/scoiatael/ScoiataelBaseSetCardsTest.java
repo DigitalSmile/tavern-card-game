@@ -13,6 +13,7 @@ import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.RowRef;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
@@ -49,6 +50,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /// The rest of the Scoia'tael base set. Ids: player 0's cards in the order added, then player 1's;
 /// created cards follow. Vrihedd Dragoon stands in for "something moves a unit"; Pyrotechnician
 /// (4 power, 2 armor) for "an allied unit with Armor"; Mahakam Defender for "a Dwarf".
+@Tag("data")
 class ScoiataelBaseSetCardsTest {
 
     private static final int OWN_MELEE = new RowRef(0, Row.MELEE).code();

@@ -9,10 +9,12 @@ import io.github.digitalsmile.gwent.json.JsonObject;
 import io.github.digitalsmile.gwent.json.JsonValue;
 import io.github.digitalsmile.gwent.json.io.JsonReader;
 import io.github.digitalsmile.gwent.json.io.JsonWriter;
+import io.github.digitalsmile.gwent.roster.calibration.Calibration;
 import io.github.digitalsmile.gwent.roster.character.CharacterProfile;
 import io.github.digitalsmile.gwent.roster.character.Roster;
 import io.github.digitalsmile.gwent.roster.deck.DeckFile;
 import io.github.digitalsmile.gwent.roster.deck.DeckPool;
+import io.github.digitalsmile.gwent.roster.deck.PredefinedDeck;
 import io.github.digitalsmile.gwent.roster.store.RosterFiles;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
 import io.github.digitalsmile.gwent.sim.calibrate.inputs.DeckInputs;
@@ -54,7 +56,9 @@ import java.util.TreeMap;
 ///   (ADR 0175); exits with 1 and says why when not;
 /// - `all [matches] [deck matches] [seed] [out] [tune output | -] [decks output]`: `measure` and `decks`,
 ///   written together as the roster's `calibration.json`; with a `decks` run's output its decks are
-///   taken from there, games per pair and seed included, instead of played again.
+///   taken from there, games per pair and seed included, instead of played again;
+/// - `check`: whether the installed calibration meets M10's exit criterion ([CalibrationCheck]); lists the
+///   Characters outside their bands and exits with 1 when it does not.
 public final class CalibrationMain {
 
     private CalibrationMain() {
@@ -202,6 +206,14 @@ public final class CalibrationMain {
                 var decks = played.isPresent() ? played.get()
                         : decks(engine, data, deckMatches, seed, progress, DeckInputs.current()).asObject();
                 write(path(args, 4, "/tmp/calibration.json"), all(measured, decks, matches, seed));
+            }
+            case "check" -> {
+                var check = CalibrationCheck.of(Calibration.standard(), characters,
+                        DeckPool.standard().all().stream().map(PredefinedDeck::id).toList());
+                check.lines().forEach(IO::println);
+                if (!check.passed()) {
+                    System.exit(1);
+                }
             }
             default -> throw new IllegalArgumentException("no calibration command " + command);
         }

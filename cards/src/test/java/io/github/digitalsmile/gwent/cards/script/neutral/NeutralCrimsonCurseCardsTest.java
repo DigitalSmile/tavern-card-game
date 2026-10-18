@@ -16,6 +16,7 @@ import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -40,6 +41,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// Neutral cards of M2 slice 14 (the Crimson Curse set and Ring of Favor, ADR 0024). Ids: player 0's
 /// cards in the order added, then player 1's; created cards follow.
+@Tag("data")
 class NeutralCrimsonCurseCardsTest {
 
     @Test

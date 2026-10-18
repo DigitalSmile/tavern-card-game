@@ -7,6 +7,7 @@ import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.deck.DeckValidator;
 import io.github.digitalsmile.gwent.rules.replay.DeckList;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -23,6 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// The deck pool of the first release (game-flow 5, ADR 0098) on the real dump.
+@Tag("data")
 class DeckPoolTest {
 
     /// Game-flow's table: deck → leader ability and Plan.

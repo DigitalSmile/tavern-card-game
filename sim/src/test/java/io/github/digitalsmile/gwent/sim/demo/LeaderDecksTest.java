@@ -5,6 +5,7 @@ import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.deck.Deck;
 import io.github.digitalsmile.gwent.rules.deck.DeckValidator;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashSet;
@@ -16,6 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// The slice 10 decks (ADR 0020): legal with every leader ability and stratagem, which all show up
 /// in a batch's worth of match seeds.
+@Tag("data")
 class LeaderDecksTest {
 
     private static final int SEEDS = 200;

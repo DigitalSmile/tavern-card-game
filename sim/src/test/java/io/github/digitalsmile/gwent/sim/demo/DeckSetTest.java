@@ -2,6 +2,7 @@ package io.github.digitalsmile.gwent.sim.demo;
 
 import io.github.digitalsmile.gwent.cards.data.CardData;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.stream.Stream;
@@ -12,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// The real-card deck sets take every value from the dump (ADR 0017).
+@Tag("data")
 class DeckSetTest {
 
     private final CardData data = CardData.standard();

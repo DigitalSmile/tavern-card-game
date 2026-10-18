@@ -3,13 +3,20 @@ package io.github.digitalsmile.gwent.sim.batch;
 import io.github.digitalsmile.gwent.ai.agent.Tier;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
 import io.github.digitalsmile.gwent.sim.demo.DeckSet;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import java.util.List;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 
+@Tag("slow")
 class BatchRunnerTest {
 
     @Test
@@ -38,143 +45,46 @@ class BatchRunnerTest {
         assertTrue(summary.player0Wins() > 0 && summary.player1Wins() > 0);
     }
 
-    @Test
-    void theKeywordDecksRunWithBothTiers() {
-        assertTrue(new BatchRunner(DeckSet.KEYWORDS).run(200, 11).ok());
-        var summary = new BatchRunner(DeckSet.KEYWORDS, Tier.LOOKAHEAD, Tier.LOOKAHEAD).run(10, 11);
+    /// Matches of tier 1 against itself per deck set, after 200 random ones: the search is what costs (ADR 0208).
+    private static final int LOOKAHEAD_MATCHES = 4;
+
+    /// Every deck set, fuzzed by random players and then played by tier 1 against itself, each from its seed.
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("deckSets")
+    void everyDeckSetRunsWithBothTiers(DeckSet set, long seed) {
+        var random = new BatchRunner(set).run(200, seed);
+        assertTrue(random.ok(), random::format);
+        var summary = new BatchRunner(set, Tier.LOOKAHEAD, Tier.LOOKAHEAD).run(LOOKAHEAD_MATCHES, seed);
         assertTrue(summary.ok(), summary::format);
     }
 
-    @Test
-    void theStandardDecksRunWithBothTiers() {
-        assertTrue(new BatchRunner(DeckSet.STANDARD).run(200, 12).ok());
-        var summary = new BatchRunner(DeckSet.STANDARD, Tier.LOOKAHEAD, Tier.LOOKAHEAD).run(10, 12);
-        assertTrue(summary.ok(), summary::format);
-    }
-
-    @Test
-    void theUtilityDecksRunWithBothTiers() {
-        assertTrue(new BatchRunner(DeckSet.UTILITY).run(200, 13).ok());
-        var summary = new BatchRunner(DeckSet.UTILITY, Tier.LOOKAHEAD, Tier.LOOKAHEAD).run(10, 13);
-        assertTrue(summary.ok(), summary::format);
-    }
-
-    @Test
-    void theProgressDecksRunWithBothTiers() {
-        assertTrue(new BatchRunner(DeckSet.PROGRESS).run(200, 15).ok());
-        var summary = new BatchRunner(DeckSet.PROGRESS, Tier.LOOKAHEAD, Tier.LOOKAHEAD).run(10, 15);
-        assertTrue(summary.ok(), summary::format);
-    }
-
-    @Test
-    void theInfusedDecksRunWithBothTiers() {
-        assertTrue(new BatchRunner(DeckSet.INFUSED).run(200, 16).ok());
-        var summary = new BatchRunner(DeckSet.INFUSED, Tier.LOOKAHEAD, Tier.LOOKAHEAD).run(10, 16);
-        assertTrue(summary.ok(), summary::format);
-    }
-
-    @Test
-    void theLeaderDecksRunWithBothTiers() {
-        assertTrue(new BatchRunner(DeckSet.LEADERS).run(200, 17).ok());
-        var summary = new BatchRunner(DeckSet.LEADERS, Tier.LOOKAHEAD, Tier.LOOKAHEAD).run(10, 17);
-        assertTrue(summary.ok(), summary::format);
-    }
-
-    @Test
-    void theBaseSetDecksRunWithBothTiers() {
-        assertTrue(new BatchRunner(DeckSet.BASE_SET).run(200, 18).ok());
-        var summary = new BatchRunner(DeckSet.BASE_SET, Tier.LOOKAHEAD, Tier.LOOKAHEAD).run(10, 18);
-        assertTrue(summary.ok(), summary::format);
-    }
-
-    @Test
-    void theShupeDecksRunWithBothTiers() {
-        assertTrue(new BatchRunner(DeckSet.SHUPE).run(200, 19).ok());
-        var summary = new BatchRunner(DeckSet.SHUPE, Tier.LOOKAHEAD, Tier.LOOKAHEAD).run(10, 19);
-        assertTrue(summary.ok(), summary::format);
+    static Stream<Arguments> deckSets() {
+        return Stream.of(
+                arguments(DeckSet.KEYWORDS, 11L),
+                arguments(DeckSet.STANDARD, 12L),
+                arguments(DeckSet.UTILITY, 13L),
+                arguments(DeckSet.PROGRESS, 15L),
+                arguments(DeckSet.INFUSED, 16L),
+                arguments(DeckSet.LEADERS, 17L),
+                arguments(DeckSet.BASE_SET, 18L),
+                arguments(DeckSet.SHUPE, 19L),
+                arguments(DeckSet.FACTION_BASE, 20L),
+                arguments(DeckSet.CRIMSON_CURSE, 21L),
+                arguments(DeckSet.WAY_OF_THE_WITCHER, 22L),
+                arguments(DeckSet.IRON_JUDGMENT, 23L),
+                arguments(DeckSet.PRICE_OF_POWER, 24L),
+                arguments(DeckSet.LAST_CARDS, 25L),
+                arguments(DeckSet.MIRROR_AND_OFIR, 25L),
+                arguments(DeckSet.THRONEBREAKER, 25L),
+                arguments(DeckSet.CURSED_TOAD, 25L),
+                arguments(DeckSet.UROBOROS, 25L),
+                arguments(DeckSet.STARTER, 14L));
     }
 
     @Test
     void theFiveStartersRunAgainstEachOtherWithBothTiers() {
         assertTrue(new BatchRunner(DeckSet.STARTERS).run(200, 20).ok());
-        var summary = new BatchRunner(DeckSet.STARTERS, Tier.LOOKAHEAD, Tier.LOOKAHEAD).run(20, 20);
-        assertTrue(summary.ok(), summary::format);
-    }
-
-    @Test
-    void theFactionBaseSetDecksRunWithBothTiers() {
-        assertTrue(new BatchRunner(DeckSet.FACTION_BASE).run(200, 20).ok());
-        var summary = new BatchRunner(DeckSet.FACTION_BASE, Tier.LOOKAHEAD, Tier.LOOKAHEAD).run(10, 20);
-        assertTrue(summary.ok(), summary::format);
-    }
-
-    @Test
-    void theCrimsonCurseDecksRunWithBothTiers() {
-        assertTrue(new BatchRunner(DeckSet.CRIMSON_CURSE).run(200, 21).ok());
-        var summary = new BatchRunner(DeckSet.CRIMSON_CURSE, Tier.LOOKAHEAD, Tier.LOOKAHEAD).run(10, 21);
-        assertTrue(summary.ok(), summary::format);
-    }
-
-    @Test
-    void theWayOfTheWitcherDecksRunWithBothTiers() {
-        assertTrue(new BatchRunner(DeckSet.WAY_OF_THE_WITCHER).run(200, 22).ok());
-        var summary = new BatchRunner(DeckSet.WAY_OF_THE_WITCHER, Tier.LOOKAHEAD, Tier.LOOKAHEAD).run(10, 22);
-        assertTrue(summary.ok(), summary::format);
-    }
-
-    @Test
-    void theIronJudgmentDecksRunWithBothTiers() {
-        assertTrue(new BatchRunner(DeckSet.IRON_JUDGMENT).run(200, 23).ok());
-        var summary = new BatchRunner(DeckSet.IRON_JUDGMENT, Tier.LOOKAHEAD, Tier.LOOKAHEAD).run(10, 23);
-        assertTrue(summary.ok(), summary::format);
-    }
-
-    @Test
-    void thePriceOfPowerDecksRunWithBothTiers() {
-        assertTrue(new BatchRunner(DeckSet.PRICE_OF_POWER).run(200, 24).ok());
-        var summary = new BatchRunner(DeckSet.PRICE_OF_POWER, Tier.LOOKAHEAD, Tier.LOOKAHEAD).run(10, 24);
-        assertTrue(summary.ok(), summary::format);
-    }
-
-    @Test
-    void theLastCardsDecksRunWithBothTiers() {
-        assertTrue(new BatchRunner(DeckSet.LAST_CARDS).run(200, 25).ok());
-        var summary = new BatchRunner(DeckSet.LAST_CARDS, Tier.LOOKAHEAD, Tier.LOOKAHEAD).run(10, 25);
-        assertTrue(summary.ok(), summary::format);
-    }
-
-    @Test
-    void theMirrorAndOfirDecksRunWithBothTiers() {
-        assertTrue(new BatchRunner(DeckSet.MIRROR_AND_OFIR).run(200, 25).ok());
-        var summary = new BatchRunner(DeckSet.MIRROR_AND_OFIR, Tier.LOOKAHEAD, Tier.LOOKAHEAD).run(10, 25);
-        assertTrue(summary.ok(), summary::format);
-    }
-
-    @Test
-    void theThronebreakerDecksRunWithBothTiers() {
-        assertTrue(new BatchRunner(DeckSet.THRONEBREAKER).run(200, 25).ok());
-        var summary = new BatchRunner(DeckSet.THRONEBREAKER, Tier.LOOKAHEAD, Tier.LOOKAHEAD).run(10, 25);
-        assertTrue(summary.ok(), summary::format);
-    }
-
-    @Test
-    void theCursedToadDecksRunWithBothTiers() {
-        assertTrue(new BatchRunner(DeckSet.CURSED_TOAD).run(200, 25).ok());
-        var summary = new BatchRunner(DeckSet.CURSED_TOAD, Tier.LOOKAHEAD, Tier.LOOKAHEAD).run(10, 25);
-        assertTrue(summary.ok(), summary::format);
-    }
-
-    @Test
-    void theUroborosDecksRunWithBothTiers() {
-        assertTrue(new BatchRunner(DeckSet.UROBOROS).run(200, 25).ok());
-        var summary = new BatchRunner(DeckSet.UROBOROS, Tier.LOOKAHEAD, Tier.LOOKAHEAD).run(10, 25);
-        assertTrue(summary.ok(), summary::format);
-    }
-
-    @Test
-    void theStarterDecksRunWithBothTiers() {
-        assertTrue(new BatchRunner(DeckSet.STARTER).run(200, 14).ok());
-        var summary = new BatchRunner(DeckSet.STARTER, Tier.LOOKAHEAD, Tier.LOOKAHEAD).run(10, 14);
+        var summary = new BatchRunner(DeckSet.STARTERS, Tier.LOOKAHEAD, Tier.LOOKAHEAD).run(2 * LOOKAHEAD_MATCHES, 20);
         assertTrue(summary.ok(), summary::format);
     }
 

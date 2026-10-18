@@ -6,6 +6,7 @@ import io.github.digitalsmile.gwent.net.fixture.ScenarioFourChecks;
 import io.github.digitalsmile.gwent.net.fixture.Tables;
 import io.github.digitalsmile.gwent.net.protocol.Identity;
 import io.github.digitalsmile.gwent.net.transport.Transport;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.io.ByteArrayOutputStream;
@@ -23,6 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /// Game-flow's scenario 4, "Open 1×1", on a dedicated `gwent-host` (ADR 0201): Ann's client hosts the
 /// game through the host's control channel and plays in it like Bob; the host's process holds every
 /// Seat's state, neither client does.
+@Tag("data")
 class ScenarioFourOnGwentHostTest {
 
     @Test

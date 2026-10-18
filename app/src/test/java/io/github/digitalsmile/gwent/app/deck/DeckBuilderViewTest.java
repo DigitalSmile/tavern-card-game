@@ -19,6 +19,7 @@ import io.github.digitalsmile.gwent.render.token.ColorTokens;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -30,6 +31,7 @@ import java.util.function.IntFunction;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /// The builder's grid card under the pointer plays its premium video under its frame (ADR 0191).
+@Tag("data")
 class DeckBuilderViewTest {
 
     private final CardData data = CardData.standard();

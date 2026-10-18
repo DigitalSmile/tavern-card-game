@@ -29,6 +29,7 @@ import io.github.digitalsmile.gwent.roster.dossier.Observation;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.replay.DeckList;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -45,6 +46,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// The Monsters Characters as game-flow 6.3 has them (ADR 0116).
+@Tag("data")
 class MonstersCharactersTest {
 
     private static final List<String> IDS = List.of("haddy-of-midcopse", "dodger", "niellen", "vaska", "wham-a-wham",

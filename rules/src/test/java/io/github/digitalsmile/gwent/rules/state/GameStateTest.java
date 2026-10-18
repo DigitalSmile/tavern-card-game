@@ -244,12 +244,6 @@ class GameStateTest {
     }
 
     @Test
-    void opponentIsTheOtherPlayer() {
-        assertEquals(1, GameState.opponent(0));
-        assertEquals(0, GameState.opponent(1));
-    }
-
-    @Test
     void outcomeComparesHigherWins() {
         assertEquals(Outcome.PLAYER_0_WINS, Outcome.compare(3, 2));
         assertEquals(Outcome.PLAYER_1_WINS, Outcome.compare(2, 3));

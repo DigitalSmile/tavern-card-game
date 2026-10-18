@@ -22,6 +22,7 @@ import io.github.digitalsmile.gwent.rules.replay.ReplayRecorder;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
 import io.github.digitalsmile.gwent.rules.state.Phase;
 import io.github.digitalsmile.gwent.rules.state.Zone;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashMap;
@@ -32,6 +33,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// [MatchReader] against the replays of whole matches, every reading checked by walking the replay
 /// again here.
+@Tag("data")
 class MatchReaderTest {
 
     /// A whole match of `deck0` against `deck1`, recorded.

@@ -4,6 +4,7 @@ import io.github.digitalsmile.gwent.json.JsonObject;
 import io.github.digitalsmile.gwent.json.io.JsonReader;
 import io.github.digitalsmile.gwent.sim.calibrate.BudgetSpec;
 import io.github.digitalsmile.gwent.sim.calibrate.NeutralProfile;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -11,6 +12,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+@Tag("data")
 class DeckInputsTest {
 
     private final DeckInputs inputs = new DeckInputs("c1", "d1", "x1", "i800,d2");

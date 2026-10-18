@@ -3,6 +3,7 @@ package io.github.digitalsmile.gwent.cards.script.nilfgaard;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.status.Status;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import static io.github.digitalsmile.gwent.cards.script.Harness.canUseOrder;
@@ -17,6 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// Nilfgaard cards of M2 slice 21 (the Master Mirror set, ADR 0033). Ids: player 0's cards in the order
 /// added, then player 1's.
+@Tag("data")
 class NilfgaardMasterMirrorCardsTest {
 
     @Test

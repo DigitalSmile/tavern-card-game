@@ -3,6 +3,7 @@ package io.github.digitalsmile.gwent.roster.build.search;
 import io.github.digitalsmile.gwent.cards.data.CardData;
 import io.github.digitalsmile.gwent.roster.character.Roster;
 import io.github.digitalsmile.gwent.roster.character.StrengthTier;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -10,6 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// The gauntlet a deck is tested against (game-flow 3.3, ADR 0187).
+@Tag("data")
 class GauntletTest {
 
     private static final CardData DATA = CardData.standard();

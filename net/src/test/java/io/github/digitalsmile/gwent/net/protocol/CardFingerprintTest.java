@@ -1,6 +1,7 @@
 package io.github.digitalsmile.gwent.net.protocol;
 
 import io.github.digitalsmile.gwent.net.fixture.Tables;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -8,6 +9,7 @@ import java.util.ArrayList;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
+@Tag("data")
 class CardFingerprintTest {
 
     @Test

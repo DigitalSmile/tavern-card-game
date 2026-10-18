@@ -9,6 +9,7 @@ import io.github.digitalsmile.gwent.rules.state.Phase;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.RowRef;
 import io.github.digitalsmile.gwent.rules.state.Zone;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
@@ -30,6 +31,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// Neutral cards of M2 batch 7: row effects, start-of-turn and start-of-round abilities, two-step
 /// choices and the top of the deck.
+@Tag("data")
 class NeutralStarterCardsTest {
 
     private static final int ENEMY_MELEE = new RowRef(1, Row.MELEE).code();

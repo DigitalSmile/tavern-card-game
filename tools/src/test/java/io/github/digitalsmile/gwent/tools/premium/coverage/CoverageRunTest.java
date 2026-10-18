@@ -4,6 +4,7 @@ import io.github.digitalsmile.gwent.cards.data.DataFile;
 import io.github.digitalsmile.gwent.cards.starter.StarterDecks;
 import io.github.digitalsmile.gwent.tools.cli.UsageException;
 import io.github.digitalsmile.gwent.tools.pool.ToolPool;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -23,6 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// The report on the real dump (ADR 0017: the card tests need `data.json`) against a made-up grab
 /// and bake of the starter pool.
+@Tag("data")
 class CoverageRunTest {
 
     private static final int UNBAKED = StarterDecks.MONSTERS.list().cardIds().getFirst();

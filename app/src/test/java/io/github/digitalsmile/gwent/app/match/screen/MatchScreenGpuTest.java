@@ -32,6 +32,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
@@ -49,6 +50,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 /// The match screen in an offscreen session with a GPU under it (ADR 0062; GB-015 fixed): the
 /// session's frames show the board the renderer draws, under the overlay, as a window would. Played
 /// with the mouse as `MatchScreenTest` plays it; skipped where no GPU device can be made.
+@Tag("gpu")
 class MatchScreenGpuTest {
 
     private static final int WIDTH = 960;

@@ -7,6 +7,7 @@ import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.RowRef;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
@@ -27,6 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// The Scoia'tael cards of the Way of the Witcher set. Ids: player 0's cards in the order added, then
 /// player 1's; created cards follow. A hand of four or more cards after the play keeps Adrenaline 3 off.
+@Tag("data")
 class ScoiataelWayOfTheWitcherCardsTest {
 
     private static final int OWN_RANGED = new RowRef(0, Row.RANGED).code();

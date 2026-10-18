@@ -1,7 +1,10 @@
 package io.github.digitalsmile.gwent.sim.calibrate;
 
 import io.github.digitalsmile.gwent.ai.tree.Budget;
+import io.github.digitalsmile.gwent.roster.calibration.Calibration;
 import io.github.digitalsmile.gwent.roster.character.Roster;
+import io.github.digitalsmile.gwent.roster.deck.DeckPool;
+import io.github.digitalsmile.gwent.roster.deck.PredefinedDeck;
 import io.github.digitalsmile.gwent.roster.store.RosterFiles;
 import org.junit.jupiter.api.Test;
 
@@ -10,10 +13,12 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// The installed calibration belongs to the installed Character files (ADR 0107): each Character's Elo in
 /// `calibration.json` was measured at the Budget its file holds now. A Budget edited by hand, or a run's
-/// `calibration.json` installed without its `apply`, leaves the ratings and so `M10ExitTest` meaning nothing.
+/// `calibration.json` installed without its `apply`, leaves the ratings and so `calibrate check` meaning nothing. Whether the Characters sit in their bands is
+/// `calibrate check`'s question (ADR 0208): it waits on the owner's runs, so no test asks it.
 class InstalledCalibrationTest {
 
     /// `budget` without its time cap, which the calibration does not record.
@@ -36,5 +41,15 @@ class InstalledCalibrationTest {
         }
         // then: none differs
         assertEquals(List.of(), differing);
+    }
+
+    @Test
+    void everyCharacterIsMeasuredAndEveryDeckRated() {
+        var check = CalibrationCheck.of(Calibration.standard(), Roster.standard().all(),
+                DeckPool.standard().all().stream().map(PredefinedDeck::id).toList());
+
+        assertEquals(List.of(), check.unmeasured());
+        assertEquals(List.of(), check.decks());
+        assertTrue(check.matches() >= CalibrationCheck.MIN_MATCHES, "games per pair: " + check.matches());
     }
 }

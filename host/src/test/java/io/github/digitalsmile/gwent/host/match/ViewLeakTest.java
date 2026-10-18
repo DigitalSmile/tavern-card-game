@@ -18,6 +18,7 @@ import io.github.digitalsmile.gwent.rules.engine.Engine;
 import io.github.digitalsmile.gwent.rules.engine.MatchSetup;
 import io.github.digitalsmile.gwent.rules.event.Event.CardPlayed;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -32,6 +33,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /// and a spectator's, facts and snapshots (ADR 0094), must come out the same whatever the cards the
 /// other Seat keeps hidden: the other deck in another order, or other cards altogether. The other Seat passes every round, so
 /// none of its cards becomes public.
+@Tag("data")
 class ViewLeakTest {
 
     private static final int SEEDS = 12;

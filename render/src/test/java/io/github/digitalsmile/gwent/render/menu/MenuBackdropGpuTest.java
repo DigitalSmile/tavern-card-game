@@ -7,6 +7,7 @@ import dev.goldberry.offscreen.Offscreen;
 import io.github.digitalsmile.gwent.render.board.art.BoardPicture;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Path;
@@ -22,6 +23,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 /// The menus' backdrop drawn by the GPU (ADR 0130): dark until a picture is there, coming out of
 /// black, its flames moving while the rest holds nearly still, and the next room fading in; a big
 /// fire's light breathing otherwise than a candle's, and a still under reduced motion (ADR 0131).
+@Tag("gpu")
 class MenuBackdropGpuTest {
 
     private static final int WIDTH = 320;

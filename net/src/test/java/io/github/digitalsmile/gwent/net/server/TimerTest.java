@@ -16,6 +16,7 @@ import io.github.digitalsmile.gwent.net.protocol.ServerMessage.Expired;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.Released;
 import io.github.digitalsmile.gwent.rules.action.Action.EndMulligan;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
@@ -28,6 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// The turn and mulligan timers (game-flow 7.5, ADR 0198).
+@Tag("data")
 class TimerTest {
 
     private static final Duration TURN = Duration.ofMillis(120);

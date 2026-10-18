@@ -3,6 +3,7 @@ package io.github.digitalsmile.gwent.cards.script.nilfgaard;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -20,6 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 
 /// Nilfgaard cards of M2 slice 20 (the Thronebreaker set, ADR 0032). Ids: player 0's cards in the
 /// order added, then player 1's.
+@Tag("data")
 class NilfgaardThronebreakerCardsTest {
 
     @Test

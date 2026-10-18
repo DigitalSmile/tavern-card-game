@@ -16,6 +16,7 @@ import io.github.digitalsmile.gwent.tournament.lineup.DeckStrengths;
 import io.github.digitalsmile.gwent.tournament.play.SeriesPlayer;
 import io.github.digitalsmile.gwent.tournament.score.SeriesPoints;
 import io.github.digitalsmile.gwent.tournament.series.Side;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -27,6 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// The Tournament Controller plays a Cup's other Series in the background while the player plays theirs
 /// (game-flow 7.3, ADR 0167). A Character stands in for the player.
+@Tag("data")
 class TournamentControllerTest {
 
     private static final CardData DATA = CardData.standard();

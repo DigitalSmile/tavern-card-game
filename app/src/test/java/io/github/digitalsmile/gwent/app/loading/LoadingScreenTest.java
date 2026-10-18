@@ -77,8 +77,12 @@ class LoadingScreenTest {
     void aPreloadPastTheLimitIsLeftToGoOnBehindTheMenu() throws InterruptedException {
         open(new PreloadPlan(List.of(1L), List.of()), Duration.ofMillis(50));
         assertTrue(session.byId(MENU).isEmpty());
-        Thread.sleep(300);
-        session.frame();
+        // the limit runs on the JDK's delayer: frames until its answer arrives, at most 5 s (ADR 0208)
+        long deadline = System.nanoTime() + Duration.ofSeconds(5).toNanos();
+        while (session.byId(MENU).isEmpty() && System.nanoTime() < deadline) {
+            Thread.sleep(20);
+            session.frame();
+        }
         assertTrue(session.byId(MENU).isPresent(), "the limit passed: the menu");
     }
 }

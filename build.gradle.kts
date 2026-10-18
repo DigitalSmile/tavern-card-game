@@ -60,6 +60,8 @@ subprojects {
         .orElse(rootProject.layout.projectDirectory.dir("dump").asFile.path)
     val gwentArt = providers.environmentVariable("GWENT_ART")
         .orElse(rootProject.layout.projectDirectory.dir("assets-local/game").asFile.path)
+    // Without the dump (a machine that has none): the tests that read it are left out.
+    val withoutData = providers.gradleProperty("gwent.withoutData").isPresent
     tasks.withType<JavaExec>().configureEach {
         systemProperty("gwent.data", gwentData.get())
         systemProperty("gwent.assets", gwentAssets.get())
@@ -80,10 +82,44 @@ subprojects {
             inputs.files(fileTree(gwentArt.get())).withPropertyName("gwentArt")
                 .withPathSensitivity(PathSensitivity.RELATIVE)
         }
-        useJUnitPlatform()
+        // Tags (ADR 0208): `slow` runs in `slowTest` only, which `check` runs too; `gpuTest` runs the `gpu` ones
+        // alone; `data` marks the tests that read data.json, left out with -Pgwent.withoutData.
+        useJUnitPlatform {
+            when (name) {
+                "test" -> excludeTags("slow")
+                "slowTest" -> includeTags("slow")
+                "gpuTest" -> includeTags("gpu")
+            }
+            if (withoutData) {
+                excludeTags("data")
+            }
+        }
         testLogging {
             events("failed")
             exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+        }
+    }
+}
+
+// The tagged runs beside `test` (ADR 0208), on the same compiled tests.
+subprojects {
+    plugins.withId("java") {
+        val testSet = the<SourceSetContainer>()["test"]
+        val slowTest = tasks.register<Test>("slowTest") {
+            group = "verification"
+            description = "Runs the tests tagged slow."
+            testClassesDirs = testSet.output.classesDirs
+            classpath = testSet.runtimeClasspath
+            shouldRunAfter(tasks.named("test"))
+        }
+        tasks.register<Test>("gpuTest") {
+            group = "verification"
+            description = "Runs the tests tagged gpu."
+            testClassesDirs = testSet.output.classesDirs
+            classpath = testSet.runtimeClasspath
+        }
+        tasks.named("check") {
+            dependsOn(slowTest)
         }
     }
 }
@@ -130,6 +166,38 @@ val checkImports = tasks.register("checkImports") {
     }
 }
 
+// House rule (ADR 0208): a disabled test names the ADR it waits for, and STATUS.md's "Next" names that ADR.
+val checkDisabled = tasks.register("checkDisabled") {
+    group = "verification"
+    description = "Fails on a @Disabled test whose ADR is not in STATUS.md's Next."
+    val sources = fileTree(rootDir) {
+        include("*/src/**/*.java")
+        exclude("**/build/**")
+    }
+    val status = file("docs/STATUS.md")
+    val root = rootDir
+    inputs.files(sources)
+    inputs.file(status)
+    doLast {
+        val next = status.readText().substringAfter("\n## Next")
+        val adr = Regex("""ADR (\d{4})""")
+        val violations = sources.files.flatMap { file ->
+            val lines = file.readLines()
+            lines.withIndex().filter { (_, line) -> line.trim().startsWith("@Disabled") }.mapNotNull { (index, line) ->
+                // the reason may run over the next lines
+                val reason = lines.subList(index, minOf(lines.size, index + 4)).joinToString(" ")
+                val named = adr.findAll(reason).map { "ADR " + it.groupValues[1] }.toList()
+                val tracked = named.any { next.contains(it) || next.contains(it.replace("ADR ", "adr/")) }
+                if (tracked) null else "${file.relativeTo(root)}:${index + 1}: ${line.trim()}"
+            }
+        }
+        if (violations.isNotEmpty()) {
+            throw GradleException("Disabled tests must name an ADR that STATUS.md's Next names:\n" +
+                violations.joinToString("\n"))
+        }
+    }
+}
+
 tasks.named("check") {
-    dependsOn(checkImports)
+    dependsOn(checkImports, checkDisabled)
 }

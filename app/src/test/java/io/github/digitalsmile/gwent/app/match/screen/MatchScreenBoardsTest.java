@@ -22,6 +22,7 @@ import io.github.digitalsmile.gwent.render.quality.Quality;
 import io.github.digitalsmile.gwent.render.quality.Tier;
 import io.github.digitalsmile.gwent.render.token.ColorTokens;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
@@ -33,6 +34,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /// The match screen's boards (ADR 0117): each match's table is decoded ahead as it starts.
+@Tag("data")
 class MatchScreenBoardsTest {
 
     private final List<TableBoards> prefetched = new ArrayList<>();

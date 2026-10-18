@@ -21,6 +21,7 @@ import io.github.digitalsmile.gwent.render.scene.Placement;
 import io.github.digitalsmile.gwent.render.scene.SceneCard;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.nio.ByteBuffer;
@@ -39,6 +40,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 /// A table with art on a real device (ADR 0117): each half in its board's pictures once both are
 /// uploaded, the blockout until then. The pictures are made here: a plate of one colour with its
 /// lanes painted lighter where board-art.md puts them, and a checked frame material.
+@Tag("gpu")
 class GroundPassGpuTest {
 
     private static final int WIDTH = 640;

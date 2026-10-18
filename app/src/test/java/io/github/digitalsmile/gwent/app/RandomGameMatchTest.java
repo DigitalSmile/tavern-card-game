@@ -14,6 +14,7 @@ import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.replay.DeckList;
 import io.github.digitalsmile.gwent.rules.replay.Replay;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -31,6 +32,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /// A Classic Random game as the game runs it (ADR 0101): the rolled match plays to its end (a stand-in
 /// in the player's Seat), is booked into the profile, and says so under the result; "again" starts the
 /// next roll's match. Its matches seat the Character on the HUD (ADR 0136).
+@Tag("data")
 class RandomGameMatchTest {
 
     private static final String PROFILE = "gwent.profile";

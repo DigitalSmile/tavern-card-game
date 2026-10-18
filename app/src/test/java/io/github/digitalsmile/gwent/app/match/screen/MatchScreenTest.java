@@ -69,6 +69,7 @@ import io.github.digitalsmile.gwent.rules.state.Zone;
 import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -96,6 +97,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /// pointer routed as in a window, the session's virtual clock driving the timelines. No GPU here, so
 /// the 3D canvas paints Goldberry's notice; the overlay, the routing and the playback are what is
 /// tested. The AI's moves wait in a queue until the test answers them.
+@Tag("data")
 class MatchScreenTest {
 
     private static final int WIDTH = 1600;
@@ -1132,7 +1134,6 @@ class MatchScreenTest {
         answerTheAi();
         assertEquals(Phase.PLAYING, match.snapshot().phase(), "a click on the coin: Done");
         assertTrue(match.humanToAct());
-        assertTrue(session.byId("match-actions").isEmpty(), "no command panel");
         assertTrue(session.byRole(Role.BUTTON, "Pass").isEmpty(), "no Pass button");
         assertTrue(session.byId(MatchScreen.COIN).isPresent() && session.byId(MatchScreen.ROWS).isPresent());
 

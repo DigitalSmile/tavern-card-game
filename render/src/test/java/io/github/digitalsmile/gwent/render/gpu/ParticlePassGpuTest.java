@@ -15,6 +15,7 @@ import io.github.digitalsmile.gwent.render.scene.BoardScene;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -25,6 +26,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 /// The GPU particles (ADR 0061) on a real device: a burst asked of the scene is uploaded, simulated
 /// by the compute pass and drawn over the board, adding light or covering it by its opacity.
 /// Skipped where no GPU device can be made.
+@Tag("gpu")
 class ParticlePassGpuTest {
 
     private static final int WIDTH = 640;

@@ -24,6 +24,7 @@ import io.github.digitalsmile.gwent.roster.dossier.Observation;
 import io.github.digitalsmile.gwent.roster.dossier.MemoryKey;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.replay.DeckList;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -42,6 +43,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// The roster as game-flow section 6 has it: the first release's 24 (ADR 0099) and the expansion's 32
 /// (ADR 0116).
+@Tag("data")
 class RosterTest {
 
     private final Roster roster = Roster.standard();

@@ -54,6 +54,7 @@ import io.github.digitalsmile.gwent.tournament.run.store.RunStore;
 import io.github.digitalsmile.gwent.tournament.stake.Band;
 import io.github.digitalsmile.gwent.tournament.stake.Payout;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
@@ -70,6 +71,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /// Series, its Matches, the Cup's result and the Run's end, with Save and exit and Continue between. The
 /// match screen is a stub; each Match is played headless with a Character standing in for the player and
 /// booked through the Run's session, as the match screen books it at its end.
+@Tag("data")
 class TournamentFlowTest {
 
     private static final String MATCH = "stub-match";

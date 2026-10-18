@@ -7,6 +7,7 @@ import io.github.digitalsmile.gwent.rules.deck.DeckViolation;
 import io.github.digitalsmile.gwent.rules.deck.OffFaction;
 import io.github.digitalsmile.gwent.rules.replay.DeckList;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -16,6 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// The player's deck checked against the Cup's rules and their Collection (game-flow 7.3, ADR 0183).
+@Tag("data")
 class DeckCheckTest {
 
     private static final DeckCheck CHECK = new DeckCheck(RuleSet.STANDARD);

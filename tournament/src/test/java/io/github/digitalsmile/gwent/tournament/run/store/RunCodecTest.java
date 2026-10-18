@@ -39,6 +39,7 @@ import io.github.digitalsmile.gwent.tournament.stake.Pot;
 import io.github.digitalsmile.gwent.tournament.stake.Stake;
 import io.github.digitalsmile.gwent.tournament.stake.StakeRules;
 import io.github.digitalsmile.gwent.tournament.stake.Transfer;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -53,6 +54,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// The Run file (ADR 0168): a Run reads back as it was written, at the hub and inside a Match.
+@Tag("data")
 class RunCodecTest {
 
     private static final RunCodec CODEC = new RunCodec(Roster.standard(), DeckPool.standard());

@@ -43,6 +43,7 @@ import io.github.digitalsmile.gwent.sim.console.Command.Invalid;
 import io.github.digitalsmile.gwent.sim.console.Command.Submit;
 import io.github.digitalsmile.gwent.sim.demo.DeckSet;
 import io.github.digitalsmile.gwent.sim.demo.ScriptedDecks;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -56,6 +57,7 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// Console parsing, narration and board rendering of orders, specials and choices.
+@Tag("data")
 class EffectConsoleTest {
 
     // p0: 0 thunder (hand), 1 ballista (melee), 2 sergeant (melee) | p1: 3 ballista (melee)

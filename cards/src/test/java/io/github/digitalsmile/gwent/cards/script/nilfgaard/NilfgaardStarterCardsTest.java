@@ -11,6 +11,7 @@ import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
@@ -38,6 +39,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// Nilfgaard cards of M2 batch 7 (the Imperial Formation starter deck and friends).
+@Tag("data")
 class NilfgaardStarterCardsTest {
 
     private static List<Integer> row(GameState state, int side, Row row) {

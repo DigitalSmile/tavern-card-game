@@ -12,6 +12,7 @@ import io.github.digitalsmile.gwent.rules.invariant.InvariantChecker;
 import io.github.digitalsmile.gwent.rules.replay.ReplayFormat;
 import io.github.digitalsmile.gwent.rules.replay.ReplayRunner;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -23,6 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /// Every deck of the pool plays whole matches on a Match Host against each deck of every other
 /// faction: the invariants hold after every step and every replay reaches the live hash (ADR 0098,
 /// ADR 0109).
+@Tag("data")
 class DecksPlayTest {
 
     @Test

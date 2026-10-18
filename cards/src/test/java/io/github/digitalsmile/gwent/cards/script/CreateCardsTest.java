@@ -9,6 +9,7 @@ import io.github.digitalsmile.gwent.rules.resolution.ChoiceKind;
 import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashSet;
@@ -43,6 +44,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// Create cards of every faction (M2 batch 5). Offers come from the card pool (the
 /// Harness engine's catalog) or from starting decks.
+@Tag("data")
 class CreateCardsTest {
 
     private static void assertOffers(GameState state, Predicate<CardDef> filter) {

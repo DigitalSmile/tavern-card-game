@@ -5,6 +5,7 @@ import io.github.digitalsmile.gwent.rules.query.Board;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -27,6 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// The Way of the Witcher set's Skellige cards (slice 3c). Ids: player 0's cards in the order added, then
 /// player 1's, then the four command-zone cards; created cards follow.
+@Tag("data")
 class SkelligeWayOfTheWitcherCardsTest {
 
     @Test

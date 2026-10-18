@@ -8,6 +8,7 @@ import io.github.digitalsmile.gwent.rules.deck.DeckRules;
 import io.github.digitalsmile.gwent.rules.deck.DeckValidator;
 import io.github.digitalsmile.gwent.rules.deck.OffFaction;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -19,6 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /// The starting allowance checked against the Starter pool (game-flow 10, open point 2: "The starting allowance
 /// still has to be checked against it"; M12's exit, ADR 0188). A person starts at `S − 20`: 130, and with the
 /// leader ability's bonus a limit of 144–148.
+@Tag("data")
 class StartingAllowanceTest {
 
     private static final DeckValidator VALIDATOR = new DeckValidator(RuleSet.STANDARD);

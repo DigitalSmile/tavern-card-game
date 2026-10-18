@@ -6,6 +6,7 @@ import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
@@ -32,6 +33,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// The Crimson Curse set's Skellige cards (ADR 0112). Ids: player 0's cards in the order added, then
 /// player 1's, then the leaders; created cards follow.
+@Tag("data")
 class SkelligeCrimsonCurseCardsTest {
 
     /// Ends player 0's turn if a usable Order kept it open.

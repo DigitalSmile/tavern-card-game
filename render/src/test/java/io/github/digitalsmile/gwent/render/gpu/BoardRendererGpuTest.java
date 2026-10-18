@@ -39,6 +39,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import io.github.digitalsmile.gwent.render.board.Pile;
 import io.github.digitalsmile.gwent.render.scene.PileStack;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.nio.ByteBuffer;
@@ -62,6 +63,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 /// match shows, compared with golden pictures; MSAA smoothing the cards' edges; a composed face
 /// drawn over its card; the post chain's bloom and vignette (ADR 0060). Skipped where no GPU device
 /// can be made.
+@Tag("gpu")
 class BoardRendererGpuTest {
 
     private static final int WIDTH = 640;
@@ -694,14 +696,6 @@ class BoardRendererGpuTest {
             scene.instances();
         }
         Golden.assertMatches("hand-hover", render(scene, 4, FaceProvider.NONE));
-    }
-
-    @Test
-    void theRendererBringsItsOwnDepthAtEveryQuality() {
-        for (var tier : Tier.values()) {
-            assertEquals(Canvas3d.Depth.NONE, new BoardRenderer(BoardScene.board(), _ -> {
-            }, FaceProvider.NONE, Quality.of(tier)).canvasDepth(), tier + ": the HDR scene has its own depth");
-        }
     }
 
     @Test

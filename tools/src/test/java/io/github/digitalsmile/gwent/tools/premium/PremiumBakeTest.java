@@ -14,6 +14,7 @@ import io.github.digitalsmile.gwent.tools.probe.model.MediaFacts;
 import io.github.digitalsmile.gwent.tools.probe.model.ProbeOutcome.Probed;
 import io.github.digitalsmile.gwent.tools.probe.model.VideoFacts;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -40,6 +41,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// The bake loop with stand-ins for FFmpeg, the probe and the decoder.
+@Tag("slow")
 class PremiumBakeTest {
 
     @TempDir

@@ -19,6 +19,7 @@ import io.github.digitalsmile.gwent.tournament.lineup.DeckStrengths;
 import io.github.digitalsmile.gwent.tournament.lineup.DossierDecks;
 import io.github.digitalsmile.gwent.tournament.series.Lineup;
 import io.github.digitalsmile.gwent.tournament.series.SeriesFormat;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -28,6 +29,7 @@ import java.util.OptionalInt;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /// The Character across the player bans by its Dossier (game-flow 7.3, ADR 0178).
+@Tag("data")
 class PlayerSeriesTest {
 
     private static PredefinedDeck deck(String id) {

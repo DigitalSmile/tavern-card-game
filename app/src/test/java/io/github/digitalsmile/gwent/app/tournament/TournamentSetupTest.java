@@ -24,6 +24,7 @@ import io.github.digitalsmile.gwent.tournament.cup.CupPreset;
 import io.github.digitalsmile.gwent.tournament.cup.CustomCup;
 import io.github.digitalsmile.gwent.tournament.cup.CustomCup.Opponents;
 import io.github.digitalsmile.gwent.tournament.series.SeriesFormat;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -36,6 +37,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// The setup page's Cup: a preset or the custom one (ADR 0177).
+@Tag("data")
 class TournamentSetupTest {
 
     private static final Roster ROSTER = Roster.standard();

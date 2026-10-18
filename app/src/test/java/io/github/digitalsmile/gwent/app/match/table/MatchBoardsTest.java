@@ -6,6 +6,7 @@ import io.github.digitalsmile.gwent.app.match.view.MatchProjection;
 import io.github.digitalsmile.gwent.render.board.art.BoardKey;
 import io.github.digitalsmile.gwent.render.board.art.TableBoards;
 import io.github.digitalsmile.gwent.rules.card.Faction;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
@@ -14,6 +15,7 @@ import java.util.EnumSet;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
+@Tag("data")
 class MatchBoardsTest {
 
     @Test

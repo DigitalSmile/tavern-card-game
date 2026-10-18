@@ -62,7 +62,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class PresenterTest {
 
     private static final MotionTokens TOKENS = MotionTokens.bundled();
-    private static final double MOVE = 0.38;
+    /// A card's move, from the motion tokens rather than their value today (ADR 0208).
+    private static final double MOVE = TOKENS.seconds(TOKENS.move());
     private static final CardLook LOOK = new CardLook(0x354A66, false, 1);
 
     @Test

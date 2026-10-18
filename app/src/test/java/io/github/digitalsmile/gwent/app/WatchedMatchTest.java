@@ -17,6 +17,7 @@ import io.github.digitalsmile.gwent.tournament.lineup.DeckStrengths;
 import io.github.digitalsmile.gwent.tournament.play.PlayedSeries;
 import io.github.digitalsmile.gwent.tournament.play.SeriesPlayer;
 import io.github.digitalsmile.gwent.tournament.series.SeriesFormat;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.SplittableRandom;
@@ -26,6 +27,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// A Characters' Series watched Match by Match on the game's own controllers (game-flow 7.3, ADR 0179).
+@Tag("data")
 class WatchedMatchTest {
 
     private static final CardData DATA = CardData.standard();

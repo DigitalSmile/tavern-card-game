@@ -17,6 +17,7 @@ import io.github.digitalsmile.gwent.net.protocol.ServerMessage.Released;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.deck.Deck;
 import io.github.digitalsmile.gwent.rules.effect.Trigger;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -31,6 +32,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /// M8's leak test (ADR 0093) on the wire (ADR 0197): the bytes a Seat's client receives, every frame
 /// of them, are the same whatever the cards the other Seat keeps hidden. The first Seat plays at
 /// random through a client that reads raw frames; the second keeps its hand and passes.
+@Tag("data")
 class WireLeakTest {
 
     private static final int SEEDS = 4;

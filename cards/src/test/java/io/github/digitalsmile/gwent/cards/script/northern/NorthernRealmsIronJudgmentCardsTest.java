@@ -4,6 +4,7 @@ import io.github.digitalsmile.gwent.rules.fixture.Given;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -23,6 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// Northern Realms cards of M2 slice 16 (the Iron Judgment set, ADR 0028). Ids: player 0's cards in
 /// the order added, then player 1's; created cards follow.
+@Tag("data")
 class NorthernRealmsIronJudgmentCardsTest {
 
     @Test

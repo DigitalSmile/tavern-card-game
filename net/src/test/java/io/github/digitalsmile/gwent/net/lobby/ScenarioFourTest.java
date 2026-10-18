@@ -8,6 +8,7 @@ import io.github.digitalsmile.gwent.net.protocol.Identity;
 import io.github.digitalsmile.gwent.net.transport.Transport;
 import io.github.digitalsmile.gwent.roster.deck.DeckPool;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
@@ -24,6 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 /// > factor. There is no Stake, no Collection, and no Dossier is written.
 ///
 /// The same on a dedicated `gwent-host` is `:dedicated`'s `ScenarioFourOnGwentHostTest` (ADR 0201).
+@Tag("data")
 class ScenarioFourTest {
 
     @Test

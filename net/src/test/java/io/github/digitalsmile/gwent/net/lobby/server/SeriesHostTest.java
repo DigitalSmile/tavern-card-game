@@ -15,6 +15,7 @@ import io.github.digitalsmile.gwent.roster.deck.DeckPool;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
 import io.github.digitalsmile.gwent.tournament.series.SeriesFormat;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -29,6 +30,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// A Series between a lobby's two people (ADR 0200).
+@Tag("data")
 class SeriesHostTest {
 
     private static final List<DeckChoice> ANNS = List.of(new Predefined("nr-siege"), new Predefined("ng-knights"),

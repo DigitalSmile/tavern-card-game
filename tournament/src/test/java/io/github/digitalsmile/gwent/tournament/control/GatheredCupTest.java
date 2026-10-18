@@ -19,6 +19,7 @@ import io.github.digitalsmile.gwent.tournament.play.SeriesPlayer;
 import io.github.digitalsmile.gwent.tournament.score.SeriesPoints;
 import io.github.digitalsmile.gwent.tournament.series.SeriesFormat;
 import io.github.digitalsmile.gwent.tournament.series.Side;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -30,6 +31,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// A multiplayer Cup on the Tournament Controller (game-flow 7.5, ADR 0202): several people, Characters and byes.
+@Tag("data")
 class GatheredCupTest {
 
     private static final CardData DATA = CardData.standard();

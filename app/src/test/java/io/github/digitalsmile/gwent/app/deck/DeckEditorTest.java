@@ -11,6 +11,7 @@ import io.github.digitalsmile.gwent.profile.deck.Refusal;
 import io.github.digitalsmile.gwent.rules.card.CardType;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.Optional;
@@ -25,6 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// The builder screen's model on the real dump (ADR 0077).
+@Tag("data")
 class DeckEditorTest {
 
     private final CardData data = CardData.standard();

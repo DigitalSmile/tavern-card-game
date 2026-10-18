@@ -9,6 +9,7 @@ import io.github.digitalsmile.gwent.render.vfx.card.MomentEntry;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.tools.cli.UsageException;
 import io.github.digitalsmile.gwent.tools.pool.ToolPool;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -21,6 +22,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -28,7 +30,11 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// The report on the real dump (ADR 0017: the card tests need `data.json`).
+@Tag("data")
 class VfxRunTest {
+
+    /// The report's pool line: its moments, then own, class and todo.
+    private static final Pattern POOL = Pattern.compile("(\\d+) moments: own (\\d+), class (\\d+), todo (\\d+)");
 
     @Test
     void theStarterPoolHasNoTodoAndKeepsToItsBudgets() throws IOException {
@@ -53,7 +59,11 @@ class VfxRunTest {
                 new PrintStream(out, true, StandardCharsets.UTF_8)).run();
         var log = out.toString(StandardCharsets.UTF_8);
         assertEquals(0, exit, log);
-        assertTrue(log.contains("1620 moments: own 818, class 802, todo 0"), log);
+        var pool = POOL.matcher(log);
+        assertTrue(pool.find(), log);
+        assertEquals(0, Integer.parseInt(pool.group(4)), "no todo: " + log);
+        assertEquals(Integer.parseInt(pool.group(1)), Integer.parseInt(pool.group(2)) + Integer.parseInt(pool.group(3)),
+                "every moment own or class: " + log);
         assertFalse(log.contains("over budget"), log);
     }
 
@@ -78,7 +88,10 @@ class VfxRunTest {
         var log = out.toString(StandardCharsets.UTF_8);
         assertEquals(VfxRun.ERRORS_EXIT, exit, log);
         assertTrue(log.contains("201622 Kaedweni Knight: order"), "the knight has no Order: " + log);
-        assertTrue(log.contains("Todo (124)"), log);
+        var pool = POOL.matcher(log);
+        assertTrue(pool.find(), log);
+        assertTrue(log.contains("Todo (" + (Integer.parseInt(pool.group(1)) - 1) + ")"),
+                "every moment of the pool but the knight's Deploy: " + log);
     }
 
     @Test

@@ -15,6 +15,7 @@ import io.github.digitalsmile.gwent.roster.character.Roster;
 import io.github.digitalsmile.gwent.roster.deck.DeckPool;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -32,6 +33,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /// Random game against any of the Characters (24 then, 56 since ADR 0116) is played to its end and its Score booked, each
 /// Character that remembers keeps its Dossier, and a match quit halfway is kept, resumed from Load and
 /// booked when it ends. A stand-in plays the player's Seat.
+@Tag("slow")
 class M9ExitTest {
 
     private static final String PROFILE = "gwent.profile";

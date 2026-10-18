@@ -13,6 +13,7 @@ import io.github.digitalsmile.gwent.rules.replay.DeckList;
 import io.github.digitalsmile.gwent.rules.state.Outcome;
 import io.github.digitalsmile.gwent.tournament.lineup.DossierDecks.Seen;
 import io.github.digitalsmile.gwent.tournament.series.Lineup;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -23,6 +24,7 @@ import java.util.OptionalInt;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /// A Dossier's decks read as the pool's, and the Bans they make (game-flow 7.3, ADR 0178).
+@Tag("data")
 class DossierDecksTest {
 
     private static final DossierDecks DECKS = new DossierDecks(CardData.standard().pool(), DeckPool.standard());

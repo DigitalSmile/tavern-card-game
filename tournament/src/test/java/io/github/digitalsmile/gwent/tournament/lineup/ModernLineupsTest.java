@@ -22,6 +22,7 @@ import io.github.digitalsmile.gwent.tournament.collection.Holding;
 import io.github.digitalsmile.gwent.tournament.collection.Holdings;
 import io.github.digitalsmile.gwent.tournament.collection.ModernFixtures;
 import io.github.digitalsmile.gwent.tournament.cup.Entrant;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -36,6 +37,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// The Characters' Lineups in a Modern Run's Cup (game-flow 7.3, ADR 0183), built by the Deck builder in full
 /// (ADR 0187).
+@Tag("slow")
 class ModernLineupsTest {
 
     private static final DeckValidator VALIDATOR = new DeckValidator(RuleSet.STANDARD);

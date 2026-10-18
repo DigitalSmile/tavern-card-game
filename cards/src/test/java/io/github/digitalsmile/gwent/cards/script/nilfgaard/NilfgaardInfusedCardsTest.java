@@ -11,6 +11,7 @@ import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -37,6 +38,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// Nilfgaard cards of M2 slice 9 (Infused, the Cultists of The Eternal Eclipse).
+@Tag("data")
 class NilfgaardInfusedCardsTest {
 
     private static boolean has(GameState state, int id, int infusion) {

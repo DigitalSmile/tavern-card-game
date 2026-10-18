@@ -5,9 +5,7 @@ import io.github.digitalsmile.gwent.profile.record.Difficulty;
 import io.github.digitalsmile.gwent.profile.record.Mode;
 import io.github.digitalsmile.gwent.profile.store.Loaded.Found;
 import io.github.digitalsmile.gwent.profile.store.ProfileStore;
-import io.github.digitalsmile.gwent.roster.calibration.Calibration;
 import io.github.digitalsmile.gwent.roster.build.search.SearchSettings;
-import io.github.digitalsmile.gwent.roster.character.Roster;
 import io.github.digitalsmile.gwent.rules.deck.OffFaction;
 import io.github.digitalsmile.gwent.tournament.collection.ModernFixtures;
 import io.github.digitalsmile.gwent.tournament.cup.BracketKind;
@@ -15,7 +13,6 @@ import io.github.digitalsmile.gwent.tournament.cup.CupRules;
 import io.github.digitalsmile.gwent.tournament.cup.Entrant;
 import io.github.digitalsmile.gwent.tournament.cup.FieldRule;
 import io.github.digitalsmile.gwent.tournament.run.store.FileRunStore;
-import io.github.digitalsmile.gwent.tournament.run.store.RunCodec;
 import io.github.digitalsmile.gwent.tournament.series.Lineup;
 import io.github.digitalsmile.gwent.tournament.series.SeriesFormat;
 import io.github.digitalsmile.gwent.tournament.series.Side;
@@ -26,6 +23,7 @@ import io.github.digitalsmile.gwent.tournament.stake.Stake;
 import io.github.digitalsmile.gwent.tournament.stake.StakeChoices;
 import io.github.digitalsmile.gwent.tournament.stake.StakeRules;
 import io.github.digitalsmile.gwent.tournament.stake.Transfer;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -47,6 +45,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /// A Run of two Cups played through its session (game-flow 7.3, ADR 0168): saved after every Match, left
 /// at the hub and inside a Match and taken up again from its file, its Matches moving the Rating at once
 /// and its Score reaching the ladder when it ends. A Character stands in for the player.
+@Tag("data")
 class RunSessionTest {
 
     @TempDir
@@ -62,7 +61,7 @@ class RunSessionTest {
             BracketKind.LEAGUE, SeriesFormat.BO3);
 
     private FileRunStore store() {
-        return FileRunStore.beside(dir.resolve("profile.json"), new RunCodec(Roster.standard(), RunFixtures.decks()));
+        return RunFixtures.store(dir);
     }
 
     private RunSession session(Run run, ExecutorService executor) {
@@ -70,9 +69,7 @@ class RunSessionTest {
     }
 
     private RunSession session(Run run, ExecutorService executor, SearchSettings search) {
-        var services = new RunServices(RunFixtures.ENGINE, Roster.standard(), RunFixtures.decks(),
-                Calibration.standard(), RunFixtures.EFFORT, profiles, store(), RunFixtures.COLLECTIBLE, search);
-        return new RunSession(run, services, executor);
+        return RunFixtures.session(run, dir, profiles, executor, search);
     }
 
     /// Plays the player's Series of the Cup until none is due; leaves inside a Match after `leaveAfter`
@@ -231,14 +228,6 @@ class RunSessionTest {
         }
     }
 
-    /// The Unbound cards everyone holds, and the Pot's while it is not paid out: Stakes and the Pot only move them.
-    private static int unboundAndPot(Run run) {
-        int unbound = run.holdings().orElseThrow().entrants().values().stream()
-                .mapToInt(holding -> holding.collection().unbound().size()).sum();
-        int pot = run.current().flatMap(CurrentCup::stakes).map(stakes -> stakes.pot().cards().size()).orElse(0);
-        return unbound + pot;
-    }
-
     @Test
     void aModernCupWithStakesPaysThePotMovesStakesAndPaysThePotOut() throws Exception {
         profiles.save(Profile.empty());
@@ -257,7 +246,7 @@ class RunSessionTest {
             var paid = entered.current().orElseThrow().stakes().orElseThrow().pot();
             assertEquals(pot, paid.paid().get(Entrant.PLAYER.id()));
             assertTrue(paid.paid().size() > 1, "the Characters pay in too");
-            int cards = unboundAndPot(entered);
+            int cards = RunFixtures.unboundAndPot(entered);
             assertEquals(List.of(), session.flagged(), "the deck that paid in is repaired");
             assertEquals(deck.list().cardIds().size(), entered.current().orElseThrow().lineup().decks().getFirst().list()
                     .cardIds().size());
@@ -294,13 +283,13 @@ class RunSessionTest {
                     over = session.lastSeries().isPresent() && session.escrow().isEmpty()
                             && !session.run().current().orElseThrow().series().isPresent();
                 }
-                assertEquals(cards, unboundAndPot(session.run()), "Stakes only move cards");
+                assertEquals(cards, RunFixtures.unboundAndPot(session.run()), "Stakes only move cards");
                 series++;
             }
             assertTrue(staked >= 1, "the player staked on a Series");
             session.awaitOthers();
             assertTrue(session.cupOver());
-            assertEquals(cards, unboundAndPot(session.run()), "the Characters' Stakes only move cards");
+            assertEquals(cards, RunFixtures.unboundAndPot(session.run()), "the Characters' Stakes only move cards");
             assertTrue(session.run().holdings().orElseThrow().ledger().stream()
                     .anyMatch(transfer -> !transfer.from().equals(Transfer.POT) && !transfer.to().equals(Transfer.POT)),
                     "a Stake changed hands");
@@ -308,7 +297,7 @@ class RunSessionTest {
             var finished = session.finishCup();
             assertEquals(paid.cards().size(), finished.pot().size());
             var ended = session.run();
-            assertEquals(cards, unboundAndPot(ended), "the Pot is all paid out");
+            assertEquals(cards, RunFixtures.unboundAndPot(ended), "the Pot is all paid out");
             assertTrue(ended.holdings().orElseThrow().ledger().containsAll(finished.pot()));
             assertEquals(ended, store().load().orElseThrow());
             session.stop();

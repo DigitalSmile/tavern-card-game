@@ -5,6 +5,7 @@ import io.github.digitalsmile.gwent.rules.fixture.Given;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
@@ -30,6 +31,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// Northern Realms cards of M2 batch 6 (cooldowns, Resupply, charges, Transform, deck plays).
 /// Mad Charge is a Warfare special.
+@Tag("data")
 class NorthernRealmsUtilityCardsTest {
 
     @Test

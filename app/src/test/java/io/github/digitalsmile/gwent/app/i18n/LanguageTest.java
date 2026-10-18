@@ -1,6 +1,7 @@
 package io.github.digitalsmile.gwent.app.i18n;
 
 import io.github.digitalsmile.gwent.cards.data.CardData;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.Locale;
@@ -9,6 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+@Tag("data")
 class LanguageTest {
 
     @Test

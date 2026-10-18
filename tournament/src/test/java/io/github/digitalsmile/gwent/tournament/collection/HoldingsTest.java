@@ -13,6 +13,7 @@ import io.github.digitalsmile.gwent.tournament.cup.FieldRule;
 import io.github.digitalsmile.gwent.tournament.series.SeriesFormat;
 import io.github.digitalsmile.gwent.tournament.series.Side;
 import io.github.digitalsmile.gwent.tournament.stake.Transfer;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -22,6 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /// What the entrants of a Modern Run hold, and how their allowances grow (game-flow 4.3, 4.4; ADR 0183).
+@Tag("data")
 class HoldingsTest {
 
     private static CharacterProfile character(String id) {

@@ -11,6 +11,7 @@ import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.RowRef;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -47,6 +48,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /// the order added, then player 1's; a created card is the newest instance. Playing a card ends the
 /// turn, so a turn-end ability is reached by playing a filler. Griffin and Forktail stand in where a
 /// death is needed.
+@Tag("data")
 class MonstersBaseSetCardsTest {
 
     private static int melee(int side) {

@@ -6,6 +6,7 @@ import io.github.digitalsmile.gwent.rules.fixture.Given;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.RowRef;
 import io.github.digitalsmile.gwent.rules.state.Zone;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -27,6 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 /// Northern Realms cards of M2 slice 10 (leader abilities, ADR 0020). `Given` gives leader
 /// abilities no charges; each test sets them. Ids: player 0's cards, player 1's cards, then
 /// player 0's leader ability and stratagem, then player 1's.
+@Tag("data")
 class NorthernRealmsLeaderCardsTest {
 
     @Test

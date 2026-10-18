@@ -9,6 +9,7 @@ import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.RowRef;
 import io.github.digitalsmile.gwent.rules.status.Status;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -38,6 +39,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /// Symbiosis and Harmony through the cards that carry them (Young Dryad, Nature's Gift, Pavko Gale).
 /// Ids: player 0's cards in the order added, then player 1's; created cards follow.
+@Tag("data")
 class ScoiataelKeywordsTest {
 
     private static final int ENEMY_MELEE = new RowRef(1, Row.MELEE).code();

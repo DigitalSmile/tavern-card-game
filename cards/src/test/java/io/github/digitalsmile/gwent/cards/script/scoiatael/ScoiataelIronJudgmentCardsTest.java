@@ -6,6 +6,7 @@ import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.RowRef;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 import io.github.digitalsmile.gwent.rules.status.Status;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
@@ -31,6 +32,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// The Scoia'tael cards of the Iron Judgment set. Ids: player 0's cards in the order added, then
 /// player 1's; created cards follow.
+@Tag("data")
 class ScoiataelIronJudgmentCardsTest {
 
     private static final int OWN_MELEE = new RowRef(0, Row.MELEE).code();

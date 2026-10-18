@@ -8,6 +8,7 @@ import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.RowRef;
 import io.github.digitalsmile.gwent.rules.state.Zone;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -32,6 +33,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// The Scoia'tael base set's Ambush cards (ADR 0111). Ids: player 0's cards in the order added, then
 /// player 1's. A Trap is played face down, its Spring is usable from its controller's next turn.
+@Tag("data")
 class ScoiataelAmbushCardsTest {
 
     private static final int ENEMY_MELEE = new RowRef(1, Row.MELEE).code();

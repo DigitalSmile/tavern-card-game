@@ -26,6 +26,7 @@ import io.github.digitalsmile.gwent.tournament.cup.BracketKind;
 import io.github.digitalsmile.gwent.tournament.cup.Entrant;
 import io.github.digitalsmile.gwent.tournament.series.SeriesFormat;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -43,6 +44,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// Multiplayer Cups on a lobby (game-flow 7.5, ADR 0202): people and Characters, rounds in parallel, byes, the
 /// table, and an eliminated person watching.
+@Tag("data")
 class CupHostTest {
 
     private final Identity ann = Identity.create("Ann");

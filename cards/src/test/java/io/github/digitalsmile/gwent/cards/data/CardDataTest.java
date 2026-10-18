@@ -4,6 +4,7 @@ import io.github.digitalsmile.gwent.cards.fixture.FixtureDump;
 import io.github.digitalsmile.gwent.cards.script.AbilityScripts;
 import io.github.digitalsmile.gwent.cards.script.ScriptRegistry;
 import io.github.digitalsmile.gwent.cards.script.neutral.NeutralCards;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -13,6 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+@Tag("data")
 class CardDataTest {
 
     @Test

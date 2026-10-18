@@ -7,6 +7,7 @@ import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.RowRef;
 import io.github.digitalsmile.gwent.rules.status.Status;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -25,6 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /// The card-level rule variants of ADR 0036 (docs/rules.md D15, D16, D18), each with the variant off
 /// (the standard rules) and on. Shupe's variant (D13) is in `ShupeCardsTest`.
+@Tag("data")
 class RuleVariantCardsTest {
 
     private static Given given(boolean on, RuleVariant variant) {

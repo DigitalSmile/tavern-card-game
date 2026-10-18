@@ -13,6 +13,7 @@ import io.github.digitalsmile.gwent.tournament.cup.CustomCup;
 import io.github.digitalsmile.gwent.tournament.cup.Entrant;
 import io.github.digitalsmile.gwent.tournament.lineup.CharacterLineups;
 import io.github.digitalsmile.gwent.tournament.series.Side;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -22,6 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// A Series of a Modern Cup: its Lineups, its Stakes and what its end moves (game-flow 4.3, ADR 0185).
+@Tag("data")
 class ModernSeriesTest {
 
     private static CharacterProfile character(String id) {

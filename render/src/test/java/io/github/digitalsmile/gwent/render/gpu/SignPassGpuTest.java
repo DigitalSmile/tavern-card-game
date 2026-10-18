@@ -26,6 +26,7 @@ import io.github.digitalsmile.gwent.render.sign.SignArrangement;
 import io.github.digitalsmile.gwent.render.sign.TableSigns;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.nio.ByteBuffer;
@@ -41,6 +42,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 /// The board's signs on a real device (ADR 0056), through Goldberry's `OffscreenGpu`: the column, the
 /// tiles and the diamonds against a golden picture, the coin's face by whose turn it is, and the
 /// counts written from the digit layer. Skipped where no GPU device can be made.
+@Tag("gpu")
 class SignPassGpuTest {
 
     private static final int WIDTH = 640;
