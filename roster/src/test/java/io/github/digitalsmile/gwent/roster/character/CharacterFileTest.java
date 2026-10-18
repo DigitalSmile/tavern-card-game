@@ -59,7 +59,7 @@ class CharacterFileTest {
         var t3 = StrengthTier.T3.budget();
         assertEquals(new Budget(600, t3.noise(), t3.prior(), 3, 0.2, 0, t3.timeCap()), character.budget(),
                 "the rest is the Tier's");
-        assertEquals(Optional.of(character.budget()), character.persona().budget());
+        assertEquals(character.budget(), character.persona().budget());
         assertEquals(character.deck().prior(), character.persona().prior());
     }
 
@@ -89,7 +89,7 @@ class CharacterFileTest {
         assertTrue(flaw.played());
         assertEquals(Optional.of(Conduct.PLAIN.withUnitsFirst(2)), character.signature().getFirst().conduct());
         assertEquals(Conduct.PLAIN.withUnitsFirst(2).withHunger(0.3).withGamble(0.2), character.persona().conduct());
-        assertEquals(character.budget().noise() * 2, character.persona().budget().orElseThrow().noise(), 1e-9,
+        assertEquals(character.budget().noise() * 2, character.persona().budget().noise(), 1e-9,
                 "the Flaw's noise on the Budget's");
         assertEquals(character.budget().noise() * 2, character.thinking().noise(), 1e-9);
         assertThrows(JsonException.class, () -> read(FILE.replace("\"belief\": [\"paranoid\"]",

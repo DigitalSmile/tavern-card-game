@@ -466,7 +466,7 @@ public final class EffectResolver {
 
     /// Queues the Grace abilities whose threshold a board unit's power has reached for the first
     /// time during its stay on the board, and marks them as triggered. A Locked unit's Graces wait.
-    public void graces(GameState state, List<Effect> out) {
+    private void graces(GameState state, List<Effect> out) {
         if (!matchScripts(state).graces()) {
             return;
         }
@@ -866,7 +866,7 @@ public final class EffectResolver {
 
     /// Destroys a board unit with nobody to credit (no Deathblow); see
     /// [#destroy(GameState, int, int, int, List, List)].
-    public void destroy(GameState state, int id, List<Effect> produced, List<Event> events) {
+    private void destroy(GameState state, int id, List<Effect> produced, List<Event> events) {
         destroy(state, id, -1, 0, produced, events);
     }
 
@@ -875,7 +875,7 @@ public final class EffectResolver {
     /// Skellige base set); then `killer`'s Deathblow, if it has one (`killer` = `-1` for none).
     ///
     /// @param excess damage beyond what destroyed the unit, for the Deathblow
-    public void destroy(GameState state, int id, int killer, int excess, List<Effect> produced, List<Event> events) {
+    private void destroy(GameState state, int id, int killer, int excess, List<Effect> produced, List<Event> events) {
         int fromSide = state.sideOf(id);
         var fromZone = state.zoneOf(id);
         var row = Board.row(state, fromSide, fromZone.row().orElseThrow());

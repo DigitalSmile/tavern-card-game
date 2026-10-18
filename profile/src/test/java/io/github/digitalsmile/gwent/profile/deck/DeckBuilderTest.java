@@ -214,7 +214,7 @@ class DeckBuilderTest {
     void aSavedDeckOpensAsItWasSaved() {
         var draft = assertInstanceOf(Done.class, builder.stratagem(legal(), card(NR_STRATAGEM))).draft();
         var opened = builder.open(draft.save()).orElseThrow();
-        assertTrue(opened.intact());
+        assertEquals(List.of(), opened.dropped());
         assertEquals(draft, opened.draft());
     }
 
@@ -236,7 +236,7 @@ class DeckBuilderTest {
         var list = dear.save().list();
         var saved = new SavedDeck("Dear", new DeckList(NR_LEADER_SMALL, list.stratagemId(), list.cardIds()));
         var opened = builder.open(saved).orElseThrow();
-        assertTrue(opened.intact());
+        assertEquals(List.of(), opened.dropped());
         assertTrue(builder.summary(opened.draft()).violations().contains(new ProvisionsExceeded(162, 160)));
     }
 

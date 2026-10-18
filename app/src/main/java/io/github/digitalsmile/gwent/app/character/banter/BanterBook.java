@@ -58,7 +58,7 @@ public final class BanterBook {
     }
 
     /// The voices the book has lines for.
-    public List<String> voiceNames() {
+    List<String> voiceNames() {
         return List.copyOf(lines.members().keySet());
     }
 

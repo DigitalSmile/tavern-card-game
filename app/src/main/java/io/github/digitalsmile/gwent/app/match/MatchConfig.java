@@ -27,10 +27,6 @@ public record MatchConfig(long matchSeed, long agentSeed, Opponent opponent, boo
         return new MatchConfig(matchSeed, agentSeed, value, autoplay);
     }
 
-    public MatchConfig withTier(Tier value) {
-        return withOpponent(Opponent.of(value));
-    }
-
     public MatchConfig withAutoplay(boolean value) {
         return new MatchConfig(matchSeed, agentSeed, opponent, value);
     }

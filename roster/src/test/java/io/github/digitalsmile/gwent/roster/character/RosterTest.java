@@ -153,7 +153,7 @@ class RosterTest {
                 roster.find("irina-renarde").orElseThrow().persona().filters());
         var albert = roster.find("albert-vegelbud").orElseThrow();
         var met = Dossier.EMPTY.record(new Observation(new DeckList(1, 2, List.of()), Map.of(), OptionalInt.empty(), 0,
-                Map.of(), Map.of(122301, 9), List.of()), albert.memory());
+                Map.of(122301, 9), List.of()), albert.memory());
         assertEquals(new Grudge(Set.of(122301)), albert.persona(met).filters().getLast(), "the card that beat him");
         assertEquals(new Grudge(Set.of()), albert.persona().filters().getLast());
     }
@@ -191,14 +191,14 @@ class RosterTest {
     void aMasterReadsTheListTheDossierRemembers() {
         var velerad = roster.find("velerad").orElseThrow();
         var list = DeckPool.standard().find("ng-knights").orElseThrow().list();
-        var known = Dossier.EMPTY.record(new Observation(list, Map.of(), OptionalInt.empty(), 0, Map.of(), Map.of(),
+        var known = Dossier.EMPTY.record(new Observation(list, Map.of(), OptionalInt.empty(), 0, Map.of(),
                 List.of()), velerad.memory());
         var belief = velerad.belief(data.pool(), known);
         assertEquals(Optional.of(list.leaderId()), belief.remembered().map(Archetype::leader));
         assertEquals(Optional.empty(), velerad.belief(data.pool(), Dossier.EMPTY).remembered());
         var stjepan = roster.find("stjepan").orElseThrow();
         assertEquals(Optional.empty(), stjepan.belief(data.pool(), Dossier.EMPTY.record(new Observation(list, Map.of(),
-                OptionalInt.empty(), 0, Map.of(), Map.of(), List.of()), velerad.memory())).remembered(),
+                OptionalInt.empty(), 0, Map.of(), List.of()), velerad.memory())).remembered(),
                 "one who does not remember lists reads none");
     }
 
@@ -219,10 +219,10 @@ class RosterTest {
         var renuald = roster.find("renuald-aep-matsen").orElseThrow();
         assertEquals(List.of(new PassAtLead(1, 10)), renuald.persona().filters());
         var burst = Dossier.EMPTY.record(new Observation(new DeckList(1, 2, List.of()), Map.of(), OptionalInt.empty(),
-                17, Map.of(), Map.of(), List.of()), renuald.memory());
+                17, Map.of(), List.of()), renuald.memory());
         assertEquals(List.of(new PassAtLead(1, 17)), renuald.persona(burst).filters());
         var small = Dossier.EMPTY.record(new Observation(new DeckList(1, 2, List.of()), Map.of(), OptionalInt.empty(),
-                6, Map.of(), Map.of(), List.of()), renuald.memory());
+                6, Map.of(), List.of()), renuald.memory());
         assertEquals(List.of(new PassAtLead(1, 10)), renuald.persona(small).filters(), "never below his own");
         var zyvik = roster.find("zyvik").orElseThrow();
         assertEquals(zyvik.persona().filters(), zyvik.persona(burst).filters(), "the others read nothing yet");

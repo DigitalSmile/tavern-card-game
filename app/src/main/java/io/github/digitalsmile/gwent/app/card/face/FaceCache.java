@@ -183,12 +183,12 @@ public final class FaceCache implements CardFaces, AutoCloseable {
     }
 
     /// Whether the face of `key` is made and not yet taken.
-    public boolean isReady(long key) {
+    boolean isReady(long key) {
         return ready.containsKey(key);
     }
 
     /// Whether the face of `key` could not be made.
-    public boolean hasFailed(long key) {
+    boolean hasFailed(long key) {
         return failed.contains(key);
     }
 

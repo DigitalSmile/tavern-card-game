@@ -14,8 +14,6 @@ Every card can carry an effect entry of its own: one JSON file per card, `<cardI
 export JAVA_HOME=~/.jdks/corretto-25.0.4.1
 ./gradlew -q :tools:run --args="vfx --strict"              # the starter pool, todo is an error
 ./gradlew -q :tools:run --args="vfx --pool=scripted"       # every scripted card
-# draft the missing entries of a faction into the sources, then report (ADR 0140)
-./gradlew -q :tools:run --args="vfx --pool=scripted --draft --faction=skellige --entries=$PWD/render/src/main/resources/io/github/digitalsmile/gwent/render/vfx/cards"
 ```
 
 | Option | Default | Meaning |
@@ -24,8 +22,6 @@ export JAVA_HOME=~/.jdks/corretto-25.0.4.1
 | `--data <file>` | `-Dgwent.data`, `$GWENT_DATA`, `./data.json` | gwent.one dump |
 | `--pool <name>` | `starter` | `starter` (the five starter decks, leaders and stratagem, ADR 0139) or `scripted` |
 | `--strict` | off | a todo in the pool is an error |
-| `--draft` | off | before the report, draft an entry for every card of the pool that has none, into `--entries` (required); never overwrites a file, adds new files to its `index.txt` |
-| `--faction <list>` | every faction | draft only these: `northern-realms`, `nilfgaard`, `monsters`, `skellige`, `scoiatael`, `neutral` |
 
 The report gives:
 
@@ -35,17 +31,6 @@ The report gives:
 - entries' moments their card does not have.
 
 The exit status is 1 for an effect over budget or an unneeded moment, and with `--strict` for a todo too.
-
-## Drafting entries
-
-`--draft` ([ADR 0140](../adr/0140-effect-drafter-and-the-monsters-entries.md)) writes a first entry for every card without one, by ADR 0070's rule:
-
-- a leader's ability is `own`;
-- a gold card's signature moment is `own`: its cast, or its deploy when the text has a Deploy or it has no other moment, else its Order, Deathwish or tick;
-- a bronze special's cast is `own`;
-- bronze units and artifacts are `class`.
-
-An own moment's motif comes from that moment's sentences of the English ability text. A hazard it names wins (Frost, Fog, Blood Moon, …); otherwise the verb that comes first wins (Damage, Boost, Consume, Lock, Spawn, …). With no verb, the motif is the faction's ring and glow. Each draft is printed as `id name: deploy STRIKE`; read the list against the cards and edit a file where a pick is wrong. A later draft never writes over it.
 
 ## A card's moments
 

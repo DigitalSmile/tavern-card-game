@@ -29,9 +29,4 @@ public record DeckRules(OffFaction offFaction, int allowance) {
     public static DeckRules modern(RuleSet rules) {
         return new DeckRules(OffFaction.FREE, rules.baseProvisions());
     }
-
-    /// These rules with the allowance `value`.
-    public DeckRules withAllowance(int value) {
-        return new DeckRules(offFaction, value);
-    }
 }

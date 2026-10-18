@@ -68,6 +68,7 @@ class ProfileTest {
     @Test
     void aProfileOwnsItsCardsOneByOne() {
         var profile = Profile.starting(StarterDecks.NILFGAARD);
-        assertThrows(IllegalArgumentException.class, () -> profile.withCollection(CardCollection.EVERYTHING));
+        assertThrows(IllegalArgumentException.class, () -> new Profile(profile.starter(), CardCollection.EVERYTHING,
+                profile.decks(), profile.freePlay(), profile.record(), profile.save()));
     }
 }

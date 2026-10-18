@@ -51,13 +51,12 @@ class MatchReaderTest {
     }
 
     /// What the reader must have seen of `player`, counted plainly.
-    private record Expected(int margin, int unitPlays, int mulligans, Map<Integer, Integer> passHands, int strongestUnit) {
+    private record Expected(int margin, int mulligans, Map<Integer, Integer> passHands, int strongestUnit) {
     }
 
     private static Expected expected(Engine engine, CardCatalog catalog, Replay replay, int player) {
         var state = engine.newMatch(replay.setup(catalog)).state();
         int margin = 0;
-        int units = 0;
         int mulligans = 0;
         int strongest = 0;
         var passes = new HashMap<Integer, Integer>();
@@ -68,10 +67,7 @@ class MatchReaderTest {
             }
             if (mine && state.phase() == Phase.PLAYING) {
                 switch (action) {
-                    case PlayCard(int id, var _, int _) -> {
-                        units++;
-                        strongest = Math.max(strongest, state.power(id));
-                    }
+                    case PlayCard(int id, var _, int _) -> strongest = Math.max(strongest, state.power(id));
                     case Pass _ -> passes.putIfAbsent(state.round(), state.zoneSize(player, Zone.HAND));
                     default -> {
                     }
@@ -83,7 +79,7 @@ class MatchReaderTest {
                 }
             }
         }
-        return new Expected(margin, units, mulligans, passes, strongest);
+        return new Expected(margin, mulligans, passes, strongest);
     }
 
     @Test
@@ -105,8 +101,6 @@ class MatchReaderTest {
                 assertEquals(end.roundWins(1 - player), read.opponentRoundWins(), label);
                 assertEquals(player == 0 ? replay.deck0() : replay.deck1(), read.observation().decklist(), label);
                 assertEquals(want.margin(), read.margin(), label);
-                assertEquals(want.unitPlays(), read.observation().rows().values().stream().mapToInt(Integer::intValue)
-                        .sum(), label);
                 assertEquals(want.mulligans(), read.observation().mulligans().size(), label);
                 assertEquals(want.passHands(), read.observation().passHands(), label);
                 // vanilla units do nothing but stand: a turn gains exactly the power of the unit played

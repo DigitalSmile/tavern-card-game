@@ -11,6 +11,7 @@ import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.deck.DeckRules;
 import io.github.digitalsmile.gwent.rules.deck.DeckValidator;
+import io.github.digitalsmile.gwent.rules.deck.OffFaction;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -60,7 +61,7 @@ class CharacterDecksTest {
     @Test
     void everyCharacterBuildsALegalDeckFromItsCollectionAtItsTiersAllowance() {
         for (var character : Roster.standard().all()) {
-            var rules = DeckRules.modern(RuleSet.STANDARD).withAllowance(ALLOWANCE.get(character.tier()));
+            var rules = new DeckRules(OffFaction.FREE, ALLOWANCE.get(character.tier()));
             var deck = DECKS.deck(character, DECKS.collection(character, COLLECTIBLE), rules).orElseThrow(
                     () -> new AssertionError(character.id() + " builds no deck"));
             if (character.tier() == StrengthTier.T1) {
@@ -80,7 +81,7 @@ class CharacterDecksTest {
                     .findFirst().orElseThrow();
             var stock = CardStock.of(archetype.list()).plus(DECKS.pool(character, COLLECTIBLE).stream()
                     .map(CardDef::id).toList());
-            var rules = DeckRules.modern(RuleSet.STANDARD).withAllowance(ALLOWANCE.get(character.tier()));
+            var rules = new DeckRules(OffFaction.FREE, ALLOWANCE.get(character.tier()));
             var deck = DECKS.deck(character, archetype, stock, rules);
             var own = archetype.deck(DATA.pool());
             if (character.tier() == StrengthTier.T1) {

@@ -17,7 +17,7 @@ val ffmpegTarget: String = run {
     }
 }
 
-// Offline tools: gwent.one asset grabber, card-import, the media probe, the premium and atlas bakers,
+// Offline tools: gwent.one asset grabber, card-import, the premium and atlas bakers,
 // the cue map check and the palette sampler (plan section 4, :tools).
 dependencies {
     implementation(project(":json"))

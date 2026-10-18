@@ -90,7 +90,7 @@ public final class FaceComposer {
     }
 
     /// Whether the digits are in gwent's number font rather than the fallback.
-    public boolean hasNumberFont() {
+    boolean hasNumberFont() {
         return numberFont.isPresent();
     }
 

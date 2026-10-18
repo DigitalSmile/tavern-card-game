@@ -47,11 +47,6 @@ public record ModernSeries(CharacterLineups classic, CharacterDecks decks, OffFa
         Objects.requireNonNull(search, "search");
     }
 
-    /// The Series of a Cup whose Characters build by the greedy pass alone.
-    public ModernSeries(CharacterLineups classic, CharacterDecks decks, OffFaction offFaction, StakeRules stakes) {
-        this(classic, decks, offFaction, stakes, Optional.empty());
-    }
-
     /// A Series between two Characters, ready to play: both Lineups and what it is played for.
     public record Prepared(Lineup a, Lineup b, Escrow escrow) {
 

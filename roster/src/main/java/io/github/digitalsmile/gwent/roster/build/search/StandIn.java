@@ -36,7 +36,7 @@ public final class StandIn {
     /// The stand-in on `deck` (an archetype holding the player's list), thinking with `settings`' iterations.
     public Opponent on(PredefinedDeck deck, SearchSettings settings) {
         var persona = new Persona(Values.NEUTRAL, Set.of(), List.of(), deck.prior(),
-                Optional.of(new Budget(settings.iterations(), 0, 0.5)), belief, CardClassifier.standard(),
+                new Budget(settings.iterations(), 0, 0.5), belief, CardClassifier.standard(),
                 deck.plan().map(Plan::roundPlan).orElse(RoundPlan.EVEN), Conduct.PLAIN);
         return new Opponent("player", deck.deck(catalog), persona::agent);
     }

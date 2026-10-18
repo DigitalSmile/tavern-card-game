@@ -155,13 +155,13 @@ class ScoiataelCharactersTest {
     void cecilBleedsToTheRecordedPassPoint() {
         var cecil = character("cecil-burdon");
         var seen = Dossier.EMPTY.record(new Observation(new DeckList(1, 2, List.of()), Map.of(1, 9, 2, 4),
-                OptionalInt.empty(), 0, Map.of(), Map.of(), List.of()), cecil.memory());
+                OptionalInt.empty(), 0, Map.of(), List.of()), cecil.memory());
         var twice = seen.record(new Observation(new DeckList(1, 2, List.of()), Map.of(2, 5), OptionalInt.empty(), 0,
-                Map.of(), Map.of(), List.of()), cecil.memory());
+                Map.of(), List.of()), cecil.memory());
         assertEquals(new BleedToPassPoint(4), cecil.persona(seen).filters().getFirst());
         assertEquals(new BleedToPassPoint(5), cecil.persona(twice).filters().getFirst(), "4.5 rounds to 5");
         var roundOne = Dossier.EMPTY.record(new Observation(new DeckList(1, 2, List.of()), Map.of(1, 9),
-                OptionalInt.empty(), 0, Map.of(), Map.of(), List.of()), cecil.memory());
+                OptionalInt.empty(), 0, Map.of(), List.of()), cecil.memory());
         assertEquals(new BleedToPassPoint(6), cecil.persona(roundOne).filters().getFirst(), "no round 2 pass seen");
         var vimme = character("vimme-vivaldi");
         assertEquals(vimme.persona().filters(), vimme.persona(seen).filters(), "the others read nothing");

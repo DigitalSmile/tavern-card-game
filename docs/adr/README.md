@@ -208,7 +208,7 @@ of date. "Changed by" lists the later ADRs that amend, supersede, replace or re-
 | [0201](0201-m13-slice-3c-gwent-host.md) | M13 slice 3c: `gwent-host`, the dedicated host | Accepted (2026-10-11) |
 | [0202](0202-m13-slice-4a-multiplayer-cups.md) | M13 slice 4a: multiplayer Cups under `open` | Accepted (2026-10-11) |
 | [0203](0203-the-third-calibrations-outsiders.md) | The third calibration's outsiders: six Characters on other decks, two rungs above the top | Accepted (2026-10-11) |
-| [0204](0204-global-refactoring-plan.md) | The global refactoring plan: tests, docs, dead code, build, shared code, god classes | Accepted (2026-10-18) |
+| [0204](0204-global-refactoring-plan.md) | The global refactoring plan: tests, docs, dead code, build, shared code, god classes | Accepted (2026-10-18); changed by [0213](0213-refactoring-phase-3-dead-and-test-only-code.md) |
 | [0205](0205-goldberry-build-14.md) | Goldberry build 14: `text-align` reads left and right, the art panels show their frames | Accepted (2026-10-12) |
 | [0206](0206-the-fourth-calibrations-outsiders.md) | The fourth calibration's outsiders: the tuning aims inside the bands, two rungs below two turns ahead, four T4s on stronger decks | Accepted (2026-10-18) |
 | [0207](0207-refactoring-phase-0-defects-and-hygiene.md) | Refactoring phase 0: the audit's defects and the repository's hygiene | Accepted (2026-10-18) |
@@ -217,3 +217,4 @@ of date. "Changed by" lists the later ADRs that amend, supersede, replace or re-
 | [0210](0210-refactoring-phase-1c-shared-test-fixtures.md) | Refactoring phase 1c: shared test fixtures | Accepted (2026-10-18) |
 | [0211](0211-refactoring-phase-1d-the-giant-test-classes-split.md) | Refactoring phase 1d: the giant test classes split | Accepted (2026-10-18) |
 | [0212](0212-refactoring-phase-2-the-documentation.md) | Refactoring phase 2: the documentation says what is | Accepted (2026-10-18) |
+| [0213](0213-refactoring-phase-3-dead-and-test-only-code.md) | Refactoring phase 3: dead and test-only code | Accepted (2026-10-18) |

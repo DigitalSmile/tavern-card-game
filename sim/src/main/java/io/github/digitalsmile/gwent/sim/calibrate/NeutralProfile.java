@@ -41,7 +41,7 @@ public final class NeutralProfile {
 
     /// The Profile on `deck` thinking with `budget`, entered as `id`.
     public Contestant on(PredefinedDeck deck, Budget budget, String id) {
-        var persona = new Persona(Values.NEUTRAL, Set.of(), List.of(), deck.prior(), Optional.of(budget), belief, classes,
+        var persona = new Persona(Values.NEUTRAL, Set.of(), List.of(), deck.prior(), budget, belief, classes,
                 deck.plan().map(Plan::roundPlan).orElse(RoundPlan.EVEN), Conduct.PLAIN);
         return new Contestant(id, deck.id(), deck.deck(catalog), persona::agent, GameCost.of(budget));
     }

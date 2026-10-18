@@ -26,7 +26,7 @@ class MatchConfigTest {
         assertEquals(Opponent.of(Tier.LOOKAHEAD), config.opponent());
         assertFalse(config.autoplay());
         assertEquals(config.agentSeed(), MatchConfig.tier1(42).agentSeed(), "the same seed, the same opponent");
-        assertEquals(Opponent.of(Tier.RANDOM), config.withTier(Tier.RANDOM).opponent());
+        assertEquals(Opponent.of(Tier.RANDOM), config.withOpponent(Opponent.of(Tier.RANDOM)).opponent());
         assertTrue(config.withAutoplay(true).autoplay());
     }
 

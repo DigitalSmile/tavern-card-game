@@ -46,9 +46,9 @@ class GameSetupTest {
     void aSetupThatCannotBeIsRefused() {
         var series = GameSetup.series(Mode.MODERN, SeriesFormat.BO1);
         assertThrows(IllegalArgumentException.class, () -> new GameSetup(Mode.CLASSIC, MultiplayerRules.RUN, 4,
-                SeriesFormat.BO1, TimerRules.NONE, Optional.empty(), OffFaction.NONE));
+                SeriesFormat.BO1, TimerRules.NONE, Optional.empty(), OffFaction.NONE, BracketKind.KNOCKOUT, List.of()));
         assertThrows(IllegalArgumentException.class, () -> new GameSetup(Mode.MODERN, MultiplayerRules.OPEN, 17,
-                SeriesFormat.BO1, TimerRules.NONE, Optional.empty(), OffFaction.FREE));
+                SeriesFormat.BO1, TimerRules.NONE, Optional.empty(), OffFaction.FREE, BracketKind.KNOCKOUT, List.of()));
         assertThrows(IllegalArgumentException.class, () -> GameSetup.series(Mode.CLASSIC, SeriesFormat.BO1)
                 .withOffFaction(OffFaction.FREE));
         assertThrows(IllegalArgumentException.class, () -> series.withDeckTimer(Optional.of(Duration.ZERO)));

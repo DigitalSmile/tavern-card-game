@@ -158,7 +158,7 @@ class MonstersCharactersTest {
         assertEquals(Conduct.PLAIN.withHunger(0.3), character("vetala").persona().conduct());
         var wham = character("wham-a-wham");
         assertEquals(wham.budget().noise() * 2, wham.thinking().noise(), 1e-9, "σ doubled");
-        assertEquals(wham.budget().noise() * 2, wham.persona().budget().orElseThrow().noise(), 1e-9);
+        assertEquals(wham.budget().noise() * 2, wham.persona().budget().noise(), 1e-9);
         var played = new ArrayList<String>();
         for (var id : IDS) {
             if (character(id).flaws().stream().allMatch(Flaw::played)) {
@@ -186,7 +186,7 @@ class MonstersCharactersTest {
 
     private static Dossier burst(int points, CharacterProfile character) {
         return Dossier.EMPTY.record(new Observation(new DeckList(1, 2, List.of()), Map.of(), OptionalInt.empty(),
-                points, Map.of(), Map.of(), List.of()), character.memory());
+                points, Map.of(), List.of()), character.memory());
     }
 
     @Test

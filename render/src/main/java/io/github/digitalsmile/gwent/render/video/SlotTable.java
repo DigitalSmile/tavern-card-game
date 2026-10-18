@@ -90,7 +90,7 @@ public final class SlotTable {
     }
 
     /// The video in `slot`, 0 for none.
-    public long keyOf(int slot) {
+    long keyOf(int slot) {
         return keys[slot];
     }
 

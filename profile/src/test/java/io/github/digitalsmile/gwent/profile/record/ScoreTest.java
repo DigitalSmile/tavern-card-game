@@ -19,7 +19,7 @@ class ScoreTest {
 
     static MatchRead read(Outcome result, int roundWins, int opponentRoundWins, int margin) {
         return new MatchRead(0, result, roundWins, opponentRoundWins, margin, new Observation(new DeckList(1, 2,
-                List.of()), Map.of(), OptionalInt.empty(), 0, Map.of(), Map.of(), List.of()));
+                List.of()), Map.of(), OptionalInt.empty(), 0, Map.of(), List.of()));
     }
 
     @Test

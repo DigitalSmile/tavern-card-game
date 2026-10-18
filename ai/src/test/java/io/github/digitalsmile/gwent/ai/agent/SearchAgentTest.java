@@ -46,6 +46,12 @@ class SearchAgentTest {
 
     private static final SearchAgent.Settings SMALL = SearchAgent.Settings.DEFAULT.withBudget(new Budget(150, 0, 0.5));
 
+    /// [#SMALL] with `conduct`.
+    private static SearchAgent.Settings withConduct(Conduct conduct) {
+        return new SearchAgent.Settings(SMALL.weights(), SMALL.pass(), SMALL.mulligan(), SMALL.filter(), SMALL.prior(),
+                SMALL.budget(), SMALL.risk(), SMALL.belief(), SMALL.classes(), SMALL.plan(), conduct, SMALL.recall());
+    }
+
     private final Engine engine = new Engine();
 
     @Test
@@ -107,7 +113,7 @@ class SearchAgentTest {
         // given: two golds of player 0's in its graveyard, a bronze too
         var gold = TestCards.unit(5, 9, Faction.NORTHERN_REALMS, CardColor.GOLD, 10);
         var state = Given.state().graveyard(0, gold, gold, unit(6, 2)).hand(0, unit(1, 3)).build();
-        var tilted = new SearchAgent(engine, 1, SMALL.withConduct(new Conduct(0, 0, 0.25)));
+        var tilted = new SearchAgent(engine, 1, withConduct(new Conduct(0, 0, 0.25)));
         // then
         assertEquals(0.5, tilted.risk(state, 0), 1e-9);
         assertEquals(0, new SearchAgent(engine, 1, SMALL).risk(state, 0), "no tilt");
@@ -116,7 +122,7 @@ class SearchAgentTest {
     @Test
     void everyRoundLostRaisesAGamblersRisk() {
         var state = Given.state().hand(0, unit(1, 3)).roundWins(0, 1).round(2, 0).build();
-        var gambler = new SearchAgent(engine, 1, SMALL.withConduct(Conduct.PLAIN.withGamble(0.3)));
+        var gambler = new SearchAgent(engine, 1, withConduct(Conduct.PLAIN.withGamble(0.3)));
         assertEquals(0.3, gambler.risk(state, 0), 1e-9);
         assertEquals(0, gambler.risk(state, 1), 1e-9, "player 1 lost no round");
     }

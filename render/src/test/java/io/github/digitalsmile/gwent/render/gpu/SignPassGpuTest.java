@@ -133,8 +133,7 @@ class SignPassGpuTest {
     private Image render(TableSigns signs, FaceProvider faces, BoardArtProvider art) {
         var scene = BoardScene.board(() -> 0);
         scene.cards(List.of());
-        var renderer = new BoardRenderer(scene, _ -> {
-        }, faces, Quality.standard());
+        var renderer = new BoardRenderer(scene, faces, Quality.standard());
         renderer.signs(() -> Optional.of(signs));
         renderer.boards(art, Optional::empty);
         return Offscreen.of(WIDTH, HEIGHT).gpu(gpu.surface()).render(new Canvas3d(renderer).depth(renderer.canvasDepth()));

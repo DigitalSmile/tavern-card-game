@@ -13,8 +13,11 @@ import io.github.digitalsmile.gwent.rules.deck.DeckRules;
 import io.github.digitalsmile.gwent.rules.deck.OffFaction;
 import io.github.digitalsmile.gwent.rules.replay.DeckList;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
+import io.github.digitalsmile.gwent.tournament.lineup.CharacterLineups;
+import io.github.digitalsmile.gwent.tournament.lineup.ModernLineups;
 
 import java.util.List;
+import java.util.Optional;
 
 /// The game's cards, Starter pool and Deck builder for the Modern Run tests (ADR 0183).
 public final class ModernFixtures {
@@ -36,6 +39,11 @@ public final class ModernFixtures {
         var built = MODERN.player(deck, STARTER.stock(RuleSet.STANDARD), new DeckRules(offFaction, ALLOWANCE.person()))
                 .orElseThrow();
         return deck.withList(DeckList.of(built));
+    }
+
+    /// The standard Characters' Lineups out of `holdings` under `offFaction`, built by the greedy pass alone.
+    public static ModernLineups lineups(Holdings holdings, OffFaction offFaction) {
+        return new ModernLineups(CharacterLineups.standard(), DECKS, holdings, offFaction, Optional.empty());
     }
 
     /// A Run's start for a player whose starting decks are `decks`.

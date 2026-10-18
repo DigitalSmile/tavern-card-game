@@ -109,7 +109,7 @@ class MatchScreenTurnTest extends MatchScreenTestBase {
         clickOnLane(Lane.PLAYER_MELEE);
         assertEquals(Zone.MELEE, match.snapshot().zoneOf(card), "played where it was dropped");
         assertTrue(state.busy(), "the play is being shown");
-        assertTrue(state.scene().animating(), "the card is on its way");
+        assertTrue(state.scene().settledAt() > state.scene().now(), "the card is on its way");
         int other = match.snapshot().cards(MatchSession.HUMAN, Zone.HAND)[0];
         clickOnCard(other);
         assertTrue(state.scene().selected().isEmpty(), "input waits for the animation");

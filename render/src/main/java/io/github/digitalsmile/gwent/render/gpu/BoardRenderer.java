@@ -126,7 +126,6 @@ public final class BoardRenderer implements Canvas3dRenderer {
     static final float WRITTEN_POWER_LINE = 1.0f;
 
     private final BoardScene scene;
-    private final Consumer<RenderSample> listener;
     private final FaceProvider faceProvider;
     private final Quality quality;
     private final PostParameters post;
@@ -165,36 +164,23 @@ public final class BoardRenderer implements Canvas3dRenderer {
     private GpuTexture sceneDepth;
     private int instanceCapacity;
     private boolean meshUploaded;
-    private long frames;
     /// The scene's epoch the particles belong to.
     private long epoch;
 
-    /// A renderer without composed faces (every card procedural), at Medium quality, under the
-    /// blockout board's rig.
-    ///
-    /// @param listener told about every frame drawn, on the UI thread
-    public BoardRenderer(BoardScene scene, Consumer<RenderSample> listener) {
-        this(scene, listener, FaceProvider.NONE, Quality.standard());
-    }
-
     /// A renderer under the blockout board's rig, with the standard post chain.
     ///
-    /// @param listener told about every frame drawn, on the UI thread
-    /// @param faces    the composed faces the cards' looks name
-    /// @param quality  the features it draws with
-    public BoardRenderer(BoardScene scene, Consumer<RenderSample> listener, FaceProvider faces, Quality quality) {
-        this(scene, listener, faces, quality, LightRig.blockout(), PostParameters.standard());
+    /// @param faces   the composed faces the cards' looks name
+    /// @param quality the features it draws with
+    public BoardRenderer(BoardScene scene, FaceProvider faces, Quality quality) {
+        this(scene, faces, quality, LightRig.blockout(), PostParameters.standard());
     }
 
-    /// @param listener told about every frame drawn, on the UI thread
-    /// @param faces    the composed faces the cards' looks name
-    /// @param quality  the features it draws with
-    /// @param rig      the lights
-    /// @param post     the post chain's settings
-    public BoardRenderer(BoardScene scene, Consumer<RenderSample> listener, FaceProvider faces, Quality quality,
-                         LightRig rig, PostParameters post) {
+    /// @param faces   the composed faces the cards' looks name
+    /// @param quality the features it draws with
+    /// @param rig     the lights
+    /// @param post    the post chain's settings
+    public BoardRenderer(BoardScene scene, FaceProvider faces, Quality quality, LightRig rig, PostParameters post) {
         this.scene = Objects.requireNonNull(scene, "scene");
-        this.listener = Objects.requireNonNull(listener, "listener");
         this.faceProvider = Objects.requireNonNull(faces, "faces");
         this.quality = Objects.requireNonNull(quality, "quality");
         this.rig = Objects.requireNonNull(rig, "rig");
@@ -233,7 +219,7 @@ public final class BoardRenderer implements Canvas3dRenderer {
     }
 
     /// Whether the last frame drew the table's boards rather than the blockout.
-    public boolean boardsShown() {
+    boolean boardsShown() {
         return groundPass != null && groundPass.ready();
     }
 
@@ -338,7 +324,6 @@ public final class BoardRenderer implements Canvas3dRenderer {
 
     @Override
     public void render(GpuFrame frame, Canvas3dTarget target) {
-        var start = System.nanoTime();
         var aspect = target.aspect();
         var view = scene.view();
         var viewProjection = view.viewProjection(aspect).rows();
@@ -479,9 +464,6 @@ public final class BoardRenderer implements Canvas3dRenderer {
         postChain.render(frame, target.colour(), target.seconds(),
                 quality.distortion() ? Distortion.uniforms(waves, view, aspect) : new float[0], scene.focus(),
                 quality.chromatic() ? impulse : impulse.withoutChromatic());
-        frames++;
-        listener.accept(new RenderSample(frames, instances.size(), System.nanoTime() - start, target.size(),
-                device.driver()));
     }
 
     @Override

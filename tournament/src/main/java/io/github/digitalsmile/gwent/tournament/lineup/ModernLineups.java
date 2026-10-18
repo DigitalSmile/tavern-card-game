@@ -49,11 +49,7 @@ public final class ModernLineups implements LineupSource {
     /// @param decks      how Characters build
     /// @param holdings   what every entrant of the Cup holds
     /// @param offFaction the Cup's `off-faction` value
-    public ModernLineups(CharacterLineups classic, CharacterDecks decks, Holdings holdings, OffFaction offFaction) {
-        this(classic, decks, holdings, offFaction, Optional.empty());
-    }
-
-    /// Like the Lineups above, their decks built by `search` when there is one.
+    /// @param search     the Deck builder's search pass and tech slots; empty for the greedy pass alone
     public ModernLineups(CharacterLineups classic, CharacterDecks decks, Holdings holdings, OffFaction offFaction,
                          Optional<DeckSearch> search) {
         this.classic = Objects.requireNonNull(classic, "classic");

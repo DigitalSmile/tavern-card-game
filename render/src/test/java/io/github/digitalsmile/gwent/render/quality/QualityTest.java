@@ -29,29 +29,23 @@ class QualityTest {
         assertTrue(medium.lights());
         assertFalse(medium.distortion(), "distortion is High's");
         assertTrue(high.distortion());
-        assertTrue(Quality.standard().withDistortion(true).distortion());
-        assertFalse(Quality.standard().withLights(false).lights());
         assertFalse(low.depthOfField(), "Low dims the board without blurring it");
         assertTrue(medium.depthOfField());
         assertTrue(high.depthOfField());
         assertFalse(medium.chromatic(), "chromatic impulses are High's");
         assertTrue(high.chromatic());
-        assertTrue(Quality.of(Tier.LOW).withDepthOfField(true).depthOfField());
-        assertTrue(Quality.standard().withChromatic(true).chromatic());
         assertEquals(2, low.videos(), "premium on Low: the hovered card and one more");
         assertEquals(8, medium.videos());
         assertEquals(Quality.VIDEOS, high.videos());
-        assertEquals(3, Quality.standard().withVideos(3).videos());
-        assertThrows(IllegalArgumentException.class, () -> Quality.standard().withVideos(Quality.VIDEOS + 1));
     }
 
     @Test
-    void eachFeatureIsAlsoSwitchedAlone() {
-        var quality = Quality.of(Tier.HIGH).withSamples(8).withBloom(false);
+    void theSamplesAreAlsoSwitchedAlone() {
+        var quality = Quality.of(Tier.HIGH).withSamples(8);
         assertEquals(Tier.HIGH, quality.tier());
         assertEquals(8, quality.samples());
         assertEquals(4096, quality.shadowSize());
-        assertFalse(quality.bloom());
+        assertTrue(quality.bloom());
     }
 
     @Test
@@ -72,5 +66,7 @@ class QualityTest {
         assertThrows(IllegalArgumentException.class, () -> new Quality(Tier.LOW, 1, 1000, false, 1024, false, false, false, false, 2));
         assertThrows(IllegalArgumentException.class, () -> new Quality(Tier.LOW, 1, 128, false, 1024, false, false, false, false, 2));
         assertThrows(IllegalArgumentException.class, () -> new Quality(Tier.LOW, 1, 1024, false, 10, false, false, false, false, 2));
+        assertThrows(IllegalArgumentException.class,
+                () -> new Quality(Tier.LOW, 1, 1024, false, 1024, false, false, false, false, Quality.VIDEOS + 1));
     }
 }

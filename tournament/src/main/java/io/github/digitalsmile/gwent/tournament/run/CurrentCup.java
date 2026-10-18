@@ -39,12 +39,6 @@ public record CurrentCup(Cup cup, Lineup lineup, Optional<Series> series, int pl
         }
     }
 
-    /// A Classic Cup.
-    public CurrentCup(Cup cup, Lineup lineup, Optional<Series> series, int playerPoints, int opponentPoints,
-                      Optional<MatchInProgress> match) {
-        this(cup, lineup, series, playerPoints, opponentPoints, match, OffFaction.NONE, Optional.empty());
-    }
-
     /// A Classic Cup just entered.
     public static CurrentCup entered(Cup cup, Lineup lineup) {
         return entered(cup, lineup, OffFaction.NONE);

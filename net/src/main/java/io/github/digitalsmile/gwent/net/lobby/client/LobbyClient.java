@@ -62,7 +62,6 @@ public final class LobbyClient implements AutoCloseable {
     private final CompletableFuture<LobbyView> first = new CompletableFuture<>();
     private final CompletableFuture<Void> closed = new CompletableFuture<>();
     private final Queue<CompletableFuture<List<LineupProblem>>> checks = new ConcurrentLinkedQueue<>();
-    private volatile Optional<LobbyView> latest = Optional.empty();
     private volatile Optional<SeriesView> series = Optional.empty();
     private volatile Optional<CupView> cup = Optional.empty();
 
@@ -134,11 +133,6 @@ public final class LobbyClient implements AutoCloseable {
     /// Completes when the connection closes.
     public CompletableFuture<Void> closed() {
         return closed;
-    }
-
-    /// The lobby as last seen.
-    public Optional<LobbyView> latest() {
-        return latest;
     }
 
     /// The Series as last seen.
@@ -219,7 +213,6 @@ public final class LobbyClient implements AutoCloseable {
         }
         switch (message) {
             case Lobby(var view) -> {
-                latest = Optional.of(view);
                 listener.lobby(view);
                 first.complete(view);
             }

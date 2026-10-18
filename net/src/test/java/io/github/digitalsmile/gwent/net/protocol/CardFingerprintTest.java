@@ -1,6 +1,7 @@
 package io.github.digitalsmile.gwent.net.protocol;
 
 import io.github.digitalsmile.gwent.net.fixture.Tables;
+import io.github.digitalsmile.gwent.rules.card.CardDef;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -23,7 +24,9 @@ class CardFingerprintTest {
     void oneChangedCardChangesIt() {
         var changed = new ArrayList<>(Tables.CARDS);
         var card = changed.getFirst();
-        changed.set(0, card.withImplemented(!card.implemented()));
+        changed.set(0, new CardDef(card.id(), card.faction(), card.type(), card.color(), card.rarity(), card.power(),
+                card.armor(), card.provision(), card.categories(), card.keywords(), card.artId(), card.premium(),
+                !card.implemented()));
         assertNotEquals(Tables.FINGERPRINT, CardFingerprint.of(changed));
         assertNotEquals(Tables.FINGERPRINT, CardFingerprint.of(changed.subList(1, changed.size())));
     }

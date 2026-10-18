@@ -3,17 +3,15 @@ package io.github.digitalsmile.gwent.profile.browse;
 import io.github.digitalsmile.gwent.rules.card.CardColor;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.card.CardType;
-import io.github.digitalsmile.gwent.rules.card.Faction;
 
 import java.util.EnumSet;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
 
-/// The deck builder's and the collection's filters (plan section 9: "deck builder (filters, …)",
-/// ADR 0075). An empty set lets every value through.
+/// The deck builder's filters (plan section 9: "deck builder (filters, …)", ADR 0075). An empty set lets
+/// every value through.
 ///
-/// @param factions     factions shown
 /// @param types        card types shown
 /// @param colors       colors shown
 /// @param minProvision cheapest provision cost shown
@@ -22,16 +20,13 @@ import java.util.Set;
 ///                     alone, as only they have power (ADR 0193)
 /// @param maxPower     strongest printed power shown
 /// @param text         words the card's name or one of its categories must contain, any case; blank for all
-/// @param ownedOnly    only cards the player owns
-public record CardQuery(Set<Faction> factions, Set<CardType> types, Set<CardColor> colors, int minProvision,
-                        int maxProvision, int minPower, int maxPower, String text, boolean ownedOnly) {
+public record CardQuery(Set<CardType> types, Set<CardColor> colors, int minProvision, int maxProvision, int minPower,
+                        int maxPower, String text) {
 
     /// Every card.
-    public static final CardQuery ALL = new CardQuery(Set.of(), Set.of(), Set.of(), 0, Integer.MAX_VALUE, 0,
-            Integer.MAX_VALUE, "", false);
+    public static final CardQuery ALL = new CardQuery(Set.of(), Set.of(), 0, Integer.MAX_VALUE, 0, Integer.MAX_VALUE, "");
 
     public CardQuery {
-        factions = factions.isEmpty() ? Set.of() : Set.copyOf(EnumSet.copyOf(factions));
         types = types.isEmpty() ? Set.of() : Set.copyOf(EnumSet.copyOf(types));
         colors = colors.isEmpty() ? Set.of() : Set.copyOf(EnumSet.copyOf(colors));
         if (minProvision < 0 || maxProvision < minProvision) {
@@ -43,25 +38,21 @@ public record CardQuery(Set<Faction> factions, Set<CardType> types, Set<CardColo
         text = Objects.requireNonNull(text, "text").strip();
     }
 
-    public CardQuery withFactions(Set<Faction> value) {
-        return new CardQuery(value, types, colors, minProvision, maxProvision, minPower, maxPower, text, ownedOnly);
-    }
-
     public CardQuery withTypes(Set<CardType> value) {
-        return new CardQuery(factions, value, colors, minProvision, maxProvision, minPower, maxPower, text, ownedOnly);
+        return new CardQuery(value, colors, minProvision, maxProvision, minPower, maxPower, text);
     }
 
     public CardQuery withColors(Set<CardColor> value) {
-        return new CardQuery(factions, types, value, minProvision, maxProvision, minPower, maxPower, text, ownedOnly);
+        return new CardQuery(types, value, minProvision, maxProvision, minPower, maxPower, text);
     }
 
     public CardQuery withProvisions(int min, int max) {
-        return new CardQuery(factions, types, colors, min, max, minPower, maxPower, text, ownedOnly);
+        return new CardQuery(types, colors, min, max, minPower, maxPower, text);
     }
 
     /// Units of printed power `min` to `max`; 0 to `Integer.MAX_VALUE` lets every card through again.
     public CardQuery withPower(int min, int max) {
-        return new CardQuery(factions, types, colors, minProvision, maxProvision, min, max, text, ownedOnly);
+        return new CardQuery(types, colors, minProvision, maxProvision, min, max, text);
     }
 
     /// Whether the power is filtered: then units alone pass.
@@ -70,18 +61,12 @@ public record CardQuery(Set<Faction> factions, Set<CardType> types, Set<CardColo
     }
 
     public CardQuery withText(String value) {
-        return new CardQuery(factions, types, colors, minProvision, maxProvision, minPower, maxPower, value, ownedOnly);
+        return new CardQuery(types, colors, minProvision, maxProvision, minPower, maxPower, value);
     }
 
-    public CardQuery withOwnedOnly(boolean value) {
-        return new CardQuery(factions, types, colors, minProvision, maxProvision, minPower, maxPower, text, value);
-    }
-
-    /// Whether `card`, called `name` in the player's language, passes every filter but ownership,
-    /// which only the collection can answer.
+    /// Whether `card`, called `name` in the player's language, passes every filter.
     public boolean matches(CardDef card, String name) {
-        return (factions.isEmpty() || factions.contains(card.faction()))
-                && (types.isEmpty() || types.contains(card.type()))
+        return (types.isEmpty() || types.contains(card.type()))
                 && (colors.isEmpty() || colors.contains(card.color()))
                 && card.provision() >= minProvision && card.provision() <= maxProvision
                 && (!powerFiltered() || card.type() == CardType.UNIT && card.power() >= minPower && card.power() <= maxPower)

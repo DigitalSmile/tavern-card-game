@@ -24,10 +24,4 @@ public record MediaFacts(
             throw new IllegalArgumentException("negative size " + bytes);
         }
     }
-
-    /// Whether every track present is decoded by Goldberry's bundled FFmpeg; when not, the file
-    /// needs a transcode to royalty-free codecs before the game can play it.
-    public boolean playableAsIs() {
-        return video.map(VideoFacts::builtInDecoder).orElse(true) && audio.map(AudioFacts::builtInDecoder).orElse(true);
-    }
 }

@@ -136,8 +136,7 @@ public record CharacterProfile(String id, Localized name, Localized title, Origi
             conduct = conduct.and(flaw.conduct());
         }
         var plan = deck.plan().map(Plan::roundPlan).orElse(RoundPlan.EVEN);
-        return new Persona(values, masked, rules, deck.prior(), Optional.of(thinking()), Belief.EXACT, classes, plan,
-                conduct);
+        return new Persona(values, masked, rules, deck.prior(), thinking(), Belief.EXACT, classes, plan, conduct);
     }
 
     /// The Budget they think with: [#budget], its noise multiplied by their Flaws' (ADR 0116).

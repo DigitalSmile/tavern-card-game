@@ -2,8 +2,8 @@ package io.github.digitalsmile.gwent.render.quality;
 
 import java.util.Objects;
 
-/// The board's render features (ADR 0060): what a [Tier] switches on, each also switched alone
-/// (design system 10: "Each feature is also an individual toggle").
+/// The board's render features (ADR 0060): what a [Tier] switches on, and the samples per pixel
+/// also switched alone ([#withSamples]).
 ///
 /// @param tier       the tier the features started from
 /// @param samples    samples per pixel of the scene: 1 (no MSAA), 2, 4 or 8 (ADR 0051)
@@ -80,35 +80,5 @@ public record Quality(Tier tier, int samples, int shadowSize, boolean bloom, int
     /// These features with `count` samples per pixel.
     public Quality withSamples(int count) {
         return new Quality(tier, count, shadowSize, bloom, particles, lights, distortion, depthOfField, chromatic, videos);
-    }
-
-    /// These features with bloom on or off.
-    public Quality withBloom(boolean on) {
-        return new Quality(tier, samples, shadowSize, on, particles, lights, distortion, depthOfField, chromatic, videos);
-    }
-
-    /// These features with the shockwaves on or off.
-    public Quality withDistortion(boolean on) {
-        return new Quality(tier, samples, shadowSize, bloom, particles, lights, on, depthOfField, chromatic, videos);
-    }
-
-    /// These features with the point lights on or off.
-    public Quality withLights(boolean on) {
-        return new Quality(tier, samples, shadowSize, bloom, particles, on, distortion, depthOfField, chromatic, videos);
-    }
-
-    /// These features with the board's blur behind the panels on or off.
-    public Quality withDepthOfField(boolean on) {
-        return new Quality(tier, samples, shadowSize, bloom, particles, lights, distortion, on, chromatic, videos);
-    }
-
-    /// These features with the chromatic impulses on or off.
-    public Quality withChromatic(boolean on) {
-        return new Quality(tier, samples, shadowSize, bloom, particles, lights, distortion, depthOfField, on, videos);
-    }
-
-    /// These features with `count` premium videos at once.
-    public Quality withVideos(int count) {
-        return new Quality(tier, samples, shadowSize, bloom, particles, lights, distortion, depthOfField, chromatic, count);
     }
 }

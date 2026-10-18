@@ -15,6 +15,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.IntFunction;
 
+import static io.github.digitalsmile.gwent.rules.fixture.TestCards.withImplemented;
+
 /// A small synthetic pool for the deck builder's tests.
 ///
 /// - Northern Realms leaders 1 (bonus 15) and 2 (bonus 10), Nilfgaard leader 3, a Neutral leader 4
@@ -56,8 +58,8 @@ public final class TestPool {
                 10)));
         entries.add(entry(card(NG_LEADER, Faction.NILFGAARD, CardType.LEADER_ABILITY, CardColor.LEADER, 0, 15)));
         entries.add(entry(card(NEUTRAL_LEADER, Faction.NEUTRAL, CardType.LEADER_ABILITY, CardColor.LEADER, 0, 15)));
-        entries.add(entry(card(UNIMPLEMENTED_LEADER, Faction.NORTHERN_REALMS, CardType.LEADER_ABILITY, CardColor.LEADER,
-                0, 15).withImplemented(false)));
+        entries.add(entry(withImplemented(card(UNIMPLEMENTED_LEADER, Faction.NORTHERN_REALMS, CardType.LEADER_ABILITY,
+                CardColor.LEADER, 0, 15), false)));
         entries.add(new PoolEntry(card(TACTICAL_ADVANTAGE, Faction.NEUTRAL, CardType.STRATAGEM, CardColor.GOLD, 0, 0),
                 "NonOwnable", true, true, 0, List.of()));
         entries.add(entry(card(NR_STRATAGEM, Faction.NORTHERN_REALMS, CardType.STRATAGEM, CardColor.GOLD, 0, 2)));
@@ -74,8 +76,8 @@ public final class TestPool {
         entries.add(entry(card(NG_UNIT, Faction.NILFGAARD, CardType.UNIT, CardColor.BRONZE, 3, 4)));
         entries.add(new PoolEntry(card(TOKEN, Faction.NORTHERN_REALMS, CardType.UNIT, CardColor.BRONZE, 1, 0), "token",
                 true, false, 0, List.of()));
-        entries.add(entry(card(UNIMPLEMENTED, Faction.NORTHERN_REALMS, CardType.UNIT, CardColor.BRONZE, 3, 4)
-                .withImplemented(false)));
+        entries.add(entry(withImplemented(card(UNIMPLEMENTED, Faction.NORTHERN_REALMS, CardType.UNIT, CardColor.BRONZE,
+                3, 4), false)));
         for (int i = 0; i < FREE_COUNT; i++) {
             entries.add(entry(card(FREE + i, Faction.NEUTRAL, CardType.UNIT, CardColor.BRONZE, 1, 0)));
         }

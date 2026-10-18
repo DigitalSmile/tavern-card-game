@@ -13,7 +13,7 @@ public final class Pcg32 {
     private static final long MULTIPLIER = 6364136223846793005L;
 
     /// Stream used by [#seeded(long)]; any value works, it only selects one of 2^63 sequences.
-    public static final long DEFAULT_STREAM = 0x4777656e74L;
+    private static final long DEFAULT_STREAM = 0x4777656e74L;
 
     private long state;
     private final long increment;
@@ -93,11 +93,6 @@ public final class Pcg32 {
     /// Uniform value in `[0, 1)` with 53 random bits.
     public double nextDouble() {
         return (nextLong() >>> 11) * 0x1.0p-53;
-    }
-
-    /// Fair coin.
-    public boolean nextBoolean() {
-        return nextInt() < 0;
     }
 
     /// Fisher–Yates shuffle of `values[from, to)`.

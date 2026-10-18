@@ -70,11 +70,6 @@ public record Record(Ladders ladders, Map<String, Dossier> dossiers, Optional<Ma
         return new Record(ladders, next, settings, recent, runs);
     }
 
-    /// The Record with every Dossier forgotten.
-    public Record withoutDossiers() {
-        return new Record(ladders, Map.of(), settings, recent, runs);
-    }
-
     public Record withSettings(Map<String, String> value) {
         return new Record(ladders, dossiers, Optional.of(value), recent, runs);
     }

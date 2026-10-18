@@ -16,9 +16,4 @@ public record AudioFacts(String codec, boolean builtInDecoder, int sampleRate, i
         Objects.requireNonNull(codec, "codec");
         Objects.requireNonNull(bitRate, "bitRate");
     }
-
-    /// Codec, rate and channels: what every premium loop is expected to share.
-    public String format() {
-        return codec + " " + sampleRate + " Hz " + channels + " ch";
-    }
 }

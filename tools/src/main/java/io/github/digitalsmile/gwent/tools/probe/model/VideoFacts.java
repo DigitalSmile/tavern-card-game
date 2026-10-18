@@ -38,9 +38,4 @@ public record VideoFacts(
         Objects.requireNonNull(frameRate, "frameRate");
         Objects.requireNonNull(frameCount, "frameCount");
     }
-
-    /// Codec, size and pixel format: what every premium loop is expected to share.
-    public String format() {
-        return codec + " " + width + "×" + height + pixelFormat.map(p -> " " + p).orElse("");
-    }
 }

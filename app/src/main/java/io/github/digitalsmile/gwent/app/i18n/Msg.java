@@ -194,8 +194,6 @@ public enum Msg {
     AUDIO_VOICE,
     AUDIO_MUTE_UNFOCUSED,
     AUDIO_NO_SOUND,
-    SETTINGS_ON,
-    SETTINGS_OFF,
 
     // The card picker (ADR 0057).
     PICK_MULLIGAN,
@@ -239,7 +237,6 @@ public enum Msg {
     EFFECT_ARMOR,
     EFFECT_CHARGES,
     EFFECT_COOLDOWN,
-    EFFECT_STATUS,
 
     // The main menu and the profile (ADR 0076).
     HOME_TITLE,
@@ -309,10 +306,8 @@ public enum Msg {
     VIOLATION_NOT_IMPLEMENTED,
 
     // The deck builder (ADR 0077).
-    DECKS_EDIT,
     DECK_NEW_NAME,
     BUILDER_CHOOSE_LEADER,
-    BUILDER_LEADER,
     BUILDER_STRATAGEM,
     BUILDER_PROVISIONS,
     BUILDER_UNITS,
@@ -434,7 +429,6 @@ public enum Msg {
     TOURNAMENT_GIVE_UP,
     TOURNAMENT_NEXT_CUP,
     // A Modern Run on the Tournament's pages (ADR 0184).
-    TOURNAMENT_MODE,
     TOURNAMENT_OFF_FACTION,
     OFF_FACTION_FREE,
     OFF_FACTION_LIMITED,
@@ -453,7 +447,6 @@ public enum Msg {
     LOAD_RUN_BETWEEN_MODERN,
     // Stakes and the Pot on the Tournament's pages (ADR 0186).
     TOURNAMENT_STAKES,
-    STAKES_ON,
     STAKES_OFF,
     TOURNAMENT_POT_BAND,
     TOURNAMENT_PAYOUT,
@@ -512,7 +505,6 @@ public enum Msg {
     SERIES_BANNED,
     SERIES_BAN,
     SERIES_CHOOSE,
-    SERIES_PLAY,
     SERIES_MATCH,
     SERIES_WON,
     SERIES_LOST,
@@ -543,7 +535,6 @@ public enum Msg {
     FREE_NO_DECKS,
     FREE_NEW_DECK,
     FREE_PLAY,
-    FREE_CHOICE,
     FREE_FROM_FREE_PLAY,
     FREE_FROM_COLLECTION
 }

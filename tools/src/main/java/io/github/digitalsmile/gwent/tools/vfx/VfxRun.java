@@ -4,23 +4,15 @@ import io.github.digitalsmile.gwent.cards.data.CardData;
 import io.github.digitalsmile.gwent.cards.script.ScriptRegistry;
 import io.github.digitalsmile.gwent.render.vfx.card.CardEffects;
 import io.github.digitalsmile.gwent.render.vfx.card.Coverage;
-import io.github.digitalsmile.gwent.rules.card.CardDef;
-import io.github.digitalsmile.gwent.cards.strings.CardStrings;
-import io.github.digitalsmile.gwent.tools.vfx.coverage.CardMoments;
 import io.github.digitalsmile.gwent.tools.vfx.coverage.MomentRow;
 import io.github.digitalsmile.gwent.tools.vfx.coverage.VfxCoverage;
-import io.github.digitalsmile.gwent.tools.vfx.draft.DraftWriter;
-import io.github.digitalsmile.gwent.tools.vfx.draft.EntryDraft;
-import io.github.digitalsmile.gwent.tools.vfx.draft.EntryDrafter;
 
 import java.io.IOException;
 import java.io.PrintStream;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
-/// `gwent-tools vfx` (ADR 0070): the effect entries' coverage report; with `--draft`, the missing
-/// entries drafted first (ADR 0140).
+/// `gwent-tools vfx` (ADR 0070): the effect entries' coverage report.
 public final class VfxRun {
 
     /// Exit status when an effect is over its budget, an entry names a moment its card lacks, or
@@ -39,9 +31,6 @@ public final class VfxRun {
         var registry = ScriptRegistry.standard();
         var data = CardData.load(config.data(), registry, List.of("en"));
         var cards = config.pool().cards(data, registry);
-        if (config.draft()) {
-            draft(data, registry, cards);
-        }
         var effects = config.entries().isPresent() ? CardEffects.read(config.entries().get()) : CardEffects.bundled();
         var coverage = VfxCoverage.of(cards, registry::find, data::name, effects);
         report(coverage, effects, cards.size());
@@ -49,29 +38,6 @@ public final class VfxRun {
                 || (config.strict() && !coverage.of(Coverage.TODO).isEmpty());
         log.println(errors ? "Errors found." : "No errors.");
         return errors ? ERRORS_EXIT : 0;
-    }
-
-    /// Drafts an entry for every card of `cards` of the chosen factions that has none in the entries'
-    /// directory, and lists what each plays.
-    private void draft(CardData data, ScriptRegistry registry, List<CardDef> cards) throws IOException {
-        var directory = config.entries().orElseThrow();
-        var existing = CardEffects.read(directory);
-        var drafts = new ArrayList<EntryDraft>();
-        for (var def : cards) {
-            if ((config.factions().isEmpty() || config.factions().contains(def.faction()))
-                    && existing.entry(def.id()).isEmpty()) {
-                var ability = data.strings("en").find(def.id()).map(CardStrings::ability).orElse("");
-                drafts.add(EntryDrafter.draft(def, data.name(def.id()), ability, CardMoments.of(def, registry.find(def.id()))));
-            }
-        }
-        var written = DraftWriter.write(directory, drafts);
-        log.printf("Drafted %d entries into %s:%n", written.size(), directory);
-        for (var draft : written) {
-            var own = draft.own();
-            log.printf("  %d %s: %s%n", draft.card(), draft.name(), own.isEmpty() ? "class"
-                    : own.entrySet().stream().map(entry -> entry.getKey().key() + " " + entry.getValue())
-                    .collect(Collectors.joining(", ")));
-        }
     }
 
     private void report(VfxCoverage coverage, CardEffects effects, int cards) {

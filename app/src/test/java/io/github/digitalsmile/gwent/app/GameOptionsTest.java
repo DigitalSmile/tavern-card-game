@@ -28,7 +28,6 @@ class GameOptionsTest {
     @Test
     void defaultsAreATierOneMatch() {
         var options = GameOptions.parse("--frames=600");
-        assertFalse(options.spike());
         assertEquals(OptionalLong.empty(), options.seed());
         assertEquals(Tier.LOOKAHEAD, options.tier());
         assertEquals(Duration.ZERO, options.aiPace(), "the timeline shows the AI's moves");
@@ -47,10 +46,9 @@ class GameOptionsTest {
 
     @Test
     void everyOptionParses() {
-        var options = GameOptions.parse("--spike", "--seed=42", "--ai=random", "--ai-pace=50", "--speed=1.5", "--autoplay",
+        var options = GameOptions.parse("--seed=42", "--ai=random", "--ai-pace=50", "--speed=1.5", "--autoplay",
                 "--lang=ru", "--cards=simple", "--premium=focused", "--msaa=1", "--frames=400", "--capture=board.png",
                 "--think=0.05");
-        assertTrue(options.spike());
         assertEquals(OptionalLong.of(42), options.seed());
         assertEquals(Tier.RANDOM, options.tier());
         assertEquals(Duration.ofMillis(50), options.aiPace());

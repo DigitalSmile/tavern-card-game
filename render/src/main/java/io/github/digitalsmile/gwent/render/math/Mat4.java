@@ -51,18 +51,6 @@ public final class Mat4 {
         return new Mat4(new float[] {1, 0, 0, 0, 0, c, -s, 0, 0, s, c, 0, 0, 0, 0, 1});
     }
 
-    public static Mat4 rotationY(double radians) {
-        var c = (float) Math.cos(radians);
-        var s = (float) Math.sin(radians);
-        return new Mat4(new float[] {c, 0, s, 0, 0, 1, 0, 0, -s, 0, c, 0, 0, 0, 0, 1});
-    }
-
-    public static Mat4 rotationZ(double radians) {
-        var c = (float) Math.cos(radians);
-        var s = (float) Math.sin(radians);
-        return new Mat4(new float[] {c, -s, 0, 0, s, c, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1});
-    }
-
     /// A right-handed perspective onto SDL_GPU's clip space: y up, depth 0 at `near` and 1 at `far`.
     ///
     /// @param fovY vertical field of view in radians

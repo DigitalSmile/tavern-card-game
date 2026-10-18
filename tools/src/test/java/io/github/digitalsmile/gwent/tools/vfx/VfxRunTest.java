@@ -6,7 +6,6 @@ import io.github.digitalsmile.gwent.render.vfx.card.CardEffects;
 import io.github.digitalsmile.gwent.render.vfx.card.CardMoment;
 import io.github.digitalsmile.gwent.render.vfx.card.Coverage;
 import io.github.digitalsmile.gwent.render.vfx.card.MomentEntry;
-import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.tools.cli.UsageException;
 import io.github.digitalsmile.gwent.tools.pool.ToolPool;
 import org.junit.jupiter.api.Tag;
@@ -21,7 +20,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -95,26 +93,6 @@ class VfxRunTest {
     }
 
     @Test
-    void aDraftWritesTheMissingEntriesOfItsFactionsAndTheReportCountsThem(@TempDir Path dir) throws IOException {
-        Files.writeString(dir.resolve(CardEffects.INDEX), "# drafts\n");
-        var out = new ByteArrayOutputStream();
-        var config = new VfxConfig(Optional.of(dir), DataFile.locate(), ToolPool.STARTER, false, true,
-                Set.of(Faction.MONSTERS));
-        int exit = new VfxRun(config, new PrintStream(out, true, StandardCharsets.UTF_8)).run();
-        var log = out.toString(StandardCharsets.UTF_8);
-        assertEquals(0, exit, log);
-        assertTrue(log.contains("Drafted 20 entries"), "Hungry Hollow's leader and 19 cards: " + log);
-        assertTrue(log.contains("131101 Carapace: leader BOOST"), log);
-        assertTrue(log.contains("132305 Nekker: class"), log);
-        assertTrue(log.contains("132312 Predatory Dive: deploy DESTROY"), "destroys is a verb: " + log);
-        assertTrue(log.contains("%-16s own".formatted(Faction.MONSTERS) + " 11, class 16, todo 0"), log);
-        assertEquals(21, Files.readAllLines(dir.resolve(CardEffects.INDEX)).size());
-        var again = new ByteArrayOutputStream();
-        new VfxRun(config, new PrintStream(again, true, StandardCharsets.UTF_8)).run();
-        assertTrue(again.toString(StandardCharsets.UTF_8).contains("Drafted 0 entries"), "never over an entry");
-    }
-
-    @Test
     void theOptionsParse() {
         var config = VfxConfig.fromArgs(List.of("--pool", "scripted", "--strict", "--data", "d.json", "--entries", "e"));
         assertEquals(ToolPool.SCRIPTED, config.pool());
@@ -122,10 +100,6 @@ class VfxRunTest {
         assertEquals(Path.of("d.json"), config.data());
         assertEquals(Optional.of(Path.of("e")), config.entries());
         assertEquals(ToolPool.STARTER, VfxConfig.fromArgs(List.of()).pool());
-        var draft = VfxConfig.fromArgs(List.of("--draft", "--entries", "e", "--faction", "monsters,northern-realms"));
-        assertTrue(draft.draft());
-        assertEquals(Set.of(Faction.MONSTERS, Faction.NORTHERN_REALMS), draft.factions());
-        assertThrows(UsageException.class, () -> VfxConfig.fromArgs(List.of("--draft")), "a draft needs a directory");
-        assertThrows(UsageException.class, () -> VfxConfig.fromArgs(List.of("--faction", "elves")));
+        assertThrows(UsageException.class, () -> VfxConfig.fromArgs(List.of("--pool", "every")));
     }
 }

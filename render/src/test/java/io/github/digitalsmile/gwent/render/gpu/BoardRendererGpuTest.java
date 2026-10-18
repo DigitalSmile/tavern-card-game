@@ -22,6 +22,7 @@ import io.github.digitalsmile.gwent.render.face.FaceImage;
 import io.github.digitalsmile.gwent.render.face.FaceProvider;
 import io.github.digitalsmile.gwent.render.face.NumberSheet;
 import io.github.digitalsmile.gwent.render.fixture.GpuTest;
+import io.github.digitalsmile.gwent.render.fixture.Qualities;
 import io.github.digitalsmile.gwent.render.light.LightRig;
 import io.github.digitalsmile.gwent.render.math.Vec3;
 import io.github.digitalsmile.gwent.render.motion.MotionTokens;
@@ -94,8 +95,7 @@ class BoardRendererGpuTest {
         var scene = BoardScene.board(() -> now[0]);
         scene.cards(List.of(new SceneCard(1, Placement.in(Lane.PLAYER_MELEE), new CardLook(0x4060A0, false, 1)),
                 new SceneCard(2, Placement.in(Lane.OPPONENT_MELEE), new CardLook(0x6040A0, false, 2))));
-        var renderer = new BoardRenderer(scene, _ -> {
-        }, FaceProvider.NONE, Quality.standard().withSamples(4));
+        var renderer = new BoardRenderer(scene, FaceProvider.NONE, Quality.standard().withSamples(4));
         try (var session = Offscreen.of(WIDTH, HEIGHT).gpu(gpu.surface())
                 .session(new Canvas3d(renderer).continuous(true).depth(renderer.canvasDepth()))) {
             session.frame();
@@ -155,8 +155,7 @@ class BoardRendererGpuTest {
             asked.add(slots);
             return wishes.stream().anyMatch(wish -> wish.key() == video) ? Map.of(video, blue) : Map.of();
         };
-        var renderer = new BoardRenderer(scene, _ -> {
-        }, faces, Quality.standard());
+        var renderer = new BoardRenderer(scene, faces, Quality.standard());
         renderer.videos(videos);
         var centre = scene.camera().screen(scene.instances().getFirst().model().transformPoint(Vec3.ZERO),
                 WIDTH / (double) HEIGHT);
@@ -306,7 +305,7 @@ class BoardRendererGpuTest {
         var at = BoardScene.board(() -> 0).camera().screen(slot.plus(new Vec3(0.6f, -slot.y(), 0)), aspect);
         int x = (int) (at.x() * WIDTH);
         int y = (int) (at.y() * HEIGHT);
-        int dark = luminance(render(hit(), Quality.standard().withLights(false), FaceProvider.NONE).argb(x, y));
+        int dark = luminance(render(hit(), Qualities.lights(Quality.standard(), false), FaceProvider.NONE).argb(x, y));
         int lit = luminance(render(hit(), Quality.standard(), FaceProvider.NONE).argb(x, y));
         assertTrue(lit > dark + 10, "the light of the hit: " + lit + " against " + dark);
     }
@@ -337,7 +336,7 @@ class BoardRendererGpuTest {
         burned.vfx();
         burned.cards(List.of(), Motion.of(MotionTokens.bundled()));
         now[0] = 4;
-        int scorched = luminance(render(burned, Quality.standard().withLights(false), FaceProvider.NONE).argb(x, y));
+        int scorched = luminance(render(burned, Qualities.lights(Quality.standard(), false), FaceProvider.NONE).argb(x, y));
         assertTrue(scorched < board * 0.6, "burnt where the card was: " + scorched + " against " + board);
     }
 
@@ -348,11 +347,11 @@ class BoardRendererGpuTest {
         scene.cards(List.of(new SceneCard(1, Placement.in(Lane.PLAYER_MELEE), new CardLook(0x2060C0, false, 1)),
                 new SceneCard(2, Placement.in(Lane.PLAYER_MELEE), new CardLook(0xC06020, true, 2)),
                 new SceneCard(3, Placement.in(Lane.OPPONENT_MELEE), new CardLook(0x20C060, false, 3))));
-        var still = render(scene, Quality.standard().withDistortion(true), FaceProvider.NONE);
+        var still = render(scene, Qualities.distortion(Quality.standard(), true), FaceProvider.NONE);
         scene.play(new VfxCue(EffectClass.BANISH, Flavor.ARCANE, 2));
         now[0] = 0.12;
         var plain = render(scene, Quality.standard(), FaceProvider.NONE);
-        var bent = render(scene, Quality.standard().withDistortion(true), FaceProvider.NONE);
+        var bent = render(scene, Qualities.distortion(Quality.standard(), true), FaceProvider.NONE);
         int differing = Golden.differing(plain, bent);
         assertTrue(differing > 200, "the ring moves pixels: " + differing);
         assertTrue(Golden.differing(still, render(scene, Quality.standard(), FaceProvider.NONE)) > 0, "the banish shows");
@@ -361,8 +360,7 @@ class BoardRendererGpuTest {
     @Test
     void theSamplesAreTheMostTheDeviceHasUpToTheQualitys() {
         for (int asked : new int[]{1, 2, 4, 8}) {
-            var renderer = new BoardRenderer(BoardScene.board(() -> 0), _ -> {
-            }, FaceProvider.NONE, Quality.standard().withSamples(asked));
+            var renderer = new BoardRenderer(BoardScene.board(() -> 0), FaceProvider.NONE, Quality.standard().withSamples(asked));
             Offscreen.of(64, 36).gpu(gpu.surface()).render(new Canvas3d(renderer));
             assertTrue(renderer.samples() >= 1 && renderer.samples() <= asked
                     && Integer.bitCount(renderer.samples()) == 1, asked + " asked, " + renderer.samples() + " drawn");
@@ -599,7 +597,7 @@ class BoardRendererGpuTest {
         scene.weather(weather);
         now[0] = 3;
         scene.due(now[0]);
-        return new BigCard(render(scene, Quality.standard().withLights(false), FaceProvider.NONE), scene);
+        return new BigCard(render(scene, Qualities.lights(Quality.standard(), false), FaceProvider.NONE), scene);
     }
 
     /// A card drawn three times its size in the board's middle, with `statuses`, and where its face is.
@@ -619,7 +617,7 @@ class BoardRendererGpuTest {
         var pose = CardPose.of(new Vec3(0, 0.05f, 0.4f), -Math.PI / 2).scaled(3);
         scene.cards(List.of(new SceneCard(1, Placement.at(pose), new CardLook(0x2060C0, false, 1)
                 .marks(new CardMarks(CardMarks.NONE, CardMarks.Tone.BASE, 0, statuses)))));
-        return new BigCard(render(scene, Quality.standard().withBloom(false), FaceProvider.NONE), scene);
+        return new BigCard(render(scene, Qualities.bloom(Quality.standard(), false), FaceProvider.NONE), scene);
     }
 
     /// The mean of each probe's brightest channel less its darkest, over the face's middle.
@@ -669,7 +667,7 @@ class BoardRendererGpuTest {
         scene.marked(Set.of(1));
         var model = scene.instances().getFirst().model();
         var bloomed = render(scene, Quality.standard(), FaceProvider.NONE);
-        var plain = render(scene, Quality.standard().withBloom(false), FaceProvider.NONE);
+        var plain = render(scene, Qualities.bloom(Quality.standard(), false), FaceProvider.NONE);
         // In the band, a little inside the left edge; outside it, on the board; well inside, on the face.
         int band = pixel(bloomed, scene, model.transformPoint(new Vec3(-CardMesh.WIDTH / 2 + 0.005f * CardMesh.HEIGHT, 0, 0)));
         var beside = model.transformPoint(new Vec3(-CardMesh.WIDTH / 2 - 0.04f, 0, 0));
@@ -693,10 +691,8 @@ class BoardRendererGpuTest {
     void theCornersAreDarkerThanTheyWouldBeWithoutTheVignette() {
         var empty = BoardScene.board(() -> 0);
         empty.cards(List.of());
-        var faded = new BoardRenderer(empty, _ -> {
-        }, FaceProvider.NONE, Quality.standard());
-        var flat = new BoardRenderer(empty, _ -> {
-        }, FaceProvider.NONE, Quality.standard(), LightRig.blockout(),
+        var faded = new BoardRenderer(empty, FaceProvider.NONE, Quality.standard());
+        var flat = new BoardRenderer(empty, FaceProvider.NONE, Quality.standard(), LightRig.blockout(),
                 PostParameters.standard().plain());
         var withVignette = Offscreen.of(WIDTH, HEIGHT).gpu(gpu.surface()).render(new Canvas3d(faded));
         var without = Offscreen.of(WIDTH, HEIGHT).gpu(gpu.surface()).render(new Canvas3d(flat));
@@ -740,7 +736,7 @@ class BoardRendererGpuTest {
         scene.play(new VfxCue(EffectClass.LEADER, Flavor.ARCANE, 0));
         now[0] = 0.12;
         var split = render(scene, high, FaceProvider.NONE);
-        var whole = render(scene, high.withChromatic(false), FaceProvider.NONE);
+        var whole = render(scene, Qualities.chromatic(high, false), FaceProvider.NONE);
         assertTrue(Golden.differing(whole, split) > 500, "red and blue pulled apart: " + Golden.differing(whole, split));
         int corner = luminance(whole.argb(4, HEIGHT - 4));
         int before = luminance(still.argb(4, HEIGHT - 4));
@@ -815,8 +811,7 @@ class BoardRendererGpuTest {
     }
 
     private Image render(BoardScene scene, Quality quality, FaceProvider faces) {
-        var renderer = new BoardRenderer(scene, _ -> {
-        }, faces, quality);
+        var renderer = new BoardRenderer(scene, faces, quality);
         return Offscreen.of(WIDTH, HEIGHT).gpu(gpu.surface()).render(new Canvas3d(renderer).depth(renderer.canvasDepth()));
     }
 
@@ -861,8 +856,7 @@ class BoardRendererGpuTest {
             var scene = BoardScene.board();
             scene.piles(Map.of(Pile.PLAYER_GRAVEYARD, stack));
             scene.markedPiles(marked == 1 ? Set.of(Pile.PLAYER_GRAVEYARD) : Set.of());
-            var renderer = new BoardRenderer(scene, _ -> {
-            }, FaceProvider.NONE, Quality.standard());
+            var renderer = new BoardRenderer(scene, FaceProvider.NONE, Quality.standard());
             try (var session = Offscreen.of(WIDTH, HEIGHT).gpu(gpu.surface())
                     .session(new Canvas3d(renderer).continuous(true).depth(renderer.canvasDepth()))) {
                 session.frame();

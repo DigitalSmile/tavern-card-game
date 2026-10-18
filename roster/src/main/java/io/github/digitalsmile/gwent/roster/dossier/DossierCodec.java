@@ -5,12 +5,9 @@ import io.github.digitalsmile.gwent.json.JsonException;
 import io.github.digitalsmile.gwent.json.JsonObject;
 import io.github.digitalsmile.gwent.json.JsonValue;
 import io.github.digitalsmile.gwent.rules.replay.DeckList;
-import io.github.digitalsmile.gwent.rules.state.Row;
 
 import java.util.Comparator;
-import java.util.EnumMap;
 import java.util.HashMap;
-import java.util.Locale;
 import java.util.Map;
 import java.util.OptionalInt;
 import java.util.TreeMap;
@@ -20,13 +17,14 @@ import java.util.TreeMap;
 /// ```json
 /// {"matches": 3, "decklist": {"leader": 202148, "stratagem": 202140, "cards": [122301]},
 ///  "passPoint": {"1": {"count": 2, "sum": 13}}, "bleedRate": {"count": 1, "sum": 2}, "maxBurst": 17,
-///  "rowPreference": {"melee": 5, "ranged": 3}, "engineList": {"122301": 2}, "mulliganPattern": {"122301": 1},
+///  "engineList": {"122301": 2}, "mulliganPattern": {"122301": 1},
 ///  "decks": [{"leader": 202148, "stratagem": 202140, "cards": [122301], "matches": 3, "wins": 2}]}
 /// ```
 ///
 /// `decks` (ADR 0178) holds each deck by its key, the cards in id order.
 ///
-/// Members a Character never recorded are left out.
+/// Members a Character never recorded are left out. Reading ignores members it does not know, such as the
+/// `rowPreference` older files hold.
 public final class DossierCodec {
 
     private DossierCodec() {
@@ -46,11 +44,6 @@ public final class DossierCodec {
             root.put("bleedRate", tally(dossier.bleedRate()));
         }
         dossier.maxBurst().ifPresent(burst -> root.put("maxBurst", burst));
-        if (!dossier.rowPreference().isEmpty()) {
-            var rows = JsonObject.builder();
-            new EnumMap<>(dossier.rowPreference()).forEach((row, count) -> rows.put(word(row), count));
-            root.put("rowPreference", rows.build());
-        }
         counts(root, "engineList", dossier.engineList());
         counts(root, "mulliganPattern", dossier.mulliganPattern());
         if (!dossier.decks().isEmpty()) {
@@ -79,13 +72,10 @@ public final class DossierCodec {
             var passes = new HashMap<Integer, Tally>();
             root.find("passPoint").map(JsonValue::asObject).ifPresent(object -> object.members()
                     .forEach((round, tally) -> passes.put(Integer.parseInt(round), tally(tally.asObject()))));
-            var rows = new EnumMap<Row, Integer>(Row.class);
-            root.find("rowPreference").map(JsonValue::asObject).ifPresent(object -> object.members()
-                    .forEach((row, count) -> rows.put(row(row), count.asInt())));
             return new Dossier(root.integer("matches"), deck, passes,
                     root.find("bleedRate").map(value -> tally(value.asObject())).orElse(Tally.EMPTY),
                     root.find("maxBurst").map(value -> OptionalInt.of(value.asInt())).orElse(OptionalInt.empty()),
-                    rows, counts(root, "engineList"), counts(root, "mulliganPattern"), decks(root));
+                    counts(root, "engineList"), counts(root, "mulliganPattern"), decks(root));
         } catch (IllegalArgumentException e) {
             throw new JsonException("not a Dossier: " + e.getMessage(), e);
         }
@@ -125,13 +115,5 @@ public final class DossierCodec {
         root.find(key).map(JsonValue::asObject).ifPresent(object -> object.members()
                 .forEach((card, count) -> counts.put(Integer.parseInt(card), count.asInt())));
         return counts;
-    }
-
-    private static String word(Row row) {
-        return row.name().toLowerCase(Locale.ROOT);
-    }
-
-    private static Row row(String word) {
-        return Row.valueOf(word.toUpperCase(Locale.ROOT));
     }
 }

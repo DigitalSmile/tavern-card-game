@@ -146,7 +146,7 @@ class SkelligeCharactersTest {
     @Test
     void noDossierMovesTheirRules() {
         var met = Dossier.EMPTY.record(new Observation(new DeckList(1, 2, List.of()), Map.of(), OptionalInt.of(3), 17,
-                Map.of(), Map.of(122301, 9), List.of()), List.of(MemoryKey.values()));
+                Map.of(122301, 9), List.of()), List.of(MemoryKey.values()));
         for (var character : roster.of(Faction.SKELLIGE)) {
             assertEquals(character.persona(Dossier.EMPTY, CLASSES).filters(), character.persona(met, CLASSES).filters(),
                     character.id());

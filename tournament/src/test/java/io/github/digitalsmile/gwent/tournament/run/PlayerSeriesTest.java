@@ -52,7 +52,7 @@ class PlayerSeriesTest {
         var mine = PlayerSeries.side(fixture);
         // when: the Dossier holds a win with the Monsters starter
         var won = Dossier.EMPTY.record(new MatchRead(0, Outcome.PLAYER_0_WINS, 2, 0, 9, new Observation(
-                dossiers.list(deck("mo-starter")), Map.of(), OptionalInt.empty(), 0, Map.of(), Map.of(), List.of())),
+                dossiers.list(deck("mo-starter")), Map.of(), OptionalInt.empty(), 0, Map.of(), List.of())),
                 List.of(MemoryKey.DECKLIST));
         // then: that deck is banned; with an empty Dossier, the strongest
         assertEquals(List.of("mo-starter"), series.begin(cup, fixture, lineup, won).banned(mine));

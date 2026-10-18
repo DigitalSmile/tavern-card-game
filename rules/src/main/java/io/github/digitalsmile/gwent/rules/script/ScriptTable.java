@@ -172,7 +172,7 @@ public final class ScriptTable {
     }
 
     /// Whether the ids are stored in a plain array (see the class documentation).
-    public boolean dense() {
+    boolean dense() {
         return dense;
     }
 

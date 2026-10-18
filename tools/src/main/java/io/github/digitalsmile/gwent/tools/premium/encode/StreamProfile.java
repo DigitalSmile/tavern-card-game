@@ -17,7 +17,7 @@ public enum StreamProfile {
             "-c:v", "libsvtav1", "-crf", "35", "-preset", "6", "-svtav1-params", "tune=0"));
 
     /// Width over height of the static art (992 × 1424), which every stream is cropped to.
-    public static final double ART_ASPECT = 992.0 / 1424.0;
+    static final double ART_ASPECT = 992.0 / 1424.0;
     /// Frames between keyframes: one at the loop start, one in the middle of a 20 s loop.
     public static final int KEYFRAME_INTERVAL = 600;
     /// Opus bit rate of streams with audio.

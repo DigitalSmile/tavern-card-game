@@ -19,16 +19,13 @@ import io.github.digitalsmile.gwent.tools.premium.PremiumBake;
 import io.github.digitalsmile.gwent.tools.premium.PremiumConfig;
 import io.github.digitalsmile.gwent.tools.premium.coverage.CoverageConfig;
 import io.github.digitalsmile.gwent.tools.premium.coverage.CoverageRun;
-import io.github.digitalsmile.gwent.tools.probe.MediaProbeConfig;
-import io.github.digitalsmile.gwent.tools.probe.MediaProbeRun;
 
 import java.io.IOException;
 import java.util.List;
 import java.util.Set;
 
 /// Entry point of `gwent-tools`: `grab` (asset grabber), `card-import` (a report on what a dump holds
-/// and how much of it is scripted; the game reads the dump itself, ADR 0017),
-/// `probe-media` (codec and loop length survey of the grabbed videos), `premium` (bakes the
+/// and how much of it is scripted; the game reads the dump itself, ADR 0017), `premium` (bakes the
 /// premium videos into the game's streams), `premium-coverage` (how the bake covers a pool, ADR 0146),
 /// `atlas` (bakes the frame set into atlases), `cues`
 /// (checks the cue map against the game and an audio pack), `palette` (measures colour tokens on
@@ -43,7 +40,6 @@ public final class ToolsMain {
               grab          collect card art, premium videos, voice lines, frame assets and
                             current attributes from gwent.one for the cards in the dump
               card-import   report what the dump holds and how much of it is scripted
-              probe-media   survey codecs, sizes and durations of grabbed videos, list outliers
               premium       bake the premium videos into the game's board and inspect streams
               premium-coverage
                             report how the premium bake covers a pool of cards
@@ -59,7 +55,7 @@ public final class ToolsMain {
             """;
 
     private static final Set<String> COMMANDS =
-            Set.of("grab", "card-import", "probe-media", "premium", "premium-coverage", "atlas", "cues", "palette",
+            Set.of("grab", "card-import", "premium", "premium-coverage", "atlas", "cues", "palette",
                     "vfx", "menu");
 
     private ToolsMain() {
@@ -85,7 +81,6 @@ public final class ToolsMain {
             return switch (command) {
                 case "grab" -> new Grabber(GrabberConfig.fromArgs(rest), System.out).run().exitCode();
                 case "card-import" -> new CardImport(CardImportConfig.fromArgs(rest), System.out).run();
-                case "probe-media" -> MediaProbeRun.withGoldberry(MediaProbeConfig.fromArgs(rest), System.out).run();
                 case "premium" -> PremiumBake.withGoldberry(PremiumConfig.fromArgs(rest), System.out).run();
                 case "premium-coverage" -> new CoverageRun(CoverageConfig.fromArgs(rest), System.out).run();
                 case "atlas" -> new AtlasBake(AtlasConfig.fromArgs(rest), System.out).run();
@@ -115,7 +110,6 @@ public final class ToolsMain {
         return switch (command) {
             case "grab" -> GrabberConfig.usage();
             case "card-import" -> CardImportConfig.usage();
-            case "probe-media" -> MediaProbeConfig.usage();
             case "premium" -> PremiumConfig.usage();
             case "premium-coverage" -> CoverageConfig.usage();
             case "atlas" -> AtlasConfig.usage();

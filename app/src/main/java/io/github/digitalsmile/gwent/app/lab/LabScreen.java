@@ -112,8 +112,7 @@ public record LabScreen(LabEntries entries, IntFunction<Optional<CardDef>> defs,
             host = context().host().orElse(null);
             player = new LabPlayer(real());
             scene = BoardScene.board(() -> player.now(real()));
-            renderer = new BoardRenderer(scene, _ -> {
-            }, widget().faces(), widget().quality());
+            renderer = new BoardRenderer(scene, widget().faces(), widget().quality());
             cards = cards();
             widget().firstCard().ifPresent(id -> {
                 for (int i = 0; i < cards.size(); i++) {

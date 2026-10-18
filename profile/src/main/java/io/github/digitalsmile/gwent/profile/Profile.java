@@ -53,14 +53,6 @@ public record Profile(Optional<Faction> starter, CardCollection collection, Save
                 Optional.empty());
     }
 
-    public Profile withCollection(CardCollection value) {
-        return new Profile(starter, value, decks, freePlay, record, save);
-    }
-
-    public Profile withDecks(SavedDecks value) {
-        return new Profile(starter, collection, value, freePlay, record, save);
-    }
-
     public Profile withFreePlay(SavedDecks value) {
         return new Profile(starter, collection, decks, value, record, save);
     }

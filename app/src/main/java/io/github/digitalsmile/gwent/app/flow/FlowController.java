@@ -71,8 +71,6 @@ public final class FlowController {
     /// The Tournament Run's file (ADR 0169), and the background Characters' effort: 1 in the game.
     private RunStore runs = RunStore.inMemory();
     private double effort = 1;
-    /// How hard the Characters' Deck builder tests its swaps in a Modern Run (ADR 0187).
-    private SearchSettings search = SearchSettings.STANDARD;
     private Optional<String> runProblem = Optional.empty();
     private Optional<Profile> profile = Optional.empty();
     private Optional<String> problem = Optional.empty();
@@ -89,12 +87,6 @@ public final class FlowController {
     public FlowController withRuns(RunStore value, double factor) {
         runs = Objects.requireNonNull(value, "value");
         effort = factor;
-        return this;
-    }
-
-    /// This flow's Characters testing their decks' swaps by `value` in a Modern Run (tests search less, or not).
-    public FlowController withSearch(SearchSettings value) {
-        search = Objects.requireNonNull(value, "value");
         return this;
     }
 
@@ -121,10 +113,12 @@ public final class FlowController {
         runs.delete();
     }
 
-    /// What a Tournament Run works with (ADR 0168).
+    /// What a Tournament Run works with (ADR 0168); its Characters' Deck builder tests its swaps in a
+    /// Modern Run at the standard search (ADR 0187).
     public RunServices services() {
         return new RunServices(new Engine(ScriptRegistry.standard(), pool), Roster.standard(), DeckPool.standard(),
-                Calibration.standard(), effort, store, runs, pool.collectible().map(PoolEntry::def).toList(), search);
+                Calibration.standard(), effort, store, runs, pool.collectible().map(PoolEntry::def).toList(),
+                SearchSettings.STANDARD);
     }
 
     /// A session of `run`, its Cup's other Series on `executor` (ADR 0168).

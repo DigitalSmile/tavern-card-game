@@ -48,9 +48,4 @@ public record CardDef(
         categories = List.copyOf(categories);
         keywords = Set.copyOf(keywords);
     }
-
-    public CardDef withImplemented(boolean value) {
-        return new CardDef(id, faction, type, color, rarity, power, armor, provision,
-                categories, keywords, artId, premium, value);
-    }
 }

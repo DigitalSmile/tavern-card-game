@@ -380,7 +380,7 @@ public final class MatchController {
     }
 
     /// Whether the AI's answer is awaited.
-    public boolean aiThinking() {
+    boolean aiThinking() {
         return aiPending.isPresent();
     }
 

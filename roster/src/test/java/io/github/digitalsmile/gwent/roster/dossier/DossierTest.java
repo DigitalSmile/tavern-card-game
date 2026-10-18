@@ -5,7 +5,6 @@ import io.github.digitalsmile.gwent.json.io.JsonReader;
 import io.github.digitalsmile.gwent.json.io.JsonWriter;
 import io.github.digitalsmile.gwent.rules.replay.DeckList;
 import io.github.digitalsmile.gwent.rules.state.Outcome;
-import io.github.digitalsmile.gwent.rules.state.Row;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -24,15 +23,15 @@ class DossierTest {
 
     private static final DeckList DECK = new DeckList(1, 2, List.of(3, 4));
 
-    private static Observation seen(int burst, Map<Integer, Integer> passes, Map<Row, Integer> rows) {
-        return new Observation(DECK, passes, OptionalInt.of(2), burst, rows, Map.of(3, 12, 4, 8), List.of(4, 4));
+    private static Observation seen(int burst, Map<Integer, Integer> passes) {
+        return new Observation(DECK, passes, OptionalInt.of(2), burst, Map.of(3, 12, 4, 8), List.of(4, 4));
     }
 
     @Test
     void everyKeyGrowsWithAMatch() {
         var all = List.of(MemoryKey.values());
-        var once = Dossier.EMPTY.record(seen(9, Map.of(1, 7), Map.of(Row.MELEE, 3)), all);
-        var twice = once.record(seen(14, Map.of(1, 5, 2, 2), Map.of(Row.RANGED, 4)), all);
+        var once = Dossier.EMPTY.record(seen(9, Map.of(1, 7)), all);
+        var twice = once.record(seen(14, Map.of(1, 5, 2, 2)), all);
         assertEquals(2, twice.matches());
         assertEquals(Optional.of(DECK), twice.decklist());
         assertEquals(OptionalDouble.of(6), twice.passPoint(1));
@@ -40,19 +39,17 @@ class DossierTest {
         assertEquals(OptionalDouble.empty(), twice.passPoint(3));
         assertEquals(new Tally(2, 4), twice.bleedRate());
         assertEquals(OptionalInt.of(14), twice.maxBurst());
-        assertEquals(Optional.of(Row.RANGED), twice.preferredRow());
         assertEquals(List.of(3, 4), twice.engines(5));
         assertEquals(Map.of(4, 4), twice.mulliganPattern());
     }
 
     @Test
     void onlyTheRememberedKeysAreRecorded() {
-        var dossier = Dossier.EMPTY.record(seen(9, Map.of(1, 7), Map.of(Row.MELEE, 3)), List.of(MemoryKey.MAX_BURST));
+        var dossier = Dossier.EMPTY.record(seen(9, Map.of(1, 7)), List.of(MemoryKey.MAX_BURST));
         assertEquals(1, dossier.matches());
         assertEquals(OptionalInt.of(9), dossier.maxBurst());
         assertEquals(Optional.empty(), dossier.decklist());
         assertEquals(Map.of(), dossier.passPoint());
-        assertEquals(Optional.empty(), dossier.preferredRow());
         assertEquals(Map.of(), dossier.engineList());
     }
 
@@ -62,9 +59,9 @@ class DossierTest {
         for (int card = 100; card < 100 + 2 * Dossier.KEPT; card++) {
             engines.put(card, card);
         }
-        var seen = new Observation(DECK, Map.of(), OptionalInt.empty(), 0, Map.of(), engines, List.of());
+        var seen = new Observation(DECK, Map.of(), OptionalInt.empty(), 0, engines, List.of());
         var dossier = Dossier.EMPTY.record(seen, List.of(MemoryKey.ENGINE_LIST))
-                .record(new Observation(DECK, Map.of(), OptionalInt.empty(), 0, Map.of(), Map.of(105, 1), List.of()),
+                .record(new Observation(DECK, Map.of(), OptionalInt.empty(), 0, Map.of(105, 1), List.of()),
                         List.of(MemoryKey.ENGINE_LIST));
         assertEquals(Dossier.KEPT, dossier.engineList().size());
         assertEquals(105, dossier.engines(1).getFirst(), "seen twice");
@@ -72,16 +69,24 @@ class DossierTest {
     }
 
     @Test
-    void aTieOfRowsGoesToTheMeleeRow() {
-        var dossier = Dossier.EMPTY.record(seen(0, Map.of(), Map.of(Row.MELEE, 2, Row.RANGED, 2)),
-                List.of(MemoryKey.ROW_PREFERENCE));
-        assertEquals(Optional.of(Row.MELEE), dossier.preferredRow());
+    void theRowPreferenceRecordsNothing() {
+        var dossier = Dossier.EMPTY.record(seen(9, Map.of(1, 7)), List.of(MemoryKey.ROW_PREFERENCE));
+        assertEquals(new Dossier(1, Optional.empty(), Map.of(), Tally.EMPTY, OptionalInt.empty(), Map.of(), Map.of(),
+                Map.of()), dossier);
+    }
+
+    @Test
+    void anOlderFilesRowPreferenceIsIgnored() {
+        var dossier = DossierCodec.read(JsonReader.parse(
+                "{\"matches\": 2, \"maxBurst\": 9, \"rowPreference\": {\"melee\": 5, \"ranged\": 3}}"));
+        assertEquals(new Dossier(2, Optional.empty(), Map.of(), Tally.EMPTY, OptionalInt.of(9), Map.of(), Map.of(),
+                Map.of()), dossier);
     }
 
     @Test
     void aDossierComesBackAsItWasWritten() {
         var all = List.of(MemoryKey.values());
-        var dossier = Dossier.EMPTY.record(seen(9, Map.of(1, 7, 3, 1), Map.of(Row.MELEE, 3)), all);
+        var dossier = Dossier.EMPTY.record(seen(9, Map.of(1, 7, 3, 1)), all);
         assertEquals(dossier, DossierCodec.read(JsonReader.parse(JsonWriter.pretty(DossierCodec.write(dossier)))));
         assertEquals(Dossier.EMPTY, DossierCodec.read(DossierCodec.write(Dossier.EMPTY)));
         assertEquals("{\"matches\":0}", JsonWriter.compact(DossierCodec.write(Dossier.EMPTY)).replace(" ", ""));
@@ -89,7 +94,7 @@ class DossierTest {
 
     private static MatchRead read(DeckList deck, Outcome outcome) {
         return new MatchRead(0, outcome, 2, 1, 10, new Observation(deck, Map.of(), OptionalInt.empty(), 0, Map.of(),
-                Map.of(), List.of()));
+                List.of()));
     }
 
     @Test
@@ -128,7 +133,7 @@ class DossierTest {
         assertEquals(0, DeckRecord.EMPTY.rate());
         assertThrows(IllegalArgumentException.class, () -> new DeckRecord(1, 2));
         assertThrows(IllegalArgumentException.class, () -> new Dossier(0, Optional.empty(), Map.of(), Tally.EMPTY,
-                OptionalInt.empty(), Map.of(), Map.of(), Map.of(), Map.of(new DeckList(1, 2, List.of(4, 3)),
+                OptionalInt.empty(), Map.of(), Map.of(), Map.of(new DeckList(1, 2, List.of(4, 3)),
                 new DeckRecord(1, 1))), "a deck by its key only");
     }
 

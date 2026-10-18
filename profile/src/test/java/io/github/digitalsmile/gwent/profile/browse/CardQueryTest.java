@@ -30,7 +30,6 @@ class CardQueryTest {
 
     @Test
     void eachFilterNarrows() {
-        assertFalse(CardQuery.ALL.withFactions(Set.of(Faction.NEUTRAL)).matches(KNIGHT, "Kaedweni Knight"));
         assertFalse(CardQuery.ALL.withTypes(Set.of(CardType.SPECIAL)).matches(KNIGHT, "Kaedweni Knight"));
         assertFalse(CardQuery.ALL.withColors(Set.of(CardColor.GOLD)).matches(KNIGHT, "Kaedweni Knight"));
         assertTrue(CardQuery.ALL.withColors(Set.of(CardColor.GOLD)).matches(GERALT, "Geralt"));

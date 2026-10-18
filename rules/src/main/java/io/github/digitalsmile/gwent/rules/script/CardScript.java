@@ -99,7 +99,7 @@ public record CardScript(
         Optional<RowEffectBonus> rowEffectBonus) {
 
     /// Most Grace abilities one card may have (they are marked as bits in the state).
-    public static final int MAX_GRACES = 8;
+    private static final int MAX_GRACES = 8;
 
     /// Zones a card can react from besides the board, in the order the engine visits them.
     public static final List<Zone> REACTION_ZONES = List.of(Zone.HAND, Zone.DECK, Zone.GRAVEYARD, Zone.COMMAND);

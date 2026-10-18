@@ -88,7 +88,7 @@ class FlowScreenFreePlayTest extends FlowScreenTestBase {
         var profiles = ProfileStore.inMemory();
         open(profiles);
         click(FlowScreen.DECKS);
-        click(FlowScreen.FREE_NEW_DECK);
+        click(FREE_NEW_DECK);
         var flow = new FlowController(profiles, CardData.standard().pool(), RuleSet.STANDARD);
         flow.open();
         var first = flow.builder().leaders(Faction.NILFGAARD).getFirst();
@@ -99,7 +99,7 @@ class FlowScreenFreePlayTest extends FlowScreenTestBase {
         var pages = text(DeckBuilderView.PAGE);
         assertTrue(Integer.parseInt(pages.substring(pages.lastIndexOf(' ') + 1)) > 10, "every implemented card: " + pages);
         click(DeckBuilderView.SAVE);
-        assertEquals("New Nilfgaard deck", text(FlowScreen.freeDeckId(0, "title")), "back on the deck library");
+        assertEquals("New Nilfgaard deck", text(freeDeckId(0, "title")), "back on the deck library");
         assertEquals(1, assertInstanceOf(Found.class, profiles.load()).profile().freePlay().size());
         click(FlowScreen.CLOSE);
         click(FlowScreen.NEW_GAME);

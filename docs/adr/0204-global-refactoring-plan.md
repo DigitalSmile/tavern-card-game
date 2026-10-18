@@ -1,6 +1,6 @@
 # ADR 0204 — The global refactoring plan: tests, docs, dead code, build, shared code, god classes
 
-Status: Accepted (2026-10-18), in progress. Phase 0 is done ([ADR 0207](0207-refactoring-phase-0-defects-and-hygiene.md)). The owner asked for a whole-codebase refactoring plan that also covers stale documentation and unnecessary tests. Each phase below becomes its own ADR and commit when it is taken up.
+Status: Accepted (2026-10-18), in progress. Phase 0 is done ([ADR 0207](0207-refactoring-phase-0-defects-and-hygiene.md)). Amended by [ADR 0213](0213-refactoring-phase-3-dead-and-test-only-code.md), which records the owner's answers to the open questions. The owner asked for a whole-codebase refactoring plan that also covers stale documentation and unnecessary tests. Each phase below becomes its own ADR and commit when it is taken up.
 
 ## Context
 
@@ -287,6 +287,8 @@ Not adopted:
 - The roster's calibration is unaffected if Phase 5 keeps the game loop's cap and seeds identical. Otherwise, the new numbers wait for the owner's next run ([calibration runs elsewhere](0203-the-third-calibrations-outsiders.md)).
 
 ## Open questions for the owner
+
+Answered on 2026-10-18 ([ADR 0213](0213-refactoring-phase-3-dead-and-test-only-code.md)): 1 done by the owner; 2, 3 and 4 yes; 5 keep them; 6 yes; 7 no; 8 yes, with phase 5.
 
 1. Delete `docs/run/` and `docs/roster/`, the untracked calibration delivery that `docs/calibration/2026-10-11` already holds?
 2. Delete the M0 Spike A/demo cluster (`--spike`), or move it to tools?

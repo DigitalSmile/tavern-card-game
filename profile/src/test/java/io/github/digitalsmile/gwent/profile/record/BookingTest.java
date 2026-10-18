@@ -8,7 +8,6 @@ import io.github.digitalsmile.gwent.roster.dossier.Observation;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.replay.DeckList;
 import io.github.digitalsmile.gwent.rules.state.Outcome;
-import io.github.digitalsmile.gwent.rules.state.Row;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
@@ -26,7 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class BookingTest {
 
     private static final Observation SEEN = new Observation(new DeckList(202181, 202140, List.of(122101)),
-            Map.of(1, 6, 2, 3), OptionalInt.of(2), 17, Map.of(Row.MELEE, 4, Row.RANGED, 1), Map.of(122101, 9),
+            Map.of(1, 6, 2, 3), OptionalInt.of(2), 17, Map.of(122101, 9),
             List.of(122101));
 
     private static MatchRead won(int margin) {
@@ -104,15 +103,13 @@ class BookingTest {
     }
 
     @Test
-    void dossiersAreForgottenOneOrAll() {
+    void aDossierIsForgotten() {
         var zyvik = Roster.standard().find("zyvik").orElseThrow();
         var velerad = Roster.standard().find("velerad").orElseThrow();
         var record = Booking.book(Booking.book(Record.EMPTY, MatchReport.classic(zyvik, Faction.NILFGAARD, won(0)))
                 .record(), MatchReport.classic(velerad, Faction.NILFGAARD, won(0))).record();
         assertEquals(2, record.dossiers().size());
         assertEquals(List.of("velerad"), List.copyOf(record.withoutDossier("zyvik").dossiers().keySet()));
-        assertEquals(Map.of(), record.withoutDossiers().dossiers());
-        assertEquals(record.ladders(), record.withoutDossiers().ladders());
     }
 
     @Test

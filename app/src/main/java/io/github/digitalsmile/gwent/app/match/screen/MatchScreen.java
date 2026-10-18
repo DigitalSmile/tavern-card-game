@@ -282,8 +282,7 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
             scene = BoardScene.board(this::seconds);
             scene.tokens(widget().motion());
             announcements = new Announcements(widget().motion());
-            renderer = new BoardRenderer(scene, _ -> {
-            }, widget().faces(), widget().quality());
+            renderer = new BoardRenderer(scene, widget().faces(), widget().quality());
             renderer.signs(() -> Optional.of(SignModel.of(board, Tally.of(views, MatchSession.HUMAN),
                     announcements.at(seconds()))));
             settings = widget().settings().load();

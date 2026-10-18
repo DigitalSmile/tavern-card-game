@@ -554,7 +554,7 @@ public final class BoardScene {
     }
 
     /// Whether anything is on its way at the scene's time, a clip or a spring.
-    public boolean animating() {
+    boolean animating() {
         if (settledAt() > now()) {
             return true;
         }

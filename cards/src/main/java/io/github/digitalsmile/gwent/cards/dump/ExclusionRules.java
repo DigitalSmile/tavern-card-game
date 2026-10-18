@@ -10,7 +10,7 @@ import java.util.regex.Pattern;
 public final class ExclusionRules {
 
     /// Keywords that only Syndicate cards use.
-    public static final Set<String> EXCLUDED_KEYWORDS = Set.of(
+    private static final Set<String> EXCLUDED_KEYWORDS = Set.of(
             "coin", "tribute", "profit", "bounty", "fee", "gang", "intimidate", "insanity", "hoard", "vice");
 
     private static final Pattern COIN_TEXT = Pattern.compile("\\bcoins?\\b", Pattern.CASE_INSENSITIVE);

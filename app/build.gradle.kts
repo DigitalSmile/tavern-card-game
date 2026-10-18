@@ -19,7 +19,7 @@ val nativesTarget: String = run {
 }
 
 // The Goldberry shell (plan section 4, :app): the game, its menus and its matches on the :render
-// board (ADR 0043); --spike runs the demo board of SpikeA (ADR 0038).
+// board (ADR 0043).
 dependencies {
     implementation(project(":json"))
     implementation(project(":render"))

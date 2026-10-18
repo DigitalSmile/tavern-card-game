@@ -65,8 +65,7 @@ class ParticlePassGpuTest {
         var scene = BoardScene.board(() -> 0);
         scene.cards(List.of());
         bursts.forEach(emitter -> scene.emit(emitter, new Vec3(0, 0.05f, 0), 0));
-        var renderer = new BoardRenderer(scene, _ -> {
-        }, FaceProvider.NONE, quality);
+        var renderer = new BoardRenderer(scene, FaceProvider.NONE, quality);
         return Offscreen.of(WIDTH, HEIGHT).gpu(gpu.surface()).render(new Canvas3d(renderer));
     }
 

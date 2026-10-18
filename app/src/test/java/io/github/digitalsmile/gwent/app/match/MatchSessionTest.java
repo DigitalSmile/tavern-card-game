@@ -197,7 +197,8 @@ class MatchSessionTest {
 
     @Test
     void theStarterMatchUsesTheFrozenDecks() {
-        var session = MatchSession.starter(CardData.standard(), MatchConfig.tier1(7).withTier(Tier.RANDOM));
+        var config = MatchConfig.tier1(7).withOpponent(Opponent.of(Tier.RANDOM));
+        var session = MatchSession.starter(CardData.standard(), config);
         var state = session.snapshot();
         assertEquals(10, state.zoneSize(MatchSession.HUMAN, Zone.HAND));
         assertEquals(10, state.zoneSize(MatchSession.AI, Zone.HAND));

@@ -99,8 +99,7 @@ class GroundPassGpuTest {
     }
 
     private static BoardRenderer renderer(BoardScene scene, BoardArtProvider boards, TableBoards table) {
-        var renderer = new BoardRenderer(scene, _ -> {
-        }, FaceProvider.NONE, Quality.standard());
+        var renderer = new BoardRenderer(scene, FaceProvider.NONE, Quality.standard());
         renderer.boards(boards, () -> Optional.of(table));
         return renderer;
     }

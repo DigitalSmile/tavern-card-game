@@ -37,7 +37,7 @@ class DossierDecksTest {
     /// The Dossier after the player played `deck` (as `list`) to `outcome`.
     private static Dossier played(Dossier dossier, DeckList list, Outcome outcome) {
         return dossier.record(new MatchRead(0, outcome, 2, 0, 5, new Observation(list, Map.of(), OptionalInt.empty(),
-                0, Map.of(), Map.of(), List.of())), REMEMBERS);
+                0, Map.of(), List.of())), REMEMBERS);
     }
 
     @Test

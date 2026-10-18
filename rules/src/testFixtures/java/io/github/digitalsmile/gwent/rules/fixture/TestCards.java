@@ -52,6 +52,12 @@ public final class TestCards {
                 List.of(), Set.of(), id, false, true);
     }
 
+    /// `card` with `implemented` set to `value`.
+    public static CardDef withImplemented(CardDef card, boolean value) {
+        return new CardDef(card.id(), card.faction(), card.type(), card.color(), card.rarity(), card.power(),
+                card.armor(), card.provision(), card.categories(), card.keywords(), card.artId(), card.premium(), value);
+    }
+
     /// The highest id a synthetic card has: real card ids have six digits.
     public static final int MAX_SYNTHETIC_ID = 9_999;
 

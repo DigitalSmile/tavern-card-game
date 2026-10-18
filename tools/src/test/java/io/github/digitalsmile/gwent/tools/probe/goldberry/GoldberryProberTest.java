@@ -45,12 +45,13 @@ class GoldberryProberTest {
         assertEquals(44_100, audio.sampleRate());
         assertEquals(1, audio.channels());
         assertEquals(Duration.ofSeconds(2).toMillis(), facts.duration().orElseThrow().toMillis(), 50);
-        assertFalse(facts.playableAsIs(), "the bundled FFmpeg decodes royalty-free codecs only");
+        assertFalse(video.builtInDecoder(), "the bundled FFmpeg decodes royalty-free codecs only");
+        assertFalse(audio.builtInDecoder());
         assertTrue(facts.bytes() > 0);
     }
 
     @Test
-    void vp9AndOpusArePlayableAsIs() throws URISyntaxException {
+    void vp9AndOpusHaveBuiltInDecoders() throws URISyntaxException {
         var facts = assertInstanceOf(Probed.class, prober.probe(resource("tiny-vp9-opus.webm"))).facts();
         assertEquals("vp9", facts.video().orElseThrow().codec());
         assertEquals(Optional.of("yuv420p"), facts.video().orElseThrow().pixelFormat());
@@ -58,7 +59,8 @@ class GoldberryProberTest {
         assertEquals(OptionalLong.empty(), facts.video().orElseThrow().frameCount(), "WebM doesn't record it");
         assertEquals("opus", facts.audio().orElseThrow().codec());
         assertEquals(48_000, facts.audio().orElseThrow().sampleRate());
-        assertTrue(facts.playableAsIs());
+        assertTrue(facts.video().orElseThrow().builtInDecoder());
+        assertTrue(facts.audio().orElseThrow().builtInDecoder());
     }
 
     @Test

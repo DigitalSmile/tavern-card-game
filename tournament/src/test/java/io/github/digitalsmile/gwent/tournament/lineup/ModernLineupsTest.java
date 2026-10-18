@@ -54,7 +54,7 @@ class ModernLineupsTest {
                 .entered(characters, ModernLineupsTest::collection);
         int changed = 0;
         for (var offFaction : List.of(OffFaction.FREE, OffFaction.NONE)) {
-            var lineups = new ModernLineups(CharacterLineups.standard(), ModernFixtures.DECKS, holdings, offFaction);
+            var lineups = ModernFixtures.lineups(holdings, offFaction);
             for (var character : characters) {
                 var classic = CharacterLineups.standard().of(character, 2);
                 var modern = lineups.of(character, 2);
@@ -95,10 +95,10 @@ class ModernLineupsTest {
         var seated = new Entrant.Seated(builder);
         var poor = new Holdings(holdings.rules(), Map.of(Entrant.PLAYER.id(), holdings.player(), builder.id(),
                 new Holding(holdings.of(seated).collection(), 40)));
-        var lineup = new ModernLineups(CharacterLineups.standard(), ModernFixtures.DECKS, poor, OffFaction.FREE)
+        var lineup = ModernFixtures.lineups(poor, OffFaction.FREE)
                 .of(builder, 1);
         assertEquals(builder.deck(), lineup.decks().getFirst(), "no legal deck at 40: the Predefined deck stays");
-        var rich = new ModernLineups(CharacterLineups.standard(), ModernFixtures.DECKS, holdings, OffFaction.FREE)
+        var rich = ModernFixtures.lineups(holdings, OffFaction.FREE)
                 .of(builder, 1);
         assertNotEquals(builder.deck().list(), rich.decks().getFirst().list(), "at its allowance it rebuilds");
     }
@@ -114,7 +114,7 @@ class ModernLineupsTest {
                 .entered(List.of(t3, t4), ModernLineupsTest::collection);
         var known = DeckList.of(ModernFixtures.starting("nr-siege", OffFaction.FREE).deck(ModernFixtures.DATA.pool()));
         var e = Dossier.EMPTY;
-        var dossier = new Dossier(1, Optional.of(known), e.passPoint(), e.bleedRate(), e.maxBurst(), e.rowPreference(),
+        var dossier = new Dossier(1, Optional.of(known), e.passPoint(), e.bleedRate(), e.maxBurst(),
                 e.engineList(), e.mulliganPattern(), e.decks());
         var settings = new SearchSettings(2, 0, 20, 2, 3);
         try (var search = new DeckSearch(new Engine(ScriptRegistry.standard(), ModernFixtures.DATA.pool()),

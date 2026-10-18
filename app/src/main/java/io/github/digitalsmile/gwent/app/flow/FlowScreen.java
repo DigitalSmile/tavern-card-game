@@ -181,8 +181,6 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
     /// The Records tab's line when no Character keeps a Dossier.
     public static final String DOSSIERS = "load-dossiers";
     public static final String SETTINGS_GROUPS = "settings-groups";
-    /// The deck library's tile that starts a new deck (ADR 0190).
-    public static final String FREE_NEW_DECK = DeckLibraryView.NEW;
     /// The main menu's Decks, and free play's way to them (ADR 0190).
     public static final String DECKS = "home-decks";
     public static final String FREE_DECKS = "free-decks";
@@ -311,13 +309,6 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
     /// The id of free play's segment that picks `tier` on the AI's bar ([#FREE_AI]).
     public static String tierId(Tier tier) {
         return "free-ai-" + tier.name().toLowerCase(Locale.ROOT);
-    }
-
-
-    /// The id of `action`'s control on the deck library's tile of the free-play deck at `index`
-    /// ([DeckLibraryView#tileId]).
-    public static String freeDeckId(int index, String action) {
-        return DeckLibraryView.tileId(index, action);
     }
 
     @Override

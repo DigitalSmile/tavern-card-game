@@ -32,7 +32,7 @@ class FlowScreenDecksTest extends FlowScreenTestBase {
         profiles.save(empty.withFreePlay(empty.freePlay().add(new SavedDeck("Formation", StarterDecks.NILFGAARD.list()))));
         open(profiles);
         click(FlowScreen.DECKS);
-        click(FlowScreen.freeDeckId(0, "edit"));
+        click(freeDeckId(0, "edit"));
         assertEquals("Ready to play", text(DeckBuilderView.VALIDATION));
         var first = StarterDecks.NILFGAARD.list().cardIds().getFirst();
         UiSession.reveal(session, DeckBuilderView.entryId(first), DeckBuilderView.ENTRIES);
@@ -41,18 +41,18 @@ class FlowScreenDecksTest extends FlowScreenTestBase {
         click(DeckBuilderView.entryId(first));
         assertEquals("23 of at least 25 cards", text(DeckBuilderView.VALIDATION));
         click(DeckBuilderView.DISCARD);
-        assertEquals("Ready to play", text(FlowScreen.freeDeckId(0, "status")), "cancel keeps the deck");
+        assertEquals("Ready to play", text(freeDeckId(0, "status")), "cancel keeps the deck");
 
-        click(FlowScreen.freeDeckId(0, "edit"));
+        click(freeDeckId(0, "edit"));
         UiSession.reveal(session, DeckBuilderView.entryId(first), DeckBuilderView.ENTRIES);
         click(DeckBuilderView.entryId(first));
         click(DeckBuilderView.SAVE);
-        assertEquals("24 of at least 25 cards", text(FlowScreen.freeDeckId(0, "status")));
+        assertEquals("24 of at least 25 cards", text(freeDeckId(0, "status")));
         var flow = new FlowController(profiles, CardData.standard().pool(), RuleSet.STANDARD);
         flow.open();
         assertEquals(DeckPool.standard().all().size(), flow.freePlayChoices("en").size(), "an illegal deck is not offered");
-        click(FlowScreen.freeDeckId(0, "delete"));
-        assertTrue(session.byId(FlowScreen.freeDeckId(0, "row")).isEmpty());
+        click(freeDeckId(0, "delete"));
+        assertTrue(session.byId(freeDeckId(0, "row")).isEmpty());
     }
 
     @Test
@@ -67,12 +67,12 @@ class FlowScreenDecksTest extends FlowScreenTestBase {
         click(FlowScreen.FREE_PLAY);
         click(FlowScreen.FREE_DECKS);
         assertTrue(chosen(DeckLibraryView.filterId(Optional.empty())), "every faction's decks");
-        assertTrue(present(FlowScreen.freeDeckId(0, "row")) && present(FlowScreen.freeDeckId(1, "row")));
-        assertEquals("Ready to play", text(FlowScreen.freeDeckId(1, "status")));
+        assertTrue(present(freeDeckId(0, "row")) && present(freeDeckId(1, "row")));
+        assertEquals("Ready to play", text(freeDeckId(1, "status")));
         click(DeckLibraryView.filterId(Optional.of(Faction.NILFGAARD)));
-        assertFalse(present(FlowScreen.freeDeckId(0, "row")), "Northern Realms' deck is not shown");
-        assertTrue(present(FlowScreen.freeDeckId(1, "row")));
-        assertTrue(present(FlowScreen.FREE_NEW_DECK), "a new deck is always offered");
+        assertFalse(present(freeDeckId(0, "row")), "Northern Realms' deck is not shown");
+        assertTrue(present(freeDeckId(1, "row")));
+        assertTrue(present(FREE_NEW_DECK), "a new deck is always offered");
         assertEquals(List.of(), session.overruns());
     }
 }

@@ -25,7 +25,6 @@ import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.replay.DeckList;
 import io.github.digitalsmile.gwent.rules.replay.Replay;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
-import io.github.digitalsmile.gwent.rules.state.Row;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -47,7 +46,8 @@ class ProfileCodecTest {
         var profile = Profile.starting(StarterDecks.NILFGAARD);
         var decks = profile.decks().add(new SavedDeck("Spies", new DeckList(1, 2, List.of(3, 3, 4)))).select(0);
         var free = profile.freePlay().add(new SavedDeck("Anything", new DeckList(5, 6, List.of())));
-        return profile.withDecks(decks).withFreePlay(free).withCollection(profile.collection().add(99));
+        return new Profile(profile.starter(), profile.collection().add(99), decks, free, profile.record(),
+                profile.save());
     }
 
     private static Profile roundTrip(Profile profile) {
@@ -76,7 +76,7 @@ class ProfileCodecTest {
     @Test
     void theRecordComesBackAsItWasWritten() {
         var dossier = Dossier.EMPTY.record(new Observation(new DeckList(1, 2, List.of(3)), Map.of(1, 6), OptionalInt.of(2),
-                14, Map.of(Row.MELEE, 4), Map.of(3, 9), List.of(3)), List.of(MemoryKey.values()));
+                14, Map.of(3, 9), List.of(3)), List.of(MemoryKey.values()));
         var ladders = Ladders.EMPTY.book(Mode.CLASSIC, Faction.NILFGAARD, 237, true, new Rating(916));
         var record = Record.EMPTY.withLadders(ladders).withDossier("zyvik", dossier)
                 .withSettings(Map.of("language", "ru", "cards", "simple")).withRecent("velerad").withRecent("zyvik");

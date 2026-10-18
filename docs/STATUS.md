@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-10-18: the refactoring's phase 2 cut this file to the milestones, what is next and open, and the tests (ADR 0212); what was done is in the ADRs ([index](adr/README.md)) and in git.
+Last updated: 2026-10-18: the refactoring's phase 3 removed dead and test-only code (ADR 0213); what was done is in the ADRs ([index](adr/README.md)) and in git.
 
 | Milestone | State |
 |---|---|
@@ -22,10 +22,10 @@ Last updated: 2026-10-18: the refactoring's phase 2 cut this file to the milesto
 
 ## Next
 
-0. **The global refactoring** ([ADR 0204](adr/0204-global-refactoring-plan.md)), eight phases, each its own ADR and commit. Phases 0 and 1 are done ([ADR 0207](adr/0207-refactoring-phase-0-defects-and-hygiene.md)–[ADR 0211](adr/0211-refactoring-phase-1d-the-giant-test-classes-split.md)). Phase 2, the documentation, is done ([ADR 0212](adr/0212-refactoring-phase-2-the-documentation.md)). Next is phase 3, dead and test-only code. `M12ExitTest`'s stub field waits for phase 5's `HeadlessMatch`. Eight questions for the owner are open in ADR 0204 (`docs/run`/`docs/roster`, the Spike A cluster, obsolete tools, `Catalogue`, `MatchServer`/`MatchClient`, `:audio`, the LFS pilots, a `Msg` split).
+0. **The global refactoring** ([ADR 0204](adr/0204-global-refactoring-plan.md)), eight phases, each its own ADR and commit. Phases 0 and 1 are done ([ADR 0207](adr/0207-refactoring-phase-0-defects-and-hygiene.md)–[ADR 0211](adr/0211-refactoring-phase-1d-the-giant-test-classes-split.md)). Phase 2, the documentation, is done ([ADR 0212](adr/0212-refactoring-phase-2-the-documentation.md)), and phase 3, dead and test-only code, with the owner's answers to ADR 0204's questions ([ADR 0213](adr/0213-refactoring-phase-3-dead-and-test-only-code.md)). Next is phase 4, the build logic, then phase 5 with the `Msg` split the owner chose. `M12ExitTest`'s stub field waits for phase 5's `HeadlessMatch`.
 1. **The fifth calibration run** (owner, [ADR 0206](adr/0206-the-fourth-calibrations-outsiders.md)): the tuning aims 40 points inside each band, two new rungs between the plain search and two turns ahead, and four T4s on stronger decks (count-tybalt `ng-knights`, patricia-vegelbud `ng-control`, longlocks `mo-vampires`, josta `sk-selfwound`). A fresh bundle of this commit, a new unzip, `calibrate.cmd` with no options, the 2026-10-12 `run` folder not put back (its `decks.json` would be replayed anyway: the code changed); about 16–18 hours. Then install, run `./gradlew -q :sim:calibrate --args=check` (ADR 0208), and move `M12ExitTest`'s `SCENARIO_3_FROM` if scenario 3 stops playing first.
 2. **Multiplayer** ([ADR 0197](adr/0197-m13-plan-and-slice-1-the-wire.md)): slice 4b, the `run` rule set; 4c, pause and save on the host, Load reopening the lobby, game-flow scenario 5 headless; slice 5, the Multiplayer pages and M13's exit.
-3. **The expansion's slice 4b** ([ADR 0109](adr/0109-expansion-plan-and-slice-1-three-starter-decks.md)): the Masters and the grand master, Count Monnier's avatar with them. Its check: every scripted ownable card in the Starter pool or some Character's pool (`Coverage.uncovered` empty).
+3. **The expansion's slice 4b** ([ADR 0109](adr/0109-expansion-plan-and-slice-1-three-starter-decks.md)): the Masters and the grand master, Count Monnier's avatar with them. Its check: every scripted ownable card in the Starter pool or some Character's pool (`CoverageTest`'s uncovered cards none).
 4. Premium intro and loop ([ADR 0138](adr/0138-premium-intro-and-loop.md), proposed): the recordings are an intro (art → scene, 0.3–1.5 s) and then about 20 s of a looping scene with random particles; looping the whole file jumps by a median of 15 frames of motion every ~20 s and replays the intro. The owner deferred the choice of playback model on 2026-10-09 (A: intro once then loop, needs a loop range from Goldberry, not filed until A is chosen; B: loop only, buildable now). Then: the baker's `tools.premium.loop` (seam search, 0.5 s cross-fade, manifest schema 3) and a rebake.
 5. Rules: resolve the 577 "to verify against the client" items in [rules.md](rules.md). The client research of 2026-10-05 ([rules.md](rules.md#client-research-sweep-of-2026-10-05)) settled about 25 of them and found 18 differences; D1–D9 (official evidence) are done (ADR 0035); D10–D18 are rule variants (ADR 0036). Next: check the variants and the "not found" items in the client, then make the confirmed variants the rule.
 6. **Waits on the owner's inputs**: the M0 reference set (60 fps captures and 1080p screenshots of the original), then `gwent-tools palette --write`, the board camera and layout fitted to it, the effect entries' captures and the lab's reference video; an audio pack, then the core card sounds, the full cue map, loop sounds, music and ambience.
@@ -48,7 +48,7 @@ Smaller things left open by earlier slices, each with the ADR it came from.
 - Two forms of "Choose one" (Red Riders plays a token special, Shaping Nature runs inline); Eredin's bonus unknown to the AI's row-effect estimate; Cataclysm's hits unreported ([ADR 0114](adr/0114-expansion-slice-3d-master-mirror-and-price-of-power.md)).
 - Hybrid's "a unit was destroyed this turn" is kept by the scripts; the engine keeps no record per turn ([ADR 0113](adr/0113-expansion-slice-3c-witchers-iron-judgment-ofir.md)).
 - The calibration counts neither the tree's recall nor pondering ([ADR 0106](adr/0106-m10-slice-3-pondering-and-difficulty.md)).
-- Dossier keys the search does not read (`pass-point`, `bleed-rate`, `row-preference`, `mulligan-pattern`), and Barnabas's Modern Flaw ([ADR 0105](adr/0105-m10-slice-2b-card-classes-rules-and-plans.md)); known-but-hidden cards in the beliefs ([ADR 0104](adr/0104-m10-slice-2a-beliefs.md)).
+- Dossier keys the search does not read (`pass-point`, `bleed-rate`, `mulligan-pattern`) or that are not recorded (`row-preference`, ADR 0213), and Barnabas's Modern Flaw ([ADR 0105](adr/0105-m10-slice-2b-card-classes-rules-and-plans.md)); known-but-hidden cards in the beliefs ([ADR 0104](adr/0104-m10-slice-2a-beliefs.md)).
 - Gameplay settings not built yet: the think-time cap and the Dossier reset ([ADR 0097](adr/0097-m8-slice-5-settings-and-m8-done.md)).
 - A disk cache of the scaled art, and the atlas off the UI thread ([ADR 0092](adr/0092-cards-made-ahead-behind-a-loading-screen.md)).
 - The lab's keyboard shortcuts ([ADR 0071](adr/0071-m5-slice-6b-vfx-lab.md)); soft particles when an effect needs them ([ADR 0069](adr/0069-m5-slice-5c-row-effects.md)).
@@ -56,7 +56,7 @@ Smaller things left open by earlier slices, each with the ADR it came from.
 
 ## Tests
 
-3,956 tests, all green (`./gradlew build`, `test` and `slowTest`; the parameterized batch test counts each deck set): json 22 · rules 405 · cards 1,332 · profile 117 · roster 213 · ai 219 · host 66 · sim 142 · tools 279 · faces 12 · render 416 · tournament 108 · app 523 · audio 9 · net 89 · dedicated 4
+3,888 tests, all green (`./gradlew build`, `test` and `slowTest`; the parameterized batch test counts each deck set): json 22 · rules 405 · cards 1,332 · profile 115 · roster 214 · ai 216 · host 66 · sim 142 · tools 235 · faces 12 · render 416 · tournament 108 · app 503 · audio 9 · net 89 · dedicated 4
 
 ## Documents
 

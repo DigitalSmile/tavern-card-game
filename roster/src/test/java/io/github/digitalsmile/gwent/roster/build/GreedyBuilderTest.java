@@ -106,7 +106,7 @@ class GreedyBuilderTest {
         // given: the specials and golds valued above the cheap units
         ToDoubleFunction<CardDef> value = card -> card.type() == CardType.SPECIAL ? 20
                 : card.color() == CardColor.GOLD ? 10 : 1;
-        var tight = MODERN.withAllowance(110);
+        var tight = new DeckRules(OffFaction.FREE, 110);
         // when
         var deck = build(all(), tight, value);
         // then
@@ -122,8 +122,8 @@ class GreedyBuilderTest {
         CARDS.stream().filter(card -> card.color() == CardColor.GOLD).forEach(card -> golds.put(card.id(), 1));
         CARDS.stream().filter(card -> card.id() >= 4000).forEach(card -> golds.put(card.id(), 2));
         CARDS.stream().filter(card -> card.id() >= 1000 && card.id() < 1005).forEach(card -> golds.put(card.id(), 2));
-        assertTrue(BUILDER.build(TestCards.LEADER, TestCards.STRATAGEM, new CardStock(golds), MODERN.withAllowance(60),
-                _ -> 1).isEmpty(), "too dear for the allowance");
+        assertTrue(BUILDER.build(TestCards.LEADER, TestCards.STRATAGEM, new CardStock(golds),
+                new DeckRules(OffFaction.FREE, 60), _ -> 1).isEmpty(), "too dear for the allowance");
     }
 
     @Test

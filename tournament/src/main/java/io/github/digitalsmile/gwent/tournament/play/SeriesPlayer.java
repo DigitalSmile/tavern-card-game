@@ -50,11 +50,6 @@ public record SeriesPlayer(Engine engine, LineupSource lineups, CharacterChoices
         }
     }
 
-    /// This player with the Lineups of `value` (ADR 0183: a Modern Run's Cup).
-    public SeriesPlayer withLineups(LineupSource value) {
-        return new SeriesPlayer(engine, value, choices, effort, clock);
-    }
-
     /// The Series of `format` between `a` (seeded higher) and `b`, from `seed`.
     ///
     /// @throws IllegalStateException when a Match does not end

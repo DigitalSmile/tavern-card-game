@@ -28,7 +28,6 @@ export JAVA_HOME=~/.jdks/corretto-25.0.4.1
 | `--windowed` | a 1600 × 900 window instead of fullscreen (`--frames`, `--capture` and `--size` imply it) |
 | `--think=F` | a factor on every Character's iterations, above 0 and at most 16 (captures and tests think less, `0.05`); 1 by default |
 | `--lab`, `--lab-card=ID`, `--lab-entries=DIR` | the VFX lab instead of the menu (below) |
-| `--spike` | M0 Spike A instead (below) |
 
 Every action is animated by the presenter's timeline (ADR 0044): draws come from the deck, plays arc and slam onto the row, the opponent's cards turn over on the way, destroyed cards fly to the graveyard, numbers change on their beat; clicks wait while a blocking clip plays. Drag a hand card onto a row to play it, or click it and then the row (a special: drop or click on the board); the row opens a gap where it will land, and the hand spreads around the hovered card (ADR 0045). Marked cards (pulsing green rim) are what a click can act on: cards to swap in the mulligan, playable cards, cards whose Order can be used, legal targets. The panel at the right has Done, Pass or End turn, the leader ability (or click your leader, left of your rows), and one button per option of a choice, also for options that are not on the table (deck, graveyard, rows, Create offers, yes/no). The board shows the rest (ADR 0046): row totals at the right end of each row; the totals, crowns and the turn coin in the right column, hand counts at its top and bottom; deck and graveyard stacks beside the hands with their counts. Over the board: "PASSED" plaques; banners for the coin, turns and rounds; a result banner at the end. Since ADR 0056 the totals, crowns, coin, row tiles and pile diamonds are props in the scene, lit and shadowed (the totals, crowns and coin by the board's right rail since ADR 0066), their counts drawn from a digit layer of the face array in gwent's `gnum.ttf`; the hand counts, plaques and banners stay in the overlay. A match opens with the coin and the deal. Top left are the Menu button, the round and the prompt, the log is at the left edge, the hovered card at the right. The menu switches the language and the card style and starts a new match (ADR 0048, ADR 0049).
 
@@ -121,33 +120,9 @@ The lab (ADR 0071) plays one moment of one card on a test board through the game
 
 Run from the repository, it watches `render/src/main/resources/io/github/digitalsmile/gwent/render/vfx/cards` and plays an entry again as soon as its file is saved; a file that does not read leaves the last good entries playing and shows the error. See [docs/tools/vfx.md](tools/vfx.md) for the entries' format and the coverage report.
 
-## Run the spike
+## Goldberry's switches
 
-```bash
-./gradlew -q run --args='--spike'                                        # the demo board until the window is closed
-./gradlew -q run --args='--spike --frames=600'                           # 600 frames, then the report
-./gradlew -q run --args='--spike --frames=600 --stress=2000'             # 2,000 more cards over the board
-./gradlew -q run --args='--spike --frames=200 --capture=board.png'       # frame 200 as a PNG, widgets and all
-```
-
-It needs `data.json` (the starter decks' names and stats, ADR 0017) and a GPU: Vulkan on Linux, Metal on macOS, Direct3D 12 on Windows. Move the pointer over a card to lift it. Click a card to select it, and click it again, the surface, or with the right button to clear the selection. The two buttons bottom right keep their clicks; the text top left shows that the scene did not hear them.
-
-| Argument | Read by | Meaning |
-|---|---|---|
-| `--frames=N` | Goldberry's launcher | stop after N frames |
-| `--size=WxH` | Goldberry's launcher | window size |
-| `--stress=N` | the spike | N extra cards floating over the board, for measuring the instanced draw |
-| `--capture=<file>` | Goldberry's launcher | with `--frames`, the last frame as a PNG, composited as the screen showed it (ADR 0047) |
-
-At the end it logs (through Logback, to stderr; ADR 0039), for example:
-
-```text
-23:17:39.375 INFO  [main] i.g.d.gwent.app.spike.SpikeA - Spike A: Presents through the GPU (vulkan); vulkan, 29 cards at 1600x900.
-  board renderer: 600 frames, CPU per frame mean 0.674 ms, p50 0.602 ms, p95 1.132 ms, max 14.103 ms
-  window: 600 frame(s) painted, 7 late; paint mean 3.68 ms, worst 699.46 ms; display 99.9 Hz
-```
-
-Goldberry's switches apply as well. Pass them through `JAVA_TOOL_OPTIONS`: `-Dgoldberry.gpu.composite=never` reads the canvas back into a CPU frame, and `-Dgoldberry.gpu=off` shows Goldberry's notice instead of the board.
+Goldberry's switches apply to every run. Pass them through `JAVA_TOOL_OPTIONS`: `-Dgoldberry.gpu.composite=never` reads the canvas back into a CPU frame, and `-Dgoldberry.gpu=off` shows Goldberry's notice instead of the board.
 
 ## Shaders
 

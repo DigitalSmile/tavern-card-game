@@ -90,9 +90,6 @@ import static io.github.digitalsmile.gwent.rules.state.GameState.opponent;
 /// engine afterwards, depth-first, so a script never mutates the state itself.
 public final class EffectContext {
 
-    /// Cards a `Create` effect offers by default ([GameState#createOffers] may say more).
-    public static final int CREATE_OFFERS = GameState.DEFAULT_CREATE_OFFERS;
-
     private static final ScriptTable NO_SCRIPTS = ScriptTable.of(CardScripts.NONE);
 
     private final ScriptTable scripts;
@@ -726,7 +723,7 @@ public final class EffectContext {
     }
 
     /// `Create`: offers this ability's controller [GameState#createOffers] random cards (normally
-    /// [#CREATE_OFFERS]) from the script's creation `step`; the picked card id goes to the creation's
+    /// [GameState#DEFAULT_CREATE_OFFERS]) from the script's creation `step`; the picked card id goes to the creation's
     /// callback.
     public void create(int step) {
         create(step, state.createOffers(side));

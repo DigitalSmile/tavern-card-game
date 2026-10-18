@@ -95,11 +95,6 @@ public final class SearchAgent implements Agent {
         }
 
         /// These settings with `value`.
-        public Settings withConduct(Conduct value) {
-            return new Settings(weights, pass, mulligan, filter, prior, budget, risk, belief, classes, plan, value, recall);
-        }
-
-        /// These settings with `value`.
         public Settings withBelief(Belief value) {
             return new Settings(weights, pass, mulligan, filter, prior, budget, risk, value, classes, plan, conduct,
                     recall);

@@ -121,7 +121,7 @@ class DeckValidatorTest {
         assertEquals(List.of(new ProvisionsExceeded(165 + 6, 165)), validator.validate(withOffFaction(6), limited));
         assertEquals(List.of(new TooManyOffFaction(7, 6), new ProvisionsExceeded(165 + 7, 165)),
                 validator.validate(withOffFaction(7), limited));
-        assertEquals(List.of(), validator.validate(withOffFaction(6), limited.withAllowance(156)));
+        assertEquals(List.of(), validator.validate(withOffFaction(6), new DeckRules(OffFaction.LIMITED, 156)));
     }
 
     @Test
@@ -130,8 +130,8 @@ class DeckValidatorTest {
         var deck = TestCards.standardDeck0();
         // then: an allowance of S - 20 does not fit it, S + 10 leaves room
         assertEquals(List.of(new ProvisionsExceeded(165, 145)), validator.validate(deck,
-                DeckRules.modern(RuleSet.STANDARD).withAllowance(130)));
-        assertEquals(List.of(), validator.validate(deck, DeckRules.modern(RuleSet.STANDARD).withAllowance(160)));
+                new DeckRules(OffFaction.FREE, 130)));
+        assertEquals(List.of(), validator.validate(deck, new DeckRules(OffFaction.FREE, 160)));
         assertThrows(IllegalArgumentException.class, () -> new DeckRules(OffFaction.FREE, 0));
     }
 
@@ -165,7 +165,7 @@ class DeckValidatorTest {
     void unimplementedCardsAreRejected() {
         var cards = standardCards();
         var gold = cards.getLast();
-        cards.set(cards.size() - 1, gold.withImplemented(false));
+        cards.set(cards.size() - 1, TestCards.withImplemented(gold, false));
         assertEquals(List.of(new NotImplemented(gold.id())), validator.validate(TestCards.deck(cards)));
     }
 

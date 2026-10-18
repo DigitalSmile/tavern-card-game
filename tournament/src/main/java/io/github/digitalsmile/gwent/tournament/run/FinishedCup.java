@@ -28,9 +28,4 @@ public record FinishedCup(CupRules rules, long seed, List<String> standings, Pla
             throw new IllegalArgumentException("a negative bonus: " + bonus);
         }
     }
-
-    /// A Cup without a Pot.
-    public FinishedCup(CupRules rules, long seed, List<String> standings, Placing placing, int bonus) {
-        this(rules, seed, standings, placing, bonus, List.of());
-    }
 }

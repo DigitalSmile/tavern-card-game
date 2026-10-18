@@ -4,7 +4,7 @@ import io.github.digitalsmile.gwent.rules.card.CardColor;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.event.Event.CardPlayed;
 import io.github.digitalsmile.gwent.rules.fixture.Given;
-import io.github.digitalsmile.gwent.rules.script.EffectContext;
+import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.RowRef;
 import io.github.digitalsmile.gwent.rules.state.Zone;
@@ -73,7 +73,7 @@ class SkelligeBaseSetSpecialsTest {
         var state = Given.state().hand(0, card(STRIBOG_RUNESTONE), unit(1, 1)).hand(1, unit(2, 1)).build();
         special(state, 0);
         var offers = options(state);
-        assertEquals(EffectContext.CREATE_OFFERS, offers.size());
+        assertEquals(GameState.DEFAULT_CREATE_OFFERS, offers.size());
         for (int offer : offers) {
             var def = card(offer);
             assertEquals(Faction.SKELLIGE, def.faction());

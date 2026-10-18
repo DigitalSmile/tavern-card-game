@@ -14,12 +14,10 @@ import io.github.digitalsmile.gwent.rules.event.Event.TurnEnded;
 import io.github.digitalsmile.gwent.rules.replay.Replay;
 import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Phase;
-import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.Zone;
 
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -37,7 +35,6 @@ import static io.github.digitalsmile.gwent.rules.state.GameState.opponent;
 /// - **Burst:** the gain of the player's lead over one of their turns: from their first action to the
 ///   end of the turn, their pass, or the opponent's decision; when the round ends in it, the round's
 ///   final scores count.
-/// - **Rows:** the rows their units are played to.
 /// - **Engines:** the player's three tallest units on the board when a round ends.
 /// - **Mulligans:** the cards they send back.
 public final class MatchReader {
@@ -71,8 +68,8 @@ public final class MatchReader {
         }
         var result = state.result().orElseThrow(() -> new IllegalArgumentException("the match is not over"));
         var deck = player == 0 ? replay.deck0() : replay.deck1();
-        var observation = new Observation(deck, reading.passHands, reading.bleed(), reading.maxBurst, reading.rows,
-                reading.engines, reading.mulligans);
+        var observation = new Observation(deck, reading.passHands, reading.bleed(), reading.maxBurst, reading.engines,
+                reading.mulligans);
         return new MatchRead(player, result, state.roundWins(player), state.roundWins(opponent(player)),
                 reading.margin, observation);
     }
@@ -83,7 +80,6 @@ public final class MatchReader {
         private final GameState state;
         private final int player;
         private final Map<Integer, Integer> passHands = new TreeMap<>();
-        private final Map<Row, Integer> rows = new EnumMap<>(Row.class);
         private final Map<Integer, Integer> engines = new HashMap<>();
         private final List<Integer> mulligans = new ArrayList<>();
         private int bleedRound = -1;
@@ -116,11 +112,7 @@ public final class MatchReader {
             }
             switch (action) {
                 case Pass _ -> passHands.putIfAbsent(state.round(), state.zoneSize(player, Zone.HAND));
-                case PlayCard(int _, Row row, int _) -> {
-                    rows.merge(row, 1, Integer::sum);
-                    countBleed();
-                }
-                case PlaySpecial _ -> countBleed();
+                case PlayCard _, PlaySpecial _ -> countBleed();
                 default -> {
                 }
             }

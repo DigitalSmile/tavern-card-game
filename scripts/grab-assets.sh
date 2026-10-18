@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Collects card art, premium videos, voice lines, the frame set, card backs and current attributes from
-# gwent.one for every card in the dump, then runs card-import on the result.
+# gwent.one for every card in the dump, then prints card-import's report on the dump.
 #
 #   scripts/grab-assets.sh <data.json> [out-dir] [extra grab options...]
 #
@@ -29,5 +29,5 @@ fi
 tools="$root/tools/build/install/gwent-tools/bin/gwent-tools"
 
 "$tools" grab --data "$data" --out "$out" "$@" || status=$?
-"$tools" card-import --data "$data" --out "$out/card-data" --grabbed "$out"
+"$tools" card-import --data "$data"
 exit "${status:-0}"

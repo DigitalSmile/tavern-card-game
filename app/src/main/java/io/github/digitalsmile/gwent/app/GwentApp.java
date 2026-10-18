@@ -60,7 +60,6 @@ import io.github.digitalsmile.gwent.app.settings.PreferencesStore;
 import io.github.digitalsmile.gwent.app.settings.RecordSettingsStore;
 import io.github.digitalsmile.gwent.app.settings.Settings;
 import io.github.digitalsmile.gwent.app.settings.SettingsStore;
-import io.github.digitalsmile.gwent.app.spike.SpikeA;
 import io.github.digitalsmile.gwent.app.theme.GwentStyle;
 import io.github.digitalsmile.gwent.app.theme.font.GameFace;
 import io.github.digitalsmile.gwent.app.theme.kit.UiKit;
@@ -123,7 +122,7 @@ import java.util.random.RandomGenerator;
 /// Free play; Multiplayer is shown but cannot be pressed yet), Decks, Load, Settings and Quit.
 ///
 /// `./gradlew run`, or with arguments: `--args='--seed=42 --ai=random'` ([GameOptions]);
-/// `--args=--spike` runs the demo board of [SpikeA] instead, `--args=--lab` the VFX lab (ADR 0071);
+/// `--args=--lab` runs the VFX lab instead (ADR 0071).
 /// The game opens fullscreen over a maximized window, F11 toggling it; `--windowed` opens a
 /// 1600 × 900 window (ADR 0081). `--autoplay --frames=N --capture=<png>`
 /// lets a match play itself and photographs its last frame, widgets and all (Goldberry's launcher,
@@ -168,10 +167,6 @@ public final class GwentApp implements Application {
 
     public static void main(String[] args) {
         var options = GameOptions.parse(args);
-        if (options.spike()) {
-            SpikeA.main(args);
-            return;
-        }
         Goldberry.launch(new GwentApp(CardData.standard(), options, RandomGenerator.getDefault()), args);
     }
 

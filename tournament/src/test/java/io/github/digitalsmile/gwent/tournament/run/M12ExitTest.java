@@ -36,8 +36,6 @@ import io.github.digitalsmile.gwent.tournament.cup.CupPreset;
 import io.github.digitalsmile.gwent.tournament.cup.CupRules;
 import io.github.digitalsmile.gwent.tournament.cup.Entrant;
 import io.github.digitalsmile.gwent.tournament.cup.FieldRule;
-import io.github.digitalsmile.gwent.tournament.lineup.CharacterLineups;
-import io.github.digitalsmile.gwent.tournament.lineup.ModernLineups;
 import io.github.digitalsmile.gwent.tournament.series.Lineup;
 import io.github.digitalsmile.gwent.tournament.series.SeriesFormat;
 import io.github.digitalsmile.gwent.tournament.series.Side;
@@ -375,7 +373,7 @@ class M12ExitTest {
             var richer = ended.of(irina.id()).collection().unbound();
             finished.pot().stream().filter(transfer -> transfer.to().equals(irina.id()))
                     .forEach(transfer -> assertTrue(richer.of(transfer.card()) > 0, "her Collection holds " + transfer.card()));
-            var rebuilt = new ModernLineups(CharacterLineups.standard(), ModernFixtures.DECKS, ended, OffFaction.FREE)
+            var rebuilt = ModernFixtures.lineups(ended, OffFaction.FREE)
                     .of(irina, 1).decks().getFirst();
             var richerStock = CardStock.of(irina.deck().list()).plus(richer);
             CardStock.of(rebuilt.list()).copies().forEach((found, copies) -> assertTrue(copies <= richerStock.of(found)));

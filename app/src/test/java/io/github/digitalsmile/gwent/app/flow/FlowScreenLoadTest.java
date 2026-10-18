@@ -47,7 +47,7 @@ class FlowScreenLoadTest extends FlowScreenTestBase {
     void theRecordsTabShowsTheLaddersAndForgetsADossier() {
         var zyvik = Roster.standard().find("zyvik").orElseThrow();
         var seen = new Observation(StarterDecks.NILFGAARD.list(), Map.of(1, 6), OptionalInt.empty(), 9, Map.of(),
-                Map.of(), List.of());
+                List.of());
         var booked = Booking.book(Record.EMPTY, MatchReport.classic(zyvik, Faction.NILFGAARD,
                 new MatchRead(0, Outcome.PLAYER_0_WINS, 2, 1, 12, seen)));
         var profiles = ProfileStore.inMemory();

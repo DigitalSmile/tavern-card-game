@@ -20,10 +20,8 @@ import java.util.OptionalInt;
 import java.util.OptionalLong;
 
 /// The game's own arguments. Everything else goes to Goldberry's launcher (`--frames=N`,
-/// `--size=WxH`, and `--capture=<png>`, the composited last frame of a `--frames` run; ADR 0047) or,
-/// with `--spike`, to the demo board of `SpikeA`.
+/// `--size=WxH`, and `--capture=<png>`, the composited last frame of a `--frames` run; ADR 0047).
 ///
-/// @param spike  run the demo board of `SpikeA` instead of a match (`--spike`)
 /// @param seed   the first match's seed (`--seed=N`); a fresh one per run without it
 /// @param tier   the opponent (`--ai=random|0`, `lookahead|1` or `search|2`), [Tier#LOOKAHEAD] by default
 /// @param aiPace how long an opponent's search takes at least (`--ai-pace=MS`); none by default, the
@@ -49,7 +47,7 @@ import java.util.OptionalLong;
 ///                 captures that play whole matches against Characters think less; 1 by default
 /// @param character the Character of the roster that plays the game's own opponent instead of `tier`
 ///                  (`--character=ID`, ADR 0136): the autoplay's, and free play's when it chose none
-public record GameOptions(boolean spike, OptionalLong seed, Tier tier, Duration aiPace, OptionalDouble speed,
+public record GameOptions(OptionalLong seed, Tier tier, Duration aiPace, OptionalDouble speed,
                           boolean autoplay, Optional<Language> language, Optional<CardStyle> cards,
                           Optional<PremiumPolicy> premium, Optional<Quality> quality, OptionalInt samples,
                           Optional<Lab> lab, boolean windowed, double think, Optional<CharacterProfile> character) {
@@ -66,7 +64,6 @@ public record GameOptions(boolean spike, OptionalLong seed, Tier tier, Duration 
         }
     }
 
-    static final String SPIKE = "--spike";
     static final String SEED = "--seed=";
     static final String AI = "--ai=";
     static final String AI_PACE = "--ai-pace=";
@@ -136,7 +133,6 @@ public record GameOptions(boolean spike, OptionalLong seed, Tier tier, Duration 
     ///
     /// @throws IllegalArgumentException when a value does not parse
     public static GameOptions parse(String... args) {
-        var spike = false;
         var seed = OptionalLong.empty();
         var tier = Tier.LOOKAHEAD;
         var pace = DEFAULT_AI_PACE;
@@ -156,8 +152,6 @@ public record GameOptions(boolean spike, OptionalLong seed, Tier tier, Duration 
         for (var arg : args) {
             if (arg.equals(WINDOWED) || LAUNCHER_SIZED.stream().anyMatch(arg::startsWith)) {
                 windowed = true;
-            } else if (arg.equals(SPIKE)) {
-                spike = true;
             } else if (arg.equals(LAB)) {
                 lab = true;
             } else if (arg.startsWith(LAB_CARD)) {
@@ -202,7 +196,7 @@ public record GameOptions(boolean spike, OptionalLong seed, Tier tier, Duration 
         }
         var labOptions = lab || labCard.isPresent() || labEntries.isPresent()
                 ? Optional.of(new Lab(labCard, labEntries)) : Optional.<Lab>empty();
-        return new GameOptions(spike, seed, tier, pace, speed, autoplay, language, cards, premium, quality, samples,
+        return new GameOptions(seed, tier, pace, speed, autoplay, language, cards, premium, quality, samples,
                 labOptions, windowed, think, character);
     }
 

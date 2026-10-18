@@ -10,6 +10,7 @@ import dev.goldberry.widgets.text.Text;
 import io.github.digitalsmile.gwent.app.card.face.CardFaces;
 import io.github.digitalsmile.gwent.app.character.AvatarSet;
 import io.github.digitalsmile.gwent.app.character.AvatarView;
+import io.github.digitalsmile.gwent.app.deck.DeckLibraryView;
 import io.github.digitalsmile.gwent.app.fixture.UiSession;
 import io.github.digitalsmile.gwent.app.i18n.CardNames;
 import io.github.digitalsmile.gwent.app.premium.PremiumCards;
@@ -34,6 +35,8 @@ import static org.junit.jupiter.api.Assumptions.assumeFalse;
 abstract class FlowScreenTestBase {
 
     static final String MATCH = "stub-match";
+    /// The deck library's tile that starts a new deck (ADR 0190).
+    static final String FREE_NEW_DECK = DeckLibraryView.NEW;
 
     final SettingsStore settings = SettingsStore.inMemory(Settings.DEFAULT);
     final List<FlowScreen.MatchStart> started = new ArrayList<>();
@@ -69,10 +72,15 @@ abstract class FlowScreenTestBase {
         session.frame();
     }
 
+    /// The id of `action`'s control on the deck library's tile of the free-play deck at `index`.
+    static String freeDeckId(int index, String action) {
+        return DeckLibraryView.tileId(index, action);
+    }
+
     /// Opens the builder on a new Northern Realms deck.
     void newDeck() {
         click(FlowScreen.DECKS);
-        click(FlowScreen.FREE_NEW_DECK);
+        click(FREE_NEW_DECK);
         var flow = new FlowController(ProfileStore.inMemory(), CardData.standard().pool(), RuleSet.STANDARD);
         flow.open();
         click(FlowScreen.leaderId(flow.builder().leaders(Faction.NORTHERN_REALMS).getFirst().id()));

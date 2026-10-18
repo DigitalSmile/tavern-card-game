@@ -27,21 +27,19 @@ class Mat4Test {
     }
 
     @Test
-    void rotationsTurnCounterClockwise() {
-        assertTrue(Mat4.rotationY(Math.PI / 2).transformPoint(new Vec3(1, 0, 0)).near(new Vec3(0, 0, -1), EPSILON));
+    void rotationTurnsCounterClockwise() {
         assertTrue(Mat4.rotationX(Math.PI / 2).transformPoint(new Vec3(0, 1, 0)).near(new Vec3(0, 0, 1), EPSILON));
-        assertTrue(Mat4.rotationZ(Math.PI / 2).transformPoint(new Vec3(1, 0, 0)).near(new Vec3(0, 1, 0), EPSILON));
     }
 
     @Test
     void timesAppliesTheRightHandSideFirst() {
-        var turnThenMove = Mat4.translation(5, 0, 0).times(Mat4.rotationZ(Math.PI / 2));
-        assertTrue(turnThenMove.transformPoint(new Vec3(1, 0, 0)).near(new Vec3(5, 1, 0), EPSILON));
+        var turnThenMove = Mat4.translation(5, 0, 0).times(Mat4.rotationX(Math.PI / 2));
+        assertTrue(turnThenMove.transformPoint(new Vec3(0, 1, 0)).near(new Vec3(5, 0, 1), EPSILON));
     }
 
     @Test
     void inverseUndoes() {
-        var m = Mat4.translation(1, -2, 0.5f).times(Mat4.rotationX(0.7)).times(Mat4.rotationY(-1.1))
+        var m = Mat4.translation(1, -2, 0.5f).times(Mat4.rotationX(0.7)).times(Mat4.lookAt(new Vec3(1, 2, 3), Vec3.ZERO, Vec3.UP))
                 .times(Mat4.scaling(2));
         assertTrue(m.times(m.inverse()).near(Mat4.identity(), 1e-4f));
         assertTrue(m.inverse().times(m).near(Mat4.identity(), 1e-4f));

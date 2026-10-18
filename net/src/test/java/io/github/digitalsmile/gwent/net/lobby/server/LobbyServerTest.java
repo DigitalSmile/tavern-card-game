@@ -24,6 +24,7 @@ import io.github.digitalsmile.gwent.roster.deck.DeckPool;
 import io.github.digitalsmile.gwent.roster.deck.PredefinedDeck;
 import io.github.digitalsmile.gwent.rules.deck.OffFaction;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
+import io.github.digitalsmile.gwent.tournament.cup.BracketKind;
 import io.github.digitalsmile.gwent.tournament.series.SeriesFormat;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Tag;
@@ -259,7 +260,8 @@ class LobbyServerTest {
     @Test
     void theRunRuleSetComesLater() {
         var run = new GameSetup(Mode.MODERN, MultiplayerRules.RUN, 4, SeriesFormat.BO1,
-                GameSetup.series(Mode.MODERN, SeriesFormat.BO1).timers(), Optional.empty(), OffFaction.FREE);
+                GameSetup.series(Mode.MODERN, SeriesFormat.BO1).timers(), Optional.empty(), OffFaction.FREE,
+                BracketKind.KNOCKOUT, List.of());
         assertThrows(UnsupportedOperationException.class, () -> LobbyServer.builder(run, Tables.engine(),
                 DeckPool.standard(), RuleSet.STANDARD, ann.id()).cards(Tables.FINGERPRINT).start());
     }

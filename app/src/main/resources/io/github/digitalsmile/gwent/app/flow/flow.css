@@ -138,10 +138,6 @@
   color: #E58A6E;
 }
 
-.home-good {
-  color: #9CCB7A;
-}
-
 .home-choices {
   gap: 10px;
 }
@@ -1141,12 +1137,6 @@ stack.leader-tile-art > .art-panel-art {
 .settings-group-column {
   gap: 8px;
   width: 330px;
-}
-
-.settings-choices {
-  gap: 8px;
-  flex-wrap: wrap;
-  max-width: 330px;
 }
 
 .settings-group {

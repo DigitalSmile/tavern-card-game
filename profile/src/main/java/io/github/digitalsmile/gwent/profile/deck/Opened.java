@@ -14,9 +14,4 @@ public record Opened(DeckDraft draft, List<Integer> dropped) {
         Objects.requireNonNull(draft, "draft");
         dropped = List.copyOf(dropped);
     }
-
-    /// Whether the saved deck came back whole.
-    public boolean intact() {
-        return dropped.isEmpty();
-    }
 }

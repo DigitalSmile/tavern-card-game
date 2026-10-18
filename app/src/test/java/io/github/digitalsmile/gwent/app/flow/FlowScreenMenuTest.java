@@ -123,14 +123,14 @@ class FlowScreenMenuTest extends FlowScreenTestBase {
         assertEquals(0, exits.get(), "and Esc never quits");
 
         click(FlowScreen.DECKS);
-        click(FlowScreen.FREE_NEW_DECK);
+        click(FREE_NEW_DECK);
         session.key(Key.ESCAPE).frame();
-        assertTrue(session.byId(FlowScreen.FREE_NEW_DECK).isPresent(), "Esc from a new deck: the deck library");
+        assertTrue(session.byId(FREE_NEW_DECK).isPresent(), "Esc from a new deck: the deck library");
         session.key(Key.ESCAPE).frame();
         assertTrue(session.byId(FlowScreen.DECKS).isPresent(), "Esc from the deck library: the main menu");
 
         click(FlowScreen.DECKS);
-        click(FlowScreen.FREE_NEW_DECK);
+        click(FREE_NEW_DECK);
         var flow = new FlowController(ProfileStore.inMemory(), CardData.standard().pool(), RuleSet.STANDARD);
         flow.open();
         click(FlowScreen.leaderId(flow.builder().leaders(Faction.NORTHERN_REALMS).getFirst().id()));
@@ -138,7 +138,7 @@ class FlowScreenMenuTest extends FlowScreenTestBase {
         assertTrue(session.byId(DeckBuilderView.VALIDATION).isPresent(), "Esc does not lose the builder's changes");
         assertTrue(session.byId(FlowScreen.CLOSE).isEmpty(), "no cross on the builder, whose Cancel loses changes");
         click(DeckBuilderView.DISCARD);
-        assertTrue(session.byId(FlowScreen.FREE_NEW_DECK).isPresent(), "Cancel goes back to the deck library");
+        assertTrue(session.byId(FREE_NEW_DECK).isPresent(), "Cancel goes back to the deck library");
 
         session.key(Key.ESCAPE).frame();
         click(FlowScreen.NEW_GAME);

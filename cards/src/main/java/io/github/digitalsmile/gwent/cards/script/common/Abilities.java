@@ -26,7 +26,7 @@ public final class Abilities {
     private static final String DRAGON = "Dragon";
 
     /// Choice step [#rowEffect] uses for its row question.
-    public static final int ROW_EFFECT_STEP = 90;
+    private static final int ROW_EFFECT_STEP = 90;
 
     private Abilities() {
     }

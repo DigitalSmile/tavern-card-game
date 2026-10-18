@@ -33,9 +33,6 @@ public record GameSetup(Mode mode, MultiplayerRules rules, int field, SeriesForm
     /// The fewest and most entrants.
     public static final int MIN_FIELD = 2;
     public static final int MAX_FIELD = 16;
-    /// The deck-building timers a host may pick besides none.
-    public static final List<Duration> DECK_TIMERS = List.of(Duration.ofMinutes(3), Duration.ofMinutes(5),
-            Duration.ofMinutes(10));
     /// The deck-building timer unless the host picks another.
     public static final Duration DECK_TIMER = Duration.ofMinutes(5);
     /// The turn timer unless the host picks another.
@@ -84,12 +81,6 @@ public record GameSetup(Mode mode, MultiplayerRules rules, int field, SeriesForm
         });
     }
 
-    /// A game without Characters: one Series for a field of two, else a knockout Cup.
-    public GameSetup(Mode mode, MultiplayerRules rules, int field, SeriesFormat format, TimerRules timers,
-                     Optional<Duration> deckTimer, OffFaction offFaction) {
-        this(mode, rules, field, format, timers, deckTimer, offFaction, BracketKind.KNOCKOUT, List.of());
-    }
-
     /// A Series of two people in `mode` under `open`, with the default timers: 90 s turns, the 45 s
     /// mulligan and 5 minutes to build; Modern decks mix factions freely.
     public static GameSetup series(Mode mode, SeriesFormat format) {
@@ -118,10 +109,6 @@ public record GameSetup(Mode mode, MultiplayerRules rules, int field, SeriesForm
     public DeckRules deckRules(RuleSet ruleSet) {
         return mode == Mode.CLASSIC ? DeckRules.classic(ruleSet)
                 : new DeckRules(offFaction, ruleSet.baseProvisions());
-    }
-
-    public GameSetup withTimers(TimerRules value) {
-        return new GameSetup(mode, rules, field, format, value, deckTimer, offFaction, bracket, characters);
     }
 
     public GameSetup withDeckTimer(Optional<Duration> value) {

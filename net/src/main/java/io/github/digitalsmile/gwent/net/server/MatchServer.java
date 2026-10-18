@@ -36,9 +36,6 @@ import java.util.concurrent.Executor;
 /// takes nobody new and lets every client go.
 public final class MatchServer implements AutoCloseable {
 
-    /// Game-flow 7.5's grace and no-show time.
-    public static final Duration GRACE = MatchTable.GRACE;
-
     private final String cards;
     private final HostThread thread;
     private final MatchTable table;
@@ -205,13 +202,13 @@ public final class MatchServer implements AutoCloseable {
             return this;
         }
 
-        /// How long a player who left may take to come back; [#GRACE] unless set.
+        /// How long a player who left may take to come back; [MatchTable#GRACE] unless set.
         public Builder grace(Duration grace) {
             table.grace(grace);
             return this;
         }
 
-        /// How long after the server starts an empty Seat forfeits; [#GRACE] unless set.
+        /// How long after the server starts an empty Seat forfeits; [MatchTable#GRACE] unless set.
         public Builder showUp(Duration showUp) {
             table.showUp(showUp);
             return this;

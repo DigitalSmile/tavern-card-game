@@ -59,15 +59,8 @@ scripts/grab-assets.sh ~/Downloads/data.json dump --factions "Nilfgaard,Northern
 
 See [docs/tools/grabber.md](docs/tools/grabber.md) for options, output layout and what the files contain.
 
-Survey the grabbed premium videos (codecs, sizes, loop lengths, outliers, files that need a transcode):
-
 ```bash
-./gradlew -q :tools:installDist && tools/build/install/gwent-tools/bin/gwent-tools probe-media
-```
-
-See [docs/tools/probe-media.md](docs/tools/probe-media.md).
-
-```bash
+./gradlew -q :tools:installDist
 tools/build/install/gwent-tools/bin/gwent-tools premium --cards 112101 --faces   # bake one premium card; needs FFmpeg with libvpx, SVT-AV1, libopus
 tools/build/install/gwent-tools/bin/gwent-tools premium-coverage --strict         # every scripted card baked, or without a video on gwent.one?
 ```

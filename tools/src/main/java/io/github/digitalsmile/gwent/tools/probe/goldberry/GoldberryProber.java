@@ -38,11 +38,6 @@ public final class GoldberryProber implements MediaProber {
         this.capabilities = capabilities;
     }
 
-    /// The decoder providers found besides the bundled FFmpeg, for the report.
-    public MediaCapabilities capabilities() {
-        return capabilities;
-    }
-
     @Override
     public ProbeOutcome probe(Path file) {
         try {
@@ -56,7 +51,7 @@ public final class GoldberryProber implements MediaProber {
     }
 
     /// Maps Goldberry's probe result onto the tool's facts.
-    public MediaFacts facts(Path file, long bytes, MediaInfo info) {
+    private MediaFacts facts(Path file, long bytes, MediaInfo info) {
         return new MediaFacts(file, bytes, info.duration(),
                 info.defaultTrack(MediaType.VIDEO).flatMap(this::video),
                 info.defaultTrack(MediaType.AUDIO).flatMap(this::audio));

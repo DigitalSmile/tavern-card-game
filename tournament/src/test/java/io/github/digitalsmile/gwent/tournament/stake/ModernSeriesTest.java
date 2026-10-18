@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -36,7 +37,7 @@ class ModernSeriesTest {
     }
 
     private static ModernSeries series(StakeRules stakes) {
-        return new ModernSeries(CharacterLineups.standard(), ModernFixtures.DECKS, OffFaction.FREE, stakes);
+        return new ModernSeries(CharacterLineups.standard(), ModernFixtures.DECKS, OffFaction.FREE, stakes, Optional.empty());
     }
 
     private static Holdings holdings(List<CharacterProfile> characters) {

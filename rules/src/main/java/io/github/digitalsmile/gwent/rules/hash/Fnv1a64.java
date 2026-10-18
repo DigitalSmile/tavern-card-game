@@ -10,7 +10,7 @@ import java.util.HexFormat;
 public final class Fnv1a64 implements Hash64 {
 
     /// FNV-1a 64-bit offset basis.
-    public static final long OFFSET_BASIS = 0xcbf29ce484222325L;
+    private static final long OFFSET_BASIS = 0xcbf29ce484222325L;
     private static final long PRIME = 0x100000001b3L;
 
     private long hash = OFFSET_BASIS;
