@@ -14,5 +14,6 @@ dependencies {
     implementation(project(":json"))
     // the cards, the clients and the players the tests and gwent-host's tests share
     testFixturesApi(project(":cards"))
+    testFixturesApi(testFixtures(project(":host")))
     testFixturesImplementation(project(":json"))
 }

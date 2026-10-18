@@ -14,6 +14,7 @@ import io.github.digitalsmile.gwent.net.server.HostThread;
 import io.github.digitalsmile.gwent.net.server.MatchTable;
 import io.github.digitalsmile.gwent.net.server.NoShowException;
 import io.github.digitalsmile.gwent.net.server.Peer;
+import io.github.digitalsmile.gwent.net.server.clock.Delay;
 import io.github.digitalsmile.gwent.profile.record.Difficulty;
 import io.github.digitalsmile.gwent.profile.record.Rating;
 import io.github.digitalsmile.gwent.profile.record.RemoteScore;
@@ -97,7 +98,8 @@ final class SeriesHost implements Game {
     private Series series;
     private SeriesStep step;
     private Optional<Instant> deadline = Optional.empty();
-    private int choice;
+    /// The time to ban or pick running now.
+    private Delay choice = Delay.NONE;
     private int called;
     private Optional<MatchTable> table = Optional.empty();
     private Optional<Side> forfeitedTo = Optional.empty();
@@ -254,12 +256,12 @@ final class SeriesHost implements Game {
     /// Asks every entrant for the Ban or pick of `next`, with its time when the game has a turn timer.
     private void choose(SeriesStep next) {
         step = next;
-        int asked = ++choice;
+        choice.cancel();
         deadline = Optional.empty();
         if (setup.timers().turn().isPresent()) {
             deadline = Optional.of(time.instant().plus(choiceTime));
-            thread.later(choiceTime, () -> {
-                if (choice == asked && !abandoned) {
+            choice = thread.later(choiceTime, () -> {
+                if (!abandoned) {
                     chooseForThem();
                 }
             });
@@ -315,7 +317,7 @@ final class SeriesHost implements Game {
     /// Calls the Match of the picked decks: its table opens and the entrants here take their Seats.
     private void call() {
         step = SeriesStep.MATCH;
-        choice++;
+        choice.cancel();
         deadline = Optional.empty();
         long matchSeed = MatchSeeds.of(seed, called++);
         var matchSetup = new MatchSetup(RuleSet.STANDARD, matchSeed, deck(Side.A), deck(Side.B));

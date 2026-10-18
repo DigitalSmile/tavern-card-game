@@ -7,9 +7,9 @@ import io.github.digitalsmile.gwent.host.match.Audit;
 import io.github.digitalsmile.gwent.host.match.Deliberation;
 import io.github.digitalsmile.gwent.host.match.Intent;
 import io.github.digitalsmile.gwent.host.match.MatchHost;
-import io.github.digitalsmile.gwent.host.match.Verdict;
 import io.github.digitalsmile.gwent.host.match.Verdict.Applied;
 import io.github.digitalsmile.gwent.host.match.Verdict.Rejected;
+import io.github.digitalsmile.gwent.host.match.Verdict;
 import io.github.digitalsmile.gwent.host.seat.CharacterOccupant;
 import io.github.digitalsmile.gwent.host.seat.Prompt;
 import io.github.digitalsmile.gwent.host.seat.Seat;
@@ -20,6 +20,7 @@ import io.github.digitalsmile.gwent.net.protocol.ServerMessage.Expired;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.Released;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.Shown;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.Welcome;
+import io.github.digitalsmile.gwent.net.server.clock.HostClock;
 import io.github.digitalsmile.gwent.rules.action.Action;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
 import io.github.digitalsmile.gwent.rules.engine.MatchSetup;
@@ -29,7 +30,6 @@ import io.github.digitalsmile.gwent.rules.replay.ReplayFormat;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.InstantSource;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.EnumSet;
@@ -74,7 +74,7 @@ public final class MatchTable {
     private final Audit audit;
     private final boolean verifyViews;
     private final Duration grace;
-    private final InstantSource time;
+    private final HostClock time;
     private final SeatClocks clocks;
     private final HostThread thread;
     private final Optional<Executor> thinking;
@@ -94,7 +94,7 @@ public final class MatchTable {
         audit = builder.audit;
         verifyViews = builder.verifyViews;
         grace = builder.grace;
-        time = builder.time;
+        time = thread.clock();
         clocks = new SeatClocks(builder.timers);
         thinking = builder.thinking;
         this.thread = thread;
@@ -203,12 +203,7 @@ public final class MatchTable {
             if (host == null) {
                 remote.free();
             } else if (!host.over()) {
-                int absence = remote.leave();
-                thread.later(grace, () -> {
-                    if (remote.awayIn(absence)) {
-                        forfeit(remote.seat());
-                    }
-                });
+                remote.leave(thread.later(grace, () -> forfeit(remote.seat())));
             }
         });
     }
@@ -361,7 +356,6 @@ public final class MatchTable {
         private TimerRules timers = TimerRules.NONE;
         private Duration grace = GRACE;
         private Duration showUp = GRACE;
-        private InstantSource time = InstantSource.system();
         private Optional<Executor> thinking = Optional.empty();
 
         private Builder(Engine engine, MatchSetup setup) {
@@ -423,12 +417,6 @@ public final class MatchTable {
         /// How long after the table opens an empty Seat forfeits; [MatchTable#GRACE] unless set.
         public Builder showUp(Duration showUp) {
             this.showUp = positive(showUp);
-            return this;
-        }
-
-        /// The clock of the timers' deadlines; the system's unless set.
-        public Builder time(InstantSource time) {
-            this.time = Objects.requireNonNull(time, "time");
             return this;
         }
 

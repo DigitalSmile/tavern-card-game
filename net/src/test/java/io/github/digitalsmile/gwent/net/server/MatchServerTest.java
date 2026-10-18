@@ -1,6 +1,7 @@
 package io.github.digitalsmile.gwent.net.server;
 
 import io.github.digitalsmile.gwent.ai.agent.RandomAgent;
+import io.github.digitalsmile.gwent.host.fixture.Eventually;
 import io.github.digitalsmile.gwent.host.match.MatchHost;
 import io.github.digitalsmile.gwent.host.match.Verdict.Applied;
 import io.github.digitalsmile.gwent.host.match.Verdict.Rejected;
@@ -11,6 +12,7 @@ import io.github.digitalsmile.gwent.host.view.View;
 import io.github.digitalsmile.gwent.host.view.Viewer;
 import io.github.digitalsmile.gwent.net.client.MatchClient;
 import io.github.digitalsmile.gwent.net.client.RefusedException;
+import io.github.digitalsmile.gwent.net.fixture.ManualClock;
 import io.github.digitalsmile.gwent.net.fixture.PassivePlayer;
 import io.github.digitalsmile.gwent.net.fixture.RawClient;
 import io.github.digitalsmile.gwent.net.fixture.Tables;
@@ -43,6 +45,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -223,32 +226,39 @@ class MatchServerTest {
         assertEquals(Viewer.FIRST, await(early.welcome()));
         early.close();
         // the Seat is free once the server heard of it
-        Optional<Viewer> seat = Optional.empty();
-        for (int attempt = 0; attempt < 250 && seat.isEmpty(); attempt++) {
-            Thread.sleep(20);
-            var other = join(server, Identity.create("Cid"), new WaitingPlayer());
+        var seat = Eventually.value(() -> {
             try {
-                seat = Optional.of(await(other.welcome()));
+                var other = join(server, Identity.create("Cid"), new WaitingPlayer());
+                return Optional.of(await(other.welcome()));
             } catch (ExecutionException refused) {
                 assertInstanceOf(RefusedException.class, refused.getCause());
+                return Optional.empty();
+            } catch (Exception e) {
+                throw new AssertionError(e);
             }
-        }
-        assertEquals(Optional.of(Viewer.FIRST), seat);
+        }, "the free Seat");
+        assertEquals(Viewer.FIRST, seat);
     }
 
     @Test
     void aPlayerWhoLeavesTheMatchForfeitsItAfterTheGrace() throws Exception {
-        var grace = Duration.ofMillis(300);
+        var grace = Duration.ofSeconds(30);
+        var clock = new ManualClock();
         var server = keep(MatchServer.builder(engine, Tables.setup(SEED)).remote(Seat.FIRST, ann.id())
-                .remote(Seat.SECOND, bob.id()).cards(Tables.FINGERPRINT).grace(grace).start());
+                .remote(Seat.SECOND, bob.id()).cards(Tables.FINGERPRINT).grace(grace).clock(clock).start());
         var waiting = new WaitingPlayer();
         var a = join(server, ann, waiting);
         var b = join(server, bob, new PassivePlayer());
         waiting.nextPrompt();
-        var left = System.nanoTime();
         a.close();
+        // just short of the grace from now, which is no later than when the server hears Ann leave (ADR 0209)
+        clock.advance(grace.minusMillis(1));
+        assertFalse(server.finished().isDone(), "forfeited before the grace ran out");
+        Eventually.until(() -> {
+            clock.advance(grace);
+            return server.finished().isDone();
+        }, "the forfeit after the grace");
         var replay = await(server.finished());
-        assertTrue(Duration.ofNanos(System.nanoTime() - left).compareTo(grace) >= 0, "forfeited before the grace ran out");
         assertEquals(OptionalInt.of(0), replay.conceded());
         assertEquals(replay, await(b.replay()));
     }
@@ -314,10 +324,7 @@ class MatchServerTest {
         assertEquals(Viewer.FIRST, await(a.welcome()));
     }
 
-    private static void awaitClosed(MatchClient client) throws InterruptedException {
-        for (int i = 0; i < Tables.SECONDS * 50 && !client.closed(); i++) {
-            Thread.sleep(20);
-        }
-        assertTrue(client.closed());
+    private static void awaitClosed(MatchClient client) {
+        Eventually.until(client::closed, "the client closed");
     }
 }

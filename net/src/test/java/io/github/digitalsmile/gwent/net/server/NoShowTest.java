@@ -4,6 +4,7 @@ import io.github.digitalsmile.gwent.ai.agent.RandomAgent;
 import io.github.digitalsmile.gwent.host.seat.Seat;
 import io.github.digitalsmile.gwent.host.view.Viewer;
 import io.github.digitalsmile.gwent.net.client.MatchClient;
+import io.github.digitalsmile.gwent.net.fixture.ManualClock;
 import io.github.digitalsmile.gwent.net.fixture.Tables;
 import io.github.digitalsmile.gwent.net.fixture.WaitingPlayer;
 import io.github.digitalsmile.gwent.net.protocol.Identity;
@@ -18,23 +19,28 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-/// A Seat nobody takes in time forfeits the match (game-flow 7.5, ADR 0198).
+/// A Seat nobody takes in time forfeits the match (game-flow 7.5, ADR 0198). The show-up time passes on a clock
+/// the test moves (ADR 0209), only once Ann sits down.
 @Tag("data")
 class NoShowTest {
 
     private static final Duration SHOW_UP = Duration.ofMillis(300);
 
     private final Engine engine = Tables.engine();
+    private final ManualClock clock = new ManualClock();
 
     @Test
     void anEmptySeatForfeits() throws Exception {
         try (var server = MatchServer.builder(engine, Tables.setup(31)).remote(Seat.FIRST).remote(Seat.SECOND)
-                .cards(Tables.FINGERPRINT).showUp(SHOW_UP).start();
+                .cards(Tables.FINGERPRINT).showUp(SHOW_UP).clock(clock).start();
              var ann = MatchClient.join(Tables.joining(server.address(), Identity.create("Ann")), new WaitingPlayer())) {
             assertEquals(Viewer.FIRST, ann.welcome().get(Tables.SECONDS, TimeUnit.SECONDS));
+            assertFalse(server.finished().isDone(), "before the show-up time");
+            clock.advance(SHOW_UP);
             var replay = server.finished().get(Tables.SECONDS, TimeUnit.SECONDS);
             assertEquals(OptionalInt.of(Seat.SECOND.player()), replay.conceded());
             assertEquals(0, replay.actions().size());
@@ -45,7 +51,9 @@ class NoShowTest {
     @Test
     void aMatchNobodyCameToIsVoid() throws Exception {
         try (var server = MatchServer.builder(engine, Tables.setup(31)).remote(Seat.FIRST)
-                .character(Seat.SECOND, new RandomAgent(1)).cards(Tables.FINGERPRINT).showUp(SHOW_UP).start()) {
+                .character(Seat.SECOND, new RandomAgent(1)).cards(Tables.FINGERPRINT).showUp(SHOW_UP).clock(clock)
+                .start()) {
+            clock.advance(SHOW_UP);
             var failure = assertThrows(ExecutionException.class,
                     () -> server.finished().get(Tables.SECONDS, TimeUnit.SECONDS));
             var noShow = assertInstanceOf(NoShowException.class, failure.getCause());

@@ -1,5 +1,6 @@
 package io.github.digitalsmile.gwent.tournament.run;
 
+import io.github.digitalsmile.gwent.host.fixture.Eventually;
 import io.github.digitalsmile.gwent.profile.Profile;
 import io.github.digitalsmile.gwent.profile.record.Difficulty;
 import io.github.digitalsmile.gwent.profile.record.Mode;
@@ -212,11 +213,7 @@ class RunSessionTest {
             var session = session(Run.modern(6, ModernFixtures.start(deck)), executor, new SearchSettings(2, 0, 20, 2, 0));
             session.enter(MODERN, OffFaction.FREE, Lineup.of(deck));
             // when: the hub waits until the player's opponent has built its deck
-            long deadline = System.nanoTime() + Duration.ofMinutes(3).toNanos();
-            while (!session.opponentReady()) {
-                assertTrue(System.nanoTime() < deadline, "the opponent's deck is built in time");
-                Thread.sleep(20);
-            }
+            Eventually.until(session::opponentReady, "the opponent's deck built", Duration.ofMinutes(3));
             // then: the Series begins at once, and the Cup plays to its end
             session.series();
             assertTrue(session.opponentReady(), "a Series begun waits for nothing");

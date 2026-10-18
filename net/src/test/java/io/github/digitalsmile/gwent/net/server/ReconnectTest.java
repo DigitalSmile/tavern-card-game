@@ -1,11 +1,13 @@
 package io.github.digitalsmile.gwent.net.server;
 
+import io.github.digitalsmile.gwent.host.fixture.Eventually;
 import io.github.digitalsmile.gwent.host.match.Verdict.Applied;
 import io.github.digitalsmile.gwent.host.seat.PlayerOccupant;
 import io.github.digitalsmile.gwent.host.seat.Prompt;
 import io.github.digitalsmile.gwent.host.seat.Seat;
 import io.github.digitalsmile.gwent.host.view.Viewer;
 import io.github.digitalsmile.gwent.net.client.MatchClient;
+import io.github.digitalsmile.gwent.net.fixture.ManualClock;
 import io.github.digitalsmile.gwent.net.fixture.PassivePlayer;
 import io.github.digitalsmile.gwent.net.fixture.Tables;
 import io.github.digitalsmile.gwent.net.fixture.WaitingPlayer;
@@ -46,9 +48,12 @@ class ReconnectTest {
         }
     }
 
+    private final ManualClock clock = new ManualClock();
+
     private MatchServer server(Duration grace) throws IOException {
         var server = MatchServer.builder(engine, Tables.setup(11)).remote(Seat.FIRST, ann.id())
-                .remote(Seat.SECOND, bob.id()).cards(Tables.FINGERPRINT).viewSeed(5).verifyViews(true).grace(grace).start();
+                .remote(Seat.SECOND, bob.id()).cards(Tables.FINGERPRINT).viewSeed(5).verifyViews(true).grace(grace).clock(clock)
+                .start();
         open.add(server);
         return server;
     }
@@ -127,24 +132,25 @@ class ReconnectTest {
         var replacing = join(server, ann, fresh);
         assertEquals(Viewer.FIRST, await(replacing.welcome()));
         fresh.nextPrompt();
-        for (int i = 0; i < Tables.SECONDS * 50 && !old.closed(); i++) {
-            Thread.sleep(20);
-        }
-        assertTrue(old.closed(), "the old connection is closed");
+        Eventually.until(old::closed, "the old connection closed");
     }
 
     @Test
     void afterTheGraceTheSeatIsLost() throws Exception {
-        var server = server(Duration.ofMillis(200));
+        var grace = Duration.ofSeconds(30);
+        var server = server(grace);
         var waiting = new WaitingPlayer();
         var a = join(server, ann, waiting);
         join(server, bob, new PassivePlayer());
         assertEquals(Viewer.FIRST, await(a.welcome()));
         // the match is on once Ann sees its opening
-        for (int i = 0; i < Tables.SECONDS * 50 && waiting.views.isEmpty(); i++) {
-            Thread.sleep(20);
-        }
+        Eventually.until(() -> !waiting.views.isEmpty(), "the match's opening");
         a.close();
+        // the grace passes on the test's clock once the server has heard Ann leave (ADR 0209)
+        Eventually.until(() -> {
+            clock.advance(grace);
+            return server.finished().isDone();
+        }, "the forfeit after the grace");
         assertEquals(OptionalInt.of(0), await(server.finished()).conceded());
         // the server takes nobody once its match is over
         assertThrows(IOException.class, () -> join(server, ann, new WaitingPlayer()));

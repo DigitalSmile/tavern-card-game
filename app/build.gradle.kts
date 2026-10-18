@@ -42,6 +42,7 @@ dependencies {
     runtimeOnly("org.slf4j:slf4j-jdk-platform-logging:$slf4jVersion")
     testImplementation("ch.qos.logback:logback-classic:$logbackVersion")
     testImplementation(testFixtures(project(":rules")))
+    testImplementation(testFixtures(project(":host")))
 }
 
 application {

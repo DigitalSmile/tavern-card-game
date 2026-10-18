@@ -4,8 +4,10 @@ import dev.goldberry.media.codec.PixelFormat;
 import dev.goldberry.media.picture.Picture;
 import dev.goldberry.media.picture.VideoPlanes;
 import io.github.digitalsmile.gwent.app.card.face.FaceAssets;
+import io.github.digitalsmile.gwent.host.fixture.Eventually;
 import org.junit.jupiter.api.Test;
 
+import java.time.Duration;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -20,7 +22,7 @@ class PlayerDecoderTest {
     private static final int CARD = 112101;
 
     @Test
-    void aBoardStreamPlaysAsPlanes() throws InterruptedException {
+    void aBoardStreamPlaysAsPlanes() {
         var stream = FaceAssets.locate().map(found -> PremiumAssets.in(found.root())).flatMap(assets -> assets.board(CARD));
         assumeTrue(stream.isPresent(), "no premium bake with card " + CARD);
         try (var decoder = new PlayerDecoder()) {
@@ -37,15 +39,8 @@ class PlayerDecoderTest {
     }
 
     /// The first picture shown that is not `before`, within five seconds.
-    private static Picture await(PlayerDecoder decoder, Optional<Picture> before) throws InterruptedException {
-        long deadline = System.nanoTime() + 5_000_000_000L;
-        while (System.nanoTime() < deadline) {
-            var shown = decoder.shown();
-            if (shown.isPresent() && (before.isEmpty() || shown.get() != before.get())) {
-                return shown.get();
-            }
-            Thread.sleep(5);
-        }
-        throw new AssertionError("no picture within five seconds");
+    private static Picture await(PlayerDecoder decoder, Optional<Picture> before) {
+        return Eventually.value(() -> decoder.shown().filter(shown -> before.isEmpty() || shown != before.get()),
+                "a new picture", Duration.ofSeconds(5));
     }
 }

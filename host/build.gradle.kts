@@ -1,5 +1,6 @@
 plugins {
     `java-library`
+    `java-test-fixtures`
 }
 
 // The Match Host (M8, ADR 0093): one match behind the Intent / View boundary of game-flow section 8.
@@ -10,4 +11,7 @@ dependencies {
     api(project(":ai"))
     testImplementation(testFixtures(project(":rules")))
     testImplementation(project(":cards"))
+    // what the tests of the hosts above share: waiting on another thread (ADR 0209)
+    testFixturesImplementation(platform("org.junit:junit-bom:6.0.0"))
+    testFixturesImplementation("org.junit.jupiter:junit-jupiter-api")
 }

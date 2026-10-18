@@ -1,7 +1,9 @@
 package io.github.digitalsmile.gwent.net.lobby.server;
 
+import io.github.digitalsmile.gwent.host.fixture.Eventually;
 import io.github.digitalsmile.gwent.net.client.RefusedException;
 import io.github.digitalsmile.gwent.net.fixture.LobbyViews;
+import io.github.digitalsmile.gwent.net.fixture.ManualClock;
 import io.github.digitalsmile.gwent.net.fixture.RawClient;
 import io.github.digitalsmile.gwent.net.fixture.Tables;
 import io.github.digitalsmile.gwent.net.lobby.EntrantView;
@@ -10,8 +12,8 @@ import io.github.digitalsmile.gwent.net.lobby.LobbyCode;
 import io.github.digitalsmile.gwent.net.lobby.LobbyPhase;
 import io.github.digitalsmile.gwent.net.lobby.MultiplayerRules;
 import io.github.digitalsmile.gwent.net.lobby.client.LobbyClient;
-import io.github.digitalsmile.gwent.net.lobby.deck.DeckChoice;
 import io.github.digitalsmile.gwent.net.lobby.deck.DeckChoice.Predefined;
+import io.github.digitalsmile.gwent.net.lobby.deck.DeckChoice;
 import io.github.digitalsmile.gwent.net.lobby.deck.LineupProblem.WrongCount;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage.Hello;
 import io.github.digitalsmile.gwent.net.protocol.Identity;
@@ -62,9 +64,12 @@ class LobbyServerTest {
         }
     }
 
+    /// The lobbies' time: it passes only where a test moves it (ADR 0209).
+    private final ManualClock clock = new ManualClock();
+
     private LobbyServer lobby(GameSetup setup) throws IOException {
         var server = LobbyServer.builder(setup, Tables.engine(), DeckPool.standard(), RuleSet.STANDARD, ann.id())
-                .cards(Tables.FINGERPRINT).start();
+                .cards(Tables.FINGERPRINT).clock(clock).start();
         open.add(server);
         return server;
     }
@@ -124,8 +129,11 @@ class LobbyServerTest {
         a.ready(true);
         b.ready(true);
         annSees.await(view -> view.entrants().size() == 2 && view.entrants().stream().allMatch(EntrantView::ready));
+        bobSees.await(view -> view.entrants().size() == 2 && view.entrants().stream().allMatch(EntrantView::ready));
+        int before = bobSees.seen.size();
         b.start();
-        Thread.sleep(100);
+        // the lobby answers a start it refuses with the lobby as it stands
+        Eventually.until(() -> bobSees.seen.size() > before, "the lobby's answer to Bob's start");
         assertEquals(LobbyPhase.GATHERING, bobSees.seen.getLast().phase());
         a.start();
         var decks = bobSees.await(view -> view.phase() == LobbyPhase.DECKS);
@@ -197,9 +205,11 @@ class LobbyServerTest {
 
     @Test
     void whenTheDeckTimerRunsOutTheStarterDecksArePlayed() throws Exception {
-        var setup = GameSetup.series(Mode.MODERN, BO3_ONE_BAN).withDeckTimer(Optional.of(Duration.ofMillis(300)));
+        var timer = Duration.ofMinutes(3);
+        var setup = GameSetup.series(Mode.MODERN, BO3_ONE_BAN).withDeckTimer(Optional.of(timer));
         var two = decks(setup);
         await(two.a().submit(ANNS));
+        clock.advance(timer);
         var lineups = await(two.server().lineups());
         assertEquals(List.of("nr-siege", "ng-knights", "sk-alchemy"), ids(lineups.get(0).decks()));
         assertEquals(List.of("nr-starter", "ng-starter", "mo-starter"), ids(lineups.get(1).decks()));

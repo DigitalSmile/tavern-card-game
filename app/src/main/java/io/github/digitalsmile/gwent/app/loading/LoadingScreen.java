@@ -74,14 +74,20 @@ public record LoadingScreen(Supplier<Preload> start, Supplier<Widget> next, Text
             host = context().host();
             preload = widget().start().get();
             ready = preload.finished().isDone();
-            preload.finished().copy()
-                    .completeOnTimeout(null, widget().limit().toMillis(), TimeUnit.MILLISECONDS)
-                    .thenRunAsync(() -> {
-                        if (isMounted() && !ready) {
-                            setState(() -> ready = true);
-                        }
-                    }, widget().ui());
+            preload.finished().thenRunAsync(this::over, widget().ui());
+            // the limit on the host's timers, which a test moves (ADR 0209); the JDK's without a host
+            host.ifPresentOrElse(found -> found.after(widget().limit(), this::over),
+                    () -> preload.finished().copy()
+                            .completeOnTimeout(null, widget().limit().toMillis(), TimeUnit.MILLISECONDS)
+                            .thenRunAsync(this::over, widget().ui()));
             tick();
+        }
+
+        /// The preload is done, or past its limit: the next screen.
+        private void over() {
+            if (isMounted() && !ready) {
+                setState(() -> ready = true);
+            }
         }
 
         /// Builds the screen again while the preload runs: the bar and the count move.

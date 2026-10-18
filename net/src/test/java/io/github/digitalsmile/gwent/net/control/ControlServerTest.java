@@ -1,7 +1,9 @@
 package io.github.digitalsmile.gwent.net.control;
 
+import io.github.digitalsmile.gwent.host.fixture.Eventually;
 import io.github.digitalsmile.gwent.net.client.RefusedException;
 import io.github.digitalsmile.gwent.net.fixture.LobbyViews;
+import io.github.digitalsmile.gwent.net.fixture.ManualClock;
 import io.github.digitalsmile.gwent.net.fixture.Tables;
 import io.github.digitalsmile.gwent.net.lobby.GameSetup;
 import io.github.digitalsmile.gwent.net.lobby.LobbyCode;
@@ -110,21 +112,27 @@ class ControlServerTest {
 
     @Test
     void aGameNobodyIsInClosesItselfAndFreesItsPlace() throws Exception {
+        var grace = Duration.ofMinutes(2);
+        var clock = new ManualClock();
         var server = ControlServer.builder(Tables.engine(), DeckPool.standard(), RuleSet.STANDARD, KEY)
-                .cards(Tables.FINGERPRINT).maxGames(1).lobbies(lobby -> lobby.grace(Duration.ofMillis(300))).start();
+                .cards(Tables.FINGERPRINT).maxGames(1).lobbies(lobby -> lobby.grace(grace).clock(clock)).start();
         open.add(server);
         var client = control(server, KEY);
         await(client.host(SETUP));
         var game = server.games().getFirst();
+        // Ann looks in and leaves: the lobby is empty again
+        var watching = LobbyClient.watch(Tables.joining(game.address(), ann), new LobbyViews());
+        await(watching.entered());
+        watching.close();
 
-        await(game.closed());
+        // the grace passes on the test's clock (ADR 0209)
+        Eventually.until(() -> {
+            clock.advance(grace);
+            return game.closed().isDone();
+        }, "the empty game closed");
 
         // the control channel hears of it on its own thread
-        var deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(Tables.SECONDS);
-        while (!server.games().isEmpty() && System.nanoTime() < deadline) {
-            Thread.onSpinWait();
-        }
-        assertEquals(List.of(), server.games());
+        Eventually.until(() -> server.games().isEmpty(), "the game's place freed");
         assertTrue(await(client.host(SETUP)).open(), "its place is free again");
     }
 

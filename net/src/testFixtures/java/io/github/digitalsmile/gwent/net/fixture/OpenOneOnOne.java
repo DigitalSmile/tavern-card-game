@@ -1,5 +1,6 @@
 package io.github.digitalsmile.gwent.net.fixture;
 
+import io.github.digitalsmile.gwent.host.fixture.Eventually;
 import io.github.digitalsmile.gwent.host.view.View;
 import io.github.digitalsmile.gwent.net.client.Joining;
 import io.github.digitalsmile.gwent.net.lobby.EntrantView;
@@ -7,8 +8,8 @@ import io.github.digitalsmile.gwent.net.lobby.GameSetup;
 import io.github.digitalsmile.gwent.net.lobby.LobbyCode;
 import io.github.digitalsmile.gwent.net.lobby.LobbyPhase;
 import io.github.digitalsmile.gwent.net.lobby.client.LobbyClient;
-import io.github.digitalsmile.gwent.net.lobby.deck.DeckChoice;
 import io.github.digitalsmile.gwent.net.lobby.deck.DeckChoice.Built;
+import io.github.digitalsmile.gwent.net.lobby.deck.DeckChoice;
 import io.github.digitalsmile.gwent.net.lobby.deck.LineupProblem;
 import io.github.digitalsmile.gwent.net.lobby.series.SeriesResult;
 import io.github.digitalsmile.gwent.net.protocol.Identity;
@@ -73,12 +74,7 @@ public final class OpenOneOnOne {
                     .get(Tables.SECONDS, TimeUnit.SECONDS);
             var bobsProblems = bobClient.submit(built(pool, "mo-carapace", "st-elves", "ng-control"))
                     .get(Tables.SECONDS, TimeUnit.SECONDS);
-            for (int i = 0; i < Tables.SECONDS * 50 && !bobPlays.left(); i++) {
-                Thread.sleep(20);
-            }
-            if (!bobPlays.left()) {
-                throw new AssertionError("Bob never reached Round 2");
-            }
+            Eventually.until(bobPlays::left, "Bob reaching Round 2");
             var lastSeen = bobPlays.views.getLast();
             annPlays.lobby.await(view -> view.entrants().size() == 2 && !view.entrants().get(1).present());
             try (var again = LobbyClient.join(Joining.of(transport, address, bob, Tables.CARDS), BOBS_RATING, bobBack,

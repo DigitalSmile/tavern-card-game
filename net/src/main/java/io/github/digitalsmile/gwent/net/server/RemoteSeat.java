@@ -4,9 +4,10 @@ import io.github.digitalsmile.gwent.host.seat.PlayerOccupant;
 import io.github.digitalsmile.gwent.host.seat.Prompt;
 import io.github.digitalsmile.gwent.host.seat.Seat;
 import io.github.digitalsmile.gwent.host.view.View;
-import io.github.digitalsmile.gwent.net.protocol.ServerMessage;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.Asked;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.Shown;
+import io.github.digitalsmile.gwent.net.protocol.ServerMessage;
+import io.github.digitalsmile.gwent.net.server.clock.Delay;
 import io.github.digitalsmile.gwent.rules.action.Action;
 
 import java.time.Duration;
@@ -32,7 +33,8 @@ final class RemoteSeat implements PlayerOccupant {
     private Optional<View> latest = Optional.empty();
     private Optional<Prompt> prompt = Optional.empty();
     private Optional<Instant> deadline = Optional.empty();
-    private int absences;
+    /// The grace of the person away, cancelled when they come back.
+    private Delay away = Delay.NONE;
 
     /// @param expected the identity the Seat is kept for; empty for whoever comes first
     /// @param clock    the deadline of each prompt
@@ -69,6 +71,8 @@ final class RemoteSeat implements PlayerOccupant {
         }
         holder = Optional.of(id);
         connection = Objects.requireNonNull(taker, "taker");
+        away.cancel();
+        away = Delay.NONE;
     }
 
     /// The person left before the match began: the Seat is free again.
@@ -77,16 +81,11 @@ final class RemoteSeat implements PlayerOccupant {
         connection = null;
     }
 
-    /// The person left during the match; the Seat waits for them. Returns the count of absences, which
-    /// tells a grace that ran out from a later one.
-    int leave() {
+    /// The person left during the match; the Seat waits for them through `grace`, which their return cancels.
+    void leave(Delay grace) {
         connection = null;
-        return ++absences;
-    }
-
-    /// Whether the Seat is still away in its `absence`th absence.
-    boolean awayIn(int absence) {
-        return connection == null && absences == absence;
+        away.cancel();
+        away = grace;
     }
 
     boolean heldBy(Peer peer) {

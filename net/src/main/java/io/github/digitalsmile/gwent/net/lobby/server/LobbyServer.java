@@ -9,12 +9,11 @@ import io.github.digitalsmile.gwent.net.lobby.LobbyView;
 import io.github.digitalsmile.gwent.net.lobby.MultiplayerRules;
 import io.github.digitalsmile.gwent.net.lobby.cup.CupResult;
 import io.github.digitalsmile.gwent.net.lobby.deck.DeckChoice;
-import io.github.digitalsmile.gwent.net.lobby.deck.LineupCheck;
 import io.github.digitalsmile.gwent.net.lobby.deck.LineupCheck.Checked.Illegal;
 import io.github.digitalsmile.gwent.net.lobby.deck.LineupCheck.Checked.Legal;
+import io.github.digitalsmile.gwent.net.lobby.deck.LineupCheck;
 import io.github.digitalsmile.gwent.net.lobby.series.SeriesResult;
 import io.github.digitalsmile.gwent.net.protocol.CardFingerprint;
-import io.github.digitalsmile.gwent.net.protocol.ClientMessage;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage.Act;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage.Again;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage.Ban;
@@ -26,16 +25,19 @@ import io.github.digitalsmile.gwent.net.protocol.ClientMessage.Ready;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage.Start;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage.SubmitLineup;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage.Watch;
+import io.github.digitalsmile.gwent.net.protocol.ClientMessage;
 import io.github.digitalsmile.gwent.net.protocol.Protocol;
-import io.github.digitalsmile.gwent.net.protocol.ServerMessage;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.CupState;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.LineupChecked;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.Lobby;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.Refused;
+import io.github.digitalsmile.gwent.net.protocol.ServerMessage;
 import io.github.digitalsmile.gwent.net.server.Acceptor;
 import io.github.digitalsmile.gwent.net.server.HostThread;
 import io.github.digitalsmile.gwent.net.server.MatchTable;
 import io.github.digitalsmile.gwent.net.server.Peer;
+import io.github.digitalsmile.gwent.net.server.clock.Delay;
+import io.github.digitalsmile.gwent.net.server.clock.HostClock;
 import io.github.digitalsmile.gwent.net.transport.Connection;
 import io.github.digitalsmile.gwent.net.transport.Transport;
 import io.github.digitalsmile.gwent.roster.calibration.Calibration;
@@ -56,7 +58,6 @@ import java.net.InetSocketAddress;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.InstantSource;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -93,7 +94,7 @@ public final class LobbyServer implements AutoCloseable {
     private final UUID owner;
     private final String cards;
     private final LineupCheck check;
-    private final InstantSource time;
+    private final HostClock time;
     private final SeriesHost.Tables tables;
     private final SplittableRandom seeds;
     private final Duration choiceTime;
@@ -111,11 +112,11 @@ public final class LobbyServer implements AutoCloseable {
     private final CompletableFuture<CupResult> cupResult = new CompletableFuture<>();
     private final CompletableFuture<Void> closed = new CompletableFuture<>();
     private final Duration grace;
-    /// Counts the times the lobby was found empty; a check of an older time finds people came since.
-    private int emptied;
+    /// The grace an empty lobby has left before it closes, while it is empty.
+    private Delay emptyClose = Delay.NONE;
     private LobbyPhase phase = LobbyPhase.GATHERING;
     private Optional<Instant> deckDeadline = Optional.empty();
-    private int deckRound;
+    private Delay deckTimer = Delay.NONE;
     private Optional<Game> game = Optional.empty();
     private Optional<CupHost> cup = Optional.empty();
     private int seriesPlayed;
@@ -130,10 +131,10 @@ public final class LobbyServer implements AutoCloseable {
         owner = builder.owner;
         cards = builder.cards;
         check = new LineupCheck(engine.catalog(), builder.pool, builder.rules);
-        time = builder.time;
+        time = builder.hostClock;
         grace = builder.grace;
         tables = (matchEngine, matchSetup) -> MatchTable.builder(matchEngine, matchSetup).grace(builder.grace)
-                .showUp(builder.showUp).verifyViews(builder.verifyViews).time(builder.time);
+                .showUp(builder.showUp).verifyViews(builder.verifyViews);
         seeds = new SplittableRandom(builder.seed);
         choiceTime = builder.choiceTime;
         characters = characters(setup.characters(), builder.roster, seeds.split());
@@ -143,7 +144,7 @@ public final class LobbyServer implements AutoCloseable {
         var strengths = new DeckStrengths(calibration);
         play = new CharacterPlay(new CharacterLineups(builder.pool, strengths), new CharacterChoices(strengths),
                 builder.effort, builder.clock, workers);
-        thread = new HostThread("lobby", this::broke);
+        thread = new HostThread("lobby", this::broke, builder.hostClock);
         acceptor = new Acceptor(builder.transport, builder.address, Protocol.codec(engine.catalog()), thread,
                 new Acceptor.Guests() {
                     @Override
@@ -344,9 +345,9 @@ public final class LobbyServer implements AutoCloseable {
         if (connected()) {
             return;
         }
-        int now = ++emptied;
-        thread.later(grace, () -> {
-            if (now == emptied && !connected()) {
+        emptyClose.cancel();
+        emptyClose = thread.later(grace, () -> {
+            if (!connected()) {
                 close();
             }
         });
@@ -383,15 +384,11 @@ public final class LobbyServer implements AutoCloseable {
     private void decks() {
         phase = LobbyPhase.DECKS;
         entrants.forEach(Member::clearLineup);
-        int round = ++deckRound;
+        deckTimer.cancel();
         deckDeadline = Optional.empty();
         setup.deckTimer().ifPresent(timer -> {
             deckDeadline = Optional.of(time.instant().plus(timer));
-            thread.later(timer, () -> {
-                if (deckRound == round) {
-                    decksDue();
-                }
-            });
+            deckTimer = thread.later(timer, this::decksDue);
         });
         broadcast();
     }
@@ -533,7 +530,7 @@ public final class LobbyServer implements AutoCloseable {
         private InetSocketAddress address = new InetSocketAddress(InetAddress.getLoopbackAddress(), 0);
         private Optional<InetAddress> shared = Optional.empty();
         private String cards;
-        private InstantSource time = InstantSource.system();
+        private HostClock hostClock = HostClock.system();
         private long seed = new SecureRandom().nextLong();
         private Duration grace = MatchTable.GRACE;
         private Duration showUp = MatchTable.GRACE;
@@ -577,9 +574,10 @@ public final class LobbyServer implements AutoCloseable {
             return this;
         }
 
-        /// The clock of the timers; the system's unless set.
-        public Builder time(InstantSource time) {
-            this.time = Objects.requireNonNull(time, "time");
+        /// The clock of the lobby's timers and their deadlines, its Matches' too (ADR 0209); the system's unless
+        /// set.
+        public Builder clock(HostClock clock) {
+            hostClock = Objects.requireNonNull(clock, "clock");
             return this;
         }
 

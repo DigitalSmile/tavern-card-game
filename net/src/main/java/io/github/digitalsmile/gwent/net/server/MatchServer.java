@@ -5,13 +5,14 @@ import io.github.digitalsmile.gwent.host.clock.TimerRules;
 import io.github.digitalsmile.gwent.host.match.Audit;
 import io.github.digitalsmile.gwent.host.seat.Seat;
 import io.github.digitalsmile.gwent.net.protocol.CardFingerprint;
-import io.github.digitalsmile.gwent.net.protocol.ClientMessage;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage.Act;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage.Concede;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage.Hello;
+import io.github.digitalsmile.gwent.net.protocol.ClientMessage;
 import io.github.digitalsmile.gwent.net.protocol.Protocol;
-import io.github.digitalsmile.gwent.net.protocol.ServerMessage;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.Refused;
+import io.github.digitalsmile.gwent.net.protocol.ServerMessage;
+import io.github.digitalsmile.gwent.net.server.clock.HostClock;
 import io.github.digitalsmile.gwent.net.transport.Connection;
 import io.github.digitalsmile.gwent.net.transport.Transport;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
@@ -22,13 +23,12 @@ import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.time.Duration;
-import java.time.InstantSource;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
-import java.util.concurrent.Executor;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
 
 /// One match served over the network on a socket of its own (M13, ADR 0197): a [MatchTable] whose
 /// peers are the clients that connect. Clients say `Hello` to take their Seat or to watch; the table
@@ -47,7 +47,7 @@ public final class MatchServer implements AutoCloseable {
 
     private MatchServer(Builder builder) throws IOException {
         cards = builder.cards;
-        thread = new HostThread("match", this::broke);
+        thread = new HostThread("match", this::broke, builder.clock);
         table = builder.table.open(thread);
         acceptor = new Acceptor(builder.transport, builder.address, Protocol.codec(builder.engine.catalog()), thread,
                 new Acceptor.Guests() {
@@ -140,6 +140,7 @@ public final class MatchServer implements AutoCloseable {
         private Transport transport = Transport.PLAIN;
         private InetSocketAddress address = new InetSocketAddress(InetAddress.getLoopbackAddress(), 0);
         private String cards;
+        private HostClock clock = HostClock.system();
 
         private Builder(Engine engine, MatchSetup setup) {
             this.engine = Objects.requireNonNull(engine, "engine");
@@ -216,9 +217,9 @@ public final class MatchServer implements AutoCloseable {
             return this;
         }
 
-        /// The clock of the timers' deadlines; the system's unless set.
-        public Builder time(InstantSource time) {
-            table.time(time);
+        /// The clock of the timers and their deadlines (ADR 0209); the system's unless set.
+        public Builder clock(HostClock clock) {
+            this.clock = Objects.requireNonNull(clock, "clock");
             return this;
         }
 

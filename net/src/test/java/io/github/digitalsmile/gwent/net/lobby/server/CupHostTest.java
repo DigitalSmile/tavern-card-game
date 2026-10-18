@@ -1,5 +1,6 @@
 package io.github.digitalsmile.gwent.net.lobby.server;
 
+import io.github.digitalsmile.gwent.host.fixture.Eventually;
 import io.github.digitalsmile.gwent.host.seat.PlayerOccupant;
 import io.github.digitalsmile.gwent.host.view.View;
 import io.github.digitalsmile.gwent.host.view.Viewer;
@@ -224,10 +225,11 @@ class CupHostTest {
         await(c.entered());
         c.ready(true);
         alone.await(view -> view.entrants().getFirst().ready());
+        int before = alone.seen.size();
         c.start();
-        c.ready(true);
-        Thread.sleep(200);
-        assertEquals(LobbyPhase.GATHERING, alone.await(view -> view.entrants().getFirst().ready()).phase());
+        // the lobby answers a start it refuses with the lobby as it stands
+        Eventually.until(() -> alone.seen.size() > before, "the lobby's answer to the start");
+        assertEquals(LobbyPhase.GATHERING, alone.seen.getLast().phase());
     }
 
     @Test

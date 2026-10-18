@@ -1,5 +1,6 @@
 package io.github.digitalsmile.gwent.net.fixture;
 
+import io.github.digitalsmile.gwent.host.fixture.Eventually;
 import io.github.digitalsmile.gwent.host.seat.PlayerOccupant;
 import io.github.digitalsmile.gwent.host.seat.Prompt;
 import io.github.digitalsmile.gwent.host.seat.RandomPlayer;
@@ -129,14 +130,8 @@ public final class SeriesPlayer implements LobbyClient.Listener, PlayerOccupant 
     }
 
     /// Waits until `done` holds: what the host sent before a result completed may still be on its way.
-    public static void await(BooleanSupplier done, String what) throws InterruptedException {
-        long end = System.nanoTime() + TimeUnit.SECONDS.toNanos(Tables.SECONDS);
-        while (!done.getAsBoolean()) {
-            if (System.nanoTime() > end) {
-                throw new AssertionError("never: " + what);
-            }
-            Thread.sleep(10);
-        }
+    public static void await(BooleanSupplier done, String what) {
+        Eventually.until(done, what);
     }
 
     @Override

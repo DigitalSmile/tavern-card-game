@@ -23,11 +23,12 @@ import io.github.digitalsmile.gwent.app.tournament.CustomCupView;
 import io.github.digitalsmile.gwent.app.tournament.FinishedRunsView;
 import io.github.digitalsmile.gwent.app.tournament.RunHubView;
 import io.github.digitalsmile.gwent.app.tournament.SeriesView;
-import io.github.digitalsmile.gwent.app.tournament.TournamentTexts;
 import io.github.digitalsmile.gwent.app.tournament.TournamentSetupView;
+import io.github.digitalsmile.gwent.app.tournament.TournamentTexts;
 import io.github.digitalsmile.gwent.app.tournament.WatchSeriesView;
 import io.github.digitalsmile.gwent.cards.data.CardData;
 import io.github.digitalsmile.gwent.cards.script.ScriptRegistry;
+import io.github.digitalsmile.gwent.host.fixture.Eventually;
 import io.github.digitalsmile.gwent.host.match.MatchHost;
 import io.github.digitalsmile.gwent.host.seat.CharacterOccupant;
 import io.github.digitalsmile.gwent.host.seat.Seat;
@@ -128,12 +129,14 @@ class TournamentFlowTest {
 
     /// Lets the other Series play on while the hub looks again, until the hub offers `either` or `or`, and the
     /// Character met next has built its deck (ADR 0187).
+    /// Moves the screen's clock on until the hub offers `either` or `or`: the Characters' Series run on real
+    /// threads, so how many steps that takes depends on the machine, not on a count (ADR 0209).
     private void awaitHub(String either, String or) {
-        for (int i = 0; i < 600 && (!present(either) && !present(or) || present(RunHubView.BUILDING)); i++) {
+        Eventually.until(() -> {
             session.advance(Duration.ofMillis(500));
             session.frame();
-        }
-        assertTrue(present(either) || present(or), "the hub never offered " + either + " or " + or);
+            return (present(either) || present(or)) && !present(RunHubView.BUILDING);
+        }, "the hub offering " + either + " or " + or);
     }
 
     /// The Match of `plan` played headless with Aldert Geert in the player's Seat, `actions` at most.
@@ -190,16 +193,19 @@ class TournamentFlowTest {
         assertTrue(present(RunHubView.PLAY));
         // the player's Series, one Match after another, until the Cup has no more for them
         int series = 0;
+        int matches = 0;
         while (present(RunHubView.PLAY)) {
             click(RunHubView.PLAY);
             assertTrue(text(SeriesView.TITLE).startsWith("Against "));
             click(SeriesView.playId("ng-knights"));
             assertTrue(present(MATCH), "the match is on");
             playMatch();
+            matches++;
             // a drawn Match is played again (ADR 0166), the Run's seed being drawn anew every time
             while (!present(SeriesView.OVER)) {
                 click(SeriesView.playId("ng-knights"));
                 playMatch();
+                matches++;
             }
             assertTrue(present(SeriesView.matchId(0)));
             click(SeriesView.BACK);
@@ -231,12 +237,12 @@ class TournamentFlowTest {
         click(CupResultView.END);
         assertTrue(text(FlowScreen.NOTE).startsWith("The Run is over"), text(FlowScreen.NOTE));
         var record = ((Found) profiles.load()).profile().record();
-        assertEquals(series, record.ladders().of(Mode.CLASSIC).matches(), "a Match per Series, on the ladder");
+        assertEquals(matches, record.ladders().of(Mode.CLASSIC).matches(), "every Match played, a drawn one too, on the ladder");
         assertTrue(runs.load().isEmpty(), "no Run under way");
         // and the Records tab lists it (ADR 0173)
         assertEquals(1, record.runs().size());
         click(FlowScreen.LOAD);
-        assertTrue(text(FinishedRunsView.runId(1)).endsWith(" · 1 Cups · " + series + " matches, " + record.runs()
+        assertTrue(text(FinishedRunsView.runId(1)).endsWith(" · 1 Cups · " + matches + " matches, " + record.runs()
                 .getFirst().wins() + " won · Score " + record.runs().getFirst().score()), text(FinishedRunsView.runId(1)));
         assertTrue(text(FinishedRunsView.cupId(1, 1)).startsWith("Tavern Cup: place "), text(FinishedRunsView.cupId(1, 1)));
     }

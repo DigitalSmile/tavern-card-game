@@ -20,6 +20,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
+import java.util.function.DoubleSupplier;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -27,6 +28,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class BoardSceneTest {
+
+    /// A clock that never moves, so no test depends on how long the machine takes (ADR 0209).
+    private static final DoubleSupplier STILL = () -> 0;
 
     private static final CardLook LOOK = new CardLook(0x4060A0, false, 1);
 
@@ -43,7 +47,7 @@ class BoardSceneTest {
 
     @Test
     void refusesDuplicateKeysAndOverfullLanes() {
-        var scene = BoardScene.board();
+        var scene = BoardScene.board(STILL);
         var twice = new SceneCard(1, Placement.in(Lane.PLAYER_MELEE), LOOK);
         assertThrows(IllegalArgumentException.class, () -> scene.cards(List.of(twice, twice)));
         var ten = new ArrayList<SceneCard>();
@@ -55,7 +59,7 @@ class BoardSceneTest {
 
     @Test
     void markedCardsCarryTheMarkAndUnknownKeysAreIgnored() {
-        var scene = BoardScene.board();
+        var scene = BoardScene.board(STILL);
         scene.cards(List.of(new SceneCard(1, Placement.in(Lane.PLAYER_MELEE), LOOK),
                 new SceneCard(2, Placement.in(Lane.PLAYER_MELEE), LOOK)));
         long before = scene.revision();
@@ -70,7 +74,7 @@ class BoardSceneTest {
 
     @Test
     void theSurfaceUnderTheScreenCentreIsTheCameraTarget() {
-        var scene = BoardScene.board();
+        var scene = BoardScene.board(STILL);
         var target = scene.camera().screen(BoardLayout.CAMERA_TARGET, 16 / 9.0);
         var point = scene.surface(target.x(), target.y(), 16 / 9.0).orElseThrow();
         assertTrue(point.near(BoardLayout.CAMERA_TARGET, 1e-3f), point.toString());
@@ -80,7 +84,7 @@ class BoardSceneTest {
 
     @Test
     void anchorsAreWhereTheCardPointsLandOnScreen() {
-        var scene = BoardScene.board();
+        var scene = BoardScene.board(STILL);
         scene.cards(List.of(new SceneCard(7, Placement.in(Lane.PLAYER_MELEE), LOOK)));
         var anchors = scene.anchors(Vec3.ZERO, 16 / 9.0);
         assertEquals(1, anchors.size());
@@ -91,7 +95,7 @@ class BoardSceneTest {
 
     @Test
     void instancesFollowTheCardsInOrder() {
-        var scene = BoardScene.board();
+        var scene = BoardScene.board(STILL);
         var free = CardPose.of(new Vec3(9, 9, 9), 0);
         scene.cards(List.of(new SceneCard(5, Placement.at(free), LOOK),
                 new SceneCard(6, Placement.in(Lane.PLAYER_MELEE), LOOK)));
@@ -106,7 +110,7 @@ class BoardSceneTest {
     @ParameterizedTest
     @ValueSource(doubles = {16 / 9.0, 16 / 10.0})
     void everyCardIsPickedAtItsOwnCentre(double aspect) {
-        var scene = BoardScene.board();
+        var scene = BoardScene.board(STILL);
         scene.cards(fullBoard());
         var instances = scene.instances();
         for (var i = 0; i < instances.size(); i++) {
@@ -119,7 +123,7 @@ class BoardSceneTest {
 
     @Test
     void theSurfaceBetweenRowsPicksNothing() {
-        var scene = BoardScene.board();
+        var scene = BoardScene.board(STILL);
         scene.cards(fullBoard());
         var screen = scene.camera().screen(Vec3.ZERO, 16 / 9.0);
         assertTrue(scene.pick(screen.x(), screen.y(), 16 / 9.0).isEmpty());
@@ -153,7 +157,7 @@ class BoardSceneTest {
 
     @Test
     void replacingTheCardsKeepsHoverOnlyOnCardsStillThere() {
-        var scene = BoardScene.board();
+        var scene = BoardScene.board(STILL);
         scene.cards(List.of(new SceneCard(1, Placement.in(Lane.PLAYER_HAND), LOOK),
                 new SceneCard(2, Placement.in(Lane.PLAYER_HAND), LOOK)));
         scene.hover(OptionalInt.of(1));
@@ -306,7 +310,7 @@ class BoardSceneTest {
 
     @Test
     void aMarkedGraveyardsTopLayerWearsTheRimAndUnderThePointerIsLitAndLifted() {
-        var scene = BoardScene.board();
+        var scene = BoardScene.board(STILL);
         scene.piles(Map.of(Pile.PLAYER_DECK, new PileStack(10, LOOK), Pile.PLAYER_GRAVEYARD, new PileStack(6, LOOK)));
         int layers = BoardLayout.layers(6);
         var graveyard = scene.instances().subList(BoardLayout.layers(10), BoardLayout.layers(10) + layers);

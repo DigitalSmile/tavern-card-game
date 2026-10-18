@@ -1,13 +1,15 @@
 package io.github.digitalsmile.gwent.net.lobby.server;
 
+import io.github.digitalsmile.gwent.host.fixture.Eventually;
+import io.github.digitalsmile.gwent.net.fixture.ManualClock;
 import io.github.digitalsmile.gwent.net.fixture.SeriesPlayer;
 import io.github.digitalsmile.gwent.net.fixture.Tables;
 import io.github.digitalsmile.gwent.net.lobby.EntrantView;
 import io.github.digitalsmile.gwent.net.lobby.GameSetup;
 import io.github.digitalsmile.gwent.net.lobby.LobbyPhase;
 import io.github.digitalsmile.gwent.net.lobby.client.LobbyClient;
-import io.github.digitalsmile.gwent.net.lobby.deck.DeckChoice;
 import io.github.digitalsmile.gwent.net.lobby.deck.DeckChoice.Predefined;
+import io.github.digitalsmile.gwent.net.lobby.deck.DeckChoice;
 import io.github.digitalsmile.gwent.net.lobby.series.SeriesStep;
 import io.github.digitalsmile.gwent.net.protocol.Identity;
 import io.github.digitalsmile.gwent.profile.record.Mode;
@@ -53,10 +55,13 @@ class SeriesHostTest {
         return future.get(Tables.SECONDS, TimeUnit.SECONDS);
     }
 
+    /// The lobbies' time: it passes only where a test moves it (ADR 0209).
+    private final ManualClock clock = new ManualClock();
+
     private LobbyServer lobby(GameSetup setup, Duration showUp) throws IOException {
         var server = LobbyServer.builder(setup, Tables.engine(), DeckPool.standard(), RuleSet.STANDARD, ann.id())
                 .cards(Tables.FINGERPRINT).seed(17).verifyViews(true).showUp(showUp)
-                .choiceTime(Duration.ofMillis(200)).start();
+                .choiceTime(Duration.ofMillis(200)).clock(clock).start();
         open.add(server);
         return server;
     }
@@ -150,6 +155,11 @@ class SeriesHostTest {
         // Bob is gone before the first Match is called, and stays away
         bobPlays.series.clear();
         b.close();
+        // each Match is called and Bob does not show up in its time
+        Eventually.until(() -> {
+            clock.advance(Duration.ofMillis(300));
+            return server.series(0).isDone();
+        }, "the Series lost by two forfeits");
         var result = await(server.series(0));
         assertEquals(Optional.of(0), result.winner());
         assertEquals(List.of(0, 2), result.forfeits());
