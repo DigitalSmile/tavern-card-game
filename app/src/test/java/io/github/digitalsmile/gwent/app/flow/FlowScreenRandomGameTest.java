@@ -1,7 +1,6 @@
 package io.github.digitalsmile.gwent.app.flow;
 
 import io.github.digitalsmile.gwent.app.fixture.UiSession;
-import io.github.digitalsmile.gwent.app.match.Opponent;
 import io.github.digitalsmile.gwent.app.random.RandomGameView;
 import io.github.digitalsmile.gwent.profile.store.ProfileStore;
 import io.github.digitalsmile.gwent.roster.character.Roster;
@@ -15,6 +14,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// The Random game page: its filters, the rolled Character and the match it starts.
@@ -60,10 +60,10 @@ class FlowScreenRandomGameTest extends FlowScreenTestBase {
         click(RandomGameView.PLAY);
         var start = started.getFirst();
         assertEquals("Blue Stripes", start.decks().humanName());
-        var random = start.random().orElseThrow();
+        var random = assertInstanceOf(MatchKind.Random.class, start.kind()).start();
         assertEquals("nr-commandos", random.roll().deck().id());
         assertEquals(StrengthTier.T4, random.roll().opponent().tier());
-        assertEquals(Optional.of(Opponent.of(random.roll().opponent())), start.opponent(), "it knows nothing yet");
+        assertEquals(random.roll().opponent().deck().name("en"), start.decks().opponentName());
         // and leaving the match goes back to the Random game, rolled anew
         click(MATCH);
         assertTrue(session.byId(RandomGameView.PLAY).isPresent());

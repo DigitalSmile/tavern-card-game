@@ -39,7 +39,7 @@ abstract class FlowScreenTestBase {
     static final String FREE_NEW_DECK = DeckLibraryView.NEW;
 
     final SettingsStore settings = SettingsStore.inMemory(Settings.DEFAULT);
-    final List<FlowScreen.MatchStart> started = new ArrayList<>();
+    final List<MatchStart> started = new ArrayList<>();
     final AtomicInteger exits = new AtomicInteger();
     final List<DisplayMode> displays = new ArrayList<>();
     Session session;

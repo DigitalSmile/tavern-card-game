@@ -68,7 +68,7 @@ class M11ExitTest {
             var series = session.series();
             var deck = series.remaining(PlayerSeries.side(fixture.get())).decks().getFirst();
             var plan = session.nextMatch(deck);
-            var controller = app.tournamentMatch(new TournamentMatch(plan, session)).apply(Settings.DEFAULT);
+            var controller = app.matches().tournamentMatch(new TournamentMatch(plan, session)).apply(Settings.DEFAULT);
             if (halfway) {
                 MatchFixture.finish(controller, actions);
                 assertFalse(controller.session().isOver());
@@ -117,7 +117,7 @@ class M11ExitTest {
             session = flow.session(inside, executor);
             var saved = inside.current().orElseThrow().match().orElseThrow();
             var plan = session.nextMatch(decks.find(saved.playerDeck()).orElseThrow());
-            var again = app.tournamentMatch(new TournamentMatch(plan, session)).apply(Settings.DEFAULT);
+            var again = app.matches().tournamentMatch(new TournamentMatch(plan, session)).apply(Settings.DEFAULT);
             assertEquals(halfway.session().hash(), again.session().hash(), "it goes on where it stopped");
             MatchFixture.finish(again);
             assertTrue(again.session().isOver());

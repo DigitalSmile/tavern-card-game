@@ -228,5 +228,6 @@ of date. "Changed by" lists the later ADRs that amend, supersede, replace or re-
 | [0221](0221-refactoring-phase-6-4-the-board-scene-and-the-renderers-frame.md) | Refactoring phase 6.4: the board scene as a facade, the renderer's frame in steps | Accepted (2026-10-18) |
 | [0222](0222-refactoring-phase-6-1-the-effect-resolver-as-a-facade.md) | Refactoring phase 6.1: the effect resolver as a facade over its parts | Accepted (2026-10-18) |
 | [0223](0223-refactoring-phase-6-7-the-lobby-server-in-parts.md) | Refactoring phase 6.7: the lobby server in parts, one endpoint record, the Series host keyed by side | Accepted (2026-10-18) |
-| [0224](0224-refactoring-phase-6-5-the-flow-pages-and-the-match-screens-parts.md) | Refactoring phase 6.5: the menu's pages, and the match screen's pointer, keys, timeline and faces | Accepted (2026-10-18) |
+| [0224](0224-refactoring-phase-6-5-the-flow-pages-and-the-match-screens-parts.md) | Refactoring phase 6.5: the menu's pages, and the match screen's pointer, keys, timeline and faces | Accepted (2026-10-18); changed by [0226](0226-refactoring-phase-6-6-the-game-as-a-composition-root.md) |
 | [0225](0225-refactoring-phase-6-8-the-search-the-calibrations-commands-and-the-deck-sets.md) | Refactoring phase 6.8: the tree search in parts, the calibration's commands, the deck sets as data | Accepted (2026-10-18) |
+| [0226](0226-refactoring-phase-6-6-the-game-as-a-composition-root.md) | Refactoring phase 6.6: the game as a composition root | Accepted (2026-10-18) |

@@ -4,8 +4,9 @@ import dev.goldberry.render.event.EventLoop;
 import dev.goldberry.widget.Widget;
 import io.github.digitalsmile.gwent.app.flow.Flow;
 import io.github.digitalsmile.gwent.app.flow.FlowIds;
-import io.github.digitalsmile.gwent.app.flow.FlowScreen.MatchStart;
 import io.github.digitalsmile.gwent.app.flow.MatchDecks;
+import io.github.digitalsmile.gwent.app.flow.MatchKind;
+import io.github.digitalsmile.gwent.app.flow.MatchStart;
 import io.github.digitalsmile.gwent.app.i18n.HubMsg;
 import io.github.digitalsmile.gwent.app.tournament.CupResultView;
 import io.github.digitalsmile.gwent.app.tournament.ModernSource;
@@ -38,7 +39,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.OptionalLong;
 import java.util.random.RandomGenerator;
 
 /// New game → Tournament (ADR 0169): the setup of a Cup, the Run hub, the player's Series with its Stakes
@@ -281,8 +281,8 @@ public final class TournamentPages extends Page {
                 flow().deck(plan.opponentDeck()), plan.opponentDeck().name(code));
         var session = runPlay.orElseThrow().session();
         shownSeries = session.playerFixture();
-        host.play(new Flow.RunSeries(), new MatchStart(decks, host::leave, Optional.empty(),
-                OptionalLong.of(plan.seed()), Optional.empty(), Optional.of(new TournamentMatch(plan, session))));
+        host.play(new Flow.RunSeries(), new MatchStart(decks, host::leave,
+                new MatchKind.Tournament(new TournamentMatch(plan, session))));
     }
 
     /// A Characters' Series to watch (ADR 0179); the hub when it is no longer there.

@@ -57,7 +57,7 @@ class M9ExitTest {
             var character = Roster.standard().all().get(i);
             remembering += character.memory().isEmpty() ? 0 : 1;
             var start = new RandomGameStart(new Roll(character, decks.get(i % decks.size())), RandomFilters.ANY);
-            var controller = app.randomGame(start).matches().apply(Settings.DEFAULT);
+            var controller = app.matches().randomGame(start).matches().apply(Settings.DEFAULT);
             MatchFixture.finish(controller);
             var notes = controller.status().result().map(MatchResult::notes).orElse(List.of());
             if (!controller.session().isOver() || notes.size() != 2) {
@@ -71,7 +71,7 @@ class M9ExitTest {
 
         // a match quit halfway: Save and exit, then Load's Resume
         var zyvik = Roster.standard().find("zyvik").orElseThrow();
-        var play = app.randomGame(new RandomGameStart(new Roll(zyvik, decks.getFirst()), RandomFilters.ANY));
+        var play = app.matches().randomGame(new RandomGameStart(new Roll(zyvik, decks.getFirst()), RandomFilters.ANY));
         var halfway = play.matches().apply(Settings.DEFAULT);
         MatchFixture.finish(halfway, 30);
         assertFalse(halfway.session().isOver());
@@ -80,7 +80,7 @@ class M9ExitTest {
         flow.open();
         var resumed = flow.resume().orElseThrow();
         assertEquals(halfway.session().replay(), resumed.resume().orElseThrow());
-        var again = app.randomGame(resumed).matches().apply(Settings.DEFAULT);
+        var again = app.matches().randomGame(resumed).matches().apply(Settings.DEFAULT);
         assertEquals(halfway.session().hash(), again.session().hash(), "it goes on where it stopped");
         MatchFixture.finish(again);
         assertTrue(again.session().isOver());

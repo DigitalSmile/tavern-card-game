@@ -19,7 +19,6 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import java.util.Optional;
 import java.util.OptionalLong;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -115,8 +114,8 @@ class FlowScreenFreePlayTest extends FlowScreenTestBase {
         click(FlowIds.FREE_START);
         var start = started.getFirst();
         assertEquals(StarterDecks.NORTHERN_REALMS.name(), start.decks().opponentName());
-        assertEquals(Optional.of(Opponent.of(Tier.RANDOM)), start.opponent());
-        assertEquals(OptionalLong.of(42), start.seed(), "a key that is not a digit is refused");
+        assertEquals(new MatchKind.Free(Opponent.of(Tier.RANDOM), OptionalLong.of(42)), start.kind(),
+                "a key that is not a digit is refused");
         click(MATCH);
         assertTrue(session.byId(FlowIds.FREE_START).isPresent(), "the match's way back leads to free play");
     }
@@ -143,7 +142,7 @@ class FlowScreenFreePlayTest extends FlowScreenTestBase {
                 || overrun.toString().contains("free-ai")).toList());
         click(FlowIds.FREE_START);
         var zyvik = Roster.standard().find("zyvik").orElseThrow();
-        assertEquals(Optional.of(Opponent.of(zyvik)), started.getFirst().opponent());
+        assertEquals(Opponent.of(zyvik), assertInstanceOf(MatchKind.Free.class, started.getFirst().kind()).opponent());
         assertEquals("Kaedweni Siege", started.getFirst().decks().opponentName());
         // and a tier takes the Seat back, the Character staying shown
         click(MATCH);

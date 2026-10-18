@@ -53,7 +53,7 @@ class WatchedMatchTest {
         var app = new GwentApp(DATA, GameOptions.parse("--autoplay"), new SplittableRandom(3));
         var reader = new MatchReader(engine, DATA.pool());
         for (int i = 0; i < matches.size(); i++) {
-            var controller = app.watchedMatch(matches.get(i)).apply(Settings.DEFAULT);
+            var controller = app.matches().watchedMatch(matches.get(i)).apply(Settings.DEFAULT);
             MatchFixture.finish(controller);
             assertTrue(controller.session().isOver());
             assertEquals(played.replays().get(i).actions(), controller.session().replay().actions());

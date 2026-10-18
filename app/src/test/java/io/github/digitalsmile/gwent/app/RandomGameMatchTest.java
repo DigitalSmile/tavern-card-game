@@ -51,7 +51,7 @@ class RandomGameMatchTest {
         var zyvik = Roster.standard().find("zyvik").orElseThrow();
         var start = new RandomGameStart(new Roll(zyvik, DeckPool.standard().find("ng-soldiers").orElseThrow()),
                 RandomFilters.ANY);
-        var matches = app.randomGame(start).matches();
+        var matches = app.matches().randomGame(start).matches();
         var controller = matches.apply(Settings.DEFAULT);
         MatchFixture.finish(controller);
         assertTrue(controller.session().isOver());
@@ -75,13 +75,13 @@ class RandomGameMatchTest {
         var irina = Roster.standard().find("irina-renarde").orElseThrow();
         var siege = DeckPool.standard().find("nr-siege").orElseThrow();
         var start = new RandomGameStart(new Roll(irina, siege), RandomFilters.ANY, Mode.MODERN, Optional.empty());
-        var play = app.randomGame(start);
+        var play = app.matches().randomGame(start);
         // when
         var controller = play.matches().apply(Settings.DEFAULT);
         // then: the player's deck from the whole pool, the Character's from its Collection
         var replay = controller.session().replay();
-        assertEquals(DeckList.of(app.modernDecks().player(siege)), replay.deck0());
-        assertEquals(DeckList.of(app.modernDecks().character(irina)), replay.deck1());
+        assertEquals(DeckList.of(app.matches().modernDecks().player(siege)), replay.deck0());
+        assertEquals(DeckList.of(app.matches().modernDecks().character(irina)), replay.deck1());
         MatchFixture.finish(controller);
         assertTrue(controller.session().isOver());
         var record = assertInstanceOf(Found.class, new FileProfileStore(file).load()).profile().record();
@@ -96,7 +96,7 @@ class RandomGameMatchTest {
 
     /// A Modern game's match a few actions in, to keep.
     private static Replay replayHalf(GwentApp app, RandomGameStart start) {
-        var controller = app.randomGame(start).matches().apply(Settings.DEFAULT);
+        var controller = app.matches().randomGame(start).matches().apply(Settings.DEFAULT);
         MatchFixture.finish(controller, 6);
         return controller.session().replay();
     }
@@ -108,16 +108,16 @@ class RandomGameMatchTest {
         var zyvik = Roster.standard().find("zyvik").orElseThrow();
         var start = new RandomGameStart(new Roll(zyvik, DeckPool.standard().find("ng-soldiers").orElseThrow()),
                 RandomFilters.ANY);
-        var seated = app.randomGame(start).matches().apply(Settings.DEFAULT).opponent().orElseThrow();
+        var seated = app.matches().randomGame(start).matches().apply(Settings.DEFAULT).opponent().orElseThrow();
         assertEquals(zyvik, seated.character());
         assertEquals(app.avatars().of(zyvik), seated.avatar(), "its avatar when the art set has one");
         // The tier's AI has a stand-in's face (ADR 0162): a Character of its deck's faction, the starter
         // Nilfgaard deck's here.
-        var standIn = app.newMatch(Settings.DEFAULT).opponent().orElseThrow().character();
+        var standIn = app.matches().newMatch(Settings.DEFAULT).opponent().orElseThrow().character();
         assertEquals(Faction.NILFGAARD, standIn.faction(), "a face for the tier's AI, of its deck's faction");
         // and an autoplay against a --character seats it with its own deck
         var autoplay = new GwentApp(CardData.standard(), GameOptions.parse("--autoplay", "--character=zyvik",
-                "--think=0.01"), new SplittableRandom(3)).newMatch(Settings.DEFAULT);
+                "--think=0.01"), new SplittableRandom(3)).matches().newMatch(Settings.DEFAULT);
         assertEquals(zyvik, autoplay.opponent().orElseThrow().character());
         assertEquals(DeckList.of(zyvik.deck().deck(CardData.standard().pool())), autoplay.session().replay().deck1());
     }

@@ -15,6 +15,7 @@ import io.github.digitalsmile.gwent.app.tournament.CustomCupView;
 import io.github.digitalsmile.gwent.app.tournament.FinishedRunsView;
 import io.github.digitalsmile.gwent.app.tournament.RunHubView;
 import io.github.digitalsmile.gwent.app.tournament.SeriesView;
+import io.github.digitalsmile.gwent.app.tournament.TournamentMatch;
 import io.github.digitalsmile.gwent.app.tournament.TournamentSetupView;
 import io.github.digitalsmile.gwent.app.tournament.TournamentTexts;
 import io.github.digitalsmile.gwent.app.tournament.WatchSeriesView;
@@ -57,6 +58,7 @@ import java.util.Optional;
 import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// The Tournament through the flow's pages offscreen (game-flow 7.3, ADR 0169): the setup, the Run hub, a
@@ -73,7 +75,7 @@ class TournamentFlowTest {
 
     private final ProfileStore profiles = ProfileStore.inMemory();
     private final RunStore runs = RunStore.inMemory();
-    private final List<FlowScreen.MatchStart> started = new ArrayList<>();
+    private final List<MatchStart> started = new ArrayList<>();
     private Session session;
 
     @AfterEach
@@ -91,6 +93,11 @@ class TournamentFlowTest {
                     return new Button("Leave", start.leave()).withAttributes(Attributes.NONE.id(MATCH));
                 }).build());
         session.frame();
+    }
+
+    /// The Tournament Match `start` began.
+    private static TournamentMatch tournament(MatchStart start) {
+        return assertInstanceOf(MatchKind.Tournament.class, start.kind()).match();
     }
 
     private Element element(String id) {
@@ -144,7 +151,7 @@ class TournamentFlowTest {
 
     /// Plays the Match the last start began to its end and leaves it.
     private void playMatch() {
-        var match = started.getLast().tournament().orElseThrow();
+        var match = tournament(started.getLast());
         var host = played(match.plan(), 5_000);
         assertTrue(host.over());
         match.session().played(match.plan(), host.replay(), Difficulty.NORMAL);
@@ -212,8 +219,8 @@ class TournamentFlowTest {
         int before = started.size();
         click(WatchSeriesView.matchId(0) + "-play");
         assertEquals(before + 1, started.size());
-        var watched = started.getLast().watch().orElseThrow();
-        assertTrue(started.getLast().tournament().isEmpty(), "a Match watched books nothing");
+        var watched = assertInstanceOf(MatchKind.Watch.class, started.getLast().kind(), "a Match watched books nothing")
+                .watched();
         assertEquals(watched.firstDeck().name("en"), started.getLast().decks().humanName());
         click(MATCH);
         assertTrue(present(WatchSeriesView.TITLE), "back to the Series watched");
@@ -304,7 +311,7 @@ class TournamentFlowTest {
         click(RunHubView.PLAY);
         click(SeriesView.playId("nr-starter"));
         // the Match is left a dozen actions in, as Save and exit leaves it
-        var match = started.getLast().tournament().orElseThrow();
+        var match = tournament(started.getLast());
         var host = played(match.plan(), 12);
         match.session().progress(match.plan(), host.replay());
         click(MATCH);
@@ -315,7 +322,7 @@ class TournamentFlowTest {
         click(FlowIds.TOURNAMENT);
         click(TournamentSetupView.CONTINUE);
         // then: it goes on inside the Match, from where it was left
-        var resumed = started.getLast().tournament().orElseThrow().plan();
+        var resumed = tournament(started.getLast()).plan();
         assertTrue(present(MATCH));
         assertEquals(host.replay().actions(), resumed.resume().orElseThrow().replay().actions());
         assertEquals(match.plan().seed(), resumed.seed());

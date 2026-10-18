@@ -2,9 +2,9 @@ package io.github.digitalsmile.gwent.app.flow.page;
 
 import dev.goldberry.widget.Widget;
 import io.github.digitalsmile.gwent.app.flow.Flow;
-import io.github.digitalsmile.gwent.app.flow.FlowScreen.MatchStart;
 import io.github.digitalsmile.gwent.app.flow.MatchDecks;
-import io.github.digitalsmile.gwent.app.match.Opponent;
+import io.github.digitalsmile.gwent.app.flow.MatchKind;
+import io.github.digitalsmile.gwent.app.flow.MatchStart;
 import io.github.digitalsmile.gwent.app.random.RandomGameSetup;
 import io.github.digitalsmile.gwent.app.random.RandomGameStart;
 import io.github.digitalsmile.gwent.app.random.RandomGameView;
@@ -15,7 +15,6 @@ import io.github.digitalsmile.gwent.roster.deck.DeckPool;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.OptionalLong;
 import java.util.random.RandomGenerator;
 
 /// New game → Random game (ADR 0101): the setup rolled once on the first visit, and rolled anew when a match
@@ -55,16 +54,13 @@ public final class RandomGamePage extends Page {
         return lines;
     }
 
-    /// Starts the Random game's match against the rolled Character, which knows its Dossier; leaving
-    /// it goes back to `back`.
+    /// Starts the Random game's match against the rolled Character; leaving it goes back to `back`.
     void start(RandomGameStart start, Flow back) {
         var code = settings().language().code();
         var roll = start.roll();
         var opponent = roll.opponent();
         var decks = new MatchDecks(flow().deck(roll.deck()), roll.deck().name(code), flow().deck(opponent.deck()),
                 opponent.deck().name(code));
-        host.play(back, new MatchStart(decks, host::leave,
-                Optional.of(Opponent.of(opponent, flow().record().dossier(opponent.id()))), OptionalLong.empty(),
-                Optional.of(start)));
+        host.play(back, new MatchStart(decks, host::leave, new MatchKind.Random(start)));
     }
 }

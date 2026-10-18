@@ -122,7 +122,8 @@ class FlowScreenLoadTest extends FlowScreenTestBase {
         assertTrue(text(FlowIds.SAVES).startsWith("Modern Random game against Zyvik · your deck around Blue Stripes"),
                 text(FlowIds.SAVES));
         click(FlowIds.RESUME);
-        assertEquals(Mode.MODERN, started.getFirst().random().orElseThrow().mode(), "ADR 0182");
+        assertEquals(Mode.MODERN, assertInstanceOf(MatchKind.Random.class, started.getFirst().kind()).start().mode(),
+                "ADR 0182");
     }
 
     @Test
@@ -135,7 +136,7 @@ class FlowScreenLoadTest extends FlowScreenTestBase {
         assertTrue(text(FlowIds.SAVES).startsWith("Random game against Zyvik · your deck Blue Stripes · "),
                 text(FlowIds.SAVES));
         click(FlowIds.RESUME);
-        var start = started.getFirst().random().orElseThrow();
+        var start = assertInstanceOf(MatchKind.Random.class, started.getFirst().kind()).start();
         assertEquals(Optional.of(save.replay()), start.resume());
         assertEquals("zyvik", start.roll().opponent().id());
         assertEquals("nr-commandos", start.roll().deck().id());

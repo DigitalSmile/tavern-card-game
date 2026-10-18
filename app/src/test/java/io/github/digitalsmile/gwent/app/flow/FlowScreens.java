@@ -5,7 +5,6 @@ import dev.goldberry.widget.Widget;
 import io.github.digitalsmile.gwent.app.art.MenuArt;
 import io.github.digitalsmile.gwent.app.card.face.CardFaces;
 import io.github.digitalsmile.gwent.app.character.AvatarSet;
-import io.github.digitalsmile.gwent.app.flow.FlowScreen.MatchStart;
 import io.github.digitalsmile.gwent.app.i18n.CardNames;
 import io.github.digitalsmile.gwent.app.i18n.Language;
 import io.github.digitalsmile.gwent.app.match.screen.LabelInks;

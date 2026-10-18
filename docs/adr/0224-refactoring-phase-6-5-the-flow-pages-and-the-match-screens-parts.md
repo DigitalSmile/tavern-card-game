@@ -1,6 +1,6 @@
 # ADR 0224 — Refactoring phase 6.5: the menu's pages, and the match screen's pointer, keys, timeline and faces
 
-Status: Accepted (2026-10-18). Item 5 of phase 6 of [ADR 0204](0204-global-refactoring-plan.md), after [ADR 0223](0223-refactoring-phase-6-7-the-lobby-server-in-parts.md).
+Status: Accepted (2026-10-18). Item 5 of phase 6 of [ADR 0204](0204-global-refactoring-plan.md), after [ADR 0223](0223-refactoring-phase-6-7-the-lobby-server-in-parts.md). Amended by [ADR 0226](0226-refactoring-phase-6-6-the-game-as-a-composition-root.md): `MatchStart` is a top-level class of `app.flow` with a sealed `MatchKind`.
 
 ## Context
 

@@ -15,8 +15,9 @@ import io.github.digitalsmile.gwent.app.flow.DeckChoice;
 import io.github.digitalsmile.gwent.app.flow.Flow;
 import io.github.digitalsmile.gwent.app.flow.FlowController;
 import io.github.digitalsmile.gwent.app.flow.FlowIds;
-import io.github.digitalsmile.gwent.app.flow.FlowScreen.MatchStart;
 import io.github.digitalsmile.gwent.app.flow.MatchDecks;
+import io.github.digitalsmile.gwent.app.flow.MatchKind;
+import io.github.digitalsmile.gwent.app.flow.MatchStart;
 import io.github.digitalsmile.gwent.app.i18n.FreePlayMsg;
 import io.github.digitalsmile.gwent.app.match.Opponent;
 import io.github.digitalsmile.gwent.app.panel.Versus;
@@ -199,6 +200,6 @@ public final class FreePlayPage extends Page {
         var other = choices.get(theirs);
         var decks = new MatchDecks(mine.deck(), mine.name(), other.deck(), other.name());
         var chosen = seed.isBlank() ? OptionalLong.empty() : OptionalLong.of(Long.parseLong(seed.strip()));
-        host.play(new Flow.FreePlay(), new MatchStart(decks, host::leave, Optional.of(opponent), chosen));
+        host.play(new Flow.FreePlay(), new MatchStart(decks, host::leave, new MatchKind.Free(opponent, chosen)));
     }
 }

@@ -25,23 +25,16 @@ import io.github.digitalsmile.gwent.app.i18n.CardNames;
 import io.github.digitalsmile.gwent.app.i18n.Language;
 import io.github.digitalsmile.gwent.app.keys.Control;
 import io.github.digitalsmile.gwent.app.keys.KeyBindings;
-import io.github.digitalsmile.gwent.app.match.Opponent;
 import io.github.digitalsmile.gwent.app.match.screen.LabelInks;
 import io.github.digitalsmile.gwent.app.panel.CloseCross;
 import io.github.digitalsmile.gwent.app.premium.PremiumCards;
-import io.github.digitalsmile.gwent.app.random.RandomGameStart;
 import io.github.digitalsmile.gwent.app.settings.DisplayMode;
 import io.github.digitalsmile.gwent.app.settings.Settings;
 import io.github.digitalsmile.gwent.app.settings.SettingsStore;
-import io.github.digitalsmile.gwent.app.tournament.TournamentMatch;
-import io.github.digitalsmile.gwent.app.tournament.WatchedMatch;
-import io.github.digitalsmile.gwent.roster.deck.PredefinedDeck;
-import io.github.digitalsmile.gwent.rules.deck.Deck;
 
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.OptionalLong;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -63,7 +56,7 @@ import java.util.function.Supplier;
 /// @param controller makes the flow's model, once
 /// @param settings   the language, shared with the match's menu
 /// @param cardNames  the cards' names in a language, for the validation line
-/// @param match      the match screen for a start
+/// @param match      the match screen for a start ([MatchStart], of a [MatchKind])
 /// @param faces      the cards' portraits for the deck builder's grid (ADR 0077)
 /// @param inks       the colours of the portraits' numbers
 /// @param exit       quits the game (ADR 0082)
@@ -91,56 +84,6 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
         Objects.requireNonNull(avatars, "avatars");
         Objects.requireNonNull(art, "art");
         Objects.requireNonNull(premium, "premium");
-    }
-
-    /// A match to show, and how to come back from it.
-    ///
-    /// @param decks    the decks it is played with
-    /// @param leave    goes back to the menus
-    /// @param opponent the AI or the Character free play chose (ADR 0078, ADR 0099); the game's own
-    ///                 otherwise
-    /// @param seed     the first match's seed free play chose; a new one otherwise
-    /// @param random     the Classic Random game it begins, which books its matches (ADR 0101)
-    /// @param tournament the Tournament Match it is, which its Run books (ADR 0169)
-    /// @param watch      the Characters' Match it plays back, which books nothing (ADR 0179)
-    public record MatchStart(MatchDecks decks, Runnable leave, Optional<Opponent> opponent, OptionalLong seed,
-                             Optional<RandomGameStart> random, Optional<TournamentMatch> tournament,
-                             Optional<WatchedMatch> watch) {
-        public MatchStart {
-            Objects.requireNonNull(watch, "watch");
-            Objects.requireNonNull(decks, "decks");
-            Objects.requireNonNull(leave, "leave");
-            Objects.requireNonNull(opponent, "opponent");
-            Objects.requireNonNull(seed, "seed");
-            Objects.requireNonNull(random, "random");
-            Objects.requireNonNull(tournament, "tournament");
-        }
-
-        /// A match of the player's.
-        public MatchStart(MatchDecks decks, Runnable leave, Optional<Opponent> opponent, OptionalLong seed,
-                          Optional<RandomGameStart> random, Optional<TournamentMatch> tournament) {
-            this(decks, leave, opponent, seed, random, tournament, Optional.empty());
-        }
-
-        /// A match that is no Tournament's.
-        public MatchStart(MatchDecks decks, Runnable leave, Optional<Opponent> opponent, OptionalLong seed,
-                          Optional<RandomGameStart> random) {
-            this(decks, leave, opponent, seed, random, Optional.empty());
-        }
-
-        /// A Characters' Match played back (ADR 0179): `watched`'s decks, from its first Seat.
-        public static MatchStart watching(WatchedMatch watched, String code, Function<PredefinedDeck, Deck> decks,
-                                          Runnable leave) {
-            var matchDecks = new MatchDecks(decks.apply(watched.firstDeck()), watched.firstDeck().name(code),
-                    decks.apply(watched.secondDeck()), watched.secondDeck().name(code));
-            return new MatchStart(matchDecks, leave, Optional.empty(), OptionalLong.empty(), Optional.empty(),
-                    Optional.empty(), Optional.of(watched));
-        }
-
-        /// A match that books nothing: free play's.
-        public MatchStart(MatchDecks decks, Runnable leave, Optional<Opponent> opponent, OptionalLong seed) {
-            this(decks, leave, opponent, seed, Optional.empty());
-        }
     }
 
     @Override

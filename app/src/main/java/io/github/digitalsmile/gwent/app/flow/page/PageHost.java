@@ -4,7 +4,7 @@ import dev.goldberry.widget.BuildContext;
 import io.github.digitalsmile.gwent.app.flow.Flow;
 import io.github.digitalsmile.gwent.app.flow.FlowController;
 import io.github.digitalsmile.gwent.app.flow.FlowScreen;
-import io.github.digitalsmile.gwent.app.flow.FlowScreen.MatchStart;
+import io.github.digitalsmile.gwent.app.flow.MatchStart;
 import io.github.digitalsmile.gwent.app.settings.Settings;
 
 import java.util.Optional;
