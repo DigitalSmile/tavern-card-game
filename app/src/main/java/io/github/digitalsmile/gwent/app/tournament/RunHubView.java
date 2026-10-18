@@ -2,7 +2,6 @@ package io.github.digitalsmile.gwent.app.tournament;
 
 import dev.goldberry.widget.Widget;
 import dev.goldberry.widget.attr.Attributes;
-import dev.goldberry.widgets.controls.button.Button;
 import dev.goldberry.widgets.core.Column;
 import dev.goldberry.widgets.core.Row;
 import dev.goldberry.widgets.core.scroll.Scroll;
@@ -10,8 +9,10 @@ import dev.goldberry.widgets.core.scroll.ScrollAxis;
 import dev.goldberry.widgets.text.Text;
 import io.github.digitalsmile.gwent.app.character.AvatarSet;
 import io.github.digitalsmile.gwent.app.character.AvatarView;
-import io.github.digitalsmile.gwent.app.i18n.Msg;
+import io.github.digitalsmile.gwent.app.i18n.HubMsg;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
+import io.github.digitalsmile.gwent.app.widget.Css;
+import io.github.digitalsmile.gwent.app.widget.Ui;
 import io.github.digitalsmile.gwent.tournament.bracket.Fixture;
 import io.github.digitalsmile.gwent.tournament.bracket.League;
 import io.github.digitalsmile.gwent.tournament.bracket.Played;
@@ -120,10 +121,10 @@ public final class RunHubView {
                                   List<String> flagged, boolean building, IntFunction<String> names, Actions actions) {
         var code = texts.language().code();
         var lines = new ArrayList<Widget>();
-        lines.add(new Text(texts.get(Msg.HUB_TITLE, TournamentTexts.name(cup.rules(), texts), run.finished().size() + 1),
-                Attributes.NONE.id(TITLE).classes("home-title")));
-        lines.add(new Text(TournamentTexts.rules(cup.rules(), texts), Attributes.NONE.classes("home-note")));
-        lines.add(new Text(texts.get(Msg.HUB_SCORE, run.score()), Attributes.NONE.id(SCORE).classes("home-label")));
+        lines.add(Ui.title(texts.get(HubMsg.HUB_TITLE, TournamentTexts.name(cup.rules(), texts),
+                run.finished().size() + 1), TITLE));
+        lines.add(Ui.note(TournamentTexts.rules(cup.rules(), texts)));
+        lines.add(Ui.label(texts.get(HubMsg.HUB_SCORE, run.score()), SCORE));
         collection(run, texts).ifPresent(lines::add);
         lines.addAll(modern(run, flagged, texts, names, actions));
         lines.addAll(bracket(cup, texts));
@@ -135,31 +136,26 @@ public final class RunHubView {
             var decks = CharacterLineups.standard().of(opponent, cup.rules().format().lineup()).decks().stream()
                     .map(deck -> deck.name(code)).collect(Collectors.joining(", "));
             var next = new ArrayList<Widget>();
-            next.add(new Text(texts.get(Msg.HUB_NEXT, opponent.name().in(code), opponent.tier().number(), decks),
-                    Attributes.NONE.id(NEXT).classes("home-deck-name")));
+            next.add(new Text(texts.get(HubMsg.HUB_NEXT, opponent.name().in(code), opponent.tier().number(), decks),
+                    Attributes.NONE.id(NEXT).classes(Css.HOME_DECK_NAME)));
             notes.ifPresent(found -> next.addAll(dossier(opponent.name().in(code), found, texts)));
             if (building) {
-                next.add(new Text(texts.get(Msg.HUB_BUILDING, opponent.name().in(code)),
-                        Attributes.NONE.id(BUILDING).classes("home-note")));
+                next.add(Ui.note(texts.get(HubMsg.HUB_BUILDING, opponent.name().in(code)), BUILDING));
             }
-            next.add(new Button(texts.get(Msg.HUB_PLAY), actions.play()).disabled(!flagged.isEmpty() || building)
-                    .withAttributes(Attributes.NONE.id(PLAY).classes("primary")));
+            next.add(Ui.primary(texts.get(HubMsg.HUB_PLAY), actions.play(), PLAY)
+                    .disabled(!flagged.isEmpty() || building));
             var avatar = avatars.of(opponent);
             lines.add(avatar.isEmpty() ? new Column(next, Attributes.NONE.classes(NEXT_CLASS))
-                    : new Row(List.of(AvatarView.of(avatar.get(), opponent.name().in(code), AVATAR, "home-avatar"),
-                    new Column(next, Attributes.NONE.classes("home-character"))), Attributes.NONE.classes("home-avatar-row")));
+                    : Ui.withAvatar(AvatarView.of(avatar.get(), opponent.name().in(code), AVATAR, Css.HOME_AVATAR), next));
         } else if (cup.over()) {
-            lines.add(new Button(texts.get(Msg.HUB_RESULT), actions.result())
-                    .withAttributes(Attributes.NONE.id(RESULT).classes("primary")));
+            lines.add(Ui.primary(texts.get(HubMsg.HUB_RESULT), actions.result(), RESULT));
         } else {
             if (out(cup)) {
-                lines.add(new Text(texts.get(Msg.HUB_OUT), Attributes.NONE.id(OUT).classes("home-note")));
+                lines.add(Ui.note(texts.get(HubMsg.HUB_OUT), OUT));
             }
-            lines.add(new Text(texts.get(Msg.HUB_WAITING, cup.bracket().played().size(), total(cup)),
-                    Attributes.NONE.id(WAITING).classes("home-note")));
+            lines.add(Ui.note(texts.get(HubMsg.HUB_WAITING, cup.bracket().played().size(), total(cup)), WAITING));
         }
-        lines.add(new Button(texts.get(Msg.HUB_SAVE_EXIT), actions.saveExit())
-                .withAttributes(Attributes.NONE.id(SAVE_EXIT).classes("outlined")));
+        lines.add(Ui.outlined(texts.get(HubMsg.HUB_SAVE_EXIT), actions.saveExit(), SAVE_EXIT));
         return lines;
     }
 
@@ -168,20 +164,19 @@ public final class RunHubView {
         var code = texts.language().code();
         var lines = new ArrayList<Widget>();
         if (notes.matches() == 0) {
-            lines.add(new Text(texts.get(Msg.HUB_DOSSIER_NONE, name), Attributes.NONE.id(DOSSIER).classes("home-note")));
+            lines.add(Ui.note(texts.get(HubMsg.HUB_DOSSIER_NONE, name), DOSSIER));
             return lines;
         }
-        lines.add(new Text(texts.get(Msg.HUB_DOSSIER, name, notes.matches()), Attributes.NONE.id(DOSSIER)
-                .classes("home-note")));
+        lines.add(Ui.note(texts.get(HubMsg.HUB_DOSSIER, name, notes.matches()), DOSSIER));
         if (notes.last().isPresent()) {
-            var last = notes.known().map(deck -> texts.get(Msg.HUB_LAST_DECK, deck.name(code)))
-                    .orElse(texts.get(Msg.HUB_LAST_OWN));
-            lines.add(new Text(last, Attributes.NONE.id(LAST_DECK).classes("home-note")));
+            var last = notes.known().map(deck -> texts.get(HubMsg.HUB_LAST_DECK, deck.name(code)))
+                    .orElse(texts.get(HubMsg.HUB_LAST_OWN));
+            lines.add(Ui.note(last, LAST_DECK));
         }
         if (!notes.lineup().isEmpty()) {
-            var records = notes.lineup().stream().map(seen -> texts.get(Msg.HUB_RECORD, seen.deck().name(code),
+            var records = notes.lineup().stream().map(seen -> texts.get(HubMsg.HUB_RECORD, seen.deck().name(code),
                     seen.record().wins(), seen.record().matches())).collect(Collectors.joining(", "));
-            lines.add(new Text(texts.get(Msg.HUB_RECORDS, records), Attributes.NONE.id(RECORDS).classes("home-note")));
+            lines.add(Ui.note(texts.get(HubMsg.HUB_RECORDS, records), RECORDS));
         }
         return lines;
     }
@@ -192,16 +187,15 @@ public final class RunHubView {
         new ArrayList<>(watched.entrySet()).reversed().forEach(entry -> {
             var fixture = entry.getKey();
             var series = entry.getValue().series();
-            var line = texts.get(Msg.HUB_WATCH_LINE, TournamentTexts.name(fixture.a(), texts), series.wins(Side.A),
+            var line = texts.get(HubMsg.HUB_WATCH_LINE, TournamentTexts.name(fixture.a(), texts), series.wins(Side.A),
                     series.wins(Side.B), TournamentTexts.name(fixture.b(), texts));
-            rows.add(new Row(List.of(
-                    new Text(line, Attributes.NONE.id(watchId(fixture)).classes("home-note")),
-                    new Button(texts.get(Msg.WATCH_PLAY), () -> watch.accept(fixture))
-                            .withAttributes(Attributes.NONE.id(watchId(fixture) + "-play").classes("outlined"))),
-                    Attributes.NONE.classes("home-row")));
+            rows.add(Ui.row(List.of(
+                    Ui.note(line, watchId(fixture)),
+                    Ui.outlined(texts.get(HubMsg.WATCH_PLAY), () -> watch.accept(fixture),
+                            watchId(fixture) + "-play"))));
         });
-        return List.of(new Text(texts.get(Msg.HUB_WATCH), Attributes.NONE.classes("home-label")),
-                new Scroll(rows, ScrollAxis.VERTICAL, Attributes.NONE.classes("home-runs")));
+        return List.of(Ui.label(texts.get(HubMsg.HUB_WATCH)),
+                new Scroll(rows, ScrollAxis.VERTICAL, Attributes.NONE.classes(Css.HOME_RUNS)));
     }
 
     /// Whether the player has lost a Series of a knockout.
@@ -223,9 +217,9 @@ public final class RunHubView {
             var table = league.table();
             for (int i = 0; i < table.size(); i++) {
                 var row = table.get(i);
-                lines.add(new Text(texts.get(Msg.HUB_TABLE_ROW, i + 1, TournamentTexts.name(row.entrant(), texts),
+                lines.add(new Text(texts.get(HubMsg.HUB_TABLE_ROW, i + 1, TournamentTexts.name(row.entrant(), texts),
                         row.series(), row.difference(), row.points()), Attributes.NONE.id(rowId(i + 1))
-                        .classes(row.entrant().equals(Entrant.PLAYER) ? "home-label" : "home-note")));
+                        .classes(row.entrant().equals(Entrant.PLAYER) ? Css.HOME_LABEL : Css.HOME_NOTE)));
             }
             return lines;
         }
@@ -240,16 +234,16 @@ public final class RunHubView {
                     column = new ArrayList<>();
                 }
                 round = fixture.round();
-                column.add(new Text(texts.get(Msg.HUB_ROUND, round + 1), Attributes.NONE.classes("home-label")));
+                column.add(Ui.label(texts.get(HubMsg.HUB_ROUND, round + 1)));
             }
             var a = TournamentTexts.name(fixture.a(), texts);
             var b = TournamentTexts.name(fixture.b(), texts);
             var played = cup.bracket().played().stream().filter(done -> done.fixture().equals(fixture))
                     .map(Played::outcome).findFirst();
-            var line = played.map(outcome -> texts.get(Msg.HUB_FIXTURE_PLAYED, a, b, outcome.winsA(), outcome.winsB()))
-                    .orElse(texts.get(Msg.HUB_FIXTURE, a, b));
+            var line = played.map(outcome -> texts.get(HubMsg.HUB_FIXTURE_PLAYED, a, b, outcome.winsA(), outcome.winsB()))
+                    .orElse(texts.get(HubMsg.HUB_FIXTURE, a, b));
             column.add(new Text(line, Attributes.NONE.id(fixtureId(fixture)).classes(fixture.has(Entrant.PLAYER)
-                    ? "home-label" : "home-note")));
+                    ? Css.HOME_LABEL : Css.HOME_NOTE)));
         }
         rounds.add(new Column(column, Attributes.NONE.classes(ROUND_CLASS)));
         lines.add(new Row(rounds, Attributes.NONE.classes(BRACKET_CLASS)));
@@ -261,9 +255,8 @@ public final class RunHubView {
     static Optional<Widget> collection(Run run, Texts texts) {
         return run.holdings().map(holdings -> {
             var collection = holdings.player().collection();
-            return new Text(texts.get(Msg.HUB_COLLECTION, collection.all().size(), collection.bound().size(),
-                    collection.unbound().size(), run.allowance(Entrant.PLAYER).orElseThrow()),
-                    Attributes.NONE.id(COLLECTION).classes("home-note"));
+            return Ui.note(texts.get(HubMsg.HUB_COLLECTION, collection.all().size(), collection.bound().size(),
+                    collection.unbound().size(), run.allowance(Entrant.PLAYER).orElseThrow()), COLLECTION);
         });
     }
 
@@ -278,19 +271,19 @@ public final class RunHubView {
         current.get().stakes().filter(stakes -> stakes.rules().on()).ifPresent(stakes -> {
             var pot = stakes.pot();
             var paid = Optional.ofNullable(pot.paid().get(Entrant.PLAYER.id()));
-            lines.add(new Text(paid.map(stake -> texts.get(Msg.HUB_POT, pot.cards().size(), TournamentTexts.stake(stake, names)))
-                    .orElse(texts.get(Msg.HUB_POT_NONE, pot.cards().size())), Attributes.NONE.id(POT).classes("home-note")));
+            lines.add(Ui.note(paid.map(stake -> texts.get(HubMsg.HUB_POT, pot.cards().size(),
+                            TournamentTexts.stake(stake, names)))
+                    .orElse(texts.get(HubMsg.HUB_POT_NONE, pot.cards().size())), POT));
         });
         boolean between = current.get().series().isEmpty();
         var code = texts.language().code();
         for (var deck : current.get().lineup().decks()) {
             boolean lost = flagged.contains(deck.id());
-            lines.add(new Row(List.of(
-                    new Text(texts.get(lost ? Msg.HUB_DECK_FLAGGED : Msg.HUB_DECK, deck.name(code)),
-                            Attributes.NONE.id(deckId(deck.id())).classes(lost ? "home-warning" : "home-note")),
-                    new Button(texts.get(Msg.HUB_EDIT_DECK), () -> actions.edit().accept(deck.id())).disabled(!between)
-                            .withAttributes(Attributes.NONE.id(deckId(deck.id()) + "-edit").classes("outlined"))),
-                    Attributes.NONE.classes("home-row")));
+            lines.add(Ui.row(List.of(
+                    new Text(texts.get(lost ? HubMsg.HUB_DECK_FLAGGED : HubMsg.HUB_DECK, deck.name(code)),
+                            Attributes.NONE.id(deckId(deck.id())).classes(lost ? Css.HOME_WARNING : Css.HOME_NOTE)),
+                    Ui.outlined(texts.get(HubMsg.HUB_EDIT_DECK), () -> actions.edit().accept(deck.id()),
+                            deckId(deck.id()) + "-edit").disabled(!between))));
         }
         return lines;
     }

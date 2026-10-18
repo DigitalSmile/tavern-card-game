@@ -16,9 +16,12 @@ import io.github.digitalsmile.gwent.app.art.ArtPanel;
 import io.github.digitalsmile.gwent.app.art.MenuArt;
 import io.github.digitalsmile.gwent.app.control.CrestPicker;
 import io.github.digitalsmile.gwent.app.control.FactionCrests;
-import io.github.digitalsmile.gwent.app.i18n.Msg;
+import io.github.digitalsmile.gwent.app.i18n.BuilderMsg;
+import io.github.digitalsmile.gwent.app.i18n.DecksMsg;
+import io.github.digitalsmile.gwent.app.i18n.FreePlayMsg;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.json.Words;
+import io.github.digitalsmile.gwent.app.widget.Ui;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 
 import java.util.ArrayList;
@@ -101,12 +104,12 @@ public final class DeckLibraryView {
     public static List<Widget> of(List<Tile> tiles, Optional<Faction> filter, List<Faction> factions, Texts texts,
                                   Function<Faction, String> names, MenuArt art, Actions actions) {
         var lines = new ArrayList<Widget>();
-        lines.add(CrestPicker.of(FactionCrests.withAny(texts.get(Msg.BUILDER_ALL), factions,
+        lines.add(CrestPicker.of(FactionCrests.withAny(texts.get(BuilderMsg.BUILDER_ALL), factions,
                 DeckLibraryView::filterId, names, art), filter, actions.filter()));
         var shown = new ArrayList<Widget>();
-        shown.add(new Pressable(texts.get(Msg.DECKS_NEW), actions.create(), false, List.of(
+        shown.add(new Pressable(texts.get(DecksMsg.DECKS_NEW), actions.create(), false, List.of(
                 new Text("+", Attributes.NONE.classes("deck-tile-plus")),
-                new Text(texts.get(Msg.DECKS_NEW), Attributes.NONE.classes("deck-tile-new-name"))),
+                new Text(texts.get(DecksMsg.DECKS_NEW), Attributes.NONE.classes("deck-tile-new-name"))),
                 Attributes.NONE.id(NEW).classes("deck-tile-new")));
         for (var tile : tiles) {
             if (filter.isEmpty() || tile.faction().equals(filter)) {
@@ -116,7 +119,7 @@ public final class DeckLibraryView {
         lines.add(new Scroll(List.of(new Row(shown, Attributes.NONE.id(GRID).classes("deck-tiles"))), ScrollAxis.VERTICAL,
                 Attributes.NONE.classes("deck-tiles-scroll")));
         if (tiles.isEmpty()) {
-            lines.add(new Text(texts.get(Msg.FREE_NO_DECKS), Attributes.NONE.id(EMPTY).classes("home-note")));
+            lines.add(Ui.note(texts.get(FreePlayMsg.FREE_NO_DECKS), EMPTY));
         }
         return lines;
     }
@@ -138,7 +141,7 @@ public final class DeckLibraryView {
         return new Column(List.of(
                 new Pressable(tile.name(), () -> actions.edit().accept(index), !tile.editable(), List.of(picture),
                         Attributes.NONE.id(tileId(index, "edit")).classes("deck-tile-press")),
-                new Button(texts.get(Msg.DECKS_DELETE), () -> actions.delete().accept(index))
+                new Button(texts.get(DecksMsg.DECKS_DELETE), () -> actions.delete().accept(index))
                         .withAttributes(Attributes.NONE.id(tileId(index, "delete")).classes("deck-tile-delete"))),
                 Attributes.NONE.id(tileId(index, "row")).classes("deck-tile"));
     }

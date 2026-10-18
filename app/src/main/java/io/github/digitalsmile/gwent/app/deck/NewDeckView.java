@@ -12,9 +12,11 @@ import io.github.digitalsmile.gwent.app.art.ArtPanel;
 import io.github.digitalsmile.gwent.app.art.MenuArt;
 import io.github.digitalsmile.gwent.app.control.CrestPicker;
 import io.github.digitalsmile.gwent.app.control.FactionCrests;
-import io.github.digitalsmile.gwent.app.i18n.Msg;
+import io.github.digitalsmile.gwent.app.i18n.BuilderMsg;
+import io.github.digitalsmile.gwent.app.i18n.DecksMsg;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.json.Words;
+import io.github.digitalsmile.gwent.app.widget.Ui;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 
@@ -53,10 +55,10 @@ public final class NewDeckView {
                                   Function<Faction, String> factions, IntFunction<String> names, MenuArt art,
                                   Consumer<Faction> faction, Consumer<CardDef> start) {
         var lines = new ArrayList<Widget>();
-        lines.add(new Text(texts.get(Msg.NEW_DECK_FACTION), Attributes.NONE.classes("home-label")));
+        lines.add(Ui.label(texts.get(DecksMsg.NEW_DECK_FACTION)));
         lines.add(CrestPicker.of(FactionCrests.of(all, NewDeckView::factionId, factions, art), chosen, faction,
                 "crest-picker-large"));
-        lines.add(new Text(texts.get(Msg.BUILDER_CHOOSE_LEADER), Attributes.NONE.classes("home-label")));
+        lines.add(Ui.label(texts.get(BuilderMsg.BUILDER_CHOOSE_LEADER)));
         var tiles = new ArrayList<Widget>();
         for (var leader : leaders) {
             var name = names.apply(leader.id());

@@ -1,5 +1,6 @@
 package io.github.digitalsmile.gwent.app.match.hud;
 
+import io.github.digitalsmile.gwent.app.i18n.MatchMsg;
 import io.github.digitalsmile.gwent.app.i18n.Msg;
 
 import java.util.List;
@@ -26,9 +27,9 @@ public record MatchResult(Verdict verdict, String summary, List<RoundScore> roun
         /// The banner's word.
         public Msg title() {
             return switch (this) {
-                case VICTORY -> Msg.VICTORY;
-                case DEFEAT -> Msg.DEFEAT;
-                case DRAW -> Msg.DRAW;
+                case VICTORY -> MatchMsg.VICTORY;
+                case DEFEAT -> MatchMsg.DEFEAT;
+                case DRAW -> MatchMsg.DRAW;
             };
         }
     }

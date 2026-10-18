@@ -5,6 +5,7 @@ import dev.goldberry.widget.attr.Attributes;
 import dev.goldberry.widgets.core.Column;
 import dev.goldberry.widgets.core.Row;
 import dev.goldberry.widgets.text.Text;
+import io.github.digitalsmile.gwent.app.i18n.FreePlayMsg;
 import io.github.digitalsmile.gwent.app.i18n.Msg;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
 
@@ -27,8 +28,8 @@ public final class Versus {
 
     /// Whose side it is.
     public enum Side {
-        YOURS(Msg.SIDE_YOU, "home-side-yours"),
-        THEIRS(Msg.SIDE_OPPONENT, "home-side-theirs");
+        YOURS(FreePlayMsg.SIDE_YOU, "home-side-yours"),
+        THEIRS(FreePlayMsg.SIDE_OPPONENT, "home-side-theirs");
 
         private final Msg title;
         private final String css;
@@ -58,7 +59,7 @@ public final class Versus {
 
     /// The player's side and the opponent's, "VS" between them.
     public static Widget of(Widget yours, Widget theirs, Texts texts) {
-        return new Row(List.of(yours, new Text(texts.get(Msg.SIDE_VERSUS), Attributes.NONE.classes(MARK)), theirs),
-                Attributes.NONE.classes(CLASS));
+        var versus = new Text(texts.get(FreePlayMsg.SIDE_VERSUS), Attributes.NONE.classes(MARK));
+        return new Row(List.of(yours, versus, theirs), Attributes.NONE.classes(CLASS));
     }
 }

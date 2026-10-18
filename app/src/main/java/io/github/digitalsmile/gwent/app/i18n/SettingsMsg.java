@@ -1,0 +1,28 @@
+package io.github.digitalsmile.gwent.app.i18n;
+
+/// The Settings page (ADR 0097): gameplay, video and audio.
+public enum SettingsMsg implements Msg {
+
+    SETTINGS_GAMEPLAY,
+    SETTINGS_VIDEO,
+    SETTINGS_AUDIO,
+    SETTINGS_SPEED,
+    SETTINGS_DIFFICULTY,
+    DIFFICULTY_STORY,
+    DIFFICULTY_NORMAL,
+    DIFFICULTY_HARD,
+    SETTINGS_DISPLAY,
+    DISPLAY_FULLSCREEN,
+    DISPLAY_WINDOW,
+    SETTINGS_QUALITY,
+    QUALITY_LOW,
+    QUALITY_MEDIUM,
+    QUALITY_HIGH,
+    SETTINGS_NEXT_MATCH,
+    AUDIO_MASTER,
+    AUDIO_MUSIC,
+    AUDIO_EFFECTS,
+    AUDIO_VOICE,
+    AUDIO_MUTE_UNFOCUSED,
+    AUDIO_NO_SOUND
+}

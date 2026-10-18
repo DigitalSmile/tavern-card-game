@@ -22,12 +22,16 @@ import io.github.digitalsmile.gwent.app.art.ArtPanel;
 import io.github.digitalsmile.gwent.app.art.MenuArt;
 import io.github.digitalsmile.gwent.app.control.ChoiceBar;
 import io.github.digitalsmile.gwent.app.control.ChoiceBar.Choice;
-import io.github.digitalsmile.gwent.app.i18n.Msg;
+import io.github.digitalsmile.gwent.app.i18n.BuilderMsg;
+import io.github.digitalsmile.gwent.app.i18n.DecksMsg;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.match.inspect.Inspector;
 import io.github.digitalsmile.gwent.app.match.screen.InspectView;
 import io.github.digitalsmile.gwent.app.match.screen.LabelInks;
+import io.github.digitalsmile.gwent.app.premium.VideoReveal;
+import io.github.digitalsmile.gwent.app.widget.Css;
 import io.github.digitalsmile.gwent.app.widget.Spot;
+import io.github.digitalsmile.gwent.app.widget.Ui;
 import io.github.digitalsmile.gwent.profile.browse.CardOrder;
 import io.github.digitalsmile.gwent.profile.browse.CardQuery;
 import io.github.digitalsmile.gwent.profile.deck.DeckBuilder;
@@ -161,7 +165,7 @@ public final class DeckBuilderView {
 
     /// The grid card under the pointer playing its premium video (ADR 0191): the card's id, its silent
     /// board stream's player and its frame without the art, laid over it.
-    public record Preview(int cardId, InspectView.Moving moving) {
+    public record Preview(int cardId, VideoReveal.Moving moving) {
 
         public Preview {
             Objects.requireNonNull(moving, "moving");
@@ -213,16 +217,16 @@ public final class DeckBuilderView {
         var lines = new ArrayList<Widget>();
         var query = editor.query();
         lines.add(new Row(List.of(
-                new TextInput(editor.search(), actions.search()).placeholder(texts.get(Msg.BUILDER_SEARCH))
+                new TextInput(editor.search(), actions.search()).placeholder(texts.get(BuilderMsg.BUILDER_SEARCH))
                         .withAttributes(Attributes.NONE.id(SEARCH).classes("builder-search")),
-                filter(texts.get(Msg.BUILDER_FILTER_TYPE), types(query, texts, actions.query())),
-                filter(texts.get(Msg.BUILDER_FILTER_COLOR), colors(query, texts, actions.query())),
-                filter(texts.get(Msg.BUILDER_FILTER_PROVISIONS), costs(query, texts, actions.query())),
-                filter(texts.get(Msg.BUILDER_FILTER_POWER), powers(query, texts, actions.query()))),
+                filter(texts.get(BuilderMsg.BUILDER_FILTER_TYPE), types(query, texts, actions.query())),
+                filter(texts.get(BuilderMsg.BUILDER_FILTER_COLOR), colors(query, texts, actions.query())),
+                filter(texts.get(BuilderMsg.BUILDER_FILTER_PROVISIONS), costs(query, texts, actions.query())),
+                filter(texts.get(BuilderMsg.BUILDER_FILTER_POWER), powers(query, texts, actions.query()))),
                 Attributes.NONE.classes("builder-toolbar")));
         var cards = editor.pageCards(names);
         if (cards.isEmpty()) {
-            lines.add(new Text(texts.get(Msg.BUILDER_EMPTY), Attributes.NONE.classes("builder-note")));
+            lines.add(new Text(texts.get(BuilderMsg.BUILDER_EMPTY), Attributes.NONE.classes(Css.BUILDER_NOTE)));
         }
         var rows = new ArrayList<Widget>();
         int columns = editor.columns();
@@ -235,7 +239,7 @@ public final class DeckBuilderView {
         }
         lines.add(new Column(rows, Attributes.NONE.classes("builder-cards")));
         editor.rejected().ifPresent(rejected -> lines.add(new Text(refusal(rejected, editor, texts, names),
-                Attributes.NONE.id(REFUSAL).classes("builder-warning"))));
+                Attributes.NONE.id(REFUSAL).classes(Css.BUILDER_WARNING))));
         lines.add(pager(editor.page(), editor.pages(names), texts, actions.page()));
         return lines;
     }
@@ -244,26 +248,26 @@ public final class DeckBuilderView {
     static Widget types(CardQuery query, Texts texts, Consumer<CardQuery> filter) {
         var types = List.<Set<CardType>>of(Set.of(), Set.of(CardType.UNIT), Set.of(CardType.SPECIAL),
                 Set.of(CardType.ARTIFACT));
-        var labels = List.of(Msg.BUILDER_ALL, Msg.BUILDER_UNITS_ONLY, Msg.BUILDER_SPECIALS_ONLY,
-                Msg.BUILDER_ARTIFACTS_ONLY);
+        var labels = List.of(BuilderMsg.BUILDER_ALL, BuilderMsg.BUILDER_UNITS_ONLY, BuilderMsg.BUILDER_SPECIALS_ONLY,
+                BuilderMsg.BUILDER_ARTIFACTS_ONLY);
         var choices = new ArrayList<Choice<Set<CardType>>>();
         for (int i = 0; i < types.size(); i++) {
             choices.add(new Choice<>(types.get(i), filterId("type", i), texts.get(labels.get(i))));
         }
         return ChoiceBar.of(TYPES, choices, query.types(), chosen -> filter.accept(query.withTypes(chosen)),
-                "choice-small", "builder-types");
+                Css.CHOICE_SMALL, "builder-types");
     }
 
     /// The color bar: all, gold, bronze.
     static Widget colors(CardQuery query, Texts texts, Consumer<CardQuery> filter) {
         var choices = new ArrayList<Choice<Set<CardColor>>>();
-        choices.add(new Choice<>(Set.of(), filterId("color", 0), texts.get(Msg.BUILDER_ALL)));
+        choices.add(new Choice<>(Set.of(), filterId("color", 0), texts.get(BuilderMsg.BUILDER_ALL)));
         var colors = List.of(CardColor.GOLD, CardColor.BRONZE);
         for (int i = 0; i < colors.size(); i++) {
             choices.add(new Choice<>(Set.of(colors.get(i)), filterId("color", i + 1), texts.get(Texts.color(colors.get(i)))));
         }
         return ChoiceBar.of(COLORS, choices, query.colors(), chosen -> filter.accept(query.withColors(chosen)),
-                "choice-small", "builder-colors");
+                Css.CHOICE_SMALL, "builder-colors");
     }
 
     /// A filter's bar under its caption: what it filters by, so the provisions are not taken for the power.
@@ -291,7 +295,7 @@ public final class DeckBuilderView {
         int current = 0;
         for (int i = 0; i < ranges.size(); i++) {
             var range = ranges.get(i);
-            var label = i == 0 ? texts.get(Msg.BUILDER_ALL)
+            var label = i == 0 ? texts.get(BuilderMsg.BUILDER_ALL)
                     : range[1] == Integer.MAX_VALUE ? range[0] + "+"
                     : range[0] == 0 ? "≤" + range[1] : range[0] + "–" + range[1];
             choices.add(new Choice<>(i, filterId(filter, i), label));
@@ -299,17 +303,16 @@ public final class DeckBuilderView {
                 current = i;
             }
         }
-        return ChoiceBar.of(id, choices, current, option -> choose.accept(ranges.get(option)), "choice-small", type);
+        return ChoiceBar.of(id, choices, current, option -> choose.accept(ranges.get(option)), Css.CHOICE_SMALL, type);
     }
 
     /// ◀ "Page 1 of 2" ▶.
     static Widget pager(int page, int pages, Texts texts, IntConsumer turn) {
         return new Row(List.of(
-                new Button("◀", () -> turn.accept(page - 1)).disabled(page == 0)
-                        .withAttributes(Attributes.NONE.id(PREVIOUS).classes("arrow")),
-                new Text(texts.get(Msg.BUILDER_PAGE, page + 1, pages), Attributes.NONE.id(PAGE).classes("builder-page")),
-                new Button("▶", () -> turn.accept(page + 1)).disabled(page + 1 >= pages)
-                        .withAttributes(Attributes.NONE.id(NEXT).classes("arrow"))),
+                Ui.arrow("◀", () -> turn.accept(page - 1), PREVIOUS).disabled(page == 0),
+                new Text(texts.get(BuilderMsg.BUILDER_PAGE, page + 1, pages),
+                        Attributes.NONE.id(PAGE).classes("builder-page")),
+                Ui.arrow("▶", () -> turn.accept(page + 1), NEXT).disabled(page + 1 >= pages)),
                 Attributes.NONE.classes("builder-pager"));
     }
 
@@ -352,50 +355,51 @@ public final class DeckBuilderView {
         // the leader ability on its art, the arrows beside it
         var leader = draft.leader();
         lines.add(new Row(List.of(
-                arrow("◀", LEADER + "-previous", () -> actions.leader().accept(-1)),
+                Ui.arrow("◀", () -> actions.leader().accept(-1), LEADER + "-previous"),
                 // pressed, or right-clicked, the leader ability shows whole (ADR 0193)
                 new Spot(new Pressable(names.apply(leader.id()), () -> actions.inspect().accept(leader), false, List.of(
                         ArtPanel.of(art.art(leader.id(), ArtCrop.BANNER), names.apply(leader.id()), List.of(
-                                        new Text(texts.get(Msg.BUILDER_LEADER_ABILITY),
+                                        new Text(texts.get(BuilderMsg.BUILDER_LEADER_ABILITY),
                                                 Attributes.NONE.classes("builder-banner-caption")),
                                         new Text(names.apply(leader.id()),
                                                 Attributes.NONE.id(LEADER).classes("builder-banner-name"))),
                                 Attributes.NONE.classes("builder-leader-banner"))),
                         Attributes.NONE.id(LEADER_BANNER).classes("builder-leader-press")), _ -> {
                 }, () -> actions.inspect().accept(leader), Attributes.NONE.classes("builder-leader-spot")),
-                arrow("▶", LEADER + "-next", () -> actions.leader().accept(1))),
+                Ui.arrow("▶", () -> actions.leader().accept(1), LEADER + "-next")),
                 Attributes.NONE.classes("builder-leader-row")));
         lines.add(new Row(List.of(
-                arrow("◀", STRATAGEM + "-previous", () -> actions.stratagem().accept(-1)),
+                Ui.arrow("◀", () -> actions.stratagem().accept(-1), STRATAGEM + "-previous"),
                 new Pressable(names.apply(draft.stratagem().id()), () -> actions.inspect().accept(draft.stratagem()),
-                        false, List.of(new Text(texts.get(Msg.BUILDER_STRATAGEM, names.apply(draft.stratagem().id())),
-                        Attributes.NONE.id(STRATAGEM).classes("builder-slot"))),
+                        false, List.of(new Text(texts.get(BuilderMsg.BUILDER_STRATAGEM,
+                        names.apply(draft.stratagem().id())), Attributes.NONE.id(STRATAGEM).classes("builder-slot"))),
                         Attributes.NONE.id(STRATAGEM + "-press").classes("builder-slot-press")),
-                arrow("▶", STRATAGEM + "-next", () -> actions.stratagem().accept(1))),
+                Ui.arrow("▶", () -> actions.stratagem().accept(1), STRATAGEM + "-next")),
                 Attributes.NONE.classes("builder-stepper")));
         lines.add(new TextInput(draft.name(), actions.rename()).maxLength(SavedDeck.MAX_NAME)
-                .placeholder(texts.get(Msg.BUILDER_NAME))
+                .placeholder(texts.get(BuilderMsg.BUILDER_NAME))
                 .withAttributes(Attributes.NONE.id(NAME).classes("builder-name")));
         if (nameProblem) {
-            lines.add(new Text(texts.get(Msg.BUILDER_BAD_NAME, SavedDeck.MAX_NAME),
-                    Attributes.NONE.id(NAME_PROBLEM).classes("builder-warning")));
+            lines.add(new Text(texts.get(BuilderMsg.BUILDER_BAD_NAME, SavedDeck.MAX_NAME),
+                    Attributes.NONE.id(NAME_PROBLEM).classes(Css.BUILDER_WARNING)));
         }
         var rules = editor.builder();
         boolean over = summary.provisionsLeft() < 0;
         lines.add(new Row(List.of(
-                stat(texts.get(Msg.BUILDER_CARDS), texts.get(Msg.BUILDER_STAT_VALUE, summary.cards(), DeckBuilder.MAX_CARDS),
-                        CARDS,
+                stat(texts.get(BuilderMsg.BUILDER_CARDS),
+                        texts.get(BuilderMsg.BUILDER_STAT_VALUE, summary.cards(), DeckBuilder.MAX_CARDS), CARDS,
                         summary.cards() < rules.rules().minDeckSize() || summary.cards() > DeckBuilder.MAX_CARDS),
-                stat(texts.get(Msg.BUILDER_UNITS), texts.get(Msg.BUILDER_STAT_VALUE, summary.units(), minUnits(rules)), UNITS,
+                stat(texts.get(BuilderMsg.BUILDER_UNITS),
+                        texts.get(BuilderMsg.BUILDER_STAT_VALUE, summary.units(), minUnits(rules)), UNITS,
                         summary.units() < minUnits(rules)),
-                stat(texts.get(Msg.BUILDER_PROVISIONS), texts.get(Msg.BUILDER_STAT_VALUE, summary.provisions(),
-                        summary.limit()), PROVISIONS, over)),
+                stat(texts.get(BuilderMsg.BUILDER_PROVISIONS),
+                        texts.get(BuilderMsg.BUILDER_STAT_VALUE, summary.provisions(), summary.limit()), PROVISIONS, over)),
                 Attributes.NONE.classes("builder-stats")));
         lines.add(new Progress(Math.min(summary.provisions(), summary.limit()), Math.max(1, summary.limit()), false, null,
                 Attributes.NONE.id(PROVISIONS_BAR).classes(over ? "builder-bar-over" : "builder-bar")));
-        lines.add(new Text(summary.legal() ? texts.get(Msg.DECK_LEGAL)
+        lines.add(new Text(summary.legal() ? texts.get(DecksMsg.DECK_LEGAL)
                 : DeckTexts.violation(summary.violations().getFirst(), texts, names),
-                Attributes.NONE.id(VALIDATION).classes(summary.legal() ? "builder-good" : "builder-warning")));
+                Attributes.NONE.id(VALIDATION).classes(summary.legal() ? "builder-good" : Css.BUILDER_WARNING)));
         var entries = new ArrayList<Widget>();
         var sorted = new ArrayList<>(draft.entries());
         sorted.sort(Comparator.comparing(DeckEntry::card, CardOrder.byCost(names)));
@@ -403,21 +407,16 @@ public final class DeckBuilderView {
             entries.add(entry(entry, names, art, actions));
         }
         if (entries.isEmpty()) {
-            entries.add(new Text(texts.get(Msg.BUILDER_DECK_EMPTY), Attributes.NONE.classes("builder-note")));
+            entries.add(new Text(texts.get(BuilderMsg.BUILDER_DECK_EMPTY), Attributes.NONE.classes(Css.BUILDER_NOTE)));
         }
         lines.add(new Scroll(entries, ScrollAxis.VERTICAL, Attributes.NONE.id(ENTRIES).classes("builder-entries")));
-        lines.add(new Text(texts.get(Msg.BUILDER_HINT), Attributes.NONE.classes("builder-note")));
+        lines.add(new Text(texts.get(BuilderMsg.BUILDER_HINT), Attributes.NONE.classes(Css.BUILDER_NOTE)));
         lines.add(new Row(List.of(
-                new Button(texts.get(Msg.BUILDER_SAVE), actions.save())
-                        .withAttributes(Attributes.NONE.id(SAVE).classes("primary", "home-grow")),
-                new Button(texts.get(Msg.BUILDER_DISCARD), actions.discard())
-                        .withAttributes(Attributes.NONE.id(DISCARD).classes("home-grow"))),
+                Ui.primary(texts.get(BuilderMsg.BUILDER_SAVE), actions.save(), SAVE, Css.HOME_GROW),
+                new Button(texts.get(BuilderMsg.BUILDER_DISCARD), actions.discard())
+                        .withAttributes(Attributes.NONE.id(DISCARD).classes(Css.HOME_GROW))),
                 Attributes.NONE.classes("builder-buttons")));
         return lines;
-    }
-
-    private static Widget arrow(String glyph, String id, Runnable press) {
-        return new Button(glyph, press).withAttributes(Attributes.NONE.id(id).classes("arrow"));
     }
 
     /// A count on its plate, its caption over its number (ADR 0196), red when the deck is outside it; `id` is the
@@ -456,14 +455,14 @@ public final class DeckBuilderView {
     static String refusal(DeckEditor.Rejection rejected, DeckEditor editor, Texts texts, IntFunction<String> names) {
         var name = names.apply(rejected.card().id());
         return switch (rejected.reason()) {
-            case Refusal.NOT_COLLECTIBLE -> texts.get(Msg.REFUSAL_NOT_COLLECTIBLE, name);
-            case Refusal.WRONG_SLOT -> texts.get(Msg.REFUSAL_WRONG_SLOT, name);
-            case Refusal.OTHER_FACTION -> texts.get(Msg.REFUSAL_OTHER_FACTION, name);
-            case Refusal.NOT_OWNED -> texts.get(Msg.REFUSAL_NOT_OWNED, name);
-            case Refusal.NO_COPIES_LEFT -> texts.get(Msg.REFUSAL_NO_COPIES_LEFT, name);
-            case Refusal.DECK_FULL -> texts.get(Msg.REFUSAL_DECK_FULL, DeckBuilder.MAX_CARDS);
-            case Refusal.TOO_MANY_OFF_FACTION -> texts.get(Msg.REFUSAL_TOO_MANY_OFF_FACTION, OffFaction.LIMIT);
-            case Refusal.NO_PROVISIONS -> texts.get(Msg.REFUSAL_NO_PROVISIONS, name,
+            case Refusal.NOT_COLLECTIBLE -> texts.get(BuilderMsg.REFUSAL_NOT_COLLECTIBLE, name);
+            case Refusal.WRONG_SLOT -> texts.get(BuilderMsg.REFUSAL_WRONG_SLOT, name);
+            case Refusal.OTHER_FACTION -> texts.get(BuilderMsg.REFUSAL_OTHER_FACTION, name);
+            case Refusal.NOT_OWNED -> texts.get(BuilderMsg.REFUSAL_NOT_OWNED, name);
+            case Refusal.NO_COPIES_LEFT -> texts.get(BuilderMsg.REFUSAL_NO_COPIES_LEFT, name);
+            case Refusal.DECK_FULL -> texts.get(BuilderMsg.REFUSAL_DECK_FULL, DeckBuilder.MAX_CARDS);
+            case Refusal.TOO_MANY_OFF_FACTION -> texts.get(BuilderMsg.REFUSAL_TOO_MANY_OFF_FACTION, OffFaction.LIMIT);
+            case Refusal.NO_PROVISIONS -> texts.get(BuilderMsg.REFUSAL_NO_PROVISIONS, name,
                     editor.builder().cost(rejected.card(), editor.draft().faction()),
                     Math.max(0, editor.summary().provisionsLeft()));
         };

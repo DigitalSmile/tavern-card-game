@@ -2,8 +2,6 @@ package io.github.digitalsmile.gwent.app.random;
 
 import dev.goldberry.widget.Widget;
 import dev.goldberry.widget.attr.Attributes;
-import dev.goldberry.widgets.controls.button.Button;
-import dev.goldberry.widgets.core.Column;
 import dev.goldberry.widgets.core.Row;
 import dev.goldberry.widgets.text.Text;
 import io.github.digitalsmile.gwent.app.character.AvatarSet;
@@ -14,10 +12,13 @@ import io.github.digitalsmile.gwent.app.control.ChoiceBar.Choice;
 import io.github.digitalsmile.gwent.app.control.CrestPicker;
 import io.github.digitalsmile.gwent.app.control.FactionCrests;
 import io.github.digitalsmile.gwent.app.deck.DeckCarousel;
-import io.github.digitalsmile.gwent.app.i18n.Msg;
+import io.github.digitalsmile.gwent.app.i18n.FreePlayMsg;
+import io.github.digitalsmile.gwent.app.i18n.RandomMsg;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.panel.Versus;
 import io.github.digitalsmile.gwent.json.Words;
+import io.github.digitalsmile.gwent.app.widget.Css;
+import io.github.digitalsmile.gwent.app.widget.Ui;
 import io.github.digitalsmile.gwent.profile.record.Mode;
 import io.github.digitalsmile.gwent.roster.calibration.Calibration;
 import io.github.digitalsmile.gwent.roster.character.Roster;
@@ -129,32 +130,32 @@ public final class RandomGameView {
         var lines = new ArrayList<Widget>();
         var mode = setup.mode();
         // the Mode beside the title (ADR 0189): one bar, not two buttons
-        lines.add(new Row(List.of(new Text(texts.get(Msg.RANDOM_TITLE), Attributes.NONE.classes("home-title")),
-                ChoiceBar.of(MODE, List.of(new Choice<>(Mode.CLASSIC, MODE_CLASSIC, texts.get(Msg.RANDOM_CLASSIC)),
-                        new Choice<>(Mode.MODERN, MODE_MODERN, texts.get(Msg.RANDOM_MODERN))), mode,
-                        actions.mode(), "choice-mode")), Attributes.NONE.classes("home-title-row")));
+        lines.add(new Row(List.of(Ui.title(texts.get(RandomMsg.RANDOM_TITLE)),
+                ChoiceBar.of(MODE, List.of(
+                        new Choice<>(Mode.CLASSIC, MODE_CLASSIC, texts.get(RandomMsg.RANDOM_CLASSIC)),
+                        new Choice<>(Mode.MODERN, MODE_MODERN, texts.get(RandomMsg.RANDOM_MODERN))), mode,
+                        actions.mode(), Css.CHOICE_MODE)), Attributes.NONE.classes(Css.HOME_TITLE_ROW)));
         // The two sides apart (ADR 0137): the player's rating and deck at the left in blue, the
         // opponent's filters, the rolled Character and Reroll at the right in red.
         var yours = new ArrayList<Widget>();
         var rating = setup.record().ladders().rating(mode);
-        yours.add(new Text(texts.get(mode == Mode.CLASSIC ? Msg.RANDOM_RATING : Msg.RANDOM_RATING_MODERN, rating.elo(),
-                rating.band().number()),
-                Attributes.NONE.id(RATING).classes("home-plaque")));
+        yours.add(new Text(texts.get(mode == Mode.CLASSIC ? RandomMsg.RANDOM_RATING : RandomMsg.RANDOM_RATING_MODERN,
+                rating.elo(), rating.band().number()), Attributes.NONE.id(RATING).classes(Css.HOME_PLAQUE)));
         var theirs = new ArrayList<Widget>();
         var filters = setup.filters();
         var present = roster.all().stream().map(character -> character.tier()).distinct().sorted().toList();
         var tiers = new ArrayList<Choice<Optional<StrengthTier>>>();
-        tiers.add(new Choice<>(Optional.empty(), tierId(Optional.empty()), texts.get(Msg.RANDOM_ANY)));
+        tiers.add(new Choice<>(Optional.empty(), tierId(Optional.empty()), texts.get(RandomMsg.RANDOM_ANY)));
         for (var tier : present) {
             tiers.add(new Choice<>(Optional.of(tier), tierId(Optional.of(tier)), tier.name()));
         }
-        theirs.add(labelled(texts.get(Msg.RANDOM_TIER), ChoiceBar.of(TIERS, tiers, filters.tier(), actions.tier(),
+        theirs.add(Ui.field(texts.get(RandomMsg.RANDOM_TIER), ChoiceBar.of(TIERS, tiers, filters.tier(), actions.tier(),
                 "choice-tiers")));
-        theirs.add(labelled(texts.get(Msg.RANDOM_FACTION), CrestPicker.of(FactionCrests.withAny(
-                texts.get(Msg.RANDOM_ANY), roster.factions(), RandomGameView::factionId, factions, art),
+        theirs.add(Ui.field(texts.get(RandomMsg.RANDOM_FACTION), CrestPicker.of(FactionCrests.withAny(
+                texts.get(RandomMsg.RANDOM_ANY), roster.factions(), RandomGameView::factionId, factions, art),
                 filters.faction(), actions.faction())));
         if (setup.roll().isEmpty()) {
-            theirs.add(new Text(texts.get(Msg.RANDOM_NONE), Attributes.NONE.id(NONE).classes("home-warning")));
+            theirs.add(Ui.warning(texts.get(RandomMsg.RANDOM_NONE), NONE));
             lines.add(Versus.of(Versus.side(Versus.Side.YOURS, YOURS, texts, yours),
                     Versus.side(Versus.Side.THEIRS, THEIRS, texts, theirs), texts));
             return lines;
@@ -162,28 +163,27 @@ public final class RandomGameView {
         var roll = setup.roll().get();
         var opponent = roll.opponent();
         var who = new ArrayList<Widget>();
-        who.add(new Text(texts.get(Msg.FREE_CHARACTER_NOTE, opponent.name().in(code), opponent.title().in(code),
+        who.add(new Text(texts.get(FreePlayMsg.FREE_CHARACTER_NOTE, opponent.name().in(code), opponent.title().in(code),
                 opponent.tier().number(), opponent.deck().name(code)),
-                Attributes.NONE.id(OPPONENT).classes("home-deck-name")));
+                Attributes.NONE.id(OPPONENT).classes(Css.HOME_DECK_NAME)));
         for (int i = 0; i < opponent.signature().size(); i++) {
-            who.add(new Text(texts.get(Msg.RANDOM_SIGNATURE, opponent.signature().get(i).text().in(code)),
-                    Attributes.NONE.id(traitId("signature", i)).classes("home-note")));
+            who.add(Ui.note(texts.get(RandomMsg.RANDOM_SIGNATURE, opponent.signature().get(i).text().in(code)),
+                    traitId("signature", i)));
         }
         for (int i = 0; i < opponent.flaws().size(); i++) {
-            who.add(new Text(texts.get(Msg.RANDOM_FLAW, opponent.flaws().get(i).text().in(code)),
-                    Attributes.NONE.id(traitId("flaw", i)).classes("home-note")));
+            who.add(Ui.note(texts.get(RandomMsg.RANDOM_FLAW, opponent.flaws().get(i).text().in(code)),
+                    traitId("flaw", i)));
         }
-        who.add(new Button(texts.get(Msg.RANDOM_REROLL), actions.reroll())
-                .withAttributes(Attributes.NONE.id(REROLL).classes("outlined")));
+        who.add(Ui.outlined(texts.get(RandomMsg.RANDOM_REROLL), actions.reroll(), REROLL));
         var avatar = avatars.of(opponent);
         if (avatar.isEmpty()) {
             theirs.addAll(who);
         } else {
-            theirs.add(new Row(List.of(AvatarView.of(avatar.get(), opponent.name().in(code), AVATAR, "home-avatar"),
-                    new Column(who, Attributes.NONE.classes("home-character"))), Attributes.NONE.classes("home-avatar-row")));
+            theirs.add(Ui.withAvatar(AvatarView.of(avatar.get(), opponent.name().in(code), AVATAR, Css.HOME_AVATAR),
+                    who));
         }
         var mine = roll.deck();
-        yours.add(labelled(texts.get(Msg.RANDOM_YOUR_DECK), CrestPicker.of(FactionCrests.of(decks.factions(),
+        yours.add(Ui.field(texts.get(RandomMsg.RANDOM_YOUR_DECK), CrestPicker.of(FactionCrests.of(decks.factions(),
                 RandomGameView::deckFactionId, factions, art), mine.faction(),
                 faction -> actions.deck().accept(decks.of(faction).getFirst()))));
         var shelf = decks.of(mine.faction());
@@ -191,17 +191,14 @@ public final class RandomGameView {
         yours.add(DeckCarousel.of(DECKS, slides, shelf.indexOf(mine), index -> actions.deck().accept(shelf.get(index)),
                 art));
         if (mode == Mode.MODERN) {
-            yours.add(new Text(texts.get(Msg.RANDOM_MODERN_DECK, mine.name(code)), Attributes.NONE.id(MODERN_DECK)
-                    .classes("home-note")));
+            yours.add(Ui.note(texts.get(RandomMsg.RANDOM_MODERN_DECK, mine.name(code)), MODERN_DECK));
         }
         if (shelf.stream().anyMatch(deck -> calibration.deck(deck.id()).isPresent())) {
-            yours.add(new Text(texts.get(Msg.RANDOM_DECK_STRENGTH, AVERAGE_DECK),
-                    Attributes.NONE.id(STRENGTH).classes("home-note")));
+            yours.add(Ui.note(texts.get(RandomMsg.RANDOM_DECK_STRENGTH, AVERAGE_DECK), STRENGTH));
         }
         lines.add(Versus.of(Versus.side(Versus.Side.YOURS, YOURS, texts, yours),
                 Versus.side(Versus.Side.THEIRS, THEIRS, texts, theirs), texts));
-        lines.add(new Button(texts.get(Msg.RANDOM_PLAY), actions.play())
-                .withAttributes(Attributes.NONE.id(PLAY).classes("primary", "home-wide")));
+        lines.add(Ui.primary(texts.get(RandomMsg.RANDOM_PLAY), actions.play(), PLAY, Css.HOME_WIDE));
         return lines;
     }
 
@@ -217,16 +214,10 @@ public final class RandomGameView {
                 Optional.empty());
     }
 
-    /// A control under its label (ADR 0189).
-    static Widget labelled(String label, Widget control) {
-        return new Column(List.of(new Text(label, Attributes.NONE.classes("home-label")), control),
-                Attributes.NONE.classes("home-field"));
-    }
-
     /// The button's words for `deck`: its name, and its strength when the calibration measured it.
     public static String deckLabel(PredefinedDeck deck, Calibration calibration, Texts texts) {
         var name = deck.name(texts.language().code());
         var strength = calibration.deck(deck.id());
-        return strength.isPresent() ? texts.get(Msg.RANDOM_DECK, name, strength.getAsInt()) : name;
+        return strength.isPresent() ? texts.get(RandomMsg.RANDOM_DECK, name, strength.getAsInt()) : name;
     }
 }

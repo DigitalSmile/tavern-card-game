@@ -1,7 +1,7 @@
 package io.github.digitalsmile.gwent.app.match.inspect;
 
 import io.github.digitalsmile.gwent.app.i18n.Lexicon;
-import io.github.digitalsmile.gwent.app.i18n.Msg;
+import io.github.digitalsmile.gwent.app.i18n.MatchMsg;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.match.inspect.CardDetails.Explained;
 import io.github.digitalsmile.gwent.cards.strings.KeywordGlossary;
@@ -77,7 +77,7 @@ public final class Inspector {
 
     /// `your melee`, `enemy graveyard`.
     static String where(Snapshot state, int id, int viewer, Lexicon lexicon) {
-        return lexicon.get(state.sideOf(id) == viewer ? Msg.WHERE_YOURS : Msg.WHERE_ENEMY,
+        return lexicon.get(state.sideOf(id) == viewer ? MatchMsg.WHERE_YOURS : MatchMsg.WHERE_ENEMY,
                 lexicon.get(Texts.zone(state.zoneOf(id))));
     }
 
@@ -97,33 +97,33 @@ public final class Inspector {
         if (vitality != 0) {
             var keyword = glossary.find(vitality > 0 ? "vitality" : "bleeding");
             var title = keyword.map(KeywordGlossary.Keyword::title).orElse(vitality > 0 ? "Vitality" : "Bleeding");
-            out.add(new Explained(lexicon.get(Msg.EFFECT_TURNS, title, Math.abs(vitality)),
+            out.add(new Explained(lexicon.get(MatchMsg.EFFECT_TURNS, title, Math.abs(vitality)),
                     keyword.map(KeywordGlossary.Keyword::text).orElse("")));
         }
         if (state.timer(id) > 0) {
             var keyword = glossary.find("timer");
-            out.add(new Explained(lexicon.get(Msg.EFFECT_TURNS, keyword.map(KeywordGlossary.Keyword::title).orElse("Timer"),
+            out.add(new Explained(lexicon.get(MatchMsg.EFFECT_TURNS, keyword.map(KeywordGlossary.Keyword::title).orElse("Timer"),
                     state.timer(id)), keyword.map(KeywordGlossary.Keyword::text).orElse("")));
         }
         var def = state.def(id);
         if (def.type() == CardType.UNIT && state.power(id) != def.power()) {
             int delta = state.power(id) - def.power();
-            out.add(new Explained(lexicon.get(delta > 0 ? Msg.EFFECT_BOOSTED : Msg.EFFECT_DAMAGED, Math.abs(delta),
+            out.add(new Explained(lexicon.get(delta > 0 ? MatchMsg.EFFECT_BOOSTED : MatchMsg.EFFECT_DAMAGED, Math.abs(delta),
                     def.power()), ""));
         }
         if (state.armor(id) > 0) {
             var keyword = glossary.find("armor");
-            out.add(new Explained(lexicon.get(Msg.EFFECT_ARMOR, keyword.map(KeywordGlossary.Keyword::title)
+            out.add(new Explained(lexicon.get(MatchMsg.EFFECT_ARMOR, keyword.map(KeywordGlossary.Keyword::title)
                     .orElse("Armor"), state.armor(id)), keyword.map(KeywordGlossary.Keyword::text).orElse("")));
         }
         if (state.charges(id) > 0) {
-            out.add(new Explained(lexicon.get(Msg.EFFECT_CHARGES, state.charges(id)), ""));
+            out.add(new Explained(lexicon.get(MatchMsg.EFFECT_CHARGES, state.charges(id)), ""));
         }
         if (state.cooldown(id) > 0) {
-            out.add(new Explained(lexicon.get(Msg.EFFECT_COOLDOWN, state.cooldown(id)), ""));
+            out.add(new Explained(lexicon.get(MatchMsg.EFFECT_COOLDOWN, state.cooldown(id)), ""));
         }
         if (state.counter(id) > 0) {
-            out.add(new Explained(lexicon.get(Msg.EFFECT_COUNTER, state.counter(id)), ""));
+            out.add(new Explained(lexicon.get(MatchMsg.EFFECT_COUNTER, state.counter(id)), ""));
         }
         return out;
     }

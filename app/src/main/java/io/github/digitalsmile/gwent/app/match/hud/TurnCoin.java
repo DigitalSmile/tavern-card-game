@@ -1,6 +1,6 @@
 package io.github.digitalsmile.gwent.app.match.hud;
 
-import io.github.digitalsmile.gwent.app.i18n.Msg;
+import io.github.digitalsmile.gwent.app.i18n.MatchMsg;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.rules.action.Action;
 import io.github.digitalsmile.gwent.rules.action.Action.Choose;
@@ -46,7 +46,7 @@ public final class TurnCoin {
     public static List<String> caption(List<Command> commands, Texts texts) {
         var lines = new ArrayList<String>();
         click(commands).ifPresent(command -> lines.add(command.label()));
-        hold(commands).ifPresent(_ -> lines.add(texts.get(Msg.COIN_HOLD_TO_PASS)));
+        hold(commands).ifPresent(_ -> lines.add(texts.get(MatchMsg.COIN_HOLD_TO_PASS)));
         return lines;
     }
 }

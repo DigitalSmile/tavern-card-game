@@ -2,11 +2,11 @@ package io.github.digitalsmile.gwent.app.tournament;
 
 import dev.goldberry.widget.Widget;
 import dev.goldberry.widget.attr.Attributes;
-import dev.goldberry.widgets.controls.button.Button;
-import dev.goldberry.widgets.core.Row;
 import dev.goldberry.widgets.text.Text;
-import io.github.digitalsmile.gwent.app.i18n.Msg;
+import io.github.digitalsmile.gwent.app.i18n.HubMsg;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
+import io.github.digitalsmile.gwent.app.widget.Css;
+import io.github.digitalsmile.gwent.app.widget.Ui;
 import io.github.digitalsmile.gwent.tournament.cup.Entrant;
 import io.github.digitalsmile.gwent.tournament.run.FinishedCup;
 import io.github.digitalsmile.gwent.tournament.run.Run;
@@ -59,37 +59,37 @@ public final class CupResultView {
     /// The result of `cup`, the last Cup `run` finished, with its Pot's payout, the cards named by `names`.
     public static List<Widget> of(FinishedCup cup, Run run, Texts texts, IntFunction<String> names, Actions actions) {
         var lines = new ArrayList<Widget>();
-        lines.add(new Text(texts.get(Msg.CUP_RESULT_TITLE, TournamentTexts.name(cup.rules(), texts)),
-                Attributes.NONE.id(TITLE).classes("home-title")));
+        lines.add(Ui.title(texts.get(HubMsg.CUP_RESULT_TITLE, TournamentTexts.name(cup.rules(), texts)), TITLE));
         int place = cup.standings().indexOf(Entrant.PLAYER.id()) + 1;
         var placing = switch (cup.placing()) {
-            case WINNER -> texts.get(Msg.CUP_PLACING_WINNER);
-            case FINALIST -> texts.get(Msg.CUP_PLACING_FINALIST);
-            case SEMIFINALIST -> texts.get(Msg.CUP_PLACING_SEMIFINALIST);
-            case NONE -> texts.get(Msg.CUP_PLACING_NONE, place);
+            case WINNER -> texts.get(HubMsg.CUP_PLACING_WINNER);
+            case FINALIST -> texts.get(HubMsg.CUP_PLACING_FINALIST);
+            case SEMIFINALIST -> texts.get(HubMsg.CUP_PLACING_SEMIFINALIST);
+            case NONE -> texts.get(HubMsg.CUP_PLACING_NONE, place);
         };
-        lines.add(new Text(placing, Attributes.NONE.id(PLACING).classes("home-label")));
+        lines.add(Ui.label(placing, PLACING));
         for (int i = 0; i < cup.standings().size(); i++) {
             var id = cup.standings().get(i);
-            lines.add(new Text(texts.get(Msg.CUP_STANDING, i + 1, TournamentTexts.entrant(id, texts)),
-                    Attributes.NONE.id(standingId(i + 1)).classes(id.equals(Entrant.PLAYER.id()) ? "home-label" : "home-note")));
+            lines.add(new Text(texts.get(HubMsg.CUP_STANDING, i + 1, TournamentTexts.entrant(id, texts)),
+                    Attributes.NONE.id(standingId(i + 1))
+                            .classes(id.equals(Entrant.PLAYER.id()) ? Css.HOME_LABEL : Css.HOME_NOTE)));
         }
-        lines.add(new Text(texts.get(Msg.CUP_BONUS, cup.bonus()), Attributes.NONE.id(BONUS).classes("home-label")));
-        lines.add(new Text(texts.get(Msg.HUB_SCORE, run.score()), Attributes.NONE.id(SCORE).classes("home-label")));
-        run.allowance(Entrant.PLAYER).ifPresent(allowance -> lines.add(new Text(texts.get(Msg.CUP_RESULT_ALLOWANCE,
-                allowance), Attributes.NONE.id(ALLOWANCE).classes("home-label"))));
+        lines.add(Ui.label(texts.get(HubMsg.CUP_BONUS, cup.bonus()), BONUS));
+        lines.add(Ui.label(texts.get(HubMsg.HUB_SCORE, run.score()), SCORE));
+        run.allowance(Entrant.PLAYER).ifPresent(allowance -> lines.add(Ui.label(texts.get(HubMsg.CUP_RESULT_ALLOWANCE,
+                allowance), ALLOWANCE)));
         int index = 0;
         for (var taken : PotPayout.taken(cup.pot()).entrySet()) {
             var line = taken.getKey().equals(Entrant.PLAYER.id())
-                    ? texts.get(Msg.CUP_POT_YOURS, taken.getValue().stream().map(names::apply)
+                    ? texts.get(HubMsg.CUP_POT_YOURS, taken.getValue().stream().map(names::apply)
                     .collect(Collectors.joining(", ")))
-                    : texts.get(Msg.CUP_POT_TAKES, TournamentTexts.entrant(taken.getKey(), texts), taken.getValue().size());
-            lines.add(new Text(line, Attributes.NONE.id(potId(index++)).classes("home-note")));
+                    : texts.get(HubMsg.CUP_POT_TAKES, TournamentTexts.entrant(taken.getKey(), texts),
+                    taken.getValue().size());
+            lines.add(Ui.note(line, potId(index++)));
         }
-        lines.add(new Row(List.of(
-                new Button(texts.get(Msg.CUP_NEXT), actions.next()).withAttributes(Attributes.NONE.id(NEXT).classes("primary")),
-                new Button(texts.get(Msg.CUP_END), actions.end()).withAttributes(Attributes.NONE.id(END).classes("outlined"))),
-                Attributes.NONE.classes("home-row")));
+        lines.add(Ui.row(List.of(
+                Ui.primary(texts.get(HubMsg.CUP_NEXT), actions.next(), NEXT),
+                Ui.outlined(texts.get(HubMsg.CUP_END), actions.end(), END))));
         return lines;
     }
 }

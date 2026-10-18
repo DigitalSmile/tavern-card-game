@@ -7,7 +7,7 @@ import dev.goldberry.paint.StyledPainter;
 import dev.goldberry.paint.stroke.Stroke;
 import dev.goldberry.render.model.LogicalSize;
 import dev.goldberry.text.font.Font;
-import io.github.digitalsmile.gwent.app.i18n.Msg;
+import io.github.digitalsmile.gwent.app.i18n.MatchMsg;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.match.overlay.Sign.Label;
 import io.github.digitalsmile.gwent.app.match.overlay.Sign.Plate;
@@ -39,7 +39,7 @@ public record SignPainter(Supplier<Scoreboard> board, Supplier<Moment> moment, O
     /// The signs of a view of `width` × `height` pixels.
     public List<Sign> signs(double width, double height) {
         return SignLayout.of(width, height, board.get(), moment.get(), inks,
-                texts.get().get(Msg.PASSED));
+                texts.get().get(MatchMsg.PASSED));
     }
 
     @Override

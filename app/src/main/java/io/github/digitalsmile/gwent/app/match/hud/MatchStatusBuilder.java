@@ -1,7 +1,7 @@
 package io.github.digitalsmile.gwent.app.match.hud;
 
 import io.github.digitalsmile.gwent.app.i18n.Lexicon;
-import io.github.digitalsmile.gwent.app.i18n.Msg;
+import io.github.digitalsmile.gwent.app.i18n.MatchMsg;
 import io.github.digitalsmile.gwent.app.i18n.Phrase;
 import io.github.digitalsmile.gwent.host.view.Question;
 import io.github.digitalsmile.gwent.host.view.Snapshot;
@@ -43,14 +43,14 @@ public final class MatchStatusBuilder {
         if (mine) {
             for (var action : legal) {
                 switch (action) {
-                    case EndMulligan _ -> commands.add(new Command(lexicon.get(Msg.COMMAND_DONE), action));
-                    case Pass _ -> commands.add(new Command(lexicon.get(Msg.COMMAND_PASS), action));
-                    case EndTurn _ -> commands.add(new Command(lexicon.get(Msg.COMMAND_END_TURN), action));
+                    case EndMulligan _ -> commands.add(new Command(lexicon.get(MatchMsg.COMMAND_DONE), action));
+                    case Pass _ -> commands.add(new Command(lexicon.get(MatchMsg.COMMAND_PASS), action));
+                    case EndTurn _ -> commands.add(new Command(lexicon.get(MatchMsg.COMMAND_END_TURN), action));
                     case UseLeader _ -> commands.add(new Command(
-                            lexicon.get(Msg.COMMAND_LEADER, leaderName(state, viewer, lexicon)), action));
+                            lexicon.get(MatchMsg.COMMAND_LEADER, leaderName(state, viewer, lexicon)), action));
                     case Choose(var selection) when selection.getFirst() == PendingChoice.DECLINE
                             && onTable(state.pendingChoice().orElseThrow()) ->
-                            commands.add(new Command(lexicon.get(Msg.OPTION_SKIP), action));
+                            commands.add(new Command(lexicon.get(MatchMsg.OPTION_SKIP), action));
                     default -> {
                     }
                 }
@@ -81,14 +81,14 @@ public final class MatchStatusBuilder {
                          Optional<String> question) {
         if (state.isOver()) {
             return state.result()
-                    .map(outcome -> lexicon.get(Msg.PROMPT_MATCH_OVER, lexicon.get(EventLines.matchVerdict(outcome, viewer))))
+                    .map(outcome -> lexicon.get(MatchMsg.PROMPT_MATCH_OVER, lexicon.get(EventLines.matchVerdict(outcome, viewer))))
                     .orElse("");
         }
         if (state.activePlayer() != viewer) {
-            return lexicon.get(state.phase() == Phase.MULLIGAN ? Msg.PROMPT_OPPONENT_MULLIGAN : Msg.PROMPT_OPPONENT_THINKING);
+            return lexicon.get(state.phase() == Phase.MULLIGAN ? MatchMsg.PROMPT_OPPONENT_MULLIGAN : MatchMsg.PROMPT_OPPONENT_THINKING);
         }
         if (state.phase() == Phase.MULLIGAN) {
-            return lexicon.get(Msg.PROMPT_MULLIGAN, state.mulligansLeft(viewer));
+            return lexicon.get(MatchMsg.PROMPT_MULLIGAN, state.mulligansLeft(viewer));
         }
         if (question.isPresent()) {
             return question.get();
@@ -96,22 +96,22 @@ public final class MatchStatusBuilder {
         if (selected.isPresent()) {
             var def = state.def(selected.getAsInt());
             var name = lexicon.name(def.id());
-            return lexicon.get(def.type() == CardType.SPECIAL ? Msg.PROMPT_PLAY_SPECIAL : Msg.PROMPT_PLAY_UNIT, name);
+            return lexicon.get(def.type() == CardType.SPECIAL ? MatchMsg.PROMPT_PLAY_SPECIAL : MatchMsg.PROMPT_PLAY_UNIT, name);
         }
-        return lexicon.get(legal.stream().anyMatch(a -> a instanceof EndTurn) ? Msg.PROMPT_ORDERS_OR_END : Msg.PROMPT_YOUR_TURN);
+        return lexicon.get(legal.stream().anyMatch(a -> a instanceof EndTurn) ? MatchMsg.PROMPT_ORDERS_OR_END : MatchMsg.PROMPT_YOUR_TURN);
     }
 
     /// What `choice` asks, in words: `Shupe: choose a card to create`.
     public static String question(Snapshot state, Question choice, Lexicon lexicon) {
         var what = switch (choice.kind()) {
-            case TARGET -> choice.remaining() > 1 ? lexicon.get(Msg.CHOOSE_TARGETS, choice.remaining()) : lexicon.get(Msg.CHOOSE_TARGET);
-            case ROW -> lexicon.get(Msg.CHOOSE_ROW);
-            case CARD -> lexicon.get(Msg.CHOOSE_CARD);
-            case OPTION -> lexicon.get(Msg.CHOOSE_YES_NO);
+            case TARGET -> choice.remaining() > 1 ? lexicon.get(MatchMsg.CHOOSE_TARGETS, choice.remaining()) : lexicon.get(MatchMsg.CHOOSE_TARGET);
+            case ROW -> lexicon.get(MatchMsg.CHOOSE_ROW);
+            case CARD -> lexicon.get(MatchMsg.CHOOSE_CARD);
+            case OPTION -> lexicon.get(MatchMsg.CHOOSE_YES_NO);
         };
         return state.find(choice.source())
-                .map(source -> lexicon.get(Msg.QUESTION_FROM, lexicon.name(source.id()), what))
-                .orElseGet(() -> lexicon.get(Msg.QUESTION, what));
+                .map(source -> lexicon.get(MatchMsg.QUESTION_FROM, lexicon.name(source.id()), what))
+                .orElseGet(() -> lexicon.get(MatchMsg.QUESTION, what));
     }
 
     /// Whether `choice` is answered on the table (ADR 0125): a target is clicked where it lies and a
@@ -126,7 +126,7 @@ public final class MatchStatusBuilder {
 
     private static String leaderName(Snapshot state, int viewer, Lexicon lexicon) {
         int leader = state.leaderInstance(viewer);
-        return leader < 0 ? lexicon.get(Msg.LEADER_ABILITY) : lexicon.name(state.def(leader).id());
+        return leader < 0 ? lexicon.get(MatchMsg.LEADER_ABILITY) : lexicon.name(state.def(leader).id());
     }
 
 }

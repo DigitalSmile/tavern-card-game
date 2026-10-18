@@ -10,7 +10,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.Collection;
-import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -48,12 +47,7 @@ public final class FaceCache implements CardFaces, AutoCloseable {
     private final Map<Long, CompletableFuture<Void>> pending = new ConcurrentHashMap<>();
     private final Set<Long> failed = ConcurrentHashMap.newKeySet();
     /// The portraits made and being made, the least recently asked for dropped first.
-    private final Map<Portrayed, CompletableFuture<Optional<Image>>> portraits = new LinkedHashMap<>(16, 0.75f, true) {
-        @Override
-        protected boolean removeEldestEntry(Map.Entry<Portrayed, CompletableFuture<Optional<Image>>> eldest) {
-            return size() > PORTRAITS;
-        }
-    };
+    private final Lru<Portrayed, CompletableFuture<Optional<Image>>> portraits = new Lru<>(PORTRAITS);
     private final Optional<NumberSheet> sheet;
     private final DigitSheet digits;
 
@@ -161,8 +155,8 @@ public final class FaceCache implements CardFaces, AutoCloseable {
         var key = new Portrayed(cardId, marks, overlay);
         synchronized (portraits) {
             var known = portraits.get(key);
-            if (known != null) {
-                return known;
+            if (known.isPresent()) {
+                return known.get();
             }
             var request = requests.apply(FaceKey.front(cardId, CardStyle.ARTWORK))
                     .flatMap(found -> found instanceof FaceRequest.Front(var def, _)
@@ -205,7 +199,7 @@ public final class FaceCache implements CardFaces, AutoCloseable {
         }
         try {
             worker.execute(() -> compose(key, making));
-        } catch (RuntimeException e) {
+        } catch (RuntimeException _) {
             pending.remove(key);
             making.complete(null);
         }

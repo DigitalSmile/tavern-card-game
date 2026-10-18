@@ -9,11 +9,12 @@ import dev.goldberry.widgets.core.Row;
 import dev.goldberry.widgets.core.canvas.Canvas;
 import dev.goldberry.widgets.text.Text;
 import io.github.digitalsmile.gwent.app.board.HudPanel;
-import io.github.digitalsmile.gwent.app.i18n.Msg;
+import io.github.digitalsmile.gwent.app.i18n.MatchMsg;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.match.history.HistoryCard;
 import io.github.digitalsmile.gwent.app.match.pick.PickCard;
 import io.github.digitalsmile.gwent.app.match.view.TableSide;
+import io.github.digitalsmile.gwent.app.widget.Css;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -47,7 +48,7 @@ public final class HistoryView {
             return Optional.empty();
         }
         var lines = new ArrayList<Widget>();
-        lines.add(new Text(texts.get(Msg.HISTORY), Attributes.NONE.classes("match-title")));
+        lines.add(new Text(texts.get(MatchMsg.HISTORY), Attributes.NONE.classes(Css.MATCH_TITLE)));
         for (int from = 0; from < cards.size(); from += PER_ROW) {
             var row = new ArrayList<Widget>();
             for (int index = from; index < Math.min(cards.size(), from + PER_ROW); index++) {
@@ -62,6 +63,6 @@ public final class HistoryView {
             }
             lines.add(new Row(row, Attributes.NONE.classes("history-row")));
         }
-        return Optional.of(new Column(lines, Attributes.NONE.id(ID).classes("match-text", "match-plate")));
+        return Optional.of(new Column(lines, Attributes.NONE.id(ID).classes(Css.MATCH_TEXT, Css.MATCH_PLATE)));
     }
 }

@@ -11,9 +11,12 @@ import dev.goldberry.widgets.text.Text;
 import io.github.digitalsmile.gwent.app.card.face.CardStyle;
 import io.github.digitalsmile.gwent.app.control.ChoiceBar;
 import io.github.digitalsmile.gwent.app.i18n.Language;
-import io.github.digitalsmile.gwent.app.i18n.Msg;
+import io.github.digitalsmile.gwent.app.i18n.MenuMsg;
+import io.github.digitalsmile.gwent.app.i18n.SettingsMsg;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.premium.PremiumPolicy;
+import io.github.digitalsmile.gwent.app.widget.Css;
+import io.github.digitalsmile.gwent.app.widget.Ui;
 import io.github.digitalsmile.gwent.profile.record.Difficulty;
 import io.github.digitalsmile.gwent.render.quality.Tier;
 
@@ -63,80 +66,80 @@ public final class SettingsView {
                         group(video(settings, texts, change)),
                         group(audio(settings, texts, change))),
                         Attributes.NONE.classes("settings-groups")),
-                new Text(texts.get(Msg.SETTINGS_NEXT_MATCH), Attributes.NONE.id(NEXT_MATCH).classes("home-note"))),
+                Ui.note(texts.get(SettingsMsg.SETTINGS_NEXT_MATCH), NEXT_MATCH)),
                 Attributes.NONE.classes("settings-page"));
     }
 
     private static List<Widget> gameplay(Settings settings, Texts texts, Consumer<Settings> change) {
         var lines = new ArrayList<Widget>();
-        lines.add(heading(texts.get(Msg.SETTINGS_GAMEPLAY)));
-        lines.add(label(texts.get(Msg.MENU_LANGUAGE)));
+        lines.add(heading(texts.get(SettingsMsg.SETTINGS_GAMEPLAY)));
+        lines.add(Ui.label(texts.get(MenuMsg.MENU_LANGUAGE)));
         lines.add(choices("language", List.of(Language.values()), settings.language(), Language::code,
                 Language::endonym, language -> change.accept(settings.withLanguage(language))));
-        lines.add(label(texts.get(Msg.SETTINGS_SPEED)));
+        lines.add(Ui.label(texts.get(SettingsMsg.SETTINGS_SPEED)));
         lines.add(choices("speed", List.of(AnimationSpeed.values()), settings.speed(), AnimationSpeed::word,
                 AnimationSpeed::label, speed -> change.accept(settings.withSpeed(speed))));
-        lines.add(label(texts.get(Msg.SETTINGS_DIFFICULTY)));
+        lines.add(Ui.label(texts.get(SettingsMsg.SETTINGS_DIFFICULTY)));
         lines.add(choices("difficulty", List.of(Difficulty.values()), settings.difficulty(), Difficulty::word,
                 difficulty -> texts.get(switch (difficulty) {
-                    case STORY -> Msg.DIFFICULTY_STORY;
-                    case NORMAL -> Msg.DIFFICULTY_NORMAL;
-                    case HARD -> Msg.DIFFICULTY_HARD;
+                    case STORY -> SettingsMsg.DIFFICULTY_STORY;
+                    case NORMAL -> SettingsMsg.DIFFICULTY_NORMAL;
+                    case HARD -> SettingsMsg.DIFFICULTY_HARD;
                 }), difficulty -> change.accept(settings.withDifficulty(difficulty))));
         return lines;
     }
 
     private static List<Widget> video(Settings settings, Texts texts, Consumer<Settings> change) {
         var lines = new ArrayList<Widget>();
-        lines.add(heading(texts.get(Msg.SETTINGS_VIDEO)));
-        lines.add(label(texts.get(Msg.SETTINGS_DISPLAY)));
+        lines.add(heading(texts.get(SettingsMsg.SETTINGS_VIDEO)));
+        lines.add(Ui.label(texts.get(SettingsMsg.SETTINGS_DISPLAY)));
         lines.add(choices("display", List.of(DisplayMode.values()), settings.display(), DisplayMode::word,
-                mode -> texts.get(mode == DisplayMode.FULLSCREEN ? Msg.DISPLAY_FULLSCREEN : Msg.DISPLAY_WINDOW),
+                mode -> texts.get(mode == DisplayMode.FULLSCREEN ? SettingsMsg.DISPLAY_FULLSCREEN
+                        : SettingsMsg.DISPLAY_WINDOW),
                 mode -> change.accept(settings.withDisplay(mode))));
-        lines.add(label(texts.get(Msg.SETTINGS_QUALITY)));
+        lines.add(Ui.label(texts.get(SettingsMsg.SETTINGS_QUALITY)));
         lines.add(choices("quality", List.of(Tier.values()), settings.quality(), Tier::word,
                 tier -> texts.get(switch (tier) {
-                    case LOW -> Msg.QUALITY_LOW;
-                    case MEDIUM -> Msg.QUALITY_MEDIUM;
-                    case HIGH -> Msg.QUALITY_HIGH;
+                    case LOW -> SettingsMsg.QUALITY_LOW;
+                    case MEDIUM -> SettingsMsg.QUALITY_MEDIUM;
+                    case HIGH -> SettingsMsg.QUALITY_HIGH;
                 }), tier -> change.accept(settings.withQuality(tier))));
-        lines.add(label(texts.get(Msg.MENU_CARDS)));
+        lines.add(Ui.label(texts.get(MenuMsg.MENU_CARDS)));
         lines.add(choices("cards", List.of(CardStyle.values()), settings.cards(), CardStyle::word,
-                style -> texts.get(style == CardStyle.SIMPLE ? Msg.STYLE_SIMPLE : Msg.STYLE_ARTWORK),
+                style -> texts.get(style == CardStyle.SIMPLE ? MenuMsg.STYLE_SIMPLE : MenuMsg.STYLE_ARTWORK),
                 style -> change.accept(settings.withCards(style))));
-        lines.add(label(texts.get(Msg.MENU_PREMIUM)));
+        lines.add(Ui.label(texts.get(MenuMsg.MENU_PREMIUM)));
         lines.add(choices("premium", List.of(PremiumPolicy.values()), settings.premium(), PremiumPolicy::word,
                 policy -> texts.get(switch (policy) {
-                    case OFF -> Msg.PREMIUM_OFF;
-                    case FOCUSED -> Msg.PREMIUM_FOCUSED;
-                    case ALL -> Msg.PREMIUM_ALL;
+                    case OFF -> MenuMsg.PREMIUM_OFF;
+                    case FOCUSED -> MenuMsg.PREMIUM_FOCUSED;
+                    case ALL -> MenuMsg.PREMIUM_ALL;
                 }), policy -> change.accept(settings.withPremium(policy))));
         return lines;
     }
 
     private static List<Widget> audio(Settings settings, Texts texts, Consumer<Settings> change) {
         var lines = new ArrayList<Widget>();
-        lines.add(heading(texts.get(Msg.SETTINGS_AUDIO)));
+        lines.add(heading(texts.get(SettingsMsg.SETTINGS_AUDIO)));
         var audio = settings.audio();
         for (var bus : AudioBus.values()) {
-            lines.add(new Row(List.of(
+            lines.add(Ui.row(List.of(
                     new Text(texts.get(switch (bus) {
-                        case MASTER -> Msg.AUDIO_MASTER;
-                        case MUSIC -> Msg.AUDIO_MUSIC;
-                        case EFFECTS -> Msg.AUDIO_EFFECTS;
-                        case VOICE -> Msg.AUDIO_VOICE;
-                    }), Attributes.NONE.classes("home-label", "settings-bus")),
+                        case MASTER -> SettingsMsg.AUDIO_MASTER;
+                        case MUSIC -> SettingsMsg.AUDIO_MUSIC;
+                        case EFFECTS -> SettingsMsg.AUDIO_EFFECTS;
+                        case VOICE -> SettingsMsg.AUDIO_VOICE;
+                    }), Attributes.NONE.classes(Css.HOME_LABEL, "settings-bus")),
                     new Slider(0, AudioLevels.MAX, audio.level(bus), AudioLevels.STEP, 0, null, Scale.LINEAR, null,
                             level -> change.accept(settings.withAudio(audio.with(bus, (int) Math.round(level)))), false,
                             Attributes.NONE.id(volumeId(bus)).classes("settings-volume")),
                     new Text(String.valueOf(audio.level(bus)), Attributes.NONE.id(volumeId(bus) + "-level")
-                            .classes("home-label", "settings-level"))),
-                    Attributes.NONE.classes("home-row")));
+                            .classes(Css.HOME_LABEL, "settings-level")))));
         }
-        lines.add(new Toggle(texts.get(Msg.AUDIO_MUTE_UNFOCUSED), audio.muteUnfocused(), null,
+        lines.add(new Toggle(texts.get(SettingsMsg.AUDIO_MUTE_UNFOCUSED), audio.muteUnfocused(), null,
                 on -> change.accept(settings.withAudio(audio.withMuteUnfocused(on))), false,
-                Attributes.NONE.id(MUTE).classes("home-switch")));
-        lines.add(new Text(texts.get(Msg.AUDIO_NO_SOUND), Attributes.NONE.id(NO_SOUND).classes("home-note")));
+                Attributes.NONE.id(MUTE).classes(Css.HOME_SWITCH)));
+        lines.add(Ui.note(texts.get(SettingsMsg.AUDIO_NO_SOUND), NO_SOUND));
         return lines;
     }
 
@@ -152,9 +155,5 @@ public final class SettingsView {
 
     private static Widget heading(String text) {
         return new Text(text, Attributes.NONE.classes("settings-group"));
-    }
-
-    private static Widget label(String text) {
-        return new Text(text, Attributes.NONE.classes("home-label"));
     }
 }

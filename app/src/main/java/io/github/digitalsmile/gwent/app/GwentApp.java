@@ -28,7 +28,7 @@ import io.github.digitalsmile.gwent.app.flow.MatchDecks;
 import io.github.digitalsmile.gwent.app.i18n.CardNames;
 import io.github.digitalsmile.gwent.app.i18n.Language;
 import io.github.digitalsmile.gwent.app.i18n.Lexicon;
-import io.github.digitalsmile.gwent.app.i18n.Msg;
+import io.github.digitalsmile.gwent.app.i18n.MatchMsg;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.lab.LabEntries;
 import io.github.digitalsmile.gwent.app.lab.LabScreen;
@@ -523,7 +523,7 @@ public final class GwentApp implements Application {
                             session.run().mode(), texts);
                 } catch (ProfileStoreException | RunStoreException e) {
                     LOG.warn("cannot book the Tournament's match: {}", e.getMessage());
-                    return List.of(texts.get(Msg.RESULT_NOT_KEPT));
+                    return List.of(texts.get(MatchMsg.RESULT_NOT_KEPT));
                 }
             });
         };

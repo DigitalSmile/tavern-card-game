@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
-import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
@@ -32,7 +32,7 @@ class TextsTest {
         var texts = Texts.of(language);
         assertSame(texts, Texts.of(language), "read once");
         assertEquals(language, texts.language());
-        for (var key : Msg.values()) {
+        for (var key : Msg.all()) {
             assertTrue(!texts.pattern(key).isBlank(), language + " " + key);
         }
     }
@@ -41,7 +41,7 @@ class TextsTest {
     void translationsTakeTheSameArguments() {
         var english = Texts.english();
         var russian = Texts.of(Language.RUSSIAN);
-        for (var key : Msg.values()) {
+        for (var key : Msg.all()) {
             assertEquals(arguments(english.pattern(key)), arguments(russian.pattern(key)), key.name());
         }
     }
@@ -51,7 +51,7 @@ class TextsTest {
         var english = Texts.english();
         var russian = Texts.of(Language.RUSSIAN);
         var same = new TreeSet<String>();
-        for (var key : Msg.values()) {
+        for (var key : Msg.all()) {
             if (english.pattern(key).equals(russian.pattern(key))) {
                 same.add(key.name());
             }
@@ -66,8 +66,8 @@ class TextsTest {
     @Test
     void argumentsAreFilledAndPhrasesAreSaidInside() {
         var texts = Texts.english();
-        assertEquals("Round 3", texts.get(Msg.ROUND, 3));
-        var line = Phrase.of(Msg.LOG_GAINS, Phrase.card(7), Phrase.of(Texts.status(Status.LOCK)));
+        assertEquals("Round 3", texts.get(MatchMsg.ROUND, 3));
+        var line = Phrase.of(LogMsg.LOG_GAINS, Phrase.card(7), Phrase.of(Texts.status(Status.LOCK)));
         assertEquals("Card 7 gains lock.", texts.say(line, id -> "Card " + id));
         assertEquals("«Карта 7» получает статус «блокировка».", Texts.of(Language.RUSSIAN).say(line, id -> "Карта " + id));
     }
@@ -96,20 +96,20 @@ class TextsTest {
 
     @Test
     void aMissingKeyIsRefused() {
-        var partial = new EnumMap<Msg, String>(Msg.class);
-        partial.put(Msg.ROUND, "Round %1$s");
+        var partial = new HashMap<Msg, String>();
+        partial.put(MatchMsg.ROUND, "Round %1$s");
         assertThrows(IllegalArgumentException.class, () -> new Texts(Language.ENGLISH, partial));
-        var all = new EnumMap<Msg, String>(Msg.class);
-        for (var key : Msg.values()) {
+        var all = new HashMap<Msg, String>();
+        for (var key : Msg.all()) {
             all.put(key, key.name());
         }
-        assertEquals("MENU", new Texts(Language.ENGLISH, Map.copyOf(all)).get(Msg.MENU));
+        assertEquals("MENU", new Texts(Language.ENGLISH, Map.copyOf(all)).get(MenuMsg.MENU));
     }
 
     @Test
     void phrasesTakeOnlyWhatCanBeSaid() {
-        assertThrows(IllegalArgumentException.class, () -> Phrase.of(Msg.ROUND, 2.5));
-        assertNotEquals(Phrase.of(Msg.ROUND, 1), Phrase.of(Msg.ROUND, 2));
+        assertThrows(IllegalArgumentException.class, () -> Phrase.of(MatchMsg.ROUND, 2.5));
+        assertNotEquals(Phrase.of(MatchMsg.ROUND, 1), Phrase.of(MatchMsg.ROUND, 2));
     }
 
     private static Set<String> arguments(String pattern) {

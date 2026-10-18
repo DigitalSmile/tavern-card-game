@@ -1,14 +1,15 @@
 package io.github.digitalsmile.gwent.app.match.browse;
 
+import io.github.digitalsmile.gwent.app.i18n.MatchMsg;
 import io.github.digitalsmile.gwent.app.i18n.Msg;
 import io.github.digitalsmile.gwent.rules.card.CardType;
 
 /// Which cards of a pile the browser shows (ADR 0058; design system 9.2, "Filter by type").
 public enum CardFilter {
-    ALL(Msg.FILTER_ALL),
-    UNITS(Msg.FILTER_UNITS),
-    SPECIALS(Msg.FILTER_SPECIALS),
-    ARTIFACTS(Msg.FILTER_ARTIFACTS);
+    ALL(MatchMsg.FILTER_ALL),
+    UNITS(MatchMsg.FILTER_UNITS),
+    SPECIALS(MatchMsg.FILTER_SPECIALS),
+    ARTIFACTS(MatchMsg.FILTER_ARTIFACTS);
 
     private final Msg label;
 

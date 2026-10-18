@@ -2,7 +2,6 @@ package io.github.digitalsmile.gwent.app.tournament;
 
 import dev.goldberry.widget.Widget;
 import dev.goldberry.widget.attr.Attributes;
-import dev.goldberry.widgets.controls.button.Button;
 import dev.goldberry.widgets.core.Column;
 import dev.goldberry.widgets.controls.toggle.Toggle;
 import dev.goldberry.widgets.core.Row;
@@ -16,10 +15,13 @@ import io.github.digitalsmile.gwent.app.control.CrestPicker;
 import io.github.digitalsmile.gwent.app.control.FactionCrests;
 import io.github.digitalsmile.gwent.app.deck.DeckCarousel;
 import io.github.digitalsmile.gwent.app.deck.DeckTexts;
-import io.github.digitalsmile.gwent.app.i18n.Msg;
+import io.github.digitalsmile.gwent.app.i18n.RandomMsg;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
+import io.github.digitalsmile.gwent.app.i18n.TournamentMsg;
 import io.github.digitalsmile.gwent.app.random.RandomGameView;
 import io.github.digitalsmile.gwent.json.Words;
+import io.github.digitalsmile.gwent.app.widget.Css;
+import io.github.digitalsmile.gwent.app.widget.Ui;
 import io.github.digitalsmile.gwent.profile.record.Mode;
 import io.github.digitalsmile.gwent.roster.calibration.Calibration;
 import io.github.digitalsmile.gwent.roster.character.Roster;
@@ -156,15 +158,12 @@ public final class TournamentSetupView {
     /// A Run under way, between Cups or in one: continue it, or give it up.
     public static List<Widget> underWay(Run run, Texts texts, Runnable resume, Runnable giveUp) {
         var lines = new ArrayList<Widget>();
-        lines.add(new Text(texts.get(Msg.TOURNAMENT_TITLE), Attributes.NONE.classes("home-title")));
-        lines.add(new Text(texts.get(Msg.TOURNAMENT_UNDER_WAY, run.finished().size(), run.score()),
-                Attributes.NONE.id(UNDER_WAY).classes("home-note")));
-        lines.add(new Row(List.of(
-                new Button(texts.get(Msg.TOURNAMENT_CONTINUE), resume)
-                        .withAttributes(Attributes.NONE.id(CONTINUE).classes("primary")),
-                new Button(texts.get(Msg.TOURNAMENT_GIVE_UP), giveUp)
-                        .withAttributes(Attributes.NONE.id(GIVE_UP).classes("outlined"))),
-                Attributes.NONE.classes("home-row")));
+        lines.add(Ui.title(texts.get(TournamentMsg.TOURNAMENT_TITLE)));
+        lines.add(Ui.note(texts.get(TournamentMsg.TOURNAMENT_UNDER_WAY, run.finished().size(), run.score()),
+                UNDER_WAY));
+        lines.add(Ui.row(List.of(
+                Ui.primary(texts.get(TournamentMsg.TOURNAMENT_CONTINUE), resume, CONTINUE),
+                Ui.outlined(texts.get(TournamentMsg.TOURNAMENT_GIVE_UP), giveUp, GIVE_UP))));
         return lines;
     }
 
@@ -179,29 +178,29 @@ public final class TournamentSetupView {
         var lines = new ArrayList<Widget>();
         boolean modern = setup.mode() == Mode.MODERN;
         var title = new ArrayList<Widget>();
-        title.add(new Text(texts.get(Msg.TOURNAMENT_TITLE), Attributes.NONE.classes("home-title")));
+        title.add(Ui.title(texts.get(TournamentMsg.TOURNAMENT_TITLE)));
         if (!setup.modeFixed()) {
             title.add(ChoiceBar.of(MODE, List.of(new Choice<>(Mode.CLASSIC, modeId(Mode.CLASSIC),
-                            texts.get(Msg.RANDOM_CLASSIC)), new Choice<>(Mode.MODERN, modeId(Mode.MODERN),
-                            texts.get(Msg.RANDOM_MODERN))), setup.mode(), actions.mode(), "choice-mode"));
+                            texts.get(RandomMsg.RANDOM_CLASSIC)), new Choice<>(Mode.MODERN, modeId(Mode.MODERN),
+                            texts.get(RandomMsg.RANDOM_MODERN))), setup.mode(), actions.mode(), Css.CHOICE_MODE));
         }
-        lines.add(new Row(title, Attributes.NONE.classes("home-title-row")));
+        lines.add(new Row(title, Attributes.NONE.classes(Css.HOME_TITLE_ROW)));
         if (cup > 1) {
-            lines.add(new Text(texts.get(Msg.TOURNAMENT_NEXT_CUP, cup), Attributes.NONE.classes("home-label")));
+            lines.add(Ui.label(texts.get(TournamentMsg.TOURNAMENT_NEXT_CUP, cup)));
         }
         var side = new ArrayList<Widget>();
         var cups = new ArrayList<Choice<Optional<CupPreset>>>();
         for (var preset : CupPreset.values()) {
             cups.add(new Choice<>(Optional.of(preset), presetId(preset), TournamentTexts.name(preset, texts)));
         }
-        cups.add(new Choice<>(Optional.empty(), CUSTOM, texts.get(Msg.CUP_CUSTOM)));
-        side.add(field(texts.get(Msg.TOURNAMENT_CUP), ChoiceBar.of(CUPS, cups, setup.preset(),
-                chosen -> chosen.ifPresentOrElse(actions.preset(), actions.customise()), "choice-small")));
+        cups.add(new Choice<>(Optional.empty(), CUSTOM, texts.get(TournamentMsg.CUP_CUSTOM)));
+        side.add(Ui.field(texts.get(TournamentMsg.TOURNAMENT_CUP), ChoiceBar.of(CUPS, cups, setup.preset(),
+                chosen -> chosen.ifPresentOrElse(actions.preset(), actions.customise()), Css.CHOICE_SMALL)));
         var custom = setup.custom();
         var rules = setup.preset().map(found -> TournamentTexts.rules(found.rules(), texts))
                 .orElseGet(() -> TournamentTexts.rules(custom.field(), custom.rule(), custom.bracket(), custom.format(),
                         texts));
-        side.add(new Text(rules, Attributes.NONE.id(RULES).classes("home-plaque")));
+        side.add(new Text(rules, Attributes.NONE.id(RULES).classes(Css.HOME_PLAQUE)));
         if (setup.customised()) {
             side.addAll(CustomCupView.of(setup.custom(), roster, texts, factions, art, actions.edit()));
         }
@@ -212,17 +211,17 @@ public final class TournamentSetupView {
                 side.add(pot(setup, texts, names, actions));
             }
             var source = setup.source();
-            side.add(new Text(cup == 1 ? texts.get(Msg.TOURNAMENT_MODERN_START, source.stock().copies().size(),
-                    source.allowance()) : texts.get(Msg.TOURNAMENT_MODERN_NEXT, source.stock().size(),
-                    source.allowance()), Attributes.NONE.id(MODERN_NOTE).classes("home-note")));
+            side.add(Ui.note(cup == 1 ? texts.get(TournamentMsg.TOURNAMENT_MODERN_START, source.stock().copies().size(),
+                    source.allowance()) : texts.get(TournamentMsg.TOURNAMENT_MODERN_NEXT, source.stock().size(),
+                    source.allowance()), MODERN_NOTE));
         }
-        side.add(new Text(texts.get(Msg.TOURNAMENT_SEED, setup.seed()), Attributes.NONE.id(SEED).classes("home-note")));
+        side.add(Ui.note(texts.get(TournamentMsg.TOURNAMENT_SEED, setup.seed()), SEED));
         var places = new ArrayList<Widget>();
         for (int place = 0; place < setup.places().size(); place++) {
             places.add(place(setup, place, calibration, texts, factions, names, art, actions));
         }
         var lineup = List.<Widget>of(
-                new Text(texts.get(Msg.TOURNAMENT_LINEUP), Attributes.NONE.classes("home-label")),
+                Ui.label(texts.get(TournamentMsg.TOURNAMENT_LINEUP)),
                 new Scroll(List.of(new Row(places, Attributes.NONE.classes("tournament-places"))), ScrollAxis.VERTICAL,
                         Attributes.NONE.classes("tournament-places-scroll")));
         // the Cup and its rules at the left, the Lineup at the right (ADR 0186): one column overran the window
@@ -231,8 +230,8 @@ public final class TournamentSetupView {
                 new Scroll(List.of(new Column(side, Attributes.NONE.classes(CUP_SIDE))), ScrollAxis.VERTICAL,
                         Attributes.NONE.classes("tournament-side-scroll")),
                 new Column(lineup, Attributes.NONE.classes(LINEUP_SIDE))), Attributes.NONE.classes(SETUP)));
-        lines.add(new Button(texts.get(Msg.TOURNAMENT_ENTER), actions.enter()).disabled(!setup.ready(roster))
-                .withAttributes(Attributes.NONE.id(ENTER).classes("primary", "home-wide")));
+        lines.add(Ui.primary(texts.get(TournamentMsg.TOURNAMENT_ENTER), actions.enter(), ENTER, Css.HOME_WIDE)
+                .disabled(!setup.ready(roster)));
         return lines;
     }
 
@@ -244,7 +243,7 @@ public final class TournamentSetupView {
         boolean modern = setup.mode() == Mode.MODERN;
         var chosen = setup.places().get(place);
         var lines = new ArrayList<Widget>();
-        lines.add(new Text(texts.get(Msg.TOURNAMENT_SLOT, place + 1), Attributes.NONE.classes("home-label")));
+        lines.add(Ui.label(texts.get(TournamentMsg.TOURNAMENT_SLOT, place + 1)));
         lines.add(CrestPicker.of(FactionCrests.of(setup.free(place), faction -> factionId(place, faction), factions, art),
                 chosen.faction(), faction -> actions.faction().accept(place, faction), false, "crest-picker-small"));
         var shelf = setup.choices(chosen.faction());
@@ -266,30 +265,24 @@ public final class TournamentSetupView {
         return new Column(lines, Attributes.NONE.id(placeId(place) + "-card").classes("tournament-place"));
     }
 
-    /// A control under its label.
-    private static Widget field(String label, Widget control) {
-        return new Column(List.of(new Text(label, Attributes.NONE.classes("home-label")), control),
-                Attributes.NONE.classes("home-field"));
-    }
-
     /// The Modern Cup's `off-faction` bar, and under it the limit when the cards are limited.
     private static Widget offFaction(TournamentSetup setup, Texts texts, Actions actions) {
         var choices = new ArrayList<Choice<OffFaction>>();
         for (var value : OffFaction.values()) {
             choices.add(new Choice<>(value, offFactionId(value), texts.get(switch (value) {
-                case FREE -> Msg.OFF_FACTION_FREE;
-                case LIMITED -> Msg.OFF_FACTION_LIMITED_SHORT;
-                case NONE -> Msg.OFF_FACTION_NONE;
+                case FREE -> TournamentMsg.OFF_FACTION_FREE;
+                case LIMITED -> TournamentMsg.OFF_FACTION_LIMITED_SHORT;
+                case NONE -> TournamentMsg.OFF_FACTION_NONE;
             })));
         }
         var lines = new ArrayList<Widget>();
-        lines.add(new Text(texts.get(Msg.TOURNAMENT_OFF_FACTION), Attributes.NONE.classes("home-label")));
+        lines.add(Ui.label(texts.get(TournamentMsg.TOURNAMENT_OFF_FACTION)));
         lines.add(ChoiceBar.of(OFF_FACTION, choices, setup.offFaction(), actions.offFaction()));
         if (setup.offFaction() == OffFaction.LIMITED) {
-            lines.add(new Text(texts.get(Msg.OFF_FACTION_LIMITED, OffFaction.LIMIT, OffFaction.COST),
-                    Attributes.NONE.id(OFF_FACTION + "-limit").classes("home-note")));
+            lines.add(Ui.note(texts.get(TournamentMsg.OFF_FACTION_LIMITED, OffFaction.LIMIT, OffFaction.COST),
+                    OFF_FACTION + "-limit"));
         }
-        return new Column(lines, Attributes.NONE.classes("home-field"));
+        return new Column(lines, Attributes.NONE.classes(Css.HOME_FIELD));
     }
 
     /// The Modern Cup's Stakes: a switch, and with them on the Pot's band and the payout.
@@ -297,18 +290,20 @@ public final class TournamentSetupView {
         var rules = setup.stakes();
         var lines = new ArrayList<Widget>();
         var row = new ArrayList<Widget>();
-        row.add(new Toggle(texts.get(Msg.TOURNAMENT_STAKES), rules.on(), null,
-                on -> actions.stakes().accept(rules.withOn(on)), false, Attributes.NONE.id(STAKES).classes("home-switch")));
+        row.add(new Toggle(texts.get(TournamentMsg.TOURNAMENT_STAKES), rules.on(), null,
+                on -> actions.stakes().accept(rules.withOn(on)), false,
+                Attributes.NONE.id(STAKES).classes(Css.HOME_SWITCH)));
         if (rules.on()) {
-            row.add(new Text(texts.get(Msg.TOURNAMENT_POT_BAND), Attributes.NONE.classes("home-label")));
+            row.add(Ui.label(texts.get(TournamentMsg.TOURNAMENT_POT_BAND)));
             row.add(ChoiceBar.of(POT_BAND, ChoiceBar.choices(List.of(Band.values()), TournamentSetupView::potBandId,
-                    Band::name), rules.pot(), band -> actions.stakes().accept(rules.withPot(band)), "choice-bands"));
+                    Band::name), rules.pot(), band -> actions.stakes().accept(rules.withPot(band)), Css.CHOICE_BANDS));
         }
-        lines.add(new Row(row, Attributes.NONE.classes("home-row")));
+        lines.add(Ui.row(row));
         if (rules.on()) {
-            lines.add(field(texts.get(Msg.TOURNAMENT_PAYOUT), ChoiceBar.of(PAYOUT, ChoiceBar.choices(
+            lines.add(Ui.field(texts.get(TournamentMsg.TOURNAMENT_PAYOUT), ChoiceBar.of(PAYOUT, ChoiceBar.choices(
                     List.of(Payout.values()), TournamentSetupView::payoutId,
-                    value -> texts.get(value == Payout.SPLIT ? Msg.PAYOUT_SPLIT : Msg.PAYOUT_WINNER_TAKES_ALL)),
+                    value -> texts.get(value == Payout.SPLIT ? TournamentMsg.PAYOUT_SPLIT
+                            : TournamentMsg.PAYOUT_WINNER_TAKES_ALL)),
                     rules.payout(), value -> actions.stakes().accept(rules.withPayout(value)))));
         }
         return lines;
@@ -318,21 +313,16 @@ public final class TournamentSetupView {
     private static Widget pot(TournamentSetup setup, Texts texts, IntFunction<String> names, Actions actions) {
         var paid = setup.pot();
         if (paid.isEmpty()) {
-            return new Text(texts.get(Msg.TOURNAMENT_POT_NONE, setup.stakes().pot().name()),
-                    Attributes.NONE.id(POT).classes("home-warning"));
+            return Ui.warning(texts.get(TournamentMsg.TOURNAMENT_POT_NONE, setup.stakes().pot().name()), POT);
         }
-        var line = new Text(texts.get(Msg.TOURNAMENT_POT_PAY, TournamentTexts.stake(paid.get(), names)),
-                Attributes.NONE.id(POT).classes("home-note"));
+        var line = Ui.note(texts.get(TournamentMsg.TOURNAMENT_POT_PAY, TournamentTexts.stake(paid.get(), names)), POT);
         if (setup.potOptions().size() < 2) {
             return line;
         }
-        return new Row(List.of(
-                new Button("◀", () -> actions.potStep().accept(-1))
-                        .withAttributes(Attributes.NONE.id(POT + "-previous").classes("arrow")),
+        return Ui.row(List.of(
+                Ui.arrow("◀", () -> actions.potStep().accept(-1), POT + "-previous"),
                 line,
-                new Button("▶", () -> actions.potStep().accept(1))
-                        .withAttributes(Attributes.NONE.id(POT + "-next").classes("arrow"))),
-                Attributes.NONE.classes("home-row"));
+                Ui.arrow("▶", () -> actions.potStep().accept(1), POT + "-next")));
     }
 
     /// Place `place`'s Modern deck: its cards and provisions, or why it cannot be entered, and Edit.
@@ -345,16 +335,17 @@ public final class TournamentSetupView {
         String line;
         if (problems.isEmpty()) {
             int provisions = source.provisions(resolved, setup.offFaction());
-            line = texts.get(Msg.TOURNAMENT_DECK_BUILT, resolved.cards().size(), provisions,
+            line = texts.get(TournamentMsg.TOURNAMENT_DECK_BUILT, resolved.cards().size(), provisions,
                     source.allowance() + resolved.leader().provision());
         } else {
-            line = setup.unbuilt(place) ? texts.get(Msg.TOURNAMENT_NO_DECK) : problem(problems.getFirst(), texts, names);
+            line = setup.unbuilt(place) ? texts.get(TournamentMsg.TOURNAMENT_NO_DECK)
+                    : problem(problems.getFirst(), texts, names);
         }
-        return List.of(new Row(List.of(
-                new Text(line, Attributes.NONE.id(builtId(place)).classes(problems.isEmpty() ? "home-note" : "home-warning")),
-                new Button(texts.get(Msg.TOURNAMENT_EDIT_DECK), () -> actions.build().accept(place))
-                        .withAttributes(Attributes.NONE.id(buildId(place)).classes("outlined"))),
-                Attributes.NONE.classes("home-row")));
+        return List.of(Ui.row(List.of(
+                new Text(line, Attributes.NONE.id(builtId(place))
+                        .classes(problems.isEmpty() ? Css.HOME_NOTE : Css.HOME_WARNING)),
+                Ui.outlined(texts.get(TournamentMsg.TOURNAMENT_EDIT_DECK), () -> actions.build().accept(place),
+                        buildId(place)))));
     }
 
     /// `problem` in words.
@@ -362,7 +353,7 @@ public final class TournamentSetupView {
         return switch (problem) {
             case DeckProblem.Illegal(var violation) -> DeckTexts.violation(violation, texts, names);
             case DeckProblem.NotOwned(int card, int wanted, int held) ->
-                    texts.get(Msg.TOURNAMENT_NOT_OWNED, names.apply(card), wanted, held);
+                    texts.get(TournamentMsg.TOURNAMENT_NOT_OWNED, names.apply(card), wanted, held);
         };
     }
 }

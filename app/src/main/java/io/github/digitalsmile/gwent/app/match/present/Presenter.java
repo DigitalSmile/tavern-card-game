@@ -196,10 +196,11 @@ public final class Presenter {
         boolean roundOver = false;
         int[] wins = {before.player().roundWins(), before.opponent().roundWins()};
         for (var event : events) {
-            if (event instanceof RoundEnded) {
-                roundOver = true;
-            } else if (event instanceof RoundStarted) {
-                roundOver = false;
+            switch (event) {
+                case RoundEnded _ -> roundOver = true;
+                case RoundStarted _ -> roundOver = false;
+                default -> {
+                }
             }
             for (var s : steps(event, viewer, tokens, roundOver, wins, facts)) {
                 double chain = switch (s.kind()) {

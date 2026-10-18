@@ -2,13 +2,13 @@ package io.github.digitalsmile.gwent.app.tournament;
 
 import dev.goldberry.widget.Widget;
 import dev.goldberry.widget.attr.Attributes;
-import dev.goldberry.widgets.controls.button.Button;
 import dev.goldberry.widgets.core.Row;
-import dev.goldberry.widgets.text.Text;
 import io.github.digitalsmile.gwent.app.control.ChoiceBar;
-import io.github.digitalsmile.gwent.app.i18n.Msg;
+import io.github.digitalsmile.gwent.app.i18n.SeriesMsg;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.random.RandomGameView;
+import io.github.digitalsmile.gwent.app.widget.Css;
+import io.github.digitalsmile.gwent.app.widget.Ui;
 import io.github.digitalsmile.gwent.roster.calibration.Calibration;
 import io.github.digitalsmile.gwent.roster.deck.DeckPool;
 import io.github.digitalsmile.gwent.roster.deck.PredefinedDeck;
@@ -110,20 +110,16 @@ public final class SeriesView {
         var mine = PlayerSeries.side(fixture);
         var opponent = PlayerSeries.opponent(fixture);
         var lines = new ArrayList<Widget>();
-        lines.add(new Text(texts.get(Msg.SERIES_TITLE, opponent.name().in(code)),
-                Attributes.NONE.id(TITLE).classes("home-title")));
-        lines.add(new Text(texts.get(Msg.SERIES_FORMAT, series.format().length()), Attributes.NONE.classes("home-note")));
-        lines.add(new Text(texts.get(Msg.SERIES_YOURS, lineup(series, mine, texts)),
-                Attributes.NONE.id(YOURS).classes("home-label")));
-        lines.add(new Text(texts.get(Msg.SERIES_THEIRS, lineup(series, mine.other(), texts)),
-                Attributes.NONE.id(THEIRS).classes("home-label")));
+        lines.add(Ui.title(texts.get(SeriesMsg.SERIES_TITLE, opponent.name().in(code)), TITLE));
+        lines.add(Ui.note(texts.get(SeriesMsg.SERIES_FORMAT, series.format().length())));
+        lines.add(Ui.label(texts.get(SeriesMsg.SERIES_YOURS, lineup(series, mine, texts)), YOURS));
+        lines.add(Ui.label(texts.get(SeriesMsg.SERIES_THEIRS, lineup(series, mine.other(), texts)), THEIRS));
         for (int i = 0; i < series.matches().size(); i++) {
             var match = series.matches().get(i);
-            var result = match.winner().map(side -> side == mine ? Msg.SERIES_WON : Msg.SERIES_LOST)
-                    .orElse(Msg.SERIES_DRAWN);
-            lines.add(new Text(texts.get(Msg.SERIES_MATCH, i + 1, name(match.deck(mine), decks, code),
-                    name(match.deck(mine.other()), decks, code), texts.get(result)),
-                    Attributes.NONE.id(matchId(i)).classes("home-note")));
+            var result = match.winner().map(side -> side == mine ? SeriesMsg.SERIES_WON : SeriesMsg.SERIES_LOST)
+                    .orElse(SeriesMsg.SERIES_DRAWN);
+            lines.add(Ui.note(texts.get(SeriesMsg.SERIES_MATCH, i + 1, name(match.deck(mine), decks, code),
+                    name(match.deck(mine.other()), decks, code), texts.get(result)), matchId(i)));
         }
         stakesLine(stakes, mine, opponent.name().in(code), texts, names).ifPresent(lines::add);
         if (stakes.toSet() && !series.over()) {
@@ -132,29 +128,27 @@ public final class SeriesView {
         }
         if (series.over()) {
             boolean won = series.winner().equals(Optional.of(mine));
-            lines.add(new Text(texts.get(won ? Msg.SERIES_OVER_WON : Msg.SERIES_OVER_LOST),
-                    Attributes.NONE.id(OVER).classes("home-label")));
-            lines.add(new Button(texts.get(Msg.SERIES_BACK), actions.back())
-                    .withAttributes(Attributes.NONE.id(BACK).classes("primary")));
+            lines.add(Ui.label(texts.get(won ? SeriesMsg.SERIES_OVER_WON : SeriesMsg.SERIES_OVER_LOST), OVER));
+            lines.add(Ui.primary(texts.get(SeriesMsg.SERIES_BACK), actions.back(), BACK));
             return lines;
         }
         if (series.bansLeft(mine)) {
-            lines.add(new Text(texts.get(Msg.SERIES_BAN), Attributes.NONE.classes("home-label")));
+            lines.add(Ui.label(texts.get(SeriesMsg.SERIES_BAN)));
             var row = new ArrayList<Widget>();
             for (var deck : series.remaining(mine.other()).decks()) {
-                row.add(new Button(RandomGameView.deckLabel(deck, calibration, texts), () -> actions.ban().accept(deck.id()))
-                        .withAttributes(Attributes.NONE.id(banId(deck.id())).classes("outlined")));
+                row.add(Ui.outlined(RandomGameView.deckLabel(deck, calibration, texts),
+                        () -> actions.ban().accept(deck.id()), banId(deck.id())));
             }
-            lines.add(new Row(row, Attributes.NONE.classes("home-leaders")));
+            lines.add(new Row(row, Attributes.NONE.classes(Css.HOME_LEADERS)));
             return lines;
         }
-        lines.add(new Text(texts.get(Msg.SERIES_CHOOSE, series.matches().size() + 1), Attributes.NONE.classes("home-label")));
+        lines.add(Ui.label(texts.get(SeriesMsg.SERIES_CHOOSE, series.matches().size() + 1)));
         var row = new ArrayList<Widget>();
         for (var deck : series.remaining(mine).decks()) {
-            row.add(new Button(RandomGameView.deckLabel(deck, calibration, texts), () -> actions.play().accept(deck))
-                    .withAttributes(Attributes.NONE.id(playId(deck.id())).classes("primary")));
+            row.add(Ui.primary(RandomGameView.deckLabel(deck, calibration, texts), () -> actions.play().accept(deck),
+                    playId(deck.id())));
         }
-        lines.add(new Row(row, Attributes.NONE.classes("home-leaders")));
+        lines.add(new Row(row, Attributes.NONE.classes(Css.HOME_LEADERS)));
         return lines;
     }
 
@@ -162,40 +156,37 @@ public final class SeriesView {
     private static Optional<Widget> stakesLine(SeriesStakes stakes, Side mine, String opponent, Texts texts,
                                                IntFunction<String> names) {
         return stakes.escrow().flatMap(escrow -> switch (escrow) {
-            case Escrow.Held(var band, var a, var b) -> Optional.of(texts.get(Msg.SERIES_STAKES_HELD, band.name(),
+            case Escrow.Held(var band, var a, var b) -> Optional.of(texts.get(SeriesMsg.SERIES_STAKES_HELD, band.name(),
                     TournamentTexts.stake(mine == Side.A ? a : b, names), opponent,
                     TournamentTexts.stake(mine == Side.A ? b : a, names)));
             case Escrow.Unstaked(var why) -> switch (why) {
-                case NO_SHARED_BAND -> Optional.of(texts.get(Msg.SERIES_NO_BAND));
-                case DECLINED -> Optional.of(texts.get(Msg.SERIES_DECLINED));
+                case NO_SHARED_BAND -> Optional.of(texts.get(SeriesMsg.SERIES_NO_BAND));
+                case DECLINED -> Optional.of(texts.get(SeriesMsg.SERIES_DECLINED));
                 case STAKES_OFF -> Optional.<String>empty();
             };
-        }).map(line -> new Text(line, Attributes.NONE.id(STAKES).classes("home-note")));
+        }).map(line -> Ui.note(line, STAKES));
     }
 
     /// The Stake to set: the bands, the player's options at the band chosen, Stake it and Decline.
     private static List<Widget> stakeChoice(SeriesStakes stakes, Texts texts, IntFunction<String> names, Actions actions) {
         var lines = new ArrayList<Widget>();
-        lines.add(new Text(texts.get(Msg.SERIES_STAKE), Attributes.NONE.classes("home-label")));
+        lines.add(Ui.label(texts.get(SeriesMsg.SERIES_STAKE)));
         lines.add(ChoiceBar.of(BANDS, ChoiceBar.choices(stakes.bands(), SeriesView::bandId, Band::name), stakes.band(),
-                actions.band(), "choice-bands"));
-        lines.add(new Text(texts.get(Msg.SERIES_STAKE_CARD), Attributes.NONE.classes("home-label")));
+                actions.band(), Css.CHOICE_BANDS));
+        lines.add(Ui.label(texts.get(SeriesMsg.SERIES_STAKE_CARD)));
         var options = new ArrayList<Widget>();
         var chosen = stakes.chosen();
         for (int i = 0; i < stakes.options().size(); i++) {
             int at = i;
             var option = stakes.options().get(i);
             boolean on = chosen.equals(Optional.of(option));
-            options.add(new Button(TournamentTexts.stake(option, names), () -> actions.option().accept(at)).disabled(on)
-                    .withAttributes(Attributes.NONE.id(optionId(i)).classes(on ? "primary" : "outlined")));
+            options.add(Ui.choice(TournamentTexts.stake(option, names), () -> actions.option().accept(at), optionId(i),
+                    on));
         }
-        lines.add(new Row(options, Attributes.NONE.classes("home-leaders")));
-        lines.add(new Row(List.of(
-                new Button(texts.get(Msg.SERIES_STAKE_GO), actions.stake()).disabled(chosen.isEmpty())
-                        .withAttributes(Attributes.NONE.id(STAKE).classes("primary")),
-                new Button(texts.get(Msg.SERIES_DECLINE), actions.decline())
-                        .withAttributes(Attributes.NONE.id(DECLINE).classes("outlined"))),
-                Attributes.NONE.classes("home-row")));
+        lines.add(new Row(options, Attributes.NONE.classes(Css.HOME_LEADERS)));
+        lines.add(Ui.row(List.of(
+                Ui.primary(texts.get(SeriesMsg.SERIES_STAKE_GO), actions.stake(), STAKE).disabled(chosen.isEmpty()),
+                Ui.outlined(texts.get(SeriesMsg.SERIES_DECLINE), actions.decline(), DECLINE))));
         return lines;
     }
 
@@ -206,10 +197,10 @@ public final class SeriesView {
         return series.lineup(side).decks().stream().map(deck -> {
             var name = deck.name(code);
             if (series.banned(side).contains(deck.id())) {
-                return texts.get(Msg.SERIES_BANNED, name);
+                return texts.get(SeriesMsg.SERIES_BANNED, name);
             }
             return left.find(deck.id()).isPresent() && !won(series, side, deck.id()) ? name
-                    : texts.get(Msg.SERIES_RETIRED, name);
+                    : texts.get(SeriesMsg.SERIES_RETIRED, name);
         }).collect(Collectors.joining(", "));
     }
 

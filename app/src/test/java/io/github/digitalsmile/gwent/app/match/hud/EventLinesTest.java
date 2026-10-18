@@ -1,7 +1,7 @@
 package io.github.digitalsmile.gwent.app.match.hud;
 
 import io.github.digitalsmile.gwent.app.i18n.Language;
-import io.github.digitalsmile.gwent.app.i18n.Msg;
+import io.github.digitalsmile.gwent.app.i18n.LogMsg;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.match.MatchFixture;
 import io.github.digitalsmile.gwent.host.view.View;
@@ -47,9 +47,9 @@ class EventLinesTest {
 
     @Test
     void verdicts() {
-        assertEquals(Msg.VERDICT_ROUND_DRAW, EventLines.roundVerdict(Outcome.DRAW, 0));
-        assertEquals(Msg.VERDICT_YOU_WIN_MATCH, EventLines.matchVerdict(Outcome.PLAYER_1_WINS, 1));
-        assertEquals(Msg.VERDICT_OPPONENT_WINS_ROUND, EventLines.roundVerdict(Outcome.PLAYER_1_WINS, 0));
+        assertEquals(LogMsg.VERDICT_ROUND_DRAW, EventLines.roundVerdict(Outcome.DRAW, 0));
+        assertEquals(LogMsg.VERDICT_YOU_WIN_MATCH, EventLines.matchVerdict(Outcome.PLAYER_1_WINS, 1));
+        assertEquals(LogMsg.VERDICT_OPPONENT_WINS_ROUND, EventLines.roundVerdict(Outcome.PLAYER_1_WINS, 0));
     }
 
     @Test

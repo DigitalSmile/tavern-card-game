@@ -1,6 +1,6 @@
 package io.github.digitalsmile.gwent.app.match.input;
 
-import io.github.digitalsmile.gwent.app.i18n.Msg;
+import io.github.digitalsmile.gwent.app.i18n.MatchMsg;
 import io.github.digitalsmile.gwent.app.match.input.ClickMeaning.Clear;
 import io.github.digitalsmile.gwent.app.match.input.ClickMeaning.Nothing;
 import io.github.digitalsmile.gwent.app.match.input.ClickMeaning.Select;
@@ -57,7 +57,7 @@ public final class BoardInput {
     /// What a click on `target` means, with `selected` picked up.
     public static ClickMeaning click(Snapshot state, int viewer, List<Action> legal, OptionalInt selected, Target target) {
         if (legal.isEmpty() || state.activePlayer() != viewer) {
-            return new Nothing(Msg.NOT_YOUR_MOVE);
+            return new Nothing(MatchMsg.NOT_YOUR_MOVE);
         }
         if (state.phase() == Phase.MULLIGAN) {
             return mulligan(legal, target);
@@ -103,7 +103,7 @@ public final class BoardInput {
         if (target instanceof OnCard(int key) && legal.contains(new Mulligan(key))) {
             return new Submit(new Mulligan(key));
         }
-        return new Nothing(Msg.PICK_A_CARD_TO_SWAP);
+        return new Nothing(MatchMsg.PICK_A_CARD_TO_SWAP);
     }
 
     private static ClickMeaning choose(Snapshot state, int viewer, List<Action> legal, Target target) {
@@ -127,7 +127,7 @@ public final class BoardInput {
                 return new Submit(answer.get());
             }
         }
-        return new Nothing(Msg.CHOOSE_MARKED);
+        return new Nothing(MatchMsg.CHOOSE_MARKED);
     }
 
     /// The rows whose click answers the pending row question now (ADR 0125); none without one.
@@ -189,8 +189,8 @@ public final class BoardInput {
                     new Submit(new UseLeader());
             case OnCard(int key) when state.zoneOf(key) == Zone.HAND && state.sideOf(key) == viewer ->
                     pickUp(legal, key);
-            case OnCard _ -> new Nothing(Msg.CARD_HAS_NOTHING_TO_DO);
-            case OnLane _, Elsewhere _ -> new Nothing(Msg.PICK_UP_FIRST);
+            case OnCard _ -> new Nothing(MatchMsg.CARD_HAS_NOTHING_TO_DO);
+            case OnLane _, Elsewhere _ -> new Nothing(MatchMsg.PICK_UP_FIRST);
         };
     }
 
@@ -200,21 +200,21 @@ public final class BoardInput {
             case PlaySpecial(int id) -> id == key;
             default -> false;
         });
-        return playable ? new Select(key) : new Nothing(Msg.CANNOT_PLAY_NOW);
+        return playable ? new Select(key) : new Nothing(MatchMsg.CANNOT_PLAY_NOW);
     }
 
     /// The legal play of `card` onto the row of `zone` nearest to `index`.
     private static ClickMeaning play(List<Action> legal, int card, Zone zone, int index) {
         var row = zone.row();
         if (row.isEmpty()) {
-            return new Nothing(Msg.DROP_ON_A_ROW);
+            return new Nothing(MatchMsg.DROP_ON_A_ROW);
         }
         return legal.stream()
                 .filter(action -> action instanceof PlayCard(int id, Row r, int _) && id == card && r == row.get())
                 .map(PlayCard.class::cast)
                 .min(Comparator.comparingInt(play -> Math.abs(play.index() - index)))
                 .<ClickMeaning>map(Submit::new)
-                .orElseGet(() -> new Nothing(Msg.NOT_THAT_ROW));
+                .orElseGet(() -> new Nothing(MatchMsg.NOT_THAT_ROW));
     }
 
     private static Choose choice(int option) {

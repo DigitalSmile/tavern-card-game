@@ -1,7 +1,6 @@
 package io.github.digitalsmile.gwent.app.flow;
 
 import dev.goldberry.image.Image;
-import dev.goldberry.media.MediaPlayer;
 import dev.goldberry.gpu.view.Canvas3dRenderer;
 import dev.goldberry.widget.BuildContext;
 import dev.goldberry.widget.State;
@@ -11,7 +10,6 @@ import dev.goldberry.widget.Widget;
 import dev.goldberry.widget.attr.Attributes;
 import dev.goldberry.widgets.controls.button.Button;
 import dev.goldberry.widgets.core.Column;
-import dev.goldberry.widgets.core.Row;
 import dev.goldberry.widgets.core.Stack;
 import dev.goldberry.widgets.core.scroll.Scroll;
 import dev.goldberry.widgets.core.scroll.ScrollAxis;
@@ -22,6 +20,7 @@ import io.github.digitalsmile.gwent.ai.agent.Tier;
 import io.github.digitalsmile.gwent.app.art.MenuArt;
 import io.github.digitalsmile.gwent.app.backdrop.Backdrops;
 import io.github.digitalsmile.gwent.app.card.face.CardFaces;
+import io.github.digitalsmile.gwent.app.card.face.Lru;
 import io.github.digitalsmile.gwent.app.character.AvatarSet;
 import io.github.digitalsmile.gwent.app.character.AvatarView;
 import io.github.digitalsmile.gwent.app.control.ChoiceBar;
@@ -36,9 +35,15 @@ import io.github.digitalsmile.gwent.app.deck.DeckLibraryView;
 import io.github.digitalsmile.gwent.app.deck.NewDeckView;
 import io.github.digitalsmile.gwent.app.deck.DeckTexts;
 import io.github.digitalsmile.gwent.app.i18n.CardNames;
+import io.github.digitalsmile.gwent.app.i18n.DecksMsg;
+import io.github.digitalsmile.gwent.app.i18n.FreePlayMsg;
+import io.github.digitalsmile.gwent.app.i18n.HomeMsg;
+import io.github.digitalsmile.gwent.app.i18n.HubMsg;
 import io.github.digitalsmile.gwent.app.i18n.Language;
 import io.github.digitalsmile.gwent.app.i18n.Lexicon;
+import io.github.digitalsmile.gwent.app.i18n.MenuMsg;
 import io.github.digitalsmile.gwent.app.i18n.Msg;
+import io.github.digitalsmile.gwent.app.i18n.RecordsMsg;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.keys.Control;
 import io.github.digitalsmile.gwent.app.keys.KeyBindings;
@@ -51,6 +56,7 @@ import io.github.digitalsmile.gwent.app.panel.CloseCross;
 import io.github.digitalsmile.gwent.app.premium.PremiumCards;
 import io.github.digitalsmile.gwent.app.premium.PremiumPolicy;
 import io.github.digitalsmile.gwent.app.panel.Versus;
+import io.github.digitalsmile.gwent.app.premium.VideoReveal;
 import io.github.digitalsmile.gwent.app.random.RandomGameSetup;
 import io.github.digitalsmile.gwent.app.random.RandomGameStart;
 import io.github.digitalsmile.gwent.app.random.RandomGameView;
@@ -71,8 +77,10 @@ import io.github.digitalsmile.gwent.app.tournament.TournamentSetupView;
 import io.github.digitalsmile.gwent.app.tournament.TournamentTexts;
 import io.github.digitalsmile.gwent.app.tournament.WatchSeriesView;
 import io.github.digitalsmile.gwent.app.tournament.WatchedMatch;
+import io.github.digitalsmile.gwent.app.widget.Css;
 import io.github.digitalsmile.gwent.app.widget.Spot;
 import io.github.digitalsmile.gwent.json.Words;
+import io.github.digitalsmile.gwent.app.widget.Ui;
 import io.github.digitalsmile.gwent.profile.record.Mode;
 import io.github.digitalsmile.gwent.profile.store.ProfileStoreException;
 import io.github.digitalsmile.gwent.profile.save.SavedGame;
@@ -101,12 +109,10 @@ import java.time.format.FormatStyle;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.OptionalInt;
 import java.util.OptionalLong;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -338,23 +344,15 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
         private Optional<String> note = Optional.empty();
         /// The deck in the builder, and whether its last save was refused for the name.
         private Optional<DeckEditor> editor = Optional.empty();
-        /// The builder's grid card under the pointer, its premium video's player and frame, whether it plays, and
-        /// the preview shown once it does (ADR 0191).
-        private OptionalInt previewed = OptionalInt.empty();
-        private Optional<MediaPlayer> previewPlayer = Optional.empty();
-        private Optional<Image> previewOverlay = Optional.empty();
-        private boolean previewPlaying;
-        private Optional<DeckBuilderView.Preview> moving = Optional.empty();
+        /// The premium video of the builder's grid card under the pointer (ADR 0191).
+        private final VideoReveal preview = new VideoReveal();
         /// The grid card whose description floats beside it, where each grid card and the builder were painted,
         /// and the card shown whole with its video (ADR 0192).
         private Optional<CardDef> tipped = Optional.empty();
         private final Map<Integer, LogicalRect> spots = new HashMap<>();
         private LogicalRect stage;
         private Optional<CardDef> inspected = Optional.empty();
-        private Optional<MediaPlayer> inspectPlayer = Optional.empty();
-        private Optional<Image> inspectOverlay = Optional.empty();
-        private boolean inspectPlaying;
-        private Optional<InspectView.Moving> inspectMoving = Optional.empty();
+        private final VideoReveal inspectVideo = new VideoReveal();
         private boolean nameProblem;
         /// The Modern deck the builder holds, if it holds one: a place of the Tournament's setup (ADR 0184) or a
         /// deck of the Lineup the hub edits (ADR 0186).
@@ -367,12 +365,7 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
         /// How Stakes are chosen, made on first use.
         private Optional<StakeChoices> stakeChoices = Optional.empty();
         /// The grid's portraits, the least recently shown dropped first, and those asked for.
-        private final Map<Integer, Image> portraits = new LinkedHashMap<>(16, 0.75f, true) {
-            @Override
-            protected boolean removeEldestEntry(Map.Entry<Integer, Image> eldest) {
-                return size() > PORTRAITS;
-            }
-        };
+        private final Lru<Integer, Image> portraits = new Lru<>(PORTRAITS);
         private final Set<Integer> asked = new HashSet<>();
         /// Free play's choices: the decks by their place in [FlowController#freePlayChoices], the
         /// opponent, and the seed as typed.
@@ -436,13 +429,17 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
 
         @Override
         public Widget build(BuildContext context) {
-            if (page instanceof Flow.Playing && playing.isPresent()) {
-                return playing.get();
-            }
             var backdrop = widget().backdrop();
-            if (page instanceof Flow.Building && editor.isPresent()) {
-                return Backdrops.under(backdrop, new Column(List.of(builder(editor.get())),
-                        Attributes.NONE.id(ROOT).classes(Backdrops.classes(backdrop, "home-building"))));
+            switch (page) {
+                case Flow.Playing _ when playing.isPresent() -> {
+                    return playing.get();
+                }
+                case Flow.Building _ when editor.isPresent() -> {
+                    return Backdrops.under(backdrop, new Column(List.of(builder(editor.get())),
+                            Attributes.NONE.id(ROOT).classes(Backdrops.classes(backdrop, "home-building"))));
+                }
+                default -> {
+                }
             }
             var lines = switch (page) {
                 case Flow.Unreadable(var reason) -> unreadable(reason);
@@ -510,9 +507,9 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
 
         private List<Widget> unreadable(String reason) {
             var lines = new ArrayList<Widget>();
-            lines.add(title(Msg.HOME_TITLE));
-            lines.add(new Text(texts().get(Msg.PROFILE_UNREADABLE, reason), Attributes.NONE.id(NOTE).classes("home-note")));
-            lines.add(new Button(texts().get(Msg.PROFILE_NEW), () -> setState(this::newProfile))
+            lines.add(title(HomeMsg.HOME_TITLE));
+            lines.add(Ui.note(texts().get(HomeMsg.PROFILE_UNREADABLE, reason), NOTE));
+            lines.add(new Button(texts().get(HomeMsg.PROFILE_NEW), () -> setState(this::newProfile))
                     .withAttributes(Attributes.NONE.id(NEW_PROFILE)));
             return lines;
         }
@@ -520,24 +517,24 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
         private void newProfile() {
             try {
                 var aside = flow.setAside();
-                note = aside.isEmpty() ? Optional.empty() : Optional.of(texts().get(Msg.PROFILE_SET_ASIDE, aside));
+                note = aside.isEmpty() ? Optional.empty() : Optional.of(texts().get(HomeMsg.PROFILE_SET_ASIDE, aside));
                 page = new Flow.Main();
             } catch (ProfileStoreException e) {
-                note = Optional.of(texts().get(Msg.PROFILE_NOT_SAVED, e.getMessage()));
+                note = Optional.of(texts().get(HomeMsg.PROFILE_NOT_SAVED, e.getMessage()));
             }
         }
 
         private List<Widget> main() {
             var lines = new ArrayList<Widget>();
-            lines.add(new Text(texts().get(Msg.HOME_TITLE), Attributes.NONE.classes("home-title", "home-brand")));
+            lines.add(new Text(texts().get(HomeMsg.HOME_TITLE), Attributes.NONE.classes(Css.HOME_TITLE, "home-brand")));
             lines.add(new Column(List.of(
-                    item(Msg.HOME_NEW_GAME, NEW_GAME, () -> go(new Flow.NewGame())),
-                    item(Msg.HOME_DECKS, DECKS, () -> go(new Flow.Decks())),
-                    item(Msg.HOME_LOAD, LOAD, () -> go(new Flow.Load())),
-                    item(Msg.MENU_SETTINGS, SETTINGS, () -> go(new Flow.Settings()))),
+                    item(HomeMsg.HOME_NEW_GAME, NEW_GAME, () -> go(new Flow.NewGame())),
+                    item(HomeMsg.HOME_DECKS, DECKS, () -> go(new Flow.Decks())),
+                    item(HomeMsg.HOME_LOAD, LOAD, () -> go(new Flow.Load())),
+                    item(MenuMsg.MENU_SETTINGS, SETTINGS, () -> go(new Flow.Settings()))),
                     Attributes.NONE.classes("home-choices")));
-            lines.add(new Button(texts().get(Msg.MENU_EXIT), widget().exit())
-                    .withAttributes(Attributes.NONE.id(EXIT).classes(ITEM, "home-exit")));
+            lines.add(new Button(texts().get(MenuMsg.MENU_EXIT), widget().exit())
+                    .withAttributes(Attributes.NONE.id(EXIT).classes(ITEM, Css.HOME_EXIT)));
             noteLine().ifPresent(lines::add);
             problem().ifPresent(lines::add);
             return lines;
@@ -546,23 +543,24 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
         /// The kinds of game: the ones still to come say so and cannot be pressed.
         private List<Widget> newGame() {
             var lines = new ArrayList<Widget>();
-            lines.add(title(Msg.HOME_NEW_GAME));
-            lines.add(kind(Msg.NEW_GAME_RANDOM, Msg.NEW_GAME_RANDOM_TEXT, RANDOM_GAME,
+            lines.add(title(HomeMsg.HOME_NEW_GAME));
+            lines.add(kind(HomeMsg.NEW_GAME_RANDOM, HomeMsg.NEW_GAME_RANDOM_TEXT, RANDOM_GAME,
                     Optional.of(() -> go(new Flow.RandomGame()))));
-            lines.add(kind(Msg.NEW_GAME_TOURNAMENT, Msg.NEW_GAME_TOURNAMENT_TEXT, TOURNAMENT,
+            lines.add(kind(HomeMsg.NEW_GAME_TOURNAMENT, HomeMsg.NEW_GAME_TOURNAMENT_TEXT, TOURNAMENT,
                     Optional.of(() -> go(new Flow.Tournament()))));
-            lines.add(kind(Msg.NEW_GAME_MULTIPLAYER, Msg.NEW_GAME_MULTIPLAYER_TEXT, MULTIPLAYER, Optional.empty()));
-            lines.add(kind(Msg.HOME_FREE_PLAY, Msg.NEW_GAME_FREE_PLAY_TEXT, FREE_PLAY,
+            lines.add(kind(HomeMsg.NEW_GAME_MULTIPLAYER, HomeMsg.NEW_GAME_MULTIPLAYER_TEXT, MULTIPLAYER,
+                    Optional.empty()));
+            lines.add(kind(HomeMsg.HOME_FREE_PLAY, HomeMsg.NEW_GAME_FREE_PLAY_TEXT, FREE_PLAY,
                     Optional.of(() -> go(new Flow.FreePlay()))));
-            lines.add(new Button(texts().get(Msg.DECKS_BACK), this::back)
-                    .withAttributes(Attributes.NONE.id(BACK).classes(ITEM, "home-exit")));
+            lines.add(new Button(texts().get(DecksMsg.DECKS_BACK), this::back)
+                    .withAttributes(Attributes.NONE.id(BACK).classes(ITEM, Css.HOME_EXIT)));
             return lines;
         }
 
         /// A kind of game: its name as a menu item, what it is under it; a kind still to come says so
         /// and cannot be chosen.
         private Widget kind(Msg name, Msg text, String id, Optional<Runnable> start) {
-            var label = start.isPresent() ? texts().get(name) : texts().get(Msg.NEW_GAME_LOCKED, texts().get(name));
+            var label = start.isPresent() ? texts().get(name) : texts().get(HomeMsg.NEW_GAME_LOCKED, texts().get(name));
             return new Column(List.of(
                     new Button(label, start.orElse(() -> {
                     })).disabled(start.isEmpty()).withAttributes(Attributes.NONE.id(id).classes(ITEM)),
@@ -573,10 +571,10 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
         /// Saved games, none kept yet, and the Record.
         private List<Widget> load() {
             var lines = new ArrayList<Widget>();
-            lines.add(title(Msg.HOME_LOAD));
-            lines.add(new Text(texts().get(Msg.LOAD_SAVES), Attributes.NONE.classes("home-label")));
+            lines.add(title(HomeMsg.HOME_LOAD));
+            lines.add(Ui.label(texts().get(HomeMsg.LOAD_SAVES)));
             lines.addAll(saves());
-            lines.add(new Text(texts().get(Msg.LOAD_RECORDS), Attributes.NONE.classes("home-label")));
+            lines.add(Ui.label(texts().get(HomeMsg.LOAD_RECORDS)));
             lines.addAll(records());
             lines.add(backButton());
             return lines;
@@ -591,10 +589,10 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
             var save = flow.save();
             if (save.isEmpty()) {
                 if (run.isEmpty()) {
-                    lines.add(new Text(texts().get(Msg.LOAD_NO_SAVES), Attributes.NONE.id(SAVES).classes("home-note")));
+                    lines.add(Ui.note(texts().get(HomeMsg.LOAD_NO_SAVES), SAVES));
                 }
-                flow.broken().ifPresent(reason -> lines.add(new Text(texts().get(Msg.LOAD_SAVE_BROKEN, reason),
-                        Attributes.NONE.id(BROKEN_SAVE).classes("home-warning"))));
+                flow.broken().ifPresent(reason -> lines.add(Ui.warning(texts().get(HomeMsg.LOAD_SAVE_BROKEN, reason),
+                        BROKEN_SAVE)));
                 return lines;
             }
             lines.addAll(savedRandomGame(save.get()));
@@ -605,18 +603,17 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
         /// setup) and Delete (given up, nothing booked).
         private List<Widget> savedRun(Run run) {
             boolean modern = run.mode() == Mode.MODERN;
-            var line = run.current().map(current -> texts().get(modern ? Msg.LOAD_RUN_MODERN : Msg.LOAD_RUN,
+            var line = run.current().map(current -> texts().get(modern ? HomeMsg.LOAD_RUN_MODERN : HomeMsg.LOAD_RUN,
                             TournamentTexts.name(current.cup().rules(), texts()), run.finished().size() + 1, run.score()))
-                    .orElse(texts().get(modern ? Msg.LOAD_RUN_BETWEEN_MODERN : Msg.LOAD_RUN_BETWEEN,
+                    .orElse(texts().get(modern ? HomeMsg.LOAD_RUN_BETWEEN_MODERN : HomeMsg.LOAD_RUN_BETWEEN,
                             run.finished().size(), run.score()));
             return List.of(
-                    new Text(line, Attributes.NONE.id(SAVED_RUN).classes("home-deck-name")),
-                    new Row(List.of(
-                            new Button(texts().get(Msg.LOAD_RESUME), () -> setState(() -> resumeRun(run)))
-                                    .withAttributes(Attributes.NONE.id(RESUME_RUN).classes("primary")),
-                            new Button(texts().get(Msg.LOAD_DELETE), () -> setState(flow::giveUpRun))
-                                    .withAttributes(Attributes.NONE.id(DELETE_RUN).classes("outlined"))),
-                            Attributes.NONE.classes("home-row")));
+                    new Text(line, Attributes.NONE.id(SAVED_RUN).classes(Css.HOME_DECK_NAME)),
+                    Ui.row(List.of(
+                            Ui.primary(texts().get(HomeMsg.LOAD_RESUME), () -> setState(() -> resumeRun(run)),
+                                    RESUME_RUN),
+                            Ui.outlined(texts().get(HomeMsg.LOAD_DELETE), () -> setState(flow::giveUpRun),
+                                    DELETE_RUN))));
         }
 
         /// The unfinished Random game with Resume and Delete (ADR 0102).
@@ -627,16 +624,13 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
             var deck = DeckPool.standard().find(game.deck()).map(found -> found.name(code)).orElse(game.deck());
             var when = SAVED.withLocale(settings.language().locale()).format(game.saved().atZone(ZoneId.systemDefault()));
             return List.of(
-                    new Text(texts().get(game.mode() == Mode.MODERN ? Msg.LOAD_SAVE_MODERN : Msg.LOAD_SAVE, opponent, deck,
-                            when), Attributes.NONE.id(SAVES)
-                            .classes("home-deck-name")),
-                    new Row(List.of(
-                            new Button(texts().get(Msg.LOAD_RESUME), () -> setState(() -> flow.resume()
-                                    .ifPresent(start -> startRandom(start, new Flow.Load()))))
-                                    .withAttributes(Attributes.NONE.id(RESUME).classes("primary")),
-                            new Button(texts().get(Msg.LOAD_DELETE), () -> setState(flow::deleteSave))
-                                    .withAttributes(Attributes.NONE.id(DELETE_SAVE).classes("outlined"))),
-                            Attributes.NONE.classes("home-row")));
+                    new Text(texts().get(game.mode() == Mode.MODERN ? HomeMsg.LOAD_SAVE_MODERN : HomeMsg.LOAD_SAVE,
+                            opponent, deck, when), Attributes.NONE.id(SAVES).classes(Css.HOME_DECK_NAME)),
+                    Ui.row(List.of(
+                            Ui.primary(texts().get(HomeMsg.LOAD_RESUME), () -> setState(() -> flow.resume()
+                                    .ifPresent(start -> startRandom(start, new Flow.Load()))), RESUME),
+                            Ui.outlined(texts().get(HomeMsg.LOAD_DELETE), () -> setState(flow::deleteSave),
+                                    DELETE_SAVE))));
         }
 
         /// The Record (ADR 0100): each Mode's ladder with its Rating, Classic per faction, the finished Runs
@@ -646,7 +640,7 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
             var ladders = record.ladders();
             var lines = new ArrayList<Widget>();
             if (ladders.modes().isEmpty() && record.dossiers().isEmpty() && record.runs().isEmpty()) {
-                lines.add(new Text(texts().get(Msg.LOAD_NO_RECORDS), Attributes.NONE.id(RECORDS).classes("home-note")));
+                lines.add(Ui.note(texts().get(HomeMsg.LOAD_NO_RECORDS), RECORDS));
                 return lines;
             }
             for (var mode : Mode.values()) {
@@ -655,20 +649,19 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
                     continue;
                 }
                 var rating = ladders.rating(mode);
-                lines.add(new Text(texts().get(mode == Mode.CLASSIC ? Msg.RECORDS_CLASSIC : Msg.RECORDS_MODERN,
-                        standing.score(), standing.matches(), standing.wins(), rating.elo(), rating.band().number()),
-                        Attributes.NONE.id(ladderId(mode)).classes("home-deck-name")));
+                var ladder = mode == Mode.CLASSIC ? RecordsMsg.RECORDS_CLASSIC : RecordsMsg.RECORDS_MODERN;
+                lines.add(new Text(texts().get(ladder, standing.score(), standing.matches(), standing.wins(), rating.elo(),
+                        rating.band().number()), Attributes.NONE.id(ladderId(mode)).classes(Css.HOME_DECK_NAME)));
                 if (mode == Mode.CLASSIC) {
                     ladders.classic().keySet().stream().sorted().forEach(faction -> {
                         var mine = ladders.classic(faction);
-                        lines.add(new Text(texts().get(Msg.RECORDS_FACTION, faction(faction), mine.score(),
-                                mine.matches(), mine.wins()),
-                                Attributes.NONE.id(ladderId(mode) + "-" + Words.of(faction)).classes("home-label")));
+                        lines.add(Ui.label(texts().get(RecordsMsg.RECORDS_FACTION, faction(faction), mine.score(),
+                                mine.matches(), mine.wins()), ladderId(mode) + "-" + Words.of(faction)));
                     });
                 }
             }
             lines.addAll(FinishedRunsView.of(record.runs(), texts(), ZoneId.systemDefault()));
-            lines.add(new Text(texts().get(Msg.RECORDS_DOSSIERS), Attributes.NONE.classes("home-label")));
+            lines.add(Ui.label(texts().get(RecordsMsg.RECORDS_DOSSIERS)));
             var dossiers = new ArrayList<Widget>();
             var code = settings.language().code();
             for (var character : flow.characters()) {
@@ -678,17 +671,15 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
                 var dossier = record.dossier(character.id());
                 var remembered = String.join(", ", character.memory().stream()
                         .map(key -> texts().get(Texts.memory(key))).toList());
-                dossiers.add(new Row(List.of(
-                        new Text(texts().get(Msg.RECORDS_DOSSIER, character.name().in(code), dossier.matches(),
-                                remembered), Attributes.NONE.id(dossierId(character.id())).classes("home-note")),
-                        new Button(texts().get(Msg.RECORDS_FORGET), () -> setState(() -> flow.resetDossier(character.id())))
-                                .withAttributes(Attributes.NONE.id(dossierId(character.id()) + "-forget")
-                                        .classes("outlined"))),
-                        Attributes.NONE.classes("home-row")));
+                dossiers.add(Ui.row(List.of(
+                        Ui.note(texts().get(RecordsMsg.RECORDS_DOSSIER, character.name().in(code), dossier.matches(),
+                                remembered), dossierId(character.id())),
+                        Ui.outlined(texts().get(RecordsMsg.RECORDS_FORGET),
+                                () -> setState(() -> flow.resetDossier(character.id())),
+                                dossierId(character.id()) + "-forget"))));
             }
             if (dossiers.isEmpty()) {
-                dossiers.add(new Text(texts().get(Msg.RECORDS_NO_DOSSIERS), Attributes.NONE.id(DOSSIERS)
-                        .classes("home-note")));
+                dossiers.add(Ui.note(texts().get(RecordsMsg.RECORDS_NO_DOSSIERS), DOSSIERS));
             }
             lines.add(new Scroll(dossiers, ScrollAxis.VERTICAL, Attributes.NONE.classes("home-free-decks")));
             problem().ifPresent(lines::add);
@@ -699,7 +690,7 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
         /// is applied at once.
         private List<Widget> settingsPage() {
             var lines = new ArrayList<Widget>();
-            lines.add(title(Msg.MENU_SETTINGS));
+            lines.add(title(MenuMsg.MENU_SETTINGS));
             lines.add(new Column(List.of(SettingsView.of(settings, texts(), this::change)),
                     Attributes.NONE.id(SETTINGS_GROUPS)));
             lines.add(backButton());
@@ -770,7 +761,7 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
                     step -> setState(() -> chosen.potStep(step)));
             var lines = new ArrayList<>(TournamentSetupView.of(chosen, cup, DeckPool.standard(), Roster.standard(),
                     Calibration.standard(), texts(), this::faction, this::name, widget().art(), actions));
-            flow.runProblem().ifPresent(problem -> lines.add(new Text(problem, Attributes.NONE.classes("home-warning"))));
+            flow.runProblem().ifPresent(problem -> lines.add(Ui.warning(problem)));
             lines.add(backButton());
             return lines;
         }
@@ -844,8 +835,7 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
                     id -> setState(() -> openHubDeck(run, id)));
             var lines = new ArrayList<>(RunHubView.of(run, cup, mine, session.notes(), session.watched(), texts(),
                     widget().avatars(), session.flagged(), building, this::name, actions));
-            runDeckProblem.ifPresent(problem -> lines.add(1, new Text(problem,
-                    Attributes.NONE.id(RUN_DECK_PROBLEM).classes("home-warning"))));
+            runDeckProblem.ifPresent(problem -> lines.add(1, Ui.warning(problem, RUN_DECK_PROBLEM)));
             return lines;
         }
 
@@ -993,7 +983,7 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
             open.close();
             runPlay = Optional.empty();
             flow.reload();
-            note = Optional.of(texts().get(Msg.RUN_ENDED, score));
+            note = Optional.of(texts().get(HubMsg.RUN_ENDED, score));
             page = new Flow.Main();
         }
 
@@ -1048,13 +1038,13 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
         /// one opens the builder on the new deck.
         private List<Widget> newDeck() {
             var lines = new ArrayList<Widget>();
-            lines.add(title(Msg.DECKS_NEW));
+            lines.add(title(DecksMsg.DECKS_NEW));
             var builder = flow.builder();
             var factions = builder.factions();
             var chosen = newDeckFaction.filter(factions::contains).orElse(factions.getFirst());
             lines.addAll(NewDeckView.of(factions, chosen, builder.leaders(chosen), texts(), this::faction, this::name,
                     widget().art(), faction -> setState(() -> newDeckFaction = Optional.of(faction)),
-                    leader -> setState(() -> open(Optional.of(flow.create(texts().get(Msg.DECK_NEW_NAME,
+                    leader -> setState(() -> open(Optional.of(flow.create(texts().get(DecksMsg.DECK_NEW_NAME,
                             faction(chosen)), leader))))));
             lines.add(backButton());
             return lines;
@@ -1063,11 +1053,11 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
         /// The deck library (ADR 0190): the free-play decks as tiles over their covers' art, a new one first.
         private List<Widget> decks() {
             var lines = new ArrayList<Widget>();
-            lines.add(title(Msg.DECKS_TITLE));
+            lines.add(title(DecksMsg.DECKS_TITLE));
             var tiles = new ArrayList<DeckLibraryView.Tile>();
             for (var row : flow.decks()) {
                 var list = row.deck().list();
-                var counts = row.summary().map(summary -> texts().get(Msg.DECKS_COUNTS, summary.cards(),
+                var counts = row.summary().map(summary -> texts().get(DecksMsg.DECKS_COUNTS, summary.cards(),
                         summary.provisions(), summary.limit())).orElse("");
                 tiles.add(new DeckLibraryView.Tile(row.index(), row.deck().name(), row.faction(),
                         widget().art().cover(list.leaderId(), list.cardIds()), status(row), row.playable(),
@@ -1129,7 +1119,7 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
                         if (tipped.filter(card -> card.id() == cardId).isPresent()) {
                             tipped = Optional.empty();
                         }
-                        if (previewed.equals(OptionalInt.of(cardId))) {
+                        if (preview.shows(cardId)) {
                             endPreview();
                         }
                     }),
@@ -1137,14 +1127,15 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
                     spots::put);
             var layers = new ArrayList<Widget>();
             layers.add(DeckBuilderView.of(opened, texts(), names, this::portrait, widget().inks(), widget().art(),
-                    moving, actions, nameProblem));
+                    preview.moving().map(found -> new DeckBuilderView.Preview(preview.card().getAsInt(), found)),
+                    actions, nameProblem));
             // the description of the card under the pointer beside it, and the card's details over all (ADR 0192)
             if (inspected.isEmpty()) {
                 tipped.ifPresent(card -> Optional.ofNullable(spots.get(card.id())).filter(_ -> stage != null)
                         .ifPresent(rect -> layers.add(CardTip.of(details(card), rect, stage, texts()))));
             }
-            inspected.ifPresent(card -> layers.add(InspectView.of(details(card), portrait(card), inspectMoving, texts(),
-                    widget().inks(), () -> setState(this::closeInspection))));
+            inspected.ifPresent(card -> layers.add(InspectView.of(details(card), portrait(card), inspectVideo.moving(),
+                    texts(), widget().inks(), () -> setState(this::closeInspection))));
             return new Spot(new Stack(layers, Attributes.NONE.id(BUILDER_STAGE)), rect -> stage = rect, () -> {
             }, Attributes.NONE.classes("builder-stage-spot"));
         }
@@ -1162,39 +1153,15 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
             tipped = Optional.empty();
             inspected = Optional.of(card);
             int cardId = card.id();
-            var marks = InspectView.marks(Inspector.printed(card), widget().inks());
-            widget().faces().portraitOverlay(cardId, marks, overlay -> {
-                if (isMounted() && inspected.filter(shown -> shown.id() == cardId).isPresent() && overlay.isPresent()) {
-                    inspectOverlay = overlay;
-                    showInspected();
-                }
-            });
-            inspectPlayer = widget().premium().inspect(cardId, () -> {
-                if (isMounted() && inspected.filter(shown -> shown.id() == cardId).isPresent()) {
-                    inspectPlaying = true;
-                    showInspected();
-                }
-            });
-        }
-
-        /// Shows the inspected card's video once it plays and its frame is made.
-        private void showInspected() {
-            if (inspectPlaying && inspectOverlay.isPresent() && inspectPlayer.isPresent()) {
-                setState(() -> inspectMoving = Optional.of(new InspectView.Moving(inspectPlayer.get(),
-                        inspectOverlay.get())));
+            if (inspectVideo.start(cardId, onPlaying -> widget().premium().inspect(cardId, onPlaying), this::update)) {
+                overlay(inspectVideo, card);
             }
         }
 
         /// Closes the card's details and stops their video.
         private void closeInspection() {
-            if (inspectPlayer.isPresent()) {
-                widget().premium().endInspect();
-            }
             inspected = Optional.empty();
-            inspectPlayer = Optional.empty();
-            inspectOverlay = Optional.empty();
-            inspectPlaying = false;
-            inspectMoving = Optional.empty();
+            inspectVideo.end(widget().premium()::endInspect);
         }
 
         /// Plays the premium video of the grid card `card` under the pointer, silent, its frame over it
@@ -1202,50 +1169,41 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
         /// frame has been made.
         private void preview(CardDef card) {
             int cardId = card.id();
-            if (previewed.equals(OptionalInt.of(cardId)) || settings.premium() == PremiumPolicy.OFF
-                    || !widget().premium().has(cardId)) {
+            if (preview.shows(cardId) || settings.premium() == PremiumPolicy.OFF || !widget().premium().has(cardId)) {
                 return;
             }
             setState(() -> {
                 endPreview();
-                previewed = OptionalInt.of(cardId);
-                var marks = InspectView.marks(Inspector.printed(card), widget().inks());
-                widget().faces().portraitOverlay(cardId, marks, overlay -> {
-                    if (isMounted() && previewed.equals(OptionalInt.of(cardId)) && overlay.isPresent()) {
-                        previewOverlay = overlay;
-                        showPreview(cardId);
-                    }
-                });
-                previewPlayer = widget().premium().preview(cardId, () -> {
-                    if (isMounted() && previewed.equals(OptionalInt.of(cardId))) {
-                        previewPlaying = true;
-                        showPreview(cardId);
-                    }
-                });
-                if (previewPlayer.isEmpty()) {
-                    previewed = OptionalInt.empty();
+                if (preview.start(cardId, onPlaying -> widget().premium().preview(cardId, onPlaying), this::update)) {
+                    overlay(preview, card);
+                } else {
+                    // a card without a video is asked for again the next time it is under the pointer
+                    endPreview();
                 }
             });
         }
 
-        /// Shows the preview of `cardId` once both its video plays and its frame is made.
-        private void showPreview(int cardId) {
-            if (previewPlaying && previewOverlay.isPresent() && previewPlayer.isPresent()) {
-                setState(() -> moving = Optional.of(new DeckBuilderView.Preview(cardId,
-                        new InspectView.Moving(previewPlayer.get(), previewOverlay.get()))));
+        /// Asks for the frame laid over `card`'s video in `reveal`, its printed numbers on it.
+        private void overlay(VideoReveal reveal, CardDef card) {
+            int cardId = card.id();
+            widget().faces().portraitOverlay(cardId, InspectView.marks(Inspector.printed(card), widget().inks()),
+                    overlay -> {
+                        if (isMounted() && overlay.isPresent()) {
+                            setState(() -> reveal.overlay(cardId, overlay));
+                        }
+                    });
+        }
+
+        /// Applies `change` to the state while the screen is mounted.
+        private void update(Runnable change) {
+            if (isMounted()) {
+                setState(change::run);
             }
         }
 
         /// Stops the preview, if one plays.
         private void endPreview() {
-            if (previewed.isPresent()) {
-                widget().premium().endPreview();
-            }
-            previewed = OptionalInt.empty();
-            previewPlayer = Optional.empty();
-            previewOverlay = Optional.empty();
-            previewPlaying = false;
-            moving = Optional.empty();
+            preview.end(widget().premium()::endPreview);
         }
 
         private void closeBuilder() {
@@ -1268,8 +1226,8 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
         /// the opponent stand on the two sides, the player's and the opponent's (ADR 0137).
         private List<Widget> freePlay() {
             var lines = new ArrayList<Widget>();
-            lines.add(title(Msg.FREE_TITLE));
-            lines.add(new Text(texts().get(Msg.FREE_PROMPT), Attributes.NONE.classes("home-label")));
+            lines.add(title(FreePlayMsg.FREE_TITLE));
+            lines.add(Ui.label(texts().get(FreePlayMsg.FREE_PROMPT)));
             var choices = flow.freePlayChoices(settings.language().code());
             yours = Math.clamp(yours, 0, choices.size() - 1);
             if (theirs < 0 || theirs >= choices.size()) {
@@ -1280,59 +1238,53 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
             // carousel of that faction's decks (ADR 0189).
             // The seed under the player's deck (ADR 0189), where the side has room.
             var mine = List.of(
-                    new Text(texts().get(Msg.FREE_YOURS), Attributes.NONE.classes("home-label")),
+                    Ui.label(texts().get(FreePlayMsg.FREE_YOURS)),
                     deckPicker("yours", choices, yours, index -> yours = index),
-                    new Column(List.of(new Text(texts().get(Msg.FREE_SEED), Attributes.NONE.classes("home-label")),
+                    Ui.field(texts().get(FreePlayMsg.FREE_SEED),
                             new TextInput(seed, typed -> seed = typed).filter(TextFilter.DIGITS).maxLength(18)
-                                    .placeholder(texts().get(Msg.FREE_SEED_HINT))
-                                    .withAttributes(Attributes.NONE.id(FREE_SEED).classes("home-seed"))),
-                            Attributes.NONE.classes("home-field")));
+                                    .placeholder(texts().get(FreePlayMsg.FREE_SEED_HINT))
+                                    .withAttributes(Attributes.NONE.id(FREE_SEED).classes("home-seed"))));
             var other = new ArrayList<Widget>();
-            other.add(new Text(texts().get(Msg.FREE_OPPONENT), Attributes.NONE.classes("home-label")));
+            other.add(Ui.label(texts().get(FreePlayMsg.FREE_OPPONENT)));
             other.add(deckPicker("theirs", choices, theirs, index -> theirs = index));
             // Who plays it: the AI's bar, then the Character stepper and its note, the shown Character's
             // avatar (ADR 0136) beside them all.
-            other.add(new Text(texts().get(Msg.FREE_AI), Attributes.NONE.classes("home-label")));
+            other.add(Ui.label(texts().get(FreePlayMsg.FREE_AI)));
             var played = new ArrayList<Widget>();
             var tiers = ChoiceBar.choices(List.of(Tier.values()), FlowScreen::tierId, option -> texts().get(switch (option) {
-                case RANDOM -> Msg.FREE_AI_RANDOM_SHORT;
-                case LOOKAHEAD -> Msg.FREE_AI_LOOKAHEAD_SHORT;
-                case SEARCH -> Msg.FREE_AI_SEARCH_SHORT;
+                case RANDOM -> FreePlayMsg.FREE_AI_RANDOM_SHORT;
+                case LOOKAHEAD -> FreePlayMsg.FREE_AI_LOOKAHEAD_SHORT;
+                case SEARCH -> FreePlayMsg.FREE_AI_SEARCH_SHORT;
             }));
             var tier = opponent instanceof Opponent.OfTier(var chosenTier) ? chosenTier : null;
             other.add(ChoiceBar.of(FREE_AI, tiers, tier, option -> setState(() -> opponent = Opponent.of(option))));
             if (tier != null) {
-                other.add(new Text(texts().get(switch (tier) {
-                    case RANDOM -> Msg.FREE_AI_RANDOM;
-                    case LOOKAHEAD -> Msg.FREE_AI_LOOKAHEAD;
-                    case SEARCH -> Msg.FREE_AI_SEARCH;
-                }), Attributes.NONE.id(FREE_AI + "-note").classes("home-note")));
+                other.add(Ui.note(texts().get(switch (tier) {
+                    case RANDOM -> FreePlayMsg.FREE_AI_RANDOM;
+                    case LOOKAHEAD -> FreePlayMsg.FREE_AI_LOOKAHEAD;
+                    case SEARCH -> FreePlayMsg.FREE_AI_SEARCH;
+                }), FREE_AI + "-note"));
             }
             // The Characters' names are long (Barnabas-Basil Foulty): beside the tiers they overran
             // the row, so the stepper has one of its own.
-            played.add(new Row(characterStepper(choices), Attributes.NONE.classes("home-row", "home-stepper")));
+            played.add(Ui.row(characterStepper(choices), "home-stepper"));
             characterNote().ifPresent(played::add);
             var shown = flow.characters().get(browsed);
             var avatar = widget().avatars().of(shown);
             if (avatar.isEmpty()) {
                 other.addAll(played);
             } else {
-                other.add(new Row(List.of(
-                        AvatarView.of(avatar.get(), shown.name().in(settings.language().code()), FREE_CHARACTER_AVATAR,
-                                "home-avatar-stepper"),
-                        new Column(played, Attributes.NONE.classes("home-character"))),
-                        Attributes.NONE.classes("home-avatar-row")));
+                other.add(Ui.withAvatar(AvatarView.of(avatar.get(), shown.name().in(settings.language().code()),
+                        FREE_CHARACTER_AVATAR, "home-avatar-stepper"), played));
             }
             lines.add(Versus.of(Versus.side(Versus.Side.YOURS, FREE_YOURS, texts(), mine),
                     Versus.side(Versus.Side.THEIRS, FREE_THEIRS, texts(), other), texts()));
-            lines.add(new Button(texts().get(Msg.FREE_PLAY), () -> setState(() -> freePlay(choices)))
-                    .withAttributes(Attributes.NONE.id(FREE_START).classes("primary", "home-wide")));
+            lines.add(Ui.primary(texts().get(FreePlayMsg.FREE_PLAY), () -> setState(() -> freePlay(choices)),
+                    FREE_START, Css.HOME_WIDE));
             // The free-play decks are made in the deck library on the main menu (ADR 0190).
-            lines.add(new Row(List.of(
-                    new Button(texts().get(Msg.FREE_DECK_BUILDER), () -> go(new Flow.Decks()))
-                            .withAttributes(Attributes.NONE.id(FREE_DECKS).classes("outlined")),
-                    backButton()),
-                    Attributes.NONE.classes("home-row")));
+            lines.add(Ui.row(List.of(
+                    Ui.outlined(texts().get(FreePlayMsg.FREE_DECK_BUILDER), () -> go(new Flow.Decks()), FREE_DECKS),
+                    backButton())));
             problem().ifPresent(lines::add);
             return lines;
         }
@@ -1345,22 +1297,19 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
             var shown = characters.get(browsed);
             boolean seated = opponent.equals(Opponent.of(shown));
             return List.of(
-                    new Button("◀", () -> setState(() -> step(choices, -1)))
-                            .withAttributes(Attributes.NONE.id(FREE_CHARACTER_PREVIOUS).classes("arrow")),
-                    new Button(shown.name().in(settings.language().code()), () -> setState(() -> seat(choices, shown)))
-                            .disabled(seated).withAttributes(Attributes.NONE.id(FREE_CHARACTER_SEAT)
-                                    .classes(seated ? "primary" : "outlined", "home-grow")),
-                    new Button("▶", () -> setState(() -> step(choices, 1)))
-                            .withAttributes(Attributes.NONE.id(FREE_CHARACTER_NEXT).classes("arrow")));
+                    Ui.arrow("◀", () -> setState(() -> step(choices, -1)), FREE_CHARACTER_PREVIOUS),
+                    Ui.choice(shown.name().in(settings.language().code()), () -> setState(() -> seat(choices, shown)),
+                            FREE_CHARACTER_SEAT, seated, Css.HOME_GROW),
+                    Ui.arrow("▶", () -> setState(() -> step(choices, 1)), FREE_CHARACTER_NEXT));
         }
 
         /// Who the seated Character is, if one is.
         private Optional<Widget> characterNote() {
             var code = settings.language().code();
             return opponent instanceof Opponent.OfCharacter(var character, var _, var _)
-                    ? Optional.of(new Text(texts().get(Msg.FREE_CHARACTER_NOTE, character.name().in(code),
-                    character.title().in(code), character.tier().number(), character.deck().name(code)),
-                    Attributes.NONE.id(FREE_CHARACTER).classes("home-note")))
+                    ? Optional.of(Ui.note(texts().get(FreePlayMsg.FREE_CHARACTER_NOTE, character.name().in(code),
+                            character.title().in(code), character.tier().number(), character.deck().name(code)),
+                            FREE_CHARACTER))
                     : Optional.empty();
         }
 
@@ -1401,8 +1350,8 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
                 });
                 var note = switch (choice.origin()) {
                     case PREDEFINED -> Optional.<String>empty();
-                    case FREE_PLAY -> Optional.of(texts().get(Msg.FREE_FROM_FREE_PLAY));
-                    case COLLECTION -> Optional.of(texts().get(Msg.FREE_FROM_COLLECTION));
+                    case FREE_PLAY -> Optional.of(texts().get(FreePlayMsg.FREE_FROM_FREE_PLAY));
+                    case COLLECTION -> Optional.of(texts().get(FreePlayMsg.FREE_FROM_COLLECTION));
                 };
                 int cover = widget().art().cover(leader, choice.deck().cards().stream().map(CardDef::id).toList());
                 slides.add(new DeckCarousel.Slide(choiceId(side, i), choice.name(), cover, name(leader), strength, note));
@@ -1428,8 +1377,8 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
         private Optional<Image> portrait(CardDef card) {
             int id = card.id();
             var found = portraits.get(id);
-            if (found != null) {
-                return Optional.of(found);
+            if (found.isPresent()) {
+                return found;
             }
             if (asked.add(id)) {
                 widget().faces().portrait(id, InspectView.marks(Inspector.printed(card), widget().inks()), image -> {
@@ -1446,13 +1395,13 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
         /// cards left out on opening are said after it.
         private String status(DeckRow row) {
             if (row.summary().isEmpty()) {
-                return texts().get(Msg.DECK_GONE);
+                return texts().get(DecksMsg.DECK_GONE);
             }
             var summary = row.summary().get();
-            var line = summary.legal() ? texts().get(Msg.DECK_LEGAL)
+            var line = summary.legal() ? texts().get(DecksMsg.DECK_LEGAL)
                     : DeckTexts.violation(summary.violations().getFirst(), texts(), this::name);
             var dropped = row.opened().map(opened -> opened.dropped().size()).orElse(0);
-            return dropped == 0 ? line : line + " · " + texts().get(Msg.DECK_DROPPED, dropped);
+            return dropped == 0 ? line : line + " · " + texts().get(DecksMsg.DECK_DROPPED, dropped);
         }
 
         /// A menu item: a word that is pressed, not a button (ADR 0133).
@@ -1461,20 +1410,19 @@ public record FlowScreen(Supplier<FlowController> controller, SettingsStore sett
         }
 
         private Widget backButton() {
-            return new Button(texts().get(Msg.DECKS_BACK), this::back).withAttributes(Attributes.NONE.id(BACK));
+            return new Button(texts().get(DecksMsg.DECKS_BACK), this::back).withAttributes(Attributes.NONE.id(BACK));
         }
 
         private Widget title(Msg key) {
-            return new Text(texts().get(key), Attributes.NONE.classes("home-title"));
+            return Ui.title(texts().get(key));
         }
 
         private Optional<Widget> noteLine() {
-            return note.map(text -> new Text(text, Attributes.NONE.id(NOTE).classes("home-note")));
+            return note.map(text -> Ui.note(text, NOTE));
         }
 
         private Optional<Widget> problem() {
-            return flow.problem().map(reason -> new Text(texts().get(Msg.PROFILE_NOT_SAVED, reason),
-                    Attributes.NONE.id(NOTE).classes("home-warning")));
+            return flow.problem().map(reason -> Ui.warning(texts().get(HomeMsg.PROFILE_NOT_SAVED, reason), NOTE));
         }
     }
 }

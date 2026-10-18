@@ -10,8 +10,9 @@ import dev.goldberry.widgets.controls.progressbar.Progress;
 import dev.goldberry.widgets.core.Column;
 import dev.goldberry.widgets.text.Text;
 import io.github.digitalsmile.gwent.app.backdrop.Backdrops;
-import io.github.digitalsmile.gwent.app.i18n.Msg;
+import io.github.digitalsmile.gwent.app.i18n.HomeMsg;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
+import io.github.digitalsmile.gwent.app.widget.Css;
 
 import java.time.Duration;
 import java.util.List;
@@ -112,9 +113,9 @@ public record LoadingScreen(Supplier<Preload> start, Supplier<Widget> next, Text
             var texts = widget().texts();
             var backdrop = widget().backdrop();
             return Backdrops.under(backdrop, new Column(List.of(
-                    new Text(texts.get(Msg.HOME_TITLE), Attributes.NONE.classes("home-title", "loading-title")),
+                    new Text(texts.get(HomeMsg.HOME_TITLE), Attributes.NONE.classes(Css.HOME_TITLE, "loading-title")),
                     new Progress(preload.fraction()).withAttributes(Attributes.NONE.id(BAR)),
-                    new Text(texts.get(Msg.LOADING, preload.done(), preload.total()), Attributes.NONE.id(COUNT))),
+                    new Text(texts.get(HomeMsg.LOADING, preload.done(), preload.total()), Attributes.NONE.id(COUNT))),
                     Attributes.NONE.id(ROOT).classes(Backdrops.classes(backdrop))));
         }
 

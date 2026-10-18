@@ -1,6 +1,6 @@
 package io.github.digitalsmile.gwent.app.random;
 
-import io.github.digitalsmile.gwent.app.i18n.Msg;
+import io.github.digitalsmile.gwent.app.i18n.MatchMsg;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.profile.record.Booking.Booked;
 import io.github.digitalsmile.gwent.profile.record.Booking;
@@ -99,16 +99,16 @@ public final class RandomGameBooking {
         /// could not keep them.
         public List<String> lines(Texts texts, CharacterProfile opponent) {
             var code = texts.language().code();
-            var score = texts.get(Msg.RESULT_SCORE, booked.score().points(), opponent.name().in(code),
+            var score = texts.get(MatchMsg.RESULT_SCORE, booked.score().points(), opponent.name().in(code),
                     opponent.tier().number());
             var rating = RandomGameBooking.rating(booked, mode, texts);
-            return kept ? List.of(score, rating) : List.of(score, rating, texts.get(Msg.RESULT_NOT_KEPT));
+            return kept ? List.of(score, rating) : List.of(score, rating, texts.get(MatchMsg.RESULT_NOT_KEPT));
         }
     }
 
     /// The Rating's move in words, the Rating of `mode` (ADR 0184: a Modern match moves the Modern Rating).
     public static String rating(Booked booked, Mode mode, Texts texts) {
-        return texts.get(mode == Mode.MODERN ? Msg.RESULT_RATING_MODERN : Msg.RESULT_RATING, booked.before().elo(),
+        return texts.get(mode == Mode.MODERN ? MatchMsg.RESULT_RATING_MODERN : MatchMsg.RESULT_RATING, booked.before().elo(),
                 booked.after().elo(), booked.after().band().number());
     }
 }

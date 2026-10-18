@@ -1,5 +1,6 @@
 package io.github.digitalsmile.gwent.app.match.hud;
 
+import io.github.digitalsmile.gwent.app.i18n.LogMsg;
 import io.github.digitalsmile.gwent.app.i18n.Msg;
 import io.github.digitalsmile.gwent.app.i18n.Phrase;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
@@ -60,35 +61,35 @@ public final class EventLines {
     static Optional<Phrase> line(Event event, Snapshot state, int viewer, int faceDown) {
         return Optional.ofNullable(switch (event) {
             case CardPlayed(int player, int id, int cardId, var row, int _) when id == faceDown -> player == viewer
-                    ? Phrase.of(Msg.LOG_YOU_SET_FACE_DOWN, Phrase.card(cardId), Phrase.of(rowIn(row)))
-                    : Phrase.of(Msg.LOG_OPPONENT_SETS_FACE_DOWN, Phrase.of(rowIn(row)));
-            case CardFlipped(int _, int cardId) -> Phrase.of(Msg.LOG_FLIPPED, Phrase.card(cardId));
-            case CoinFlipped(int first) -> Phrase.of(first == viewer ? Msg.LOG_YOU_FIRST : Msg.LOG_OPPONENT_FIRST);
-            case RoundStarted(int round, int _) -> Phrase.of(Msg.LOG_ROUND, round);
-            case MulliganSwapped(int player, int _, int _, int _, int _) -> player == viewer ? Phrase.of(Msg.LOG_YOU_SWAP) : null;
+                    ? Phrase.of(LogMsg.LOG_YOU_SET_FACE_DOWN, Phrase.card(cardId), Phrase.of(rowIn(row)))
+                    : Phrase.of(LogMsg.LOG_OPPONENT_SETS_FACE_DOWN, Phrase.of(rowIn(row)));
+            case CardFlipped(int _, int cardId) -> Phrase.of(LogMsg.LOG_FLIPPED, Phrase.card(cardId));
+            case CoinFlipped(int first) -> Phrase.of(first == viewer ? LogMsg.LOG_YOU_FIRST : LogMsg.LOG_OPPONENT_FIRST);
+            case RoundStarted(int round, int _) -> Phrase.of(LogMsg.LOG_ROUND, round);
+            case MulliganSwapped(int player, int _, int _, int _, int _) -> player == viewer ? Phrase.of(LogMsg.LOG_YOU_SWAP) : null;
             case CardPlayed(int player, int _, int cardId, var row, int _) ->
-                    Phrase.of(player == viewer ? Msg.LOG_YOU_PLAY_ON_ROW : Msg.LOG_OPPONENT_PLAYS_ON_ROW,
-                            Phrase.card(cardId), Phrase.of(row == Row.MELEE ? Msg.ROW_IN_MELEE : Msg.ROW_IN_RANGED));
+                    Phrase.of(player == viewer ? LogMsg.LOG_YOU_PLAY_ON_ROW : LogMsg.LOG_OPPONENT_PLAYS_ON_ROW,
+                            Phrase.card(cardId), Phrase.of(row == Row.MELEE ? LogMsg.ROW_IN_MELEE : LogMsg.ROW_IN_RANGED));
             case SpecialPlayed(int player, int _, int cardId) ->
-                    Phrase.of(player == viewer ? Msg.LOG_YOU_PLAY : Msg.LOG_OPPONENT_PLAYS, Phrase.card(cardId));
+                    Phrase.of(player == viewer ? LogMsg.LOG_YOU_PLAY : LogMsg.LOG_OPPONENT_PLAYS, Phrase.card(cardId));
             case OrderUsed(int player, int id, int _) ->
-                    Phrase.of(player == viewer ? Msg.LOG_YOU_USE_ORDER : Msg.LOG_OPPONENT_USES_ORDER, name(state, id));
+                    Phrase.of(player == viewer ? LogMsg.LOG_YOU_USE_ORDER : LogMsg.LOG_OPPONENT_USES_ORDER, name(state, id));
             case PowerChanged(int id, int before, int after, var cause, int _) when before != after ->
-                    Phrase.of(Msg.LOG_POWER, name(state, id), before, after, Phrase.of(Texts.cause(cause)));
+                    Phrase.of(LogMsg.LOG_POWER, name(state, id), before, after, Phrase.of(Texts.cause(cause)));
             case StatusChanged(int id, var status, boolean gained) ->
-                    Phrase.of(gained ? Msg.LOG_GAINS : Msg.LOG_LOSES, name(state, id), Phrase.of(Texts.status(status)));
-            case CardDestroyed(int id, int _, var _) -> Phrase.of(Msg.LOG_DESTROYED, name(state, id));
-            case CardBanished(int id, int _, var _) -> Phrase.of(Msg.LOG_BANISHED, name(state, id));
+                    Phrase.of(gained ? LogMsg.LOG_GAINS : LogMsg.LOG_LOSES, name(state, id), Phrase.of(Texts.status(status)));
+            case CardDestroyed(int id, int _, var _) -> Phrase.of(LogMsg.LOG_DESTROYED, name(state, id));
+            case CardBanished(int id, int _, var _) -> Phrase.of(LogMsg.LOG_BANISHED, name(state, id));
             case CardSpawned(int _, int cardId, int side, var _, int _) ->
-                    Phrase.of(side == viewer ? Msg.LOG_APPEARS_YOURS : Msg.LOG_APPEARS_THEIRS, Phrase.card(cardId));
+                    Phrase.of(side == viewer ? LogMsg.LOG_APPEARS_YOURS : LogMsg.LOG_APPEARS_THEIRS, Phrase.card(cardId));
             case CardSummoned(int _, int cardId, int side, var _, int _) ->
-                    Phrase.of(side == viewer ? Msg.LOG_SUMMONED_YOURS : Msg.LOG_SUMMONED_THEIRS, Phrase.card(cardId));
-            case Passed(int player, boolean _) -> Phrase.of(player == viewer ? Msg.LOG_YOU_PASS : Msg.LOG_OPPONENT_PASSES);
-            case Conceded(int player) -> Phrase.of(player == viewer ? Msg.LOG_YOU_CONCEDE : Msg.LOG_OPPONENT_CONCEDES);
+                    Phrase.of(side == viewer ? LogMsg.LOG_SUMMONED_YOURS : LogMsg.LOG_SUMMONED_THEIRS, Phrase.card(cardId));
+            case Passed(int player, boolean _) -> Phrase.of(player == viewer ? LogMsg.LOG_YOU_PASS : LogMsg.LOG_OPPONENT_PASSES);
+            case Conceded(int player) -> Phrase.of(player == viewer ? LogMsg.LOG_YOU_CONCEDE : LogMsg.LOG_OPPONENT_CONCEDES);
             case RoundEnded(int round, int score0, int score1, var outcome, int _, int _) ->
-                    Phrase.of(Msg.LOG_ROUND_ENDED, round, viewer == 0 ? score0 : score1, viewer == 0 ? score1 : score0,
+                    Phrase.of(LogMsg.LOG_ROUND_ENDED, round, viewer == 0 ? score0 : score1, viewer == 0 ? score1 : score0,
                             Phrase.of(roundVerdict(outcome, viewer)));
-            case MatchEnded(var result, int _, int _) -> Phrase.of(Msg.LOG_MATCH_ENDED, Phrase.of(matchVerdict(result, viewer)));
+            case MatchEnded(var result, int _, int _) -> Phrase.of(LogMsg.LOG_MATCH_ENDED, Phrase.of(matchVerdict(result, viewer)));
             default -> null;
         });
     }
@@ -96,25 +97,25 @@ public final class EventLines {
     /// `You win the round`, `The opponent wins the round` or `The round is a draw`.
     public static Msg roundVerdict(Outcome outcome, int viewer) {
         if (outcome.isDraw()) {
-            return Msg.VERDICT_ROUND_DRAW;
+            return LogMsg.VERDICT_ROUND_DRAW;
         }
-        return outcome.winner() == viewer ? Msg.VERDICT_YOU_WIN_ROUND : Msg.VERDICT_OPPONENT_WINS_ROUND;
+        return outcome.winner() == viewer ? LogMsg.VERDICT_YOU_WIN_ROUND : LogMsg.VERDICT_OPPONENT_WINS_ROUND;
     }
 
     /// `You win the match`, `The opponent wins the match` or `The match is a draw`.
     public static Msg matchVerdict(Outcome outcome, int viewer) {
         if (outcome.isDraw()) {
-            return Msg.VERDICT_MATCH_DRAW;
+            return LogMsg.VERDICT_MATCH_DRAW;
         }
-        return outcome.winner() == viewer ? Msg.VERDICT_YOU_WIN_MATCH : Msg.VERDICT_OPPONENT_WINS_MATCH;
+        return outcome.winner() == viewer ? LogMsg.VERDICT_YOU_WIN_MATCH : LogMsg.VERDICT_OPPONENT_WINS_MATCH;
     }
 
     private static Msg rowIn(Row row) {
-        return row == Row.MELEE ? Msg.ROW_IN_MELEE : Msg.ROW_IN_RANGED;
+        return row == Row.MELEE ? LogMsg.ROW_IN_MELEE : LogMsg.ROW_IN_RANGED;
     }
 
     /// The name of the card instance `id`, as an argument.
     private static Object name(Snapshot state, int id) {
-        return state.find(id).<Object>map(def -> Phrase.card(def.id())).orElseGet(() -> Phrase.of(Msg.A_CARD));
+        return state.find(id).<Object>map(def -> Phrase.card(def.id())).orElseGet(() -> Phrase.of(LogMsg.A_CARD));
     }
 }

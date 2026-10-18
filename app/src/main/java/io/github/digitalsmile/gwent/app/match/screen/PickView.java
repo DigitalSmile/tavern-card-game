@@ -12,10 +12,11 @@ import dev.goldberry.widgets.core.scroll.Scroll;
 import dev.goldberry.widgets.core.scroll.ScrollAxis;
 import dev.goldberry.widgets.text.Text;
 import io.github.digitalsmile.gwent.app.board.HudPanel;
-import io.github.digitalsmile.gwent.app.i18n.Msg;
+import io.github.digitalsmile.gwent.app.i18n.MatchMsg;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.match.pick.Pick;
 import io.github.digitalsmile.gwent.app.match.pick.PickCard;
+import io.github.digitalsmile.gwent.app.widget.Css;
 import io.github.digitalsmile.gwent.app.widget.HoverWatch;
 import io.github.digitalsmile.gwent.rules.action.Action;
 
@@ -62,8 +63,8 @@ public final class PickView {
     public static Widget of(Pick pick, Function<PickCard, Optional<Image>> portraits, Texts texts, LabelInks inks,
                             boolean busy, Consumer<Action> submit, Runnable hide, int reading, IntConsumer read) {
         var lines = new ArrayList<Widget>();
-        lines.add(new Text(pick.title(), Attributes.NONE.classes("pick-title")));
-        lines.add(new Text(pick.prompt(), Attributes.NONE.classes("pick-prompt")));
+        lines.add(new Text(pick.title(), Attributes.NONE.classes(Css.PICK_TITLE)));
+        lines.add(new Text(pick.prompt(), Attributes.NONE.classes(Css.PICK_PROMPT)));
         int shown = reading(pick, reading);
         var rows = new ArrayList<Widget>();
         for (int from = 0; from < pick.cards().size(); from += PER_ROW) {
@@ -90,8 +91,8 @@ public final class PickView {
         for (var command : pick.commands()) {
             buttons.add(new Button(command.label(), () -> submit.accept(command.action())));
         }
-        buttons.add(new Button(texts.get(Msg.PICK_HIDE), hide).withAttributes(Attributes.NONE.id(HIDE)));
-        lines.add(new Row(buttons, Attributes.NONE.classes("pick-buttons")));
+        buttons.add(new Button(texts.get(MatchMsg.PICK_HIDE), hide).withAttributes(Attributes.NONE.id(HIDE)));
+        lines.add(new Row(buttons, Attributes.NONE.classes(Css.PICK_BUTTONS)));
         return new HudPanel(List.of(new Column(lines, Attributes.NONE.id(PANEL))), Attributes.NONE.id(SCRIM));
     }
 
@@ -102,7 +103,7 @@ public final class PickView {
 
     /// The picker hidden: one button by the menu that brings it back.
     public static Widget hidden(Texts texts, Runnable show) {
-        return new HudPanel(List.of(new Button(texts.get(Msg.PICK_SHOW), show)), Attributes.NONE.id(SHOW));
+        return new HudPanel(List.of(new Button(texts.get(MatchMsg.PICK_SHOW), show)), Attributes.NONE.id(SHOW));
     }
 
     /// The id of the picker's card `index`, counted from 0.
@@ -117,8 +118,8 @@ public final class PickView {
                 Attributes.NONE.classes("pick-face"));
         var name = new Text(card.name(), Attributes.NONE.classes("pick-name"));
         Runnable press = card.action().<Runnable>map(action -> () -> submit.accept(action)).orElse(null);
-        var classes = read ? Attributes.NONE.id(id).classes("pick-card", "pick-card-read")
-                : Attributes.NONE.id(id).classes("pick-card");
+        var classes = read ? Attributes.NONE.id(id).classes(Css.PICK_CARD, "pick-card-read")
+                : Attributes.NONE.id(id).classes(Css.PICK_CARD);
         return new Pressable(card.name(), press, busy || card.action().isEmpty(), List.of(face, name), classes);
     }
 
@@ -136,7 +137,7 @@ public final class PickView {
                 lines.add(InspectView.ability(details, READ_ABILITY));
             }
             if (!details.keywords().isEmpty()) {
-                lines.add(new Text(texts.get(Msg.INSPECT_KEYWORDS), Attributes.NONE.classes("inspect-heading")));
+                lines.add(new Text(texts.get(MatchMsg.INSPECT_KEYWORDS), Attributes.NONE.classes(Css.INSPECT_HEADING)));
                 details.keywords().forEach(keyword -> lines.add(InspectView.explained(keyword)));
             }
         });

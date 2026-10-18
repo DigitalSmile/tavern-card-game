@@ -1,7 +1,7 @@
 package io.github.digitalsmile.gwent.app.match.pick;
 
 import io.github.digitalsmile.gwent.app.i18n.Lexicon;
-import io.github.digitalsmile.gwent.app.i18n.Msg;
+import io.github.digitalsmile.gwent.app.i18n.MatchMsg;
 import io.github.digitalsmile.gwent.app.match.hud.Command;
 import io.github.digitalsmile.gwent.app.match.hud.MatchStatusBuilder;
 import io.github.digitalsmile.gwent.app.match.inspect.Inspector;
@@ -59,9 +59,9 @@ public final class Picks {
                     legal.contains(swap) ? Optional.of(swap) : Optional.empty()));
         }
         var commands = legal.contains(new EndMulligan())
-                ? List.of(new Command(lexicon.get(Msg.COMMAND_DONE), new EndMulligan())) : List.<Command>of();
-        return new Pick(Pick.Kind.MULLIGAN, lexicon.get(Msg.PICK_MULLIGAN),
-                lexicon.get(Msg.PICK_MULLIGAN_PROMPT, state.mulligansLeft(viewer)), cards, commands);
+                ? List.of(new Command(lexicon.get(MatchMsg.COMMAND_DONE), new EndMulligan())) : List.<Command>of();
+        return new Pick(Pick.Kind.MULLIGAN, lexicon.get(MatchMsg.PICK_MULLIGAN),
+                lexicon.get(MatchMsg.PICK_MULLIGAN_PROMPT, state.mulligansLeft(viewer)), cards, commands);
     }
 
     private static Pick choice(Snapshot state, Question choice, List<Action> legal, Lexicon lexicon,
@@ -74,9 +74,9 @@ public final class Picks {
                 continue;
             }
             if (option == PendingChoice.DECLINE) {
-                commands.add(new Command(lexicon.get(Msg.OPTION_SKIP), answer));
+                commands.add(new Command(lexicon.get(MatchMsg.OPTION_SKIP), answer));
             } else if (choice.kind() == ChoiceKind.OPTION) {
-                commands.add(new Command(lexicon.get(option == 1 ? Msg.OPTION_YES : Msg.OPTION_NO), answer));
+                commands.add(new Command(lexicon.get(option == 1 ? MatchMsg.OPTION_YES : MatchMsg.OPTION_NO), answer));
             } else if (choice.kind() == ChoiceKind.CARD) {
                 catalog.find(option).ifPresent(def -> cards.add(new PickCard(PickCard.OFFER,
                         Inspector.printed(PickCard.OFFER, def, lexicon), Optional.of(answer))));
@@ -85,9 +85,9 @@ public final class Picks {
                         Optional.of(answer)));
             }
         }
-        var prompt = choice.kind() == ChoiceKind.OPTION ? lexicon.get(Msg.CHOOSE_YES_NO)
-                : choice.remaining() > 1 ? lexicon.get(Msg.PICK_CHOICE_PROMPT_MANY, choice.remaining())
-                : lexicon.get(Msg.PICK_CHOICE_PROMPT);
+        var prompt = choice.kind() == ChoiceKind.OPTION ? lexicon.get(MatchMsg.CHOOSE_YES_NO)
+                : choice.remaining() > 1 ? lexicon.get(MatchMsg.PICK_CHOICE_PROMPT_MANY, choice.remaining())
+                : lexicon.get(MatchMsg.PICK_CHOICE_PROMPT);
         return new Pick(Pick.Kind.CHOICE, MatchStatusBuilder.question(state, choice, lexicon), prompt, cards, commands);
     }
 

@@ -1,7 +1,7 @@
 package io.github.digitalsmile.gwent.app.tournament;
 
-import io.github.digitalsmile.gwent.app.i18n.Msg;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
+import io.github.digitalsmile.gwent.app.i18n.TournamentMsg;
 import io.github.digitalsmile.gwent.profile.record.RunCup;
 import io.github.digitalsmile.gwent.roster.character.Roster;
 import io.github.digitalsmile.gwent.tournament.cup.BracketKind;
@@ -25,7 +25,7 @@ public final class TournamentTexts {
     /// `entrant`'s name: "You", or the Character's.
     static String name(Entrant entrant, Texts texts) {
         return switch (entrant) {
-            case Entrant.Player() -> texts.get(Msg.PLAYER_NAME);
+            case Entrant.Player() -> texts.get(TournamentMsg.PLAYER_NAME);
             case Entrant.Seated(var character) -> character.name().in(texts.language().code());
             // a multiplayer Cup's (ADR 0202): the id, until the Multiplayer pages (M13 slice 5) name
             // people from the lobby
@@ -36,16 +36,16 @@ public final class TournamentTexts {
     /// The name of the entrant `id` of a Cup's standings: "You", or the Character's; the id itself for a
     /// Character the roster no longer has.
     public static String entrant(String id, Texts texts) {
-        return id.equals(Entrant.PLAYER.id()) ? texts.get(Msg.PLAYER_NAME)
+        return id.equals(Entrant.PLAYER.id()) ? texts.get(TournamentMsg.PLAYER_NAME)
                 : Roster.standard().find(id).map(character -> character.name().in(texts.language().code())).orElse(id);
     }
 
     /// The preset's name.
     static String name(CupPreset preset, Texts texts) {
         return texts.get(switch (preset) {
-            case TAVERN_CUP -> Msg.CUP_TAVERN_CUP;
-            case HIGH_STAKES -> Msg.CUP_HIGH_STAKES;
-            case MASTERS -> Msg.CUP_MASTERS;
+            case TAVERN_CUP -> TournamentMsg.CUP_TAVERN_CUP;
+            case HIGH_STAKES -> TournamentMsg.CUP_HIGH_STAKES;
+            case MASTERS -> TournamentMsg.CUP_MASTERS;
         });
     }
 
@@ -60,7 +60,7 @@ public final class TournamentTexts {
     }
 
     private static String name(Optional<CupPreset> preset, Texts texts) {
-        return preset.map(found -> name(found, texts)).orElse(texts.get(Msg.TOURNAMENT_TITLE));
+        return preset.map(found -> name(found, texts)).orElse(texts.get(TournamentMsg.TOURNAMENT_TITLE));
     }
 
     /// What `rules` are: the field, who fills it, the bracket, the Series, and its Lineups and Bans when it
@@ -73,19 +73,19 @@ public final class TournamentTexts {
     static String rules(int field, FieldRule rule, BracketKind bracketKind, SeriesFormat format, Texts texts) {
         var who = switch (rule) {
             case FieldRule.ByTier(var tiers, var faction) -> faction
-                    .map(found -> texts.get(Msg.CUP_WHO_TIERS_FACTION, tiers.low().number(), tiers.high().number(),
+                    .map(found -> texts.get(TournamentMsg.CUP_WHO_TIERS_FACTION, tiers.low().number(), tiers.high().number(),
                             texts.get(Texts.faction(found))))
-                    .orElse(texts.get(Msg.CUP_WHO_TIERS, tiers.low().number(), tiers.high().number()));
-            case FieldRule.Anyone() -> texts.get(Msg.CUP_WHO_ANYONE);
-            case FieldRule.HandPicked _, FieldRule.Gathered _ -> texts.get(Msg.CUP_WHO_PICKED);
+                    .orElse(texts.get(TournamentMsg.CUP_WHO_TIERS, tiers.low().number(), tiers.high().number()));
+            case FieldRule.Anyone() -> texts.get(TournamentMsg.CUP_WHO_ANYONE);
+            case FieldRule.HandPicked _, FieldRule.Gathered _ -> texts.get(TournamentMsg.CUP_WHO_PICKED);
         };
-        var bracket = texts.get(bracketKind == BracketKind.KNOCKOUT ? Msg.BRACKET_KNOCKOUT : Msg.BRACKET_LEAGUE);
-        var text = new StringBuilder(texts.get(Msg.CUP_RULES, field, who, bracket, format.length()));
+        var bracket = texts.get(bracketKind == BracketKind.KNOCKOUT ? TournamentMsg.BRACKET_KNOCKOUT : TournamentMsg.BRACKET_LEAGUE);
+        var text = new StringBuilder(texts.get(TournamentMsg.CUP_RULES, field, who, bracket, format.length()));
         if (format.lineup() > 1) {
-            text.append(texts.get(Msg.CUP_RULES_LINEUP, format.lineup()));
+            text.append(texts.get(TournamentMsg.CUP_RULES_LINEUP, format.lineup()));
         }
         if (format.bans() > 0) {
-            text.append(texts.get(Msg.CUP_RULES_BANS, format.bans()));
+            text.append(texts.get(TournamentMsg.CUP_RULES_BANS, format.bans()));
         }
         return text.toString();
     }

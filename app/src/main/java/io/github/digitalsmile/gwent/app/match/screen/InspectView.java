@@ -1,7 +1,6 @@
 package io.github.digitalsmile.gwent.app.match.screen;
 
 import dev.goldberry.image.Image;
-import dev.goldberry.media.MediaPlayer;
 import dev.goldberry.media.view.VideoView;
 import dev.goldberry.paint.CanvasStyle;
 import dev.goldberry.paint.Frame;
@@ -24,12 +23,14 @@ import dev.goldberry.widgets.text.Run;
 import dev.goldberry.widgets.text.Text;
 import io.github.digitalsmile.gwent.app.board.HudPanel;
 import io.github.digitalsmile.gwent.app.card.face.PortraitMarks;
-import io.github.digitalsmile.gwent.app.i18n.Msg;
+import io.github.digitalsmile.gwent.app.i18n.MatchMsg;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.match.inspect.AbilityMarkup;
 import io.github.digitalsmile.gwent.app.match.inspect.CardDetails;
 import io.github.digitalsmile.gwent.app.match.view.Marking;
 import io.github.digitalsmile.gwent.app.panel.CloseCross;
+import io.github.digitalsmile.gwent.app.premium.VideoReveal;
+import io.github.digitalsmile.gwent.app.widget.Css;
 import io.github.digitalsmile.gwent.faces.layout.FrameKeys;
 import io.github.digitalsmile.gwent.render.face.NumberSheet;
 
@@ -67,24 +68,14 @@ public final class InspectView {
     private InspectView() {
     }
 
-    /// A premium card's moving face: its inspect stream's player, and the portrait without the art to
-    /// lay over it.
-    public record Moving(MediaPlayer player, Image overlay) {
-
-        public Moving {
-            Objects.requireNonNull(player, "player");
-            Objects.requireNonNull(overlay, "overlay");
-        }
-    }
-
     /// The view of `details`, its face once `portrait` has arrived.
     public static Widget of(CardDetails details, Optional<Image> portrait, Texts texts, LabelInks inks, Runnable close) {
         return of(details, portrait, Optional.empty(), texts, inks, close);
     }
 
     /// The view of `details`, its face once `portrait` has arrived, or `moving` while it plays.
-    public static Widget of(CardDetails details, Optional<Image> portrait, Optional<Moving> moving, Texts texts,
-                            LabelInks inks, Runnable close) {
+    public static Widget of(CardDetails details, Optional<Image> portrait, Optional<VideoReveal.Moving> moving,
+                            Texts texts, LabelInks inks, Runnable close) {
         var lines = new ArrayList<Widget>();
         lines.add(new Text(details.name(), Attributes.NONE.id(NAME).classes("inspect-name")));
         lines.add(new Text(details.kind(), Attributes.NONE.classes("inspect-kind")));
@@ -96,14 +87,14 @@ public final class InspectView {
             lines.add(ability(details));
         }
         if (!details.keywords().isEmpty()) {
-            lines.add(new Text(texts.get(Msg.INSPECT_KEYWORDS), Attributes.NONE.classes("inspect-heading")));
+            lines.add(new Text(texts.get(MatchMsg.INSPECT_KEYWORDS), Attributes.NONE.classes(Css.INSPECT_HEADING)));
             details.keywords().forEach(keyword -> lines.add(explained(keyword)));
         }
         // a card that is nowhere (the deck builder's, ADR 0193) has nothing on it to tell
         if (!details.where().isEmpty() || !details.effects().isEmpty()) {
-            lines.add(new Text(texts.get(Msg.INSPECT_EFFECTS), Attributes.NONE.classes("inspect-heading")));
+            lines.add(new Text(texts.get(MatchMsg.INSPECT_EFFECTS), Attributes.NONE.classes(Css.INSPECT_HEADING)));
             if (details.effects().isEmpty()) {
-                lines.add(new Text(texts.get(Msg.INSPECT_NO_EFFECTS), Attributes.NONE.classes("inspect-line")));
+                lines.add(new Text(texts.get(MatchMsg.INSPECT_NO_EFFECTS), Attributes.NONE.classes(Css.INSPECT_LINE)));
             }
             details.effects().forEach(effect -> lines.add(explained(effect)));
         }
@@ -162,11 +153,12 @@ public final class InspectView {
     public static Widget explained(CardDetails.Explained explained) {
         if (explained.title().isEmpty() || explained.text().isEmpty()) {
             var text = explained.title().isEmpty() ? explained.text() : explained.title();
-            return new Text(text, Attributes.NONE.classes(explained.text().isEmpty() ? "inspect-effect" : "inspect-line"));
+            return new Text(text,
+                    Attributes.NONE.classes(explained.text().isEmpty() ? "inspect-effect" : Css.INSPECT_LINE));
         }
         return new Row(List.of(
                 new Text(explained.title(), Attributes.NONE.classes("inspect-term")),
-                new Text(explained.text(), Attributes.NONE.classes("inspect-line"))),
+                new Text(explained.text(), Attributes.NONE.classes(Css.INSPECT_LINE))),
                 Attributes.NONE.classes("inspect-explained"));
     }
 

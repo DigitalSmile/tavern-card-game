@@ -3,7 +3,7 @@ package io.github.digitalsmile.gwent.app.match;
 import io.github.digitalsmile.gwent.app.card.CardLooks;
 import io.github.digitalsmile.gwent.app.character.SeatedCharacter;
 import io.github.digitalsmile.gwent.app.i18n.Lexicon;
-import io.github.digitalsmile.gwent.app.i18n.Msg;
+import io.github.digitalsmile.gwent.app.i18n.MatchMsg;
 import io.github.digitalsmile.gwent.app.i18n.Phrase;
 import io.github.digitalsmile.gwent.app.match.browse.Browse;
 import io.github.digitalsmile.gwent.app.match.browse.Browser;
@@ -234,7 +234,7 @@ public final class MatchController {
     /// A left click never shows a card whole: only the right click does (ADR 0161).
     public void click(Target target) {
         if (!session.humanToAct()) {
-            message = Optional.of(Phrase.of(Msg.WAIT_FOR_OPPONENT));
+            message = Optional.of(Phrase.of(MatchMsg.WAIT_FOR_OPPONENT));
             return;
         }
         var meaning = BoardInput.click(session.snapshot(), MatchSession.HUMAN, legal, selected, target);
@@ -395,7 +395,7 @@ public final class MatchController {
         try {
             apply(action);
         } catch (IllegalActionException e) {
-            message = Optional.of(Phrase.of(Msg.NOT_ALLOWED, e.reason()));
+            message = Optional.of(Phrase.of(MatchMsg.NOT_ALLOWED, e.reason()));
             refresh();
         }
     }

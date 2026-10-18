@@ -2,8 +2,6 @@ package io.github.digitalsmile.gwent.app.tournament;
 
 import dev.goldberry.widget.Widget;
 import dev.goldberry.widget.attr.Attributes;
-import dev.goldberry.widgets.controls.button.Button;
-import dev.goldberry.widgets.core.Column;
 import dev.goldberry.widgets.core.Row;
 import dev.goldberry.widgets.core.scroll.Scroll;
 import dev.goldberry.widgets.core.scroll.ScrollAxis;
@@ -13,9 +11,11 @@ import io.github.digitalsmile.gwent.app.control.ChoiceBar;
 import io.github.digitalsmile.gwent.app.control.ChoiceBar.Choice;
 import io.github.digitalsmile.gwent.app.control.CrestPicker;
 import io.github.digitalsmile.gwent.app.control.FactionCrests;
-import io.github.digitalsmile.gwent.app.i18n.Msg;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.json.Words;
+import io.github.digitalsmile.gwent.app.i18n.TournamentMsg;
+import io.github.digitalsmile.gwent.app.widget.Css;
+import io.github.digitalsmile.gwent.app.widget.Ui;
 import io.github.digitalsmile.gwent.roster.character.CharacterProfile;
 import io.github.digitalsmile.gwent.roster.character.Roster;
 import io.github.digitalsmile.gwent.roster.character.StrengthTier;
@@ -106,32 +106,30 @@ public final class CustomCupView {
         var brackets = new ArrayList<Choice<BracketKind>>();
         for (var bracket : BracketKind.values()) {
             brackets.add(new Choice<>(bracket, bracketId(bracket), texts.get(bracket == BracketKind.KNOCKOUT
-                    ? Msg.BRACKET_KNOCKOUT : Msg.BRACKET_LEAGUE), CupRules.fits(cup.field(), bracket)));
+                    ? TournamentMsg.BRACKET_KNOCKOUT : TournamentMsg.BRACKET_LEAGUE), CupRules.fits(cup.field(), bracket)));
         }
-        lines.add(new Row(List.of(
-                labelled(texts.get(Msg.CUSTOM_FIELD), ChoiceBar.of(FIELD, fields, cup.field(),
-                        field -> edit.accept(found -> found.withField(field)), "choice-numbers")),
-                labelled(texts.get(Msg.CUSTOM_BRACKET), ChoiceBar.of(BRACKET, brackets, cup.bracket(),
-                        bracket -> edit.accept(found -> found.withBracket(bracket))))),
-                Attributes.NONE.classes("home-row", "custom-pair")));
+        lines.add(Ui.row(List.of(
+                Ui.field(texts.get(TournamentMsg.CUSTOM_FIELD), ChoiceBar.of(FIELD, fields, cup.field(),
+                        field -> edit.accept(found -> found.withField(field)), Css.CHOICE_NUMBERS)),
+                Ui.field(texts.get(TournamentMsg.CUSTOM_BRACKET), ChoiceBar.of(BRACKET, brackets, cup.bracket(),
+                        bracket -> edit.accept(found -> found.withBracket(bracket))))), Css.CUSTOM_PAIR));
         var lengths = ChoiceBar.choices(List.of(1, 3, 5), CustomCupView::lengthId,
-                length -> texts.get(Msg.CUSTOM_LENGTH, length));
+                length -> texts.get(TournamentMsg.CUSTOM_LENGTH, length));
         var bans = new ArrayList<Integer>();
         for (int count = 0; count <= CustomCup.maxBans(cup.length()); count++) {
             bans.add(count);
         }
-        lines.add(new Row(List.of(
-                labelled(texts.get(Msg.CUSTOM_SERIES), ChoiceBar.of(LENGTH, lengths, cup.length(),
+        lines.add(Ui.row(List.of(
+                Ui.field(texts.get(TournamentMsg.CUSTOM_SERIES), ChoiceBar.of(LENGTH, lengths, cup.length(),
                         length -> edit.accept(found -> found.withLength(length))), "custom-wide"),
-                labelled(texts.get(Msg.CUSTOM_BANS), ChoiceBar.of(BANS, ChoiceBar.choices(bans, CustomCupView::bansId,
+                Ui.field(texts.get(TournamentMsg.CUSTOM_BANS), ChoiceBar.of(BANS, ChoiceBar.choices(bans, CustomCupView::bansId,
                         count -> Integer.toString(count)), cup.bans(), count -> edit.accept(found -> found.withBans(count)),
-                        "choice-numbers"))),
-                Attributes.NONE.classes("home-row", "custom-pair")));
-        lines.add(labelled(texts.get(Msg.CUSTOM_OPPONENTS), ChoiceBar.of(OPPONENTS, ChoiceBar.choices(
+                        Css.CHOICE_NUMBERS))), Css.CUSTOM_PAIR));
+        lines.add(Ui.field(texts.get(TournamentMsg.CUSTOM_OPPONENTS), ChoiceBar.of(OPPONENTS, ChoiceBar.choices(
                 List.of(Opponents.values()), CustomCupView::opponentsId, opponents -> texts.get(switch (opponents) {
-                    case BY_TIER -> Msg.CUSTOM_BY_TIER;
-                    case ANYONE -> Msg.CUSTOM_ANYONE;
-                    case HAND_PICKED -> Msg.CUSTOM_HAND_PICKED;
+                    case BY_TIER -> TournamentMsg.CUSTOM_BY_TIER;
+                    case ANYONE -> TournamentMsg.CUSTOM_ANYONE;
+                    case HAND_PICKED -> TournamentMsg.CUSTOM_HAND_PICKED;
                 })), cup.opponents(), opponents -> edit.accept(found -> found.withOpponents(opponents)))));
         switch (cup.opponents()) {
             case BY_TIER -> lines.addAll(byTier(cup, roster, texts, factions, art, edit));
@@ -140,8 +138,8 @@ public final class CustomCupView {
             }
         }
         if (cup.opponents() != Opponents.HAND_PICKED && !cup.ready(roster)) {
-            lines.add(new Text(texts.get(Msg.CUSTOM_TOO_FEW, cup.candidates(roster), cup.field() - 1),
-                    Attributes.NONE.id(TOO_FEW).classes("home-warning")));
+            lines.add(Ui.warning(texts.get(TournamentMsg.CUSTOM_TOO_FEW, cup.candidates(roster), cup.field() - 1),
+                    TOO_FEW));
         }
         return lines;
     }
@@ -150,17 +148,16 @@ public final class CustomCupView {
     private static List<Widget> byTier(CustomCup cup, Roster roster, Texts texts, Function<Faction, String> factions,
                                        MenuArt art, Consumer<UnaryOperator<CustomCup>> edit) {
         var tiers = roster.all().stream().map(CharacterProfile::tier).distinct().sorted().toList();
-        var range = new Row(List.of(
-                labelled(texts.get(Msg.CUSTOM_FROM), ChoiceBar.of(FROM, ChoiceBar.choices(tiers, CustomCupView::fromId,
+        var range = Ui.row(List.of(
+                Ui.field(texts.get(TournamentMsg.CUSTOM_FROM), ChoiceBar.of(FROM, ChoiceBar.choices(tiers, CustomCupView::fromId,
                         tier -> "T" + tier.number()), cup.tiers().low(), tier -> edit.accept(found -> found.withLowest(tier)),
-                        "choice-numbers")),
-                labelled(texts.get(Msg.CUSTOM_TO), ChoiceBar.of(TO, ChoiceBar.choices(tiers, CustomCupView::toId,
+                        Css.CHOICE_NUMBERS)),
+                Ui.field(texts.get(TournamentMsg.CUSTOM_TO), ChoiceBar.of(TO, ChoiceBar.choices(tiers, CustomCupView::toId,
                         tier -> "T" + tier.number()), cup.tiers().high(), tier -> edit.accept(found -> found.withHighest(tier)),
-                        "choice-numbers"))),
-                Attributes.NONE.classes("home-row", "custom-pair"));
+                        Css.CHOICE_NUMBERS))), Css.CUSTOM_PAIR);
         var present = roster.all().stream().map(CharacterProfile::faction).distinct().sorted().toList();
-        return List.of(range, labelled(texts.get(Msg.CUSTOM_FACTION), CrestPicker.of(FactionCrests.withAny(
-                texts.get(Msg.CUSTOM_ANY_FACTION), present, CustomCupView::factionId, factions, art), cup.faction(),
+        return List.of(range, Ui.field(texts.get(TournamentMsg.CUSTOM_FACTION), CrestPicker.of(FactionCrests.withAny(
+                texts.get(TournamentMsg.CUSTOM_ANY_FACTION), present, CustomCupView::factionId, factions, art), cup.faction(),
                 faction -> edit.accept(found -> found.withFaction(faction)))));
     }
 
@@ -171,22 +168,14 @@ public final class CustomCupView {
         var buttons = new ArrayList<Widget>();
         for (var character : roster.all()) {
             boolean on = cup.picked().stream().anyMatch(found -> found.id().equals(character.id()));
-            buttons.add(new Button(texts.get(Msg.CUSTOM_PICK, character.name().in(code), character.tier().number()),
-                    () -> edit.accept(found -> found.toggle(character))).disabled(!on && cup.full())
-                    .withAttributes(Attributes.NONE.id(pickId(character.id())).classes(on ? "primary" : "outlined")));
+            buttons.add(Ui.choice(texts.get(TournamentMsg.CUSTOM_PICK, character.name().in(code),
+                    character.tier().number()), () -> edit.accept(found -> found.toggle(character)), pickId(character.id()),
+                    on).disabled(!on && cup.full()));
         }
         return List.of(
-                new Text(texts.get(Msg.CUSTOM_PICKED, cup.picked().size(), cup.field() - 1),
-                        Attributes.NONE.id(PICKED).classes(cup.full() ? "home-label" : "home-warning")),
-                new Scroll(List.of(new Row(buttons, Attributes.NONE.classes("home-leaders"))), ScrollAxis.VERTICAL,
+                new Text(texts.get(TournamentMsg.CUSTOM_PICKED, cup.picked().size(), cup.field() - 1),
+                        Attributes.NONE.id(PICKED).classes(cup.full() ? Css.HOME_LABEL : Css.HOME_WARNING)),
+                new Scroll(List.of(new Row(buttons, Attributes.NONE.classes(Css.HOME_LEADERS))), ScrollAxis.VERTICAL,
                         Attributes.NONE.classes("home-picks")));
-    }
-
-    /// A control under its label.
-    private static Widget labelled(String label, Widget control, String... classes) {
-        var all = new ArrayList<String>(List.of("home-field"));
-        all.addAll(List.of(classes));
-        return new Column(List.of(new Text(label, Attributes.NONE.classes("home-label")), control),
-                Attributes.NONE.classes(all.toArray(String[]::new)));
     }
 }

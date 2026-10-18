@@ -1,12 +1,9 @@
 package io.github.digitalsmile.gwent.app.tournament;
 
 import dev.goldberry.widget.Widget;
-import dev.goldberry.widget.attr.Attributes;
-import dev.goldberry.widgets.controls.button.Button;
-import dev.goldberry.widgets.core.Row;
-import dev.goldberry.widgets.text.Text;
-import io.github.digitalsmile.gwent.app.i18n.Msg;
+import io.github.digitalsmile.gwent.app.i18n.HubMsg;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
+import io.github.digitalsmile.gwent.app.widget.Ui;
 import io.github.digitalsmile.gwent.tournament.bracket.Fixture;
 import io.github.digitalsmile.gwent.tournament.play.PlayedSeries;
 import io.github.digitalsmile.gwent.tournament.series.Side;
@@ -46,27 +43,24 @@ public final class WatchSeriesView {
         var b = TournamentTexts.name(fixture.b(), texts);
         var series = played.series();
         var lines = new ArrayList<Widget>();
-        lines.add(new Text(texts.get(Msg.WATCH_TITLE, a, b), Attributes.NONE.id(TITLE).classes("home-title")));
+        lines.add(Ui.title(texts.get(HubMsg.WATCH_TITLE, a, b), TITLE));
         var winner = series.winner().map(side -> side == Side.A ? a : b).orElse(a);
-        lines.add(new Text(texts.get(Msg.WATCH_RESULT, winner, series.wins(Side.A), series.wins(Side.B)),
-                Attributes.NONE.id(RESULT).classes("home-label")));
+        lines.add(Ui.label(texts.get(HubMsg.WATCH_RESULT, winner, series.wins(Side.A), series.wins(Side.B)), RESULT));
         for (int i = 0; i < matches.size(); i++) {
             var match = matches.get(i);
             var firstSide = PlayedSeries.firstSeat(i);
             var won = series.matches().get(i).winner().map(side -> {
                 var who = side == firstSide ? match.first() : match.second();
-                return texts.get(Msg.WATCH_WON_BY, who.name().in(code));
-            }).orElse(texts.get(Msg.WATCH_DRAWN));
-            var line = texts.get(Msg.WATCH_MATCH, i + 1, match.first().name().in(code), match.firstDeck().name(code),
+                return texts.get(HubMsg.WATCH_WON_BY, who.name().in(code));
+            }).orElse(texts.get(HubMsg.WATCH_DRAWN));
+            var line = texts.get(HubMsg.WATCH_MATCH, i + 1, match.first().name().in(code), match.firstDeck().name(code),
                     match.second().name().in(code), match.secondDeck().name(code), won);
-            lines.add(new Row(List.of(
-                    new Text(line, Attributes.NONE.id(matchId(i)).classes("home-note")),
-                    new Button(texts.get(Msg.WATCH_PLAY), () -> actions.watch().accept(match))
-                            .withAttributes(Attributes.NONE.id(matchId(i) + "-play").classes("outlined"))),
-                    Attributes.NONE.classes("home-row")));
+            lines.add(Ui.row(List.of(
+                    Ui.note(line, matchId(i)),
+                    Ui.outlined(texts.get(HubMsg.WATCH_PLAY), () -> actions.watch().accept(match),
+                            matchId(i) + "-play"))));
         }
-        lines.add(new Button(texts.get(Msg.WATCH_BACK), actions.back())
-                .withAttributes(Attributes.NONE.id(BACK).classes("outlined")));
+        lines.add(Ui.outlined(texts.get(HubMsg.WATCH_BACK), actions.back(), BACK));
         return lines;
     }
 }

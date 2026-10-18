@@ -52,7 +52,7 @@ of date. "Changed by" lists the later ADRs that amend, supersede, replace or re-
 | [0045](0045-m3-slice-3-drag-and-the-hand.md) | M3 slice 3: drag-to-play and the hand | Accepted (2026-10-06) |
 | [0046](0046-m3-slice-4-the-full-hud.md) | M3 slice 4: the full HUD | Accepted (2026-10-06); changed by [0159](0159-a-larger-result-with-play-again-and-main-menu.md) |
 | [0047](0047-goldberry-build-7.md) | Goldberry build 7 | Accepted (2026-10-06); changed by [0062](0062-goldberry-build-8.md) |
-| [0048](0048-english-and-russian.md) | English and Russian, switched from the match's menu | Accepted (2026-10-06) |
+| [0048](0048-english-and-russian.md) | English and Russian, switched from the match's menu | Accepted (2026-10-06); changed by [0218](0218-refactoring-phase-5f-the-apps-ui-pieces-and-the-msg-split.md) |
 | [0049](0049-card-artwork-and-the-face-cache.md) | Card artwork beside the simple faces: the face cache, names on the cards | Accepted (2026-10-06) |
 | [0050](0050-card-inspect-view.md) | The inspect view: a card whole, with its description and effects | Accepted (2026-10-06); changed by [0156](0156-larger-text-in-the-inspect-view.md), [0161](0161-left-clicks-never-inspect-no-hand-counts-no-hint.md) |
 | [0051](0051-msaa-and-gpu-golden-tests.md) | 4× MSAA for the board, and GPU golden tests | Accepted (2026-10-06) |
@@ -222,3 +222,4 @@ of date. "Changed by" lists the later ADRs that amend, supersede, replace or re-
 | [0215](0215-refactoring-phase-5d-rules-and-cards-shared-logic.md) | Refactoring phase 5d: one home for the board's neighbours, the card statuses and the script list | Accepted (2026-10-18) |
 | [0216](0216-refactoring-phase-5e-gpu-resource-ownership.md) | Refactoring phase 5e: one owner for the GPU's resources, one growing buffer, one stream pass | Accepted (2026-10-18) |
 | [0217](0217-refactoring-phase-5c-words-bundled-json-and-the-tools-common-package.md) | Refactoring phase 5c: enum words, bundled JSON and the tools' common package | Accepted (2026-10-18) |
+| [0218](0218-refactoring-phase-5f-the-apps-ui-pieces-and-the-msg-split.md) | Refactoring phase 5f: the app's video reveal, portrait LRU, Ui and Css, and Msg split by area | Accepted (2026-10-18) |

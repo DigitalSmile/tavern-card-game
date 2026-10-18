@@ -6,7 +6,7 @@ import dev.goldberry.widget.attr.Attributes;
 import dev.goldberry.widgets.core.Column;
 import dev.goldberry.widgets.core.Spacer;
 import dev.goldberry.widgets.text.Text;
-import io.github.digitalsmile.gwent.app.i18n.Msg;
+import io.github.digitalsmile.gwent.app.i18n.BuilderMsg;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.match.inspect.CardDetails;
 import io.github.digitalsmile.gwent.app.match.screen.InspectView;
@@ -45,8 +45,8 @@ public final class CardTip {
             lines.add(new Text(details.categories(), Attributes.NONE.classes("tip-categories")));
         }
         var stats = details.stats();
-        lines.add(new Text(stats.unit() ? texts.get(Msg.TIP_UNIT_STATS, stats.provision(), stats.basePower())
-                : texts.get(Msg.TIP_STATS, stats.provision()), Attributes.NONE.classes("tip-stats")));
+        lines.add(new Text(stats.unit() ? texts.get(BuilderMsg.TIP_UNIT_STATS, stats.provision(), stats.basePower())
+                : texts.get(BuilderMsg.TIP_STATS, stats.provision()), Attributes.NONE.classes("tip-stats")));
         if (!details.ability().isEmpty()) {
             lines.add(InspectView.ability(details, ID + "-ability"));
         }

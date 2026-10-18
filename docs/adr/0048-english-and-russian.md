@@ -1,6 +1,6 @@
 # ADR 0048 — English and Russian, switched from the match's menu
 
-Status: Accepted (M3, 2026-10-06). Owner's request of 2026-10-06: "Add ru/en toggle".
+Status: Accepted (M3, 2026-10-06). Owner's request of 2026-10-06: "Add ru/en toggle". Amended by [ADR 0218](0218-refactoring-phase-5f-the-apps-ui-pieces-and-the-msg-split.md): `Msg` is a sealed interface over one enum per area.
 
 ## Context
 

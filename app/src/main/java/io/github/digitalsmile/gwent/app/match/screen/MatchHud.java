@@ -9,10 +9,13 @@ import dev.goldberry.widgets.text.Text;
 import io.github.digitalsmile.gwent.app.board.HudPanel;
 import io.github.digitalsmile.gwent.app.character.AvatarView;
 import io.github.digitalsmile.gwent.app.character.SeatedCharacter;
-import io.github.digitalsmile.gwent.app.i18n.Msg;
+import io.github.digitalsmile.gwent.app.i18n.MatchMsg;
+import io.github.digitalsmile.gwent.app.i18n.MenuMsg;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.match.hud.MatchResult;
 import io.github.digitalsmile.gwent.app.match.hud.MatchStatus;
+import io.github.digitalsmile.gwent.app.widget.Css;
+import io.github.digitalsmile.gwent.app.widget.Ui;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -78,11 +81,11 @@ public final class MatchHud {
         var widgets = new ArrayList<Widget>();
         opponent.ifPresent(seated -> widgets.add(opponent(seated, texts)));
         widgets.add(new Column(List.of(
-                new Text(texts.get(Msg.ROUND, status.round()), Attributes.NONE.classes("match-title")),
+                new Text(texts.get(MatchMsg.ROUND, status.round()), Attributes.NONE.classes(Css.MATCH_TITLE)),
                 new Text(status.prompt(), Attributes.NONE.classes("match-prompt"))),
-                Attributes.NONE.id(INFO).classes("match-text", "match-plate")));
+                Attributes.NONE.id(INFO).classes(Css.MATCH_TEXT, Css.MATCH_PLATE)));
         widgets.add(new Column(status.log().stream().<Widget>map(Text::new).toList(),
-                Attributes.NONE.id(LOG).classes("match-text", "match-plate")));
+                Attributes.NONE.id(LOG).classes(Css.MATCH_TEXT, Css.MATCH_PLATE)));
         // The hovered card is told by the card itself: its name above it, its ability below (ADR 0123,
         // ADR 0124). Why a click did nothing stands centred at the bottom, large (ADR 0125).
         if (!picking) {
@@ -105,17 +108,17 @@ public final class MatchHud {
         seated.avatar().ifPresent(file -> lines.add(AvatarView.of(file, name, OPPONENT_AVATAR, "match-avatar")));
         // Its name and title on a plate (ADR 0160).
         lines.add(new Column(List.of(
-                new Text(name, Attributes.NONE.id(OPPONENT_NAME).classes("match-title")),
+                new Text(name, Attributes.NONE.id(OPPONENT_NAME).classes(Css.MATCH_TITLE)),
                 new Text(character.title().in(code), Attributes.NONE.id(OPPONENT_TITLE).classes("match-opponent-title"))),
-                Attributes.NONE.classes("match-plate", "match-opponent-plate")));
-        return new Column(lines, Attributes.NONE.id(OPPONENT).classes("match-text"));
+                Attributes.NONE.classes(Css.MATCH_PLATE, "match-opponent-plate")));
+        return new Column(lines, Attributes.NONE.id(OPPONENT).classes(Css.MATCH_TEXT));
     }
 
     /// What the Character across the table says now, in a bubble beside its avatar pointing at it
     /// (ADR 0158). Text that lets the pointer through.
     static Widget speech(String line) {
         return new Row(List.of(new Text(line, Attributes.NONE.id(SPEECH_LINE).classes("match-speech-line"))),
-                Attributes.NONE.id(SPEECH).classes("match-text", "match-speech"));
+                Attributes.NONE.id(SPEECH).classes(Css.MATCH_TEXT, "match-speech"));
     }
 
     /// The result screen (ADR 0046, ADR 0159): a scrim that stops the pointer, and on it the banner in
@@ -135,7 +138,8 @@ public final class MatchHud {
         var rounds = new ArrayList<Widget>();
         for (var round : result.rounds()) {
             rounds.add(new Row(List.of(
-                    new Text(texts.get(Msg.RESULT_ROUND_NAME, round.round()), Attributes.NONE.classes("match-result-round")),
+                    new Text(texts.get(MatchMsg.RESULT_ROUND_NAME, round.round()),
+                            Attributes.NONE.classes("match-result-round")),
                     score(round.player(), round.player() > round.opponent()),
                     new Text("–", Attributes.NONE.classes("match-result-dash")),
                     score(round.opponent(), round.opponent() > round.player())),
@@ -144,20 +148,18 @@ public final class MatchHud {
         if (!rounds.isEmpty()) {
             lines.add(new Column(rounds, Attributes.NONE.classes("match-result-table")));
         }
-        lines.add(new Text(texts.get(Msg.RESULT_ROUNDS_WON, result.playerWins(), result.opponentWins()),
+        lines.add(new Text(texts.get(MatchMsg.RESULT_ROUNDS_WON, result.playerWins(), result.opponentWins()),
                 Attributes.NONE.id(ROUNDS_WON).classes("match-result-won")));
         for (int i = 0; i < result.notes().size(); i++) {
             lines.add(new Text(result.notes().get(i), Attributes.NONE.id(NOTE + "-" + i).classes("match-result-line")));
         }
         var buttons = new ArrayList<Widget>();
         if (again || leave.isEmpty()) {
-            buttons.add(new Button(texts.get(Msg.RESULT_PLAY_AGAIN), newMatch)
-                    .withAttributes(Attributes.NONE.id(NEW_MATCH).classes("primary")));
-            leave.ifPresent(back -> buttons.add(new Button(texts.get(Msg.MENU_LEAVE), back)
+            buttons.add(Ui.primary(texts.get(MatchMsg.RESULT_PLAY_AGAIN), newMatch, NEW_MATCH));
+            leave.ifPresent(back -> buttons.add(new Button(texts.get(MenuMsg.MENU_LEAVE), back)
                     .withAttributes(Attributes.NONE.id(LEAVE))));
         } else {
-            buttons.add(new Button(texts.get(Msg.RESULT_CONTINUE), leave.get())
-                    .withAttributes(Attributes.NONE.id(CONTINUE).classes("primary")));
+            buttons.add(Ui.primary(texts.get(MatchMsg.RESULT_CONTINUE), leave.get(), CONTINUE));
         }
         lines.add(new Row(buttons, Attributes.NONE.classes("match-result-buttons")));
         var banner = new Column(lines, Attributes.NONE.id(BANNER).classes(cloth(result.verdict())));
@@ -172,7 +174,7 @@ public final class MatchHud {
 
     /// `Round 2   34 – 28`.
     static String round(MatchResult.RoundScore round, Texts texts) {
-        return texts.get(Msg.RESULT_ROUND, round.round(), round.player(), round.opponent());
+        return texts.get(MatchMsg.RESULT_ROUND, round.round(), round.player(), round.opponent());
     }
 
     /// The banner's class: the victory cloth, the opponent's colour, or plain.

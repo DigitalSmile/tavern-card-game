@@ -9,11 +9,14 @@ import dev.goldberry.widgets.text.Text;
 import io.github.digitalsmile.gwent.app.board.HudPanel;
 import io.github.digitalsmile.gwent.app.card.face.CardStyle;
 import io.github.digitalsmile.gwent.app.i18n.Language;
-import io.github.digitalsmile.gwent.app.i18n.Msg;
+import io.github.digitalsmile.gwent.app.i18n.MatchMsg;
+import io.github.digitalsmile.gwent.app.i18n.MenuMsg;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.panel.CloseCross;
 import io.github.digitalsmile.gwent.app.premium.PremiumPolicy;
 import io.github.digitalsmile.gwent.app.settings.Settings;
+import io.github.digitalsmile.gwent.app.widget.Css;
+import io.github.digitalsmile.gwent.app.widget.Ui;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -135,7 +138,7 @@ public final class MatchMenu {
 
     /// The menu's button, which the HUD puts in its corner.
     public static Widget button(Texts texts, Actions actions) {
-        return new Button(texts.get(Msg.MENU), actions.toggle()).withAttributes(Attributes.NONE.id(BUTTON));
+        return new Button(texts.get(MenuMsg.MENU), actions.toggle()).withAttributes(Attributes.NONE.id(BUTTON));
     }
 
     /// The settings panel on its scrim.
@@ -144,70 +147,67 @@ public final class MatchMenu {
     /// @param premium whether any premium card was baked: the panel says when none was
     public static Widget panel(Settings settings, Texts texts, Actions actions, boolean artwork, boolean premium) {
         var lines = new ArrayList<Widget>();
-        lines.add(new Text(texts.get(Msg.MENU_TITLE), Attributes.NONE.classes("menu-title")));
+        lines.add(new Text(texts.get(MenuMsg.MENU_TITLE), Attributes.NONE.classes(Css.MENU_TITLE)));
         var pause = new ArrayList<Widget>();
-        pause.add(new Button(texts.get(Msg.MENU_RESUME), actions.toggle())
-                .withAttributes(Attributes.NONE.id(RESUME).classes("primary")));
+        pause.add(Ui.primary(texts.get(MenuMsg.MENU_RESUME), actions.toggle(), RESUME));
         actions.concede().filter(concession -> !concession.asking()).ifPresent(concession -> pause.add(
-                new Button(texts.get(Msg.MENU_CONCEDE), concession.ask()).withAttributes(Attributes.NONE.id(CONCEDE))));
+                new Button(texts.get(MenuMsg.MENU_CONCEDE), concession.ask())
+                        .withAttributes(Attributes.NONE.id(CONCEDE))));
         actions.save().ifPresent(save -> pause.add(
-                new Button(texts.get(Msg.MENU_SAVE_EXIT), save).withAttributes(Attributes.NONE.id(SAVE))));
-        lines.add(new Row(pause, Attributes.NONE.classes("menu-buttons")));
+                new Button(texts.get(MenuMsg.MENU_SAVE_EXIT), save).withAttributes(Attributes.NONE.id(SAVE))));
+        lines.add(new Row(pause, Attributes.NONE.classes(Css.MENU_BUTTONS)));
         actions.concede().filter(Concession::asking).ifPresent(concession -> {
-            lines.add(new Text(texts.get(Msg.CONCEDE_QUESTION), Attributes.NONE.id(CONCEDE_QUESTION).classes("menu-note")));
+            lines.add(new Text(texts.get(MenuMsg.CONCEDE_QUESTION),
+                    Attributes.NONE.id(CONCEDE_QUESTION).classes(Css.MENU_NOTE)));
             lines.add(new Row(List.of(
-                    new Button(texts.get(Msg.MENU_CONCEDE), concession.confirm())
+                    new Button(texts.get(MenuMsg.MENU_CONCEDE), concession.confirm())
                             .withAttributes(Attributes.NONE.id(CONCEDE_CONFIRM)),
-                    new Button(texts.get(Msg.CONCEDE_CANCEL), concession.cancel())
-                            .withAttributes(Attributes.NONE.id(CONCEDE_CANCEL).classes("outlined"))),
-                    Attributes.NONE.classes("menu-buttons")));
+                    Ui.outlined(texts.get(MenuMsg.CONCEDE_CANCEL), concession.cancel(), CONCEDE_CANCEL)),
+                    Attributes.NONE.classes(Css.MENU_BUTTONS)));
         });
-        lines.add(new Text(texts.get(Msg.MENU_SETTINGS), Attributes.NONE.classes("menu-title")));
-        lines.add(new Text(texts.get(Msg.MENU_LANGUAGE), Attributes.NONE.classes("menu-label")));
+        lines.add(new Text(texts.get(MenuMsg.MENU_SETTINGS), Attributes.NONE.classes(Css.MENU_TITLE)));
+        lines.add(new Text(texts.get(MenuMsg.MENU_LANGUAGE), Attributes.NONE.classes(Css.MENU_LABEL)));
         var languages = new ArrayList<Widget>();
         for (var language : Language.values()) {
             boolean current = language == settings.language();
-            languages.add(new Button(language.endonym(), () -> actions.language().accept(language))
-                    .disabled(current)
-                    .withAttributes(Attributes.NONE.id(languageId(language)).classes(current ? "primary" : "outlined")));
+            languages.add(Ui.choice(language.endonym(), () -> actions.language().accept(language), languageId(language),
+                    current));
         }
-        lines.add(new Row(languages, Attributes.NONE.classes("menu-choices")));
-        lines.add(new Text(texts.get(Msg.MENU_CARDS), Attributes.NONE.classes("menu-label")));
+        lines.add(new Row(languages, Attributes.NONE.classes(Css.MENU_CHOICES)));
+        lines.add(new Text(texts.get(MenuMsg.MENU_CARDS), Attributes.NONE.classes(Css.MENU_LABEL)));
         var styles = new ArrayList<Widget>();
         for (var style : CardStyle.values()) {
             boolean current = style == settings.cards();
-            styles.add(new Button(texts.get(style == CardStyle.SIMPLE ? Msg.STYLE_SIMPLE : Msg.STYLE_ARTWORK),
-                    () -> actions.cards().accept(style))
-                    .disabled(current)
-                    .withAttributes(Attributes.NONE.id(styleId(style)).classes(current ? "primary" : "outlined")));
+            styles.add(Ui.choice(texts.get(style == CardStyle.SIMPLE ? MenuMsg.STYLE_SIMPLE : MenuMsg.STYLE_ARTWORK),
+                    () -> actions.cards().accept(style), styleId(style), current));
         }
-        lines.add(new Row(styles, Attributes.NONE.classes("menu-choices")));
+        lines.add(new Row(styles, Attributes.NONE.classes(Css.MENU_CHOICES)));
         if (!artwork) {
-            lines.add(new Text(texts.get(Msg.ARTWORK_MISSING), Attributes.NONE.id(NOTE).classes("menu-note")));
+            lines.add(new Text(texts.get(MenuMsg.ARTWORK_MISSING), Attributes.NONE.id(NOTE).classes(Css.MENU_NOTE)));
         }
-        lines.add(new Text(texts.get(Msg.MENU_PREMIUM), Attributes.NONE.classes("menu-label")));
+        lines.add(new Text(texts.get(MenuMsg.MENU_PREMIUM), Attributes.NONE.classes(Css.MENU_LABEL)));
         var policies = new ArrayList<Widget>();
         for (var policy : PremiumPolicy.values()) {
             boolean current = policy == settings.premium();
-            policies.add(new Button(texts.get(switch (policy) {
-                case OFF -> Msg.PREMIUM_OFF;
-                case FOCUSED -> Msg.PREMIUM_FOCUSED;
-                case ALL -> Msg.PREMIUM_ALL;
-            }), () -> actions.premium().accept(policy))
-                    .disabled(current)
-                    .withAttributes(Attributes.NONE.id(premiumId(policy)).classes(current ? "primary" : "outlined")));
+            policies.add(Ui.choice(texts.get(switch (policy) {
+                case OFF -> MenuMsg.PREMIUM_OFF;
+                case FOCUSED -> MenuMsg.PREMIUM_FOCUSED;
+                case ALL -> MenuMsg.PREMIUM_ALL;
+            }), () -> actions.premium().accept(policy), premiumId(policy), current));
         }
-        lines.add(new Row(policies, Attributes.NONE.classes("menu-choices")));
+        lines.add(new Row(policies, Attributes.NONE.classes(Css.MENU_CHOICES)));
         if (!premium) {
-            lines.add(new Text(texts.get(Msg.PREMIUM_MISSING), Attributes.NONE.id(PREMIUM_NOTE).classes("menu-note")));
+            lines.add(new Text(texts.get(MenuMsg.PREMIUM_MISSING),
+                    Attributes.NONE.id(PREMIUM_NOTE).classes(Css.MENU_NOTE)));
         }
         var buttons = new ArrayList<Widget>();
-        buttons.add(new Button(texts.get(Msg.NEW_MATCH), actions.newMatch()).withAttributes(Attributes.NONE.id(NEW_MATCH)));
+        buttons.add(new Button(texts.get(MatchMsg.NEW_MATCH), actions.newMatch())
+                .withAttributes(Attributes.NONE.id(NEW_MATCH)));
         actions.leave().ifPresent(leave -> buttons.add(
-                new Button(texts.get(Msg.MENU_LEAVE), leave).withAttributes(Attributes.NONE.id(LEAVE))));
+                new Button(texts.get(MenuMsg.MENU_LEAVE), leave).withAttributes(Attributes.NONE.id(LEAVE))));
         actions.exit().ifPresent(exit -> buttons.add(
-                new Button(texts.get(Msg.MENU_EXIT), exit).withAttributes(Attributes.NONE.id(EXIT))));
-        lines.add(new Row(buttons, Attributes.NONE.classes("menu-buttons")));
+                new Button(texts.get(MenuMsg.MENU_EXIT), exit).withAttributes(Attributes.NONE.id(EXIT))));
+        lines.add(new Row(buttons, Attributes.NONE.classes(Css.MENU_BUTTONS)));
         // Last, so that it is drawn over the panel's own lines (ADR 0088).
         lines.add(CloseCross.of(CLOSE, actions.toggle()));
         var panel = new Column(lines, Attributes.NONE.id(PANEL));

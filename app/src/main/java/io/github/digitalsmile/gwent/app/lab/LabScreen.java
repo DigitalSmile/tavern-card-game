@@ -20,6 +20,7 @@ import dev.goldberry.widgets.text.Text;
 import io.github.digitalsmile.gwent.app.card.CardLooks;
 import io.github.digitalsmile.gwent.app.card.face.CardFaces;
 import io.github.digitalsmile.gwent.app.card.face.CardStyle;
+import io.github.digitalsmile.gwent.app.widget.Css;
 import io.github.digitalsmile.gwent.render.gpu.BoardRenderer;
 import io.github.digitalsmile.gwent.render.quality.Quality;
 import io.github.digitalsmile.gwent.render.scene.BoardScene;
@@ -154,11 +155,11 @@ public record LabScreen(LabEntries entries, IntFunction<Optional<CardDef>> defs,
                     new Text("%s (%d) · %d / %d · %s".formatted(card.name(), card.def().id(), index + 1, cards.size(),
                             coverage().key()), Attributes.NONE.id(TITLE).classes("lab-title")),
                     new Button("▶", () -> setState(() -> choose(index + 1, Optional.empty())))
-                            .withAttributes(Attributes.NONE.id(NEXT))), Attributes.NONE.classes("lab-row")));
+                            .withAttributes(Attributes.NONE.id(NEXT))), Attributes.NONE.classes(Css.LAB_ROW)));
             var moments = card.moments().stream().map(m -> new Option(m.key(), m.key())).toArray(Option[]::new);
             lines.set(0, new Row(List.of(lines.getFirst(), new Segmented(moment.key(),
                     key -> setState(() -> choose(index, Optional.of(CardMoment.parse(key)))), moments)
-                    .withAttributes(Attributes.NONE.classes("lab-moments"))), Attributes.NONE.classes("lab-row")));
+                    .withAttributes(Attributes.NONE.classes("lab-moments"))), Attributes.NONE.classes(Css.LAB_ROW)));
             double now = real();
             lines.add(new Slider(0, player.length(), player.position(now), 0.01, t -> setState(() -> scrub(t)))
                     .withAttributes(Attributes.NONE.classes("lab-timeline")));
@@ -175,7 +176,7 @@ public record LabScreen(LabEntries entries, IntFunction<Optional<CardDef>> defs,
                             rates).withAttributes(Attributes.NONE.classes("lab-rates")),
                     new Text("%.2f / %.2f s".formatted(player.position(now), player.length()), Attributes.NONE.id(TIME)),
                     new Text(budget(), Attributes.NONE.id(BUDGET))),
-                    Attributes.NONE.classes("lab-row")));
+                    Attributes.NONE.classes(Css.LAB_ROW)));
             lines.add(new Text(reference(), Attributes.NONE.id(REFERENCE)));
             lines.add(new Text("Entries" + source() + widget().entries().error().map(e -> " · error: " + e).orElse(""),
                     Attributes.NONE.id(SOURCE)));

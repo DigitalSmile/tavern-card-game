@@ -8,8 +8,8 @@ import io.github.digitalsmile.gwent.app.art.MenuArt;
 import io.github.digitalsmile.gwent.app.fixture.UiSession;
 import io.github.digitalsmile.gwent.app.i18n.Language;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
-import io.github.digitalsmile.gwent.app.match.screen.InspectView;
 import io.github.digitalsmile.gwent.app.match.screen.LabelInks;
+import io.github.digitalsmile.gwent.app.premium.VideoReveal;
 import io.github.digitalsmile.gwent.cards.data.CardData;
 import io.github.digitalsmile.gwent.profile.collection.CardCollection;
 import io.github.digitalsmile.gwent.profile.deck.DeckBuilder;
@@ -55,7 +55,7 @@ class DeckBuilderViewTest {
         var shown = editor.pageCards(names).getFirst().card();
         player = MediaPlayer.builder().build();
         var preview = new DeckBuilderView.Preview(shown.id(),
-                new InspectView.Moving(player, Image.ofArgb(2, 3, new int[6])));
+                new VideoReveal.Moving(player, Image.ofArgb(2, 3, new int[6])));
         var actions = new DeckBuilderView.Actions(_ -> {
         }, _ -> {
         }, _ -> {

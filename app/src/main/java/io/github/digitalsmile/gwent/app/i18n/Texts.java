@@ -14,34 +14,39 @@ import java.io.InputStreamReader;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Properties;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
 import java.util.function.IntFunction;
+import java.util.stream.Collectors;
 
-/// The game's texts in one [Language] (ADR 0048): a pattern per [Msg] from the language's bundle,
-/// `texts_<code>.properties` (UTF-8) beside this class. Patterns are [String#format] patterns with
-/// numbered arguments (`%1$s`), so a translation may reorder them.
+/// The game's texts in one [Language] (ADR 0048): a pattern per [Msg] of every area from the
+/// language's bundle, `texts_<code>.properties` (UTF-8) beside this class, where a key is the [Msg]'s
+/// name. Patterns are [String#format] patterns with numbered arguments (`%1$s`), so a translation may
+/// reorder them.
 public final class Texts {
 
     private static final Map<Language, Texts> LOADED = new ConcurrentHashMap<>();
+
+    /// Every [Msg] by its name; building it fails when two areas share a name.
+    private static final Map<String, Msg> KEYS = Msg.all().stream()
+            .collect(Collectors.toUnmodifiableMap(Msg::name, Function.identity()));
 
     private final Language language;
     private final Map<Msg, String> patterns;
 
     Texts(Language language, Map<Msg, String> patterns) {
         this.language = Objects.requireNonNull(language, "language");
-        var copy = new EnumMap<Msg, String>(Msg.class);
-        copy.putAll(patterns);
-        for (var key : Msg.values()) {
-            if (!copy.containsKey(key)) {
+        for (var key : KEYS.values()) {
+            if (!patterns.containsKey(key)) {
                 throw new IllegalArgumentException(language.code() + " has no text for " + key);
             }
         }
-        this.patterns = copy;
+        this.patterns = Map.copyOf(patterns);
     }
 
     /// The texts of `language`, read once.
@@ -83,100 +88,100 @@ public final class Texts {
     }
 
     /// The name of a status, lower case in English (`shield`).
-    public static Msg status(Status status) {
+    public static TermMsg status(Status status) {
         return switch (status) {
-            case SHIELD -> Msg.STATUS_SHIELD;
-            case LOCK -> Msg.STATUS_LOCK;
-            case DOOMED -> Msg.STATUS_DOOMED;
-            case ZEAL -> Msg.STATUS_ZEAL;
-            case VEIL -> Msg.STATUS_VEIL;
-            case RESILIENCE -> Msg.STATUS_RESILIENCE;
-            case SPYING -> Msg.STATUS_SPYING;
-            case POISON -> Msg.STATUS_POISON;
-            case IMMUNITY -> Msg.STATUS_IMMUNITY;
-            case DEFENDER -> Msg.STATUS_DEFENDER;
-            case RUPTURE -> Msg.STATUS_RUPTURE;
+            case SHIELD -> TermMsg.STATUS_SHIELD;
+            case LOCK -> TermMsg.STATUS_LOCK;
+            case DOOMED -> TermMsg.STATUS_DOOMED;
+            case ZEAL -> TermMsg.STATUS_ZEAL;
+            case VEIL -> TermMsg.STATUS_VEIL;
+            case RESILIENCE -> TermMsg.STATUS_RESILIENCE;
+            case SPYING -> TermMsg.STATUS_SPYING;
+            case POISON -> TermMsg.STATUS_POISON;
+            case IMMUNITY -> TermMsg.STATUS_IMMUNITY;
+            case DEFENDER -> TermMsg.STATUS_DEFENDER;
+            case RUPTURE -> TermMsg.STATUS_RUPTURE;
         };
     }
 
     /// The name of a card type, lower case in English (`unit`).
-    public static Msg type(CardType type) {
+    public static TermMsg type(CardType type) {
         return switch (type) {
-            case UNIT -> Msg.TYPE_UNIT;
-            case SPECIAL -> Msg.TYPE_SPECIAL;
-            case ARTIFACT -> Msg.TYPE_ARTIFACT;
-            case STRATAGEM -> Msg.TYPE_STRATAGEM;
-            case LEADER_ABILITY -> Msg.TYPE_LEADER_ABILITY;
+            case UNIT -> TermMsg.TYPE_UNIT;
+            case SPECIAL -> TermMsg.TYPE_SPECIAL;
+            case ARTIFACT -> TermMsg.TYPE_ARTIFACT;
+            case STRATAGEM -> TermMsg.TYPE_STRATAGEM;
+            case LEADER_ABILITY -> TermMsg.TYPE_LEADER_ABILITY;
         };
     }
 
     /// The name of a zone, lower case in English (`graveyard`).
-    public static Msg zone(Zone zone) {
+    public static TermMsg zone(Zone zone) {
         return switch (zone) {
-            case DECK -> Msg.ZONE_DECK;
-            case HAND -> Msg.ZONE_HAND;
-            case MELEE -> Msg.ZONE_MELEE;
-            case RANGED -> Msg.ZONE_RANGED;
-            case GRAVEYARD -> Msg.ZONE_GRAVEYARD;
-            case BANISHED -> Msg.ZONE_BANISHED;
-            case COMMAND -> Msg.ZONE_COMMAND;
+            case DECK -> TermMsg.ZONE_DECK;
+            case HAND -> TermMsg.ZONE_HAND;
+            case MELEE -> TermMsg.ZONE_MELEE;
+            case RANGED -> TermMsg.ZONE_RANGED;
+            case GRAVEYARD -> TermMsg.ZONE_GRAVEYARD;
+            case BANISHED -> TermMsg.ZONE_BANISHED;
+            case COMMAND -> TermMsg.ZONE_COMMAND;
         };
     }
 
     /// A card colour's name (`Gold`).
-    public static Msg color(CardColor color) {
+    public static TermMsg color(CardColor color) {
         return switch (color) {
-            case BRONZE -> Msg.COLOR_BRONZE;
-            case GOLD -> Msg.COLOR_GOLD;
-            case LEADER -> Msg.COLOR_LEADER;
+            case BRONZE -> TermMsg.COLOR_BRONZE;
+            case GOLD -> TermMsg.COLOR_GOLD;
+            case LEADER -> TermMsg.COLOR_LEADER;
         };
     }
 
     /// A faction's name (`Northern Realms`).
-    public static Msg faction(Faction faction) {
+    public static TermMsg faction(Faction faction) {
         return switch (faction) {
-            case NORTHERN_REALMS -> Msg.FACTION_NORTHERN_REALMS;
-            case NILFGAARD -> Msg.FACTION_NILFGAARD;
-            case MONSTERS -> Msg.FACTION_MONSTERS;
-            case SKELLIGE -> Msg.FACTION_SKELLIGE;
-            case SCOIATAEL -> Msg.FACTION_SCOIATAEL;
-            case NEUTRAL -> Msg.FACTION_NEUTRAL;
+            case NORTHERN_REALMS -> TermMsg.FACTION_NORTHERN_REALMS;
+            case NILFGAARD -> TermMsg.FACTION_NILFGAARD;
+            case MONSTERS -> TermMsg.FACTION_MONSTERS;
+            case SKELLIGE -> TermMsg.FACTION_SKELLIGE;
+            case SCOIATAEL -> TermMsg.FACTION_SCOIATAEL;
+            case NEUTRAL -> TermMsg.FACTION_NEUTRAL;
         };
     }
 
     /// What a Dossier key records, as a Character remembers it (ADR 0100).
-    public static Msg memory(MemoryKey key) {
+    public static RecordsMsg memory(MemoryKey key) {
         return switch (key) {
-            case DECKLIST -> Msg.MEMORY_DECKLIST;
-            case PASS_POINT -> Msg.MEMORY_PASS_POINT;
-            case BLEED_RATE -> Msg.MEMORY_BLEED_RATE;
-            case MAX_BURST -> Msg.MEMORY_MAX_BURST;
-            case ROW_PREFERENCE -> Msg.MEMORY_ROW_PREFERENCE;
-            case ENGINE_LIST -> Msg.MEMORY_ENGINE_LIST;
-            case ANSWER_KEPT -> Msg.MEMORY_ANSWER_KEPT;
-            case MULLIGAN_PATTERN -> Msg.MEMORY_MULLIGAN_PATTERN;
-            case TRAP_TRIGGERS -> Msg.MEMORY_TRAP_TRIGGERS;
+            case DECKLIST -> RecordsMsg.MEMORY_DECKLIST;
+            case PASS_POINT -> RecordsMsg.MEMORY_PASS_POINT;
+            case BLEED_RATE -> RecordsMsg.MEMORY_BLEED_RATE;
+            case MAX_BURST -> RecordsMsg.MEMORY_MAX_BURST;
+            case ROW_PREFERENCE -> RecordsMsg.MEMORY_ROW_PREFERENCE;
+            case ENGINE_LIST -> RecordsMsg.MEMORY_ENGINE_LIST;
+            case ANSWER_KEPT -> RecordsMsg.MEMORY_ANSWER_KEPT;
+            case MULLIGAN_PATTERN -> RecordsMsg.MEMORY_MULLIGAN_PATTERN;
+            case TRAP_TRIGGERS -> RecordsMsg.MEMORY_TRAP_TRIGGERS;
         };
     }
 
     /// A rarity's name, lower case in English (`legendary`).
-    public static Msg rarity(Rarity rarity) {
+    public static TermMsg rarity(Rarity rarity) {
         return switch (rarity) {
-            case COMMON -> Msg.RARITY_COMMON;
-            case RARE -> Msg.RARITY_RARE;
-            case EPIC -> Msg.RARITY_EPIC;
-            case LEGENDARY -> Msg.RARITY_LEGENDARY;
+            case COMMON -> TermMsg.RARITY_COMMON;
+            case RARE -> TermMsg.RARITY_RARE;
+            case EPIC -> TermMsg.RARITY_EPIC;
+            case LEGENDARY -> TermMsg.RARITY_LEGENDARY;
         };
     }
 
     /// What the log calls a power change's cause (`damage`).
-    public static Msg cause(PowerChangeCause cause) {
+    public static TermMsg cause(PowerChangeCause cause) {
         return switch (cause) {
-            case RESET -> Msg.CAUSE_RESET;
-            case DAMAGE -> Msg.CAUSE_DAMAGE;
-            case BOOST -> Msg.CAUSE_BOOST;
-            case SET -> Msg.CAUSE_SET;
-            case HEAL -> Msg.CAUSE_HEAL;
+            case RESET -> TermMsg.CAUSE_RESET;
+            case DAMAGE -> TermMsg.CAUSE_DAMAGE;
+            case BOOST -> TermMsg.CAUSE_BOOST;
+            case SET -> TermMsg.CAUSE_SET;
+            case HEAL -> TermMsg.CAUSE_HEAL;
         };
     }
 
@@ -188,13 +193,13 @@ public final class Texts {
             }
             var properties = new Properties();
             properties.load(new InputStreamReader(in, StandardCharsets.UTF_8));
-            var patterns = new EnumMap<Msg, String>(Msg.class);
+            var patterns = new HashMap<Msg, String>();
             for (var key : properties.stringPropertyNames()) {
-                try {
-                    patterns.put(Msg.valueOf(key), properties.getProperty(key));
-                } catch (IllegalArgumentException e) {
-                    throw new IllegalStateException(name + " has an unknown key " + key, e);
+                var msg = KEYS.get(key);
+                if (msg == null) {
+                    throw new IllegalStateException(name + " has an unknown key " + key);
                 }
+                patterns.put(msg, properties.getProperty(key));
             }
             return new Texts(language, patterns);
         } catch (IOException e) {

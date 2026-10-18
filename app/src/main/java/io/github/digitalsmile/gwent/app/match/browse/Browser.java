@@ -1,7 +1,7 @@
 package io.github.digitalsmile.gwent.app.match.browse;
 
 import io.github.digitalsmile.gwent.app.i18n.Lexicon;
-import io.github.digitalsmile.gwent.app.i18n.Msg;
+import io.github.digitalsmile.gwent.app.i18n.MatchMsg;
 import io.github.digitalsmile.gwent.app.match.inspect.Inspector;
 import io.github.digitalsmile.gwent.app.match.pick.PickCard;
 import io.github.digitalsmile.gwent.app.match.view.TableSide;
@@ -36,7 +36,7 @@ public final class Browser {
                 cards.add(new PickCard(id, def.id(), lexicon.name(def.id()), Inspector.stats(state, id), Optional.empty()));
             }
         }
-        var title = lexicon.get(seat == TableSide.PLAYER ? Msg.BROWSE_YOUR_GRAVEYARD : Msg.BROWSE_ENEMY_GRAVEYARD, all.length);
+        var title = lexicon.get(seat == TableSide.PLAYER ? MatchMsg.BROWSE_YOUR_GRAVEYARD : MatchMsg.BROWSE_ENEMY_GRAVEYARD, all.length);
         return new Browse(seat, title, filters, filter, cards);
     }
 }

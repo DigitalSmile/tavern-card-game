@@ -2,7 +2,8 @@ package io.github.digitalsmile.gwent.app.match.hud;
 
 import io.github.digitalsmile.gwent.app.i18n.Language;
 import io.github.digitalsmile.gwent.app.i18n.Lexicon;
-import io.github.digitalsmile.gwent.app.i18n.Msg;
+import io.github.digitalsmile.gwent.app.i18n.LogMsg;
+import io.github.digitalsmile.gwent.app.i18n.MatchMsg;
 import io.github.digitalsmile.gwent.app.i18n.Phrase;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.match.MatchFixture;
@@ -111,7 +112,7 @@ class MatchStatusBuilderTest {
         MatchFixture.advance(session, _ -> false, 55);
         var log = new ArrayList<Phrase>();
         for (int i = 0; i < 20; i++) {
-            log.add(Phrase.of(Msg.LOG_ROUND, i));
+            log.add(Phrase.of(LogMsg.LOG_ROUND, i));
         }
         var status = MatchStatusBuilder.of(session.snapshot(), HUMAN, session.legalActions(), NAMES, OptionalInt.empty(),
                  log, Optional.empty());
@@ -143,7 +144,7 @@ class MatchStatusBuilderTest {
         var session = MatchFixture.vanilla(51);
         MatchFixture.advance(session, legal -> legal.contains(new EndMulligan()), 51);
         var status = MatchStatusBuilder.of(session.snapshot(), HUMAN, session.legalActions(), russian, OptionalInt.empty(),
-                 List.of(Phrase.of(Msg.LOG_YOU_PASS)), Optional.of(Phrase.of(Msg.WAIT_FOR_OPPONENT)));
+                 List.of(Phrase.of(LogMsg.LOG_YOU_PASS)), Optional.of(Phrase.of(MatchMsg.WAIT_FOR_OPPONENT)));
         assertTrue(status.prompt().startsWith("Замена карт"), status.prompt());
         assertEquals(List.of(new Command("Готово", new EndMulligan())), status.commands());
         assertEquals(List.of("Вы пасуете."), status.log());

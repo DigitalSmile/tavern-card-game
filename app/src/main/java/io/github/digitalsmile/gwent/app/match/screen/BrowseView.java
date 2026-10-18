@@ -12,12 +12,13 @@ import dev.goldberry.widgets.core.scroll.Scroll;
 import dev.goldberry.widgets.core.scroll.ScrollAxis;
 import dev.goldberry.widgets.text.Text;
 import io.github.digitalsmile.gwent.app.board.HudPanel;
-import io.github.digitalsmile.gwent.app.i18n.Msg;
+import io.github.digitalsmile.gwent.app.i18n.MatchMsg;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.match.browse.Browse;
 import io.github.digitalsmile.gwent.app.match.browse.CardFilter;
 import io.github.digitalsmile.gwent.app.match.pick.PickCard;
 import io.github.digitalsmile.gwent.app.panel.CloseCross;
+import io.github.digitalsmile.gwent.app.widget.Css;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -56,16 +57,16 @@ public final class BrowseView {
     public static Widget of(Browse browse, Function<PickCard, Optional<Image>> portraits, Texts texts, LabelInks inks,
                             Consumer<CardFilter> filter, IntConsumer inspect, Runnable close) {
         var lines = new ArrayList<Widget>();
-        lines.add(new Text(browse.title(), Attributes.NONE.classes("pick-title")));
+        lines.add(new Text(browse.title(), Attributes.NONE.classes(Css.PICK_TITLE)));
         var filters = new ArrayList<Widget>();
         for (var each : CardFilter.values()) {
             var attributes = Attributes.NONE.id(filterId(each));
             filters.add(new Button(browse.filters().get(each.ordinal()), () -> filter.accept(each))
                     .withAttributes(each == browse.filter() ? attributes.classes("browse-filter-on") : attributes));
         }
-        lines.add(new Row(filters, Attributes.NONE.classes("pick-buttons")));
+        lines.add(new Row(filters, Attributes.NONE.classes(Css.PICK_BUTTONS)));
         if (browse.cards().isEmpty()) {
-            lines.add(new Text(texts.get(Msg.BROWSE_EMPTY), Attributes.NONE.classes("pick-prompt")));
+            lines.add(new Text(texts.get(MatchMsg.BROWSE_EMPTY), Attributes.NONE.classes(Css.PICK_PROMPT)));
         } else {
             var rows = new ArrayList<Widget>();
             for (int from = 0; from < browse.cards().size(); from += PER_ROW) {

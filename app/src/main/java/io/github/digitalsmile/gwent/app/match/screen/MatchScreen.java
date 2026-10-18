@@ -2,7 +2,6 @@ package io.github.digitalsmile.gwent.app.match.screen;
 
 import dev.goldberry.Host;
 import dev.goldberry.gpu.view.Canvas3d;
-import dev.goldberry.media.MediaPlayer;
 import dev.goldberry.image.Image;
 import dev.goldberry.input.event.KeyEvent;
 import dev.goldberry.input.event.PointerEvent;
@@ -28,7 +27,7 @@ import io.github.digitalsmile.gwent.app.character.banter.Spoken;
 import io.github.digitalsmile.gwent.app.i18n.CardNames;
 import io.github.digitalsmile.gwent.app.i18n.Language;
 import io.github.digitalsmile.gwent.app.i18n.Lexicon;
-import io.github.digitalsmile.gwent.app.i18n.Msg;
+import io.github.digitalsmile.gwent.app.i18n.MatchMsg;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
 import io.github.digitalsmile.gwent.app.keys.Control;
 import io.github.digitalsmile.gwent.app.keys.KeyBindings;
@@ -58,6 +57,7 @@ import io.github.digitalsmile.gwent.app.match.view.TableSide;
 import io.github.digitalsmile.gwent.app.match.view.Tally;
 import io.github.digitalsmile.gwent.app.premium.PremiumCards;
 import io.github.digitalsmile.gwent.app.premium.PremiumPolicy;
+import io.github.digitalsmile.gwent.app.premium.VideoReveal;
 import io.github.digitalsmile.gwent.app.settings.Settings;
 import io.github.digitalsmile.gwent.app.settings.SettingsStore;
 import io.github.digitalsmile.gwent.render.board.BoardLayout;
@@ -238,12 +238,8 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
         private boolean conceding;
         private Optional<Image> portrait = Optional.empty();
         private Optional<Portrayed> portrayed = Optional.empty();
-        /// A premium card shown whole (ADR 0073): the card whose inspect stream plays, its player,
-        /// whether it plays yet, and the portrait without the art laid over it.
-        private OptionalInt videoCard = OptionalInt.empty();
-        private Optional<MediaPlayer> inspectPlayer = Optional.empty();
-        private boolean inspectPlaying;
-        private Optional<Image> overlay = Optional.empty();
+        /// The video of a premium card shown whole (ADR 0073).
+        private final VideoReveal inspectVideo = new VideoReveal();
         /// The card picker (ADR 0057): whether it is up (it waits for the animation playing when it
         /// comes) and whether the player hid it to look at the board.
         private boolean pickUp;
@@ -372,9 +368,10 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
                     this::restart, widget().leave(), widget().exit(), concession, save);
             layers.add(MatchMenu.button(texts(), menu));
             controller.inspection().ifPresent(details -> layers.add(
-                    InspectView.of(details, portrait, moving(), texts(), widget().inks(), this::closeInspection)));
+                    InspectView.of(details, portrait, inspectVideo.moving(), texts(), widget().inks(),
+                            this::closeInspection)));
             if (hold.holding()) {
-                layers.add(PassRing.of(() -> hold.progress(seconds()), texts().get(Msg.COMMAND_PASS)));
+                layers.add(PassRing.of(() -> hold.progress(seconds()), texts().get(MatchMsg.COMMAND_PASS)));
             }
             if (menuOpen) {
                 layers.add(MatchMenu.panel(settings, texts(), menu, widget().faces().hasArtwork(),
@@ -405,39 +402,27 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
             widget().premium().endInspect();
         }
 
-        /// The inspected card's moving face, once its stream plays and its overlay is composed.
-        private Optional<InspectView.Moving> moving() {
-            return inspectPlaying && overlay.isPresent()
-                    ? inspectPlayer.map(player -> new InspectView.Moving(player, overlay.get())) : Optional.empty();
-        }
-
         /// Plays the inspect stream of `cardId`, shown whole, unless it plays already.
         private void playInspected(int cardId) {
-            if (videoCard.equals(OptionalInt.of(cardId))) {
+            if (inspectVideo.shows(cardId)) {
                 return;
             }
             endInspected();
-            videoCard = OptionalInt.of(cardId);
-            inspectPlayer = widget().premium().inspect(cardId, () -> {
-                if (isMounted() && videoCard.equals(OptionalInt.of(cardId))) {
-                    setState(() -> inspectPlaying = true);
+            inspectVideo.start(cardId, onPlaying -> widget().premium().inspect(cardId, onPlaying), change -> {
+                if (isMounted()) {
+                    setState(change::run);
                 }
             });
         }
 
         /// Stops the inspected card's stream: no card is shown whole.
         private void endInspected() {
-            if (videoCard.isPresent()) {
-                widget().premium().endInspect();
-            }
-            videoCard = OptionalInt.empty();
-            inspectPlayer = Optional.empty();
-            inspectPlaying = false;
+            inspectVideo.end(widget().premium()::endInspect);
         }
 
         /// Whether the inspected card's stream plays (for the tests).
         boolean inspectPlaying() {
-            return inspectPlaying && videoCard.isPresent();
+            return inspectVideo.playing();
         }
 
         MatchController controller() {
@@ -968,16 +953,16 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
             }
             portrayed = Optional.of(wanted);
             portrait = Optional.empty();
-            overlay = Optional.empty();
+            inspectVideo.overlay(wanted.cardId(), Optional.empty());
             widget().faces().portrait(wanted.cardId(), wanted.marks(), image -> {
                 if (isMounted() && portrayed.equals(Optional.of(wanted))) {
                     setState(() -> portrait = image);
                 }
             });
-            if (videoCard.isPresent() && inspectPlayer.isPresent()) {
+            if (inspectVideo.hasVideo()) {
                 widget().faces().portraitOverlay(wanted.cardId(), wanted.marks(), image -> {
                     if (isMounted() && portrayed.equals(Optional.of(wanted))) {
-                        setState(() -> overlay = image);
+                        setState(() -> inspectVideo.overlay(wanted.cardId(), image));
                     }
                 });
             }
@@ -1026,7 +1011,6 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
                 controller.closeInspection();
                 portrayed = Optional.empty();
                 portrait = Optional.empty();
-                overlay = Optional.empty();
                 endInspected();
             });
         }

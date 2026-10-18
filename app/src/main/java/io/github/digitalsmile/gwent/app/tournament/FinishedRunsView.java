@@ -5,8 +5,10 @@ import dev.goldberry.widget.attr.Attributes;
 import dev.goldberry.widgets.core.scroll.Scroll;
 import dev.goldberry.widgets.core.scroll.ScrollAxis;
 import dev.goldberry.widgets.text.Text;
-import io.github.digitalsmile.gwent.app.i18n.Msg;
+import io.github.digitalsmile.gwent.app.i18n.RecordsMsg;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
+import io.github.digitalsmile.gwent.app.widget.Css;
+import io.github.digitalsmile.gwent.app.widget.Ui;
 import io.github.digitalsmile.gwent.profile.record.FinishedRun;
 
 import java.time.ZoneId;
@@ -41,26 +43,26 @@ public final class FinishedRunsView {
     /// The heading and the Runs of `runs` (the first first), their days in `zone`.
     public static List<Widget> of(List<FinishedRun> runs, Texts texts, ZoneId zone) {
         var lines = new ArrayList<Widget>();
-        lines.add(new Text(texts.get(Msg.RECORDS_RUNS), Attributes.NONE.classes("home-label")));
+        lines.add(Ui.label(texts.get(RecordsMsg.RECORDS_RUNS)));
         if (runs.isEmpty()) {
-            lines.add(new Text(texts.get(Msg.RECORDS_NO_RUNS), Attributes.NONE.id(NONE).classes("home-note")));
+            lines.add(Ui.note(texts.get(RecordsMsg.RECORDS_NO_RUNS), NONE));
             return lines;
         }
         var day = ENDED.withLocale(texts.language().locale());
         var entries = new ArrayList<Widget>();
         for (int number = runs.size(); number >= 1; number--) {
             var run = runs.get(number - 1);
-            entries.add(new Text(texts.get(Msg.RECORDS_RUN, day.format(run.ended().atZone(zone)), run.cups().size(),
+            entries.add(new Text(texts.get(RecordsMsg.RECORDS_RUN, day.format(run.ended().atZone(zone)), run.cups().size(),
                     run.matches().size(), run.wins(), run.score()), Attributes.NONE.id(runId(number))
-                    .classes("home-deck-name")));
+                    .classes(Css.HOME_DECK_NAME)));
             for (int i = 0; i < run.cups().size(); i++) {
                 var cup = run.cups().get(i);
-                entries.add(new Text(texts.get(Msg.RECORDS_RUN_CUP, TournamentTexts.name(cup, texts), cup.place(),
+                entries.add(Ui.note(texts.get(RecordsMsg.RECORDS_RUN_CUP, TournamentTexts.name(cup, texts), cup.place(),
                         cup.standings().size(), TournamentTexts.entrant(cup.winner(), texts), cup.bonus()),
-                        Attributes.NONE.id(cupId(number, i + 1)).classes("home-note")));
+                        cupId(number, i + 1)));
             }
         }
-        lines.add(new Scroll(entries, ScrollAxis.VERTICAL, Attributes.NONE.classes("home-runs")));
+        lines.add(new Scroll(entries, ScrollAxis.VERTICAL, Attributes.NONE.classes(Css.HOME_RUNS)));
         return lines;
     }
 }
