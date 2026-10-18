@@ -33,6 +33,7 @@ import io.github.digitalsmile.gwent.render.board.BlockoutMesh;
 import io.github.digitalsmile.gwent.render.board.BoardLayout;
 import io.github.digitalsmile.gwent.render.board.art.BoardArtProvider;
 import io.github.digitalsmile.gwent.render.board.art.TableBoards;
+import io.github.digitalsmile.gwent.render.camera.Camera;
 import io.github.digitalsmile.gwent.render.card.CardInstance;
 import io.github.digitalsmile.gwent.render.card.CardMesh;
 import io.github.digitalsmile.gwent.render.face.DigitSheet;
@@ -46,6 +47,7 @@ import io.github.digitalsmile.gwent.render.post.Distortion;
 import io.github.digitalsmile.gwent.render.post.PostParameters;
 import io.github.digitalsmile.gwent.render.quality.Quality;
 import io.github.digitalsmile.gwent.render.scene.BoardScene;
+import io.github.digitalsmile.gwent.render.scene.VfxFrame;
 import io.github.digitalsmile.gwent.render.sign.SignArrangement;
 import io.github.digitalsmile.gwent.render.sign.SignPalette;
 import io.github.digitalsmile.gwent.render.sign.TableSigns;
@@ -329,33 +331,37 @@ public final class BoardRenderer implements Canvas3dRenderer {
         var view = scene.view();
         var viewProjection = view.viewProjection(aspect).rows();
         var instances = scene.instances();
-        var wanted = new ArrayList<Long>(instances.size() * 2);
-        var sheet = faceProvider.numbers();
-        sheet.ifPresent(numbers -> {
-            wanted.add(numbers.powerKey());
-            wanted.add(numbers.armorKey());
-            wanted.add(numbers.iconKey());
-        });
-        var digits = faceProvider.digits();
-        digits.ifPresent(found -> wanted.add(found.key()));
-        signPass.pictures(frame, boardArt);
-        boolean signPictures = signPass.hasPictures();
-        var shown = signs.get().map(table -> SignArrangement.of(table, target.seconds(), palette, digits, signPictures))
-                .orElse(NO_SIGNS);
-        signPass.prepare(shown);
-        var seconds = target.seconds();
-        var shownVideos = quality.videos() == 0 ? Map.<Long, Picture>of()
-                : videoProvider.pictures(VideoWishes.of(instances, view.eye()), quality.videos(), seconds);
-        videos.update(frame, shownVideos, seconds);
-        for (var instance : instances) {
-            wanted.add(instance.look().face());
-            wanted.add(instance.look().back());
-            var premium = instance.look().premium();
-            if (premium.present() && videos.slotOf(premium.video()) != SlotTable.NONE) {
-                wanted.add(premium.overlay());
-            }
+        var prepared = upload(frame, target, view, instances);
+        var vfx = prepared.vfx();
+        if (scene.epoch() != epoch) {
+            epoch = scene.epoch();
+            particlePass.clear();
         }
-        faces.update(frame, wanted, faceProvider);
+        particlePass.simulate(frame, scene.due(vfx.now()), vfx.now());
+        var light = lightUniforms(view.eye(), (float) target.seconds(), quality.lights() ? vfx.lights() : List.of());
+        shadows(frame, instances, prepared.buffer());
+        drawScene(frame, target, view, viewProjection, light, instances, prepared);
+        var impulse = scene.impulse();
+        postChain.render(frame, target.colour(), target.seconds(),
+                quality.distortion() ? Distortion.uniforms(vfx.waves(), view, aspect) : new float[0], scene.focus(),
+                quality.chromatic() ? impulse : impulse.withoutChromatic());
+    }
+
+    /// What a frame's passes draw with, readied by [#upload]: the cards' instance buffer, the effects
+    /// at the scene's time, the board's surface uniforms, the card shader's numbers and written-power
+    /// uniforms, and the digit sheet.
+    private record Prepared(GpuBuffer buffer, VfxFrame vfx, float[] surface, float[] numbers, float[] written,
+                            Optional<DigitSheet> digits) {
+    }
+
+    /// Readies the frame: the faces, signs and videos it shows ([#textures]), the cards' instance data,
+    /// the effects' ribbons and marks, the rows' volumes and the boards' ground; then copies whatever
+    /// changed to the GPU in one copy pass, the meshes the first time.
+    private Prepared upload(GpuFrame frame, Canvas3dTarget target, Camera view, List<CardInstance> instances) {
+        var sheet = faceProvider.numbers();
+        var digits = faceProvider.digits();
+        textures(frame, target, view, instances, sheet, digits);
+        var seconds = target.seconds();
         var numbers = sheet.map(found -> found.uniforms(faces.layerOf(found.powerKey()), faces.layerOf(found.armorKey()),
                 faces.layerOf(found.iconKey()))).orElse(NO_NUMBERS);
         var written = digits.map(found -> found.uniforms(faces.layerOf(found.key()), WRITTEN_POWER_LINE))
@@ -378,7 +384,6 @@ public final class BoardRenderer implements Canvas3dRenderer {
         rowEffectPass.prepare(scene.volumes());
         var surface = concat(new float[]{BoardLayout.MELEE_Z, BoardLayout.RANGED_Z, BoardLayout.ROW_HALF_DEPTH,
                 BoardLayout.ROW_HALF_WIDTH, BoardLayout.HALF_WIDTH, BoardLayout.HALF_DEPTH, 0, 0}, scene.ground());
-        var waves = vfx.waves();
         groundPass.prepare(frame, table.get(), boardArt);
         if (!meshUploaded || data.hasRemaining() || signPass.hasUpload() || ribbonPass.hasUpload()
                 || decalPass.hasUpload() || rowEffectPass.hasUpload()) {
@@ -397,12 +402,44 @@ public final class BoardRenderer implements Canvas3dRenderer {
             });
             meshUploaded = true;
         }
-        if (scene.epoch() != epoch) {
-            epoch = scene.epoch();
-            particlePass.clear();
+        return new Prepared(buffer, vfx, surface, numbers, written, digits);
+    }
+
+    /// Brings what the frame shows into the face array: the number sheet's and the digit sheet's
+    /// layers, the signs' pictures and the signs themselves (ADR 0056), the premium videos playing
+    /// (ADR 0072), and the faces, backs and video overlays of `instances` (ADR 0049).
+    private void textures(GpuFrame frame, Canvas3dTarget target, Camera view, List<CardInstance> instances,
+                          Optional<NumberSheet> sheet, Optional<DigitSheet> digits) {
+        var wanted = new ArrayList<Long>(instances.size() * 2);
+        sheet.ifPresent(numbers -> {
+            wanted.add(numbers.powerKey());
+            wanted.add(numbers.armorKey());
+            wanted.add(numbers.iconKey());
+        });
+        digits.ifPresent(found -> wanted.add(found.key()));
+        signPass.pictures(frame, boardArt);
+        boolean signPictures = signPass.hasPictures();
+        var shown = signs.get().map(table -> SignArrangement.of(table, target.seconds(), palette, digits, signPictures))
+                .orElse(NO_SIGNS);
+        signPass.prepare(shown);
+        var seconds = target.seconds();
+        var shownVideos = quality.videos() == 0 ? Map.<Long, Picture>of()
+                : videoProvider.pictures(VideoWishes.of(instances, view.eye()), quality.videos(), seconds);
+        videos.update(frame, shownVideos, seconds);
+        for (var instance : instances) {
+            wanted.add(instance.look().face());
+            wanted.add(instance.look().back());
+            var premium = instance.look().premium();
+            if (premium.present() && videos.slotOf(premium.video()) != SlotTable.NONE) {
+                wanted.add(premium.overlay());
+            }
         }
-        particlePass.simulate(frame, scene.due(vfx.now()), vfx.now());
-        var light = lightUniforms(view.eye(), (float) target.seconds(), quality.lights() ? vfx.lights() : List.of());
+        faces.update(frame, wanted, faceProvider);
+    }
+
+    /// The shadow pass (ADR 0052, ADR 0062): the blockout frame, the signs and the cards in `buffer`,
+    /// depth only, into the shadow map seen along the key light.
+    private void shadows(GpuFrame frame, List<CardInstance> instances, GpuBuffer buffer) {
         frame.renderPass(DepthTarget.clear(shadowMap), pass -> {
             pass.bindPipeline(propShadowPipeline);
             pass.pushVertexUniforms(0, lightViewProjection);
@@ -417,27 +454,22 @@ public final class BoardRenderer implements Canvas3dRenderer {
                 pass.draw(CardMesh.VERTICES, instances.size(), 0, 0);
             }
         });
+    }
+
+    /// The scene pass, in HDR into the post chain's scene texture (through the multisampled target,
+    /// resolved, when there is one), the targets made again first when the canvas's size changed: the
+    /// board ([#board]), the effects' marks, the signs, the cards, the written powers, the rows'
+    /// volumes, the particles and the ribbons.
+    private void drawScene(GpuFrame frame, Canvas3dTarget target, Camera view, float[] viewProjection, float[] light,
+                           List<CardInstance> instances, Prepared prepared) {
         if (!postChain.fits(target.size()) || sceneDepth == null) {
             resize(target.size());
         }
         var clear = Load.clear(BACKGROUND[0], BACKGROUND[1], BACKGROUND[2], 1);
         boolean boards = groundPass.ready();
+        var buffer = prepared.buffer();
         Consumer<RenderPass> draw = pass -> {
-            if (boards) {
-                groundPass.draw(pass, viewProjection, light, surface, shadowSampler, shadowMap);
-            } else {
-                pass.bindPipeline(propPipeline);
-                pass.pushVertexUniforms(0, viewProjection);
-                pass.pushFragmentUniforms(0, light);
-                pass.bindFragmentSamplers(shadowSampler, shadowMap);
-                pass.bindVertexBuffer(0, props);
-                pass.draw(BlockoutMesh.vertexCount());
-                pass.bindPipeline(boardPipeline);
-                pass.pushVertexUniforms(0, concat(viewProjection, BoardLayout.HALF_WIDTH, BoardLayout.HALF_DEPTH, 0, 0));
-                pass.pushFragmentUniforms(0, concat(light, surface));
-                pass.bindFragmentSamplers(shadowSampler, shadowMap);
-                pass.draw(6);
-            }
+            board(pass, boards, viewProjection, light, prepared.surface());
             decalPass.draw(pass, viewProjection);
             signPass.props(pass, viewProjection, light, shadowSampler, shadowMap);
             if (!instances.isEmpty()) {
@@ -447,10 +479,10 @@ public final class BoardRenderer implements Canvas3dRenderer {
                 pass.bindFragmentSamplers(List.of(new SamplerBinding(faces.texture(), faces.sampler()),
                         new SamplerBinding(shadowMap, shadowSampler), videos.binding()));
                 pass.pushVertexUniforms(0, viewProjection);
-                pass.pushFragmentUniforms(0, concat(concat(light, numbers), written));
+                pass.pushFragmentUniforms(0, concat(concat(light, prepared.numbers()), prepared.written()));
                 pass.draw(CardMesh.VERTICES, instances.size(), 0, 0);
             }
-            digits.ifPresent(found -> signPass.digits(pass, viewProjection, faces.sampler(), faces.texture(),
+            prepared.digits().ifPresent(found -> signPass.digits(pass, viewProjection, faces.sampler(), faces.texture(),
                     faces.layerOf(found.key())));
             rowEffectPass.draw(pass, viewProjection);
             particlePass.draw(pass, viewProjection, view);
@@ -461,10 +493,26 @@ public final class BoardRenderer implements Canvas3dRenderer {
         } else {
             frame.renderPass(postChain.scene(), clear, DepthTarget.clear(sceneDepth), draw);
         }
-        var impulse = scene.impulse();
-        postChain.render(frame, target.colour(), target.seconds(),
-                quality.distortion() ? Distortion.uniforms(waves, view, aspect) : new float[0], scene.focus(),
-                quality.chromatic() ? impulse : impulse.withoutChromatic());
+    }
+
+    /// The board in the scene pass: the table's boards' ground plates and rails when `boards`, else the
+    /// blockout's frame and play surface; `surface` is the play surface's uniforms.
+    private void board(RenderPass pass, boolean boards, float[] viewProjection, float[] light, float[] surface) {
+        if (boards) {
+            groundPass.draw(pass, viewProjection, light, surface, shadowSampler, shadowMap);
+        } else {
+            pass.bindPipeline(propPipeline);
+            pass.pushVertexUniforms(0, viewProjection);
+            pass.pushFragmentUniforms(0, light);
+            pass.bindFragmentSamplers(shadowSampler, shadowMap);
+            pass.bindVertexBuffer(0, props);
+            pass.draw(BlockoutMesh.vertexCount());
+            pass.bindPipeline(boardPipeline);
+            pass.pushVertexUniforms(0, concat(viewProjection, BoardLayout.HALF_WIDTH, BoardLayout.HALF_DEPTH, 0, 0));
+            pass.pushFragmentUniforms(0, concat(light, surface));
+            pass.bindFragmentSamplers(shadowSampler, shadowMap);
+            pass.draw(6);
+        }
     }
 
     @Override

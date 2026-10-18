@@ -325,7 +325,7 @@ class BoardSceneMotionTest {
         scene.drag(2, point);
         now = 2;
         var dragged = centre(1);
-        assertTrue(dragged.near(point.plus(new Vec3(0, BoardScene.DRAG_HEIGHT, 0)), 1e-3f), dragged.toString());
+        assertTrue(dragged.near(point.plus(new Vec3(0, SceneLayout.DRAG_HEIGHT, 0)), 1e-3f), dragged.toString());
         var slots = BoardLayout.cardPose(Lane.PLAYER_HAND, 1, 2, 0).position();
         assertTrue(centre(2).near(slots, 1e-3f), "the third card took the second's place");
         scene.drop();
@@ -352,8 +352,8 @@ class BoardSceneMotionTest {
         now = 2;
         float left = BoardLayout.cardPose(Lane.PLAYER_HAND, 0, 3, 0).position().x();
         float right = BoardLayout.cardPose(Lane.PLAYER_HAND, 2, 3, 0).position().x();
-        assertEquals(left - BoardScene.HAND_SPREAD, centre(0).x(), 1e-3);
-        assertEquals(right + BoardScene.HAND_SPREAD, centre(2).x(), 1e-3);
+        assertEquals(left - SceneLayout.HAND_SPREAD, centre(0).x(), 1e-3);
+        assertEquals(right + SceneLayout.HAND_SPREAD, centre(2).x(), 1e-3);
     }
 
     @Test

@@ -19,7 +19,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
 import java.util.function.Function;
-import java.util.stream.Collectors;
 
 /// The cards' effect entries (ADR 0070; design system 6.5): one JSON file per card, `<cardId>.json`,
 /// in [#DIRECTORY] of this module's resources, listed in its [#INDEX]. [#effect] plays a cue as the
@@ -121,8 +120,7 @@ public final class CardEffects {
 
     /// Every entry, by card id.
     public Collection<CardEntry> entries() {
-        return entries.values().stream().sorted((a, b) -> Integer.compare(a.card(), b.card()))
-                .collect(Collectors.toUnmodifiableList());
+        return entries.values().stream().sorted((a, b) -> Integer.compare(a.card(), b.card())).toList();
     }
 
     /// The effect `cue` plays on a gold card or a bronze one, `sourced` when its source is on the

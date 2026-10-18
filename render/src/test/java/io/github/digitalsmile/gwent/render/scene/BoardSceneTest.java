@@ -143,13 +143,13 @@ class BoardSceneTest {
         assertTrue(scene.animating(), "the spring is on its way");
         now[0] = 2;
         var hovered = scene.instances().getFirst();
-        assertEquals(resting + BoardScene.HOVER_LIFT, hovered.model().transformPoint(Vec3.ZERO).y(), 1e-4);
+        assertEquals(resting + SceneLayout.HOVER_LIFT, hovered.model().transformPoint(Vec3.ZERO).y(), 1e-4);
         assertEquals(1, hovered.hover());
         assertFalse(scene.animating(), "at rest");
         scene.toggleSelected(1);
         now[0] = 4;
         var selected = scene.instances().getFirst();
-        assertEquals(resting + BoardScene.SELECTED_LIFT, selected.model().transformPoint(Vec3.ZERO).y(), 1e-4);
+        assertEquals(resting + SceneLayout.SELECTED_LIFT, selected.model().transformPoint(Vec3.ZERO).y(), 1e-4);
         assertEquals(1, selected.selected());
         scene.toggleSelected(1);
         assertTrue(scene.selected().isEmpty());
@@ -301,7 +301,7 @@ class BoardSceneTest {
             now[0] = step / 60.0;
             scene.instances();
         }
-        assertEquals(BoardScene.BOARD_ZOOM, scene.instances().get(2).model().transformDirection(new Vec3(1, 0, 0)).length(),
+        assertEquals(SceneLayout.BOARD_ZOOM, scene.instances().get(2).model().transformDirection(new Vec3(1, 0, 0)).length(),
                 0.02);
         assertEquals(BoardLayout.HAND_SCALE, scene.instances().get(0).model().transformDirection(new Vec3(1, 0, 0)).length(),
                 0.02, "back to its size when the pointer leaves");
@@ -323,7 +323,7 @@ class BoardSceneTest {
         assertEquals(1, top.mark(), 1e-9, "the rim a card a click acts on wears (ADR 0163)");
         assertEquals(1, top.hover(), 1e-9, "lit under the pointer");
         var rest = BoardLayout.pileLayer(Pile.PLAYER_GRAVEYARD, layers - 1).position();
-        assertEquals(rest.y() + BoardScene.HOVER_LIFT, top.model().transformPoint(Vec3.ZERO).y(), 1e-5, "and lifted");
+        assertEquals(rest.y() + SceneLayout.HOVER_LIFT, top.model().transformPoint(Vec3.ZERO).y(), 1e-5, "and lifted");
         assertTrue(lit.subList(0, layers - 1).stream().allMatch(layer -> layer.mark() == 0 && layer.hover() == 0),
                 "the layers under it stay plain");
         assertTrue(scene.instances().subList(0, BoardLayout.layers(10)).stream().allMatch(layer -> layer.mark() == 0),
