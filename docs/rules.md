@@ -25,7 +25,7 @@ How the headless rules core in `:rules` works, what actions and events it has, a
 | `state` | `GameState`, `CardInstance` (snapshot), `Zone`, `Row`, `Phase`, `Outcome` |
 | `resolution` | `ResolutionQueue` (depth-first via `pushFront`), `QueuedEffect`, `PendingChoice` |
 | `status` | `Status` (`SHIELD`, `LOCK`, `DOOMED`, `ZEAL`, `VEIL`, `RESILIENCE`, `SPYING`), stored as a bit mask per instance |
-| `effect` | sealed `Effect` primitives, `Trigger` (Deploy, Order, Deathwish, turn end, Timer, Summoned, Exposed, Deathblow, Grace, turn start, round start, game start, top of deck), `DeckPosition`, `EffectResolver` |
+| `effect` | sealed `Effect` primitives, `Trigger` (Deploy, Order, Deathwish, turn end, Timer, Summoned, Exposed, Deathblow, Grace, turn start, round start, game start, top of deck), `DeckPosition`, `EffectResolver` (a facade over package-private parts, [ADR 0222](adr/0222-refactoring-phase-6-1-the-effect-resolver-as-a-facade.md)) |
 | `roweffect` | `RowEffect` (Frost, Fog, Rain, Storm, Cataclysm, Dragon's Dream, Blood Moon) and its expected damage |
 | `script` | `CardScript` (builder: statuses, disloyal, deploy, order, deathwish, turn end, timer, summoned, `whenever` reactions, choices), `CardScripts`, `EffectContext` (incl. `random`), `OrderSpec`, `Choice`, `Ability`, `Reaction`, `ReactionAbility` |
 | `query` | `Board`: units, rows, adjacency, highest/lowest power, boosted |

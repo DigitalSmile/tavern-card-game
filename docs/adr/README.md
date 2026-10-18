@@ -226,3 +226,4 @@ of date. "Changed by" lists the later ADRs that amend, supersede, replace or re-
 | [0219](0219-refactoring-phase-5a-the-headless-core.md) | Refactoring phase 5a: SplitMix, Elo, the tier bands, one headless match, the neutral Profile and waiting on a future | Accepted (2026-10-18) |
 | [0220](0220-refactoring-phase-5b-the-series-rules-and-the-cups-field.md) | Refactoring phase 5b: the Series rules, the Cup's field and the Series' seat agents | Accepted (2026-10-18) |
 | [0221](0221-refactoring-phase-6-4-the-board-scene-and-the-renderers-frame.md) | Refactoring phase 6.4: the board scene as a facade, the renderer's frame in steps | Accepted (2026-10-18) |
+| [0222](0222-refactoring-phase-6-1-the-effect-resolver-as-a-facade.md) | Refactoring phase 6.1: the effect resolver as a facade over its parts | Accepted (2026-10-18) |
