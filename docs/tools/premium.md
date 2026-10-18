@@ -88,7 +88,7 @@ tools/build/install/gwent-tools/bin/gwent-tools premium-coverage --pool starter 
 |---|---|---|
 | `--dump <dir>` | `dump` | grabber output root (`index.json`) |
 | `--bake <dir>` | `<dump>/premium-baked` | the bake (`manifest.json`, streams, `posters/`) |
-| `--data <file>` | `$GWENT_DATA`, `-Dgwent.data`, `./data.json` | gwent.one dump |
+| `--data <file>` | `-Dgwent.data`, `$GWENT_DATA`, `./data.json` | gwent.one dump |
 | `--pool <name>` | `scripted` | `scripted` (every scripted card) or `starter` (the five starter decks) |
 | `--strict` | off | a todo is an error |
 

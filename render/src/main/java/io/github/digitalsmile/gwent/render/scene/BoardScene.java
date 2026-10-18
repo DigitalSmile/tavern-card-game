@@ -17,7 +17,6 @@ import io.github.digitalsmile.gwent.render.particle.Emitter;
 import io.github.digitalsmile.gwent.render.vfx.Anchor;
 import io.github.digitalsmile.gwent.render.vfx.CameraShake;
 import io.github.digitalsmile.gwent.render.vfx.CardSurface;
-import io.github.digitalsmile.gwent.render.vfx.DecalMark;
 import io.github.digitalsmile.gwent.render.vfx.Decals;
 import io.github.digitalsmile.gwent.render.vfx.Effect;
 import io.github.digitalsmile.gwent.render.vfx.EffectClass;
@@ -27,13 +26,11 @@ import io.github.digitalsmile.gwent.render.vfx.Layer;
 import io.github.digitalsmile.gwent.render.vfx.PointLight;
 import io.github.digitalsmile.gwent.render.vfx.PointLights;
 import io.github.digitalsmile.gwent.render.vfx.Positions;
-import io.github.digitalsmile.gwent.render.vfx.RibbonPath;
 import io.github.digitalsmile.gwent.render.vfx.Ribbons;
 import io.github.digitalsmile.gwent.render.vfx.Ripples;
 import io.github.digitalsmile.gwent.render.vfx.ScreenImpulse;
 import io.github.digitalsmile.gwent.render.vfx.SurfaceTracks;
 import io.github.digitalsmile.gwent.render.vfx.VfxCue;
-import io.github.digitalsmile.gwent.render.vfx.Wave;
 import io.github.digitalsmile.gwent.render.vfx.card.CardEffects;
 import io.github.digitalsmile.gwent.render.weather.RowVolume;
 import io.github.digitalsmile.gwent.render.weather.Weather;
@@ -405,13 +402,21 @@ public final class BoardScene {
         effects = Objects.requireNonNull(value, "value");
     }
 
-    /// The point lights shining at the scene's time (ADR 0064): the effects' and the rows' weather's
-    /// (ADR 0069), the brightest first, at most [PointLights#MAX].
-    public List<PointLight> lights() {
-        var out = new ArrayList<>(lights.at(now(), positions(now())));
-        out.addAll(weathers.lights(now()));
+    /// What the effects draw at the scene's time, the cards' positions worked out once: the point lights
+    /// (ADR 0064; the effects' and the rows' weather's, ADR 0069), the ribbons, the marks on the table and
+    /// the shockwaves.
+    public VfxFrame vfx() {
+        double now = now();
+        var at = positions(now);
+        return new VfxFrame(now, lights(now, at), ribbons.at(now, at), decals.at(now, at), ripples.at(now, at));
+    }
+
+    /// The effects' and the weather's point lights at `now`, the brightest first, at most [PointLights#MAX].
+    private List<PointLight> lights(double now, Positions at) {
+        var out = new ArrayList<>(lights.at(now, at));
+        out.addAll(weathers.lights(now));
         out.sort(Comparator.comparingDouble(PointLight::brightness).reversed());
-        return out.size() > PointLights.MAX ? List.copyOf(out.subList(0, PointLights.MAX)) : out;
+        return out.size() > PointLights.MAX ? out.subList(0, PointLights.MAX) : out;
     }
 
     /// The weather of each row from now on (ADR 0069): rows not in `value` have none. A change fades
@@ -436,21 +441,6 @@ public final class BoardScene {
     /// `board.frag`'s weather uniforms at the scene's time ([Weathers#ground]).
     public float[] ground() {
         return weathers.ground(now());
-    }
-
-    /// The ribbons at the scene's time.
-    public List<RibbonPath> ribbons() {
-        return ribbons.at(now(), positions(now()));
-    }
-
-    /// The marks on the table at the scene's time.
-    public List<DecalMark> decals() {
-        return decals.at(now(), positions(now()));
-    }
-
-    /// The shockwaves at the scene's time.
-    public List<Wave> waves() {
-        return ripples.at(now(), positions(now()));
     }
 
     /// What the screen impulses playing add up to at the scene's time (ADR 0067).

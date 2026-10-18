@@ -1,5 +1,5 @@
 plugins {
-    java
+    base
 }
 
 allprojects {
@@ -71,6 +71,15 @@ subprojects {
         systemProperty("gwent.assets", gwentAssets.get())
         systemProperty("gwent.art", gwentArt.get())
         inputs.files(gwentData).withPropertyName("gwentData")
+        // Only the game's tests read the pictures. They are the tests' inputs, so changed pictures rerun the
+        // tests instead of serving a cached result (ADR 0207): the dump's folders the game reads, and the art.
+        if (project.path == ":app") {
+            inputs.files(fileTree(gwentAssets.get()) {
+                include("art/max/**", "atlas/**", "ui/ss/font/**", "premium-baked/**")
+            }).withPropertyName("gwentAssets").withPathSensitivity(PathSensitivity.RELATIVE)
+            inputs.files(fileTree(gwentArt.get())).withPropertyName("gwentArt")
+                .withPathSensitivity(PathSensitivity.RELATIVE)
+        }
         useJUnitPlatform()
         testLogging {
             events("failed")

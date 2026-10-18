@@ -185,6 +185,7 @@ class CupHostTest {
         assertEquals(4, result.characters().size() + result.people().size());
         assertTrue(result.characters().size() >= 1);
         assertTrue(result.characters().keySet().stream().allMatch(fixture -> fixture.betweenCharacters()));
+        assertEquals(List.of(), result.failures());
         assertTrue(result.people().keySet().stream().noneMatch(fixture -> fixture.betweenCharacters()));
         assertTrue(result.cup().bracket().played().stream().allMatch(played -> !played.fixture().bye()));
         assertTrue(watched.size() > 1, "the watcher saw the semi-final played");

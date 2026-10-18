@@ -82,6 +82,7 @@ class PremiumBakeTest {
         assertEquals(JsonNull.INSTANCE, cards.object("200").get("alignment"), "no art, no alignment");
         assertTrue(Files.isRegularFile(dump.resolve("baked/faces/100.png")));
         assertFalse(Files.exists(dump.resolve("baked/faces/200.png")), "no art, no face");
+        assertFalse(Files.exists(dump.resolve("baked/faces/100.png.part")), "written through a part file");
         for (int id : new int[]{100, 200}) {
             for (var profile : StreamProfile.values()) {
                 var poster = "posters/" + id + "-" + profile.cliName() + ".jpg";

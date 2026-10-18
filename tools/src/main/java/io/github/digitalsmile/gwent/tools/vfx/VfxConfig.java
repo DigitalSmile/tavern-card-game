@@ -1,5 +1,6 @@
 package io.github.digitalsmile.gwent.tools.vfx;
 
+import io.github.digitalsmile.gwent.cards.data.DataFile;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.tools.cli.Args;
 import io.github.digitalsmile.gwent.tools.cli.UsageException;
@@ -43,9 +44,7 @@ public record VfxConfig(Optional<Path> entries, Path data, ToolPool pool, boolea
 
     public static VfxConfig fromArgs(List<String> argv) {
         var args = Args.parse(argv, OPTIONS, FLAGS);
-        var data = args.path("data").or(() -> Optional.ofNullable(System.getenv("GWENT_DATA")).map(Path::of))
-                .or(() -> Optional.ofNullable(System.getProperty("gwent.data")).map(Path::of))
-                .orElse(Path.of("data.json"));
+        var data = args.dataFile().orElse(DataFile.DEFAULT);
         var pool = args.choices("pool", List.of("starter"), ToolPool.NAMES).getFirst();
         if (args.list("pool", List.of()).size() > 1) {
             throw new UsageException("--pool takes one of starter, scripted");
@@ -79,7 +78,7 @@ public record VfxConfig(Optional<Path> entries, Path data, ToolPool pool, boolea
                 (errors, exit status 1).
 
                   --entries <dir>  the entries' directory (default: the game's bundled entries)
-                  --data <file>    gwent.one dump (default: $GWENT_DATA, else -Dgwent.data, else
+                  --data <file>    gwent.one dump (default: -Dgwent.data, else $GWENT_DATA, else
                                    ./data.json)
                   --pool <name>    starter (the five starter decks, default) or scripted (every
                                    scripted card)

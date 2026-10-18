@@ -210,6 +210,20 @@ class GameStateTest {
     }
 
     @Test
+    void hashAndSearchKeySeeWhichCardsCameFromTheStartingDecks() throws ReflectiveOperationException {
+        var base = GameState.create(RuleSet.STANDARD, 1, TestCards.units(1, 2), TestCards.units(2, 2));
+        var copy = base.copy();
+        // no rule changes it once the match is set up, so only reflection can
+        var field = GameState.class.getDeclaredField("startingCards");
+        field.setAccessible(true);
+        field.setInt(copy, field.getInt(copy) - 1);
+
+        assertNotEquals(base.fromStartingDeck(3), copy.fromStartingDeck(3));
+        assertNotEquals(base.hash(), copy.hash());
+        assertNotEquals(base.searchKey(), copy.searchKey());
+    }
+
+    @Test
     void addInstanceGrowsTheArrays() {
         var state = GameState.create(RuleSet.STANDARD, 1, TestCards.units(1, 1), TestCards.units(2, 0));
         for (int i = 0; i < 20; i++) {

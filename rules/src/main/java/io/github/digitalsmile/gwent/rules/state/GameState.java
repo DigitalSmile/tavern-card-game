@@ -1257,7 +1257,7 @@ public final class GameState {
             h.putInt(rowEffects[i]).putInt(rowEffectTurns[i]);
         }
         h.putInt(result == null ? -1 : result.ordinal());
-        h.putInt(instanceCount);
+        h.putInt(instanceCount).putInt(startingCards);
         for (int id = 0; id < instanceCount; id++) {
             h.putInt(defs[id].id());
         }

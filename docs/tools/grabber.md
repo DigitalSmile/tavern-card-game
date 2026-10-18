@@ -33,7 +33,7 @@ tools/build/install/gwent-tools/bin/gwent-tools card-import --help
 
 | Option | Default | Meaning |
 |---|---|---|
-| `--data <file>` | `$GWENT_DATA` | gwent.one dump |
+| `--data <file>` | `-Dgwent.data`, `$GWENT_DATA` | gwent.one dump |
 | `--out <dir>` | `./dump` | output root (git-ignored) |
 | `--kinds` | all | `attributes,art,premium,audio,ui,cardback`; premium videos and voice lines are on by default |
 | `--locales` | `en,ru` | page and voice locales (`en ru de es fr it jp kr mx pl pt cn`) |

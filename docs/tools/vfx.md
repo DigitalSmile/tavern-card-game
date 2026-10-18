@@ -21,7 +21,7 @@ export JAVA_HOME=~/.jdks/corretto-25.0.4.1
 | Option | Default | Meaning |
 |---|---|---|
 | `--entries <dir>` | the bundled entries | entries' directory, e.g. a working tree being edited |
-| `--data <file>` | `$GWENT_DATA`, `-Dgwent.data`, `./data.json` | gwent.one dump |
+| `--data <file>` | `-Dgwent.data`, `$GWENT_DATA`, `./data.json` | gwent.one dump |
 | `--pool <name>` | `starter` | `starter` (the five starter decks, leaders and stratagem, ADR 0139) or `scripted` |
 | `--strict` | off | a todo in the pool is an error |
 | `--draft` | off | before the report, draft an entry for every card of the pool that has none, into `--entries` (required); never overwrites a file, adds new files to its `index.txt` |

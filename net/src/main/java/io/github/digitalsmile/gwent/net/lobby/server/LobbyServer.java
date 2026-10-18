@@ -81,7 +81,8 @@ import java.util.function.LongSupplier;
 ///
 /// An entrant is known by their identity's id: one who leaves after the start keeps their place and
 /// comes back to it, one who leaves before it frees it. The identities' ids never go to another
-/// client. Everything runs on one thread ([HostThread]).
+/// client. A lobby nobody is connected to for the grace closes itself (ADR 0207): nobody came, or everyone
+/// left. Everything runs on one thread ([HostThread]).
 public final class LobbyServer implements AutoCloseable {
 
     /// The highest multiplayer rating a client may give.
@@ -108,6 +109,10 @@ public final class LobbyServer implements AutoCloseable {
     private final CompletableFuture<List<Lineup>> lineups = new CompletableFuture<>();
     private final Map<Integer, CompletableFuture<SeriesResult>> results = new ConcurrentHashMap<>();
     private final CompletableFuture<CupResult> cupResult = new CompletableFuture<>();
+    private final CompletableFuture<Void> closed = new CompletableFuture<>();
+    private final Duration grace;
+    /// Counts the times the lobby was found empty; a check of an older time finds people came since.
+    private int emptied;
     private LobbyPhase phase = LobbyPhase.GATHERING;
     private Optional<Instant> deckDeadline = Optional.empty();
     private int deckRound;
@@ -126,6 +131,7 @@ public final class LobbyServer implements AutoCloseable {
         cards = builder.cards;
         check = new LineupCheck(engine.catalog(), builder.pool, builder.rules);
         time = builder.time;
+        grace = builder.grace;
         tables = (matchEngine, matchSetup) -> MatchTable.builder(matchEngine, matchSetup).grace(builder.grace)
                 .showUp(builder.showUp).verifyViews(builder.verifyViews).time(builder.time);
         seeds = new SplittableRandom(builder.seed);
@@ -156,6 +162,7 @@ public final class LobbyServer implements AutoCloseable {
                 });
         var bound = acceptor.address();
         code = LobbyCode.of(builder.shared.map(host -> new InetSocketAddress(host, bound.getPort())).orElse(bound));
+        thread.post(this::closeIfEmpty);
     }
 
     /// A lobby for `setup` whose Matches `engine` runs, its decks checked against `pool` under `rules`,
@@ -189,6 +196,12 @@ public final class LobbyServer implements AutoCloseable {
         return cupResult;
     }
 
+    /// Completes once the lobby is closed: by its owner, or by itself when nobody was connected to it for
+    /// the grace.
+    public CompletableFuture<Void> closed() {
+        return closed;
+    }
+
     @Override
     public void close() {
         acceptor.close();
@@ -203,6 +216,7 @@ public final class LobbyServer implements AutoCloseable {
         });
         thread.close();
         workers.shutdownNow();
+        closed.complete(null);
     }
 
     /// The Characters `picks` name, a Tier's drawn with `random` from those not named.
@@ -322,6 +336,24 @@ public final class LobbyServer implements AutoCloseable {
             }
             broadcast();
         });
+        closeIfEmpty();
+    }
+
+    /// When nobody is connected, closes the lobby after the grace unless somebody came in between.
+    private void closeIfEmpty() {
+        if (connected()) {
+            return;
+        }
+        int now = ++emptied;
+        thread.later(grace, () -> {
+            if (now == emptied && !connected()) {
+                close();
+            }
+        });
+    }
+
+    private boolean connected() {
+        return !spectators.isEmpty() || entrants.stream().anyMatch(Member::present);
     }
 
     private Optional<Member> entrantOf(Connection<ClientMessage, ServerMessage> peer) {
@@ -557,7 +589,8 @@ public final class LobbyServer implements AutoCloseable {
             return this;
         }
 
-        /// How long a player who left a Match may take to come back; [MatchTable#GRACE] unless set.
+        /// How long a player who left a Match may take to come back, and an empty lobby stays open;
+        /// [MatchTable#GRACE] unless set.
         public Builder grace(Duration grace) {
             this.grace = Objects.requireNonNull(grace, "grace");
             return this;

@@ -24,7 +24,7 @@ public record CuesConfig(Optional<Path> map, Path pack, Path dump, Optional<Path
                 args.path("map"),
                 args.path("pack").orElse(dump.resolve("audio-pack")),
                 dump,
-                args.path("data").or(() -> Optional.ofNullable(System.getenv("GWENT_DATA")).map(Path::of)));
+                args.dataFile());
     }
 
     public static String usage() {
@@ -41,7 +41,8 @@ public record CuesConfig(Optional<Path> map, Path pack, Path dump, Optional<Path
                   --pack <dir>     audio pack root (default: <dump>/audio-pack)
                   --dump <dir>     grabber output root, for index.json and voice lines (default: ./dump)
                   --data <file>    gwent.one dump; voice coverage over the collectible pool only
-                                   (default: $GWENT_DATA, else every card of the index)
+                                   (default: -Dgwent.data, else $GWENT_DATA, else every
+                                   card of the index)
                 """;
     }
 }

@@ -17,13 +17,16 @@ import java.util.Objects;
 /// @param people     every Series a person played, as it ended, in the order they ended
 /// @param characters every Series two Characters played headless, with its replays
 /// @param table      the final table
+/// @param failures   the Series between Characters that broke and went to the higher seed (none should,
+///                   ADR 0207)
 public record CupResult(Cup cup, Map<Fixture, SeriesResult> people, Map<Fixture, PlayedSeries> characters,
-                        List<CupRow> table) {
+                        List<CupRow> table, List<String> failures) {
 
     public CupResult {
         Objects.requireNonNull(cup, "cup");
         people = Collections.unmodifiableMap(new LinkedHashMap<>(people));
         characters = Collections.unmodifiableMap(new LinkedHashMap<>(characters));
         table = List.copyOf(table);
+        failures = List.copyOf(failures);
     }
 }

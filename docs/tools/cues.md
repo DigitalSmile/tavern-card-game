@@ -15,7 +15,7 @@ tools/build/install/gwent-tools/bin/gwent-tools cues --data data.json
 | `--map <file>` | the bundled map | cue map to check |
 | `--pack <dir>` | `<dump>/audio-pack` | audio pack root, the map's files are relative to it |
 | `--dump <dir>` | `dump` | grabber output root (`index.json`, `audio/`) |
-| `--data <file>` | `$GWENT_DATA` | gwent.one dump; voice coverage over the collectible pool only |
+| `--data <file>` | `-Dgwent.data`, `$GWENT_DATA` | gwent.one dump; voice coverage over the collectible pool only |
 
 Exit status 1 when the map lacks a cue the game plays, lists one the game never plays, puts a cue on the wrong bus, or names a file the pack lacks. Cues without files, cues with fewer files than variants and unused pack files are reported but are not errors: that is the state of a draft.
 

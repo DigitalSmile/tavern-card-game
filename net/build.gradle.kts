@@ -12,8 +12,6 @@ dependencies {
     // the lobby's Series, Lineups and Predefined decks (ADR 0199)
     api(project(":tournament"))
     implementation(project(":json"))
-    testImplementation(testFixtures(project(":rules")))
-    testImplementation(project(":cards"))
     // the cards, the clients and the players the tests and gwent-host's tests share
     testFixturesApi(project(":cards"))
     testFixturesImplementation(project(":json"))

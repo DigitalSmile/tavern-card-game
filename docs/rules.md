@@ -353,7 +353,7 @@ The `rules` line names every number of the `RuleSet` and its variants (`none`, o
 
 ## Client research (sweep of 2026-10-05)
 
-[The sweep](compass_artifact_wf-eb99a6ea-e385-5cdc-9530-9c1ea60d747d_text_markdown.md) checked the open items below against official patch notes (9.3–11.10), current card tooltips on gwent.one (client 14.x), the fandom glossary and Steam threads. The evidence levels, strongest first:
+[The sweep](research/client-rules-sweep-2026-10-05.md) checked the open items below against official patch notes (9.3–11.10), current card tooltips on gwent.one (client 14.x), the fandom glossary and Steam threads. The evidence levels, strongest first:
 
 - **official**: CDPR patch notes, or current card text and tooltips;
 - **community**: Steam threads, the fandom glossary or fan sites;

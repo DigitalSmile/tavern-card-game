@@ -56,7 +56,8 @@ class ReplayRunnerTest {
     /// hash; the match is unchanged.
     /// 2026-10-09: whether a board card lies face down (Ambush, ADR 0111) joined the hash; the match is
     /// unchanged.
-    private static final String GOLDEN_HASH = "e1c5b1353a3eeec5";
+    /// 2026-10-18: how many cards the starting decks held joined the hash (ADR 0207); the match is unchanged.
+    private static final String GOLDEN_HASH = "f1e460e3a4b99b27";
 
     private final Engine engine = new Engine();
     private final ReplayRunner runner = new ReplayRunner(engine, TestCards.standardCatalog());

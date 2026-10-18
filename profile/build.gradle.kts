@@ -8,5 +8,4 @@ plugins {
 dependencies {
     api(project(":cards"))
     api(project(":roster"))
-    testImplementation(testFixtures(project(":rules")))
 }

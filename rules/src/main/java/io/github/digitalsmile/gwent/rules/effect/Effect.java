@@ -1004,7 +1004,7 @@ public sealed interface Effect extends QueuedEffect {
 
         @Override
         public long stableHash() {
-            return hash(68, source, target, amount);
+            return hash(74, source, target, amount);
         }
     }
 
@@ -1019,7 +1019,7 @@ public sealed interface Effect extends QueuedEffect {
 
         @Override
         public long stableHash() {
-            return hash(69, source, step, side, zone.ordinal(), memo);
+            return hash(75, source, step, side, zone.ordinal(), memo);
         }
     }
 

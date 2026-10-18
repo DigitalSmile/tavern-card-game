@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -103,6 +104,26 @@ class ControlServerTest {
         await(client.host(SETUP));
         assertInstanceOf(RefusedException.class, assertThrows(ExecutionException.class, () -> await(client.host(SETUP)))
                 .getCause());
+    }
+
+    @Test
+    void aGameNobodyIsInClosesItselfAndFreesItsPlace() throws Exception {
+        var server = ControlServer.builder(Tables.engine(), DeckPool.standard(), RuleSet.STANDARD, KEY)
+                .cards(Tables.FINGERPRINT).maxGames(1).lobbies(lobby -> lobby.grace(Duration.ofMillis(300))).start();
+        open.add(server);
+        var client = control(server, KEY);
+        await(client.host(SETUP));
+        var game = server.games().getFirst();
+
+        await(game.closed());
+
+        // the control channel hears of it on its own thread
+        var deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(Tables.SECONDS);
+        while (!server.games().isEmpty() && System.nanoTime() < deadline) {
+            Thread.onSpinWait();
+        }
+        assertEquals(List.of(), server.games());
+        assertTrue(await(client.host(SETUP)).open(), "its place is free again");
     }
 
     @Test

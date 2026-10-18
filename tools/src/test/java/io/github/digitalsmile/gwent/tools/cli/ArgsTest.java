@@ -1,9 +1,12 @@
 package io.github.digitalsmile.gwent.tools.cli;
 
+import io.github.digitalsmile.gwent.cards.data.DataFile;
 import org.junit.jupiter.api.Test;
 
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -34,6 +37,14 @@ class ArgsTest {
         assertEquals(Duration.ofMillis(9), args.millis("delay-ms", Duration.ofMillis(9)));
         assertFalse(args.flag("force"));
         assertTrue(args.path("out").isEmpty());
+    }
+
+    @Test
+    void theDataFileIsTheOptionElseWhatTheSettingsName() {
+        var data = Set.of("data");
+
+        assertEquals(Optional.of(Path.of("x.json")), Args.parse(List.of("--data", "x.json"), data, Set.of()).dataFile());
+        assertEquals(DataFile.named(), Args.parse(List.of(), data, Set.of()).dataFile());
     }
 
     @Test

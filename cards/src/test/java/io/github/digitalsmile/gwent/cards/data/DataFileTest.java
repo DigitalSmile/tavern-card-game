@@ -6,6 +6,7 @@ import org.junit.jupiter.api.io.TempDir;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.UnaryOperator;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -51,6 +52,15 @@ class DataFileTest {
         var error = assertThrows(MissingCardDataException.class, () -> DataFile.locate(_ -> null, _ -> null));
 
         assertEquals(DataFile.DEFAULT, error.path());
+    }
+
+    @Test
+    void theNamedFileNeedNotExistAndIsEmptyWithoutSettings() {
+        var missing = dir.resolve("nothing.json");
+
+        assertEquals(Optional.of(missing), DataFile.named(settings(DataFile.PROPERTY, missing), _ -> null));
+        assertEquals(Optional.of(missing), DataFile.named(_ -> " ", settings(DataFile.ENVIRONMENT, missing)));
+        assertEquals(Optional.empty(), DataFile.named(_ -> null, _ -> null));
     }
 
     private static UnaryOperator<String> settings(String key, Path value) {

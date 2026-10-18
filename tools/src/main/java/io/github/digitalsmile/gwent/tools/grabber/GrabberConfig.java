@@ -13,7 +13,6 @@ import java.util.EnumSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -80,9 +79,8 @@ public record GrabberConfig(
 
     public static GrabberConfig fromArgs(List<String> argv) {
         var args = Args.parse(argv, OPTIONS, FLAGS);
-        var data = args.path("data")
-                .or(() -> Optional.ofNullable(System.getenv("GWENT_DATA")).map(Path::of))
-                .orElseThrow(() -> new UsageException("--data <data.json> is required (or set GWENT_DATA)"));
+        var data = args.dataFile()
+                .orElseThrow(() -> new UsageException("--data <data.json> is required (or set -Dgwent.data or GWENT_DATA)"));
         var kinds = args.choices("kinds", List.copyOf(AssetKind.cliNames()), AssetKind.cliNames()).stream()
                 .map(AssetKind::fromCli)
                 .collect(Collectors.toCollection(() -> EnumSet.noneOf(AssetKind.class)));
@@ -124,7 +122,7 @@ public record GrabberConfig(
 
                 Collects card visuals and sounds from gwent.one for the keys in the dump.
 
-                  --data <file>              gwent.one dump (default: $GWENT_DATA)
+                  --data <file>              gwent.one dump (default: -Dgwent.data, else $GWENT_DATA)
                   --out <dir>                output root (default: ./dump, git-ignored)
                   --kinds <list>             attributes,art,premium,audio,ui,cardback
                                              (default: all, premium videos and voice lines included)

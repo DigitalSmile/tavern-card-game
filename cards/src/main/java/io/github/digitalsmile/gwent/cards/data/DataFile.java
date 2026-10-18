@@ -28,14 +28,23 @@ public final class DataFile {
     }
 
     static Path locate(UnaryOperator<String> properties, UnaryOperator<String> environment) {
-        var path = setting(properties.apply(PROPERTY))
-                .or(() -> setting(environment.apply(ENVIRONMENT)))
-                .map(Path::of)
-                .orElse(DEFAULT);
+        var path = named(properties, environment).orElse(DEFAULT);
         if (!Files.isRegularFile(path)) {
             throw new MissingCardDataException(path);
         }
         return path;
+    }
+
+    /// The file the settings name (the property, else the environment), whether or not it exists;
+    /// empty when neither is set. Tools take an explicit `--data` before it.
+    public static Optional<Path> named() {
+        return named(System::getProperty, System::getenv);
+    }
+
+    static Optional<Path> named(UnaryOperator<String> properties, UnaryOperator<String> environment) {
+        return setting(properties.apply(PROPERTY))
+                .or(() -> setting(environment.apply(ENVIRONMENT)))
+                .map(Path::of);
     }
 
     private static Optional<String> setting(String value) {

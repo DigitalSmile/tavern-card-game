@@ -41,8 +41,8 @@ import java.util.function.UnaryOperator;
 /// The host's client connects, says `Hello` and asks with the host's control key to host a game
 /// ([HostGame]): the server opens a [LobbyServer] of its own on a free port, owned by that client's
 /// identity, and answers with the port and the code to share ([Hosted]). The same key closes it
-/// ([CloseGame]). The players then go to the lobby; no client ever holds another Seat's state. A
-/// wrong key ends the connection. Everything runs on one thread ([HostThread]).
+/// ([CloseGame]); a game nobody is connected to closes itself and frees its place (ADR 0207). The players
+/// then go to the lobby; no client ever holds another Seat's state. A wrong key ends the connection. Everything runs on one thread ([HostThread]).
 public final class ControlServer implements AutoCloseable {
 
     private final Engine engine;
@@ -148,6 +148,7 @@ public final class ControlServer implements AutoCloseable {
             shared.ifPresent(builder::shared);
             var game = configure.apply(builder).start();
             games.add(game);
+            game.closed().whenComplete((_, _) -> thread.post(() -> games.remove(game)));
             from.send(new Hosted(game.address().getPort(), game.code(), true));
         } catch (IOException | RuntimeException e) {
             from.send(new Refused("cannot host the game: " + e.getMessage()));

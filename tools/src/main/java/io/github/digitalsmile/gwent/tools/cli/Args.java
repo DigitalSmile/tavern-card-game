@@ -1,5 +1,7 @@
 package io.github.digitalsmile.gwent.tools.cli;
 
+import io.github.digitalsmile.gwent.cards.data.DataFile;
+
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Arrays;
@@ -80,6 +82,11 @@ public final class Args {
 
     public Optional<Path> path(String name) {
         return find(name).map(Path::of);
+    }
+
+    /// The gwent.one dump: `--data`, else what `-Dgwent.data` or `$GWENT_DATA` name ([DataFile#named()]).
+    public Optional<Path> dataFile() {
+        return path("data").or(DataFile::named);
     }
 
     /// Comma-separated list; blank entries are dropped.

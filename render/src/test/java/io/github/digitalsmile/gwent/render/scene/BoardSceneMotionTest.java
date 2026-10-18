@@ -167,14 +167,34 @@ class BoardSceneMotionTest {
         now = 0.06;
         assertTrue(scene.instances().get(1).surface().glow() > 0.5f, "the source glows");
         now = 0.2;
-        assertEquals(1, scene.ribbons().size(), "the projectile in flight");
-        assertEquals(0, scene.lights().size());
+        assertEquals(1, scene.vfx().ribbons().size(), "the projectile in flight");
+        assertEquals(0, scene.vfx().lights().size());
         now = 0.38;
         assertTrue(scene.instances().getFirst().surface().flash() > 0.5f, "the hit flash at the impact");
-        assertEquals(1, scene.lights().size(), "the impact's light");
-        var light = scene.lights().getFirst();
+        assertEquals(1, scene.vfx().lights().size(), "the impact's light");
+        var light = scene.vfx().lights().getFirst();
         var slot = BoardLayout.cardPose(Lane.PLAYER_MELEE, 0, 1, 0).position();
         assertEquals(slot.x(), light.position().x(), 0.05f, "over the target");
+    }
+
+    @Test
+    void aFramesEffectsReadTheClockOnce() {
+        int[] reads = {0};
+        var counted = BoardScene.board(() -> {
+            reads[0]++;
+            return now;
+        });
+        counted.cards(List.of(card(1, Lane.PLAYER_MELEE), card(2, Lane.OPPONENT_MELEE)));
+        counted.play(new VfxCue(EffectClass.DAMAGE, Flavor.FIRE, 1, 2));
+        counted.instances();
+        now = 0.2;
+        reads[0] = 0;
+
+        var vfx = counted.vfx();
+
+        assertEquals(1, reads[0], "one time for the lights, ribbons, decals and waves");
+        assertEquals(0.2, vfx.now());
+        assertEquals(1, vfx.ribbons().size(), "the projectile in flight");
     }
 
     @Test
@@ -182,7 +202,7 @@ class BoardSceneMotionTest {
         scene.cards(List.of(card(1, Lane.PLAYER_MELEE)));
         scene.play(new VfxCue(EffectClass.DAMAGE, Flavor.FIRE, 1, 7));
         assertTrue(scene.instances().getFirst().surface().flash() > 0.9f);
-        assertEquals(0, scene.ribbons().size(), "no projectile");
+        assertEquals(0, scene.vfx().ribbons().size(), "no projectile");
     }
 
     @Test
@@ -191,7 +211,7 @@ class BoardSceneMotionTest {
         scene.play(new VfxCue(EffectClass.DESTROY, Flavor.FIRE, 2));
         scene.cards(List.of(card(1, Lane.PLAYER_MELEE), card(2, Lane.PLAYER_MELEE)), Motion.of(TOKENS));
         now = MOVE + 0.01;
-        var kinds = scene.decals().stream().map(DecalMark::kind).toList();
+        var kinds = scene.vfx().decals().stream().map(DecalMark::kind).toList();
         assertTrue(kinds.contains(DecalKind.SCORCH) && kinds.contains(DecalKind.DUST_RING), "both marks: " + kinds);
     }
 
@@ -200,7 +220,7 @@ class BoardSceneMotionTest {
         scene.cards(List.of(card(1, Lane.PLAYER_MELEE)), new Motion(TOKENS, Map.of(1, Pile.PLAYER_DECK), Map.of(), Map.of()));
         scene.play(new VfxCue(EffectClass.SUMMON, Flavor.PHYSICAL, 1));
         now = MOVE / 2;
-        var trail = scene.ribbons().getFirst();
+        var trail = scene.vfx().ribbons().getFirst();
         var deck = BoardLayout.pile(Pile.PLAYER_DECK).position();
         assertTrue(trail.points().getFirst().minus(deck).length() < trail.points().getLast().minus(deck).length(),
                 "from where the card came, towards where it goes");
@@ -211,9 +231,9 @@ class BoardSceneMotionTest {
         scene.cards(List.of(card(1, Lane.PLAYER_MELEE)));
         scene.play(new VfxCue(EffectClass.BANISH, Flavor.ARCANE, 1));
         now = 0.1;
-        assertEquals(1, scene.waves().size());
+        assertEquals(1, scene.vfx().waves().size());
         now = 1;
-        assertEquals(0, scene.waves().size());
+        assertEquals(0, scene.vfx().waves().size());
     }
 
     @Test
@@ -356,7 +376,7 @@ class BoardSceneMotionTest {
         assertTrue(instances.get(0).surface().frost() > 0.5f, "the frosted row's card");
         assertEquals(0, instances.get(1).surface().frost(), "the next row's");
         assertEquals(0, instances.get(2).surface().frost(), "a hand card's");
-        assertTrue(scene.lights().stream().anyMatch(light -> light.position().z() < 0), "the cataclysm's light");
+        assertTrue(scene.vfx().lights().stream().anyMatch(light -> light.position().z() < 0), "the cataclysm's light");
         assertEquals(2, scene.volumes().size());
         assertTrue(scene.due(now).stream().anyMatch(burst -> burst.origin().z() == BoardLayout.laneZ(Lane.PLAYER_MELEE)),
                 "snow over the row");
@@ -380,10 +400,10 @@ class BoardSceneMotionTest {
         scene.cards(List.of(new SceneCard(1, Placement.in(Lane.PLAYER_MELEE), LOOK, 500),
                 new SceneCard(2, Placement.in(Lane.PLAYER_MELEE), LOOK)), Motion.of(TOKENS));
         now = MOVE + 0.01;
-        assertEquals(1, scene.lights().size(), "the landing of card 500 lights; the unknown card's does not");
+        assertEquals(1, scene.vfx().lights().size(), "the landing of card 500 lights; the unknown card's does not");
         now = 5;
         scene.play(new VfxCue(EffectClass.ORDER, Flavor.PHYSICAL, 2).withCard(500));
-        assertEquals(2, scene.lights().size(), "an Order's class light, and its entry's");
+        assertEquals(2, scene.vfx().lights().size(), "an Order's class light, and its entry's");
     }
 
     @Test

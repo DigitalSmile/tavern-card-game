@@ -12,6 +12,8 @@ import io.github.digitalsmile.gwent.tournament.series.Side;
 import io.github.digitalsmile.gwent.tournament.stake.Escrow;
 import io.github.digitalsmile.gwent.tournament.stake.ModernSeries;
 
+import java.lang.System.Logger;
+import java.lang.System.Logger.Level;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -32,7 +34,8 @@ import java.util.function.UnaryOperator;
 /// recorded by whoever plays it ([#record]). Once the player is out of a knockout, the rest of the Cup
 /// plays itself. A multiplayer Cup (ADR 0202) is the same with several people: each Series a person plays is
 /// recorded by the lobby that hosts it, and [#listen] hears every change. A Series that breaks goes to the
-/// higher seed without points and is kept in [#failures()]; none should (ADR 0147).
+/// higher seed without points, is logged as an error and is kept in [#failures()]; none should (ADR 0147,
+/// ADR 0207).
 ///
 /// In a Modern Cup (ADR 0185) the controller holds what every entrant holds. A Characters' Series is played on
 /// Lineups rebuilt from their cards as it begins, for the Stakes its Characters put on it; its end moves the
@@ -40,6 +43,8 @@ import java.util.function.UnaryOperator;
 /// only through its own Series, and a round begins once the one before it is over, so a Cup still plays the
 /// same from its seed whichever thread ends first. A Series that breaks moves no card.
 public final class TournamentController {
+
+    private static final Logger LOG = System.getLogger(TournamentController.class.getName());
 
     private final SeriesPlayer player;
     private final SeriesPoints points;
@@ -188,6 +193,7 @@ public final class TournamentController {
         } catch (RuntimeException e) {
             outcome = new SeriesOutcome(Side.A, 0, 0, 0, 0);
             escrow = new Escrow.Unstaked(Escrow.Why.STAKES_OFF);
+            LOG.log(Level.ERROR, "the Series " + fixture + " broke; it goes to the higher seed", e);
             synchronized (this) {
                 failures.add(fixture + ": " + e);
             }

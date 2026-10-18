@@ -357,7 +357,7 @@ class BoardRendererGpuTest {
         burned.cards(List.of(new SceneCard(1, Placement.in(Lane.PLAYER_MELEE), new CardLook(0x2060C0, false, 1))));
         burned.play(new VfxCue(EffectClass.DESTROY, Flavor.FIRE, 1));
         now[0] = 1;
-        burned.decals();
+        burned.vfx();
         burned.cards(List.of(), Motion.of(MotionTokens.bundled()));
         now[0] = 4;
         int scorched = luminance(render(burned, Quality.standard().withLights(false), FaceProvider.NONE).argb(x, y));

@@ -9,5 +9,4 @@ dependencies {
     api(project(":roster"))
     api(project(":profile"))
     api(project(":host"))
-    testImplementation(testFixtures(project(":rules")))
 }

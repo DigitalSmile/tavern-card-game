@@ -38,6 +38,8 @@ dependencies {
     runtimeOnly("dev.goldberry:goldberry-natives::$nativesTarget")
     implementation("org.slf4j:slf4j-api:$slf4jVersion")
     runtimeOnly("ch.qos.logback:logback-classic:$logbackVersion")
+    // The libraries log through System.Logger (the Tournament Controller's broken Series, ADR 0207).
+    runtimeOnly("org.slf4j:slf4j-jdk-platform-logging:$slf4jVersion")
     testImplementation("ch.qos.logback:logback-classic:$logbackVersion")
     testImplementation(testFixtures(project(":rules")))
 }

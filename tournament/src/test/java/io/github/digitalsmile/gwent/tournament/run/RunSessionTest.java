@@ -190,6 +190,7 @@ class RunSessionTest {
             assertTrue(session.cupOver());
             var bracket = session.run().current().orElseThrow().cup().bracket();
             var live = session.run().allowance(Entrant.PLAYER).orElseThrow();
+            assertEquals(List.of(), session.failures());
             session.finishCup();
             // then: every entrant keeps the allowance it gained, and the Run reads back as it is
             var after = session.run().holdings().orElseThrow();

@@ -224,7 +224,7 @@ final class CupHost implements Game {
             }
         }
         if (cup.over()) {
-            result.complete(new CupResult(cup, ended, controller.watched(), table(cup)));
+            result.complete(new CupResult(cup, ended, controller.watched(), table(cup), controller.failures()));
         }
         changed.run();
     }

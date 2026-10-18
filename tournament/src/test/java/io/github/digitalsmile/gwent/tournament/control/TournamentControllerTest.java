@@ -70,6 +70,28 @@ class TournamentControllerTest {
     }
 
     @Test
+    void aBrokenSeriesGoesToTheHigherSeedWithoutPointsAndIsKeptAsAFailure() throws InterruptedException {
+        var broken = new SeriesPlayer(ENGINE, (_, _) -> {
+            throw new IllegalStateException("no decks");
+        }, new CharacterChoices(DeckStrengths.standard()), 0.02, null);
+        var cup = Cup.create(CupPreset.TAVERN_CUP.rules(), Roster.standard(), Calibration.standard(), 21);
+        try (var executor = Executors.newFixedThreadPool(3)) {
+            var controller = new TournamentController(cup, broken, POINTS, executor);
+            controller.start();
+            controller.awaitOthers();
+
+            var played = controller.cup().bracket().played();
+            assertTrue(played.size() >= 3, "at least the first round's Series between Characters: " + played.size());
+            for (var done : played) {
+                assertEquals(new SeriesOutcome(Side.A, 0, 0, 0, 0), done.outcome());
+            }
+            assertEquals(played.size(), controller.failures().size());
+            assertTrue(controller.failures().getFirst().contains("no decks"), controller.failures().getFirst());
+            assertEquals(0, controller.watched().size());
+        }
+    }
+
+    @Test
     void aTavernCupPlaysItsOtherSeriesInTheBackgroundAndEndsWithStandings() throws InterruptedException {
         var standings = tavernCup(21);
         assertEquals(8, standings.size());

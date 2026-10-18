@@ -1,5 +1,6 @@
 package io.github.digitalsmile.gwent.tools.premium.coverage;
 
+import io.github.digitalsmile.gwent.cards.data.DataFile;
 import io.github.digitalsmile.gwent.tools.cli.Args;
 import io.github.digitalsmile.gwent.tools.cli.UsageException;
 import io.github.digitalsmile.gwent.tools.pool.ToolPool;
@@ -7,7 +8,6 @@ import io.github.digitalsmile.gwent.tools.pool.ToolPool;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.Set;
 
 /// Settings of a `premium-coverage` report (ADR 0146).
@@ -32,9 +32,7 @@ public record CoverageConfig(Path dump, Path bake, Path data, ToolPool pool, boo
     public static CoverageConfig fromArgs(List<String> argv) {
         var args = Args.parse(argv, OPTIONS, FLAGS);
         var dump = args.path("dump").orElse(Path.of("dump"));
-        var data = args.path("data").or(() -> Optional.ofNullable(System.getenv("GWENT_DATA")).map(Path::of))
-                .or(() -> Optional.ofNullable(System.getProperty("gwent.data")).map(Path::of))
-                .orElse(Path.of("data.json"));
+        var data = args.dataFile().orElse(DataFile.DEFAULT);
         var pools = args.choices("pool", List.of("scripted"), ToolPool.NAMES);
         if (pools.size() > 1) {
             throw new UsageException("--pool takes one of starter, scripted");
@@ -54,7 +52,7 @@ public record CoverageConfig(Path dump, Path bake, Path data, ToolPool pool, boo
 
                   --dump <dir>     grabber output root, holds index.json (default: ./dump)
                   --bake <dir>     the bake's directory (default: <dump>/premium-baked)
-                  --data <file>    gwent.one dump (default: $GWENT_DATA, else -Dgwent.data, else
+                  --data <file>    gwent.one dump (default: -Dgwent.data, else $GWENT_DATA, else
                                    ./data.json)
                   --pool <name>    scripted (every scripted card, default) or starter (the five
                                    starter decks)

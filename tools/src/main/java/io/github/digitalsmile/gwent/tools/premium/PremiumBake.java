@@ -1,5 +1,6 @@
 package io.github.digitalsmile.gwent.tools.premium;
 
+import io.github.digitalsmile.gwent.tools.atlas.bake.PngFiles;
 import io.github.digitalsmile.gwent.tools.premium.align.Alignment;
 import io.github.digitalsmile.gwent.tools.premium.align.ArtAligner;
 import io.github.digitalsmile.gwent.tools.premium.art.PlaceholderArt;
@@ -16,7 +17,6 @@ import io.github.digitalsmile.gwent.tools.premium.manifest.PremiumManifest;
 import io.github.digitalsmile.gwent.tools.premium.poster.Poster;
 import io.github.digitalsmile.gwent.tools.probe.goldberry.GoldberryProber;
 
-import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.PrintStream;
@@ -188,25 +188,15 @@ public final class PremiumBake {
         if ((!config.align() && !config.faces()) || source.art().isEmpty() || !Files.isRegularFile(source.art().get())) {
             return Optional.empty();
         }
-        return Optional.of(read(source.art().get()));
+        return Optional.of(PngFiles.read(source.art().get()));
     }
 
     private void writeFaces(PremiumSource source, BufferedImage art) throws IOException {
-        var border = read(config.dump().resolve(BORDER));
+        var border = PngFiles.read(config.dump().resolve(BORDER));
         var inspect = config.out().resolve(StreamProfile.INSPECT.fileName(source.cardId()));
         var frame = frames.frames(inspect, List.of(FACE_TIME)).getFirst();
         var sheet = CardFace.sideBySide(16, CardFace.compose(art, border), CardFace.compose(frame, border));
-        var file = faceFile(source);
-        Files.createDirectories(file.getParent());
-        ImageIO.write(sheet, "png", file.toFile());
-    }
-
-    private static BufferedImage read(Path file) throws IOException {
-        var image = ImageIO.read(file.toFile());
-        if (image == null) {
-            throw new IOException("not a picture: " + file);
-        }
-        return image;
+        PngFiles.write(sheet, faceFile(source));
     }
 
     private static String describe(BakedCard card) {

@@ -385,12 +385,13 @@ public final class BoardRenderer implements Canvas3dRenderer {
             }
         });
         var buffer = instancesFor(instances.size());
-        ribbonPass.prepare(scene.ribbons(), view.eye());
-        decalPass.prepare(scene.decals());
+        var vfx = scene.vfx();
+        ribbonPass.prepare(vfx.ribbons(), view.eye());
+        decalPass.prepare(vfx.decals());
         rowEffectPass.prepare(scene.volumes());
         var surface = concat(new float[]{BoardLayout.MELEE_Z, BoardLayout.RANGED_Z, BoardLayout.ROW_HALF_DEPTH,
                 BoardLayout.ROW_HALF_WIDTH, BoardLayout.HALF_WIDTH, BoardLayout.HALF_DEPTH, 0, 0}, scene.ground());
-        var waves = scene.waves();
+        var waves = vfx.waves();
         groundPass.prepare(frame, table.get(), boardArt);
         if (!meshUploaded || data.hasRemaining() || signPass.hasUpload() || ribbonPass.hasUpload()
                 || decalPass.hasUpload() || rowEffectPass.hasUpload()) {
@@ -413,8 +414,8 @@ public final class BoardRenderer implements Canvas3dRenderer {
             epoch = scene.epoch();
             particlePass.clear();
         }
-        particlePass.simulate(frame, scene.due(scene.now()), scene.now());
-        var light = lightUniforms(view.eye(), (float) target.seconds(), quality.lights() ? scene.lights() : List.of());
+        particlePass.simulate(frame, scene.due(vfx.now()), vfx.now());
+        var light = lightUniforms(view.eye(), (float) target.seconds(), quality.lights() ? vfx.lights() : List.of());
         frame.renderPass(DepthTarget.clear(shadowMap), pass -> {
             pass.bindPipeline(propShadowPipeline);
             pass.pushVertexUniforms(0, lightViewProjection);

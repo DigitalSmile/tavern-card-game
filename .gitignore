@@ -10,6 +10,8 @@ build/
 .idea/jarRepositories.xml
 .idea/compiler.xml
 .idea/libraries/
+.idea/claudeCodeTabState.xml
+.idea/gradle.xml
 *.iws
 *.iml
 *.ipr

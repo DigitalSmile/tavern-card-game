@@ -425,6 +425,12 @@ public final class RunSession {
         return controller.map(TournamentController::watched).orElse(Map.of());
     }
 
+    /// The Characters' Series of the open Cup that broke and went to the higher seed ([TournamentController#failures()]);
+    /// none should.
+    public synchronized List<String> failures() {
+        return controller.map(TournamentController::failures).orElse(List.of());
+    }
+
     /// The player's Series that ended last in this session, if one did.
     public synchronized Optional<FinishedSeries> lastSeries() {
         return last;
