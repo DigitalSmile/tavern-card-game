@@ -191,18 +191,15 @@ public record CharacterProfile(String id, Localized name, Localized title, Origi
     }
 
     private SignatureRule read(SignatureRule rule, Dossier known) {
-        if (rule instanceof PassAtLead(int round, int lead) && memory.contains(MemoryKey.MAX_BURST)
-                && known.maxBurst().isPresent()) {
-            return new PassAtLead(round, Math.max(lead, known.maxBurst().getAsInt()));
-        }
-        if (rule instanceof BleedToPassPoint && memory.contains(MemoryKey.PASS_POINT)
-                && known.passPoint(2).isPresent()) {
-            return new BleedToPassPoint((int) Math.round(known.passPoint(2).getAsDouble()));
-        }
-        if (rule instanceof PassAtMargin(int margin) && memory.contains(MemoryKey.MAX_BURST)
-                && known.maxBurst().isPresent()) {
-            return new PassAtMargin(Math.max(margin, known.maxBurst().getAsInt() + 2));
-        }
-        return rule;
+        return switch (rule) {
+            case PassAtLead(int round, int lead) when memory.contains(MemoryKey.MAX_BURST)
+                    && known.maxBurst().isPresent() ->
+                    new PassAtLead(round, Math.max(lead, known.maxBurst().getAsInt()));
+            case BleedToPassPoint _ when memory.contains(MemoryKey.PASS_POINT) && known.passPoint(2).isPresent() ->
+                    new BleedToPassPoint((int) Math.round(known.passPoint(2).getAsDouble()));
+            case PassAtMargin(int margin) when memory.contains(MemoryKey.MAX_BURST) && known.maxBurst().isPresent() ->
+                    new PassAtMargin(Math.max(margin, known.maxBurst().getAsInt() + 2));
+            default -> rule;
+        };
     }
 }

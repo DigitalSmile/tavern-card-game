@@ -12,6 +12,7 @@ import io.github.digitalsmile.gwent.ai.policy.PassPolicy;
 import io.github.digitalsmile.gwent.ai.tree.Budget;
 import io.github.digitalsmile.gwent.ai.tree.Conduct;
 import io.github.digitalsmile.gwent.ai.tree.Recall;
+import io.github.digitalsmile.gwent.ai.tree.Tree;
 import io.github.digitalsmile.gwent.ai.tree.TreeSearch;
 import io.github.digitalsmile.gwent.rules.action.Action;
 import io.github.digitalsmile.gwent.rules.action.Action.Pass;
@@ -111,7 +112,7 @@ public final class SearchAgent implements Agent {
     private final TreeSearch search;
     private final Pcg32 rng;
     private final LongSupplier clock;
-    private TreeSearch.Tree tree;
+    private Tree tree;
     private int unfed;
 
     /// @param clock nanoseconds for the time cap, or `null` to count iterations alone
@@ -213,7 +214,7 @@ public final class SearchAgent implements Agent {
 
     @Override
     public synchronized void observed(GameState before, Action action, GameState after) {
-        if (tree != null && !search.advance(tree, before, action, after)) {
+        if (tree != null && !tree.advance(before, action, after)) {
             tree = null;
         }
     }
@@ -228,9 +229,9 @@ public final class SearchAgent implements Agent {
     }
 
     /// The tree it keeps, if it still stands for `state`; a new one otherwise.
-    private TreeSearch.Tree treeFor(GameState state) {
-        if (tree == null || !search.follows(tree, state)) {
-            tree = search.tree(state);
+    private Tree treeFor(GameState state) {
+        if (tree == null || !tree.follows(state)) {
+            tree = new Tree(state);
         }
         return tree;
     }

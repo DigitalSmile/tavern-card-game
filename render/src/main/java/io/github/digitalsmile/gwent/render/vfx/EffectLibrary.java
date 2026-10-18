@@ -88,165 +88,223 @@ public final class EffectLibrary {
     /// The class effect of `kind` in `flavor`, for a gold card or a bronze one; `sourced` when its
     /// source is on the board, for the layers on the source.
     public static Effect of(EffectClass kind, Flavor flavor, boolean gold, boolean sourced) {
-        var layers = new ArrayList<Layer>();
-        double impact = impactAt(kind, sourced);
-        switch (kind) {
-            case DEPLOY -> {
-                layers.add(new Burst(Bursts.deployDust(gold), 0, 0));
-                layers.add(new Shake(gold ? GOLD_SHAKE : BRONZE_SHAKE, 0, 0.18));
-                layers.add(new Decal(DecalKind.DUST_RING, gold ? 1.7f : 1.4f, 0, 3.0));
-                if (gold) {
-                    layers.add(new Track(SurfaceKind.SWEEP, GOLD, 1, 0.05, 0.4));
-                    layers.add(new Ripple(0.012f, 1.5f, 0, 0.45));
-                    layers.add(new Impulse(ImpulseKind.CHROMATIC, GOLD_CHROMATIC, 0, 0.25));
-                }
-            }
-            case DAMAGE -> {
-                if (sourced) {
-                    layers.add(new Track(SurfaceKind.GLOW, flavor.glow(), 1, 0, WINDUP, Anchor.SOURCE));
-                    layers.add(new Ribbon(RibbonKind.PROJECTILE, flavor.spark(), 0.09f, 0.35f, WINDUP, TRAVEL));
-                }
-                layers.add(new Burst(Bursts.sparks(flavor.spark(), 36), 0.05f, impact));
-                layers.add(new Track(SurfaceKind.FLASH, DAMAGE, 1, impact, 0.12));
-                // Design system 5: "a 0.03 wu shake over 160 ms".
-                layers.add(new Track(SurfaceKind.JOLT, DAMAGE, 0.03f, impact, 0.16));
-                layers.add(new Light(flavor.spark().times(0.7f), 1.6f, 0.25f, impact, 0.25));
-            }
-            case BOOST -> {
-                layers.add(new Burst(Bursts.motes(BOOST, 28, Range.of(0.6f, 1.0f)), 0.02f, 0));
-                layers.add(new Track(SurfaceKind.SWEEP, BOOST, 1, 0, 0.3));
-                layers.add(new Light(BOOST.times(0.4f), 1.2f, 0.3f, 0, 0.35));
-            }
-            case HEAL -> {
-                layers.add(new Burst(Bursts.motes(HEAL, 24, Range.of(0.9f, 1.4f)), 0.02f, 0));
-                layers.add(new Track(SurfaceKind.SWEEP, HEAL, 1, 0, 0.5));
-                layers.add(new Light(HEAL.times(0.3f), 1.2f, 0.3f, 0, 0.5));
-            }
-            case ARMOR_GAIN -> {
-                layers.add(new Track(SurfaceKind.SWEEP, STEEL, 1, 0, 0.25));
-                layers.add(new Burst(Bursts.motes(STEEL, 12, Range.of(0.4f, 0.7f)), 0.02f, 0));
-            }
-            case ARMOR_BREAK -> {
-                layers.add(new Burst(Bursts.shards(24), 0.05f, 0));
-                layers.add(new Track(SurfaceKind.FLASH, STEEL, 1, 0, 0.12));
-                layers.add(new Track(SurfaceKind.JOLT, STEEL, 0.02f, 0, 0.14));
-                layers.add(new Light(STEEL.times(0.5f), 1.2f, 0.2f, 0, 0.2));
-            }
-            case DESTROY -> {
-                // Design system 7: a pause at zero, then the dissolve. Fire burns in embers; another
-                // flavor (a second Poison's, ADR 0068) dissolves in its own light.
-                var burn = flavor == Flavor.FIRE ? EMBER : flavor.spark();
-                layers.add(new Track(SurfaceKind.DISSOLVE, burn, 1, 0.1, 0.45));
-                layers.add(new Burst(flavor == Flavor.FIRE ? Bursts.embers(50)
-                        : Bursts.motes(flavor.spark(), 40, Range.of(0.6f, 1.1f)), 0, 0.15));
-                layers.add(new Burst(Bursts.ash(30), 0, 0.25));
-                layers.add(new Light(burn.times(0.6f), 1.4f, 0.2f, 0.1, 0.6));
-                layers.add(new Decal(DecalKind.SCORCH, 1.1f, 0.25, 8));
-            }
-            case BANISH -> {
-                layers.add(new Track(SurfaceKind.FLASH, WHITE, 1, 0, 0.15));
-                layers.add(new Track(SurfaceKind.DISSOLVE, WHITE, 1, 0, 0.35));
-                // Design system 6.2: "white dissolve with distortion".
-                layers.add(new Ripple(0.02f, 1.2f, 0, 0.4));
-            }
-            case SPAWN -> {
-                layers.add(new Track(SurfaceKind.MATERIALIZE, LIGHT, 1, 0, 0.4));
-                layers.add(new Track(SurfaceKind.FLASH, LIGHT, 1, 0.3, 0.15));
-                layers.add(new Burst(Bursts.motes(flavor.spark(), 16, Range.of(0.4f, 0.8f)), 0.02f, 0.3));
-                layers.add(new Light(LIGHT.times(0.4f), 1.3f, 0.3f, 0.3, 0.3));
-            }
-            case SUMMON -> {
-                layers.add(new Ribbon(RibbonKind.TRAIL, flavor.glow(), 0.12f, 0, 0, ARRIVAL));
-                layers.add(new Burst(Bursts.lightDust(), 0, ARRIVAL));
-                layers.add(new Shake(BRONZE_SHAKE * 0.6f, ARRIVAL, 0.15));
-                layers.add(new Decal(DecalKind.DUST_RING, 1.2f, ARRIVAL, 2.0));
-            }
-            case RESURRECT -> {
-                layers.add(new Ribbon(RibbonKind.TRAIL, GHOST, 0.14f, 0, 0, ARRIVAL));
-                layers.add(new Track(SurfaceKind.MATERIALIZE, GHOST, 1, 0, ARRIVAL));
-                layers.add(new Burst(Bursts.motes(GHOST, 20, Range.of(0.5f, 0.9f)), 0.02f, ARRIVAL));
-            }
-            case MOVE -> layers.add(new Burst(Bursts.lightDust(), 0, ARRIVAL));
-            case SEIZE -> {
-                layers.add(new Ribbon(RibbonKind.TRAIL, flavor.spark(), 0.14f, 0, 0, ARRIVAL));
-                // Design system 6.2: "board light flicker".
-                layers.add(new Light(flavor.glow().times(0.6f), 2.2f, 0.4f, 0, ARRIVAL));
-                layers.add(new Burst(Bursts.lightDust(), 0, ARRIVAL));
-            }
-            case ORDER -> {
-                layers.add(new Burst(Bursts.ring(flavor.spark(), 48), 0.01f, 0));
-                layers.add(new Track(SurfaceKind.GLOW, flavor.glow(), 1, 0, 0.25));
-                layers.add(new Light(flavor.glow().times(0.6f), 1.3f, 0.2f, 0, 0.3));
-            }
-            case TRANSFORM -> {
-                layers.add(new Track(SurfaceKind.FLASH, WHITE, 1, 0, 0.25));
-                layers.add(new Track(SurfaceKind.GLOW, WHITE, 1, 0, 0.25));
-                layers.add(new Light(WHITE.times(0.4f), 1.3f, 0.3f, 0, 0.3));
-            }
-            case LEADER -> {
-                // Design system 6.2: "flare from the leader slot, vignette pulse, chromatic impulse".
-                // The flare lights the table around the slot; the card itself only flashes at its rim
-                // and glows faintly, so its art stays readable (ADR 0126: at full strength the card
-                // washed out to a glowing slab).
-                layers.add(new Track(SurfaceKind.FLASH, GOLD, LEADER_FLASH, 0, 0.3));
-                layers.add(new Track(SurfaceKind.GLOW, flavor.glow(), LEADER_GLOW, 0, FLARE));
-                layers.add(new Light(GOLD.times(LEADER_LIGHT), 3.0f, LEADER_LIFT, 0, FLARE));
-                layers.add(new Burst(Bursts.ring(flavor.spark(), 72), 0.02f, 0));
-                layers.add(new Burst(Bursts.motes(flavor.spark(), 40, Range.of(0.7f, 1.0f)), 0.05f, 0.1));
-                layers.add(new Impulse(ImpulseKind.VIGNETTE, LEADER_VIGNETTE, 0, FLARE));
-                layers.add(new Impulse(ImpulseKind.CHROMATIC, LEADER_CHROMATIC, 0.05, LEADER_SPLIT));
-            }
-            // The statuses of design system 6.3 (ADR 0068): their looks stay on the card (card.frag);
-            // these play as they come, go or tick.
-            case SHIELD -> {
-                layers.add(new Track(SurfaceKind.SWEEP, SHIELD_GOLD, 1, 0, 0.35));
-                layers.add(new Track(SurfaceKind.FLASH, SHIELD_GOLD, 0.6f, 0, 0.2));
-                layers.add(new Light(SHIELD_GOLD.times(0.35f), 1.2f, 0.3f, 0, 0.35));
-            }
-            case SHIELD_BREAK -> {
-                layers.add(new Track(SurfaceKind.FLASH, SHIELD_GOLD, 1, 0, 0.15));
-                layers.add(new Burst(Bursts.shards(SHIELD_GOLD, 28), 0.05f, 0));
-                layers.add(new Track(SurfaceKind.JOLT, SHIELD_GOLD, 0.015f, 0, 0.14));
-                layers.add(new Light(SHIELD_GOLD.times(0.5f), 1.3f, 0.25f, 0, 0.25));
-            }
-            case LOCK -> {
-                layers.add(new Track(SurfaceKind.FLASH, STEEL, 0.8f, 0, 0.12));
-                layers.add(new Track(SurfaceKind.JOLT, STEEL, 0.012f, 0, 0.12));
-                layers.add(new Burst(Bursts.shards(10), 0.05f, 0));
-            }
-            case POISON -> {
-                layers.add(new Track(SurfaceKind.FLASH, POISON_GREEN, 0.7f, 0, 0.2));
-                layers.add(new Track(SurfaceKind.GLOW, POISON_GREEN, 0.6f, 0, 0.5));
-                layers.add(new Burst(Bursts.motes(POISON_GREEN, 24, Range.of(0.8f, 1.3f)), 0.02f, 0));
-            }
-            case BLEEDING -> {
-                layers.add(new Track(SurfaceKind.FLASH, BLOOD_FLASH, 0.6f, 0, 0.15));
-                layers.add(new Burst(Bursts.droplets(BLOOD, 14), 0.03f, 0));
-            }
-            case VITALITY -> {
-                layers.add(new Track(SurfaceKind.GLOW, VITALITY_GREEN, 1, 0, 0.45));
-                layers.add(new Burst(Bursts.ring(VITALITY_GREEN, 24), 0.01f, 0));
-                layers.add(new Light(VITALITY_GREEN.times(0.3f), 1.1f, 0.3f, 0, 0.45));
-            }
-            case VEIL -> {
-                layers.add(new Track(SurfaceKind.SWEEP, VEIL_VIOLET, 1, 0, 0.4));
-                layers.add(new Burst(Bursts.motes(VEIL_VIOLET, 16, Range.of(0.6f, 1.0f)), 0.02f, 0));
-            }
-            // A card's own moments (ADR 0070): what plays when no entry says otherwise.
-            case CAST -> {
-                layers.add(new Track(SurfaceKind.FLASH, flavor.spark(), 0.8f, 0, 0.15));
-                layers.add(new Track(SurfaceKind.GLOW, flavor.glow(), 1, 0, 0.4));
-                layers.add(new Light(flavor.glow().times(0.5f), 1.4f, 0.3f, 0, 0.4));
-            }
-            case DEATHWISH -> {
-                layers.add(new Track(SurfaceKind.GLOW, flavor.glow(), 1, 0, 0.35));
-                layers.add(new Burst(Bursts.motes(flavor.spark(), 20, Range.of(0.7f, 1.1f)), 0.02f, 0));
-            }
-            case TICK -> {
-                layers.add(new Track(SurfaceKind.GLOW, flavor.glow(), 0.7f, 0, 0.25));
-                layers.add(new Burst(Bursts.ring(flavor.spark(), 20), 0.01f, 0));
-            }
-        }
+        var layers = switch (kind) {
+            case DEPLOY -> deploy(gold);
+            case DAMAGE -> damage(flavor, sourced);
+            case BOOST -> boost();
+            case HEAL -> heal();
+            case ARMOR_GAIN -> armorGain();
+            case ARMOR_BREAK -> armorBreak();
+            case DESTROY -> destroy(flavor);
+            case BANISH -> banish();
+            case SPAWN -> spawn(flavor);
+            case SUMMON -> summon(flavor);
+            case RESURRECT -> resurrect();
+            case MOVE -> move();
+            case SEIZE -> seize(flavor);
+            case ORDER -> order(flavor);
+            case TRANSFORM -> transform();
+            case LEADER -> leader(flavor);
+            case SHIELD -> shield();
+            case SHIELD_BREAK -> shieldBreak();
+            case LOCK -> lock();
+            case POISON -> poison();
+            case BLEEDING -> bleeding();
+            case VITALITY -> vitality();
+            case VEIL -> veil();
+            case CAST -> cast(flavor);
+            case DEATHWISH -> deathwish(flavor);
+            case TICK -> tick(flavor);
+        };
         return new Effect(kind, flavor, List.copyOf(layers));
+    }
+
+    private static List<Layer> deploy(boolean gold) {
+        var layers = new ArrayList<Layer>();
+        layers.add(new Burst(Bursts.deployDust(gold), 0, 0));
+        layers.add(new Shake(gold ? GOLD_SHAKE : BRONZE_SHAKE, 0, 0.18));
+        layers.add(new Decal(DecalKind.DUST_RING, gold ? 1.7f : 1.4f, 0, 3.0));
+        if (gold) {
+            layers.add(new Track(SurfaceKind.SWEEP, GOLD, 1, 0.05, 0.4));
+            layers.add(new Ripple(0.012f, 1.5f, 0, 0.45));
+            layers.add(new Impulse(ImpulseKind.CHROMATIC, GOLD_CHROMATIC, 0, 0.25));
+        }
+        return layers;
+    }
+
+    private static List<Layer> damage(Flavor flavor, boolean sourced) {
+        var layers = new ArrayList<Layer>();
+        double impact = impactAt(EffectClass.DAMAGE, sourced);
+        if (sourced) {
+            layers.add(new Track(SurfaceKind.GLOW, flavor.glow(), 1, 0, WINDUP, Anchor.SOURCE));
+            layers.add(new Ribbon(RibbonKind.PROJECTILE, flavor.spark(), 0.09f, 0.35f, WINDUP, TRAVEL));
+        }
+        layers.add(new Burst(Bursts.sparks(flavor.spark(), 36), 0.05f, impact));
+        layers.add(new Track(SurfaceKind.FLASH, DAMAGE, 1, impact, 0.12));
+        // Design system 5: "a 0.03 wu shake over 160 ms".
+        layers.add(new Track(SurfaceKind.JOLT, DAMAGE, 0.03f, impact, 0.16));
+        layers.add(new Light(flavor.spark().times(0.7f), 1.6f, 0.25f, impact, 0.25));
+        return layers;
+    }
+
+    private static List<Layer> boost() {
+        return List.of(new Burst(Bursts.motes(BOOST, 28, Range.of(0.6f, 1.0f)), 0.02f, 0),
+                new Track(SurfaceKind.SWEEP, BOOST, 1, 0, 0.3),
+                new Light(BOOST.times(0.4f), 1.2f, 0.3f, 0, 0.35));
+    }
+
+    private static List<Layer> heal() {
+        return List.of(new Burst(Bursts.motes(HEAL, 24, Range.of(0.9f, 1.4f)), 0.02f, 0),
+                new Track(SurfaceKind.SWEEP, HEAL, 1, 0, 0.5),
+                new Light(HEAL.times(0.3f), 1.2f, 0.3f, 0, 0.5));
+    }
+
+    private static List<Layer> armorGain() {
+        return List.of(new Track(SurfaceKind.SWEEP, STEEL, 1, 0, 0.25),
+                new Burst(Bursts.motes(STEEL, 12, Range.of(0.4f, 0.7f)), 0.02f, 0));
+    }
+
+    private static List<Layer> armorBreak() {
+        return List.of(new Burst(Bursts.shards(24), 0.05f, 0),
+                new Track(SurfaceKind.FLASH, STEEL, 1, 0, 0.12),
+                new Track(SurfaceKind.JOLT, STEEL, 0.02f, 0, 0.14),
+                new Light(STEEL.times(0.5f), 1.2f, 0.2f, 0, 0.2));
+    }
+
+    /// Design system 7: a pause at zero, then the dissolve. Fire burns in embers; another flavor (a
+    /// second Poison's, ADR 0068) dissolves in its own light.
+    private static List<Layer> destroy(Flavor flavor) {
+        var burn = flavor == Flavor.FIRE ? EMBER : flavor.spark();
+        return List.of(new Track(SurfaceKind.DISSOLVE, burn, 1, 0.1, 0.45),
+                new Burst(flavor == Flavor.FIRE ? Bursts.embers(50)
+                        : Bursts.motes(flavor.spark(), 40, Range.of(0.6f, 1.1f)), 0, 0.15),
+                new Burst(Bursts.ash(30), 0, 0.25),
+                new Light(burn.times(0.6f), 1.4f, 0.2f, 0.1, 0.6),
+                new Decal(DecalKind.SCORCH, 1.1f, 0.25, 8));
+    }
+
+    /// Design system 6.2: "white dissolve with distortion".
+    private static List<Layer> banish() {
+        return List.of(new Track(SurfaceKind.FLASH, WHITE, 1, 0, 0.15),
+                new Track(SurfaceKind.DISSOLVE, WHITE, 1, 0, 0.35),
+                new Ripple(0.02f, 1.2f, 0, 0.4));
+    }
+
+    private static List<Layer> spawn(Flavor flavor) {
+        return List.of(new Track(SurfaceKind.MATERIALIZE, LIGHT, 1, 0, 0.4),
+                new Track(SurfaceKind.FLASH, LIGHT, 1, 0.3, 0.15),
+                new Burst(Bursts.motes(flavor.spark(), 16, Range.of(0.4f, 0.8f)), 0.02f, 0.3),
+                new Light(LIGHT.times(0.4f), 1.3f, 0.3f, 0.3, 0.3));
+    }
+
+    private static List<Layer> summon(Flavor flavor) {
+        return List.of(new Ribbon(RibbonKind.TRAIL, flavor.glow(), 0.12f, 0, 0, ARRIVAL),
+                new Burst(Bursts.lightDust(), 0, ARRIVAL),
+                new Shake(BRONZE_SHAKE * 0.6f, ARRIVAL, 0.15),
+                new Decal(DecalKind.DUST_RING, 1.2f, ARRIVAL, 2.0));
+    }
+
+    private static List<Layer> resurrect() {
+        return List.of(new Ribbon(RibbonKind.TRAIL, GHOST, 0.14f, 0, 0, ARRIVAL),
+                new Track(SurfaceKind.MATERIALIZE, GHOST, 1, 0, ARRIVAL),
+                new Burst(Bursts.motes(GHOST, 20, Range.of(0.5f, 0.9f)), 0.02f, ARRIVAL));
+    }
+
+    private static List<Layer> move() {
+        return List.of(new Burst(Bursts.lightDust(), 0, ARRIVAL));
+    }
+
+    /// Design system 6.2: "board light flicker".
+    private static List<Layer> seize(Flavor flavor) {
+        return List.of(new Ribbon(RibbonKind.TRAIL, flavor.spark(), 0.14f, 0, 0, ARRIVAL),
+                new Light(flavor.glow().times(0.6f), 2.2f, 0.4f, 0, ARRIVAL),
+                new Burst(Bursts.lightDust(), 0, ARRIVAL));
+    }
+
+    private static List<Layer> order(Flavor flavor) {
+        return List.of(new Burst(Bursts.ring(flavor.spark(), 48), 0.01f, 0),
+                new Track(SurfaceKind.GLOW, flavor.glow(), 1, 0, 0.25),
+                new Light(flavor.glow().times(0.6f), 1.3f, 0.2f, 0, 0.3));
+    }
+
+    private static List<Layer> transform() {
+        return List.of(new Track(SurfaceKind.FLASH, WHITE, 1, 0, 0.25),
+                new Track(SurfaceKind.GLOW, WHITE, 1, 0, 0.25),
+                new Light(WHITE.times(0.4f), 1.3f, 0.3f, 0, 0.3));
+    }
+
+    /// Design system 6.2: "flare from the leader slot, vignette pulse, chromatic impulse". The flare
+    /// lights the table around the slot; the card itself only flashes at its rim and glows faintly, so
+    /// its art stays readable (ADR 0126: at full strength the card washed out to a glowing slab).
+    private static List<Layer> leader(Flavor flavor) {
+        return List.of(new Track(SurfaceKind.FLASH, GOLD, LEADER_FLASH, 0, 0.3),
+                new Track(SurfaceKind.GLOW, flavor.glow(), LEADER_GLOW, 0, FLARE),
+                new Light(GOLD.times(LEADER_LIGHT), 3.0f, LEADER_LIFT, 0, FLARE),
+                new Burst(Bursts.ring(flavor.spark(), 72), 0.02f, 0),
+                new Burst(Bursts.motes(flavor.spark(), 40, Range.of(0.7f, 1.0f)), 0.05f, 0.1),
+                new Impulse(ImpulseKind.VIGNETTE, LEADER_VIGNETTE, 0, FLARE),
+                new Impulse(ImpulseKind.CHROMATIC, LEADER_CHROMATIC, 0.05, LEADER_SPLIT));
+    }
+
+    // The statuses of design system 6.3 (ADR 0068): their looks stay on the card (card.frag); these
+    // play as they come, go or tick.
+
+    private static List<Layer> shield() {
+        return List.of(new Track(SurfaceKind.SWEEP, SHIELD_GOLD, 1, 0, 0.35),
+                new Track(SurfaceKind.FLASH, SHIELD_GOLD, 0.6f, 0, 0.2),
+                new Light(SHIELD_GOLD.times(0.35f), 1.2f, 0.3f, 0, 0.35));
+    }
+
+    private static List<Layer> shieldBreak() {
+        return List.of(new Track(SurfaceKind.FLASH, SHIELD_GOLD, 1, 0, 0.15),
+                new Burst(Bursts.shards(SHIELD_GOLD, 28), 0.05f, 0),
+                new Track(SurfaceKind.JOLT, SHIELD_GOLD, 0.015f, 0, 0.14),
+                new Light(SHIELD_GOLD.times(0.5f), 1.3f, 0.25f, 0, 0.25));
+    }
+
+    private static List<Layer> lock() {
+        return List.of(new Track(SurfaceKind.FLASH, STEEL, 0.8f, 0, 0.12),
+                new Track(SurfaceKind.JOLT, STEEL, 0.012f, 0, 0.12),
+                new Burst(Bursts.shards(10), 0.05f, 0));
+    }
+
+    private static List<Layer> poison() {
+        return List.of(new Track(SurfaceKind.FLASH, POISON_GREEN, 0.7f, 0, 0.2),
+                new Track(SurfaceKind.GLOW, POISON_GREEN, 0.6f, 0, 0.5),
+                new Burst(Bursts.motes(POISON_GREEN, 24, Range.of(0.8f, 1.3f)), 0.02f, 0));
+    }
+
+    private static List<Layer> bleeding() {
+        return List.of(new Track(SurfaceKind.FLASH, BLOOD_FLASH, 0.6f, 0, 0.15),
+                new Burst(Bursts.droplets(BLOOD, 14), 0.03f, 0));
+    }
+
+    private static List<Layer> vitality() {
+        return List.of(new Track(SurfaceKind.GLOW, VITALITY_GREEN, 1, 0, 0.45),
+                new Burst(Bursts.ring(VITALITY_GREEN, 24), 0.01f, 0),
+                new Light(VITALITY_GREEN.times(0.3f), 1.1f, 0.3f, 0, 0.45));
+    }
+
+    private static List<Layer> veil() {
+        return List.of(new Track(SurfaceKind.SWEEP, VEIL_VIOLET, 1, 0, 0.4),
+                new Burst(Bursts.motes(VEIL_VIOLET, 16, Range.of(0.6f, 1.0f)), 0.02f, 0));
+    }
+
+    // A card's own moments (ADR 0070): what plays when no entry says otherwise.
+
+    private static List<Layer> cast(Flavor flavor) {
+        return List.of(new Track(SurfaceKind.FLASH, flavor.spark(), 0.8f, 0, 0.15),
+                new Track(SurfaceKind.GLOW, flavor.glow(), 1, 0, 0.4),
+                new Light(flavor.glow().times(0.5f), 1.4f, 0.3f, 0, 0.4));
+    }
+
+    private static List<Layer> deathwish(Flavor flavor) {
+        return List.of(new Track(SurfaceKind.GLOW, flavor.glow(), 1, 0, 0.35),
+                new Burst(Bursts.motes(flavor.spark(), 20, Range.of(0.7f, 1.1f)), 0.02f, 0));
+    }
+
+    private static List<Layer> tick(Flavor flavor) {
+        return List.of(new Track(SurfaceKind.GLOW, flavor.glow(), 0.7f, 0, 0.25),
+                new Burst(Bursts.ring(flavor.spark(), 20), 0.01f, 0));
     }
 }

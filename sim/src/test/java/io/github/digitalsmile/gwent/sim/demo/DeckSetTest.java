@@ -5,6 +5,8 @@ import io.github.digitalsmile.gwent.rules.card.CardDef;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
+import java.util.Set;
+import java.util.stream.LongStream;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -29,6 +31,20 @@ class DeckSetTest {
                         .forEach(def -> assertSame(data.pool().require(def.id()), def, set + " " + def.id()));
             }
         }
+    }
+
+    @Test
+    void aSetsFixedDecksAreThoseOfSeedZeroAndOnlyTheRotatingSetsChangeWithTheSeed() {
+        var rotating = Set.of(DeckSet.LEADERS, DeckSet.ROSTER, DeckSet.STARTERS);
+        for (var set : DeckSet.values()) {
+            assertEquals(set.deck0(), set.deck0(0), set.toString());
+            assertEquals(set.deck1(), set.deck1(0), set.toString());
+            boolean changes = LongStream.rangeClosed(1, 40)
+                    .anyMatch(seed -> !set.deck0(seed).equals(set.deck0()) || !set.deck1(seed).equals(set.deck1()));
+            assertEquals(rotating.contains(set), changes, set.toString());
+        }
+        assertEquals(DeckSet.ROSTER.deck1(), DeckSet.ROSTER.deck1(7), "player 1's roster deck changes every 8 seeds");
+        assertEquals(DeckSet.ROSTER.deck1(8), DeckSet.ROSTER.deck1(15));
     }
 
     @Test

@@ -1,14 +1,8 @@
 package io.github.digitalsmile.gwent.ai.tree;
 
-import io.github.digitalsmile.gwent.ai.belief.Belief;
-import io.github.digitalsmile.gwent.ai.eval.Evaluator;
-import io.github.digitalsmile.gwent.ai.habit.Prior;
-import io.github.digitalsmile.gwent.ai.policy.ActionFilter;
-import io.github.digitalsmile.gwent.ai.policy.PassPolicy;
 import io.github.digitalsmile.gwent.rules.action.Action.Pass;
 import io.github.digitalsmile.gwent.rules.action.Action.PlayCard;
 import io.github.digitalsmile.gwent.rules.action.Action.PlaySpecial;
-import io.github.digitalsmile.gwent.rules.fixture.TestScripts;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import org.junit.jupiter.api.Test;
 
@@ -22,9 +16,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /// The search's conducts (ADR 0105, ADR 0116) on hand-made root statistics.
 class ConductTest {
 
-    private static TreeSearch search(Conduct conduct) {
-        return new TreeSearch(TestScripts.engine(), new Evaluator(), PassPolicy.DEFAULT, ActionFilter.NONE, Prior.NONE,
-                new Budget(10, 0, 0), 0, Belief.EXACT, conduct);
+    /// No risk: the most visited action, before a conduct has its say.
+    private static final Risk NONE = new Risk(0);
+
+    private static RootChoice choice(Conduct conduct) {
+        return new RootChoice(conduct);
     }
 
     /// A node of `visits` visits at `mean`, whose worst line was `worst` and `won` of them won the round.
@@ -55,10 +51,11 @@ class ConductTest {
         var safe = node(40, 0.595, 0.45, 0);
         var visits = List.of(visit(0, bold), visit(1, safe));
         var nodes = List.of(bold, safe);
-        assertEquals(0, search(Conduct.PLAIN).pick(visits, nodes, 0), "the most visited");
-        assertEquals(1, search(new Conduct(2, 0, 0)).pick(visits, nodes, 0), "within 2 points, the safer");
+        assertEquals(0, choice(Conduct.PLAIN).pick(visits, nodes, NONE), "the most visited");
+        assertEquals(1, choice(new Conduct(2, 0, 0)).pick(visits, nodes, NONE), "within 2 points, the safer");
         var far = node(40, 0.40, 0.45, 0);
-        assertEquals(0, search(new Conduct(2, 0, 0)).pick(List.of(visit(0, bold), visit(1, far)), List.of(bold, far), 0),
+        assertEquals(0, choice(new Conduct(2, 0, 0)).pick(List.of(visit(0, bold), visit(1, far)), List.of(bold, far),
+                        NONE),
                 "too far below the best");
     }
 
@@ -68,9 +65,9 @@ class ConductTest {
         var pass = node(20, 0.6, 0.5, 18);
         var visits = List.of(visit(0, play), visit(new Pass(), pass));
         var nodes = List.of(play, pass);
-        assertEquals(0, search(Conduct.PLAIN).pick(visits, nodes, 0));
-        assertEquals(1, search(new Conduct(0, 0.8, 0)).pick(visits, nodes, 0), "90 % of the passes won the round");
-        assertEquals(0, search(new Conduct(0, 0.95, 0)).pick(visits, nodes, 0));
+        assertEquals(0, choice(Conduct.PLAIN).pick(visits, nodes, NONE));
+        assertEquals(1, choice(new Conduct(0, 0.8, 0)).pick(visits, nodes, NONE), "90 % of the passes won the round");
+        assertEquals(0, choice(new Conduct(0, 0.95, 0)).pick(visits, nodes, NONE));
     }
 
     @Test
@@ -82,19 +79,20 @@ class ConductTest {
         var visits = List.of(new TreeSearch.Visit(new PlaySpecial(7), special.visits, special.mean()), visit(1, unit),
                 visit(2, far));
         var nodes = List.of(special, unit, far);
-        var seherim = search(Conduct.PLAIN.withUnitsFirst(2));
+        var seherim = choice(Conduct.PLAIN.withUnitsFirst(2));
         // then
-        assertEquals(0, search(Conduct.PLAIN).pick(visits, nodes, 0), "the most visited");
-        assertEquals(1, seherim.pick(visits, nodes, 0), "a unit within 2 points");
-        assertEquals(0, search(Conduct.PLAIN.withUnitsFirst(0.5)).pick(visits, nodes, 0), "no unit within half a point");
-        assertEquals(0, seherim.pick(List.of(visit(1, special), visit(2, unit)), List.of(special, unit), 0),
+        assertEquals(0, choice(Conduct.PLAIN).pick(visits, nodes, NONE), "the most visited");
+        assertEquals(1, seherim.pick(visits, nodes, NONE), "a unit within 2 points");
+        assertEquals(0, choice(Conduct.PLAIN.withUnitsFirst(0.5)).pick(visits, nodes, NONE),
+                "no unit within half a point");
+        assertEquals(0, seherim.pick(List.of(visit(1, special), visit(2, unit)), List.of(special, unit), NONE),
                 "a unit picked already stays");
     }
 
     @Test
     void pointsUndoTheSquashing() {
         for (double points : new double[]{-80, -5, 0, 2, 45}) {
-            assertEquals(points, TreeSearch.points(0.5 + 0.5 * Math.tanh(points / TreeSearch.SCALE)), 1e-6);
+            assertEquals(points, RootChoice.points(0.5 + 0.5 * Math.tanh(points / TreeSearch.SCALE)), 1e-6);
         }
     }
 

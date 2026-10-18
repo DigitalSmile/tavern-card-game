@@ -9,13 +9,10 @@ import io.github.digitalsmile.gwent.json.JsonObject;
 import io.github.digitalsmile.gwent.json.JsonValue;
 import io.github.digitalsmile.gwent.json.io.JsonReader;
 import io.github.digitalsmile.gwent.json.io.JsonWriter;
-import io.github.digitalsmile.gwent.roster.calibration.Calibration;
 import io.github.digitalsmile.gwent.roster.character.CharacterProfile;
 import io.github.digitalsmile.gwent.roster.character.NeutralProfile;
 import io.github.digitalsmile.gwent.roster.character.Roster;
-import io.github.digitalsmile.gwent.roster.deck.DeckFile;
 import io.github.digitalsmile.gwent.roster.deck.DeckPool;
-import io.github.digitalsmile.gwent.roster.deck.PredefinedDeck;
 import io.github.digitalsmile.gwent.roster.rating.Elo;
 import io.github.digitalsmile.gwent.roster.store.RosterFiles;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
@@ -25,14 +22,12 @@ import io.github.digitalsmile.gwent.sim.calibrate.progress.Progress;
 import io.github.digitalsmile.gwent.sim.calibrate.schedule.GameCost;
 
 import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Optional;
 import java.util.TreeMap;
 
 /// The calibration of game-flow 2.5 (ADR 0107), run with `./gradlew :sim:calibrate --args='…'`:
@@ -61,165 +56,23 @@ import java.util.TreeMap;
 ///   taken from there, games per pair and seed included, instead of played again;
 /// - `check`: whether the installed calibration meets M10's exit criterion ([CalibrationCheck]); lists the
 ///   Characters outside their bands and exits with 1 when it does not.
+///
+/// The arguments are parsed into a [Command] first, one record per subcommand, which then runs on the
+/// cards, the engine and the roster's Characters.
 public final class CalibrationMain {
 
     private CalibrationMain() {
     }
 
     static void main(String[] args) throws IOException {
-        var command = args.length > 0 ? args[0] : "measure";
         long started = System.nanoTime();
         header(args);
+        var command = Command.parse(args);
         var data = CardData.standard();
-        var engine = new Engine(ScriptRegistry.standard(), data.pool());
-        var characters = Roster.standard().all();
-        var progress = new ConsoleProgress(IO::println);
-        // the commands whose first argument is the games per pair
-        boolean counted = switch (command) {
-            case "tune", "measure", "decks", "all", "bench" -> true;
-            default -> false;
-        };
-        int matches = counted && args.length > 1 ? Integer.parseInt(args[1]) : 20;
-        switch (command) {
-            case "tune" -> {
-                long seed = args.length > 2 ? Long.parseLong(args[2]) : 1;
-                int rounds = args.length > 3 ? Integer.parseInt(args[3]) : 10;
-                var tuner = new Tuner(engine, data.pool(), characters, progress);
-                var out = path(args, 4, "/tmp/tune.json");
-                var kept = out.resolveSibling(out.getFileName() + ".checkpoint");
-                int[] start;
-                Tuner.Step last = null;
-                int from = 0;
-                if (args.length > 5 && (args[5].equals("resume") || args[5].equals("more"))) {
-                    var checkpoint = Checkpoint.read(kept);
-                    if (checkpoint.matches() != matches || checkpoint.seed() != seed) {
-                        throw new IllegalArgumentException("the checkpoint played " + checkpoint.matches()
-                                + " games per pair from seed " + checkpoint.seed());
-                    }
-                    last = tuner.step(checkpoint);
-                    from = checkpoint.round();
-                    rounds = lastRound(args[5], rounds, from);
-                    start = last.offAim(characters) == 0 ? last.levels() : tuner.next(last);
-                    IO.println("resumed after round " + from + ", at most " + rounds + " rounds");
-                } else if (args.length > 5 && args[5].endsWith(".json")) {
-                    start = tuner.start(deckRatings(Path.of(args[5])));
-                } else {
-                    start = args.length > 5 ? Arrays.stream(args[5].split(",")).mapToInt(Integer::parseInt).toArray()
-                            : tuner.start();
-                }
-                tuner.tune(start, last, from, rounds, matches, seed, IO::println, (round, step) -> {
-                    try {
-                        Tuner.checkpoint(round, matches, seed, step).write(kept);
-                        write(out, characters(characters, step.levels(), step.elo(), step.tally(), matches, seed));
-                    } catch (IOException e) {
-                        throw new UncheckedIOException(e);
-                    }
-                });
-            }
-            case "apply" -> {
-                var budgets = tuned(JsonReader.read(path(args, 1, "/tmp/tune.json")));
-                BudgetFiles.apply(BudgetFiles.characters(), budgets);
-                IO.println("applied " + budgets.size() + " Budgets to " + BudgetFiles.characters());
-            }
-            case "ladder" -> {
-                int games = args.length > 1 ? Integer.parseInt(args[1]) : 8;
-                long seed = args.length > 2 ? Long.parseLong(args[2]) : 1;
-                int from = args.length > 3 ? Integer.parseInt(args[3]) : 0;
-                int to = args.length > 4 ? Integer.parseInt(args[4]) : Ladder.RUNGS.size() - 1;
-                var probe = new Probe(engine, data.pool(), DeckPool.standard().all(), progress);
-                double elo = Ladder.elo(from);
-                IO.println(String.format(Locale.ROOT, "rung %2d %-30s %6.0f", from, BudgetSpec.format(Ladder.rung(from)), elo));
-                for (int level = from + 1; level <= to; level++) {
-                    var result = probe.run(Ladder.rung(level), Ladder.rung(level - 1), games, seed);
-                    elo += result.elo();
-                    IO.println(String.format(Locale.ROOT, "rung %2d %-30s %6.0f   %+5.0f ± %.0f over the rung below, %d failed",
-                            level, BudgetSpec.format(Ladder.rung(level)), elo, result.elo(), result.error(),
-                            result.failures()));
-                }
-            }
-            case "probe" -> {
-                if (args.length < 3) {
-                    throw new IllegalArgumentException("probe a b [games per deck] [seed] [decks]");
-                }
-                var a = BudgetSpec.parse(args[1]);
-                var b = BudgetSpec.parse(args[2]);
-                int games = args.length > 3 ? Integer.parseInt(args[3]) : 8;
-                long seed = args.length > 4 ? Long.parseLong(args[4]) : 1;
-                var decks = args.length > 5 ? Arrays.stream(args[5].split(","))
-                        .map(id -> DeckPool.standard().find(id).orElseThrow(() -> new IllegalArgumentException("no deck " + id)))
-                        .toList() : DeckPool.standard().all();
-                var result = new Probe(engine, data.pool(), decks, progress).run(a, b, games, seed);
-                IO.println(String.format(Locale.ROOT, "%s vs %s: %.3f (%+.0f ± %.0f Elo) in %d games, %d failed, %.0f s",
-                        BudgetSpec.format(a), BudgetSpec.format(b), result.score(), result.elo(), result.error(),
-                        result.games(), result.failures(), (System.nanoTime() - started) / 1e9));
-            }
-            case "bench" -> {
-                if (args.length < 5) {
-                    throw new IllegalArgumentException("bench games seed ratings.json deck.json…");
-                }
-                long seed = Long.parseLong(args[2]);
-                var ratings = deckRatings(Path.of(args[3]));
-                var variants = new ArrayList<DeckBench.Variant>();
-                for (var file : Arrays.asList(args).subList(4, args.length)) {
-                    var label = Path.of(file).getFileName().toString().replace(".json", "");
-                    variants.add(new DeckBench.Variant(label, DeckFile.read(JsonReader.read(Path.of(file)))));
-                }
-                var bench = new DeckBench(engine, data.pool(), DeckPool.standard().all(), progress);
-                for (var result : bench.run(variants, ratings, NeutralProfile.BUDGET, matches, seed)) {
-                    var against = new StringBuilder();
-                    result.byDeck().forEach((id, score) -> against.append(String.format(Locale.ROOT, " %s:%.0f", id,
-                            100 * score)));
-                    var cards = new StringBuilder();
-                    new TreeMap<>(result.cards()).forEach((card, rating) -> cards.append(String.format(Locale.ROOT,
-                            " %d:%+.0f", card, rating)));
-                    IO.println(String.format(Locale.ROOT, "%-24s %5.0f  %5.1f%% of %d |%s%n  cards%s", result.label(),
-                            result.rating(), 100 * result.points() / Math.max(1, result.games()), result.games(),
-                            against, cards));
-                }
-                IO.println(String.format(Locale.ROOT, "%.0f s", (System.nanoTime() - started) / 1e9));
-            }
-            case "measure" -> {
-                long seed = args.length > 2 ? Long.parseLong(args[2]) : 1;
-                var measured = args.length > 4 ? withTuned(characters, tuned(JsonReader.read(Path.of(args[4]))))
-                        : characters;
-                write(path(args, 3, "/tmp/measure.json"), measure(engine, data, measured, matches, seed, progress));
-            }
-            case "decks" -> {
-                long seed = args.length > 2 ? Long.parseLong(args[2]) : 1;
-                write(path(args, 3, "/tmp/decks.json"), decks(engine, data, matches, seed, progress,
-                        DeckInputs.current()));
-            }
-            case "check-decks" -> {
-                var file = path(args, 1, "/tmp/decks.json");
-                var stale = DeckInputs.stale(JsonReader.read(file), DeckInputs.current());
-                if (stale.isPresent()) {
-                    IO.println(file + " cannot be used: " + stale.get());
-                    System.exit(1);
-                }
-                IO.println(file + " was played on these cards, decks and code");
-            }
-            case "all" -> {
-                int deckMatches = args.length > 2 ? Integer.parseInt(args[2]) : matches;
-                long seed = args.length > 3 ? Long.parseLong(args[3]) : 1;
-                var players = args.length > 5 && !args[5].equals("-")
-                        ? withTuned(characters, tuned(JsonReader.read(Path.of(args[5])))) : characters;
-                var played = args.length > 6 ? Optional.of(playedDecks(Path.of(args[6]))) : Optional.<JsonObject>empty();
-                var measured = measure(engine, data, players, matches, seed, progress).asObject();
-                var decks = played.isPresent() ? played.get()
-                        : decks(engine, data, deckMatches, seed, progress, DeckInputs.current()).asObject();
-                write(path(args, 4, "/tmp/calibration.json"), all(measured, decks, matches, seed));
-            }
-            case "check" -> {
-                var check = CalibrationCheck.of(Calibration.standard(), characters,
-                        DeckPool.standard().all().stream().map(PredefinedDeck::id).toList());
-                check.lines().forEach(IO::println);
-                if (!check.passed()) {
-                    System.exit(1);
-                }
-            }
-            default -> throw new IllegalArgumentException("no calibration command " + command);
-        }
-        IO.println(String.format(Locale.ROOT, "%s done in %s", command, clock(System.nanoTime() - started)));
+        var session = new Command.Session(data, new Engine(ScriptRegistry.standard(), data.pool()),
+                Roster.standard().all(), new ConsoleProgress(IO::println), started);
+        command.run(session);
+        IO.println(String.format(Locale.ROOT, "%s done in %s", command.word(), clock(System.nanoTime() - started)));
     }
 
     /// What runs, and on what: the command and its arguments, the machine and where the data comes from.
@@ -284,7 +137,7 @@ public final class CalibrationMain {
     /// The `decks` run of `file`, checked against this process's [DeckInputs] (ADR 0175).
     ///
     /// @throws IllegalArgumentException when it was played on other cards, decks or code
-    private static JsonObject playedDecks(Path file) throws IOException {
+    static JsonObject playedDecks(Path file) throws IOException {
         var decks = JsonReader.read(file);
         var stale = DeckInputs.stale(decks, DeckInputs.current());
         if (stale.isPresent()) {
@@ -297,18 +150,14 @@ public final class CalibrationMain {
     }
 
     /// The decks' strengths a `decks` or `all` run wrote to `file`, by deck id.
-    private static Map<String, Double> deckRatings(Path file) throws IOException {
+    static Map<String, Double> deckRatings(Path file) throws IOException {
         var ratings = new TreeMap<String, Double>();
         JsonReader.read(file).asObject().object("decks").members()
                 .forEach((id, rating) -> ratings.put(id, Double.parseDouble(rating.asText())));
         return ratings;
     }
 
-    private static Path path(String[] args, int index, String fallback) {
-        return Path.of(args.length > index ? args[index] : fallback);
-    }
-
-    private static void write(Path file, JsonValue value) throws IOException {
+    static void write(Path file, JsonValue value) throws IOException {
         JsonWriter.writeFile(file, value);
         IO.println("written " + file);
     }

@@ -82,8 +82,9 @@ public final class BatchRunner {
 
     public BatchRunner(Engine engine, RuleSet rules, Deck deck0, Deck deck1, CardCatalog catalog,
                        Tier tier0, Tier tier1) {
-        this(engine, rules, fixed(deck0, "deck0"), fixed(deck1, "deck1"), catalog, Contender.of(tier0),
-                Contender.of(tier1));
+        Objects.requireNonNull(deck0, "deck0");
+        Objects.requireNonNull(deck1, "deck1");
+        this(engine, rules, _ -> deck0, _ -> deck1, catalog, Contender.of(tier0), Contender.of(tier1));
     }
 
     /// @param deck0 player 0's deck for a match seed (a deck set may rotate leader abilities)
@@ -119,11 +120,6 @@ public final class BatchRunner {
         if (!summary.ok()) {
             System.exit(1);
         }
-    }
-
-    private static LongFunction<Deck> fixed(Deck deck, String name) {
-        Objects.requireNonNull(deck, name);
-        return _ -> deck;
     }
 
     /// Plays `matches` matches in parallel; match and agent seeds are derived from `seed`.

@@ -34,7 +34,7 @@ class RecallTest {
     @Test
     void aKeptTreeGrowsDecisionByDecision() {
         var state = state();
-        var tree = search.tree(state);
+        var tree = new Tree(state);
         search.search(state, 0, Pcg32.seeded(1), null, 0, tree);
         assertEquals(100, tree.visits());
         search.search(state, 0, Pcg32.seeded(2), null, 0, tree);
@@ -44,15 +44,15 @@ class RecallTest {
     @Test
     void theRootStepsDownWhatWasPlayed() {
         var state = state();
-        var tree = search.tree(state);
+        var tree = new Tree(state);
         var action = search.search(state, 0, Pcg32.seeded(1), null, 0, tree).action();
         var after = state.copy();
         engine.apply(after, action);
         // then
-        assertTrue(search.advance(tree, state, action, after));
-        assertTrue(search.follows(tree, after));
+        assertTrue(tree.advance(state, action, after));
+        assertTrue(tree.follows(after));
         assertTrue(tree.visits() > 0, "what the search saw below the action");
-        assertFalse(search.advance(tree, state, action, after), "the tree stands for the position after");
+        assertFalse(tree.advance(state, action, after), "the tree stands for the position after");
         assertThrows(IllegalArgumentException.class, () -> search.search(state, 0, Pcg32.seeded(1), null, 0, tree));
     }
 
@@ -63,7 +63,7 @@ class RecallTest {
         engine.apply(state, engine.legalActions(state).stream()
                 .filter(action -> action.toString().contains("instanceId=1")).findFirst().orElseThrow());
         assertEquals(1, state.activePlayer());
-        var tree = search.tree(state);
+        var tree = new Tree(state);
         // when: pondering until stopped after 50 iterations
         var looks = new AtomicInteger();
         int run = search.ponder(state, 0, Pcg32.seeded(1), () -> looks.incrementAndGet() > 50, tree, 10_000);
@@ -75,6 +75,6 @@ class RecallTest {
         var reply = engine.legalActions(state).getFirst();
         var after = state.copy();
         engine.apply(after, reply);
-        assertTrue(search.advance(tree, state, reply, after));
+        assertTrue(tree.advance(state, reply, after));
     }
 }
