@@ -35,7 +35,7 @@ public final class NeutralCursedToadCards {
     public static final int TROLL_PORTER = 203108;
     public static final int RUNEMAGE = 203109;
     public static final int VIAL_OF_FORBIDDEN_KNOWLEDGE_UNSEALED = 203122;
-    public static final int GOLDEN_NEKKER = 203123;
+    public static final int GOLDEN_NEKKER = Conditions.GOLDEN_NEKKER;
     public static final int YENNEFER_ILLUSIONIST = 203166;
     public static final int YENNEFERS_ILLUSION = 203167;
     public static final int TRISS_METEOR_SHOWER = 203168;

@@ -73,27 +73,42 @@ public final class Board {
         if (row.isEmpty()) {
             return List.of();
         }
-        var cards = row(state, state.sideOf(id), row.get());
-        int index = cards.indexOf(id);
+        var units = row(state, state.sideOf(id), row.get());
+        int index = units.indexOf(id);
         var ids = new ArrayList<Integer>(2);
-        if (index > 0) {
-            ids.add(cards.get(index - 1));
+        int left = leftAt(units, index);
+        if (left >= 0) {
+            ids.add(left);
         }
-        if (index >= 0 && index + 1 < cards.size()) {
-            ids.add(cards.get(index + 1));
+        int right = rightAt(units, index);
+        if (right >= 0) {
+            ids.add(right);
         }
         return ids;
     }
 
+    /// The unit directly left of a board unit, if any.
+    public static Optional<Integer> leftOf(GameState state, int id) {
+        return rowOf(state, id).map(row -> row(state, state.sideOf(id), row))
+                .flatMap(units -> present(leftAt(units, units.indexOf(id))));
+    }
+
     /// The unit directly right of a board unit, if any.
     public static Optional<Integer> rightOf(GameState state, int id) {
-        var row = rowOf(state, id);
-        if (row.isEmpty()) {
-            return Optional.empty();
-        }
-        var cards = row(state, state.sideOf(id), row.get());
-        int index = cards.indexOf(id);
-        return index >= 0 && index + 1 < cards.size() ? Optional.of(cards.get(index + 1)) : Optional.empty();
+        return rowOf(state, id).map(row -> row(state, state.sideOf(id), row))
+                .flatMap(units -> present(rightAt(units, units.indexOf(id))));
+    }
+
+    /// The id just left of position `index` in `units` (a row's units, [#row]); -1 at the left end
+    /// and for `index` -1 (an id `indexOf` did not find).
+    public static int leftAt(List<Integer> units, int index) {
+        return index > 0 ? units.get(index - 1) : -1;
+    }
+
+    /// The id just right of position `index` in `units` (a row's units, [#row]); -1 at the right end
+    /// and for `index` -1 (an id `indexOf` did not find).
+    public static int rightAt(List<Integer> units, int index) {
+        return index >= 0 && index + 1 < units.size() ? units.get(index + 1) : -1;
     }
 
     /// Unit cards in a player's hand, in hand order.
@@ -143,6 +158,10 @@ public final class Board {
     /// Whether the unit's power is above its base power.
     public static boolean isBoosted(GameState state, int id) {
         return state.power(id) > state.basePower(id);
+    }
+
+    private static Optional<Integer> present(int id) {
+        return id >= 0 ? Optional.of(id) : Optional.empty();
     }
 
     private static List<Integer> extreme(GameState state, Collection<Integer> ids, Comparator<Integer> order) {

@@ -22,6 +22,7 @@ import java.util.Optional;
 import java.util.function.Predicate;
 
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
+import static io.github.digitalsmile.gwent.cards.script.common.Statuses.frostTurns;
 import static io.github.digitalsmile.gwent.cards.script.monsters.MonstersTokenCards.AUBERON_INVADER;
 import static io.github.digitalsmile.gwent.cards.script.monsters.MonstersTokenCards.RED_RIDERS_CHARGE;
 import static io.github.digitalsmile.gwent.cards.script.monsters.MonstersTokenCards.RED_RIDERS_PRECISION;
@@ -165,10 +166,5 @@ public final class MonstersMasterMirrorCards {
     /// "Spawn Frost on both enemy rows for `turns` turns" (Ard Gaeth, Red Riders: Spread).
     static void frostOnBothEnemyRows(EffectContext ctx, int turns) {
         ctx.rows(ctx.enemy()).forEach(row -> ctx.spawnRowEffect(row, RowEffect.FROST, turns));
-    }
-
-    /// Turns of Frost on `row` of `side`; 0 for another effect or none.
-    private static int frostTurns(GameState state, int side, Row row) {
-        return state.rowEffect(side, row).equals(Optional.of(RowEffect.FROST)) ? state.rowEffectTurns(side, row) : 0;
     }
 }

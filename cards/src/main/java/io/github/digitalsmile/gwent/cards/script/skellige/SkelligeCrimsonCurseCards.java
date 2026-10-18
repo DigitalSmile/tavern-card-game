@@ -7,7 +7,6 @@ import io.github.digitalsmile.gwent.rules.query.Board;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.OrderSpec;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
-import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.status.Status;
 
@@ -16,6 +15,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
+import static io.github.digitalsmile.gwent.cards.script.common.Statuses.bleedingTurns;
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeKeywords.berserk;
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeKeywords.bloodthirst;
 import static io.github.digitalsmile.gwent.cards.script.skellige.SkelligeKeywords.raidDamage;
@@ -105,7 +105,7 @@ public final class SkelligeCrimsonCurseCards {
                 // At the end of your turn, Heal the unit to the left by 1 and damage the unit to the right by 1.
                 card(SVALBLOD_CULTIST, CardScript.builder()
                         .turnEnd(ctx -> {
-                            leftOf(ctx.state(), ctx.self()).ifPresent(left -> ctx.heal(left, 1));
+                            Board.leftOf(ctx.state(), ctx.self()).ifPresent(left -> ctx.heal(left, 1));
                             Board.rightOf(ctx.state(), ctx.self()).ifPresent(right -> ctx.damage(right, 1));
                         })),
                 // Berserk 2: Transform into a Bear Abomination.
@@ -182,7 +182,7 @@ public final class SkelligeCrimsonCurseCards {
                 // enemy unit, damage self by that amount. If it was an allied unit, boost self by that amount.
                 card(SIGVALD, CardScript.builder()
                         .bleedsInstead()
-                        .order(OrderSpec.once(), ctx -> ctx.choose(1, bleeding(ctx.state(), ctx.self())))
+                        .order(OrderSpec.once(), ctx -> ctx.choose(1, bleedingTurns(ctx.state(), ctx.self())))
                         .choice(1, Targets::anyUnit, (ctx, target) -> {
                             int amount = ctx.memo();
                             boolean enemy = ctx.state().sideOf(target) == ctx.enemy();
@@ -203,21 +203,5 @@ public final class SkelligeCrimsonCurseCards {
                                 ctx.boost(ctx.self(), FLAMINICA_BOOST * (int) beasts);
                             }
                         })));
-    }
-
-    /// The turns of Bleeding on a unit, 0 without Bleeding.
-    private static int bleeding(GameState state, int id) {
-        return Math.max(0, -state.vitality(id));
-    }
-
-    /// The unit directly left of a board unit, if any.
-    private static Optional<Integer> leftOf(GameState state, int id) {
-        var row = Board.rowOf(state, id);
-        if (row.isEmpty()) {
-            return Optional.empty();
-        }
-        var units = Board.row(state, state.sideOf(id), row.get());
-        int index = units.indexOf(id);
-        return index > 0 ? Optional.of(units.get(index - 1)) : Optional.empty();
     }
 }

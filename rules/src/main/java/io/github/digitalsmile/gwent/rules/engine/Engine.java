@@ -801,8 +801,10 @@ public final class Engine {
 
     /// The effects that run a card's ability: a trigger, a reaction, a Grace, a continuation.
     private static boolean opensAbility(Effect effect) {
-        return effect instanceof Fire || effect instanceof React || effect instanceof ReactInZone
-                || effect instanceof GraceReached || effect instanceof Continue;
+        return switch (effect) {
+            case Fire _, React _, ReactInZone _, GraceReached _, Continue _ -> true;
+            default -> false;
+        };
     }
 
     /// Queues what an effect produced: in front of the waiting effects (depth-first), except the cards
@@ -822,7 +824,12 @@ public final class Engine {
         boolean played = false;
         for (var effect : produced) {
             played |= effect instanceof PlayCreated;
-            if (effect instanceof PlayCreated || (played && effect instanceof Continue)) {
+            boolean waits = switch (effect) {
+                case PlayCreated _ -> true;
+                case Continue _ -> played;
+                default -> false;
+            };
+            if (waits) {
                 state.queue().add(effect);
             } else {
                 front.add(effect);

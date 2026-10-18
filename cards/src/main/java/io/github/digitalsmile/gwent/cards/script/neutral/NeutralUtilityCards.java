@@ -47,7 +47,7 @@ public final class NeutralUtilityCards {
     public static final int CARLO_VARESE = 122216;
     public static final int VESEMIR_MENTOR = 200237;
     public static final int GERALT_YRDEN = 201523;
-    public static final int CIRI_NOVA = 201626;
+    public static final int CIRI_NOVA = Conditions.CIRI_NOVA;
     public static final int GERALT_PROFESSIONAL = 201772;
     public static final int DANDELION_POET = 201776;
     public static final int EYCK_OF_DENESLE = 202098;

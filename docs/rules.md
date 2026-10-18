@@ -36,7 +36,7 @@ How the headless rules core in `:rules` works, what actions and events it has, a
 | `replay` | `Replay`, `DeckList`, `ReplayRecorder`, `ReplayFormat`, `ReplayRunner`, `ReplayResult` |
 | `invariant` | `InvariantChecker`, `InvariantViolation`, `InvariantViolationException` |
 
-`:cards` adds the scripts: `cards.script.ScriptRegistry` (implements `CardScripts` and the coverage gate's `AbilityScripts`), classes per faction and slice (`neutral.NeutralCards`, `…KeywordCards`, `…StandardCards`, `…UtilityCards`, `…StarterCards`, likewise for `northern` and `nilfgaard`) and shared pieces in `common` (`Targets`, `Sources`, `Conditions`, `Abilities`: Formation, row conditions, Inspired, row-effect specials, Echo). `cards.starter.StarterDecks` holds the frozen starter decks ([ADR 0013](adr/0013-starter-decks-start-triggers-row-effects.md)).
+`:cards` adds the scripts: `cards.script.ScriptRegistry` (implements `CardScripts` and the coverage gate's `AbilityScripts`; its script classes are listed once, in `ScriptSources`), classes per faction and slice (`neutral.NeutralCards`, `…KeywordCards`, `…StandardCards`, `…UtilityCards`, `…StarterCards`, likewise for `northern` and `nilfgaard`) and shared pieces in `common` (`Targets`, `Sources`, `Conditions`, `Statuses`, `Abilities`: Formation, row conditions, Inspired, row-effect specials, Echo). `cards.starter.StarterDecks` holds the frozen starter decks ([ADR 0013](adr/0013-starter-decks-start-triggers-row-effects.md)).
 
 `:ai` holds the player controllers ([ADR 0009](adr/0009-ai-tier-1.md)): `agent` (`Agent`, `Tier`, `RandomAgent` = tier 0, `LookaheadAgent` = tier 1), `search` (`TurnSearch`, `Line`, `Branching`), `eval` (`Evaluator`, `Weights`), `policy` (`PassPolicy`, `MulliganPolicy`) and `sampling` (`Determinizer`).
 
@@ -213,7 +213,7 @@ CardScript.builder()
   - reactions after the whole ability (`AbilityEnd` markers in the queue);
   - Shupe's 3 of 5;
   - random ties (`Board.pickTied`, `highestOne`, `lowestOne`);
-  - Bleeding and Vitality as statuses (`common.Statuses`);
+  - Bleeding and Vitality as statuses, and the reads of Bleeding and Frost the scripts share (`common.Statuses`);
   - halves rounded up (`Abilities.half`);
   - Locked round-end abilities;
   - Immunity in the deck (`Targets.respectingImmunity`).

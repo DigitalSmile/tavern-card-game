@@ -168,6 +168,13 @@ public final class EffectResolver {
     /// Safety net for a Duel between units that can't hurt each other.
     static final int MAX_DUEL_HITS = 1_000;
 
+    /// The reactions to a card's play, which that card does not hear of its own play.
+    private static final Set<Reaction> OWN_PLAY = EnumSet.of(Reaction.UNIT_PLAYED, Reaction.SPECIAL_PLAYED,
+            Reaction.ARTIFACT_PLAYED, Reaction.UNIT_PLAYED_EARLY);
+    /// The reactions a card off the board ([CardScript#REACTION_ZONES]) hears about itself as the subject.
+    private static final Set<Reaction> HEARD_ABOUT_ITSELF = EnumSet.of(Reaction.DECK_CHANGED,
+            Reaction.BOOSTED_BY_OTHER, Reaction.CARD_DISCARDED);
+
     private final ScriptTable scripts;
     private final CardCatalog catalog;
     private final CardScript[] infusions;
@@ -495,8 +502,7 @@ public final class EffectResolver {
         if (!scripts.heard(reaction)) {
             return;
         }
-        boolean ownPlay = reaction == Reaction.UNIT_PLAYED || reaction == Reaction.SPECIAL_PLAYED
-                || reaction == Reaction.ARTIFACT_PLAYED || reaction == Reaction.UNIT_PLAYED_EARLY;
+        boolean ownPlay = OWN_PLAY.contains(reaction);
         for (int side = 0; side < GameState.PLAYERS; side++) {
             for (var row : Row.values()) {
                 var zone = row.zone();
@@ -533,8 +539,7 @@ public final class EffectResolver {
                 }
                 for (int index = 0, size = state.zoneSize(side, zone); index < size; index++) {
                     int id = state.cardAt(side, zone, index);
-                    boolean sees = id != subject || reaction == Reaction.DECK_CHANGED
-                            || reaction == Reaction.BOOSTED_BY_OTHER || reaction == Reaction.CARD_DISCARDED;
+                    boolean sees = id != subject || HEARD_ABOUT_ITSELF.contains(reaction);
                     if (scripted && sees && scripts.reactsIn(state.def(id).id(), zone, reaction)) {
                         out.add(new ReactInZone(id, zone, reaction, player, subject, amount));
                     }
@@ -880,8 +885,8 @@ public final class EffectResolver {
         var fromZone = state.zoneOf(id);
         var row = Board.row(state, fromSide, fromZone.row().orElseThrow());
         int index = row.indexOf(id);
-        int left = index > 0 ? row.get(index - 1) : -1;
-        int right = index >= 0 && index + 1 < row.size() ? row.get(index + 1) : -1;
+        int left = Board.leftAt(row, index);
+        int right = Board.rightAt(row, index);
         destroyed(state, id, produced, events);
         boolean credited = killer >= 0 && killer < state.instanceCount();
         if (credited && script(state, killer).map(s -> s.deathblow().isPresent()).orElse(false)) {
@@ -897,8 +902,10 @@ public final class EffectResolver {
         int infused = state.infusions(id);
         var row = Board.row(state, side, zone.row().orElseThrow());
         int index = row.indexOf(id);
-        int left = index > 0 ? row.get(index - 1) : -1;
-        int right = index + 1 < row.size() ? row.get(index + 1) : -1;
+        int left = Board.leftAt(row, index);
+        // A card that is not a unit (index -1 among the row's units) gets the row's first unit as its right
+        // neighbour here, unlike the Deathblow's neighbours in `destroy`.
+        int right = index >= 0 ? Board.rightAt(row, index) : row.isEmpty() ? -1 : row.getFirst();
         events.add(new CardDestroyed(id, side, zone));
         leaveBoard(state, id, doomed ? Zone.BANISHED : Zone.GRAVEYARD, events);
         if (!locked && has(state, id, Trigger.DEATHWISH)) {

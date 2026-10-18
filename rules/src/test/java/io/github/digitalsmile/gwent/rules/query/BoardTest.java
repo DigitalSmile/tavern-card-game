@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 import java.util.Optional;
 
+import static io.github.digitalsmile.gwent.rules.fixture.TestCards.artifact;
 import static io.github.digitalsmile.gwent.rules.fixture.TestCards.special;
 import static io.github.digitalsmile.gwent.rules.fixture.TestCards.unit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -34,6 +35,35 @@ class BoardTest {
         assertEquals(List.of(1), Board.adjacent(state, 0));
         assertEquals(List.of(), Board.adjacent(state, 3));
         assertEquals(List.of(), Board.adjacent(state, 4), "hand cards have no neighbours");
+    }
+
+    @Test
+    void leftAndRightOfAUnit() {
+        assertEquals(List.of(Optional.of(0), Optional.of(2)), List.of(Board.leftOf(state, 1), Board.rightOf(state, 1)));
+        assertEquals(Optional.empty(), Board.leftOf(state, 0), "left end");
+        assertEquals(Optional.empty(), Board.rightOf(state, 2), "right end");
+        assertEquals(List.of(Optional.empty(), Optional.empty()), List.of(Board.leftOf(state, 3), Board.rightOf(state, 3)));
+        assertEquals(List.of(Optional.empty(), Optional.empty()), List.of(Board.leftOf(state, 4), Board.rightOf(state, 4)),
+                "hand cards have no neighbours");
+    }
+
+    @Test
+    void neighboursByPositionAmongARowsUnits() {
+        var units = List.of(5, 6, 7);
+        assertEquals(List.of(-1, 5, 6), List.of(Board.leftAt(units, 0), Board.leftAt(units, 1), Board.leftAt(units, 2)));
+        assertEquals(List.of(6, 7, -1), List.of(Board.rightAt(units, 0), Board.rightAt(units, 1), Board.rightAt(units, 2)));
+        assertEquals(List.of(-1, -1), List.of(Board.leftAt(units, -1), Board.rightAt(units, -1)), "not among the units");
+    }
+
+    @Test
+    void aCardThatIsNoUnitIsNobodysNeighbour() {
+        // p0: 0 melee, 1 artifact melee, 2 melee
+        var withArtifact = Given.state().melee(0, unit(1, 1), artifact(2), unit(3, 1)).build();
+        assertEquals(List.of(2), Board.adjacent(withArtifact, 0));
+        assertEquals(Optional.of(0), Board.leftOf(withArtifact, 2));
+        assertEquals(List.of(), Board.adjacent(withArtifact, 1));
+        assertEquals(List.of(Optional.empty(), Optional.empty()),
+                List.of(Board.leftOf(withArtifact, 1), Board.rightOf(withArtifact, 1)));
     }
 
     @Test

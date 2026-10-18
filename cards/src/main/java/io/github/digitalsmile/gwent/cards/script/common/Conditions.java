@@ -10,15 +10,16 @@ import io.github.digitalsmile.gwent.rules.status.Status;
 import java.util.HashSet;
 import java.util.Set;
 
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralCursedToadCards.GOLDEN_NEKKER;
-import static io.github.digitalsmile.gwent.cards.script.neutral.NeutralUtilityCards.CIRI_NOVA;
-
 /// Keyword conditions from the card text ("Crew: …", "Adrenaline 3: …"), checked when the
 /// ability runs. Definitions follow the client's keyword glossary (dump 14.4.0).
 public final class Conditions {
 
     /// Card id of Odrin ("Odrin is a one man Crew").
     public static final int ODRIN = 122213;
+    /// Card id of Ciri: Nova, excluded from [#noCardOfTenProvisions(EffectContext)].
+    public static final int CIRI_NOVA = 201626;
+    /// Card id of Golden Nekker, excluded from [#noCardOfTenProvisions(EffectContext)].
+    public static final int GOLDEN_NEKKER = 203123;
 
     private static final String SOLDIER = "Soldier";
     private static final int TEN_PROVISIONS = 10;

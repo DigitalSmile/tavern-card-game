@@ -27,6 +27,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
+import static io.github.digitalsmile.gwent.cards.script.common.Statuses.frostTurns;
 import static io.github.digitalsmile.gwent.cards.script.monsters.MonstersMasterMirrorCards.RED_RIDERS;
 import static io.github.digitalsmile.gwent.cards.script.monsters.MonstersTokenCards.CALL_OF_THE_DEPTHS;
 import static io.github.digitalsmile.gwent.cards.script.monsters.MonstersTokenCards.DAGON_RISEN;
@@ -421,11 +422,6 @@ public final class MonstersCursedToadCards {
         } else {
             ctx.spawnRowEffect(rowCode, RowEffect.FROST, turns);
         }
-    }
-
-    /// Turns of Frost on `row` of `side`; 0 for another effect or none.
-    static int frostTurns(GameState state, int side, Row row) {
-        return state.rowEffect(side, row).equals(Optional.of(RowEffect.FROST)) ? state.rowEffectTurns(side, row) : 0;
     }
 
     /// "The total duration of Frost" on `side`'s rows.

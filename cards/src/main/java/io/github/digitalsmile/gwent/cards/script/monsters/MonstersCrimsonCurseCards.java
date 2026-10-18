@@ -10,7 +10,6 @@ import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.EffectContext;
 import io.github.digitalsmile.gwent.rules.script.OrderSpec;
 import io.github.digitalsmile.gwent.rules.script.Reaction;
-import io.github.digitalsmile.gwent.rules.state.GameState;
 import io.github.digitalsmile.gwent.rules.state.Row;
 import io.github.digitalsmile.gwent.rules.state.RowRef;
 import io.github.digitalsmile.gwent.rules.state.Zone;
@@ -19,6 +18,7 @@ import io.github.digitalsmile.gwent.rules.status.Status;
 import java.util.List;
 
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
+import static io.github.digitalsmile.gwent.cards.script.common.Statuses.bleeding;
 import static io.github.digitalsmile.gwent.cards.script.monsters.MonstersTokenCards.EKIMMARA;
 
 /// The Monsters cards of the Crimson Curse set (ADR 0112): the Vampires and
@@ -213,10 +213,5 @@ public final class MonstersCrimsonCurseCards {
     /// The enemy units with Bleeding.
     private static List<Integer> bleedingEnemies(EffectContext ctx) {
         return ctx.enemyUnits().stream().filter(id -> bleeding(ctx.state(), id)).toList();
-    }
-
-    /// Whether the board unit has Bleeding.
-    private static boolean bleeding(GameState state, int id) {
-        return state.vitality(id) < 0;
     }
 }

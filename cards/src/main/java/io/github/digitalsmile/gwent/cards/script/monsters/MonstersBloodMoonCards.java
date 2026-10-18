@@ -4,11 +4,11 @@ import io.github.digitalsmile.gwent.cards.script.ScriptedCard;
 import io.github.digitalsmile.gwent.rules.roweffect.RowEffect;
 import io.github.digitalsmile.gwent.rules.script.CardScript;
 import io.github.digitalsmile.gwent.rules.script.OrderSpec;
-import io.github.digitalsmile.gwent.rules.state.GameState;
 
 import java.util.List;
 
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
+import static io.github.digitalsmile.gwent.cards.script.common.Statuses.bleeding;
 import static io.github.digitalsmile.gwent.cards.script.monsters.MonstersTokenCards.EKIMMARA;
 
 /// The Monsters base set's Blood Moon card (ADR 0111): Dettlaff van der Eretein, who waited for the row
@@ -40,9 +40,5 @@ public final class MonstersBloodMoonCards {
                         .choice(2, ctx -> ctx.enemyUnits().stream().filter(id -> bleeding(ctx.state(), id)).toList(),
                                 (ctx, unit) -> ctx.damage(unit, 1))
                         .deathblow((ctx, _) -> ctx.row().ifPresent(row -> ctx.spawn(EKIMMARA, ctx.side(), row)))));
-    }
-
-    private static boolean bleeding(GameState state, int id) {
-        return state.vitality(id) < 0;
     }
 }

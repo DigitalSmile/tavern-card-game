@@ -28,6 +28,8 @@ import java.util.List;
 import java.util.Optional;
 
 import static io.github.digitalsmile.gwent.cards.script.ScriptedCard.card;
+import static io.github.digitalsmile.gwent.cards.script.common.Statuses.bleeding;
+import static io.github.digitalsmile.gwent.cards.script.common.Statuses.frostTurns;
 import static io.github.digitalsmile.gwent.cards.script.monsters.MonstersTokenCards.DRONE;
 import static io.github.digitalsmile.gwent.cards.script.monsters.MonstersTokenCards.FRIGHTENER_AWAKENED;
 
@@ -618,16 +620,6 @@ public final class MonstersBaseSetCards {
     /// Whether the unit has Thrive: printed, or infused by Nekker Warrior.
     private static boolean thriveUnit(GameState state, int id) {
         return state.def(id).keywords().contains("thrive") || (state.infusions(id) & 1 << Infusions.THRIVE) != 0;
-    }
-
-    /// Whether the board unit has Bleeding.
-    private static boolean bleeding(GameState state, int id) {
-        return state.vitality(id) < 0;
-    }
-
-    /// Turns of Frost on `row` of `side`; 0 for another effect or none.
-    private static int frostTurns(GameState state, int side, Row row) {
-        return state.rowEffect(side, row).equals(Optional.of(RowEffect.FROST)) ? state.rowEffectTurns(side, row) : 0;
     }
 
     /// The row effect on the board unit's row.
