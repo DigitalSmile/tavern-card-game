@@ -1,7 +1,8 @@
 package io.github.digitalsmile.gwent.tournament.play;
 
-import io.github.digitalsmile.gwent.host.match.MatchHost;
-import io.github.digitalsmile.gwent.host.seat.CharacterOccupant;
+import io.github.digitalsmile.gwent.ai.match.HeadlessMatch;
+import io.github.digitalsmile.gwent.ai.match.HeadlessMatch.Options;
+import io.github.digitalsmile.gwent.ai.match.HeadlessMatch.Played;
 import io.github.digitalsmile.gwent.host.seat.Seat;
 import io.github.digitalsmile.gwent.roster.character.CharacterProfile;
 import io.github.digitalsmile.gwent.roster.deck.PredefinedDeck;
@@ -26,9 +27,10 @@ import java.util.function.LongSupplier;
 /// Plays a Series between two Characters, headless (game-flow 7.3: "Other Series are really played",
 /// ADR 0166). Each Character registers its Lineup (a [LineupSource]: its Predefined decks in Classic, rebuilt
 /// from its Collection in a Modern Run, ADR 0183), the Bans are made, A first, and then each Match is played
-/// on a Match Host with both Characters in Character Seats, each on the deck it chose ([CharacterChoices])
-/// with its Values, Signature rules and Flaws. Entrant A sits in the first Seat in the first Match, and the
-/// Seats change every Match. Everything follows from the Series' seed.
+/// headless ([HeadlessMatch]) as on a Match Host with both Characters in Character Seats: each chooses on a
+/// copy of the state, on the deck it chose ([CharacterChoices]) with its Values, Signature rules and Flaws.
+/// Entrant A sits in the first Seat in the first Match, and the Seats change every Match. Everything follows
+/// from the Series' seed.
 ///
 /// @param engine  the rules and the cards
 /// @param lineups the Characters' Lineups
@@ -78,30 +80,28 @@ public record SeriesPlayer(Engine engine, LineupSource lineups, CharacterChoices
             var deckA = choices.play(a, series.remaining(Side.A));
             var deckB = choices.play(b, series.remaining(Side.B));
             var first = PlayedSeries.firstSeat(index);
-            var host = host(first == Side.A ? a.withDeck(deckA) : b.withDeck(deckB),
+            var played = match(first == Side.A ? a.withDeck(deckA) : b.withDeck(deckB),
                     first == Side.A ? b.withDeck(deckB) : a.withDeck(deckA),
                     first == Side.A ? deckA : deckB, first == Side.A ? deckB : deckA, matchSeed);
-            host.run(MAX_ACTIONS);
-            if (!host.over()) {
+            if (!played.over()) {
                 throw new IllegalStateException("match " + index + " of the Series seeded " + seed + " between "
                         + a.id() + " and " + b.id() + " did not end");
             }
-            int winner = host.result().orElseThrow().winner();
+            int winner = played.winner().orElseThrow();
             Optional<Side> side = winner < 0 ? Optional.empty()
                     : Optional.of(Seat.of(winner) == Seat.FIRST ? first : first.other());
             series = series.play(new SeriesMatch(deckA.id(), deckB.id(), side));
-            replays.add(host.replay());
+            replays.add(played.replay());
         }
         return new PlayedSeries(series, replays);
     }
 
-    private MatchHost host(CharacterProfile first, CharacterProfile second, PredefinedDeck firstDeck,
-                           PredefinedDeck secondDeck, long seed) {
+    private Played match(CharacterProfile first, CharacterProfile second, PredefinedDeck firstDeck,
+                         PredefinedDeck secondDeck, long seed) {
         var catalog = engine.catalog();
         var setup = new MatchSetup(RuleSet.STANDARD, seed, firstDeck.deck(catalog), secondDeck.deck(catalog));
-        return MatchHost.builder(engine, setup)
-                .seat(Seat.FIRST, new CharacterOccupant(first.agent(engine, seed * 31 + 1, Dossier.EMPTY, effort, clock)))
-                .seat(Seat.SECOND, new CharacterOccupant(second.agent(engine, seed * 31 + 2, Dossier.EMPTY, effort, clock)))
-                .start();
+        var firstAgent = first.agent(engine, seed * 31 + 1, Dossier.EMPTY, effort, clock);
+        var secondAgent = second.agent(engine, seed * 31 + 2, Dossier.EMPTY, effort, clock);
+        return HeadlessMatch.play(engine, setup, firstAgent, secondAgent, Options.onCopies(MAX_ACTIONS));
     }
 }

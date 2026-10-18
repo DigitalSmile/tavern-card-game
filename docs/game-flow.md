@@ -528,7 +528,7 @@ Shown between Series. It holds the Bracket or league table, the next opponent wi
 - **Series loop.** Stake, Ban if the Series has one, Matches, then the result: Score, Stake transfer, allowance change. Back to the Run hub.
 - **Knockout.** Seeded by calibrated Elo, the player lowest. Losing a Series ends the Cup for that entrant.
 - **League.** Every pair plays one Series. The table is ordered by Series won, then Match difference, then Score. Nobody is eliminated, so a lost Series costs a Stake and the Cup goes on.
-- **Other Series are really played.** The Tournament Controller runs them on headless Match Hosts in background threads during the player's own Series, from the Cup seed. Characters stake against each other, gain allowance and rebuild decks by the same rules. Every Match is watchable as a replay.
+- **Other Series are really played.** The Tournament Controller plays them headless, as on a Match Host, in background threads during the player's own Series, from the Cup seed. Characters stake against each other, gain allowance and rebuild decks by the same rules. Every Match is watchable as a replay.
 - **Character Lineups.** Classic: the Character's own deck, then other Predefined decks, played with its Values, Signature rules and Flaws. Modern: the same decks as Bound cores on loan for the Cup, each rebuilt by the Deck builder with the Character's Unbound cards.
 - **Bans.** Character Lineups are open. A Character bans the player deck with the best record in its Dossier, or the highest-rated deck if it has none.
 - **Faction dependency.** Lineup decks need different Home factions. With Northern Realms and Nilfgaard released, Lineups of two are the limit; the Masters preset and the grand master wait for four released factions.

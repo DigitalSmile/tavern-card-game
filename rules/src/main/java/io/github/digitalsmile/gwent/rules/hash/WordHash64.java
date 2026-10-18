@@ -1,5 +1,7 @@
 package io.github.digitalsmile.gwent.rules.hash;
 
+import io.github.digitalsmile.gwent.rules.random.SplitMix;
+
 /// Fast 64-bit hash for in-memory keys. Each value is mixed with its position on its own and the
 /// results are summed, so the multiplications don't wait for each other (FNV-1a needs four
 /// dependent multiplications per int); a SplitMix64 finalizer spreads the sum.
@@ -82,9 +84,6 @@ public final class WordHash64 implements Hash64 {
 
     @Override
     public long value() {
-        long z = sum ^ position;
-        z = (z ^ (z >>> 30)) * 0xbf58476d1ce4e5b9L;
-        z = (z ^ (z >>> 27)) * 0x94d049bb133111ebL;
-        return z ^ (z >>> 31);
+        return SplitMix.mix(sum ^ position);
     }
 }

@@ -1,5 +1,7 @@
 package io.github.digitalsmile.gwent.profile.record;
 
+import io.github.digitalsmile.gwent.roster.rating.Elo;
+
 import java.util.Objects;
 
 /// The Score of one Match against a Remote player (game-flow 4.1, ADR 0200): Score's `T` is replaced by
@@ -26,7 +28,7 @@ public record RemoteScore(int rating, int opponentRating, Result result, int mar
 
     /// `p`: the player's expected win probability by the Elo rule.
     public double expected() {
-        return 1 / (1 + Math.pow(10, (opponentRating - rating) / 400.0));
+        return Elo.expected(rating, opponentRating);
     }
 
     /// `E`.

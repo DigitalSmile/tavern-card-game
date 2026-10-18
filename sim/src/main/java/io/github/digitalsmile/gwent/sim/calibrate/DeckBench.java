@@ -1,7 +1,9 @@
 package io.github.digitalsmile.gwent.sim.calibrate;
 
 import io.github.digitalsmile.gwent.ai.tree.Budget;
+import io.github.digitalsmile.gwent.roster.character.NeutralProfile;
 import io.github.digitalsmile.gwent.roster.deck.PredefinedDeck;
+import io.github.digitalsmile.gwent.roster.rating.Elo;
 import io.github.digitalsmile.gwent.rules.deck.CardCatalog;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
 import io.github.digitalsmile.gwent.sim.calibrate.progress.Progress;
@@ -72,13 +74,13 @@ public final class DeckBench {
         var profile = new NeutralProfile(catalog);
         var field = new ArrayList<Contestant>();
         for (var deck : pool) {
-            field.add(profile.on(deck, budget, deck.id()));
+            field.add(Contestant.neutral(profile, catalog, deck, budget, deck.id()));
         }
         int size = pool.size();
         var results = new ArrayList<Result>();
         for (var variant : variants) {
             var entrants = new ArrayList<>(field);
-            entrants.add(profile.on(variant.deck(), budget, variant.label()));
+            entrants.add(Contestant.neutral(profile, catalog, variant.deck(), budget, variant.label()));
             var tally = new RoundRobin(engine, entrants, progress).run(games, seed, _ -> {
             }, (i, j) -> j == size && !pool.get(i).id().equals(variant.deck().id()));
             double points = 0;
@@ -113,9 +115,9 @@ public final class DeckBench {
         double high = 4000;
         for (int i = 0; i < 80; i++) {
             double middle = (low + high) / 2;
-            double expected = 2 * expected(middle, anchor);
+            double expected = 2 * Elo.expected(middle, anchor);
             for (double opponent : opponents) {
-                expected += expected(middle, opponent);
+                expected += Elo.expected(middle, opponent);
             }
             if (expected < points + 1) {
                 low = middle;
@@ -124,9 +126,5 @@ public final class DeckBench {
             }
         }
         return (low + high) / 2;
-    }
-
-    private static double expected(double rating, double opponent) {
-        return 1 / (1 + Math.pow(10, (opponent - rating) / 400));
     }
 }

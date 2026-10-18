@@ -2,6 +2,7 @@ package io.github.digitalsmile.gwent.sim.calibrate;
 
 import io.github.digitalsmile.gwent.roster.calibration.Calibration;
 import io.github.digitalsmile.gwent.roster.character.CharacterProfile;
+import io.github.digitalsmile.gwent.roster.character.StrengthTier;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -9,7 +10,7 @@ import java.util.Locale;
 
 /// What `calibrate check` finds in an installed calibration (game-flow 2.5, ADR 0107, ADR 0208): the M10 exit
 /// criterion. Every Character is measured, at [#MIN_MATCHES] games a pair or more, inside its Tier's band
-/// ([Bands#outside]), and every deck has a strength and its cards' ratings.
+/// ([StrengthTier#outside(double)]), and every deck has a strength and its cards' ratings.
 ///
 /// @param unmeasured the Characters with no Elo
 /// @param outside    the Characters outside their band: id, Tier, Elo and the distance to the band
@@ -36,7 +37,7 @@ public record CalibrationCheck(List<String> unmeasured, List<String> outside, Li
                 unmeasured.add(character.id());
                 continue;
             }
-            double off = Bands.outside(elo.getAsInt(), character.tier());
+            double off = character.tier().outside(elo.getAsInt());
             if (off > 0) {
                 outside.add(String.format(Locale.ROOT, "%s %s at %d, %.0f outside", character.id(), character.tier(),
                         elo.getAsInt(), off));

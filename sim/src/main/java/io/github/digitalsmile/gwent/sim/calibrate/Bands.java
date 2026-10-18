@@ -10,7 +10,7 @@ import java.util.List;
 /// range of best shifts.
 ///
 /// The tuning aims inside the bands, [#MARGIN] from their edges ([#offAim]); the final judges by the bands
-/// themselves ([#outside]).
+/// themselves ([StrengthTier#outside(double)]).
 public final class Bands {
 
     /// The widest shift tried either way.
@@ -24,17 +24,10 @@ public final class Bands {
     private Bands() {
     }
 
-    /// How far `elo` lies outside `tier`'s band; 0 inside it.
-    public static double outside(double elo, StrengthTier tier) {
-        double high = tier == StrengthTier.T5 ? Double.POSITIVE_INFINITY : tier.high();
-        return Math.max(0, Math.max(tier.low() - elo, elo - high));
-    }
-
     /// How far `elo` lies outside the part of `tier`'s band the tuning aims at: the band less [#MARGIN] at
     /// each end (T5's open top has none); 0 inside it.
     public static double offAim(double elo, StrengthTier tier) {
-        double high = tier == StrengthTier.T5 ? Double.POSITIVE_INFINITY : tier.high() - MARGIN;
-        return Math.max(0, Math.max(tier.low() + MARGIN - elo, elo - high));
+        return tier.outside(elo, MARGIN);
     }
 
     /// The shift for `elo` (fitted, averaging 0) of Characters of `tiers`, in the same order.
@@ -45,7 +38,7 @@ public final class Bands {
         for (int shift = -REACH; shift <= REACH; shift++) {
             double total = 0;
             for (int i = 0; i < elo.length; i++) {
-                total += outside(elo[i] + shift, tiers.get(i));
+                total += tiers.get(i).outside(elo[i] + shift);
             }
             if (total < best - 1e-9) {
                 best = total;

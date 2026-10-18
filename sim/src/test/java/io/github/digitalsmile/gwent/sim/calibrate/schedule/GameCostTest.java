@@ -1,8 +1,8 @@
 package io.github.digitalsmile.gwent.sim.calibrate.schedule;
 
 import io.github.digitalsmile.gwent.ai.tree.Budget;
+import io.github.digitalsmile.gwent.roster.character.NeutralProfile;
 import io.github.digitalsmile.gwent.sim.calibrate.Ladder;
-import io.github.digitalsmile.gwent.sim.calibrate.NeutralProfile;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

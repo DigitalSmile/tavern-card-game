@@ -223,3 +223,4 @@ of date. "Changed by" lists the later ADRs that amend, supersede, replace or re-
 | [0216](0216-refactoring-phase-5e-gpu-resource-ownership.md) | Refactoring phase 5e: one owner for the GPU's resources, one growing buffer, one stream pass | Accepted (2026-10-18) |
 | [0217](0217-refactoring-phase-5c-words-bundled-json-and-the-tools-common-package.md) | Refactoring phase 5c: enum words, bundled JSON and the tools' common package | Accepted (2026-10-18) |
 | [0218](0218-refactoring-phase-5f-the-apps-ui-pieces-and-the-msg-split.md) | Refactoring phase 5f: the app's video reveal, portrait LRU, Ui and Css, and Msg split by area | Accepted (2026-10-18) |
+| [0219](0219-refactoring-phase-5a-the-headless-core.md) | Refactoring phase 5a: SplitMix, Elo, the tier bands, one headless match, the neutral Profile and waiting on a future | Accepted (2026-10-18) |

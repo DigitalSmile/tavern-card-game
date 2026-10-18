@@ -1,6 +1,10 @@
 package io.github.digitalsmile.gwent.sim.calibrate;
 
 import io.github.digitalsmile.gwent.ai.agent.AgentFactory;
+import io.github.digitalsmile.gwent.ai.tree.Budget;
+import io.github.digitalsmile.gwent.roster.character.NeutralProfile;
+import io.github.digitalsmile.gwent.roster.deck.PredefinedDeck;
+import io.github.digitalsmile.gwent.rules.deck.CardCatalog;
 import io.github.digitalsmile.gwent.rules.deck.Deck;
 import io.github.digitalsmile.gwent.sim.calibrate.schedule.GameCost;
 
@@ -28,5 +32,12 @@ public record Contestant(String id, String deckId, Deck deck, AgentFactory agent
     /// An entrant whose cost is unknown ([GameCost#UNKNOWN]).
     public Contestant(String id, String deckId, Deck deck, AgentFactory agents) {
         this(id, deckId, deck, agents, GameCost.UNKNOWN);
+    }
+
+    /// `profile` on `deck` (its cards from `catalog`) thinking with `budget`, entered as `id`.
+    public static Contestant neutral(NeutralProfile profile, CardCatalog catalog, PredefinedDeck deck, Budget budget,
+                                     String id) {
+        var persona = profile.persona(deck, budget);
+        return new Contestant(id, deck.id(), deck.deck(catalog), persona::agent, GameCost.of(budget));
     }
 }

@@ -2,8 +2,8 @@ package io.github.digitalsmile.gwent.sim.calibrate.inputs;
 
 import io.github.digitalsmile.gwent.json.JsonObject;
 import io.github.digitalsmile.gwent.json.io.JsonReader;
+import io.github.digitalsmile.gwent.roster.character.NeutralProfile;
 import io.github.digitalsmile.gwent.sim.calibrate.BudgetSpec;
-import io.github.digitalsmile.gwent.sim.calibrate.NeutralProfile;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 

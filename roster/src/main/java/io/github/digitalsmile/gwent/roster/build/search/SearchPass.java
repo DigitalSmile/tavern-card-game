@@ -5,6 +5,7 @@ import io.github.digitalsmile.gwent.roster.build.CardStock;
 import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.deck.Deck;
 import io.github.digitalsmile.gwent.rules.deck.DeckRules;
+import io.github.digitalsmile.gwent.rules.random.SplitMix;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -67,7 +68,7 @@ public record SearchPass(Scorer trials, SwapProposals proposals, SearchSettings 
             var decks = new ArrayList<Deck>();
             decks.add(from);
             swaps.forEach(swap -> decks.add(swap.apply(from)));
-            var scores = trials.scores(decks, player, gauntlet, settings.matches(), Seeds.mix(seed, round));
+            var scores = trials.scores(decks, player, gauntlet, settings.matches(), SplitMix.at(seed, round));
             double base = scores.getFirst();
             if (round == 0) {
                 before = base;

@@ -20,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/// Two Characters play a Series headless on Match Hosts (game-flow 7.3, ADR 0166).
+/// Two Characters play a Series headless (game-flow 7.3, ADR 0166).
 @Tag("data")
 class SeriesPlayerTest {
 

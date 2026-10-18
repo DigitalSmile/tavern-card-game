@@ -7,11 +7,12 @@ import io.github.digitalsmile.gwent.json.JsonObject;
 import io.github.digitalsmile.gwent.json.JsonValue;
 import io.github.digitalsmile.gwent.json.io.JsonReader;
 import io.github.digitalsmile.gwent.json.io.JsonWriter;
+import io.github.digitalsmile.gwent.roster.character.NeutralProfile;
 import io.github.digitalsmile.gwent.roster.deck.DeckPool;
 import io.github.digitalsmile.gwent.roster.store.RosterFiles;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
-import io.github.digitalsmile.gwent.sim.calibrate.NeutralProfile;
 import io.github.digitalsmile.gwent.sim.calibrate.BudgetSpec;
+import io.github.digitalsmile.gwent.sim.calibrate.RoundRobin;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -46,7 +47,7 @@ public record DeckInputs(String cards, String decks, String code, String budget)
     public static DeckInputs current() {
         return new DeckInputs(Digests.file(DataFile.locate()), deckFiles(),
                 Digests.code(List.of(Engine.class, ScriptRegistry.class, SearchAgent.class, DeckPool.class,
-                        JsonReader.class, NeutralProfile.class)),
+                        JsonReader.class, RoundRobin.class)),
                 BudgetSpec.format(NeutralProfile.BUDGET));
     }
 

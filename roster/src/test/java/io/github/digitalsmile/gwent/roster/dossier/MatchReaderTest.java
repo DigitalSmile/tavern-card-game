@@ -3,6 +3,8 @@ package io.github.digitalsmile.gwent.roster.dossier;
 import io.github.digitalsmile.gwent.ai.agent.Agent;
 import io.github.digitalsmile.gwent.ai.agent.LookaheadAgent;
 import io.github.digitalsmile.gwent.ai.agent.RandomAgent;
+import io.github.digitalsmile.gwent.ai.match.HeadlessMatch;
+import io.github.digitalsmile.gwent.ai.match.HeadlessMatch.Options;
 import io.github.digitalsmile.gwent.cards.data.CardData;
 import io.github.digitalsmile.gwent.cards.script.ScriptRegistry;
 import io.github.digitalsmile.gwent.roster.deck.DeckPool;
@@ -18,7 +20,6 @@ import io.github.digitalsmile.gwent.rules.event.Event.RoundEnded;
 import io.github.digitalsmile.gwent.rules.fixture.TestCards;
 import io.github.digitalsmile.gwent.rules.replay.DeckList;
 import io.github.digitalsmile.gwent.rules.replay.Replay;
-import io.github.digitalsmile.gwent.rules.replay.ReplayRecorder;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
 import io.github.digitalsmile.gwent.rules.state.Phase;
 import io.github.digitalsmile.gwent.rules.state.Zone;
@@ -39,15 +40,7 @@ class MatchReaderTest {
     /// A whole match of `deck0` against `deck1`, recorded.
     private static Replay play(Engine engine, long seed, Deck deck0, Deck deck1, Agent agent0, Agent agent1) {
         var setup = new MatchSetup(RuleSet.STANDARD, seed, deck0, deck1);
-        var state = engine.newMatch(setup).state();
-        var recorder = new ReplayRecorder(setup);
-        var agents = new Agent[]{agent0, agent1};
-        while (!state.isOver()) {
-            var action = agents[state.activePlayer()].choose(state.copy(), engine.legalActions(state));
-            engine.apply(state, action);
-            recorder.record(action);
-        }
-        return recorder.toReplay();
+        return HeadlessMatch.play(engine, setup, agent0, agent1, Options.onCopies(Integer.MAX_VALUE)).replay();
     }
 
     /// What the reader must have seen of `player`, counted plainly.

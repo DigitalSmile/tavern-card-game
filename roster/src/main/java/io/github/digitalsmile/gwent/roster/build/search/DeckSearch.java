@@ -6,12 +6,15 @@ import io.github.digitalsmile.gwent.roster.build.CharacterDecks;
 import io.github.digitalsmile.gwent.roster.build.DeckBuilding;
 import io.github.digitalsmile.gwent.roster.character.CharacterProfile;
 import io.github.digitalsmile.gwent.roster.character.Roster;
+import io.github.digitalsmile.gwent.roster.concurrent.Waiting;
+import io.github.digitalsmile.gwent.roster.concurrent.Waiting.Rethrown;
 import io.github.digitalsmile.gwent.roster.deck.DeckPool;
 import io.github.digitalsmile.gwent.roster.deck.PredefinedDeck;
 import io.github.digitalsmile.gwent.roster.dossier.Dossier;
 import io.github.digitalsmile.gwent.rules.deck.Deck;
 import io.github.digitalsmile.gwent.rules.deck.DeckRules;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
+import io.github.digitalsmile.gwent.rules.random.SplitMix;
 import io.github.digitalsmile.gwent.rules.replay.DeckList;
 
 import java.util.List;
@@ -21,7 +24,6 @@ import java.util.Optional;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadFactory;
@@ -44,6 +46,11 @@ import java.util.function.Function;
 /// best swap that raises the win rate by the margin. The tech slots play against a [StandIn] on the player's
 /// list, around its leader ability's archetype, for up to the Tier's three rounds of one-card swaps.
 public final class DeckSearch implements AutoCloseable {
+
+    /// How a deck is waited for: an interrupted wait is a cancellation, a failed build throws its own failure.
+    private static final Waiting WAITING = new Waiting(
+            _ -> new CancellationException("the wait for a deck was interrupted"), Rethrown.RUNTIME,
+            cause -> new IllegalStateException("the Deck builder failed", cause));
 
     private final Engine engine;
     private final Roster roster;
@@ -83,11 +90,11 @@ public final class DeckSearch implements AutoCloseable {
         /// The request's own seed out of the Run's `seed`. Built of values whose hashes do not change between runs
         /// of the game: strings, numbers and the cards' ids.
         long seed(long seed) {
-            long mixed = Seeds.mix(seed, character.id().hashCode());
-            mixed = Seeds.mix(mixed, archetype.id().hashCode());
-            mixed = Seeds.mix(mixed, stock.copies().hashCode());
-            mixed = Seeds.mix(mixed, rules.offFaction().ordinal() * 1_000L + rules.allowance());
-            return Seeds.mix(mixed, against.map(DeckList::hashCode).orElse(0));
+            long mixed = SplitMix.at(seed, character.id().hashCode());
+            mixed = SplitMix.at(mixed, archetype.id().hashCode());
+            mixed = SplitMix.at(mixed, stock.copies().hashCode());
+            mixed = SplitMix.at(mixed, rules.offFaction().ordinal() * 1_000L + rules.allowance());
+            return SplitMix.at(mixed, against.map(DeckList::hashCode).orElse(0));
         }
 
         private Key key() {
@@ -154,17 +161,7 @@ public final class DeckSearch implements AutoCloseable {
     ///
     /// @throws CancellationException when the search is closed or the wait interrupted
     public Optional<Deck> deck(Request request) {
-        try {
-            return start(request).get();
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new CancellationException("the wait for a deck was interrupted");
-        } catch (ExecutionException e) {
-            if (e.getCause() instanceof RuntimeException failure) {
-                throw failure;
-            }
-            throw new IllegalStateException("the Deck builder failed", e.getCause());
-        }
+        return WAITING.get(start(request));
     }
 
     /// Whether the deck of `request` is built, so [#deck] would not wait.
@@ -204,7 +201,7 @@ public final class DeckSearch implements AutoCloseable {
             if (archetype.isPresent()) {
                 var opponent = standIn().on(archetype.get().withList(known), settings);
                 deck = pass.improve(deck, player, request.stock(), request.rules(), value, List.of(opponent),
-                        settings.tech(), false, building.techSlots(), Seeds.mix(own, -1)).deck();
+                        settings.tech(), false, building.techSlots(), SplitMix.at(own, -1)).deck();
             }
         }
         return Optional.of(deck);

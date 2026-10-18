@@ -13,14 +13,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class BandsTest {
 
     @Test
-    void outsideIsTheDistanceToTheBand() {
-        assertEquals(0, Bands.outside(900, StrengthTier.T1));
-        assertEquals(50, Bands.outside(1050, StrengthTier.T1));
-        assertEquals(100, Bands.outside(1300, StrengthTier.T3));
-        assertEquals(0, Bands.outside(2600, StrengthTier.T5), "T5's band is open");
-    }
-
-    @Test
     void theAimIsTheBandLessTheMarginAtEachEnd() {
         // T2's band is 1100-1300, the tuning aims at 1140-1260 (ADR 0206)
         assertEquals(0, Bands.offAim(1200, StrengthTier.T2));
@@ -28,7 +20,7 @@ class BandsTest {
         assertEquals(0, Bands.offAim(1260, StrengthTier.T2));
         assertEquals(20, Bands.offAim(1120, StrengthTier.T2), "in the band, 20 short of the aim");
         assertEquals(43, Bands.offAim(1303, StrengthTier.T2), "otto-bamber's 1303 of the fourth calibration");
-        assertEquals(0, Bands.outside(1120, StrengthTier.T2), "the final judges by the band itself");
+        assertEquals(0, StrengthTier.T2.outside(1120), "the final judges by the band itself");
         assertEquals(0, Bands.offAim(5000, StrengthTier.T5), "T5's open top has no margin");
         assertEquals(10, Bands.offAim(2030, StrengthTier.T5));
     }
@@ -39,7 +31,7 @@ class BandsTest {
         assertEquals(1350, Bands.shift(new double[]{-450, 150}, List.of(StrengthTier.T1, StrengthTier.T3)));
         // a T1 above a T2 cannot both fit: the shift leaves the least outside
         double shift = Bands.shift(new double[]{100, -100}, List.of(StrengthTier.T1, StrengthTier.T2));
-        assertEquals(300, Bands.outside(100 + shift, StrengthTier.T1) + Bands.outside(-100 + shift, StrengthTier.T2), 1);
+        assertEquals(300, StrengthTier.T1.outside(100 + shift) + StrengthTier.T2.outside(-100 + shift), 1);
     }
 
     @Test

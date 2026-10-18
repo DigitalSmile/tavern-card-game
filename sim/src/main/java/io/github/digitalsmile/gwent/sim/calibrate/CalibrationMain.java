@@ -11,10 +11,12 @@ import io.github.digitalsmile.gwent.json.io.JsonReader;
 import io.github.digitalsmile.gwent.json.io.JsonWriter;
 import io.github.digitalsmile.gwent.roster.calibration.Calibration;
 import io.github.digitalsmile.gwent.roster.character.CharacterProfile;
+import io.github.digitalsmile.gwent.roster.character.NeutralProfile;
 import io.github.digitalsmile.gwent.roster.character.Roster;
 import io.github.digitalsmile.gwent.roster.deck.DeckFile;
 import io.github.digitalsmile.gwent.roster.deck.DeckPool;
 import io.github.digitalsmile.gwent.roster.deck.PredefinedDeck;
+import io.github.digitalsmile.gwent.roster.rating.Elo;
 import io.github.digitalsmile.gwent.roster.store.RosterFiles;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
 import io.github.digitalsmile.gwent.sim.calibrate.inputs.DeckInputs;
@@ -363,7 +365,7 @@ public final class CalibrationMain {
         var profile = new NeutralProfile(data.pool());
         var entrants = new ArrayList<Contestant>();
         for (var deck : DeckPool.standard().all()) {
-            entrants.add(profile.on(deck, NeutralProfile.BUDGET, deck.id()));
+            entrants.add(Contestant.neutral(profile, data.pool(), deck, NeutralProfile.BUDGET, deck.id()));
         }
         var tally = new RoundRobin(engine, entrants, progress).run(matches, seed, _ -> {
         });
@@ -388,20 +390,14 @@ public final class CalibrationMain {
     /// card was played in, less that of its score in all of them, each with a win and a loss added.
     static Map<Integer, Double> ratings(Map<Integer, int[]> cards) {
         var all = cards.getOrDefault(0, new int[2]);
-        double base = elo(all[1] / 2.0, all[0]);
+        double base = Elo.ofPoints(all[1] / 2.0, all[0]);
         var ratings = new TreeMap<Integer, Double>();
         cards.forEach((card, counts) -> {
             if (card != 0) {
-                ratings.put(card, elo(counts[1] / 2.0, counts[0]) - base);
+                ratings.put(card, Elo.ofPoints(counts[1] / 2.0, counts[0]) - base);
             }
         });
         return ratings;
-    }
-
-    /// The Elo of `points` in `games`, a win and a loss added.
-    static double elo(double points, int games) {
-        double p = (points + 1) / (games + 2);
-        return 400 * Math.log10(p / (1 - p));
     }
 
     private static JsonValue decimal(double value, String format) {

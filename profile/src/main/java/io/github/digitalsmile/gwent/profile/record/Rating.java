@@ -1,6 +1,7 @@
 package io.github.digitalsmile.gwent.profile.record;
 
 import io.github.digitalsmile.gwent.roster.character.StrengthTier;
+import io.github.digitalsmile.gwent.roster.rating.Elo;
 
 /// The player's single-player Elo in one Mode (game-flow glossary, 4.1). It starts at 900 and moves
 /// by the Elo rule after every Match against a calibrated Character, against the Elo the calibration
@@ -17,7 +18,7 @@ public record Rating(int elo) {
 
     /// The rating after `result` against an opponent rated `opponentElo`.
     public Rating after(int opponentElo, Result result) {
-        double expected = 1 / (1 + Math.pow(10, (opponentElo - elo) / 400.0));
+        double expected = Elo.expected(elo, opponentElo);
         return new Rating((int) Math.round(elo + K * (result.elo() - expected)));
     }
 

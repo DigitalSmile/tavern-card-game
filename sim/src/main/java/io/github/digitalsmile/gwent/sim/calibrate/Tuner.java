@@ -56,7 +56,7 @@ public final class Tuner {
 
         /// How many Characters lie outside their band.
         public int outside(List<CharacterProfile> characters) {
-            return count(characters, Bands::outside);
+            return count(characters, (elo, tier) -> tier.outside(elo));
         }
 
         /// How many Characters lie off the part of their band the tuning aims at: outside it, or inside within
@@ -228,7 +228,7 @@ public final class Tuner {
 
     /// `OUT` outside `tier`'s band, `edge` inside it off the aim, `in` on the aim.
     static String place(double elo, StrengthTier tier) {
-        if (Bands.outside(elo, tier) > 0) {
+        if (tier.outside(elo) > 0) {
             return "OUT";
         }
         return Bands.offAim(elo, tier) > 0 ? "edge" : "in";

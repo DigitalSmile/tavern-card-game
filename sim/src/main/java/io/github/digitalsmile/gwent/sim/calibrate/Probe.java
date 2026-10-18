@@ -1,7 +1,9 @@
 package io.github.digitalsmile.gwent.sim.calibrate;
 
 import io.github.digitalsmile.gwent.ai.tree.Budget;
+import io.github.digitalsmile.gwent.roster.character.NeutralProfile;
 import io.github.digitalsmile.gwent.roster.deck.PredefinedDeck;
+import io.github.digitalsmile.gwent.roster.rating.Elo;
 import io.github.digitalsmile.gwent.rules.deck.CardCatalog;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
 import io.github.digitalsmile.gwent.sim.calibrate.progress.Progress;
@@ -48,13 +50,12 @@ public final class Probe {
 
         /// The score as an Elo difference, a win and a loss added so it stays finite.
         public double elo() {
-            double p = (points + 1) / (games + 2);
-            return 400 * Math.log10(p / (1 - p));
+            return Elo.ofPoints(points, games);
         }
 
         /// One standard error of the [#elo], from the score's.
         public double error() {
-            double p = (points + 1) / (games + 2);
+            double p = Elo.smoothed(points, games);
             double score = Math.sqrt(p * (1 - p) / Math.max(1, games));
             return 400 / Math.log(10) * score / (p * (1 - p));
         }
@@ -65,8 +66,8 @@ public final class Probe {
         var profile = new NeutralProfile(catalog);
         var entrants = new ArrayList<Contestant>();
         for (var deck : decks) {
-            entrants.add(profile.on(deck, a, "a:" + deck.id()));
-            entrants.add(profile.on(deck, b, "b:" + deck.id()));
+            entrants.add(Contestant.neutral(profile, catalog, deck, a, "a:" + deck.id()));
+            entrants.add(Contestant.neutral(profile, catalog, deck, b, "b:" + deck.id()));
         }
         var tally = new RoundRobin(engine, entrants, progress).run(games, seed, _ -> {
         }, (i, j) -> i % 2 == 0 && j == i + 1);

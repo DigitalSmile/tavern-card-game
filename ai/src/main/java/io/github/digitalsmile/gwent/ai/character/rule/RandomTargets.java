@@ -2,6 +2,7 @@ package io.github.digitalsmile.gwent.ai.character.rule;
 
 import io.github.digitalsmile.gwent.rules.action.Action;
 import io.github.digitalsmile.gwent.rules.action.Action.Choose;
+import io.github.digitalsmile.gwent.rules.random.SplitMix;
 import io.github.digitalsmile.gwent.rules.resolution.ChoiceKind;
 import io.github.digitalsmile.gwent.rules.resolution.PendingChoice;
 import io.github.digitalsmile.gwent.rules.state.GameState;
@@ -45,11 +46,8 @@ public record RandomTargets() implements FlawRule {
         return choose.selection().getFirst();
     }
 
-    /// SplitMix64's finaliser: neighbouring facts give unrelated picks.
+    /// SplitMix64's first value from `value`: neighbouring facts give unrelated picks.
     private static int scramble(long value) {
-        long z = value + 0x9E3779B97F4A7C15L;
-        z = (z ^ (z >>> 30)) * 0xBF58476D1CE4E5B9L;
-        z = (z ^ (z >>> 27)) * 0x94D049BB133111EBL;
-        return (int) (z ^ (z >>> 31));
+        return (int) SplitMix.at(value, 0);
     }
 }

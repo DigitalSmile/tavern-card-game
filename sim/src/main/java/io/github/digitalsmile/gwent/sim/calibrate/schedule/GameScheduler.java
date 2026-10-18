@@ -1,9 +1,11 @@
 package io.github.digitalsmile.gwent.sim.calibrate.schedule;
 
+import io.github.digitalsmile.gwent.roster.concurrent.Waiting;
+import io.github.digitalsmile.gwent.roster.concurrent.Waiting.Rethrown;
+
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -16,6 +18,11 @@ import java.util.stream.IntStream;
 /// of slow games while the others wait. Each result lands at its game's index, so the outcome does not
 /// depend on the threads or the order the games ran in.
 public final class GameScheduler {
+
+    /// How the run waits for a thread: an interrupted wait stops it, a game's failure is thrown as it is.
+    private static final Waiting WAITING = new Waiting(
+            e -> new IllegalStateException("interrupted while the games ran", e), Rethrown.UNCHECKED,
+            IllegalStateException::new);
 
     private final int threads;
 
@@ -66,7 +73,7 @@ public final class GameScheduler {
                 }));
             }
             for (var worker : workers) {
-                await(worker);
+                WAITING.get(worker);
             }
         }
         var list = new ArrayList<T>(count);
@@ -81,20 +88,5 @@ public final class GameScheduler {
         return IntStream.range(0, costs.length).boxed()
                 .sorted(Comparator.<Integer>comparingDouble(index -> -costs[index]).thenComparingInt(index -> index))
                 .mapToInt(Integer::intValue).toArray();
-    }
-
-    private static void await(Future<?> worker) {
-        try {
-            worker.get();
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new IllegalStateException("interrupted while the games ran", e);
-        } catch (ExecutionException e) {
-            switch (e.getCause()) {
-                case RuntimeException cause -> throw cause;
-                case Error cause -> throw cause;
-                case null, default -> throw new IllegalStateException(e.getCause());
-            }
-        }
     }
 }

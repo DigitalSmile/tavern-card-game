@@ -63,6 +63,23 @@ public enum StrengthTier {
         return high;
     }
 
+    /// Whether `elo` lies in the band, its ends included; T5's has no top (game-flow 2.5: "T5 2000 and up").
+    public boolean contains(double elo) {
+        return outside(elo) == 0;
+    }
+
+    /// How far `elo` lies outside the band; 0 inside it. T5's has no top.
+    public double outside(double elo) {
+        return outside(elo, 0);
+    }
+
+    /// How far `elo` lies outside the band less `margin` at each end; 0 inside it. T5's open top has no
+    /// margin.
+    public double outside(double elo, int margin) {
+        double top = this == T5 ? Double.POSITIVE_INFINITY : high - margin;
+        return Math.max(0, Math.max(low + margin - elo, elo - top));
+    }
+
     /// The Budget a Character of this Tier thinks with unless its Profile says otherwise: game-flow
     /// 2.3's starting values (iterations, `σ`, `λ`, the time cap) and a depth (ADR 0103). The
     /// calibration writes its tuned Budgets into the Profiles (ADR 0107).
