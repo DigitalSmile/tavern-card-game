@@ -53,15 +53,15 @@ class FlowScreenLoadTest extends FlowScreenTestBase {
         var profiles = ProfileStore.inMemory();
         profiles.save(Profile.empty().withRecord(booked.record()));
         open(profiles);
-        click(FlowScreen.LOAD);
-        assertEquals("Classic: 162 points · 1 matches, 1 won · Rating 929 (T1)", text(FlowScreen.ladderId(Mode.CLASSIC)),
+        click(FlowIds.LOAD);
+        assertEquals("Classic: 162 points · 1 matches, 1 won · Rating 929 (T1)", text(FlowIds.ladderId(Mode.CLASSIC)),
                 "a win against zyvik at his calibrated 1314");
         assertEquals("Nilfgaard: 162 points · 1 matches, 1 won",
-                text(FlowScreen.ladderId(Mode.CLASSIC) + "-nilfgaard"));
+                text(FlowIds.ladderId(Mode.CLASSIC) + "-nilfgaard"));
         assertEquals("No Run has ended yet.", text(FinishedRunsView.NONE));
-        assertEquals("Zyvik · 1 matches · remembers when you pass", text(FlowScreen.dossierId("zyvik")));
-        click(FlowScreen.dossierId("zyvik") + "-forget");
-        assertEquals("No Character has recorded anything about you yet.", text(FlowScreen.DOSSIERS));
+        assertEquals("Zyvik · 1 matches · remembers when you pass", text(FlowIds.dossierId("zyvik")));
+        click(FlowIds.dossierId("zyvik") + "-forget");
+        assertEquals("No Character has recorded anything about you yet.", text(FlowIds.DOSSIERS));
         var kept = assertInstanceOf(Found.class, profiles.load()).profile().record();
         assertEquals(Map.of(), kept.dossiers());
         assertEquals(booked.record().ladders(), kept.ladders(), "the ladders stay");
@@ -81,7 +81,7 @@ class FlowScreenLoadTest extends FlowScreenTestBase {
         profiles.save(Profile.empty().withRecord(Booking.end(Booking.end(Record.EMPTY, first), second)));
         open(profiles);
         // when
-        click(FlowScreen.LOAD);
+        click(FlowIds.LOAD);
         // then: the second first, each Cup with the player's place, its winner and bonus
         assertTrue(text(FinishedRunsView.runId(2)).endsWith(" · 2 Cups · 1 matches, 1 won · Score 825"),
                 text(FinishedRunsView.runId(2)));
@@ -118,10 +118,10 @@ class FlowScreenLoadTest extends FlowScreenTestBase {
                 classic.saved());
         profiles.save(Profile.empty().withSave(Optional.of(modern)));
         open(profiles);
-        click(FlowScreen.LOAD);
-        assertTrue(text(FlowScreen.SAVES).startsWith("Modern Random game against Zyvik · your deck around Blue Stripes"),
-                text(FlowScreen.SAVES));
-        click(FlowScreen.RESUME);
+        click(FlowIds.LOAD);
+        assertTrue(text(FlowIds.SAVES).startsWith("Modern Random game against Zyvik · your deck around Blue Stripes"),
+                text(FlowIds.SAVES));
+        click(FlowIds.RESUME);
         assertEquals(Mode.MODERN, started.getFirst().random().orElseThrow().mode(), "ADR 0182");
     }
 
@@ -131,10 +131,10 @@ class FlowScreenLoadTest extends FlowScreenTestBase {
         var save = kept(12);
         profiles.save(Profile.empty().withSave(Optional.of(save)));
         open(profiles);
-        click(FlowScreen.LOAD);
-        assertTrue(text(FlowScreen.SAVES).startsWith("Random game against Zyvik · your deck Blue Stripes · "),
-                text(FlowScreen.SAVES));
-        click(FlowScreen.RESUME);
+        click(FlowIds.LOAD);
+        assertTrue(text(FlowIds.SAVES).startsWith("Random game against Zyvik · your deck Blue Stripes · "),
+                text(FlowIds.SAVES));
+        click(FlowIds.RESUME);
         var start = started.getFirst().random().orElseThrow();
         assertEquals(Optional.of(save.replay()), start.resume());
         assertEquals("zyvik", start.roll().opponent().id());
@@ -142,7 +142,7 @@ class FlowScreenLoadTest extends FlowScreenTestBase {
         assertEquals(Optional.empty(), assertInstanceOf(Found.class, profiles.load()).profile().save(),
                 "a saved game goes on once");
         click(MATCH);
-        assertEquals("No saved games yet.", text(FlowScreen.SAVES), "back on Load");
+        assertEquals("No saved games yet.", text(FlowIds.SAVES), "back on Load");
     }
 
     @Test
@@ -150,9 +150,9 @@ class FlowScreenLoadTest extends FlowScreenTestBase {
         var profiles = ProfileStore.inMemory();
         profiles.save(Profile.empty().withSave(Optional.of(kept(4))));
         open(profiles);
-        click(FlowScreen.LOAD);
-        click(FlowScreen.DELETE_SAVE);
-        assertEquals("No saved games yet.", text(FlowScreen.SAVES));
+        click(FlowIds.LOAD);
+        click(FlowIds.DELETE_SAVE);
+        assertEquals("No saved games yet.", text(FlowIds.SAVES));
         assertEquals(Optional.empty(), assertInstanceOf(Found.class, profiles.load()).profile().save());
 
         var good = kept(4);
@@ -161,20 +161,20 @@ class FlowScreenLoadTest extends FlowScreenTestBase {
         profiles.save(Profile.empty().withSave(Optional.of(broken)));
         session.close();
         open(profiles);
-        click(FlowScreen.LOAD);
-        click(FlowScreen.RESUME);
+        click(FlowIds.LOAD);
+        click(FlowIds.RESUME);
         assertTrue(started.isEmpty());
-        assertTrue(text(FlowScreen.BROKEN_SAVE).startsWith("The saved game no longer goes on"),
-                text(FlowScreen.BROKEN_SAVE));
+        assertTrue(text(FlowIds.BROKEN_SAVE).startsWith("The saved game no longer goes on"),
+                text(FlowIds.BROKEN_SAVE));
     }
 
     @Test
     void loadSaysNothingIsKeptYet() {
         open(ProfileStore.inMemory());
-        click(FlowScreen.LOAD);
-        assertEquals("No saved games yet.", text(FlowScreen.SAVES));
-        assertEquals("No records yet.", text(FlowScreen.RECORDS));
-        click(FlowScreen.BACK);
-        assertTrue(session.byId(FlowScreen.NEW_GAME).isPresent());
+        click(FlowIds.LOAD);
+        assertEquals("No saved games yet.", text(FlowIds.SAVES));
+        assertEquals("No records yet.", text(FlowIds.RECORDS));
+        click(FlowIds.BACK);
+        assertTrue(session.byId(FlowIds.NEW_GAME).isPresent());
     }
 }

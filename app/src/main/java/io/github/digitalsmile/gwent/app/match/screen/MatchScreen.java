@@ -1,13 +1,9 @@
 package io.github.digitalsmile.gwent.app.match.screen;
 
-import dev.goldberry.Host;
 import dev.goldberry.gpu.view.Canvas3d;
 import dev.goldberry.image.Image;
 import dev.goldberry.input.event.KeyEvent;
 import dev.goldberry.input.event.PointerEvent;
-import dev.goldberry.input.key.Key;
-import dev.goldberry.motion.Clock;
-import dev.goldberry.render.event.EventLoop;
 import dev.goldberry.widget.BuildContext;
 import dev.goldberry.widget.State;
 import dev.goldberry.widget.Widget;
@@ -19,7 +15,6 @@ import io.github.digitalsmile.gwent.app.board.ScenePoint;
 import io.github.digitalsmile.gwent.app.board.ScenePointer;
 import io.github.digitalsmile.gwent.app.card.face.CardFaces;
 import io.github.digitalsmile.gwent.app.card.face.CardStyle;
-import io.github.digitalsmile.gwent.app.card.face.PortraitMarks;
 import io.github.digitalsmile.gwent.app.character.banter.Banter;
 import io.github.digitalsmile.gwent.app.character.banter.BanterBook;
 import io.github.digitalsmile.gwent.app.character.banter.Situation;
@@ -29,16 +24,13 @@ import io.github.digitalsmile.gwent.app.i18n.Language;
 import io.github.digitalsmile.gwent.app.i18n.Lexicon;
 import io.github.digitalsmile.gwent.app.i18n.MatchMsg;
 import io.github.digitalsmile.gwent.app.i18n.Texts;
-import io.github.digitalsmile.gwent.app.keys.Control;
 import io.github.digitalsmile.gwent.app.keys.KeyBindings;
 import io.github.digitalsmile.gwent.app.match.MatchController;
 import io.github.digitalsmile.gwent.app.match.MatchSession;
 import io.github.digitalsmile.gwent.app.match.browse.CardFilter;
-import io.github.digitalsmile.gwent.app.match.hold.PassHold;
 import io.github.digitalsmile.gwent.app.match.hud.Command;
 import io.github.digitalsmile.gwent.app.match.hud.MatchStatus;
 import io.github.digitalsmile.gwent.app.match.hud.TurnCoin;
-import io.github.digitalsmile.gwent.app.match.input.Target;
 import io.github.digitalsmile.gwent.app.match.menu.MatchMenu;
 import io.github.digitalsmile.gwent.app.match.overlay.Announcements;
 import io.github.digitalsmile.gwent.app.match.overlay.OverlayInks;
@@ -57,28 +49,18 @@ import io.github.digitalsmile.gwent.app.match.view.TableSide;
 import io.github.digitalsmile.gwent.app.match.view.Tally;
 import io.github.digitalsmile.gwent.app.premium.PremiumCards;
 import io.github.digitalsmile.gwent.app.premium.PremiumPolicy;
-import io.github.digitalsmile.gwent.app.premium.VideoReveal;
 import io.github.digitalsmile.gwent.app.settings.Settings;
 import io.github.digitalsmile.gwent.app.settings.SettingsStore;
-import io.github.digitalsmile.gwent.render.board.BoardLayout;
 import io.github.digitalsmile.gwent.render.board.art.BoardArtProvider;
-import io.github.digitalsmile.gwent.render.board.Lane;
 import io.github.digitalsmile.gwent.render.board.Pile;
 import io.github.digitalsmile.gwent.render.gpu.BoardRenderer;
-import io.github.digitalsmile.gwent.render.math.Vec3;
 import io.github.digitalsmile.gwent.render.motion.MotionTokens;
 import io.github.digitalsmile.gwent.render.quality.Quality;
 import io.github.digitalsmile.gwent.render.scene.BoardScene;
-import io.github.digitalsmile.gwent.render.scene.Gap;
 import io.github.digitalsmile.gwent.render.scene.Motion;
 import io.github.digitalsmile.gwent.render.scene.PileStack;
-import io.github.digitalsmile.gwent.render.scene.Placement;
-import io.github.digitalsmile.gwent.render.sign.SignArrangement;
 import io.github.digitalsmile.gwent.render.video.VideoProvider;
 import io.github.digitalsmile.gwent.rules.action.Action;
-import io.github.digitalsmile.gwent.rules.action.Action.EndTurn;
-import io.github.digitalsmile.gwent.rules.action.Action.Pass;
-import io.github.digitalsmile.gwent.rules.action.Action.UseLeader;
 import io.github.digitalsmile.gwent.rules.replay.Replay;
 import io.github.digitalsmile.gwent.rules.state.Phase;
 
@@ -86,13 +68,10 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.EnumSet;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.OptionalInt;
 import java.util.Set;
 import java.util.SplittableRandom;
 import java.util.function.Consumer;
@@ -103,31 +82,28 @@ import java.util.function.Predicate;
 /// [MatchController]'s table in a continuous `canvas3d`, the card numbers ([CardLabels]), the board's
 /// signs ([SignPainter]: scores, crowns, the coin, counts, plaques, banners) and the HUD
 /// ([MatchHud]) over it, and a [SceneInput] around all of them that turns the pointer the widgets
-/// leave alone into clicks on cards and rows.
+/// leave alone into clicks on cards and rows ([BoardPointer]).
 ///
 /// There is no command panel (ADR 0125): a row question is answered by clicking a row, the ones it
 /// accepts outlined ([RowMarks]); the coin is the turn button ([TurnCoin], its caption
 /// [CoinCaption]): a click submits Done, End turn or Skip, as Enter does, and a press held on it
-/// passes, as Space held does.
+/// passes, as Space held does ([MatchKeys]).
 ///
-/// Every action is played as its [Presenter] timeline: each keyframe at its time (the host's
-/// timers, on the UI thread), the input locked until the timeline's blocking time, the HUD and the
+/// Every action is played as its [Presenter] timeline ([TimelinePlayer]): each keyframe at its time (the
+/// host's timers, on the UI thread), the input locked until the timeline's blocking time, the HUD and the
 /// marks of the new state shown when it ends. The AI may think during the human's animation; its
 /// answer waits for the animation to end. A match begins with its opening played the same way: the
 /// coin, the deal (ADR 0046). Each keyframe sets the piles and the scoreboard and fires its cues; the
 /// result screen waits for the last action to be shown.
 ///
-/// A playable hand card can also be dragged (ADR 0045): pressed and moved [#DRAG_THRESHOLD] pixels
-/// it is picked up and floats under the pointer, the row under it opens a gap where it would land,
-/// and letting go on a row plays it there; a special plays when let go anywhere on the board;
-/// anywhere else it goes back to the hand. The click that ends a drag is ignored. A unit picked up
-/// by a click opens the same gap in the row under the pointer, and a click there plays it into the
-/// gap, between the cards it falls between (ADR 0122). A right click or Esc puts a card held either
-/// way back in the hand before it reaches the table.
+/// A playable hand card can also be dragged (ADR 0045) and a unit picked up by a click is played into the
+/// gap it opens (ADR 0122); a right click or Esc puts a card held either way back in the hand before it
+/// reaches the table ([BoardPointer]).
 ///
 /// A right click on a visible card, or a click on one that would do nothing, shows it whole (the
 /// inspect view, ADR 0050): its artwork face at twice the board's size, made off the UI thread, and
-/// its texts and effects; the view follows the card until it leaves the table or is closed.
+/// its texts and effects; the view follows the card until it leaves the table or is closed. The faces
+/// the screen asks for are [FaceRequests]'.
 ///
 /// While the picker, the browser or the inspect view covers the board, the board goes out of focus
 /// behind it: blurred and dimmed by the post chain, its card labels left out (ADR 0067).
@@ -175,12 +151,6 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
     /// The outlines of the rows a row question accepts, and the coin's caption (ADR 0125).
     public static final String ROWS = "match-rows";
     public static final String COIN = "match-coin";
-    /// How far a press must move, in pixels, before it is a drag rather than a click.
-    public static final float DRAG_THRESHOLD = 6;
-    /// Half a millisecond, in seconds: the host's timers run on whole milliseconds.
-    static final double TIMER_RESOLUTION = 0.0005;
-    /// How far in front of the hand a special must be let go to count as dropped on the board.
-    static final float BOARD_EDGE_Z = BoardLayout.HAND_Z - 0.6f;
 
     public MatchScreen {
         Objects.requireNonNull(newMatch, "newMatch");
@@ -205,47 +175,30 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
         return new ScreenState();
     }
 
-    static final class ScreenState extends State<MatchScreen> implements ScenePointer {
+    /// The match, its table as shown and its panels; the pointer ([BoardPointer]), the keys ([MatchKeys]), the
+    /// timelines ([TimelinePlayer]) and the faces asked for ([FaceRequests]) each in their own part.
+    static final class ScreenState extends State<MatchScreen> implements ScenePointer, StateChanges {
 
         private MatchController controller;
         private BoardScene scene;
         private BoardRenderer renderer;
-        private Host host;
         /// This screen's answer to the keys while it is mounted (ADR 0087).
         private Optional<KeyBindings.Binding> keys = Optional.empty();
-        /// Space held to pass (ADR 0091), and the timer that passes when it has been held long enough.
-        private final PassHold hold = new PassHold();
-        private Optional<EventLoop.Timer> holdTimer = Optional.empty();
+        private final TimelinePlayer timelines = new TimelinePlayer(this);
+        private final MatchKeys keyboard = new MatchKeys(this, timelines);
+        private BoardPointer pointer;
+        private FaceRequests faces;
         private Map<Integer, CardView> views = Map.of();
         private Scoreboard board = Scoreboard.EMPTY;
         private Announcements announcements;
         private MatchStatus status;
-        private double busyUntil = Double.NEGATIVE_INFINITY;
-        private final List<EventLoop.Timer> timers = new ArrayList<>();
         private Optional<Answer> answer = Optional.empty();
-        private OptionalInt pressed = OptionalInt.empty();
-        private boolean dragging;
-        private boolean afterDrag;
-        /// The row under the pointer and whether the pointer is on the coin (ADR 0125); whether the
-        /// press being held began on the coin.
-        private Optional<Lane> rowHovered = Optional.empty();
-        private boolean coinHovered;
-        /// Whether a graveyard is under the pointer (ADR 0163).
-        private boolean graveyardHovered;
-        private boolean coinPressed;
         private Settings settings;
         private boolean menuOpen;
         private boolean conceding;
-        private Optional<Image> portrait = Optional.empty();
-        private Optional<Portrayed> portrayed = Optional.empty();
-        /// The video of a premium card shown whole (ADR 0073).
-        private final VideoReveal inspectVideo = new VideoReveal();
         /// The card picker (ADR 0057): whether it is up (it waits for the animation playing when it
         /// comes) and whether the player hid it to look at the board.
         private boolean pickUp;
-        /// The card hovered when the pointer last left the scene, which SceneInput does at the start of
-        /// every move: [#moved] keeps it while the pointer is still on it (ADR 0084).
-        private OptionalInt hoveredBeforeMove = OptionalInt.empty();
         private boolean pickHidden;
         /// The picker's card its pane reads out (ADR 0151): the last one the pointer was on.
         private int pickReading;
@@ -260,14 +213,6 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
         /// The position of the match whose idle prod is due, so it is asked for once.
         private long idleRevision = -1;
         private CardFilter browseFilter = CardFilter.ALL;
-        /// The faces of the cards the picker, the browser and the history strip show, and those asked
-        /// for.
-        private final Map<Portrayed, Image> cardFaces = new HashMap<>();
-        private final Set<Portrayed> facesAsked = new HashSet<>();
-
-        /// Whose portrait is asked for or shown, with which numbers.
-        private record Portrayed(int cardId, PortraitMarks marks) {
-        }
 
         /// The AI's move, kept until the animation playing ends.
         private record Answer(MatchController controller, long revision, Action action) {
@@ -277,6 +222,8 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
         protected void initState() {
             scene = BoardScene.board(this::seconds);
             scene.tokens(widget().motion());
+            pointer = new BoardPointer(this, scene);
+            faces = new FaceRequests(this, widget().faces(), widget().inks(), widget().premium());
             announcements = new Announcements(widget().motion());
             renderer = new BoardRenderer(scene, widget().faces(), widget().quality());
             renderer.signs(() -> Optional.of(SignModel.of(board, Tally.of(views, MatchSession.HUMAN),
@@ -286,8 +233,8 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
             renderer.videos(widget().premium());
             renderer.boards(widget().boards(), () -> Optional.ofNullable(controller).map(MatchController::boards));
             // The host's timers play the opening; a state reaches them from initState on.
-            host = context().host().orElse(null);
-            keys = context().host().map(found -> KeyBindings.of(found).push(this::key));
+            timelines.attach(context().host());
+            keys = context().host().map(found -> KeyBindings.of(found).push(keyboard::key));
             focusSoon();
             start(widget().newMatch().apply(settings));
         }
@@ -316,7 +263,7 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
                     .withAttributes(Attributes.NONE.id(CANVAS)));
             var labels = new CardLabels(() -> scene, () -> covered ? Map.of() : views, widget().inks(), this::numbers);
             var rows = new RowMarks(() -> scene.camera(), () -> covered || busy() ? Set.of() : controller.rows(),
-                    () -> rowHovered, widget().inks().target());
+                    pointer::rowHovered, widget().inks().target());
             layers.add(new Canvas(rows, null, Attributes.NONE.id(ROWS), _ -> true));
             layers.add(new Canvas(labels, null, Attributes.NONE.id(LABELS), _ -> true));
             layers.add(new Canvas(new CardTags(labels, id -> controller.lexicon().cards().strings().apply(id).abilityHtml(),
@@ -325,7 +272,7 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
             layers.add(new Canvas(signs, null, Attributes.NONE.id(SIGNS), _ -> true));
             var caption = new CoinCaption(() -> scene.camera(),
                     () -> covered || busy() ? List.of() : TurnCoin.caption(status.commands(), texts()),
-                    () -> coinHovered, CoinCaption.Inks.DEFAULT, widget().plates().caption());
+                    pointer::coinHovered, CoinCaption.Inks.DEFAULT, widget().plates().caption());
             layers.add(new Canvas(caption, null, Attributes.NONE.id(COIN), _ -> true));
             layers.addAll(MatchHud.of(status, texts(), this::restart, busy(), pickUp && !pickHidden,
                     controller.opponent(), widget().leave(), widget().again()));
@@ -358,7 +305,7 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
                         filter -> setState(() -> browseFilter = filter), this::inspect,
                         () -> setState(() -> browsing = Optional.empty())));
             });
-            portrayCards(shown);
+            faces.ask(shown);
             var concession = controller.session().isOver() ? Optional.<MatchMenu.Concession>empty()
                     : Optional.of(new MatchMenu.Concession(() -> setState(() -> conceding = true), this::concede,
                     () -> setState(() -> conceding = false), conceding));
@@ -368,8 +315,9 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
                     this::restart, widget().leave(), widget().exit(), concession, save);
             layers.add(MatchMenu.button(texts(), menu));
             controller.inspection().ifPresent(details -> layers.add(
-                    InspectView.of(details, portrait, inspectVideo.moving(), texts(), widget().inks(),
+                    InspectView.of(details, faces.portrait(), faces.video(), texts(), widget().inks(),
                             this::closeInspection)));
+            var hold = keyboard.hold();
             if (hold.holding()) {
                 layers.add(PassRing.of(() -> hold.progress(seconds()), texts().get(MatchMsg.COMMAND_PASS)));
             }
@@ -383,46 +331,21 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
 
         /// The pointer's shape over the board (ADR 0135): what a press would do where it is.
         BoardCursor cursor() {
-            var hovered = scene.hovered();
-            boolean marked = hovered.isPresent() && scene.marked().contains(hovered.getAsInt());
-            boolean inHand = hovered.isPresent() && scene.cards().stream()
-                    .anyMatch(card -> card.key() == hovered.getAsInt()
-                            && card.placement() instanceof Placement.InLane(var lane) && lane == Lane.PLAYER_HAND);
-            return BoardCursor.of(new BoardCursor.Pointer(busy(), dragging || controller.selected().isPresent(),
-                    coinHovered || graveyardHovered, rowHovered.map(controller.rows()::contains).orElse(false),
-                    marked && inHand, marked && !inHand));
+            return pointer.cursor();
         }
 
         @Override
         protected void dispose() {
             keys.ifPresent(KeyBindings.Binding::close);
-            holdTimer.ifPresent(EventLoop.Timer::cancel);
-            cancelTimers();
+            keyboard.dispose();
+            timelines.cancel();
             widget().premium().stop();
             widget().premium().endInspect();
         }
 
-        /// Plays the inspect stream of `cardId`, shown whole, unless it plays already.
-        private void playInspected(int cardId) {
-            if (inspectVideo.shows(cardId)) {
-                return;
-            }
-            endInspected();
-            inspectVideo.start(cardId, onPlaying -> widget().premium().inspect(cardId, onPlaying), change -> {
-                if (isMounted()) {
-                    setState(change::run);
-                }
-            });
-        }
-
-        /// Stops the inspected card's stream: no card is shown whole.
-        private void endInspected() {
-            inspectVideo.end(widget().premium()::endInspect);
-        }
-
         /// Whether the inspected card's stream plays (for the tests).
         boolean inspectPlaying() {
-            return inspectVideo.playing();
+            return faces.videoPlaying();
         }
 
         MatchController controller() {
@@ -449,6 +372,50 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
             return menuOpen;
         }
 
+        /// The screen, for what it was given.
+        MatchScreen screen() {
+            return widget();
+        }
+
+        /// The commands offered and the result, as the HUD shows them.
+        MatchStatus status() {
+            return status;
+        }
+
+        /// The HUD's status of the match as it stands now.
+        void showStatus() {
+            status = controller.status();
+        }
+
+        BoardPointer pointer() {
+            return pointer;
+        }
+
+        MatchKeys keyboard() {
+            return keyboard;
+        }
+
+        /// The graveyard being browsed, if one is.
+        Optional<TableSide> browsing() {
+            return browsing;
+        }
+
+        /// Opens `seat`'s graveyard with every card shown.
+        void browse(TableSide seat) {
+            browsing = Optional.of(seat);
+            browseFilter = CardFilter.ALL;
+        }
+
+        /// Closes the graveyard browser.
+        void stopBrowsing() {
+            browsing = Optional.empty();
+        }
+
+        @Override
+        public void change(Runnable change) {
+            setState(change);
+        }
+
         /// Whether the faces draw the power and armor (ADR 0053): the artwork style with a number
         /// sheet.
         private boolean numbers() {
@@ -460,7 +427,7 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
             return controller.lexicon().texts();
         }
 
-        private void toggleMenu() {
+        void toggleMenu() {
             setState(() -> {
                 menuOpen = !menuOpen;
                 conceding = false;
@@ -472,40 +439,21 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
             setState(() -> {
                 menuOpen = false;
                 conceding = false;
-                letGoOfPass();
+                keyboard.letGoOfPass();
                 controller.concede();
                 advance();
             });
-        }
-
-        /// What a key does in the match (ADR 0087). With the menu open only Esc does anything; behind
-        /// the inspect view or the graveyard browser, nothing is played.
-        boolean key(Control control) {
-            if (menuOpen && control != Control.BACK) {
-                return false;
-            }
-            boolean panel = controller.inspection().isPresent() || browsing.isPresent();
-            return switch (control) {
-                case BACK -> back();
-                case CONFIRM -> !panel && confirm();
-                case LEADER -> !panel && submitCommand(UseLeader.class::isInstance);
-                case HIDE_PICKER -> !panel && togglePicker();
-                case YOUR_GRAVEYARD -> toggleBrowsing(TableSide.PLAYER);
-                case ENEMY_GRAVEYARD -> toggleBrowsing(TableSide.OPPONENT);
-            };
         }
 
         /// The keyboard goes to the scene's input as soon as it is mounted, and back to it whenever it
         /// leaves the screen (a focused button that went away takes it nowhere): it hears Space held
         /// (ADR 0091).
         private void focusSoon() {
-            if (host != null) {
-                host.after(Duration.ofMillis(1), () -> {
-                    if (isMounted()) {
-                        host.focus(ROOT, false);
-                    }
-                });
-            }
+            timelines.host().ifPresent(host -> host.after(Duration.ofMillis(1), () -> {
+                if (isMounted()) {
+                    host.focus(ROOT, false);
+                }
+            }));
         }
 
         @Override
@@ -515,102 +463,44 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
             }
         }
 
-        /// Space, down and up, before any widget hears it (ADR 0091): held for [PassHold#SECONDS] it
-        /// passes, and the ring fills meanwhile; once a card is played it ends the turn as it goes
-        /// down (ADR 0149). Taken whether or not either is offered, so a focused button never takes it
-        /// for a press.
         @Override
         public boolean key(KeyEvent event) {
-            if (event.key() != Key.SPACE || !event.modifiers().none()) {
-                return false;
-            }
-            if (event.kind() == KeyEvent.Kind.PRESSED && !event.isRepeat()) {
-                if (!endTurn()) {
-                    holdPass();
-                }
-            } else if (event.kind() == KeyEvent.Kind.RELEASED) {
-                letGoOfPass();
-            }
-            return true;
+            return keyboard.key(event);
         }
 
-        /// Ends the turn when End turn is offered (a card is played: no pass then) and nothing covers
-        /// the board; returns whether it did. No hold: ending a turn gives nothing away.
-        private boolean endTurn() {
-            if (menuOpen || busy() || controller.inspection().isPresent() || browsing.isPresent()) {
-                return false;
-            }
-            return submitCommand(EndTurn.class::isInstance);
+        @Override
+        public void moved(ScenePoint point) {
+            pointer.moved(point);
         }
 
-        /// Starts the hold, when a pass is offered and nothing covers the board.
-        private void holdPass() {
-            boolean offered = status.commands().stream().anyMatch(command -> command.action() instanceof Pass);
-            if (host == null || hold.holding() || menuOpen || busy() || !offered
-                    || controller.inspection().isPresent() || browsing.isPresent()) {
-                return;
-            }
-            setState(() -> hold.press(seconds()));
-            holdTimer = Optional.of(host.after(Duration.ofMillis(Math.round(PassHold.SECONDS * 1000)), this::passWhenHeld));
+        @Override
+        public void left() {
+            pointer.left();
         }
 
-        /// The hold has lasted: the pass, unless the key went up meanwhile.
-        private void passWhenHeld() {
-            if (!isMounted() || !hold.holding()) {
-                return;
-            }
-            if (!hold.due(seconds())) {
-                holdTimer = Optional.of(host.after(Duration.ofMillis(5), this::passWhenHeld));
-                return;
-            }
-            holdTimer = Optional.empty();
-            setState(hold::release);
-            submitCommand(Pass.class::isInstance);
+        @Override
+        public void pressed(PointerEvent.Button button, ScenePoint point) {
+            pointer.pressed(button, point);
         }
 
-        /// Space came up: no pass, the ring goes.
-        private void letGoOfPass() {
-            holdTimer.ifPresent(EventLoop.Timer::cancel);
-            holdTimer = Optional.empty();
-            if (hold.holding()) {
-                setState(hold::release);
-            }
+        @Override
+        public void dragged(ScenePoint point, float dx, float dy) {
+            pointer.dragged(point, dx, dy);
         }
 
-        /// Esc: closes the topmost of the menu, the inspect view and the browser; else puts back the
-        /// card picked up; else opens the menu.
-        private boolean back() {
-            if (menuOpen) {
-                toggleMenu();
-            } else if (controller.inspection().isPresent()) {
-                closeInspection();
-            } else if (browsing.isPresent()) {
-                setState(() -> browsing = Optional.empty());
-            } else if (putBackHeld()) {
-                return true;
-            } else {
-                toggleMenu();
-            }
-            return true;
+        @Override
+        public void released(PointerEvent.Button button, ScenePoint point) {
+            pointer.released(button, point);
         }
 
-        /// Enter: a new match on the result screen; else what a click on the coin does: Done, End turn
-        /// or Skip, whichever is offered (ADR 0125).
-        private boolean confirm() {
-            if (!busy() && status.result().isPresent()) {
-                if (widget().again() || widget().leave().isEmpty()) {
-                    restart();
-                } else {
-                    widget().leave().get().run();
-                }
-                return true;
-            }
-            return submitCommand(TurnCoin::clicks);
+        @Override
+        public void clicked(PointerEvent.Button button, ScenePoint point) {
+            pointer.clicked(button, point);
         }
 
         /// Submits the first command offered now, the picker's first, whose action `wanted` accepts;
         /// returns whether there was one.
-        private boolean submitCommand(Predicate<Action> wanted) {
+        boolean submitCommand(Predicate<Action> wanted) {
             var offered = new ArrayList<Command>();
             if (pickUp && !pickHidden) {
                 controller.pick().ifPresent(pick -> offered.addAll(pick.commands()));
@@ -629,7 +519,7 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
         }
 
         /// H: hides the picker, or brings it back, while it is up.
-        private boolean togglePicker() {
+        boolean togglePicker() {
             if (!pickUp) {
                 return false;
             }
@@ -638,7 +528,7 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
         }
 
         /// G and Shift+G: opens `seat`'s graveyard, or closes it when it is the one open.
-        private boolean toggleBrowsing(TableSide seat) {
+        boolean toggleBrowsing(TableSide seat) {
             if (busy() || controller.inspection().isPresent()) {
                 return false;
             }
@@ -694,307 +584,18 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
 
         /// Whether an action is being played: input waits for it.
         boolean busy() {
-            // Within the timers' resolution: the timer that ends a timeline is rounded to whole
-            // milliseconds, and start + blocking in doubles may land a hair after it.
-            return seconds() < busyUntil - TIMER_RESOLUTION;
-        }
-
-        @Override
-        public void moved(ScenePoint point) {
-            // SceneInput clears the hover in the capture phase of every move, before this: the card
-            // hovered before that clear is the one the pick keeps (ADR 0084).
-            var kept = hoveredBeforeMove.isPresent() ? hoveredBeforeMove : scene.hovered();
-            hoveredBeforeMove = OptionalInt.empty();
-            var key = scene.pick(point.fx(), point.fy(), point.aspect(), kept)
-                    .map(card -> OptionalInt.of(card.key()))
-                    .orElse(OptionalInt.empty());
-            if (controller.hover(key)) {
-                setState(() -> {
-                    scene.hover(key);
-                    status = controller.status();
-                });
-            }
-            if (!dragging) {
-                scene.gap(heldGap(point));
-            }
-            var surface = scene.surface(point.fx(), point.fy(), point.aspect());
-            boolean onCoin = surface.map(SignArrangement::onCoin).orElse(false);
-            var row = key.isPresent() ? lane(key.getAsInt()) : surface.flatMap(BoardLayout::laneAt);
-            if (onCoin != coinHovered || !row.equals(rowHovered)) {
-                setState(() -> {
-                    coinHovered = onCoin;
-                    rowHovered = row;
-                });
-            }
-            // A graveyard under the pointer, when no card is, lights up as a card would (ADR 0163).
-            var pile = key.isPresent() ? Optional.<Pile>empty()
-                    : surface.flatMap(BoardLayout::pileAt).filter(found -> !found.isDeck());
-            if (scene.hoverPile(pile)) {
-                setState(() -> graveyardHovered = pile.isPresent());
-            }
-        }
-
-        /// The row card `key` lies on, if it lies on one.
-        private Optional<Lane> lane(int key) {
-            return scene.cards().stream().filter(card -> card.key() == key).findFirst()
-                    .flatMap(card -> card.placement() instanceof Placement.InLane(var lane) && lane.isRow()
-                            ? Optional.of(lane) : Optional.empty());
-        }
-
-        /// Whether `point` is on the coin, the turn button (ADR 0125).
-        private boolean onCoin(ScenePoint point) {
-            return scene.surface(point.fx(), point.fy(), point.aspect()).map(SignArrangement::onCoin).orElse(false);
-        }
-
-        /// Where the unit picked up by a click would land if the row under `point` were clicked: the
-        /// gap the row opens for it (ADR 0122); none for a special, off the rows, or when nothing is held.
-        private Optional<Gap> heldGap(ScenePoint point) {
-            if (busy() || controller.selected().isEmpty() || controller.holdingSpecial()) {
-                return Optional.empty();
-            }
-            return scene.surface(point.fx(), point.fy(), point.aspect())
-                    .map(this::dropTarget)
-                    .flatMap(target -> target instanceof Target.OnLane(var lane, int _)
-                            ? controller.dropIndex(target).stream().mapToObj(index -> new Gap(lane, index)).findFirst()
-                            : Optional.empty());
-        }
-
-        /// Puts back the card held, picked up by a click or dragged (a right click or Esc, ADR 0122): it
-        /// goes back to the hand and the row closes up. Returns whether one was held.
-        private boolean putBackHeld() {
-            if (!dragging && controller.selected().isEmpty()) {
-                return false;
-            }
-            // The release of the button that dragged it is not a click.
-            afterDrag = dragging;
-            dragging = false;
-            pressed = OptionalInt.empty();
-            scene.drop();
-            scene.gap(Optional.empty());
-            setState(() -> {
-                controller.putBack();
-                status = controller.status();
-                settle();
-            });
-            return true;
-        }
-
-        @Override
-        public void left() {
-            if (scene.hovered().isPresent()) {
-                hoveredBeforeMove = scene.hovered();
-            }
-            if (scene.hoverPile(Optional.empty())) {
-                setState(() -> graveyardHovered = false);
-            }
-            if (controller.hover(OptionalInt.empty())) {
-                setState(() -> {
-                    scene.hover(OptionalInt.empty());
-                    status = controller.status();
-                });
-            }
-        }
-
-        @Override
-        public void pressed(PointerEvent.Button button, ScenePoint point) {
-            afterDrag = false;
-            pressed = OptionalInt.empty();
-            if (button != PointerEvent.Button.PRIMARY || busy()) {
-                return;
-            }
-            // A press held on the coin passes, as Space held does (ADR 0125).
-            if (onCoin(point)) {
-                coinPressed = true;
-                holdPass();
-                return;
-            }
-            scene.pick(point.fx(), point.fy(), point.aspect())
-                    .filter(card -> card.placement().equals(Placement.in(Lane.PLAYER_HAND)))
-                    .ifPresent(card -> pressed = OptionalInt.of(card.key()));
-        }
-
-        @Override
-        public void dragged(ScenePoint point, float dx, float dy) {
-            if (pressed.isEmpty() || busy()) {
-                return;
-            }
-            int key = pressed.getAsInt();
-            if (!dragging) {
-                if (Math.hypot(dx, dy) < DRAG_THRESHOLD) {
-                    return;
-                }
-                if (!controller.pickUp(key)) {
-                    pressed = OptionalInt.empty();
-                    return;
-                }
-                dragging = true;
-                setState(() -> {
-                    scene.marked(Set.of());
-            scene.markedPiles(Set.of());
-                    status = controller.status();
-                });
-            }
-            var surface = scene.surface(point.fx(), point.fy(), point.aspect());
-            if (surface.isEmpty()) {
-                return;
-            }
-            scene.drag(key, surface.get());
-            var target = dropTarget(surface.get());
-            var index = controller.dropIndex(target);
-            scene.gap(target instanceof Target.OnLane(var lane, int _) && index.isPresent()
-                    ? Optional.of(new Gap(lane, index.getAsInt())) : Optional.empty());
-        }
-
-        @Override
-        public void released(PointerEvent.Button button, ScenePoint point) {
-            // Goldberry makes clicks of the primary button alone: a right click is its release. A card
-            // held is put back (ADR 0122); else the card under the pointer is shown whole.
-            if (button == PointerEvent.Button.SECONDARY && putBackHeld()) {
-                return;
-            }
-            if (coinPressed) {
-                coinPressed = false;
-                letGoOfPass();
-            }
-            if (button == PointerEvent.Button.SECONDARY && !dragging) {
-                var card = scene.pick(point.fx(), point.fy(), point.aspect());
-                if (card.isPresent() && controller.inspect(card.get().key())) {
-                    setState(this::portray);
-                }
-                return;
-            }
-            if (!dragging) {
-                pressed = OptionalInt.empty();
-                return;
-            }
-            dragging = false;
-            afterDrag = true;
-            pressed = OptionalInt.empty();
-            var surface = scene.surface(point.fx(), point.fy(), point.aspect());
-            scene.drop();
-            scene.gap(Optional.empty());
-            browsing = Optional.empty();
-            setState(() -> {
-                var target = surface.map(this::dropTarget).orElse(new Target.Elsewhere());
-                boolean onBoard = surface.isPresent() && surface.get().z() < BOARD_EDGE_Z;
-                if (target instanceof Target.OnLane || (controller.holdingSpecial() && onBoard)) {
-                    controller.click(target);
-                    advance();
-                } else {
-                    controller.putBack();
-                    settle();
-                }
-            });
-        }
-
-        /// Where a card let go over `surface` goes: the row under it at the slot under it, else
-        /// nowhere in particular.
-        private Target dropTarget(Vec3 surface) {
-            var lane = BoardLayout.laneAt(surface);
-            if (lane.isEmpty()) {
-                return new Target.Elsewhere();
-            }
-            int count = (int) scene.cards().stream()
-                    .filter(card -> card.placement() instanceof Placement.InLane(var in) && in == lane.get()
-                            && !scene.dragged().equals(OptionalInt.of(card.key())))
-                    .count();
-            return new Target.OnLane(lane.get(), BoardLayout.insertionIndex(lane.get(), surface.x(), count));
-        }
-
-        @Override
-        public void clicked(PointerEvent.Button button, ScenePoint point) {
-            if (afterDrag) {
-                afterDrag = false;
-                return;
-            }
-            if (busy()) {
-                return;
-            }
-            if (button == PointerEvent.Button.PRIMARY && onCoin(point)) {
-                submitCommand(TurnCoin::clicks);
-                return;
-            }
-            var graveyard = button == PointerEvent.Button.PRIMARY ? graveyardAt(point) : Optional.<TableSide>empty();
-            if (graveyard.isPresent()) {
-                setState(() -> {
-                    browsing = graveyard;
-                    browseFilter = CardFilter.ALL;
-                });
-                return;
-            }
-            var target = button == PointerEvent.Button.PRIMARY ? target(point) : new Target.Elsewhere();
-            // A unit held over a row goes where its gap is open, between the cards, rather than into
-            // the slot of the card the pointer happens to be over (ADR 0122).
-            var gap = heldGap(point);
-            if (gap.isPresent()) {
-                target = new Target.OnLane(gap.get().lane(), gap.get().index());
-            }
-            scene.gap(Optional.empty());
-            var clickedOn = target;
-            setState(() -> {
-                controller.click(clickedOn);
-                advance();
-                portray();
-            });
+            return timelines.busy();
         }
 
         /// Asks for the portrait of the card shown whole, with its numbers now, unless it is the one
         /// asked for already.
-        private void portray() {
-            var details = controller.inspection();
-            if (details.isEmpty()) {
-                endInspected();
-                return;
-            }
-            var wanted = new Portrayed(details.get().cardId(), InspectView.marks(details.get().stats(), widget().inks()));
-            playInspected(wanted.cardId());
-            if (portrayed.equals(Optional.of(wanted))) {
-                return;
-            }
-            portrayed = Optional.of(wanted);
-            portrait = Optional.empty();
-            inspectVideo.overlay(wanted.cardId(), Optional.empty());
-            widget().faces().portrait(wanted.cardId(), wanted.marks(), image -> {
-                if (isMounted() && portrayed.equals(Optional.of(wanted))) {
-                    setState(() -> portrait = image);
-                }
-            });
-            if (inspectVideo.hasVideo()) {
-                widget().faces().portraitOverlay(wanted.cardId(), wanted.marks(), image -> {
-                    if (isMounted() && portrayed.equals(Optional.of(wanted))) {
-                        setState(() -> inspectVideo.overlay(wanted.cardId(), image));
-                    }
-                });
-            }
+        void portray() {
+            faces.portray(controller.inspection());
         }
 
         /// The face of a card the picker, the browser or the history strip shows, once composed.
         private Optional<Image> cardFace(PickCard card) {
-            return Optional.ofNullable(cardFaces.get(faceKey(card)));
-        }
-
-        private Portrayed faceKey(PickCard card) {
-            return new Portrayed(card.cardId(), InspectView.marks(card.stats(), widget().inks()));
-        }
-
-        /// Asks for the faces of the `shown` cards that are neither there nor on their way, and lets
-        /// go of the faces of cards no longer shown.
-        private void portrayCards(List<PickCard> shown) {
-            var wanted = new HashSet<Portrayed>();
-            for (var card : shown) {
-                wanted.add(faceKey(card));
-            }
-            cardFaces.keySet().retainAll(wanted);
-            facesAsked.retainAll(wanted);
-            for (var key : wanted) {
-                if (facesAsked.add(key)) {
-                    widget().faces().portrait(key.cardId(), key.marks(), image -> {
-                        if (isMounted() && facesAsked.contains(key)) {
-                            image.ifPresent(found -> setState(() -> cardFaces.put(key, found)));
-                        }
-                    });
-                }
-            }
+            return faces.face(card);
         }
 
         /// Shows card instance `key` whole, if the player may see it (ADR 0058: the browser and the
@@ -1006,46 +607,11 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
             });
         }
 
-        private void closeInspection() {
+        void closeInspection() {
             setState(() -> {
                 controller.closeInspection();
-                portrayed = Optional.empty();
-                portrait = Optional.empty();
-                endInspected();
+                faces.forget();
             });
-        }
-
-        /// What the pointer at `point` is over: a card, the free surface of a row, or neither.
-        Target target(ScenePoint point) {
-            var card = scene.pick(point.fx(), point.fy(), point.aspect());
-            if (card.isPresent()) {
-                return new Target.OnCard(card.get().key());
-            }
-            var surface = scene.surface(point.fx(), point.fy(), point.aspect());
-            if (surface.isPresent()) {
-                var lane = BoardLayout.laneAt(surface.get());
-                if (lane.isPresent()) {
-                    return new Target.OnLane(lane.get(), BoardLayout.insertionIndex(lane.get(), surface.get().x(),
-                            count(lane.get())));
-                }
-            }
-            return new Target.Elsewhere();
-        }
-
-        /// The seat whose graveyard lies under `point`, when no card does (ADR 0058).
-        Optional<TableSide> graveyardAt(ScenePoint point) {
-            if (scene.pick(point.fx(), point.fy(), point.aspect()).isPresent()) {
-                return Optional.empty();
-            }
-            return scene.surface(point.fx(), point.fy(), point.aspect()).flatMap(BoardLayout::pileAt)
-                    .filter(pile -> !pile.isDeck())
-                    .map(pile -> pile.isPlayers() ? TableSide.PLAYER : TableSide.OPPONENT);
-        }
-
-        private int count(Lane lane) {
-            return (int) scene.cards().stream()
-                    .filter(card -> card.placement() instanceof Placement.InLane(var in) && in == lane)
-                    .count();
         }
 
         private void command(Action action) {
@@ -1067,7 +633,7 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
             widget().leave().ifPresent(Runnable::run);
         }
 
-        private void restart() {
+        void restart() {
             setState(() -> {
                 menuOpen = false;
                 start(widget().newMatch().apply(settings));
@@ -1075,17 +641,13 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
         }
 
         private void start(MatchController next) {
-            cancelTimers();
-            letGoOfPass();
+            timelines.stop();
+            keyboard.letGoOfPass();
             controller = next;
             widget().faces().prefetch(controller.faceKeys());
             widget().boards().prefetch(controller.boards());
             answer = Optional.empty();
-            busyUntil = Double.NEGATIVE_INFINITY;
-            pressed = OptionalInt.empty();
-            dragging = false;
-            scene.drop();
-            scene.gap(Optional.empty());
+            pointer.reset();
             announcements.clear();
             scene.cards(List.of());
             scene.piles(Map.of());
@@ -1133,7 +695,7 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
         }
 
         /// After the controller acted: plays its change, or shows what it says now.
-        private void advance() {
+        void advance() {
             var change = controller.takeChange();
             if (change.isEmpty()) {
                 settle();
@@ -1147,27 +709,14 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
         private void play(MatchController.Change change) {
             var timeline = Presenter.present(change.before(), change.after(), change.events(),
                     controller.session().snapshot(), MatchSession.HUMAN, widget().motion());
-            double start = seconds();
-            busyUntil = start + timeline.blocking();
-            scene.marked(Set.of());
-            scene.markedPiles(Set.of());
-            scene.clearSelection();
-            status = controller.status();
-            portray();
-            show(timeline.keyframes().getFirst());
             var current = controller;
-            for (var keyframe : timeline.keyframes().subList(1, timeline.keyframes().size())) {
-                later(keyframe.at(), () -> {
-                    if (controller == current) {
-                        show(keyframe);
-                    }
-                });
-            }
-            later(timeline.blocking(), () -> {
-                if (controller == current) {
-                    settle();
-                }
-            });
+            timelines.play(timeline, () -> {
+                scene.marked(Set.of());
+                scene.markedPiles(Set.of());
+                scene.clearSelection();
+                status = controller.status();
+                portray();
+            }, this::show, this::settle, () -> controller == current);
             driveAi();
         }
 
@@ -1218,7 +767,7 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
 
         /// No animation playing: the state's table, marks, selection and HUD; the AI's waiting answer,
         /// or its next turn.
-        private void settle() {
+        void settle() {
             if (busy()) {
                 return;
             }
@@ -1269,26 +818,12 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
         /// Runs `action` `delay` seconds from now on the UI thread, as a state change; at once
         /// without a host.
         private void later(double delay, Runnable action) {
-            if (host == null) {
-                action.run();
-                return;
-            }
-            var millis = Math.max(1, Math.round(delay * 1000));
-            timers.add(host.after(Duration.ofMillis(millis), () -> {
-                if (isMounted()) {
-                    setState(action);
-                }
-            }));
-        }
-
-        private void cancelTimers() {
-            timers.forEach(EventLoop.Timer::cancel);
-            timers.clear();
+            timelines.later(delay, action);
         }
 
         /// The scene's time: the host's clock once there is a host.
         private double seconds() {
-            return (host != null ? host.clock() : Clock.system()).nowMillis() / 1000.0;
+            return timelines.seconds();
         }
     }
 }

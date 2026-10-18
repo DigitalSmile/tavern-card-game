@@ -156,8 +156,8 @@ class TournamentFlowTest {
         profiles.save(Profile.empty());
         open();
         // New game → Tournament: the Tavern Cup chosen, one place, filled
-        click(FlowScreen.NEW_GAME);
-        click(FlowScreen.TOURNAMENT);
+        click(FlowIds.NEW_GAME);
+        click(FlowIds.TOURNAMENT);
         assertTrue(present(TournamentSetupView.presetId(CupPreset.TAVERN_CUP)));
         click(TournamentSetupView.presetId(CupPreset.HIGH_STAKES));
         assertEquals("8 entrants, T2–T3, knockout, best of 3, Lineups of 2 decks", text(TournamentSetupView.RULES));
@@ -174,8 +174,8 @@ class TournamentFlowTest {
         assertTrue(text(RunHubView.DOSSIER).endsWith(" has no Dossier on you yet."), text(RunHubView.DOSSIER));
         // Save and exit, and the Run is taken up again
         click(RunHubView.SAVE_EXIT);
-        click(FlowScreen.NEW_GAME);
-        click(FlowScreen.TOURNAMENT);
+        click(FlowIds.NEW_GAME);
+        click(FlowIds.TOURNAMENT);
         assertTrue(text(TournamentSetupView.UNDER_WAY).startsWith("A Run is under way"));
         click(TournamentSetupView.CONTINUE);
         assertTrue(present(RunHubView.PLAY));
@@ -223,13 +223,13 @@ class TournamentFlowTest {
         assertTrue(present(CupResultView.standingId(8)));
         assertTrue(present(CupResultView.BONUS));
         click(CupResultView.END);
-        assertTrue(text(FlowScreen.NOTE).startsWith("The Run is over"), text(FlowScreen.NOTE));
+        assertTrue(text(FlowIds.NOTE).startsWith("The Run is over"), text(FlowIds.NOTE));
         var record = ((Found) profiles.load()).profile().record();
         assertEquals(matches, record.ladders().of(Mode.CLASSIC).matches(), "every Match played, a drawn one too, on the ladder");
         assertTrue(runs.load().isEmpty(), "no Run under way");
         // and the Records tab lists it (ADR 0173)
         assertEquals(1, record.runs().size());
-        click(FlowScreen.LOAD);
+        click(FlowIds.LOAD);
         assertTrue(text(FinishedRunsView.runId(1)).endsWith(" · 1 Cups · " + matches + " matches, " + record.runs()
                 .getFirst().wins() + " won · Score " + record.runs().getFirst().score()), text(FinishedRunsView.runId(1)));
         assertTrue(text(FinishedRunsView.cupId(1, 1)).startsWith("Tavern Cup: place "), text(FinishedRunsView.cupId(1, 1)));
@@ -239,8 +239,8 @@ class TournamentFlowTest {
     void aCustomCupIsSetUpOnThePageAndEntered() {
         profiles.save(Profile.empty());
         open();
-        click(FlowScreen.NEW_GAME);
-        click(FlowScreen.TOURNAMENT);
+        click(FlowIds.NEW_GAME);
+        click(FlowIds.TOURNAMENT);
         // Custom: a league of four Tavern Characters, best of one
         click(TournamentSetupView.CUSTOM);
         assertEquals("4 entrants, T1–T2, league, best of 1", text(TournamentSetupView.RULES));
@@ -298,8 +298,8 @@ class TournamentFlowTest {
     void aRunLeftInsideAMatchGoesOnInsideIt() {
         profiles.save(Profile.empty());
         open();
-        click(FlowScreen.NEW_GAME);
-        click(FlowScreen.TOURNAMENT);
+        click(FlowIds.NEW_GAME);
+        click(FlowIds.TOURNAMENT);
         click(TournamentSetupView.ENTER);
         click(RunHubView.PLAY);
         click(SeriesView.playId("nr-starter"));
@@ -308,11 +308,11 @@ class TournamentFlowTest {
         var host = played(match.plan(), 12);
         match.session().progress(match.plan(), host.replay());
         click(MATCH);
-        click(FlowScreen.CLOSE);
+        click(FlowIds.CLOSE);
         click(RunHubView.SAVE_EXIT);
         // when: the Run is taken up
-        click(FlowScreen.NEW_GAME);
-        click(FlowScreen.TOURNAMENT);
+        click(FlowIds.NEW_GAME);
+        click(FlowIds.TOURNAMENT);
         click(TournamentSetupView.CONTINUE);
         // then: it goes on inside the Match, from where it was left
         var resumed = started.getLast().tournament().orElseThrow().plan();
@@ -325,22 +325,22 @@ class TournamentFlowTest {
     void loadsSavesTabListsTheRunAndResumesOrDeletesIt() {
         profiles.save(Profile.empty());
         open();
-        click(FlowScreen.NEW_GAME);
-        click(FlowScreen.TOURNAMENT);
+        click(FlowIds.NEW_GAME);
+        click(FlowIds.TOURNAMENT);
         click(TournamentSetupView.ENTER);
         click(RunHubView.SAVE_EXIT);
         // Load lists the Run where it stands
-        click(FlowScreen.LOAD);
-        assertTrue(text(FlowScreen.SAVED_RUN).startsWith("Tournament: Tavern Cup, Cup 1 · Score 0"),
-                text(FlowScreen.SAVED_RUN));
-        click(FlowScreen.RESUME_RUN);
+        click(FlowIds.LOAD);
+        assertTrue(text(FlowIds.SAVED_RUN).startsWith("Tournament: Tavern Cup, Cup 1 · Score 0"),
+                text(FlowIds.SAVED_RUN));
+        click(FlowIds.RESUME_RUN);
         assertTrue(present(RunHubView.PLAY), "back at the hub");
         click(RunHubView.SAVE_EXIT);
         // and Delete gives it up
-        click(FlowScreen.LOAD);
-        click(FlowScreen.DELETE_RUN);
-        assertTrue(!present(FlowScreen.SAVED_RUN));
-        assertEquals("No saved games yet.", text(FlowScreen.SAVES));
+        click(FlowIds.LOAD);
+        click(FlowIds.DELETE_RUN);
+        assertTrue(!present(FlowIds.SAVED_RUN));
+        assertEquals("No saved games yet.", text(FlowIds.SAVES));
         assertTrue(runs.load().isEmpty());
     }
 
@@ -348,8 +348,8 @@ class TournamentFlowTest {
     void theCustomCupOffersALeagueOfSix() {
         profiles.save(Profile.empty());
         open();
-        click(FlowScreen.NEW_GAME);
-        click(FlowScreen.TOURNAMENT);
+        click(FlowIds.NEW_GAME);
+        click(FlowIds.TOURNAMENT);
         click(TournamentSetupView.CUSTOM);
         // a league of six (ADR 0188), which a knockout cannot be
         click(CustomCupView.fieldId(6));
@@ -363,8 +363,8 @@ class TournamentFlowTest {
     void aModernRunStartsFromTheStarterPoolAndCarriesItsCollectionToTheNextCup() {
         profiles.save(Profile.empty());
         open();
-        click(FlowScreen.NEW_GAME);
-        click(FlowScreen.TOURNAMENT);
+        click(FlowIds.NEW_GAME);
+        click(FlowIds.TOURNAMENT);
         // Modern: the decks are built from the Starter pool at the starting allowance
         click(TournamentSetupView.modeId(Mode.MODERN));
         assertTrue(text(TournamentSetupView.MODERN_NOTE).startsWith("Modern: you build your decks from the Starter pool, "
@@ -425,16 +425,16 @@ class TournamentFlowTest {
         click(TournamentSetupView.ENTER);
         assertTrue(present(RunHubView.COLLECTION));
         click(RunHubView.SAVE_EXIT);
-        click(FlowScreen.LOAD);
-        assertTrue(text(FlowScreen.SAVED_RUN).startsWith("Modern Tournament: Tavern Cup, Cup 2"), text(FlowScreen.SAVED_RUN));
+        click(FlowIds.LOAD);
+        assertTrue(text(FlowIds.SAVED_RUN).startsWith("Modern Tournament: Tavern Cup, Cup 2"), text(FlowIds.SAVED_RUN));
     }
 
     @Test
     void aModernCupWithStakesIsStakedDeclinedAndPaidOutThroughThePages() {
         profiles.save(Profile.empty());
         open();
-        click(FlowScreen.NEW_GAME);
-        click(FlowScreen.TOURNAMENT);
+        click(FlowIds.NEW_GAME);
+        click(FlowIds.TOURNAMENT);
         click(TournamentSetupView.modeId(Mode.MODERN));
         click(TournamentSetupView.factionId(0, Faction.NILFGAARD));
         UiSession.bring(session, TournamentSetupView.placeId(0), TournamentSetupView.deckId(0, "ng-knights"));
@@ -460,7 +460,7 @@ class TournamentFlowTest {
         assertTrue(present(DeckBuilderView.SAVE), "the deck builder on the Collection");
         click(DeckBuilderView.SAVE);
         assertTrue(present(RunHubView.PLAY), "back at the hub");
-        assertTrue(!present(FlowScreen.RUN_DECK_PROBLEM), "the deck kept");
+        assertTrue(!present(FlowIds.RUN_DECK_PROBLEM), "the deck kept");
         // the Series: staked first, declined after
         int series = 0;
         int staked = 0;

@@ -79,11 +79,11 @@ abstract class FlowScreenTestBase {
 
     /// Opens the builder on a new Northern Realms deck.
     void newDeck() {
-        click(FlowScreen.DECKS);
+        click(FlowIds.DECKS);
         click(FREE_NEW_DECK);
         var flow = new FlowController(ProfileStore.inMemory(), CardData.standard().pool(), RuleSet.STANDARD);
         flow.open();
-        click(FlowScreen.leaderId(flow.builder().leaders(Faction.NORTHERN_REALMS).getFirst().id()));
+        click(FlowIds.leaderId(flow.builder().leaders(Faction.NORTHERN_REALMS).getFirst().id()));
     }
 
     /// Whether the avatar `id` shows `file`: the id is its figure's, inside the view (ADR 0136).

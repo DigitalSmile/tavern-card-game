@@ -26,19 +26,19 @@ class FlowScreenSettingsTest extends FlowScreenTestBase {
     @Test
     void theLanguageSwitchesInSettingsAtOnceAndIsKept() {
         open(ProfileStore.inMemory());
-        click(FlowScreen.SETTINGS);
+        click(FlowIds.SETTINGS);
         click(SettingsView.choiceId("language", Language.RUSSIAN.code()));
         assertEquals(Language.RUSSIAN, settings.load().language());
         assertTrue(chosen(SettingsView.choiceId("language", Language.RUSSIAN.code())));
         assertEquals("Скорость, сложность и детализация меняются со следующего матча.", text(SettingsView.NEXT_MATCH), "at once");
-        click(FlowScreen.BACK);
-        assertEquals("Новая игра", ((Button) element(FlowScreen.NEW_GAME).widget()).label());
+        click(FlowIds.BACK);
+        assertEquals("Новая игра", ((Button) element(FlowIds.NEW_GAME).widget()).label());
     }
 
     @Test
     void settingsAreKeptAtOnceAndTheDisplayIsApplied() {
         open(ProfileStore.inMemory());
-        click(FlowScreen.SETTINGS);
+        click(FlowIds.SETTINGS);
         click(SettingsView.choiceId("display", "window"));
         assertEquals(List.of(DisplayMode.WINDOW), displays, "applied at once");
         click(SettingsView.choiceId("quality", "high"));

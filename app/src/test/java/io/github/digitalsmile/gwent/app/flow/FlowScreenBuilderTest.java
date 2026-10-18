@@ -46,7 +46,7 @@ class FlowScreenBuilderTest extends FlowScreenTestBase {
         var empty = Profile.empty();
         profiles.save(empty.withFreePlay(empty.freePlay().add(new SavedDeck("Siege", StarterDecks.NORTHERN_REALMS.list()))));
         open(profiles);
-        click(FlowScreen.DECKS);
+        click(FlowIds.DECKS);
         click(freeDeckId(0, "edit"));
         assertTrue(session.byId(DeckBuilderView.REFUSAL).isEmpty());
         click(DeckBuilderView.cardId(0));
@@ -61,7 +61,7 @@ class FlowScreenBuilderTest extends FlowScreenTestBase {
         var empty = Profile.empty();
         profiles.save(empty.withFreePlay(empty.freePlay().add(new SavedDeck("Siege", StarterDecks.NORTHERN_REALMS.list()))));
         open(profiles);
-        click(FlowScreen.DECKS);
+        click(FlowIds.DECKS);
         click(freeDeckId(0, "edit"));
         assertTrue(chosen(DeckBuilderView.filterId("type", 0)) && chosen(DeckBuilderView.filterId("color", 0))
                 && chosen(DeckBuilderView.filterId("cost", 0)), "everything at first");

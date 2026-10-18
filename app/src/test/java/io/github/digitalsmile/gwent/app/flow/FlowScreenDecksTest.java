@@ -31,7 +31,7 @@ class FlowScreenDecksTest extends FlowScreenTestBase {
         var empty = Profile.empty();
         profiles.save(empty.withFreePlay(empty.freePlay().add(new SavedDeck("Formation", StarterDecks.NILFGAARD.list()))));
         open(profiles);
-        click(FlowScreen.DECKS);
+        click(FlowIds.DECKS);
         click(freeDeckId(0, "edit"));
         assertEquals("Ready to play", text(DeckBuilderView.VALIDATION));
         var first = StarterDecks.NILFGAARD.list().cardIds().getFirst();
@@ -63,9 +63,9 @@ class FlowScreenDecksTest extends FlowScreenTestBase {
                 .add(new SavedDeck("Siege", StarterDecks.NORTHERN_REALMS.list()))
                 .add(new SavedDeck("Formation", StarterDecks.NILFGAARD.list()))));
         open(profiles);
-        click(FlowScreen.NEW_GAME);
-        click(FlowScreen.FREE_PLAY);
-        click(FlowScreen.FREE_DECKS);
+        click(FlowIds.NEW_GAME);
+        click(FlowIds.FREE_PLAY);
+        click(FlowIds.FREE_DECKS);
         assertTrue(chosen(DeckLibraryView.filterId(Optional.empty())), "every faction's decks");
         assertTrue(present(freeDeckId(0, "row")) && present(freeDeckId(1, "row")));
         assertEquals("Ready to play", text(freeDeckId(1, "status")));

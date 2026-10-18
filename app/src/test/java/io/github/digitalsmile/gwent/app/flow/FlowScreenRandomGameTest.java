@@ -25,9 +25,9 @@ class FlowScreenRandomGameTest extends FlowScreenTestBase {
     void aRandomGameRollsWithinTheFiltersAndStartsAgainstItsCharacter() {
         var profiles = ProfileStore.inMemory();
         open(profiles);
-        click(FlowScreen.NEW_GAME);
-        assertFalse(disabled(FlowScreen.RANDOM_GAME), "the Random game is here");
-        click(FlowScreen.RANDOM_GAME);
+        click(FlowIds.NEW_GAME);
+        assertFalse(disabled(FlowIds.RANDOM_GAME), "the Random game is here");
+        click(FlowIds.RANDOM_GAME);
         assertEquals("Your Classic rating: 900 (T1)", text(RandomGameView.RATING));
         assertTrue(chosen(RandomGameView.MODE_CLASSIC), "Classic chosen");
         assertTrue(session.byId(RandomGameView.MODERN_DECK).isEmpty());
@@ -73,8 +73,8 @@ class FlowScreenRandomGameTest extends FlowScreenTestBase {
     void theRolledCharacterStandsBesideItsAvatar() {
         var avatars = avatars();
         open(ProfileStore.inMemory(), avatars);
-        click(FlowScreen.NEW_GAME);
-        click(FlowScreen.RANDOM_GAME);
+        click(FlowIds.NEW_GAME);
+        click(FlowIds.RANDOM_GAME);
         click(RandomGameView.tierId(Optional.of(StrengthTier.T4)));
         click(RandomGameView.factionId(Optional.of(Faction.NILFGAARD)));
         var rolled = Roster.standard().all().stream()
@@ -93,8 +93,8 @@ class FlowScreenRandomGameTest extends FlowScreenTestBase {
     @Test
     void theRandomGamesPlayerAndOpponentStandOnTheirSides() {
         open(ProfileStore.inMemory());
-        click(FlowScreen.NEW_GAME);
-        click(FlowScreen.RANDOM_GAME);
+        click(FlowIds.NEW_GAME);
+        click(FlowIds.RANDOM_GAME);
         for (var id : List.of(RandomGameView.RATING, RandomGameView.deckFactionId(Faction.MONSTERS))) {
             assertTrue(inside(id, RandomGameView.YOURS), id);
         }
@@ -109,12 +109,12 @@ class FlowScreenRandomGameTest extends FlowScreenTestBase {
     @Test
     void theTierFilterOffersTheTiersThereAre() {
         open(ProfileStore.inMemory());
-        click(FlowScreen.NEW_GAME);
-        click(FlowScreen.RANDOM_GAME);
+        click(FlowIds.NEW_GAME);
+        click(FlowIds.RANDOM_GAME);
         click(RandomGameView.tierId(Optional.of(StrengthTier.T1)));
         assertTrue(text(RandomGameView.OPPONENT).contains("T1"));
         assertTrue(session.byId(RandomGameView.tierId(Optional.of(StrengthTier.T5))).isEmpty(), "no T5 yet");
-        click(FlowScreen.BACK);
-        assertTrue(session.byId(FlowScreen.FREE_PLAY).isPresent(), "back to New game");
+        click(FlowIds.BACK);
+        assertTrue(session.byId(FlowIds.FREE_PLAY).isPresent(), "back to New game");
     }
 }
