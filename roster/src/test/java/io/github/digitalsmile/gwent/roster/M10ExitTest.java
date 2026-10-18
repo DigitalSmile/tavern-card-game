@@ -17,14 +17,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /// round-robin itself is `:sim:calibrate all`; this reads what it wrote, and checks that it measured
 /// every Character and deck of the roster. Met by the second calibration (2026-10-10): all 56 in their bands.
 /// The third (2026-10-11), the first under ADR 0171's levers, left twelve outside, ten of them at an end of the
-/// Ladder: ADR 0203 lengthens it for the fourth.
+/// Ladder: ADR 0203 lengthened it and moved six Characters to other decks. The fourth (2026-10-12) left eight
+/// outside.
 class M10ExitTest {
 
     @Test
-    @Disabled("the third calibration (2026-10-11) left twelve outside their bands: at the Ladder's weakest rung"
-            + " bernard-tulle, liam-de-coronata, dodger, jonas (T1) and otto-bamber (T2); at its strongest"
-            + " raymond-maarloeve, count-tybalt, longlocks, hjort, chireadan (T4); near an edge finneas (T2, 1306)"
-            + " and cedric (T3, 1395). Waits for the fourth run on the longer Ladder (ADR 0203)")
+    @Disabled("the fourth calibration (2026-10-12) left eight outside their bands: at the Ladder's strongest rung"
+            + " longlocks (1576), count-tybalt (1620), josta (1643) and patricia-vegelbud (1678), T4s on decks of"
+            + " 1411-1487; near an edge liam-de-coronata (T1, 1031), otto-bamber (T2, 1303), zyvik (T2, 1314) and"
+            + " fergus-graem (T2, 1331). Waits for the fifth run (ADR 0107)")
     void everyCharacterSitsInItsTiersBand() {
         var calibration = Calibration.standard();
         var outside = new ArrayList<String>();

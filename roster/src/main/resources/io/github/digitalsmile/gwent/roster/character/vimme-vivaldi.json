@@ -41,7 +41,7 @@
     "noise": 1,
     "prior": 0.6,
     "depth": 1,
-    "slip": 0.7,
+    "slip": 0.28,
     "blunder": 0
   }
 }

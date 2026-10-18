@@ -58,12 +58,14 @@ class CardCollectionTest {
         var cards = new ArrayList<>(deck.list().cardIds());
         int outside = ModernFixtures.COLLECTIBLE.stream().filter(card -> collection.all().of(card.id()) == 0)
                 .findFirst().orElseThrow().id();
-        cards.set(0, outside);
-        cards.add(cards.get(1));
+        int replaced = cards.set(0, outside);
+        // a card other than the one replaced, which may stand in the deck twice
+        int doubled = cards.stream().filter(card -> card != replaced && card != outside).findFirst().orElseThrow();
+        cards.add(doubled);
         var list = new DeckList(deck.list().leaderId(), deck.list().stratagemId(), cards);
         var missing = collection.missing(list);
         assertEquals(1, missing.get(outside));
-        int twice = (int) cards.stream().filter(card -> card.equals(cards.get(1))).count();
-        assertEquals(List.of(twice - collection.all().of(cards.get(1))), List.of(missing.get(cards.get(1))));
+        int twice = (int) cards.stream().filter(card -> card == doubled).count();
+        assertEquals(List.of(twice - collection.all().of(doubled)), List.of(missing.get(doubled)));
     }
 }

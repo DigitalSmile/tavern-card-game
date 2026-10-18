@@ -41,7 +41,7 @@ class CalibrationTest {
         assertEquals(1180, calibration.eloOf(zyvik), "measured");
         var velerad = Roster.standard().find("velerad").orElseThrow();
         assertEquals(StrengthTier.T4.placeholderElo(), calibration.eloOf(velerad), "not measured: T4's middle");
-        assertEquals(1213, Calibration.standard().eloOf(zyvik), "the game's calibration (2026-10-11)");
+        assertEquals(1314, Calibration.standard().eloOf(zyvik), "the game's calibration (2026-10-12)");
     }
 
     @Test

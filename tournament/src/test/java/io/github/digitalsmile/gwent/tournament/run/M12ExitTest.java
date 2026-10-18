@@ -89,9 +89,10 @@ class M12ExitTest {
     /// the Characters' strength or decks moves the Cups, so the walk starts at the candidate that played it last
     /// ([#SCENARIO_3_FROM]) and goes on past it when that one no longer does.
     private static final int TRIES = 40;
-    /// The first candidate that played scenario 3 on the decks and Budgets of ADR 0203 (the 45th from 0); lower
-    /// ones lose Irina to the strong T1s before the semi-final, or her rebuilt Lineup leaves out her card.
-    private static final long SCENARIO_3_FROM = 13_851_445L;
+    /// The first candidate that played scenario 3 on the fourth calibration's Budgets and Elos (2026-10-12, ADR 0107);
+    /// in the three before it Irina loses before the semi-final. ADR 0203's start, 13,851,445, no longer seeds the Cup
+    /// the scenario needs.
+    private static final long SCENARIO_3_FROM = 13_858_155L;
 
     private RunSession session(Run run, ExecutorService executor, SearchSettings search) {
         var store = FileRunStore.beside(dir.resolve("profile.json"), new RunCodec(Roster.standard(), RunFixtures.decks()));

@@ -38,7 +38,7 @@
     "row-preference"
   ],
   "budget": {
-    "iterations": 1500,
+    "iterations": 4000,
     "noise": 0,
     "prior": 0.4,
     "depth": 3,

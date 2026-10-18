@@ -39,10 +39,10 @@
     "trap-triggers"
   ],
   "budget": {
-    "iterations": 800,
-    "noise": 0.5,
-    "prior": 0.5,
-    "depth": 2,
+    "iterations": 4000,
+    "noise": 0,
+    "prior": 0.4,
+    "depth": 4,
     "slip": 0,
     "blunder": 0
   }

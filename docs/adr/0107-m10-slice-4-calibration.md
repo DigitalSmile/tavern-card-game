@@ -1,6 +1,6 @@
 # ADR 0107 — M10 slice 4: calibration
 
-Status: **Accepted** (M10, 2026-10-08; replanned 2026-10-09; the first calibration's results installed 2026-10-10, the second's the same day). Slice 4 of the plan in [ADR 0103](0103-m10-plan-and-slice-1-the-search.md). Its work in progress was committed (2026-10-09) without results. The first run on the owner's machine left 54 of 56 Characters in their bands; the second, with the tuner's brackets ([ADR 0148](0148-the-tuners-brackets-and-more-rounds.md)) and the broken games fixed ([ADR 0147](0147-the-calibrations-broken-games.md)), all 56: M10's exit criterion is met. The third (2026-10-11), the first under [ADR 0171](0171-weak-characters-never-pass-at-random.md)'s levers, is installed with twelve outside their bands, ten of them at an end of the Ladder: see [the third calibration](#the-third-calibration-2026-10-11).
+Status: **Accepted** (M10, 2026-10-08; replanned 2026-10-09; the first calibration's results installed 2026-10-10, the second's the same day). Slice 4 of the plan in [ADR 0103](0103-m10-plan-and-slice-1-the-search.md). Its work in progress was committed (2026-10-09) without results. The first run on the owner's machine left 54 of 56 Characters in their bands; the second, with the tuner's brackets ([ADR 0148](0148-the-tuners-brackets-and-more-rounds.md)) and the broken games fixed ([ADR 0147](0147-the-calibrations-broken-games.md)), all 56: M10's exit criterion is met. The third (2026-10-11), the first under [ADR 0171](0171-weak-characters-never-pass-at-random.md)'s levers, was installed with twelve outside their bands, ten of them at an end of the Ladder: see [the third calibration](#the-third-calibration-2026-10-11). The fourth (2026-10-12), with [ADR 0203](0203-the-third-calibrations-outsiders.md)'s six deck moves and two rungs above the top, is installed with eight outside: see [the fourth calibration](#the-fourth-calibration-2026-10-12).
 
 ## Context
 
@@ -180,6 +180,75 @@ From round 6 on, all ten left outside sat at an end of the Ladder, so rounds 7 a
   - `M12ExitTest`'s scenario 3 walks up to 40 seeds rather than 12, because the T1s on strong decks now often beat Irina before the semi-final. A seed whose rebuilt Lineup leaves out the card Irina took counts as not playing the scenario, since she stakes out of her Lineup (game-flow 4.3).
 
 **Next.** [ADR 0203](0203-the-third-calibrations-outsiders.md): six Characters on other decks and two rungs above the top, then a fourth run.
+
+## The fourth calibration (2026-10-12)
+
+**The run.** The owner ran it from a bundle of commit b328376 (ADR 0203, with the uncommitted ADR 0204 text, which changes no code), on the same machine (16 cores, 64 GB, Windows 11), with the bundle's defaults (`-Decks 40 -Tune 12 -Rounds 8 -Final 40 -Seed 1`). Every step was run anew. It took 17 h 22 min (01:00 to 18:22), against ADR 0203's estimate of 11–13 hours. No game broke (`failures 0` throughout). The log and the outputs are kept in [docs/calibration/2026-10-12](../calibration/2026-10-12).
+
+| Step | Games | Time | Pace |
+|---|---|---|---|
+| decks: the neutral Profile, 780 pairs × 40, played once (ADR 0175) | 31,200 | 2:23:50 | 3.61 a second |
+| tune: 8 rounds, 12 a pair; later rounds only the moved Characters' pairs | 18,480 + 16,644 + 9,588 + 7,644 + 3,780 + 2,568 + 2,568 + 3,780 | 6:11:00 | 2.1–6.7 a second |
+| final: the Characters, 1,540 pairs × 40 | 61,600 | 8:47:36 | 1.95 a second |
+
+**Why it took longer than estimated.**
+- **Ten Characters tuned to the two new rungs.** Ten think with 4,000 iterations: abigail and velerad at rung 28, and eight at rung 29 (depth 4). Four of those eight are T4s and four are T3s on weak decks (shakeslock, mererid, jorulf, cedric). Their games are the dearest, and the final played 1.95 games a second against the third run's 2.65.
+- **All eight tuning rounds played.** The near-edge Characters kept stepping in and out of their bands, so rounds 7 and 8 had Characters to move. In the third run those two rounds played nothing.
+- **The tail is gone (ADR 0174).** The final's last fifth took 17 minutes, faster than its average.
+
+**The tuning.** The Characters outside after each round:
+
+| Round | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---|---|---|---|---|---|---|---|
+| Outside | 38 | 22 | 18 | 10 | 8 | 8 | 11 | 10 |
+
+**The final** put the ratings on the bands' scale with a shift of 1358. The log calls ten outside by their unrounded ratings. `calibration.json` keeps whole numbers, and by those aldert-geert (1000) and chireadan (1700) sit on their band's edge, so eight are outside:
+
+| Tier | In its band | Outside |
+|---|---|---|
+| T1 (800–1000) | simun-brambling 864, bernard-tulle 935, elihal 965, willis 972, haddy-of-midcopse 977, dodger 983, jonas 985, stjepan 992, aldert-geert 1000 | liam-de-coronata 1031 (rung 3) |
+| T2 (1100–1300) | vaska 1205, folan 1217, irina-renarde 1221, thirteen 1232, happen 1241, matilda-vermentino 1246, tobias-hoffman 1263, eustace 1264, wham-a-wham 1273, finneas 1273, uve-jabberjaw 1276, patrick-hazelnutt 1281, niellen 1282, valgard 1286, joachim-von-gratz 1299 | otto-bamber 1303 (rung 8), zyvik 1314 (rung 9), fergus-graem 1331 (rung 6) |
+| T3 (1400–1600) | all eighteen, shakeslock 1402 to barnabas-basil-foulty 1571 | none |
+| T4 (1700–1900) | chireadan 1700, velerad 1717, hjort 1755, raymond-maarloeve 1777, cecil-burdon 1781, abigail 1782 | longlocks 1576, count-tybalt 1620, josta 1643, patricia-vegelbud 1678 (all at the strongest rung) |
+
+**The decks** measure 1175–2019, `nr-control` the weakest and `st-symbiosis` the strongest. They are now played once, at 40 games a pair. Only `nr-control` moved by more than 40 points (1215 to 1175).
+
+**What it showed.**
+
+- **ADR 0203's deck moves worked.** Five of the six moved Characters are in their bands:
+  - raymond-maarloeve 1545 → 1777;
+  - hjort 1528 → 1755;
+  - bernard-tulle 1059 → 935;
+  - dodger 1091 → 983;
+  - chireadan 1682 → 1700.
+
+  otto-bamber came down from 1561 to 1303, 3 points over his band, and he is no longer at a Ladder end.
+- **The two new rungs bought about +45–65, not the +110 the Ladder guessed.** Three T3s climbed from rung 27 to rung 29 during the tuning, each against roughly the same field:
+  - jorulf 1365 → 1411;
+  - mererid 1380 → 1429;
+  - cedric 1400 → 1465.
+
+  Four T4s on weak decks are still below their band at rung 29:
+  - longlocks, on `mo-wildhunt` (1411);
+  - count-tybalt, on `ng-status` (1452);
+  - josta, on `sk-graveyard` (1487);
+  - patricia-vegelbud, on `ng-assimilate` (1427).
+
+  josta and patricia-vegelbud were inside in the third run (1731, 1720). They fell out because raymond-maarloeve and hjort, now on strong decks, made the T4s' field stronger. The T4s inside play decks of 1510–2019.
+- **The other four outsiders are measurement drift, not the Ladder.** liam-de-coronata, otto-bamber, zyvik and fergus-graem sit inside the Ladder, within 31 points of their band. The tuner stops moving a Character once its 12-games-a-pair rating is anywhere inside the band. The final then measures it again on another seed at 40 a pair, and lands on average 8 lower, with a spread of 21 (from −50 to +47 across the 56). A Character the tuning left within about 40 points of an edge can therefore end up outside it.
+
+**Installed** on 2026-10-18: the 53 changed Character files and `calibration.json`, into the roster's resources.
+- `InstalledCalibrationTest` passes.
+- `M10ExitTest.everyCharacterSitsInItsTiersBand` stays disabled, now naming the eight.
+- Tests pinned to the old numbers follow the new ones:
+  - zyvik's calibrated Elo is 1314, no longer 1213, so a win against him lifts a 900 to 929 rather than 927;
+  - Blue Stripes (`nr-commandos`) measures 1751, no longer 1744;
+  - `M12ExitTest`'s `SCENARIO_3_FROM` moves to 13,858,155, the first candidate that plays scenario 3 now. ADR 0203's start no longer seeds the Cup the scenario needs.
+- The new card ratings change two tests:
+  - The Deck builder's suggestions change. Its greedy pass now leaves the Monsters and Scoia'tael starter leaders 16 provisions short of their limit, not 9 (`StartingAllowanceTest`).
+  - The `nr-siege` deck it builds holds two copies of its first card, so `CardCollectionTest` now doubles a card other than the one it replaces.
+
+**Next.** The eight outsiders: see `STATUS.md`, Next.
 
 ## Remaining
 

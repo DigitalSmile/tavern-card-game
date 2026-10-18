@@ -64,6 +64,6 @@ class CharacterLineupsTest {
     void aDeckTheCalibrationDidNotMeasureCountsAsTheAverage() {
         var none = new DeckStrengths(new Calibration(Map.of(), Map.of(), Map.of(), 40, 40));
         assertEquals(DeckStrengths.AVERAGE, none.of(deck("nr-siege")));
-        assertEquals(1744, DeckStrengths.standard().of(deck("nr-commandos")), "the game's calibration");
+        assertEquals(1751, DeckStrengths.standard().of(deck("nr-commandos")), "the game's calibration");
     }
 }

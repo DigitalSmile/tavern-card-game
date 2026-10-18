@@ -56,8 +56,9 @@ class StartingAllowanceTest {
         for (var archetype : decks) {
             var start = built(archetype, OffFaction.FREE, START);
             int limit = START + start.leader().provision();
-            // then: the start spends nearly all its limit (Monsters' and Scoia'tael's starter leaders fall 9 short)
-            assertTrue(spent(start) > limit - 4 * 3 && spent(start) <= limit, archetype.id() + " spends " + spent(start)
+            // then: the start spends nearly all its limit (Monsters' and Scoia'tael's starter leaders fall 16 short on
+            // the fourth calibration's card ratings, the others at most 8)
+            assertTrue(spent(start) > limit - 6 * 3 && spent(start) <= limit, archetype.id() + " spends " + spent(start)
                     + " of " + limit);
             if (spent(built(archetype, OffFaction.FREE, CEILING)) > spent(start)) {
                 gaining.add(archetype.id());

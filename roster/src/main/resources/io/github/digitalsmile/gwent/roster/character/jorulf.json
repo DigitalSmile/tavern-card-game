@@ -38,11 +38,11 @@
     "answer-kept"
   ],
   "budget": {
-    "iterations": 400,
-    "noise": 1,
-    "prior": 0.6,
-    "depth": 1,
-    "slip": 0.03,
+    "iterations": 4000,
+    "noise": 0,
+    "prior": 0.4,
+    "depth": 4,
+    "slip": 0,
     "blunder": 0
   }
 }

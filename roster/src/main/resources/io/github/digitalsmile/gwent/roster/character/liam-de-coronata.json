@@ -32,11 +32,11 @@
     }
   ],
   "budget": {
-    "iterations": 30,
-    "noise": 3,
+    "iterations": 400,
+    "noise": 1,
     "prior": 0.6,
     "depth": 1,
-    "slip": 0,
+    "slip": 0.15,
     "blunder": 1
   }
 }
