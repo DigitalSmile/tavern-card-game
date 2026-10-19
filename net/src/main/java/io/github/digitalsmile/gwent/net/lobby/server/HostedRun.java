@@ -9,6 +9,7 @@ import io.github.digitalsmile.gwent.net.lobby.deck.LineupProblem.OtherLeader;
 import io.github.digitalsmile.gwent.net.lobby.run.HoldingView;
 import io.github.digitalsmile.gwent.net.lobby.run.RunDeck;
 import io.github.digitalsmile.gwent.net.lobby.run.RunSupport;
+import io.github.digitalsmile.gwent.net.lobby.save.SavedGame;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.HoldingState;
 import io.github.digitalsmile.gwent.roster.character.CharacterProfile;
 import io.github.digitalsmile.gwent.roster.deck.PredefinedDeck;
@@ -79,7 +80,8 @@ final class HostedRun {
         var allowances = setup.terms().allowances();
         var collections = new LinkedHashMap<String, CardCollection>();
         for (int place = 0; place < this.people.size(); place++) {
-            collections.put(new Entrant.Person(place).id(), support.person(this.people.get(place).lineup().orElseThrow()));
+            collections.put(new Entrant.Person(place).id(),
+                    support.person(this.people.get(place).lineup().orElseThrow()));
         }
         var holdings = Holdings.people(allowances, collections).entered(this.characters, support::collection,
                 allowances.person());
@@ -113,7 +115,32 @@ final class HostedRun {
         pot = paid;
     }
 
-    /// What everyone holds once the Pot is paid in: the Cup's controller holds it from there.
+    /// A `run` taken up after a pause (ADR 0232): everyone holding `holdings`, the people their Lineups as they
+    /// stood, and the Pot what `paid` says.
+    HostedRun(GameSetup setup, RunSupport support, CharacterLineups classic, List<Member> people,
+              List<CharacterProfile> characters, Holdings holdings, List<SavedGame.Paid> paid) {
+        this.setup = Objects.requireNonNull(setup, "setup");
+        this.support = Objects.requireNonNull(support, "support");
+        this.people = List.copyOf(people);
+        this.characters = List.copyOf(characters);
+        modern = new ModernSeries(classic, support.decks(), setup.offFaction(), setup.terms().stakes(),
+                Optional.empty());
+        opening = Objects.requireNonNull(holdings, "holdings");
+        var into = Pot.EMPTY;
+        for (var payment : paid) {
+            into = into.with(payment.entrant(), payment.stake());
+        }
+        pot = into;
+    }
+
+    /// What everyone paid into the Pot, in the order paid, as a save keeps it.
+    List<SavedGame.Paid> paid() {
+        return pot.paid().entrySet().stream().map(entry -> new SavedGame.Paid(entry.getKey(), entry.getValue()))
+                .toList();
+    }
+
+    /// What everyone holds once the Pot is paid in, or when the `run` was taken up: the Cup's controller holds it
+    /// from there.
     Holdings opening() {
         return opening;
     }

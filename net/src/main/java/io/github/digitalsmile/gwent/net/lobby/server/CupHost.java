@@ -9,6 +9,7 @@ import io.github.digitalsmile.gwent.net.lobby.cup.CupSeriesStatus;
 import io.github.digitalsmile.gwent.net.lobby.cup.CupView;
 import io.github.digitalsmile.gwent.net.lobby.deck.LineupProblem;
 import io.github.digitalsmile.gwent.net.lobby.run.RunSupport;
+import io.github.digitalsmile.gwent.net.lobby.save.SavedGame;
 import io.github.digitalsmile.gwent.net.lobby.series.SeriesResult;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.CupState;
 import io.github.digitalsmile.gwent.net.server.HostThread;
@@ -16,6 +17,7 @@ import io.github.digitalsmile.gwent.net.server.Peer;
 import io.github.digitalsmile.gwent.roster.calibration.Calibration;
 import io.github.digitalsmile.gwent.roster.character.CharacterProfile;
 import io.github.digitalsmile.gwent.roster.character.Localized;
+import io.github.digitalsmile.gwent.roster.deck.DeckPool;
 import io.github.digitalsmile.gwent.roster.dossier.MatchReader;
 import io.github.digitalsmile.gwent.rules.action.Action;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
@@ -35,6 +37,7 @@ import io.github.digitalsmile.gwent.tournament.cup.Field;
 import io.github.digitalsmile.gwent.tournament.cup.FieldRule;
 import io.github.digitalsmile.gwent.tournament.play.SeriesPlayer;
 import io.github.digitalsmile.gwent.tournament.score.SeriesPoints;
+import io.github.digitalsmile.gwent.tournament.series.Lineup;
 import io.github.digitalsmile.gwent.tournament.series.Pair;
 import io.github.digitalsmile.gwent.tournament.series.Side;
 import io.github.digitalsmile.gwent.tournament.stake.Stake;
@@ -69,6 +72,9 @@ import java.util.concurrent.ExecutorService;
 ///   from theirs as each Series begins, a person's Series opens with its Stakes ([SeriesStakes]) once their decks
 ///   are playable, its end moves the Stake and grows the winner's allowance, and the Cup's end pays the Pot out.
 ///
+/// A pause ([#pause], ADR 0232) stops the Cup between Matches and gives it as a save keeps it; [#resume] takes a
+/// saved Cup up.
+///
 /// Used on the lobby's thread only; the controller tells it from its workers through `thread`.
 final class CupHost implements Game {
 
@@ -86,8 +92,12 @@ final class CupHost implements Game {
     private final Map<Fixture, SeriesResult> ended = new LinkedHashMap<>();
     private final CompletableFuture<CupResult> result = new CompletableFuture<>();
     private final Optional<HostedRun> run;
+    private final List<SeriesHost> restored = new ArrayList<>();
+    private final List<String> failures = new ArrayList<>();
+    private final CompletableFuture<SavedGame.Cup> paused = new CompletableFuture<>();
     private List<Transfer> payout = List.of();
     private boolean abandoned;
+    private boolean pausing;
 
     /// @param people     the lobby's people, by their places
     /// @param characters the Characters the host added
@@ -99,6 +109,17 @@ final class CupHost implements Game {
             List<Member> people, List<CharacterProfile> characters, Calibration calibration, long seed,
             CharacterPlay play, ExecutorService workers, Duration choiceTime, Optional<RunSupport> support,
             Runnable changed) {
+        var seeded = seeded(people.stream().map(Member::rating).toList(), characters, calibration, setup.bracket());
+        var cup = Cup.gathered(rules(setup, seeded.size()), seed, seeded);
+        var hosted = setup.holdsCollections()
+                ? Optional.of(new HostedRun(setup, support.orElseThrow(), play.lineups(), people, characters))
+                : Optional.<HostedRun>empty();
+        this(engine, setup, tables, thread, time, people, play, workers, choiceTime, changed, cup, hosted);
+    }
+
+    private CupHost(Engine engine, GameSetup setup, SeriesHost.Tables tables, HostThread thread, InstantSource time,
+                    List<Member> people, CharacterPlay play, ExecutorService workers, Duration choiceTime,
+                    Runnable changed, Cup cup, Optional<HostedRun> run) {
         this.engine = Objects.requireNonNull(engine, "engine");
         this.setup = Objects.requireNonNull(setup, "setup");
         this.tables = Objects.requireNonNull(tables, "tables");
@@ -108,19 +129,77 @@ final class CupHost implements Game {
         this.play = Objects.requireNonNull(play, "play");
         this.choiceTime = Objects.requireNonNull(choiceTime, "choiceTime");
         this.changed = Objects.requireNonNull(changed, "changed");
-        var seeded = seeded(this.people.stream().map(Member::rating).toList(), characters, calibration,
-                setup.bracket());
-        var rules = new CupRules(seeded.size(), new FieldRule.Gathered(), setup.bracket(), setup.format());
+        this.run = run;
         var player = new SeriesPlayer(engine, play.lineups(), play.choices(), play.agents(engine));
-        var cup = Cup.gathered(rules, seed, seeded);
         var points = new SeriesPoints(new MatchReader(engine, engine.catalog()));
-        if (setup.holdsCollections()) {
-            var hosted = new HostedRun(setup, support.orElseThrow(), play.lineups(), this.people, characters);
-            run = Optional.of(hosted);
-            controller = new TournamentController(cup, hosted.opening(), hosted.modern(), player, points, workers);
-        } else {
-            run = Optional.empty();
-            controller = new TournamentController(cup, player, points, workers);
+        controller = run.map(found -> new TournamentController(cup, found.opening(), found.modern(), player, points,
+                workers)).orElseGet(() -> new TournamentController(cup, player, points, workers));
+    }
+
+    /// The Cup of a lobby loaded from `saved` (ADR 0232): its Bracket played again from its Series as recorded, a
+    /// `run`'s cards and Pot as they stood, the Series people finished, and those they had under way, which take up
+    /// where they stopped when it starts. Its people are the lobby's, by their places, with their Lineups as saved.
+    static CupHost resume(Engine engine, GameSetup setup, SeriesHost.Tables tables, HostThread thread,
+                          InstantSource time, List<Member> people, List<CharacterProfile> characters,
+                          CharacterPlay play, ExecutorService workers, Duration choiceTime,
+                          Optional<RunSupport> support, Runnable changed, SavedGame.Cup saved, DeckPool pool) {
+        var seeded = saved.seeded().stream().map(id -> entrant(id, characters)).toList();
+        var cup = Cup.gathered(rules(setup, seeded.size()), saved.seed(), seeded);
+        for (var played : saved.played()) {
+            cup = cup.record(fixture(cup.bracket().pending(), played.round(), played.slot()), played.outcome());
+        }
+        var hosted = setup.holdsCollections()
+                ? Optional.of(new HostedRun(setup, support.orElseThrow(), play.lineups(), people, characters,
+                        saved.holdings().orElseThrow(), saved.pot()))
+                : Optional.<HostedRun>empty();
+        var host = new CupHost(engine, setup, tables, thread, time, people, play, workers, choiceTime, changed, cup,
+                hosted);
+        host.restore(saved, pool);
+        return host;
+    }
+
+    private static CupRules rules(GameSetup setup, int field) {
+        return new CupRules(field, new FieldRule.Gathered(), setup.bracket(), setup.format());
+    }
+
+    /// The entrant a saved Cup names `id`: a person by their place, a Character of `characters`, or the bye.
+    private static Entrant entrant(String id, List<CharacterProfile> characters) {
+        if (id.equals(Entrant.BYE.id())) {
+            return Entrant.BYE;
+        }
+        for (var character : characters) {
+            if (character.id().equals(id)) {
+                return new Entrant.Seated(character);
+            }
+        }
+        return Entrant.Person.parse(id).<Entrant>map(person -> person)
+                .orElseThrow(() -> new IllegalArgumentException("no entrant " + id + " in the saved Cup"));
+    }
+
+    private static Fixture fixture(List<Fixture> fixtures, int round, int slot) {
+        return fixtures.stream().filter(found -> found.round() == round && found.slot() == slot).findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("no Series " + round + "/" + slot + " in the Cup"));
+    }
+
+    /// The Series people finished and those they had under way, from `saved`.
+    private void restore(SavedGame.Cup saved, DeckPool pool) {
+        var cup = controller.cup();
+        for (var done : saved.ended()) {
+            ended.put(fixture(cup.bracket().fixtures(), done.round(), done.slot()), done.result());
+        }
+        failures.addAll(saved.failures());
+        var holdings = controller.holdings();
+        for (var underway : saved.underway()) {
+            var fixture = fixture(cup.peoplesPending(), underway.round(), underway.slot());
+            var a = SavedGame.Deck.lineup(underway.a(), pool, engine.catalog());
+            var b = SavedGame.Deck.lineup(underway.b(), pool, engine.catalog());
+            var contenders = List.of(contender(fixture.a(), a), contender(fixture.b(), b));
+            var stakes = underway.escrow().map(escrow -> SeriesStakes.settled(run.orElseThrow().modern().choices(),
+                    escrow)).or(() -> run.filter(_ -> setup.terms().stakes().on()).map(found ->
+                    SeriesStakes.open(found.modern(), holdings.orElseThrow(), fixture, new Pair<>(a, b))));
+            var host = host(cup, fixture, contenders, stakes);
+            host.restore(underway, a, b);
+            restored.add(host);
         }
     }
 
@@ -145,12 +224,55 @@ final class CupHost implements Game {
         return result;
     }
 
-    /// Starts the first round; in a `run` each person hears what they hold.
+    /// Starts the first round, or goes on from where a saved Cup stopped; in a `run` each person hears what they
+    /// hold.
     void start() {
         controller.listen(() -> thread.post(this::advance));
         controller.start();
         run.ifPresent(hosted -> people.forEach(member -> hosted.show(controller, member)));
+        restored.forEach(SeriesHost::start);
         advance();
+    }
+
+    /// The owner pauses the Cup (ADR 0232): no Series opens after this, the Characters' Series under way stop (they
+    /// are played again from the Cup's seed when it goes on), and each Series a person plays stops at its next point
+    /// between Matches. Completes with the Cup as it stands once every one has; fails when the Cup ends first.
+    CompletableFuture<SavedGame.Cup> pause() {
+        if (!pausing) {
+            pausing = true;
+            controller.stop();
+            hosted.values().forEach(host -> host.pause(this::parked));
+            parked();
+        }
+        return paused;
+    }
+
+    /// A Series stopped or ended while pausing: once none plays on, the Cup is saved.
+    private void parked() {
+        if (paused.isDone() || hosted.values().stream().anyMatch(host -> !host.parked())) {
+            return;
+        }
+        var cup = controller.cup();
+        if (cup.over()) {
+            paused.completeExceptionally(new IllegalStateException("the Cup ended before it paused"));
+            return;
+        }
+        paused.complete(new SavedGame.Cup(cup.seed(), cup.bracket().seeded().stream().map(Entrant::id).toList(),
+                cup.bracket().played().stream().map(done -> new SavedGame.Played(done.fixture().round(),
+                        done.fixture().slot(), done.outcome())).toList(),
+                controller.holdings(), run.map(HostedRun::paid).orElse(List.of()),
+                ended.entrySet().stream().map(entry -> new SavedGame.Ended(entry.getKey().round(),
+                        entry.getKey().slot(), entry.getValue())).toList(),
+                hosted.entrySet().stream().map(entry -> entry.getValue().saved(entry.getKey().round(),
+                        entry.getKey().slot())).toList(),
+                failures()));
+    }
+
+    /// The Characters' Series that broke, before a pause and after it.
+    private List<String> failures() {
+        var all = new ArrayList<>(failures);
+        all.addAll(controller.failures());
+        return all;
     }
 
     // ---------------------------------------------------------------- the people
@@ -247,13 +369,13 @@ final class CupHost implements Game {
         }
         var cup = controller.cup();
         for (var fixture : cup.peoplesPending()) {
-            if (!hosted.containsKey(fixture) && ready(fixture)) {
+            if (!pausing && !hosted.containsKey(fixture) && ready(fixture)) {
                 open(cup, fixture);
             }
         }
         if (cup.over()) {
             run.ifPresent(found -> payout = found.finish(controller, cup.bracket()));
-            result.complete(new CupResult(cup, ended, controller.watched(), table(cup), controller.failures(),
+            result.complete(new CupResult(cup, ended, controller.watched(), table(cup), failures(),
                     controller.holdings(), payout));
         }
         changed.run();
@@ -269,11 +391,16 @@ final class CupHost implements Game {
         var contenders = List.of(contender(fixture.a(), holdings), contender(fixture.b(), holdings));
         var stakes = run.filter(_ -> setup.terms().stakes().on()).map(found -> SeriesStakes.open(found.modern(),
                 holdings.orElseThrow(), fixture, Pair.of(side -> contenders.get(side.ordinal()).lineup())));
+        host(cup, fixture, contenders, stakes).start();
+    }
+
+    /// `fixture`'s Series between `contenders`, hosted but not started.
+    private SeriesHost host(Cup cup, Fixture fixture, List<Contender> contenders, Optional<SeriesStakes> stakes) {
         var host = new SeriesHost(engine, setup, tables, thread, time, contenders, play, stakes,
                 cup.seriesSeed(fixture), choiceTime, changed);
         hosted.put(fixture, host);
         host.result().whenComplete((done, error) -> thread.post(() -> seriesEnded(fixture, done, error)));
-        host.start();
+        return host;
     }
 
     private void seriesEnded(Fixture fixture, SeriesResult done, Throwable error) {
@@ -288,12 +415,24 @@ final class CupHost implements Game {
         controller.record(fixture, outcome(done), done.escrow());
         run.ifPresent(found -> found.afterSeries(controller, fixture));
         hosted.remove(fixture);
+        if (pausing) {
+            parked();
+        }
     }
 
     /// How a Series ended, as the Bracket counts it: abandoned by both, it goes to the higher seed.
     static SeriesOutcome outcome(SeriesResult done) {
         return new SeriesOutcome(done.winner().orElse(Side.A), done.wins(Side.A), done.wins(Side.B),
                 done.points().a(), done.points().b());
+    }
+
+    /// `entrant` as a side of a Series taken up after a pause, on `lineup` as it began.
+    private Contender contender(Entrant entrant, Lineup lineup) {
+        return switch (entrant) {
+            case Entrant.Person(var place) -> new Contender.Person(people.get(place));
+            case Entrant.Seated(var character) -> new Contender.Character(character, lineup);
+            case Entrant.Player(), Entrant.Bye() -> throw new IllegalArgumentException("not a contender: " + entrant);
+        };
     }
 
     /// `entrant` as a side of a Series beginning while everyone holds `holdings`: in a `run` a Character's Lineup
@@ -355,8 +494,16 @@ final class CupHost implements Game {
         if (played.isPresent()) {
             return new CupSeries(fixture.round(), fixture.slot(), a, b, CupSeriesStatus.PLAYED, played);
         }
-        var status = fixture.betweenCharacters() ? CupSeriesStatus.HEADLESS
-                : hosted.containsKey(fixture) || ready(fixture) ? CupSeriesStatus.PLAYING : CupSeriesStatus.REPAIRING;
+        CupSeriesStatus status;
+        if (!bracket.pending().contains(fixture)) {
+            status = CupSeriesStatus.WAITING;
+        } else if (fixture.betweenCharacters()) {
+            status = CupSeriesStatus.HEADLESS;
+        } else if (hosted.containsKey(fixture)) {
+            status = CupSeriesStatus.PLAYING;
+        } else {
+            status = ready(fixture) ? CupSeriesStatus.WAITING : CupSeriesStatus.REPAIRING;
+        }
         return new CupSeries(fixture.round(), fixture.slot(), a, b, status, Optional.empty());
     }
 

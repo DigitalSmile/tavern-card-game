@@ -53,6 +53,18 @@ final class SeriesStakes {
         characters.forEach((side, stake) -> put(side, Optional.of(stake.at(band.get()))));
     }
 
+    private SeriesStakes(StakeChoices choices, Escrow settled) {
+        this.choices = Objects.requireNonNull(choices, "choices");
+        offered = new Pair<>(CardStock.EMPTY, CardStock.EMPTY);
+        band = settled instanceof Escrow.Held held ? Optional.of(held.band()) : Optional.empty();
+        escrow = Optional.of(settled);
+    }
+
+    /// The Stake step of a Series taken up after a pause (ADR 0232), settled before it as `escrow`.
+    static SeriesStakes settled(StakeChoices choices, Escrow escrow) {
+        return new SeriesStakes(choices, escrow);
+    }
+
     /// The Stake step of `fixture`'s Series on `lineups`, as `holdings` stand when it begins.
     static SeriesStakes open(ModernSeries modern, Holdings holdings, Fixture fixture, Pair<Lineup> lineups) {
         var characters = new EnumMap<Side, StakeFor>(Side.class);

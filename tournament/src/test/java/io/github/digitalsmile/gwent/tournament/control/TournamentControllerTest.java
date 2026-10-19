@@ -20,9 +20,12 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.Executors;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -111,6 +114,19 @@ class TournamentControllerTest {
                     new SeriesOutcome(Side.A, 1, 0, 0, 0)));
             controller.stop();
         }
+    }
+
+    @Test
+    void aStoppedControllerStartsNoSeriesAgain() {
+        // ADR 0232: a paused Cup schedules nothing behind its save
+        var cup = Cup.create(CupPreset.TAVERN_CUP.rules(), Roster.standard(), Calibration.standard(), 5);
+        assertFalse(cup.othersPending().isEmpty());
+        var executor = Executors.newSingleThreadExecutor();
+        var controller = new TournamentController(cup, PLAYER, POINTS, executor);
+        controller.stop();
+        executor.shutdown();
+        assertDoesNotThrow(controller::start, "a Series submitted to the shut executor would be refused");
+        assertEquals(Map.of(), controller.watched());
     }
 
     @Test

@@ -123,6 +123,14 @@ public sealed interface ServerMessage {
         }
     }
 
+    /// The Cup is paused and saved (ADR 0232), kept as `game` when its host keeps games; the lobby closes after it.
+    record Paused(Optional<String> game) implements ServerMessage {
+
+        public Paused {
+            Objects.requireNonNull(game, "game");
+        }
+    }
+
     /// A dedicated host's answer to [ClientMessage.HostGame] and [ClientMessage.CloseGame]: the game's
     /// lobby listens on `port`, with the code to share; or it was closed, `open` false.
     record Hosted(int port, Optional<String> code, boolean open) implements ServerMessage {

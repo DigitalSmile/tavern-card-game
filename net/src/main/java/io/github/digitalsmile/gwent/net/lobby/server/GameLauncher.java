@@ -4,9 +4,11 @@ import io.github.digitalsmile.gwent.net.lobby.GameSetup;
 import io.github.digitalsmile.gwent.net.lobby.LobbyPhase;
 import io.github.digitalsmile.gwent.net.lobby.cup.CupResult;
 import io.github.digitalsmile.gwent.net.lobby.run.RunSupport;
+import io.github.digitalsmile.gwent.net.lobby.save.SavedGame;
 import io.github.digitalsmile.gwent.net.lobby.series.SeriesResult;
 import io.github.digitalsmile.gwent.net.server.HostThread;
 import io.github.digitalsmile.gwent.roster.calibration.Calibration;
+import io.github.digitalsmile.gwent.roster.deck.DeckPool;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
 import io.github.digitalsmile.gwent.tournament.series.Lineup;
 
@@ -105,20 +107,8 @@ final class GameLauncher {
         entrants.forEach(entrant -> entrant.again(Optional.empty()));
         lineups.complete(entrants.stream().map(entrant -> entrant.lineup().orElseThrow()).toList());
         if (!setup.oneSeries()) {
-            var host = new CupHost(engine, setup, tables, thread, time, entrants, gathering.characters(), calibration,
-                    seeds.nextLong(), play, workers, choiceTime, support, changed);
-            game = Optional.of(host);
-            cup = Optional.of(host);
-            host.result().whenComplete((result, error) -> thread.post(() -> {
-                if (error == null) {
-                    gathering.phase(LobbyPhase.OVER);
-                    changed.run();
-                    cupResult.complete(result);
-                } else {
-                    cupResult.completeExceptionally(error);
-                }
-            }));
-            host.start();
+            startCup(new CupHost(engine, setup, tables, thread, time, entrants, gathering.characters(), calibration,
+                    seeds.nextLong(), play, workers, choiceTime, support, changed));
             return;
         }
         changed.run();
@@ -137,6 +127,36 @@ final class GameLauncher {
                 series(number).complete(result);
             } else {
                 series(number).completeExceptionally(error);
+            }
+        }));
+        host.start();
+    }
+
+    /// Every person of a saved game is back and ready (ADR 0232): its Cup goes on from `saved`, their decks found
+    /// in `pool`.
+    void resume(SavedGame.Cup saved, DeckPool pool) {
+        gathering.phase(LobbyPhase.PLAYING);
+        var entrants = gathering.entrants();
+        lineups.complete(entrants.stream().map(entrant -> entrant.lineup().orElseThrow()).toList());
+        startCup(CupHost.resume(engine, setup, tables, thread, time, entrants, gathering.characters(), play, workers,
+                choiceTime, support, changed, saved, pool));
+    }
+
+    /// The owner pauses the Cup: completes with it as a save keeps it once its Series have stopped.
+    CompletableFuture<SavedGame.Cup> pause() {
+        return cup.orElseThrow(() -> new IllegalStateException("no Cup to pause")).pause();
+    }
+
+    private void startCup(CupHost host) {
+        game = Optional.of(host);
+        cup = Optional.of(host);
+        host.result().whenComplete((result, error) -> thread.post(() -> {
+            if (error == null) {
+                gathering.phase(LobbyPhase.OVER);
+                changed.run();
+                cupResult.complete(result);
+            } else {
+                cupResult.completeExceptionally(error);
             }
         }));
         host.start();

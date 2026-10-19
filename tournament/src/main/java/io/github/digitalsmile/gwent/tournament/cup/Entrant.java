@@ -3,6 +3,7 @@ package io.github.digitalsmile.gwent.tournament.cup;
 import io.github.digitalsmile.gwent.roster.character.CharacterProfile;
 
 import java.util.Objects;
+import java.util.Optional;
 
 /// A person or a Character taking part in a Cup (game-flow glossary): the player of a single-player Cup, a
 /// person of a multiplayer one, a Character, or a bye (ADR 0202).
@@ -55,6 +56,9 @@ public sealed interface Entrant {
     /// @param place their place in the lobby, from 0
     record Person(int place) implements Entrant {
 
+        /// How a person's id begins, before their place.
+        private static final String PREFIX = "person-";
+
         public Person {
             if (place < 0) {
                 throw new IllegalArgumentException("a place of " + place);
@@ -63,7 +67,19 @@ public sealed interface Entrant {
 
         @Override
         public String id() {
-            return "person-" + place;
+            return PREFIX + place;
+        }
+
+        /// The person whose id is `id`; empty when it names none.
+        public static Optional<Person> parse(String id) {
+            if (!id.startsWith(PREFIX)) {
+                return Optional.empty();
+            }
+            try {
+                return Optional.of(new Person(Integer.parseInt(id.substring(PREFIX.length()))));
+            } catch (IllegalArgumentException _) {
+                return Optional.empty();
+            }
         }
     }
 

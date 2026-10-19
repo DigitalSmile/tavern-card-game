@@ -19,6 +19,7 @@ import io.github.digitalsmile.gwent.net.protocol.ClientMessage;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage.Again;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage.Ban;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage.Hello;
+import io.github.digitalsmile.gwent.net.protocol.ClientMessage.Pause;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage.Pick;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage.PutStake;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage.Rating;
@@ -33,6 +34,7 @@ import io.github.digitalsmile.gwent.net.protocol.ServerMessage.CupState;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.HoldingState;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.LineupChecked;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.Lobby;
+import io.github.digitalsmile.gwent.net.protocol.ServerMessage.Paused;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.Refused;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.Scored;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.SeriesState;
@@ -211,6 +213,11 @@ public final class LobbyClient implements AutoCloseable {
         connection.send(new Watch(index));
     }
 
+    /// The host's owner pauses the Cup, to save it (ADR 0232); the lobby closes once it is saved.
+    public void pause() {
+        connection.send(new Pause());
+    }
+
     /// Asks for another Series after this one, with the same Lineups or new ones.
     public void again(boolean sameDecks) {
         connection.send(new Again(sameDecks));
@@ -269,6 +276,7 @@ public final class LobbyClient implements AutoCloseable {
                 cup = Optional.of(view);
                 listener.cup(view);
             }
+            case Paused(var game) -> listener.paused(game);
             case Refused(var reason) -> first.completeExceptionally(new RefusedException(reason));
             default -> throw new IllegalStateException("a match's message the seat did not take: " + message);
         }
@@ -296,6 +304,11 @@ public final class LobbyClient implements AutoCloseable {
 
         /// The Cup changed.
         default void cup(CupView view) {
+        }
+
+        /// The Cup is paused and saved, kept as `game` when its host keeps games; the lobby closes after it
+        /// (ADR 0232).
+        default void paused(Optional<String> game) {
         }
 
         /// What the person holds in a `run` changed.

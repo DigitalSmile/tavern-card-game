@@ -2,6 +2,7 @@ package io.github.digitalsmile.gwent.net.lobby.server;
 
 import io.github.digitalsmile.gwent.host.seat.Seat;
 import io.github.digitalsmile.gwent.net.lobby.GameSetup;
+import io.github.digitalsmile.gwent.net.lobby.save.SavedGame;
 import io.github.digitalsmile.gwent.net.lobby.series.DeckLabel;
 import io.github.digitalsmile.gwent.net.lobby.series.MatchScore;
 import io.github.digitalsmile.gwent.net.lobby.series.PlayedMatch;
@@ -76,7 +77,10 @@ import java.util.stream.Stream;
 /// Seat on the host, seeded as in [MatchSeeds#agent]. Its Score against a person counts the person's rating band
 /// as `T`; a person's against it counts its Tier ([MatchScoring]), and no multiplayer rating moves (ADR 0202).
 /// Entrant A keeps the first Seat in every Match. Spectators who [#watch] it see every Match's public View.
-/// Used on the lobby's thread only.
+///
+/// A paused Cup (ADR 0232) stops it at its next point between Matches ([#pause]): a Stake not settled, a Ban or a
+/// pick not made is asked again when it goes on, and a Match under way is played to its end first. [#saved] is
+/// what it has done so far, and [#restore] takes it up from there. Used on the lobby's thread only.
 final class SeriesHost implements Game {
 
     /// The time to ban or pick when the game has a turn timer.
@@ -111,6 +115,10 @@ final class SeriesHost implements Game {
     private Optional<MatchTable> table = Optional.empty();
     private Optional<Side> forfeitedTo = Optional.empty();
     private boolean abandoned;
+    private boolean pausing;
+    private boolean parked;
+    private Runnable onParked = () -> {
+    };
 
     /// @param tables     how the Matches' tables are set: their rules and seeds
     /// @param sides      entrant A, then B
@@ -197,7 +205,7 @@ final class SeriesHost implements Game {
     @Override
     public void stake(Member entrant, Optional<Stake> stake) {
         var side = side(entrant);
-        if (step == SeriesStep.STAKES && stakes.orElseThrow().put(side, stake)) {
+        if (!parked && step == SeriesStep.STAKES && stakes.orElseThrow().put(side, stake)) {
             if (stakes.get().settled()) {
                 bans();
             } else {
@@ -212,7 +220,7 @@ final class SeriesHost implements Game {
     @Override
     public void ban(Member entrant, String deck) {
         var side = side(entrant);
-        if (step == SeriesStep.BANS && series.bansLeft(side)) {
+        if (!parked && step == SeriesStep.BANS && series.bansLeft(side)) {
             try {
                 series = series.ban(side, deck);
             } catch (IllegalArgumentException | IllegalStateException _) {
@@ -233,7 +241,8 @@ final class SeriesHost implements Game {
     @Override
     public void pick(Member entrant, String deck) {
         var side = side(entrant);
-        if (step == SeriesStep.PICKS && !picks.containsKey(side) && series.remaining(side).find(deck).isPresent()) {
+        if (!parked && step == SeriesStep.PICKS && !picks.containsKey(side)
+                && series.remaining(side).find(deck).isPresent()) {
             picks.put(side, deck);
             if (picks.size() == 2) {
                 call();
@@ -288,6 +297,51 @@ final class SeriesHost implements Game {
     boolean has(Member entrant) {
         return sides.values().stream()
                 .anyMatch(side -> side instanceof Contender.Person(var person) && person == entrant);
+    }
+
+    /// The Cup is paused: the Series stops now, or once the Match under way ends, and `parked` hears it then. A
+    /// Series that ends with that Match is over instead, and never parks.
+    void pause(Runnable parked) {
+        pausing = true;
+        onParked = Objects.requireNonNull(parked, "parked");
+        if (table.isEmpty() && step != SeriesStep.OVER) {
+            park();
+        }
+    }
+
+    /// Whether the Series stopped for a pause.
+    boolean parked() {
+        return parked;
+    }
+
+    private void park() {
+        parked = true;
+        choice.cancel();
+        deadline = Optional.empty();
+        picks.clear();
+        onParked.run();
+    }
+
+    /// What the Series has done so far, stopped for a pause, as `fixture` of its Cup.
+    SavedGame.Underway saved(int round, int slot) {
+        return new SavedGame.Underway(round, slot, SavedGame.Deck.of(series.lineupA()),
+                SavedGame.Deck.of(series.lineupB()), series.bannedA(), series.bannedB(), series.matches(), played,
+                replays, Pair.of(forfeits::get), Pair.of(points::get), stakes.flatMap(SeriesStakes::escrow), called);
+    }
+
+    /// Takes the Series up from `saved`, before it starts again: its Lineups as it began, its Bans and Matches, and
+    /// its seeds where they stood.
+    void restore(SavedGame.Underway saved, Lineup a, Lineup b) {
+        series = new Series(setup.format(), a, b, saved.bannedA(), saved.bannedB(), saved.matches());
+        played.addAll(saved.played());
+        replays.addAll(saved.replays());
+        for (var side : Side.values()) {
+            forfeits.put(side, saved.forfeits().get(side));
+            points.put(side, saved.points().get(side));
+        }
+        for (; called < saved.called(); called++) {
+            viewSeeds.nextLong();
+        }
     }
 
     /// The lobby closed: the Match and the Series end where they are.
@@ -406,7 +460,11 @@ final class SeriesHost implements Game {
             // nobody came: a forfeit each, and the Match is called again
             forfeits.replaceAll((_, count) -> count + 1);
             if (!decided()) {
-                call();
+                if (pausing) {
+                    park();
+                } else {
+                    call();
+                }
             }
             return;
         }
@@ -429,6 +487,8 @@ final class SeriesHost implements Game {
         if (!decided()) {
             if (series.over()) {
                 finish();
+            } else if (pausing) {
+                park();
             } else {
                 picks();
             }

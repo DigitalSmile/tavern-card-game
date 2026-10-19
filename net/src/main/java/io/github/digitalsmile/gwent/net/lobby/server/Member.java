@@ -34,6 +34,14 @@ final class Member {
         connect(connection);
     }
 
+    /// A person of a saved game (ADR 0232), away until they rejoin: their rating and Lineup as saved.
+    Member(UUID id, String name, int rating, Lineup lineup) {
+        this.id = Objects.requireNonNull(id, "id");
+        this.name = Objects.requireNonNull(name, "name");
+        this.rating = rating;
+        lineup(lineup);
+    }
+
     UUID id() {
         return id;
     }
@@ -136,6 +144,13 @@ final class Member {
     void send(ServerMessage message) {
         if (connection != null) {
             connection.send(message);
+        }
+    }
+
+    /// Sends `message` last: their connection closes once it is written.
+    void farewell(ServerMessage message) {
+        if (connection != null) {
+            connection.sendAndClose(message);
         }
     }
 }

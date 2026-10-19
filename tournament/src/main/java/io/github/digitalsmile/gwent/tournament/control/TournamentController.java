@@ -57,6 +57,7 @@ public final class TournamentController {
     private Optional<Holdings> holdings;
     private Runnable changed = () -> {
     };
+    private boolean stopped;
 
     /// A Classic Cup's.
     ///
@@ -112,8 +113,11 @@ public final class TournamentController {
         changed = Objects.requireNonNull(listener, "listener");
     }
 
-    /// Starts every pending Series between two Characters that is not running yet.
+    /// Starts every pending Series between two Characters that is not running yet; nothing once stopped.
     public synchronized void start() {
+        if (stopped) {
+            return;
+        }
         for (var fixture : cup.othersPending()) {
             if (!running.containsKey(fixture)) {
                 running.put(fixture, executor.submit(() -> play(fixture)));
@@ -161,8 +165,11 @@ public final class TournamentController {
         return List.copyOf(failures);
     }
 
-    /// Stops the Series still running; their Cup goes on from where it stands when it is run again.
+    /// Stops the Series still running, and starts none after: a Series recorded later schedules nothing here. The
+    /// Cup goes on from where it stands when a new controller runs it again (a Run taken up, a hosted Cup loaded,
+    /// ADR 0232).
     public synchronized void stop() {
+        stopped = true;
         running.values().forEach(future -> future.cancel(true));
         running.clear();
         notifyAll();

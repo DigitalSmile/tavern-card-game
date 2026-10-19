@@ -41,6 +41,8 @@ public final class ScriptedLobbyPlayer implements LobbyClient.Listener, PlayerOc
     public final List<View> views = new CopyOnWriteArrayList<>();
     public final List<CupView> cups = new CopyOnWriteArrayList<>();
     public final List<HoldingView> holdings = new CopyOnWriteArrayList<>();
+    /// The games a pause saved, as the host named them (ADR 0232).
+    public final List<Optional<String>> pauses = new CopyOnWriteArrayList<>();
     private final RandomPlayer random;
     private final Predicate<View> leaveAt;
     private volatile LobbyClient client;
@@ -152,6 +154,11 @@ public final class ScriptedLobbyPlayer implements LobbyClient.Listener, PlayerOc
     @Override
     public void holding(HoldingView view) {
         holdings.add(view);
+    }
+
+    @Override
+    public void paused(Optional<String> game) {
+        pauses.add(game);
     }
 
     /// Waits until they saw the Series over: its last Score and replay came before.

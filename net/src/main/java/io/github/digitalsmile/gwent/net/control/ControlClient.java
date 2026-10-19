@@ -7,6 +7,7 @@ import io.github.digitalsmile.gwent.net.protocol.ClientMessage;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage.CloseGame;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage.Hello;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage.HostGame;
+import io.github.digitalsmile.gwent.net.protocol.ClientMessage.LoadGame;
 import io.github.digitalsmile.gwent.net.protocol.Protocol;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.Hosted;
@@ -66,6 +67,11 @@ public final class ControlClient implements AutoCloseable {
     /// Hosts a game of `setup`; completes with its lobby's port and code.
     public CompletableFuture<Hosted> host(GameSetup setup) {
         return ask(new HostGame(key, setup));
+    }
+
+    /// Reopens the lobby of the paused game the host keeps as `game` (ADR 0232); completes with its port and code.
+    public CompletableFuture<Hosted> loadGame(String game) {
+        return ask(new LoadGame(key, game));
     }
 
     /// Closes the game whose lobby listens on `port`.

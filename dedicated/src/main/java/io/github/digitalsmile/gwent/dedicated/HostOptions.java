@@ -20,6 +20,7 @@ import java.util.Set;
 /// | `--password` | none | the key store's password |
 /// | `--data` | `gwent.data`, `GWENT_DATA`, `./data.json` | the card dump |
 /// | `--max-games` | 8 | the most games open at once |
+/// | `--saves` | none | the directory paused games are kept in, and loaded from (ADR 0232) |
 ///
 /// @param port     the control channel's port, 0 for any free one
 /// @param bind     the address to listen on
@@ -29,8 +30,9 @@ import java.util.Set;
 /// @param password its password
 /// @param data     the card dump
 /// @param maxGames the most games open at once
+/// @param saves    where paused games are kept; none when the host keeps none
 public record HostOptions(int port, String bind, Optional<String> shared, Optional<String> key, Optional<Path> tls,
-                          Optional<String> password, Optional<Path> data, int maxGames) {
+                          Optional<String> password, Optional<Path> data, int maxGames, Optional<Path> saves) {
 
     /// The control channel's port unless given.
     public static final int PORT = 7530;
@@ -39,10 +41,11 @@ public record HostOptions(int port, String bind, Optional<String> shared, Option
     /// The arguments, for `--help`.
     public static final String USAGE = """
             usage: gwent-host [--port=7530] [--bind=0.0.0.0] [--shared=HOST] [--key=KEY]
-                              [--tls=KEYSTORE.p12 --password=PASSWORD] [--data=data.json] [--max-games=8]""";
+                              [--tls=KEYSTORE.p12 --password=PASSWORD] [--data=data.json] [--max-games=8]
+                              [--saves=DIRECTORY]""";
 
     private static final Set<String> NAMES = Set.of("port", "bind", "shared", "key", "tls", "password", "data",
-            "max-games");
+            "max-games", "saves");
 
     public HostOptions {
         if (port < 0 || port > 65_535) {
@@ -54,6 +57,7 @@ public record HostOptions(int port, String bind, Optional<String> shared, Option
         Objects.requireNonNull(tls, "tls");
         Objects.requireNonNull(password, "password");
         Objects.requireNonNull(data, "data");
+        Objects.requireNonNull(saves, "saves");
         if (tls.isPresent() != password.isPresent()) {
             throw new IllegalArgumentException("--tls and --password go together");
         }
@@ -84,7 +88,8 @@ public record HostOptions(int port, String bind, Optional<String> shared, Option
         }
         return new HostOptions(number(given, "port", PORT), given.getOrDefault("bind", "0.0.0.0"),
                 text(given, "shared"), text(given, "key"), text(given, "tls").map(Path::of), text(given, "password"),
-                text(given, "data").map(Path::of), number(given, "max-games", MAX_GAMES));
+                text(given, "data").map(Path::of), number(given, "max-games", MAX_GAMES),
+                text(given, "saves").map(Path::of));
     }
 
     private static Optional<String> text(Map<String, String> given, String name) {

@@ -1,12 +1,16 @@
 package io.github.digitalsmile.gwent.net.control;
 
 import io.github.digitalsmile.gwent.net.lobby.GameSetup;
+import io.github.digitalsmile.gwent.net.lobby.save.GameStore;
+import io.github.digitalsmile.gwent.net.lobby.save.GameStoreException;
+import io.github.digitalsmile.gwent.net.lobby.save.SavedGame;
 import io.github.digitalsmile.gwent.net.lobby.server.LobbyServer;
 import io.github.digitalsmile.gwent.net.protocol.CardFingerprint;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage.CloseGame;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage.Hello;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage.HostGame;
+import io.github.digitalsmile.gwent.net.protocol.ClientMessage.LoadGame;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.Hosted;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.Refused;
@@ -34,6 +38,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 
 /// A dedicated host's control channel (game-flow 7.5: "`gwent-host` is the same engine jar started
@@ -43,7 +48,9 @@ import java.util.function.UnaryOperator;
 /// ([HostGame]): the server opens a [LobbyServer] of its own on a free port, owned by that client's
 /// identity, and answers with the port and the code to share ([Hosted]). The same key closes it
 /// ([CloseGame]); a game nobody is connected to closes itself and frees its place (ADR 0207). The players
-/// then go to the lobby; no client ever holds another Seat's state. A wrong key ends the connection. Everything runs on one thread ([HostThread]).
+/// then go to the lobby; no client ever holds another Seat's state. A wrong key ends the connection. A host that
+/// keeps games ([Builder#store], ADR 0232) keeps each paused Cup, and its owner reopens it with the key ([LoadGame]).
+/// Everything runs on one thread ([HostThread]).
 public final class ControlServer implements AutoCloseable {
 
     private final Engine engine;
@@ -53,6 +60,7 @@ public final class ControlServer implements AutoCloseable {
     private final Endpoint endpoint;
     private final int maxGames;
     private final List<CardDef> collectible;
+    private final Optional<GameStore> store;
     private final UnaryOperator<LobbyServer.Builder> configure;
     private final HostThread thread;
     private final Acceptor acceptor;
@@ -67,6 +75,7 @@ public final class ControlServer implements AutoCloseable {
         endpoint = builder.endpoint;
         maxGames = builder.maxGames;
         collectible = builder.collectible;
+        store = builder.store;
         configure = builder.configure;
         thread = new HostThread("control", _ -> closeAll());
         acceptor = endpoint.accept(engine.catalog(), thread, new Acceptor.Guests() {
@@ -125,6 +134,8 @@ public final class ControlServer implements AutoCloseable {
             }
             case HostGame(var given, var setup) when owner.isPresent() && keyed(given) -> host(from, owner.get(), setup);
             case CloseGame(var given, int port) when owner.isPresent() && keyed(given) -> closeGame(from, port);
+            case LoadGame(var given, var game) when owner.isPresent() && keyed(given) ->
+                    load(from, owner.get(), game);
             default -> from.sendAndClose(new Refused("not a control message, or not the host's key"));
         }
     }
@@ -134,14 +145,39 @@ public final class ControlServer implements AutoCloseable {
     }
 
     private void host(Connection<ClientMessage, ServerMessage> from, UUID owner, GameSetup setup) {
+        open(from, () -> LobbyServer.builder(setup, engine, pool, rules, owner));
+    }
+
+    /// Reopens the paused game kept as `name`, for its owner alone (ADR 0232).
+    private void load(Connection<ClientMessage, ServerMessage> from, UUID owner, String name) {
+        if (store.isEmpty()) {
+            from.send(new Refused("the host keeps no games"));
+            return;
+        }
+        SavedGame saved;
+        try {
+            saved = store.get().load(name);
+        } catch (GameStoreException e) {
+            from.send(new Refused(e.getMessage()));
+            return;
+        }
+        if (!saved.owner().equals(owner)) {
+            from.send(new Refused("the game " + name + " is another owner's"));
+            return;
+        }
+        open(from, () -> LobbyServer.resume(saved, engine, pool, rules));
+    }
+
+    private void open(Connection<ClientMessage, ServerMessage> from, Supplier<LobbyServer.Builder> lobby) {
         if (games.size() >= maxGames) {
             from.send(new Refused("the host runs " + maxGames + " games already"));
             return;
         }
         try {
-            var builder = LobbyServer.builder(setup, engine, pool, rules, owner)
+            var builder = lobby.get()
                     .endpoint(endpoint.withAddress(new InetSocketAddress(endpoint.address().getAddress(), 0)))
                     .collectible(collectible);
+            store.ifPresent(builder::store);
             var game = configure.apply(builder).start();
             games.add(game);
             game.closed().whenComplete((_, _) -> thread.post(() -> games.remove(game)));
@@ -176,6 +212,7 @@ public final class ControlServer implements AutoCloseable {
         private Endpoint endpoint = Endpoint.LOOPBACK;
         private int maxGames = 8;
         private List<CardDef> collectible = List.of();
+        private Optional<GameStore> store = Optional.empty();
         private UnaryOperator<LobbyServer.Builder> configure = UnaryOperator.identity();
 
         private Builder(Engine engine, DeckPool pool, RuleSet rules, String key) {
@@ -225,6 +262,12 @@ public final class ControlServer implements AutoCloseable {
         /// The cards that may be in a deck, which a `run`'s lobby needs ([LobbyServer.Builder#collectible]).
         public Builder collectible(List<CardDef> cards) {
             collectible = List.copyOf(cards);
+            return this;
+        }
+
+        /// Where the games' pauses keep them, and loads find them (ADR 0232); a host without one keeps none.
+        public Builder store(GameStore value) {
+            store = Optional.of(value);
             return this;
         }
 

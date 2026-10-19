@@ -41,7 +41,7 @@ The build logic is in `build-logic`'s convention plugins (`gwent.java-library`, 
 | `:ai` | the agents: random, one-turn lookahead, and the Characters' determinized tree search with its Persona, beliefs and Budget ([ADR 0103](docs/adr/0103-m10-plan-and-slice-1-the-search.md)) |
 | `:host` | the Match Host behind the Intent / View boundary: Seats, redacted Views, replays and timers ([ADR 0093](docs/adr/0093-m8-plan-and-slice-1-the-match-host.md)) |
 | `:net` | multiplayer: the wire format, the match server and client, lobbies, Series and Cups over the network, a `run`'s cards on the host, and the dedicated host's control channel ([ADR 0197](docs/adr/0197-m13-plan-and-slice-1-the-wire.md), [ADR 0231](docs/adr/0231-m13-slice-4b-the-run-rule-set.md)) |
-| `:dedicated` | `gwent-host`, the dedicated multiplayer host (`./gradlew :dedicated:installDist`; options in `HostOptions`, [ADR 0201](docs/adr/0201-m13-slice-3c-gwent-host.md)) |
+| `:dedicated` | `gwent-host`, the dedicated multiplayer host (`./gradlew :dedicated:installDist`; options in `HostOptions`, `--saves=<dir>` to keep paused games, [ADR 0201](docs/adr/0201-m13-slice-3c-gwent-host.md), [ADR 0232](docs/adr/0232-m13-slice-4c-pause-save-and-load.md)) |
 | `:tournament` | the Series, Cups, Runs, Modern Collections and Stakes, and the Tournament Controller that plays the Characters' Series ([ADR 0166](docs/adr/0166-m11-plan-and-slice-1-the-series.md)) |
 | `:sim` | the console match, the AI-vs-AI batch runner and the Characters' calibration (below) |
 | `:faces` | the frame set's and the premium bake's shared vocabulary for card faces ([ADR 0049](docs/adr/0049-card-artwork-and-the-face-cache.md)) |
@@ -50,7 +50,7 @@ The build logic is in `build-logic`'s convention plugins (`gwent.java-library`, 
 | `:app` | the Goldberry shell: the menus, deck builder, tournament pages and the match screen ([docs/render.md](docs/render.md)) |
 | `:tools` | `gwent-tools`: the asset grabber, card-import report, premium baker, atlases, cue, palette and effect-entry checks ([docs/tools](docs/tools)) |
 
-Planned, not yet built ([ADR 0086](docs/adr/0086-game-flow-adopted-milestones-replanned.md), [ADR 0197](docs/adr/0197-m13-plan-and-slice-1-the-wire.md)): pause and save of a hosted Cup (M13 slice 4c), and the Multiplayer pages (slice 5). The `run` rule set, with Collections, Stakes and the Pot on the host, is built ([ADR 0231](docs/adr/0231-m13-slice-4b-the-run-rule-set.md)).
+Planned, not yet built ([ADR 0086](docs/adr/0086-game-flow-adopted-milestones-replanned.md), [ADR 0197](docs/adr/0197-m13-plan-and-slice-1-the-wire.md)): a multiplayer `run` going on into its next Cup, and the Multiplayer pages (M13 slice 5). The `run` rule set, with Collections, Stakes and the Pot on the host ([ADR 0231](docs/adr/0231-m13-slice-4b-the-run-rule-set.md)), and pausing, saving and loading a hosted Cup ([ADR 0232](docs/adr/0232-m13-slice-4c-pause-save-and-load.md)) are built.
 
 ## Collect the assets
 

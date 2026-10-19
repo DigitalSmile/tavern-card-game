@@ -61,9 +61,9 @@ class EndpointTest {
                 endpoint.refusal(new Hello(Protocol.VERSION, ann, "xyz", false)));
         assertTrue(endpoint.refusal(new Hello(Protocol.VERSION + 1, ann, "abc", false)).orElseThrow()
                 .startsWith("protocol "));
-        // protocol 8 (ADR 0231): a client of protocol 7 knows no run
-        assertEquals(8, Protocol.VERSION);
-        assertEquals(Optional.of("protocol 7, the host speaks 8"),
-                endpoint.refusal(new Hello(7, ann, "abc", false)));
+        // protocol 9 (ADR 0232): a client of protocol 8 cannot pause or load a game
+        assertEquals(9, Protocol.VERSION);
+        assertEquals(Optional.of("protocol 8, the host speaks 9"),
+                endpoint.refusal(new Hello(8, ann, "abc", false)));
     }
 }

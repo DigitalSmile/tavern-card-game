@@ -123,6 +123,21 @@ public sealed interface ClientMessage {
         }
     }
 
+    /// In a Cup: the host's owner pauses it, to save it and close the lobby once its Series stop between Matches
+    /// (ADR 0232). The lobby answers [ServerMessage.Paused].
+    record Pause() implements ClientMessage {
+    }
+
+    /// To a dedicated host's control channel: reopen the lobby of the paused game kept as `game` (ADR 0232). The
+    /// host answers [ServerMessage.Hosted].
+    record LoadGame(String key, String game) implements ClientMessage {
+
+        public LoadGame {
+            Objects.requireNonNull(key, "key");
+            Objects.requireNonNull(game, "game");
+        }
+    }
+
     /// To a dedicated host's control channel: close the game whose lobby listens on `port`.
     record CloseGame(String key, int port) implements ClientMessage {
 

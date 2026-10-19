@@ -110,6 +110,12 @@ class CupHostTest {
         assertEquals(Optional.of("josta"), josta.character());
         assertTrue(josta.present() && josta.ready() && josta.lineup());
         gather(a, annPlays, b, 3);
+        // the first round plays; the later rounds wait (ADR 0232)
+        ScriptedLobbyPlayer.await(() -> !annPlays.cups.isEmpty(), "the Cup");
+        var opening = annPlays.cups.getFirst();
+        assertTrue(opening.series().stream().filter(series -> series.round() > 0
+                && series.status() != CupSeriesStatus.BYE).allMatch(series -> series.status() == CupSeriesStatus.WAITING
+                || series.status() == CupSeriesStatus.PLAYED), opening.series().toString());
         // when: the Cup is played
         var result = await(server.cup());
         // then: three Series in three rounds, each with a person, the bye resting one entrant a round

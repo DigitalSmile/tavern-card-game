@@ -5,24 +5,34 @@ import io.github.digitalsmile.gwent.net.client.RefusedException;
 import io.github.digitalsmile.gwent.net.fixture.SeenLobbies;
 import io.github.digitalsmile.gwent.net.fixture.ManualClock;
 import io.github.digitalsmile.gwent.net.fixture.Tables;
+import io.github.digitalsmile.gwent.net.lobby.CharacterPick;
+import io.github.digitalsmile.gwent.net.lobby.EntrantView;
 import io.github.digitalsmile.gwent.net.lobby.GameSetup;
 import io.github.digitalsmile.gwent.net.lobby.LobbyCode;
+import io.github.digitalsmile.gwent.net.lobby.LobbyPhase;
 import io.github.digitalsmile.gwent.net.lobby.client.LobbyClient;
+import io.github.digitalsmile.gwent.net.lobby.save.FileGameStore;
+import io.github.digitalsmile.gwent.net.lobby.save.SavedGame;
 import io.github.digitalsmile.gwent.net.protocol.Identity;
 import io.github.digitalsmile.gwent.profile.record.Mode;
 import io.github.digitalsmile.gwent.roster.deck.DeckPool;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
+import io.github.digitalsmile.gwent.tournament.cup.BracketKind;
 import io.github.digitalsmile.gwent.tournament.series.SeriesFormat;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
@@ -152,5 +162,46 @@ class ControlServerTest {
     void aShortKeyIsNoKey() {
         assertThrows(IllegalArgumentException.class,
                 () -> ControlServer.builder(Tables.engine(), DeckPool.standard(), RuleSet.STANDARD, "short"));
+    }
+
+    @Test
+    void aHostThatKeepsGamesReopensAPausedOneForItsOwnerAlone(@TempDir Path directory) throws Exception {
+        // ADR 0232: a Classic league of Ann, Bob and Josta paused before its first Series
+        var store = new FileGameStore(directory);
+        var pool = DeckPool.standard();
+        var setup = GameSetup.cup(Mode.CLASSIC, BracketKind.LEAGUE, 3, SeriesFormat.BO1)
+                .withCharacters(List.of(new CharacterPick.Named("josta")));
+        var bob = Identity.create("Bob");
+        var siege = SavedGame.Deck.of(pool.find("nr-siege").orElseThrow());
+        var knights = SavedGame.Deck.of(pool.find("ng-knights").orElseThrow());
+        var saved = new SavedGame(UUID.randomUUID(), setup, ann.id(), List.of(
+                new SavedGame.Person(ann.id(), "Ann", 1000, List.of(siege)),
+                new SavedGame.Person(bob.id(), "Bob", 1000, List.of(knights))),
+                List.of("josta"), new SavedGame.Cup(5, List.of("josta", "person-0", "person-1", "bye"), List.of(),
+                Optional.empty(), List.of(), List.of(), List.of(), List.of()));
+        var name = store.save(saved);
+        var server = ControlServer.builder(Tables.engine(), pool, RuleSet.STANDARD, KEY).cards(Tables.FINGERPRINT)
+                .store(store).start();
+        open.add(server);
+        // another owner, and a game the host does not keep, are refused
+        var bobs = ControlClient.connect(Tables.joining(server.address(), bob), KEY);
+        open.add(bobs);
+        var other = assertThrows(ExecutionException.class, () -> await(bobs.loadGame(name)));
+        assertInstanceOf(RefusedException.class, other.getCause());
+        var anns = control(server, KEY);
+        var none = assertThrows(ExecutionException.class, () -> await(anns.loadGame(UUID.randomUUID().toString())));
+        assertInstanceOf(RefusedException.class, none.getCause());
+        // Ann reopens it: its people are listed, away until they rejoin
+        var hosted = await(anns.loadGame(name));
+        assertTrue(hosted.open());
+        var game = server.games().getFirst();
+        assertEquals(saved.id(), game.id());
+        var views = new SeenLobbies();
+        var annIn = LobbyClient.join(Tables.joining(game.address(), ann), views);
+        open.add(annIn);
+        var lobby = views.await(view -> view.phase() == LobbyPhase.PAUSED && view.entrants().size() == 3);
+        assertEquals(List.of("Ann", "Bob", "Josta"), lobby.entrants().stream().map(EntrantView::name).toList());
+        assertTrue(lobby.entrants().get(0).present());
+        assertFalse(lobby.entrants().get(1).present());
     }
 }

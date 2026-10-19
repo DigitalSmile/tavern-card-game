@@ -1,6 +1,6 @@
 # ADR 0198 — M13 slice 2: reconnects, the timers and no-shows
 
-Status: Accepted (2026-10-11). Slice 2 of M13 as [ADR 0197](0197-m13-plan-and-slice-1-the-wire.md) planned it.
+Status: Accepted (2026-10-11). Slice 2 of M13 as [ADR 0197](0197-m13-plan-and-slice-1-the-wire.md) planned it. Amended by [ADR 0232](0232-m13-slice-4c-pause-save-and-load.md): a Match is void only when nobody sits at its table; a Character's absent opponent forfeits it.
 
 ## Context
 

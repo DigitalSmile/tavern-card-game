@@ -202,11 +202,11 @@ of date. "Changed by" lists the later ADRs that amend, supersede, replace or re-
 | [0195](0195-the-deck-builder-at-a-reading-size.md) | The deck builder at a reading size, with slightly larger cards | Accepted (2026-10-11) |
 | [0196](0196-the-deck-count-plates-caption-over-number.md) | The deck's count plates: the caption over the number | Accepted (2026-10-11) |
 | [0197](0197-m13-plan-and-slice-1-the-wire.md) | M13 planned, and slice 1: the wire, the Remote Seat and the match client | Accepted (2026-10-11) |
-| [0198](0198-m13-slice-2-reconnects-timers-and-no-shows.md) | M13 slice 2: reconnects, the timers and no-shows | Accepted (2026-10-11) |
+| [0198](0198-m13-slice-2-reconnects-timers-and-no-shows.md) | M13 slice 2: reconnects, the timers and no-shows | Accepted (2026-10-11); changed by [0232](0232-m13-slice-4c-pause-save-and-load.md) |
 | [0199](0199-m13-slice-3a-the-lobby-and-the-deck-phase.md) | M13 slice 3a: the lobby and the Deck phase | Accepted (2026-10-11) |
 | [0200](0200-m13-slice-3b-the-series-over-the-network.md) | M13 slice 3b: the Series over the network, Score with `E`, scenario 4 headless | Accepted (2026-10-11); changed by [0231](0231-m13-slice-4b-the-run-rule-set.md) |
 | [0201](0201-m13-slice-3c-gwent-host.md) | M13 slice 3c: `gwent-host`, the dedicated host | Accepted (2026-10-11) |
-| [0202](0202-m13-slice-4a-multiplayer-cups.md) | M13 slice 4a: multiplayer Cups under `open` | Accepted (2026-10-11); changed by [0229](0229-refactoring-phase-7-the-record-codec-protocol-7-and-the-run-file.md), [0231](0231-m13-slice-4b-the-run-rule-set.md) |
+| [0202](0202-m13-slice-4a-multiplayer-cups.md) | M13 slice 4a: multiplayer Cups under `open` | Accepted (2026-10-11); changed by [0229](0229-refactoring-phase-7-the-record-codec-protocol-7-and-the-run-file.md), [0231](0231-m13-slice-4b-the-run-rule-set.md), [0232](0232-m13-slice-4c-pause-save-and-load.md) |
 | [0203](0203-the-third-calibrations-outsiders.md) | The third calibration's outsiders: six Characters on other decks, two rungs above the top | Accepted (2026-10-11) |
 | [0204](0204-global-refactoring-plan.md) | The global refactoring plan: tests, docs, dead code, build, shared code, god classes | Accepted (2026-10-18); changed by [0213](0213-refactoring-phase-3-dead-and-test-only-code.md) |
 | [0205](0205-goldberry-build-14.md) | Goldberry build 14: `text-align` reads left and right, the art panels show their frames | Accepted (2026-10-12) |
@@ -236,3 +236,4 @@ of date. "Changed by" lists the later ADRs that amend, supersede, replace or re-
 | [0229](0229-refactoring-phase-7-the-record-codec-protocol-7-and-the-run-file.md) | Refactoring phase 7: one record codec in :json, protocol 7, and the Run file on adapters | Accepted (2026-10-18) |
 | [0230](0230-refactoring-phase-8-the-card-files-by-set.md) | Refactoring phase 8: the card files by set, and the target builders | Accepted (2026-10-18) |
 | [0231](0231-m13-slice-4b-the-run-rule-set.md) | M13 slice 4b: the `run` rule set | Accepted (2026-10-19) |
+| [0232](0232-m13-slice-4c-pause-save-and-load.md) | M13 slice 4c: pause, save and Load of a hosted Cup, and scenario 5 | Accepted (2026-10-19) |

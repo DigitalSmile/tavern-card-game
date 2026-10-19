@@ -5,6 +5,7 @@ import io.github.digitalsmile.gwent.cards.data.DataFile;
 import io.github.digitalsmile.gwent.cards.pool.PoolEntry;
 import io.github.digitalsmile.gwent.cards.script.ScriptRegistry;
 import io.github.digitalsmile.gwent.net.control.ControlServer;
+import io.github.digitalsmile.gwent.net.lobby.save.FileGameStore;
 import io.github.digitalsmile.gwent.net.lobby.server.LobbyServer;
 import io.github.digitalsmile.gwent.net.protocol.CardFingerprint;
 import io.github.digitalsmile.gwent.net.transport.TlsContexts;
@@ -57,6 +58,7 @@ public final class DedicatedHost implements AutoCloseable {
                 .transport(transport).address(new InetSocketAddress(InetAddress.getByName(options.bind()), options.port()))
                 .maxGames(options.maxGames()).collectible(data.pool().collectible().map(PoolEntry::def).toList())
                 .lobbies(lobbies);
+        options.saves().ifPresent(directory -> builder.store(new FileGameStore(directory)));
         if (options.shared().isPresent()) {
             builder.shared(InetAddress.getByName(options.shared().get()));
         }

@@ -49,8 +49,9 @@ import java.util.concurrent.Executor;
 /// [HostThread] it was opened on, and it answers through them.
 ///
 /// - The match starts when every remote Seat is taken. A Seat nobody took [Builder#showUp] after the
-///   table opened (the Match was called) forfeits it; when every remote Seat is empty, the match is
-///   void ([NoShowException]).
+///   table opened (the Match was called) forfeits it; when nobody sits at the table, every remote Seat empty
+///   and no Character Seat, the match is void ([NoShowException]). A Character always shows up, so its
+///   opponent's absence forfeits the match to it (ADR 0232).
 /// - A player who leaves has [Builder#grace] to come back with the same identity: they get the
 ///   latest View, whose snapshot is the whole table, and their open prompt with its time left.
 /// - A prompt not answered in time ([Builder#timers]) is played by the host (`Timeout`), and the
@@ -226,7 +227,7 @@ public final class MatchTable {
         }
         var absent = EnumSet.noneOf(Seat.class);
         remotes.values().stream().filter(remote -> !remote.taken()).forEach(remote -> absent.add(remote.seat()));
-        if (absent.size() == remotes.size()) {
+        if (absent.size() == remotes.size() && characters.isEmpty()) {
             forfeited.addAll(absent);
             finished.completeExceptionally(new NoShowException(absent));
             spectators.forEach(Peer::end);

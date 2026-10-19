@@ -8,6 +8,9 @@ import io.github.digitalsmile.gwent.net.lobby.cup.CupResult;
 import io.github.digitalsmile.gwent.net.lobby.deck.LineupCheck;
 import io.github.digitalsmile.gwent.net.lobby.deck.LineupProblem.NotNow;
 import io.github.digitalsmile.gwent.net.lobby.run.RunSupport;
+import io.github.digitalsmile.gwent.net.lobby.save.GameStore;
+import io.github.digitalsmile.gwent.net.lobby.save.GameStoreException;
+import io.github.digitalsmile.gwent.net.lobby.save.SavedGame;
 import io.github.digitalsmile.gwent.net.lobby.series.SeriesResult;
 import io.github.digitalsmile.gwent.net.protocol.CardFingerprint;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage.Act;
@@ -15,6 +18,7 @@ import io.github.digitalsmile.gwent.net.protocol.ClientMessage.Again;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage.Ban;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage.Concede;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage.Hello;
+import io.github.digitalsmile.gwent.net.protocol.ClientMessage.Pause;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage.Pick;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage.PutStake;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage.Rating;
@@ -26,6 +30,7 @@ import io.github.digitalsmile.gwent.net.protocol.ClientMessage.Watch;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.CupState;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.LineupChecked;
+import io.github.digitalsmile.gwent.net.protocol.ServerMessage.Paused;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.Refused;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage;
 import io.github.digitalsmile.gwent.net.server.Acceptor;
@@ -73,7 +78,9 @@ import java.util.function.LongSupplier;
 /// validator checks each one ([LineupCheck]), and when the deck timer runs out a person without one gets the
 /// starter decks. When every Lineup is in, the Series ([SeriesHost]) or the Cup ([CupHost]) is played over the
 /// same connections; after a Series the two may play another, with the same Lineups or new ones. A `run` (ADR 0231)
-/// builds its Lineups from the Starter pool and holds everyone's cards, Stakes and Pot on the host.
+/// builds its Lineups from the Starter pool and holds everyone's cards, Stakes and Pot on the host. Its owner may
+/// pause a Cup between Matches; it is saved and the lobby closes, and a lobby [#resume]d from the save reopens it for
+/// the same people (ADR 0232).
 ///
 /// An entrant is known by their identity's id: one who leaves after the start keeps their place and
 /// comes back to it, one who leaves before it frees it. The identities' ids never go to another
@@ -99,6 +106,12 @@ public final class LobbyServer implements AutoCloseable {
     private final LobbyViews views;
     private final Acceptor acceptor;
     private final Optional<String> code;
+    private final UUID id;
+    private final UUID owner;
+    private final DeckPool pool;
+    private final Optional<GameStore> store;
+    private final Optional<SavedGame.Cup> resumable;
+    private final CompletableFuture<SavedGame> paused = new CompletableFuture<>();
     private final CompletableFuture<Void> closed = new CompletableFuture<>();
     /// The grace an empty lobby has left before it closes, while it is empty.
     private Delay emptyClose = Delay.NONE;
@@ -115,7 +128,15 @@ public final class LobbyServer implements AutoCloseable {
         SeriesHost.Tables tables = (matchEngine, matchSetup) -> MatchTable.builder(matchEngine, matchSetup)
                 .grace(builder.grace).showUp(builder.showUp).verifyViews(builder.verifyViews);
         var seeds = new SplittableRandom(builder.seed);
-        var characters = characters(setup.characters(), builder.roster, seeds.split());
+        var saved = builder.saved;
+        var characters = saved.isPresent() ? saved.get().characters().stream().map(found -> builder.roster.find(found)
+                        .orElseThrow(() -> new IllegalArgumentException("no Character " + found))).toList()
+                : characters(setup.characters(), builder.roster, seeds.split());
+        id = saved.map(SavedGame::id).orElseGet(UUID::randomUUID);
+        owner = builder.owner;
+        pool = builder.pool;
+        store = builder.store;
+        resumable = saved.map(SavedGame::cup);
         var calibration = builder.calibration;
         workers = Executors.newFixedThreadPool(Math.max(1, Runtime.getRuntime().availableProcessors()),
                 Thread.ofPlatform().daemon().name("lobby-characters-", 0).factory());
@@ -124,6 +145,13 @@ public final class LobbyServer implements AutoCloseable {
                 builder.effort, builder.clock, workers);
         thread = new HostThread("lobby", this::broke, builder.hostClock);
         gathering = new LobbyGathering(builder.owner, setup, characters);
+        saved.ifPresent(game -> {
+            for (var person : game.people()) {
+                gathering.add(new Member(person.id(), person.name(), person.rating(),
+                        SavedGame.Deck.lineup(person.lineup(), builder.pool, engine.catalog())));
+            }
+            gathering.phase(LobbyPhase.PAUSED);
+        });
         launcher = new GameLauncher(engine, setup, tables, thread, time, gathering, calibration, seeds, play, workers,
                 builder.choiceTime, support, this::broadcast);
         decks = new DeckPhase(setup, check, thread, time, gathering, this::broadcast, launcher::play);
@@ -151,6 +179,46 @@ public final class LobbyServer implements AutoCloseable {
     /// started by `owner`.
     public static Builder builder(GameSetup setup, Engine engine, DeckPool pool, RuleSet rules, UUID owner) {
         return new Builder(setup, engine, pool, rules, owner);
+    }
+
+    /// The lobby of the paused game `saved`, reopened (ADR 0232): its people listed, away until they rejoin with
+    /// their identities, and nobody else let in; its owner resumes the Cup once every person is back and ready.
+    public static Builder resume(SavedGame saved, Engine engine, DeckPool pool, RuleSet rules) {
+        var builder = new Builder(saved.setup(), engine, pool, rules, saved.owner());
+        builder.saved = Optional.of(saved);
+        return builder;
+    }
+
+    /// The game's id, which names its save.
+    public UUID id() {
+        return id;
+    }
+
+    /// Pauses the Cup, as its owner's `Pause` does (ADR 0232): completes with the game as saved once its Series
+    /// have stopped between Matches, after which the lobby closes; fails when there is no Cup under way, it ends
+    /// first, or the store cannot keep it.
+    public CompletableFuture<SavedGame> pause() {
+        var answer = new CompletableFuture<SavedGame>();
+        thread.post(() -> {
+            if (pausable()) {
+                pauseNow();
+                paused.whenComplete((game, error) -> {
+                    if (error == null) {
+                        answer.complete(game);
+                    } else {
+                        answer.completeExceptionally(error);
+                    }
+                });
+            } else {
+                answer.completeExceptionally(new IllegalStateException("no Cup under way to pause"));
+            }
+        });
+        return answer;
+    }
+
+    /// Completes with the game as saved, once a pause has saved it.
+    public CompletableFuture<SavedGame> paused() {
+        return paused;
     }
 
     /// Where clients connect.
@@ -218,21 +286,25 @@ public final class LobbyServer implements AutoCloseable {
     private void heard(Connection<ClientMessage, ServerMessage> from, ClientMessage message) {
         var entrant = gathering.entrantOf(from);
         var phase = gathering.phase();
-        var playing = launcher.game().filter(_ -> phase == LobbyPhase.PLAYING);
+        // a Match under way is played to its end while the Cup pauses
+        var playing = launcher.game().filter(_ -> phase == LobbyPhase.PLAYING || phase == LobbyPhase.PAUSING);
         var spectator = gathering.spectator(from);
         var cup = launcher.cup();
         switch (message) {
             case Hello hello when entrant.isEmpty() && spectator.isEmpty() -> welcome(from, hello);
             case Rating(int elo) when entrant.isPresent() && elo >= 0 && elo <= MAX_RATING
-                    && phase != LobbyPhase.PLAYING -> {
+                    && phase != LobbyPhase.PLAYING && phase != LobbyPhase.PAUSING -> {
                 entrant.get().rating(elo);
                 broadcast();
             }
-            case Ready(boolean ready) when entrant.isPresent() && phase == LobbyPhase.GATHERING -> {
+            case Ready(boolean ready) when entrant.isPresent()
+                    && (phase == LobbyPhase.GATHERING || phase == LobbyPhase.PAUSED) -> {
                 entrant.get().ready(ready);
                 broadcast();
             }
-            case Start _ when gathering.owns(from) && phase == LobbyPhase.GATHERING -> start(from);
+            case Start _ when gathering.owns(from)
+                    && (phase == LobbyPhase.GATHERING || phase == LobbyPhase.PAUSED) -> start(from);
+            case Pause _ when gathering.owns(from) && pausable() -> pauseNow();
             case SubmitLineup(var lineup, var pot) when entrant.isPresent() && phase == LobbyPhase.DECKS ->
                     decks.submit(entrant.get(), lineup, pot);
             case PutStake(var stake) when entrant.isPresent() && playing.isPresent() ->
@@ -252,7 +324,7 @@ public final class LobbyServer implements AutoCloseable {
                 }
             }
             case RepairDeck _ when entrant.isPresent() -> from.send(new LineupChecked(List.of(new NotNow())));
-            case Rating _, Ready _, Start _, SubmitLineup _, PutStake _, Ban _, Pick _, Again _, Watch _
+            case Rating _, Ready _, Start _, SubmitLineup _, PutStake _, Ban _, Pick _, Again _, Watch _, Pause _
                     when entrant.isPresent() || spectator.isPresent() -> views.show(from::send, entrant);
             default -> from.sendAndClose(new Refused("not now: " + message.getClass().getSimpleName()));
         }
@@ -327,7 +399,64 @@ public final class LobbyServer implements AutoCloseable {
             by.send(views.lobby(gathering.entrantOf(by)));
             return;
         }
-        decks.open();
+        if (gathering.phase() == LobbyPhase.PAUSED) {
+            launcher.resume(resumable.orElseThrow(), pool);
+            broadcast();
+        } else {
+            decks.open();
+        }
+    }
+
+    /// The owner pauses the Cup: everyone sees it pausing; once its Series have stopped it is saved, everyone hears
+    /// it, and the lobby closes.
+    private void pauseNow() {
+        if (gathering.phase() == LobbyPhase.PAUSING) {
+            return;
+        }
+        gathering.phase(LobbyPhase.PAUSING);
+        broadcast();
+        launcher.pause().whenComplete((cup, error) -> thread.post(() -> {
+            if (error != null) {
+                paused.completeExceptionally(error);
+                return;
+            }
+            var game = new SavedGame(id, setup, owner, gathering.entrants().stream()
+                    .map(member -> new SavedGame.Person(member.id(), member.name(), member.rating(),
+                            SavedGame.Deck.of(member.lineup().orElseThrow()))).toList(),
+                    gathering.characters().stream().map(CharacterProfile::id).toList(), cup);
+            Optional<String> name;
+            try {
+                name = store.map(found -> found.save(game));
+            } catch (GameStoreException e) {
+                gathering.phase(LobbyPhase.PAUSED);
+                broadcast();
+                paused.completeExceptionally(e);
+                return;
+            }
+            gathering.phase(LobbyPhase.PAUSED);
+            broadcast();
+            var farewell = new Paused(name);
+            gathering.entrants().forEach(member -> member.farewell(farewell));
+            gathering.spectators().forEach(spectator -> spectator.sendAndClose(farewell));
+            paused.complete(game);
+            closeAfterPause();
+        }));
+    }
+
+    /// Whether a Cup is under way, or already pausing.
+    private boolean pausable() {
+        var phase = gathering.phase();
+        return launcher.cup().isPresent() && (phase == LobbyPhase.PLAYING || phase == LobbyPhase.PAUSING);
+    }
+
+    /// The game is saved: the lobby stops taking anyone and ends, its connections closing after their last message.
+    private void closeAfterPause() {
+        acceptor.close();
+        launcher.fail(new IllegalStateException("the game was paused"));
+        emptyClose.cancel();
+        thread.close();
+        workers.shutdownNow();
+        closed.complete(null);
     }
 
     /// `entrant` asks for another Series; when both have, it begins, with the same Lineups if both
@@ -377,6 +506,8 @@ public final class LobbyServer implements AutoCloseable {
         private double effort = 1;
         private LongSupplier clock = System::nanoTime;
         private List<CardDef> collectible = List.of();
+        private Optional<GameStore> store = Optional.empty();
+        private Optional<SavedGame> saved = Optional.empty();
 
         private Builder(GameSetup setup, Engine engine, DeckPool pool, RuleSet rules, UUID owner) {
             this.setup = Objects.requireNonNull(setup, "setup");
@@ -483,6 +614,12 @@ public final class LobbyServer implements AutoCloseable {
         /// `run` needs them.
         public Builder collectible(List<CardDef> cards) {
             collectible = List.copyOf(cards);
+            return this;
+        }
+
+        /// Where a pause keeps the game (ADR 0232); a pause without one only completes [LobbyServer#paused].
+        public Builder store(GameStore value) {
+            store = Optional.of(value);
             return this;
         }
 

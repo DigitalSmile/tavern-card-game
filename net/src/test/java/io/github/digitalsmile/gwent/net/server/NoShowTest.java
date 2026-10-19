@@ -50,14 +50,25 @@ class NoShowTest {
 
     @Test
     void aMatchNobodyCameToIsVoid() throws Exception {
-        try (var server = MatchServer.builder(engine, Tables.setup(31)).remote(Seat.FIRST)
-                .character(Seat.SECOND, new RandomAgent(1)).cards(Tables.FINGERPRINT).showUp(SHOW_UP).clock(clock)
-                .start()) {
+        try (var server = MatchServer.builder(engine, Tables.setup(31)).remote(Seat.FIRST).remote(Seat.SECOND)
+                .cards(Tables.FINGERPRINT).showUp(SHOW_UP).clock(clock).start()) {
             clock.advance(SHOW_UP);
             var failure = assertThrows(ExecutionException.class,
                     () -> server.finished().get(Tables.SECONDS, TimeUnit.SECONDS));
             var noShow = assertInstanceOf(NoShowException.class, failure.getCause());
-            assertEquals(Set.of(Seat.FIRST), noShow.seats());
+            assertEquals(Set.of(Seat.FIRST, Seat.SECOND), noShow.seats());
+        }
+    }
+
+    @Test
+    void aCharacterAlwaysShowsUpSoItsAbsentOpponentForfeits() throws Exception {
+        // ADR 0232: a Character's Seat is taken, so the match is not void
+        try (var server = MatchServer.builder(engine, Tables.setup(31)).remote(Seat.FIRST)
+                .character(Seat.SECOND, new RandomAgent(1)).cards(Tables.FINGERPRINT).showUp(SHOW_UP).clock(clock)
+                .start()) {
+            clock.advance(SHOW_UP);
+            var replay = server.finished().get(Tables.SECONDS, TimeUnit.SECONDS);
+            assertEquals(OptionalInt.of(Seat.FIRST.player()), replay.conceded());
         }
     }
 }

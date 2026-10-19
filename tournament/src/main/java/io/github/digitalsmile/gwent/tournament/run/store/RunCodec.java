@@ -103,8 +103,6 @@ public final class RunCodec {
 
     /// The schema this game writes, and the newest it reads.
     public static final int SCHEMA = 3;
-    /// How a person of a multiplayer Cup is named, before their place.
-    private static final String PERSON = "person-";
 
     private final Roster roster;
     private final DeckPool decks;
@@ -465,14 +463,8 @@ public final class RunCodec {
         if (id.equals(Entrant.BYE.id())) {
             return Entrant.BYE;
         }
-        if (id.startsWith(PERSON)) {
-            try {
-                return new Entrant.Person(Integer.parseInt(id.substring(PERSON.length())));
-            } catch (IllegalArgumentException _) {
-                throw new JsonException("no entrant " + id);
-            }
-        }
-        return new Entrant.Seated(character(id));
+        return Entrant.Person.parse(id).<Entrant>map(person -> person)
+                .orElseGet(() -> new Entrant.Seated(character(id)));
     }
 
     private CharacterProfile character(String id) {
