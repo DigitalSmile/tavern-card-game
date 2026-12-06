@@ -10,6 +10,7 @@ import io.github.digitalsmile.gwent.net.server.HostThread;
 import io.github.digitalsmile.gwent.roster.calibration.Calibration;
 import io.github.digitalsmile.gwent.roster.deck.DeckPool;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
+import io.github.digitalsmile.gwent.tournament.collection.Holdings;
 import io.github.digitalsmile.gwent.tournament.series.Lineup;
 
 import java.time.Duration;
@@ -25,9 +26,8 @@ import java.util.concurrent.ExecutorService;
 
 /// What a lobby plays once every Lineup is in (ADR 0200, ADR 0202): a Series between its two people
 /// ([SeriesHost]), each one numbered from 0, or a Cup of its people and the Characters the host added ([CupHost]),
-/// each seeded from the lobby's draws. It keeps the game under way and completes the lobby's futures as they
-/// end: the first Lineups, each Series, the Cup. Used on the lobby's thread only; the futures may be waited on
-/// from anywhere.
+/// with each additional Cup of a `run` seeded from its predecessor. It completes the lobby's futures as the first
+/// Lineups, each Series and each Cup come in. Used on the lobby's thread only; the futures may be waited on from anywhere.
 final class GameLauncher {
 
     private final Engine engine;
@@ -45,10 +45,12 @@ final class GameLauncher {
     private final Runnable changed;
     private final CompletableFuture<List<Lineup>> lineups = new CompletableFuture<>();
     private final Map<Integer, CompletableFuture<SeriesResult>> results = new ConcurrentHashMap<>();
-    private final CompletableFuture<CupResult> cupResult = new CompletableFuture<>();
+    private final Map<Integer, CompletableFuture<CupResult>> cupResults = new ConcurrentHashMap<>();
     private Optional<Game> game = Optional.empty();
     private Optional<CupHost> cup = Optional.empty();
     private int seriesPlayed;
+    private int cupsPlayed;
+    private volatile Throwable stopped;
 
     /// @param tables     how the Matches' tables are set
     /// @param seeds      the lobby's draws, one seed for each Series or Cup
@@ -85,9 +87,14 @@ final class GameLauncher {
         return results.computeIfAbsent(number, _ -> new CompletableFuture<>());
     }
 
-    /// Completes with how the lobby's Cup ended.
-    CompletableFuture<CupResult> cupResult() {
-        return cupResult;
+    /// Completes with how the lobby's `number`th Cup (from 0) ended.
+    CompletableFuture<CupResult> cupResult(int number) {
+        var result = cupResults.computeIfAbsent(number, _ -> new CompletableFuture<>());
+        var failure = stopped;
+        if (failure != null) {
+            result.completeExceptionally(failure);
+        }
+        return result;
     }
 
     /// The Series or the Cup last started.
@@ -100,15 +107,22 @@ final class GameLauncher {
         return cup;
     }
 
-    /// Every Lineup is in: the Series or the Cup begins.
-    void play() {
+    /// The final result of the lobby's current Cup, after it enters OVER.
+    CupResult finishedCup() {
+        return cup.orElseThrow().result().resultNow();
+    }
+
+    /// Every Lineup is in: the Series or the Cup begins, with carried Holdings in a continuing `run`.
+    void play(Optional<Holdings> carried) {
         gathering.phase(LobbyPhase.PLAYING);
         var entrants = gathering.entrants();
         entrants.forEach(entrant -> entrant.again(Optional.empty()));
         lineups.complete(entrants.stream().map(entrant -> entrant.lineup().orElseThrow()).toList());
         if (!setup.oneSeries()) {
+            long seed = carried.isPresent() ? new SplittableRandom(finishedCup().cup().seed()).split().nextLong()
+                    : seeds.nextLong();
             startCup(new CupHost(engine, setup, tables, thread, time, entrants, gathering.characters(), calibration,
-                    seeds.nextLong(), play, workers, choiceTime, support, changed));
+                    seed, play, workers, choiceTime, support, carried, changed));
             return;
         }
         changed.run();
@@ -150,13 +164,14 @@ final class GameLauncher {
     private void startCup(CupHost host) {
         game = Optional.of(host);
         cup = Optional.of(host);
+        var completion = cupResult(cupsPlayed++);
         host.result().whenComplete((result, error) -> thread.post(() -> {
             if (error == null) {
                 gathering.phase(LobbyPhase.OVER);
                 changed.run();
-                cupResult.complete(result);
+                completion.complete(result);
             } else {
-                cupResult.completeExceptionally(error);
+                completion.completeExceptionally(error);
             }
         }));
         host.start();
@@ -169,8 +184,9 @@ final class GameLauncher {
 
     /// The lobby closed or broke: every future not completed yet fails with `why`.
     void fail(Throwable why) {
+        stopped = why;
         lineups.completeExceptionally(why);
         results.values().forEach(result -> result.completeExceptionally(why));
-        cupResult.completeExceptionally(why);
+        cupResults.values().forEach(result -> result.completeExceptionally(why));
     }
 }

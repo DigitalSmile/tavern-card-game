@@ -235,6 +235,7 @@ of date. "Changed by" lists the later ADRs that amend, supersede, replace or re-
 | [0228](0228-refactoring-phase-6-3-card-scripts-abilities-rule-set-withers.md) | Refactoring phase 6.3: a card script's abilities by trigger, RuleSet's withers, one effect type, a typed memo | Accepted (2026-10-18) |
 | [0229](0229-refactoring-phase-7-the-record-codec-protocol-7-and-the-run-file.md) | Refactoring phase 7: one record codec in :json, protocol 7, and the Run file on adapters | Accepted (2026-10-18) |
 | [0230](0230-refactoring-phase-8-the-card-files-by-set.md) | Refactoring phase 8: the card files by set, and the target builders | Accepted (2026-10-18) |
-| [0231](0231-m13-slice-4b-the-run-rule-set.md) | M13 slice 4b: the `run` rule set | Accepted (2026-10-19) |
-| [0232](0232-m13-slice-4c-pause-save-and-load.md) | M13 slice 4c: pause, save and Load of a hosted Cup, and scenario 5 | Accepted (2026-10-19) |
+| [0231](0231-m13-slice-4b-the-run-rule-set.md) | M13 slice 4b: the `run` rule set | Accepted (2026-10-19); changed by [0234](0234-m13-slice-4d-the-next-hosted-cup.md) |
+| [0232](0232-m13-slice-4c-pause-save-and-load.md) | M13 slice 4c: pause, save and Load of a hosted Cup, and scenario 5 | Accepted (2026-10-19); changed by [0234](0234-m13-slice-4d-the-next-hosted-cup.md) |
 | [0233](0233-goldberry-2026-3.md) | Goldberry 2026.3 from Maven Central | Accepted (2026-12-06) |
+| [0234](0234-m13-slice-4d-the-next-hosted-cup.md) | M13 slice 4d: the next hosted Cup | Accepted (2026-12-06) |

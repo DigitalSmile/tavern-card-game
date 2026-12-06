@@ -7,7 +7,7 @@ When `.codegraph/` exists at the repository root, use `codegraph_explore` before
 ## Project handoff
 
 - Start with [Status and Next](docs/STATUS.md#next), then read the current slice’s ADR and the relevant part of [game flow](docs/game-flow.md). The [project plan](docs/design/gwent-clone-plan.md) defines milestone exits. [README](README.md) lists the modules and commands.
-- Claude’s implementation is on `main` through M13 slice 4c ([ADR 0232](docs/adr/0232-m13-slice-4c-pause-save-and-load.md)). Hosted Cups can pause, save and load. Scenario 5 has headless coverage. The next coding slice carries Holdings into a hosted Run’s next Cup and rebuilds Lineups. The fifth calibration is a separate owner-run task.
+- Claude’s implementation is on `main` through M13 slice 4c ([ADR 0232](docs/adr/0232-m13-slice-4c-pause-save-and-load.md)). The hosted Run continuation is in [ADR 0234](docs/adr/0234-m13-slice-4d-the-next-hosted-cup.md). Check Status for the next slice and the owner-run calibration.
 - Preserve unrelated edits and staged files. When committing, use explicit paths and one buildable commit per ADR. Make routine card, deck and slice decisions within the agreed plan and record the rationale in the ADR.
 
 ## Working in the repository

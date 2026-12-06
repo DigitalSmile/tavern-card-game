@@ -71,20 +71,19 @@ final class HostedRun {
     /// @param classic the Characters' Classic Lineups, whose decks they rebuild from their cards
     HostedRun(GameSetup setup, RunSupport support, CharacterLineups classic, List<Member> people,
               List<CharacterProfile> characters) {
+        this(setup, support, classic, people, characters, Optional.empty());
+    }
+
+    /// A new Cup with a fresh Pot. In a continuing `run`, everyone brings their Holdings from the last Cup.
+    HostedRun(GameSetup setup, RunSupport support, CharacterLineups classic, List<Member> people,
+              List<CharacterProfile> characters, Optional<Holdings> carried) {
         this.setup = Objects.requireNonNull(setup, "setup");
         this.support = Objects.requireNonNull(support, "support");
         this.people = List.copyOf(people);
         this.characters = List.copyOf(characters);
         var stakes = setup.terms().stakes();
         modern = new ModernSeries(classic, support.decks(), setup.offFaction(), stakes, Optional.empty());
-        var allowances = setup.terms().allowances();
-        var collections = new LinkedHashMap<String, CardCollection>();
-        for (int place = 0; place < this.people.size(); place++) {
-            collections.put(new Entrant.Person(place).id(),
-                    support.person(this.people.get(place).lineup().orElseThrow()));
-        }
-        var holdings = Holdings.people(allowances, collections).entered(this.characters, support::collection,
-                allowances.person());
+        var holdings = carried.orElseGet(this::startingHoldings);
         var paid = Pot.EMPTY;
         if (stakes.on()) {
             for (int place = 0; place < this.people.size(); place++) {
@@ -113,6 +112,15 @@ final class HostedRun {
         }
         opening = holdings;
         pot = paid;
+    }
+
+    private Holdings startingHoldings() {
+        var allowances = setup.terms().allowances();
+        var collections = new LinkedHashMap<String, CardCollection>();
+        for (int place = 0; place < people.size(); place++) {
+            collections.put(new Entrant.Person(place).id(), support.person(people.get(place).lineup().orElseThrow()));
+        }
+        return Holdings.people(allowances, collections).entered(characters, support::collection, allowances.person());
     }
 
     /// A `run` taken up after a pause (ADR 0232): everyone holding `holdings`, the people their Lineups as they

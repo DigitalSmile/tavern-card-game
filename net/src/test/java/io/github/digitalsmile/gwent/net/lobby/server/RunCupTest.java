@@ -9,10 +9,14 @@ import io.github.digitalsmile.gwent.net.lobby.EntrantView;
 import io.github.digitalsmile.gwent.net.lobby.GameSetup;
 import io.github.digitalsmile.gwent.net.lobby.LobbyPhase;
 import io.github.digitalsmile.gwent.net.lobby.client.LobbyClient;
+import io.github.digitalsmile.gwent.net.lobby.cup.CupSeriesStatus;
+import io.github.digitalsmile.gwent.net.lobby.deck.DeckChoice.Built;
 import io.github.digitalsmile.gwent.net.lobby.deck.DeckChoice.Predefined;
 import io.github.digitalsmile.gwent.net.lobby.deck.LineupCheck.Checked.Legal;
 import io.github.digitalsmile.gwent.net.lobby.deck.LineupProblem.NotNow;
 import io.github.digitalsmile.gwent.net.lobby.deck.LineupProblem.NotOwned;
+import io.github.digitalsmile.gwent.net.lobby.save.FileGameStore;
+import io.github.digitalsmile.gwent.net.lobby.save.SavedGame;
 import io.github.digitalsmile.gwent.net.lobby.series.SeriesStep;
 import io.github.digitalsmile.gwent.net.protocol.Identity;
 import io.github.digitalsmile.gwent.roster.character.Roster;
@@ -28,18 +32,23 @@ import io.github.digitalsmile.gwent.tournament.stake.Transfer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// A multiplayer `run` over the network (game-flow 7.5 and scenario 5 in part, ADR 0231): starting decks from the
@@ -67,8 +76,11 @@ class RunCupTest {
 
     /// A lobby whose Characters play at a fiftieth of their Budgets: the run's rules are checked, not their strength.
     private LobbyServer lobby(GameSetup setup) throws IOException {
-        var server = LobbyServer.builder(setup, Tables.engine(), DeckPool.standard(), RuleSet.STANDARD, ann.id())
-                .cards(Tables.FINGERPRINT).seed(31).verifyViews(true).characters(0.02, null)
+        return start(LobbyServer.builder(setup, Tables.engine(), DeckPool.standard(), RuleSet.STANDARD, ann.id()));
+    }
+
+    private LobbyServer start(LobbyServer.Builder builder) throws IOException {
+        var server = builder.cards(Tables.FINGERPRINT).seed(31).verifyViews(true).characters(0.02, null)
                 .collectible(Tables.COLLECTIBLE).start();
         open.add(server);
         return server;
@@ -176,6 +188,142 @@ class RunCupTest {
         assertTrue(pot.payers().contains(annIndex));
         assertFalse(pot.payers().contains(bobIndex));
         assertEquals(pot.cards().size(), pot.taken().values().stream().mapToInt(List::size).sum());
+    }
+
+    @Test
+    void theOwnerStartsAndSavesAnotherCupWithTheSamePeopleAndTheirHoldings(@TempDir Path saves) throws Exception {
+        var clock = new ManualClock();
+        var deckTime = Duration.ofSeconds(1);
+        var setup = GameSetup.run(BracketKind.LEAGUE, 3, SeriesFormat.BO1)
+                .withCharacters(List.of(new CharacterPick.Named("josta")))
+                .withDeckTimer(Optional.of(deckTime));
+        var store = new FileGameStore(saves);
+        var server = start(LobbyServer.builder(setup, Tables.engine(), DeckPool.standard(), RuleSet.STANDARD, ann.id())
+                .clock(clock).store(store));
+        var annPlays = new ScriptedLobbyPlayer(3);
+        var bobPlays = new ScriptedLobbyPlayer(4);
+        annPlays.staking(_ -> Optional.empty());
+        bobPlays.staking(_ -> Optional.empty());
+        annPlays.holdIn(1);
+        var a = join(server, ann, annPlays);
+        var b = join(server, bob, bobPlays);
+        annPlays.lobby.await(view -> view.entrants().size() == 3);
+        a.ready(true);
+        b.ready(true);
+        annPlays.lobby.await(view -> view.entrants().stream().allMatch(EntrantView::ready));
+        a.start();
+        annPlays.lobby.await(view -> view.phase() == LobbyPhase.DECKS);
+        var annDeck = RunCards.starting(setup, "nr-siege");
+        var annLineup = assertInstanceOf(Legal.class, RunCards.check().check(setup, List.of(annDeck))).lineup();
+        var annPays = RunCards.SUPPORT.stakeChoices().cheapest(Band.I, RunCards.SUPPORT.person(annLineup).unbound());
+        assertTrue(annPays.isPresent());
+        assertEquals(List.of(), await(a.submit(List.of(annDeck), annPays)));
+        assertEquals(List.of(), await(b.submit(List.of(RunCards.starting(setup, "ng-knights")))));
+        ScriptedLobbyPlayer.await(annPlays::holding, "Ann holding her second Series");
+        ScriptedLobbyPlayer.await(() -> !annPlays.cups.isEmpty() && annPlays.cups.getLast().series().stream()
+                .filter(series -> series.status() == CupSeriesStatus.PLAYED).count() == 2, "the final Series");
+        var tooLate = server.pause();
+        annPlays.lobby.await(view -> view.phase() == LobbyPhase.PAUSING);
+        annPlays.release();
+        var failed = assertThrows(ExecutionException.class, () -> await(tooLate));
+        assertEquals("the Cup ended before it paused", failed.getCause().getMessage());
+        assertEquals(List.of(), store.names());
+        var first = await(server.cup());
+        assertEquals(first, await(server.cup(0)));
+        var firstHoldings = first.holdings().orElseThrow();
+        assertFalse(firstHoldings.ledger().isEmpty());
+        var next = server.cup(1);
+        assertFalse(next.isDone());
+        bobPlays.lobby.await(view -> view.phase() == LobbyPhase.OVER);
+        int bobViews = bobPlays.lobby.seen.size();
+        b.start();
+        ScriptedLobbyPlayer.await(() -> bobPlays.lobby.seen.size() > bobViews, "the answer to Bob's Start");
+        assertEquals(LobbyPhase.OVER, bobPlays.lobby.seen.getLast().phase());
+
+        b.close();
+        annPlays.lobby.await(view -> view.phase() == LobbyPhase.OVER && !view.entrants().get(1).present());
+        int absentViews = annPlays.lobby.seen.size();
+        a.start();
+        ScriptedLobbyPlayer.await(() -> annPlays.lobby.seen.size() > absentViews, "the answer while Bob is away");
+        assertEquals(LobbyPhase.OVER, annPlays.lobby.seen.getLast().phase());
+
+        var bobReturns = new ScriptedLobbyPlayer(5);
+        bobReturns.staking(_ -> Optional.empty());
+        var rejoined = join(server, bob, bobReturns);
+        assertEquals(1, bobReturns.lobby.await(view -> view.phase() == LobbyPhase.OVER).you());
+        rejoined.ready(true);
+        bobReturns.lobby.await(view -> view.phase() == LobbyPhase.OVER
+                && view.entrants().stream().allMatch(entrant -> entrant.present() && entrant.ready()));
+        ScriptedLobbyPlayer.await(() -> !bobReturns.holdings.isEmpty(), "Bob's holdings after reconnecting");
+        var bobHeld = bobReturns.holdings.getLast();
+        assertEquals(firstHoldings.of(BOB).collection(), bobHeld.collection());
+        assertEquals(firstHoldings.of(BOB).allowance(), bobHeld.allowance());
+        var annHeldDeck = annPlays.holdings.getLast().decks().getFirst();
+
+        a.start();
+        bobReturns.lobby.await(view -> view.phase() == LobbyPhase.DECKS);
+        var foreign = await(rejoined.submit(List.of(new Built(annHeldDeck.name(), annHeldDeck.list()))));
+        assertTrue(foreign.stream().anyMatch(NotOwned.class::isInstance), foreign.toString());
+        var bobPays = RunCards.SUPPORT.stakeChoices().cheapest(Band.I, bobHeld.collection().unbound());
+        assertTrue(bobPays.isPresent());
+        var bobDeck = bobHeld.decks().getFirst();
+        assertEquals(List.of(), await(rejoined.submit(List.of(new Built(bobDeck.name(), bobDeck.list())), bobPays)));
+        bobReturns.holdIn(0);
+        clock.advance(deckTime);
+        ScriptedLobbyPlayer.await(bobReturns::holding, "Bob holding his first Match in the new Cup");
+        var pausing = server.pause();
+        bobReturns.lobby.await(view -> view.phase() == LobbyPhase.PAUSING);
+        bobReturns.release();
+        var saved = await(pausing);
+        await(server.closed());
+        assertTrue(next.isCompletedExceptionally());
+        var file = store.load(store.names().getFirst());
+        assertEquals(saved, file);
+        assertEquals(List.of(ann.id(), bob.id()), file.people().stream().map(SavedGame.Person::id).toList());
+        assertEquals(annHeldDeck.list(), file.people().getFirst().lineup().getFirst().list());
+        assertTrue(file.cup().pot().contains(new SavedGame.Paid(BOB.id(), bobPays.orElseThrow())));
+
+        var loaded = start(LobbyServer.resume(file, Tables.engine(), DeckPool.standard(), RuleSet.STANDARD));
+        var annResumes = new ScriptedLobbyPlayer(6);
+        var bobResumes = new ScriptedLobbyPlayer(7);
+        annResumes.staking(_ -> Optional.empty());
+        bobResumes.staking(_ -> Optional.empty());
+        var a2 = join(loaded, ann, annResumes);
+        var b2 = join(loaded, bob, bobResumes);
+        a2.ready(true);
+        b2.ready(true);
+        annResumes.lobby.await(view -> view.phase() == LobbyPhase.PAUSED
+                && view.entrants().stream().allMatch(entrant -> entrant.present() && entrant.ready()));
+        a2.start();
+        var second = await(loaded.cup());
+
+        assertNotEquals(first.cup().seed(), second.cup().seed());
+        assertEquals(file.cup().seed(), second.cup().seed());
+        assertEquals(3, second.cup().bracket().played().size());
+        assertEquals(List.of(), second.failures());
+        file.cup().ended().forEach(done -> assertTrue(second.people().containsValue(done.result())));
+        var carried = second.holdings().orElseThrow();
+        int carriedTransfers = firstHoldings.ledger().size();
+        assertEquals(firstHoldings.ledger(), carried.ledger().subList(0, carriedTransfers));
+        assertTrue(carried.ledger().subList(carriedTransfers, carried.ledger().size()).containsAll(
+                bobPays.orElseThrow().cards().stream().map(card -> new Transfer(card, BOB.id(), Transfer.POT)).toList()));
+        assertEquals(firstHoldings.of(ANN).collection(), carried.of(ANN).collection());
+        var bracket = second.cup().bracket();
+        for (var entrant : bracket.standings()) {
+            int won = (int) bracket.played().stream().filter(played -> played.fixture().has(entrant)
+                    && played.fixture().entrant(played.outcome().winner()).equals(entrant)).count();
+            assertEquals(setup.terms().allowances().grown(firstHoldings.of(entrant).allowance(), won,
+                    entrant.equals(bracket.standings().getFirst())), carried.of(entrant).allowance(), entrant.id());
+        }
+        ScriptedLobbyPlayer.await(() -> !bobResumes.cups.isEmpty() && bobResumes.cups.getLast().over(),
+                "the second Cup over");
+        var view = bobResumes.cups.getLast();
+        assertEquals("Bob", view.entrants().get(view.you()).name());
+        var pot = view.pot().orElseThrow();
+        assertTrue(pot.payers().contains(view.you()));
+        int annIndex = view.entrants().stream().map(entrant -> entrant.name()).toList().indexOf("Ann");
+        assertFalse(pot.payers().contains(annIndex));
+        assertEquals(annHeldDeck.list(), annResumes.holdings.getLast().decks().getFirst().list());
     }
 
     @Test

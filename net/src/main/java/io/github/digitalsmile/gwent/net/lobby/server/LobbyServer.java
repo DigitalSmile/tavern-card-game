@@ -111,8 +111,9 @@ public final class LobbyServer implements AutoCloseable {
     private final DeckPool pool;
     private final Optional<GameStore> store;
     private final Optional<SavedGame.Cup> resumable;
-    private final CompletableFuture<SavedGame> paused = new CompletableFuture<>();
+    private volatile CompletableFuture<SavedGame> paused = new CompletableFuture<>();
     private final CompletableFuture<Void> closed = new CompletableFuture<>();
+    private boolean pauseRequested;
     /// The grace an empty lobby has left before it closes, while it is empty.
     private Delay emptyClose = Delay.NONE;
 
@@ -241,9 +242,14 @@ public final class LobbyServer implements AutoCloseable {
         return launcher.series(number);
     }
 
-    /// Completes with how the lobby's Cup ended.
+    /// Completes with how the lobby's first Cup ended.
     public CompletableFuture<CupResult> cup() {
-        return launcher.cupResult();
+        return cup(0);
+    }
+
+    /// Completes with how the lobby's `number`th Cup (from 0) ended. A lobby opened from a save starts at 0.
+    public CompletableFuture<CupResult> cup(int number) {
+        return launcher.cupResult(number);
     }
 
     /// Completes once the lobby is closed: by its owner, or by itself when nobody was connected to it for
@@ -303,7 +309,8 @@ public final class LobbyServer implements AutoCloseable {
                 broadcast();
             }
             case Start _ when gathering.owns(from)
-                    && (phase == LobbyPhase.GATHERING || phase == LobbyPhase.PAUSED) -> start(from);
+                    && (phase == LobbyPhase.GATHERING || phase == LobbyPhase.PAUSED
+                    || (phase == LobbyPhase.OVER && setup.holdsCollections())) -> start(from);
             case Pause _ when gathering.owns(from) && pausable() -> pauseNow();
             case SubmitLineup(var lineup, var pot) when entrant.isPresent() && phase == LobbyPhase.DECKS ->
                     decks.submit(entrant.get(), lineup, pot);
@@ -402,6 +409,12 @@ public final class LobbyServer implements AutoCloseable {
         if (gathering.phase() == LobbyPhase.PAUSED) {
             launcher.resume(resumable.orElseThrow(), pool);
             broadcast();
+        } else if (gathering.phase() == LobbyPhase.OVER) {
+            if (pauseRequested) {
+                paused = new CompletableFuture<>();
+                pauseRequested = false;
+            }
+            decks.open(launcher.finishedCup().holdings().orElseThrow());
         } else {
             decks.open();
         }
@@ -413,11 +426,13 @@ public final class LobbyServer implements AutoCloseable {
         if (gathering.phase() == LobbyPhase.PAUSING) {
             return;
         }
+        pauseRequested = true;
+        var savedGame = paused;
         gathering.phase(LobbyPhase.PAUSING);
         broadcast();
         launcher.pause().whenComplete((cup, error) -> thread.post(() -> {
             if (error != null) {
-                paused.completeExceptionally(error);
+                savedGame.completeExceptionally(error);
                 return;
             }
             var game = new SavedGame(id, setup, owner, gathering.entrants().stream()
@@ -430,7 +445,7 @@ public final class LobbyServer implements AutoCloseable {
             } catch (GameStoreException e) {
                 gathering.phase(LobbyPhase.PAUSED);
                 broadcast();
-                paused.completeExceptionally(e);
+                savedGame.completeExceptionally(e);
                 return;
             }
             gathering.phase(LobbyPhase.PAUSED);
@@ -438,7 +453,7 @@ public final class LobbyServer implements AutoCloseable {
             var farewell = new Paused(name);
             gathering.entrants().forEach(member -> member.farewell(farewell));
             gathering.spectators().forEach(spectator -> spectator.sendAndClose(farewell));
-            paused.complete(game);
+            savedGame.complete(game);
             closeAfterPause();
         }));
     }
@@ -446,7 +461,8 @@ public final class LobbyServer implements AutoCloseable {
     /// Whether a Cup is under way, or already pausing.
     private boolean pausable() {
         var phase = gathering.phase();
-        return launcher.cup().isPresent() && (phase == LobbyPhase.PLAYING || phase == LobbyPhase.PAUSING);
+        return (phase == LobbyPhase.PLAYING || phase == LobbyPhase.PAUSING)
+                && launcher.cup().filter(cup -> !cup.result().isDone()).isPresent();
     }
 
     /// The game is saved: the lobby stops taking anyone and ends, its connections closing after their last message.
@@ -466,7 +482,7 @@ public final class LobbyServer implements AutoCloseable {
         var entrants = gathering.entrants();
         if (entrants.stream().allMatch(each -> each.again().isPresent())) {
             if (entrants.stream().allMatch(each -> each.again().orElseThrow())) {
-                launcher.play();
+                launcher.play(Optional.empty());
             } else {
                 decks.open();
             }

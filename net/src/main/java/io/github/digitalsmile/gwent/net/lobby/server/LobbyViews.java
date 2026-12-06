@@ -2,6 +2,7 @@ package io.github.digitalsmile.gwent.net.lobby.server;
 
 import io.github.digitalsmile.gwent.net.lobby.EntrantView;
 import io.github.digitalsmile.gwent.net.lobby.GameSetup;
+import io.github.digitalsmile.gwent.net.lobby.LobbyPhase;
 import io.github.digitalsmile.gwent.net.lobby.LobbyView;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.CupState;
 import io.github.digitalsmile.gwent.net.protocol.ServerMessage.Lobby;
@@ -53,14 +54,16 @@ final class LobbyViews {
     /// empty.
     void show(Consumer<ServerMessage> to, Optional<Member> you) {
         to.accept(lobby(you));
-        launcher.cup().ifPresent(open -> to.accept(new CupState(open.view(you))));
+        if (gathering.phase() != LobbyPhase.DECKS) {
+            launcher.cup().ifPresent(open -> to.accept(new CupState(open.view(you))));
+        }
     }
 
     /// The lobby as `you` see it: an entrant, or a spectator when empty.
     Lobby lobby(Optional<Member> you) {
         var views = new ArrayList<EntrantView>();
         gathering.entrants().forEach(entrant -> views.add(new EntrantView(entrant.name(), gathering.owner(entrant),
-                entrant.present(), entrant.ready(), entrant.hasLineup(), entrant.rating(), Optional.empty())));
+                entrant.present(), entrant.ready(), decks.submitted(entrant), entrant.rating(), Optional.empty())));
         gathering.characters().forEach(character -> views.add(new EntrantView(
                 character.name().in(Localized.ENGLISH), false, true, true, true, calibration.eloOf(character),
                 Optional.of(character.id()))));

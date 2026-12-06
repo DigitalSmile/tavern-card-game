@@ -584,6 +584,7 @@ All people build at the same time, hidden from each other: Predefined decks in C
 - A Cup: every person gets the Run hub. All Series of a Bracket round run in parallel, each on its own Match Host inside the host process; a Series between two Characters runs headless. The Cup advances when every Series of the round is complete.
 - **Characters as entrants.** A Character plays for the same Score, Stakes, Pot and allowance as a person and can win the Cup. It starts every multiplayer Run with its starting Collection.
 - **A `run` lives on the host.** Collections, Stakes in escrow, the Pot and allowances are host state, so no client can claim a card it does not own. What a person wins exists inside that Run only.
+- **Next Cup.** After the payout and once everyone is back and ready, the owner can start another Cup of the same Run with the same field and rules. People submit Lineups from what they now hold at their current allowance and can pay into the new Pot. Characters build from their carried Collections.
 - **No-shows.** A person absent 120 s after a Match is called forfeits that Match; two forfeits lose the Series.
 - **Pause and resume.** The host can pause between Matches and save. Load reopens the lobby; people rejoin with the same code and identity.
 - **Spectators.** Eliminated entrants and invited Spectators receive a public-information View only.

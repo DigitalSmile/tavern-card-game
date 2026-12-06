@@ -8,6 +8,7 @@ import io.github.digitalsmile.gwent.host.view.Viewer;
 import io.github.digitalsmile.gwent.net.client.Joining;
 import io.github.digitalsmile.gwent.net.client.RefusedException;
 import io.github.digitalsmile.gwent.net.client.SeatPlay;
+import io.github.digitalsmile.gwent.net.lobby.LobbyPhase;
 import io.github.digitalsmile.gwent.net.lobby.LobbyView;
 import io.github.digitalsmile.gwent.net.lobby.cup.CupView;
 import io.github.digitalsmile.gwent.net.lobby.deck.DeckChoice;
@@ -164,7 +165,7 @@ public final class LobbyClient implements AutoCloseable {
         connection.send(new Ready(ready));
     }
 
-    /// Starts the game; the host's owner only, once every person is ready.
+    /// Starts the game or enters the next Cup of a `run`; the host's owner only, once every person is ready.
     public void start() {
         connection.send(new Start());
     }
@@ -254,6 +255,11 @@ public final class LobbyClient implements AutoCloseable {
         }
         switch (message) {
             case Lobby(var view) -> {
+                if (view.phase() == LobbyPhase.DECKS) {
+                    series = Optional.empty();
+                    cup = Optional.empty();
+                    play.closed(new IllegalStateException("the previous Match has ended"));
+                }
                 listener.lobby(view);
                 first.complete(view);
             }

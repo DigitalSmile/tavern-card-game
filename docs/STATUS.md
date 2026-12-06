@@ -1,6 +1,6 @@
 # Status
 
-Last updated 2026-12-06. Goldberry is pinned to [2026.3](adr/0233-goldberry-2026-3.md), and Claude’s project handoff is in [AGENTS.md](../AGENTS.md). The latest gameplay milestone is [M13 slice 4c](adr/0232-m13-slice-4c-pause-save-and-load.md), which added hosted Cup pause, save and load and headless coverage of scenario 5.
+Last updated 2026-12-06. [M13 slice 4d](adr/0234-m13-slice-4d-the-next-hosted-cup.md) carries a hosted Run’s Holdings into its next Cup. Goldberry is pinned to [2026.3](adr/0233-goldberry-2026-3.md), and Claude’s project handoff is in [AGENTS.md](../AGENTS.md).
 
 | Milestone | State |
 |---|---|
@@ -17,14 +17,14 @@ Last updated 2026-12-06. Goldberry is pinned to [2026.3](adr/0233-goldberry-2026
 | M10 — The search | **Done** (ADR 0103–0107, ADR 0165). The calibration's fifth run is due (Next). |
 | M11 — Classic Tournament | **Done** (ADR 0166–0170, ADR 0173, ADR 0177–0179). |
 | M12 — Modern | **Done** (ADR 0180–0188). |
-| M13 — Multiplayer | **In progress** (ADR 0197–0202, ADR 0231–0232): the wire, reconnects and timers, the lobby, Series over the network, `gwent-host`, multiplayer Cups, the `run` rule set, and pause, save and Load with scenario 5 headless are done. Left: a `run`'s next Cup, slice 5 the Multiplayer pages and M13's exit. |
+| M13 — Multiplayer | **In progress** (ADR 0197–0202, ADR 0231–0232, ADR 0234): the wire, reconnects and timers, the lobby, Series over the network, `gwent-host`, multiplayer Cups, hosted Runs across Cups, and pause, save and Load with scenario 5 headless are done. Left: slice 5, the Multiplayer pages and M13's exit. |
 | M14 — Records, replays and expansion | **Started**: the expansion is done but slice 4b, the Masters and the grand master (ADR 0109–0146). Left: 4b, the replay store and viewer on the Records tab. |
 
 ## Next
 
 0. **The global refactoring is done** ([ADR 0204](adr/0204-global-refactoring-plan.md), phases in ADRs 0207–0230). Left from it, for a later change that spans ai, host, app and net: `Action.Choose` with one index ([ADR 0230](adr/0230-refactoring-phase-8-the-card-files-by-set.md)), and the three texts no code shows (`STAKES_OFF`, `FREE_DECKS`, `FREE_NEW_DECK`, [ADR 0218](adr/0218-refactoring-phase-5f-the-apps-ui-pieces-and-the-msg-split.md)).
 1. **The fifth calibration run** (owner, [ADR 0206](adr/0206-the-fourth-calibrations-outsiders.md)): the tuning aims 40 points inside each band, two new rungs between the plain search and two turns ahead, and four T4s on stronger decks (count-tybalt `ng-knights`, patricia-vegelbud `ng-control`, longlocks `mo-vampires`, josta `sk-selfwound`). A fresh bundle of this commit, a new unzip, `calibrate.cmd` with no options, the 2026-10-12 `run` folder not put back (its `decks.json` would be replayed anyway: the code changed); about 16–18 hours. Then install, run `./gradlew -q :sim:calibrate --args=check` (ADR 0208).
-2. **Multiplayer** ([ADR 0197](adr/0197-m13-plan-and-slice-1-the-wire.md)): a `run`'s next Cup, its Holdings carried from the finished one and the people's Lineups rebuilt from their Collections ([ADR 0231](adr/0231-m13-slice-4b-the-run-rule-set.md), [ADR 0232](adr/0232-m13-slice-4c-pause-save-and-load.md)); slice 5, the Multiplayer pages and M13's exit, scenarios 4 and 5 between two clients on one machine and on a `gwent-host`.
+2. **Multiplayer slice 5** ([ADR 0197](adr/0197-m13-plan-and-slice-1-the-wire.md)): Host and Join, the lobby, timed Deck building, the MatchClient-backed match screen, reconnects and results. M13 exits when scenarios 4 and 5 run between two clients on one machine and on a `gwent-host`.
 3. **The expansion's slice 4b** ([ADR 0109](adr/0109-expansion-plan-and-slice-1-three-starter-decks.md)): the Masters and the grand master, Count Monnier's avatar with them. Its check: every scripted ownable card in the Starter pool or some Character's pool (`CoverageTest`'s uncovered cards none).
 4. Premium intro and loop ([ADR 0138](adr/0138-premium-intro-and-loop.md), proposed): the recordings are an intro (art → scene, 0.3–1.5 s) and then about 20 s of a looping scene with random particles; looping the whole file jumps by a median of 15 frames of motion every ~20 s and replays the intro. The owner deferred the choice of playback model on 2026-10-09 (A: intro once then loop, needs a loop range from Goldberry, not filed until A is chosen; B: loop only, buildable now). Then: the baker's `tools.premium.loop` (seam search, 0.5 s cross-fade, manifest schema 3) and a rebake.
 5. Rules: resolve the 577 "to verify against the client" items in [rules.md](rules.md). The client research of 2026-10-05 ([rules.md](rules.md#client-research-sweep-of-2026-10-05)) settled about 25 of them and found 18 differences; D1–D9 (official evidence) are done (ADR 0035); D10–D18 are rule variants (ADR 0036). Next: check the variants and the "not found" items in the client, then make the confirmed variants the rule.
@@ -57,7 +57,7 @@ Smaller things left open by earlier slices, each with the ADR it came from.
 
 ## Tests
 
-4,143 tests, all green (`./gradlew build`, `test` and `slowTest`; the parameterized batch test counts each deck set): json 47 · rules 448 · cards 1,337 · profile 115 · roster 230 · ai 227 · host 66 · sim 146 · tools 243 · faces 12 · render 470 · tournament 133 · app 536 · audio 9 · net 120 · dedicated 4
+4,149 tests, all green (`./gradlew build`, `test` and `slowTest`; the parameterized batch test counts each deck set): json 47 · rules 448 · cards 1,337 · profile 115 · roster 230 · ai 227 · host 66 · sim 146 · tools 243 · faces 12 · render 470 · tournament 133 · app 536 · audio 9 · net 126 · dedicated 4
 
 ## Documents
 

@@ -1,11 +1,14 @@
 package io.github.digitalsmile.gwent.net.lobby.server;
 
 import io.github.digitalsmile.gwent.net.fixture.ManualClock;
+import io.github.digitalsmile.gwent.net.fixture.RunCards;
 import io.github.digitalsmile.gwent.net.fixture.Tables;
 import io.github.digitalsmile.gwent.net.lobby.GameSetup;
 import io.github.digitalsmile.gwent.net.lobby.LobbyPhase;
+import io.github.digitalsmile.gwent.net.lobby.deck.DeckChoice.Built;
 import io.github.digitalsmile.gwent.net.lobby.deck.DeckChoice.Predefined;
 import io.github.digitalsmile.gwent.net.lobby.deck.DeckChoice;
+import io.github.digitalsmile.gwent.net.lobby.deck.LineupCheck.Checked.Legal;
 import io.github.digitalsmile.gwent.net.lobby.deck.LineupCheck;
 import io.github.digitalsmile.gwent.net.protocol.ClientMessage;
 import io.github.digitalsmile.gwent.net.protocol.Protocol;
@@ -13,9 +16,14 @@ import io.github.digitalsmile.gwent.net.protocol.ServerMessage;
 import io.github.digitalsmile.gwent.net.server.HostThread;
 import io.github.digitalsmile.gwent.net.transport.Connection;
 import io.github.digitalsmile.gwent.profile.record.Mode;
+import io.github.digitalsmile.gwent.roster.build.CardStock;
 import io.github.digitalsmile.gwent.roster.deck.DeckPool;
 import io.github.digitalsmile.gwent.rules.engine.Engine;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
+import io.github.digitalsmile.gwent.tournament.collection.CardCollection;
+import io.github.digitalsmile.gwent.tournament.collection.Holdings;
+import io.github.digitalsmile.gwent.tournament.cup.BracketKind;
+import io.github.digitalsmile.gwent.tournament.cup.Entrant;
 import io.github.digitalsmile.gwent.tournament.series.SeriesFormat;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -26,16 +34,19 @@ import java.io.IOException;
 import java.net.Socket;
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -54,6 +65,7 @@ class DeckPhaseTest {
     private final List<RuntimeException> broke = new CopyOnWriteArrayList<>();
     private final AtomicInteger changed = new AtomicInteger();
     private final AtomicInteger done = new AtomicInteger();
+    private final AtomicReference<Optional<Holdings>> carried = new AtomicReference<>();
     private HostThread thread;
     private LobbyGathering gathering;
     private DeckPhase decks;
@@ -63,14 +75,18 @@ class DeckPhaseTest {
     @BeforeEach
     void setUp() throws IOException {
         thread = new HostThread("decks", broke::add, clock);
-        gathering = new LobbyGathering(UUID.randomUUID(), SETUP, List.of());
         ann = new Member(UUID.randomUUID(), "Ann", connection());
         bob = new Member(UUID.randomUUID(), "Bob", connection());
+        phase(SETUP, new LineupCheck(ENGINE.catalog(), DeckPool.standard(), RuleSet.STANDARD));
+    }
+
+    private void phase(GameSetup setup, LineupCheck check) {
+        gathering = new LobbyGathering(UUID.randomUUID(), setup, List.of());
         gathering.add(ann);
         gathering.add(bob);
-        var check = new LineupCheck(ENGINE.catalog(), DeckPool.standard(), RuleSet.STANDARD);
         // the lobby plays once every Lineup is in, as its launcher does
-        decks = new DeckPhase(SETUP, check, thread, clock, gathering, changed::incrementAndGet, () -> {
+        decks = new DeckPhase(setup, check, thread, clock, gathering, changed::incrementAndGet, holdings -> {
+            carried.set(holdings);
             done.incrementAndGet();
             gathering.phase(LobbyPhase.PLAYING);
         });
@@ -167,5 +183,65 @@ class DeckPhaseTest {
         clock.advance(Duration.ofMinutes(3));
         on(() -> { });
         assertEquals(1, done.get());
+    }
+
+    @Test
+    void laterCupCommitsPendingLineupsTogetherAndTheTimerKeepsALegalOldLineup() throws Exception {
+        var holdings = nextCupHoldings();
+        var oldAnn = ann.lineup().orElseThrow();
+        var oldBob = bob.lineup().orElseThrow();
+        var changedAnn = new Built("Ann's next Cup", oldAnn.decks().getFirst().list());
+        on(() -> decks.open(holdings));
+
+        assertFalse(on(() -> decks.submitted(ann)));
+        assertFalse(on(() -> decks.submitted(bob)));
+        on(() -> decks.submit(ann, List.of(changedAnn), Optional.empty()));
+        assertTrue(on(() -> decks.submitted(ann)));
+        assertSame(oldAnn, ann.lineup().orElseThrow(), "rejoining Ann can still see the previous Cup's Lineup");
+        assertEquals(0, done.get());
+
+        clock.advance(GameSetup.DECK_TIMER);
+        on(() -> { });
+
+        assertEquals("Ann's next Cup", ann.lineup().orElseThrow().decks().getFirst().name("en"));
+        assertEquals(oldBob, bob.lineup().orElseThrow());
+        assertEquals(Optional.empty(), bob.pot());
+        assertEquals(Optional.of(holdings), carried.get());
+        assertEquals(1, done.get());
+    }
+
+    @Test
+    void laterCupRemainsOpenWithoutATimerWhenAnOwnedFallbackIsImpossible() throws Exception {
+        var missing = new CardCollection(CardStock.EMPTY, CardStock.EMPTY);
+        var holdings = nextCupHoldings().with(new Entrant.Person(1), missing);
+        var oldBob = bob.lineup().orElseThrow();
+        on(() -> decks.open(holdings));
+        clock.advance(GameSetup.DECK_TIMER);
+        on(() -> { });
+
+        assertEquals(LobbyPhase.DECKS, gathering.phase());
+        assertEquals(Optional.empty(), on(decks::left));
+        assertTrue(on(() -> decks.submitted(ann)));
+        assertFalse(on(() -> decks.submitted(bob)));
+        assertSame(oldBob, bob.lineup().orElseThrow());
+        assertEquals(0, done.get());
+    }
+
+    private Holdings nextCupHoldings() {
+        var setup = GameSetup.run(BracketKind.KNOCKOUT, 4, SeriesFormat.BO1);
+        var check = RunCards.check();
+        phase(setup, check);
+        var anns = assertInstanceOf(Legal.class, check.check(setup, List.of(RunCards.starting(setup, "nr-siege"))))
+                .lineup();
+        var bobs = assertInstanceOf(Legal.class, check.check(setup, List.of(RunCards.starting(setup, "mo-carapace"))))
+                .lineup();
+        var annCollection = RunCards.SUPPORT.person(anns);
+        var bobCollection = RunCards.SUPPORT.person(bobs);
+        ann.lineup(anns);
+        var oldPot = RunCards.SUPPORT.stakeChoices().options(setup.terms().stakes().pot(), bobCollection.unbound())
+                .getFirst();
+        bob.lineup(bobs, Optional.of(oldPot));
+        return Holdings.people(setup.terms().allowances(),
+                Map.of(new Entrant.Person(0).id(), annCollection, new Entrant.Person(1).id(), bobCollection));
     }
 }

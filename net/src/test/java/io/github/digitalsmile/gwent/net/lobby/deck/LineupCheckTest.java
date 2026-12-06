@@ -17,14 +17,20 @@ import io.github.digitalsmile.gwent.net.lobby.deck.LineupProblem.UnknownCard;
 import io.github.digitalsmile.gwent.net.lobby.deck.LineupProblem.UnknownDeck;
 import io.github.digitalsmile.gwent.net.lobby.deck.LineupProblem.WrongCount;
 import io.github.digitalsmile.gwent.profile.record.Mode;
+import io.github.digitalsmile.gwent.roster.build.CardStock;
 import io.github.digitalsmile.gwent.roster.deck.DeckPool;
+import io.github.digitalsmile.gwent.rules.card.CardDef;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.deck.DeckViolation.ForeignFaction;
+import io.github.digitalsmile.gwent.rules.deck.DeckViolation.ProvisionsExceeded;
 import io.github.digitalsmile.gwent.rules.deck.DeckViolation.TooFewCards;
 import io.github.digitalsmile.gwent.rules.deck.OffFaction;
 import io.github.digitalsmile.gwent.rules.replay.DeckList;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
+import io.github.digitalsmile.gwent.tournament.collection.CardCollection;
+import io.github.digitalsmile.gwent.tournament.collection.Holding;
 import io.github.digitalsmile.gwent.tournament.cup.BracketKind;
+import io.github.digitalsmile.gwent.tournament.series.Lineup;
 import io.github.digitalsmile.gwent.tournament.series.SeriesFormat;
 import io.github.digitalsmile.gwent.tournament.stake.Band;
 import io.github.digitalsmile.gwent.tournament.stake.Stake;
@@ -172,6 +178,48 @@ class LineupCheckTest {
         assertEquals(List.of(new NotAPayment(options.getFirst())), problems(check.check(modern,
                 List.of(new Predefined("nr-siege"), new Predefined("ng-knights"), new Predefined("sk-alchemy")),
                 Optional.of(options.getFirst()))), "no Pot under open");
+    }
+
+    @Test
+    void aLaterCupChecksCurrentOwnershipAndAllowanceAndAcceptsAStoredPayment() {
+        var run = RunCards.check();
+        var setup = GameSetup.run(BracketKind.KNOCKOUT, 4, SeriesFormat.BO1);
+        var decks = List.<DeckChoice>of(RunCards.starting(setup, "nr-siege"));
+        var lineup = assertInstanceOf(Legal.class, run.check(setup, decks)).lineup();
+        var collection = RunCards.SUPPORT.person(lineup);
+        var stock = collection.all();
+        var stakes = RunCards.SUPPORT.stakeChoices();
+        var extra = RunCards.SUPPORT.collectible().stream().map(CardDef::id)
+                .filter(id -> stock.of(id) == 0)
+                .filter(id -> stakes.valid(Stake.of(id), setup.terms().stakes().pot(), CardStock.EMPTY.plus(List.of(id))))
+                .findFirst().orElseThrow();
+        var payment = Optional.of(Stake.of(extra));
+        assertEquals(List.of(new NotAPayment(payment.orElseThrow())), problems(run.check(setup, decks, payment)));
+
+        var carried = new CardCollection(collection.bound(), collection.unbound().plus(List.of(extra)));
+        var holding = new Holding(carried, setup.terms().allowances().person());
+        var checked = assertInstanceOf(Legal.class, run.check(setup, decks, payment, Optional.of(holding)));
+        assertEquals(payment, checked.pot());
+
+        var empty = new Holding(new CardCollection(CardStock.EMPTY, CardStock.EMPTY), 1);
+        var rejected = problems(run.check(setup, decks, payment, Optional.of(empty)));
+        assertTrue(rejected.stream().anyMatch(NotOwned.class::isInstance));
+        assertTrue(rejected.stream().anyMatch(problem -> problem instanceof Invalid(int _, ProvisionsExceeded _)));
+        assertTrue(rejected.contains(new NotAPayment(payment.orElseThrow())));
+    }
+
+    @Test
+    void aLaterFallbackRebuildsThePreviousDeckFromTheCurrentCollection() {
+        var setup = GameSetup.run(BracketKind.KNOCKOUT, 4, SeriesFormat.BO1);
+        var original = pool.find("nr-siege").orElseThrow();
+        var holding = RunCards.SUPPORT.starting(setup.terms().allowances());
+
+        assertTrue(!holding.collection().missing(original.list()).isEmpty());
+        var rebuilt = RunCards.check().fallback(setup, Lineup.of(original), holding).orElseThrow().decks().getFirst();
+        assertEquals(original.id(), rebuilt.id());
+        assertEquals(original.list().leaderId(), rebuilt.list().leaderId());
+        assertEquals(List.of(), RunCards.SUPPORT.deckCheck().problems(rebuilt.deck(Tables.DATA.pool()), holding,
+                setup.offFaction()));
     }
 
     private static List<Integer> append(List<Integer> ids, int id) {

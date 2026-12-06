@@ -17,10 +17,13 @@ import io.github.digitalsmile.gwent.roster.deck.DeckPool;
 import io.github.digitalsmile.gwent.roster.deck.PredefinedDeck;
 import io.github.digitalsmile.gwent.rules.card.Faction;
 import io.github.digitalsmile.gwent.rules.deck.CardCatalog;
+import io.github.digitalsmile.gwent.rules.deck.DeckRules;
 import io.github.digitalsmile.gwent.rules.deck.DeckValidator;
 import io.github.digitalsmile.gwent.rules.replay.DeckList;
 import io.github.digitalsmile.gwent.rules.ruleset.RuleSet;
+import io.github.digitalsmile.gwent.tournament.collection.CardCollection;
 import io.github.digitalsmile.gwent.tournament.collection.DeckProblem;
+import io.github.digitalsmile.gwent.tournament.collection.Holding;
 import io.github.digitalsmile.gwent.tournament.series.Lineup;
 import io.github.digitalsmile.gwent.tournament.stake.Stake;
 
@@ -38,9 +41,8 @@ import java.util.Optional;
 /// count of decks, each of another Home faction. It runs on the host, so no client can play a deck the
 /// rules refuse.
 ///
-/// In a `run` (ADR 0231) every deck is built from the Starter pool at a person's starting allowance (game-flow 7.5:
-/// "the Starter pool in `run`"), and with the Lineup comes the person's payment into the Pot: an Unbound card of
-/// its band out of the Lineup's cards, two of the band below, or none, when they cannot win the Pot.
+/// A `run` starts from the Starter pool at a person's starting allowance (ADR 0231). Later Cups use each person's
+/// Collection and current allowance. A Pot payment comes from their Unbound cards, or they may decline to pay.
 public final class LineupCheck {
 
     private final CardCatalog catalog;
@@ -71,6 +73,11 @@ public final class LineupCheck {
     ///
     /// @throws IllegalStateException for a `run` on a host that plays none
     public Checked check(GameSetup setup, List<DeckChoice> choices, Optional<Stake> pot) {
+        return check(setup, choices, pot, Optional.empty());
+    }
+
+    /// Checks the Lineup and Pot payment against `holding` when continuing a `run`.
+    public Checked check(GameSetup setup, List<DeckChoice> choices, Optional<Stake> pot, Optional<Holding> holding) {
         var problems = new ArrayList<LineupProblem>();
         if (choices.size() != setup.format().lineup()) {
             problems.add(new WrongCount(choices.size(), setup.format().lineup()));
@@ -88,7 +95,7 @@ public final class LineupCheck {
             }
             if (setup.holdsCollections()) {
                 problems.addAll(problems(i, support().deckCheck().problems(deck.get().deck(catalog),
-                        support().starting(setup.terms().allowances()), setup.offFaction())));
+                        holding.orElseGet(() -> support().starting(setup.terms().allowances())), setup.offFaction())));
             } else {
                 for (var violation : validator.validate(deck.get().deck(catalog), deckRules)) {
                     problems.add(new Invalid(i, violation));
@@ -97,7 +104,7 @@ public final class LineupCheck {
             decks.add(deck.get());
         }
         pot.ifPresent(payment -> {
-            if (!payable(setup, decks, payment)) {
+            if (!payable(setup, decks, payment, holding)) {
                 problems.add(new NotAPayment(payment));
             }
         });
@@ -112,14 +119,14 @@ public final class LineupCheck {
         }).toList();
     }
 
-    /// Whether `pot` pays into a `run`'s Pot out of the Unbound cards `decks` make (game-flow 4.3, Pot per Cup).
-    private boolean payable(GameSetup setup, List<PredefinedDeck> decks, Stake pot) {
+    private boolean payable(GameSetup setup, List<PredefinedDeck> decks, Stake pot, Optional<Holding> holding) {
         var stakes = setup.terms().stakes();
-        if (!setup.holdsCollections() || !stakes.on() || decks.isEmpty()) {
+        if (!setup.holdsCollections() || !stakes.on() || (holding.isEmpty() && decks.isEmpty())) {
             return false;
         }
-        var unbound = support().person(new Lineup(decks)).unbound();
-        return support().stakeChoices().valid(pot, stakes.pot(), unbound);
+        var collection = holding.map(Holding::collection).orElseGet(() ->
+                CardCollection.person(decks.stream().map(deck -> deck.deck(catalog)).toList(), support().starter()));
+        return support().stakeChoices().valid(pot, stakes.pot(), collection.unbound());
     }
 
     /// The Lineup of a person who built none in time: the pool's starter decks, one per faction in the
@@ -137,6 +144,26 @@ public final class LineupCheck {
         return starters.stream().<DeckChoice>map(deck -> new Built(deck.name(PredefinedDeck.ENGLISH),
                 support().modernDecks().player(deck, stock, deckRules).map(DeckList::of).orElse(deck.list())))
                 .toList();
+    }
+
+    /// Keeps the previous Lineup's legal decks and rebuilds any others from the person's Collection.
+    public Optional<Lineup> fallback(GameSetup setup, Lineup previous, Holding holding) {
+        var result = new ArrayList<PredefinedDeck>();
+        var check = support().deckCheck();
+        var deckRules = new DeckRules(setup.offFaction(), holding.allowance());
+        var stock = holding.collection().all();
+        for (var deck : previous.decks()) {
+            if (check.problems(deck.deck(catalog), holding, setup.offFaction()).isEmpty()) {
+                result.add(deck);
+                continue;
+            }
+            var rebuilt = support().modernDecks().player(deck, stock, deckRules);
+            if (rebuilt.isEmpty() || !check.problems(rebuilt.get(), holding, setup.offFaction()).isEmpty()) {
+                return Optional.empty();
+            }
+            result.add(deck.withList(DeckList.of(rebuilt.get())));
+        }
+        return Optional.of(new Lineup(result));
     }
 
     private RunSupport support() {

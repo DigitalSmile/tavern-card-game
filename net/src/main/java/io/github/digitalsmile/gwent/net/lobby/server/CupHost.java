@@ -104,15 +104,16 @@ final class CupHost implements Game {
     /// @param seed       the Cup's seed, from which every Series' comes
     /// @param workers    where the Characters' Series are played
     /// @param support    what a `run` works with; empty under `open`
+    /// @param carried    the Holdings of the previous Cup of the same `run`, when there was one
     /// @param changed    called on every change, so the lobby shows it
     CupHost(Engine engine, GameSetup setup, SeriesHost.Tables tables, HostThread thread, InstantSource time,
             List<Member> people, List<CharacterProfile> characters, Calibration calibration, long seed,
             CharacterPlay play, ExecutorService workers, Duration choiceTime, Optional<RunSupport> support,
-            Runnable changed) {
+            Optional<Holdings> carried, Runnable changed) {
         var seeded = seeded(people.stream().map(Member::rating).toList(), characters, calibration, setup.bracket());
         var cup = Cup.gathered(rules(setup, seeded.size()), seed, seeded);
         var hosted = setup.holdsCollections()
-                ? Optional.of(new HostedRun(setup, support.orElseThrow(), play.lineups(), people, characters))
+                ? Optional.of(new HostedRun(setup, support.orElseThrow(), play.lineups(), people, characters, carried))
                 : Optional.<HostedRun>empty();
         this(engine, setup, tables, thread, time, people, play, workers, choiceTime, changed, cup, hosted);
     }
