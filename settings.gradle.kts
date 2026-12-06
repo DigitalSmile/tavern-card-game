@@ -8,13 +8,6 @@ dependencyResolutionManagement {
     repositoriesMode = RepositoriesMode.FAIL_ON_PROJECT_REPOS
     repositories {
         mavenCentral()
-        // Goldberry (UI and media) is consumed as -SNAPSHOT builds of master (docs/adr/0005), pinned in
-        // gradle/libs.versions.toml.
-        maven("https://central.sonatype.com/repository/maven-snapshots/") {
-            name = "centralSnapshots"
-            mavenContent { snapshotsOnly() }
-            content { includeGroup("dev.goldberry") }
-        }
     }
 }
 

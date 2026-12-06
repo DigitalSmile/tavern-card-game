@@ -15,7 +15,7 @@ class NativeTargetTest {
     }
 
     @Test
-    fun ffmpegIsTheMediaClassifierOfThisMachine() {
-        assertEquals("ffmpeg-" + NativeTarget.current, NativeTarget.ffmpeg)
+    fun theMediaClassifierUsesTheNativesPrefix() {
+        assertEquals("natives-" + NativeTarget.current, NativeTarget.media)
     }
 }

@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-10-19: M13 slice 4c, pausing, saving and loading a hosted Cup, and game-flow scenario 5 headless (ADR 0232); what was done is in the ADRs ([index](adr/README.md)) and in git.
+Last updated 2026-12-06. Goldberry is pinned to [2026.3](adr/0233-goldberry-2026-3.md), and Claude’s project handoff is in [AGENTS.md](../AGENTS.md). The latest gameplay milestone is [M13 slice 4c](adr/0232-m13-slice-4c-pause-save-and-load.md), which added hosted Cup pause, save and load and headless coverage of scenario 5.
 
 | Milestone | State |
 |---|---|
@@ -66,5 +66,5 @@ Smaller things left open by earlier slices, each with the ADR it came from.
 - [game-flow.md](game-flow.md), the plan and the design system in [design/](design/).
 - [render.md](render.md): playing the game, the renderer and its arguments; the tools in [tools/](tools/).
 - [findings.md](findings.md): what the dump and the site hold.
-- [goldberry-issues.md](goldberry-issues.md): Goldberry gaps, none open.
+- [Goldberry issues](goldberry-issues.md) and [upstream proposals](goldberry-proposals.md).
 - [calibration/](calibration/): the calibration runs' records.

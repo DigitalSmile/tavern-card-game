@@ -8,7 +8,7 @@ plugins {
 }
 
 // Offline tools: gwent.one asset grabber, card-import, the premium and atlas bakers,
-// the cue map check and the palette sampler (plan section 4, :tools). Goldberry calls FFmpeg through FFM.
+// the cue map check and the palette sampler (plan section 4, :tools). Goldberry's media library uses FFM.
 dependencies {
     implementation(project(":json"))
     implementation(project(":rules"))
@@ -17,7 +17,7 @@ dependencies {
     implementation(project(":audio"))
     implementation(project(":render"))
     implementation(libs.goldberry.media)
-    runtimeOnly(variantOf(libs.goldberry.media) { classifier(NativeTarget.ffmpeg) })
+    runtimeOnly(variantOf(libs.goldberry.media) { classifier(NativeTarget.media) })
     implementation(libs.slf4j.api)
     runtimeOnly(libs.logback.classic)
     testImplementation(libs.logback.classic)

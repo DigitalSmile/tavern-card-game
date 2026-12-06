@@ -1,12 +1,13 @@
 # Gwent clone
 
-A desktop Gwent with Witcher 3 mini-game progression and the rules and cards of standalone *GWENT: The Witcher Card Game*. It plays against named AI Characters, in Classic and Modern tournaments with stakes, and against people in a hosted multiplayer lobby ([docs/game-flow.md](docs/game-flow.md)); what is still to come is in [docs/STATUS.md](docs/STATUS.md)'s Next. Java 25. The non-JDK dependencies are [Goldberry](https://github.com/DigitalSmile/goldberry), the owner's UI and media toolkit, used as `-SNAPSHOT` builds ([ADR 0005](docs/adr/0005-goldberry-dependency-and-media-probe.md)), and Logback as the applications' SLF4J backend ([ADR 0039](docs/adr/0039-logback-and-the-root-run-task.md)). Goldberry gaps are filed in [docs/goldberry-issues.md](docs/goldberry-issues.md), never worked around.
+A Java 25 desktop Gwent with Witcher 3 mini-game progression and the rules and cards of standalone *GWENT: The Witcher Card Game*. It plays against named AI Characters, in Classic and Modern tournaments with stakes, and against people in a hosted multiplayer lobby ([game flow](docs/game-flow.md)). The applications use the owner's Goldberry UI and media toolkit, pinned to the `2026.3` release from Maven Central ([ADR 0233](docs/adr/0233-goldberry-2026-3.md)), and Logback for logging ([ADR 0039](docs/adr/0039-logback-and-the-root-run-task.md)). Toolkit gaps are tracked in [Goldberry issues](docs/goldberry-issues.md).
 
 - Plan: [docs/design/gwent-clone-plan.md](docs/design/gwent-clone-plan.md)
 - Characters and game flow: [docs/game-flow.md](docs/game-flow.md)
 - Design system: [docs/design/gwent-design-system.md](docs/design/gwent-design-system.md)
 - Progress: [docs/STATUS.md](docs/STATUS.md)
 - Decisions: [docs/adr/](docs/adr/)
+- Agent handoff and development conventions: [AGENTS.md](AGENTS.md)
 
 > Card art, premium videos, names, texts and audio are CD PROJEKT RED IP. They are never committed; the tools write them to a git-ignored local directory (`./dump` by default). This is a personal, non-distributed build.
 
@@ -27,7 +28,7 @@ export JAVA_HOME=~/.jdks/corretto-25.0.4.1
 
 Tests are tagged `slow`, `gpu` and `data` (ADR 0208). A `@Disabled` test names the ADR it waits for, and STATUS.md's Next names that ADR (`checkDisabled`).
 
-The build logic is in `build-logic`'s convention plugins (`gwent.java-library`, `gwent.application`, `gwent.game-data` and others), and the versions are in `gradle/libs.versions.toml`, Goldberry's pinned build among them ([ADR 0214](docs/adr/0214-refactoring-phase-4-build-logic.md)).
+The build logic is in `build-logic`'s convention plugins (`gwent.java-library`, `gwent.application`, `gwent.game-data` and others). `gradle/libs.versions.toml` pins the Goldberry BOM and the other dependency versions ([ADR 0214](docs/adr/0214-refactoring-phase-4-build-logic.md)).
 
 ## Modules
 

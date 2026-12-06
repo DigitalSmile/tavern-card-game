@@ -23,13 +23,11 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Optional;
 
-/// [MediaProber] over Goldberry's `MediaProbe` (FFmpeg through FFM): reads container headers
-/// only, decodes nothing.
+/// [MediaProber] over Goldberry's `MediaProbe`: reads container metadata and reports decoder capabilities.
 public final class GoldberryProber implements MediaProber {
 
     private final MediaCapabilities capabilities;
 
-    /// @throws MediaException when FFmpeg's libraries cannot be loaded
     public GoldberryProber() {
         this(MediaCapabilities.current());
     }
@@ -58,10 +56,10 @@ public final class GoldberryProber implements MediaProber {
     }
 
     private Optional<VideoFacts> video(Track track) {
-        if (track.params() instanceof Video(var width, var height, var pixelFormat, _, _, var bitRate, var rate, _)) {
+        if (track.params() instanceof Video video) {
             return Optional.of(new VideoFacts(track.codecName(), capabilities.canDecode(track.codec()),
-                    width, height, pixelFormat, bitRate, track.duration(),
-                    rate.map(r -> new FrameRate(r.num(), r.den())), track.frameCount()));
+                    video.width(), video.height(), video.pixelFormat(), video.bitRate(), track.duration(),
+                    video.frameRate().map(rate -> new FrameRate(rate.num(), rate.den())), track.frameCount()));
         }
         return Optional.empty();
     }

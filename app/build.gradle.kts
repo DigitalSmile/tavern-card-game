@@ -20,9 +20,9 @@ dependencies {
     implementation(project(":host"))
     implementation(project(":roster"))
     implementation(project(":tournament"))
-    // Premium cards' videos (ADR 0072): the player, and FFmpeg for this target.
+    // Premium cards' videos (ADR 0072): the player and its native library for this target.
     implementation(libs.goldberry.media)
-    runtimeOnly(variantOf(libs.goldberry.media) { classifier(NativeTarget.ffmpeg) })
+    runtimeOnly(variantOf(libs.goldberry.media) { classifier(NativeTarget.media) })
     runtimeOnly(variantOf(libs.goldberry.natives) { classifier(NativeTarget.current) })
     implementation(libs.slf4j.api)
     runtimeOnly(libs.logback.classic)

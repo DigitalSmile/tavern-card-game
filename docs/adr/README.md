@@ -30,7 +30,7 @@ of date. "Changed by" lists the later ADRs that amend, supersede, replace or re-
 | [0023](0023-faction-base-sets.md) | The Northern Realms and Nilfgaard base sets (M2 slice 13) | Accepted (2026-10-04) |
 | [0024](0024-crimson-curse-and-start-placement.md) | The Crimson Curse set and start placement (M2 slice 14) | Accepted (2026-10-04) |
 | [0025](0025-premium-full-bake-review.md) | ADR 0025: Premium full bake: placeholder art, re-staged loops, the still comes from the video | Accepted (2026-10-04) |
-| [0026](0026-pinned-goldberry-build.md) | ADR 0026: A pinned Goldberry snapshot build; GB-001 to GB-004 fixed | Accepted (2026-10-05); changed by [0047](0047-goldberry-build-7.md), [0214](0214-refactoring-phase-4-build-logic.md) |
+| [0026](0026-pinned-goldberry-build.md) | ADR 0026: A pinned Goldberry snapshot build; GB-001 to GB-004 fixed | Accepted (2026-10-05); changed by [0047](0047-goldberry-build-7.md), [0214](0214-refactoring-phase-4-build-logic.md), [0233](0233-goldberry-2026-3.md) |
 | [0027](0027-way-of-the-witcher.md) | The Way of the Witcher set (M2 slice 15) | Accepted (2026-10-05) |
 | [0028](0028-iron-judgment.md) | The Iron Judgment set (M2 slice 16) | Accepted (2026-10-05) |
 | [0029](0029-price-of-power.md) | The Price of Power set (M2 slice 17) | Accepted (2026-10-05) |
@@ -209,7 +209,7 @@ of date. "Changed by" lists the later ADRs that amend, supersede, replace or re-
 | [0202](0202-m13-slice-4a-multiplayer-cups.md) | M13 slice 4a: multiplayer Cups under `open` | Accepted (2026-10-11); changed by [0229](0229-refactoring-phase-7-the-record-codec-protocol-7-and-the-run-file.md), [0231](0231-m13-slice-4b-the-run-rule-set.md), [0232](0232-m13-slice-4c-pause-save-and-load.md) |
 | [0203](0203-the-third-calibrations-outsiders.md) | The third calibration's outsiders: six Characters on other decks, two rungs above the top | Accepted (2026-10-11) |
 | [0204](0204-global-refactoring-plan.md) | The global refactoring plan: tests, docs, dead code, build, shared code, god classes | Accepted (2026-10-18); changed by [0213](0213-refactoring-phase-3-dead-and-test-only-code.md) |
-| [0205](0205-goldberry-build-14.md) | Goldberry build 14: `text-align` reads left and right, the art panels show their frames | Accepted (2026-10-12) |
+| [0205](0205-goldberry-build-14.md) | Goldberry build 14: `text-align` reads left and right, the art panels show their frames | Accepted (2026-10-12); changed by [0233](0233-goldberry-2026-3.md) |
 | [0206](0206-the-fourth-calibrations-outsiders.md) | The fourth calibration's outsiders: the tuning aims inside the bands, two rungs below two turns ahead, four T4s on stronger decks | Accepted (2026-10-18) |
 | [0207](0207-refactoring-phase-0-defects-and-hygiene.md) | Refactoring phase 0: the audit's defects and the repository's hygiene | Accepted (2026-10-18) |
 | [0208](0208-refactoring-phase-1a-retired-tests-and-tags.md) | Refactoring phase 1a: retired and rewritten tests, robust assertions, tags | Accepted (2026-10-18); changed by [0220](0220-refactoring-phase-5b-the-series-rules-and-the-cups-field.md) |
@@ -237,3 +237,4 @@ of date. "Changed by" lists the later ADRs that amend, supersede, replace or re-
 | [0230](0230-refactoring-phase-8-the-card-files-by-set.md) | Refactoring phase 8: the card files by set, and the target builders | Accepted (2026-10-18) |
 | [0231](0231-m13-slice-4b-the-run-rule-set.md) | M13 slice 4b: the `run` rule set | Accepted (2026-10-19) |
 | [0232](0232-m13-slice-4c-pause-save-and-load.md) | M13 slice 4c: pause, save and Load of a hosted Cup, and scenario 5 | Accepted (2026-10-19) |
+| [0233](0233-goldberry-2026-3.md) | Goldberry 2026.3 from Maven Central | Accepted (2026-12-06) |

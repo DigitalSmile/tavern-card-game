@@ -1,14 +1,11 @@
-# The build's dependencies (ADR 0214). Goldberry is pinned to one timestamped build of the 2026.2-SNAPSHOT line
-# (https://central.sonatype.com/repository/maven-snapshots/dev/goldberry/, ADR 0005, ADR 0026): to update it, take
-# <timestamp>-<buildNumber> from .../goldberry-media/2026.2-SNAPSHOT/maven-metadata.xml. Every dev.goldberry module
-# resolves to it, also where the BOM or another module asks for 2026.2-SNAPSHOT (the gwent.goldberry plugin).
-# Logback is the applications' SLF4J backend (ADR 0039); 1.6 is built against SLF4J 2.0.19, the version Goldberry uses.
+# The build's dependencies (ADR 0214). Goldberry modules and native classifiers share the Maven Central BOM.
+# Logback is the applications' SLF4J backend (ADR 0039). The SLF4J API and bridge match Goldberry's version.
 
 [versions]
-goldberry = "2026.2-20261011.204446-14"
+goldberry = "2026.3"
 junit = "6.0.0"
 logback = "1.6.5"
-slf4j = "2.0.19"
+slf4j = "2.0.20"
 
 [libraries]
 goldberry-bom = { module = "dev.goldberry:goldberry-bom", version.ref = "goldberry" }

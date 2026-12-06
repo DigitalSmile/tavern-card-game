@@ -15,6 +15,11 @@ public record FrameRate(int num, int den) {
         return num / (double) den;
     }
 
+    /// Two rates match within WebM's one-nanosecond frame duration precision.
+    public boolean matches(FrameRate other) {
+        return Math.abs(1_000_000_000 / perSecond() - 1_000_000_000 / other.perSecond()) <= 1;
+    }
+
     /// `60 fps`, `29.97 fps`.
     public String label() {
         return den == 1 ? num + " fps" : String.format(Locale.ROOT, "%.2f fps", perSecond());

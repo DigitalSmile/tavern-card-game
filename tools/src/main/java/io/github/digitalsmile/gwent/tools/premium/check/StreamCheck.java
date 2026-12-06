@@ -17,7 +17,7 @@ import java.util.List;
 import java.util.Optional;
 
 /// Checks a baked stream with Goldberry's probe: it must open, carry the profile's codec and size,
-/// be decodable by the bundled FFmpeg, have audio exactly when the profile and the source do, keep
+/// be decodable by Goldberry, have audio exactly when the profile and the source do, keep
 /// the source's frame rate and last as long as the source. Frame counts can't be compared: WebM
 /// doesn't record them, so the duration at the same rate stands in for them.
 public final class StreamCheck {
@@ -65,10 +65,10 @@ public final class StreamCheck {
                 problems.add("size " + v.width() + "×" + v.height() + ", expected " + profile.width() + "×" + profile.height());
             }
             if (!v.builtInDecoder()) {
-                problems.add("Goldberry's FFmpeg cannot decode " + v.codec());
+                problems.add("Goldberry cannot decode " + v.codec());
             }
             var sourceRate = source.video().flatMap(VideoFacts::frameRate);
-            if (sourceRate.isPresent() && !v.frameRate().equals(sourceRate)) {
+            if (sourceRate.isPresent() && v.frameRate().filter(sourceRate.get()::matches).isEmpty()) {
                 problems.add(v.frameRate().map(FrameRate::label).orElse("unknown frame rate")
                         + ", the source " + sourceRate.get().label());
             }
@@ -77,7 +77,7 @@ public final class StreamCheck {
         if (wantsAudio != facts.audio().isPresent()) {
             problems.add(wantsAudio ? "no audio track" : "an audio track the profile has none of");
         }
-        facts.audio().filter(a -> !a.builtInDecoder()).ifPresent(a -> problems.add("Goldberry's FFmpeg cannot decode " + a.codec()));
+        facts.audio().filter(a -> !a.builtInDecoder()).ifPresent(a -> problems.add("Goldberry cannot decode " + a.codec()));
         Optional<Duration> baked = facts.duration();
         Optional<Duration> original = source.duration();
         if (baked.isEmpty()) {

@@ -1,6 +1,6 @@
 # ADR 0205 — Goldberry build 14: `text-align` reads left and right, the art panels show their frames
 
-Status: Accepted (2026-10-12). Updates the pin of [ADR 0164](0164-goldberry-build-10.md).
+Status: Accepted (2026-10-12). Updates the pin of [ADR 0164](0164-goldberry-build-10.md). Updated by [ADR 0233](0233-goldberry-2026-3.md).
 
 ## Context
 
