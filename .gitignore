@@ -44,7 +44,8 @@ bin/
 ### Mac OS ###
 .DS_Store
 ### Gwent clone ###
-# CD PROJEKT RED assets (dump, grabbed assets, generated card data) never enter the repository.
+# Private art packs, downloaded media, and the card dump live outside source control.
 /dump/
+/assets/
 /assets-local/
 /data.json

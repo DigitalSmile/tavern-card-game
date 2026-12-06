@@ -77,15 +77,30 @@ class BoardArtManifestTest {
         var nowhere = Map.of(BoardArtManifest.PROPERTY, root.resolve("missing").toString());
         assertTrue(BoardArtManifest.locate(nowhere::get, _ -> null).isEmpty());
         // ADR 0127: the UI kit finds the same folder.
-        assertEquals(Optional.of(root), BoardArtManifest.locateRoot(properties::get, _ -> null));
-        assertTrue(BoardArtManifest.locateRoot(nowhere::get, _ -> null).isEmpty());
+        assertEquals(Optional.of(root), BoardArtManifest.locateRoot(properties::get, _ -> null, root));
+        assertTrue(BoardArtManifest.locateRoot(nowhere::get, _ -> null, root).isEmpty());
+    }
+
+    @Test
+    void thePrivateArtSetTakesPrecedenceOverTheLegacyFolder() throws IOException {
+        var checkout = Files.createDirectory(root.resolve("checkout"));
+        assertTrue(BoardArtManifest.locateRoot(_ -> null, _ -> null, checkout).isEmpty());
+        var legacy = Files.createDirectories(checkout.resolve("assets/game"));
+        Files.createFile(legacy.resolve(BoardArtManifest.FILE));
+        assertEquals(Optional.of(legacy), BoardArtManifest.locateRoot(_ -> null, _ -> null, checkout));
+
+        var local = Files.createDirectories(checkout.resolve("assets-local/game"));
+        Files.createFile(local.resolve(BoardArtManifest.FILE));
+        assertEquals(Optional.of(local), BoardArtManifest.locateRoot(_ -> null, _ -> null, checkout));
+        var module = Files.createDirectory(checkout.resolve("app"));
+        assertEquals(local, BoardArtManifest.locateRoot(_ -> null, _ -> null, module).orElseThrow().normalize());
     }
 
     @Test
     void theRepositorysArtSetHasEveryBoard() throws IOException {
-        var art = Path.of(System.getProperty(BoardArtManifest.PROPERTY, "../assets-local/game"));
-        assumeTrue(Files.isRegularFile(art.resolve(BoardArtManifest.FILE)), "no art set at " + art);
-        var manifest = BoardArtManifest.read(art);
+        var art = BoardArtManifest.locate();
+        assumeTrue(art.isPresent(), "no art set");
+        var manifest = art.orElseThrow();
         assertEquals(BoardKey.values().length, manifest.boards().size());
         assertTrue(manifest.hasTable(), "every table object");
         for (var board : manifest.boards().values()) {

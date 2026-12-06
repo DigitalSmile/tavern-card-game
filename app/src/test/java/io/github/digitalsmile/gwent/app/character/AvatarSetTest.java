@@ -65,9 +65,8 @@ class AvatarSetTest {
 
     @Test
     void theRepositorysArtSetHasAnAvatarForEveryCharacter() throws IOException {
-        var art = Path.of(System.getProperty(BoardArtManifest.PROPERTY, "../assets-local/game"));
-        assumeTrue(Files.isRegularFile(art.resolve(BoardArtManifest.FILE)), "no art set at " + art);
-        var avatars = AvatarSet.read(art);
+        var avatars = AvatarSet.locate();
+        assumeTrue(!avatars.isEmpty(), "no art set with avatars");
         var roster = Roster.standard();
         for (var character : roster.all()) {
             assertTrue(avatars.of(character).isPresent(), character.id());

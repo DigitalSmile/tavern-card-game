@@ -94,20 +94,21 @@ public record CursorSet(Path root, List<GameCursor> cursors) {
         return List.copyOf(images);
     }
 
-    /// The set named by [#PROPERTY], else [#ENVIRONMENT], else `./assets-local/cursors` or
-    /// `../assets-local/cursors`, if its manifest is there.
+    /// The set named by [#PROPERTY], else [#ENVIRONMENT], else `assets-local/cursors` or the legacy
+    /// `assets/cursors` in the working directory or its parent, if its manifest is there.
     ///
     /// @throws IOException when the manifest is there and cannot be read
     public static Optional<CursorSet> locate() throws IOException {
-        return locate(System::getProperty, System::getenv);
+        return locate(System::getProperty, System::getenv, Path.of(""));
     }
 
-    static Optional<CursorSet> locate(Function<String, String> properties, Function<String, String> environment)
-            throws IOException {
+    static Optional<CursorSet> locate(Function<String, String> properties, Function<String, String> environment,
+                                      Path directory) throws IOException {
         var named = Optional.ofNullable(properties.apply(PROPERTY))
                 .or(() -> Optional.ofNullable(environment.apply(ENVIRONMENT))).map(Path::of);
-        var candidates = named.map(List::of).orElseGet(() -> List.of(Path.of("assets", "cursors"),
-                Path.of("..", "assets", "cursors")));
+        var candidates = named.map(List::of).orElseGet(() -> List.of(directory.resolve("assets-local/cursors"),
+                directory.resolve("../assets-local/cursors"), directory.resolve("assets/cursors"),
+                directory.resolve("../assets/cursors")));
         for (var candidate : candidates) {
             if (Files.isRegularFile(candidate.resolve(FILE))) {
                 return Optional.of(read(candidate));

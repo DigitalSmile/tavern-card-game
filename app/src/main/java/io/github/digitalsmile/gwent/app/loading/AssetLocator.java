@@ -158,7 +158,7 @@ public record AssetLocator(Logger log) {
         }, BoardArtProvider.NONE);
     }
 
-    /// The owner's cursors (ADR 0135, ADR 0164): every shape of `assets-local/cursors` at every size; none when
+    /// The owner's cursors (ADR 0135, ADR 0164): every shape of `assets-local/cursors` at every size, none when
     /// the set is missing or cannot be read, so the platform's shapes stay.
     public List<CursorImage> cursors() {
         return locate(CURSORS, CursorSet::locate, found -> {

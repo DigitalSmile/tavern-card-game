@@ -48,7 +48,7 @@ public record AvatarSet(List<Avatar> avatars) {
         avatars = List.copyOf(avatars);
     }
 
-    /// The avatars of the art set the game finds (`-Dgwent.art`, `GWENT_ART`, `./assets-local/game`); none
+    /// The avatars of the art set the game finds (`-Dgwent.art`, `GWENT_ART`, `./assets-local/game`), none
     /// without one.
     ///
     /// @throws UncheckedIOException when the manifest is there and cannot be read

@@ -121,7 +121,7 @@ of date. "Changed by" lists the later ADRs that amend, supersede, replace or re-
 | [0114](0114-expansion-slice-3d-master-mirror-and-price-of-power.md) | Expansion slice 3d: Master Mirror and Price of Power for Monsters, Skellige and Scoia'tael | Accepted (2026-10-09) |
 | [0115](0115-expansion-slice-3e-uroboros-cursed-toad-every-card.md) | Expansion slice 3e: Uroboros and Cursed Toad, every card scripted, `st-symbiosis`; slice 3 done | Accepted (2026-10-09) |
 | [0116](0116-expansion-slice-4a-the-expansion-characters.md) | Expansion slice 4a: the 32 Characters of Monsters, Skellige and Scoia'tael | Accepted (2026-10-09) |
-| [0117](0117-expansion-slice-5a-the-boards-art-on-the-table.md) | Expansion slice 5a: the boards' art on the table | Accepted (2026-10-09) |
+| [0117](0117-expansion-slice-5a-the-boards-art-on-the-table.md) | Expansion slice 5a: the boards' art on the table | Accepted (2026-10-09); changed by [0235](0235-source-only-checkout.md) |
 | [0118](0118-board-art-read-as-painted-and-the-stepper-row.md) | The boards' art read as painted; free play's Character stepper on its own row | Accepted (2026-10-09) |
 | [0119](0119-expansion-slice-5b-the-table-objects-on-the-signs.md) | Expansion slice 5b: the table objects on the signs | Accepted (2026-10-09) |
 | [0120](0120-projectiles-under-msaa-and-powers-above-twenty.md) | Projectiles under MSAA, and powers above 20 on the face | Accepted (2026-10-09) |
@@ -239,3 +239,4 @@ of date. "Changed by" lists the later ADRs that amend, supersede, replace or re-
 | [0232](0232-m13-slice-4c-pause-save-and-load.md) | M13 slice 4c: pause, save and Load of a hosted Cup, and scenario 5 | Accepted (2026-10-19); changed by [0234](0234-m13-slice-4d-the-next-hosted-cup.md) |
 | [0233](0233-goldberry-2026-3.md) | Goldberry 2026.3 from Maven Central | Accepted (2026-12-06) |
 | [0234](0234-m13-slice-4d-the-next-hosted-cup.md) | M13 slice 4d: the next hosted Cup | Accepted (2026-12-06) |
+| [0235](0235-source-only-checkout.md) | Source-only checkout and local art packs | Accepted (2026-12-06) |

@@ -55,8 +55,8 @@ public record BoardArtManifest(Path root, Map<BoardKey, BoardArt> boards, Map<Ta
         return Optional.ofNullable(boards.get(key));
     }
 
-    /// The art set named by [#PROPERTY], else [#ENVIRONMENT], else `./assets-local/game` or
-    /// `../assets-local/game`, if its manifest is there.
+    /// The art set named by [#PROPERTY], else [#ENVIRONMENT], else `assets-local/game` or the legacy
+    /// `assets/game` in the working directory or its parent, if its manifest is there.
     ///
     /// @throws IOException when the manifest is there and cannot be read
     public static Optional<BoardArtManifest> locate() throws IOException {
@@ -65,20 +65,23 @@ public record BoardArtManifest(Path root, Map<BoardKey, BoardArt> boards, Map<Ta
 
     static Optional<BoardArtManifest> locate(Function<String, String> properties, Function<String, String> environment)
             throws IOException {
-        var found = locateRoot(properties, environment);
+        var found = locateRoot(properties, environment, Path.of(""));
         return found.isPresent() ? Optional.of(read(found.get())) : Optional.empty();
     }
 
     /// The folder of the art set [#locate] reads, if its manifest is there: the UI kit (ADR 0127)
     /// reads its own part of the same manifest.
     public static Optional<Path> locateRoot() {
-        return locateRoot(System::getProperty, System::getenv);
+        return locateRoot(System::getProperty, System::getenv, Path.of(""));
     }
 
-    static Optional<Path> locateRoot(Function<String, String> properties, Function<String, String> environment) {
+    static Optional<Path> locateRoot(Function<String, String> properties, Function<String, String> environment,
+                                     Path directory) {
         var named = Optional.ofNullable(properties.apply(PROPERTY)).or(() -> Optional.ofNullable(environment.apply(ENVIRONMENT)))
                 .map(Path::of);
-        var candidates = named.map(List::of).orElse(List.of(Path.of("assets", "game"), Path.of("..", "assets", "game")));
+        var candidates = named.map(List::of).orElseGet(() -> List.of(directory.resolve("assets-local/game"),
+                directory.resolve("../assets-local/game"), directory.resolve("assets/game"),
+                directory.resolve("../assets/game")));
         return candidates.stream().filter(dir -> Files.isRegularFile(dir.resolve(FILE))).findFirst();
     }
 

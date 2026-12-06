@@ -1,6 +1,6 @@
 # gwent-tools menu — the menus' backdrops
 
-Prepares the owner's painted backdrops for the menus (ADR 0129). The game shows them behind the loading screen and every menu page, crossfading from one to the next, the fire in them moving (ADR 0130).
+Prepares local backdrop images to display behind the loading screen and menus. The game crossfades between images and animates the masked areas. [ADR 0129](../adr/0129-the-menu-backdrops-prepared.md), [ADR 0130](../adr/0130-the-animated-menu-backdrop.md)
 
 ```bash
 ./gradlew -q :tools:run --args="menu --source $PWD/assets-local/menu --art $PWD/assets-local/game"
@@ -8,13 +8,13 @@ Prepares the owner's painted backdrops for the menus (ADR 0129). The game shows 
 
 | Option | Default | |
 |---|---|---|
-| `--source <dir>` | `assets-local/menu` | the downloads, `Main_menu_bg_<letter>_-_<name>.png` |
-| `--art <dir>` | `assets-local/game` | the prepared art set; the backdrops go to its `menu` folder |
+| `--source <dir>` | `assets-local/menu` | Source `.png` and `.jpg` images |
+| `--art <dir>` | `assets-local/game` | Local art pack root. Backdrops go in its `menu` folder |
 
 For each picture, in the order of the file names:
 
-- **The picture** is copied byte for byte under its key, with the extension its bytes call for: SpriteCook's downloads are JPEG named `.png`, so `Main_menu_bg_A_-_Tavern at night.png` becomes `tavern-at-night.jpg`.
-- **The mask**, `<key>-mask.png`, is a quarter of the picture's size, made from its colours (`BackdropMask`): red is how much of a pixel is flame (bright red, green well up, red well above blue: candle and hearth flames, a lantern, a campfire; not moonlight, not a red sunset), blurred a little; green is the flames blurred wide and scaled to 1 at the brightest: the firelight; blue is how much of that light comes from a big fire (a patch of flame covering at least 0.1% of the picture: a hearth, a campfire, a brazier) rather than candles and lanterns (ADR 0131). Alpha is opaque. A backdrop's still areas (`StillAreas`: the war camp's sun) are never flame.
-- **`menu/backdrops.json`** lists them: key, name, source file, picture, mask, their sizes.
+- **The picture** is copied byte for byte under a key derived from its name. The detected image format determines the extension.
+- **The mask** is written as `<key>-mask.png`, at one quarter of the picture's width and height. Red marks flame, green marks firelight, and blue marks light from large fires. Alpha is opaque. The baker skips regions that `StillAreas` marks as static. [ADR 0131](../adr/0131-the-backdrop-finished.md)
+- **`menu/backdrops.json`** records the key, display name, source, picture and mask with their dimensions.
 
-Run it again after adding or replacing a download; it rewrites the whole folder's entries.
+Run the baker again after adding or replacing an image. It regenerates the backdrop index from the source directory. The pack still needs a root `manifest.json` for the game to discover it. [Local pack format](../design/board-art.md)

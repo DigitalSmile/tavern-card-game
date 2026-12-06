@@ -84,14 +84,30 @@ class CursorSetTest {
     void anotherSchemaIsRefusedAndNoFolderIsNone() throws IOException {
         manifest(2);
         assertThrows(IllegalArgumentException.class, () -> CursorSet.read(root));
-        assertTrue(CursorSet.locate(Map.of(CursorSet.PROPERTY, root.resolve("nothing").toString())::get, _ -> null)
+        assertTrue(CursorSet.locate(Map.of(CursorSet.PROPERTY, root.resolve("nothing").toString())::get, _ -> null, root)
                 .isEmpty());
+    }
+
+    @Test
+    void thePrivateCursorSetTakesPrecedenceOverTheLegacyFolder() throws IOException {
+        var checkout = Files.createDirectory(root.resolve("checkout"));
+        assertTrue(CursorSet.locate(_ -> null, _ -> null, checkout).isEmpty());
+        var manifest = "{\"schema\": 1, \"cursors\": []}";
+        var legacy = Files.createDirectories(checkout.resolve("assets/cursors"));
+        Files.writeString(legacy.resolve(CursorSet.FILE), manifest);
+        assertEquals(legacy, CursorSet.locate(_ -> null, _ -> null, checkout).orElseThrow().root());
+
+        var local = Files.createDirectories(checkout.resolve("assets-local/cursors"));
+        Files.writeString(local.resolve(CursorSet.FILE), manifest);
+        assertEquals(local, CursorSet.locate(_ -> null, _ -> null, checkout).orElseThrow().root());
+        var module = Files.createDirectory(checkout.resolve("app"));
+        assertEquals(local, CursorSet.locate(_ -> null, _ -> null, module).orElseThrow().root().normalize());
     }
 
     @Test
     void theRepositorysNineCursorsAreThereAtEverySize() throws IOException {
         var found = CursorSet.locate();
-        assumeTrue(found.isPresent(), "no assets-local/cursors");
+        assumeTrue(found.isPresent(), "no optional cursor set");
         var set = found.get();
         assertEquals(9, set.cursors().size());
         for (var cursor : set.cursors()) {

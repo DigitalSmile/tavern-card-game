@@ -9,12 +9,13 @@ A Java 25 desktop Gwent with Witcher 3 mini-game progression and the rules and c
 - Decisions: [docs/adr/](docs/adr/)
 - Agent handoff and development conventions: [AGENTS.md](AGENTS.md)
 
-> Card art, premium videos, names, texts and audio are CD PROJEKT RED IP. They are never committed; the tools write them to a git-ignored local directory (`./dump` by default). This is a personal, non-distributed build.
+The source checkout uses a procedural board, basic card faces, and the default UI. Optional artwork is loaded from a local pack. Keep third-party visuals, audio, and card data out of source control. The bundled Spectral fonts include their SIL Open Font License. [Local art packs](docs/design/board-art.md)
 
 ## Requirements
 
 - JDK 25 (e.g. Amazon Corretto 25). Point `JAVA_HOME` at it before running Gradle.
 - The gwent.one dump `data.json`. The game reads it at runtime ([ADR 0017](docs/adr/0017-card-data-from-the-dump-at-runtime.md)): put it at the repository root (git-ignored), or point `GWENT_DATA` / `-Dgwent.data` at it. Gradle hands it to tests, the console and batches; the card tests fail without it.
+- Optional artwork goes in the ignored `assets-local/game` directory or the directory selected by `GWENT_ART` or `-Dgwent.art`. [Local art packs](docs/design/board-art.md)
 
 ## Build and test
 
@@ -89,7 +90,7 @@ tools/build/install/gwent-tools/bin/gwent-tools palette --samples dump/reference
 See [docs/tools/palette.md](docs/tools/palette.md).
 
 ```bash
-./gradlew -q :tools:run --args="menu --source $PWD/assets-local/menu --art $PWD/assets-local/game"    # the menus' backdrops and their masks of what moves
+./gradlew -q :tools:run --args="menu --source $PWD/assets-local/menu --art $PWD/assets-local/game"    # prepare a local pack's menu backdrops
 ```
 
 See [docs/tools/menu.md](docs/tools/menu.md).

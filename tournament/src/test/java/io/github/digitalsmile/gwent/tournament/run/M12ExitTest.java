@@ -46,6 +46,7 @@ import io.github.digitalsmile.gwent.tournament.stake.Escrow;
 import io.github.digitalsmile.gwent.tournament.stake.Stake;
 import io.github.digitalsmile.gwent.tournament.stake.StakeChoices;
 import io.github.digitalsmile.gwent.tournament.stake.StakeRules;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -78,6 +79,7 @@ import static org.junit.jupiter.api.Assertions.fail;
 /// test chooses ([SeatAgents]): Irina plays her hand, and every other Character passes at once. What the
 /// scenario checks (the decks the Characters' Deck builder assembles, the Stakes, the Pot and the Collections)
 /// comes from the Run as the game plays it.
+@Tag("data")
 class M12ExitTest {
 
     @TempDir

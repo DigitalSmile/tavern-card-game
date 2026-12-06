@@ -1,6 +1,6 @@
 # Status
 
-Last updated 2026-12-06. [M13 slice 4d](adr/0234-m13-slice-4d-the-next-hosted-cup.md) carries a hosted Run’s Holdings into its next Cup. Goldberry is pinned to [2026.3](adr/0233-goldberry-2026-3.md), and Claude’s project handoff is in [AGENTS.md](../AGENTS.md).
+Last updated 2026-12-06. The project uses a [source-only checkout with optional local art packs](adr/0235-source-only-checkout.md). [M13 slice 4d](adr/0234-m13-slice-4d-the-next-hosted-cup.md) is the latest gameplay slice.
 
 | Milestone | State |
 |---|---|
@@ -57,7 +57,7 @@ Smaller things left open by earlier slices, each with the ADR it came from.
 
 ## Tests
 
-4,149 tests, all green (`./gradlew build`, `test` and `slowTest`; the parameterized batch test counts each deck set): json 47 · rules 448 · cards 1,337 · profile 115 · roster 230 · ai 227 · host 66 · sim 146 · tools 243 · faces 12 · render 470 · tournament 133 · app 536 · audio 9 · net 126 · dedicated 4
+4,152 registered cases (`./gradlew build`, `test` and `slowTest` count each parameterized case). A source checkout skips optional pack checks. `./gradlew test -Pgwent.withoutData` also skips the tests that require the card dump. Counts by module are json 47 · rules 448 · cards 1,337 · profile 115 · roster 230 · ai 227 · host 66 · sim 146 · tools 244 · faces 12 · render 471 · tournament 133 · app 537 · audio 9 · net 126 · dedicated 4.
 
 ## Documents
 

@@ -2,6 +2,7 @@ package io.github.digitalsmile.gwent.tools.menu;
 
 import io.github.digitalsmile.gwent.tools.common.Args;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Set;
@@ -12,14 +13,25 @@ import java.util.Set;
 /// @param art    the prepared art set; the backdrops go to its `menu` folder
 public record MenuConfig(Path source, Path art) {
 
-    public static final Path SOURCE = Path.of("assets", "menu");
-    public static final Path ART = Path.of("assets", "game");
+    public static final Path SOURCE = Path.of("assets-local", "menu");
+    public static final Path ART = Path.of("assets-local", "game");
 
     private static final Set<String> OPTIONS = Set.of("source", "art");
 
     public static MenuConfig fromArgs(List<String> argv) {
+        return fromArgs(argv, Path.of(""));
+    }
+
+    static MenuConfig fromArgs(List<String> argv, Path directory) {
         var args = Args.parse(argv, OPTIONS, Set.of());
-        return new MenuConfig(args.path("source").orElse(SOURCE), args.path("art").orElse(ART));
+        return new MenuConfig(args.path("source").orElseGet(() -> preferred(directory, SOURCE)),
+                args.path("art").orElseGet(() -> preferred(directory, ART)));
+    }
+
+    private static Path preferred(Path directory, Path path) {
+        var local = directory.resolve(path);
+        var legacy = directory.resolve("assets").resolve(path.getFileName());
+        return Files.notExists(local) && Files.isDirectory(legacy) ? legacy : local;
     }
 
     public static String usage() {

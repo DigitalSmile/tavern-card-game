@@ -11,6 +11,7 @@ import javax.inject.Inject
  * read it (`gameData { }`, the gwent.game-data plugin):
  * - [data], the gwent.one dump's data.json (git-ignored, ADR 0017), `$GWENT_DATA` or the repository's copy;
  * - [assets], the grabbed pictures (the git-ignored ./dump, ADR 0049), `$GWENT_ASSETS` or ./dump;
+ * - [art], the optional prepared board art, `$GWENT_ART` or ./assets-local/game.
  */
 abstract class GameDataExtension @Inject constructor(private val objects: ObjectFactory) {
 

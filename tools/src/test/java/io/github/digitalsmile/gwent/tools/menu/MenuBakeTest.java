@@ -34,6 +34,21 @@ class MenuBakeTest {
     }
 
     @Test
+    void theBakerPrefersPrivateDefaultsAndAcceptsLegacyOrExplicitPaths() throws IOException {
+        var local = new MenuConfig(root.resolve("assets-local/menu"), root.resolve("assets-local/game"));
+        assertEquals(local, MenuConfig.fromArgs(List.of(), root));
+        var legacy = new MenuConfig(Files.createDirectories(root.resolve("assets/menu")),
+                Files.createDirectories(root.resolve("assets/game")));
+        assertEquals(legacy, MenuConfig.fromArgs(List.of(), root));
+
+        Files.createDirectories(local.source());
+        Files.createDirectories(local.art());
+        assertEquals(local, MenuConfig.fromArgs(List.of(), root));
+        assertEquals(legacy, MenuConfig.fromArgs(List.of("--source", legacy.source().toString(),
+                "--art", legacy.art().toString()), root));
+    }
+
+    @Test
     void eachBackdropIsCopiedMaskedAndListedInTheOrderOfItsName() throws IOException {
         var source = Files.createDirectories(root.resolve("menu-source"));
         picture(source.resolve("Main_menu_bg_B_-_War camp at dusk.png"), "jpeg");

@@ -44,9 +44,9 @@ class BackdropManifestTest {
 
     @Test
     void theRepositorysArtSetHasTheFourBackdrops() throws IOException {
-        var art = Path.of(System.getProperty(BoardArtManifest.PROPERTY, "../assets-local/game"));
-        assumeTrue(Files.isRegularFile(art.resolve(BoardArtManifest.FILE)), "no art set at " + art);
-        var manifest = BackdropManifest.read(art).orElseThrow();
+        var found = BackdropManifest.locate();
+        assumeTrue(found.isPresent(), "no art set with menu backdrops");
+        var manifest = found.orElseThrow();
         assertEquals(List.of("tavern-at-night", "war-camp-at-dusk", "travellers-camp-at-dawn", "ducal-palace-salon"),
                 manifest.backdrops().stream().map(Backdrop::key).toList());
     }

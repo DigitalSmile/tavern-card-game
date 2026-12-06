@@ -25,7 +25,7 @@ public record BackdropManifest(List<Backdrop> backdrops) {
         backdrops = List.copyOf(backdrops);
     }
 
-    /// The backdrops of the art set the game finds (`-Dgwent.art`, `GWENT_ART`, `./assets-local/game`);
+    /// The backdrops of the art set the game finds (`-Dgwent.art`, `GWENT_ART`, `./assets-local/game`),
     /// empty when there is no art set or it has none.
     ///
     /// @throws IOException when the manifest is there and cannot be read

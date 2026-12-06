@@ -77,7 +77,7 @@ Three things the samples show: faction colors are dark and muted, not saturated 
 
 | Role | Family | Size at 1080p | Notes |
 |---|---|---|---|
-| Display (banners, screen titles, buttons, headers) | Spectral SC Bold (700), SemiBold (600) for small headers: lowercase as small capitals. Covers Cyrillic (ADR 0132) | 56 / 40 | `assets-local/fonts/spectral`, SIL OFL 1.1, shipped among `:app`'s resources (`app.theme.font.GameFace`). Filled with the `gold-300` → `gold-500` gradient or `text-100` |
+| Display (banners, screen titles, buttons, headers) | Spectral SC Bold (700), SemiBold (600) for small headers: lowercase as small capitals. Covers Cyrillic (ADR 0132) | 56 / 40 | Bundled with `app.theme.font.GameFace` under the SIL Open Font License 1.1. Filled with the `gold-300` → `gold-500` gradient or `text-100` |
 | Title (card and deck names, menu labels) | Spectral SemiBold (600), keeping its case | 28 / 22 | |
 | Body (ability text, lists) | Spectral Medium (500), lines at 1.25 | 17/24, 15/20 | In place of Inter since ADR 0132 |
 | Flavour, categories | Spectral Medium Italic (500) | 15/20 | |
@@ -494,11 +494,11 @@ Three groups, as in `game-flow.md` 7.2. Stored in the Record and reachable from 
 | Frame atlas | Borders (bronze, gold), banners ×6, badges, rarity marks, card backs ×6 | Dump; normal/roughness/metal maps derived by the baker |
 | Icon atlas | Trigger marks, statuses, keywords, card types | Dump |
 | Digits (MSDF) | `0–9 + −` | Own |
-| Boards | Five modelled half-boards (glTF) with light rigs, plus coin, crowns, row tiles, ribbons, pennants | Script-built (Blender Python → glTF), CC0 textures |
+| Boards | Faction half-boards and venues, plus coin, crowns, row tiles and pile signs | Optional local visual pack ([schema](board-art.md)) |
 | Environment | Five cubemaps, five LUTs | Own |
 | VFX | Class effects, per-card entries, particle sprites, flipbooks, trail strips, noise, decals | Own / CC0 |
-| UI | 9-slice panels, ornaments, strokes | Own |
-| Fonts | Spectral and Spectral SC (five static faces, ADR 0132); Inter for the card numbers | `assets-local/fonts/spectral` (Google Fonts, OFL); Goldberry |
+| UI | 9-slice panels, ornaments, strokes | Optional local visual pack |
+| Fonts | Spectral and Spectral SC (five static faces, ADR 0132), with Inter for the card numbers | App resources (Google Fonts, OFL) and Goldberry |
 | Audio | Effects, music, voice lines per locale, cue map | Own audio pack |
 
 ## 12. Acceptance

@@ -81,7 +81,7 @@ public final class MenuBake {
         var manifest = JsonObject.builder()
                 .put("schema", BackdropManifest.SCHEMA)
                 .put("made", LocalDate.now().toString())
-                .put("note", "The menus' backdrops (ADR 0129), made by gwent-tools menu from assets-local/menu. Paths are "
+                .put("note", "The menus' backdrops (ADR 0129), made by gwent-tools menu. Paths are "
                         + "relative to this folder. A mask is a quarter of its picture's size: red the flames, green "
                         + "the firelight, blue the big fires' share of it (ADR 0131).")
                 .put("backdrops", new JsonArray(entries))

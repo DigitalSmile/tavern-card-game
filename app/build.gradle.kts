@@ -42,12 +42,3 @@ application {
 gameData {
     testsReadPictures()
 }
-
-// The game's faces (ADR 0132): Spectral and Spectral SC from the owner's assets-local/fonts, with their
-// licence, among :app's resources beside GameFace, which names them to the font book.
-tasks.processResources {
-    from(rootProject.file("assets-local/fonts/spectral")) {
-        include("*.ttf", "OFL.txt")
-        into("io/github/digitalsmile/gwent/app/theme/font")
-    }
-}

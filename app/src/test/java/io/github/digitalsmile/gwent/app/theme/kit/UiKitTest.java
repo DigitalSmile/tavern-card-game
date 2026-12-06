@@ -76,9 +76,9 @@ class UiKitTest {
 
     @Test
     void theRepositorysKitDressesTheGameAndEverySpriteItNamesIsThere() throws IOException {
-        var art = Path.of(System.getProperty(BoardArtManifest.PROPERTY, "../assets-local/game"));
-        assumeTrue(Files.isRegularFile(art.resolve(BoardArtManifest.FILE)), "no art set at " + art);
-        var kit = UiKit.read(art).orElseThrow();
+        var found = UiKit.locate();
+        assumeTrue(found.isPresent(), "no art set with the UI kit");
+        var kit = found.orElseThrow();
         assertEquals(88, kit.sprites().size(), "the art set's 87 and the speech bubble (ADR 0158)");
         var css = kit.expand(UiKit.template());
         assertFalse(Pattern.compile("kit(-border)?\\(\\s*[a-z0-9-]+[\\s)]").matcher(css).find(), "every placeholder expanded");

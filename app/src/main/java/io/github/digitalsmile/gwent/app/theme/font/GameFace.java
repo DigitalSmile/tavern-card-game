@@ -6,10 +6,9 @@ import dev.goldberry.text.font.FontSource;
 import java.io.InputStream;
 import java.util.List;
 
-/// The game's own faces (ADR 0132; `assets-local/fonts/spectral/README.md`): Spectral SC for display
-/// (titles, buttons, labels), Spectral for names, text and flavour, in place of Inter. The files
-/// come from `assets-local/fonts/spectral`, which the build copies beside this class with their licence
-/// (SIL OFL 1.1). Card numbers are in Inter.
+/// Spectral SC for display and Spectral for names, text and flavour (ADR 0132). The unmodified
+/// Google Fonts copies of both families ship beside this class with the SIL Open Font License 1.1.
+/// Card numbers are in Inter.
 ///
 /// @param family how a stylesheet names it
 /// @param weight its CSS weight
@@ -35,7 +34,7 @@ public record GameFace(String family, int weight, Style style, String file) {
         return ALL.stream().map(GameFace::source).toList();
     }
 
-    /// The faces whose files are not beside this class: a build without `assets-local/fonts`.
+    /// The faces whose files are not beside this class.
     public static List<GameFace> missing() {
         return ALL.stream().filter(face -> GameFace.class.getResource(face.file()) == null).toList();
     }
