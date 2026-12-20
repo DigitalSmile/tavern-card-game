@@ -28,7 +28,7 @@ The comments were fixed module by module, in parallel: json/rules/cards, ai to t
   - `RunCodec` showed schema 1 and 2 where the code writes 3;
   - `SeriesView` numbered entrants as the lobby does, not by Series side;
   - `CueMap` and `:audio` described a mixer and playback that do not exist;
-  - `GwentApp` described the menu of M7;
+  - `TavernApp` described the menu of M7;
   - `Msg` and `Texts` said they held the HUD's texts only.
 - **More wrong statements were found on the way**, among them:
   - `Engine.isPlayable` left out artifacts;

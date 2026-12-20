@@ -1,0 +1,119 @@
+{
+  "schema": 1,
+  "seed": 42,
+  "mode": "classic",
+  "matches": [
+    {
+      "faction": "scoiatael",
+      "points": 20,
+      "won": false
+    },
+    {
+      "faction": "northern-realms",
+      "points": 160,
+      "won": true
+    }
+  ],
+  "finished": [
+    {
+      "rules": {
+        "field": 4,
+        "bracket": "league",
+        "series": {
+          "length": 1,
+          "lineup": 1,
+          "bans": 0
+        },
+        "rule": {
+          "kind": "tier",
+          "low": "T1",
+          "high": "T2",
+          "faction": "nilfgaard"
+        }
+      },
+      "seed": 3,
+      "standings": [
+        "matilda-vermentino",
+        "irina-renarde",
+        "bernard-tulle",
+        "player"
+      ],
+      "placing": "semifinalist",
+      "bonus": 133
+    }
+  ],
+  "current": {
+    "rules": {
+      "field": 8,
+      "bracket": "knockout",
+      "series": {
+        "length": 3,
+        "lineup": 2,
+        "bans": 0
+      },
+      "rule": {
+        "kind": "tier",
+        "low": "T2",
+        "high": "T3"
+      }
+    },
+    "seed": 2949826092126892291,
+    "entrants": [
+      "patrick-de-weyze",
+      "adam-pangratt",
+      "sjusta",
+      "jorulf",
+      "niellen",
+      "wham-a-wham",
+      "thirteen",
+      "player"
+    ],
+    "played": [
+      {
+        "round": 0,
+        "slot": 1,
+        "winner": "b",
+        "wins": [
+          1,
+          2
+        ],
+        "points": [
+          300,
+          340
+        ]
+      }
+    ],
+    "lineup": [
+      "nr-siege",
+      "ng-knights"
+    ],
+    "points": [
+      160,
+      0
+    ],
+    "series": {
+      "a": [
+        "mo-swarm",
+        "sk-pirates"
+      ],
+      "b": [
+        "nr-siege",
+        "ng-knights"
+      ],
+      "bannedA": [],
+      "bannedB": [],
+      "matches": [
+        {
+          "a": "mo-swarm",
+          "b": "nr-siege",
+          "winner": "b"
+        }
+      ]
+    },
+    "match": {
+      "player": "ng-knights",
+      "opponent": "mo-swarm",
+      "replay": "tavern-replay 2\nseed 99\nrules rounds-to-win 2 max-rounds 3 row-limit 9 hand-limit 10 initial-draw 10 round-draw 3 first-mulligans 3 second-mulligans 2 later-mulligans 2 extra-mulligans 1 tie-gives-both true min-deck-size 25 min-units 13 base-provisions 150 bronze-copies 2 gold-copies 1 stratagems 1 variants none\ndeck 0 leader 201580 stratagem 202140 cards 202243 202243 203144 203144 162318 162318 200294 200294 202244 202244 200296 200296 202451 202451 203143 203143 202242 162104 202238 203142 202237 202236 200032 203141 202241 162206\ndeck 1 leader 201743 stratagem 202140 cards 133302 133302 132409 132409 132305 132305 200539 200539 201701 201701 132217 132217 132308 132308 200112 200112 132306 132306 201657 200220 132201 203093 132107 132216 201698 201660 200073 201584 132209\nend\n"
+    }
+  }
+}

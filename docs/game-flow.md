@@ -1,6 +1,6 @@
-# Gwent clone — characters and game flow
+# Tavern Card Game — characters and game flow
 
-Draft v0.5.3 · 2026-10-18 · companion to `gwent-clone-plan.md` v1.0 and `gwent-design-system.md` v0.7
+Draft v0.5.3 · 2026-10-18 · companion to `tavern-card-game-plan.md` v1.0 and `tavern-design-system.md` v0.7
 
 Changes in v0.5.3 (ADR 0206): four T4s play stronger decks of their faction, which the calibration's strongest rung could not lift them on (6): Count Tybalt `ng-knights`, Patricia Vegelbud `ng-control` (her rule now names Tactical Decision), Longlocks `mo-vampires`, Josta `sk-selfwound`.
 
@@ -23,7 +23,7 @@ Changes in v0.4:
 - **Multiplayer is one hosted lobby** for people and Characters. In a multiplayer Run the Collections live on the host, which removes the trust problem of v0.3.
 - **Tier unlocks removed.** Every released Character can be picked in the game setup.
 
-Verification: card names and leader abilities were checked against the gwent.one card database, v12.11.0 (`teddybee-r/GwentOneDB`). Every roster name has no card in any faction, Syndicate included. The names themselves come from memory of the games, so check spelling before they reach the UI.
+Verification: card names and leader abilities were checked against the community card database (v12.11.0). Every roster name has no card in any faction, Syndicate included. The names themselves come from memory of the games, so check spelling before they reach the UI.
 
 Deltas to the plan:
 
@@ -57,7 +57,7 @@ Deltas to the plan:
 | Stake band | Provision range a Stake must fall in: I 4–5, II 6–8, III 9–11, IV 12 and up. |
 | Pot | The entry Stakes of a Cup, paid out at its end. |
 | Signature card | A Character's best Unbound card at the start of a Run. |
-| Match | One game of Gwent, best of three Rounds. Stored as seed + decks + Intent list (as in the plan). |
+| Match | One game of Tavern Card Game, best of three Rounds. Stored as seed + decks + Intent list (as in the plan). |
 | Series | Bo1, Bo3 or Bo5 Matches between the same two Seats. |
 | Lineup | The decks an entrant registers for a Series, each with a different Home faction. |
 | Ban | Removal of one deck from the opposing Lineup before a Series. |
@@ -591,12 +591,12 @@ All people build at the same time, hidden from each other: Predefined decks in C
 
 **Hosting options, one protocol**
 
-Both options ship with the first multiplayer milestone. `gwent-host` is the same engine jar started headless, so it adds a launcher and a control channel, not a second implementation.
+Both options ship with the first multiplayer milestone. `tavern-host` is the same engine jar started headless, so it adds a launcher and a control channel, not a second implementation.
 
 | Option | Match Host runs | Hidden state | Use |
 |---|---|---|---|
 | Embedded | Inside the hosting player's client | Host process holds every hand; trust-based | LAN, friends |
-| Dedicated | Same engine as a headless process (`gwent-host`), controlled by the host's client | No client holds another Seat's state | Anything competitive |
+| Dedicated | Same engine as a headless process (`tavern-host`), controlled by the host's client | No client holds another Seat's state | Anything competitive |
 
 **Rules of the connection**
 
@@ -634,7 +634,7 @@ The Match runs on a Match Host like every other. Nothing is booked: no Score, no
 | Component | Responsibility |
 |---|---|
 | Rules engine | Deterministic state transitions and events. Unchanged from the plan. |
-| Match Host | Wraps one Match: holds state, validates Intents, emits one View per Seat plus a spectator View, holds Stakes in escrow, writes the replay. Runs in-process (single-player, embedded) or in `gwent-host` (dedicated). |
+| Match Host | Wraps one Match: holds state, validates Intents, emits one View per Seat plus a spectator View, holds Stakes in escrow, writes the replay. Runs in-process (single-player, embedded) or in `tavern-host` (dedicated). |
 | Seat adapters | Local (input and 3D view), Remote (network), Character (search + Profile). The Match Host cannot tell them apart. |
 | Deck validator | Checks a deck against the Mode and the flow: Predefined deck id in Classic; card source, Provision allowance and `off-faction` value in Modern. Runs on the host. |
 | Deck builder (AI) | Builds and rebuilds Character decks from Collections, and generates Random game decks (3.3). Headless, seeded, background priority. |
@@ -652,7 +652,7 @@ Profiles, the deck pool, the Starter pool and card ratings are read-only data. S
 1. **Classic Random game.** The player picks New game → Random game and Classic Mode. The roll gives Adam Pangratt as opponent and the Predefined deck `ng-soldiers`; the player adjusts to `ng-knights` and starts. The Match Host fills the two Seats with the Local player and the Character, whose Profile loads Pangratt's Values, Signature rule, Flaw, Budget and Dossier, with the Plan and Habits of `nr-orders`. In Round 1 the player lands an engine; the Signature rule forces removal on Pangratt's next turn and the Habit prior steers the search to that engine. The player wins the Bo1 Series 2–1. The Reward service books the Score for a Tier 3 opponent, and the Record keeps the Dossier's new `engine-list`.
 2. **Start of a Modern Run.** The player picks New game → Tournament, Modern Mode and the Tavern Cup preset. The player builds a starting deck from the Starter pool under the starting Provision allowance, with Home faction Northern Realms and six Off-faction cards; the Deck validator accepts it under `off-faction = free`. The deck becomes the Collection. All eight entrants pay a band I card into the Pot. In the Run hub the Bracket shows Zyvik first. The Stake band is II: the player stakes an Unbound card, a starter gold; Zyvik stakes his Signature card, and the Match Host holds both in escrow. The player wins the Series: the Reward service moves Zyvik's Stake into the player's Collection and raises the player's allowance by 2. Back in the Run hub the player fits the new card into the deck.
 3. **A lost Series and the next Cup.** In the semi-final of the same Tavern Cup Irina Renarde plays a deck her Deck builder (AI) assembled from her Collection. The player loses the Series and the Stake. The Cup is over for the player; the entry Stake stays in the Pot, and the deck is flagged. With no spare card of that cost, the Reward service fills the hole with a Conscript, a Bound card. The Tournament Controller finishes the other Series on headless Match Hosts; Irina wins the Cup, picks her five cards from the Pot of eight before the runner-up and third place, and her deck is rebuilt. The player enters a custom Cup in the same Run: a league of six, Bo3 Conquest, Lineups of two decks (Northern Realms and Nilfgaard) without Bans. Collections and allowances carry over, and Irina must stake the card she took first.
-4. **Open 1×1 on a dedicated host.** The player picks New game → Multiplayer → Host, Modern Mode, rule set `open`, Bo3 Conquest with one Ban, and shares the lobby code. A Remote player joins. Both build Lineups from the full card pool at the standard allowance; the Deck validator on `gwent-host` checks them. Each bans one deck. Clients send Intents and render only their own View. One player drops in Round 2, reconnects inside the grace period and receives a View snapshot. After the Series both receive the replays and their Score with the `E` factor. There is no Stake, no Collection, and no Dossier is written.
+4. **Open 1×1 on a dedicated host.** The player picks New game → Multiplayer → Host, Modern Mode, rule set `open`, Bo3 Conquest with one Ban, and shares the lobby code. A Remote player joins. Both build Lineups from the full card pool at the standard allowance; the Deck validator on `tavern-host` checks them. Each bans one deck. Clients send Intents and render only their own View. One player drops in Round 2, reconnects inside the grace period and receives a View snapshot. After the Series both receive the replays and their Score with the `E` factor. There is no Stake, no Collection, and no Dossier is written.
 5. **Multiplayer Run with Characters.** The host sets up a Modern `run`: a league of six with four people and the Characters Raymond Maarloeve and Josta. Every person builds a starting deck from the Starter pool; the Characters' decks come from the Deck builder. Each entrant pays into the Pot, and the Run is kept on the host. Three Series run in parallel on three Match Hosts; the one between the two Characters runs headless. Each Series moves a Stake and raises the winner's Provision allowance. One person forfeits two Matches as a no-show and loses that Series. The host pauses and saves; the next day Load reopens the lobby and the people rejoin. Josta wins the league and picks first from the Pot; the runner-up and third place take the rest. The table lists Score and Cup bonus for people and Characters alike.
 
 ## 10. Decisions and open points
@@ -662,7 +662,7 @@ Decided on 2026-10-07:
 1. **Stake choice.** A Character stakes its best card of the band (4.3).
 2. **Pot payout.** The 60 / 30 / 10 split is the default; winner takes all is a setting (4.3).
 3. **Provision allowance.** The numbers of 4.4 stand as the starting point, and Characters gain allowance by the same rule as people.
-4. **Hosting.** The dedicated `gwent-host` is built from the start, next to the embedded host (7.5).
+4. **Hosting.** The dedicated `tavern-host` is built from the start, next to the embedded host (7.5).
 5. **Records.** Score ladders, finished Runs, Dossiers and replays live on a Records tab of the Load screen (7.6).
 
 Decided on 2026-10-07 for v0.5.1 (ADR 0086; the owner did not answer, so these are defaults and open to change):

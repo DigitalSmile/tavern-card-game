@@ -1,6 +1,6 @@
 # Golden replay for M1 (vanilla units). Generated with RandomPlay(seed 2026, policy 1003).
 # Final state hash is asserted in ReplayRunnerTest.GOLDEN_HASH.
-gwent-replay 1
+tavern-replay 1
 seed 2026
 deck 0 leader 100 stratagem 101 cards 1000 1000 1001 1001 1002 1002 1003 1003 1004 1004 1005 1005 1006 1006 1007 1007 1008 1008 1020 1021 1022 1023 1024 1025 1026
 deck 1 leader 200 stratagem 101 cards 2000 2000 2001 2001 2002 2002 2003 2003 2004 2004 2005 2005 2006 2006 2007 2007 2008 2008 2020 2021 2022 2023 2024 2025 2026

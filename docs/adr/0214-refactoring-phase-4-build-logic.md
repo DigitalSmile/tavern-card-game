@@ -22,26 +22,26 @@ The build logic was spread over the build scripts:
 
 ### An included build, `build-logic`
 
-The root settings include it in `pluginManagement`. Its plugins are precompiled Kotlin scripts. Their task classes and rules are Kotlin classes in `gwent.build.*` packages, with unit tests.
+The root settings include it in `pluginManagement`. Its plugins are precompiled Kotlin scripts. Their task classes and rules are Kotlin classes in `tavern.build.*` packages, with unit tests.
 
 | Plugin | What it does | Applied in |
 |---|---|---|
-| `gwent.java` | Java 25 toolchain, `release 25`, `-Xlint:all -Werror`; JUnit from the catalog; the tags of ADR 0208 (`test` skips `slow`, `slowTest`, `gpuTest`, `-Pgwent.withoutData`); `checkImports` | through the two below |
-| `gwent.java-library` | `gwent.java` and `java-library` | the 12 libraries |
-| `gwent.application` | `gwent.java` and `application` | app, sim, tools, dedicated |
-| `gwent.native` | `--enable-native-access=ALL-UNNAMED` for every test task and the application's JVM | app, render, tools |
-| `gwent.goldberry` | Goldberry's BOM, and every `dev.goldberry` module forced to the catalog's pinned build | app, render, tools |
-| `gwent.game-data` | the `gameData {}` extension: `data.json`, the dump and the art set, from `GWENT_DATA`, `GWENT_ASSETS`, `GWENT_ART` or the repository; `testsReadPictures()` | the modules whose tests or runs read them (below) |
-| `gwent.shaders` | `compileShaders` with the `CompileShaders` task class | render |
-| `gwent.calibration-bundle` | `calibrate`, `calibrationModules`, `calibrationRuntime`, `calibrationVersion`, `calibrationBundle`, `calibrationZip`; the `calibrationBundle {}` extension names the roster, the runners and the main class | sim |
-| `gwent.repository-checks` | `checkDisabled`, `adrIndex`, `checkAdrIndex` | the root |
+| `tavern.java` | Java 25 toolchain, `release 25`, `-Xlint:all -Werror`; JUnit from the catalog; the tags of ADR 0208 (`test` skips `slow`, `slowTest`, `gpuTest`, `-Ptavern.withoutData`); `checkImports` | through the two below |
+| `tavern.java-library` | `tavern.java` and `java-library` | the 12 libraries |
+| `tavern.application` | `tavern.java` and `application` | app, sim, tools, dedicated |
+| `tavern.native` | `--enable-native-access=ALL-UNNAMED` for every test task and the application's JVM | app, render, tools |
+| `tavern.goldberry` | Goldberry's BOM, and every `dev.goldberry` module forced to the catalog's pinned build | app, render, tools |
+| `tavern.game-data` | the `gameData {}` extension: `data.json`, the dump and the art set, from `TAVERN_DATA`, `TAVERN_ASSETS`, `TAVERN_ART` or the repository; `testsReadPictures()` | the modules whose tests or runs read them (below) |
+| `tavern.shaders` | `compileShaders` with the `CompileShaders` task class | render |
+| `tavern.calibration-bundle` | `calibrate`, `calibrationModules`, `calibrationRuntime`, `calibrationVersion`, `calibrationBundle`, `calibrationZip`; the `calibrationBundle {}` extension names the roster, the runners and the main class | sim |
+| `tavern.repository-checks` | `checkDisabled`, `adrIndex`, `checkAdrIndex` | the root |
 
 Notes on the plugins:
 
 - **`checkImports`** is a task per module now, cacheable, with a marker file as its output. It is up to date while the module's sources are. `./gradlew checkImports` still checks every module, and each module's `check` runs its own. The rule is the same. Its code is `ImportRule`, and `ImportRuleTest` checks it.
 - **`checkDisabled` and `checkAdrIndex`** are cacheable tasks with markers too. `adrIndex` is the one task that writes a tracked file. Their rules are `DisabledRule` and `AdrIndex`, and their tests check them.
-- **`gwent.game-data` fixes D5.** The paths reach the JVM through a `CommandLineArgumentProvider`. The paths are not inputs; the files are: `data.json`'s content (path-insensitive), and the pictures where `testsReadPictures()` is called (only `:app`, as ADR 0207 found). A cached test result therefore follows what the files hold, not where they lie, and changed pictures rerun the tests.
-- **Where `gwent.game-data` is applied:**
+- **`tavern.game-data` fixes D5.** The paths reach the JVM through a `CommandLineArgumentProvider`. The paths are not inputs; the files are: `data.json`'s content (path-insensitive), and the pictures where `testsReadPictures()` is called (only `:app`, as ADR 0207 found). A cached test result therefore follows what the files hold, not where they lie, and changed pictures rerun the tests.
+- **Where `tavern.game-data` is applied:**
   - the modules with tests tagged `data`: cards, profile, roster, host, net, tournament, sim, tools, app and dedicated;
   - the applications' runs, which read the same properties.
 
@@ -71,5 +71,5 @@ The repositories are declared once, in the settings' `dependencyResolutionManage
   - `checkImports`, `checkDisabled` and `checkAdrIndex` are up to date between unchanged builds.
   - The test tasks reran once, because their inputs are declared differently now.
   - `slowTest` and `gpuTest` in app and render now get `--enable-native-access` as `test` does. Before, they only warned.
-- **A new module** applies `gwent.java-library` or `gwent.application`, and `gwent.game-data` if its tests read the dump.
+- **A new module** applies `tavern.java-library` or `tavern.application`, and `tavern.game-data` if its tests read the dump.
 - **Phase 5** follows: one home for the shared logic.

@@ -18,7 +18,7 @@ Game-flow 7.6 lists "replays of the player's Matches and of watched Series" on t
    - A conceded Match cannot be played back this way, because no Seat can concede. Characters never concede.
    - It lives in `:host`, beside the Seats. `:app` names no rules state (`ViewsOnlyTest`), and an `Agent` reads the `GameState`.
    - One agent sits in each Seat of a `MatchSession` started from the replay's setup. The human's Seat is a stand-in, as with `--autoplay`, so the match screen, the presenter and the HUD show it unchanged.
-2. **`GwentApp.watchedMatch(WatchedMatch)`** builds such a controller. The table is seen from the first Seat, the Character in the second Seat is on the HUD, and nothing is booked. The match screen offers no "again".
+2. **`TavernApp.watchedMatch(WatchedMatch)`** builds such a controller. The table is seen from the first Seat, the Character in the second Seat is on the HUD, and nothing is booked. The match screen offers no "again".
 3. **`app.tournament.WatchedMatch`** holds a Match of a Characters' Series: its replay, the Character and deck in each Seat (the Seats change every Match, `PlayedSeries.firstSeat`). `of(fixture, played, pool)` lists a Series' Matches in the order they were played. The player's own Series is refused.
 4. **The pages:**
    - **The Run hub** lists "The other Series, to watch", the latest first ("Velerad 1–0 Zyvik", then Watch), in a scrolled list under the bracket.
@@ -40,7 +40,7 @@ Game-flow 7.6 lists "replays of the player's Matches and of watched Series" on t
 - The replay viewer for the Records tab can reuse `ReplayAgent`. A Match a player conceded will need the host to apply the concession at the replay's end.
 - Tests:
   - `ReplayAgentTest` (`:host`): a recorded Match played back on a host to the same hash and actions, asked twice per turn; a conceded replay refused; nothing left to play;
-  - `WatchedMatchTest`: a best of three between Velerad and Zyvik played headless, each Match played back on `GwentApp`'s controller to the same actions and winner, the Seats changing; the player's Series refused;
+  - `WatchedMatchTest`: a best of three between Velerad and Zyvik played headless, each Match played back on `TavernApp`'s controller to the same actions and winner, the Seats changing; the player's Series refused;
   - `TournamentControllerTest`: the Series in the order they ended;
   - `TournamentFlowTest`: the hub's three first-round Series to watch, the Series page, a Match started without booking, back to the Series and the hub;
   - `TextsTest`.

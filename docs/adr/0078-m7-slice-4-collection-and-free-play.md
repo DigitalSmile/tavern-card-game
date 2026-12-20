@@ -44,7 +44,7 @@ The plan's M7 is "Browser, filters, validation, profile and deck persistence, fr
   - The seed: a digits-only field, blank for a new seed.
   - Play.
   - The free-play decks, each with its validation line, Edit and Delete, and "New free-play deck". That goes through the leader page and the builder over every implemented card, and back to free play.
-- **`HomeScreen.MatchStart`** gains `tier` and `seed`. Play from the main menu passes neither and uses the game's `--ai` and a new seed. `GwentApp` plays a free-play start against its tier, with its seed for the first match only. "New match" from the match menu then deals a new seed, as `--seed` does.
+- **`HomeScreen.MatchStart`** gains `tier` and `seed`. Play from the main menu passes neither and uses the game's `--ai` and a new seed. `TavernApp` plays a free-play start against its tier, with its seed for the first match only. "New match" from the match menu then deals a new seed, as `--seed` does.
 
 ### Small fixes found on the renders
 

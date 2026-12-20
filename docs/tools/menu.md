@@ -1,4 +1,4 @@
-# gwent-tools menu — the menus' backdrops
+# tavern-tools menu — the menus' backdrops
 
 Prepares local backdrop images to display behind the loading screen and menus. The game crossfades between images and animates the masked areas. [ADR 0129](../adr/0129-the-menu-backdrops-prepared.md), [ADR 0130](../adr/0130-the-animated-menu-backdrop.md)
 

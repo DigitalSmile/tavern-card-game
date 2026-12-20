@@ -45,7 +45,7 @@ New game listed the Tournament as still to come.
    - Once the Series is over, how it ended (`RunSession.lastSeries`, the Series as it ended) and the way back to the Cup.
 5. **The Match.**
    - `FlowScreen.MatchStart` carries a `TournamentMatch` (the plan and the session).
-   - `GwentApp.tournamentMatch` plays it:
+   - `TavernApp.tournamentMatch` plays it:
      - the plan's seed and decks, from where a saved Run left it;
      - against the Character, who knows its Dossier;
      - its end books it into the Run (`RunSession.played`) and shows the Match's Score and the Rating's move under the result;

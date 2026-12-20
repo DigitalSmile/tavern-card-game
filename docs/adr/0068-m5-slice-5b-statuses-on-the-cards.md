@@ -76,7 +76,7 @@ How things stood before this slice:
 ## Rejected
 
 - **A fifth per-instance `float4` for the statuses.** Seven bits fit over the armor's thousands, with no change to the instance layout or `CardInstance.STRIDE`.
-- **Status icons from the frame atlas.** gwent.one's frame set has no status glyphs in the grabbed set. Procedural glyphs need no asset and scale with the card.
+- **Status icons from the frame atlas.** the card database's frame set has no status glyphs in the grabbed set. Procedural glyphs need no asset and scale with the card.
 - **Telling a poison death by "poisoned before the action".** A poisoned card hit to 0 by damage would then dissolve green. The power left at the destroy tells the two apart.
 
 ## Consequences

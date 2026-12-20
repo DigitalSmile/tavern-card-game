@@ -30,7 +30,7 @@ Defects found by the audit:
 | # | Where | Defect | Fix |
 |---|-------|--------|-----|
 | D1 | `rules/effect/Effect.java:345,1007` and `:356,1022` | `stableHash` tag 68 is used by both `TurnEndTimers` and `ChangeBasePower`; tag 69 by both `TurnEndUnits` and `Flip`. They are kept apart only by their arity. | Give them new unique tags. Add a test that every `Effect` permit has its own tag. |
-| D2 | `tools/**/*Config.java` (Grabber, CardImport, Vfx, Coverage, Cues) | Five copies of the data-file lookup check the env var before `-Dgwent.data`. `DataFile.locate` checks the property first. | `Args.dataFile(...)` delegates to `DataFile`. |
+| D2 | `tools/**/*Config.java` (Grabber, CardImport, Vfx, Coverage, Cues) | Five copies of the data-file lookup check the env var before `-Dtavern.data`. `DataFile.locate` checks the property first. | `Args.dataFile(...)` delegates to `DataFile`. |
 | D3 | `tournament/.../TournamentController.failures()` | A crashed Series between Characters is quietly awarded to side A. Only tests read `failures()`. | Surface it in `CupResult`/the Run, and log it. |
 | D4 | `render/scene/BoardScene.java:411,443,448,453` | `lights/ribbons/decals/waves` each rebuild `positions(now())`, so the layout is computed 4+ times per frame. | Compute `now` and the positions once per frame. |
 | D5 | `build.gradle.kts:62-89` | Art/asset directories reach tests only as absolute-path system properties. With build caching on, changing the art can serve stale test results. | Declare them as `@InputDirectory` with `PathSensitivity.NONE`, only in the modules that read them. |
@@ -126,7 +126,7 @@ Hygiene:
   - The doc on the 7-argument `GameSetup` constructor.
   - `LobbyServer.Builder.seed:554`.
 - **app:**
-  - `GwentApp:121`: the old menu and the tier-1 default.
+  - `TavernApp:121`: the old menu and the tier-1 default.
   - `Msg:3` and `Texts:25`: say "HUD, log, signs" only.
   - `Settings:12`: "until the Record keeps them (M9)".
   - `MatchSession:110`: the selected deck, replaced by the deck library of ADR 0190.
@@ -200,12 +200,12 @@ All items below were grep-verified. CodeGraph caller queries are unreliable for 
 ### Phase 4: build logic (M)
 
 - Add a `build-logic` included build with convention plugins:
-  - `gwent.java-library`: toolchain, JUnit, tags, `checkImports` as a cacheable task with an output marker;
-  - `gwent.native-app`: the OS/arch natives block copied in app, render and tools, plus `--enable-native-access`;
-  - `gwent.goldberry`;
-  - `gwent.data-tests`: `data.json`, assets and art as declared inputs, only in modules that read them (fixes D5);
-  - `gwent.calibration-bundle`: the ~120 inline lines of `sim/build.gradle.kts`, with the `batchJvmArgs` parsing deduplicated;
-  - `gwent.shaders`: the `CompileShaders` class from `render/build.gradle.kts`.
+  - `tavern.java-library`: toolchain, JUnit, tags, `checkImports` as a cacheable task with an output marker;
+  - `tavern.native-app`: the OS/arch natives block copied in app, render and tools, plus `--enable-native-access`;
+  - `tavern.goldberry`;
+  - `tavern.data-tests`: `data.json`, assets and art as declared inputs, only in modules that read them (fixes D5);
+  - `tavern.calibration-bundle`: the ~120 inline lines of `sim/build.gradle.kts`, with the `batchJvmArgs` parsing deduplicated;
+  - `tavern.shaders`: the `CompileShaders` class from `render/build.gradle.kts`.
 - Add `gradle/libs.versions.toml` for JUnit (now hard-coded `junit-bom:6.0.0`), slf4j, logback and the pinned goldberry snapshot.
 
 ### Phase 5: one home for shared logic (S–M each)
@@ -238,7 +238,7 @@ All items below were grep-verified. CodeGraph caller queries are unreliable for 
 3. **`CardScript`'s 11 `Optional<Ability>` components** become an `EnumMap<Trigger, Ability>`. `RuleSet` (17 positional arguments) gets withers. `QueuedEffect` is dropped (only `Effect` implements it), and `definitionsMemo` gets a type.
 4. **`BoardScene`** keeps a facade over `CardMotion`, `EffectPlayback`, `SceneInput` and `ScenePicker`. `BoardRenderer.render` (144 lines) is split into upload, shadow and scene passes.
 5. **`FlowScreen`** gets the `app.flow.page` package (`MainPages`, `LoadPage`, `TournamentPages`, `BuilderPage`, `FreePlayPage`) and `FlowIds`. **`MatchScreen`** gets `BoardPointer`, `MatchKeys`, `TimelinePlayer` and `FaceRequests`.
-6. **`GwentApp`** becomes a composition root:
+6. **`TavernApp`** becomes a composition root:
    - `AssetLocator` for the six copied try/log locators;
    - `MatchFactory`;
    - a small `Lazy<T>` for the five `AtomicReference` memos (`StableValue` is preview, so it is not used);

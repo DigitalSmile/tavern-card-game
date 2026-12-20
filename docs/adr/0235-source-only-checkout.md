@@ -1,6 +1,6 @@
 # ADR 0235 — Source-only checkout and local art packs
 
-Status: Accepted (2026-12-06). Amends [ADR 0117](0117-expansion-slice-5a-the-boards-art-on-the-table.md).
+Status: Accepted (2026-12-06). Amends [ADR 0117](0117-expansion-slice-5a-the-boards-art-on-the-table.md). Updated by [ADR 0236](0236-tavern-card-game-and-apache-2.md).
 
 ## Decision
 
@@ -12,4 +12,4 @@ Status: Accepted (2026-12-06). Amends [ADR 0117](0117-expansion-slice-5a-the-boa
 ## Verification
 
 - Scan the rewritten commits and their objects for the old artwork paths, LFS pointers, catalog identifiers, and original artwork blobs.
-- Build in a checkout with no local art pack, and exercise the separate `-Pgwent.withoutData` test path. Check that the app JAR contains its five font files and license without bundled images, models, or videos.
+- Build in a checkout with no local art pack, and exercise the separate `-Ptavern.withoutData` test path. Check that the app JAR contains its five font files and license without bundled images, models, or videos.

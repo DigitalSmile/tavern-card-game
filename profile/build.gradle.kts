@@ -1,6 +1,6 @@
 plugins {
-    id("gwent.java-library")
-    id("gwent.game-data")
+    id("tavern.java-library")
+    id("tavern.game-data")
 }
 
 // The player's profile (ADR 0075): the collection, the decks built from it, the deck builder's

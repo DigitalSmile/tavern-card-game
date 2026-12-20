@@ -75,7 +75,7 @@ Scenario 5 plays all of it:
 3. The finished Series are restored, and each Series under way is taken up from its saved state (`SeriesHost.restore`) with its Escrow settled (`SeriesStakes.settled`), or with a fresh Stake step.
 4. The controller plays the pending headless Series.
 
-### `gwent-host`
+### `tavern-host`
 
 - **`--saves=<directory>`** gives the control server a `FileGameStore`. Every lobby it hosts saves its pause there.
 - **`LoadGame(key, game)`** on the control channel reopens a kept game on a free port and answers `Hosted`.
@@ -124,4 +124,4 @@ Scenario 5 found a slice 2 rule that is wrong next to Characters.
 - **Not here:**
   - a `run` going on into a next Cup with its Holdings, next in Next;
   - the pages (slice 5);
-  - scenario 5 on a `gwent-host`, which M13's exit runs with scenario 4's.
+  - scenario 5 on a `tavern-host`, which M13's exit runs with scenario 4's.

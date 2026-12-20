@@ -1,4 +1,4 @@
-# Gwent calibration bundle
+# Tavern Card Game calibration bundle
 
 The headless calibration of game-flow 2.5 (ADR 0107), packed to run on another machine. It needs no build
 tools: `runtime` is a Java 25 runtime for Windows x64 when the bundle was made with one; otherwise the
@@ -11,7 +11,7 @@ scripts use `JAVA_HOME` or the `java` on the `PATH`, which must be a JDK 25.
 | `lib` | the game's jars |
 | `runtime` | a Java runtime (optional) |
 | `roster` | the deck pool, the Characters and `calibration.json`: the game reads these here, not from its jars, so decks can be edited and Budgets written without building anything |
-| `data.json` | the gwent.one dump the cards are read from (keep it private; `GWENT_DATA` points elsewhere) |
+| `data.json` | the card database dump the cards are read from (keep it private; `TAVERN_DATA` points elsewhere) |
 | `run` | made by the runner: each step's output and `calibrate.log` |
 
 ## What it needs
@@ -73,14 +73,14 @@ pair scores of the Characters and the decks) and `calibrate.log`.
 
 ## How this bundle is made
 
-In the repository, with JDK 25 as `JAVA_HOME` and the dump at `data.json` (or `GWENT_DATA`):
+In the repository, with JDK 25 as `JAVA_HOME` and the dump at `data.json` (or `TAVERN_DATA`):
 
 ```bash
-./gradlew :sim:calibrationZip -Pgwent.windowsJdk=$HOME/.jdks/windows/jdk25.0.4_8
+./gradlew :sim:calibrationZip -Ptavern.windowsJdk=$HOME/.jdks/windows/jdk25.0.4_8
 ```
 
-It writes `sim/build/distributions/gwent-calibration.zip` (the folder itself is `sim/build/calibration/gwent-calibration`,
-`./gradlew :sim:calibrationBundle`). `-Pgwent.windowsJdk` names an unpacked Windows x64 JDK of exactly the build's Java version
+It writes `sim/build/distributions/tavern-calibration.zip` (the folder itself is `sim/build/calibration/tavern-calibration`,
+`./gradlew :sim:calibrationBundle`). `-Ptavern.windowsJdk` names an unpacked Windows x64 JDK of exactly the build's Java version
 (jlink links the `runtime` from its jmods; today Corretto 25.0.4.8.1,
 `https://corretto.aws/downloads/resources/25.0.4.8.1/amazon-corretto-25.0.4.8.1-windows-x64-jdk.zip`); without it the
 bundle has no `runtime`. jlink is Corretto's (the toolchain asks for vendor Amazon), whatever JDK runs Gradle: GraalVM's jlink

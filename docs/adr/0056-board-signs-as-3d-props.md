@@ -34,7 +34,7 @@ Status: Accepted (M3, 2026-10-06). The next M3 item in STATUS after ADR 0055: "t
      - The digits are unlit and blended premultiplied "over".
      - The count pipeline tests depth but does not write it, after the cards, so a card above a sign hides its count.
 3. **The digits** (`render.face.DigitSheet`, `FaceProvider.digits()`).
-   - One layer of the face array holds 0–9 in white on a 3 × 4 grid with 10-pixel gutters. They are drawn in gwent's number font, `gnum.ttf` from the dump's grabbed stylesheet fonts (`FaceAssets.numberFont`), the same face as the cards' digits. Without the dump, Goldberry's Inter SemiBold is used.
+   - One layer of the face array holds 0–9 in white on a 3 × 4 grid with 10-pixel gutters. They are drawn in tavern's number font, `gnum.ttf` from the dump's grabbed stylesheet fonts (`FaceAssets.numberFont`), the same face as the cards' digits. Without the dump, Goldberry's Inter SemiBold is used.
    - `FaceComposer.digitSheet` measures the digits' ink (all ten drawn on a scratch layer). A glyph's box runs from the top of the ink to its bottom and across its advance, so a count's height is the digits' visible height.
    - Fonts are made for each use on the thread that composes or measures (ADR 0053: a font belongs to its thread).
    - `FaceKey.scoreDigits()` and `FaceRequest.ScoreDigits` request the layer. The renderer asks for it every frame, like the number sheet, so it stays resident.
@@ -51,7 +51,7 @@ Status: Accepted (M3, 2026-10-06). The next M3 item in STATUS after ADR 0055: "t
 
 - **Numbers in the overlay over 3D props.** The numbers would not be in the scene: a card dragged over a medallion would pass under its number, and nothing would light or occlude them.
 - **Digits in the prop shader.** It would need the shadow map's comparison sampler and the face array's sampler at once (GB-018).
-- **gwent.one's card digits (the number sheet) for the scores.** They only exist with the baked frame set, are pictures of 0–20 rather than digits, and a total of 34 would need two cells. The number font is the same face in any size.
+- **the card database's card digits (the number sheet) for the scores.** They only exist with the baked frame set, are pictures of 0–20 rather than digits, and a total of 34 would need two cells. The number font is the same face in any size.
 - **World positions fixed for 16:9.** At 4:3 the column would fall off the screen, and at 21:9 it would stand in the middle of the table. The design measures the column from the right edge, so it is unprojected every frame.
 - **A label on the coin.** Still unknown what it says (ADR 0046).
 
@@ -66,7 +66,7 @@ Status: Accepted (M3, 2026-10-06). The next M3 item in STATUS after ADR 0055: "t
     - `TableSignsTest`, `DigitSheetTest`.
     - `SignPassGpuTest`: the golden; the coin's colour by turn; counts from the digit layer.
   - `:app`:
-    - `FaceComposerTest`: the digit sheet's cells and ink without the dump; gwent's number font with the grab.
+    - `FaceComposerTest`: the digit sheet's cells and ink without the dump; tavern's number font with the grab.
     - `FaceKeyTest`, `FaceCacheTest`.
     - `SignModelTest`.
     - `SignLayoutTest`: only hand counts, plaques and banners.

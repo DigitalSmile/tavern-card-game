@@ -1,6 +1,6 @@
 # ADR 0111 — Expansion slice 3a: Ambush and the Traps, Veteran, Blood Moon; the base sets complete
 
-Status: Accepted (2026-10-09). Follows [ADR 0110](0110-expansion-slice-2-base-sets-and-archetype-decks.md) (slice 2). The content decisions are mine (`gwent-decide-content`).
+Status: Accepted (2026-10-09). Follows [ADR 0110](0110-expansion-slice-2-base-sets-and-archetype-decks.md) (slice 2). The content decisions are mine (`tavern-decide-content`).
 
 ## Context
 

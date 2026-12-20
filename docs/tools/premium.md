@@ -2,7 +2,7 @@
 
 Design: [ADR 0016](../adr/0016-premium-video-pipeline.md), full-bake review [ADR 0025](../adr/0025-premium-full-bake-review.md), posters [ADR 0037](../adr/0037-premium-posters.md). Goldberry gaps met on the way, all fixed: [goldberry-issues.md](../goldberry-issues.md) (GB-001, GB-003, GB-004).
 
-`gwent-tools premium` turns every grabbed premium video (`dump/premium/<card>.mp4`, H.264 + AAC) into the two streams the game plays:
+`tavern-tools premium` reads the local grabber output and turns each source MP4 (`dump/premium/<card>.mp4`, H.264 + AAC) into two playback streams. [Grabber output layout](grabber.md#output-layout)
 
 | File | Codec | Size | Audio |
 |---|---|---|---|
@@ -16,12 +16,12 @@ Needs FFmpeg with `libvpx`, `libsvtav1` and `libopus` (`ffmpeg -encoders | grep 
 ```bash
 export JAVA_HOME=~/.jdks/corretto-25.0.4.1
 ./gradlew -q :tools:installDist
-tools/build/install/gwent-tools/bin/gwent-tools premium                            # every card → dump/premium-baked
-tools/build/install/gwent-tools/bin/gwent-tools premium --cards 112101 --faces     # one card, with a face sheet
-nice -n 19 tools/build/install/gwent-tools/bin/gwent-tools premium --jobs 3        # the full bake in the background (about 4 h)
-tools/build/install/gwent-tools/bin/gwent-tools premium --cards 202122 --faces     # a face sheet for a baked card, no re-encode
-tools/build/install/gwent-tools/bin/gwent-tools premium --realign --jobs 6         # align every baked card again (about 30 min)
-tools/build/install/gwent-tools/bin/gwent-tools premium --jobs 6                   # posters for baked cards without them, no re-encode, alignment kept
+tools/build/install/tavern-tools/bin/tavern-tools premium                            # every card → dump/premium-baked
+tools/build/install/tavern-tools/bin/tavern-tools premium --cards 112101 --faces     # one card, with a face sheet
+nice -n 19 tools/build/install/tavern-tools/bin/tavern-tools premium --jobs 3        # the full bake in the background (about 4 h)
+tools/build/install/tavern-tools/bin/tavern-tools premium --cards 202122 --faces     # a face sheet for a baked card, no re-encode
+tools/build/install/tavern-tools/bin/tavern-tools premium --realign --jobs 6         # align every baked card again (about 30 min)
+tools/build/install/tavern-tools/bin/tavern-tools premium --jobs 6                   # posters for baked cards without them, no re-encode, alignment kept
 ```
 
 | Option | Default | Meaning |
@@ -63,7 +63,7 @@ The run is resumable: a card with both streams and both posters on disk and an e
 
 `poster` (schema 2, ADR 0037) is the stream's first frame as Goldberry decodes it, relative to the output directory. It is `null` only in a stream entry written before posters existed.
 
-`"placeholderArt": true` marks a card whose grabbed static art is a faction card back (gwent.one has none for it; 36 cards in the 14.4.0 dump). It has no alignment. The check compares the art with `dump/cardbacks/*.png`; without that directory nothing counts as a placeholder.
+`"placeholderArt": true` marks a card whose source supplies a faction card back in place of its static art. The historical 14.4.0 dump had 36 such cards. The baker compares the art with `dump/cardbacks/*.png` and skips alignment on a match.
 
 A failed card has an `error` and is baked again by the next run. In the full bake, 2 cards failed because the alignment frames timed out under load; a second run baked them in seconds.
 
@@ -77,21 +77,21 @@ The first run after ADR 0037 added the posters to the full bake: 1,268 cards, 2,
 
 ## Coverage of a pool (`premium-coverage`, ADR 0146)
 
-`gwent-tools premium-coverage` checks a pool of cards against the grab and the bake: per faction, the cards baked (both streams and both posters on disk), the cards gwent.one has no premium video for (they show their static art), and the todo: not grabbed, not baked (no entry without an error) or incomplete (a stream or poster the entry names is missing). It also lists the baked cards whose static art is a card back, which show their video's first frame as their still.
+`tavern-tools premium-coverage` compares a card pool with the local grab and bake. Per faction it reports complete bakes, confirmed missing source videos, and outstanding work such as downloads, failed bakes, or missing output files. It also lists cards that use a video poster as their still when the source art is a card back.
 
 ```bash
-tools/build/install/gwent-tools/bin/gwent-tools premium-coverage --strict          # every scripted card
-tools/build/install/gwent-tools/bin/gwent-tools premium-coverage --pool starter    # the five starter decks
+tools/build/install/tavern-tools/bin/tavern-tools premium-coverage --strict          # every scripted card
+tools/build/install/tavern-tools/bin/tavern-tools premium-coverage --pool starter    # the five starter decks
 ```
 
 | Option | Default | Meaning |
 |---|---|---|
 | `--dump <dir>` | `dump` | grabber output root (`index.json`) |
 | `--bake <dir>` | `<dump>/premium-baked` | the bake (`manifest.json`, streams, `posters/`) |
-| `--data <file>` | `-Dgwent.data`, `$GWENT_DATA`, `./data.json` | gwent.one dump |
+| `--data <file>` | `-Dtavern.data`, `$TAVERN_DATA`, `./data.json` | the card database dump |
 | `--pool <name>` | `scripted` | `scripted` (every scripted card) or `starter` (the five starter decks) |
 | `--strict` | off | a todo is an error |
 
 Exit status: `0`, `1` for a todo under `--strict`, `64` for bad options, `74` without a grabber index.
 
-Run of 2026-10-10: the scripted pool of 1,191 cards: 1,091 baked (30 of them leader abilities whose still comes from the video), 100 without a video (tokens, and cards newer than gwent.one's premium set, five deck leaders among them), todo 0.
+The 2026-10-10 run covered 1,191 scripted cards. It baked 1,091, including 30 leader abilities that used a video poster as their still. The source had no video for the other 100, including tokens and cards newer than its premium set. Five deck leaders were among the missing videos. There were no outstanding cards.

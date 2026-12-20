@@ -15,7 +15,7 @@ M11's exit criterion (plan v1.0): "a Run of two Classic Cups is played, saved an
    A Run open in the game is not listed. "No saved games yet" shows only when there is neither a Run nor a Random game.
 2. **`M11ExitTest`** checks the criterion with the game's own pieces:
    - a Tavern Cup and then High Stakes (two decks) in one Run;
-   - the player's Matches are `GwentApp.tournamentMatch`'s controllers, with `--autoplay`'s stand-in in the player's Seat, booked into the Run as the match screen books them;
+   - the player's Matches are `TavernApp.tournamentMatch`'s controllers, with `--autoplay`'s stand-in in the player's Seat, booked into the Run as the match screen books them;
    - the Run is saved and taken up from its file at the hub (after entering the first Cup) and inside a Match (thirty AI turns into the second Cup's first Match);
    - the Match taken up reaches the same state hash and plays on;
    - the Run ends with its Score on the Classic ladder and no Run file left.

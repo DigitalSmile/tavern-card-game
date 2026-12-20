@@ -1,6 +1,6 @@
 plugins {
-    id("gwent.java-library")
-    id("gwent.game-data")
+    id("tavern.java-library")
+    id("tavern.game-data")
 }
 
 // The tournaments (ADR 0166, ADR 0167): game-flow 7.3's Series, Cups and Runs, headless. The Series

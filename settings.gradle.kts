@@ -1,5 +1,5 @@
-// The convention plugins (ADR 0214): gwent.java, gwent.java-library, gwent.application, gwent.native,
-// gwent.goldberry, gwent.game-data, gwent.shaders, gwent.calibration-bundle and gwent.repository-checks.
+// The convention plugins (ADR 0214): tavern.java, tavern.java-library, tavern.application, tavern.native,
+// tavern.goldberry, tavern.game-data, tavern.shaders, tavern.calibration-bundle and tavern.repository-checks.
 pluginManagement {
     includeBuild("build-logic")
 }
@@ -11,7 +11,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "gwent"
+rootProject.name = "tavern-card-game"
 
 include(
     "json",

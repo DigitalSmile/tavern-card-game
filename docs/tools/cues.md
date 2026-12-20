@@ -1,13 +1,13 @@
 # Cue map check
 
-Design: [ADR 0041](../adr/0041-cue-map-draft.md), cue table in [design system 8.2](../design/gwent-design-system.md).
+Design: [ADR 0041](../adr/0041-cue-map-draft.md), cue table in [design system 8.2](../design/tavern-design-system.md).
 
-The cue map assigns audio pack files to every cue id the game plays. It is hand-edited, and the game ships it as `audio/src/main/resources/io/github/digitalsmile/gwent/audio/cue/cue-map.json`. `gwent-tools cues` checks it against the cues the game plays (expanded from the rules' enums) and against an audio pack directory. It also reports how the grabbed voice lines cover the cards.
+The cue map assigns audio pack files to every cue id the game plays. It is hand-edited, and the game ships it as `audio/src/main/resources/io/github/digitalsmile/tavern/audio/cue/cue-map.json`. `tavern-tools cues` checks it against the cues the game plays (expanded from the rules' enums) and against an audio pack directory. It also reports how the grabbed voice lines cover the cards.
 
 ```bash
 export JAVA_HOME=~/.jdks/corretto-25.0.4.1
 ./gradlew -q :tools:installDist
-tools/build/install/gwent-tools/bin/gwent-tools cues --data data.json
+tools/build/install/tavern-tools/bin/tavern-tools cues --data data.json
 ```
 
 | Option | Default | Meaning |
@@ -15,7 +15,7 @@ tools/build/install/gwent-tools/bin/gwent-tools cues --data data.json
 | `--map <file>` | the bundled map | cue map to check |
 | `--pack <dir>` | `<dump>/audio-pack` | audio pack root, the map's files are relative to it |
 | `--dump <dir>` | `dump` | grabber output root (`index.json`, `audio/`) |
-| `--data <file>` | `-Dgwent.data`, `$GWENT_DATA` | gwent.one dump; voice coverage over the collectible pool only |
+| `--data <file>` | `-Dtavern.data`, `$TAVERN_DATA` | the card database dump; voice coverage over the collectible pool only |
 
 Exit status 1 when the map lacks a cue the game plays, lists one the game never plays, puts a cue on the wrong bus, or names a file the pack lacks. Cues without files, cues with fewer files than variants and unused pack files are reported but are not errors: that is the state of a draft.
 

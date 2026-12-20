@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Collects card art, premium videos, voice lines, the frame set, card backs and current attributes from
-# gwent.one for every card in the dump, then prints card-import's report on the dump.
+# the card database for every card in the dump, then prints card-import's report on the dump.
 #
 #   scripts/grab-assets.sh <data.json> [out-dir] [extra grab options...]
 #
 # Example (starter-deck factions only):
-#   scripts/grab-assets.sh ~/Downloads/data.json dump --factions "Northern Realms,Nilfgaard,Neutral"
+#   scripts/grab-assets.sh ~/Downloads/data.json dump --base-url "$CARD_SOURCE_URL" --art-root "$CARD_ART_ROOT"
 #
 # Needs a JDK 25: set JAVA_HOME, or the IntelliJ-installed Corretto 25 is used.
 set -euo pipefail
@@ -26,7 +26,7 @@ if [[ -z "${JAVA_HOME:-}" ]]; then
 fi
 
 "$root/gradlew" -q -p "$root" :tools:installDist
-tools="$root/tools/build/install/gwent-tools/bin/gwent-tools"
+tools="$root/tools/build/install/tavern-tools/bin/tavern-tools"
 
 "$tools" grab --data "$data" --out "$out" "$@" || status=$?
 "$tools" card-import --data "$data"

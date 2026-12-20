@@ -90,7 +90,7 @@ The estimates are guesses, as ADR 0203's were. The tuner moves by them, and its 
 
 ## Consequences
 
-- **The fifth run.** The owner makes it from a fresh bundle of this commit: `./gradlew :sim:calibrationZip -Pgwent.windowsJdk=…`, a new unzip, `calibrate.cmd` with no options.
+- **The fifth run.** The owner makes it from a fresh bundle of this commit: `./gradlew :sim:calibrationZip -Ptavern.windowsJdk=…`, a new unzip, `calibrate.cmd` with no options.
   - The 2026-10-12 `run` folder must not be put back. Its tuning played other decks and another Ladder.
   - Its `decks.json` would be replayed anyway, because the code it was played on changed (`sim`'s classes, ADR 0175).
   - Estimate: decks about 2½ hours, the tuning 5–7 hours over up to 10 rounds, the final 8–9 hours. That is 16–18 hours, much like the fourth run, unless fewer Characters need the dearest rungs.

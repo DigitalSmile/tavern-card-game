@@ -32,7 +32,7 @@ What exists:
    - The power and armor digits are left out. They change in play, and the overlay paints them in the boosted, damaged or armor colours (ADR 0043).
    - `NameLayout` fits a name: one line at the largest size, else two lines broken between words, else the smallest size with an ellipsis.
    - `FaceCache` makes the faces on one virtual thread and keeps them until the renderer takes them. A face that cannot be made is logged and never tried again. `MatchController.faceKeys()` lists both backs, the human's hand, then every card of the match, and the screen prefetches them when a match starts or the style or language changes.
-   - `FaceAssets` finds the dump: `-Dgwent.assets`, `GWENT_ASSETS`, `./dump`. Gradle passes the repository's `dump` to runs and tests. With no dump, artwork faces are dark with names, and the menu says so.
+   - `FaceAssets` finds the dump: `-Dtavern.assets`, `TAVERN_ASSETS`, `./dump`. Gradle passes the repository's `dump` to runs and tests. With no dump, artwork faces are dark with names, and the menu says so.
 4. **Looks and the hidden cards.** `CardLooks.faces(style, language)` makes looks with face keys; `CardLooks.standard()` alone has none, as before. Face-down cards (the opponent's hand, decks, an empty graveyard) take their side's faction back (`CardLooks.back`, the leader's faction).
 5. **The setting.** `Settings.cards` is a `CardStyle`, `ARTWORK` by default. It is stored with the language, overridden for one run by `--cards=simple|artwork`, and switched in the menu, which takes effect at once.
 6. **The counter disc** (charges or cooldown, ADR 0046) moved up from the bottom of the face to just above the name.

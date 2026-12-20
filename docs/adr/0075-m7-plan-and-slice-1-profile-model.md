@@ -25,7 +25,7 @@ A finding from the dump: Tactical Advantage (202140), everyone's default stratag
 
 ### M7 in four slices
 
-The owner delegated the scope (`gwent-decide-content`). The model comes first and is headless; the screens build on it.
+The owner delegated the scope (`tavern-decide-content`). The model comes first and is headless; the screens build on it.
 
 | Slice | ADR | What |
 |---|---|---|
@@ -83,7 +83,7 @@ It sits between `:cards` and `:app`, depends on `:cards` (which brings `:rules` 
 - `FileProfileStore` keeps one JSON file, written through a temp file and an atomic move (`JsonWriter.writeFile`).
   - **An unreadable profile is never overwritten.** `save` refuses while it is in the way. `setAside()` renames it to `profile.json.unreadable-<UTC time>` so that a new one can be saved. The menu (slice 2) will tell the player where it went.
 - `ProfileCodec` writes schema 1: `schema`, `starter` (a faction as a word, `northern-realms`), `collection` (`[{card, copies}]`), `decks` and `freePlay` (`{selected, list: [{name, leader, stratagem, cards}]}`). A newer schema is unreadable, not misread.
-- `ProfileLocation`: `-Dgwent.profile`, else `GWENT_PROFILE`, else the platform's data directory: `$XDG_DATA_HOME/gwent/profile.json` (by default `~/.local/share/gwent/`) on Linux, `~/Library/Application Support/Gwent/` on macOS, `%APPDATA%\Gwent\` on Windows. The profile is game data, not a preference, so it does not join the settings in Java preferences.
+- `ProfileLocation`: `-Dtavern.profile`, else `TAVERN_PROFILE`, else the platform's data directory: `$XDG_DATA_HOME/tavern/profile.json` (by default `~/.local/share/tavern/`) on Linux, `~/Library/Application Support/Tavern/` on macOS, `%APPDATA%\Tavern Card Game\` on Windows. The profile is game data, not a preference, so it does not join the settings in Java preferences.
 
 ### Language and features
 

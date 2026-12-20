@@ -8,7 +8,7 @@ ADR 0075 put the builder's rules in `:profile` (`DeckBuilder`: refusals, `DeckSu
 
 The design system (9.3) describes the screen: "deck builder (collection grid left, deck list right, provision meter, unit count, validation line)". The plan (section 9) adds the filters.
 
-The app already composes a card's portrait off the UI thread, with its numbers on gwent.one's frame. The inspect view, the picker and the graveyard browser draw it with `InspectView.Portrait`.
+The app already composes a card's portrait off the UI thread, with its numbers on the card database's frame. The inspect view, the picker and the graveyard browser draw it with `InspectView.Portrait`.
 
 ## Decision
 

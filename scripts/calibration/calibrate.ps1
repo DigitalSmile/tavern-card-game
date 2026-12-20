@@ -52,15 +52,15 @@ $candidates = @((Join-Path $root "runtime\bin\java.exe"), (Join-Path $root "runt
 if ($env:JAVA_HOME) { $candidates += @((Join-Path $env:JAVA_HOME "bin\java.exe"), (Join-Path $env:JAVA_HOME "bin/java")) }
 $java = ($candidates | Where-Object { Test-Path $_ -PathType Leaf } | Select-Object -First 1)
 if (-not $java) { $java = "java" }
-$data = if ($env:GWENT_DATA) { $env:GWENT_DATA } else { Join-Path $root "data.json" }
-if (-not (Test-Path $data)) { throw "no $data`: put the dump there or set GWENT_DATA" }
+$data = if ($env:TAVERN_DATA) { $env:TAVERN_DATA } else { Join-Path $root "data.json" }
+if (-not (Test-Path $data)) { throw "no $data`: put the dump there or set TAVERN_DATA" }
 
 $log = $null
 
 function Calibrate {
     $classpath = (Get-ChildItem (Join-Path $root "lib") -Filter *.jar | ForEach-Object FullName) -join [IO.Path]::PathSeparator
-    $command = @("-Dgwent.data=$data", "-Dgwent.roster=$(Join-Path $root 'roster')", "-cp", $classpath,
-        "io.github.digitalsmile.gwent.sim.calibrate.CalibrationMain") + $args
+    $command = @("-Dtavern.data=$data", "-Dtavern.roster=$(Join-Path $root 'roster')", "-cp", $classpath,
+        "io.github.digitalsmile.tavern.sim.calibrate.CalibrationMain") + $args
     if ($log) { & $java @command | ForEach-Object { $_; Add-Content -Path $log -Value $_ } } else { & $java @command }
     if ($LASTEXITCODE -ne 0) { throw "calibration command '$($args -join ' ')' failed ($LASTEXITCODE)" }
 }

@@ -39,5 +39,5 @@ It also asks for 2048² shadow maps with PCF (section 4), and a blockout board b
 ## Consequences
 
 - A lifted, hovered or dragged card now shows its height by its shadow. The hand's shadows fall on the near rail and the table, and the opponent's hand's on the far rail.
-- The golden pictures of ADR 0051 were rewritten for the lit board (`-Pgwent.golden.update`).
+- The golden pictures of ADR 0051 were rewritten for the lit board (`-Ptavern.golden.update`).
 - Tests: `Mat4Test` (orthographic), `LightRigTest` (directions, colours, packing), `ShadowFrustumTest` (the box fills the map and the depth range, nearer the light is shallower, a light straight above), `BlockoutMeshTest` (every triangle faces its normal; the table under the piles and hands; the rails clear of the surface and under the hand), `BoardRendererGpuTest` (a card lifted over the board darkens the board beside it in its shadow; the goldens), `ShaderManifestTest` (includes hashed).

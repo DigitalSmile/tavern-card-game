@@ -12,7 +12,7 @@ Status: Accepted (2026-10-09). After [ADR 0139](0139-expansion-slice-5d-the-new-
 
 ## Decision
 
-### `gwent-tools vfx --draft` (`tools.vfx.draft`)
+### `tavern-tools vfx --draft` (`tools.vfx.draft`)
 
 1. **`--draft --entries <dir> [--faction <list>]`** drafts an entry for every card of the pool that has none in `<dir>` (only of the listed factions). It writes `<card>.json` and adds the file to the directory's `index.txt`. It never writes over a file, so hand-written and hand-tuned entries stay. It prints each draft (`id name: deploy STRIKE`, or `class`), and then the usual report checks every draft against its budget.
 2. **`EntryDrafter`** applies ADR 0070's rule:

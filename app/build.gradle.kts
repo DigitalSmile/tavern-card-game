@@ -1,10 +1,10 @@
-import gwent.build.natives.NativeTarget
+import tavern.build.natives.NativeTarget
 
 plugins {
-    id("gwent.application")
-    id("gwent.native")
-    id("gwent.goldberry")
-    id("gwent.game-data")
+    id("tavern.application")
+    id("tavern.native")
+    id("tavern.goldberry")
+    id("tavern.game-data")
 }
 
 // The Goldberry shell (plan section 4, :app): the game, its menus and its matches on the :render
@@ -35,7 +35,8 @@ dependencies {
 }
 
 application {
-    mainClass = "io.github.digitalsmile.gwent.app.GwentApp"
+    applicationName = rootProject.name
+    mainClass = "io.github.digitalsmile.tavern.app.TavernApp"
 }
 
 // Only the game's tests read the pictures (ADR 0207).

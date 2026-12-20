@@ -13,7 +13,7 @@ Plan section 5: `card-import` reads the dump, keeps the five factions and Neutra
 
 ## Decision
 
-1. `gwent-tools card-import` writes three things to `dump/card-data/` (git-ignored, because it contains CD PROJEKT RED text):
+1. `tavern-tools card-import` writes three things to `dump/card-data/` (git-ignored, because it contains CD PROJEKT RED text):
    - `cards.json` (schema 1): stats, enums in the rules spelling (`NORTHERN_REALMS`, `LEADER_ABILITY`, …), categories, lower-cased keywords, art and audio ids, premium flag, set, token flag, `hasAbility`, related ids, plus the excluded ids with their reasons;
    - `strings/{locale}.json`: name, category, ability text and HTML, keyword HTML, and flavor per card;
    - `keywords.json`: cards per keyword, overall and per faction. This is the histogram the plan uses to size the scripting work.

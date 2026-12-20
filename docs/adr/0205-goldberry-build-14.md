@@ -12,12 +12,12 @@ Goldberry published build 14 of `2026.2-SNAPSHOT` (`2026.2-20261011.204446-14`, 
 - added drags between widgets, widgets over a `canvas`, measured list rows, fallback faces, Lottie and WebM stickers, and right-to-left text in reading order;
 - raised the native ABI to 24 and moved to SDL 3.4.18, HarfBuzz 14.6.0 and Logback 1.6.5.
 
-Goldberry lists its breaking changes in `docs/snapshot/changelog-breaking-changes.md`. One of them reaches gwent: `TrackParams.Video` (`goldberry-media`) gained a component, whether a WebM has an alpha stream (ADR-0599).
+Goldberry lists its breaking changes in `docs/snapshot/changelog-breaking-changes.md`. One of them reaches tavern: `TrackParams.Video` (`goldberry-media`) gained a component, whether a WebM has an alpha stream (ADR-0599).
 
 ## Decision
 
 1. **Pin build 14** (`gradle.properties`).
-2. **The one break.** `GoldberryProber.video` takes `TrackParams.Video` apart with a record pattern. The pattern gets one more `_`, because `gwent-tools probe-media` does not report alpha.
+2. **The one break.** `GoldberryProber.video` takes `TrackParams.Video` apart with a record pattern. The pattern gets one more `_`, because `tavern-tools probe-media` does not report alpha.
 3. **GB-034 fixed, nothing to adopt.** The name plate under the Character's avatar has been centred since ADR 0162, and no stylesheet of the game writes `left` or `right`. The fix was checked against the issue's repro with a throwaway offscreen test: a 400 px `text` box with `text-align: left` and `start` puts its ink at x 2–27, `right` and `end` at x 373–398, and `center` in the middle. No "dropping" warning is logged.
 4. **What looks different, and why it stays.** Six menu pages (main menu, New game, Settings, Load, Decks and the deck builder) were pictured offscreen at 1600×900 with the kit's stylesheets under both builds, using a throwaway test. Nothing overruns on either build. The differences:
    - Most boxes move by 1–2 px, because a border now takes room.

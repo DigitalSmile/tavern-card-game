@@ -4,7 +4,7 @@ Status: Accepted (2026-10-18). Item 6 of phase 6 of [ADR 0204](0204-global-refac
 
 ## Context
 
-`app.GwentApp` (642 lines) did three jobs:
+`app.TavernApp` (642 lines) did three jobs:
 
 - it located the game's assets, with six copies of the same try-and-log code;
 - it built every kind of match, through four `newMatch` overloads;
@@ -16,11 +16,11 @@ The game must start, find its files and log as before, and play the same matches
 
 ## Decision
 
-`GwentApp` (338 lines) wires the game together:
+`TavernApp` (338 lines) wires the game together:
 
 - **`app.loading.AssetLocator`** (187 lines) finds the dump, the premium bake and its videos, the avatars, the menu's backdrops, the boards, the cursors and the fonts.
   - One generic `locate(asset, search, use, fallback)` logs the missing lines (`no … (-Dx, ENV or ./dir): …`) and the unreadable ones exactly as before.
-  - It logs through `GwentApp`'s logger, so the lines read the same.
+  - It logs through `TavernApp`'s logger, so the lines read the same.
 - **`app.MatchFactory`** (265 lines) builds a match from a `MatchStart`.
   - `play(start)` gives how to make the match from the settings, whether it is saved, and whether "again" is offered.
   - It also makes free play, the Random game, a tournament's Match, a watched Match, and the first match's `--seed`.

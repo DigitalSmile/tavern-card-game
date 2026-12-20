@@ -37,13 +37,13 @@ install=1
 
 java=$root/runtime/bin/java
 [[ -x "$java" ]] || java=${JAVA_HOME:+$JAVA_HOME/bin/}java
-data=${GWENT_DATA:-$root/data.json}
-[[ -f "$data" ]] || { echo "no $data: put the dump there or set GWENT_DATA" >&2; exit 66; }
+data=${TAVERN_DATA:-$root/data.json}
+[[ -f "$data" ]] || { echo "no $data: put the dump there or set TAVERN_DATA" >&2; exit 66; }
 log=""
 
 calibrate() {
-  local command=("$java" -Dgwent.data="$data" -Dgwent.roster="$root/roster" -cp "$root/lib/*"
-    io.github.digitalsmile.gwent.sim.calibrate.CalibrationMain "$@")
+  local command=("$java" -Dtavern.data="$data" -Dtavern.roster="$root/roster" -cp "$root/lib/*"
+    io.github.digitalsmile.tavern.sim.calibrate.CalibrationMain "$@")
   if [[ -n "$log" ]]; then
     (cd "$root" && "${command[@]}") | tee -a "$log"
   else

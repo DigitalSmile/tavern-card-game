@@ -1,13 +1,13 @@
-import gwent.build.natives.NativeTarget
+import tavern.build.natives.NativeTarget
 
 plugins {
-    id("gwent.application")
-    id("gwent.native")
-    id("gwent.goldberry")
-    id("gwent.game-data")
+    id("tavern.application")
+    id("tavern.native")
+    id("tavern.goldberry")
+    id("tavern.game-data")
 }
 
-// Offline tools: gwent.one asset grabber, card-import, the premium and atlas bakers,
+// Offline tools: the card database asset grabber, card-import, the premium and atlas bakers,
 // the cue map check and the palette sampler (plan section 4, :tools). Goldberry's media library uses FFM.
 dependencies {
     implementation(project(":json"))
@@ -26,6 +26,6 @@ dependencies {
 }
 
 application {
-    mainClass = "io.github.digitalsmile.gwent.tools.ToolsMain"
-    applicationName = "gwent-tools"
+    mainClass = "io.github.digitalsmile.tavern.tools.ToolsMain"
+    applicationName = "tavern-tools"
 }

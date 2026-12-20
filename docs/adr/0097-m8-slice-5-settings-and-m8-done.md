@@ -38,7 +38,7 @@ The page is `app.settings.SettingsView`: the three groups side by side, on a wid
 
 ### Command line over settings
 
-`GameOptions` now holds what the command line says, if it says anything: `speed` is an `OptionalDouble`, `quality` an `Optional<Quality>`, and `samples` an `OptionalInt`. `speed(settings)` and `quality(settings)` resolve them over the stored values. `--windowed` and Goldberry's sized launcher options still force a window of the game's size, whatever the stored mode, so captures are unchanged. `GwentApp` reads the quality and speed through them for the match screen, the premium videos and the VFX lab. It applies the stored display mode at start, and `FlowScreen` gets a `display` callback that switches the window at once.
+`GameOptions` now holds what the command line says, if it says anything: `speed` is an `OptionalDouble`, `quality` an `Optional<Quality>`, and `samples` an `OptionalInt`. `speed(settings)` and `quality(settings)` resolve them over the stored values. `--windowed` and Goldberry's sized launcher options still force a window of the game's size, whatever the stored mode, so captures are unchanged. `TavernApp` reads the quality and speed through them for the match screen, the premium videos and the VFX lab. It applies the stored display mode at start, and `FlowScreen` gets a `display` callback that switches the window at once.
 
 ### Not here
 

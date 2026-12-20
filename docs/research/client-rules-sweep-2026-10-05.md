@@ -1,4 +1,4 @@
-# GWENT (standalone client) rules verification sweep: Neutral / Northern Realms / Nilfgaard, as of client 14.x
+# the reference game (standalone client) rules verification sweep: Neutral / Northern Realms / Nilfgaard, as of client 14.x
 
 This sweep closes several open rows with official evidence. Effect-driven plays count as "plays".\[1\] Order (Grace) units cannot use their Order before Grace is met.\[1\] Timers fire before all other end-of-turn effects and only restart when the card text says "reset the Timer".\[2\] Row hazards are lost at round transition.\[3\] Infusions are disabled by Lock and do not work from the graveyard.\[1\]\[4\] The two highest-value engine questions are still not officially documented: (1) what a passed player's turns look like (community sources agree on the main model and disagree on one edge case), and (2) how ties are broken for single-target "highest/lowest" effects (the only written rule is beta-era: random).
 
@@ -13,23 +13,23 @@ This sweep closes several open rows with official evidence. Effect-driven plays 
 
 | # | Verdict | Client behaviour | Source(s) | Version/date |
 |---|---|---|---|---|
-| 1 | CONFLICTING (community only) | After a player passes, their turns keep happening: turn start, automatic end because they have passed, then end-of-turn triggers. They cannot play cards or use Orders. This repeats every cycle until the opponent passes. When the second player passes, that player's own end-of-turn still resolves, but the first passer gets no further turn.\[5\] A 2020 thread instead claims the first passer's engines get "one shadow turn" after the second pass.\[6\] The 2024 thread, with a step-by-step explanation, is newer and more detailed. Prefer it, and treat the 2020 report as probably a turn that happened before the second pass. Supporting signal: the official Sangreal infusion text (11.1) has a separate "once both players have passed" hook.\[7\] | Steam app 1284410 thread "Turns are too complicated" (Aug 2024); Steam thread "NR unit that boosts on opponent pass?" (Nov 2020); playgwent news/47302 (11.1) | 2024 (newer) vs 2020 |
-| 2 | NOT FOUND (live); beta rule = random | No post-Homecoming source states the tie rule for single-target highest/lowest effects. The beta "Highest" keyword said ties are resolved randomly.\[8\] Several beta card texts said the same (Francis Bedlam, Alzur's Double-Cross, Miruna), as did CDPR's @PlayGwent account (7 Jan 2017).\[9\]\[10\]\[11\] No source supports leftmost or board order. Effects that hit all highest units (Geralt: Igni) hit every tied unit; this is community-sourced.\[12\]\[13\] | gwent-archive.fandom.com "Highest" (beta); gwent.fandom.com Cards History Neutral(1)/Monsters; Steam Igni thread (2020) | Beta 2016–17 (labelled beta) |
-| 3 | NOT FOUND | No written source gives the stratagem's row or position, or whether it ends at end of round 1. The glossary only says it is a card given to the player who starts, with Tactical Advantage as the default.\[14\] Indirect clue: Radeyah's Melee mode Spawns a stratagem on the Melee row (10.9 fix),\[15\] but that card text is not the default placement rule. | gwent.fandom.com Glossary; playgwent news/45274 (10.9) | 10.9 |
+| 1 | CONFLICTING (community only) | After a player passes, their turns keep happening: turn start, automatic end because they have passed, then end-of-turn triggers. They cannot play cards or use Orders. This repeats every cycle until the opponent passes. When the second player passes, that player's own end-of-turn still resolves, but the first passer gets no further turn.\[5\] A 2020 thread instead claims the first passer's engines get "one shadow turn" after the second pass.\[6\] The 2024 thread, with a step-by-step explanation, is newer and more detailed. Prefer it, and treat the 2020 report as probably a turn that happened before the second pass. Supporting signal: the official Sangreal infusion text (11.1) has a separate "once both players have passed" hook.\[7\] | Steam app 1284410 thread "Turns are too complicated" (Aug 2024); Steam thread "NR unit that boosts on opponent pass?" (Nov 2020); the publisher news/47302 (11.1) | 2024 (newer) vs 2020 |
+| 2 | NOT FOUND (live); beta rule = random | No post-Homecoming source states the tie rule for single-target highest/lowest effects. The beta "Highest" keyword said ties are resolved randomly.\[8\] Several beta card texts said the same (Francis Bedlam, Alzur's Double-Cross, Miruna), as did the publisher's account on X (7 Jan 2017).\[9\]\[10\]\[11\] No source supports leftmost or board order. Effects that hit all highest units (Geralt: Igni) hit every tied unit; this is community-sourced.\[12\]\[13\] | the community wiki "Highest" (beta); the community wiki Cards History Neutral(1)/Monsters; Steam Igni thread (2020) | Beta 2016–17 (labelled beta) |
+| 3 | NOT FOUND | No written source gives the stratagem's row or position, or whether it ends at end of round 1. The glossary only says it is a card given to the player who starts, with Tactical Advantage as the default.\[14\] Indirect clue: Radeyah's Melee mode Spawns a stratagem on the Melee row (10.9 fix),\[15\] but that card text is not the default placement rule. | the community wiki Glossary; the publisher news/45274 (10.9) | 10.9 |
 | 4 | NOT FOUND | No source says whether the player chooses row and position for cards played from deck or graveyard. | — | — |
 | 5a | Partially, community only | Reactive abilities resolve after the whole triggering effect finishes, not in the middle of it. Players report that Berserk checks after the effect and that Dagur is boosted after all the damage.\[16\] This means a Deathwish/reaction caused by the first target waits until the multi-target ability completes. | Steam app 1284410 thread "So many cards that don't actually work" (May 2020) | 2020 |
-| 5b–d | NOT FOUND | No source covers victim Deathwish vs killer Deathblow ordering, Deathblow per kill vs per ability, or credit for Poison/Bleeding/set-to-0 kills. Related official fixes: Hen Gaidth Sword now banishes on Deathblow when it has a stored soul (10.8). Weavess: Incantation triggers Deathwishes before Giant Toad can react (10.8).\[1\] | playgwent news/44854 (10.8) | 10.8 |
-| 5e | CONFIRMED (partial) | Cards that Scenarios, Locations and certain units Spawn and add to the play stack no longer jump to the top of the stack.\[1\] They queue behind what is already there (FIFO-like). Arachas Queen now respects trigger order when played with both Syanna and Weavess: Incantation.\[17\] | playgwent news/44854 (10.8); news/46889 (10.12) | 10.8, 10.12 |
-| 6 | NOT FOUND | Exposed is defined as triggering when the unit loses all its Armor.\[14\] Neither the non-damage armor-removal case nor the lethal-hit case is documented. Related: Bjorn's Drakkar infusion now triggers even when Armor fully absorbs the damage (10.9).\[15\] | gwent.fandom.com Glossary; news/45274 | 10.9 |
-| 7 | CONFIRMED (restart); NOT FOUND (set-to-0) | A Timer counts down before the end of your turn and triggers at 0.\[2\] Restarting is explicit card text: Queen Meve's current text is "Timer 3: … and reset the Timer", so a Timer without "reset" does not restart.\[18\] Patch Notes 10.5 states that Timer abilities "will now trigger before all end of turn effects", so an engine Summoned by Portal or Megascope now gets its own end-of-turn trigger. Whether Meve's Deploy reducing the Timer to 0 fires it immediately is not documented. | playgwent news/43061 (10.5); gwent.one card 202887 (v14.9.0) | 10.5 → 14.9 |
-| 8 | NOT FOUND (inference only) | Shield blocks the next instance of damage. Bleeding damages the unit by 1 at its turn end.\[19\] No source says whether a tick consumes the Shield. Since Bleeding is damage, the definitions imply the Shield would block the tick, but this is not confirmed. | playgwent news/26452 (Crimson Curse keywords) | 2019 |
-| 9 | NOT FOUND | Only related item: "Mulligan cards (Cursed Scroll, Morvran Voorhis, Snowdrop) can no longer be abused to gain card advantage" (10.11).\[3\] | playgwent news/46396 (10.11) | 10.11 |
+| 5b–d | NOT FOUND | No source covers victim Deathwish vs killer Deathblow ordering, Deathblow per kill vs per ability, or credit for Poison/Bleeding/set-to-0 kills. Related official fixes: Hen Gaidth Sword now banishes on Deathblow when it has a stored soul (10.8). Weavess: Incantation triggers Deathwishes before Giant Toad can react (10.8).\[1\] | the publisher news/44854 (10.8) | 10.8 |
+| 5e | CONFIRMED (partial) | Cards that Scenarios, Locations and certain units Spawn and add to the play stack no longer jump to the top of the stack.\[1\] They queue behind what is already there (FIFO-like). Arachas Queen now respects trigger order when played with both Syanna and Weavess: Incantation.\[17\] | the publisher news/44854 (10.8); news/46889 (10.12) | 10.8, 10.12 |
+| 6 | NOT FOUND | Exposed is defined as triggering when the unit loses all its Armor.\[14\] Neither the non-damage armor-removal case nor the lethal-hit case is documented. Related: Bjorn's Drakkar infusion now triggers even when Armor fully absorbs the damage (10.9).\[15\] | the community wiki Glossary; news/45274 | 10.9 |
+| 7 | CONFIRMED (restart); NOT FOUND (set-to-0) | A Timer counts down before the end of your turn and triggers at 0.\[2\] Restarting is explicit card text: Queen Meve's current text is "Timer 3: … and reset the Timer", so a Timer without "reset" does not restart.\[18\] Patch Notes 10.5 states that Timer abilities "will now trigger before all end of turn effects", so an engine Summoned by Portal or Megascope now gets its own end-of-turn trigger. Whether Meve's Deploy reducing the Timer to 0 fires it immediately is not documented. | the publisher news/43061 (10.5); the card database card 202887 (v14.9.0) | 10.5 → 14.9 |
+| 8 | NOT FOUND (inference only) | Shield blocks the next instance of damage. Bleeding damages the unit by 1 at its turn end.\[19\] No source says whether a tick consumes the Shield. Since Bleeding is damage, the definitions imply the Shield would block the tick, but this is not confirmed. | the publisher news/26452 (Crimson Curse keywords) | 2019 |
+| 9 | NOT FOUND | Only related item: "Mulligan cards (Cursed Scroll, Morvran Voorhis, Snowdrop) can no longer be abused to gain card advantage" (10.11).\[3\] | the publisher news/46396 (10.11) | 10.11 |
 | 10 | NOT FOUND | No source covers printed statuses on spawned copies or the full-row timing check. Related: Cat Witcher Saboteur no longer skips its damage when its target is on a full row and cannot be moved (10.5),\[2\] so a failed move does not cancel the rest of the ability. | news/43061 | 10.5 |
-| 11 | Partially (community) | You can pass only if you have not played a card, used the leader ability or triggered an available action that turn.\[20\] An optional client setting auto-passes when you have no actions left.\[21\] A round ends when both players pass or both have no cards in hand.\[14\]\[20\] Empty-hand-with-Orders edge cases are not documented. | Steam threads (2020–21); gwent.fandom.com Glossary | 2020–21 |
-| 12 | Partially | Seize moves the unit to the same row type on the seizer's side.\[14\] Position, full-row behaviour and Spying removal are not documented. | gwent.fandom.com Glossary | current wiki |
+| 11 | Partially (community) | You can pass only if you have not played a card, used the leader ability or triggered an available action that turn.\[20\] An optional client setting auto-passes when you have no actions left.\[21\] A round ends when both players pass or both have no cards in hand.\[14\]\[20\] Empty-hand-with-Orders edge cases are not documented. | Steam threads (2020–21); the community wiki Glossary | 2020–21 |
+| 12 | Partially | Seize moves the unit to the same row type on the seizer's side.\[14\] Position, full-row behaviour and Spying removal are not documented. | the community wiki Glossary | current wiki |
 | 13 | NOT FOUND | — | — | — |
-| 14 | Partially | Tooltip: at the end of your turn, if the Order was not used, the value increases by 1 for the rest of the game.\[14\]\[22\] So the test is "Order not used this turn", and the value persists. 9.4 tooltip fix: Leticia can raise her own Patience if her Order is reset in the same turn.\[23\] Patch Notes 9.6 (6 December 2021) then removed this: "Her Order ability no longer affects her own Patience value when the ability is reset." Alumni reads "the highest Patience achieved by your Ban Ard/Aretuza Student cards", so it is a tracked maximum.\[24\] Growth on the turn played and while Locked are not documented (related: Stockpile no longer reduces Cooldowns of Locked units, 10.8).\[1\] | gwent.one card 202990; playgwent news/39409 (9.4), news/40147 (9.6); Price of Power set page | 9.4–9.6, 10.8 |
-| 15 | NOT FOUND (reset rules) | Counter: when the condition is met, reduce the counter by 1, and trigger at 0.\[14\] Flyndr's Crew no longer loses all Counters when Locked in hand by Prophet (10.9).\[15\] Deithwen Arbalest gained Counter 6 and now damages only one unit at a time when several statuses are applied at once (11.10).\[25\] | gwent.fandom.com Glossary; news/45274; news/49288 | 10.9, 11.10 |
+| 14 | Partially | Tooltip: at the end of your turn, if the Order was not used, the value increases by 1 for the rest of the game.\[14\]\[22\] So the test is "Order not used this turn", and the value persists. 9.4 tooltip fix: Leticia can raise her own Patience if her Order is reset in the same turn.\[23\] Patch Notes 9.6 (6 December 2021) then removed this: "Her Order ability no longer affects her own Patience value when the ability is reset." Alumni reads "the highest Patience achieved by your Ban Ard/Aretuza Student cards", so it is a tracked maximum.\[24\] Growth on the turn played and while Locked are not documented (related: Stockpile no longer reduces Cooldowns of Locked units, 10.8).\[1\] | the card database card 202990; the publisher news/39409 (9.4), news/40147 (9.6); Price of Power set page | 9.4–9.6, 10.8 |
+| 15 | NOT FOUND (reset rules) | Counter: when the condition is met, reduce the counter by 1, and trigger at 0.\[14\] Flyndr's Crew no longer loses all Counters when Locked in hand by Prophet (10.9).\[15\] Deithwen Arbalest gained Counter 6 and now damages only one unit at a time when several statuses are applied at once (11.10).\[25\] | the community wiki Glossary; news/45274; news/49288 | 10.9, 11.10 |
 | 16 | CONFIRMED (before); inference (after) | 10.8: Bronwen, Reynard and Windhalm can no longer use their Order before the Grace requirement is met. Viraxas can no longer bypass Grace requirements when activating a unit's Order.\[1\] Grace is defined as "the first time" power reaches n, so the unlock is a one-time event.\[4\] Losing power afterwards is not documented as re-locking it. | news/44854 (10.8); news/44165 (10.7) | 10.8 |
 | 17 | CONFIRMED (row); partial | Seize and opposite-row moves target the same row type on the other side. If the row is full the move fails, but the rest of the ability still resolves (Cat Witcher Saboteur fix).\[2\] Princess Adda and Svalblod no longer react to units moved between rows on the same side (11.10).\[25\] Status retention is not documented. | Glossary; news/43061; news/49288 | 10.5, 11.10 |
 | 18 | NOT FOUND | — | — | — |
@@ -37,24 +37,24 @@ This sweep closes several open rows with official evidence. Effect-driven plays 
 | 20 | NOT FOUND | Texts exist (Traveling Priestess "whenever put back in your deck", Albrich "when moved to the top of your deck"),\[2\]\[15\] but no source addresses mulligans. | news/43061; news/45274 | 10.5, 10.9 |
 | 21 | Partially | Infused is a status, and removing it removes the added effects and categories. Lock disables Infused abilities (10.7).\[4\] Graveyard: Dettlaff and Viy no longer Spawn Cataclysm from Deranged Corsair's Infused Deathwish in the graveyard (10.8),\[1\] so infusions do not work from the graveyard. Van Moorlehem Servant cannot copy Infusions (10.9/10.10).\[15\]\[27\] Knight Errant's infusion no longer triggers when the unit is Purified (10.8).\[1\] Tibor + Shackles ordering and Eltibald's point of view are not documented. | news/44165; news/44854; news/45274 | 10.7–10.10 |
 | 22 | Partially | Cow Carcass's end-of-turn timing "now works as intended", and its unnecessary Timer was removed (10.8);\[1\] the owner's side is not stated. Mutagenerator ignores Disloyal plays (10.11).\[3\] | news/44854; news/46396 | 10.8, 10.11 |
-| 23 | Partially | Locked units still receive Veteran at round transition (10.9 fix),\[15\] so round-transition abilities are not blocked by Lock in that case. Row hazards are lost at round transition: Tir ná Lia's Devotion re-Spawns Frost equal to "the amounts lost during the last round transition" (10.11).\[3\] Ciri: "when you lose a round, move self back to your hand", from the battlefield (Homecoming text).\[28\]\[29\] The full step order is not documented. | news/45274; news/46396; gwent.one 112101; fandom Cards History Neutral(1) | 10.9, 10.11 |
+| 23 | Partially | Locked units still receive Veteran at round transition (10.9 fix),\[15\] so round-transition abilities are not blocked by Lock in that case. Row hazards are lost at round transition: Tir ná Lia's Devotion re-Spawns Frost equal to "the amounts lost during the last round transition" (10.11).\[3\] Ciri: "when you lose a round, move self back to your hand", from the battlefield (Homecoming text).\[28\]\[29\] The full step order is not documented. | news/45274; news/46396; the card database 112101; fandom Cards History Neutral(1) | 10.9, 10.11 |
 | 24 | NOT FOUND | Start-of-game hooks exist (Daerlan Soldier Spawns a copy in the deck;\[15\] Jan Calveit moves up in the deck; King Bran; Ignatius Hale sets power to 1),\[7\] but their timing relative to the shuffle, coin flip and mulligan is undocumented.\[7\]\[30\] | news/45274; news/40147; news/47302 | 9.6–11.1 |
 
 ### 2. Section B: keyword tooltips (paraphrased)
 
 | Keyword | Current tooltip (paraphrase) | Source | Changes |
 |---|---|---|---|
-| Timer | Before the end of your turn, lower the number by 1; trigger at 0\[2\]\[18\] | playgwent 10.5; gwent.one 202887 | Added 10.5 (replaced per-card counters); triggers before other end-of-turn effects\[2\] |
-| Patience | At your turn end, if the Order was not used, raise the specified value by 1 for the rest of the game\[14\]\[22\] | gwent.one 202990 | Added 9.0 |
-| Exposed | Triggers when the unit loses all its Armor\[14\] | gwent.fandom Glossary (community wording) | — |
+| Timer | Before the end of your turn, lower the number by 1; trigger at 0\[2\]\[18\] | the publisher 10.5; the card database 202887 | Added 10.5 (replaced per-card counters); triggers before other end-of-turn effects\[2\] |
+| Patience | At your turn end, if the Order was not used, raise the specified value by 1 for the rest of the game\[14\]\[22\] | the card database 202990 | Added 9.0 |
+| Exposed | Triggers when the unit loses all its Armor\[14\] | the community wiki Glossary (community wording) | — |
 | Counter | Reduce by 1 when the condition is met; trigger at 0\[14\] | Glossary | — |
 | Crew | Triggers if the unit is between two Soldiers\[14\] | Glossary | — |
-| Bonded | Triggers if you control a copy of this card\[19\] | playgwent news/26452 | Crimson Curse 2019 |
+| Bonded | Triggers if you control a copy of this card\[19\] | the publisher news/26452 | Crimson Curse 2019 |
 | Deathblow | Triggers if this card destroys a unit\[19\] | news/26452 | — |
 | Deathwish | Triggers when the card is moved to the graveyard\[14\] | Glossary | — |
 | Echo | At round start, move from the graveyard to the top of the owner's deck and give it Doomed\[14\] | Glossary | Added 7.0 |
 | Initiative | Glossary: "first action of your turn" (older wording).\[14\] Newer 10.1 wording ties it to no Order used this turn | Glossary vs 10.1 | 10.1 (newer, prefer) |
-| Flanking | If adjacent to only one card: on Melee, end-of-turn ability triggers twice; on Ranged, gain 1 Armor at turn end\[15\] | playgwent news/45274 | Added 10.9 |
+| Flanking | If adjacent to only one card: on Melee, end-of-turn ability triggers twice; on Ranged, gain 1 Armor at turn end\[15\] | the publisher news/45274 | Added 10.9 |
 | Infused | Status adding effects or categories; removing it removes them; Lock disables Infused abilities\[4\] | news/44165 | Added 10.7 |
 | Grace | First time power ≥ n, trigger; immediate if already met on entry\[4\] | news/44165 | Added 10.7; 10.8 Purify fix\[1\] |
 | Evolve | Transformation keeping armor, statuses, infusions and power changes\[4\] | news/44165 | 10.7 |
@@ -75,12 +75,12 @@ This sweep closes several open rows with official evidence. Effect-driven plays 
 | Barricade | Triggers if the unit has Armor\[14\] | Glossary | — |
 | Resupply | +1 each time you play a Warfare card\[14\] | Glossary | — |
 | Formation | Melee: gain Zeal; Ranged: boost self by 1\[14\] | Glossary | — |
-| Inspired | Current power above base power\[14\]\[18\] | gwent.one 202887 | — |
+| Inspired | Current power above base power\[14\]\[18\] | the card database 202887 | — |
 | Conspiracy | Trigger if the target has Spying\[14\] | Glossary | — |
 | Assimilate | +1 when you play a card not from your starting deck\[14\] | Glossary | — |
 | Disloyal | Played on the opposite side\[14\] | Glossary | — |
-| Order | Manual ability; unusable for 1 turn after placement unless the unit has Zeal\[14\]\[22\]\[32\] | gwent.one 202887/202990 | — |
-| Stratagem | Card given to the player who starts; default Tactical Advantage\[14\] (Order: boost an ally by 5)\[14\]\[32\] | Glossary; gwent.one 202140 | — |
+| Order | Manual ability; unusable for 1 turn after placement unless the unit has Zeal\[14\]\[22\]\[32\] | the card database 202887/202990 | — |
+| Stratagem | Card given to the player who starts; default Tactical Advantage\[14\] (Order: boost an ally by 5)\[14\]\[32\] | Glossary; the card database 202140 | — |
 | Gang | Syndicate category grouping\[27\] | news/45820 | Added 10.10 |
 | Lineage, Replay, Scenario, Blessing/Curse, Summon nuances | Not captured in fetched sources | — | — |
 
@@ -88,10 +88,10 @@ This sweep closes several open rows with official evidence. Effect-driven plays 
 
 | Card | Current text (paraphrase) | Answer | Source | Version |
 |---|---|---|---|---|
-| Knickers | 3 power, 1 Armor, 8 provisions; "may raid the battlefield to aid you"\[33\] | Mechanics are undocumented officially. A community guide says he jumps from the deck on his own at random, often after 3–4 played cards (weak evidence).\[34\] | gwent.one 202397; Steam guide 2607775048 | 14.9 / 10.8 cost |
-| Shupe's Day Off / Shupe forms | Pick a form; each form has 5 abilities\[35\] | Community: 3 of the 5 are offered at random. Mage options: transform the rightmost hand card of each player into a random special; move a random unit to the opposite row; random row effect on all rows; split 13 damage; Spawn and summon a random unit on each side.\[35\]\[36\] Form powers 4/6/10 since 10.10.\[27\] | myesports.net; gwent.fandom Shupe: Mage; news/45820 | 10.10 |
-| Leticia Charbonneau | Patience; Order (Ranged): at the end of this turn, allied Patience grows by [n] instead\[22\] | Applied at end of turn; cannot boost her own Patience via reset (9.6)\[30\] | gwent.one 202990; news/40147 | 9.6 |
-| Queen Meve | Deploy: Timer −1 per adjacent Inspired-ability unit; Timer 3: boost all allies by 1, reset; gains Armor when boosted\[18\] | Restart is explicit; set-to-0 behaviour not documented | gwent.one 202887 | 14.9 |
+| Knickers | 3 power, 1 Armor, 8 provisions; "may raid the battlefield to aid you"\[33\] | Mechanics are undocumented officially. A community guide says he jumps from the deck on his own at random, often after 3–4 played cards (weak evidence).\[34\] | the card database 202397; Steam guide 2607775048 | 14.9 / 10.8 cost |
+| Shupe's Day Off / Shupe forms | Pick a form; each form has 5 abilities\[35\] | Community: 3 of the 5 are offered at random. Mage options: transform the rightmost hand card of each player into a random special; move a random unit to the opposite row; random row effect on all rows; split 13 damage; Spawn and summon a random unit on each side.\[35\]\[36\] Form powers 4/6/10 since 10.10.\[27\] | myesports.net; the community wiki Shupe: Mage; news/45820 | 10.10 |
+| Leticia Charbonneau | Patience; Order (Ranged): at the end of this turn, allied Patience grows by [n] instead\[22\] | Applied at end of turn; cannot boost her own Patience via reset (9.6)\[30\] | the card database 202990; news/40147 | 9.6 |
+| Queen Meve | Deploy: Timer −1 per adjacent Inspired-ability unit; Timer 3: boost all allies by 1, reset; gains Armor when boosted\[18\] | Restart is explicit; set-to-0 behaviour not documented | the card database 202887 | 14.9 |
 | Knighthood | Play a Knight from deck, boost by 1 per Knight you control\[1\] | Counting time not stated | news/44854; news/45274 (cost 9) | 10.9 |
 | Royal Inspiration | Order: boost an ally by 5; if it triggered a Grace, refresh and reduce boost by 1\[4\] | Per-round reset not documented | news/44165 | 10.7 |
 | Reynard Odo | Whenever you play a unit, boost it by 1; Grace 12: boost boosted allies by 1\[4\] | Order cannot be used pre-Grace (10.8)\[1\] | news/44165; news/44854 | 10.8 |
@@ -107,7 +107,7 @@ This sweep closes several open rows with official evidence. Effect-driven plays 
 | Ring of Favor | Base boost 3 (cost 9)\[2\] | Sunset Wanderers can no longer trigger its Banish (10.5)\[2\] | news/43061 | 10.5 |
 | Syanna | — | Syanna's Order into Matta Hu'uri draws two (8.2);\[31\] trigger order with Arachas Queen/Weavess fixed (10.12)\[17\] | news/37466; news/46889 | 8.2, 10.12 |
 | Matta Hu'uri | — | See Syanna | news/37466 | 8.2 |
-| Ciri | Deploy: damage 3 enemies by 1; when you lose a round, return to hand\[29\] | From the battlefield only (Homecoming wording)\[28\] | gwent.one 112101; fandom history | 1.0+ |
+| Ciri | Deploy: damage 3 enemies by 1; when you lose a round, return to hand\[29\] | From the battlefield only (Homecoming wording)\[28\] | the card database 112101; fandom history | 1.0+ |
 | Regis: Bloodlust | Battlefield effect: Banish the top 3 cards of your deck\[25\] | — | news/49288 | 11.10 |
 | Golden Nekker / Ciri: Nova | Both excluded from each other's condition\[25\] | — | news/49288 | 11.10 |
 | Casting Contest | — | No longer disables Grace for bronze units\[25\] | news/49288 | 11.10 |
@@ -173,45 +173,47 @@ This sweep closes several open rows with official evidence. Effect-driven plays 
 
 ## Caveats
 - Section A rows 1, 5a and 11 rest on community Steam posts, not CDPR statements. Row 2's only rule is from the beta.
-- Card texts quoted from patch notes may have been changed later by Balance Council patches 12.x–14.x. gwent.one pages showed version 14.9.0 for Meve and Knickers,\[18\]\[33\] but most other cards were not re-checked against 14.x.
+- Card texts quoted from patch notes may have been changed later by Balance Council patches 12.x–14.x. The card database pages showed version 14.9.0 for Meve and Knickers,\[18\]\[33\] but most other cards were not re-checked against 14.x.
 - The Shupe "3 of 5 at random" claim comes from a fan site (myesports.net), not an official source.\[35\]
 
 ## Sources
 
-1. [Patch Notes 10.8](https://www.playgwent.com/en/news/44854/patch-notes-10-8)
-2. [Patch Notes 10.5 - GWENT: The Witcher Card Game](https://www.playgwent.com/en/news/43061/patch-notes-10-5)
-3. [Patch Notes 10.11](https://www.playgwent.com/en/news/46396/patch-notes-10-11)
-4. [Patch Notes 10.7](https://www.playgwent.com/en/news/44165/patch-notes-10-7)
-5. [Turns are too complicated :: GWENT: The Witcher Card Game General Discussions](https://steamcommunity.com/app/1284410/discussions/0/4516632734722215229/)
-6. [GWENT: The Witcher Card Game](https://steamcommunity.com/app/1284410/discussions/0/2966145784732582131)
-7. [Patch Notes 11.1](https://www.playgwent.com/en/news/47302/patch-notes-11-1)
-8. [Highest - Gwent Wiki - Fandom](https://gwent-archive.fandom.com/wiki/Highest)
-9. [Cards History - Monsters](https://gwent.fandom.com/wiki/Cards_History_-_Monsters)
-10. [Cards History - Neutral (1)](<https://gwent.fandom.com/wiki/Cards_History_-_Neutral_(1)>)
-11. [GWENT: The Witcher Card Game trên X: "Play the weakest non-Gold unit from your deck. Ties are resolved randomly." / X](https://x.com/PlayGwent/status/817762475114250240)
-12. [Geralt: Igni how do you work? :: GWENT: The Witcher Card Game General Discussions](https://steamcommunity.com/app/1284410/discussions/0/2443713720484837269/)
-13. [GWENT: Community Q&A Thread - Ask Your Questions Here](https://forums.cdprojektred.com/index.php?threads/gwent-community-q-a-thread-ask-your-questions-here.9816401/page-48)
-14. [Glossary](https://gwent.fandom.com/wiki/Glossary)
-15. [Patch Notes 10.9](https://www.playgwent.com/en/news/45274/patch-notes-10-9)
-16. [GWENT: The Witcher Card Game](https://steamcommunity.com/app/1284410/discussions/0/2246679252939567771)
-17. [Patch Notes 10.12](https://www.playgwent.com/en/news/46889/patch-notes-10-12)
-18. [Queen Meve - Human, Soldier, Aristocrat](https://gwent.one/en/card/202887)
-19. [Crimson Curse](https://www.playgwent.com/en/news/26452/crimson-curse-new-cards-revealed)
-20. [GWENT: The Witcher Card Game](https://steamcommunity.com/app/1284410/discussions/0/3110269213852197286)
-21. [GWENT: The Witcher Card Game](https://steamcommunity.com/app/1284410/discussions/0/2246679252925403735)
-22. [Leticia Charbonneau - Human, Mage](https://gwent.one/en/card/202990)
-23. [Patch Notes 9.4 - GWENT: The Witcher Card Game](https://www.playgwent.com/en/news/39409/patch-notes-9-4)
-24. [GWENT: The Witcher Card Game - Price of Power](https://www.playgwent.com/en/updates/price-of-power)
-25. [Patch Notes 11.10](https://www.playgwent.com/en/news/49288/patch-notes-11-10)
-26. [Patch Notes 9.3 - GWENT: The Witcher Card Game](https://www.playgwent.com/en/news/39250/patch-notes-9-3)
-27. [Patch Notes 10.10](https://www.playgwent.com/en/news/45820/patch-notes-10-10)
-28. [Ciri](https://gwent.fandom.com/wiki/Ciri)
-29. [Ciri - Witcher](https://gwent.one/en/card/112101)
-30. [Patch Notes 9.6](https://www.playgwent.com/en/news/40147/patch-notes-9-6)
-31. [Season of Love is here + Update 8.2 - GWENT: The Witcher Card Game](https://www.playgwent.com/en/news/37466/8-2-patch-notes)
-32. [Tactical Advantage](https://gwent.one/en/card/202140)
-33. [Knickers - Beast, Bandit](https://gwent.one/en/card/202397)
-34. [Steam Community :: Guide :: Events Guide (Switcheroo, Patience is Virtue)](https://steamcommunity.com/sharedfiles/filedetails/?id=2607775048)
-35. [Gwent - The Witcher Card Game](https://myesports.net/gwent?shupe=)
-36. [Shupe: Mage](https://gwent.fandom.com/wiki/Shupe:_Mage)
-37. [Patch Notes 11.3 - GWENT: The Witcher Card Game](https://www.playgwent.com/en/news/47714/patch-notes-11-3)
+Publisher article numbers, card IDs and community source IDs identify the historical references below.
+
+1. Publisher patch notes 10.8, article 44854.
+2. Publisher patch notes 10.5, article 43061.
+3. Publisher patch notes 10.11, article 46396.
+4. Publisher patch notes 10.7, article 44165.
+5. Steam discussion on turn triggers after passing. [Turns are too complicated](https://steamcommunity.com/app/1284410/discussions/0/4516632734722215229/)
+6. Steam discussion on a boost after passing. [NR unit that boosts on opponent pass?](https://steamcommunity.com/app/1284410/discussions/0/2966145784732582131/)
+7. Publisher patch notes 11.1, article 47302.
+8. Fandom archive, “Highest”.
+9. Fandom, “Cards History - Monsters”.
+10. Fandom, “Cards History - Neutral (1)”.
+11. Publisher post on random tie-breaking, X status 817762475114250240.
+12. Steam discussion on tied targets. [Geralt: Igni how do you work?](https://steamcommunity.com/app/1284410/discussions/0/2443713720484837269/)
+13. Publisher community Q&A, forum thread 9816401, page 48.
+14. Fandom, “Glossary”.
+15. Publisher patch notes 10.9, article 45274.
+16. Steam discussion on reactive ability timing. [So many cards that don't actually work](https://steamcommunity.com/app/1284410/discussions/0/2246679252939567771/)
+17. Publisher patch notes 10.12, article 46889.
+18. Card database, Queen Meve (202887).
+19. Publisher Crimson Curse card reveal, article 26452.
+20. Steam discussion on rounds and passing. [How long is 1 round?](https://steamcommunity.com/app/1284410/discussions/0/3110269213852197286/)
+21. Steam discussion on the auto-pass setting. [How do do thingy do's?](https://steamcommunity.com/app/1284410/discussions/0/2246679252925403735/)
+22. Card database, Leticia Charbonneau (202990).
+23. Publisher patch notes 9.4, article 39409.
+24. Publisher Price of Power update.
+25. Publisher patch notes 11.10, article 49288.
+26. Publisher patch notes 9.3, article 39250.
+27. Publisher patch notes 10.10, article 45820.
+28. Fandom, “Ciri”.
+29. Card database, Ciri (112101).
+30. Publisher patch notes 9.6, article 40147.
+31. Publisher Season of Love and update 8.2, article 37466.
+32. Card database, Tactical Advantage (202140).
+33. Card database, Knickers (202397).
+34. LotusBlade, “Events Guide (Switcheroo, Patience is Virtue)”, Steam guide 2607775048.
+35. MyEsports community page on Shupe's forms.
+36. Fandom, “Shupe: Mage”.
+37. Publisher patch notes 11.3, article 47714.

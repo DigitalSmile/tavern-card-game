@@ -40,7 +40,7 @@ The composer keeps no state between faces: its fields are the assets, the atlas,
 - **`LoadingScreen`** shows the title, a gold arc turning round a faint track, a bar filling and "Preparing the cards 63 / 86" ("Готовим карты"), all painted every frame from the clock and the count. Then the main menu.
   - An empty plan goes straight to the menu.
   - A preload past `PRELOAD_LIMIT` (20 s) is left to go on behind the menu.
-- **`GwentApp.root`** puts it before the main menu when the art is there and the stored style is artwork. `--autoplay` and `--lab` skip it, as they skip the menu. The log says what is preloaded and how long it took.
+- **`TavernApp.root`** puts it before the main menu when the art is there and the stored style is artwork. `--autoplay` and `--lab` skip it, as they skip the menu. The log says what is preloaded and how long it took.
 
 ### Measured
 

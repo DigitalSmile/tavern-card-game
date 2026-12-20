@@ -50,7 +50,7 @@ A Bo1 Series is one match, so the Series has no structure of its own until the T
 ### Checks
 
 - `profile`: `RollerTest` (a new player's candidates, the band moving, the filters, the recent opponents and the fallback, 200 rolls covering every candidate, `Record.recent`), `ProfileCodecTest` (`recent` round trip).
-- `app`: `RandomGameTest` (a finished session booked: ladders, Rating, Dossier, recent, banner lines; an unreadable profile kept unchanged; the setup's filters and adjust; "again" rolls anew), `MatchControllerTest` (the end books once, a hook set after the end books at once, no hook books nothing), `MatchScreenTest` (the banner shows the booked line), `FlowScreenTest` (New game opens the Random game; filters, adjust, Play's start with the roll and the Character; back to the page; the Tier filter's buttons), `RandomGameMatchTest` (`GwentApp`'s Random game with a temporary profile: the rolled match ends, is booked into the file and says so; again starts the next).
+- `app`: `RandomGameTest` (a finished session booked: ladders, Rating, Dossier, recent, banner lines; an unreadable profile kept unchanged; the setup's filters and adjust; "again" rolls anew), `MatchControllerTest` (the end books once, a hook set after the end books at once, no hook books nothing), `MatchScreenTest` (the banner shows the booked line), `FlowScreenTest` (New game opens the Random game; filters, adjust, Play's start with the roll and the Character; back to the page; the Tier filter's buttons), `RandomGameMatchTest` (`TavernApp`'s Random game with a temporary profile: the rolled match ends, is booked into the file and says so; again starts the next).
 
 ## Consequences
 

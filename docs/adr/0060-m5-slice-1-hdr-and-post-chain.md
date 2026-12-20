@@ -50,7 +50,7 @@ The boards and audio follow when their inputs exist.
 ### Slice 1
 
 1. **The HDR scene** (`render.gpu.BoardRenderer`):
-   - The board, props, signs and cards are drawn into an `R16G16B16A16_FLOAT` texture of the [`PostChain`](../../render/src/main/java/io/github/digitalsmile/gwent/render/gpu/PostChain.java).
+   - The board, props, signs and cards are drawn into an `R16G16B16A16_FLOAT` texture of the [`PostChain`](../../render/src/main/java/io/github/digitalsmile/tavern/render/gpu/PostChain.java).
    - With MSAA they go into a multisampled HDR target, which resolves into that texture. Without it they go into the texture directly.
    - Either way the renderer brings its own depth target, so `canvasDepth()` is `NONE` at every tier.
    - The lit shaders no longer clamp to 1. The glows are drawn brighter than 1 by their HDR multipliers (design system 1.1, `glow-*`):

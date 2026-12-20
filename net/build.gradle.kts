@@ -1,6 +1,6 @@
 plugins {
-    id("gwent.java-library")
-    id("gwent.game-data")
+    id("tavern.java-library")
+    id("tavern.game-data")
     `java-test-fixtures`
 }
 
@@ -13,7 +13,7 @@ dependencies {
     // the lobby's Series, Lineups and Predefined decks (ADR 0199)
     api(project(":tournament"))
     implementation(project(":json"))
-    // the cards, the clients and the players the tests and gwent-host's tests share
+    // the cards, the clients and the players the tests and tavern-host's tests share
     testFixturesApi(project(":cards"))
     testFixturesApi(testFixtures(project(":host")))
     testFixturesImplementation(project(":json"))

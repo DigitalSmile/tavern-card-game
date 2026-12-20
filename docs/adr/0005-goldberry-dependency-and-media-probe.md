@@ -18,8 +18,8 @@ Observed in Goldberry `2026.2-SNAPSHOT`:
 ## Decision
 
 1. **Goldberry is the one allowed non-JDK dependency family**, consumed as `-SNAPSHOT` builds of `master` (`goldberryVersion` in `gradle.properties`) from the Central snapshot repository, which is restricted to the `dev.goldberry` group and snapshots only. Its transitive `slf4j-api` and `jspecify` come with it. No SLF4J binding is added, so it stays silent.
-2. **Gaps are fixed upstream, not worked around.** Anything missing or broken in Goldberry is filed in [docs/goldberry-issues.md](../goldberry-issues.md), and the gwent code stays written against the intended API.
-3. **`gwent-tools probe-media`** (package `tools.probe`) surveys a directory of media files with Goldberry's `MediaProbe`:
+2. **Gaps are fixed upstream, not worked around.** Anything missing or broken in Goldberry is filed in [docs/goldberry-issues.md](../goldberry-issues.md), and the tavern code stays written against the intended API.
+3. **`tavern-tools probe-media`** (package `tools.probe`) surveys a directory of media files with Goldberry's `MediaProbe`:
    - `model`: `MediaFacts`, `VideoFacts`, `AudioFacts`, the sealed `ProbeOutcome` (`Probed` | `Unreadable`), and the `MediaProber` port.
    - `goldberry`: `GoldberryProber`, the only class that touches Goldberry. It maps `MediaInfo`/`Track` and asks `MediaCapabilities.canDecode` whether a track plays as-is.
    - `analysis`: `OutlierFinder` takes the most common video and audio format and the median duration as the reference, and reports `Deviation`s per file (unreadable, no video, video format, no audio, audio format, no duration, duration beyond the tolerance). `Stats` gives min/median/max/sum.

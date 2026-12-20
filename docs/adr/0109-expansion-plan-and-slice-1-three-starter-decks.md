@@ -1,6 +1,6 @@
 # ADR 0109 — The expansion planned, and slice 1: starter decks for Monsters, Skellige and Scoia'tael
 
-Status: Accepted (2026-10-09). Starts the expansion of M14 (ADR 0086, plan section 11) ahead of M11–M13, at the owner's word (2026-10-09: "let's add other factions and create decks for them"). The content decisions are mine (`gwent-decide-content`).
+Status: Accepted (2026-10-09). Starts the expansion of M14 (ADR 0086, plan section 11) ahead of M11–M13, at the owner's word (2026-10-09: "let's add other factions and create decks for them"). The content decisions are mine (`tavern-decide-content`).
 
 ## Context
 
@@ -60,6 +60,6 @@ The pairs: Monsters Nekker, Ghoul, Slyzard, Foglet, Bridge Troll, Rotfiend; Skel
 
 - `StarterDecks.all()` has five decks: free play's choices begin with them, the loading screen makes their cards ahead (three more decks' faces), and the Random game may hand the player any of them against the first release's Characters (`RollerTest`). The default match is still Siege Engineers against Imperial Formation.
 - Tests: `MonstersStarterCardsTest` (22), `MonstersKeywordsTest`, `SkelligeStarterCardsTest` (20), `SkelligeKeywordsTest`, `ScoiataelStarterCardsTest` (21), `ScoiataelTokenCardsTest`, `TriggerDeathwishTest`, `MoveReactionTest`, `PlayedFromAndSplitDamageTest`, `StarterDecksTest` (five legal decks of the shape), `ScriptRegistryTest` (the names against the dump, the classes' factions), `DeckPoolTest` (19 decks, five factions, each starter first), `DecksPlayTest` (every deck against every deck of every other faction, 230 matches on the host), `BatchRunnerTest` (the starters with both tiers).
-- `gwent-tools vfx`'s `starter` pool stays the first release's two starters (todo 0, ADR 0070); the new starters' per-card effect entries come with slice 5.
+- `tavern-tools vfx`'s `starter` pool stays the first release's two starters (todo 0, ADR 0070); the new starters' per-card effect entries come with slice 5.
 - The plan's M14 line and game-flow's "when those factions land" now point here.
 - Next: slice 2, the rest of the base sets and the archetype decks.

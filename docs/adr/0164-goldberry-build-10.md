@@ -17,10 +17,10 @@ Two places waited on these (house rule: no workarounds): the owner's cursors wer
 
 ## Decision
 
-1. **Pin build 10** (`gradle.properties`). The build broke in one place: `GwentApp` had a private `cursors()` that read the set and logged "waiting on GB-033", which clashed with the new `Application.cursors()`.
+1. **Pin build 10** (`gradle.properties`). The build broke in one place: `TavernApp` had a private `cursors()` that read the set and logged "waiting on GB-033", which clashed with the new `Application.cursors()`.
 2. **GB-033: the owner's cursors.**
    - `CursorSet.images()` decodes every shape of `assets-local/cursors` at every size (32, 48, 64, 96) into a `CursorImage` with that size's hotspot, smallest first.
-   - `GwentApp.cursors()` overrides `Application.cursors()` and returns them. Goldberry reads them once, before `start`, and shows the size the display's scale wants. With no set, or one that cannot be read, it returns none and logs why, and the platform's shapes stay.
+   - `TavernApp.cursors()` overrides `Application.cursors()` and returns them. Goldberry reads them once, before `start`, and shows the size the display's scale wants. With no set, or one that cannot be read, it returns none and logs why, and the platform's shapes stay.
    - The shapes stay CSS's. `match.css`'s board cursors (ADR 0135), the toolkit's `pointer` on buttons and `text` in fields now all show the owner's pictures; a shape the set does not draw is the platform's.
    - A drag closes the hand. The stage's class turns to `cursor-grabbing` as soon as a card is lifted, so the box holding the pointer has a new `cursor`, and Goldberry follows it. Nothing in the game changed for this.
 3. **GB-032: the kit's plates over the board.**
@@ -30,7 +30,7 @@ Two places waited on these (house rule: no workarounds): the owner's cursors wer
      - its ability: `panel-plain-small`, the panel the inspect view's card text sits in. `tooltip` was the issue's guess, but its tip points left, which is wrong for a box under or beside the card;
      - the coin's caption: `plaque-small`, drawn at 88% at rest and whole under the pointer, with the ink brightening as before (ADR 0125).
      A box's frame is drawn 0.8 times the padding round its text, so the text never touches the gilt.
-   - `CardTags` and `CoinCaption` take the plates. `MatchScreen` has a `plates` component, and `GwentApp` makes one set from `GwentStyle.kit()` for every match. Without the art set they are `BoardPlates.NONE`, and the plates are drawn from colours as before, just as the stylesheet keeps `gwent.css` without the kit.
+   - `CardTags` and `CoinCaption` take the plates. `MatchScreen` has a `plates` component, and `TavernApp` makes one set from `TavernStyle.kit()` for every match. Without the art set they are `BoardPlates.NONE`, and the plates are drawn from colours as before, just as the stylesheet keeps `tavern.css` without the kit.
 
 ## Consequences
 

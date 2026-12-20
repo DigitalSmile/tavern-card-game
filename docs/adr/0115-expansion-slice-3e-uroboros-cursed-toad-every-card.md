@@ -1,6 +1,6 @@
 # ADR 0115 — Expansion slice 3e: Uroboros and Cursed Toad, every card scripted, `st-symbiosis`; slice 3 done
 
-Status: Accepted (2026-10-09). Follows [ADR 0114](0114-expansion-slice-3d-master-mirror-and-price-of-power.md) (slice 3d). The content decisions are mine (`gwent-decide-content`).
+Status: Accepted (2026-10-09). Follows [ADR 0114](0114-expansion-slice-3d-master-mirror-and-price-of-power.md) (slice 3d). The content decisions are mine (`tavern-decide-content`).
 
 ## Context
 

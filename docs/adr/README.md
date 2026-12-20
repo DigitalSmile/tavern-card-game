@@ -6,7 +6,7 @@ of date. "Changed by" lists the later ADRs that amend, supersede, replace or re-
 | ADR | Title | Status |
 |---|---|---|
 | [0001](0001-project-structure.md) | Project structure, build and code conventions | Accepted (2026-10-03) |
-| [0002](0002-asset-grabber.md) | gwent.one asset grabber | Accepted (2026-10-03) |
+| [0002](0002-asset-grabber.md) | the card database asset grabber | Accepted (2026-10-03) |
 | [0003](0003-card-data-import.md) | Card data import and the runtime card pool | Accepted (2026-10-03); changed by [0017](0017-card-data-from-the-dump-at-runtime.md) |
 | [0004](0004-rules-core.md) | Rules core: resolution queue, PCG32, mutable state with copy, event list, replay format | Accepted (2026-10-03) |
 | [0005](0005-goldberry-dependency-and-media-probe.md) | ADR 0005: Goldberry as a dependency, and the media probe | Accepted (2026-10-03); changed by [0026](0026-pinned-goldberry-build.md) |
@@ -57,7 +57,7 @@ of date. "Changed by" lists the later ADRs that amend, supersede, replace or re-
 | [0050](0050-card-inspect-view.md) | The inspect view: a card whole, with its description and effects | Accepted (2026-10-06); changed by [0156](0156-larger-text-in-the-inspect-view.md), [0161](0161-left-clicks-never-inspect-no-hand-counts-no-hint.md) |
 | [0051](0051-msaa-and-gpu-golden-tests.md) | 4× MSAA for the board, and GPU golden tests | Accepted (2026-10-06) |
 | [0052](0052-blockout-board-lighting-and-shadows.md) | The blockout board: the light rig and shadows | Accepted (2026-10-06) |
-| [0053](0053-hover-names-zoom-and-card-marks.md) | Names over the hovered card, the hover zoom, gwent.one's numbers and the Shield ward | Accepted (2026-10-06) |
+| [0053](0053-hover-names-zoom-and-card-marks.md) | Names over the hovered card, the hover zoom, the card database's numbers and the Shield ward | Accepted (2026-10-06) |
 | [0054](0054-number-sheet-reads-exactly.md) | The number sheet reads exactly: flat marks, explicit gradients, gutters | Accepted (2026-10-06) |
 | [0055](0055-bigger-hand-and-inspect-numbers.md) | A bigger hand, and the inspect view's power, armor and Shield | Accepted (2026-10-06) |
 | [0056](0056-board-signs-as-3d-props.md) | The board's signs as 3D props | Accepted (2026-10-06); changed by [0066](0066-score-column-by-the-board.md) |
@@ -83,7 +83,7 @@ of date. "Changed by" lists the later ADRs that amend, supersede, replace or re-
 | [0076](0076-m7-slice-2-main-menu-and-deck-list.md) | M7 slice 2: the main menu, the starter choice and the deck list | Accepted (2026-10-07) |
 | [0077](0077-m7-slice-3-deck-builder-screen.md) | M7 slice 3: the deck builder screen | Accepted (2026-10-07) |
 | [0078](0078-m7-slice-4-collection-and-free-play.md) | M7 slice 4: the collection browser and free play | Accepted (2026-10-07) |
-| [0079](0079-table-and-menus-polish.md) | Polish of the table and the menus: marks, hand, hover, premium fade, card text, Gwent styling | Accepted (2026-10-07); changed by [0080](0080-mark-glow-back-softer.md) |
+| [0079](0079-table-and-menus-polish.md) | Polish of the table and the menus: marks, hand, hover, premium fade, card text, Tavern Card Game styling | Accepted (2026-10-07); changed by [0080](0080-mark-glow-back-softer.md) |
 | [0080](0080-mark-glow-back-softer.md) | The mark glows again, softer, on a thicker band | Accepted (2026-10-07) |
 | [0081](0081-fullscreen-and-a-thin-mark.md) | The game opens fullscreen; the mark's band a third as thick | Accepted (2026-10-07) |
 | [0082](0082-exit-smaller-zoom-thinner-mark.md) | Exit in both menus, the hover zoom at half size, the mark thinner again | Accepted (2026-10-07) |
@@ -194,7 +194,7 @@ of date. "Changed by" lists the later ADRs that amend, supersede, replace or re-
 | [0187](0187-m12-slice-5a-the-search-pass-and-tech-slots.md) | M12 slice 5a: the Deck builder's search pass and tech slots | Accepted (2026-10-11) |
 | [0188](0188-m12-slice-5b-m12-exit.md) | M12 slice 5b: scenarios 2 and 3, a whole Modern Cup, the starting allowance, and M12 done | Accepted (2026-10-11) |
 | [0189](0189-setup-pages-with-bars-crests-and-carousels.md) | The setup pages with bars, crests and carousels | Accepted (2026-10-11) |
-| [0190](0190-the-deck-library-and-a-gwent-deck-builder.md) | The deck library on the main menu and a deck builder laid out as gwent's | Accepted (2026-10-11) |
+| [0190](0190-the-deck-library-and-a-tavern-deck-builder.md) | The deck library on the main menu and a deck builder laid out as tavern's | Accepted (2026-10-11) |
 | [0191](0191-a-builder-grid-by-the-window-and-premium-previews.md) | The deck builder's grid by the window's size, and the premium card under the pointer | Accepted (2026-10-11) |
 | [0192](0192-the-builders-card-tip-and-details.md) | The deck builder's card description on hover and its details on a right click | Accepted (2026-10-11) |
 | [0193](0193-a-power-filter-and-the-leader-shown-whole.md) | A power filter in the deck builder, and the leader, the stratagem and the deck's cards shown whole | Accepted (2026-10-11) |
@@ -205,7 +205,7 @@ of date. "Changed by" lists the later ADRs that amend, supersede, replace or re-
 | [0198](0198-m13-slice-2-reconnects-timers-and-no-shows.md) | M13 slice 2: reconnects, the timers and no-shows | Accepted (2026-10-11); changed by [0232](0232-m13-slice-4c-pause-save-and-load.md) |
 | [0199](0199-m13-slice-3a-the-lobby-and-the-deck-phase.md) | M13 slice 3a: the lobby and the Deck phase | Accepted (2026-10-11) |
 | [0200](0200-m13-slice-3b-the-series-over-the-network.md) | M13 slice 3b: the Series over the network, Score with `E`, scenario 4 headless | Accepted (2026-10-11); changed by [0231](0231-m13-slice-4b-the-run-rule-set.md) |
-| [0201](0201-m13-slice-3c-gwent-host.md) | M13 slice 3c: `gwent-host`, the dedicated host | Accepted (2026-10-11) |
+| [0201](0201-m13-slice-3c-tavern-host.md) | M13 slice 3c: `tavern-host`, the dedicated host | Accepted (2026-10-11) |
 | [0202](0202-m13-slice-4a-multiplayer-cups.md) | M13 slice 4a: multiplayer Cups under `open` | Accepted (2026-10-11); changed by [0229](0229-refactoring-phase-7-the-record-codec-protocol-7-and-the-run-file.md), [0231](0231-m13-slice-4b-the-run-rule-set.md), [0232](0232-m13-slice-4c-pause-save-and-load.md) |
 | [0203](0203-the-third-calibrations-outsiders.md) | The third calibration's outsiders: six Characters on other decks, two rungs above the top | Accepted (2026-10-11) |
 | [0204](0204-global-refactoring-plan.md) | The global refactoring plan: tests, docs, dead code, build, shared code, god classes | Accepted (2026-10-18); changed by [0213](0213-refactoring-phase-3-dead-and-test-only-code.md) |
@@ -239,4 +239,5 @@ of date. "Changed by" lists the later ADRs that amend, supersede, replace or re-
 | [0232](0232-m13-slice-4c-pause-save-and-load.md) | M13 slice 4c: pause, save and Load of a hosted Cup, and scenario 5 | Accepted (2026-10-19); changed by [0234](0234-m13-slice-4d-the-next-hosted-cup.md) |
 | [0233](0233-goldberry-2026-3.md) | Goldberry 2026.3 from Maven Central | Accepted (2026-12-06) |
 | [0234](0234-m13-slice-4d-the-next-hosted-cup.md) | M13 slice 4d: the next hosted Cup | Accepted (2026-12-06) |
-| [0235](0235-source-only-checkout.md) | Source-only checkout and local art packs | Accepted (2026-12-06) |
+| [0235](0235-source-only-checkout.md) | Source-only checkout and local art packs | Accepted (2026-12-06); changed by [0236](0236-tavern-card-game-and-apache-2.md) |
+| [0236](0236-tavern-card-game-and-apache-2.md) | Tavern Card Game and Apache-2.0 | Accepted (2026-12-06) |

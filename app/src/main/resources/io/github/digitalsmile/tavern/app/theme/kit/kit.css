@@ -1,0 +1,232 @@
+/* The owner's UI kit over the game's controls and panels (ADR 0127): the sprites of the art set
+   (`assets-local/ui/UI Elements`, listed in `assets-local/game/manifest.json` under `ui`), cut in nine with
+   `border-image`. Loaded after `tavern.css` when the art set is there; `UiKit` expands the
+   placeholders: `kit(KEY)` is a sprite's picture, `kit-border(KEY F)` a sprite's whole border image,
+   each side drawn F times its layout size. The sprites' middles are painted, so the boxes under
+   them are transparent; the border widths keep deciding the layout, so the screens' sheets keep
+   their padding. */
+
+:root {
+  --gb-button-bg: transparent;
+  --gb-button-bg-hover: transparent;
+  --gb-button-bg-active: transparent;
+  --gb-button-primary-bg: transparent;
+  --gb-button-primary-bg-hover: transparent;
+  --gb-button-primary-bg-active: transparent;
+}
+
+/* Buttons: a dark leather plate in a riveted gold frame; brighter under the pointer, pressed in
+   when held, dulled when it cannot be pressed. */
+button {
+  background: transparent;
+  border-radius: 0;
+  box-shadow: none;
+  border-image: kit-border(button-normal 0.5);
+  color: #ECDCB0;
+}
+
+button:hover {
+  box-shadow: none;
+  border-image-source: kit(button-hover);
+  color: #FFF2C8;
+}
+
+button:active {
+  border-image-source: kit(button-pressed);
+}
+
+button:disabled {
+  border-image-source: kit(button-disabled);
+  color: #8C7C60;
+}
+
+/* The affirmative command (New game, Play, Save, Resume): the gold plate. */
+/* Its ink is cream: the plate's gold is mid-toned, and dark ink on it is hard to read. */
+button.primary {
+  background: transparent;
+  border-image: kit-border(button-primary-normal 0.5);
+  color: #FFF6DC;
+}
+
+button.primary:hover {
+  box-shadow: none;
+  border-image-source: kit(button-primary-hover);
+  color: #FFFFFF;
+}
+
+button.primary:active {
+  border-image-source: kit(button-primary-pressed);
+}
+
+/* A choice that is chosen (the screens disable it): the gold plate at full strength, never
+   faded as the toolkit fades what cannot be pressed. */
+button.primary:disabled {
+  opacity: 1;
+  border-image-source: kit(button-primary-normal);
+  color: #FFF6DC;
+}
+
+/* The other choices of a row: a gold frame over the leather behind it. */
+button.outlined {
+  background: transparent;
+  border-image: kit-border(button-outlined-normal 0.5);
+  color: #D8C078;
+}
+
+button.outlined:hover {
+  background: transparent;
+  border-image-source: kit(button-outlined-hover);
+  color: #F7D761;
+}
+
+button.outlined:active {
+  border-image-source: kit(button-outlined-pressed);
+}
+
+button.outlined:disabled {
+  border-image-source: kit(button-outlined-disabled);
+  color: #7A6C52;
+}
+
+/* The cross that closes a panel (ADR 0088): the kit's close plate, its own cross drawn. */
+button.panel-close {
+  border-image: none;
+  border-width: 0;
+  background-image: kit(close-normal);
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  color: transparent;
+}
+
+button.panel-close:hover {
+  background-image: kit(close-normal);
+  color: transparent;
+  box-shadow: 0 0 10px rgba(214, 184, 108, 0.45);
+}
+
+/* Fields: a dark inset with a fine gold frame; the teal frame while they have the keys. */
+text-input {
+  background: transparent;
+  border-radius: 0;
+  border-image: kit-border(list-entry-normal 0.5);
+}
+
+text-input:focus {
+  border-image-source: kit(list-entry-selected);
+}
+
+/* Panels: the ornate leather panel with its corner pieces. */
+#menu-panel,
+#pick-panel,
+#browse-panel,
+#inspect-panel,
+#builder-grid,
+#builder-deck,
+#collection {
+  background: transparent;
+  border-radius: 0;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.7);
+  border-image: kit-border(panel-ornate 0.55);
+}
+
+/* The builder's panels fill the window: room for the corner pieces. */
+#builder-grid,
+#builder-deck {
+  padding: 26px 30px;
+}
+
+/* The panels' titles, underlined by the gold rule. */
+.home-title,
+.menu-title,
+.pick-title,
+.match-result-title {
+  padding-bottom: 8px;
+  border-width: 0 0 7px 0;
+  border-image: kit(rule-gold) 0 12 27 12 / 0 6px 7px 6px;
+}
+
+/* The result (ADR 0046): the verdict's cloth banner on its rod, in the side's colour. */
+#match-banner {
+  background: transparent;
+  border-radius: 0;
+  box-shadow: none;
+  min-width: 860px;
+  padding: 56px 150px 46px;
+  border-image: kit-border(banner-draw 0.5);
+}
+
+#match-banner.result-victory {
+  background: transparent;
+  border-image-source: kit(banner-victory);
+}
+
+#match-banner.result-defeat {
+  background: transparent;
+  border-image-source: kit(banner-defeat);
+}
+
+/* Lists: a free-play deck. The deck's cards in the builder are strips over their art since ADR 0190. */
+.home-deck {
+  border-radius: 0;
+  border-image: kit-border(list-entry-normal 0.6);
+}
+
+/* The HUD's plates (ADR 0160): the kit's small plain panel; the Character's name on its name plate. */
+.match-plate {
+  background: transparent;
+  border-radius: 0;
+  box-shadow: none;
+  border-image: kit-border(panel-plain-small 0.4);
+}
+
+.match-opponent-plate {
+  border-image: kit-border(name-plate 0.3);
+}
+
+/* What the Character says (ADR 0158): the kit's tooltip turned round, its point towards the
+   avatar; the point's side is wider. */
+.match-speech {
+  padding: 16px 34px 16px 22px;
+  background: transparent;
+  border-radius: 0;
+  box-shadow: none;
+  border-image: kit-border(speech 0.34);
+}
+
+/* The special being placed (ADR 0154): the plain panel's frame. */
+.match-focus-plate {
+  background: transparent;
+  border-radius: 0;
+  border-image: kit-border(panel-plain 0.6);
+}
+
+/* The card text's plate in the inspect view. */
+.inspect-ability {
+  background: transparent;
+  border-radius: 0;
+  border-image: kit-border(panel-plain-small 0.6);
+}
+
+/* Why a click did nothing (ADR 0125): its plate from the kit. */
+.match-message {
+  padding: 10px 26px;
+  background: transparent;
+  border-radius: 0;
+  border-image: kit-border(panel-plain-wide 0.6);
+}
+
+/* The loading screen's progress bar (ADR 0128): the kit's frame, the gold fill inside it. */
+#loading-bar {
+  height: 26px;
+  padding: 6px 8px;
+  border-radius: 0;
+  background: transparent;
+  border-image: kit-border(progress-frame 1);
+}
+
+#loading-bar progress-fill {
+  border-radius: 0;
+  background: transparent;
+  border-image: kit-border(progress-fill-gold 1);
+}
+

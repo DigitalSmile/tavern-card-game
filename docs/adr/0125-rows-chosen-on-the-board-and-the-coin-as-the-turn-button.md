@@ -20,4 +20,4 @@ Since ADR 0043 a [HudPanel] at the right of the match held why the last click di
 - Tests: `BoardInputTest` (a row question answered on the row or a card on it, a placement row of either side), `TurnCoinTest`, `RowMarksTest` (outlines around the rows, the caption beside the coin), `PicksTest` and `PickViewTest` (yes/no on the picker without cards), `MatchStatusBuilderTest` (Skip of a question on the table is a command; the picker's have none), `SignArrangementTest.theCoinIsClickedOnItsFaceAndItsRimButNotOffIt`, `MatchScreenTest` (the coin's click ends the mulligan, a held press passes and an early release does not, no command panel; the message at the bottom middle above the hint, letting the pointer through; a whole round passed on the coin).
 - Seen offscreen with the GPU and the owner's art: "Hold to pass" on a plate right of the coin, clear of the crowns.
 
-[HudPanel]: ../../app/src/main/java/io/github/digitalsmile/gwent/app/board/HudPanel.java
+[HudPanel]: ../../app/src/main/java/io/github/digitalsmile/tavern/app/board/HudPanel.java

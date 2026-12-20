@@ -1,6 +1,6 @@
 # ADR 0112 — Expansion slice 3b: Crimson Curse and Thronebreaker for Monsters, Skellige and Scoia'tael; six archetype decks
 
-Status: Accepted (2026-10-09). Follows [ADR 0111](0111-expansion-slice-3a-ambush-veteran-blood-moon.md) (slice 3a). The content decisions are mine (`gwent-decide-content`).
+Status: Accepted (2026-10-09). Follows [ADR 0111](0111-expansion-slice-3a-ambush-veteran-blood-moon.md) (slice 3a). The content decisions are mine (`tavern-decide-content`).
 
 ## Context
 

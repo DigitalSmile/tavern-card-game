@@ -12,7 +12,7 @@ Only the Classic Random game (and an autoplay with `--character`) seats a Charac
 
 ## Decision
 
-1. **Every match has a Character across the table** (`app.character.StandIn`). A plain AI (`Opponent.OfTier`) gets a stand-in: one of the roster's Characters of the opponent deck's faction (any Character when no one plays it), picked by the match's seed. It brings its avatar, name plate and voice. The AI still plays as its Tier: the stand-in is only its face. `GwentApp.newMatch` seats it.
+1. **Every match has a Character across the table** (`app.character.StandIn`). A plain AI (`Opponent.OfTier`) gets a stand-in: one of the roster's Characters of the opponent deck's faction (any Character when no one plays it), picked by the match's seed. It brings its avatar, name plate and voice. The AI still plays as its Tier: the stand-in is only its face. `TavernApp.newMatch` seats it.
 2. **It talks throughout** (`Banter`):
    - Three new situations, with three lines per voice and language each (546 lines in all): `PLAYED`, its own ordinary move; `PLAYER_PLAYED`, the player's; and `IDLE`, the player thinking over a turn for 14 s (`Banter.IDLE_AFTER`, once per position).
    - `SpeechCue` names every move now: the ordinary ones after the passes, swings and falling behind.

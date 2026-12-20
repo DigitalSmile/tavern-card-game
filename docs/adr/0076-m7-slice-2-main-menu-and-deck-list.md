@@ -10,12 +10,12 @@ Slice 1 gave the game a profile model (`:profile`), but the game still opened st
 
 ### The game opens on the main menu
 
-`GwentApp.root()` returns `app.home.HomeScreen` unless:
+`TavernApp.root()` returns `app.home.HomeScreen` unless:
 
 - `--lab` is given: the VFX lab, as before;
 - `--autoplay` is given: a match that plays itself starts at once, with the starter decks, and never touches the profile. Captures (ADR 0047) keep working unchanged.
 
-The profile is `FileProfileStore.user()` (ADR 0075: `-Dgwent.profile`, `GWENT_PROFILE`, else the platform's data directory). Its path is logged at start.
+The profile is `FileProfileStore.user()` (ADR 0075: `-Dtavern.profile`, `TAVERN_PROFILE`, else the platform's data directory). Its path is logged at start.
 
 ### `app.home`: the model apart from the widgets
 
@@ -59,7 +59,7 @@ The screen is one panel in the middle of a dark table, in the match menu's colou
 ### The match side
 
 - `MatchSession.of(data, human, opponent, config)` plays any two decks; `starter` now calls it.
-- `GwentApp.newMatch(settings, decks)` logs both deck names.
+- `TavernApp.newMatch(settings, decks)` logs both deck names.
 - `MatchScreen` has a new last component, `Optional<Runnable> leave`. Its older constructors pass none, so the tests and `--autoplay` are unchanged.
 - `MatchMenu.Actions` has a matching `leave`.
 
@@ -69,5 +69,5 @@ The screen is one panel in the middle of a dark table, in the match menu's colou
 - A deck that the pool no longer allows in full still shows in the list, with what was left out and why it cannot be played.
 - The menu cannot make a new deck yet; New comes with the builder (slice 3).
 - There is no Quit button. The window's close button ends the game, as before.
-- Checked in the real window: captures of the starter page and the main menu with a temporary profile (`GWENT_PROFILE`), and an offscreen picture of the deck list with a rename open.
+- Checked in the real window: captures of the starter page and the main menu with a temporary profile (`TAVERN_PROFILE`), and an offscreen picture of the deck list with a rename open.
 - Tests: `HomeControllerTest` (6, on the dump), `HomeScreenTest` (4, offscreen: the first run, the deck list's edits with typing, the language, the unreadable profile), `DeckTextsTest` (3), `MatchMenuTest` (2), and `MatchSessionTest.aMatchOfTwoChosenDecksDealsThem`.

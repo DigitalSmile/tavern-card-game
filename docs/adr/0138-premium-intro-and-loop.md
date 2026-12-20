@@ -4,11 +4,11 @@ Status: Proposed (2026-10-09). An analysis; the playback model (decision 3) wait
 
 ## Context
 
-### What the original game does (web)
+### Premium scenes in the reference client
 
-- CD PROJEKT RED described the premium cards at PAX East 2017: each one has **two animations, an intro and a loop** ([MMOBomb](https://www.mmobomb.com/news/geralts-glitchy-horse-animated-cards-will-make-gwent)).
-- They are not videos in the client. Each is a small real-time 3D scene in Unity. It starts as a bas-relief model built from the 2D illustration, then gets a skeleton, keyframed animation and particle VFX ([playgwent.com, "Gwent cards — how they come to life"](https://www.playgwent.com/en/news/6591/gwent-cards-how-they-come-to-life), [PC Gamer](https://www.pcgamer.com/it-all-started-with-a-gif-of-a-cat-how-gwent-went-from-minigame-to-gorgeous-standalone-ccg/), [Steam discussion](https://steamcommunity.com/app/1284410/discussions/0/2246679252945769767/)). Framing was hard because natural movement leaves the frame, which is why many loops are re-staged scenes (ADR 0025).
-- gwent.one's MP4s are the site owner's screen recordings of those scenes, with the frame, rarity and strength removed ([gwent.one/about](https://gwent.one/en/about)). No public source gives the intro's length or the loop's points.
+- At PAX East 2017, CD PROJEKT RED described each premium card as having two animations, an intro and a loop, as reported by MMOBomb.
+- Premium scenes run in Unity. The production process starts with a bas-relief model of the illustration and layers on a skeleton, keyframed animation and particle effects. The publisher's development feature (article 6591) and PC Gamer's history describe that process. Movement beyond the card's frame led to re-staging many scenes. [Steam discussion](https://steamcommunity.com/app/1284410/discussions/0/2246679252945769767/), [ADR 0025](0025-premium-full-bake-review.md)
+- The source site's About page described its MP4s as screen recordings of those scenes with the frame, rarity and strength removed. The research found no public source for the intro durations or loop points.
 
 ### What the 1,268 recordings hold (measured here)
 

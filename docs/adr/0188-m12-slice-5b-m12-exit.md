@@ -72,7 +72,7 @@ Slices 1–5a built every piece. The two scenarios still had to be played throug
 
 ## Consequences
 
-- The plan's M12 is complete. Next on the plan is M13, multiplayer: `:net`, the Remote Seat, the lobby, reconnects, `gwent-host`, the timers, rule sets `open` and `run`, and its exit with game-flow scenarios 4 and 5.
+- The plan's M12 is complete. Next on the plan is M13, multiplayer: `:net`, the Remote Seat, the lobby, reconnects, `tavern-host`, the timers, rule sets `open` and `run`, and its exit with game-flow scenarios 4 and 5.
 - Tests:
   - `M12ExitTest` (scenario 2, scenario 3, a whole Modern Cup headless);
   - `StartingAllowanceTest`;

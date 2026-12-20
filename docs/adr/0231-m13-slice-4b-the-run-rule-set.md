@@ -39,7 +39,7 @@ The rules stay where M12 put them. Four changes let them hold several people:
 - **`GameSetup.run(bracket, field, format)`** is a Modern Cup under `run`.
 - **The setup refuses** a `run` in Classic, as before, and now also a `run` of two: it is "meant for Cups of three or more" (decided). The Pot and the allowance growth only mean something over a Cup.
 - **`deckRules`** under `run` is the `off-faction` value at a person's starting allowance, `S − 20`.
-- **The lobby takes `run`.** `LobbyServer.Builder.collectible(cards)` gives the cards that may be in a deck, since the Characters' Unbound pools come from them. A `run` without them is refused at `start()`. `ControlServer.Builder.collectible` passes them on, and `gwent-host` gives its card pool's.
+- **The lobby takes `run`.** `LobbyServer.Builder.collectible(cards)` gives the cards that may be in a deck, since the Characters' Unbound pools come from them. A `run` without them is refused at `start()`. `ControlServer.Builder.collectible` passes them on, and `tavern-host` gives its card pool's.
 
 ### The Deck phase
 

@@ -5,7 +5,7 @@ Status: Accepted (M2, 2026-10-05)
 ## Context
 
 The client research of 2026-10-05 ([rules.md, "Client research"](../rules.md#client-research-sweep-of-2026-10-05))
-checked the open "to verify" items against CDPR patch notes (9.3–11.10), current tooltips (gwent.one,
+checked the open "to verify" items against CDPR patch notes (9.3–11.10), current tooltips (the card database,
 client 14.x), the glossary and Steam threads. It found 18 places where the engine differs from the
 evidence. Official sources (patch notes or current card text) back nine of them, D1–D9:
 
@@ -19,7 +19,7 @@ evidence. Official sources (patch notes or current card text) back nine of them,
 | D6 | patch 10.8 | Replay (Teleportation) banishes a Doomed unit; a Purified token is not | A Doomed unit went back to the hand |
 | D7 | patches 10.8, 10.12 | Cards that Scenarios, Locations and units Spawn onto the play stack no longer jump to the top | `createAndPlay` resolved before the rest of the ability |
 | D8 | patch 11.1 | Vandergrift's Blade doesn't destroy itself without boosting if the played unit was killed after being played | It destroyed itself anyway |
-| D9 | Ciri's text (Homecoming, gwent.one 112101) | "When you lose a round, move self back to your hand", from the battlefield | From the graveyard at the start of the next round, even if destroyed earlier |
+| D9 | Ciri's text (Homecoming, the card database 112101) | "When you lose a round, move self back to your hand", from the battlefield | From the graveyard at the start of the next round, even if destroyed earlier |
 
 D10–D18 rest on community posts, a beta rule or inference. They stay as they are until the client is
 checked.

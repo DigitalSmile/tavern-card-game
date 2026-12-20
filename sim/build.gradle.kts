@@ -1,9 +1,9 @@
-import gwent.build.calibration.JvmFlags
+import tavern.build.calibration.JvmFlags
 
 plugins {
-    id("gwent.application")
-    id("gwent.game-data")
-    id("gwent.calibration-bundle")
+    id("tavern.application")
+    id("tavern.game-data")
+    id("tavern.calibration-bundle")
 }
 
 // Headless match runners: the console driver, AI-vs-AI batches and the calibration with its bundle.
@@ -18,7 +18,7 @@ dependencies {
 }
 
 application {
-    mainClass = "io.github.digitalsmile.gwent.sim.console.ConsoleMatch"
+    mainClass = "io.github.digitalsmile.tavern.sim.console.ConsoleMatch"
 }
 
 tasks.named<JavaExec>("run") {
@@ -30,12 +30,12 @@ tasks.register<JavaExec>("batch") {
     group = "verification"
     description = "Plays random-vs-random matches and checks invariants and replays."
     classpath = sourceSets["main"].runtimeClasspath
-    mainClass = "io.github.digitalsmile.gwent.sim.batch.BatchRunner"
+    mainClass = "io.github.digitalsmile.tavern.sim.batch.BatchRunner"
     jvmArgs(JvmFlags.of(providers))
 }
 
 calibrationBundle {
-    mainClass = "io.github.digitalsmile.gwent.sim.calibrate.CalibrationMain"
-    roster = project(":roster").layout.projectDirectory.dir("src/main/resources/io/github/digitalsmile/gwent/roster")
+    mainClass = "io.github.digitalsmile.tavern.sim.calibrate.CalibrationMain"
+    roster = project(":roster").layout.projectDirectory.dir("src/main/resources/io/github/digitalsmile/tavern/roster")
     runners = rootProject.layout.projectDirectory.dir("scripts/calibration")
 }

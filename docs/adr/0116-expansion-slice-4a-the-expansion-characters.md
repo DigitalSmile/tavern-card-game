@@ -1,6 +1,6 @@
 # ADR 0116 — Expansion slice 4a: the 32 Characters of Monsters, Skellige and Scoia'tael
 
-Status: Accepted (2026-10-09). Slice 4 of the expansion planned in [ADR 0109](0109-expansion-plan-and-slice-1-three-starter-decks.md); slice 3 ended with every card scripted and all 40 decks in the pool ([ADR 0115](0115-expansion-slice-3e-uroboros-cursed-toad-every-card.md)). The content decisions are mine (`gwent-decide-content`).
+Status: Accepted (2026-10-09). Slice 4 of the expansion planned in [ADR 0109](0109-expansion-plan-and-slice-1-three-starter-decks.md); slice 3 ended with every card scripted and all 40 decks in the pool ([ADR 0115](0115-expansion-slice-3e-uroboros-cursed-toad-every-card.md)). The content decisions are mine (`tavern-decide-content`).
 
 ## Context
 

@@ -4,7 +4,7 @@ Status: Accepted (M8, 2026-10-07). Slice 3 of the plan in ADR 0093.
 
 ## Context
 
-- A replay was seed, decks and actions (`gwent-replay 1`), valid "for the ruleset it was recorded with", which the file did not say. The sim's rule-variant batches (ADR 0036) worked only because the runner was handed the batch's ruleset. Multiplayer rule sets (`open`, `run`, M13) and saved matches (M9) need the replay to carry its rules.
+- A replay was seed, decks and actions (`tavern-replay 1`), valid "for the ruleset it was recorded with", which the file did not say. The sim's rule-variant batches (ADR 0036) worked only because the runner was handed the batch's ruleset. Multiplayer rule sets (`open`, `run`, M13) and saved matches (M9) need the replay to carry its rules.
 - There was no way to give a match up. Game-flow's pause menu is "Resume · Settings · Save and exit (single-player) · Concede" (7.1, design system 9.2). The match menu offered settings, a new match, the main menu and Exit.
 
 ## Decision

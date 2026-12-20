@@ -1,5 +1,5 @@
 plugins {
-    id("gwent.java-library")
+    id("tavern.java-library")
 }
 
 // Dependency-free JSON reader/writer shared by the tools and the runtime card catalog, and the record codec

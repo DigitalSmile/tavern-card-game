@@ -79,7 +79,7 @@ Each item was checked with grep over main, test and test-fixture code of every m
 
 ## Consequences
 
-- About 4,000 fewer lines to read and keep compiling. `gwent-tools` has two commands fewer and `card-import` writes nothing.
+- About 4,000 fewer lines to read and keep compiling. `tavern-tools` has two commands fewer and `card-import` writes nothing.
 - The tests went from 3,956 to 3,888. Most of the 68 that are gone are the spike's, the drafter's and the probe's tests, and the rest are tests of deleted members.
 - Replay hashes, seeds, saves and the wire are unchanged. The sim's slow tests and the batch replays pass on the same numbers.
 - Phase 4, the build logic, follows.

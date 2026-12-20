@@ -30,7 +30,7 @@ Notes:
 
 - **`app.flow.FlowIds`** holds every element id and id helper, with the same strings, and the menu's classes the tests use.
 - **A Run's deck** used to be a sealed type that the builder and the tournament pages both switched on. It is now `BuilderPage.RunDeck`: what to do with the deck, and the page to go back to. That removes a cycle between the two pages.
-- **`MatchStart`** stays in `FlowScreen` until `GwentApp` becomes a composition root (item 6).
+- **`MatchStart`** stays in `FlowScreen` until `TavernApp` becomes a composition root (item 6).
 
 ### The match screen's parts
 

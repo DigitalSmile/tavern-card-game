@@ -53,7 +53,7 @@ What Goldberry build 8 offers:
 
 ### The app side (`app.premium`, the faces, the settings)
 
-1. **`faces.premium.PremiumCatalog`** (`:faces`) is the game's reader of the bake's manifest: `PremiumCard` (board and inspect `PremiumStream`s, placeholder flag), with cards that have an error left out. `gwent-tools premium` keeps writing it, and a round-trip test in `:tools` holds the writer and the reader to one format.
+1. **`faces.premium.PremiumCatalog`** (`:faces`) is the game's reader of the bake's manifest: `PremiumCard` (board and inspect `PremiumStream`s, placeholder flag), with cards that have an error left out. `tavern-tools premium` keeps writing it, and a round-trip test in `:tools` holds the writer and the reader to one format.
 2. **`PremiumAssets`** is the bake at `<dump>/premium-baked`, with stream paths that exist. `placeholderStill` is the inspect poster (else the board poster) of a card whose static art is a card back (ADR 0025).
 3. **`VideoKey`** packs a card's board video into a `long` under a mark of its own: never 0, never a face key.
 4. **`StreamPool`**, the decoder pool:

@@ -1,6 +1,6 @@
 # ADR 0192 — The deck builder's card description on hover and its details on a right click
 
-Status: Accepted (2026-10-11). Follows the deck builder of [ADR 0190](0190-the-deck-library-and-a-gwent-deck-builder.md) and [ADR 0191](0191-a-builder-grid-by-the-window-and-premium-previews.md), the hovered card's ability box in a match ([ADR 0124](0124-the-ability-below-the-hovered-card-and-no-card-panel.md)) and the inspect view ([ADR 0050](0050-card-inspect-view.md)).
+Status: Accepted (2026-10-11). Follows the deck builder of [ADR 0190](0190-the-deck-library-and-a-tavern-deck-builder.md) and [ADR 0191](0191-a-builder-grid-by-the-window-and-premium-previews.md), the hovered card's ability box in a match ([ADR 0124](0124-the-ability-below-the-hovered-card-and-no-card-panel.md)) and the inspect view ([ADR 0050](0050-card-inspect-view.md)).
 
 ## Context
 

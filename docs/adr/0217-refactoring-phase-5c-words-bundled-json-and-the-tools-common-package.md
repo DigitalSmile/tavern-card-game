@@ -57,7 +57,7 @@ The tools' shared pieces move to `tools.common`:
   - `cardIds(name)` for `--cards`.
 - **`PngFiles`,** from the atlas baker. Its `read` replaces three copies of "ImageIO.read, null is not a picture" in `PlaceholderArt`, `PaletteRun` and `SpriteLoader`.
 - **`CardFace`,** from the premium baker. It was shared, not copied.
-- **The new `GrabberIndex`:** the grabber's `index.json`, read with its "run gwent-tools grab first" message, and a card's premium video. These were copied in `PremiumSources`, `PremiumIndex` and `VoiceCoverage`.
+- **The new `GrabberIndex`:** the grabber's `index.json`, read with its "run tavern-tools grab first" message, and a card's premium video. These were copied in `PremiumSources`, `PremiumIndex` and `VoiceCoverage`.
 
 Notes:
 

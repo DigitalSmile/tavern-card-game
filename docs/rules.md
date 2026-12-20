@@ -16,7 +16,7 @@ How the headless rules core in `:rules` works, what actions and events it has, a
 
 ## Packages
 
-| Package (`io.github.digitalsmile.gwent.rules.…`) | Contents |
+| Package (`io.github.digitalsmile.tavern.rules.…`) | Contents |
 |---|---|
 | `card` | `CardDef` and its enums (static card data) |
 | `ruleset` | `RuleSet` record with every constant, `RuleSet.STANDARD`; `RuleVariant`, the switches for weakly sourced client rules (ADR 0036) |
@@ -318,7 +318,7 @@ Events include hidden information (drawn card ids). Hiding the opponent's cards 
 A replay is the ruleset, a seed, both decks as card ids, the action list and a concession, if any (ADR 0095). The text format (`ReplayFormat`), version 2:
 
 ```
-gwent-replay 2
+tavern-replay 2
 seed 2026
 rules rounds-to-win 2 max-rounds 3 row-limit 9 hand-limit 10 initial-draw 10 round-draw 3 first-mulligans 3 second-mulligans 2 later-mulligans 2 extra-mulligans 1 tie-gives-both true min-deck-size 25 min-units 13 base-provisions 150 bronze-copies 2 gold-copies 1 stratagems 1 variants none
 deck 0 leader 100 stratagem 101 cards 1000 1000 1001 …
@@ -353,7 +353,7 @@ The `rules` line names every number of the `RuleSet` and its variants (`none`, o
 
 ## Client research (sweep of 2026-10-05)
 
-[The sweep](research/client-rules-sweep-2026-10-05.md) checked the open items below against official patch notes (9.3–11.10), current card tooltips on gwent.one (client 14.x), the fandom glossary and Steam threads. The evidence levels, strongest first:
+The October 2026 sweep checked open items against the publisher's patch notes (9.3–11.10), card tooltips available for the 14.x client, the community glossary and Steam threads. Its source list records article and card IDs. [Research sweep](research/client-rules-sweep-2026-10-05.md#sources)
 
 - **official**: CDPR patch notes, or current card text and tooltips;
 - **community**: Steam threads, the fandom glossary or fan sites;
@@ -393,19 +393,19 @@ D1–D9 (official evidence) are done: [ADR 0035](adr/0035-client-rules-from-patc
 | # | Evidence | Client behaviour | Engine (D1–D9: before ADR 0035) | Rows |
 |---|---|---|---|---|
 | D1 (done) | official: 10.5 | Timers trigger before **all** other end-of-turn effects. A unit that a Timer Summons (Portal, Megascope) still gets its own turn end that turn | `queueTurnEnd` runs each unit in board order (Vitality/Bleeding, Timer, ability), so another unit's turn end can come before a Timer. The list is fixed when the turn end is queued, so a Summoned unit misses its turn end | 21, 57 |
-| D2 (done) | official: tooltip (gwent.one 202990) | Patience: at the end of your turn, if the Order **was not used this turn**, +1 | Grows while `charges != 0`. A spent single-use Order stops growing. A Cooldown Order (charges −1) grows even on the turn it was used | 69 |
+| D2 (done) | official: tooltip (the card database 202990) | Patience: at the end of your turn, if the Order **was not used this turn**, +1 | Grows while `charges != 0`. A spent single-use Order stops growing. A Cooldown Order (charges −1) grows even on the turn it was used | 69 |
 | D3 (done) | official: tooltip; 9.6 | Leticia's extra Patience is applied **at the end of the turn**. Her reset Order doesn't raise her own Patience | The extra value is given at once, only to allies whose Order is unused at that moment. Excluding herself already matches | 71 |
 | D4 (done) | official: 10.8; Grace definition (10.7) | An `Order (Grace n)` can't be used before the Grace is met. Grace fires "the first time", so once met the Order should stay usable (inference) | `Abilities.grace(n)` checks the current power, so the Order is locked again when the power drops below n. The triggered-Grace marks could carry this instead | 134, 212, 223, 232 |
 | D5 (done) | official: 10.8 | Stockpile doesn't reduce the Cooldowns of Locked units | `changeCooldown` ignores Lock (Stockpile, Resupply, every `reduceCooldown`) | 265 |
 | D6 (done) | official: 10.8 | Replay resets a card only after it leaves the battlefield, so a Doomed unit is banished (Teleportation). A Purified token is not | `returnToHand` from a row never checks Doomed, so a Doomed unit goes back to the hand | 153, 168 |
 | D7 (done) | official: 10.8, 10.12 | Cards that Scenarios, Locations and units Spawn onto the play stack queue **behind** what is already there | Effects an effect produces go to the front (depth-first), `createAndPlay` included | 14 |
 | D8 (done) | official: 11.1 | Vandergrift's Blade doesn't destroy itself without boosting when the played unit was killed after being played | It always destroys itself, even when the boost fizzled | 266 |
-| D9 (done) | official: card text (Homecoming; gwent.one 112101) | Ciri: "when you lose a round, move self back to your hand", from the battlefield | She returns from the graveyard at the start of the next round, even if she was destroyed earlier in the round | 101 |
+| D9 (done) | official: card text (Homecoming; the card database 112101) | Ciri: "when you lose a round, move self back to your hand", from the battlefield | She returns from the graveyard at the start of the next round, even if she was destroyed earlier in the round | 101 |
 | D10 (variant `passed-player-turns`) | community: Steam 2024 (a 2020 thread disagrees) | A passed player still gets automatic turns each cycle while the opponent plays: turn start (row hazards, start abilities) and turn end (Vitality/Bleeding, Timers, end abilities), with no actions. After the second pass no extra turn follows. The Sangreal hook "once both players have passed" fits this model | A passed player gets no more turns: their turn-start and turn-end effects stop, and so do the row effects on their side | 27, 60 |
 | D11 (variant `no-pass-after-action`) | community: Steam 2020–21 | You can pass only if you haven't played a card, used the leader ability or triggered an action this turn | `Pass` is legal after Orders and the leader ability, as long as no card was played | 267 |
 | D12 (variant `reactions-after-ability`) | community: Steam 2020 | Reactions (Berserk, Dagur) wait until the whole triggering ability has resolved, not just its first hit | Reactions follow each resolved primitive, in front of the rest of the ability | 14, 26 |
 | D13 (variant `shupe-three-of-five`) | community: fan site (weak) | Each Shupe form offers 3 of its 5 abilities at random | All five are offered | 111 |
-| D14 (variant `random-ties`) | beta: "Highest" keyword, @PlayGwent 2017; nothing for the live client | Single-target "highest/lowest" ties are broken at random. Effects that hit all highest units (Geralt: Igni) hit every tied unit | The first tied unit in board order (Frost, Fog, Curse of Corruption, Warritt, Count Caldwell). The sweep suggests random with the match PCG32 behind a switch | 44, 52, 59, 143, 229 |
+| D14 (variant `random-ties`) | beta: "Highest" keyword, the publisher's 2017 post; nothing for the live client | Single-target "highest/lowest" ties are broken at random. Effects that hit all highest units (Geralt: Igni) hit every tied unit | The first tied unit in board order (Frost, Fog, Curse of Corruption, Warritt, Count Caldwell). The sweep suggests random with the match PCG32 behind a switch | 44, 52, 59, 143, 229 |
 | D15 (variant `bleeding-and-vitality-are-statuses`) | inference | Bleeding and Vitality are statuses in the client's status list | Scripts disagree with each other. They count for Deithwen, Imposter and Redanian Secret Service, but not for Tesham Mutna Sword, Admiral Rompally or Guillaume's Order | 75, 96, 135, 189, 195, 223 |
 | D16 (variant `halves-round-up`) | no source (the sweep's brief assumes "fractions round up") | Halves round up? | Guillaume and Triss: Meteor Shower round down. No in-scope text says either way (only Coins say "rounded down") | 210, 223 |
 | D17 (variant `locked-round-end`) | official, indirect: 10.9 | Locked Veteran units still change at round transition, so Lock may not stop round-transition abilities | "At the end of the round" skips Locked units | 116 |

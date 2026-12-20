@@ -1,6 +1,6 @@
 # ADR 0113 — Expansion slice 3c: Way of the Witcher, Iron Judgment and Merchants of Ofir for Monsters, Skellige and Scoia'tael
 
-Status: Accepted (2026-10-09). Follows [ADR 0112](0112-expansion-slice-3b-crimson-curse-and-thronebreaker.md) (slice 3b). The content decisions are mine (`gwent-decide-content`).
+Status: Accepted (2026-10-09). Follows [ADR 0112](0112-expansion-slice-3b-crimson-curse-and-thronebreaker.md) (slice 3b). The content decisions are mine (`tavern-decide-content`).
 
 ## Context
 

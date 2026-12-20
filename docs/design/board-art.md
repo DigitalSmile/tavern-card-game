@@ -1,6 +1,6 @@
 # Board art and local visual packs
 
-Gwent can load boards, table pictures, avatars, menu backdrops and a UI kit from a local art pack. Place the pack at `assets-local/game` or set `GWENT_ART` to its root. When launching Java directly, use `-Dgwent.art=<dir>`. Cursor packs have their own location and manifest. Without a local pack, the game uses its blockout board, drawn signs, built-in styles and system cursors. [ADR 0117](../adr/0117-expansion-slice-5a-the-boards-art-on-the-table.md)
+Tavern Card Game can load boards, table pictures, avatars, menu backdrops and a UI kit from a local art pack. Place the pack at `assets-local/game` or set `TAVERN_ART` to its root. When launching Java directly, use `-Dtavern.art=<dir>`. Cursor packs have their own location and manifest. Without a local pack, the game uses its blockout board, drawn signs, built-in styles and system cursors. [ADR 0117](../adr/0117-expansion-slice-5a-the-boards-art-on-the-table.md)
 
 ## 1. What the art has to fit
 
@@ -11,7 +11,7 @@ One world unit is a card's height. Cards are 0.662 units wide. The x-axis points
 - Keep both side strips from |x| 4.05 to 4.92 flat for signs, leaders and piles. Each half can be rotated for the far side.
 - Keep standing props outside |x| 4.95 so they stay clear of the board and hand.
 - Keep the frame off the ground plate. The rail mesh takes its own material.
-- Align painted lanes with the playable rows, then check the fit at several window sizes. [Design system](gwent-design-system.md)
+- Align painted lanes with the playable rows, then check the fit at several window sizes. [Design system](tavern-design-system.md)
 
 ## 3. The package per board
 
@@ -57,7 +57,7 @@ The optional `ui.sprites` array has a `key`, `file`, `width`, `height` and `scal
 
 ## 8a. Menu backdrops
 
-The game reads a separate `menu/backdrops.json` from the pack. Its schema is `1`, and the `backdrops` array lists a `key`, `name`, `picture` and `mask` for each entry. Picture and mask paths are relative to `menu/`. Bake this file and the masks with `gwent-tools menu`. [Menu tool](../tools/menu.md)
+The game reads a separate `menu/backdrops.json` from the pack. Its schema is `1`, and the `backdrops` array lists a `key`, `name`, `picture` and `mask` for each entry. Picture and mask paths are relative to `menu/`. Bake this file and the masks with `tavern-tools menu`. [Menu tool](../tools/menu.md)
 
 ## 9. Open points
 
@@ -65,4 +65,4 @@ Check the centre-line join between faction boards, normal-map quality and plate 
 
 ## 10. Cursors
 
-Place `cursors.json` and the PNGs at `assets-local/cursors`, set `GWENT_CURSORS`, or use `-Dgwent.cursors=<dir>` when launching Java directly. The manifest uses schema `1` and a `cursors` array. Each entry has a `name`, an optional `css` keyword that defaults to its name, and a `hotspot` object. An entry such as `"32": [4, 3]` defines the hotspot from the top left of `<name>-32.png`. The shapes supplied by the pack replace their system equivalents. [ADR 0135](../adr/0135-the-cursors-over-the-board.md)
+Place `cursors.json` and the PNGs at `assets-local/cursors`, set `TAVERN_CURSORS`, or use `-Dtavern.cursors=<dir>` when launching Java directly. The manifest uses schema `1` and a `cursors` array. Each entry has a `name`, an optional `css` keyword that defaults to its name, and a `hotspot` object. An entry such as `"32": [4, 3]` defines the hotspot from the top left of `<name>-32.png`. The shapes supplied by the pack replace their system equivalents. [ADR 0135](../adr/0135-the-cursors-over-the-board.md)

@@ -8,7 +8,7 @@ Local backdrop images can supply the pictures and light masks for the animation.
 
 ## Decision
 
-1. **`gwent-tools menu`** writes the images, masks and `backdrops.json` manifest to a local pack.
+1. **`tavern-tools menu`** writes the images, masks and `backdrops.json` manifest to a local pack.
 2. **The mask is made from the picture's colours, not painted.** At a quarter of the picture's size (688 × 384; the pixels averaged in 4 × 4 squares): **red** how much of a pixel is flame (red from 215 to 245, green from 120 to 180, red over blue from 50 to 110, multiplied: yellow-white cores and orange tongues; not the moonlit windows, not the war camp's red sun), blurred by 1.2 px; **green** the flames blurred wide (σ 4% of the width) and scaled to 1 at the brightest: the firelight. Blue 0 and alpha opaque, unused: one light channel serves candles and hearth alike, and the windows stay still. Checked by eye on all four: the candles and hearth of the tavern, the lantern and the camp's fires, the campfire, the salon's hearth, candelabrum and chandelier.
 3. **`render.menu.BackdropManifest`** reads it where the art set is found (`BoardArtManifest.locateRoot`), keeping the backdrops whose picture and mask are both there; `Backdrop` is one of them.
 

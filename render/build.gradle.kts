@@ -1,11 +1,11 @@
-import gwent.build.natives.NativeTarget
-import gwent.build.shaders.CompileShaders
+import tavern.build.natives.NativeTarget
+import tavern.build.shaders.CompileShaders
 
 plugins {
-    id("gwent.java-library")
-    id("gwent.native")
-    id("gwent.goldberry")
-    id("gwent.shaders")
+    id("tavern.java-library")
+    id("tavern.native")
+    id("tavern.goldberry")
+    id("tavern.shaders")
     `java-test-fixtures`
 }
 
@@ -28,15 +28,15 @@ dependencies {
     testFixturesCompileOnly(libs.logback.classic)
 }
 
-// The GPU tests render through OffscreenGpu. Their golden pictures are rewritten with -Pgwent.golden.update
+// The GPU tests render through OffscreenGpu. Their golden pictures are rewritten with -Ptavern.golden.update
 // (ADR 0051).
 tasks.withType<Test>().configureEach {
-    systemProperty("gwent.golden.dir", layout.projectDirectory.dir("src/test/resources/golden").asFile.path)
-    if (providers.gradleProperty("gwent.golden.update").isPresent) {
-        systemProperty("gwent.golden.update", "true")
+    systemProperty("tavern.golden.dir", layout.projectDirectory.dir("src/test/resources/golden").asFile.path)
+    if (providers.gradleProperty("tavern.golden.update").isPresent) {
+        systemProperty("tavern.golden.update", "true")
     }
 }
 
 tasks.named<CompileShaders>("compileShaders") {
-    output = layout.projectDirectory.dir("src/main/resources/io/github/digitalsmile/gwent/render/shaders")
+    output = layout.projectDirectory.dir("src/main/resources/io/github/digitalsmile/tavern/render/shaders")
 }

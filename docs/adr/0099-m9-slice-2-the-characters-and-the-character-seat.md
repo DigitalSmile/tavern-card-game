@@ -6,7 +6,7 @@ Status: Accepted (M9, 2026-10-08). Slice 2 of the plan in [ADR 0098](0098-m9-pla
 
 Game-flow section 6 names the first release's 24 Characters, twelve per faction: Tier, deck, the Values that lean, one or two Signature rules, one or two Flaws, and the Dossier keys they remember. Section 2 says how a Character plays: one shared search, with the Values as the evaluation's weights, the Signature rules filtering the legal actions, and the Flaws as a masked term, a masked belief or a filtered action. That search is M10. M9 plays every Character on tier 1, the one-turn lookahead of [ADR 0009](0009-ai-tier-1.md) ("Budget 0"), with whatever of its Profile tier 1 can express.
 
-Authoring the Profiles' numbers and the Russian texts is mine to decide (`gwent-decide-content`).
+Authoring the Profiles' numbers and the Russian texts is mine to decide (`tavern-decide-content`).
 
 ## Decision
 

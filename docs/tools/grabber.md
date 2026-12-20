@@ -2,38 +2,42 @@
 
 Design and rationale: [ADR 0002](../adr/0002-asset-grabber.md), [ADR 0003](../adr/0003-card-data-import.md), [ADR 0172](../adr/0172-the-grabber-skips-syndicate-and-coin-cards.md).
 
-The grabber skips the cards the game leaves out (Syndicate and every coin card, the rules of `card-import`) unless `--include-excluded` is given.
+The grabber skips the cards the game leaves out (Syndicate and every coin card, the rules of `card-import`) unless `--include-excluded` is given. It takes an explicit HTTP(S) source or mirror. Use the site and routes for the asset collection you have access to.
 
 ## Quick start
+
+Set `CARD_SOURCE_URL` to the source root and `CARD_ART_ROOT` to its root-relative art path before running these examples. The path starts with `/` and ends before the size segment.
 
 ```bash
 export JAVA_HOME=~/.jdks/corretto-25.0.4.1        # any JDK 25
 
 # Everything for every card, then card-import (resumable: rerun after an interruption)
-scripts/grab-assets.sh ~/Downloads/data.json dump
+scripts/grab-assets.sh ~/Downloads/data.json dump --base-url "$CARD_SOURCE_URL" --art-root "$CARD_ART_ROOT"
 
-# Without premium videos and voice lines (what gwent.one's robots.txt allows)
-scripts/grab-assets.sh ~/Downloads/data.json dump --kinds attributes,art,ui,cardback
+# Without premium videos and voice lines
+scripts/grab-assets.sh ~/Downloads/data.json dump --base-url "$CARD_SOURCE_URL" --art-root "$CARD_ART_ROOT" \
+  --kinds attributes,art,ui,cardback
 
 # Starter-deck factions first
-scripts/grab-assets.sh ~/Downloads/data.json dump --factions "Northern Realms,Nilfgaard,Neutral"
+scripts/grab-assets.sh ~/Downloads/data.json dump --base-url "$CARD_SOURCE_URL" --art-root "$CARD_ART_ROOT" \
+  --factions "Northern Realms,Nilfgaard,Neutral"
 
 # See the plan without downloading assets (card pages are still fetched)
-scripts/grab-assets.sh ~/Downloads/data.json dump --dry-run
+scripts/grab-assets.sh ~/Downloads/data.json dump --base-url "$CARD_SOURCE_URL" --art-root "$CARD_ART_ROOT" --dry-run
 ```
 
 Or call the tools directly after `./gradlew :tools:installDist`:
 
 ```bash
-tools/build/install/gwent-tools/bin/gwent-tools grab --help
-tools/build/install/gwent-tools/bin/gwent-tools card-import --help
+tools/build/install/tavern-tools/bin/tavern-tools grab --help
+tools/build/install/tavern-tools/bin/tavern-tools card-import --help
 ```
 
 ## `grab` options
 
 | Option | Default | Meaning |
 |---|---|---|
-| `--data <file>` | `-Dgwent.data`, `$GWENT_DATA` | gwent.one dump |
+| `--data <file>` | `-Dtavern.data`, `$TAVERN_DATA` | the card database dump |
 | `--out <dir>` | `./dump` | output root (git-ignored) |
 | `--kinds` | all | `attributes,art,premium,audio,ui,cardback`; premium videos and voice lines are on by default |
 | `--locales` | `en,ru` | page and voice locales (`en ru de es fr it jp kr mx pl pt cn`) |
@@ -47,8 +51,10 @@ tools/build/install/gwent-tools/bin/gwent-tools card-import --help
 | `--timeout-s` | 300 | per request, body included |
 | `--force` | off | download again even if present |
 | `--dry-run` | off | report the plan, write no outputs |
-| `--base-url` | `https://gwent.one` | site root (mirrors, tests) |
-| `--user-agent <text>` | `gwent-clone-asset-grabber/0.1 (personal non-distributed build)` | the User-Agent header the requests send |
+| `--base-url <url>` | required | HTTP(S) site or mirror root, with an optional path prefix |
+| `--art-root <path>` | required when `art` is selected, including the default kinds | Root-relative path preceding the size in `<path>/<size>/<artId>.<format>` |
+| `--canonical-url <url>` | none | Optional HTTP(S) origin of absolute links in mirrored pages or stylesheets. The grabber requests those resources on the configured base URL |
+| `--user-agent <text>` | `tavern-clone-asset-grabber/0.1 (personal non-distributed build)` | the User-Agent header the requests send |
 
 Exit codes: `0` when nothing failed (404s are not failures), `2` when some downloads failed (rerun to retry them), `64` for usage errors, `74` for I/O errors.
 
@@ -92,7 +98,7 @@ Pictures (card art and the CSS frame set) exist in up to four sizes, each the ne
 
 Both `index.json` and `manifest.json` merge with earlier runs. A run with fewer kinds, other cards or `--force` updates what it fetched and keeps everything else.
 
-## Measured on the live site (2026-10-03)
+## Measurements from the original source (2026-10-03)
 
 - 2 cards × `art,ui,cardback`, largest sizes only: 2 art files, 951 CSS references reduced to 398 distinct frame assets, of which 386 downloaded (24 MiB; 8 via a smaller size because the largest answers 404) and 12 missing in every size. Before the largest-only rule: 924 files, 28.8 MiB. A second run made no asset requests at all.
 - `card-import` on the full dump: 1,191 cards kept, 190 Syndicate dropped, 0.7 s.
@@ -101,5 +107,5 @@ Both `index.json` and `manifest.json` merge with earlier runs. A run with fewer 
 
 ## Known gaps
 
-- Board textures and VFX textures are not on gwent.one (M0 "missing assets" list).
-- The dump is game version 14.4.0, the site serves 14.9.0. `cards/*.json` has both and is the input for the reconciliation.
+- The measured source provided neither board textures nor VFX textures (M0 "missing assets" list).
+- The measured dump was game version 14.4.0 and its live site served 14.9.0. `cards/*.json` records both versions for reconciliation.

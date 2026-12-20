@@ -4,7 +4,7 @@ Status: Accepted (2026-10-07). The owner's requests after ADR 0080.
 
 ## Context
 
-- The game opened a 1600 × 900 window (`GwentApp.size()`), whatever the display.
+- The game opened a 1600 × 900 window (`TavernApp.size()`), whatever the display.
 - ADR 0080 drew the mark as a band 0.055 card heights deep, fading inwards over another 0.03, glowing softly. The owner found the glowing edge far too wide and asked for it at least three times thinner.
 
 Goldberry offers two ways to fill the screen:
@@ -16,7 +16,7 @@ Goldberry offers two ways to fill the screen:
 
 ### Fullscreen
 
-- **`GwentApp.start(host)`** asks for fullscreen when the platform can do it, and logs each change ("fullscreen (F11 for a window)").
+- **`TavernApp.start(host)`** asks for fullscreen when the platform can do it, and logs each change ("fullscreen (F11 for a window)").
 - **F11** goes in and out of fullscreen (`host.shortcut`).
 - **`maximized()`** is true, so leaving fullscreen leaves a maximized window, not a small one. Where the platform cannot go fullscreen, the window opens maximized.
 - **`--windowed`** (`GameOptions.windowed`) opens the 1600 × 900 window as before. So does any of Goldberry's launcher options that ask for a known size (`--frames=`, `--capture=`, `--size=`), so captures and measurements keep their size.

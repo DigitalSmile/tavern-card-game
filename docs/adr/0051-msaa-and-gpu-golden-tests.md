@@ -18,7 +18,7 @@ Goldberry build 7 has multisampled textures (`TextureSpec.withSamples`), pipelin
    - Both pipelines are made at the sample count.
 2. **`--msaa=1|2|4|8`** sets the count for a run. Goldberry cannot say which counts a device supports (GB-017, filed), so the default is 4, which every desktop GPU of the three drivers has for these formats, and the flag is the way out.
 3. **GPU tests in `:render`** (`BoardRendererGpuTest`), on Goldberry's `OffscreenGpu`, skipped where no device can be made:
-   - the board with four rows of cards, at 4 and at 1 samples, compared with **golden pictures** in `src/test/resources/golden` (`Golden`: a pixel differs when a channel is off by more than 24; at most 1% may differ, since drivers rasterise and resolve slightly differently). `-Pgwent.golden.update` rewrites them. Each run's pictures go to `build/reports/golden`;
+   - the board with four rows of cards, at 4 and at 1 samples, compared with **golden pictures** in `src/test/resources/golden` (`Golden`: a pixel differs when a channel is off by more than 24; at most 1% may differ, since drivers rasterise and resolve slightly differently). `-Ptavern.golden.update` rewrites them. Each run's pictures go to `build/reports/golden`;
    - MSAA's effect: a row through the cards' edges has more distinct shades at 4 samples than at 1;
    - the face cache end to end: a card whose look names a face, given by a provider, shows that face lit at its centre.
 
@@ -32,7 +32,7 @@ Goldberry build 7 has multisampled textures (`TextureSpec.withSamples`), pipelin
 
 ## Consequences
 
-- The goldens were made on the owner's GTX 1660 Ti (Vulkan). Another GPU may need `-Pgwent.golden.update` once, if its rasterisation differs by more than the tolerance. The failure message says where that run's picture is.
+- The goldens were made on the owner's GTX 1660 Ti (Vulkan). Another GPU may need `-Ptavern.golden.update` once, if its rasterisation differs by more than the tolerance. The failure message says where that run's picture is.
 - The screen's tests in `:app` still cannot show the GPU layer in a session (GB-015). The board's GPU tests are `:render`'s.
 - In the 700-frame autoplay capture the window's paint mean stayed at 4.2 ms (4.3 ms before), with no more late frames than usual at 1600 × 900 on the GTX 1660 Ti. The GPU time of the resolve was not measured on its own.
 - Tests: `BoardRendererGpuTest` (4 tests, on the device), `GameOptionsTest` (`--msaa`).

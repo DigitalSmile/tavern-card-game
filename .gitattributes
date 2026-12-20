@@ -1,3 +1,5 @@
 # Windows batch files keep CRLF (the calibration bundle, ADR 0107)
 *.cmd text eol=crlf
 *.ps1 text eol=crlf
+# Archived calibration logs keep the original Windows line endings.
+docs/calibration/**/calibrate.log whitespace=cr-at-eol

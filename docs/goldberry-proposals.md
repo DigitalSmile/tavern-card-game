@@ -1,21 +1,21 @@
-# Proposals for Goldberry from the Gwent clone
+# Proposals for Goldberry from the Tavern Card Game
 
 Written 2026-10-24 against `dev.goldberry:*:2026.2-20261011.204446-14` (build 14 of `2026.2-SNAPSHOT`).
 
 Goldberry 2026.3 ships compute sampler bindings (GB-035) and adds hardware and software ray tracing. The API sketches and the ray tracing discussion below describe the October audit. [Release notes](https://github.com/DigitalSmile/goldberry/releases/tag/v2026.3)
 
-The Gwent clone draws its 3D board in a `canvas3d` through a `Canvas3dRenderer` on goldberry-gpu. It plays the premium
+The Tavern Card Game draws its 3D board in a `canvas3d` through a `Canvas3dRenderer` on goldberry-gpu. It plays the premium
 cards' videos with goldberry-media, and builds every menu and HUD with goldberry-core and goldberry-widgets. Along the
 way it wrote pieces on top of Goldberry's public API that any application doing the same would write again. This file
-lists them, says what each does, and sketches the API Gwent would switch to if Goldberry shipped it.
+lists them, says what each does, and sketches the API Tavern Card Game would switch to if Goldberry shipped it.
 
-The audit filed P-0 as GB-035 in [Goldberry issues](goldberry-issues.md). The other items are proposals Gwent can adopt when Goldberry ships equivalents.
+The audit filed P-0 as GB-035 in [Goldberry issues](goldberry-issues.md). The other items are proposals Tavern Card Game can adopt when Goldberry ships equivalents.
 
 ## Summary
 
-| Id | Module | Proposal | Priority | Gwent source today |
+| Id | Module | Proposal | Priority | Tavern Card Game source today |
 |---|---|---|---|---|
-| P-0 (GB-035) | goldberry-gpu, goldberry-natives | `ComputePass` sampler binding shipped in 2026.3 | Medium | No Gwent call site |
+| P-0 (GB-035) | goldberry-gpu, goldberry-natives | `ComputePass` sampler binding shipped in 2026.3 | Medium | No Tavern Card Game call site |
 | P-1 | goldberry-gpu | Vector and matrix math in SDL_GPU's conventions | High | `render/math/Vec3`, `Mat4`, `Ray` |
 | P-2 | goldberry-gpu | A perspective camera with unprojection in pointer coordinates | High | `render/camera/Camera` |
 | P-3 | goldberry-gpu | Ray intersection helpers for picking | Medium | `render/pick/Picker`, `render/scene/ScenePicker.surface` |
@@ -27,7 +27,7 @@ The audit filed P-0 as GB-035 in [Goldberry issues](goldberry-issues.md). The ot
 | P-9 | goldberry-widgets / core | Small widgets: located, hover watch, floating anchor, shrink-only space | Medium | `app/widget/Spot`, `HoverWatch`, `Floating`, `Give` |
 | P-10 | goldberry-core | Accelerators answered by a stack of handlers | Medium | `app/keys/KeyBindings`, `KeyHandler` |
 | P-11 | new `goldberry-test` | A JUnit 5 extension for `OffscreenGpu` and a golden-picture comparer | Medium | `render` test fixtures `GpuTest`, `OffscreenGpuExtension`, `Golden`, `Pixels` |
-| P-12 | new Gradle plugin | Shader compilation, the natives classifier, pinning a snapshot | Low | `build-logic`: `CompileShaders`, `ShaderTool`, `NativeTarget`, `gwent.goldberry` |
+| P-12 | new Gradle plugin | Shader compilation, the natives classifier, pinning a snapshot | Low | `build-logic`: `CompileShaders`, `ShaderTool`, `NativeTarget`, `tavern.goldberry` |
 
 The [ray tracing](#ray-tracing) section after the proposals answers whether Goldberry can do ray tracing at all.
 
@@ -64,7 +64,7 @@ there is no call that binds `t0`/`s0` before `dispatch`.
 
 ## P-1: Vector and matrix math in SDL_GPU's conventions
 
-**What Gwent wrote.** Immutable `Vec3` (record), `Mat4` (row-major `float[16]`) and `Ray` (origin plus a unit
+**What Tavern Card Game wrote.** Immutable `Vec3` (record), `Mat4` (row-major `float[16]`) and `Ray` (origin plus a unit
 direction):
 - `Mat4`: `identity`, `translation`, `scaling`, `rotationX`, `perspective(fovY, aspect, near, far)`,
   `orthographic(...)`, `lookAt(eye, target, up)`, `times`, `inverse` (throws when singular), `transformPoint`,
@@ -83,7 +83,7 @@ a `putTo(ByteBuffer)`, plus an overload `pushVertexUniforms(int slot, Mat4... ma
 
 ## P-2: A perspective camera with unprojection in pointer coordinates
 
-**What Gwent wrote.** `record Camera(Vec3 eye, Vec3 target, Vec3 up, double fovY, double near, double far, double fitAspect)`:
+**What Tavern Card Game wrote.** `record Camera(Vec3 eye, Vec3 target, Vec3 up, double fovY, double near, double far, double fitAspect)`:
 - `view()`, `projection(aspect)` and `viewProjection(aspect)`;
 - `ray(fx, fy, aspect)`: the ray from the eye through a screen position given as fractions of the view, `(0, 0)`
   top-left to `(1, 1)` bottom-right, exactly as `PointerEvent.Local` reports them. It unprojects depth 0 and depth 1
@@ -103,7 +103,7 @@ overloads beside the fractional ones.
 
 ## P-3: Ray intersection helpers for picking
 
-**What Gwent does.** Picking runs on the CPU against the same model matrices the GPU draws with:
+**What Tavern Card Game does.** Picking runs on the CPU against the same model matrices the GPU draws with:
 - `Picker.distance(ray, instance)` moves the ray into the instance's space through `model.inverse()` and intersects
   the plane z = 0. It tests a rounded rectangle, corners included, and maps the hit back to world space, so the
   distance is right for scaled instances.
@@ -119,14 +119,14 @@ exact, work headless, and need no GPU readback.
 - `Ray.hitBox(...)` and `Ray.hitSphere(...)`;
 - `Picking.nearest(Ray, List<T>, ToDoubleFunction-or-hit-function)`, returning `Optional<Hit<T>>`.
 
-Application rules, such as Gwent's hand cards that keep the hover on their slot, stay in the application.
+Application rules, such as Tavern Card Game's hand cards that keep the hover on their slot, stay in the application.
 
 **Not proposed.** GPU ID-buffer picking. It would work with `GpuFrame.readback` and `Readback.isDone()`, but it adds
 a frame of latency and is harder to test. For scenes of tens to hundreds of objects the CPU test is better.
 
 ## P-4: An owner that closes a renderer's resources in order
 
-**What Gwent wrote.** `GpuOwner implements AutoCloseable`:
+**What Tavern Card Game wrote.** `GpuOwner implements AutoCloseable`:
 - `<T extends GpuResource> T own(T)` keeps each resource as it is made;
 - `release(resource)` closes and forgets one replaced early, such as a grown buffer;
 - `close()` closes the rest in reverse order, each once, skipping those already closed (for example with their
@@ -134,7 +134,7 @@ a frame of latency and is harder to test. For scenes of tens to hundreds of obje
 - after `close` it may own again, for a renderer whose `init` runs again after `dispose` when the device comes back.
 
 **Why upstream.** Every `Canvas3dRenderer` makes pipelines, buffers, textures and samplers in `init` and must close
-them in `dispose`, correctly also on a lost device. Gwent has about a dozen passes, and each would otherwise repeat
+them in `dispose`, correctly also on a lost device. Tavern Card Game has about a dozen passes, and each would otherwise repeat
 this.
 
 **Sketch.** `dev.goldberry.gpu.GpuResources` (or a method on `GpuDevice` returning a scope). Or `Canvas3dRenderer` gets
@@ -142,14 +142,14 @@ an owner handed to `init` that the canvas closes after `dispose`.
 
 ## P-5: A growable vertex buffer and a per-frame stream
 
-**What Gwent wrote.**
+**What Tavern Card Game wrote.**
 - `GrowableVertexBuffer(device, owner, stride, minimum)`: `holding(count)` returns a buffer that holds at least
   `count` elements. It grows to the next power of two, never below `minimum`, and releases the old buffer.
 - `VertexStreamPass`: a subclass packs the frame's elements in `prepare`; the base uploads them in the frame's copy
   pass and draws them with one pipeline. Its storage is fixed-size or growing. With no elements nothing is uploaded or
   drawn.
 
-Gwent's ribbons, decals, row volumes and signs all stream this way.
+Tavern Card Game's ribbons, decals, row volumes and signs all stream this way.
 
 **Why upstream.** Streaming dynamic geometry (trails, debug lines, sprites, text quads) through a transfer buffer
 into a vertex buffer that sometimes has to grow is boilerplate around `StagingBuffer`.
@@ -159,7 +159,7 @@ power-of-two growth policy.
 
 ## P-6: A texture-array layer cache with an upload budget
 
-**What Gwent wrote.** `FaceTextures`/`FaceLayers` hold one 2D texture array (96 layers, each with its mip chain,
+**What Tavern Card Game wrote.** `FaceTextures`/`FaceLayers` hold one 2D texture array (96 layers, each with its mip chain,
 sampled trilinearly with 8× anisotropy):
 - each frame the renderer names the keys it wants;
 - keys that already have a layer keep it; a new key takes a free layer, else the one drawn longest ago, never one
@@ -179,7 +179,7 @@ texture with a stable index. Building on GB-005 (texture arrays) and GB-010 (mip
 
 ## P-7: Built-in post-processing
 
-**What Gwent wrote.** `PostChain` draws the scene into an HDR target (`R16G16B16A16_FLOAT`), then runs:
+**What Tavern Card Game wrote.** `PostChain` draws the scene into an HDR target (`R16G16B16A16_FLOAT`), then runs:
 - an optional distortion pass (shockwaves);
 - a 5-level bloom chain: `bloom_down` halves the scene five times, keeping only what passes a threshold at the first
   level, then `bloom_up` adds each level, spread by a tent filter, onto the one above;
@@ -199,7 +199,7 @@ curve, and optional DOF. Applications keep their own effect passes and parameter
 
 ## P-8: Several videos into the layers of one texture array
 
-**What Gwent wrote.** `VideoSlots` keeps one texture array at the stream's size (up to 12 layers, each with mips).
+**What Tavern Card Game wrote.** `VideoSlots` keeps one texture array at the stream's size (up to 12 layers, each with mips).
 Each layer is a slot showing one video:
 - Goldberry's `PictureRenderer` converts a picture's Y'CbCr planes into the slot's layer (GB-019, GB-020);
 - the slot's mips are regenerated, so a small on-screen card does not shimmer;
@@ -236,7 +236,7 @@ not workarounds, but they are generic.
 
 ## P-10: Accelerators answered by a stack of handlers
 
-**What Gwent wrote.** `KeyBindings` binds each game key once through `Host.shortcut`. Screens `push(KeyHandler)` while
+**What Tavern Card Game wrote.** `KeyBindings` binds each game key once through `Host.shortcut`. Screens `push(KeyHandler)` while
 mounted; the push returns an `AutoCloseable` binding. A key goes to the newest handler first and on down to the first
 that handles it.
 
@@ -254,7 +254,7 @@ mount, so it lives exactly as long as the screen that made it.
 - **`OffscreenGpuExtension`.** A JUnit 5 extension (`BeforeAllCallback`, `AfterAllCallback`, `ParameterResolver`). It
   opens `OffscreenGpu.open()` once per test class, injects it into constructors and methods, and closes it after the
   last test. Where no device can be opened (no driver, no device, no libgoldberry: `IllegalStateException` or
-  `UnsatisfiedLinkError`) it aborts the class's tests through an assumption instead of failing them. Gwent puts it
+  `UnsatisfiedLinkError`) it aborts the class's tests through an assumption instead of failing them. Tavern Card Game puts it
   behind a `@GpuTest` meta-annotation that also adds a `gpu` tag.
 - **`Golden`.** Compares a rendered picture with `src/test/resources/golden/<name>.png`:
   - a pixel differs when any channel is off by more than 24 out of 255;
@@ -283,7 +283,7 @@ test-framework glue. Every application with GPU tests writes both.
   every application with shaders reimplements Goldberry's pipeline.
 - **The natives classifier (`NativeTarget`).** Maps `os.name`/`os.arch` to the `goldberry-natives` classifier
   (`aarch64`/`x64` per OS) for `testRuntimeOnly` and the application's runtime.
-- **Pinning a snapshot (`gwent.goldberry`).** Applies the BOM and forces every `dev.goldberry` module to one
+- **Pinning a snapshot (`tavern.goldberry`).** Applies the BOM and forces every `dev.goldberry` module to one
   timestamped snapshot build, also where metadata asks for the moving `-SNAPSHOT`. It is needed only while Goldberry
   ships snapshots.
 
@@ -301,12 +301,12 @@ SDL_GPU, which offers only what Metal, Direct3D 12 and Vulkan share. It has no a
 ray-tracing pipelines and no inline ray queries, and goldberry-gpu offers no way to reach the native device and mix in
 raw API calls. Adding it would mean a separate ray-tracing backend per API, each with a different acceleration-structure
 model. On the shader side, DXC emits ray queries to SPIR-V, but SPIRV-Cross's MSL support for them is limited. GPUs
-without ray-tracing hardware (integrated parts, older Macs) would still need a fallback. Gwent does not ask for this.
+without ray-tracing hardware (integrated parts, older Macs) would still need a fallback. Tavern Card Game does not ask for this.
 
 **Ray tracing in shaders: possible today, and worth documenting.** Goldberry already has compute pipelines with
 read/write storage buffers and textures (GB-008), and storage buffers and textures readable from fragment shaders
 (`RenderPass.bindFragmentStorageBuffers`/`Textures`). For small scenes, a shader can test every primitive directly from
-a storage buffer with no BVH. Gwent's board is such a scene: about 60 cards as rounded rectangles (P-3's test, on the
+a storage buffer with no BVH. Tavern Card Game's board is such a scene: about 60 cards as rounded rectangles (P-3's test, on the
 GPU), the table plane, and a few props. Effects that would improve:
 - soft shadows from an area light, with penumbrae that widen with a card's height;
 - contact darkening under and between cards;
@@ -324,12 +324,12 @@ and upsampled.
 
 ---
 
-## What stays in Gwent
+## What stays in Tavern Card Game
 
 - The game rules of picking: hand cards keep the hover on their slot.
 - The particle emitters, the VFX library, the weather and row volumes.
 - The board art and its layout, the light rig.
-- The UI kit's sprites (`KitPlate`, `UiKit`), the cursors (`CursorSet`) and `MenuArt`: they read Gwent's own art set.
+- The UI kit's sprites (`KitPlate`, `UiKit`), the cursors (`CursorSet`) and `MenuArt`: they read Tavern Card Game's own art set.
   The Goldberry primitives under them (nine-slice, sprite rectangles, picture cursors: GB-024, GB-026, GB-032, GB-033)
   are already fixed.
 - The i18n, the `json` module and the audio cue map: game content, or outside a UI toolkit's scope.

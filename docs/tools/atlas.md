@@ -2,12 +2,12 @@
 
 Design: [ADR 0040](../adr/0040-frame-atlases.md).
 
-`gwent-tools atlas` bakes the grabbed frame set (`dump/ui`, `dump/cardbacks`) into four atlases and a layout manifest. The face compose pass of M3 draws a card face from these alone.
+`tavern-tools atlas` bakes the grabbed frame set (`dump/ui`, `dump/cardbacks`) into four atlases and a layout manifest. The face compose pass of M3 draws a card face from these alone.
 
 ```bash
 export JAVA_HOME=~/.jdks/corretto-25.0.4.1
 ./gradlew -q :tools:installDist
-tools/build/install/gwent-tools/bin/gwent-tools atlas            # dump → dump/atlas, about 11 s
+tools/build/install/tavern-tools/bin/tavern-tools atlas            # dump → dump/atlas, about 11 s
 ```
 
 | Option | Default | Meaning |

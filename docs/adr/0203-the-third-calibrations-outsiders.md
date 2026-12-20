@@ -116,7 +116,7 @@ The Characters still cost three times what they did before ADR 0171, and the new
 
 ## Consequences
 
-- **The fourth run.** The owner makes it from a fresh bundle of this commit: `./gradlew :sim:calibrationZip -Pgwent.windowsJdk=…`, a new unzip, `calibrate.cmd` with no options.
+- **The fourth run.** The owner makes it from a fresh bundle of this commit: `./gradlew :sim:calibrationZip -Ptavern.windowsJdk=…`, a new unzip, `calibrate.cmd` with no options.
   - The 2026-10-11 `run` folder must not be put back: its games were played on other decks and a shorter Ladder.
   - Its `decks.json` would be played again anyway: an older bundle wrote it, without the inputs ADR 0175 checks.
 - **Until then the game plays these six on their new decks at the third run's Budgets.** Their calibrated Elos (`calibration.json`) are those of their old decks; the Random game's roll and a Cup's seeding read them. `InstalledCalibrationTest` still passes, since it checks Budgets, not decks. `M10ExitTest`'s band test stays disabled.

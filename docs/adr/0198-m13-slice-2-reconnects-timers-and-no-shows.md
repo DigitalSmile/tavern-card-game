@@ -40,7 +40,7 @@ Two facts shaped the design:
 1. In the mulligan, the player keeps their hand (`EndMulligan`).
 2. Asked a choice, the host takes a random option.
 3. After their card, the turn ends (`EndTurn`).
-4. Otherwise a random card is played (a unit on a random legal row and place, or a special), as gwent plays one. With none to play, the player passes.
+4. Otherwise a random card is played (a unit on a random legal row and place, or a special), as tavern plays one. With none to play, the player passes.
 
 A choice or an order that the card brings is asked again. Its time has run out too, so a timed-out turn plays through to its end.
 

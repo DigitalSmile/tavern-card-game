@@ -1,6 +1,6 @@
 # ADR 0191 — The deck builder's grid by the window's size, and the premium card under the pointer
 
-Status: Accepted (2026-10-11). Follows the deck builder of [ADR 0190](0190-the-deck-library-and-a-gwent-deck-builder.md) and the premium cards of [ADR 0072](0072-m6-slice-1-premium-cards-on-the-board.md) and [ADR 0073](0073-m6-slice-2-inspect-stream-and-foil-border.md).
+Status: Accepted (2026-10-11). Follows the deck builder of [ADR 0190](0190-the-deck-library-and-a-tavern-deck-builder.md) and the premium cards of [ADR 0072](0072-m6-slice-1-premium-cards-on-the-board.md) and [ADR 0073](0073-m6-slice-2-inspect-stream-and-foil-border.md).
 
 ## Context
 
@@ -30,11 +30,11 @@ The builder's collection was a fixed page of 6 × 3 cards (`CardGrid.PAGE`). At 
    - Its frame without the art (`CardFaces.portraitOverlay`) is made at the same time. The face becomes the video under the frame once the player plays and the frame is made, as the inspect view's does.
    - `onPointerExit` pauses it, as do Cancel, Save and leaving the screen.
    - Nothing plays when the settings' "Animated cards" is Off, or for a card without a stream.
-   - `InspectVideo` takes a volume (0 for the preview). `PremiumVideos` keeps a second one on the board streams, and `GwentApp` hands the game's `PremiumVideos` to `FlowScreen`.
+   - `InspectVideo` takes a volume (0 for the preview). `PremiumVideos` keeps a second one on the board streams, and `TavernApp` hands the game's `PremiumVideos` to `FlowScreen`.
 
 ## Consequences
 
-- A large window shows up to twice as many cards a page, and a premium card comes alive under the pointer as in gwent's deck builder.
+- A large window shows up to twice as many cards a page, and a premium card comes alive under the pointer as in tavern's deck builder.
 - The page size is the stylesheet's to tune. A window resized while the builder is open lays out anew at the next build, a press or the pointer's move, not on the resize itself.
 - Tests:
   - `DeckEditorTest`: the layout keeps the first card shown.

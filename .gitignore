@@ -43,7 +43,7 @@ bin/
 
 ### Mac OS ###
 .DS_Store
-### Gwent clone ###
+### Tavern Card Game ###
 # Private art packs, downloaded media, and the card dump live outside source control.
 /dump/
 /assets/

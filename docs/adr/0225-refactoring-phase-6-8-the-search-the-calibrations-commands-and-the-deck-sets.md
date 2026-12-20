@@ -70,4 +70,4 @@ The switch is now 30 arms over one method per class. Its API is unchanged.
   - `DeckSetTest` 1.
 - `ConductTest` tests `RootChoice` and `Risk` now, and `RecallTest` tests `Tree`.
 - A `decks.json` from before reads as played on other code, as after any change of the code. The fifth calibration run plays the decks anyway.
-- Phase 6 has items 2, 3 and 6 left: `GameState` with the scripts' `GameView`, `CardScript` with `RuleSet`, and `GwentApp`.
+- Phase 6 has items 2, 3 and 6 left: `GameState` with the scripts' `GameView`, `CardScript` with `RuleSet`, and `TavernApp`.

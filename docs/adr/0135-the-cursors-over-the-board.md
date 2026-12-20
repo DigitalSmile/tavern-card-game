@@ -8,7 +8,7 @@ Goldberry build 9 shows only the platform's cursors. `render.Cursor` is an enum 
 
 ## Decision
 
-1. **`app.cursor.CursorSet`** reads `cursors.json` (schema 1) from `-Dgwent.cursors`, `GWENT_CURSORS`, `./assets-local/cursors` or `../assets-local/cursors`. Each `GameCursor` has its Goldberry shape (the CSS keyword), its picture and hotspot at each size, and `size(pixels)` for a display scale. A shape missing a picture is left out. `GwentApp.start` reads the set and logs it ("cursor pictures: 9 shapes …, waiting on GB-033"). Once Goldberry takes pictures, this set is what the game hands it.
+1. **`app.cursor.CursorSet`** reads `cursors.json` (schema 1) from `-Dtavern.cursors`, `TAVERN_CURSORS`, `./assets-local/cursors` or `../assets-local/cursors`. Each `GameCursor` has its Goldberry shape (the CSS keyword), its picture and hotspot at each size, and `size(pixels)` for a display scale. A shape missing a picture is left out. `TavernApp.start` reads the set and logs it ("cursor pictures: 9 shapes …, waiting on GB-033"). Once Goldberry takes pictures, this set is what the game hands it.
 2. **`BoardCursor`** chooses the shape over the board from what a press would do there:
    - `grabbing` while a card is held;
    - `progress` while the board plays out a change;

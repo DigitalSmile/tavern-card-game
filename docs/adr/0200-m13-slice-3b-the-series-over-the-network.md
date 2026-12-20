@@ -91,7 +91,7 @@ The lobby's `series(n)` completes with each Series' `SeriesResult`: the winner, 
   - both hold every replay and a Score with `E` for each Match; Ann, rated below Bob, plays for more than the base;
   - no Stake, Collection or Dossier exists on this path.
 
-  The same on a `gwent-host` is slice 3c's.
+  The same on a `tavern-host` is slice 3c's.
 - **Tests:**
   - `RemoteScoreTest`: equal ratings, an underdog and a favourite, the clamp, the margin;
   - `SeriesHostTest`:
@@ -101,6 +101,6 @@ The lobby's `series(n)` completes with each Series' `SeriesResult`: the winner, 
     - another Series with the same Lineups, then a new Deck phase;
   - every earlier `:net` test passes on `MatchTable`.
 - **Not here:**
-  - the dedicated `gwent-host` (3c);
+  - the dedicated `tavern-host` (3c);
   - Cups, the `run` rule set and Characters as entrants (slice 4);
   - booking the Score and the rating into the Record, and the pages (slice 5).

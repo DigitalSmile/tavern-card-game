@@ -8,7 +8,7 @@ The plan's M9 line: `:roster` with the 16 Northern Realms and Nilfgaard Predefin
 
 Exit: a new player plays a Classic Random game against any of the 24, Score is booked, the Dossier is kept, and a match quit halfway resumes.
 
-Game-flow section 5 names the decks: per faction one starter and seven archetype decks, each with a leader ability, a Plan and Habits. Section 6 names the Characters. Authoring the decks and Profiles is mine to decide (`gwent-decide-content`; game-flow's open point 1).
+Game-flow section 5 names the decks: per faction one starter and seven archetype decks, each with a leader ability, a Plan and Habits. Section 6 names the Characters. Authoring the decks and Profiles is mine to decide (`tavern-decide-content`; game-flow's open point 1).
 
 ## Decision
 

@@ -20,7 +20,7 @@ Phase 1 of ADR 0204 is about the tests: retire, de-flake, share and tag them. It
 - **`CalibrationTest` no longer pins zyvik's installed Elo**, which moved with every calibration.
 - **`M12ExitTest`** no longer runs `aWholeModernCupRunsHeadless`. `RunSessionTest`'s Modern Cup with Stakes covers it. The Run helpers both classes copied (`session`, the store, `unboundAndPot`) are in `RunFixtures`. Scenario 3 still walks Run seeds. A stub field would make it deterministic, but it needs a way to give the Characters' Series agents chosen by the test, through `RunServices`, `SeriesPlayer` and `TournamentController`. Phase 5's single headless game loop (`HeadlessMatch.play`) brings that way, so the stub waits for it. Until then the class is tagged `slow`.
 - **Trivial or duplicated tests removed:** `Fnv1a64Test.orderMatters` (`Hash64Test.orderAndValuesMatter` covers it), `GameStateTest.opponentIsTheOtherPlayer`, `BoardRendererGpuTest.theRendererBringsItsOwnDepthAtEveryQuality` (it tested a constant), and `MatchScreenTest`'s check that the panel ADR 0125 removed is absent.
-- **The GPU probes stay.** The audit asked whether the statuses, weather and MSAA probes repeat their goldens. They do not. Each names what it guards (the poison's green film, the veil's violet edge, MSAA's in-between shades), and `-Pgwent.golden.update` rewrites every golden at once. A golden updated without a close look would let a regression through; the probe would not.
+- **The GPU probes stay.** The audit asked whether the statuses, weather and MSAA probes repeat their goldens. They do not. Each names what it guards (the poison's green film, the veil's violet edge, MSAA's in-between shades), and `-Ptavern.golden.update` rewrites every golden at once. A golden updated without a close look would let a regression through; the probe would not.
 
 ### Robust assertions
 
@@ -34,7 +34,7 @@ Phase 1 of ADR 0204 is about the tests: retire, de-flake, share and tag them. It
 
 - **`slow`** (over about 20 s each): `M12ExitTest`, `BatchRunnerTest`, `DeckSearchTest`, `CharactersPlayTest`, `PremiumBakeTest`, `M9ExitTest`, `M11ExitTest`, `ModernLineupsTest`. `test` leaves them out, and `slowTest` runs only them. `check`, and so `build`, runs both. `PremiumBakeTest` keeps its full-size art: `ArtAligner` is tuned to the real proportions, and `ArtAlignerTest` covers it.
 - **`gpu`**: the seven classes that open `OffscreenGpu`. `gpuTest` runs only them.
-- **`data`**: the 189 classes that need `data.json`. They were found by running every test with `GWENT_DATA` naming a missing file, and keeping the classes that failed for that reason. `-Pgwent.withoutData` leaves them out of every test task, and the rest then passes without the dump.
+- **`data`**: the 189 classes that need `data.json`. They were found by running every test with `TAVERN_DATA` naming a missing file, and keeping the classes that failed for that reason. `-Ptavern.withoutData` leaves them out of every test task, and the rest then passes without the dump.
 
 ### Disabled tests
 

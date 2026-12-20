@@ -22,7 +22,7 @@ The Character's agent starts afresh with the seed the match seed gives it (`Matc
 
 ### Save and exit
 
-`MatchMenu.Actions.save` puts Save and exit next to Resume and Concede while the match goes on. `MatchScreen.save` keeps the session's replay, and the screen then leaves to the menus. A Random game's screen gets it from `GwentApp.randomGame`, now a `RandomGamePlay(matches, save)`, which keeps the roll being played (`RandomGameRun.current`) with the replay. Free play is not kept (game-flow 7.7) and has no Save.
+`MatchMenu.Actions.save` puts Save and exit next to Resume and Concede while the match goes on. `MatchScreen.save` keeps the session's replay, and the screen then leaves to the menus. A Random game's screen gets it from `TavernApp.randomGame`, now a `RandomGamePlay(matches, save)`, which keeps the roll being played (`RandomGameRun.current`) with the replay. Free play is not kept (game-flow 7.7) and has no Save.
 
 ### Load
 

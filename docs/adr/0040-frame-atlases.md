@@ -4,19 +4,19 @@ Status: Accepted (M0, 2026-10-05). Covers the M0 exit item "frame atlases baked"
 
 ## Context
 
-A card's picture in the dump is raw art. The face is built from the frame set the grabber took from gwent.one (`dump/ui`, ADR 0002): borders, faction banners, provision plates, the pre-drawn numbers, trinkets, rarity gems, leader ability icons, card backs and icons. The design system's asset manifest asks for a **frame atlas** and an **icon atlas**. The face compose pass of M3 needs each sprite's pixels and its place on the card.
+A card's picture in the dump is raw art. The face is built from the frame set the grabber took from the card database (`dump/ui`, ADR 0002): borders, faction banners, provision plates, the pre-drawn numbers, trinkets, rarity gems, leader ability icons, card backs and icons. The design system's asset manifest asks for a **frame atlas** and an **icon atlas**. The face compose pass of M3 needs each sprite's pixels and its place on the card.
 
 Inventory of the grabbed set (2026-10-05):
 
-- gwent.one's **"maximum" set** (`ui/img/assets/max/…`, 255 files) is **whole-card pictures**: 992 × 1424 (the art's size), transparent outside the part they draw. Its stylesheet stacks them with `position:absolute; top:0; width:100%; height:100%`. So **the layout is in the pixels**: a layer's alpha bounds are its place on the card. Examples: rarity gem at (57, 65) 56 × 54, provision plate at (757, 1146) 203 × 249, power digits at about (123, 88).
+- the card database's **"maximum" set** (`ui/img/assets/max/…`, 255 files) is **whole-card pictures**: 992 × 1424 (the art's size), transparent outside the part they draw. Its stylesheet stacks them with `position:absolute; top:0; width:100%; height:100%`. So **the layout is in the pixels**: a layer's alpha bounds are its place on the card. Examples: rarity gem at (57, 65) 56 × 54, provision plate at (757, 1146) 203 × 249, power digits at about (123, 88).
 - The stacking order is the same on every card page in the dump: `img, border, armor-icon, armor, provision-icon, provision-bg, provision, banner, power | trinket, ability-icon, ability-provision-icon, ability-provision, rarity`.
 - Gaps: the **leader banners** (`ability_<faction>`) are missing at max size. They exist at high (497 × 713) and, for Northern Realms, only at medium (249 × 357). `provision_00` and `provision_20` were never on the site (404). There are 42 leader ability icons (`max/ability/<cardId>.png`).
-- Older sets (`image/card/uber`, `…/medium/open-beta`: silver border, open-beta banners) are earlier gwent.one styles at lower sizes. The `image/taunt/border` files (125) are profile avatar frames, not card parts.
+- Older sets (`image/card/uber`, `…/medium/open-beta`: silver border, open-beta banners) are earlier the card database styles at lower sizes. The `image/taunt/border` files (125) are profile avatar frames, not card parts.
 - Each border is 18% visible pixels. The rest is the art window.
 
 ## Decision
 
-1. **`gwent-tools atlas`** (`tools.atlas`) bakes the frame set into four atlases, `dump/atlas/<atlas>-<page>.png` plus `manifest.json`:
+1. **`tavern-tools atlas`** (`tools.atlas`) bakes the frame set into four atlases, `dump/atlas/<atlas>-<page>.png` plus `manifest.json`:
    - `frame`: borders (bronze, gold, leader), faction banners, leader banners, provision plates, the provision and armor icons, trinkets (special, artifact, stratagem, leader crown), the ability provision icon, rarity gems, leader ability icons.
    - `numbers`: power, armor, provision and ability provision numbers 0–20.
    - `backs`: the faction card backs.
@@ -42,8 +42,8 @@ Inventory of the grabbed set (2026-10-05):
 
 ## Consequences
 
-- Full run on the grab (2026-10-05), 11 s. `frame`: 74 sprites, one 4096 × 2048 page (8.3 MiB PNG). `numbers`: 82 sprites, 2048 × 1024 (0.6 MiB). `backs`: 6 sprites, 4096 × 4096 (10.2 MiB). `icons`: 20 sprites, 512 × 512 (0.2 MiB). Missing: `provision.0` and `provision.20` only. The preview faces match gwent.one's composition by eye.
+- Full run on the grab (2026-10-05), 11 s. `frame`: 74 sprites, one 4096 × 2048 page (8.3 MiB PNG). `numbers`: 82 sprites, 2048 × 1024 (0.6 MiB). `backs`: 6 sprites, 4096 × 4096 (10.2 MiB). `icons`: 20 sprites, 512 × 512 (0.2 MiB). Missing: `provision.0` and `provision.20` only. The preview faces match the card database's composition by eye.
 - The backs page is 64 MiB as an RGBA texture. If M3 finds that too much, the board can upload two backs as their own textures. The manifest already lets it cut them.
-- Leader faces: gwent.one shows two leader styles across its pages (crown trinket with provision; ability icon with provision bonus). The preview uses the second. The face compose pass picks one when M3 builds it, recorded in that ADR.
+- Leader faces: the card database shows two leader styles across its pages (crown trinket with provision; ability icon with provision bonus). The preview uses the second. The face compose pass picks one when M3 builds it, recorded in that ADR.
 - `dump/atlas` is derived from CDPR assets and stays git-ignored with the rest of `dump/`.
-- Tests: `RectTest`, `MaxRectsPackerTest` (no overlaps, inside the page, reproducible, overflow pages), `PixelsTest` (alpha bounds, crop, gutter, largest window, paletted sources), `AlphaBleedTest`, `WindowTest`, `FrameCatalogTest` (unique keys, every layer covered, gwent.one spellings, fallbacks, found icons), `SpriteSpecTest`, `SpriteLoaderTest` (trim, card-space scaling, icons, border cut, small windows kept, missing and blank), `AtlasPackerTest` (piece order and pixels, smallest page, overflow), `AtlasManifestTest` (round trip, JSON shape), `FaceSampleTest`, `FacePreviewTest`, `AtlasConfigTest`, `AtlasBakeTest` (a synthetic dump end to end), `ToolsMainTest` (exit codes).
+- Tests: `RectTest`, `MaxRectsPackerTest` (no overlaps, inside the page, reproducible, overflow pages), `PixelsTest` (alpha bounds, crop, gutter, largest window, paletted sources), `AlphaBleedTest`, `WindowTest`, `FrameCatalogTest` (unique keys, every layer covered, the card database spellings, fallbacks, found icons), `SpriteSpecTest`, `SpriteLoaderTest` (trim, card-space scaling, icons, border cut, small windows kept, missing and blank), `AtlasPackerTest` (piece order and pixels, smallest page, overflow), `AtlasManifestTest` (round trip, JSON shape), `FaceSampleTest`, `FacePreviewTest`, `AtlasConfigTest`, `AtlasBakeTest` (a synthetic dump end to end), `ToolsMainTest` (exit codes).

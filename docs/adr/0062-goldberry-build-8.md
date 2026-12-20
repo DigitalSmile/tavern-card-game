@@ -25,7 +25,7 @@ Three of M3's leftovers waited on these:
 1. **Pin build 8** (`gradle.properties`). The full build passed on it before any change.
 2. **GB-013.**
    - `MatchScreen` takes the host in `initState` and plays the opening from there. The deferral through the first build (`openingDue`) is gone.
-   - **A gwent bug this uncovered.** The opening now starts at 0.000 s instead of 0.001 s. That exposed a floating-point bug in `busy()`. The timer that ends a timeline runs on whole milliseconds, but `start + blocking` in doubles can land a hair after it: 120.2 + 3.51 > 123.71. The screen then stayed "busy" when its last timer fired, so the match's result never showed. `busy()` now allows half a millisecond (`TIMER_RESOLUTION`), the timers' resolution.
+   - **A tavern bug this uncovered.** The opening now starts at 0.000 s instead of 0.001 s. That exposed a floating-point bug in `busy()`. The timer that ends a timeline runs on whole milliseconds, but `start + blocking` in doubles can land a hair after it: 120.2 + 3.51 > 123.71. The screen then stayed "busy" when its last timer fired, so the match's result never showed. `busy()` now allows half a millisecond (`TIMER_RESOLUTION`), the timers' resolution.
 3. **GB-014.** `MatchScreenTest` advances 200 ms into the opening, not the 5 ms step the bug forced.
 4. **GB-015.** `MatchScreenGpuTest` plays the match screen in a session on the device (4× MSAA, bloom):
    - the frames show the board's wood under the overlay;

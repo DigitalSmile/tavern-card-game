@@ -87,6 +87,6 @@ One difference in the written text: the old codec wrote a Modern Collection's bo
   - json 35 → 47: `WireCodecTest` 11, moved from net and extended; `WordsTest` 1;
   - net 103 → 99: `ProtocolCodecTest` keeps the protocol's own tests;
   - tournament 119 → 124: `PairTest` 2, `RunSavesTest` 2, `RunCodecTest` 1.
-- **Checks:** `:net:test` passed three times, with the whole-game scenario tests and gwent-host's.
+- **Checks:** `:net:test` passed three times, with the whole-game scenario tests and tavern-host's.
 - **Compatibility:** a client of protocol 6 cannot join a host of protocol 7.
 - **Next:** phase 8, the card files' layout, is the last.

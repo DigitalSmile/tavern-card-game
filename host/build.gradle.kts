@@ -1,6 +1,6 @@
 plugins {
-    id("gwent.java-library")
-    id("gwent.game-data")
+    id("tavern.java-library")
+    id("tavern.game-data")
     `java-test-fixtures`
 }
 

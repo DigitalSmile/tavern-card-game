@@ -6,7 +6,7 @@ Status: Accepted (M6, 2026-10-07). The second and last slice of M6's plan (ADR 0
 
 Slice 1 (ADR 0072) brought premium cards onto the board, using the 270 × 388 VP9 board streams. Two things in the plan and the design system were left:
 
-- **The inspect view.** The plan (section 8) says: "full-resolution art or premium loop with text and tooltips". Spike C (ADR 0016) baked an inspect stream for it: AV1 at 558 × 800, with Opus at 96 kb/s, one at a time, about 40% of a core. The inspect view (ADR 0050, ADR 0055) shows a portrait composed at 512 × 736 (the art, the frame, the power and armor in gwent.one's digits) in a 372 × 534 box, the card's aspect.
+- **The inspect view.** The plan (section 8) says: "full-resolution art or premium loop with text and tooltips". Spike C (ADR 0016) baked an inspect stream for it: AV1 at 558 × 800, with Opus at 96 kb/s, one at a time, about 40% of a core. The inspect view (ADR 0050, ADR 0055) shows a portrait composed at 512 × 736 (the art, the frame, the power and armor in the card database's digits) in a 372 × 534 box, the card's aspect.
 - **The border.** Design system 3.2: "Premium — Video art, foil response on the border."
 
 Goldberry has `video-view` (`VideoView`), a widget that shows a `MediaPlayer`'s pictures in its box with a `Fit`, on the GPU where it can. The player plays sound through the default device unless it is given another sink.
@@ -31,7 +31,7 @@ Goldberry has `video-view` (`VideoView`), a widget that shows a `MediaPlayer`'s 
    - While a panel covers the board (the picker, a browsed graveyard, the inspect view), the board is out of focus and its videos rest: the renderer gets `VideoProvider.NONE` and the board's decoders pause. The inspect stream gets the CPU.
 6. **The foil border** (`card.frag`, `foil`):
    - A premium card's instance sets the premium vector's `w` to 1 (`CardInstance`), whether or not its video plays.
-   - Its front's border band (0.026 card units, gwent.one's border, fading over 0.016) takes an additive sheen at strength 0.2, desaturated halfway to white:
+   - Its front's border band (0.026 card units, the card database's border, fading over 0.016) takes an additive sheen at strength 0.2, desaturated halfway to white:
      - the hue slides with the angle to the eye (`n · v`), across the card, and slowly with time;
      - a narrow band of light runs diagonally round it;
      - it is stronger where the card turns away from the eye.

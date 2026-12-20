@@ -8,7 +8,7 @@ The match's panels closed with a text button at their bottom: Close in the menu,
 
 ## Decision
 
-- `app.panel.CloseCross`: a small square button showing `×`, class `panel-close`. The theme (`gwent.css`) places it absolute, 10 px from the upper right corner, in the panels' leather and gold.
+- `app.panel.CloseCross`: a small square button showing `×`, class `panel-close`. The theme (`tavern.css`) places it absolute, 10 px from the upper right corner, in the panels' leather and gold.
   - The panels that carry one are `position: relative`.
   - The cross is the panel's last child, so it is drawn over the panel's own lines.
 - **Where.** A cross does what Esc does there (ADR 0087).
@@ -27,7 +27,7 @@ The match's panels closed with a text button at their bottom: Close in the menu,
   - **The deck builder.** Its Cancel loses the deck's changes; a cross there would be one stray click from that.
   - **The main menu.** There is nothing to close.
 - `Msg.MENU_CLOSE` is gone with the last Close button.
-- The match's widget tests use the game's own cascade, `GwentStyle.stylesheets()`, theme included. Before, they loaded `match.css` alone and never saw the theme's rules.
+- The match's widget tests use the game's own cascade, `TavernStyle.stylesheets()`, theme included. Before, they loaded `match.css` alone and never saw the theme's rules.
 
 ### Filed
 

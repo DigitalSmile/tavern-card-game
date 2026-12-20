@@ -20,7 +20,7 @@ Three findings shaped slice 1:
 
 ### M8 in five slices
 
-The owner delegated scope (`gwent-decide-content`). The boundary comes first and is headless; the screens move onto it next.
+The owner delegated scope (`tavern-decide-content`). The boundary comes first and is headless; the screens move onto it next.
 
 | Slice | What |
 |---|---|

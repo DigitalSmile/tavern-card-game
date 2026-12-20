@@ -1,6 +1,6 @@
 # ADR 0114 — Expansion slice 3d: Master Mirror and Price of Power for Monsters, Skellige and Scoia'tael
 
-Status: Accepted (2026-10-09). Follows [ADR 0113](0113-expansion-slice-3c-witchers-iron-judgment-ofir.md) (slice 3c). The content decisions are mine (`gwent-decide-content`).
+Status: Accepted (2026-10-09). Follows [ADR 0113](0113-expansion-slice-3c-witchers-iron-judgment-ofir.md) (slice 3c). The content decisions are mine (`tavern-decide-content`).
 
 ## Context
 

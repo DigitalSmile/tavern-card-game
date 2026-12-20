@@ -13,7 +13,7 @@ Status: Accepted (2026-10-09). Amends [ADR 0092](0092-cards-made-ahead-behind-a-
    - the boards of the menu's first decks: `PreloadPlan` now keeps the decks' factions, and `fetch(BoardKey)` reads each board that has art once;
    - every picture of the UI kit (`UiKit.pictures()`), read through `StyleImages.provider()` under the very address `kit.css` names (`UiKit.address`), so the stylesheet finds them decoded.
 
-   The loaders the screens use are the ones that read ahead: `GwentApp` makes the backdrops' loader once and gives it to both the preload and the canvas, and `boards()` serves the preload and the matches.
+   The loaders the screens use are the ones that read ahead: `TavernApp` makes the backdrops' loader once and gives it to both the preload and the canvas, and `boards()` serves the preload and the matches.
 4. **The loading screen shows whenever there is anything to read**, not only for the art style's cards. With simple cards it reads the backdrops, the boards and the kit. With no art set and simple cards there is nothing to read, and the menu shows at once.
 5. Fonts are not part of it. Goldberry's font book opens each face on its UI thread when it is first drawn, and the loading screen's own title draws Spectral SC.
 

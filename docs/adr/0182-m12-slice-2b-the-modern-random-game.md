@@ -22,7 +22,7 @@ The Random game page showed Modern as locked. STATUS also listed the neutral car
 2. **`roster.build.ModernDecks(characterDecks, collectible)`**, everyone at `S` under `free`:
    - **`player(archetype)`**: the archetype's leader ability and stratagem, with the greedy pass over every collectible card at its copy limit. The value is the archetype's ratings plus its taste at T2's `μ` (`PLAYER_MU`), so the deck stays recognisable around its leader. The same archetype always gives the same deck.
    - **`character(character)`**: the Character's deck from its Collection, its Predefined deck plus its Unbound pool (ADR 0181). A T1 Character keeps its Predefined deck.
-3. **`GwentApp.randomGame`** plays a Modern start with those decks (made once, `modernDecks()`):
+3. **`TavernApp.randomGame`** plays a Modern start with those decks (made once, `modernDecks()`):
    - It books the match in its Mode. `ClassicBooking` is now `RandomGameBooking`, with `book(…, mode)`. A Modern match goes on the Modern total and Rating, and on no Classic faction ladder (`Ladders.book` already kept those Classic-only).
    - The match shows every card back as Neutral (`CardLooks.neutralBacks()`, the atlas's `back.neutral`). A deck mixes factions, so a back of its Home faction would tell nothing true about the cards behind it.
    - The boards stay the Home faction's.
@@ -38,7 +38,7 @@ The Random game page showed Modern as locked. STATUS also listed the neutral car
 - The player cannot hand-edit a Modern Random deck. Game-flow gives the Random game a generated deck; hand-built decks come with the Run's Collection (slice 3).
 - Tests:
   - `ModernDecksTest`: every archetype gives a legal deck around its leader ability and stratagem, some mixing factions, the same every time; every Character's built deck is legal;
-  - `RandomGameMatchTest.aModernRandomGameBuildsBothDecksAndBooksOnTheModernLadder`: through `GwentApp`, both decks as `ModernDecks` makes them, played to the end, booked on Modern only, kept with its Mode;
+  - `RandomGameMatchTest.aModernRandomGameBuildsBothDecksAndBooksOnTheModernLadder`: through `TavernApp`, both decks as `ModernDecks` makes them, played to the end, booked on Modern only, kept with its Mode;
   - `RollerTest.aModernRollFollowsTheModernRating`;
   - `ProfileCodecTest`: the save's Mode, Classic when absent;
   - `CardLooksTest.modernLooksDrawEveryBackNeutral`;

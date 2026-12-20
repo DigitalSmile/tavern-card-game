@@ -52,7 +52,7 @@ Slice 4's Random game is the first thing that books a Match. This slice builds w
 - An unreadable profile is never written: its settings are the preferences', and a change lasts only for the run.
 - A run that plays itself (`--autoplay`) reads the same way and keeps nothing, as it never touched the profile.
 
-`PreferencesStore` stays as the import's source. `GwentApp` holds one profile store and one settings store, and the fullscreen key keeps the display mode through it.
+`PreferencesStore` stays as the import's source. `TavernApp` holds one profile store and one settings store, and the fullscreen key keeps the display mode through it.
 
 ### The Records tab
 
@@ -63,7 +63,7 @@ Load's Records tab shows each Mode's ladder with its Rating and band ("Classic: 
 - `roster`: `DossierTest` (every key grows, only the remembered ones, the kept ten, the row tie, the codec, tallies), `MatchReaderTest` (six vanilla matches read from both sides against a plain walk of the same replays, the burst exactly the strongest unit played; four scripted matches of the pool), `RosterTest` (Renuald's threshold from the Dossier).
 - `profile`: `ScoreTest` (game-flow's example and every factor), `RatingTest` (the Elo rule and the bands), `BookingTest` (Classic and Modern ladders, the Rating, Dossiers by Memory, forgetting), `ProfileCodecTest` (the Record round trip, schema 1 reads empty, broken Records refused), `FileProfileStoreTest` (`update` on a missing, a stored and an unreadable profile).
 - `app`: `RecordSettingsStoreTest` (imported once, a change keeps the rest of the profile, an unreadable profile is never written, the non-writing store, the codec), `SettingsStoreTest`, `FlowControllerTest` (a deck change keeps settings kept meanwhile), `FlowScreenTest` (the Records tab and Forget), `TextsTest`.
-- A real run with a throwaway profile (`GWENT_PROFILE=/tmp/…`) imported the owner's stored settings into a schema 2 file.
+- A real run with a throwaway profile (`TAVERN_PROFILE=/tmp/…`) imported the owner's stored settings into a schema 2 file.
 
 ## Consequences
 

@@ -1,6 +1,6 @@
 # ADR 0193 — A power filter in the deck builder, and the leader, the stratagem and the deck's cards shown whole
 
-Status: Accepted (2026-10-11). Follows the deck builder of [ADR 0190](0190-the-deck-library-and-a-gwent-deck-builder.md) and its card details of [ADR 0192](0192-the-builders-card-tip-and-details.md).
+Status: Accepted (2026-10-11). Follows the deck builder of [ADR 0190](0190-the-deck-library-and-a-tavern-deck-builder.md) and its card details of [ADR 0192](0192-the-builders-card-tip-and-details.md).
 
 ## Context
 
@@ -13,7 +13,7 @@ The owner: "1) The filter in the deck builder by power is not working properly. 
 
 1. **`CardQuery` gains a power range** (`minPower`, `maxPower`, `withPower`, `powerFiltered`). A range other than every power lets units alone through, as only they have power. Every power again lets every card through.
 2. **The builder's filters have captions over their bars:** Type, Color, Provisions, Power.
-   - The provisions bar is All, ≤5, 6–7, 8–9, 10+: gwent's cost bands, the cheapest a card costs being 4.
+   - The provisions bar is All, ≤5, 6–7, 8–9, 10+: tavern's cost bands, the cheapest a card costs being 4.
    - A new power bar is All, ≤3, 4–6, 7+, with segments `builder-filter-power-<i>`.
 3. **The leader ability's banner and the stratagem line are pressed** to show the card whole, in the inspect view over the builder (ADR 0192). The banner also answers a right click. The arrows beside them still step through the leaders and stratagems.
 4. **A deck card right-clicked shows whole too.** A left click still takes a copy out.

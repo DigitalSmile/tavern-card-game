@@ -1,13 +1,13 @@
 # Palette sampler
 
-Design: [ADR 0042](../adr/0042-palette-sampler-and-colour-tokens.md). The tokens are in [design system 1.1](../design/gwent-design-system.md).
+Design: [ADR 0042](../adr/0042-palette-sampler-and-colour-tokens.md). The tokens are in [design system 1.1](../design/tavern-design-system.md).
 
-`gwent-tools palette` measures colour tokens on reference pictures and corrects the game's token file, `render/src/main/resources/io/github/digitalsmile/gwent/render/token/colors.json`.
+`tavern-tools palette` measures colour tokens on reference pictures and corrects the game's token file, `render/src/main/resources/io/github/digitalsmile/tavern/render/token/colors.json`.
 
 ```bash
 export JAVA_HOME=~/.jdks/corretto-25.0.4.1
 ./gradlew -q :tools:installDist
-T=tools/build/install/gwent-tools/bin/gwent-tools
+T=tools/build/install/tavern-tools/bin/tavern-tools
 $T palette --probe dump/reference/match-1080.png --region 1712,486,6,14     # one region: its colour and the closest tokens
 $T palette --samples dump/reference/samples.json                            # every sampled token against colors.json
 $T palette --samples dump/reference/samples.json --write                    # write the measured values (run from the repository root)

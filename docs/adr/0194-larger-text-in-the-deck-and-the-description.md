@@ -1,6 +1,6 @@
 # ADR 0194 — Larger text in the builder's deck and in the card description, the description kept on the page
 
-Status: Accepted (2026-10-11). Follows the deck builder of [ADR 0190](0190-the-deck-library-and-a-gwent-deck-builder.md) and its card description of [ADR 0192](0192-the-builders-card-tip-and-details.md).
+Status: Accepted (2026-10-11). Follows the deck builder of [ADR 0190](0190-the-deck-library-and-a-tavern-deck-builder.md) and its card description of [ADR 0192](0192-the-builders-card-tip-and-details.md).
 
 ## Context
 

@@ -58,7 +58,7 @@ What the game had after slice 5:
 5. **A Deathwish plays with its card's destroy.** `AbilityTriggered(DEATHWISH)` comes after the destroy's beat, when the card has already flown to its graveyard. The presenter finds the Deathwishes of the action (`deathwishes`) and adds the `DEATHWISH` cue to the destroy, while the card burns in sight.
 6. **`BoardScene`** plays cues and a unit's landing through `CardEffects` (bundled by default, set with `effects(...)`). The landing asks for the card's `deploy` entry.
 
-### The coverage report: `gwent-tools vfx`
+### The coverage report: `tavern-tools vfx`
 
 `tools.vfx`:
 

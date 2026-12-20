@@ -4,7 +4,7 @@ Status: Accepted (2026-10-09). Slice 5 of the expansion ([ADR 0109](0109-expansi
 
 ## Context
 
-- **The starter pool.** `gwent-tools vfx --pool=starter` covered the first release's two starters only (`VfxRun.FIRST_RELEASE`, Northern Realms and Nilfgaard: 40 cards, 55 moments, todo 0). Hungry Hollow, Raiders of An Craite and Elven Vanguard (ADR 0109) had no entries. All 70 of their moments were `todo` and played their class effect in the faction's default flavor (design system 6.1: Monsters blood, Skellige frost, Scoia'tael nature).
+- **The starter pool.** `tavern-tools vfx --pool=starter` covered the first release's two starters only (`VfxRun.FIRST_RELEASE`, Northern Realms and Nilfgaard: 40 cards, 55 moments, todo 0). Hungry Hollow, Raiders of An Craite and Elven Vanguard (ADR 0109) had no entries. All 70 of their moments were `todo` and played their class effect in the faction's default flavor (design system 6.1: Monsters blood, Skellige frost, Scoia'tael nature).
 - **The scripted pool.** `--pool=scripted` reports 747 todo moments for the three factions. Design system 6.5 orders the work "leaders and gold cards first, then their bronzes". The starters are the decks a new player meets first.
 - **No captures.** The M0 reference set still does not exist, so as in ADR 0070 nothing can be matched against the original.
 

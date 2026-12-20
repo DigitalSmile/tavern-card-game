@@ -1,4 +1,4 @@
-# ADR 0053 — Names over the hovered card, the hover zoom, gwent.one's numbers and the Shield ward
+# ADR 0053 — Names over the hovered card, the hover zoom, the card database's numbers and the Shield ward
 
 Status: Accepted (M3, 2026-10-06). The owner's feedback on ADR 0049 and ADR 0050, 2026-10-06:
 
@@ -13,7 +13,7 @@ This partly supersedes ADR 0049: names are no longer on the faces.
 
 - `FaceComposer` cached Goldberry `Font`s, which belong to the thread that made them. Faces were composed on the cache's worker thread, but the inspect view's portraits ran on `Goldberry.async`'s virtual threads. The first portrait after any face failed.
 - Names on the faces were small at board size (a 256-pixel face seen 80–140 pixels wide), and they covered the bottom of the art.
-- The artwork faces left out the power and armor, because they change in play. The overlay painted them as plain discs, unlike gwent.one's cards, where the power sits in the banner's diamond and the armor on a shield, in the frame set's own digits. The Shield status was not shown on the card at all.
+- The artwork faces left out the power and armor, because they change in play. The overlay painted them as plain discs, unlike the card database's cards, where the power sits in the banner's diamond and the armor on a shield, in the frame set's own digits. The Shield status was not shown on the card at all.
 - A hand card was ~140 pixels high on a 900-pixel screen. Hovering lifted it by 0.12 units.
 
 ## Decision
@@ -32,11 +32,11 @@ This partly supersedes ADR 0049: names are no longer on the faces.
 4. **Card marks** (`render.card.CardMarks`, in every `CardLook`): the power with its tone (base, boosted, damaged), the armor, and the Shield status. They are packed into the instance's last two floats (`power + 1000 × tone` or −1; `armor + 1000` if shielded).
    - `app.match.view.Marking` sets them from the views each keyframe shows, so they change on the presenter's beats.
 5. **The number sheet** (`render.face.NumberSheet`).
-   - It is two layers of the face array, so the card shader reads them with the faces' sampler (GB-018 allows only one). The power layer holds gwent.one's power digits 0–20. The armor layer holds the armor digits 0–20 and the armor's shield icon. One layer cannot hold all 42 digit cells and the icon at the face's scale.
-   - Each cell holds what lands in a box on the face. The boxes are the union of the sprites' card-space rectangles from the manifest, so the digits land exactly where gwent.one draws them.
+   - It is two layers of the face array, so the card shader reads them with the faces' sampler (GB-018 allows only one). The power layer holds the card database's power digits 0–20. The armor layer holds the armor digits 0–20 and the armor's shield icon. One layer cannot hold all 42 digit cells and the icon at the face's scale.
+   - Each cell holds what lands in a box on the face. The boxes are the union of the sprites' card-space rectangles from the manifest, so the digits land exactly where the card database draws them.
    - `FaceComposer` draws the layers (`PowerDigits`, `ArmorDigits`) and works out the geometry. `FaceProvider.numbers()` hands the geometry to the renderer, which asks for the two layers like faces and pushes the boxes and cells as card-shader uniforms.
    - The shader draws the power (tinted by the `boost` and `damage` tokens, from its luminance) and the armor with its icon.
-   - In the artwork style with a sheet, `CardLabels` leaves out the power and armor the faces draw. Numbers above 20, which gwent.one has no picture for, are still painted over the scene. The simple style keeps the discs.
+   - In the artwork style with a sheet, `CardLabels` leaves out the power and armor the faces draw. Numbers above 20, which the card database has no picture for, are still painted over the scene. The simple style keeps the discs.
 6. **The Shield ward.** A shielded card's face (both styles) gets a golden band along its edge in the `shield` token, breathing slowly, and a warm wash.
 
 ## Rejected
@@ -52,4 +52,4 @@ This partly supersedes ADR 0049: names are no longer on the faces.
 - Tests:
   - `:render`: `CardMarksTest`, `NumberSheetTest`, `BoardSceneTest` (the zoomed hand card is twice as large, whole on the screen, raised, a third of the screen high; a row card grows 1.3×; everything returns and comes to rest), `BoardRendererGpuTest` (the sheet's digit drawn white, green when boosted, red when damaged; the golden ward of a shielded card; the zoom golden).
   - `:app`: `FaceComposerTest` (no ribbon, no simple front, the number sheet's cells and the icon; the real grab's sheet written to `build/reports/faces`), `FaceCacheTest` (the sheet's keys, portraits through the worker), `FaceKeyTest`, `CardLooksTest`, `MarkingTest`, `CardLabelsTest` (numbers left to the faces up to 20; the name plate above the hovered card, none for a hidden one), `MatchScreenTest`.
-- Checked on the GPU: artwork capture with gwent.one's power digits, a boosted 19 in green and armor on its shield.
+- Checked on the GPU: artwork capture with the card database's power digits, a boosted 19 in green and armor on its shield.

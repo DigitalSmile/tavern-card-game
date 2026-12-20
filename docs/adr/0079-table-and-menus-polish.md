@@ -1,4 +1,4 @@
-# ADR 0079 — Polish of the table and the menus: marks, hand, hover, premium fade, card text, Gwent styling
+# ADR 0079 — Polish of the table and the menus: marks, hand, hover, premium fade, card text, Tavern Card Game styling
 
 Status: Accepted (2026-10-07). The owner's requests after M7 (ADR 0078), in six points. Superseded in part by [ADR 0080](0080-mark-glow-back-softer.md).
 
@@ -11,7 +11,7 @@ The owner played the game after M7 and asked for six changes:
 3. a premium card's video to stop when the pointer leaves it, eased;
 4. the hover zoom's animation more precise;
 5. more styles in the card description's text;
-6. buttons and panels styled more like Gwent.
+6. buttons and panels styled more like Tavern.
 
 What the code did before:
 
@@ -65,14 +65,14 @@ The faded-out video holds its last picture. Keeping it decoding through the fade
 - The inspect view shows a keyword as a gold label beside its text (a framed chip when alone), the ability on a darker plate with a gold edge, and the keywords' and effects' titles in gold beside their explanations. The headings and the flavour sit under thin gold rules, the categories are in italics, and the kind line is bold.
 - Goldberry's `Text` has one style, so a keyword in the middle of a sentence ("give it Bleeding equal to…") cannot be styled on its own without breaking the paragraph. Filed as **GB-021** (styled runs in a text) rather than worked around.
 
-### 6. Gwent's leather and gold
+### 6. Tavern Card Game's leather and gold
 
-- **`app/theme/gwent.css`**, loaded last through `app.theme.GwentStyle.stylesheets()`, owns the game's look:
+- **`app/theme/tavern.css`**, loaded last through `app.theme.TavernStyle.stylesheets()`, owns the game's look:
   - The theme's variables are set to the palette: gold `#D6B86C`, highlight `#F7D761`, cream text, gold focus and selection.
   - **Buttons** are leather gradients with a gold edge, bold, with a drop shadow. Under the pointer the edge and the ink brighten and a soft gold light rises. `primary` is a gold gradient with dark ink, and `outlined` is a dark translucent plate with a faint gold edge.
   - **Fields** are sunk dark with a gold edge.
   - **Every panel** (menu, inspect, picker, graveyard browser, main menu, builder, collection, the action panel and the result banner) is one leather plate: a top-to-bottom gradient, a 2 px gold border, an inset dark line and an inset faint gold line (a double edge), and a deep shadow. The result banners keep their blue and red under the edge.
-- The panels' own backgrounds and borders are removed from `match.css` and `home.css`; those sheets keep layout and text colours. `GwentApp.stylesheets()` is `GwentStyle.stylesheets()`.
+- The panels' own backgrounds and borders are removed from `match.css` and `home.css`; those sheets keep layout and text colours. `TavernApp.stylesheets()` is `TavernStyle.stylesheets()`.
 
 ## Consequences
 
@@ -92,6 +92,6 @@ The faded-out video holds its last picture. Keeping it decoding through the fade
   - `PremiumVideosTest`: a hovered card stops at once, a card with an effect lingers;
   - `AbilityTextTest` (5);
   - `InspectViewTest.theAbilitysKeywordsAreLabelsBesideTheirText`;
-  - `GwentStyleTest`: buttons are leather and the primary one gold, in pixels.
+  - `TavernStyleTest`: buttons are leather and the primary one gold, in pixels.
 
   `InspectViewTest` and `HomeScreenTest` now use the game's real stylesheets.

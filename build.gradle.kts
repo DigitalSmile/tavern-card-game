@@ -1,11 +1,11 @@
 // The modules' build logic lives in the convention plugins of build-logic (ADR 0214); the root holds the
 // repository's checks and the root `run`.
 plugins {
-    id("gwent.repository-checks")
+    id("tavern.repository-checks")
 }
 
 allprojects {
-    group = "io.github.digitalsmile.gwent"
+    group = "io.github.digitalsmile.tavern"
     version = "0.1.0-SNAPSHOT"
 }
 

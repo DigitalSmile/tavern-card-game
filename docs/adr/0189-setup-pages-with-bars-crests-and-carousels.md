@@ -15,11 +15,11 @@ Every choice on the pages before a game was a row of buttons, the chosen one pre
 
 The Tournament page with a Modern Cup showed about forty buttons, and they all looked alike: what was a choice, what was an action and what was chosen read only from the plate's colour.
 
-Goldberry offers the controls these choices want: the segmented control (one of a few values on a joined bar, `Segmented` with `Option`s), the switch (`Toggle`), the slider and the carousel (one slide at a time, arrows and dots). The frame set's icon atlas has the factions' crests (`icon.faction.*`, gwent.one's filter emblems), and the dump has every card's art.
+Goldberry offers the controls these choices want: the segmented control (one of a few values on a joined bar, `Segmented` with `Option`s), the switch (`Toggle`), the slider and the carousel (one slide at a time, arrows and dots). The frame set's icon atlas has the factions' crests (`icon.faction.*`, the card database's filter emblems), and the dump has every card's art.
 
 ## Decision
 
-1. **New package `app.control`**, the game's own controls built on Goldberry's, drawn by a new sheet `controls.css` (in `GwentStyle.base()` after `flow.css`):
+1. **New package `app.control`**, the game's own controls built on Goldberry's, drawn by a new sheet `controls.css` (in `TavernStyle.base()` after `flow.css`):
    - **`ChoiceBar`**: one of a few values on Goldberry's `Segmented`. The bar is a dark pill in a gold rim, and a gold plate travels to the chosen segment. A value that may not be chosen now is a disabled segment (a league of sixteen). Each segment keeps the id its button had, so a page's tests press it as before.
    - **`CrestPicker`**: a faction chosen by its crest. The emblems sit in gold rings, the chosen one lit and its name beside the row (or not, in a Lineup's narrow place). Without the frame set a ring holds the name's first letter. Each crest keeps its button's id. `FactionCrests` makes the factions' crests, with "Any" first under the neutral emblem for a filter.
 2. **New package `app.art`**: the pictures the menus show besides the UI kit.
@@ -48,5 +48,5 @@ Goldberry offers the controls these choices want: the segmented control (one of 
 
 - A page shows what is chosen at a glance, and the factions and decks as pictures: the Tournament page with a Modern Cup keeps only its commands as buttons (Enter, Back, Edit, the Pot's arrows) instead of about forty.
 - **A deck is chosen by stepping its carousel** (or pressing its dot), not by pressing its name among all the faction's. Only the shown deck's slide exists, so tests bring a deck by its slide id (`ControlProbe.bring`).
-- `FlowScreen` takes a `MenuArt`; `GwentApp` makes it from the asset dump. Without the dump the crests are letters and the banners a plain gradient.
+- `FlowScreen` takes a `MenuArt`; `TavernApp` makes it from the asset dump. Without the dump the crests are letters and the banners a plain gradient.
 - A segment cuts its words with an ellipsis rather than overrunning. The overflow log cannot see that, so long words were checked on pictures. Bars of long words use the smaller type (`choice-small`) or short words with the sentence under them.

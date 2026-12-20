@@ -12,7 +12,7 @@ Status: Accepted (2026-10-07). The owner's requests after ADR 0081.
 
 ### Exit
 
-`GwentApp` keeps the `Host` it is given in `start` and quits with `host.window().close()`. That ends Goldberry's event loop, as the window's own close button does.
+`TavernApp` keeps the `Host` it is given in `start` and quits with `host.window().close()`. That ends Goldberry's event loop, as the window's own close button does.
 
 - **The main menu** has an **Exit** button at the bottom, under the languages: `HomeScreen.EXIT`, the new component `HomeScreen.exit`.
 - **The match menu** has an **Exit** button beside "Main menu": `MatchMenu.EXIT`, from `MatchMenu.Actions.exit` and `MatchScreen.exit`. Both are optional, so the older constructors and the tests keep matches without one.

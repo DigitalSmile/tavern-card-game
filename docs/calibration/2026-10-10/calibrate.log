@@ -2,10 +2,10 @@
 == 2026-10-10 01:22:19 calibration run
   bundle:     commit 7493aa8 with uncommitted changes; made 2026-10-09T22:19:51.057650209Z
   machine:    16 cores, 64 GB of memory, Microsoft Windows NT 10.0.22631.0
-  java:       C:\Users\user\Downloads\gwent-calibration\runtime\bin\java.exe
-  cards:      C:\Users\user\Downloads\gwent-calibration\data.json
-  roster:     C:\Users\user\Downloads\gwent-calibration\roster (40 decks, 56 Characters)
-  run:        C:\Users\user\Downloads\gwent-calibration\run
+  java:       C:\Users\user\Downloads\tavern-calibration\runtime\bin\java.exe
+  cards:      C:\Users\user\Downloads\tavern-calibration\data.json
+  roster:     C:\Users\user\Downloads\tavern-calibration\roster (40 decks, 56 Characters)
+  run:        C:\Users\user\Downloads\tavern-calibration\run
   parameters: -Decks 20 -Tune 12 -Rounds 8 -Final 40 -Seed 1
   1 decks:    the neutral Profile on every deck, 780 pairs x 20 = 15 600 games, seed 1 -> run\decks.json
   2 tune:     the Characters into their bands, up to 1 540 pairs x 12 = 18 480 games a round (later rounds replay only the moved Characters' pairs), at most 8 rounds, seed 1 -> run\tune.json
@@ -13,10 +13,10 @@
   4 install:  the tuned Budgets into roster\character, calibration.json into roster
 
 == 2026-10-10 01:22:19 1 decks: 780 pairs x 20 = 15 600 games, seed 1
-calibration decks 20 1 C:\Users\user\Downloads\gwent-calibration\run\decks.json.partial
+calibration decks 20 1 C:\Users\user\Downloads\tavern-calibration\run\decks.json.partial
   Java 25.0.4.1+8-LTS, 16 cores, 16,360 MB of heap at most
-  cards from C:\Users\user\Downloads\gwent-calibration\data.json
-  roster from C:\Users\user\Downloads\gwent-calibration\roster
+  cards from C:\Users\user\Downloads\tavern-calibration\data.json
+  roster from C:\Users\user\Downloads\tavern-calibration\roster
   playing 15,600 games on 16 cores
   158 of 15,600 games (1 %), 0:01:00 so far, about 1:38:11 to go
   324 of 15,600 games (2 %), 0:02:00 so far, about 1:34:45 to go
@@ -161,14 +161,14 @@ calibration decks 20 1 C:\Users\user\Downloads\gwent-calibration\run\decks.json.
   sk-graveyard      1467   47.0%
   sk-selfwound      1656   68.8%
   sk-fury           1431   42.6%
-written C:\Users\user\Downloads\gwent-calibration\run\decks.json.partial
+written C:\Users\user\Downloads\tavern-calibration\run\decks.json.partial
 decks done in 1:39:17
 
 == 2026-10-10 03:01:38 2 tune: 12 games a pair, at most 8 rounds, seed 1, starting from the decks' strengths in run\decks.json
-calibration tune 12 1 8 C:\Users\user\Downloads\gwent-calibration\run\tune.json C:\Users\user\Downloads\gwent-calibration\run\decks.json
+calibration tune 12 1 8 C:\Users\user\Downloads\tavern-calibration\run\tune.json C:\Users\user\Downloads\tavern-calibration\run\decks.json
   Java 25.0.4.1+8-LTS, 16 cores, 16,360 MB of heap at most
-  cards from C:\Users\user\Downloads\gwent-calibration\data.json
-  roster from C:\Users\user\Downloads\gwent-calibration\roster
+  cards from C:\Users\user\Downloads\tavern-calibration\data.json
+  roster from C:\Users\user\Downloads\tavern-calibration\roster
 round 1 of 8
   playing 18,480 games on 16 cores
   1,269 of 18,480 games (6 %), 0:01:00 so far, about 0:13:34 to go
@@ -257,7 +257,7 @@ shift 1340, failures 0, outside 26
   chireadan                T4 rung 13  elo   1673   79.1%  OUT
   cecil-burdon             T4 rung 14  elo   1760   85.2%  in
 
-written C:\Users\user\Downloads\gwent-calibration\run\tune.json
+written C:\Users\user\Downloads\tavern-calibration\run\tune.json
 round 2 of 8
   playing 13,260 games on 16 cores
   1,326 of 13,260 games (10 %), 0:00:48 so far, about 0:07:15 to go
@@ -343,7 +343,7 @@ shift 1345, failures 0, outside 14
   chireadan                T4 rung 16  elo   1679   80.2%  OUT
   cecil-burdon             T4 rung 14  elo   1686   80.7%  OUT
 
-written C:\Users\user\Downloads\gwent-calibration\run\tune.json
+written C:\Users\user\Downloads\tavern-calibration\run\tune.json
 round 3 of 8
   playing 8,148 games on 16 cores
   700 of 8,148 games (8 %), 0:01:00 so far, about 0:10:39 to go
@@ -425,7 +425,7 @@ shift 1340, failures 0, outside 6
   chireadan                T4 rung 19  elo   1721   83.2%  in
   cecil-burdon             T4 rung 16  elo   1721   83.2%  in
 
-written C:\Users\user\Downloads\gwent-calibration\run\tune.json
+written C:\Users\user\Downloads\tavern-calibration\run\tune.json
 round 4 of 8
   playing 3,780 games on 16 cores
   378 of 3,780 games (10 %), 0:00:08 so far, about 0:01:16 to go
@@ -497,7 +497,7 @@ shift 1329, failures 0, outside 4
   chireadan                T4 rung 19  elo   1707   82.7%  in
   cecil-burdon             T4 rung 16  elo   1708   82.8%  in
 
-written C:\Users\user\Downloads\gwent-calibration\run\tune.json
+written C:\Users\user\Downloads\tavern-calibration\run\tune.json
 round 5 of 8
   playing 2,568 games on 16 cores
   257 of 2,568 games (10 %), 0:00:08 so far, about 0:01:19 to go
@@ -569,14 +569,14 @@ shift 1342, failures 0, outside 0
   chireadan                T4 rung 19  elo   1720   83.0%  in
   cecil-burdon             T4 rung 16  elo   1719   83.0%  in
 
-written C:\Users\user\Downloads\gwent-calibration\run\tune.json
+written C:\Users\user\Downloads\tavern-calibration\run\tune.json
 tune done in 1:07:37
 
 == 2026-10-10 04:09:15 3 final: the Characters at run\tune.json's Budgets, 1 540 pairs x 40 = 61 600 games, then the decks, 780 pairs x 40 = 31 200 games, seed 2
-calibration all 40 40 2 C:\Users\user\Downloads\gwent-calibration\run\calibration.json.partial C:\Users\user\Downloads\gwent-calibration\run\tune.json
+calibration all 40 40 2 C:\Users\user\Downloads\tavern-calibration\run\calibration.json.partial C:\Users\user\Downloads\tavern-calibration\run\tune.json
   Java 25.0.4.1+8-LTS, 16 cores, 16,360 MB of heap at most
-  cards from C:\Users\user\Downloads\gwent-calibration\data.json
-  roster from C:\Users\user\Downloads\gwent-calibration\roster
+  cards from C:\Users\user\Downloads\tavern-calibration\data.json
+  roster from C:\Users\user\Downloads\tavern-calibration\roster
   playing 61,600 games on 16 cores
   1,021 of 61,600 games (1 %), 0:01:00 so far, about 0:59:22 to go
   1,860 of 61,600 games (3 %), 0:02:00 so far, about 1:04:20 to go
@@ -1012,15 +1012,15 @@ shift 1346, failures 0, outside 0
   sk-graveyard      1499   50.9%
   sk-selfwound      1631   66.3%
   sk-fury           1419   41.1%
-written C:\Users\user\Downloads\gwent-calibration\run\calibration.json.partial
+written C:\Users\user\Downloads\tavern-calibration\run\calibration.json.partial
 all done in 5:29:12
 
 == 2026-10-10 09:38:28 4 install: the Budgets of run\tune.json into roster\character, run\calibration.json into roster
-calibration apply C:\Users\user\Downloads\gwent-calibration\run\tune.json
+calibration apply C:\Users\user\Downloads\tavern-calibration\run\tune.json
   Java 25.0.4.1+8-LTS, 16 cores, 16,360 MB of heap at most
-  cards from C:\Users\user\Downloads\gwent-calibration\data.json
-  roster from C:\Users\user\Downloads\gwent-calibration\roster
-applied 56 Budgets to C:\Users\user\Downloads\gwent-calibration\roster\character
+  cards from C:\Users\user\Downloads\tavern-calibration\data.json
+  roster from C:\Users\user\Downloads\tavern-calibration\roster
+applied 56 Budgets to C:\Users\user\Downloads\tavern-calibration\roster\character
 apply done in 0:00:00
 
 == 2026-10-10 09:38:29 done; bring back the roster and run folders (zip them)

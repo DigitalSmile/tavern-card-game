@@ -1,0 +1,130 @@
+package io.github.digitalsmile.tavern.cards.script.neutral;
+
+import io.github.digitalsmile.tavern.cards.script.ScriptedCard;
+import io.github.digitalsmile.tavern.cards.script.common.Abilities;
+import io.github.digitalsmile.tavern.cards.script.common.Sources;
+import io.github.digitalsmile.tavern.cards.script.common.Targets;
+import io.github.digitalsmile.tavern.rules.query.Board;
+import io.github.digitalsmile.tavern.rules.roweffect.RowEffect;
+import io.github.digitalsmile.tavern.rules.script.CardScript;
+import io.github.digitalsmile.tavern.rules.script.EffectContext;
+import io.github.digitalsmile.tavern.rules.script.OrderSpec;
+import io.github.digitalsmile.tavern.rules.state.Row;
+import io.github.digitalsmile.tavern.rules.state.RowRef;
+import io.github.digitalsmile.tavern.rules.state.Zone;
+import io.github.digitalsmile.tavern.rules.status.Status;
+
+import java.util.List;
+
+import static io.github.digitalsmile.tavern.cards.script.ScriptedCard.card;
+
+
+/// Neutral cards for the row effects (Frost, Fog, Rain, Storm, Dragon's Dream) and the cards
+/// that call them, start-of-turn and start-of-round abilities (Berengar, Phoenix), two-step choices
+/// (Red Haze, Mastercrafted Spear) and the top of the deck. Each entry quotes the card text it implements.
+public final class NeutralStarterCards {
+
+    public static final int BITING_FROST = 113302;
+    public static final int IMPENETRABLE_FOG = 113305;
+    public static final int TORRENTIAL_RAIN = 113312;
+    public static final int SKELLIGE_STORM = 113203;
+    public static final int DRAGONS_DREAM = 201637;
+    public static final int AVALLACH = 132105;
+    public static final int TEMPEST = 202203;
+    public static final int BERENGAR = 202784;
+    public static final int PHOENIX = 201579;
+    public static final int PHOENIX_HATCHLING = 202114;
+    public static final int RED_HAZE = 202211;
+    public static final int FISHER_KING = 202197;
+    public static final int TRAVELING_MERCHANT = 202215;
+    public static final int THE_LAST_WISH = 113102;
+    public static final int MASTERCRAFTED_SPEAR = 201656;
+
+    private static final String WITCHER = "Witcher";
+
+    private NeutralStarterCards() {
+    }
+
+    public static List<ScriptedCard> all() {
+        return List.of(
+                // Spawn Frost on an enemy row for 3 turns.
+                card(BITING_FROST, Abilities.rowEffect(RowEffect.FROST, 3)),
+                // Spawn Fog on an enemy row for 3 turns.
+                card(IMPENETRABLE_FOG, Abilities.rowEffect(RowEffect.FOG, 3)),
+                // Spawn Rain on an enemy row for 3 turns.
+                card(TORRENTIAL_RAIN, Abilities.rowEffect(RowEffect.RAIN, 3)),
+                // Spawn Storm on an enemy row for 2 turns.
+                card(SKELLIGE_STORM, Abilities.rowEffect(RowEffect.STORM, 2)),
+                // Spawn Dragon's Dream on an enemy row for 3 turns.
+                card(DRAGONS_DREAM, Abilities.rowEffect(RowEffect.DRAGONS_DREAM, 3)),
+                // Deploy: Spawn and play Biting Frost, Impenetrable Fog, or Torrential Rain.
+                card(AVALLACH, CardScript.builder()
+                        .deploy(ctx -> ctx.chooseCard(1))
+                        .creation(1, Sources.cards(BITING_FROST, IMPENETRABLE_FOG, TORRENTIAL_RAIN),
+                                (ctx, cardId) -> ctx.createAndPlay(cardId))),
+                // Play all copies of Biting Frost, Impenetrable Fog, or Torrential Rain from your deck.
+                card(TEMPEST, CardScript.builder()
+                        .deploy(ctx -> ctx.chooseCard(1))
+                        .creation(1, Sources.cards(BITING_FROST, IMPENETRABLE_FOG, TORRENTIAL_RAIN),
+                                (ctx, cardId) -> Targets.deck(ctx, (s, id) -> s.def(id).id() == cardId)
+                                        .forEach(ctx::playFromDeck))),
+                // At the start of your turn, if there are no allied Witchers on this row, destroy self.
+                card(BERENGAR, CardScript.builder()
+                        .turnStart(ctx -> {
+                            boolean witchers = ctx.thisRow().stream().anyMatch(id -> id != ctx.self()
+                                    && Targets.category(WITCHER).test(ctx.state(), id));
+                            if (!witchers) {
+                                ctx.destroy(ctx.self());
+                            }
+                        })),
+                // Deploy: Gain Vitality (5). At the start of the round, while in your graveyard, Banish self, then
+                // Spawn Phoenix Hatchling on a random allied row.
+                card(PHOENIX, CardScript.builder()
+                        .deploy(ctx -> ctx.giveVitality(ctx.self(), 5))
+                        .roundStart(ctx -> {
+                            if (ctx.zone() == Zone.GRAVEYARD) {
+                                ctx.banish(ctx.self());
+                                ctx.random(ctx.rows(ctx.side())).map(RowRef::of)
+                                        .ifPresent(ref -> ctx.spawn(PHOENIX_HATCHLING, ref.side(), ref.row()));
+                            }
+                        })),
+                // Doomed. Zeal. Order: Transform into Phoenix.
+                card(PHOENIX_HATCHLING, CardScript.builder()
+                        .statuses(Status.DOOMED, Status.ZEAL)
+                        .order(OrderSpec.once(), ctx -> ctx.transform(ctx.self(), PHOENIX))),
+                // Choose an enemy unit, then damage one adjacent enemy unit by its power.
+                card(RED_HAZE, CardScript.builder()
+                        .deployTarget(ctx -> ctx.enemyUnits().stream()
+                                        .filter(id -> !Board.adjacent(ctx.state(), id).isEmpty()).toList(),
+                                (ctx, first) -> ctx.choose(2, first))
+                        .choice(2, ctx -> Board.adjacent(ctx.state(), ctx.memo()),
+                                (ctx, target) -> ctx.damage(target, ctx.state().power(ctx.memo())))),
+                // Deploy (Ranged): Move any card from your deck to the top.
+                card(FISHER_KING, CardScript.builder()
+                        .deploy(Abilities.on(Row.RANGED, ctx -> ctx.choose(1)))
+                        .choice(1, EffectContext::deck, (ctx, target) -> ctx.putOnTop(target))),
+                // Deploy (Ranged): Shuffle a card from your hand into your deck, then draw a card.
+                card(TRAVELING_MERCHANT, CardScript.builder()
+                        .deploy(Abilities.on(Row.RANGED, ctx -> {
+                            ctx.choose(1);
+                            ctx.draw(ctx.side());
+                        }))
+                        .choice(1, EffectContext::hand, (ctx, target) -> ctx.shuffleIntoDeck(target))),
+                // Look at the top 2 cards from your deck, then play one and Banish the other.
+                card(THE_LAST_WISH, CardScript.builder()
+                        .deployTarget(ctx -> Targets.topOfDeck(ctx, ctx.side(), 2), (ctx, chosen) -> {
+                            var others = Targets.topOfDeck(ctx, ctx.side(), 2).stream().filter(id -> id != chosen).toList();
+                            ctx.playFromDeck(chosen);
+                            others.forEach(ctx::banish);
+                        })),
+                // Damage an enemy unit by 6. Deathblow: Damage another enemy unit by the excess damage dealt.
+                card(MASTERCRAFTED_SPEAR, CardScript.builder()
+                        .deployTarget(Targets::enemyUnit, (ctx, target) -> ctx.damage(target, 6))
+                        .deathblow((ctx, kill) -> {
+                            if (kill.excess() > 0) {
+                                ctx.choose(2, kill.excess());
+                            }
+                        })
+                        .choice(2, Targets::enemyUnit, (ctx, target) -> ctx.damage(target, ctx.memo()))));
+    }
+}

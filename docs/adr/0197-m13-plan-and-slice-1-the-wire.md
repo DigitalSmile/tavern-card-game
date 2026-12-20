@@ -6,8 +6,8 @@ Status: Accepted (2026-10-11). Plans M13 (Multiplayer) of [ADR 0086](0086-game-f
 
 Plan v1.0, M13:
 
-> `:net`: length-prefixed frames over TCP with optional TLS, Remote Seat, lobby with code or address, identity, no-shows, reconnect within 120 s with a View snapshot, spectators. Embedded and dedicated host (`gwent-host`). Turn, mulligan and deck-building timers. Rule sets `open` and `run`, Characters as entrants, the multiplayer rating with `E`.
-> *Exit:* game-flow scenarios 4 and 5 run between two clients on one machine and on a `gwent-host`.
+> `:net`: length-prefixed frames over TCP with optional TLS, Remote Seat, lobby with code or address, identity, no-shows, reconnect within 120 s with a View snapshot, spectators. Embedded and dedicated host (`tavern-host`). Turn, mulligan and deck-building timers. Rule sets `open` and `run`, Characters as entrants, the multiplayer rating with `E`.
+> *Exit:* game-flow scenarios 4 and 5 run between two clients on one machine and on a `tavern-host`.
 
 Game-flow 7.5 sets the rules of the connection: clients send Intents and the Match Host answers with Views; an illegal Intent is rejected and never applied; the replay goes to both players after the Match; identity is a display name and a locally made id; the transport is length-prefixed frames over TCP with optional TLS, with no NAT traversal. Section 8 says multiplayer "adds a transport and a lobby, not a second code path".
 
@@ -26,15 +26,15 @@ Two things were missing:
 
 ### M13 in five slices
 
-The owner delegated scope (`gwent-decide-content`).
+The owner delegated scope (`tavern-decide-content`).
 
 | Slice | What |
 |---|---|
 | 1 (this ADR) | `:net`: the wire codec, frames, TCP and TLS, protocol 1, `MatchServer` with Remote Seats and Character Seats, `MatchClient`, spectators, the replay released to both players. The leak test on the wire. A player who leaves concedes. |
 | 2 | The rules of the connection: a reconnect within 120 s, when the same identity takes its Seat back from a View snapshot, and the forfeit after it; the turn timer (off, 60 s or 90 s) and the 45 s mulligan timer as a rules change, where a timeout plays the default action; no-shows. |
-| 3 | The lobby and `gwent-host`. The host's game setup: Mode, rule set `open` or `run`, format, Series and timers, Characters. The lobby is reached by code or address and lists entrants with ready states. In the Deck phase, decks are built hidden and checked by the host's Deck validator, under the deck-building timer. A Series of two entrants is played over the network (Lineups, Bans, rematch). The dedicated `gwent-host` launcher has its control channel; the embedded host runs in the hosting player's client. Scenario 4 runs headless between two clients. |
+| 3 | The lobby and `tavern-host`. The host's game setup: Mode, rule set `open` or `run`, format, Series and timers, Characters. The lobby is reached by code or address and lists entrants with ready states. In the Deck phase, decks are built hidden and checked by the host's Deck validator, under the deck-building timer. A Series of two entrants is played over the network (Lineups, Bans, rematch). The dedicated `tavern-host` launcher has its control channel; the embedded host runs in the hosting player's client. Scenario 4 runs headless between two clients. |
 | 4 | Multiplayer Cups and `run`. The Tournament Controller takes remote entrants, with parallel Match Hosts and a headless Series between two Characters. Collections, Stakes in escrow and the Pot live on the host. Two no-show forfeits lose a Series. The host can pause and save, and Load reopens the lobby. Eliminated entrants watch as spectators. The multiplayer rating uses `E`, and leagues of 3, 5 and 7 get byes. Scenario 5 runs headless. |
-| 5 | The pages: New game → Multiplayer, Host, Join, the lobby, the Deck page with its timer, the match screen on a `MatchClient`, reconnecting, and the result with a rematch. M13's exit: scenarios 4 and 5 between two clients on one machine and on a `gwent-host`. |
+| 5 | The pages: New game → Multiplayer, Host, Join, the lobby, the Deck page with its timer, the match screen on a `MatchClient`, reconnecting, and the result with a rematch. M13's exit: scenarios 4 and 5 between two clients on one machine and on a `tavern-host`. |
 
 Each slice gets its own ADR and commit. Choices of content (the lobby code, the timeouts' default actions, the rating's constants) are made in the slice that needs them.
 
@@ -134,7 +134,7 @@ JSON rather than a binary form:
 
 ## Consequences
 
-- A match can be played between processes. Nothing in the game uses it yet: the lobby and `gwent-host` come with slice 3, and the pages with slice 5.
+- A match can be played between processes. Nothing in the game uses it yet: the lobby and `tavern-host` come with slice 3, and the pages with slice 5.
 - A new `Event`, `Action` or snapshot field that the codec cannot carry fails a test at once. A record's components are its wire form, so renaming one is a protocol change: raise `Protocol.VERSION`.
 - The Character Seat stays in the host process, as ADR 0093 kept it, so a Character on a dedicated host is never sent anything.
 - Not in slice 1:
@@ -143,4 +143,4 @@ JSON rather than a binary form:
   - the lobby;
   - more than one match per server;
   - spectator delay;
-  - `gwent-host`.
+  - `tavern-host`.

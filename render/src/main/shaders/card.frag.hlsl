@@ -2,7 +2,7 @@
 // face and back of the face cache where a card has them (ADR 0049: premultiplied texels over the
 // procedural albedo), lit by the board's rig (ADR 0052), with the hover and selection glows and the
 // mark rim of a card the player can act on (ADR 0043). Its marks (ADR 0053): the live power and armor
-// in gwent.one's digits from the number sheet, a layer of the same array, and the Shield status as a
+// in the card database's digits from the number sheet, a layer of the same array, and the Shield status as a
 // golden ward; since ADR 0068 its other statuses too (status.hlsli). Its glows are drawn brighter
 // than 1 into the HDR scene, for the bloom (ADR 0060).
 // Opaque, so premultiplied too. Cards cast the key light's shadows and receive them (ADR 0062): the
@@ -307,7 +307,7 @@ float3 numbers(float3 albedo, float2 uv, float4 marks, Gradients g)
     return albedo;
 }
 
-// How wide the border is, in card units (gwent.one's frame: about 35 of 1,424 pixels), and how far
+// How wide the border is, in card units (the card database's frame: about 35 of 1,424 pixels), and how far
 // the foil fades in from there.
 static const float FOIL_BAND = 0.026;
 static const float FOIL_FADE = 0.016;

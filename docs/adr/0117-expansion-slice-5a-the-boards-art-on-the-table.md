@@ -16,7 +16,7 @@ Optional art packs supply ground plates, frame materials, normal maps and a mani
 |---|---|
 | 5a (this ADR) | The ground plates and the rails: each half of the table in its board's pictures |
 | 5b | The table objects on the signs (coin, row tiles, medallions, pile diamonds, card back) and the avatars on the Characters' screens and the match HUD |
-| 5c | The per-card effect entries of Monsters, Skellige and Scoia'tael in the VFX lab (`gwent-tools vfx`, ADR 0070) |
+| 5c | The per-card effect entries of Monsters, Skellige and Scoia'tael in the VFX lab (`tavern-tools vfx`, ADR 0070) |
 | 5d | The premium captures of the new cards |
 
 The UI sprite kit (nine-slice panels, GB-024 to GB-026) was implemented separately. [ADR 0127](0127-the-owners-ui-kit-on-the-widgets.md)
@@ -24,7 +24,7 @@ The UI sprite kit (nine-slice panels, GB-024 to GB-026) was implemented separate
 ### `render.board.art`: the art set as data
 
 - **`BoardKey`**: the ten boards, each `FACTION` or `VENUE`, with its key in the manifest.
-- **`BoardArtManifest`** reads `manifest.json` (schema 1) for each board’s plate, frame material, normal maps and `tile_units` (0.66 by default). A board needs all four files on disk. `locate()` reads `-Dgwent.art` or `GWENT_ART`, or looks for a local art pack by default. [Local art packs](../design/board-art.md)
+- **`BoardArtManifest`** reads `manifest.json` (schema 1) for each board’s plate, frame material, normal maps and `tile_units` (0.66 by default). A board needs all four files on disk. `locate()` reads `-Dtavern.art` or `TAVERN_ART`, or looks for a local art pack by default. [Local art packs](../design/board-art.md)
 - **`GroundMapping`**: board-art.md section 4 as code. A plate is 14.4 × 8.04 units at 191.11 pixels a unit, centred on x, its top edge on the centre line; the far half is the quad turned 180°. `ground.vert` does the same.
 - **`BoardPicture`** (BGRA texels, level 0, repacked when rows are padded) and **`BoardPictures`** (a board's four).
 - **`BoardArtProvider`**: what the renderer asks each frame. `take(key)` must not block, `prefetch(table)` starts the decoding, and `NONE` means no art. **`BoardArtLoader`** decodes the four PNGs with Goldberry's decoder on an executor and keeps at most `KEPT` = 4 boards, dropping the board asked for longest ago. A board that fails to decode is reported and stays the blockout.
@@ -46,7 +46,7 @@ The UI sprite kit (nine-slice panels, GB-024 to GB-026) was implemented separate
 
 - **`app.match.table.MatchBoards`**: each side's deck brings its faction's half-board, the viewer's near. A deck of no faction plays at the Tavern table. The venues are for M11's Cups (the Tavern Cup at the Tavern table, and so on), decided there.
 - `MatchController.boards()`. `MatchScreen` has a `boards` component: the renderer draws the controller's table, and every match start prefetches it. The constructor without it is the blockout.
-- `GwentApp` makes one loader on two low-priority daemon threads and logs where the art is. Without it, the log says every match is on the blockout.
+- `TavernApp` makes one loader on two low-priority daemon threads and logs where the art is. Without it, the log says every match is on the blockout.
 - The VFX lab and the demo board stay on the blockout.
 
 ### Brightness
@@ -73,7 +73,7 @@ The blockout's wood is about 0.38. Under the one rig the dark plates read as nig
 ## Consequences
 
 - An autoplay match (`--autoplay --frames=400`) shows Northern Realms near and Nilfgaard far, with the piles, leaders and score column on the side strips. Offscreen checks of Scoia'tael against Skellige, and of the Tavern table on both halves, show the lanes on the rows.
-- VRAM: a plate with its mips is about 22.5 MB, and a board's four pictures about 39 MB, so four resident boards take about 160 MB. Block compression (BC7 for colour, BC5 for normals; Goldberry has both since build 9) would quarter that. It needs an encoder in `gwent-tools`, and the GPU cannot generate mips for compressed textures, so the encoder must write them too. Not done.
+- VRAM: a plate with its mips is about 22.5 MB, and a board's four pictures about 39 MB, so four resident boards take about 160 MB. Block compression (BC7 for colour, BC5 for normals; Goldberry has both since build 9) would quarter that. It needs an encoder in `tavern-tools`, and the GPU cannot generate mips for compressed textures, so the encoder must write them too. Not done.
 - Until a board is decoded and uploaded, its match shows the blockout. The loading screen does not preload boards.
 - Open issues include the joint at the centre line, the rough normal maps, and the plates’ resolution at 4K.
 - Tests: `GroundMappingTest` (the painted lanes under the rows, the turned half, pixels to world), `BoardArtManifestTest` (a board read with its tile, a missing picture, the schema, where it is found, every board of the repository's art set when it is there), `BoardArtLoaderTest` (decoded off the caller, once, prefetch, a failure, the boards dropped), `BoardPictureTest`, `RailMeshTest` (winding, the orthonormal frame, u and v, the halves at the centre line, the blockout's footprint), `GroundPassGpuTest` (each half in its board's colour, golden `board-art`, the painted lanes lighter than the gap between on both halves of one board, the blockout until both halves are up), `MatchBoardsTest`, `MatchScreenBoardsTest` (each match prefetches its table).

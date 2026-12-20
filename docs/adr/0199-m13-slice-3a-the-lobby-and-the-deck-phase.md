@@ -4,13 +4,13 @@ Status: Accepted (2026-10-11). Slice 3 of M13 ([ADR 0197](0197-m13-plan-and-slic
 
 ## Context
 
-ADR 0197 planned slice 3 as "the lobby and `gwent-host`". The slice holds:
+ADR 0197 planned slice 3 as "the lobby and `tavern-host`". The slice holds:
 
 - the host's game setup;
 - the lobby by code or address, with entrants and ready states;
 - the Deck phase under the deck-building timer, checked by the host's Deck validator;
 - a Series of two entrants over the network;
-- the dedicated `gwent-host`;
+- the dedicated `tavern-host`;
 - scenario 4 headless.
 
 Scenario 4 also needs the multiplayer rating and the `E` factor of game-flow 4.1, which ADR 0197 had put in slice 4. As one commit that is too much. The milestones before it split such slices, so slice 3 is split:
@@ -19,7 +19,7 @@ Scenario 4 also needs the multiplayer rating and the `E` factor of game-flow 4.1
 |---|---|
 | 3a (this ADR) | Game setup, the lobby code, the lobby (entrants, ready, start), and the Deck phase: Lineups checked by the host, kept hidden, built under the deck timer. |
 | 3b | The Series over the network: the Bans, each Match on a match table shared with `MatchServer`, two no-show forfeits losing the Series, a rematch, the replays. The multiplayer rating and Score with `E` (moved from slice 4). Scenario 4 headless between two clients on an embedded host. |
-| 3c | The dedicated `gwent-host`: a launcher and its control channel. Scenario 4 on a `gwent-host`. |
+| 3c | The dedicated `tavern-host`: a launcher and its control channel. Scenario 4 on a `tavern-host`. |
 
 Game-flow 7.5 gives the setup, the lobby and the Deck phase:
 

@@ -6,7 +6,7 @@ Status: Accepted (2026-10-10). Changes the card selection of [ADR 0002](0002-ass
 
 The game has no Syndicate cards. `ExclusionRules` drops them, and every card that depends on coins, when the card pool is built from the dump: 190 of the 14.4.0 dump's 1,381 cards. The frame atlases leave Syndicate out too (ADR 0040).
 
-The grabber (`gwent-tools grab`) still selected every card of the dump unless `--factions` was given. A default run downloaded the Syndicate cards' art, premium videos, voice lines and pages, and the `syndicate` card back. Nothing reads those files. That is about 14% of the cards' downloads wasted, and extra requests to gwent.one.
+The grabber (`tavern-tools grab`) still selected every card of the dump unless `--factions` was given. A default run downloaded the Syndicate cards' art, premium videos, voice lines and pages, and the `syndicate` card back. Nothing reads those files. That is about 14% of the cards' downloads wasted, and extra requests to the card database.
 
 ## Decision
 
