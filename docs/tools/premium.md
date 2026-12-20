@@ -11,7 +11,9 @@ Design: [ADR 0016](../adr/0016-premium-video-pipeline.md), full-bake review [ADR
 
 Both are cropped to the static art's aspect (992:1424), keep every frame at 60 fps, and are checked with Goldberry's probe. Goldberry then decodes the first frame of each stream into its poster, `posters/<card>-board.jpg` and `posters/<card>-inspect.jpg` (JPEG, quality 0.92). The poster is the card's still: the game shows it before the loop starts, while the stream is not decoded yet, and with premium animation off. The board stream is also aligned against the card's static art. Everything is recorded in `manifest.json`.
 
-Needs FFmpeg with `libvpx`, `libsvtav1` and `libopus` (`ffmpeg -encoders | grep -E 'vp9|svtav1|opus'`).
+The bake compares the MP4 and WebM frame periods to within one nanosecond, the precision of WebM’s default frame duration. Goldberry’s platform codec library supplies the game’s decoders.
+
+Encoding needs FFmpeg with `libvpx`, `libsvtav1` and `libopus` (`ffmpeg -encoders | grep -E 'vp9|svtav1|opus'`).
 
 ```bash
 export JAVA_HOME=~/.jdks/corretto-25.0.4.1

@@ -44,30 +44,6 @@ struct spvUnsafeArray
     }
 };
 
-template <typename T>
-static inline depth2d<T> spvDepthCast(texture2d<T> t)
-{
-    return reinterpret_cast<thread const depth2d<T> &>(t);
-}
-
-template <typename T>
-static inline depth2d_array<T> spvDepthCast(texture2d_array<T> t)
-{
-    return reinterpret_cast<thread const depth2d_array<T> &>(t);
-}
-
-template <typename T>
-static inline depthcube<T> spvDepthCast(texturecube<T> t)
-{
-    return reinterpret_cast<thread const depthcube<T> &>(t);
-}
-
-template <typename T>
-static inline depthcube_array<T> spvDepthCast(texturecube_array<T> t)
-{
-    return reinterpret_cast<thread const depthcube_array<T> &>(t);
-}
-
 struct Rig
 {
     float4 toKey;
@@ -118,7 +94,7 @@ struct main0_in
     float4 in_var_TEXCOORD8 [[user(locn8), flat]];
 };
 
-fragment main0_out main0(main0_in in [[stage_in]], constant type_Light& Light [[buffer(0)]], texture2d_array<float> faces [[texture(0)]], texture2d_array<float> videos [[texture(1)]], texture2d<float> shadowMap [[texture(2)]], sampler facesSmplr [[sampler(0)]], sampler videosSmplr [[sampler(1)]], sampler shadowMapSmplr [[sampler(2)]])
+fragment main0_out main0(main0_in in [[stage_in]], constant type_Light& Light [[buffer(0)]], texture2d_array<float> faces [[texture(0)]], depth2d<float> shadowMap [[texture(1)]], texture2d_array<float> videos [[texture(2)]], sampler facesSmplr [[sampler(0)]], sampler shadowMapSmplr [[sampler(1)]], sampler videosSmplr [[sampler(2)]])
 {
     main0_out out = {};
     bool _306 = in.in_var_TEXCOORD7.x > 0.0;
@@ -909,7 +885,7 @@ fragment main0_out main0(main0_in in [[stage_in]], constant type_Light& Light [[
             break;
         }
         float _1440 = _1414.z - Light.rig.shadow.y;
-        _1488 = mix(1.0 - Light.rig.shadow.z, 1.0, ((((((((spvDepthCast(shadowMap).sample_compare(shadowMapSmplr, (_1421 + (float2(-1.0) * Light.rig.shadow.x)), _1440, level(0.0)) + spvDepthCast(shadowMap).sample_compare(shadowMapSmplr, (_1421 + (float2(0.0, -1.0) * Light.rig.shadow.x)), _1440, level(0.0))) + spvDepthCast(shadowMap).sample_compare(shadowMapSmplr, (_1421 + (float2(1.0, -1.0) * Light.rig.shadow.x)), _1440, level(0.0))) + spvDepthCast(shadowMap).sample_compare(shadowMapSmplr, (_1421 + (float2(-1.0, 0.0) * Light.rig.shadow.x)), _1440, level(0.0))) + spvDepthCast(shadowMap).sample_compare(shadowMapSmplr, _1421, _1440, level(0.0))) + spvDepthCast(shadowMap).sample_compare(shadowMapSmplr, (_1421 + (float2(1.0, 0.0) * Light.rig.shadow.x)), _1440, level(0.0))) + spvDepthCast(shadowMap).sample_compare(shadowMapSmplr, (_1421 + (float2(-1.0, 1.0) * Light.rig.shadow.x)), _1440, level(0.0))) + spvDepthCast(shadowMap).sample_compare(shadowMapSmplr, (_1421 + (float2(0.0, 1.0) * Light.rig.shadow.x)), _1440, level(0.0))) + spvDepthCast(shadowMap).sample_compare(shadowMapSmplr, (_1421 + (float2(1.0) * Light.rig.shadow.x)), _1440, level(0.0))) * 0.111111111938953399658203125);
+        _1488 = mix(1.0 - Light.rig.shadow.z, 1.0, ((((((((shadowMap.sample_compare(shadowMapSmplr, (_1421 + (float2(-1.0) * Light.rig.shadow.x)), _1440, level(0.0)) + shadowMap.sample_compare(shadowMapSmplr, (_1421 + (float2(0.0, -1.0) * Light.rig.shadow.x)), _1440, level(0.0))) + shadowMap.sample_compare(shadowMapSmplr, (_1421 + (float2(1.0, -1.0) * Light.rig.shadow.x)), _1440, level(0.0))) + shadowMap.sample_compare(shadowMapSmplr, (_1421 + (float2(-1.0, 0.0) * Light.rig.shadow.x)), _1440, level(0.0))) + shadowMap.sample_compare(shadowMapSmplr, _1421, _1440, level(0.0))) + shadowMap.sample_compare(shadowMapSmplr, (_1421 + (float2(1.0, 0.0) * Light.rig.shadow.x)), _1440, level(0.0))) + shadowMap.sample_compare(shadowMapSmplr, (_1421 + (float2(-1.0, 1.0) * Light.rig.shadow.x)), _1440, level(0.0))) + shadowMap.sample_compare(shadowMapSmplr, (_1421 + (float2(0.0, 1.0) * Light.rig.shadow.x)), _1440, level(0.0))) + shadowMap.sample_compare(shadowMapSmplr, (_1421 + (float2(1.0) * Light.rig.shadow.x)), _1440, level(0.0))) * 0.111111111938953399658203125);
         break;
     } while(false);
     int _1490 = int(Light.rig.points.x);

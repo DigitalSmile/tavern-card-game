@@ -8,6 +8,8 @@ import io.github.digitalsmile.tavern.tools.probe.model.ProbeOutcome.Probed;
 import io.github.digitalsmile.tavern.tools.probe.model.ProbeOutcome.Unreadable;
 import io.github.digitalsmile.tavern.tools.probe.model.VideoFacts;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -39,19 +41,28 @@ class StreamCheckTest {
     void everyShortcomingIsListed() {
         var wrong = facts("1-board.webm", "h264", false, 256, 386, Duration.ofSeconds(15), true);
         assertEquals(List.of("codec h264, expected vp9", "size 256×386, expected 270×388",
-                        "Goldberry cannot decode h264", "an audio track the profile has none of",
-                        "Goldberry cannot decode aac", "lasts 15000 ms, the source 20017 ms"),
+                        "no built-in Goldberry decoder for h264", "an audio track the profile has none of",
+                        "no built-in Goldberry decoder for aac", "lasts 15000 ms, the source 20017 ms"),
                 StreamCheck.problems(wrong, StreamProfile.BOARD, SOURCE));
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {16_666_666, 16_666_667})
+    void theWebmPeriodMayBeRoundedOrTruncatedToAWholeNanosecond(int period) {
+        var rounded = facts("1-board.webm", "vp9", true, 270, 388, Duration.ofMillis(20_017), false,
+                Optional.of(new FrameRate(1_000_000_000, period)));
+        assertTrue(StreamCheck.problems(rounded, StreamProfile.BOARD, SOURCE).isEmpty());
+    }
+
+    @Test
+    void roundingStillDistinguishesSixtyFromNtsc() {
+        var ntsc = facts("1-board.webm", "vp9", true, 270, 388, Duration.ofMillis(20_017), false,
+                Optional.of(new FrameRate(60_000, 1_001)));
+        assertEquals(List.of("59.94 fps, the source 60 fps"), StreamCheck.problems(ntsc, StreamProfile.BOARD, SOURCE));
     }
 
     @Test
     void theStreamKeepsTheSourcesFrameRate() {
-        var rounded = facts("1-board.webm", "vp9", true, 270, 388, Duration.ofMillis(20_017), false,
-                Optional.of(new FrameRate(1_000_000_000, 16_666_666)));
-        assertEquals(List.of(), StreamCheck.problems(rounded, StreamProfile.BOARD, SOURCE));
-        var slower = facts("1-board.webm", "vp9", true, 270, 388, Duration.ofMillis(20_017), false,
-                Optional.of(new FrameRate(60_000, 1_001)));
-        assertEquals(List.of("59.94 fps, the source 60 fps"), StreamCheck.problems(slower, StreamProfile.BOARD, SOURCE));
         var halved = facts("1-board.webm", "vp9", true, 270, 388, Duration.ofMillis(20_017), false,
                 Optional.of(new FrameRate(30, 1)));
         assertEquals(List.of("30 fps, the source 60 fps"), StreamCheck.problems(halved, StreamProfile.BOARD, SOURCE));

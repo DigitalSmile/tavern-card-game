@@ -57,7 +57,8 @@ abstract class CompileShaders @Inject constructor(private val exec: ExecOperatio
             val spirv = File(out, "$name.spv")
             run(listOf(dxc.get(), "-T", profile, "-E", "main", "-spirv", "-Fo", spirv.path, source.path))
             run(listOf(dxc.get(), "-T", profile, "-E", "main", "-Fo", File(out, "$name.dxil").path, source.path))
-            run(listOf(spirvCross.get(), spirv.path, "--msl", "--msl-version", "20100",
+            val metal = metalInput(name, profile, source, spirv)
+            run(listOf(spirvCross.get(), metal.path, "--msl", "--msl-version", "20100", "--msl-decoration-binding",
                 "--output", File(out, "$name.msl").path))
             manifest["$name.sha256"] = ShaderHash.of(source)
         }
@@ -67,6 +68,22 @@ abstract class CompileShaders @Inject constructor(private val exec: ExecOperatio
         ) + manifest.map { (key, value) -> "$key=$value" }
         File(out, "shaders.properties").writeText(lines.joinToString("\n") + "\n")
         logger.lifecycle("Compiled ${hlsl.size} shaders with $dxcVersion and SPIRV-Cross $spirvCrossVersion")
+    }
+
+    /**
+     * Sampled textures and their samplers use their HLSL slot on Metal. SDL puts uniform and storage
+     * buffers in one Metal index space, with uniforms first. Both particle shaders have one uniform
+     * at b0 and one storage buffer. Shift the latter for Metal while keeping the Vulkan sets intact.
+     */
+    private fun metalInput(name: String, profile: String, source: File, spirv: File): File {
+        val shift = when (name) {
+            "particle.vert" -> listOf("-fvk-t-shift", "1", "0")
+            "particle_sim.comp" -> listOf("-fvk-u-shift", "1", "1")
+            else -> return spirv
+        }
+        val metal = File(temporaryDir, "$name.metal.spv")
+        run(listOf(dxc.get(), "-T", profile, "-E", "main", "-spirv") + shift + listOf("-Fo", metal.path, source.path))
+        return metal
     }
 
     private fun run(command: List<String>): String {

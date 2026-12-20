@@ -23,6 +23,8 @@ import io.github.digitalsmile.tavern.rules.state.Phase;
 import io.github.digitalsmile.tavern.rules.state.Zone;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.List;
 import java.util.Optional;
@@ -141,6 +143,44 @@ class MatchSessionTest {
     }
 
     @Test
+    void handingOffThePromptKeepsTheMatchAndStopsPondering() {
+        var ponderer = new Ponderer();
+        var setup = new MatchSetup(RuleSet.STANDARD, 6, TestCards.standardDeck0(), TestCards.standardDeck1());
+        var session = new MatchSession(new Engine(), setup, ponderer, Optional.empty(), 1);
+        try {
+            while (!session.humanToAct()) {
+                var turn = session.aiTurn();
+                session.answer(turn.revision(), turn.search().get());
+            }
+            session.play(session.legalActions().getFirst());
+            long revision = session.revision();
+            long hash = session.hash();
+            var replay = session.replay();
+            var staleAction = session.legalActions().getLast();
+            int stopped = ponderer.stopped.get();
+
+            assertTrue(session.canAutoplay());
+            assertTrue(session.enableAutoplay());
+            assertFalse(session.enableAutoplay(), "the Seat is already playing itself");
+            assertFalse(session.pondering());
+            assertEquals(stopped + 1, ponderer.stopped.get());
+            assertFalse(session.humanToAct());
+            assertTrue(session.legalActions().isEmpty());
+            assertThrows(IllegalActionException.class, () -> session.play(staleAction));
+            assertEquals(revision, session.revision());
+            assertEquals(hash, session.hash());
+            assertEquals(replay, session.replay());
+
+            var turn = session.aiTurn();
+            session.answer(turn.revision(), turn.search().get());
+            assertEquals(revision + 1, session.revision());
+            assertEquals(replay.actions(), session.replay().actions().subList(0, replay.actions().size()));
+        } finally {
+            session.stopPondering();
+        }
+    }
+
+    @Test
     void aStandInPlaysTheHumansSeat() {
         var engine = new Engine();
         var setup = new MatchSetup(RuleSet.STANDARD, 6, TestCards.standardDeck0(), TestCards.standardDeck1());
@@ -219,13 +259,19 @@ class MatchSessionTest {
         assertEquals(DeckList.of(opponent), session.replay().deck1());
     }
 
-    @Test
-    void aCharacterPlaysItsDeckAgainstAStandInToTheEnd() {
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void aCharacterPlaysItsDeckAgainstAStandInToTheEnd(boolean autoplayFromStart) {
         var data = CardData.standard();
         var liam = Roster.standard().find("liam-de-coronata").orElseThrow();
         var human = StarterDecks.NORTHERN_REALMS.deck(data.pool());
         var session = MatchSession.of(data, human, liam.deck().deck(data.pool()),
-                MatchConfig.tier1(11).withOpponent(Opponent.of(liam)).withAutoplay(true));
+                MatchConfig.tier1(11).withOpponent(Opponent.of(liam)).withAutoplay(autoplayFromStart));
+        if (!autoplayFromStart) {
+            assertTrue(MatchFixture.advance(session, legal -> legal.stream().anyMatch(Action.PlayCard.class::isInstance),
+                    11), "the player starts the match");
+            assertTrue(session.enableAutoplay());
+        }
         for (int i = 0; i < 1000 && !session.isOver(); i++) {
             var turn = session.aiTurn();
             session.answer(turn.revision(), turn.search().get());

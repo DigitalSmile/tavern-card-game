@@ -129,7 +129,7 @@ of date. "Changed by" lists the later ADRs that amend, supersede, replace or re-
 | [0122](0122-placing-a-card-between-cards-and-putting-it-back.md) | Placing a card between cards, and putting it back | Accepted (2026-10-09) |
 | [0123](0123-the-hovered-cards-ability-on-the-card.md) | The hovered card's ability on the card | Superseded (2026-10-09); changed by [0124](0124-the-ability-below-the-hovered-card-and-no-card-panel.md) |
 | [0124](0124-the-ability-below-the-hovered-card-and-no-card-panel.md) | The ability below the hovered card, and no card panel | Accepted (2026-10-09); changed by [0152](0152-the-hovered-cards-ability-in-larger-type.md) |
-| [0125](0125-rows-chosen-on-the-board-and-the-coin-as-the-turn-button.md) | Rows chosen on the board, the coin as the turn button, no command panel | Accepted (2026-10-09) |
+| [0125](0125-rows-chosen-on-the-board-and-the-coin-as-the-turn-button.md) | Rows chosen on the board, the coin as the turn button, no command panel | Accepted (2026-10-09); changed by [0238](0238-metal-card-art-and-turn-controls.md) |
 | [0126](0126-the-leaders-flare-leaves-its-card-readable.md) | The leader's flare leaves its card readable | Accepted (2026-10-09) |
 | [0127](0127-the-owners-ui-kit-on-the-widgets.md) | The owner's UI kit on the widgets | Accepted (2026-10-09); changed by [0160](0160-the-huds-blocks-on-the-kits-plates.md) |
 | [0128](0128-the-loading-bar-and-a-wider-menu.md) | The loading bar from the toolkit, dressed by the kit; a wider menu in a larger type | Accepted (2026-10-09) |
@@ -242,3 +242,4 @@ of date. "Changed by" lists the later ADRs that amend, supersede, replace or re-
 | [0235](0235-source-only-checkout.md) | Source-only checkout and local art packs | Accepted (2026-12-06); changed by [0236](0236-tavern-card-game-and-apache-2.md) |
 | [0236](0236-tavern-card-game-and-apache-2.md) | Tavern Card Game and Apache-2.0 | Accepted (2026-12-06) |
 | [0237](0237-prepare-card-data.md) | Prepare local card data from gwent.one | Accepted (2026-12-20) |
+| [0238](0238-metal-card-art-and-turn-controls.md) | Metal card art and turn controls | Accepted (2026-12-20) |

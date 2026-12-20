@@ -24,12 +24,10 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Consumer;
 
-/// The match's pause menu (ADR 0048, ADR 0049, ADR 0095): a button in the HUD's corner and, while
-/// open, the panel on a scrim that stops the pointer. The panel offers Resume and, while the match
-/// goes on, Concede (asked once more before it counts); then the settings: the languages (each named
-/// in itself, the current one pressed), the card styles, which premium cards play (ADR 0072); then a
-/// new match, the way back to the main menu (ADR 0076), quitting the game (ADR 0082), and closing
-/// it. Placed by `match.css`.
+/// The match's pause menu (ADR 0048, ADR 0049, ADR 0095) opens from the HUD and covers the board
+/// with a scrim. It offers Resume, Let AI finish, Concede, and Save and exit as applicable.
+/// It also offers language, card style and premium settings (ADR 0072), a new match, the main
+/// menu (ADR 0076), and Exit (ADR 0082). Placed by `match.css`.
 public final class MatchMenu {
 
     public static final String BUTTON = "menu-button";
@@ -42,6 +40,7 @@ public final class MatchMenu {
     public static final String NOTE = "menu-note";
     public static final String PREMIUM_NOTE = "menu-premium-note";
     public static final String RESUME = "menu-resume";
+    public static final String AUTOPLAY = "menu-autoplay";
     public static final String CONCEDE = "menu-concede";
     public static final String CONCEDE_QUESTION = "menu-concede-question";
     public static final String CONCEDE_CONFIRM = "menu-concede-confirm";
@@ -63,9 +62,11 @@ public final class MatchMenu {
     /// @param exit     quits the game (ADR 0082), when the game can
     /// @param concede  gives the match up (ADR 0095), while it goes on
     /// @param save     keeps the unfinished match and leaves it (ADR 0102), when it can be kept
+    /// @param autoplay hands the player's Seat to AI during an unfinished match
     public record Actions(Runnable toggle, Consumer<Language> language, Consumer<CardStyle> cards,
                           Consumer<PremiumPolicy> premium, Runnable newMatch, Optional<Runnable> leave,
-                          Optional<Runnable> exit, Optional<Concession> concede, Optional<Runnable> save) {
+                          Optional<Runnable> exit, Optional<Concession> concede, Optional<Runnable> save,
+                          Optional<Runnable> autoplay) {
 
         public Actions {
             Objects.requireNonNull(toggle, "toggle");
@@ -77,13 +78,14 @@ public final class MatchMenu {
             Objects.requireNonNull(exit, "exit");
             Objects.requireNonNull(concede, "concede");
             Objects.requireNonNull(save, "save");
+            Objects.requireNonNull(autoplay, "autoplay");
         }
 
         /// The actions of a match that cannot be kept.
         public Actions(Runnable toggle, Consumer<Language> language, Consumer<CardStyle> cards,
                        Consumer<PremiumPolicy> premium, Runnable newMatch, Optional<Runnable> leave,
                        Optional<Runnable> exit, Optional<Concession> concede) {
-            this(toggle, language, cards, premium, newMatch, leave, exit, concede, Optional.empty());
+            this(toggle, language, cards, premium, newMatch, leave, exit, concede, Optional.empty(), Optional.empty());
         }
 
         /// The actions of a match that cannot be conceded.
@@ -150,6 +152,8 @@ public final class MatchMenu {
         lines.add(new Text(texts.get(MenuMsg.MENU_TITLE), Attributes.NONE.classes(Css.MENU_TITLE)));
         var pause = new ArrayList<Widget>();
         pause.add(Ui.primary(texts.get(MenuMsg.MENU_RESUME), actions.toggle(), RESUME));
+        actions.autoplay().ifPresent(autoplay -> pause.add(
+                new Button(texts.get(MenuMsg.MENU_AUTOPLAY), autoplay).withAttributes(Attributes.NONE.id(AUTOPLAY))));
         actions.concede().filter(concession -> !concession.asking()).ifPresent(concession -> pause.add(
                 new Button(texts.get(MenuMsg.MENU_CONCEDE), concession.ask())
                         .withAttributes(Attributes.NONE.id(CONCEDE))));

@@ -23,6 +23,7 @@ public enum MenuMsg implements Msg {
     MENU_SAVE_EXIT,
     MENU_SETTINGS,
     MENU_RESUME,
+    MENU_AUTOPLAY,
     MENU_CONCEDE,
     CONCEDE_QUESTION,
     CONCEDE_CANCEL

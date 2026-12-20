@@ -21,6 +21,10 @@ object NativeTarget {
         }
     }
 
+    /** Launcher options for a desktop app using SDL on this native target. */
+    fun desktopJvmArgs(target: String): List<String> =
+        if (target.startsWith("macos-")) listOf("-XstartOnFirstThread") else emptyList()
+
     /** Media library classifier for this machine. */
     val media: String
         get() = "natives-$current"

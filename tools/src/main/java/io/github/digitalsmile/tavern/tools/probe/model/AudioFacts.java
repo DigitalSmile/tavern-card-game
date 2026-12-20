@@ -6,7 +6,7 @@ import java.util.OptionalLong;
 /// The audio track of a probed file.
 ///
 /// @param codec          FFmpeg's codec name (`aac`, `opus`)
-/// @param builtInDecoder whether Goldberry's bundled FFmpeg decodes it
+/// @param builtInDecoder whether Goldberry's built-in codecs decode it
 /// @param sampleRate     samples per second
 /// @param channels       channel count
 /// @param bitRate        bits per second, when the container records it

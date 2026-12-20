@@ -2,6 +2,8 @@
 
 Last updated 2026-12-20. [`./gradlew prepareCardData`](adr/0237-prepare-card-data.md) sets up the local card database from gwent.one. [Tavern Card Game uses Apache-2.0 for its original source](adr/0236-tavern-card-game-and-apache-2.md) and [loads art from optional local packs](adr/0235-source-only-checkout.md). [M13 slice 4d](adr/0234-m13-slice-4d-the-next-hosted-cup.md) is the latest gameplay slice.
 
+Premium card art and board chips render on Metal. The turn label accepts clicks and holds alongside the coin ([ADR 0238](adr/0238-metal-card-art-and-turn-controls.md)). Local players can choose **Let AI finish** in the match menu. The [performance overlay](render.md#performance-overlay) tracks frame rate, CPU, GPU and memory use.
+
 | Milestone | State |
 |---|---|
 | M0 — Inventory and spikes | **In progress**: the grab, card-import, the premium bake, Spikes A–C, the frame atlases, the cue map draft and the palette sampler are done (ADR 0002–0042). Left: the owner's reference set, then the colours and the camera fitted to it. |
@@ -35,7 +37,6 @@ Last updated 2026-12-20. [`./gradlew prepareCardData`](adr/0237-prepare-card-dat
 Smaller things left open by earlier slices, each with the ADR it came from.
 
 - The borders' normal, roughness and metal maps, for the `card_surface` shader ([ADR 0040](adr/0040-frame-atlases.md)).
-- A real-run capture of the match HUD on Goldberry build 14; the display was not presenting at the time ([ADR 0205](adr/0205-goldberry-build-14.md)).
 - Pages that overrun: the custom Cup's left column by ~70 px with a hand-picked field ([ADR 0186](adr/0186-m12-slice-4b-the-stakes-pages.md)); the builder's leader and stratagem steppers for long names at 1600 × 900 ([ADR 0184](adr/0184-m12-slice-3b-the-modern-runs-pages.md)); free play's wrapped deck rows by ~10 px at 1280 × 720 ([ADR 0099](adr/0099-m9-slice-2-the-characters-and-the-character-seat.md)); the hub's watch buttons outside the panel for some Run seeds ([ADR 0184](adr/0184-m12-slice-3b-the-modern-runs-pages.md)).
 - The allowance numbers on the tournament's setup, game-flow 7.3 step 3 ([ADR 0184](adr/0184-m12-slice-3b-the-modern-runs-pages.md)).
 - Replays kept in the Record and a replay viewer on the Records tab, M14 ([ADR 0179](adr/0179-the-characters-series-to-watch.md), [ADR 0102](adr/0102-m9-slice-5-saves-and-m9-done.md)).
@@ -57,7 +58,9 @@ Smaller things left open by earlier slices, each with the ADR it came from.
 
 ## Tests
 
-4,159 registered cases (`./gradlew build`, `test` and `slowTest` count each parameterized case). A source checkout skips optional pack checks. `./gradlew test -Ptavern.withoutData` also skips the tests that require the card dump. Counts by module are json 47 · rules 448 · cards 1,337 · profile 115 · roster 230 · ai 227 · host 66 · sim 146 · tools 251 · faces 12 · render 471 · tournament 133 · app 537 · audio 9 · net 126 · dedicated 4.
+The [Metal verification run on Goldberry build 27](adr/0238-metal-card-art-and-turn-controls.md#verification) passed 51 of 52 GPU tests on the macOS first thread. The remaining test found a difference in the row-weather reference image.
+
+4,187 registered cases (`./gradlew build`, `test` and `slowTest` count each parameterized case). A source checkout skips optional pack checks. `./gradlew test -Ptavern.withoutData` also skips the tests that require the card dump. Counts by module are json 47 · rules 448 · cards 1,337 · profile 115 · roster 230 · ai 227 · host 67 · sim 146 · tools 254 · faces 12 · render 477 · tournament 133 · app 555 · audio 9 · net 126 · dedicated 4.
 
 ## Documents
 

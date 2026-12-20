@@ -141,6 +141,26 @@ class MatchHostTest {
     }
 
     @Test
+    void aHandOffToAiReplacesTheCurrentPlayersPrompt() {
+        var host = waiting();
+        assertFalse(host.step());
+        var seat = host.toAct();
+        var prompt = toAct(host).prompts.getFirst();
+        long hash = host.hash();
+
+        host.handOffToAi(seat, (_, _) -> new EndMulligan());
+
+        assertEquals(hash, host.hash());
+        assertEquals(0, host.applied());
+        assertInstanceOf(Rejected.class, host.submit(new Intent(seat, prompt.legalActions().getLast())));
+        var turn = host.deliberation().orElseThrow();
+        assertEquals(prompt.sequence(), turn.sequence());
+        assertEquals(seat, turn.seat());
+        assertEquals(new Applied(1), host.decide(turn, turn.search().get()));
+        assertEquals(List.of(new EndMulligan()), host.replay().actions());
+    }
+
+    @Test
     void theMulliganOffersTheHandByItsAliases() {
         // given
         var hands = new ArrayList<List<Integer>>();

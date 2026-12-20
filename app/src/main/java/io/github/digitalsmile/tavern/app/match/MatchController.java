@@ -175,7 +175,7 @@ public final class MatchController {
 
     public MatchStatus status() {
         var status = MatchStatusBuilder.of(session.snapshot(), MatchSession.HUMAN, legal, lexicon, selected, log,
-                message);
+                message, session.watching());
         return notes.map(status::withNotes).orElse(status);
     }
 
@@ -234,7 +234,9 @@ public final class MatchController {
     /// A left click never shows a card whole: only the right click does (ADR 0161).
     public void click(Target target) {
         if (!session.humanToAct()) {
-            message = Optional.of(Phrase.of(MatchMsg.WAIT_FOR_OPPONENT));
+            if (!session.watching()) {
+                message = Optional.of(Phrase.of(MatchMsg.WAIT_FOR_OPPONENT));
+            }
             return;
         }
         var meaning = BoardInput.click(session.snapshot(), MatchSession.HUMAN, legal, selected, target);
@@ -343,6 +345,17 @@ public final class MatchController {
         if (session.humanToAct() && legal.contains(action)) {
             submit(action);
         }
+    }
+
+    /// Clears the player's controls and lets an agent finish the match from the current table.
+    public boolean enableAutoplay() {
+        if (!session.enableAutoplay()) {
+            return false;
+        }
+        selected = OptionalInt.empty();
+        message = Optional.empty();
+        refresh();
+        return true;
     }
 
     /// The human gives the match up (ADR 0095): the change ends it, and an answer the AI is still

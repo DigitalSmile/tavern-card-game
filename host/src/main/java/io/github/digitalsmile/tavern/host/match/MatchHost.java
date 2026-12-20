@@ -97,8 +97,7 @@ public final class MatchHost {
         return new Builder(engine, setup);
     }
 
-    /// Applies `intent` if its Seat is to act and its action is legal; otherwise the match does not
-    /// change.
+    /// Applies `intent` if its Seat is player-controlled and to act, and its action is legal.
     public Verdict submit(Intent intent) {
         Objects.requireNonNull(intent, "intent");
         if (over()) {
@@ -106,6 +105,9 @@ public final class MatchHost {
         }
         if (intent.seat() != toAct()) {
             return new Rejected(intent.seat() + " is not to act");
+        }
+        if (!(occupants.get(intent.seat()) instanceof PlayerOccupant)) {
+            return new Rejected(intent.seat() + " is controlled by AI");
         }
         var real = redactor.toReal(intent.action(), pending());
         if (real.isEmpty()) {
@@ -117,6 +119,20 @@ public final class MatchHost {
             return new Rejected(e.reason());
         }
         return new Applied(sequence - 1);
+    }
+
+    /// Hands a player's Seat to `agent` at the current position. The replay, View sequence and any
+    /// deliberation for the other Seat stay valid. View subscribers registered with the builder
+    /// still receive their Views. Stop any active [#pondering()] before the handoff.
+    public void handOffToAi(Seat seat, Agent agent) {
+        Objects.requireNonNull(seat, "seat");
+        if (over() || !(occupants.get(seat) instanceof PlayerOccupant)) {
+            throw new IllegalStateException("only a player in an unfinished match can hand off to AI");
+        }
+        occupants.put(seat, new CharacterOccupant(agent));
+        if (seat == toAct()) {
+            prompted = false;
+        }
     }
 
     /// `seat` gives the match up (ADR 0095): any Seat, whoever is to act; the other wins, and the

@@ -1,6 +1,7 @@
 package io.github.digitalsmile.tavern.app.match;
 
 import io.github.digitalsmile.tavern.ai.agent.Agent;
+import io.github.digitalsmile.tavern.ai.agent.Tier;
 import io.github.digitalsmile.tavern.cards.data.CardData;
 import io.github.digitalsmile.tavern.cards.script.ScriptRegistry;
 import io.github.digitalsmile.tavern.cards.starter.StarterDecks;
@@ -33,11 +34,12 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Supplier;
 
 /// One match on the board (ADR 0043) behind the Match Host (ADR 0094): the human sits at the first
 /// Seat and sees only that Seat's Views; the opponent, a tier or a Character, sits at the second.
-/// With a stand-in, an agent of the opponent's kind plays the human's Seat too (`--autoplay`), and
-/// the screen still sees only the first Seat's View.
+/// A stand-in can play the human's Seat from the start (`--autoplay`) or take it over mid-match.
+/// The screen continues to see the first Seat's View.
 ///
 /// Confined to one thread (the UI thread). A Character's search runs elsewhere: [#aiTurn()] takes
 /// the host's deliberation here, the search answers with an action, and [#answer] hands it back
@@ -51,9 +53,10 @@ public final class MatchSession {
     private final MatchHost host;
     private final CardCatalog catalog;
     private final Deck deck;
-    private final boolean standIn;
+    private final Supplier<Agent> standInAgent;
     private final boolean resumed;
     private final List<Event> events = new ArrayList<>();
+    private boolean standIn;
     private View latest;
     private Optional<Prompt> prompt = Optional.empty();
     private Optional<Deliberation> deliberation = Optional.empty();
@@ -79,9 +82,16 @@ public final class MatchSession {
     /// @param resume the actions of a saved match to play first (ADR 0102); none for a new match
     public MatchSession(Engine engine, MatchSetup setup, Agent opponent, Optional<Agent> standIn, long viewSeed,
                         List<Action> resume) {
+        this(engine, setup, opponent, standIn, viewSeed, resume,
+                () -> Tier.LOOKAHEAD.create(engine, ~setup.seed()));
+    }
+
+    private MatchSession(Engine engine, MatchSetup setup, Agent opponent, Optional<Agent> standIn, long viewSeed,
+                         List<Action> resume, Supplier<Agent> standInAgent) {
         Objects.requireNonNull(opponent, "opponent");
         this.catalog = engine.catalog();
         this.deck = setup.deck0();
+        this.standInAgent = standInAgent;
         this.standIn = standIn.isPresent();
         this.resumed = !resume.isEmpty();
         Occupant human = standIn.<Occupant>map(CharacterOccupant::new).orElseGet(Local::new);
@@ -118,9 +128,11 @@ public final class MatchSession {
         var engine = new Engine(ScriptRegistry.standard(), data.pool());
         var setup = new MatchSetup(RuleSet.STANDARD, config.matchSeed(), human, opponent);
         var agents = config.opponent().agents();
-        var standIn = config.autoplay() ? Optional.of(agents.create(engine, ~config.agentSeed())) : Optional.<Agent>empty();
+        var standIns = config.opponent().standInAgents();
+        Supplier<Agent> standInAgent = () -> standIns.create(engine, ~config.agentSeed());
+        var standIn = config.autoplay() ? Optional.of(standInAgent.get()) : Optional.<Agent>empty();
         return new MatchSession(engine, setup, agents.create(engine, config.agentSeed()), standIn,
-                new SecureRandom().nextLong(), resume);
+                new SecureRandom().nextLong(), resume, standInAgent);
     }
 
     /// The card definitions of the match: the offers of a Create effect are card ids (ADR 0057).
@@ -145,6 +157,30 @@ public final class MatchSession {
 
     public boolean isOver() {
         return host.over();
+    }
+
+    /// Whether both Seats are controlled by agents.
+    public boolean watching() {
+        return standIn;
+    }
+
+    /// Whether the player can hand off their Seat for the rest of this session.
+    public boolean canAutoplay() {
+        return !standIn && !host.over();
+    }
+
+    /// Gives the player's Seat to an agent without applying a move. A pending opponent answer
+    /// can still be applied to the same position.
+    boolean enableAutoplay() {
+        if (!canAutoplay()) {
+            return false;
+        }
+        var agent = standInAgent.get();
+        stopPondering();
+        host.handOffToAi(Seat.FIRST, agent);
+        standIn = true;
+        prompt = Optional.empty();
+        return true;
     }
 
     /// Whether the human is to act (and no stand-in plays for them).

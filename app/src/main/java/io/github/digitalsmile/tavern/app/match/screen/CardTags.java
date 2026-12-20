@@ -77,36 +77,40 @@ public record CardTags(CardLabels labels, IntFunction<String> markup, BoardPlate
         double aspect = size.width() / (double) size.height();
         var inks = labels.inks();
         labels.nameTag(aspect).ifPresent(tag -> {
-            var plate = Font.on(style.font().face(), Math.max(15, size.height() * 0.022));
-            double width = plate.widthOf(tag.name());
-            double height = plate.size() * 1.5;
-            double pad = namePad(plate.size(), height);
-            double x = Math.clamp(tag.fx() * size.width() - width / 2 - pad, 4, size.width() - width - 2 * pad - 4);
-            double y = Math.max(4, tag.fy() * size.height() - height - plate.size() * 0.3);
-            boolean kit = plates.name().map(found -> found.draw(frame, x, y, width + 2 * pad, height,
-                    BoardPlates.fitted(found, height), 1)).orElse(false);
-            if (!kit) {
-                frame.fillPath(Path.roundRect(x, y, width + 2 * pad, height, height / 3), inks.disc());
+            try (var font = Font.on(style.font().face(), Math.max(15, size.height() * 0.022))) {
+                double width = font.widthOf(tag.name());
+                double height = font.size() * 1.5;
+                double pad = namePad(font.size(), height);
+                double x = Math.clamp(tag.fx() * size.width() - width / 2 - pad, 4, size.width() - width - 2 * pad - 4);
+                double y = Math.max(4, tag.fy() * size.height() - height - font.size() * 0.3);
+                boolean kit = plates.name().map(found -> found.draw(frame, x, y, width + 2 * pad, height,
+                        BoardPlates.fitted(found, height), 1)).orElse(false);
+                if (!kit) {
+                    frame.fillPath(Path.roundRect(x, y, width + 2 * pad, height, height / 3), inks.disc());
+                }
+                font.draw(frame, x + pad, y + (height + font.ascent() - font.descent()) / 2, tag.name(), inks.power(0));
             }
-            plate.draw(frame, x + pad, y + (height + plate.ascent() - plate.descent()) / 2, tag.name(), inks.power(0));
         });
         labels.abilityTag(aspect).ifPresent(tag -> {
-            var box = CardLabels.abilityBox(tag, parts(tag), size.width(), size.height(),
-                    (text, at) -> Font.on(style.font().face(), at).widthOf(text));
-            boolean kit = plates.ability().map(found -> found.draw(frame, box.left(), box.top(), box.width(),
-                    box.height(), BoardPlates.framing(found, box.pad()), 1)).orElse(false);
-            if (!kit) {
-                frame.fillPath(Path.roundRect(box.left(), box.top(), box.width(), box.height(), box.pad()), inks.disc());
-            }
-            var text = Font.on(style.font().face(), box.size());
-            double baseline = box.top() + box.pad() + text.ascent();
-            for (var line : box.lines()) {
-                double x = box.left() + box.pad();
-                for (var run : line.runs()) {
-                    text.draw(frame, x, baseline, run.text(), ink(run.accent()));
-                    x += text.widthOf(run.text());
+            // The ability box wraps at one size, so it can measure and draw with the same font.
+            try (var font = Font.on(style.font().face(), CardLabels.abilitySize(size.height()))) {
+                var box = CardLabels.abilityBox(tag, parts(tag), size.width(), size.height(),
+                        (text, _) -> font.widthOf(text));
+                boolean kit = plates.ability().map(found -> found.draw(frame, box.left(), box.top(), box.width(),
+                        box.height(), BoardPlates.framing(found, box.pad()), 1)).orElse(false);
+                if (!kit) {
+                    frame.fillPath(Path.roundRect(box.left(), box.top(), box.width(), box.height(), box.pad()),
+                            inks.disc());
                 }
-                baseline += box.size() * AbilityBox.LEADING;
+                double baseline = box.top() + box.pad() + font.ascent();
+                for (var line : box.lines()) {
+                    double x = box.left() + box.pad();
+                    for (var run : line.runs()) {
+                        font.draw(frame, x, baseline, run.text(), ink(run.accent()));
+                        x += font.widthOf(run.text());
+                    }
+                    baseline += box.size() * AbilityBox.LEADING;
+                }
             }
         });
     }

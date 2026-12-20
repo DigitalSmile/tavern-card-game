@@ -1,6 +1,9 @@
 package io.github.digitalsmile.tavern.app.match.screen;
 
 import dev.goldberry.input.event.PointerEvent;
+import dev.goldberry.render.model.LogicalPoint;
+import dev.goldberry.render.model.LogicalRect;
+import dev.goldberry.render.model.LogicalSize;
 import io.github.digitalsmile.tavern.app.board.ScenePoint;
 import io.github.digitalsmile.tavern.app.board.ScenePointer;
 import io.github.digitalsmile.tavern.app.match.MatchController;
@@ -52,6 +55,8 @@ final class BoardPointer implements ScenePointer {
     /// press being held began on the coin.
     private Optional<Lane> rowHovered = Optional.empty();
     private boolean coinHovered;
+    private LogicalSize viewport = LogicalSize.of(0, 0);
+    private LogicalRect captionBounds = CoinCaption.EMPTY;
     /// Whether a graveyard is under the pointer (ADR 0163).
     private boolean graveyardHovered;
     private boolean coinPressed;
@@ -82,9 +87,15 @@ final class BoardPointer implements ScenePointer {
         return rowHovered;
     }
 
-    /// Whether the pointer is on the coin.
+    /// Whether the pointer is on the coin or the turn label beside it.
     boolean coinHovered() {
         return coinHovered;
+    }
+
+    /// The turn label's last painted bounds, including its localised text and padding.
+    void locateCaption(LogicalSize size, LogicalRect bounds) {
+        viewport = size;
+        captionBounds = bounds;
     }
 
     /// Nothing pressed or dragged: a new match begins.
@@ -126,7 +137,7 @@ final class BoardPointer implements ScenePointer {
             scene.gap(heldGap(point));
         }
         var surface = scene.surface(point.fx(), point.fy(), point.aspect());
-        boolean onCoin = surface.map(SignArrangement::onCoin).orElse(false);
+        boolean onCoin = onCoin(point, surface);
         var row = key.isPresent() ? lane(key.getAsInt()) : surface.flatMap(BoardLayout::laneAt);
         if (onCoin != coinHovered || !row.equals(rowHovered)) {
             setState(() -> {
@@ -149,9 +160,14 @@ final class BoardPointer implements ScenePointer {
                         ? Optional.of(lane) : Optional.empty());
     }
 
-    /// Whether `point` is on the coin, the turn button (ADR 0125).
+    /// The coin on the table and the label beside it are one turn control.
+    private boolean onCoin(ScenePoint point, Optional<Vec3> surface) {
+        var local = new LogicalPoint((float) (point.fx() * viewport.width()), (float) (point.fy() * viewport.height()));
+        return captionBounds.contains(local) || surface.map(SignArrangement::onCoin).orElse(false);
+    }
+
     private boolean onCoin(ScenePoint point) {
-        return scene.surface(point.fx(), point.fy(), point.aspect()).map(SignArrangement::onCoin).orElse(false);
+        return onCoin(point, scene.surface(point.fx(), point.fy(), point.aspect()));
     }
 
     /// Where the unit picked up by a click would land if the row under `point` were clicked: the

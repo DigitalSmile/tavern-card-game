@@ -83,7 +83,7 @@ class MatchStatusBuilderTest {
         int card = state.cards(HUMAN, Zone.HAND)[0];
         state.setPendingChoice(new PendingChoice(HUMAN, List.of(card, PendingChoice.DECLINE), card, 0, Zone.HAND, HUMAN));
         var target = MatchStatusBuilder.of(MatchFixture.seen(state), HUMAN, choices(card, PendingChoice.DECLINE), NAMES,
-                OptionalInt.empty(), List.of(), Optional.empty());
+                OptionalInt.empty(), List.of(), Optional.empty(), false);
         assertEquals(List.of(new Command("Skip", new Choose(List.of(PendingChoice.DECLINE)))), target.commands(),
                 "the target is clicked on the board, Skip is the coin's");
         assertTrue(target.prompt().endsWith("choose a target."), target.prompt());
@@ -91,15 +91,15 @@ class MatchStatusBuilderTest {
         state.setPendingChoice(new PendingChoice(HUMAN, rowCodes, card, 0, Zone.HAND, HUMAN, 1, List.of(), ChoiceKind.ROW));
         assertEquals(List.of("Skip"), MatchStatusBuilder.of(MatchFixture.seen(state), HUMAN,
                 choices(rowCodes.stream().mapToInt(Integer::intValue).toArray()), NAMES, OptionalInt.empty(), List.of(),
-                Optional.empty()).commands().stream().map(Command::label).toList(), "rows are clicked on the board");
+                Optional.empty(), false).commands().stream().map(Command::label).toList(), "rows are clicked on the board");
         state.setPendingChoice(new PendingChoice(HUMAN, List.of(77, 78, PendingChoice.DECLINE), card, 0, Zone.HAND, HUMAN,
                 1, List.of(), ChoiceKind.CARD));
         assertTrue(MatchStatusBuilder.of(MatchFixture.seen(state), HUMAN, choices(77, 78, PendingChoice.DECLINE), NAMES,
-                OptionalInt.empty(), List.of(), Optional.empty()).commands().isEmpty(), "offers and their Skip are the picker's");
+                OptionalInt.empty(), List.of(), Optional.empty(), false).commands().isEmpty(), "offers and their Skip are the picker's");
         state.setPendingChoice(new PendingChoice(HUMAN, List.of(0, 1), card, 0, Zone.HAND, HUMAN, 1, List.of(),
                 ChoiceKind.OPTION));
         assertTrue(MatchStatusBuilder.of(MatchFixture.seen(state), HUMAN, choices(0, 1), NAMES, OptionalInt.empty(),
-                List.of(), Optional.empty()).commands().isEmpty(), "yes/no is asked on the picker");
+                List.of(), Optional.empty(), false).commands().isEmpty(), "yes/no is asked on the picker");
     }
 
     private static List<Action> choices(int... options) {
@@ -115,7 +115,7 @@ class MatchStatusBuilderTest {
             log.add(Phrase.of(LogMsg.LOG_ROUND, i));
         }
         var status = MatchStatusBuilder.of(session.snapshot(), HUMAN, session.legalActions(), NAMES, OptionalInt.empty(),
-                 log, Optional.empty());
+                 log, Optional.empty(), false);
         assertEquals(MatchStatusBuilder.LOG_LINES, status.log().size());
         assertEquals("Round 19.", status.log().getLast());
         assertTrue(status.commands().isEmpty());
@@ -144,7 +144,7 @@ class MatchStatusBuilderTest {
         var session = MatchFixture.vanilla(51);
         MatchFixture.advance(session, legal -> legal.contains(new EndMulligan()), 51);
         var status = MatchStatusBuilder.of(session.snapshot(), HUMAN, session.legalActions(), russian, OptionalInt.empty(),
-                 List.of(Phrase.of(LogMsg.LOG_YOU_PASS)), Optional.of(Phrase.of(MatchMsg.WAIT_FOR_OPPONENT)));
+                 List.of(Phrase.of(LogMsg.LOG_YOU_PASS)), Optional.of(Phrase.of(MatchMsg.WAIT_FOR_OPPONENT)), false);
         assertTrue(status.prompt().startsWith("Замена карт"), status.prompt());
         assertEquals(List.of(new Command("Готово", new EndMulligan())), status.commands());
         assertEquals(List.of("Вы пасуете."), status.log());
@@ -153,6 +153,6 @@ class MatchStatusBuilderTest {
 
     private static MatchStatus status(MatchSession session) {
         return MatchStatusBuilder.of(session.snapshot(), HUMAN, session.legalActions(), NAMES, OptionalInt.empty(),
-                List.of(), Optional.empty());
+                List.of(), Optional.empty(), session.watching());
     }
 }

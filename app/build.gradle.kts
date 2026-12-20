@@ -37,9 +37,16 @@ dependencies {
 application {
     applicationName = rootProject.name
     mainClass = "io.github.digitalsmile.tavern.app.TavernApp"
+    // SDL's Cocoa video driver needs the game JVM's main method on the process's first thread.
+    applicationDefaultJvmArgs = applicationDefaultJvmArgs + NativeTarget.desktopJvmArgs(NativeTarget.current)
 }
 
 // Only the game's tests read the pictures (ADR 0207).
 gameData {
     testsReadPictures()
+}
+
+tasks.test {
+    // The portrait repaint regression measures live native allocations in the test JVM.
+    jvmArgs("-XX:NativeMemoryTracking=summary")
 }

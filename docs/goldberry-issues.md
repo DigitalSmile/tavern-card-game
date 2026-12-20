@@ -448,6 +448,8 @@ Re-checked in `2026.2-20261006.061841-7` (GB-013, GB-014): `State` and the offsc
 
 **Fixed** in 2026.3. `ComputePass` has both `bindSamplers(GpuSampler, GpuTexture...)` and `bindSamplers(List<SamplerBinding>)` over `SDL_BindGPUComputeSamplers`. [Release source](https://github.com/DigitalSmile/goldberry/blob/v2026.3/gpu/src/main/java/dev/goldberry/gpu/ComputePass.java#L78-L101)
 
+**Snapshot verification.** Both overloads were present in the GPU jar for build 27 (`2026.2-20261128.075817-27`). Tavern Card Game’s particle simulation uses storage buffers. Its card and board shaders sample textures in fragment passes. [Goldberry ADR-0669](https://github.com/DigitalSmile/goldberry/blob/21a04a79/docs/snapshot/adr/0669-indirect-draws-the-stencil-test-and-gpu-copies-join-the-gpu-api.md)
+
 **What was missing.** `ComputeCode` supported a sampler count through `ComputeCode.Builder.samplers(int)`, but `ComputePass` only exposed `bindPipeline`, `bindStorageBuffers`, `bindStorageTextures`, `pushUniforms` and `dispatch`. The native layer’s `SdlGpuComputeCalls` bound pipeline and storage calls. With no `SDL_BindGPUComputeSamplers`, compute could neither read depth, which SDL_GPU excludes from storage textures, nor filter mips, arrays, cubemaps or 3D LUTs.
 
 **Where it could be used.** A future compute pass for ray-traced soft card shadows or contact ambient occlusion could rebuild world positions from the scene depth. A full-screen fragment pass can already read depth through `bindFragmentSamplers`. [Proposals](goldberry-proposals.md#ray-tracing)

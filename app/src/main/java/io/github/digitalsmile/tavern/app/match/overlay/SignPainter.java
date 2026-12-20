@@ -58,10 +58,11 @@ public record SignPainter(Supplier<Scoreboard> board, Supplier<Moment> moment, O
                     }
                 }
                 case Label label -> {
-                    var font = Font.on(style.font().face(), label.size());
-                    double width = font.widthOf(label.text());
-                    font.draw(frame, label.x() - width / 2, label.y() + (font.ascent() - font.descent()) / 2,
-                            label.text(), label.ink());
+                    try (var font = Font.on(style.font().face(), label.size())) {
+                        double width = font.widthOf(label.text());
+                        font.draw(frame, label.x() - width / 2, label.y() + (font.ascent() - font.descent()) / 2,
+                                label.text(), label.ink());
+                    }
                 }
             }
         }

@@ -15,6 +15,14 @@ class NativeTargetTest {
     }
 
     @Test
+    fun onlyMacDesktopLaunchesUseTheFirstThread() {
+        assertEquals(listOf("-XstartOnFirstThread"), NativeTarget.desktopJvmArgs("macos-aarch64"))
+        assertEquals(emptyList<String>(), NativeTarget.desktopJvmArgs("linux-x64"))
+        assertEquals(emptyList<String>(), NativeTarget.desktopJvmArgs("linux-aarch64"))
+        assertEquals(emptyList<String>(), NativeTarget.desktopJvmArgs("windows-x64"))
+    }
+
+    @Test
     fun theMediaClassifierUsesTheNativesPrefix() {
         assertEquals("natives-" + NativeTarget.current, NativeTarget.media)
     }

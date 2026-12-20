@@ -11,6 +11,7 @@
   --gw-gold-dim: #8A6D3B;
   --gw-gold-faint: #5A4A30;
   --gw-cream: #ECDCB0;
+  --gw-performance-hud-height: 38px;
 
   --gb-text: #E8DCC0;
   --gb-text-muted: #B8AA8A;
@@ -40,6 +41,59 @@
   font-family: Spectral;
   font-weight: 500;
   line-height: 1.25;
+}
+
+/* The performance readout is an overlay anchored to the window's bottom left. */
+#performance-hud {
+  height: var(--gw-performance-hud-height);
+  padding: 2px 8px;
+  gap: 8px;
+  border: 1px solid #59472D;
+  border-radius: 6px;
+  background-color: #1C1712EE;
+}
+
+#performance-hud,
+#performance-hud * {
+  pointer-events: none;
+  user-select: none;
+}
+
+#performance-hud > column {
+  width: 78px;
+}
+
+#performance-hud > column:last-child {
+  width: 116px;
+}
+
+#performance-hud text {
+  color: #F6EAD0;
+  font-family: Inter;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+#performance-hud canvas {
+  height: 14px;
+  background-color: #0D0B08CC;
+  border-radius: 3px;
+  color: var(--gw-gold);
+  isolation: isolate;
+}
+
+#performance-hud #performance-gpu-history {
+  color: #90B9C5;
+}
+
+#performance-hud #performance-cpu-history {
+  color: #B3C888;
+}
+
+#performance-hud #performance-ram-history {
+  color: #DA9E85;
 }
 
 /* Display: buttons, titles, headers and labels. */

@@ -15,6 +15,15 @@ public sealed interface Opponent {
     /// The opponent's agents, one per match.
     AgentFactory agents();
 
+    /// The same play style for the player's Seat, with an independent Dossier.
+    default AgentFactory standInAgents() {
+        return switch (this) {
+            case OfTier tier -> tier.agents();
+            case OfCharacter(var character, var _, double effort) ->
+                    new OfCharacter(character, Dossier.EMPTY, effort).agents();
+        };
+    }
+
     /// What the log calls it.
     String describe();
 

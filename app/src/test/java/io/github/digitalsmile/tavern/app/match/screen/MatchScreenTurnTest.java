@@ -10,6 +10,8 @@ import io.github.digitalsmile.tavern.app.match.menu.MatchMenu;
 import io.github.digitalsmile.tavern.app.match.view.TableSide;
 import io.github.digitalsmile.tavern.render.board.Lane;
 import io.github.digitalsmile.tavern.render.board.Pile;
+import io.github.digitalsmile.tavern.render.math.Vec3;
+import io.github.digitalsmile.tavern.render.sign.SignArrangement;
 import io.github.digitalsmile.tavern.rules.action.Action.EndTurn;
 import io.github.digitalsmile.tavern.rules.action.Action.Pass;
 import io.github.digitalsmile.tavern.rules.state.Phase;
@@ -192,6 +194,44 @@ class MatchScreenTurnTest extends MatchScreenTestBase {
         router.keyReleased(Key.SPACE, Modifiers.NONE);
         settle();
         assertFalse(match.snapshot().hasPassed(MatchSession.HUMAN), "ending a turn is not a pass");
+    }
+
+    @Test
+    void thePaintedCaptionEndsTheTurnAfterAPlayAndPassesWhenHeldOnTheNextTurn() {
+        open(() -> MatchFixture.starter(61));
+        var match = state.controller().session();
+        answerTheAi();
+        session.key(Key.ENTER);
+        settle();
+        answerTheAi();
+        clickOnCard(match.snapshot().cards(MatchSession.HUMAN, Zone.HAND)[0]);
+        clickOnLane(Lane.PLAYER_MELEE);
+        settle();
+        assertTrue(match.legalActions().contains(new EndTurn()));
+
+        // Inside the printed label, outside the coin and its ring.
+        var beside = SignArrangement.coinAt().plus(new Vec3(SignArrangement.coinRadius() * CoinCaption.BESIDE, 0, 0));
+        var anchor = state.scene().camera().screen(beside, ASPECT);
+        float x = anchor.x() * WIDTH + 18;
+        float y = anchor.y() * HEIGHT;
+        assertFalse(SignArrangement.onCoin(state.scene().surface(x / WIDTH, y / HEIGHT, ASPECT).orElseThrow()));
+        var router = session.router();
+        router.pointerMoved(x, y);
+        session.frame();
+        assertEquals(BoardCursor.POINTER, state.cursor());
+        session.click(x, y);
+        assertFalse(match.humanToAct(), "clicking End turn hands play to the opponent");
+        assertFalse(match.snapshot().hasPassed(MatchSession.HUMAN));
+
+        settle();
+        answerTheAi();
+        assertTrue(match.legalActions().contains(new Pass()));
+        session.click(x, y);
+        assertTrue(match.humanToAct(), "a tap on Hold to pass keeps the turn");
+        router.pointerPressed(x, y, PointerEvent.Button.PRIMARY, 1);
+        session.advance(Duration.ofMillis(1100));
+        router.pointerReleased(x, y, PointerEvent.Button.PRIMARY, 1);
+        assertTrue(match.snapshot().hasPassed(MatchSession.HUMAN) || match.snapshot().round() > 1);
     }
 
     @Test

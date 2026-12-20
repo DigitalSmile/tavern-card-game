@@ -8,9 +8,8 @@ import java.util.OptionalLong;
 /// The video track of a probed file, as far as the container says without decoding.
 ///
 /// @param codec          FFmpeg's codec name (`h264`, `vp9`)
-/// @param builtInDecoder whether Goldberry's bundled FFmpeg decodes it; when false the asset
-///                       baker has to transcode the file (a system decoder provider might still
-///                       play it, but the game does not rely on one)
+/// @param builtInDecoder whether Goldberry can play the track with its bundled codecs.
+///                       The asset baker transcodes tracks that need an external decoder.
 /// @param width          coded width in pixels
 /// @param height         coded height in pixels
 /// @param pixelFormat    FFmpeg's pixel format name (`yuv420p`), when known

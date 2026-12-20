@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// Probes tiny synthetic clips (ffmpeg `testsrc2` and a sine tone, checked in under
-/// `src/test/resources/probe`) with the Goldberry media library.
+/// `src/test/resources/probe`) with Goldberry's media probe and native codecs.
 class GoldberryProberTest {
 
     private static GoldberryProber prober;
@@ -37,7 +37,7 @@ class GoldberryProberTest {
         assertEquals("h264", video.codec());
         assertEquals(64, video.width());
         assertEquals(96, video.height());
-        assertEquals(Optional.of("yuv420p"), video.pixelFormat(), "GB-002: the probe reads H.264 pixel format");
+        assertEquals(Optional.of("yuv420p"), video.pixelFormat(), "GB-002: pixel format from the H.264 stream");
         assertEquals(Optional.of(new FrameRate(60, 1)), video.frameRate(), "GB-001");
         assertEquals(OptionalLong.of(120), video.frameCount(), "MP4 records the frame count");
         var audio = facts.audio().orElseThrow();
@@ -45,7 +45,7 @@ class GoldberryProberTest {
         assertEquals(44_100, audio.sampleRate());
         assertEquals(1, audio.channels());
         assertEquals(Duration.ofSeconds(2).toMillis(), facts.duration().orElseThrow().toMillis(), 50);
-        assertFalse(video.builtInDecoder(), "the bundled media library decodes royalty-free codecs only");
+        assertFalse(video.builtInDecoder(), "H.264 uses an external decoder provider");
         assertFalse(audio.builtInDecoder());
         assertTrue(facts.bytes() > 0);
     }
@@ -54,8 +54,10 @@ class GoldberryProberTest {
     void vp9AndOpusHaveBuiltInDecoders() throws URISyntaxException {
         var facts = assertInstanceOf(Probed.class, prober.probe(resource("tiny-vp9-opus.webm"))).facts();
         assertEquals("vp9", facts.video().orElseThrow().codec());
-        assertTrue(facts.video().orElseThrow().pixelFormat().isEmpty(), "this WebM does not state its pixel format");
-        assertTrue(facts.video().orElseThrow().frameRate().orElseThrow().matches(new FrameRate(30, 1)));
+        assertEquals(Optional.empty(), facts.video().orElseThrow().pixelFormat(),
+                "this WebM has no VP9 codec-private chroma metadata");
+        assertEquals(Optional.of(new FrameRate(1_000_000_000, 33_333_333)), facts.video().orElseThrow().frameRate(),
+                "WebM states its default frame duration in whole nanoseconds");
         assertEquals(OptionalLong.empty(), facts.video().orElseThrow().frameCount(), "WebM doesn't record it");
         assertEquals("opus", facts.audio().orElseThrow().codec());
         assertEquals(48_000, facts.audio().orElseThrow().sampleRate());

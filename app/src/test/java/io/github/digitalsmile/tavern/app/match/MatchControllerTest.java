@@ -86,6 +86,23 @@ class MatchControllerTest {
     }
 
     @Test
+    void anOpponentMoveAlreadyBeingWorkedOutSurvivesTheHandOff() {
+        var session = MatchFixture.vanilla(11);
+        while (!session.aiToAct()) {
+            session.play(session.legalActions().getLast());
+        }
+        var controller = MatchFixture.controller(session);
+        var turn = controller.aiTurnIfDue().orElseThrow();
+
+        assertTrue(controller.enableAutoplay());
+        assertTrue(controller.aiTurnIfDue().isEmpty(), "the existing search still owns this turn");
+        controller.aiAnswered(turn.revision(), turn.search().get());
+        assertEquals(turn.revision() + 1, session.revision());
+        assertTrue(controller.takeChange().isPresent());
+        assertTrue(controller.aiTurnIfDue().isPresent());
+    }
+
+    @Test
     void aStaleAnswerIsDropped() {
         var session = MatchFixture.vanilla(12);
         while (!session.aiToAct()) {

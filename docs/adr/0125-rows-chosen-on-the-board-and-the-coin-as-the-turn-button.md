@@ -1,6 +1,6 @@
 # ADR 0125 — Rows chosen on the board, the coin as the turn button, no command panel
 
-Status: Accepted (2026-10-09). The owner asked: "let the user choose the row when playing by mouse, not by buttons in panel. Remove the panel at all. Leave red issues at a bottom, but with bigger font".
+Status: Accepted (2026-10-09). Updated by [ADR 0238](0238-metal-card-art-and-turn-controls.md). The owner asked: "let the user choose the row when playing by mouse, not by buttons in panel. Remove the panel at all. Leave red issues at a bottom, but with bigger font".
 
 ## Context
 

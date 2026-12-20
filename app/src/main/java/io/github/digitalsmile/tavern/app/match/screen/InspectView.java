@@ -196,13 +196,20 @@ public final class InspectView {
             if (stats.shielded()) {
                 ward(frame, x, y, w, h);
             }
-            var font = Font.on(style.font().face(), w * 0.1);
-            if (stats.unit() && !powerOnFace(stats.power())) {
-                badge(frame, font, x + BADGE_X * w, y + BADGE_Y * h, Integer.toString(stats.power()),
-                        inks.power(stats.powerDelta()));
+            boolean powerBadge = stats.unit() && !powerOnFace(stats.power());
+            boolean armorBadge = stats.armor() > 0 && !onFace(stats.armor());
+            if (!powerBadge && !armorBadge) {
+                return;
             }
-            if (stats.armor() > 0 && !onFace(stats.armor())) {
-                badge(frame, font, x + (1 - BADGE_X) * w, y + BADGE_Y * h, Integer.toString(stats.armor()), inks.armor());
+            try (var font = Font.on(style.font().face(), w * 0.1)) {
+                if (powerBadge) {
+                    badge(frame, font, x + BADGE_X * w, y + BADGE_Y * h, Integer.toString(stats.power()),
+                            inks.power(stats.powerDelta()));
+                }
+                if (armorBadge) {
+                    badge(frame, font, x + (1 - BADGE_X) * w, y + BADGE_Y * h, Integer.toString(stats.armor()),
+                            inks.armor());
+                }
             }
         }
 

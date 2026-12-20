@@ -19,6 +19,7 @@ import io.github.digitalsmile.tavern.app.card.face.FaceCache;
 import io.github.digitalsmile.tavern.app.card.face.FaceComposer;
 import io.github.digitalsmile.tavern.app.character.AvatarSet;
 import io.github.digitalsmile.tavern.app.character.AvatarView;
+import io.github.digitalsmile.tavern.app.debug.PerformanceHud;
 import io.github.digitalsmile.tavern.app.flow.FlowController;
 import io.github.digitalsmile.tavern.app.flow.FlowScreen;
 import io.github.digitalsmile.tavern.app.flow.MatchStart;
@@ -282,6 +283,7 @@ public final class TavernApp implements Application {
     @Override
     public void start(Host host) {
         this.host = Optional.of(host);
+        PerformanceHud.show(host);
         host.shortcut(FULLSCREEN_KEY, () -> host.setFullscreen(!host.isFullscreen()));
         fullscreen = host.onFullscreenChanged(on -> {
             LOG.info("{}", on ? "fullscreen (" + FULLSCREEN_KEY + " for a window)"

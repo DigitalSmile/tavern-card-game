@@ -468,8 +468,12 @@ Main menu
 
 Series: Stake? → Ban? → { Match → Result }* until the Series is decided
 Match:  Coin toss → Mulligan → Round { Turn* } → Round end → Draw + Mulligan → … → Match end (two Rounds won)
-Pause (in a Match): Resume · Settings · Save and exit (single-player) · Concede
+Pause (in a Match): Resume · Let AI finish (local single-player) · Settings · Save and exit (single-player) · Concede
 ```
+
+**Let AI finish** hands your seat to an AI for the rest of the current session, including any pending
+mulligan or card choice. The match result counts as usual. If you save and reload the match, you
+resume with manual control.
 
 Rule constants (hand size, mulligans, draws) are those of the plan.
 

@@ -110,14 +110,21 @@ public record CardLabels(Supplier<BoardScene> scene, Supplier<Map<Integer, CardV
         if (size.width() <= 0 || size.height() <= 0) {
             return;
         }
+        var visible = labels(size.width() / (double) size.height());
+        if (visible.isEmpty()) {
+            return;
+        }
         double radius = Math.max(9, size.height() * 0.017);
-        var font = Font.on(style.font().face(), radius * 1.15);
-        for (var label : labels(size.width() / (double) size.height())) {
-            double x = label.fx() * size.width();
-            double y = label.fy() * size.height();
-            frame.fillPath(Path.circle(x, y, radius), inks.disc());
-            double width = font.widthOf(label.text());
-            font.draw(frame, x - width / 2, y + (font.ascent() - font.descent()) / 2, label.text(), label.ink());
+        // A sized Goldberry font owns native glyph buffers for the duration of this paint.
+        try (var font = Font.on(style.font().face(), radius * 1.15)) {
+            double centre = (font.ascent() - font.descent()) / 2;
+            for (var label : visible) {
+                double x = label.fx() * size.width();
+                double y = label.fy() * size.height();
+                frame.fillPath(Path.circle(x, y, radius), inks.disc());
+                double width = font.widthOf(label.text());
+                font.draw(frame, x - width / 2, y + centre, label.text(), label.ink());
+            }
         }
     }
 

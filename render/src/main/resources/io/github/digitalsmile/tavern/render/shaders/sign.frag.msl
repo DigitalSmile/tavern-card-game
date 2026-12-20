@@ -1,33 +1,7 @@
-#pragma clang diagnostic ignored "-Wmissing-prototypes"
-
 #include <metal_stdlib>
 #include <simd/simd.h>
 
 using namespace metal;
-
-template <typename T>
-static inline depth2d<T> spvDepthCast(texture2d<T> t)
-{
-    return reinterpret_cast<thread const depth2d<T> &>(t);
-}
-
-template <typename T>
-static inline depth2d_array<T> spvDepthCast(texture2d_array<T> t)
-{
-    return reinterpret_cast<thread const depth2d_array<T> &>(t);
-}
-
-template <typename T>
-static inline depthcube<T> spvDepthCast(texturecube<T> t)
-{
-    return reinterpret_cast<thread const depthcube<T> &>(t);
-}
-
-template <typename T>
-static inline depthcube_array<T> spvDepthCast(texturecube_array<T> t)
-{
-    return reinterpret_cast<thread const depthcube_array<T> &>(t);
-}
 
 struct Rig
 {
@@ -64,7 +38,7 @@ struct main0_in
     float in_var_TEXCOORD4 [[user(locn4), flat]];
 };
 
-fragment main0_out main0(main0_in in [[stage_in]], constant type_Light& Light [[buffer(0)]], texture2d_array<float> pictures [[texture(0)]], texture2d<float> shadowMap [[texture(1)]], sampler picturesSmplr [[sampler(0)]], sampler shadowMapSmplr [[sampler(1)]])
+fragment main0_out main0(main0_in in [[stage_in]], constant type_Light& Light [[buffer(0)]], depth2d<float> shadowMap [[texture(0)]], texture2d_array<float> pictures [[texture(1)]], sampler shadowMapSmplr [[sampler(0)]], sampler picturesSmplr [[sampler(1)]])
 {
     main0_out out = {};
     float3 _86 = fast::normalize(in.in_var_TEXCOORD1);
@@ -115,7 +89,7 @@ fragment main0_out main0(main0_in in [[stage_in]], constant type_Light& Light [[
             break;
         }
         float _165 = _139.z - Light.rig.shadow.y;
-        _213 = mix(1.0 - Light.rig.shadow.z, 1.0, ((((((((spvDepthCast(shadowMap).sample_compare(shadowMapSmplr, (_146 + (float2(-1.0) * Light.rig.shadow.x)), _165, level(0.0)) + spvDepthCast(shadowMap).sample_compare(shadowMapSmplr, (_146 + (float2(0.0, -1.0) * Light.rig.shadow.x)), _165, level(0.0))) + spvDepthCast(shadowMap).sample_compare(shadowMapSmplr, (_146 + (float2(1.0, -1.0) * Light.rig.shadow.x)), _165, level(0.0))) + spvDepthCast(shadowMap).sample_compare(shadowMapSmplr, (_146 + (float2(-1.0, 0.0) * Light.rig.shadow.x)), _165, level(0.0))) + spvDepthCast(shadowMap).sample_compare(shadowMapSmplr, _146, _165, level(0.0))) + spvDepthCast(shadowMap).sample_compare(shadowMapSmplr, (_146 + (float2(1.0, 0.0) * Light.rig.shadow.x)), _165, level(0.0))) + spvDepthCast(shadowMap).sample_compare(shadowMapSmplr, (_146 + (float2(-1.0, 1.0) * Light.rig.shadow.x)), _165, level(0.0))) + spvDepthCast(shadowMap).sample_compare(shadowMapSmplr, (_146 + (float2(0.0, 1.0) * Light.rig.shadow.x)), _165, level(0.0))) + spvDepthCast(shadowMap).sample_compare(shadowMapSmplr, (_146 + (float2(1.0) * Light.rig.shadow.x)), _165, level(0.0))) * 0.111111111938953399658203125);
+        _213 = mix(1.0 - Light.rig.shadow.z, 1.0, ((((((((shadowMap.sample_compare(shadowMapSmplr, (_146 + (float2(-1.0) * Light.rig.shadow.x)), _165, level(0.0)) + shadowMap.sample_compare(shadowMapSmplr, (_146 + (float2(0.0, -1.0) * Light.rig.shadow.x)), _165, level(0.0))) + shadowMap.sample_compare(shadowMapSmplr, (_146 + (float2(1.0, -1.0) * Light.rig.shadow.x)), _165, level(0.0))) + shadowMap.sample_compare(shadowMapSmplr, (_146 + (float2(-1.0, 0.0) * Light.rig.shadow.x)), _165, level(0.0))) + shadowMap.sample_compare(shadowMapSmplr, _146, _165, level(0.0))) + shadowMap.sample_compare(shadowMapSmplr, (_146 + (float2(1.0, 0.0) * Light.rig.shadow.x)), _165, level(0.0))) + shadowMap.sample_compare(shadowMapSmplr, (_146 + (float2(-1.0, 1.0) * Light.rig.shadow.x)), _165, level(0.0))) + shadowMap.sample_compare(shadowMapSmplr, (_146 + (float2(0.0, 1.0) * Light.rig.shadow.x)), _165, level(0.0))) + shadowMap.sample_compare(shadowMapSmplr, (_146 + (float2(1.0) * Light.rig.shadow.x)), _165, level(0.0))) * 0.111111111938953399658203125);
         break;
     } while(false);
     int _215 = int(Light.rig.points.x);

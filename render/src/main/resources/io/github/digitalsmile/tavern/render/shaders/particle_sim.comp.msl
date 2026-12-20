@@ -22,7 +22,7 @@ struct type_Step
     float4 _step;
 };
 
-kernel void main0(device type_RWStructuredBuffer_Particle& particles [[buffer(0)]], constant type_Step& Step [[buffer(1)]], uint3 gl_GlobalInvocationID [[thread_position_in_grid]])
+kernel void main0(constant type_Step& Step [[buffer(0)]], device type_RWStructuredBuffer_Particle& particles [[buffer(1)]], uint3 gl_GlobalInvocationID [[thread_position_in_grid]])
 {
     do
     {
@@ -30,53 +30,51 @@ kernel void main0(device type_RWStructuredBuffer_Particle& particles [[buffer(0)
         {
             break;
         }
-        float4 _50 = particles._m0[gl_GlobalInvocationID.x].positionAge;
-        float4 _52 = particles._m0[gl_GlobalInvocationID.x].velocityLife;
-        float4 _54 = particles._m0[gl_GlobalInvocationID.x].colourSize;
-        float4 _56 = particles._m0[gl_GlobalInvocationID.x].motion;
-        float4 _58 = particles._m0[gl_GlobalInvocationID.x].shape;
-        if (_52.w <= 0.0)
+        Particle _44 = particles._m0[gl_GlobalInvocationID.x];
+        float4 _45 = _44.positionAge;
+        float4 _46 = _44.velocityLife;
+        if (_46.w <= 0.0)
         {
             break;
         }
-        float _66 = _50.w + Step._step.x;
-        float4 _67 = _50;
-        _67.w = _66;
-        if (_66 >= _52.w)
+        float _57 = _45.w + Step._step.x;
+        float4 _58 = _45;
+        _58.w = _57;
+        if (_57 >= _46.w)
         {
-            float4 _71 = _52;
-            _71.w = 0.0;
-            particles._m0[gl_GlobalInvocationID.x] = Particle{ _67, _71, _54, _56, _58 };
+            float4 _62 = _46;
+            _62.w = 0.0;
+            particles._m0[gl_GlobalInvocationID.x] = Particle{ _58, _62, _44.colourSize, _44.motion, _44.shape };
             break;
         }
-        float3 _73 = _52.xyz;
-        _73.y = _52.y - (_56.z * Step._step.x);
-        float3 _83 = _73 * exp((-_56.y) * Step._step.x);
-        float3 _86 = _67.xyz + (_83 * Step._step.x);
-        bool _93;
-        if (_86.y < 0.0030000000260770320892333984375)
+        float3 _64 = _46.xyz;
+        _64.y = _46.y - (_44.motion.z * Step._step.x);
+        float3 _74 = _64 * exp((-_44.motion.y) * Step._step.x);
+        float3 _77 = _58.xyz + (_74 * Step._step.x);
+        bool _84;
+        if (_77.y < 0.0030000000260770320892333984375)
         {
-            _93 = _83.y < 0.0;
+            _84 = _74.y < 0.0;
         }
         else
         {
-            _93 = false;
+            _84 = false;
         }
-        float3 _104;
-        float3 _105;
-        if (_93)
+        float3 _95;
+        float3 _96;
+        if (_84)
         {
-            float3 _96 = _86;
-            _96.y = 0.0030000000260770320892333984375;
-            _104 = float3(_83.x * 0.60000002384185791015625, _83.y * (-0.25), _83.z * 0.60000002384185791015625);
-            _105 = _96;
+            float3 _87 = _77;
+            _87.y = 0.0030000000260770320892333984375;
+            _95 = float3(_74.x * 0.60000002384185791015625, _74.y * (-0.25), _74.z * 0.60000002384185791015625);
+            _96 = _87;
         }
         else
         {
-            _104 = _83;
-            _105 = _86;
+            _95 = _74;
+            _96 = _77;
         }
-        particles._m0[gl_GlobalInvocationID.x] = Particle{ float4(_105.x, _105.y, _105.z, _67.w), float4(_104.x, _104.y, _104.z, _52.w), _54, _56, _58 };
+        particles._m0[gl_GlobalInvocationID.x] = Particle{ float4(_96.x, _96.y, _96.z, _58.w), float4(_95.x, _95.y, _95.z, _46.w), _44.colourSize, _44.motion, _44.shape };
         break;
     } while(false);
 }

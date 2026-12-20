@@ -3,6 +3,7 @@ package io.github.digitalsmile.tavern.render.gpu;
 import dev.goldberry.gpu.ShaderFormat;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 
 import java.io.ByteArrayOutputStream;
@@ -24,6 +25,7 @@ import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /// The committed bytecode is the committed source's: `:render:compileShaders` records each source's
 /// SHA-256 over the source followed by the files it includes (ADR 0052), and a source or include
@@ -51,6 +53,33 @@ class ShaderManifestTest {
         assertEquals(sha256(withIncludes(source, new HashSet<>())), manifest().getProperty(shader.baseName() + ".sha256"),
                 source + " changed since the bytecode was compiled: run ./gradlew :render:compileShaders");
         assertEquals(EnumSet.of(ShaderFormat.SPIRV, ShaderFormat.DXIL, ShaderFormat.MSL), shader.load().formats());
+    }
+
+    @Test
+    void metalBindsParticleStorageAfterTheUniformsInBothStages() throws IOException {
+        var draw = metal("particle.vert");
+        assertTrue(draw.contains("View [[buffer(0)]]"));
+        assertTrue(draw.contains("particles [[buffer(1)]]"));
+        var simulate = metal("particle_sim.comp");
+        assertTrue(simulate.contains("Step [[buffer(0)]]"));
+        assertTrue(simulate.contains("particles [[buffer(1)]]"));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"card.frag, faces, 0", "card.frag, shadowMap, 1", "card.frag, videos, 2",
+            "sign.frag, shadowMap, 0", "sign.frag, pictures, 1"})
+    void metalSamplesCardsAndSignsFromTheSlotsBoundByTheRenderer(String shader, String texture, int slot)
+            throws IOException {
+        var source = metal(shader);
+        assertTrue(source.contains(texture + " [[texture(" + slot + ")]]"));
+        assertTrue(source.contains(texture + "Smplr [[sampler(" + slot + ")]]"));
+    }
+
+    private static String metal(String shader) throws IOException {
+        try (var in = Shaders.resource(Shaders.DIRECTORY + shader + ".msl")) {
+            assertNotNull(in);
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        }
     }
 
     @Test

@@ -12,6 +12,7 @@ public final class FlowIds {
 
     public static final String ROOT = "home";
     public static final String PANEL = "home-panel";
+    public static final String TITLE = "home-title";
     /// The class of a page that is a list of words (the main menu, New game), and of its items (ADR 0133).
     public static final String MENU = "home-menu";
     public static final String ITEM = "menu-item";

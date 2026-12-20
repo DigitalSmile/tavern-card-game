@@ -43,6 +43,8 @@ Set `JAVA_HOME` to a **JDK 25** installation. The desktop game needs a GPU with 
 
 Choose **New game → Random game** to meet your first opponent, or **Free play** to pick both decks. To watch the starter decks play each other, run `./gradlew run --args='--autoplay --speed=2'`.
 
+On macOS, Gradle adds `-XstartOnFirstThread` to the game's JVM. In IntelliJ IDEA, run the `:app:run` Gradle task to use the same settings. If you run `TavernApp` directly, add the flag to the application configuration's **VM options**.
+
 ### Card data
 
 `prepareCardData` downloads the English and Russian card lists from [gwent.one](https://api.gwent.one/), combines them by card ID and checks them against the game's scripts. It uses [balance version 14.4.0](docs/adr/0237-prepare-card-data.md) and writes `data.json` at the repository root. The task skips artwork, video and audio.
@@ -60,6 +62,8 @@ Choose **New game → Random game** to meet your first opponent, or **Free play*
 | **Free play** | Try a matchup with your choice of decks, opponent and seed. Your rating stays put. |
 
 Drag a card onto a row to play it. Right-click to inspect it, press **L** to use your leader, and hold **Space** for a second to pass. **F11** toggles fullscreen and **Esc** opens the match menu. [All controls and launch options](docs/render.md#play-a-match)
+
+During a local single-player match, choose **Menu → Let AI finish** to have the AI play both sides from the current position.
 
 ```bash
 ./gradlew -q run --args='--windowed --lang=en'       # 1600 × 900, in English for this session

@@ -15,9 +15,14 @@ public record FrameRate(int num, int den) {
         return num / (double) den;
     }
 
-    /// Two rates match within WebM's one-nanosecond frame duration precision.
+    /// The frame period, for comparison with WebM's whole-nanosecond DefaultDuration.
+    public double nanosPerFrame() {
+        return 1_000_000_000.0 * den / num;
+    }
+
+    /// A WebM transcode can round or truncate the source's period by less than one nanosecond.
     public boolean matches(FrameRate other) {
-        return Math.abs(1_000_000_000 / perSecond() - 1_000_000_000 / other.perSecond()) <= 1;
+        return Math.abs(nanosPerFrame() - other.nanosPerFrame()) < 1;
     }
 
     /// `60 fps`, `29.97 fps`.

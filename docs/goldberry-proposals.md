@@ -4,6 +4,8 @@ Written 2026-10-24 against `dev.goldberry:*:2026.2-20261011.204446-14` (build 14
 
 Goldberry 2026.3 ships compute sampler bindings (GB-035) and adds hardware and software ray tracing. The API sketches and the ray tracing discussion below describe the October audit. [Release notes](https://github.com/DigitalSmile/goldberry/releases/tag/v2026.3)
 
+The [build 27 review](adr/0238-metal-card-art-and-turn-controls.md#goldberry) on 2026-11-28 already found the sampler overloads proposed in P-0 and both [ray tracing backends](https://github.com/DigitalSmile/goldberry/blob/21a04a79/docs/snapshot/adr/0674-rays-are-traced-in-software-behind-the-same-ray-tracer.md).
+
 The Tavern Card Game draws its 3D board in a `canvas3d` through a `Canvas3dRenderer` on goldberry-gpu. It plays the premium
 cards' videos with goldberry-media, and builds every menu and HUD with goldberry-core and goldberry-widgets. Along the
 way it wrote pieces on top of Goldberry's public API that any application doing the same would write again. This file

@@ -52,7 +52,8 @@ public final class MainPages extends Page {
     /// The main menu.
     public List<Widget> main() {
         var lines = new ArrayList<Widget>();
-        lines.add(new Text(texts().get(HomeMsg.HOME_TITLE), Attributes.NONE.classes(Css.HOME_TITLE, "home-brand")));
+        lines.add(new Text(texts().get(HomeMsg.HOME_TITLE),
+                Attributes.NONE.id(FlowIds.TITLE).classes(Css.HOME_TITLE, "home-brand")));
         lines.add(new Column(List.of(
                 item(HomeMsg.HOME_NEW_GAME, FlowIds.NEW_GAME, () -> go(new Flow.NewGame())),
                 item(HomeMsg.HOME_DECKS, FlowIds.DECKS, () -> go(new Flow.Decks())),

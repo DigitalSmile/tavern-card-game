@@ -56,8 +56,9 @@ public record PassRing(DoubleSupplier progress, String label) implements StyledP
         if (done > 0) {
             frame.strokePath(Path.arc(cx, cy, radius, -Math.PI / 2, 2 * Math.PI * done), Stroke.round(width), FILL);
         }
-        var font = Font.on(style.font().face(), side * 0.2);
-        double textWidth = font.widthOf(label);
-        font.draw(frame, cx - textWidth / 2, cy + (font.ascent() - font.descent()) / 2, label, INK);
+        try (var font = Font.on(style.font().face(), side * 0.2)) {
+            double textWidth = font.widthOf(label);
+            font.draw(frame, cx - textWidth / 2, cy + (font.ascent() - font.descent()) / 2, label, INK);
+        }
     }
 }

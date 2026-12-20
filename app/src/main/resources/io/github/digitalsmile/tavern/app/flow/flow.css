@@ -264,6 +264,8 @@
 #builder-grid {
   flex-grow: 1;
   flex-shrink: 1;
+  /* Keep the collection's page controls above the corner readout. */
+  padding-bottom: calc(16px + var(--gw-performance-hud-height, 0px));
 }
 
 #builder-deck {

@@ -34,10 +34,11 @@ public final class MatchStatusBuilder {
     /// @param selected the hand card picked up, if any
     /// @param log      every log line so far
     /// @param message  why the last click did nothing
+    /// @param watching whether agents play both Seats
     public static MatchStatus of(Snapshot state, int viewer, List<Action> legal, Lexicon lexicon,
                                  OptionalInt selected, List<Phrase> log,
-                                 Optional<Phrase> message) {
-        boolean mine = !state.isOver() && state.activePlayer() == viewer;
+                                 Optional<Phrase> message, boolean watching) {
+        boolean mine = !watching && !state.isOver() && state.activePlayer() == viewer;
         var commands = new ArrayList<Command>();
         Optional<String> question = Optional.empty();
         if (mine) {
@@ -59,8 +60,9 @@ public final class MatchStatusBuilder {
         }
         var result = result(state, viewer, lexicon);
         var lines = log.subList(Math.max(0, log.size() - LOG_LINES), log.size()).stream().map(lexicon::say).toList();
-        return new MatchStatus(state.round(), prompt(state, viewer, legal, lexicon, selected, question), commands,
-                lines, message.map(lexicon::say), result);
+        var prompt = watching && !state.isOver() ? lexicon.get(MatchMsg.PROMPT_WATCHING)
+                : prompt(state, viewer, legal, lexicon, selected, question);
+        return new MatchStatus(state.round(), prompt, commands, lines, message.map(lexicon::say), result);
     }
 
     /// The result screen of a finished match; empty while it goes on.

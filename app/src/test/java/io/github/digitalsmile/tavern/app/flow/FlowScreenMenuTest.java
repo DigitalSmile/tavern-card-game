@@ -7,6 +7,7 @@ import io.github.digitalsmile.tavern.app.backdrop.BackdropsTest;
 import io.github.digitalsmile.tavern.app.deck.DeckBuilderView;
 import io.github.digitalsmile.tavern.app.fixture.UiSession;
 import io.github.digitalsmile.tavern.app.i18n.CardNames;
+import io.github.digitalsmile.tavern.app.i18n.Language;
 import io.github.digitalsmile.tavern.app.settings.Settings;
 import io.github.digitalsmile.tavern.cards.data.CardData;
 import io.github.digitalsmile.tavern.profile.store.FileProfileStore;
@@ -16,6 +17,8 @@ import io.github.digitalsmile.tavern.rules.ruleset.RuleSet;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -31,6 +34,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /// Esc, the cross and `Flow.up`.
 @Tag("data")
 class FlowScreenMenuTest extends FlowScreenTestBase {
+
+    @ParameterizedTest
+    @EnumSource(Language.class)
+    void theMainMenuShowsTheGameTitle(Language language) {
+        settings.save(Settings.DEFAULT.withLanguage(language));
+        open(ProfileStore.inMemory());
+        assertEquals("Tavern Card Game", text(FlowIds.TITLE));
+        assertEquals(List.of(), session.overruns());
+    }
 
     @Test
     void everyPageStandsOverTheBackdropWhenThereIsOne() {

@@ -1,5 +1,6 @@
 package io.github.digitalsmile.tavern.app.match.screen;
 
+import dev.goldberry.widgets.controls.button.Button;
 import dev.goldberry.widgets.text.Text;
 import io.github.digitalsmile.tavern.app.card.face.CardStyle;
 import io.github.digitalsmile.tavern.app.card.face.FaceKey;
@@ -21,10 +22,40 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/// The match screen's menu: a concession, and the language, the card style and the premium
+/// The match screen's menu: AI takeover, a concession, and the language, the card style and the premium
 /// cards it switches and keeps.
 @Tag("data")
 class MatchScreenMenuTest extends MatchScreenTestBase {
+
+    @Test
+    void aiTakesOverAnOpenMulliganAndPlaysTheMatchToItsResult() {
+        answerTheAi();
+        var match = state.controller().session();
+        long revision = match.revision();
+        assertTrue(session.byId(PickView.SCRIM).isPresent());
+        session.click(session.byId(MatchMenu.BUTTON).orElseThrow());
+        session.frame();
+        var autoplay = session.byId(MatchMenu.AUTOPLAY).orElseThrow();
+        assertEquals("Let AI finish", ((Button) autoplay.widget()).label());
+
+        session.click(autoplay);
+        session.frame();
+        assertFalse(state.menuOpen());
+        assertTrue(session.byId(PickView.SCRIM).isEmpty());
+        assertEquals("Watching the match", state.status().prompt());
+        assertTrue(state.status().commands().isEmpty());
+        assertEquals(revision, match.revision());
+        assertEquals(1, pending.size());
+
+        session.click(session.byId(MatchMenu.BUTTON).orElseThrow());
+        session.frame();
+        assertTrue(session.byId(MatchMenu.AUTOPLAY).isEmpty(), "both Seats already play themselves");
+        session.click(session.byId(MatchMenu.RESUME).orElseThrow());
+        answerTheAi();
+        assertTrue(match.isOver());
+        assertTrue(session.byId(MatchHud.RESULT).isPresent());
+        assertEquals(BOOKED, ((Text) session.byId(MatchHud.NOTE + "-0").orElseThrow().widget()).content());
+    }
 
     @Test
     void aConcessionIsAskedOnceMoreThenShowsTheDefeat() {
@@ -53,6 +84,7 @@ class MatchScreenMenuTest extends MatchScreenTestBase {
         session.click(session.byId(MatchMenu.BUTTON).orElseThrow());
         session.frame();
         assertTrue(session.byId(MatchMenu.CONCEDE).isEmpty(), "nothing to concede once it is over");
+        assertTrue(session.byId(MatchMenu.AUTOPLAY).isEmpty(), "the match has ended");
     }
 
     @Test

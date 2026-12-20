@@ -271,8 +271,8 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
             var signs = new SignPainter(() -> board, () -> announcements.at(seconds()), widget().signs(), this::texts);
             layers.add(new Canvas(signs, null, Attributes.NONE.id(SIGNS), _ -> true));
             var caption = new CoinCaption(() -> scene.camera(),
-                    () -> covered || busy() ? List.of() : TurnCoin.caption(status.commands(), texts()),
-                    pointer::coinHovered, CoinCaption.Inks.DEFAULT, widget().plates().caption());
+                    () -> covered || menuOpen || busy() ? List.of() : TurnCoin.caption(status.commands(), texts()),
+                    pointer::coinHovered, CoinCaption.Inks.DEFAULT, widget().plates().caption(), pointer::locateCaption);
             layers.add(new Canvas(caption, null, Attributes.NONE.id(COIN), _ -> true));
             layers.addAll(MatchHud.of(status, texts(), this::restart, busy(), pickUp && !pickHidden,
                     controller.opponent(), widget().leave(), widget().again()));
@@ -311,8 +311,10 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
                     () -> setState(() -> conceding = false), conceding));
             var save = controller.session().isOver() ? Optional.<Runnable>empty()
                     : widget().save().<Runnable>map(keep -> () -> saveAndLeave(keep));
+            var autoplay = controller.session().canAutoplay() ? Optional.<Runnable>of(this::autoplay)
+                    : Optional.<Runnable>empty();
             var menu = new MatchMenu.Actions(this::toggleMenu, this::language, this::cards, this::premium,
-                    this::restart, widget().leave(), widget().exit(), concession, save);
+                    this::restart, widget().leave(), widget().exit(), concession, save, autoplay);
             layers.add(MatchMenu.button(texts(), menu));
             controller.inspection().ifPresent(details -> layers.add(
                     InspectView.of(details, faces.portrait(), faces.video(), texts(), widget().inks(),
@@ -431,6 +433,21 @@ public record MatchScreen(Function<Settings, MatchController> newMatch, AiRunner
             setState(() -> {
                 menuOpen = !menuOpen;
                 conceding = false;
+            });
+        }
+
+        /// Returns to the board after handing the player's Seat to AI.
+        private void autoplay() {
+            setState(() -> {
+                if (!controller.enableAutoplay()) {
+                    return;
+                }
+                menuOpen = false;
+                conceding = false;
+                keyboard.letGoOfPass();
+                pointer.reset();
+                showStatus();
+                settle();
             });
         }
 
