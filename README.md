@@ -1,44 +1,154 @@
-# Tavern Card Game
+<h1 align="center">Tavern Card Game</h1>
+
+<p align="center">
+  <strong>An educational project and a showcase for <a href="docs/render.md">Goldberry</a></strong><br>
+  This GWENT-inspired desktop game uses Goldberry for its menus, 3D board and animated cards.<br>
+  Five factions · 40 decks · 56 AI opponents
+</p>
+
+<p align="center">
+  <a href="#quick-start"><img alt="Java 25" src="https://img.shields.io/badge/Java-25-B77936?style=flat-square&amp;labelColor=28221E&amp;logo=openjdk&amp;logoColor=white"></a>
+  <a href="gradle/wrapper/gradle-wrapper.properties"><img alt="Gradle 9.6.0" src="https://img.shields.io/badge/Gradle-9.6.0-27665F?style=flat-square&amp;labelColor=28221E&amp;logo=gradle&amp;logoColor=white"></a>
+  <a href="docs/render.md"><img alt="Goldberry 2026.3" src="https://img.shields.io/badge/Goldberry-2026.3-8D6226?style=flat-square&amp;labelColor=28221E"></a>
+  <a href="LICENSE"><img alt="Source license Apache 2.0" src="https://img.shields.io/badge/License-Apache_2.0-844039?style=flat-square&amp;labelColor=28221E"></a>
+</p>
+
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#play-on-the-board">How to play</a> ·
+  <a href="#build-and-test">Build &amp; test</a> ·
+  <a href="#modules">Modules</a> ·
+  <a href="docs/STATUS.md">Roadmap</a>
+</p>
+
+[![Round one against Zyvik on the 3D board. Zyvik leads 32 to 30 and both players have five cards in hand.](docs/screenshots/round-one.webp)](docs/screenshots/round-one.webp)
+
+| Main menu | Round two | Match result |
+|:---:|:---:|:---:|
+| [![New game, Decks, Load and Settings beside the tavern hearth](docs/screenshots/main-menu.webp)](docs/screenshots/main-menu.webp) | [![The turn passes to the player with one card left in hand](docs/screenshots/round-two.webp)](docs/screenshots/round-two.webp) | [![Zyvik wins both rounds. The result screen shows the score for each round.](docs/screenshots/match-result.webp)](docs/screenshots/match-result.webp) |
+
+**These screenshots show optional artwork.** A fresh checkout uses a procedural board, simple card faces and the default interface. You can play without an [art pack](docs/design/board-art.md).
 
 > This is an unofficial fan work and is not approved/endorsed by CD PROJEKT RED.
 > [CD PROJEKT RED Fan Content Guidelines](https://www.cdprojektred.com/en/fan-content)
 
-A Java 25 desktop card game with named AI opponents, Classic and Modern tournaments with stakes, and hosted multiplayer lobbies. It uses Goldberry 2026.3 for UI and media and Logback for logging. [Game flow](docs/game-flow.md), [Goldberry issues](docs/goldberry-issues.md)
+## Quick start
 
-- Plan: [docs/design/tavern-card-game-plan.md](docs/design/tavern-card-game-plan.md)
-- Characters and game flow: [docs/game-flow.md](docs/game-flow.md)
-- Design system: [docs/design/tavern-design-system.md](docs/design/tavern-design-system.md)
-- Progress: [docs/STATUS.md](docs/STATUS.md)
-- Decisions: [docs/adr/](docs/adr/)
-- Agent handoff and development conventions: [AGENTS.md](AGENTS.md)
+Set `JAVA_HOME` to a **JDK 25** installation. The desktop game needs a GPU with Vulkan, Metal or Direct3D 12. From the repository root, run these commands in order. On Windows, use `.\gradlew.bat` in place of `./gradlew`.
 
-The source checkout uses a procedural board, basic card faces, and the default UI. Optional artwork is loaded from a local pack. Keep third-party visuals, audio, and card data out of source control. [Local art packs](docs/design/board-art.md)
+```bash
+./gradlew prepareCardData
+./gradlew run
+```
 
-## License
+Choose **New game → Random game** to meet your first opponent, or **Free play** to pick both decks. To watch the starter decks play each other, run `./gradlew run --args='--autoplay --speed=2'`.
 
-The original source code is licensed under the [Apache License 2.0](LICENSE). The bundled Spectral fonts use the [SIL Open Font License](app/src/main/resources/io/github/digitalsmile/tavern/app/theme/font/OFL.txt). External card data, artwork, and audio have their own terms.
+### Card data
 
-## Requirements
+`prepareCardData` downloads the English and Russian card lists from [gwent.one](https://api.gwent.one/), combines them by card ID and checks them against the game's scripts. It uses [balance version 14.4.0](docs/adr/0237-prepare-card-data.md) and writes `data.json` at the repository root. The task skips artwork, video and audio.
 
-- JDK 25 (e.g. Amazon Corretto 25). Point `JAVA_HOME` at it before running Gradle.
-- A compatible card dump `data.json` for gameplay and the data-tagged tests. Put it at the repository root or point `TAVERN_DATA` or `-Dtavern.data` at it. [Card data loading](docs/adr/0017-card-data-from-the-dump-at-runtime.md)
-- Optional artwork goes in the ignored `assets-local/game` directory or the directory selected by `TAVERN_ART` or `-Dtavern.art`. [Local art packs](docs/design/board-art.md)
+- **Already have a dump?** Place it at the root or set `TAVERN_DATA` to its absolute file path. The task checks an existing file without changing it or contacting the API. To fetch a fresh copy, move the old file aside first.
+- **Playing offline?** Once the dependencies and data are local, use `./gradlew --offline run`. Launching the game or running tests never downloads card data.
+- **Using an installed launcher?** Set `TAVERN_DATA` or pass `-Dtavern.data=<file>` to the JVM. [Data lookup order](docs/adr/0017-card-data-from-the-dump-at-runtime.md)
+
+## Play on the board
+
+| Mode | What to expect |
+|---|---|
+| **Classic** | Choose a fixed deck and play for score. Each faction has its own score ladder. |
+| **Modern** | Build a deck across factions. In a tournament, stake cards and carry your collection into the next Cup. |
+| **Free play** | Try a matchup with your choice of decks, opponent and seed. Your rating stays put. |
+
+Drag a card onto a row to play it. Right-click to inspect it, press **L** to use your leader, and hold **Space** for a second to pass. **F11** toggles fullscreen and **Esc** opens the match menu. [All controls and launch options](docs/render.md#play-a-match)
+
+```bash
+./gradlew -q run --args='--windowed --lang=en'       # 1600 × 900, in English for this session
+./gradlew -q run --args='--autoplay --character=zyvik --speed=2'
+./gradlew :app:installDist                          # install the tavern-card-game launcher
+```
+
+To keep an existing profile and saved runs, point `TAVERN_PROFILE` or `-Dtavern.profile` at your `profile.json`.
+
+## Play the console match
+
+A console match starts with Siege Engineers against Imperial Formation. Use `help` for the command list.
+
+```bash
+./gradlew -q :sim:run --args='--seed 7'
+./gradlew -q :sim:run --args='--seed 7 --decks vanilla'   # works without card data
+```
+
+<details>
+<summary>Opponent settings, replay files and AI benchmarks</summary>
+
+```bash
+./gradlew -q :sim:run --args='--seed 7 --ai random'        # a tier 0 (random) opponent
+./gradlew -q :sim:run --args='--seed 7 --save m.replay'    # also save the replay
+./gradlew -q :sim:run --args='--seed 7 --decks keywords'   # the keyword decks
+./gradlew -q :sim:batch --args='10000 1 starter'           # 10,000 random-vs-random matches with the starter decks
+./gradlew -q :sim:batch --args='10000 1'                   # 10,000 random-vs-random matches, invariants and replays checked
+./gradlew -q :sim:batch --args='10000 1 scripted lookahead lookahead'   # tier 1 vs. tier 1
+./gradlew -q :sim:batch --args='1000 1 scripted lookahead random'       # tier 1 (player 0) vs. random
+./gradlew -q :sim:batch --args='200 1 roster search lookahead'          # the search (tier 2) vs. tier 1 on the roster's decks
+./gradlew -q :sim:batch --args='1000 1 scripted view random'            # player 0 plays from its Views only
+./gradlew -q :sim:batch -PbatchJvmArgs='-XX:StartFlightRecording=filename=/tmp/batch.jfr,settings=profile' --args='300 1 starter lookahead lookahead'   # with a JFR profile
+```
+
+During a match, use `play <hand#> <melee|ranged> [pos]` for units and `play <hand#>` for specials. Other commands include `order <melee|ranged> <pos>`, `leader`, `choose <n>`, `end`, `pass` and `help`.
+
+**Batch format** — `[matches] [seed] [deck set] [seat 0] [seat 1]`
+
+Batches run matches in parallel with `scripted` decks by default. Choose `random` (`0`), `lookahead` (`1`), `search` (`2`) or `view` for each seat. The last option plays a random agent using only its seat's view and card aliases. The [match host](docs/adr/0093-m8-plan-and-slice-1-the-match-host.md) checks both views after every step.
+
+| Deck set | What it exercises |
+|---|---|
+| `starter`, `starters` | Siege Engineers vs. Imperial Formation, or a pair of the five starters selected by seed |
+| `roster`, `scripted`, `vanilla` | Roster decks, scripted demo decks or a data-free match |
+| `keywords`, `standard`, `utility` | Keywords, row choices, Create, artifacts, cooldowns, zone plays and Transform |
+| `progress`, `infused`, `leaders` | Patience, counters, evolving cards, scenarios, infusion and rotating leaders and stratagems |
+| `base-set`, `shupe`, `faction-base` | Neutral cards, singleton decks and the Northern Realms and Nilfgaard base sets |
+| `crimson-curse`, `way-of-the-witcher`, `iron-judgment` | Starting zones, Griffin and Viper schools, Bandits and Ard Feainn |
+| `price-of-power`, `uroboros`, `cursed-toad` | Chapter of Wizards, the Thanedd coup, the Baccalà fleet, Redanian intelligence, Melitele and Toussaint |
+| `thronebreaker`, `mirror-and-ofir`, `last-cards` | Lyria and Hagge, singleton decks from Master Mirror and Merchants of Ofir, and the final twenty cards |
+
+The [five factions and Neutral](docs/adr/0115-expansion-slice-3e-uroboros-cursed-toad-every-card.md) use scripted cards with stats from `data.json`. For a new script, use `card(ID, CardScript.builder()…)` and name `ID` after the English card name. `ScriptRegistryTest` checks it against the dump.
+
+</details>
 
 ## Build and test
 
 ```bash
-export JAVA_HOME=~/.jdks/corretto-25.0.4.1
-./gradlew build            # compiles with -Werror, runs all tests, the import and @Disabled checks
-./gradlew test             # the tests without those tagged slow (about five minutes less)
-./gradlew slowTest         # only the slow ones; gpuTest only those that draw on the GPU
-./gradlew test -Ptavern.withoutData   # on a machine without data.json: leaves out the tests tagged data
+./gradlew build                      # compile, test and run repository checks
+./gradlew test                       # skip slow tests
+./gradlew slowTest                   # run only slow tests
+./gradlew gpuTest                    # run only GPU tests
+./gradlew test -Ptavern.withoutData  # skip tests that require data.json
 ```
 
-Tests are tagged `slow`, `gpu` and `data` (ADR 0208). A `@Disabled` test names the ADR it waits for, and STATUS.md's Next names that ADR (`checkDisabled`).
+The build uses `-Werror` and checks import style. A disabled test must cite an ADR listed under [Next](docs/STATUS.md#next). [Test tags](docs/adr/0208-refactoring-phase-1a-retired-tests-and-tags.md)
 
-The build logic is in `build-logic`'s convention plugins (`tavern.java-library`, `tavern.application`, `tavern.game-data` and others). `gradle/libs.versions.toml` pins the Goldberry BOM and the other dependency versions ([ADR 0214](docs/adr/0214-refactoring-phase-4-build-logic.md)).
+The Gradle convention plugins live in [build-logic](build-logic). The [version catalog](gradle/libs.versions.toml) pins Goldberry for UI and media, Logback for logging and the other dependencies. [Build conventions](docs/adr/0214-refactoring-phase-4-build-logic.md)
+
+<details>
+<summary>Calibrate AI opponents</summary>
+
+[Calibration](docs/adr/0107-m10-slice-4-calibration.md) uses headless round-robin tournaments to rate decks and measure opponent strength. It tunes each opponent’s search settings, then checks whether their rating falls within the target range for their tier.
+
+```bash
+./gradlew -q :sim:calibrate --args=check  # check the installed ratings and difficulty tiers
+./gradlew -q :sim:calibrationZip          # package a full calibration run
+```
+
+To run a full calibration, unpack `sim/build/distributions/tavern-calibration.zip` on a machine with JDK 25 and follow the bundled README. Keep the updated `roster/character` files and `roster/calibration.json` together. You can [reuse deck results](docs/adr/0175-the-decks-played-once.md) when the card data, decks and code are unchanged.
+
+</details>
 
 ## Modules
+
+The match host owns the game state. Each player or AI receives a view of the board that hides the other hand. [Game flow](docs/game-flow.md) · [Rules](docs/rules.md) · [Renderer](docs/render.md)
+
+<details>
+<summary>Explore all 16 Gradle modules</summary>
 
 | Module | Contents |
 |---|---|
@@ -52,19 +162,28 @@ The build logic is in `build-logic`'s convention plugins (`tavern.java-library`,
 | `:net` | multiplayer: the wire format, the match server and client, lobbies, Series and Cups over the network, hosted Runs that carry Holdings across Cups, and the dedicated host's control channel ([ADR 0197](docs/adr/0197-m13-plan-and-slice-1-the-wire.md), [ADR 0234](docs/adr/0234-m13-slice-4d-the-next-hosted-cup.md)) |
 | `:dedicated` | `tavern-host`, the dedicated multiplayer host (`./gradlew :dedicated:installDist`; options in `HostOptions`, `--saves=<dir>` to keep paused games, [ADR 0201](docs/adr/0201-m13-slice-3c-tavern-host.md), [ADR 0232](docs/adr/0232-m13-slice-4c-pause-save-and-load.md)) |
 | `:tournament` | the Series, Cups, Runs, Modern Collections and Stakes, and the Tournament Controller that plays the Characters' Series ([ADR 0166](docs/adr/0166-m11-plan-and-slice-1-the-series.md)) |
-| `:sim` | the console match, the AI-vs-AI batch runner and the Characters' calibration (below) |
+| `:sim` | the console match, the AI-vs-AI batch runner and the Characters' calibration |
 | `:faces` | the frame set's and the premium bake's shared vocabulary for card faces ([ADR 0049](docs/adr/0049-card-artwork-and-the-face-cache.md)) |
 | `:render` | the 3D board on SDL_GPU in a Goldberry `canvas3d`: scene, lights, post chain, particles, effects and video slots ([docs/render.md](docs/render.md)) |
 | `:audio` | the cue model and the cue map, which the `cues` tool checks; nothing plays sound yet ([ADR 0041](docs/adr/0041-cue-map-draft.md)) |
 | `:app` | the Goldberry shell: the menus, deck builder, tournament pages and the match screen ([docs/render.md](docs/render.md)) |
-| `:tools` | `tavern-tools`: the asset grabber, card-import report, premium baker, atlases, cue, palette and effect-entry checks ([docs/tools](docs/tools)) |
+| `:tools` | `prepareCardData` and `tavern-tools` for the asset grabber, card-import report, premium baker, atlases, cue, palette and effect-entry checks ([docs/tools](docs/tools)) |
 
-Hosted multiplayer Runs support pause, save and load during a Cup. After the payout, the owner can start another Cup with the same field and build Lineups from the Run’s Collections ([ADR 0232](docs/adr/0232-m13-slice-4c-pause-save-and-load.md), [ADR 0234](docs/adr/0234-m13-slice-4d-the-next-hosted-cup.md)). The next slice adds the Multiplayer pages and verifies scenarios 4 and 5 with two desktop clients ([ADR 0197](docs/adr/0197-m13-plan-and-slice-1-the-wire.md)).
+</details>
 
-## Collect the assets
+**Hosted multiplayer** supports [pausing, saving and loading](docs/adr/0232-m13-slice-4c-pause-save-and-load.md) during a Cup. After the payout, the owner can [start another Cup](docs/adr/0234-m13-slice-4d-the-next-hosted-cup.md) with the same field and collections. The [desktop lobby and two-client scenarios](docs/adr/0197-m13-plan-and-slice-1-the-wire.md) are still in development.
+
+## Optional artwork and media
+
+Place a local pack in `assets-local/game` or set `TAVERN_ART` or `-Dtavern.art` to its directory. [Local art packs](docs/design/board-art.md)
+
+Keep art packs, downloaded media and card data out of source control. The asset grabber uses the same `data.json` as the game and requires a separate origin and art path.
+
+<details>
+<summary>Collect assets, bake premium cards and check effects</summary>
 
 ```bash
-scripts/grab-assets.sh ~/Downloads/data.json dump \
+scripts/grab-assets.sh data.json dump \
   --base-url "$CARD_SOURCE_URL" --art-root "$CARD_ART_ROOT"
 ```
 
@@ -108,54 +227,12 @@ See [docs/tools/menu.md](docs/tools/menu.md).
 
 See [docs/tools/vfx.md](docs/tools/vfx.md).
 
-## Play on the board
+</details>
 
-```bash
-./gradlew -q run                                    # fullscreen (F11 toggles): the main menu
-./gradlew -q run --args='--windowed --lang=en'      # a 1600 × 900 window, in English for this run
-./gradlew -q run --args='--autoplay --speed=2'      # a match of the starter decks that plays itself
-```
+## Project guide
 
-`./gradlew :app:installDist` installs the `tavern-card-game` launcher. Point `TAVERN_PROFILE` or `-Dtavern.profile` at your existing `profile.json` to keep using its profile and saved runs. [Controls and launch options](docs/render.md#play-a-match)
+[Roadmap](docs/STATUS.md) · [Project plan](docs/design/tavern-card-game-plan.md) · [Design system](docs/design/tavern-design-system.md) · [Decisions](docs/adr/) · [Development guide](AGENTS.md)
 
-## Play the console match
+## License
 
-```bash
-./gradlew -q :sim:run --args='--seed 7'                    # starter decks; you: Northern Realms, opponent: tier 1 Nilfgaard
-./gradlew -q :sim:run --args='--seed 7 --ai random'        # a tier 0 (random) opponent
-./gradlew -q :sim:run --args='--seed 7 --save m.replay'    # also save the replay
-./gradlew -q :sim:run --args='--seed 7 --decks vanilla'    # the vanilla decks
-./gradlew -q :sim:run --args='--seed 7 --decks keywords'   # the keyword decks
-./gradlew -q :sim:batch --args='10000 1 starter'           # 10,000 random-vs-random matches with the starter decks
-./gradlew -q :sim:batch --args='10000 1'                   # 10,000 random-vs-random matches, invariants and replays checked
-./gradlew -q :sim:batch --args='10000 1 scripted lookahead lookahead'   # tier 1 vs. tier 1
-./gradlew -q :sim:batch --args='1000 1 scripted lookahead random'       # tier 1 (player 0) vs. random
-./gradlew -q :sim:batch --args='200 1 roster search lookahead'          # the search (tier 2) vs. tier 1 on the roster's decks
-./gradlew -q :sim:batch --args='1000 1 scripted view random'            # player 0 plays from its Views only
-./gradlew -q :sim:batch -PbatchJvmArgs='-XX:StartFlightRecording=filename=/tmp/batch.jfr,settings=profile' --args='300 1 starter lookahead lookahead'   # with a JFR profile
-```
-
-The Characters' strengths are calibrated with headless round-robins (game-flow 2.5, [ADR 0107](docs/adr/0107-m10-slice-4-calibration.md)). To run them on another machine, make the calibration bundle: the game's jars, an editable copy of the roster, `data.json` and the runners, with a Windows Java runtime when given a Windows JDK of the build's version (its jmods):
-
-```bash
-./gradlew -q :sim:calibrationZip -Ptavern.windowsJdk=$HOME/.jdks/windows/jdk25.0.4_8   # sim/build/distributions/tavern-calibration.zip
-```
-
-`-Ptavern.windowsJdk` names an unpacked Windows x64 JDK of exactly the build's Java version, whose jmods jlink links the runtime from (today [Corretto 25.0.4.8.1](https://corretto.aws/downloads/resources/25.0.4.8.1/amazon-corretto-25.0.4.8.1-windows-x64-jdk.zip)); without it the bundle has no runtime and needs a JDK 25 where it runs. `./gradlew :sim:calibrationBundle` makes only the folder, `sim/build/calibration/tavern-calibration`. Unpacked, `calibrate.cmd` (Windows) or `calibrate.sh` runs the decks' round-robin, the tuning, and the final Characters' round-robin at the tuned Budgets with the decks played once (a `run/decks.json` put back from an earlier run is reused when it was played on the same cards, decks and code, [ADR 0175](docs/adr/0175-the-decks-played-once.md)), then writes the Budgets into its `roster/character` and `calibration.json` into its `roster`; its `README.md` lists the options. Bring back its `roster` and `run` folders. A full run took 8¼ hours on a Ryzen 7 5800X (2026-10-10). With each game a task and the dearest first ([ADR 0174](docs/adr/0174-calibration-games-one-a-task-dearest-first.md)), the decks played once (ADR 0175) and the engine's hot spots under the search fixed ([ADR 0176](docs/adr/0176-engine-hot-spots-of-the-search.md)), it should take about 4¾ hours, or about 2 with the decks reused.
-
-The steps one by one, from the repository's root:
-
-```bash
-./gradlew -q :sim:calibrate --args='decks 40 1 /tmp/decks.json'          # the decks' strengths and card ratings, a neutral Profile on each
-./gradlew -q :sim:calibrate --args='check-decks /tmp/decks.json'         # whether that run still stands for these cards, decks and code
-./gradlew -q :sim:calibrate --args='bench 16 7 /tmp/decks.json my.json'  # a deck variant against the pool, rated against that run
-./gradlew -q :sim:calibrate --args='probe i1500,d3 i1500,d2 64'          # one Budget against another in mirror matches
-./gradlew -q :sim:calibrate --args='ladder 16 1 20 25'                   # the Ladder's rungs, each against the one below
-./gradlew -q :sim:calibrate --args='tune 12 1 10 /tmp/tune.json /tmp/decks.json'  # the Characters moved along the Ladder into their bands, 40 inside them (checkpointed; `resume`; `more` for more rounds after a finished one)
-./gradlew -q :sim:calibrate --args='apply /tmp/tune.json'                # the tuned Budgets written into the Character files
-./gradlew -q :sim:calibrate --args='all 40 40 2 /tmp/calibration.json /tmp/tune.json /tmp/decks.json'   # the final Characters' round-robin with those decks, the roster's calibration.json
-```
-
-`./gradlew -q :sim:calibrate --args=check` tells whether the installed calibration meets M10's exit criterion: every Character measured at 40 games a pair or more and inside its Tier's band, every deck rated (ADR 0208). A bundle's results are installed together: the returned `roster/character` files and `roster/calibration.json` into `roster/src/main/resources/io/github/digitalsmile/tavern/roster/`. `InstalledCalibrationTest` fails when a Character file's Budget is not the one `calibration.json` measured.
-
-Batches run matches in parallel; arguments are `[matches] [seed] [starter|starters|scripted|vanilla|keywords|standard|utility|progress|infused|leaders|base-set|shupe|faction-base|crimson-curse|way-of-the-witcher|iron-judgment|price-of-power|uroboros|cursed-toad|thronebreaker|mirror-and-ofir|last-cards|roster] [seat of player 0] [seat of player 1]`, seats `random`/`0`, `lookahead`/`1` or `search`/`2` (a Character of that AI tier) or `view` (tier 0 that sees only its Seat's Views and names cards by their aliases). Every match runs on a `MatchHost`, which checks after every step that its Views still follow every card ([ADR 0093](docs/adr/0093-m8-plan-and-slice-1-the-match-host.md)). The console plays the frozen starter decks by default ("Siege Engineers" against "Imperial Formation"); batches default to the scripted demo decks. All decks use scripted cards (leaders and stratagems included: every Neutral, Northern Realms and Nilfgaard card, and the Monsters, Skellige and Scoia'tael base sets, [ADR 0109](docs/adr/0109-expansion-plan-and-slice-1-three-starter-decks.md), [ADR 0110](docs/adr/0110-expansion-slice-2-base-sets-and-archetype-decks.md), [ADR 0111](docs/adr/0111-expansion-slice-3a-ambush-veteran-blood-moon.md): Traps are played face down; their Crimson Curse and Thronebreaker sets, [ADR 0112](docs/adr/0112-expansion-slice-3b-crimson-curse-and-thronebreaker.md), their Way of the Witcher, Iron Judgment and Merchants of Ofir sets, [ADR 0113](docs/adr/0113-expansion-slice-3c-witchers-iron-judgment-ofir.md), their Master Mirror and Price of Power sets, [ADR 0114](docs/adr/0114-expansion-slice-3d-master-mirror-and-price-of-power.md), and their Uroboros and Cursed Toad sets, [ADR 0115](docs/adr/0115-expansion-slice-3e-uroboros-cursed-toad-every-card.md): every card of the dump's five factions and Neutral) with their values from `data.json`. `starters` plays the five factions' starter decks against each other, the pair rotating with the seed. `keywords`, `standard`, `utility`, `progress`, `infused`, `leaders`, `base-set`, `shupe`, `faction-base`, `crimson-curse`, `way-of-the-witcher`, `iron-judgment`, `price-of-power`, `uroboros`, `cursed-toad`, `thronebreaker`, `mirror-and-ofir` and `last-cards` are further pairs built from the newer cards (keyword mechanics; row choices and Create; artifacts, cooldowns, zone plays and Transform; Patience, Counters, evolve and Scenarios; Infused; leader abilities, whose leader ability and stratagem rotate with the match seed; the Neutral base set; singleton decks with Shupe's Day Off; the Northern Realms and Nilfgaard base sets; the Crimson Curse set with the cards that choose where they start; the Griffin and Viper schools of the Way of the Witcher set; the Bandits and Ard Feainn of Iron Judgment; the Chapter of Wizards and the Thanedd coup of Price of Power; the Baccalà fleet and Redanian intelligence of Uroboros; Melitele's faithful and the Toussaint court of Cursed Toad; Lyria's rebels and Hagge's spies of Thronebreaker; singleton decks of the Master Mirror and Merchants of Ofir sets; the last twenty cards). A new script is `card(ID, CardScript.builder()…)` with an `ID` constant named after the card's English name; `ScriptRegistryTest` checks the name against the dump. Commands: `play <hand#> <melee|ranged> [pos]`, `play <hand#>` for specials, `order <melee|ranged> <pos>`, `leader`, `choose <n>`, `end`, `pass`, `help`.
+The original source code is licensed under the [Apache License 2.0](LICENSE). The bundled Spectral fonts use the [SIL Open Font License](app/src/main/resources/io/github/digitalsmile/tavern/app/theme/font/OFL.txt). External card data, artwork, and audio have their own terms.

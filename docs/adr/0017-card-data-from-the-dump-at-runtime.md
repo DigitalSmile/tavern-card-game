@@ -1,6 +1,6 @@
 # ADR 0017 — Card data from the dump at runtime
 
-Status: Accepted (M2, 2026-10-04). Supersedes the "reference definitions" part of ADR 0006–0013 and decision 1/4 of ADR 0003 (`cards.json` as the runtime source).
+Status: Accepted (M2, 2026-10-04). Supersedes the "reference definitions" part of ADR 0006–0013 and decision 1/4 of ADR 0003 (`cards.json` as the runtime source). Updated by [ADR 0237](0237-prepare-card-data.md).
 
 ## Context
 

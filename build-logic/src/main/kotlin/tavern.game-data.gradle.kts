@@ -31,9 +31,13 @@ fun arguments(withInputs: Boolean): GameDataArguments = objects.newInstance<Game
     }
 }
 
+// Order combined invocations without making a download part of normal builds or launches.
+val prepareCardData = ":tools:prepareCardData"
 tasks.withType<Test>().configureEach {
+    mustRunAfter(prepareCardData)
     jvmArgumentProviders.add(arguments(withInputs = true))
 }
 tasks.withType<JavaExec>().configureEach {
+    if (path != prepareCardData) mustRunAfter(prepareCardData)
     jvmArgumentProviders.add(arguments(withInputs = false))
 }

@@ -43,6 +43,7 @@ class DataFileTest {
 
         assertEquals(missing, error.path());
         assertTrue(error.getMessage().contains(missing.toAbsolutePath().toString()), error.getMessage());
+        assertTrue(error.getMessage().contains("./gradlew prepareCardData"));
         assertTrue(error.getMessage().contains("-Dtavern.data") && error.getMessage().contains("TAVERN_DATA"));
     }
 

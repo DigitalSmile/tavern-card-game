@@ -1,6 +1,6 @@
 # Status
 
-Last updated 2026-12-06. [Tavern Card Game uses Apache-2.0 for its original source](adr/0236-tavern-card-game-and-apache-2.md) and [loads art from optional local packs](adr/0235-source-only-checkout.md). [M13 slice 4d](adr/0234-m13-slice-4d-the-next-hosted-cup.md) is the latest gameplay slice.
+Last updated 2026-12-20. [`./gradlew prepareCardData`](adr/0237-prepare-card-data.md) sets up the local card database from gwent.one. [Tavern Card Game uses Apache-2.0 for its original source](adr/0236-tavern-card-game-and-apache-2.md) and [loads art from optional local packs](adr/0235-source-only-checkout.md). [M13 slice 4d](adr/0234-m13-slice-4d-the-next-hosted-cup.md) is the latest gameplay slice.
 
 | Milestone | State |
 |---|---|
@@ -57,7 +57,7 @@ Smaller things left open by earlier slices, each with the ADR it came from.
 
 ## Tests
 
-4,156 registered cases (`./gradlew build`, `test` and `slowTest` count each parameterized case). A source checkout skips optional pack checks. `./gradlew test -Ptavern.withoutData` also skips the tests that require the card dump. Counts by module are json 47 · rules 448 · cards 1,337 · profile 115 · roster 230 · ai 227 · host 66 · sim 146 · tools 248 · faces 12 · render 471 · tournament 133 · app 537 · audio 9 · net 126 · dedicated 4.
+4,159 registered cases (`./gradlew build`, `test` and `slowTest` count each parameterized case). A source checkout skips optional pack checks. `./gradlew test -Ptavern.withoutData` also skips the tests that require the card dump. Counts by module are json 47 · rules 448 · cards 1,337 · profile 115 · roster 230 · ai 227 · host 66 · sim 146 · tools 251 · faces 12 · render 471 · tournament 133 · app 537 · audio 9 · net 126 · dedicated 4.
 
 ## Documents
 

@@ -21,7 +21,7 @@ of date. "Changed by" lists the later ADRs that amend, supersede, replace or re-
 | [0014](0014-engine-and-search-performance.md) | ADR 0014: Engine and search performance: script table, allocation-free board loops, search key | Accepted (2026-10-03) |
 | [0015](0015-turn-plan-search-memory.md) | ADR 0015: AI tier 1 samples once per turn and keeps its search memory for the turn | Accepted (2026-10-04) |
 | [0016](0016-premium-video-pipeline.md) | ADR 0016: Premium video pipeline: VP9 board stream, AV1 inspect stream, art-aspect crop, per-card alignment | Accepted (2026-10-04); changed by [0025](0025-premium-full-bake-review.md) |
-| [0017](0017-card-data-from-the-dump-at-runtime.md) | Card data from the dump at runtime | Accepted (2026-10-04) |
+| [0017](0017-card-data-from-the-dump-at-runtime.md) | Card data from the dump at runtime | Accepted (2026-10-04); changed by [0237](0237-prepare-card-data.md) |
 | [0018](0018-patience-counters-evolve-scenarios.md) | Patience, Counters, evolve and Scenarios (M2 slice 8) | Accepted (2026-10-04) |
 | [0019](0019-infused.md) | Infused (M2 slice 9) | Accepted (2026-10-04) |
 | [0020](0020-leader-abilities.md) | Leader abilities (M2 slice 10) | Accepted (2026-10-04) |
@@ -241,3 +241,4 @@ of date. "Changed by" lists the later ADRs that amend, supersede, replace or re-
 | [0234](0234-m13-slice-4d-the-next-hosted-cup.md) | M13 slice 4d: the next hosted Cup | Accepted (2026-12-06) |
 | [0235](0235-source-only-checkout.md) | Source-only checkout and local art packs | Accepted (2026-12-06); changed by [0236](0236-tavern-card-game-and-apache-2.md) |
 | [0236](0236-tavern-card-game-and-apache-2.md) | Tavern Card Game and Apache-2.0 | Accepted (2026-12-06) |
+| [0237](0237-prepare-card-data.md) | Prepare local card data from gwent.one | Accepted (2026-12-20) |

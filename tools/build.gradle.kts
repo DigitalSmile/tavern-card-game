@@ -29,3 +29,11 @@ application {
     mainClass = "io.github.digitalsmile.tavern.tools.ToolsMain"
     applicationName = "tavern-tools"
 }
+
+tasks.register<JavaExec>("prepareCardData") {
+    group = "build setup"
+    description = "Downloads missing card data from gwent.one and verifies it against the game."
+    classpath = sourceSets["main"].runtimeClasspath
+    mainClass = "io.github.digitalsmile.tavern.tools.cardimport.PrepareCardData"
+    if (gradle.startParameter.isOffline) args("--offline")
+}

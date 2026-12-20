@@ -116,6 +116,7 @@ val calibrationBundle = tasks.register<Sync>("calibrationBundle") {
     filesMatching("**/*.sh") {
         permissions { unix("rwxr-xr-x") }
     }
+    mustRunAfter(":tools:prepareCardData")
     from(gameData.data)
     // a run's outputs survive a new bundle
     preserve {
